@@ -17,5 +17,7 @@ export interface GameEvents {
   /** L'inspecteur a modifié une espèce en direct. */
   speciesEdited: { speciesId: string };
   inspectorToggled: { open: boolean };
+  /** La partie a été rouverte dans un autre onglet : celui-ci ne l'enregistre plus. */
+  openedElsewhere: undefined;
   toast: { message: string; tone: ToastTone };
 }

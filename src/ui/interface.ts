@@ -2,6 +2,7 @@ import type { Game } from '../game';
 import type { InputController } from '../input/controller';
 import { CreaturePanel } from './creatures/panel';
 import { ProfileCard } from './creatures/profile';
+import { confirmDialog } from './dialogs';
 import { h } from './dom';
 import { provideHeartImage } from './hearts';
 import { Inspector } from './inspector/inspector';
@@ -61,6 +62,7 @@ export class Interface {
     provideHeartImage(game, root);
     game.events.on('contentReloaded', () => provideHeartImage(game, root));
     game.events.on('inspectorToggled', ({ open }) => root.classList.toggle('is-inspecting', open));
+    game.events.on('openedElsewhere', () => void offerToResume());
 
     notice.show(game.startupFailures);
     if (game.isFirstVisit) game.toast('Bienvenue ! Un clic caresse une créature, un glisser la soulève.', 'rare');
@@ -69,4 +71,14 @@ export class Interface {
   update(dt: number): void {
     for (const part of this.parts) part.update(dt);
   }
+}
+
+async function offerToResume(): Promise<void> {
+  const resume = await confirmDialog({
+    title: 'Le ranch est ouvert dans un autre onglet',
+    details: [h('p', {}, 'Cette page n’enregistre plus la partie, pour ne pas effacer ce qui se passe là-bas.')],
+    confirmLabel: 'Reprendre ici',
+    cancelLabel: 'Rester sans enregistrer',
+  });
+  if (resume) location.reload();
 }

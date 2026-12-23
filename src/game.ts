@@ -35,6 +35,8 @@ export class Game {
   readonly isFirstVisit: boolean;
   private readonly storage = new SaveStorage();
   private storageWarned = false;
+  /** Partie rouverte dans un autre onglet : enregistrer ici effacerait ce qui se passe là-bas. */
+  private isOutdated = false;
   /** Premiers pensionnaires en attente : creatures.json était illisible au moment de les créer. */
   private awaitsStarters = false;
 
@@ -254,10 +256,12 @@ export class Game {
       if (document.visibilityState === 'hidden') this.save();
     });
     window.addEventListener('pagehide', () => this.save());
+    window.addEventListener('storage', () => void this.ownsSave());
   }
 
   save(): void {
-    if (this.awaitsStarters || this.storage.write(this.snapshot()) || this.storageWarned) return;
+    if (this.awaitsStarters || !this.ownsSave()) return;
+    if (this.storage.write(this.snapshot()) || this.storageWarned) return;
     this.storageWarned = true;
     this.toast('Le navigateur refuse d’enregistrer la partie. Pensez à exporter la sauvegarde.', 'warning');
   }
@@ -280,6 +284,15 @@ export class Game {
   importSave(save: SaveFile): void {
     this.restore(save);
     this.save();
+  }
+
+  /** Faux dès qu'un autre onglet a repris la partie ; l'interface est prévenue une seule fois. */
+  private ownsSave(): boolean {
+    if (!this.isOutdated && this.storage.isOutdated) {
+      this.isOutdated = true;
+      this.events.emit('openedElsewhere', undefined);
+    }
+    return !this.isOutdated;
   }
 
   private restore(save: SaveFile | null): void {
