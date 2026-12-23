@@ -1,15 +1,23 @@
 import type { Game } from '../game';
 import { h, type Child } from './dom';
 import { speciesPortrait } from './images';
+import { tellStory } from './story';
+
+/** Début d'une partie : la rencontre avec Chenipan, puis la présentation du centre. */
+export async function beginStory(game: Game): Promise<void> {
+  await tellStory(game);
+  welcome(game);
+}
 
 /** Présentation du centre, à la première visite ou quand une ancienne partie vient d'être convertie. */
-export function welcome(game: Game, openPc: () => void): void {
+export function welcome(game: Game, openPc: () => void = () => {}): void {
   const { isConverted } = game;
   const step = (title: string, text: string): HTMLElement => h('li', {}, h('strong', {}, title), h('span', {}, text));
+  const [first] = game.roster.in('active');
   const friends = game.roster.in(isConverted ? 'reserve' : 'active').slice(0, 4);
   const intro: Child[] = isConverted
     ? [h('p', {}, 'La Clairière est devenue un centre d’adoption ! Tous vos Pokémon sont au PC, avec leurs cœurs et leurs surnoms. Faites revenir au ranch ceux que vous voulez.')]
-    : [h('p', {}, 'Vous voilà responsable d’un centre d’adoption. Le ranch est encore tout nu : à vous de lui donner vie.')];
+    : [h('p', {}, `Vous voilà responsable d’un centre d’adoption. ${first ? `${first.nickname}, votre tout premier ami, découvre déjà le ranch.` : ''} Tout est encore nu : à vous de lui donner vie.`)];
   const dialog = h(
     'dialog',
     { class: 'dialog', attrs: { 'aria-labelledby': 'welcome-title' } },
@@ -18,7 +26,7 @@ export function welcome(game: Game, openPc: () => void): void {
     h(
       'ol',
       { class: 'steps' },
-      step('Explorez', 'Partez en forêt et jouez avec les Pokémon sauvages : votre premier ami vous y attend.'),
+      step('Explorez', 'Partez en forêt et jouez avec les Pokémon sauvages pour devenir leur ami.'),
       step('Prenez soin d’eux', 'Au ranch, repas, caresses et compagnie remplissent leurs jauges.'),
       step('Trouvez-leur une famille', 'Chaque famille cherche un compagnon précis. Son don fait grandir le centre.'),
     ),

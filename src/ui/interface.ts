@@ -21,7 +21,7 @@ import { bindShortcuts } from './shortcuts';
 import { Toasts } from './toasts';
 import { Toolbar } from './toolbar';
 import { VisitorList } from './visitorList';
-import { welcome } from './welcome';
+import { beginStory, welcome } from './welcome';
 import { ZoomControls } from './zoomControls';
 
 interface Part {
@@ -116,7 +116,8 @@ export class Interface {
     showFailures(game.startupFailures);
     if (game.unreadableSave !== null) lostNotice.show();
     game.events.on('sceneChanged', () => game.outing && inspector.isOpen && inspector.toggle());
-    if (game.isFirstVisit || game.isConverted) welcome(game, () => menu.open(creatures, () => creatures.show('reserve')));
+    if (game.isFirstVisit) void beginStory(game);
+    else if (game.isConverted) welcome(game, () => menu.open(creatures, () => creatures.show('reserve')));
   }
 
   update(dt: number): void {

@@ -227,6 +227,8 @@
   display: grid;
   gap: 8px;
   width: 292px;
+  max-height: calc(100dvh - 96px);
+  overflow-y: auto;
   padding: 14px;
 }
 

@@ -1,0 +1,70 @@
+/* ── Bande dessinée d'ouverture ─────────────────────────────────────────────── */
+
+.story {
+  max-width: none;
+  max-height: none;
+  width: 100vw;
+  height: 100dvh;
+  padding: 16px;
+  border: 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.story[open] {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 16px;
+}
+
+.story__page {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), var(--panel));
+  gap: var(--gap);
+  place-content: center;
+  cursor: pointer;
+}
+
+.story__panel {
+  opacity: 0;
+  outline: calc(var(--px) * 1) solid var(--wood-dark);
+  image-rendering: pixelated;
+}
+
+.story__panel.is-wide {
+  grid-column: span 2;
+}
+
+.story__panel.is-shown {
+  opacity: 1;
+  animation: story-appear 0.35s ease-out;
+}
+
+.story__panel.is-shown.is-shaken {
+  animation: story-appear 0.2s ease-out, story-shake 0.4s 0.15s linear;
+}
+
+.story__actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+@keyframes story-appear {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes story-shake {
+  20%,
+  60% {
+    transform: translateX(-4px);
+  }
+
+  40%,
+  80% {
+    transform: translateX(4px);
+  }
+}

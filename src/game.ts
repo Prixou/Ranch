@@ -801,9 +801,8 @@ export class Game {
       taken.add(nickname);
       const position = this.starterPlace(places);
       places.push(position);
-      const isShiny = chance(def.variantChance);
-      if (def.dex !== null && isShiny) void this.sprites.preloadPokemon(def.dex, true, false);
-      return { uid: createUid('c'), speciesId, nickname, variant: isShiny, friendship: WELCOME_FRIENDSHIP, hunger: 0.3 + Math.random() * 0.35, energy: 0.6 + Math.random() * 0.4, ...newNature(), location: 'active', position, adoptedAt: Date.now() };
+      // Jamais chromatique : c'est celui que l'on vient de voir dans la bande dessinée.
+      return { uid: createUid('c'), speciesId, nickname, variant: false, friendship: WELCOME_FRIENDSHIP, hunger: 0.3 + Math.random() * 0.35, energy: 0.6 + Math.random() * 0.4, ...newNature(), location: 'active', position, adoptedAt: Date.now() };
     });
   }
 

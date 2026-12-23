@@ -3,6 +3,8 @@ import { USES_PACKS } from '../assets/remoteSprites';
 import { confirmDialog, downloadBlob, fileStamp } from './dialogs';
 import { button, h, longDate, setText } from './dom';
 import { plural } from '../core/text';
+import { tellStory } from './story';
+import { beginStory } from './welcome';
 
 const STATUS_TEXT: Record<SavingStatus, string> = {
   automatic: 'La partie s’enregistre toute seule dans ce navigateur.',
@@ -26,6 +28,7 @@ export class SaveMenu {
     this.sandbox,
     this.sandboxHint,
     USES_PACKS && h('p', { class: 'popup__hint' }, 'Sprites animés : PMDCollab (CC BY-NC 4.0). Sprites fixes : PokeAPI. Pokémon © The Pokémon Company.'),
+    button('Revoir l’histoire', () => this.replayStory()),
     button('Nouvelle partie…', () => void this.startOver(), 'button button--quiet'),
   );
   readonly element = h('div', { class: 'menu__group' }, this.trigger, this.popup, this.file);
@@ -80,7 +83,12 @@ export class SaveMenu {
     });
     if (!confirmed) return;
     this.game.startOver();
-    this.game.toast('Nouveau départ ! La forêt vous attend : touchez Explorer.', 'rare');
+    await beginStory(this.game);
+  }
+
+  private replayStory(): void {
+    this.toggle(false);
+    void tellStory(this.game);
   }
 
   private async import(): Promise<void> {

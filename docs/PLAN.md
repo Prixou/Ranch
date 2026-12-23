@@ -16,9 +16,9 @@ Le joueur est un humain que l'on ne voit jamais : tout se joue à la main, à la
 
 ## Le début de la partie
 
-Le ranch ouvre **vide** : ni Pokémon, ni arbres, ni visiteurs. Tout se débloque en améliorant le centre : arbres à planter au niveau 2, terrains déjà arborés aux niveaux 3, 6 et 9, visites de sauvages plus tard, avec l'encens de la fête foraine.
+Une **bande dessinée sans paroles**, en deux planches de cinq cases, raconte la rencontre avec **Chenipan** : la promenade avec les légumes, l'éternuement, la baie trop haute, la chute, la baie offerte, la caresse, puis le retour sur l'épaule. Il devient le tout premier Pokémon. On n'y voit jamais le visage du joueur. Elle se relit depuis « Sauvegarde → Revoir l'histoire ».
 
-À venir : une courte **introduction en bande dessinée**, où l'on adopte **Chenipan**, le tout premier Pokémon.
+Hormis lui, le ranch ouvre **vide** : ni arbres, ni visiteurs. Tout se débloque en améliorant le centre : arbres à planter au niveau 2, terrains déjà arborés aux niveaux 3, 6 et 9, visites de sauvages plus tard, avec l'encens de la fête foraine.
 
 ## Devenir amis
 
