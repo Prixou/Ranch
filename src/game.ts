@@ -59,12 +59,12 @@ export class Game {
   settings: Settings = { ...DEFAULT_SETTINGS };
   /** Partie d'avant le centre d'adoption, convertie à l'ouverture : l'interface explique ce qui a changé. */
   isConverted = false;
-  /** Vrai si la mascotte vient de rejoindre une partie commencée sans elle. */
-  hasNewMascot = false;
   /** Vrai si aucune partie n'était enregistrée dans ce navigateur. */
   readonly isFirstVisit: boolean;
   /** Partie trouvée au démarrage mais illisible, telle quelle : le joueur peut en récupérer la copie. */
   readonly unreadableSave: string | null;
+  /** Première sortie guidée : on joue, puis, l'ami trouvé, on rentre au ranch. */
+  tutorial: 'play' | 'home' | null = null;
   private readonly storage = new SaveStorage();
   /** Comment va l'enregistrement automatique : l'interface l'affiche dès qu'il ne fonctionne plus. */
   saving: SavingStatus = 'automatic';
@@ -154,14 +154,37 @@ export class Game {
     this.save();
   }
 
+  /** Vrai tant que le joueur n'a encore rencontré personne. */
+  get isNewcomer(): boolean {
+    return this.startupFailures.length === 0 && this.roster.all.length === 0 && this.pokedex.metCount === 0;
+  }
+
+  /** Emmène en forêt, où le premier ami attend ; renvoie son identifiant, ou `null` si la sortie est impossible. */
+  startTutorial(): string | null {
+    const id = this.content.ranch.firstFriend;
+    const biome = this.content.biomes.find(({ species }) => species.some((kind) => kind.id === id));
+    if (!biome) return null;
+    this.explore(biome);
+    const uid = this.outing?.awaitPlayer(biome.species.find((kind) => kind.id === id)!) ?? null;
+    if (uid !== null) this.tutorial = 'play';
+    return uid;
+  }
+
   goHome(): void {
     const { outing } = this;
     if (!outing) return;
     outing.endSearch();
+    const isGuided = this.tutorial === 'home';
+    this.tutorial = null;
     this.centre.biomes[outing.biome.id] = outing.snapshot();
     this.outing = null;
     this.world.garden.catchUp((performance.now() - this.leftRanchAt) / 1000);
     this.events.emit('sceneChanged', undefined);
+    const [friend] = this.roster.in('active');
+    if (isGuided && friend) {
+      this.locate(friend.uid);
+      this.toast(`${friend.nickname} découvre le ranch ! Caressez-le, nourrissez-le, puis ouvrez Adoptions : des familles vous attendent.`, 'rare');
+    }
     this.save();
   }
 
@@ -180,6 +203,7 @@ export class Game {
       adoptedAt: Date.now(),
     };
     this.roster.add(record);
+    if (this.tutorial === 'play') this.tutorial = 'home';
     if (hasRoom) this.world.addActor(record);
     const news = this.noteMeeting(record.speciesId);
     this.events.emit('rosterChanged', undefined);
@@ -202,7 +226,7 @@ export class Game {
   confide(requestId: string, uid: string): Adoption | null {
     const request = this.centre.requests.find(({ id }) => id === requestId);
     const record = this.roster.find(uid);
-    if (!request || record?.location !== 'active' || record.isMascot) return null;
+    if (!request || record?.location !== 'active') return null;
     const species = this.speciesOf(record);
     const rarity = this.rarityOf(species);
     // Un légendaire n'appartient à personne : il ne se confie pas.
@@ -229,7 +253,7 @@ export class Game {
   private fillBoard(): void {
     const wildlife = this.content.biomes.filter((biome) => this.isOpen(biome)).flatMap(({ species }) => species);
     this.centre.fillBoard(() => {
-      const own = pick(this.roster.all.filter((record) => !record.isMascot && this.rarityOf(this.speciesOf(record)) !== 'legendary'));
+      const own = pick(this.roster.all.filter((record) => this.rarityOf(this.speciesOf(record)) !== 'legendary'));
       if (own && (wildlife.length === 0 || chance(0.2))) return this.speciesOf(own);
       const luck = Math.random();
       const rarity: Rarity = luck < 0.65 ? 'common' : luck < 0.93 ? 'uncommon' : 'rare';
@@ -376,7 +400,7 @@ export class Game {
   /** Départ définitif. */
   release(uid: string): void {
     const record = this.roster.find(uid);
-    if (!record || record.isMascot) return;
+    if (!record) return;
     this.world.removeActor(uid);
     this.roster.remove(uid);
     if (this.view.selectedUid === uid) this.select(null);
@@ -637,6 +661,7 @@ export class Game {
   }
 
   private restore(save: SaveFile | null): void {
+    this.tutorial = null;
     if (this.outing) {
       this.outing = null;
       this.events.emit('sceneChanged', undefined);
@@ -661,7 +686,6 @@ export class Game {
       this.world.clock.day = 1;
       this.roster.replaceAll(this.createStarters());
     }
-    this.hasNewMascot = this.welcomeMascot() && save !== null;
     this.pokedex.replaceAll(save?.pokedex ?? { seen: [], met: [] });
     for (const { speciesId } of this.roster.all) this.pokedex.meet(speciesId);
     // Une limite abaissée depuis (ou un fichier importé) ne doit pas surcharger l'enclos. Mais si un registre
@@ -792,21 +816,7 @@ export class Game {
     return this.pokedex.meet(speciesId) ? ` Nouvelle espèce au Pokédex : ${this.pokedex.metCount} sur ${this.content.species.size}.` : '';
   }
 
-  /**
-   * Installe la mascotte si la partie ne l'a pas encore ; renvoie vrai si elle arrive. Le premier
-   * pensionnaire de son espèce prend le rôle, avec son surnom et son amitié ; sinon, elle s'ajoute aux autres.
-   */
-  private welcomeMascot(): boolean {
-    const def = this.content.species.get(this.content.ranch.mascot ?? '');
-    if (!def || this.roster.all.some((record) => record.isMascot)) return false;
-    const [elder] = this.roster.all.filter(({ speciesId }) => speciesId === def.id).sort((a, b) => a.adoptedAt - b.adoptedAt);
-    if (elder) Object.assign(elder, { isMascot: true, variant: true });
-    else this.roster.add({ ...this.createStarter(def, def.name, []), variant: true, isMascot: true });
-    if (def.dex !== null) void this.sprites.preloadPokemon(def.dex, true, false);
-    return true;
-  }
-
-  /** Premiers pensionnaires : ceux de ranch_config.json. La mascotte s'y ajoute. */
+  /** Premiers pensionnaires : ceux de ranch_config.json. Sans aucun, le ranch ouvre vide. */
   private createStarters(): CreatureRecord[] {
     const { species, ranch } = this.content;
     const starters = ranch.starters.filter((id) => species.has(id));
@@ -816,16 +826,12 @@ export class Game {
       const def = species.get(speciesId)!;
       const nickname = this.freshNickname(def, taken);
       taken.add(nickname);
-      const record = this.createStarter(def, nickname, places);
-      places.push(record.position!);
-      return record;
+      const position = this.starterPlace(places);
+      places.push(position);
+      const isShiny = chance(def.variantChance);
+      if (def.dex !== null && isShiny) void this.sprites.preloadPokemon(def.dex, true, false);
+      return { uid: createUid('c'), speciesId, nickname, variant: isShiny, friendship: WELCOME_FRIENDSHIP, hunger: 0.3 + Math.random() * 0.35, energy: 0.6 + Math.random() * 0.4, ...newNature(), location: 'active', position, adoptedAt: Date.now() };
     });
-  }
-
-  private createStarter({ id, dex, variantChance }: SpeciesDef, nickname: string, others: readonly Point[]): CreatureRecord {
-    const variant = chance(variantChance);
-    if (dex !== null && variant) void this.sprites.preloadPokemon(dex, true, false);
-    return { uid: createUid('c'), speciesId: id, nickname, variant, friendship: WELCOME_FRIENDSHIP, hunger: 0.3 + Math.random() * 0.35, energy: 0.6 + Math.random() * 0.4, ...newNature(), location: 'active', position: this.starterPlace(others), adoptedAt: Date.now() };
   }
 
   /** Place libre dans la vue d'ouverture : la plus à l'écart des pensionnaires déjà installés. */

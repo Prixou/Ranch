@@ -116,8 +116,7 @@ export class Interface {
     showFailures(game.startupFailures);
     if (game.unreadableSave !== null) lostNotice.show();
     game.events.on('sceneChanged', () => game.outing && inspector.isOpen && inspector.toggle());
-    if (game.isFirstVisit || game.isConverted) welcome(game, () => menu.open(creatures, () => creatures.show('reserve')));
-    else if (game.hasNewMascot) game.toast('Un Chenipan tout doré a rejoint le centre. Son histoire est dans sa fiche : « Souvenirs ».', 'rare');
+    if (game.isFirstVisit || game.isConverted || game.isNewcomer) welcome(game, () => menu.open(creatures, () => creatures.show('reserve')));
   }
 
   update(dt: number): void {

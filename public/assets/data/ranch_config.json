@@ -106,7 +106,7 @@
     "berries": { "min": 4, "max": 9 },
     "souvenirChance": 0.4
   },
-  "mascot": "pokemon_0010",
+  "firstFriend": "pokemon_0010",
   "starters": [],
   "nicknames": [],
   "dayNight": {

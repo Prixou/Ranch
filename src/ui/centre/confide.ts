@@ -7,7 +7,6 @@ import { amount } from '../coins';
 import { confirmDialog } from '../dialogs';
 import { h } from '../dom';
 import { speciesPortrait } from '../images';
-import { hasMemoryAt } from '../memories';
 import { familyPortrait } from './family';
 
 export const stars = (count: number): HTMLElement =>
@@ -18,7 +17,6 @@ export function chooseCompanion(game: Game, request: RequestRecord): Promise<voi
   return new Promise((resolve) => {
     const candidates = game.roster
       .in('active')
-      .filter(({ isMascot }) => !isMascot)
       .map((record) => ({ record, species: game.speciesOf(record), match: matchOf(request, record, game.speciesOf(record)) }))
       .filter(({ species }) => game.rarityOf(species) !== 'legendary')
       .sort((a, b) => b.match.stars - a.match.stars);
@@ -27,7 +25,7 @@ export function chooseCompanion(game: Game, request: RequestRecord): Promise<voi
       'dialog',
       { class: 'dialog companions', attrs: { 'aria-labelledby': 'companions-title' } },
       h('h2', { id: 'companions-title' }, `Pour la famille ${request.family}`),
-      h('p', { class: 'dialog__details' }, candidates.length > 0 ? 'Il faut au moins une étoile. Plus il y en a, plus le don sera généreux.' : 'Personne à confier au ranch pour l’instant : allez d’abord explorer, ou faites venir quelqu’un du PC.'),
+      h('p', { class: 'dialog__details' }, candidates.length > 0 ? 'Il faut au moins une étoile. Plus il y en a, plus le don sera généreux.' : 'Le ranch est vide : allez d’abord explorer, ou faites venir quelqu’un du PC.'),
       h(
         'ul',
         { class: 'companions__list' },
@@ -90,11 +88,7 @@ function celebrate(game: Game, record: CreatureRecord, { request, stars: count, 
     h('p', { class: 'farewell__reputation' }, `Réputation : +${reputation}${newLevel ? ` · Le centre passe au niveau ${newLevel} !` : ''}`),
     h('form', { method: 'dialog', class: 'dialog__actions' }, h('button', { class: 'button button--primary' }, `Au revoir, ${record.nickname} !`)),
   );
-  dialog.addEventListener('close', () => {
-    dialog.remove();
-    const mascot = game.roster.all.find(({ isMascot }) => isMascot);
-    if (mascot && newLevel && hasMemoryAt(newLevel)) game.toast(`Un nouveau souvenir vous revient : il est dans la fiche de ${mascot.nickname}.`, 'rare');
-  });
+  dialog.addEventListener('close', () => dialog.remove());
   document.body.append(dialog);
   dialog.showModal();
 }

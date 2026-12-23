@@ -40,6 +40,7 @@ export class Playground {
     game.events.on('wildApproached', ({ uid }) => this.meet(uid));
     this.dialog.addEventListener('close', () => {
       if (!game.outing?.search) this.leave();
+      if (game.tutorial === 'home') game.goHome();
     });
     game.events.on('sceneChanged', () => {
       if (!game.outing) this.leave();
@@ -231,7 +232,7 @@ export class Playground {
         h('p', {}, record.location === 'active' ? 'Il file au ranch, où il vous attendra.' : 'Le ranch est complet : il vous attend au PC.'),
         loot,
         reward > 0 && h('p', { class: 'play__small' }, `+${reward} pièces pour la médaille d’or`),
-        h('div', { class: 'dialog__actions' }, button('Super !', () => this.dialog.close(), 'button button--primary')),
+        h('div', { class: 'dialog__actions' }, button(game.tutorial === 'home' ? 'Rentrer au ranch' : 'Super !', () => this.dialog.close(), 'button button--primary')),
       );
       return;
     }

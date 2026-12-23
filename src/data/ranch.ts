@@ -110,7 +110,7 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics, file = 
     evolution: readEvolution(root.child('evolution')),
     eggs: readEggs(root.child('eggs')),
     gifts: readGifts(root.child('gifts')),
-    mascot: root.optionalText('mascot'),
+    firstFriend: root.optionalText('firstFriend'),
     starters: root.texts('starters'),
     nicknames: root.texts('nicknames'),
     dayNight: readDayNight(root.child('dayNight')),

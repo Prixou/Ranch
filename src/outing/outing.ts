@@ -1,8 +1,9 @@
 import type { SpriteBank } from '../assets/bank';
-import { newNature } from '../centre/nature';
+import { CHARACTER_INFO, newNature } from '../centre/nature';
 import { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { chance, createUid, distance, randomBetween } from '../core/math';
+import { CHARACTERS } from '../core/types';
 import type { BiomeDef, BiomeSpecies, CreatureRecord, GameContent, Medal, Point, Rarity, WildGroup, WildRecord } from '../core/types';
 import { contentOf } from '../data/biomes';
 import type { Diagnostics } from '../data/diagnostics';
@@ -128,6 +129,14 @@ export class Outing {
     this.search = null;
   }
 
+  /** Tutoriel : un Pokémon attend au centre de la vue, d'humeur à cueillir des baies. */
+  awaitPlayer(kind: BiomeSpecies): string | null {
+    const position = this.world.terrain.randomWalkable(this.biome.place.view, 20, 90);
+    const character = CHARACTERS.find((name) => CHARACTER_INFO[name].game === 'berries');
+    const creature = this.arrive(kind, false, { variant: false, ...(position && { position }), ...newNature(character) });
+    return creature?.uid ?? null;
+  }
+
   /** Il quitte la forêt pour le ranch. */
   leave(uid: string): void {
     this.world.removeActor(uid);
@@ -172,9 +181,9 @@ export class Outing {
     return around.find((_, i) => (luck -= weights[i]!) < 0);
   }
 
-  private arrive(kind: BiomeSpecies | undefined, isHidden = false): void {
+  private arrive(kind: BiomeSpecies | undefined, isHidden = false, traits: Partial<CreatureRecord> = {}): CreatureRecord | null {
     const species = kind && this.content.species.get(kind.id);
-    if (!species) return;
+    if (!species) return null;
     const variant = chance(species.variantChance);
     const creature: CreatureRecord = {
       uid: createUid('w'),
@@ -188,9 +197,11 @@ export class Outing {
       location: 'active',
       position: this.freeSpot(isHidden),
       adoptedAt: Date.now(),
+      ...traits,
     };
     this.wild.push({ creature, wins: 0 });
     this.show(creature);
+    return creature;
   }
 
   private show(creature: CreatureRecord): void {
