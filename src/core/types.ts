@@ -75,8 +75,6 @@ export interface SpeciesDef {
   animations: Partial<Record<AnimKey, SpriteDef>>;
   /** Bloc d'origine tel qu'écrit dans creatures.json, conservé pour l'inspecteur. */
   raw: Record<string, unknown>;
-  /** Vrai pour une espèce citée par la sauvegarde mais absente de creatures.json. */
-  unknown: boolean;
 }
 
 // ── items.json ───────────────────────────────────────────────────────────────

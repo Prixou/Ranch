@@ -232,8 +232,9 @@ export class Renderer {
   }
 }
 
-/** Agrandissement qui donne à peu près cette hauteur, en gardant des pixels entiers quand l'image est agrandie. */
+/** Agrandissement qui donne cette hauteur, arrondi à des pixels entiers tant que l'écart de taille reste discret. */
 function scaleToHeight(image: { height: number }, height: number): number {
   const scale = height / image.height;
-  return scale > 1 ? Math.round(scale) : scale;
+  const whole = Math.round(scale);
+  return Math.abs(whole / scale - 1) < 0.15 ? whole : scale;
 }

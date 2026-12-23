@@ -32,17 +32,17 @@ export const gather: Behaviour = {
     if (!call || world.time > call.endsAt + mind.duration) return 'idle';
     const progress = followCourse(self, dt, runningPace(self, 1.9, 95));
     if (progress === 'moving') return null;
-    const place = call.places.get(self);
-    if (progress === 'blocked' && place && distance(self, place) > CLOSE_ENOUGH) {
-      setCourse(self, world, world.terrain.nearestWalkable(place));
-      return null;
-    }
 
     self.mood = 'happy';
     self.face(call);
     mind.timer -= dt;
     if (mind.timer <= 0) {
       mind.timer = randomBetween(0.9, 1.7);
+      const place = call.places.get(self);
+      if (place && self.species.speed > 0 && distance(self, place) > CLOSE_ENOUGH && setCourse(self, world, world.terrain.nearestWalkable(place))) {
+        self.mood = 'idle';
+        return null;
+      }
       self.hop(100);
       if (chance(0.35)) world.emote(self, chance(0.5) ? 'heart' : 'music');
     }

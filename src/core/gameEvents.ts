@@ -16,7 +16,6 @@ export interface GameEvents {
   contentReloaded: undefined;
   /** L'inspecteur a modifié une espèce en direct. */
   speciesEdited: { speciesId: string };
-  inspectorToggled: { open: boolean };
   /** La densité de l'écran a changé : zoom du navigateur, ou fenêtre déplacée sur un autre écran. */
   densityChanged: undefined;
   /** L'enregistrement automatique s'est arrêté, ou refonctionne. */

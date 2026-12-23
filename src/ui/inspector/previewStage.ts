@@ -1,5 +1,4 @@
 import type { AnimState, Direction, SpeciesDef } from '../../core/types';
-import { clamp } from '../../core/math';
 import type { Game } from '../../game';
 import { drawActor, placeActor, type PlacedSprite } from '../../render/actorSprite';
 import { Camera } from '../../render/camera';
@@ -62,12 +61,15 @@ export class PreviewStage {
     return sprite;
   }
 
-  /** Pose les pieds au centre, vers le bas de l'aperçu, au plus grand zoom entier possible. */
+  /** Pose les pieds au centre, vers le bas de l'aperçu, au plus grand zoom entier possible ; un dessin immense est réduit pour tenir. */
   private frameCamera({ species, record }: Actor, width: number, height: number): void {
     const { sheet } = this.game.sprites.animation(species, this.state, record.variant);
-    const scale = Math.max(species.scale, this.initialScale * HEADROOM);
-    const fit = Math.min(width / (sheet.frameWidth * scale), (height * 0.8) / (sheet.frameHeight * scale));
-    Object.assign(this.camera, { width, height, zoom: clamp(Math.floor(fit), 1, Math.round(MAX_ZOOM * window.devicePixelRatio)), x: 0 });
+    const fit = (scale: number): number => Math.min(width / (sheet.frameWidth * scale), (height * 0.8) / (sheet.frameHeight * scale));
+    const roomy = fit(Math.max(species.scale, this.initialScale * HEADROOM));
+    const tight = fit(species.scale);
+    const wanted = roomy >= 1 ? roomy : tight >= 1 ? tight : tight / HEADROOM;
+    const zoom = wanted >= 1 ? Math.min(Math.floor(wanted), Math.round(MAX_ZOOM * window.devicePixelRatio)) : wanted;
+    Object.assign(this.camera, { width, height, zoom, x: 0 });
     this.camera.y = -(height * 0.3) / this.camera.zoom;
   }
 

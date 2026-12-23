@@ -99,7 +99,7 @@ function readRecord(entry: JsonObject): CreatureRecord | null {
   return {
     uid: typeof entry.uid === 'string' && entry.uid !== '' ? entry.uid : createUid('c'),
     speciesId,
-    nickname: legacy ? legacy.name : rawName || speciesId,
+    nickname: rawName || legacy?.name || speciesId,
     variant: entry.shiny === true || entry.variant === true,
     friendship: number(entry.friendship, 0, 0, 100),
     hunger: number(entry.hunger, 0.3, 0, 1),

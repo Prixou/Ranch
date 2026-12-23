@@ -17,10 +17,13 @@ export class SliderField {
   private readonly range: HTMLInputElement;
   private readonly number: HTMLInputElement;
   private value = 0;
+  /** Course normale du curseur, hors valeur exceptionnelle. */
+  private bounds: { min: number; max: number };
   readonly element: HTMLElement;
 
   constructor(options: SliderOptions) {
     const { name, help, min, max, step, action } = options;
+    this.bounds = { min, max };
     const onInput = (event: Event): void => {
       const value = (event.target as HTMLInputElement).valueAsNumber;
       if (!Number.isFinite(value)) return;
@@ -34,7 +37,7 @@ export class SliderField {
       step: String(step),
       attrs: { 'aria-label': `${name}, valeur exacte` },
       // En quittant le champ, il montre la valeur en vigueur, même s'il a été vidé ou si elle a été bornée.
-      on: { input: onInput, blur: () => (this.number.value = String(this.value)) },
+      on: { input: onInput, blur: () => this.settle() },
     });
     this.element = h('div', { class: 'setting', title: help }, h('span', { class: 'setting__name' }, name), this.range, this.number, action);
     this.set(min);
@@ -42,7 +45,7 @@ export class SliderField {
 
   /**
    * Affiche `value` ; `source` désigne le champ en cours de saisie, à ne pas réécrire. La course du curseur
-   * s'élargit au besoin mais ne se resserre jamais d'elle-même : il s'emballerait sous la souris.
+   * s'élargit au besoin mais ne se resserre pas ici (voir `settle`) : il s'emballerait sous la souris.
    */
   set(value: number, source?: HTMLInputElement): void {
     this.value = value;
@@ -53,8 +56,17 @@ export class SliderField {
   }
 
   setRange(min: number, max: number, step: number): void {
-    Object.assign(this.range, { min: String(min), max: String(max), step: String(step) });
-    this.number.step = String(step);
+    this.bounds = { min, max };
+    this.range.step = this.number.step = String(step);
+    this.settle();
+  }
+
+  /** Une fois la saisie finie : la course redevient la plus fine possible et le champ montre la valeur en vigueur. */
+  settle(): void {
+    const { bounds, value } = this;
+    this.range.min = String(Math.min(bounds.min, value));
+    this.range.max = String(Math.max(bounds.max, value));
+    this.range.value = this.number.value = String(value);
   }
 }
 

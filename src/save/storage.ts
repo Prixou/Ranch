@@ -8,17 +8,18 @@ const TAB_KEY = 'ranch-creatures.onglet';
 
 /** Sauvegarde dans le navigateur. Un stockage plein ou désactivé n'empêche jamais de jouer. */
 export class SaveStorage {
-  /** Texte de la dernière partie si elle s'est révélée illisible ; une copie reste aussi dans le navigateur. */
-  unreadable: string | null = null;
+  /**
+   * Dernière partie qui n'a pas pu être relue, en tout ou en partie. Une copie reste dans le navigateur,
+   * proposée à chaque ouverture, tant que le joueur ne l'a pas récupérée.
+   */
+  unreadable: string | null = this.load(BROKEN_KEY);
   private readonly tab = createUid('onglet');
-
-  constructor() {
-    this.store(TAB_KEY, this.tab);
-  }
+  /** Faux si le stockage est plein ou interdit : l'onglet noté est alors un ancien, qui ne prouve rien. */
+  private readonly isTabNoted = this.store(TAB_KEY, this.tab);
 
   /** Vrai si la partie a été rouverte depuis dans un autre onglet, seul autorisé à enregistrer. */
   get isOutdated(): boolean {
-    return (this.load(TAB_KEY) ?? this.tab) !== this.tab;
+    return this.isTabNoted && (this.load(TAB_KEY) ?? this.tab) !== this.tab;
   }
 
   /** Relit la dernière partie ; `null` s'il n'y en a pas ou si elle est illisible. */
@@ -26,13 +27,28 @@ export class SaveStorage {
     const text = this.load(KEY);
     if (text === null) return null;
     try {
-      return parseSaveFile(text).save;
+      const { save, skipped } = parseSaveFile(text);
+      if (skipped > 0) this.setAside(text);
+      return save;
     } catch (error) {
       console.warn('Sauvegarde du navigateur illisible, une nouvelle partie commence', error);
-      this.unreadable = text;
-      this.store(BROKEN_KEY, text);
+      this.setAside(text);
       return null;
     }
+  }
+
+  /** Le joueur a récupéré la copie de la partie illisible : inutile de la lui proposer encore. */
+  forgetUnreadable(): void {
+    try {
+      localStorage.removeItem(BROKEN_KEY);
+    } catch {
+      // Stockage interdit : il n'y avait rien à effacer.
+    }
+  }
+
+  private setAside(text: string): void {
+    this.unreadable = text;
+    this.store(BROKEN_KEY, text);
   }
 
   /** Renvoie `false` si le navigateur refuse d'enregistrer. */

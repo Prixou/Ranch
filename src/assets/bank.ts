@@ -17,7 +17,7 @@ import {
 import type { Diagnostics } from '../data/diagnostics';
 import { pmdSpriteBaseUrl, pokemonSpriteUrl, speciesFolder } from '../data/species';
 import type { AssetLoader, LoadedImage } from './loader';
-import { recolorVariant, shiftDominantHue, type ImageSource } from './pixels';
+import { coatHue, recolorVariant, shiftDominantHue, type ImageSource } from './pixels';
 import { parsePmdAnimData, type PmdAnimData } from './pmd';
 import { SpriteSheet } from './sheet';
 
@@ -73,6 +73,8 @@ export class SpriteBank {
   private readonly sheets = new Map<string, SpriteSheet>();
   private readonly choices = new Map<string, AnimationChoice>();
   private readonly recolored = new Map<string, SpriteSheet>();
+  /** Teinte du pelage de chaque espèce, relevée une seule fois : toutes ses images changent ainsi de la même façon. */
+  private readonly coats = new Map<string, number | null>();
   private readonly pmdBundles = new Map<string, PmdBundle>();
   private readonly pmdPending = new Map<string, Promise<PmdBundle>>();
   private readonly remoteSheets = new Map<string, SpriteSheet>();
@@ -262,6 +264,7 @@ export class SpriteBank {
   buildSpecies(species: SpeciesDef): void {
     if (species.dex !== null) return;
     const folder = speciesFolder(species.id);
+    this.coats.delete(species.id);
     for (const key of this.choices.keys()) if (key.startsWith(`${species.id}/`)) this.choices.delete(key);
     for (const key of this.recolored.keys()) if (key.startsWith(folder)) this.recolored.delete(key);
     for (const key of ANIM_KEYS) {
@@ -326,7 +329,7 @@ export class SpriteBank {
       const ownVariant = variant && this.sheets.has(`${speciesFolder(species.id)}variant`);
       const icon = species.icon ? this.images.get(speciesFolder(species.id) + species.icon) : undefined;
       if (icon && !ownVariant) {
-        const image = variant ? this.recolor(`${icon.path}#icon`, icon.bitmap) : icon.bitmap;
+        const image = variant ? this.recolor(species, `${icon.path}#icon`, icon.bitmap) : icon.bitmap;
         return { image, area: { x: 0, y: 0, width: icon.width, height: icon.height } };
       }
     }
@@ -390,17 +393,27 @@ export class SpriteBank {
     if (normal.sheet.isMissing) return normal;
     let sheet = this.recolored.get(normal.sheet.path + normal.sheet.def.mode);
     if (!sheet || sheet.def !== normal.sheet.def) {
-      sheet = normal.sheet.withImage(recolorVariant(normal.sheet.image, VARIANT_HUE_SHIFT));
+      sheet = normal.sheet.withImage(this.dye(species, normal.sheet.image));
       this.recolored.set(normal.sheet.path + normal.sheet.def.mode, sheet);
     }
     return { ...normal, sheet };
   }
 
-  private recolor(key: string, image: ImageSource): ImageSource {
+  private dye(species: SpeciesDef, image: ImageSource): ImageSource {
+    let coat = this.coats.get(species.id);
+    if (coat === undefined) {
+      const { sheet } = this.animation(species, 'idle', false);
+      coat = coatHue(sheet.isMissing ? image : sheet.image, VARIANT_HUE_SHIFT);
+      this.coats.set(species.id, coat);
+    }
+    return recolorVariant(image, coat, VARIANT_HUE_SHIFT);
+  }
+
+  private recolor(species: SpeciesDef, key: string, image: ImageSource): ImageSource {
     let sheet = this.recolored.get(key);
     if (!sheet) {
       const def: SpriteDef = { file: key, mode: 'single_png', frameWidth: null, frameHeight: null, frameCount: 1, fps: 0, rowOrder: ['down', 'left', 'right', 'up'] };
-      sheet = new SpriteSheet(key, recolorVariant(image, VARIANT_HUE_SHIFT), def);
+      sheet = new SpriteSheet(key, this.dye(species, image), def);
       this.recolored.set(key, sheet);
     }
     return sheet.image;

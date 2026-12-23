@@ -32,6 +32,8 @@ export interface Mind {
   targetId: string | null;
   /** Point de chute (dépose), ou position du curseur (créature portée). */
   slot: Point | null;
+  /** Installée pour l'état courant : seul un écart net la remet en marche. */
+  isSettled: boolean;
   socialCooldown: number;
   playCooldown: number;
   hungerSignal: number;
@@ -83,6 +85,7 @@ export class Actor implements Body {
     stuckFor: 0,
     targetId: null,
     slot: null,
+    isSettled: false,
     socialCooldown: 4 + Math.random() * 12,
     playCooldown: 0,
     hungerSignal: 5 + Math.random() * 10,
