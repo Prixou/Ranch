@@ -79,12 +79,14 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics, file = 
     walkableZones,
     obstacles: root.children('obstacles').map((zone) => readArea(zone, tileSize)),
     decor: root.children('decor').map((reader) => ({ item: reader.text('item', ''), ...point(reader, 0, 0) })),
-    fences: root.children('fences').map((reader) => ({
-      item: reader.text('item', 'fence'),
-      fromX: px(reader.number('fromX', 0, across)),
-      toX: px(reader.number('toX', cols, across)),
-      y: px(reader.number('y', 0, down)),
-    })),
+    fences: root.children('fences').map((reader) => {
+      const isColumn = reader.has('x');
+      const x = isColumn ? reader.number('x', 0, across) : 0;
+      const y = isColumn ? 0 : reader.number('y', 0, down);
+      const from = isColumn ? { x, y: reader.number('fromY', 0, down) } : { x: reader.number('fromX', 0, across), y };
+      const to = isColumn ? { x, y: reader.number('toY', rows, down) } : { x: reader.number('toX', cols, across), y };
+      return { item: reader.text('item', isColumn ? 'fence_side' : 'fence'), from: { x: px(from.x), y: px(from.y) }, to: { x: px(to.x), y: px(to.y) } };
+    }),
     scatter: root.children('scatter').map((reader, index) => ({
       item: reader.text('item', ''),
       x: px(reader.number('x', 0, across)),

@@ -56,6 +56,8 @@ public/assets/
 │   ├── path_tile.png         chemin (sert aussi de sable au bord de l'eau)
 │   ├── water_tile.png        eau
 │   ├── fence.png             un tronçon de clôture
+│   ├── fence_side, fence_post, gate .png   clôture vue de côté, poteau d'angle, portail
+│   ├── sign, woodpile .png   panneau, tas de bois
 │   ├── barn.png              grange
 │   ├── tree.png              arbre
 │   ├── decor_flower.png      fleurs
@@ -413,7 +415,7 @@ La carte se dessine au clavier, une lettre par case :
 | `map.tiles` | Les trois images de sol |
 | `walkableZones` | Les zones où les créatures se promènent. L'eau en est retirée automatiquement |
 | `obstacles` | Zones interdites supplémentaires, même invisibles |
-| `fences` | Rangées de clôture : `fromX`, `toX`, `y`. Le pas suit la largeur de votre image |
+| `fences` | Rangées de clôture. Horizontale : `fromX`, `toX`, `y`, au pas de la largeur de votre image. Verticale : `x`, `fromY`, `toY`, un poteau par case |
 | `decor` | Objets posés un par un : `item`, `x`, `y` |
 | `scatter` | Semis d'objets dans une zone : `spacing` (écart), `jitter` (désordre), `density` (de 0 à 1), `seed` (change la répartition) |
 | `spawn` | Où arrivent les créatures adoptées ou sorties du PC |

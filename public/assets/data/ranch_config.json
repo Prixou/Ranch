@@ -47,13 +47,37 @@
   "fences": [
     { "item": "fence", "fromX": 2.5, "toX": 37.5, "y": 5.7 },
     { "item": "fence", "fromX": 2.5, "toX": 16.5, "y": 23.3 },
-    { "item": "fence", "fromX": 19.5, "toX": 37.5, "y": 23.3 }
+    { "item": "fence", "fromX": 19.5, "toX": 37.5, "y": 23.3 },
+    { "item": "gate", "fromX": 16.5, "toX": 19.5, "y": 23.32 },
+    { "item": "fence_side", "x": 2.5, "fromY": 5.7, "toY": 23.33 },
+    { "item": "fence_side", "x": 37.5, "fromY": 5.7, "toY": 23.33 }
   ],
   "decor": [
-    { "item": "barn", "x": 9.3, "y": 9.6 }
+    { "item": "barn", "x": 9.3, "y": 9.6 },
+    { "item": "fence_post", "x": 2.5, "y": 5.71 },
+    { "item": "fence_post", "x": 37.5, "y": 5.71 },
+    { "item": "sign", "x": 20.4, "y": 24.6 },
+    { "item": "woodpile", "x": 14.2, "y": 4.9 },
+    { "item": "hay_bale", "x": 16.4, "y": 4.6 },
+    { "item": "hay_bale", "x": 17.5, "y": 5.0 },
+    { "item": "log", "x": 25.5, "y": 4.7 },
+    { "item": "log", "x": 12.4, "y": 24.7 },
+    { "item": "stone", "x": 38.9, "y": 14.4 }
   ],
   "scatter": [
-    { "item": "decor_flower", "x": 3.4, "y": 6.6, "width": 33, "height": 16, "spacing": 2.3, "jitter": 0.95, "density": 0.4, "seed": 21 }
+    { "item": "decor_flower", "x": 3.4, "y": 6.6, "width": 33, "height": 16, "spacing": 2.3, "jitter": 0.95, "density": 0.4, "seed": 21 },
+    { "item": "pine", "x": -0.5, "y": 1.2, "width": 41, "height": 1.7, "spacing": 1.9, "jitter": 0.5, "density": 0.92, "seed": 71 },
+    { "item": "tree", "x": 0, "y": 2.6, "width": 40, "height": 1.9, "spacing": 3.1, "jitter": 0.8, "density": 0.5, "seed": 72 },
+    { "item": "tree", "x": -0.2, "y": 5.6, "width": 1.9, "height": 17, "spacing": 2.6, "jitter": 0.35, "density": 0.8, "seed": 73 },
+    { "item": "pine", "x": 38.1, "y": 5.6, "width": 1.9, "height": 17, "spacing": 2.4, "jitter": 0.35, "density": 1, "seed": 74 },
+    { "item": "bush", "x": 0, "y": 3.4, "width": 40, "height": 1.9, "spacing": 2.2, "jitter": 0.8, "density": 0.35, "seed": 75 },
+    { "item": "bush", "x": 0, "y": 23.7, "width": 40, "height": 1.4, "spacing": 1.6, "jitter": 0.7, "density": 0.3, "seed": 76 },
+    { "item": "stone", "x": 0, "y": 23.8, "width": 40, "height": 1.2, "spacing": 1.5, "jitter": 0.8, "density": 0.1, "seed": 77 },
+    { "item": "mushrooms", "x": 0, "y": 3, "width": 40, "height": 2.2, "spacing": 2.4, "jitter": 0.9, "density": 0.25, "seed": 78 },
+    { "item": "decor_flower", "x": 0, "y": 2.4, "width": 40, "height": 2.4, "spacing": 1.8, "jitter": 0.95, "density": 0.4, "seed": 79 },
+    { "item": "decor_flower", "x": 0, "y": 23.7, "width": 40, "height": 1.2, "spacing": 1.4, "jitter": 0.9, "density": 0.5, "seed": 80 },
+    { "item": "decor_flower", "x": 0, "y": 5.7, "width": 2.2, "height": 17.4, "spacing": 1.7, "jitter": 0.9, "density": 0.4, "seed": 81 },
+    { "item": "decor_flower", "x": 37.9, "y": 5.7, "width": 2.1, "height": 17.4, "spacing": 1.7, "jitter": 0.9, "density": 0.4, "seed": 82 }
   ],
   "spawn": { "x": 9.4, "y": 10.4 },
   "view": { "x": 15.4, "y": 10.9 },

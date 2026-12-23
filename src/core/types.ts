@@ -187,12 +187,11 @@ export interface DecorPlacement extends Point {
   item: string;
 }
 
-/** Rangée de segments (clôture) posés côte à côte de `fromX` à `toX`. */
+/** Rangée de clôture : horizontale, ou verticale si `from` et `to` ont la même abscisse. */
 export interface DecorRow {
   item: string;
-  fromX: number;
-  toX: number;
-  y: number;
+  from: Point;
+  to: Point;
 }
 
 /** Semis automatique et reproductible (forêt, fleurs…) dans une zone. */

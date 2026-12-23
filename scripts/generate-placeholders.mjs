@@ -953,6 +953,61 @@ function fence() {
   return contour(image);
 }
 
+/** Poteau seul, de 8 pixels de large, planté en (x, y) : le même que sur la clôture de face. */
+function post(image, x, y) {
+  const head = ['..3333..', '.344332.', '34443322', '44433322'];
+  const grain = ['33322211', '33322221', '33222211', '33322221', '33322121', '33322221'];
+  const rows = [...head, ...Array.from({ length: 19 }, (_, i) => grain[i % grain.length])];
+  stamp(image, x, y - rows.length, rows, Object.fromEntries(BOIS.map((tone, i) => [i, tone])));
+}
+
+function fencePost() {
+  const image = new Raster(12, 28);
+  post(image, 2, 27);
+  return contour(image);
+}
+
+/** Clôture vue en enfilade : la traverse part du poteau et file vers celui du fond. */
+function fenceSide() {
+  const image = new Raster(12, 54);
+  const tones = [4, 3, 3, 2, 1, 0];
+  image.rect(3, 1, 6, 36, (px, py) => BOIS[(py * 7 + px * 3) % 19 === 0 ? 1 : tones[px - 3]]);
+  post(image, 2, 53);
+  return contour(image);
+}
+
+/** Portail à deux battants, fermé : il barre le sentier. */
+function gate() {
+  const image = new Raster(96, 36);
+  const plank = (y) => image.rect(4, y, 88, 5, (px, py) => BOIS[[3, 2, 2, 2, 1][py - y]]);
+  for (const [x0, x1] of [[13, 44], [82, 51]]) for (let t = 0; t <= 40; t++) image.rect(Math.round(lerp(x0, x1, t / 40)), Math.round(lerp(29, 15, t / 40)), 3, 4, BOIS[1]);
+  for (const y of [13, 20, 27]) plank(y);
+  for (const x of [43, 49]) image.rect(x, 10, 4, 24, (px) => BOIS[px === x ? 3 : px === x + 3 ? 1 : 2]);
+  image.rect(45, 19, 6, 4, PIERRE[3]).rect(45, 22, 6, 1, PIERRE[1]);
+  for (const x of [3, 85]) post(image, x, 35);
+  return contour(image);
+}
+
+/** Panneau de bois, une flèche peinte dessus. */
+function sign() {
+  const image = new Raster(32, 38);
+  image.rect(14, 10, 4, 27, (px) => BOIS[px < 15 ? 3 : px > 16 ? 0 : 1]);
+  image.polygon([[2, 5], [24, 5], [30, 12], [24, 19], [2, 19]], (x, y) => BOIS[y < 7 ? 4 : y > 17 ? 1 : (x * 5 + y * 11) % 17 === 0 ? 2 : 3]);
+  image.rect(7, 11, 12, 2, BOIS[0]).rect(15, 9, 2, 6, BOIS[0]).rect(17, 10, 2, 4, BOIS[0]);
+  image.ellipse(12, 36, 5, 1.8, HERBE[1]).ellipse(20, 36, 5, 1.8, HERBE[2]);
+  return contour(image);
+}
+
+/** Bûches empilées pour l'hiver. */
+function woodpile() {
+  const image = new Raster(48, 32);
+  [[4, 21], [17, 21], [30, 21], [10, 11], [23, 11], [17, 2]].forEach(([x, y]) => {
+    const [cx, cy] = [x + 6.5, y + 5];
+    image.ellipse(cx, cy, 6.4, 5.4, ECORCE[1]).ellipse(cx, cy, 5, 4.2, BOIS[4]).ellipse(cx, cy, 3.4, 2.8, BOIS[3]).ellipse(cx, cy, 1.4, 1.1, BOIS[2]);
+  });
+  return contour(image);
+}
+
 function tree() {
   const image = new Raster(72, 88);
   const roots = [-1, 1].map((side) => limb([36, 74], [36 + side * 4, 83], [36 + side * 10, 85.4], [5, 4, 1.4]));
@@ -1826,6 +1881,11 @@ const IMAGES = {
   'environment/path_tile.png': [64, 64, pathTile],
   'environment/water_tile.png': [64, 64, waterTile],
   'environment/fence.png': [32, 32, fence],
+  'environment/fence_side.png': [12, 54, fenceSide],
+  'environment/fence_post.png': [12, 28, fencePost],
+  'environment/gate.png': [96, 36, gate],
+  'environment/sign.png': [32, 38, sign],
+  'environment/woodpile.png': [48, 32, woodpile],
   'environment/barn.png': [160, 144, barn],
   'environment/tree.png': [72, 88, tree],
   'environment/forest_ground_tile.png': [64, 64, forestGroundTile],
