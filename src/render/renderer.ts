@@ -125,10 +125,7 @@ export class Renderer {
       const box = this.itemBox(sheet, toy.def, toy.x, toy.y - toy.z);
       drawables.push({ depth: toy.isHeld ? Infinity : toy.y, draw: () => this.drawItem(sheet, box, world.time, Math.round(toy.angle / SPIN_STEP) * SPIN_STEP) });
     }
-    for (const actor of world.actors) {
-      // Dans la main du joueur et jusqu'à l'atterrissage, une créature passe devant tout le reste.
-      drawables.push({ depth: actor.isAloft ? Infinity : actor.y, draw: () => drawActor(context, actor, placeActor(actor, bank, camera)) });
-    }
+    for (const actor of world.actors) drawables.push({ depth: actor.depth, draw: () => drawActor(context, actor, placeActor(actor, bank, camera)) });
     return drawables.sort((a, b) => a.depth - b.depth);
   }
 

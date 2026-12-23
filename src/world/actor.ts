@@ -11,6 +11,8 @@ const TILT_DAMPING = 7;
 const PROGRESS_WINDOW = 0.5;
 const EXPECTED_PROGRESS = 0.3;
 const SQUEEZE_DURATION = 0.8;
+/** Au-delà de cette vitesse au sol, une chute est un vrai bond et non plus une simple dépose. */
+const LEAP_SPEED = 12;
 
 /** Mémoire de la machine à états d'une créature. */
 export interface Mind {
@@ -99,6 +101,15 @@ export class Actor implements Body {
   /** Dans la main du joueur, ou en train de retomber. */
   get isAloft(): boolean {
     return this.mind.state === 'held' || this.mind.state === 'falling';
+  }
+
+  /**
+   * Rang dans le tri en profondeur. Dans la main du joueur, ou quand elle bondit d'un toit ou de l'eau vers la
+   * rive, rien ne la cache ; lâchée sur place, elle tombe déjà au bon endroit, derrière un arbre s'il le faut.
+   */
+  get depth(): number {
+    const isLeaping = this.mind.state === 'falling' && this.speed > LEAP_SPEED;
+    return this.mind.state === 'held' || isLeaping ? Infinity : this.y;
   }
 
   get speed(): number {

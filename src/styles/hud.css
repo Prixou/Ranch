@@ -583,7 +583,12 @@
     display: none;
   }
 
-  /* Un seul message à la fois par-dessus le bas d'un panneau. */
+  /* Un seul message à la fois par-dessus le bas d'un panneau, et le toucher le ferme. */
+  .has-panel .toast,
+  .is-inspecting .toast {
+    pointer-events: auto;
+  }
+
   .has-panel .toast:not(:last-child),
   .is-inspecting .toast:not(:last-child) {
     display: none;

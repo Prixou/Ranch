@@ -14,7 +14,8 @@ export class Toasts {
   }
 
   private show(message: string, tone: ToastTone): void {
-    const toast = h('p', { class: `toast toast--${tone}` }, message);
+    // Là où un message peut recouvrir un panneau (hud.css), le toucher le ferme au lieu d'actionner ce qu'il cache.
+    const toast = h('p', { class: `toast toast--${tone}`, on: { click: () => toast.remove() } }, message);
     this.element.append(toast);
     while (this.element.childElementCount > MAX_VISIBLE) this.element.firstElementChild?.remove();
     setTimeout(() => {

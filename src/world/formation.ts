@@ -13,28 +13,49 @@ const ROW_LENGTH = 9;
 /** La vue est inclinée : un cercle au sol paraît aplati à l'écran. */
 const FLATTENING = 0.68;
 const MAX_SHIFTS = 5;
+/** Écart minimal entre deux places : plus près, une créature en cacherait une autre. */
+const MIN_GAP = 26;
+const SPIRAL_STEPS = 400;
+const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 
 /**
  * Places à occuper autour de `target`, en ronde(s) concentrique(s) ou en file(s). Trop près d'un bord,
- * toute la formation se décale : ramener chaque place séparément en empilerait plusieurs au même endroit.
+ * toute la formation se décale, puis chaque place encore gênée se cherche un coin libre.
  */
 export function arrangeFormation(formation: Formation, target: Point, count: number, terrain: Terrain): { center: Point; slots: Point[] } {
   const arrange = formation === 'circle' ? circleSlots : lineSlots;
   let center = target;
   for (let attempt = 0; ; attempt++) {
     const wanted = arrange(center, count);
-    const slots = wanted.map((slot) => terrain.nearestWalkable(slot));
+    const reachable = wanted.map((slot) => terrain.nearestWalkable(slot));
     const shift = {
-      x: widest(slots.map((slot, i) => slot.x - wanted[i]!.x)),
-      y: widest(slots.map((slot, i) => slot.y - wanted[i]!.y)),
+      x: widest(reachable.map((slot, i) => slot.x - wanted[i]!.x)),
+      y: widest(reachable.map((slot, i) => slot.y - wanted[i]!.y)),
     };
-    if (attempt === MAX_SHIFTS || Math.hypot(shift.x, shift.y) < 4) return { center: terrain.nearestWalkable(center), slots };
+    if (attempt === MAX_SHIFTS || Math.hypot(shift.x, shift.y) < 4) return { center: terrain.nearestWalkable(center), slots: spreadOut(reachable, terrain) };
     center = { x: center.x + shift.x, y: center.y + shift.y };
   }
 }
 
 /** Plus grand écart en valeur absolue, avec son signe. */
 const widest = (gaps: readonly number[]): number => gaps.reduce((best, gap) => (Math.abs(gap) > Math.abs(best) ? gap : best), 0);
+
+/** Écarte les places que le relief a rassemblées au même endroit, en cherchant en spirale autour de chacune. */
+function spreadOut(places: readonly Point[], terrain: Terrain): Point[] {
+  const taken: Point[] = [];
+  for (const place of places) {
+    let free = place;
+    for (let step = 0; step < SPIRAL_STEPS; step++) {
+      const radius = 8 * Math.sqrt(step);
+      const spot = { x: place.x + Math.cos(step * GOLDEN_ANGLE) * radius, y: place.y + Math.sin(step * GOLDEN_ANGLE) * radius };
+      if (!terrain.isWalkable(spot.x, spot.y) || taken.some((other) => distance(spot, other) < MIN_GAP)) continue;
+      free = spot;
+      break;
+    }
+    taken.push(free);
+  }
+  return taken;
+}
 
 function circleSlots(center: Point, count: number): Point[] {
   const slots: Point[] = [];

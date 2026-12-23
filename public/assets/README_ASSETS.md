@@ -27,7 +27,7 @@ Tout ce que vous voyez et entendez dans le jeu vient de ce dossier. Aucune image
 2. Remplacez n'importe quel `.png` de ce dossier par le vôtre, **en gardant le même nom**.
 3. Dans le jeu, appuyez sur **F2** puis sur **« Recharger les assets »**. Votre partie continue, avec la nouvelle image.
 
-Si votre image n'a pas la même taille ou le même nombre de frames que l'ancienne, il reste une étape : l'indiquer dans `data/creatures.json`. L'inspecteur (F2) trouve les bonnes valeurs avec vous et vous donne le bloc à coller.
+Si votre image n'a pas la même taille ou le même nombre de frames que l'ancienne, il reste une étape : l'indiquer dans `data/creatures.json`. L'inspecteur (F2) vous prévient, trouve les bonnes valeurs avec vous et vous donne le bloc à coller.
 
 ---
 
@@ -79,7 +79,7 @@ public/assets/
 
 ## 3. Les règles communes à tous les PNG
 
-- **Fond transparent**, sauf pour les trois tuiles de sol.
+- **Fond transparent**, sauf pour les trois tuiles de sol, qui remplissent toute leur surface.
 - **Taille d'origine.** Exportez votre pixel art sans l'agrandir : un pixel dessiné = un pixel du fichier. Le jeu l'agrandit lui-même, sans flou. Pour changer la taille à l'écran, utilisez `scale`.
 - **Les pieds en bas, au centre.** Chaque image est posée au sol par le milieu de son bord inférieur, quelle que soit sa taille :
 
@@ -95,6 +95,7 @@ public/assets/
   S'il reste des lignes vides sous les pieds, la créature semble flotter. Ne redécoupez rien : `offsetY` corrige cela.
 - **Tournée vers la droite.** Pour les images qui n'ont qu'un seul côté (`single_png` et `strip`), le jeu retourne le dessin quand la créature va à gauche. Si votre dessin regarde à gauche, ajoutez `"facing": "left"` à l'espèce.
 - **Noms en minuscules**, sans espace ni accent. Sur beaucoup d'hébergeurs, `Idle.png` et `idle.png` sont deux fichiers différents.
+- **Taille libre pour les émotes et la cloche.** Elles s'affichent toujours à la même hauteur au-dessus du ranch, quelle que soit celle de l'image. 16 pixels de haut pour une émote donnent le rendu le plus net.
 
 ---
 
@@ -110,7 +111,7 @@ Le plus simple : un dessin, un fichier. Le jeu ajoute la vie (respiration au rep
 "idle": { "file": "idle.png", "mode": "single_png" }
 ```
 
-La taille est lue dans l'image, il n'y a rien d'autre à renseigner.
+La taille est lue dans l'image, il n'y a rien d'autre à renseigner. Si vous remplacez une planche animée, retirez donc `frameWidth` et `frameHeight` de son ancien bloc : sinon, le jeu ne montre que cette partie de votre dessin.
 
 ### `strip` : une ligne de frames
 
@@ -154,7 +155,7 @@ Vos lignes sont dans un autre ordre ? Ne touchez pas à l'image, changez `rowOrd
 | --- | --- | --- |
 | `file` | Nom du fichier dans le dossier de l'espèce | le nom de l'état : `walk` → `walk.png` |
 | `mode` | `"single_png"`, `"strip"` ou `"grid_4dir"` | `"single_png"` |
-| `frameWidth` | Largeur d'une frame, en pixels | largeur de l'image ÷ `frameCount` ; sans `frameCount`, frames carrées |
+| `frameWidth` | Largeur d'une frame, en pixels | en `single_png`, largeur de l'image ; sinon, largeur ÷ `frameCount`, ou frames carrées sans `frameCount` |
 | `frameHeight` | Hauteur d'une frame, en pixels | hauteur de l'image (÷ 4 en `grid_4dir`) |
 | `frameCount` | Nombre de frames par ligne | autant que l'image peut en contenir |
 | `fps` | Images par seconde ; `0` fige l'animation | `6` |
@@ -193,7 +194,7 @@ Voici un bloc complet de `data/creatures.json` :
 | `name` | Nom affiché | l'`id` |
 | `category` | Famille, affichée dans le jeu et utilisée pour ranger la liste des filtres | « Sans catégorie » |
 | `description` | Petite phrase de la fiche | vide |
-| `speed` | Vitesse de promenade, en pixels du ranch par seconde (30 = tranquille, 60 = vif) | `40` |
+| `speed` | Vitesse de promenade, en pixels du ranch par seconde (30 = tranquille, 60 = vif, `0` = reste sur place) | `40` |
 | `favoriteFood` | `id` d'une nourriture de `items.json` : attire davantage et compte double pour l'amitié | aucune |
 | `variantChance` | Chance d'obtenir la variante rare à l'adoption : `0.05` = 5 %, `0` = jamais | `0.05` |
 | `scale` | Taille à l'écran : `2` = deux fois plus grand, `0.5` = moitié | `1` |
@@ -205,6 +206,8 @@ Voici un bloc complet de `data/creatures.json` :
 | `animations` | Une image par état, voir ci-dessous | `idle.png`, image fixe |
 
 `hitboxRadius` et `shadowRadius` ne suivent pas `scale` : si vous doublez la taille d'une créature, agrandissez-les aussi.
+
+Le format JSON n'accepte pas les commentaires. Pour vous laisser une note, ajoutez un champ dont le nom commence par `_`, par exemple `"_note": "yeux à refaire"` : le jeu l'ignore.
 
 ---
 
@@ -218,7 +221,7 @@ Le jeu ne s'arrête jamais à cause d'un fichier absent ou abîmé :
 | `walk` | `idle.png`, animé par de petits bonds |
 | `sleep` | `idle.png`, avec une respiration lente et des Zzz |
 | `happy` | `idle.png`, avec des sauts de joie et des cœurs |
-| `variant` | L'image normale, recolorée automatiquement |
+| `variant` | L'image normale, recolorée automatiquement : le pelage change de teinte ou, s'il est gris, noir ou blanc, devient doré |
 | `icon` | La première frame de `idle.png` |
 
 > **À retenir :** une image n'est chargée que si elle est citée dans `creatures.json`. Pour ajouter `walk.png` à une espèce qui n'en avait pas, déposez le fichier **et** ajoutez la ligne `"walk": { … }` dans `animations`.
@@ -301,7 +304,9 @@ Dans le panneau :
 6. **`rowOrder`** : en `grid_4dir`, dites quelle direction occupe chaque ligne. Un bouton applique le même ordre à toutes les planches de l'espèce.
 7. **« Copier la config JSON »**, puis collez le bloc dans `data/creatures.json`, à la place de l'ancien bloc de cette espèce.
 
-Les réglages sont visibles tout de suite mais ne modifient pas vos fichiers : c'est le bloc collé qui les rend définitifs. « Recharger les assets » relit les images, les JSON et les sons sans toucher à votre partie ni aux réglages que vous n'avez pas encore copiés.
+Les réglages sont visibles tout de suite mais ne modifient pas vos fichiers : c'est le bloc collé qui les rend définitifs.
+
+« Recharger les assets » relit les images, les JSON et les sons sans toucher à votre partie. Vos réglages en cours restent en place. Si vous avez aussi modifié le bloc dans le fichier, c'est le fichier qui fait foi ; seuls les réglages que vous n'aviez pas encore copiés s'y ajoutent.
 
 ---
 
@@ -372,7 +377,11 @@ La carte se dessine au clavier, une lettre par case :
 
 Les zones (`walkableZones`, `obstacles`) s'écrivent `{ "x", "y", "width", "height" }`, avec `"shape": "ellipse"` si vous les voulez rondes.
 
-**Tuiles de sol :** elles se répètent bord à bord, à leur taille réelle. Leur bord droit doit donc prolonger leur bord gauche, et leur bas prolonger leur haut. 32 × 32 et 64 × 64 conviennent bien.
+**Bords de carte :** une mare ou un chemin qui touche le bord du plan se prolonge un peu au-delà, pour ne pas s'arrêter net sur un grand écran.
+
+**Recoins :** un endroit d'où les créatures ne pourraient pas ressortir (îlot, fente derrière un bâtiment) est fermé automatiquement.
+
+**Tuiles de sol :** elles se répètent bord à bord, à leur taille réelle. Leur bord droit doit donc prolonger leur bord gauche, et leur bas prolonger leur haut. 32 × 32 et 64 × 64 conviennent bien. Des dalles sur fond transparent sont possibles pour le chemin : l'herbe apparaît entre elles.
 
 ---
 
@@ -413,6 +422,8 @@ L'inspecteur (F2) tient la liste des fichiers absents ou mal décrits, en clair,
 | Elle marche à reculons | Votre dessin regarde à gauche : ajoutez `"facing": "left"` |
 | Elle montre son dos quand elle descend | L'ordre des lignes est différent : ajustez `rowOrder` |
 | L'image glisse ou montre deux moitiés | `frameWidth` ou `frameCount` ne correspond pas : la largeur de l'image doit valoir `frameWidth` × `frameCount` |
+| On ne voit qu'un morceau du dessin | En `single_png`, retirez `frameWidth` et `frameHeight`. Dans les autres modes, corrigez-les : F2 indique la taille de l'image et la partie utilisée |
+| Un réglage du JSON reste sans effet | Son nom est sans doute mal écrit : F2 signale les champs inconnus et propose le bon |
 | `walk.png` est là, mais ne s'affiche jamais | Ajoutez la ligne `"walk"` dans `animations` |
 | Le dessin est flou | Il a été agrandi avant l'export : exportez-le à sa taille d'origine et utilisez `scale` |
 | Un message rouge parle d'un fichier JSON | Il indique la ligne à corriger. Le plus souvent, une virgule manque ou est en trop |

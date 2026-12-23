@@ -38,13 +38,16 @@ Le dossier `dist/` se dépose tel quel sur un hébergement statique, même dans 
 | Glisser le sol, flèches ou ZQSD | Déplacer la vue |
 | Molette, `+` et `−` | Zoomer |
 | `1` à `5` | Main, Nourriture, Balle, Cloche, Photo |
+| `2` ou `3` une seconde fois | Lancer une baie ou la balle vers le curseur, sans cliquer |
 | `C` | Panneau des créatures : enclos, réserve, adoption |
 | `N` | Teinte jour et nuit |
 | `M` | Son |
 | `F2` | Inspecteur d'assets |
 | `Échap` | Ranger l'outil, fermer |
 
-La partie s'enregistre toute seule dans le navigateur. Le bouton **Sauvegarde** permet de l'exporter dans un fichier `.json` et de l'importer ailleurs.
+Au doigt, pincez pour zoomer ; un appui prolongé soulève une créature sans la faire glisser.
+
+La partie s'enregistre toute seule dans le navigateur. Le bouton **Sauvegarde** permet de l'exporter dans un fichier `.json` et de l'importer ailleurs. Si le jeu est ouvert dans deux onglets, seul le dernier enregistre.
 
 ## Le code
 
