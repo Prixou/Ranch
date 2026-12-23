@@ -31,6 +31,7 @@ export class ProfileCard {
   });
   private readonly species = h('p', { class: 'profile__species' });
   private readonly rare = h('span', { class: 'badge badge--rare' }, '✨ Shiny');
+  private readonly mascot = h('span', { class: 'badge badge--rare' }, 'Mascotte');
   private readonly gauge = hearts(0);
   /** Visiteur : comment gagner sa confiance ; pensionnaire : quand il évoluera. À côté de la photo, pour rester visible sur un téléphone. */
   private readonly advice = h('p', { class: 'profile__advice' });
@@ -63,7 +64,7 @@ export class ProfileCard {
       button('×', () => this.game.select(null), 'button button--close'),
       this.nickname,
       this.wild,
-      h('div', { class: 'profile__head' }, this.portrait, h('div', { class: 'profile__identity' }, this.species, this.gauge, this.rare, this.advice)),
+      h('div', { class: 'profile__head' }, this.portrait, h('div', { class: 'profile__identity' }, this.species, this.gauge, this.rare, this.mascot, this.advice)),
       this.mood,
       this.readiness,
       this.nature,
@@ -132,6 +133,7 @@ export class ProfileCard {
     const dexLabel = species.dex !== null ? `#${String(species.dex).padStart(4, '0')} · ` : '';
     setText(this.species, `${dexLabel}${species.name} · ${labelTypes}`);
     this.rare.hidden = !record.variant;
+    this.mascot.hidden = !record.isMascot;
     this.portrait.classList.toggle('is-shiny', record.variant);
     setText(this.description, species.description);
     this.description.hidden = isWild || species.description === '';
@@ -143,6 +145,8 @@ export class ProfileCard {
     this.welcomeButton.hidden = !isWild;
     this.moveButton.hidden = isWild;
     this.releaseButton.disabled = false;
+    // La mascotte ne quitte jamais le centre.
+    this.releaseButton.hidden = record.isMascot ?? false;
     setText(this.releaseButton, isWild ? 'Laisser repartir' : 'Relâcher…');
     this.renderTrust();
     setText(this.moveButton, record.location === 'active' ? 'Envoyer au PC' : 'Faire venir au ranch');

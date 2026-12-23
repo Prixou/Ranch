@@ -59,6 +59,8 @@ export class Game {
   settings: Settings = { ...DEFAULT_SETTINGS };
   /** Partie d'avant le centre d'adoption, convertie à l'ouverture : l'interface explique ce qui a changé. */
   isConverted = false;
+  /** Vrai si la mascotte vient de rejoindre une partie commencée sans elle. */
+  hasNewMascot = false;
   /** Vrai si aucune partie n'était enregistrée dans ce navigateur. */
   readonly isFirstVisit: boolean;
   /** Partie trouvée au démarrage mais illisible, telle quelle : le joueur peut en récupérer la copie. */
@@ -200,7 +202,7 @@ export class Game {
   confide(requestId: string, uid: string): Adoption | null {
     const request = this.centre.requests.find(({ id }) => id === requestId);
     const record = this.roster.find(uid);
-    if (!request || record?.location !== 'active') return null;
+    if (!request || record?.location !== 'active' || record.isMascot) return null;
     const species = this.speciesOf(record);
     const rarity = this.rarityOf(species);
     // Un légendaire n'appartient à personne : il ne se confie pas.
@@ -227,7 +229,7 @@ export class Game {
   private fillBoard(): void {
     const wildlife = this.content.biomes.filter((biome) => this.isOpen(biome)).flatMap(({ species }) => species);
     this.centre.fillBoard(() => {
-      const own = pick(this.roster.all.filter((record) => this.rarityOf(this.speciesOf(record)) !== 'legendary'));
+      const own = pick(this.roster.all.filter((record) => !record.isMascot && this.rarityOf(this.speciesOf(record)) !== 'legendary'));
       if (own && (wildlife.length === 0 || chance(0.2))) return this.speciesOf(own);
       const luck = Math.random();
       const rarity: Rarity = luck < 0.65 ? 'common' : luck < 0.93 ? 'uncommon' : 'rare';
@@ -374,7 +376,7 @@ export class Game {
   /** Départ définitif. */
   release(uid: string): void {
     const record = this.roster.find(uid);
-    if (!record) return;
+    if (!record || record.isMascot) return;
     this.world.removeActor(uid);
     this.roster.remove(uid);
     if (this.view.selectedUid === uid) this.select(null);
@@ -659,6 +661,7 @@ export class Game {
       this.world.clock.day = 1;
       this.roster.replaceAll(this.createStarters());
     }
+    this.hasNewMascot = this.welcomeMascot() && save !== null;
     this.pokedex.replaceAll(save?.pokedex ?? { seen: [], met: [] });
     for (const { speciesId } of this.roster.all) this.pokedex.meet(speciesId);
     // Une limite abaissée depuis (ou un fichier importé) ne doit pas surcharger l'enclos. Mais si un registre
@@ -789,7 +792,21 @@ export class Game {
     return this.pokedex.meet(speciesId) ? ` Nouvelle espèce au Pokédex : ${this.pokedex.metCount} sur ${this.content.species.size}.` : '';
   }
 
-  /** Premiers pensionnaires : ceux de ranch_config.json. Sans aucun, le ranch ouvre vide. */
+  /**
+   * Installe la mascotte si la partie ne l'a pas encore ; renvoie vrai si elle arrive. Le premier
+   * pensionnaire de son espèce prend le rôle, avec son surnom et son amitié ; sinon, elle s'ajoute aux autres.
+   */
+  private welcomeMascot(): boolean {
+    const def = this.content.species.get(this.content.ranch.mascot ?? '');
+    if (!def || this.roster.all.some((record) => record.isMascot)) return false;
+    const [elder] = this.roster.all.filter(({ speciesId }) => speciesId === def.id).sort((a, b) => a.adoptedAt - b.adoptedAt);
+    if (elder) Object.assign(elder, { isMascot: true, variant: true });
+    else this.roster.add({ ...this.createStarter(def, def.name, []), variant: true, isMascot: true });
+    if (def.dex !== null) void this.sprites.preloadPokemon(def.dex, true, false);
+    return true;
+  }
+
+  /** Premiers pensionnaires : ceux de ranch_config.json. La mascotte s'y ajoute. */
   private createStarters(): CreatureRecord[] {
     const { species, ranch } = this.content;
     const starters = ranch.starters.filter((id) => species.has(id));
@@ -799,11 +816,16 @@ export class Game {
       const def = species.get(speciesId)!;
       const nickname = this.freshNickname(def, taken);
       taken.add(nickname);
-      const position = this.starterPlace(places);
-      places.push(position);
-      // Jamais chromatique : c'est celui que l'on vient de voir dans la bande dessinée.
-      return { uid: createUid('c'), speciesId, nickname, variant: false, friendship: WELCOME_FRIENDSHIP, hunger: 0.3 + Math.random() * 0.35, energy: 0.6 + Math.random() * 0.4, ...newNature(), location: 'active', position, adoptedAt: Date.now() };
+      const record = this.createStarter(def, nickname, places);
+      places.push(record.position!);
+      return record;
     });
+  }
+
+  private createStarter({ id, dex, variantChance }: SpeciesDef, nickname: string, others: readonly Point[]): CreatureRecord {
+    const variant = chance(variantChance);
+    if (dex !== null && variant) void this.sprites.preloadPokemon(dex, true, false);
+    return { uid: createUid('c'), speciesId: id, nickname, variant, friendship: WELCOME_FRIENDSHIP, hunger: 0.3 + Math.random() * 0.35, energy: 0.6 + Math.random() * 0.4, ...newNature(), location: 'active', position: this.starterPlace(others), adoptedAt: Date.now() };
   }
 
   /** Place libre dans la vue d'ouverture : la plus à l'écart des pensionnaires déjà installés. */

@@ -1795,8 +1795,10 @@ function puddle() {
 
 // ── 3.14 Bande dessinée d'ouverture ─────────────────────────────────────────
 
-const VERT_CHENIPAN = rampe('#2f7a4a #4fa852 #83cf5f #b5ea80 #e6fbb8');
-const VENTRE = rampe('#c08a3c #e5b84f #f9dc78 #fdeea6 #fffbe0');
+/** Chenipan chromatique : doré, les antennes bien rouges, comme son sprite au ranch. */
+const OR_CHENIPAN = rampe('#b8701c #eaa026 #ffcf2e #ffe95e #fffbc0');
+const VENTRE = rampe('#b89258 #e0c28a #f6e3b0 #fdf3d0 #fffdf0');
+const ANTENNES = rampe('#8f1d1c #c92a1e #ee3b24 #ff7a4c #ffc09a');
 const PEAU_JOUEUR = PEAUX.dore;
 const TOILE = TISSUS.jean;
 const MANCHE = TISSUS.brique;
@@ -1816,14 +1818,14 @@ function chenipan(image, { corps, tete: [hx, hy], r = 12, regard = 1, humeur = '
   const up = envers ? -1 : 1;
   for (const [x, y, radius] of corps) calque(image, (l) => {
     for (const side of [-0.55, 0.35]) plush(l, [ball(x + side * radius, y + up * radius * 0.86, radius * 0.3)], VENTRE, { round: 2 });
-    plush(l, [ball(x, y, radius, radius * 0.95)], dye(VERT_CHENIPAN, [ball(x + regard * radius * 0.2, y + up * radius * 1.05, radius * 0.95, radius * 0.6), VENTRE]), { round: radius });
+    plush(l, [ball(x, y, radius, radius * 0.95)], dye(OR_CHENIPAN, [ball(x + regard * radius * 0.2, y + up * radius * 1.05, radius * 0.95, radius * 0.6), VENTRE]), { round: radius });
     l.ellipse(x - regard * radius * 0.1, y - up * radius * 0.1, radius * 0.26, radius * 0.3, VENTRE[2]);
   });
   calque(image, (l) => {
     const top = hy - up * r * 0.72;
-    for (const side of [-1, 1]) plush(l, [limb([hx, top], [hx + side * 1.5, top - up * r * 0.42], [hx + side * r * 0.56, top - up * r * 0.74], [r * 0.2, r * 0.18, r * 0.15])], FRAMBOISE, { round: 3 });
+    for (const side of [-1, 1]) plush(l, [limb([hx, top], [hx + side * 1.5, top - up * r * 0.42], [hx + side * r * 0.56, top - up * r * 0.74], [r * 0.2, r * 0.18, r * 0.15])], ANTENNES, { round: 3 });
   });
-  calque(image, (l) => plush(l, [ball(hx, hy, r, r * 0.94)], VERT_CHENIPAN, { round: r }));
+  calque(image, (l) => plush(l, [ball(hx, hy, r, r * 0.94)], OR_CHENIPAN, { round: r }));
   const shift = regard * r * 0.26;
   for (const side of [-1, 1]) {
     const [x, y] = [hx + shift + side * r * 0.46, hy - up * r * 0.04];
@@ -1837,8 +1839,8 @@ function chenipan(image, { corps, tete: [hx, hy], r = 12, regard = 1, humeur = '
     if (humeur !== 'effort') image.ellipse(x + side * r * 0.22, y + up * r * 0.52, 2, 1.2, '#ff93a5aa');
   }
   const [mx, my] = [Math.round(hx + shift * 1.25), Math.round(hy + up * r * 0.42)];
-  if (humeur === 'effort') stamp(image, mx - 2, my, ['.mmm.', 'm...m'], { m: '#2f5a3a' });
-  else if (humeur === 'curieux') image.rect(mx - 1, my, 2, 2, '#2f5a3a');
+  if (humeur === 'effort') stamp(image, mx - 2, my, ['.mmm.', 'm...m'], { m: '#7a3f14' });
+  else if (humeur === 'curieux') image.rect(mx - 1, my, 2, 2, '#7a3f14');
   else stamp(image, mx - 3, my, ['mmmmmm', 'mlllLm', '.mllm.'], { m: '#7a2f45', l: '#ff7d92', L: '#ff7d92' });
 }
 
@@ -1962,7 +1964,8 @@ const CASES = {
     arbreABaie(image, { x: 94, sol: 100, branche: false });
     nuage(image, [[43, 88, 6], [35, 84, 7], [34, 92, 6], [26, 89, 4]]);
     traits(image, [[45, 74, 38, 66], [30, 73, 28, 63], [19, 82, 9, 78], [18, 96, 8, 100]]);
-    for (const [x, y, c] of [[50, 66, 2], [20, 70, 3], [12, 90, 1]]) stamp(image, x, y, ['.gg', 'ggg', 'g..'], { g: FEUILLE[c] });
+    etincelle(image, 52, 68); etincelle(image, 78, 74);
+    for (const [x, y, c] of [[50, 58, 2], [20, 70, 3], [12, 90, 1]]) stamp(image, x, y, ['.gg', 'ggg', 'g..'], { g: FEUILLE[c] });
     poser(image, bush(), 120, 119);
   },
   // 3. Il voudrait bien cette baie, tout là-haut.
@@ -1971,6 +1974,7 @@ const CASES = {
     arbreABaie(image);
     chenipan(image, { corps: [[25, 100, 8], [35, 96, 8.5], [43, 88, 8.5]], tete: [48, 72], r: 12.5, regard: 0.9, humeur: 'ravi' });
     traits(image, [[50, 28, 46, 25], [48, 38, 43, 39], [65, 40, 70, 43]], '#fff3a8');
+    etincelle(image, 24, 72); etincelle(image, 68, 62); etincelle(image, 16, 86);
     stamp(image, 10, 108, ['g..g', '.gg.'], { g: HERBE[1] });
   },
   // 4. Alors il grimpe, de toutes ses forces.
@@ -2064,6 +2068,7 @@ const CASES = {
     calque(image, (l) => plush(l, [ball(118, 65, 31, 6.4)], FOIN, { round: 5 }));
     for (let x = 90; x < 147; x += 4) image.set(x, 64 + (x % 3), FOIN[1]);
     chenipan(image, { corps: [[134, 97, 7], [144, 95, 7.5], [153, 90, 7.5]], tete: [160, 77], r: 11.5, regard: 0.7, humeur: 'content' });
+    etincelle(image, 180, 88); etincelle(image, 150, 66);
     coeur(image, 172, 46, true); coeur(image, 161, 36);
   },
 };

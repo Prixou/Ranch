@@ -53,6 +53,7 @@ function checkReferences({ species, items, ranch, biomes }: GameContent, diagnos
   biomes.forEach((biome, i) => {
     for (const { id } of biome.species) if (!species.has(id)) diagnostics.warn(BIOME_FILES[i]!, `species : aucune espèce « ${id} » dans creatures.json${suggestion(id, species.keys())}`);
   });
+  if (ranch.mascot !== null && !species.has(ranch.mascot)) diagnostics.warn(RANCH_FILE, `mascot : aucune espèce « ${ranch.mascot} » dans creatures.json${suggestion(ranch.mascot, species.keys())}`);
   for (const id of ranch.starters) {
     if (!species.has(id)) diagnostics.warn(RANCH_FILE, `starters : aucune espèce « ${id} » dans creatures.json${suggestion(id, species.keys())}`);
   }

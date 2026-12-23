@@ -424,7 +424,8 @@ La carte se dessine au clavier, une lettre par case :
 | `visitors` | Les visiteurs sauvages, voir ci-dessous |
 | `evolution`, `eggs` | Les évolutions et les œufs, voir ci-dessous |
 | `gifts` | Les cadeaux des créatures, voir ci-dessous |
-| `starters` | Les espèces présentes au début d'une nouvelle partie ; `[]` = aucune |
+| `mascot` | L'espèce de la mascotte, toujours shiny, qui ne quitte jamais le centre ; `null` = aucune |
+| `starters` | Les autres espèces présentes au début d'une nouvelle partie ; `[]` = aucune |
 | `nicknames` | Les surnoms donnés aux nouveaux venus |
 | `dayNight` | `enabled`, `dayLengthSeconds` (durée d'une journée), `startHour`, `night` (heures de sommeil) et `tints` (la teinte de la lumière, heure par heure ; `#ffffff` = plein jour) |
 | `icons`, `emotes`, `sounds` | Chemins des icônes, des émotes et des sons |

@@ -304,6 +304,8 @@ export interface RanchConfig {
   evolution: { enabled: boolean; friendship: [number, number] };
   eggs: EggsConfig;
   gifts: GiftsConfig;
+  /** Espèce de la mascotte : shiny, présente dans toutes les parties, elle ne quitte jamais le centre. */
+  mascot: string | null;
   starters: string[];
   nicknames: string[];
   dayNight: DayNightConfig;
@@ -460,6 +462,8 @@ export interface CreatureRecord {
   /** Dernière position connue au ranch ; `null` si elle n'y est jamais allée. */
   position: Point | null;
   adoptedAt: number;
+  /** La mascotte du centre : ni relâchée, ni confiée à une famille. */
+  isMascot?: true;
 }
 
 /** Visiteur sauvage présent dans l'enclos au moment de l'enregistrement. */

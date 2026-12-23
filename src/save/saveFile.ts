@@ -140,6 +140,7 @@ function readRecord(entry: JsonObject): CreatureRecord | null {
     location: entry.location === 'reserve' ? 'reserve' : 'active',
     position: readPoint(entry.position),
     adoptedAt: number(entry.adoptedAt, Date.now(), 0, 8.64e15),
+    ...(entry.isMascot === true && { isMascot: true as const }),
   };
 }
 

@@ -16,7 +16,7 @@ const PAGES: readonly (readonly Panel[])[] = [
   [
     { alt: 'Vous traversez la forêt, un panier de légumes à la main.', isWide: true },
     { alt: 'Un petit éternuement, derrière un arbre.', isShaken: true, sound: { id: 'pickup', pitch: 1.9 } },
-    { alt: 'Un petit Chenipan regarde une baie, tout en haut d’une branche.' },
+    { alt: 'Un petit Chenipan tout doré regarde une baie, tout en haut d’une branche.' },
     { alt: 'Il grimpe au tronc de toutes ses forces.', sound: { id: 'pickup', pitch: 0.8 } },
     { alt: 'Il tombe, la tête la première.', isShaken: true, sound: { id: 'drop', pitch: 0.7 } },
   ],

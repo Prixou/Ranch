@@ -16,7 +16,7 @@ Le joueur est un humain que l'on ne voit jamais : tout se joue à la main, à la
 
 ## Le début de la partie
 
-Une **bande dessinée sans paroles**, en deux planches de cinq cases, raconte la rencontre avec **Chenipan** : la promenade avec les légumes, l'éternuement, la baie trop haute, la chute, la baie offerte, la caresse, puis le retour sur l'épaule. Il devient le tout premier Pokémon. On n'y voit jamais le visage du joueur. Elle se relit depuis « Sauvegarde → Revoir l'histoire ».
+Une **bande dessinée sans paroles**, en deux planches de cinq cases, raconte la rencontre avec **Chenipan** : la promenade avec les légumes, l'éternuement, la baie trop haute, la chute, la baie offerte, la caresse, puis le retour sur l'épaule. Il est **shiny** (doré, antennes rouges) et devient la **mascotte du centre** : il ne se relâche pas et ne se confie à aucune famille, et les parties déjà commencées l'accueillent aussi. On n'y voit jamais le visage du joueur. Elle se relit depuis « Sauvegarde → Revoir l'histoire ».
 
 Hormis lui, le ranch ouvre **vide** : ni arbres, ni visiteurs. Tout se débloque en améliorant le centre : arbres à planter au niveau 2, terrains déjà arborés aux niveaux 3, 6 et 9, visites de sauvages plus tard, avec l'encens de la fête foraine.
 

@@ -101,7 +101,8 @@ export class SpriteBank {
     const startersToWarm = content.ranch.starters
       .map((id) => content.species.get(id))
       .filter((def): def is SpeciesDef => Boolean(def && def.dex !== null));
-    const total = paths.size + startersToWarm.length;
+    const mascotDex = content.species.get(content.ranch.mascot ?? '')?.dex ?? null;
+    const total = paths.size + startersToWarm.length + (mascotDex === null ? 0 : 1);
     let done = 0;
 
     await Promise.all([
@@ -110,6 +111,7 @@ export class SpriteBank {
         if (image) bank.images.set(path, image);
         onProgress(++done, total);
       }),
+      ...(mascotDex === null ? [] : [bank.preloadPokemon(mascotDex, true, false).then(() => onProgress(++done, total))]),
       ...startersToWarm.map(async (species) => {
         await bank.preloadPokemon(species.dex!, false, false);
         onProgress(++done, total);
