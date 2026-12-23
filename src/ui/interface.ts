@@ -18,11 +18,10 @@ import { Playground } from './playground';
 import { keepProfileClear } from './profileFraming';
 import { SaveMenu } from './saveMenu';
 import { bindShortcuts } from './shortcuts';
-import { tellStory } from './story';
 import { Toasts } from './toasts';
 import { Toolbar } from './toolbar';
 import { VisitorList } from './visitorList';
-import { beginStory } from './welcome';
+import { welcome } from './welcome';
 import { ZoomControls } from './zoomControls';
 
 interface Part {
@@ -117,8 +116,8 @@ export class Interface {
     showFailures(game.startupFailures);
     if (game.unreadableSave !== null) lostNotice.show();
     game.events.on('sceneChanged', () => game.outing && inspector.isOpen && inspector.toggle());
-    if (game.isFirstVisit || game.isConverted) void beginStory(game, () => menu.open(creatures, () => creatures.show('reserve')));
-    else if (game.hasNewMascot) void tellStory(game);
+    if (game.isFirstVisit || game.isConverted) welcome(game, () => menu.open(creatures, () => creatures.show('reserve')));
+    else if (game.hasNewMascot) game.toast('Un Chenipan tout doré a rejoint le centre. D’où vient-il ?', 'rare');
   }
 
   update(dt: number): void {

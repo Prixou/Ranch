@@ -69,7 +69,6 @@ public/assets/
 │   ├── egg.png               œuf
 │   ├── gift.png              paquet cadeau
 │   └── tool_bell.png         cloche (bouton de la barre d'outils)
-├── story/                    bande dessinée du début : 01.png à 10.png, dans l'ordre de lecture
 ├── ui/
 │   ├── emote_heart.png       cœur
 │   ├── emote_zzz.png         sommeil

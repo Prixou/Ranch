@@ -36,7 +36,7 @@ Le jeu lit les images des Pokémon sur GitHub. Là où c'est bloqué, `npm run b
 
 ## Jouer
 
-La Clairière est un centre d'adoption pour Pokémon. Une courte bande dessinée raconte votre rencontre avec un Chenipan shiny, la mascotte du centre, qui reste toujours avec vous. À part lui, le ranch est vide. À vous de lui donner vie.
+La Clairière est un centre d'adoption pour Pokémon. Un Chenipan shiny vous y attend : c'est la mascotte du centre, qui reste toujours avec vous. À part lui, le ranch est vide. À vous de lui donner vie.
 
 1. **Explorer.** Partez en forêt et cliquez sur un Pokémon sauvage. Il propose un mini-jeu selon son caractère : une course, un cache-cache ou une cueillette. Un Pokémon courant devient votre ami dès la première victoire ; un rare en demande trois. Certains ne sortent que la nuit. Le cache-cache se joue sur la carte du biome elle-même ; la course demande un ami au ranch, et sa piste dépend du sauvage.
 2. **Préparer.** Au ranch, repas, caresses et jeux remplissent le bonheur et la confiance ; la compagnie des autres, la sociabilité.

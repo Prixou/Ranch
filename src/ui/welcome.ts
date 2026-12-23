@@ -1,23 +1,16 @@
 import type { Game } from '../game';
 import { h, type Child } from './dom';
 import { speciesPortrait } from './images';
-import { tellStory } from './story';
-
-/** Début d'une partie : la rencontre avec Chenipan, puis la présentation du centre. */
-export async function beginStory(game: Game, openPc?: () => void): Promise<void> {
-  await tellStory(game);
-  welcome(game, openPc);
-}
 
 /** Présentation du centre, à la première visite ou quand une ancienne partie vient d'être convertie. */
-function welcome(game: Game, openPc: () => void = () => {}): void {
+export function welcome(game: Game, openPc: () => void = () => {}): void {
   const { isConverted } = game;
   const step = (title: string, text: string): HTMLElement => h('li', {}, h('strong', {}, title), h('span', {}, text));
   const [first] = game.roster.in('active');
   const friends = game.roster.in(isConverted ? 'reserve' : 'active').slice(0, 4);
   const intro: Child[] = isConverted
     ? [h('p', {}, 'La Clairière est devenue un centre d’adoption ! Vos anciens Pokémon sont au PC, avec leurs cœurs et leurs surnoms. Faites revenir au ranch ceux que vous voulez.')]
-    : [h('p', {}, `Vous voilà responsable d’un centre d’adoption. ${first ? `${first.nickname}, la mascotte du centre, découvre déjà le ranch.` : ''} Tout est encore nu : à vous de lui donner vie.`)];
+    : [h('p', {}, `Vous voilà responsable d’un centre d’adoption. ${first ? `${first.nickname} vous y attendait déjà. D’où vient-il ? Vous le découvrirez avec le temps.` : ''} Tout est encore nu : à vous de lui donner vie.`)];
   const dialog = h(
     'dialog',
     { class: 'dialog', attrs: { 'aria-labelledby': 'welcome-title' } },
