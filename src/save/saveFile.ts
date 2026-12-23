@@ -1,8 +1,9 @@
 import { clamp, createUid } from '../core/math';
-import type { CreatureRecord, Point } from '../core/types';
+import type { Acquaintance, CreatureRecord, Point, VisitRecord } from '../core/types';
 import { parseJson } from '../data/json';
 import { isObject, type JsonObject } from '../data/reader';
 import { FORMATIONS, type Formation } from '../world/formation';
+import type { PokedexRecord } from './pokedex';
 
 export const SAVE_FORMAT = 'ranch-creatures';
 const SAVE_VERSION = 1;
@@ -14,9 +15,11 @@ export interface Settings {
   formation: Formation;
   foodId: string | null;
   toyId: string | null;
+  /** Bac à sable : le Pokédex est ouvert et l'adoption libre. Sinon, il faut apprivoiser les visiteurs. */
+  sandbox: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { dayNight: true, muted: false, formation: 'circle', foodId: null, toyId: null };
+export const DEFAULT_SETTINGS: Settings = { dayNight: true, muted: false, formation: 'circle', foodId: null, toyId: null, sandbox: false };
 
 export interface SaveFile {
   format: typeof SAVE_FORMAT;
@@ -25,6 +28,9 @@ export interface SaveFile {
   clock: { hour: number; day: number };
   settings: Settings;
   creatures: CreatureRecord[];
+  pokedex: PokedexRecord;
+  visitors: VisitRecord[];
+  acquaintances: Acquaintance[];
 }
 
 /** Sauvegarde relue, avec le nombre de fiches trop abîmées pour être reprises. */
@@ -33,8 +39,8 @@ export interface SaveReading {
   skipped: number;
 }
 
-export function createSaveFile(creatures: CreatureRecord[], clock: SaveFile['clock'], settings: Settings): SaveFile {
-  return { format: SAVE_FORMAT, version: SAVE_VERSION, savedAt: new Date().toISOString(), clock, settings, creatures };
+export function createSaveFile(content: Omit<SaveFile, 'format' | 'version' | 'savedAt'>): SaveFile {
+  return { format: SAVE_FORMAT, version: SAVE_VERSION, savedAt: new Date().toISOString(), ...content };
 }
 
 /**
@@ -73,8 +79,13 @@ export function parseSaveFile(text: string): SaveReading {
       formation: FORMATIONS.find((formation) => formation === settings.formation) ?? DEFAULT_SETTINGS.formation,
       foodId: typeof settings.foodId === 'string' ? settings.foodId : null,
       toyId: typeof settings.toyId === 'string' ? settings.toyId : null,
+      // Une partie d'avant les visiteurs garde l'adoption libre qu'elle a toujours eue.
+      sandbox: settings.sandbox !== false,
     },
     creatures: [...creatures.values()],
+    pokedex: readPokedex(json.pokedex),
+    visitors: readVisitors(json.visitors, creatures),
+    acquaintances: readAcquaintances(json.acquaintances),
   };
   return { save, skipped };
 }
@@ -108,6 +119,30 @@ function readRecord(entry: JsonObject): CreatureRecord | null {
     position: readPoint(entry.position),
     adoptedAt: number(entry.adoptedAt, Date.now(), 0, 8.64e15),
   };
+}
+
+function readPokedex(value: unknown): PokedexRecord {
+  const ids = (list: unknown): string[] => (Array.isArray(list) ? list.filter((id): id is string => typeof id === 'string') : []);
+  return isObject(value) ? { seen: ids(value.seen), met: ids(value.met) } : { seen: [], met: [] };
+}
+
+/** Les visiteurs ne font que passer : une fiche abîmée est simplement oubliée. */
+function readVisitors(value: unknown, residents: ReadonlyMap<string, CreatureRecord>): VisitRecord[] {
+  if (!Array.isArray(value)) return [];
+  const known = new Set(residents.keys());
+  return value.flatMap((entry) => {
+    const creature = isObject(entry) && isObject(entry.creature) ? readRecord(entry.creature) : null;
+    if (!creature || known.has(creature.uid)) return [];
+    known.add(creature.uid);
+    return [{ creature: { ...creature, location: 'active' as const }, staysFor: number(entry.staysFor, 120, 0, 86400) }];
+  });
+}
+
+function readAcquaintances(value: unknown): Acquaintance[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry) =>
+    isObject(entry) && typeof entry.speciesId === 'string' ? [{ speciesId: entry.speciesId, variant: entry.variant === true, trust: number(entry.trust, 0, 0, 100) }] : [],
+  );
 }
 
 function readPoint(value: unknown): Point | null {

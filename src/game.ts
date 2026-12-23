@@ -9,14 +9,18 @@ import { loadContent } from './data/content';
 import { Diagnostics } from './data/diagnostics';
 import { unknownSpecies } from './data/species';
 import { Renderer, type ViewState } from './render/renderer';
+import { Pokedex } from './save/pokedex';
 import { Roster } from './save/roster';
 import { cleanNickname, createSaveFile, DEFAULT_SETTINGS, parseSaveFile, type SaveFile, type SaveReading, type Settings } from './save/saveFile';
 import { SaveStorage } from './save/storage';
 import type { Formation } from './world/formation';
+import { FULL_TRUST } from './world/visitors';
 import { World } from './world/world';
 
 const AUTOSAVE_INTERVAL_MS = 10_000;
 const FALLBACK_STARTERS = 6;
+/** Un visiteur apprivoisé commence sa vie au ranch avec un cœur. */
+const WELCOME_FRIENDSHIP = 20;
 
 export type ToolId = 'hand' | 'food' | 'toy' | 'bell';
 /**
@@ -32,6 +36,7 @@ export type SavingStatus = 'automatic' | 'refused' | 'elsewhere';
 export class Game {
   readonly view: ViewState = { selectedUid: null, preview: null, inspector: null };
   readonly roster = new Roster();
+  readonly pokedex = new Pokedex();
   readonly world: World;
   readonly renderer: Renderer;
   tool: ToolId = 'hand';
@@ -60,6 +65,8 @@ export class Game {
     this.world = new World(content, sprites, events, diagnostics);
     this.renderer = new Renderer(canvas, this.world, sprites);
     events.on('sound', ({ id, pitch, volume }) => audio.play(id, { pitch, volume }));
+    this.world.visitors.isMet = (speciesId) => this.pokedex.hasMet(speciesId);
+    this.greetVisitors();
     const save = this.storage.read();
     this.unreadableSave = this.storage.unreadable;
     this.isFirstVisit = save === null && this.unreadableSave === null;
@@ -95,6 +102,11 @@ export class Game {
     return this.content.species.get(record.speciesId) ?? unknownSpecies(record.speciesId);
   }
 
+  /** Fiche d'une créature du joueur ou d'un visiteur. */
+  recordOf(uid: string | null): CreatureRecord | undefined {
+    return this.roster.find(uid) ?? this.world.findActor(uid)?.record;
+  }
+
   get activeLimit(): number {
     return this.content.ranch.limits.activeCreatures;
   }
@@ -123,6 +135,7 @@ export class Game {
       adoptedAt: Date.now(),
     };
     this.roster.add(record);
+    this.pokedex.meet(speciesId);
     if (record.location === 'active') this.world.addActor(record);
     this.events.emit('rosterChanged', undefined);
     const place = record.location === 'active' ? 'rejoint l’enclos' : 'attend en réserve (enclos complet)';
@@ -135,6 +148,26 @@ export class Game {
     }
     this.save();
     return record;
+  }
+
+  /** Accueille pour de bon un visiteur qui a pleinement confiance ; il rejoint la réserve si l'enclos est complet. */
+  welcome(uid: string): boolean {
+    const actor = this.world.findActor(uid);
+    if (!actor?.visit || actor.visit.isLeaving || actor.record.friendship < FULL_TRUST) return false;
+    const { record } = actor;
+    const hasRoom = this.freePlaces > 0;
+    actor.visit = null;
+    Object.assign(record, { nickname: this.freshNickname(actor.species), friendship: WELCOME_FRIENDSHIP, adoptedAt: Date.now(), location: hasRoom ? 'active' : 'reserve' });
+    this.roster.add(record);
+    const isNew = this.pokedex.meet(record.speciesId);
+    if (hasRoom) this.world.pet(actor);
+    else this.world.removeActor(uid);
+    this.events.emit('rosterChanged', undefined);
+    const place = hasRoom ? 'rejoint le ranch' : 'rejoint la réserve (enclos complet)';
+    const news = isNew ? ` Nouvelle espèce au Pokédex : ${this.pokedex.metCount} sur ${this.content.species.size}.` : '';
+    this.toast(`${record.variant ? '✨ ' : ''}${record.nickname} ${place} !${news}`, 'rare');
+    this.save();
+    return true;
   }
 
   /** Transfère une créature entre l'enclos et la réserve. `arriveAt` : point d'arrivée choisi au ranch. */
@@ -292,7 +325,14 @@ export class Game {
       }
     }
     const { hour, day } = this.world.clock;
-    return createSaveFile(this.roster.all, { hour, day }, this.settings);
+    return createSaveFile({
+      clock: { hour, day },
+      settings: this.settings,
+      creatures: this.roster.all,
+      pokedex: this.pokedex.snapshot(),
+      visitors: this.world.visitors.snapshot(),
+      acquaintances: this.world.visitors.acquaintances,
+    });
   }
 
   forgetUnreadableSave(): void {
@@ -308,6 +348,13 @@ export class Game {
   importSave(save: SaveFile): void {
     this.restore(save);
     this.save();
+  }
+
+  /** Nouvelle partie, avec ses premiers pensionnaires et un Pokédex à remplir ; seuls les réglages de confort restent. */
+  startOver(): void {
+    const { dayNight, muted, formation } = this.settings;
+    this.restore(null);
+    this.changeSettings({ dayNight, muted, formation });
   }
 
   /** Faux dès qu'un autre onglet a repris la partie. */
@@ -333,14 +380,40 @@ export class Game {
       this.roster.replaceAll(save.creatures);
     } else {
       this.settings = { ...DEFAULT_SETTINGS, dayNight: this.content.ranch.dayNight.enabled };
+      this.world.clock.hour = this.content.ranch.dayNight.startHour;
+      this.world.clock.day = 1;
       this.roster.replaceAll(this.createStarters());
     }
+    this.pokedex.replaceAll(save?.pokedex ?? { seen: [], met: [] });
+    for (const { speciesId } of this.roster.all) this.pokedex.meet(speciesId);
     // Une limite abaissée depuis (ou un fichier importé) ne doit pas surcharger l'enclos. Mais si un registre
     // est illisible, la limite n'est qu'une valeur par défaut : personne ne déménage à cause d'une faute de frappe.
     if (this.startupFailures.length === 0) this.roster.in('active').slice(this.activeLimit).forEach((record) => (record.location = 'reserve'));
     for (const record of this.roster.in('active')) this.world.addActor(record);
+    this.world.visitors.restore(save?.visitors ?? []);
+    this.world.visitors.acquaintances = save?.acquaintances ?? [];
     this.applySettings();
     this.events.emit('rosterChanged', undefined);
+  }
+
+  /** Annonce les allées et venues des visiteurs, et les note au Pokédex. */
+  private greetVisitors(): void {
+    this.events.on('visitorArrived', ({ uid, byWater, isReturning }) => {
+      const record = this.recordOf(uid);
+      if (!record) return;
+      const isFirst = this.pokedex.seenCount === this.pokedex.metCount;
+      this.pokedex.see(record.speciesId);
+      const name = `${record.variant ? '✨ ' : ''}${record.nickname}`;
+      const news = isReturning ? `${name} est de retour, et se souvient de vous.` : `Un visiteur ! ${name} sauvage arrive ${byWater ? 'par la mare' : 'de la forêt'}.`;
+      this.toast(isFirst ? `${news} Lancez-lui des baies pour gagner sa confiance.` : news, record.variant ? 'rare' : 'info');
+    });
+    this.events.on('visitorTrusts', ({ uid }) => {
+      const record = this.recordOf(uid);
+      if (record) this.toast(`${record.nickname} vous fait confiance : ouvrez sa fiche pour l’accueillir !`, 'rare');
+    });
+    this.events.on('visitorLeft', ({ uid }) => {
+      if (this.view.selectedUid === uid) this.select(null);
+    });
   }
 
   /** Premiers pensionnaires : ceux de ranch_config.json, sinon les premières espèces du registre. */

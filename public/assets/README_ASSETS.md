@@ -65,6 +65,7 @@ public/assets/
 │   ├── emote_zzz.png         sommeil
 │   ├── emote_music.png       note de musique
 │   ├── emote_hungry.png      faim
+│   ├── emote_surprise.png    visiteur sauvage qui se fait remarquer
 │   ├── tool_hand.png         icône du bouton Main
 │   └── tool_camera.png       icône du bouton Photo
 └── audio/                    facultatif : le jeu marche très bien sans
@@ -196,7 +197,9 @@ Voici un bloc complet de `data/creatures.json` :
 | `description` | Petite phrase de la fiche | vide |
 | `speed` | Vitesse de promenade, en pixels du ranch par seconde (30 = tranquille, 60 = vif, `0` = reste sur place) | `40` |
 | `favoriteFood` | `id` d'une nourriture de `items.json` : attire davantage et compte double pour l'amitié | aucune |
-| `variantChance` | Chance d'obtenir la variante rare à l'adoption : `0.05` = 5 %, `0` = jamais | `0.05` |
+| `types` | Liste de types (`["Eau", "Vol"]`) : ils décident de l'heure et de l'endroit des visites, voir `visitors` | aucun |
+| `rarity` | Fréquence des visites sauvages : `"common"`, `"uncommon"`, `"rare"` ou `"legendary"` | `"common"` |
+| `variantChance` | Chance d'obtenir la variante rare, à l'adoption comme chez un visiteur : `0.05` = 5 %, `0` = jamais | `0.05` |
 | `scale` | Taille à l'écran : `2` = deux fois plus grand, `0.5` = moitié | `1` |
 | `offsetY` | Décalage vertical en pixels **de l'image** : une valeur positive fait descendre le dessin | `0` |
 | `hitboxRadius` | Rayon de la zone cliquable et de la place occupée, en pixels du ranch | `14` |
@@ -370,10 +373,23 @@ La carte se dessine au clavier, une lettre par case :
 | `spawn` | Où arrivent les créatures adoptées ou sorties de la réserve |
 | `view` | Le point que la caméra montre à l'ouverture ; les premiers pensionnaires s'installent autour |
 | `limits` | Nombre maximal de créatures dans l'enclos, de nourritures et de jouets au sol |
+| `visitors` | Les visiteurs sauvages, voir ci-dessous |
 | `starters` | Les espèces présentes au début d'une nouvelle partie |
 | `nicknames` | Les surnoms donnés aux nouveaux venus |
 | `dayNight` | `enabled`, `dayLengthSeconds` (durée d'une journée), `startHour`, `night` (heures de sommeil) et `tints` (la teinte de la lumière, heure par heure ; `#ffffff` = plein jour) |
 | `icons`, `emotes`, `sounds` | Chemins des icônes, des émotes et des sons |
+
+### Les visiteurs sauvages
+
+| Champ de `visitors` | Rôle |
+| --- | --- |
+| `enabled` | `false` : plus aucun visiteur |
+| `max` | Visiteurs présents en même temps |
+| `everySeconds` | Attente entre deux arrivées, `min` et `max` en secondes |
+| `staySeconds` | Durée d'une visite. Un repas la prolonge ; un visiteur en pleine confiance ne part plus |
+| `nightTypes`, `dayTypes` | Types qui préfèrent la nuit ou le jour. Les autres viennent à toute heure |
+| `shoreTypes` | Types qui arrivent par l'eau |
+| `rarities` | Pour chaque rareté : `chance` (part relative des visites) et `trustPerMeal` (confiance gagnée par nourriture, sur 100, doublée pour la préférée) |
 
 Les zones (`walkableZones`, `obstacles`) s'écrivent `{ "x", "y", "width", "height" }`, avec `"shape": "ellipse"` si vous les voulez rondes.
 

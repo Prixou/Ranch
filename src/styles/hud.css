@@ -87,6 +87,59 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* ── Visiteurs ─────────────────────────────────────────────────────────────── */
+
+.visitors {
+  display: grid;
+  gap: 10px;
+  margin: var(--px);
+}
+
+.visitor {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 2px 14px 4px 6px;
+  border: 0;
+  background: var(--paper);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  box-shadow:
+    inset 0 calc(var(--px) * -1) 0 0 var(--paper-shade),
+    calc(var(--px) * -1) 0 0 0 var(--wood-dark),
+    var(--px) 0 0 0 var(--wood-dark),
+    0 calc(var(--px) * -1) 0 0 var(--wood-dark),
+    0 var(--px) 0 0 var(--wood-dark);
+  animation: visitor-in 0.3s ease-out;
+}
+
+.visitor:hover {
+  background: var(--paper-light);
+}
+
+.visitor.is-rare {
+  background: linear-gradient(160deg, #fff3b0, var(--paper) 75%);
+}
+
+.visitor__text {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+}
+
+.visitor__name {
+  font: 400 20px/1 var(--font-title);
+}
+
+@keyframes visitor-in {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+}
+
 /* ── Menu ──────────────────────────────────────────────────────────────────── */
 
 .menu {
@@ -425,7 +478,8 @@
 
 /* Colonne trop courte : la fiche prend aussi la place de l'enseigne. */
 @container left (max-height: 580px) {
-  .column--left:has(.profile:not([hidden])) .nameplate {
+  .column--left:has(.profile:not([hidden])) .nameplate,
+  .column--left:has(.profile:not([hidden])) .visitors {
     display: none;
   }
 }
@@ -490,6 +544,18 @@
 
   .nameplate,
   .menu kbd {
+    display: none;
+  }
+
+  .visitor {
+    padding-right: 6px;
+  }
+
+  .visitor__name {
+    display: none;
+  }
+
+  .column--left:has(.profile:not([hidden])) .visitors {
     display: none;
   }
 
@@ -605,7 +671,8 @@
     margin-bottom: calc(var(--above-toolbar) - var(--gap) + var(--px) * 2);
   }
 
-  .has-panel .zoom {
+  .has-panel .zoom,
+  .has-panel .visitors {
     display: none;
   }
 

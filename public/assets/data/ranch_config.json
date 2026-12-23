@@ -66,6 +66,22 @@
   "spawn": { "x": 9.4, "y": 10.4 },
   "view": { "x": 15.4, "y": 10.9 },
   "limits": { "activeCreatures": 24, "foods": 24, "toys": 3 },
+  "visitors": {
+    "_aide": "Passages de créatures sauvages. Les types s'écrivent comme dans creatures.json ; « chance » est une part relative, « trustPerMeal » la confiance gagnée par baie (sur 100, doublée pour la préférée).",
+    "enabled": true,
+    "max": 2,
+    "everySeconds": { "min": 60, "max": 150 },
+    "staySeconds": { "min": 180, "max": 300 },
+    "nightTypes": ["Spectre", "Ténèbres"],
+    "dayTypes": ["Insecte", "Plante", "Feu"],
+    "shoreTypes": ["Eau"],
+    "rarities": {
+      "common": { "chance": 58, "trustPerMeal": 34 },
+      "uncommon": { "chance": 28, "trustPerMeal": 25 },
+      "rare": { "chance": 12, "trustPerMeal": 17 },
+      "legendary": { "chance": 2, "trustPerMeal": 10 }
+    }
+  },
   "starters": ["pokemon_0001", "pokemon_0004", "pokemon_0007", "pokemon_0025", "pokemon_0133", "pokemon_0039"],
   "nicknames": [],
   "dayNight": {
@@ -95,7 +111,8 @@
     "heart": "ui/emote_heart.png",
     "zzz": "ui/emote_zzz.png",
     "music": "ui/emote_music.png",
-    "hungry": "ui/emote_hungry.png"
+    "hungry": "ui/emote_hungry.png",
+    "surprise": "ui/emote_surprise.png"
   },
   "sounds": {
     "pet": "audio/pet.wav",

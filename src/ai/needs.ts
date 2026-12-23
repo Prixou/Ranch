@@ -19,7 +19,7 @@ export function updateNeeds(self: Actor, world: World, dt: number): void {
   mind.socialCooldown = Math.max(0, mind.socialCooldown - dt);
   mind.playCooldown = Math.max(0, mind.playCooldown - dt);
 
-  if (record.hunger < HUNGRY_LEVEL || asleep || mind.state === 'held') return;
+  if (self.visit || record.hunger < HUNGRY_LEVEL || asleep || mind.state === 'held') return;
   mind.hungerSignal -= dt;
   if (mind.hungerSignal <= 0) {
     mind.hungerSignal = randomBetween(12, 24);
@@ -28,6 +28,8 @@ export function updateNeeds(self: Actor, world: World, dt: number): void {
 }
 
 export function wantsToSleep(self: Actor, world: World): boolean {
+  // Un visiteur reste sur ses gardes : il dormira chez lui.
+  if (self.visit) return false;
   const { energy } = self.record;
   if (energy < TIRED_LEVEL) return true;
   return world.isNightTime ? energy < 0.92 && chance(0.4) : chance(0.03);

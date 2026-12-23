@@ -52,6 +52,8 @@ export interface SpeciesDef {
   dex: number | null;
   /** Génération Pokémon (1 à 9). */
   gen: number | null;
+  /** Fréquence de ses visites au ranch. */
+  rarity: Rarity;
   /** Types Pokémon (en français). */
   types: string[];
   name: string;
@@ -121,7 +123,7 @@ export interface ItemCatalog {
 export const TILE_KINDS = ['ground', 'path', 'water'] as const;
 export type TileKind = (typeof TILE_KINDS)[number];
 
-export const EMOTES = ['heart', 'zzz', 'music', 'hungry'] as const;
+export const EMOTES = ['heart', 'zzz', 'music', 'hungry', 'surprise'] as const;
 export type EmoteKind = (typeof EMOTES)[number];
 
 export const SOUND_IDS = ['pet', 'pickup', 'drop', 'eat', 'bell'] as const;
@@ -169,6 +171,25 @@ export interface DayNightConfig {
   tints: Tint[];
 }
 
+export const RARITIES = ['common', 'uncommon', 'rare', 'legendary'] as const;
+export type Rarity = (typeof RARITIES)[number];
+
+/** Passages de créatures sauvages. Les listes contiennent des types, tels qu'écrits dans creatures.json. */
+export interface VisitorsConfig {
+  enabled: boolean;
+  /** Visiteurs présents en même temps. */
+  max: number;
+  /** Attente entre deux arrivées, au plus court et au plus long. */
+  everySeconds: [number, number];
+  staySeconds: [number, number];
+  nightTypes: string[];
+  dayTypes: string[];
+  /** Types qui arrivent par l'eau. */
+  shoreTypes: string[];
+  /** `chance` : part relative des visites ; `trustPerMeal` : confiance gagnée par nourriture, sur 100. */
+  rarities: Record<Rarity, { chance: number; trustPerMeal: number }>;
+}
+
 export interface RanchConfig {
   name: string;
   tileSize: number;
@@ -187,6 +208,7 @@ export interface RanchConfig {
   /** Point centré par la caméra à l'ouverture du jeu ; les premiers pensionnaires s'installent autour. */
   view: Point;
   limits: { activeCreatures: number; foods: number; toys: number };
+  visitors: VisitorsConfig;
   starters: string[];
   nicknames: string[];
   dayNight: DayNightConfig;
@@ -221,4 +243,17 @@ export interface CreatureRecord {
   /** Dernière position connue au ranch ; `null` si elle n'y est jamais allée. */
   position: Point | null;
   adoptedAt: number;
+}
+
+/** Visiteur sauvage présent dans l'enclos au moment de l'enregistrement. */
+export interface VisitRecord {
+  creature: CreatureRecord;
+  staysFor: number;
+}
+
+/** Visiteur reparti avant d'être apprivoisé, avec la confiance qu'il gardait. */
+export interface Acquaintance {
+  speciesId: string;
+  variant: boolean;
+  trust: number;
 }

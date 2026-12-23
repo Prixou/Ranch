@@ -1,7 +1,7 @@
 import type { Actor } from '../world/actor';
 import type { World } from '../world/world';
 
-export const STATE_IDS = ['idle', 'wander', 'sleep', 'eat', 'play', 'socialize', 'gather', 'happy', 'held', 'falling'] as const;
+export const STATE_IDS = ['idle', 'wander', 'sleep', 'eat', 'play', 'socialize', 'gather', 'happy', 'held', 'falling', 'depart'] as const;
 export type StateId = (typeof STATE_IDS)[number];
 
 /**

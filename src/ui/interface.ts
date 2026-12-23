@@ -17,6 +17,7 @@ import { SaveMenu } from './saveMenu';
 import { bindShortcuts } from './shortcuts';
 import { Toasts } from './toasts';
 import { Toolbar } from './toolbar';
+import { VisitorList } from './visitorList';
 import { ZoomControls } from './zoomControls';
 
 interface Part {
@@ -49,6 +50,7 @@ export class Interface {
     const reload = (): Promise<void> => (lastReload = lastReload.then(readAgain));
 
     const nameplate = new Nameplate(game);
+    const visitors = new VisitorList(game);
     const profile = new ProfileCard(game);
     const creatures = new CreaturePanel(game, input);
     const inspector = new Inspector(game, reload);
@@ -75,12 +77,12 @@ export class Interface {
 
     root.append(
       nameTag.element,
-      h('div', { class: 'column column--left' }, nameplate.element, registryNotice.element, savingNotice.element, lostNotice.element, profile.element),
+      h('div', { class: 'column column--left' }, nameplate.element, registryNotice.element, savingNotice.element, lostNotice.element, visitors.element, profile.element),
       inspector.element,
       h('div', { class: 'column column--right' }, menu.element, creatures.element),
       h('div', { class: 'dock' }, new Toasts(game).element, zoom.element, toolbar.element),
     );
-    this.parts = [nameplate, nameTag, menu, profile, creatures, inspector, zoom, new FocusKeeper(root)];
+    this.parts = [nameplate, visitors, nameTag, menu, profile, creatures, inspector, zoom, new FocusKeeper(root)];
     this.arrange = () => {
       root.classList.toggle('is-inspecting', inspector.isOpen);
       root.classList.toggle('has-profile', profile.isOpen && !inspector.isOpen);

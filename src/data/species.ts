@@ -1,4 +1,4 @@
-import { ANIM_KEYS, type AnimKey, type SpeciesDef, type SpriteDef } from '../core/types';
+import { ANIM_KEYS, RARITIES, type AnimKey, type SpeciesDef, type SpriteDef } from '../core/types';
 import type { Diagnostics } from './diagnostics';
 import { Reader, isObject, type JsonObject } from './reader';
 import { readSprite } from './sprites';
@@ -71,6 +71,7 @@ export function readSpecies(raw: JsonObject, diagnostics: Diagnostics): SpeciesD
     dex,
     gen,
     types,
+    rarity: reader.choice('rarity', RARITIES, 'common'),
     name: reader.text('name', id),
     category: reader.text('category', types[0] ?? 'Sans catégorie'),
     // Vide, elle est simplement masquée : rien à signaler.
@@ -117,6 +118,7 @@ export function unknownSpecies(id: string): SpeciesDef {
     id,
     dex: null,
     gen: null,
+    rarity: 'common',
     types: [],
     name: id,
     category: 'Espèce absente',

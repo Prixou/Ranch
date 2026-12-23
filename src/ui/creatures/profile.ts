@@ -1,11 +1,12 @@
 import type { CreatureRecord } from '../../core/types';
 import type { Game } from '../../game';
+import { FULL_TRUST, PETTABLE_TRUST } from '../../world/visitors';
 import { NICKNAME_MAX_LENGTH } from '../../save/saveFile';
 import { confirmDialog } from '../dialogs';
 import { button, h, longDate, setText } from '../dom';
 import { hearts, updateHearts } from '../hearts';
 import { sheetIcon, speciesPortrait } from '../images';
-import { describeActivity, describeNeed } from './mood';
+import { describeActivity, describeNeed, describeTrust } from './mood';
 
 const PORTRAIT_SIZE = 80;
 const FOOD_ICON_SIZE = 32;
@@ -15,6 +16,7 @@ const LONG_NICKNAME = 18;
 /** Fiche de la créature sélectionnée : surnom, amitié, goûts et actions. */
 export class ProfileCard {
   private readonly portrait = h('div', { class: 'profile__portrait' });
+  private readonly wild = h('strong', { class: 'profile__name' });
   private readonly nickname = h('input', {
     class: 'profile__name',
     type: 'text',
@@ -27,14 +29,18 @@ export class ProfileCard {
   private readonly species = h('p', { class: 'profile__species' });
   private readonly rare = h('span', { class: 'badge badge--rare' }, '✨ Shiny');
   private readonly gauge = hearts(0);
+  /** Visiteur : comment gagner sa confiance. À côté de la photo, pour rester visible sur un téléphone. */
+  private readonly advice = h('p', { class: 'profile__advice' });
   private readonly activity = h('strong');
   private readonly need = h('span');
+  private readonly mood = h('p', { class: 'profile__mood' }, this.activity, this.need);
   private readonly description = h('p', { class: 'profile__description' });
   private readonly favorite = h('p', { class: 'profile__favorite' });
   private readonly since = h('p', { class: 'profile__since' });
+  private readonly welcomeButton = button('Accueillir', () => this.welcome(), 'button button--primary');
   private readonly petButton = button('Caresser', () => this.pet());
   private readonly moveButton = button('', () => this.move());
-  private readonly releaseButton = button('Relâcher…', () => void this.release(), 'button button--quiet');
+  private readonly releaseButton = button('Relâcher…', () => void this.part(), 'button button--quiet');
   readonly element: HTMLElement;
 
   constructor(private readonly game: Game) {
@@ -49,12 +55,13 @@ export class ProfileCard {
       { class: 'profile frame', hidden: true, attrs: { 'aria-label': 'Fiche de la créature' } },
       button('×', () => this.game.select(null), 'button button--close'),
       this.nickname,
-      h('div', { class: 'profile__head' }, this.portrait, h('div', { class: 'profile__identity' }, this.species, this.gauge, this.rare)),
-      h('p', { class: 'profile__mood' }, this.activity, this.need),
+      this.wild,
+      h('div', { class: 'profile__head' }, this.portrait, h('div', { class: 'profile__identity' }, this.species, this.gauge, this.rare, this.advice)),
+      this.mood,
       this.description,
       this.favorite,
       this.since,
-      h('div', { class: 'profile__actions' }, this.petButton, this.moveButton, this.releaseButton),
+      h('div', { class: 'profile__actions' }, this.welcomeButton, this.petButton, this.moveButton, this.releaseButton),
     );
     this.element.firstElementChild?.setAttribute('aria-label', 'Fermer la fiche');
 
@@ -65,7 +72,7 @@ export class ProfileCard {
     events.on('densityChanged', () => this.render());
     events.on('speciesEdited', () => this.renderPortrait());
     events.on('friendshipChanged', ({ uid }) => {
-      if (this.record?.uid === uid) updateHearts(this.gauge, this.record.friendship);
+      if (this.record?.uid === uid) this.renderTrust();
     });
   }
 
@@ -76,19 +83,36 @@ export class ProfileCard {
   update(): void {
     const { record } = this;
     if (!record) return;
-    setText(this.activity, describeActivity(this.game.world.findActor(record.uid)));
-    setText(this.need, describeNeed(record));
+    const actor = this.game.world.findActor(record.uid);
+    if (!actor?.visit) {
+      setText(this.activity, describeActivity(actor));
+      setText(this.need, describeNeed(record));
+    } else {
+      setText(this.advice, describeTrust(actor));
+      this.welcomeButton.disabled = record.friendship < FULL_TRUST || actor.visit.isLeaving;
+      this.releaseButton.disabled = actor.visit.isLeaving;
+    }
   }
 
   private get record(): CreatureRecord | undefined {
-    return this.game.roster.find(this.game.view.selectedUid);
+    return this.game.recordOf(this.game.view.selectedUid);
+  }
+
+  /** Vrai pour un visiteur sauvage, que l'on ne peut ni renommer ni ranger. */
+  private get isWild(): boolean {
+    return this.game.world.findActor(this.game.view.selectedUid)?.visit != null;
   }
 
   private render(): void {
     const { game, record } = this;
     this.element.hidden = !record;
     if (!record) return;
+    const { isWild } = this;
     const species = game.speciesOf(record);
+    this.nickname.hidden = isWild;
+    this.wild.hidden = !isWild;
+    setText(this.wild, `${record.nickname} sauvage`);
+    this.wild.classList.toggle('is-long', record.nickname.length + 8 > LONG_NICKNAME);
     // Ne pas écraser un surnom en cours de saisie.
     if (document.activeElement !== this.nickname) this.showNickname(record.nickname);
     const labelTypes = species.types.length > 0 ? species.types.join(' / ') : species.category;
@@ -96,14 +120,26 @@ export class ProfileCard {
     setText(this.species, `${dexLabel}${species.name} · ${labelTypes}`);
     this.rare.hidden = !record.variant;
     this.portrait.classList.toggle('is-shiny', record.variant);
-    updateHearts(this.gauge, record.friendship);
     setText(this.description, species.description);
-    this.description.hidden = species.description === '';
+    this.description.hidden = isWild || species.description === '';
+    this.mood.hidden = this.since.hidden = isWild;
+    this.advice.hidden = !isWild;
     this.renderPortrait();
     this.renderFavorite(species.favoriteFood);
     setText(this.since, `Au ranch depuis le ${longDate(new Date(record.adoptedAt))}`);
-    this.petButton.hidden = record.location !== 'active';
+    this.welcomeButton.hidden = !isWild;
+    this.moveButton.hidden = isWild;
+    this.releaseButton.disabled = false;
+    setText(this.releaseButton, isWild ? 'Laisser repartir' : 'Relâcher…');
+    this.renderTrust();
     setText(this.moveButton, record.location === 'active' ? 'Envoyer en réserve' : 'Faire venir au ranch');
+  }
+
+  private renderTrust(): void {
+    const { record, isWild } = this;
+    if (!record) return;
+    updateHearts(this.gauge, record.friendship, isWild ? 'Confiance' : undefined);
+    this.petButton.hidden = record.location !== 'active' || (isWild && record.friendship < PETTABLE_TRUST);
   }
 
   private renderPortrait(): void {
@@ -142,6 +178,18 @@ export class ProfileCard {
   private move(): void {
     const { record } = this;
     if (record) this.game.transfer(record.uid, record.location === 'active' ? 'reserve' : 'active');
+  }
+
+  private welcome(): void {
+    const { record } = this;
+    if (record) this.game.welcome(record.uid);
+  }
+
+  /** Un visiteur repart librement ; un pensionnaire, seulement après confirmation. */
+  private async part(): Promise<void> {
+    const actor = this.game.world.findActor(this.game.view.selectedUid);
+    if (actor?.visit) this.game.world.visitors.dismiss(actor);
+    else await this.release();
   }
 
   private async release(): Promise<void> {

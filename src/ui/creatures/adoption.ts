@@ -1,16 +1,20 @@
-import type { SpeciesDef } from '../../core/types';
+import type { Rarity, SpeciesDef } from '../../core/types';
 import type { Game } from '../../game';
-import { button, h, plural, setText } from '../dom';
+import type { Moment } from '../../world/visitors';
+import { button, h, setText } from '../dom';
 import { speciesPortrait } from '../images';
 
 const PORTRAIT_SIZE = 64;
 const PAGE_SIZE = 48;
+const MOMENT_LABEL: Record<Moment, string> = { day: 'Vient surtout le jour', night: 'Vient surtout la nuit', any: 'Vient à toute heure' };
+const RARITY_LABEL: Record<Rarity, string> = { common: 'Courant', uncommon: 'Peu courant', rare: 'Rare', legendary: 'Légendaire' };
 
 const normalize = (text: string): string => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
 /**
  * Onglet Pokédex / Adoption : permet de parcourir les 1025 Pokémon par nom, numéro,
- * génération ou type, d'afficher leur version Shiny et de les adopter (chance normale ou Shiny garanti).
+ * génération ou type et d'afficher leur version Shiny. En partie normale, une espèce jamais vue reste
+ * une silhouette avec un indice ; dans le bac à sable, toutes s'adoptent (chance normale ou Shiny garanti).
  */
 export class PokedexAdoption {
   private readonly search = h('input', {
@@ -22,6 +26,14 @@ export class PokedexAdoption {
   });
   private readonly genSelect = h('select', { class: 'field pokedex__select', attrs: { 'aria-label': 'Filtrer par génération' } });
   private readonly typeSelect = h('select', { class: 'field pokedex__select', attrs: { 'aria-label': 'Filtrer par type' } });
+  private readonly statusSelect = h(
+    'select',
+    { class: 'field pokedex__select', attrs: { 'aria-label': 'Filtrer par rencontre' } },
+    h('option', { value: '' }, 'Tous'),
+    h('option', { value: 'met' }, 'Accueillis'),
+    h('option', { value: 'seen' }, 'Vus'),
+    h('option', { value: 'unknown' }, 'À découvrir'),
+  );
   private readonly shinyToggle = h(
     'button',
     {
@@ -37,7 +49,7 @@ export class PokedexAdoption {
     'div',
     { class: 'pokedex-filters' },
     h('div', { class: 'pokedex__row' }, this.search, this.shinyToggle),
-    h('div', { class: 'pokedex__row pokedex__row--selects' }, this.genSelect, this.typeSelect),
+    h('div', { class: 'pokedex__row pokedex__row--selects' }, this.genSelect, this.typeSelect, this.statusSelect),
     this.summary,
   );
   readonly moreButton = button('', () => {
@@ -65,6 +77,10 @@ export class PokedexAdoption {
       this.limit = PAGE_SIZE;
       onChange();
     });
+    this.statusSelect.addEventListener('change', () => {
+      this.limit = PAGE_SIZE;
+      onChange();
+    });
     this.shinyToggle.addEventListener('click', () => {
       this.previewShiny = !this.previewShiny;
       this.shinyToggle.setAttribute('aria-pressed', String(this.previewShiny));
@@ -82,11 +98,9 @@ export class PokedexAdoption {
     this.refreshOptions();
     const { game } = this;
     const ownedCounts = new Map<string, { total: number; shiny: number }>();
-    let totalSpeciesOwned = 0;
     let totalShinyOwned = 0;
     for (const record of game.roster.all) {
       const entry = ownedCounts.get(record.speciesId) ?? { total: 0, shiny: 0 };
-      if (entry.total === 0) totalSpeciesOwned++;
       entry.total++;
       if (record.variant) {
         entry.shiny++;
@@ -97,12 +111,12 @@ export class PokedexAdoption {
 
     const filtered = this.filteredSpecies();
     const shown = filtered.slice(0, this.limit);
-    grid.replaceChildren(...shown.map((species) => this.adoptionCard(species, ownedCounts.get(species.id) ?? { total: 0, shiny: 0 })));
+    grid.replaceChildren(...shown.map((species) => this.card(species, ownedCounts.get(species.id) ?? { total: 0, shiny: 0 })));
 
     const totalDex = game.content.species.size;
     setText(
       this.summary,
-      `${filtered.length} résultat${filtered.length > 1 ? 's' : ''} · Pokédex : ${totalSpeciesOwned}/${totalDex} · ✨ ${totalShinyOwned} shiny`,
+      `${filtered.length} résultat${filtered.length > 1 ? 's' : ''} · accueillis : ${game.pokedex.metCount}/${totalDex} · vus : ${game.pokedex.seenCount} · ✨ ${totalShinyOwned}`,
     );
 
     const remaining = filtered.length - shown.length;
@@ -119,13 +133,19 @@ export class PokedexAdoption {
     const numQuery = rawQuery.replace(/^#/, '').replace(/^0+/, '');
     const gen = this.genSelect.value ? Number(this.genSelect.value) : null;
     const type = this.typeSelect.value;
+    const status = this.statusSelect.value;
 
     const list: SpeciesDef[] = [];
     for (const species of this.game.content.species.values()) {
       if (gen !== null && species.gen !== gen) continue;
       if (type && !species.types.includes(type) && species.category !== type) continue;
+      const { pokedex, settings } = this.game;
+      if (status === 'met' && !pokedex.hasMet(species.id)) continue;
+      if (status === 'seen' && (pokedex.hasMet(species.id) || !pokedex.hasSeen(species.id))) continue;
+      if (status === 'unknown' && pokedex.hasSeen(species.id)) continue;
       if (query) {
-        const matchesName = normalize(species.name).includes(query);
+        // Chercher un nom ne doit pas trahir une silhouette.
+        const matchesName = (settings.sandbox || pokedex.hasSeen(species.id)) && normalize(species.name).includes(query);
         const matchesDex = species.dex !== null && numQuery !== '' && /^\d+$/.test(numQuery) && String(species.dex).includes(numQuery);
         if (!matchesName && !matchesDex) continue;
       }
@@ -134,37 +154,55 @@ export class PokedexAdoption {
     return list;
   }
 
-  private adoptionCard(species: SpeciesDef, owned: { total: number; shiny: number }): HTMLElement {
-    const shinyText = owned.shiny > 0 ? ` · ✨ ${owned.shiny}` : '';
-    const ownedText = owned.total > 0 ? `${plural(owned.total, 'au ranch', 'au ranch')}${shinyText}` : 'Nouveau';
-    const odds = rarity(species.variantChance);
+  private card(species: SpeciesDef, owned: { total: number; shiny: number }): HTMLElement {
+    const { game } = this;
+    const { sandbox } = game.settings;
+    const isMet = game.pokedex.hasMet(species.id);
+    const isKnown = sandbox || game.pokedex.hasSeen(species.id);
     const dexPrefix = species.dex !== null ? `#${String(species.dex).padStart(4, '0')} ` : '';
-    const categoryLabel = species.types.length > 0 ? species.types.join(' / ') : species.category;
+    const types = species.types.length > 0 ? species.types.join(' / ') : species.category;
+    const showsShiny = isKnown && this.previewShiny;
+    return h(
+      'li',
+      { class: `adoption${showsShiny ? ' is-shiny-preview' : ''}${isKnown ? '' : ' is-unknown'}` },
+      speciesPortrait(game, species, showsShiny, PORTRAIT_SIZE),
+      h(
+        'div',
+        { class: 'adoption__text' },
+        h('strong', { class: 'adoption__name' }, `${dexPrefix}${isKnown ? species.name : '???'}`),
+        h('span', { class: 'adoption__category' }, isKnown ? types : RARITY_LABEL[species.rarity]),
+        h('p', {}, isMet || sandbox ? `${species.description}${species.gen ? ` · Gén. ${species.gen}` : ''}` : this.hint(species)),
+      ),
+      h(
+        'div',
+        { class: 'adoption__footer' },
+        h('span', { class: 'adoption__facts' }, this.facts(species, owned, isMet, isKnown)),
+        sandbox && this.adoptButtons(species),
+      ),
+    );
+  }
 
+  private facts(species: SpeciesDef, { total, shiny }: { total: number; shiny: number }, isMet: boolean, isKnown: boolean): string {
+    const { sandbox } = this.game.settings;
+    if (!isKnown) return 'Pas encore rencontré';
+    const shinyText = shiny > 0 ? ` · ✨ ${shiny}` : '';
+    const presence = total > 0 ? `${total} au ranch${shinyText}` : isMet ? 'Déjà accueilli' : sandbox ? 'Nouveau' : 'Vu, pas encore accueilli';
+    return `${presence} · ${rarity(species.variantChance)}`;
+  }
+
+  /** Où et quand guetter l'espèce. */
+  private hint(species: SpeciesDef): string {
+    const { visitors } = this.game.world;
+    return `${MOMENT_LABEL[visitors.momentOf(species)]}, ${visitors.comesByWater(species) ? 'par la mare' : 'de la forêt'}.`;
+  }
+
+  private adoptButtons(species: SpeciesDef): HTMLElement {
     const adoptNormal = button('Adopter', () => this.game.adopt(species.id), 'button button--primary button--small');
     adoptNormal.setAttribute('aria-label', `Adopter : ${species.name}`);
     const adoptShiny = button('✨ Shiny', () => this.game.adopt(species.id, true), 'button button--shiny button--small');
     adoptShiny.setAttribute('aria-label', `Adopter ${species.name} Shiny`);
     adoptShiny.title = `Faire venir ${species.name} en version Shiny`;
-
-    return h(
-      'li',
-      { class: `adoption${this.previewShiny ? ' is-shiny-preview' : ''}` },
-      speciesPortrait(this.game, species, this.previewShiny, PORTRAIT_SIZE),
-      h(
-        'div',
-        { class: 'adoption__text' },
-        h('strong', { class: 'adoption__name' }, `${dexPrefix}${species.name}`),
-        h('span', { class: 'adoption__category' }, categoryLabel),
-        h('p', {}, `${species.description}${species.gen ? ` · Gén. ${species.gen}` : ''}`),
-      ),
-      h(
-        'div',
-        { class: 'adoption__footer' },
-        h('span', { class: 'adoption__facts' }, `${ownedText} · ${odds}`),
-        h('div', { class: 'adoption__actions' }, adoptShiny, adoptNormal),
-      ),
-    );
+    return h('div', { class: 'adoption__actions' }, adoptShiny, adoptNormal);
   }
 
   private rebuildDropdowns(): void {
@@ -177,11 +215,11 @@ export class PokedexAdoption {
     const prevGen = this.genSelect.value;
     const prevType = this.typeSelect.value;
     this.genSelect.replaceChildren(
-      h('option', { value: '' }, 'Toutes gén.'),
+      h('option', { value: '' }, 'Gén.'),
       ...[...gens].sort((a, b) => a - b).map((g) => h('option', { value: String(g) }, `Gén. ${g}`)),
     );
     this.typeSelect.replaceChildren(
-      h('option', { value: '' }, 'Tous types'),
+      h('option', { value: '' }, 'Types'),
       ...[...types].sort((a, b) => a.localeCompare(b, 'fr')).map((t) => h('option', { value: t }, t)),
     );
     this.genSelect.value = prevGen;

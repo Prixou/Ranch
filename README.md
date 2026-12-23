@@ -16,7 +16,7 @@ npm install
 npm run dev
 ```
 
-Ouvrez ensuite l'adresse affichée, en général <http://localhost:5173>.
+Ouvrez ensuite <http://localhost:3000>.
 
 | Commande | Rôle |
 | --- | --- |
@@ -31,6 +31,10 @@ Le dossier `dist/` se dépose tel quel sur un hébergement statique, même dans 
 
 ## Jouer
 
+Des Pokémon sauvages passent au ranch, de jour ou de nuit, par la forêt ou par la mare. Lancez-leur des baies pour gagner leur confiance : au bout de leurs cinq cœurs, ouvrez leur fiche pour les **accueillir**. Rien ne presse et rien n'est perdu : un visiteur reparti trop tôt reviendra, et se souviendra de vous.
+
+Le Pokédex montre en silhouette les espèces jamais vues, avec un indice. Pour tout adopter librement, activez le **bac à sable** dans le menu Sauvegarde ; c'est le réglage des parties commencées avant l'arrivée des visiteurs.
+
 | Geste | Effet |
 | --- | --- |
 | Clic sur une créature | La caresser |
@@ -39,7 +43,7 @@ Le dossier `dist/` se dépose tel quel sur un hébergement statique, même dans 
 | Molette, `+` et `−` | Zoomer |
 | `1` à `5` | Main, Nourriture, Balle, Cloche, Photo |
 | `2` ou `3` une seconde fois | Lancer une baie ou la balle vers le curseur, sans cliquer |
-| `C` | Panneau des créatures : enclos, réserve, adoption |
+| `C` | Panneau des créatures : enclos, réserve, Pokédex |
 | `N` | Teinte jour et nuit |
 | `M` | Son |
 | `F2` | Inspecteur d'assets |

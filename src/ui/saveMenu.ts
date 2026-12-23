@@ -13,16 +13,23 @@ export class SaveMenu {
   private readonly file = h('input', { type: 'file', accept: '.json,application/json', hidden: true, on: { change: () => void this.import() } });
   private readonly trigger = h('button', { type: 'button', class: 'button', attrs: { 'aria-expanded': 'false', 'aria-controls': 'save-menu' }, on: { click: () => this.toggle() } }, 'Sauvegarde');
   private readonly status = h('p', {});
+  private readonly sandbox = h('button', { type: 'button', class: 'choice', on: { click: () => this.game.changeSettings({ sandbox: !this.game.settings.sandbox }) } }, 'Bac à sable');
+  private readonly sandboxHint = h('p', { class: 'popup__hint' });
   private readonly popup = h(
     'div',
     { class: 'popup frame', id: 'save-menu', hidden: true },
     this.status,
     button('Exporter la sauvegarde (.json)', () => this.export()),
     button('Importer', () => this.file.click()),
+    this.sandbox,
+    this.sandboxHint,
+    button('Nouvelle partie…', () => void this.startOver(), 'button button--quiet'),
   );
   readonly element = h('div', { class: 'menu__group' }, this.trigger, this.popup, this.file);
 
   constructor(private readonly game: Game) {
+    game.events.on('settingsChanged', () => this.showMode());
+    this.showMode();
     document.addEventListener('pointerdown', (event) => {
       if (this.isOpen && !this.element.contains(event.target as Node)) this.toggle(false);
     });
@@ -45,6 +52,28 @@ export class SaveMenu {
     downloadBlob(blob, `ranch-sauvegarde-${fileStamp()}.json`);
     this.toggle(false);
     this.game.toast(`Sauvegarde exportée : ${plural(this.game.roster.all.length, 'créature')}.`);
+  }
+
+  private showMode(): void {
+    const { sandbox } = this.game.settings;
+    this.sandbox.setAttribute('aria-pressed', String(sandbox));
+    setText(this.sandbox, `Bac à sable : ${sandbox ? 'activé' : 'désactivé'}`);
+    setText(this.sandboxHint, sandbox ? 'Tous les Pokémon s’adoptent librement dans le Pokédex.' : 'Le Pokédex se remplit en apprivoisant les visiteurs sauvages.');
+  }
+
+  private async startOver(): Promise<void> {
+    this.toggle(false);
+    const confirmed = await confirmDialog({
+      title: 'Commencer une nouvelle partie ?',
+      details: [
+        h('p', {}, `Vos ${plural(this.game.roster.all.length, 'créature')} et votre Pokédex seront remplacés par un nouveau départ, où l’on apprivoise les visiteurs sauvages.`),
+        h('p', {}, 'Pensez à exporter la partie en cours avant, si vous voulez la garder.'),
+      ],
+      confirmLabel: 'Recommencer',
+    });
+    if (!confirmed) return;
+    this.game.startOver();
+    this.game.toast('Nouveau départ ! Les premiers visiteurs ne vont pas tarder.', 'rare');
   }
 
   private async import(): Promise<void> {

@@ -2,18 +2,21 @@ import { clamp, distance } from '../../core/math';
 import { GRAVITY, launchTowards } from '../../world/physics';
 import type { Behaviour } from '../states';
 
+/** Durée minimale du bond d'un visiteur par-dessus la clôture ou hors de l'eau, en secondes. */
+const VISITOR_LEAP = 0.55;
+
 /** Chute après une dépose (ou saut d'arrivée) : termine toujours sur un endroit praticable. */
 export const falling: Behaviour = {
   label: 'atterrit en douceur',
   interruptible: false,
   enter(self) {
     self.mood = 'idle';
-    const target = self.mind.slot ?? { x: self.x, y: self.y };
+    const target = self.mind.slot ?? (self.visit?.isLeaving ? self.visit.entrance : { x: self.x, y: self.y });
     self.mind.slot = target;
     // Lâchée au-dessus d'un bon endroit, elle tombe tout droit ; sinon elle rebondit jusqu'à la rive.
     const drop = Math.sqrt((2 * self.z) / GRAVITY);
     const gap = distance(self, target);
-    launchTowards(self, target, clamp(gap / 260, Math.max(0.12, drop), 0.8));
+    launchTowards(self, target, clamp(gap / 260, Math.max(self.visit ? VISITOR_LEAP : 0.12, drop), 0.8));
     if (gap > 8) self.face(target);
   },
   update(self, world, dt) {
@@ -22,6 +25,10 @@ export const falling: Behaviour = {
     self.vz -= GRAVITY * dt;
     self.z += self.vz * dt;
     if (self.z > 0) return null;
+    if (self.visit?.isLeaving) {
+      self.visit.isGone = true;
+      return null;
+    }
 
     // La carte a pu changer pendant la chute (assets rechargés).
     if (self.mind.slot) Object.assign(self, world.terrain.nearestWalkable(self.mind.slot));

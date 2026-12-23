@@ -27,9 +27,9 @@ export class NameTag {
     this.element.hidden = !actor;
     if (!actor) return;
     this.element.classList.toggle('is-rare', actor.record.variant);
-    setText(this.name, actor.record.variant ? `✨ ${actor.record.nickname}` : actor.record.nickname);
+    setText(this.name, `${actor.record.variant ? '✨ ' : ''}${actor.record.nickname}${actor.visit ? ' sauvage' : ''}`);
     setText(this.activity, describeActivity(actor));
-    updateHearts(this.gauge, actor.record.friendship);
+    updateHearts(this.gauge, actor.record.friendship, actor.visit ? 'Confiance' : undefined);
 
     const { camera, canvas } = renderer;
     const { offsetWidth: width, offsetHeight: height } = this.element;

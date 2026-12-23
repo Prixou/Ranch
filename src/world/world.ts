@@ -15,6 +15,7 @@ import { colliders, placeDecor } from './decor';
 import { arrangeFormation, assignSlots, type Formation } from './formation';
 import { GRAVITY, launchTowards, stepBody, type Body, type Material } from './physics';
 import { Terrain } from './terrain';
+import { PETTABLE_TRUST, Visitors } from './visitors';
 import { Food, FOOD_BITES, Toy, type DecorInstance, type Emote } from './things';
 
 const FOOD_MATERIAL: Material = { bounce: 0.42, friction: 6, carry: 18 };
@@ -25,6 +26,8 @@ const MAX_FLING_SPEED = 620;
 const FLING_REACH = 0.5;
 /** Une caresse trop rapprochée de la précédente compte peu : la patience paie. */
 const PET_COOLDOWN = 2.5;
+/** Jeux et caresses convainquent un visiteur plus vite qu'ils ne nourrissent une amitié. */
+const VISITOR_WARMTH = 4;
 
 export interface BellCall extends Point {
   startedAt: number;
@@ -43,6 +46,7 @@ export class World {
   emotes: Emote[] = [];
   bellCall: BellCall | null = null;
   readonly clock: DayClock;
+  readonly visitors: Visitors;
   /** Ambiance jour/nuit activée par le joueur. */
   ambience = true;
   /** Secondes de jeu écoulées depuis le lancement. */
@@ -57,6 +61,7 @@ export class World {
     private readonly diagnostics: Diagnostics,
   ) {
     this.clock = new DayClock(content.ranch.dayNight);
+    this.visitors = new Visitors(this, events, content, sprites);
     this.build();
   }
 
@@ -65,6 +70,7 @@ export class World {
     this.content = content;
     this.sprites = sprites;
     this.clock.configure(content.ranch.dayNight);
+    this.visitors.configure(content, sprites);
     this.build();
     for (const actor of this.actors) {
       actor.species = this.speciesOf(actor.record);
@@ -98,6 +104,7 @@ export class World {
     }
     this.updateThings(dt);
     this.updateEmotes(dt);
+    this.visitors.update(dt);
     if (this.bellCall && this.time > this.bellCall.endsAt + 3) this.bellCall = null;
   }
 
@@ -134,10 +141,18 @@ export class World {
     this.toys = [];
     this.emotes = [];
     this.bellCall = null;
+    this.visitors.reset();
   }
 
   pet(actor: Actor): void {
-    if (actor.isAloft) return;
+    if (actor.isAloft || actor.visit?.isLeaving) return;
+    if (actor.visit && actor.record.friendship < PETTABLE_TRUST) {
+      // Encore méfiant : un petit bond de surprise, sans rancune.
+      this.emote(actor, 'surprise');
+      switchState(actor, this, 'wander');
+      actor.hop(110);
+      return;
+    }
     const recent = this.time - (this.lastPetAt.get(actor.uid) ?? -Infinity) < PET_COOLDOWN;
     this.lastPetAt.set(actor.uid, this.time);
     this.befriend(actor, recent ? 0.5 : 2);
@@ -162,6 +177,10 @@ export class World {
   }
 
   befriend(actor: Actor, points: number): void {
+    if (actor.visit) {
+      this.visitors.trust(actor, points * VISITOR_WARMTH);
+      return;
+    }
     const before = actor.record.friendship;
     actor.record.friendship = clamp(before + points, 0, 100);
     if (actor.record.friendship !== before) this.events.emit('friendshipChanged', { uid: actor.uid });
@@ -185,11 +204,13 @@ export class World {
   // ── Cloche ─────────────────────────────────────────────────────────────────
 
   ringBell(point: Point, formation: Formation): void {
-    const { center, slots } = arrangeFormation(formation, this.terrain.nearestWalkable(point), this.actors.length, this.terrain);
+    // Un visiteur sauvage ne connaît pas encore la cloche.
+    const residents = this.actors.filter((actor) => !actor.visit);
+    const { center, slots } = arrangeFormation(formation, this.terrain.nearestWalkable(point), residents.length, this.terrain);
     // Chaque créature qui se met en route repousse la fin de la réunion : voir le comportement « gather ».
-    this.bellCall = { ...center, startedAt: this.time, endsAt: this.time + REUNION_DURATION, places: assignSlots(this.actors, slots, center) };
+    this.bellCall = { ...center, startedAt: this.time, endsAt: this.time + REUNION_DURATION, places: assignSlots(residents, slots, center) };
     this.playSound('bell');
-    for (const actor of this.actors) if (!actor.isAloft) switchState(actor, this, 'gather');
+    for (const actor of residents) if (!actor.isAloft) switchState(actor, this, 'gather');
   }
 
   /** Vrai si la cloche appelle encore cette créature : portée au moment de l'appel, elle y répond en touchant le sol. */
@@ -222,7 +243,8 @@ export class World {
     const isFavorite = actor.species.favoriteFood === food.def.id;
     actor.record.hunger = Math.max(0, actor.record.hunger - food.def.nutrition);
     actor.record.energy = Math.min(1, actor.record.energy + 0.05);
-    this.befriend(actor, food.def.friendship * (isFavorite ? 2 : 1));
+    if (actor.visit) this.visitors.feed(actor, isFavorite);
+    else this.befriend(actor, food.def.friendship * (isFavorite ? 2 : 1));
     this.emote(actor, 'heart', isFavorite ? 4 : 1);
     if (isFavorite) this.emote(actor, 'music');
     return true;

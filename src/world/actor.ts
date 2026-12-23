@@ -2,6 +2,7 @@ import type { AnimState, CreatureRecord, Direction, Point, SpeciesDef } from '..
 import { pmdDirectionFromVector } from '../assets/pmd';
 import type { StateId } from '../ai/states';
 import type { Body } from './physics';
+import type { Visit } from './visitors';
 
 /** Raideur et amortissement du ressort d'écrasement (effet « gelée » à l'atterrissage). */
 const SQUASH_STIFFNESS = 260;
@@ -48,6 +49,8 @@ export class Actor implements Body {
   vy = 0;
   vz = 0;
   soaring = false;
+  /** Renseigné tant que la créature est un visiteur sauvage. */
+  visit: Visit | null = null;
   /** Vitesse demandée par le comportement, remise à zéro à chaque pas. */
   wantX = 0;
   wantY = 0;

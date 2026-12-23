@@ -36,7 +36,8 @@ export class HandTool implements Tool {
     const { world } = this.game;
     this.velocity.track(point);
     if (this.target) {
-      if (!this.isLifted && hasMoved) {
+      // Un visiteur sauvage ne se laisse pas soulever.
+      if (!this.isLifted && hasMoved && !this.target.visit) {
         this.isLifted = true;
         world.lift(this.target);
         document.body.dataset.carrying = 'true';

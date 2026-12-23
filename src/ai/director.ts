@@ -1,6 +1,7 @@
 import { chance, distance, randomBetween } from '../core/math';
 import type { Actor } from '../world/actor';
 import type { Food } from '../world/things';
+import { FULL_TRUST } from '../world/visitors';
 import type { World } from '../world/world';
 import { biteReach } from './behaviours/eat';
 import { isAvailable, switchState } from './brain';
@@ -8,6 +9,9 @@ import { isAvailable, switchState } from './brain';
 const INTERVAL = 0.35;
 const FOOD_WAKE_UP_DELAY = 1.6;
 const SMELL_RADIUS = 900;
+/** Une nourriture lancée à cette distance d'un visiteur lui est laissée un moment, même s'il est encore occupé. */
+const GIFT_RADIUS = 130;
+const GIFT_PATIENCE = 8;
 const PLAY_RADIUS = 420;
 const PLAYERS_PER_TOY = 3;
 /** Un jouet immobile depuis plus longtemps n'intéresse plus personne. */
@@ -36,8 +40,11 @@ export class Director {
       // En plein vol, elle est encore loin de l'endroit visé : on attend de savoir qui est le plus près.
       if (food.eaterUid !== null || food.soaring) continue;
       food.waiting += INTERVAL;
+      const visitors = world.visitors.actors.filter(({ visit, record }) => !visit?.isLeaving && record.friendship < FULL_TRUST);
+      const honored = mostMotivated(visitors.filter((actor) => distance(actor, food) < GIFT_RADIUS), food);
+      if (honored && !isAvailable(honored) && food.waiting < GIFT_PATIENCE) continue;
       const awake = world.actors.filter(isAvailable);
-      let guest = mostMotivated(awake, food);
+      let guest = honored && isAvailable(honored) ? honored : mostMotivated(awake, food);
       if (!guest && food.waiting > FOOD_WAKE_UP_DELAY) {
         // Tout le monde dort ou s'amuse : l'odeur finit par réveiller quelqu'un.
         guest = mostMotivated(world.actors.filter((actor) => actor.mind.state === 'sleep'), food);

@@ -1,6 +1,7 @@
 import type { Point } from '../core/types';
 import type { Actor } from '../world/actor';
 import type { World } from '../world/world';
+import { depart } from './behaviours/depart';
 import { eat } from './behaviours/eat';
 import { falling } from './behaviours/falling';
 import { gather } from './behaviours/gather';
@@ -14,7 +15,7 @@ import { wander } from './behaviours/wander';
 import { updateNeeds } from './needs';
 import type { Behaviour, StateId } from './states';
 
-export const BEHAVIOURS: Record<StateId, Behaviour> = { idle, wander, sleep, eat, play, socialize, gather, happy, held, falling };
+export const BEHAVIOURS: Record<StateId, Behaviour> = { idle, wander, sleep, eat, play, socialize, gather, happy, held, falling, depart };
 
 export interface Intent {
   targetId?: string;

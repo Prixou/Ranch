@@ -15,7 +15,7 @@ const FLATTENING = 0.68;
 const MAX_SHIFTS = 5;
 /** Écart minimal entre deux places : plus près, une créature en cacherait une autre. */
 const MIN_GAP = 26;
-const SPIRAL_STEPS = 400;
+const SPIRAL_STEPS = 1200;
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 
 /**

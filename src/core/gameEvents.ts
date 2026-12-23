@@ -9,6 +9,11 @@ export interface GameEvents {
   rosterChanged: undefined;
   /** L'amitié d'une créature a changé. */
   friendshipChanged: { uid: string };
+  /** Un visiteur sauvage entre dans l'enclos. */
+  visitorArrived: { uid: string; byWater: boolean; isReturning: boolean };
+  /** Sa jauge de confiance vient de se remplir : on peut l'accueillir. */
+  visitorTrusts: { uid: string };
+  visitorLeft: { uid: string };
   selectionChanged: { uid: string | null };
   toolChanged: undefined;
   settingsChanged: undefined;

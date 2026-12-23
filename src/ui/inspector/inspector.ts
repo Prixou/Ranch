@@ -118,7 +118,7 @@ export class Inspector {
       this.refreshFields();
     });
     game.events.on('selectionChanged', ({ uid }) => {
-      const record = game.roster.find(uid);
+      const record = game.recordOf(uid);
       // Une espèce retirée de creatures.json n'a plus rien à régler : on reste sur la précédente.
       if (this.isOpen && record && game.content.species.has(record.speciesId)) this.showVariant(record.variant, record.speciesId);
     });
@@ -131,7 +131,7 @@ export class Inspector {
   toggle(isOpen = !this.isOpen): void {
     this.element.hidden = !isOpen;
     if (isOpen) {
-      const selected = this.game.roster.find(this.game.view.selectedUid);
+      const selected = this.game.recordOf(this.game.view.selectedUid);
       if (selected) {
         this.speciesId = selected.speciesId;
         this.variant = selected.variant;

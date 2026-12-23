@@ -1,6 +1,7 @@
 import {
   EMOTES,
   SOUND_IDS,
+  RARITIES,
   TILE_KINDS,
   type Area,
   type DayNightConfig,
@@ -11,6 +12,7 @@ import {
   type TileKind,
   type Tint,
   type UiIcon,
+  type VisitorsConfig,
 } from '../core/types';
 import type { Diagnostics } from './diagnostics';
 import { Reader } from './reader';
@@ -86,6 +88,7 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics): RanchC
       foods: limits.number('foods', 24, { min: 1, max: 200, integer: true }),
       toys: limits.number('toys', 3, { min: 1, max: 30, integer: true }),
     },
+    visitors: readVisitors(root.child('visitors')),
     starters: root.texts('starters'),
     nicknames: root.texts('nicknames'),
     dayNight: readDayNight(root.child('dayNight')),
@@ -132,6 +135,51 @@ function readLayout(map: Reader, cols: number, rows: number): TileKind[] {
   }
   if (unknown.size > 0) map.warn(`symboles absents de « legend » : ${[...unknown].join(' ')}`);
   return tiles;
+}
+
+/** Valeurs d'usine : une ancienne ranch_config.json, sans « visitors », reçoit aussi des visites. */
+const VISITOR_DEFAULTS: VisitorsConfig = {
+  enabled: true,
+  max: 2,
+  everySeconds: [60, 150],
+  staySeconds: [180, 300],
+  nightTypes: ['Spectre', 'Ténèbres'],
+  dayTypes: ['Insecte', 'Plante', 'Feu'],
+  shoreTypes: ['Eau'],
+  rarities: {
+    common: { chance: 58, trustPerMeal: 34 },
+    uncommon: { chance: 28, trustPerMeal: 25 },
+    rare: { chance: 12, trustPerMeal: 17 },
+    legendary: { chance: 2, trustPerMeal: 10 },
+  },
+};
+
+function readVisitors(reader: Reader): VisitorsConfig {
+  const span = (key: 'everySeconds' | 'staySeconds'): [number, number] => {
+    const range = reader.child(key);
+    const [min, max] = VISITOR_DEFAULTS[key];
+    const seconds = { min: 1, max: 86400 };
+    const shortest = range.number('min', min, seconds);
+    return [shortest, Math.max(shortest, range.number('max', Math.max(max, shortest), seconds))];
+  };
+  const types = (key: 'nightTypes' | 'dayTypes' | 'shoreTypes'): string[] => (reader.has(key) ? reader.texts(key) : VISITOR_DEFAULTS[key]);
+  const rarities = reader.child('rarities');
+  return {
+    enabled: reader.flag('enabled', VISITOR_DEFAULTS.enabled),
+    max: reader.number('max', VISITOR_DEFAULTS.max, { min: 1, max: 10, integer: true }),
+    everySeconds: span('everySeconds'),
+    staySeconds: span('staySeconds'),
+    nightTypes: types('nightTypes'),
+    dayTypes: types('dayTypes'),
+    shoreTypes: types('shoreTypes'),
+    rarities: Object.fromEntries(
+      RARITIES.map((name) => {
+        const rarity = rarities.child(name);
+        const standard = VISITOR_DEFAULTS.rarities[name];
+        return [name, { chance: rarity.number('chance', standard.chance, { min: 0 }), trustPerMeal: rarity.number('trustPerMeal', standard.trustPerMeal, { min: 1, max: 100 }) }];
+      }),
+    ) as VisitorsConfig['rarities'],
+  };
 }
 
 function readDayNight(reader: Reader): DayNightConfig {
