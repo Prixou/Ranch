@@ -1,7 +1,7 @@
 import { CHARACTER_INFO, GAUGE_LABEL, TEMPERAMENT_INFO } from '../../centre/nature';
-import { MILESTONES, progressOf } from '../../centre/reputation';
+import { FEATURE_INFO, MILESTONES, progressOf } from '../../centre/reputation';
 import { plural } from '../../core/text';
-import type { ConfidedRecord, RequestRecord } from '../../core/types';
+import { FEATURES, type ConfidedRecord, type RequestRecord } from '../../core/types';
 import { unknownSpecies } from '../../data/species';
 import type { Game } from '../../game';
 import { button, h, longDate, setText } from '../dom';
@@ -84,7 +84,9 @@ export class CentrePanel {
     const { level, gained, needed } = progressOf(game.centre.reputation);
     const bar = h('span', { class: 'gauge__fill' });
     bar.style.width = `${needed === null ? 100 : (gained / needed) * 100}%`;
-    const next = MILESTONES.filter((milestone) => milestone.level > level);
+    const { unlocks } = game.content.ranch;
+    const features = FEATURES.map((feature) => ({ level: unlocks[feature] ?? 0, label: FEATURE_INFO[feature].label, isReady: true }));
+    const next = [...features, ...MILESTONES].filter((milestone) => milestone.level > level).sort((a, b) => a.level - b.level);
     const upcoming = next.filter((milestone) => milestone.level === next[0]?.level);
     const expand = expansionButton(game);
     return [

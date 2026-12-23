@@ -39,7 +39,7 @@ Le jeu lit les images des Pokémon sur GitHub. Là où c'est bloqué, `npm run b
 La Clairière est un centre d'adoption pour Pokémon. Au début, le ranch est vide : ni Pokémon, ni arbres. À vous de lui donner vie.
 
 1. **Explorer.** Partez en forêt et cliquez sur un Pokémon sauvage. Il propose un mini-jeu selon son caractère : une course, un cache-cache ou une cueillette. Un Pokémon courant devient votre ami dès la première victoire ; un rare en demande trois. Certains ne sortent que la nuit. Le cache-cache se joue sur la carte du biome elle-même ; la course demande un ami au ranch, et sa piste dépend du sauvage.
-2. **Préparer.** Trois jauges (bonheur, confiance, sociabilité) comptent pour les familles. Les moyens de les remplir s'obtiendront plus tard dans le jeu ; les caresses, elles, sont juste pour le plaisir.
+2. **Préparer.** Trois jauges (bonheur, confiance, sociabilité) comptent pour les familles. Les moyens de les remplir s'obtiennent avec la réputation ; les caresses, elles, sont juste pour le plaisir.
 3. **Faire adopter.** Le tableau des adoptions montre trois familles. Plus le Pokémon leur ressemble, plus il vaut d'étoiles, et plus le don est généreux. Elles vous écrivent ensuite.
 4. **Grandir.** La réputation et les dons ouvrent de nouveaux terrains : 8 places, puis 16, 24 et 32. Le PC, lui, n'a pas de limite.
 
@@ -54,9 +54,9 @@ Le Pokédex montre en silhouette les espèces jamais vues, avec un indice. Pour 
 
 ### Récolter, décorer, agrandir
 
-> **Au début du jeu**, la nourriture, la balle, les décorations, les liens entre pensionnaires et les cadeaux ne sont pas disponibles : ils s'obtiendront en cours de partie (`unlocks` dans `ranch_config.json`). Le bac à sable les donne tous.
+> **Au début du jeu**, la nourriture, la balle, les décorations, les liens entre pensionnaires et les cadeaux ne sont pas disponibles : ils s'obtiennent avec la réputation, aux niveaux 2, 3, 4, 5 et 6 dans cet ordre (`unlocks` dans `ranch_config.json`). Le bac à sable les donne tous.
 
-Les premières baies se gagnent à la **baie perchée**, en forêt : tout ce que vous attrapez va au panier. À partir du niveau 2, vous pouvez planter des arbres ; ceux à baies en portent de nouvelles régulièrement, et **un clic les met au panier**. Nourrir les créatures reste gratuit : le panier ne sert qu'à embellir le ranch, avec l'outil **Décorer**.
+Les premières baies se gagnent à la **baie perchée**, en forêt : tout ce que vous attrapez va au panier. À partir du niveau 4, vous pouvez planter des arbres ; ceux à baies en portent de nouvelles régulièrement, et **un clic les met au panier**. Nourrir les créatures reste gratuit : le panier ne sert qu'à embellir le ranch, avec l'outil **Décorer**.
 
 - **Poser** : choisissez un objet, puis cliquez dans le ranch. L'aperçu s'estompe là où il n'y a pas la place.
 - **Déplacer** : faites glisser une décoration déjà posée.

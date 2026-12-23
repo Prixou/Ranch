@@ -8,6 +8,7 @@ import type { GameEvents, ToastTone } from './core/gameEvents';
 import { chance, createUid, distance, pick } from './core/math';
 import { plural } from './core/text';
 import { FEATURES, RARITIES, type BiomeDef, type CreatureLocation, type CreatureRecord, type DecorDef, type DecorRecord, type ExpansionDef, type Feature, type FoodDef, type GameContent, type Point, type Rarity, type SpeciesDef, type ToyDef, type WildRecord } from './core/types';
+import { FEATURE_INFO } from './centre/reputation';
 import { loadContent } from './data/content';
 import { Diagnostics } from './data/diagnostics';
 import { ancestry, evolutionsOf } from './data/lineage';
@@ -93,7 +94,12 @@ export class Game {
     this.watchGarden();
     this.watchGifts();
     // Un niveau gagné peut apporter une nouveauté : la barre d'outils se met à jour.
-    events.on('centreChanged', () => { if (FEATURES.some((feature) => this.has(feature) !== this.world.unlocked.has(feature))) this.applySettings(); });
+    events.on('centreChanged', () => {
+      const gained = FEATURES.filter((feature) => this.has(feature) && !this.world.unlocked.has(feature));
+      if (gained.length === 0) return;
+      this.applySettings();
+      for (const feature of gained) this.toast(FEATURE_INFO[feature].news, 'rare');
+    });
     const save = this.storage.read();
     this.unreadableSave = this.storage.unreadable;
     this.isFirstVisit = save === null && this.unreadableSave === null;
@@ -711,6 +717,8 @@ export class Game {
     this.world.nursery.restore(save?.eggs ?? []);
     this.world.gifts.restore(save?.gifts ?? []);
     this.centre.restore(save?.centre ?? null);
+    // Ce qui était déjà obtenu n'est pas annoncé de nouveau.
+    this.updateUnlocks();
     this.fillBoard();
     this.applySettings();
     this.events.emit('rosterChanged', undefined);

@@ -1,3 +1,5 @@
+import type { Feature } from '../core/types';
+
 /** Points cumulés demandés pour chaque niveau, du 1er au 10e : chacun demande un peu plus que le précédent. */
 const THRESHOLDS = [0, 5, 19, 45, 85, 141, 214, 307, 420, 555] as const;
 export const MAX_LEVEL = THRESHOLDS.length;
@@ -12,9 +14,17 @@ export function progressOf(points: number): { level: number; gained: number; nee
   return { level, gained: points - from, needed: to === undefined ? null : to - from };
 }
 
+/** Nom de chaque nouveauté dans le panneau, et message quand on l'obtient. */
+export const FEATURE_INFO: Record<Feature, { label: string; news: string }> = {
+  food: { label: 'La nourriture', news: 'La nourriture arrive : lancez des baies à vos Pokémon pour gagner leur confiance.' },
+  toy: { label: 'La balle', news: 'Voici la balle : lancez-la et vos Pokémon joueront avec.' },
+  decor: { label: 'Les décorations', news: 'L’outil Décorer est à vous : échangez vos baies contre des arbres, des bancs, des fleurs…' },
+  company: { label: 'Les liens entre Pokémon', news: 'Vos Pokémon se lient entre eux : leurs discussions les rendent plus sociables.' },
+  gifts: { label: 'Les cadeaux', news: 'Vos meilleurs amis vous apporteront parfois un cadeau.' },
+};
+
 /** Étapes à venir, annoncées dans le panneau. `isReady` : déjà dans cette version du jeu. */
 export const MILESTONES: readonly { level: number; label: string; isReady: boolean }[] = [
-  { level: 2, label: 'Des arbres à planter au ranch', isReady: false },
   { level: 2, label: 'Visites surprises de familles', isReady: false },
   { level: 3, label: 'Ranch à 16 places', isReady: true },
   { level: 3, label: 'La plage', isReady: false },
