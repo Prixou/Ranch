@@ -49,8 +49,7 @@ function readBase(reader: Reader, id: string): ItemDef {
 function readFood(reader: Reader, base: ItemDef): FoodDef {
   return {
     ...base,
-    nutrition: reader.number('nutrition', 0.35, { min: 0, max: 1 }),
-    friendship: reader.number('friendship', 2, { min: 0, max: 100 }),
+    happiness: reader.number('happiness', 6, { min: 0, max: 100 }),
   };
 }
 

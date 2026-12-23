@@ -101,7 +101,7 @@ export class Visitors {
       nickname: species.name,
       variant: isShiny,
       friendship: friend?.trust ?? 0,
-      hunger: 0.6,
+      treats: { day: 0, count: 0 },
       energy: 0.9,
       ...newNature(),
       location: 'active',

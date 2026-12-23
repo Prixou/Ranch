@@ -28,7 +28,7 @@ export class PreviewStage {
   show(species: SpeciesDef, variant: boolean): void {
     if (this.actor?.species !== species) this.initialScale = species.scale;
     this.actor = new Actor(
-      { uid: 'apercu', speciesId: species.id, nickname: '', variant, friendship: 0, hunger: 0, energy: 1, location: 'active', position: null, ...newNature(), adoptedAt: 0 },
+      { uid: 'apercu', speciesId: species.id, nickname: '', variant, friendship: 0, treats: { day: 0, count: 0 }, energy: 1, location: 'active', position: null, ...newNature(), adoptedAt: 0 },
       species,
     );
   }

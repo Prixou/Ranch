@@ -215,7 +215,7 @@ export class Game {
       uid: createUid('c'),
       nickname: this.freshNickname(this.speciesOf(creature)),
       friendship: WELCOME_FRIENDSHIP,
-      hunger: 0.4,
+      treats: { day: 0, count: 0 },
       location: hasRoom ? 'active' : 'reserve',
       position: null,
       adoptedAt: Date.now(),
@@ -312,7 +312,7 @@ export class Game {
       nickname: this.freshNickname(species),
       variant: isShiny,
       friendship: WELCOME_FRIENDSHIP,
-      hunger: 0.35 + Math.random() * 0.3,
+      treats: { day: 0, count: 0 },
       energy: 0.6 + Math.random() * 0.4,
       ...newNature(),
       location: this.freePlaces > 0 ? 'active' : 'reserve',
@@ -817,7 +817,7 @@ export class Game {
       nickname: this.freshNickname(species),
       variant,
       friendship: NEWBORN_FRIENDSHIP,
-      hunger: 0.6,
+      treats: { day: 0, count: 0 },
       energy: 1,
       ...newNature(),
       location: hasRoom ? 'active' : 'reserve',
@@ -852,7 +852,7 @@ export class Game {
       places.push(position);
       const isShiny = chance(def.variantChance);
       if (def.dex !== null && isShiny) void this.sprites.preloadPokemon(def.dex, true, false);
-      return { uid: createUid('c'), speciesId, nickname, variant: isShiny, friendship: WELCOME_FRIENDSHIP, hunger: 0.3 + Math.random() * 0.35, energy: 0.6 + Math.random() * 0.4, ...newNature(), location: 'active', position, adoptedAt: Date.now() };
+      return { uid: createUid('c'), speciesId, nickname, variant: isShiny, friendship: WELCOME_FRIENDSHIP, treats: { day: 0, count: 0 }, energy: 0.6 + Math.random() * 0.4, ...newNature(), location: 'active', position, adoptedAt: Date.now() };
     });
   }
 

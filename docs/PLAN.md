@@ -52,7 +52,7 @@ Le **caractère** appartient à chaque Pokémon, pas à son espèce. Il choisit 
 
 ## Préparer et confier
 
-Trois jauges : **bonheur** (repas, jeux), **confiance** (les cœurs) et **sociabilité** (la compagnie des autres). Elles ne baissent jamais. Les caresses ne les remplissent pas. Une gamelle près de la grange donne la nourriture de base, sans rien rapporter ; la nourriture spéciale viendra plus tard. Baies à lancer, balle, décorations, liens entre pensionnaires et cadeaux sont prêts mais **absents au début** : ils s'obtiennent avec la réputation, aux niveaux 2, 3, 4, 5 et 6 dans cet ordre (`unlocks` dans `ranch_config.json`).
+Trois jauges : **bonheur** (repas, jeux), **confiance** (les cœurs) et **sociabilité** (la compagnie des autres). Elles ne baissent jamais. Les caresses ne les remplissent pas. Une gamelle près de la grange donne la nourriture de base, sans rien rapporter : il n'y a pas de faim. Les nourritures spéciales sont un bonus de bonheur, limité par Pokémon et par jour (3 au départ). Baies à lancer, balle, décorations, liens entre pensionnaires et cadeaux sont prêts mais **absents au début** : ils s'obtiennent avec la réputation, aux niveaux 2, 3, 4, 5 et 6 dans cet ordre (`unlocks` dans `ranch_config.json`).
 
 Le tableau montre trois demandes, sans limite de temps, chacune remplaçable. Une étoile par critère : l'espèce ou le type, le caractère, la jauge qui compte pour la famille (60 sur 100). Il en faut au moins une. L'adoption est définitive ; la famille écrit ensuite quatre lettres, de plus en plus espacées. Un légendaire ne se confie pas.
 

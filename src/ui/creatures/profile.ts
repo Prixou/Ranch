@@ -98,7 +98,7 @@ export class ProfileCard {
     const actor = this.game.world.findActor(record.uid);
     if (!actor?.visit) {
       setText(this.activity, describeActivity(actor));
-      setText(this.need, describeNeed(record));
+      setText(this.need, describeNeed(this.game, record));
       this.evolveButton.disabled = !!actor?.evolvesInto;
     } else {
       setText(this.advice, describeTrust(actor));

@@ -131,7 +131,7 @@ function readRecord(entry: JsonObject): CreatureRecord | null {
     nickname: rawName || legacy?.name || speciesId,
     variant: entry.shiny === true || entry.variant === true,
     friendship: number(entry.friendship, 0, 0, 100),
-    hunger: number(entry.hunger, 0.3, 0, 1),
+    treats: isObject(entry.treats) ? { day: number(entry.treats.day, 0, 0, 1e9), count: number(entry.treats.count, 0, 0, 1000) } : { day: 0, count: 0 },
     energy: number(entry.energy, 0.8, 0, 1),
     happiness: number(entry.happiness, nature.happiness, 0, 100),
     sociability: number(entry.sociability, nature.sociability, 0, 100),

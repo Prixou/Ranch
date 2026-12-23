@@ -9,10 +9,6 @@ import type { Behaviour, StateId } from '../states';
 const JUMP_TIME = 0.42;
 const JUMP_ARC = 15;
 const PATIENCE = 20;
-/** On traverse tout le ranch pour manger. */
-const MEAL_PATIENCE = 70;
-const SNACK_VALUE = 0.03;
-const BITE_VALUE = 0.12;
 /** Une veillée au coin du feu se termine en dormant sur place. */
 const DOZE_AFTER = 7;
 
@@ -32,7 +28,7 @@ export const enjoy: Behaviour = {
     if (!leisure || mind.duration === 0 || !isStanding(world, leisure)) return stepDown(self, world);
     if (!mind.isSettled) {
       const progress = followCourse(self, dt, runningPace(self, 1.1, 45));
-      if (progress === 'moving' && mind.time < (leisure.action === 'eat' ? MEAL_PATIENCE : PATIENCE)) return null;
+      if (progress === 'moving' && mind.time < PATIENCE) return null;
       if (Math.hypot(self.x - leisure.approach.x, self.y - leisure.approach.y) > 14) return 'idle';
       mind.isSettled = true;
       mind.path = [];
@@ -134,7 +130,6 @@ function pastime(self: Actor, leisure: Leisure, world: World, dt: number, isDue:
       next(0.9, 1.3);
       self.face(leisure.decor);
       self.jolt(3);
-      record.hunger = Math.max(0, record.hunger - SNACK_VALUE);
       world.playSound('eat', 1.2, 0.35);
       if (chance(0.4)) world.emote(self, 'heart');
       return;
@@ -143,7 +138,6 @@ function pastime(self: Actor, leisure: Leisure, world: World, dt: number, isDue:
       next(0.6, 0.9);
       self.face(leisure.decor);
       self.jolt(3);
-      record.hunger = Math.max(0, record.hunger - BITE_VALUE);
       world.playSound('eat', 1, 0.3);
       return;
     case 'hide':

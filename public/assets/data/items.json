@@ -1,9 +1,9 @@
 {
   "_aide": "Nourritures, jouets, œufs et décorations. « hueShift » fait tourner la teinte dominante : un seul PNG peut donner plusieurs objets. Une décoration avec un « cost » (en baies) se pose avec l'outil Décorer ; avec « harvest », elle porte des baies à cueillir ; avec « giftTypes », les créatures de ces types l'offrent en souvenir ; « use » dit ce que les créatures en font.",
   "foods": [
-    { "id": "food_berry", "name": "Baie rouge", "file": "items/food_berry.png", "scale": 1, "offsetY": 0, "shadowRadius": 5, "nutrition": 0.35, "friendship": 2 },
-    { "id": "food_berry_blue", "name": "Baie bleue", "file": "items/food_berry.png", "hueShift": 230, "scale": 1, "offsetY": 0, "shadowRadius": 5, "nutrition": 0.35, "friendship": 2 },
-    { "id": "food_berry_gold", "name": "Baie dorée", "file": "items/food_berry.png", "hueShift": 55, "scale": 1, "offsetY": 0, "shadowRadius": 5, "nutrition": 0.35, "friendship": 2 }
+    { "id": "food_berry", "name": "Baie rouge", "file": "items/food_berry.png", "scale": 1, "offsetY": 0, "shadowRadius": 5, "happiness": 6 },
+    { "id": "food_berry_blue", "name": "Baie bleue", "file": "items/food_berry.png", "hueShift": 230, "scale": 1, "offsetY": 0, "shadowRadius": 5, "happiness": 6 },
+    { "id": "food_berry_gold", "name": "Baie dorée", "file": "items/food_berry.png", "hueShift": 55, "scale": 1, "offsetY": 0, "shadowRadius": 5, "happiness": 6 }
   ],
   "toys": [
     { "id": "toy_ball", "name": "Ballon", "file": "items/toy_ball.png", "scale": 1, "offsetY": 0, "shadowRadius": 6, "radius": 7, "bounce": 0.7, "friction": 0.9 }

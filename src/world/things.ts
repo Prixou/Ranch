@@ -103,7 +103,7 @@ export class Parcel extends Thing {
   }
 }
 
-/** Émote flottante (cœur, Zzz, note, faim). */
+/** Émote flottante (cœur, Zzz, note). */
 export interface Emote {
   kind: EmoteKind;
   x: number;

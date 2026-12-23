@@ -18,7 +18,7 @@ const SPROUT = 0.12;
 const EMOTE_HEIGHT = 16;
 const BELL_HEIGHT = 32;
 /** Remplace une émote dont le PNG manque. */
-const EMOTE_TEXT: Record<EmoteKind, string> = { heart: '♥', zzz: 'Zzz', music: '♪', hungry: '…', surprise: '!' };
+const EMOTE_TEXT: Record<EmoteKind, string> = { heart: '♥', zzz: 'Zzz', music: '♪', surprise: '!' };
 
 /** Aperçu de l'objet que l'outil courant s'apprête à lancer. */
 export interface ToolPreview {

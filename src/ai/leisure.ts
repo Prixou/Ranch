@@ -51,8 +51,7 @@ export function findLeisure(world: World, self: Actor, forSleep = false): Leisur
   const byDistance = world.decor.filter((decor) => decor.def.use && distance(decor, self) < reach && world.terrain.isLand(decor.x, decor.y)).sort((a, b) => distance(a, self) - distance(b, self));
   for (const decor of byDistance) {
     const { def } = decor;
-    // On va à la gamelle quand on a faim, pas pour passer le temps.
-    if (def.use?.action === 'eat' || nearest.has(def.id) || (forSleep && !isBed(world, def))) continue;
+    if (nearest.has(def.id) || (forSleep && !isBed(world, def))) continue;
     const leisure = reserve(world, self, decor);
     if (leisure) nearest.set(def.id, { leisure, weight: appeal(world, self, def) / (1 + distance(decor, self) / 200) });
   }
@@ -60,18 +59,6 @@ export function findLeisure(world: World, self: Actor, forSleep = false): Leisur
   let draw = Math.random() * options.reduce((sum, { weight }) => sum + weight, 0);
   return options.find(({ weight }) => (draw -= weight) <= 0)?.leisure ?? null;
 }
-
-/** Une place à la gamelle la plus proche, où qu'elle soit dans le ranch. */
-export function findMeal(world: World, self: Actor): Leisure | null {
-  const bowls = world.decor.filter(isBowl).sort((a, b) => distance(a, self) - distance(b, self));
-  for (const bowl of bowls) {
-    const place = reserve(world, self, bowl);
-    if (place) return place;
-  }
-  return null;
-}
-
-export const isBowl = ({ def }: DecorInstance): boolean => def.use?.action === 'eat';
 
 /** On dort sur un lit à toute heure, et près d'un feu la nuit. */
 const isBed = (world: World, { use }: DecorDef): boolean => use?.action === 'nap' || (use?.action === 'warm' && world.isNightTime);
@@ -135,8 +122,6 @@ function appeal(world: World, { species, record }: Actor, { use, glow }: DecorDe
       return taste * clamp(2.2 - record.energy * 2.2, 0.15, 2);
     case 'warm':
       return taste * (isDark ? 2.5 : 0.6);
-    case 'snack':
-      return taste * (record.hunger > 0.3 ? 1.6 : 0.3);
     case 'admire':
       return taste * (glow > 0 && isDark ? 2 : 1);
     default:

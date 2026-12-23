@@ -191,7 +191,7 @@ export class Outing {
       nickname: species.name,
       variant,
       friendship: 0,
-      hunger: 0.2,
+      treats: { day: 0, count: 0 },
       energy: randomBetween(0.5, 1),
       ...newNature(),
       location: 'active',

@@ -82,7 +82,7 @@
   ],
   "spawn": { "x": 9.4, "y": 10.4 },
   "view": { "x": 15.4, "y": 10.9 },
-  "limits": { "activeCreatures": 8, "foods": 24, "toys": 3, "decor": 120 },
+  "limits": { "activeCreatures": 8, "treatsPerDay": 3, "foods": 24, "toys": 3, "decor": 120 },
   "visitors": {
     "_aide": "Passages de créatures sauvages. Les types s'écrivent comme dans creatures.json ; « chance » est une part relative, « trustPerMeal » la confiance gagnée par baie (sur 100, doublée pour la préférée). Coupés : les Pokémon se rencontrent maintenant dans les biomes.",
     "enabled": false,
@@ -173,7 +173,6 @@
     "heart": "ui/emote_heart.png",
     "zzz": "ui/emote_zzz.png",
     "music": "ui/emote_music.png",
-    "hungry": "ui/emote_hungry.png",
     "surprise": "ui/emote_surprise.png"
   },
   "sounds": {

@@ -95,10 +95,8 @@ export interface ItemDef {
 }
 
 export interface FoodDef extends ItemDef {
-  /** Part de la faim rassasiée, de 0 à 1. */
-  nutrition: number;
-  /** Points d'amitié gagnés (doublés si c'est la nourriture préférée). */
-  friendship: number;
+  /** Points de bonheur gagnés, moitié plus si c'est la nourriture préférée. */
+  happiness: number;
 }
 
 export interface ToyDef extends ItemDef {
@@ -168,7 +166,7 @@ export interface ItemCatalog {
 export const TILE_KINDS = ['ground', 'path', 'water'] as const;
 export type TileKind = (typeof TILE_KINDS)[number];
 
-export const EMOTES = ['heart', 'zzz', 'music', 'hungry', 'surprise'] as const;
+export const EMOTES = ['heart', 'zzz', 'music', 'surprise'] as const;
 export type EmoteKind = (typeof EMOTES)[number];
 
 export const SOUND_IDS = ['pet', 'pickup', 'drop', 'eat', 'bell', 'evolve', 'hatch'] as const;
@@ -300,7 +298,7 @@ export interface RanchConfig {
   spawn: Point;
   /** Point centré par la caméra à l'ouverture du jeu ; les premiers pensionnaires s'installent autour. */
   view: Point;
-  limits: { activeCreatures: number; foods: number; toys: number; decor: number };
+  limits: { activeCreatures: number; treatsPerDay: number; foods: number; toys: number; decor: number };
   expansions: ExpansionDef[];
   visitors: VisitorsConfig;
   /** `friendship` : amitié demandée (sur 100) pour la première évolution d'une lignée, puis pour les suivantes. */
@@ -453,8 +451,8 @@ export interface CreatureRecord {
   variant: boolean;
   /** De 0 à 100. */
   friendship: number;
-  /** De 0 (rassasiée) à 1 (affamée). */
-  hunger: number;
+  /** Gourmandises reçues, et le jour du ranch où elles l'ont été : leur nombre par jour est limité. */
+  treats: { day: number; count: number };
   /** De 0 (épuisée) à 1 (en pleine forme). */
   energy: number;
   /** De 0 à 100 : soins, repas et jeux. */

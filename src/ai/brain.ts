@@ -46,7 +46,7 @@ export function switchState(self: Actor, world: World, next: StateId, { targetId
 /** Un pas de réflexion : besoins, puis comportement courant. */
 export function think(self: Actor, world: World, dt: number): void {
   self.mind.time += dt;
-  updateNeeds(self, world, dt);
+  updateNeeds(self, dt);
   const next = BEHAVIOURS[self.mind.state].update(self, world, dt);
   if (next) switchState(self, world, next);
 }

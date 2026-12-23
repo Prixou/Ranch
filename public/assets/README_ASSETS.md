@@ -76,7 +76,6 @@ public/assets/
 │   ├── emote_heart.png       cœur
 │   ├── emote_zzz.png         sommeil
 │   ├── emote_music.png       note de musique
-│   ├── emote_hungry.png      faim
 │   ├── emote_surprise.png    visiteur sauvage qui se fait remarquer
 │   ├── coin.png              pièce du centre
 │   ├── families_*.png        portraits des familles (modest, average, wealthy, patron) : des carrés côte à côte, autant que vous voulez
@@ -346,7 +345,7 @@ Cinq listes, avec des champs communs :
 
 Les champs `mode`, `frameWidth`, `frameHeight`, `frameCount` et `fps` fonctionnent aussi ici : une fleur qui se balance peut être un `strip`.
 
-- **`foods`** : `nutrition` (de 0 à 1, faim apaisée ; `0.35`) et `friendship` (points d'amitié ; `2`). Chaque nourriture ajoutée apparaît comme un choix de l'outil Nourriture.
+- **`foods`** : `happiness` (points de bonheur ; `6`, moitié plus si c'est la préférée). Chaque créature en accepte `limits.treatsPerDay` par jour du ranch. Chaque nourriture ajoutée apparaît comme un choix de l'outil Nourriture.
 - **`toys`** : `radius` (taille pour les rebonds ; `7`), `bounce` (de 0 = mou à 0.95 = très rebondissant ; `0.68`) et `friction` (freinage au sol ; `0.9`).
 - **`eggs`** : les aspects possibles d'un œuf, tirés au hasard. Sans cette liste, aucun œuf n'apparaît.
 - **`gifts`** : les aspects possibles d'un paquet cadeau. Sans cette liste, aucun cadeau n'apparaît.
@@ -377,7 +376,7 @@ Les champs `mode`, `frameWidth`, `frameHeight`, `frameCount` et `fps` fonctionne
 
   | Champ de `use` | Rôle |
   | --- | --- |
-  | `action` | `nap` (dormir), `sit` (s'asseoir), `warm` (se réchauffer, surtout le soir), `dance` (danser), `admire` (admirer), `sniff` (renifler), `snack` (grignoter), `eat` (manger à sa faim, sans gagner de jauge) ou `hide` (se cacher) |
+  | `action` | `nap` (dormir), `sit` (s'asseoir), `warm` (se réchauffer, surtout le soir), `dance` (danser), `admire` (admirer), `sniff` (renifler), `snack` (grignoter), `eat` (manger à la gamelle, sans gagner de jauge) ou `hide` (se cacher) |
   | `types` | Types de créatures qui l'apprécient le plus. Les autres viennent aussi, moins souvent |
   | `appeal` | Attrait par rapport aux autres décorations (`1`) |
   | `spots` | Les places, une créature chacune, en pixels depuis le pied de l'objet : `x` vers la droite, `y` vers le bas (`1`), `z` hauteur de l'assise. Sans `spots`, elles s'installent à gauche, à droite et devant |
@@ -421,7 +420,7 @@ La carte se dessine au clavier, une lettre par case :
 | `scatter` | Semis d'objets dans une zone : `spacing` (écart), `jitter` (désordre), `density` (de 0 à 1), `seed` (change la répartition) |
 | `spawn` | Où arrivent les créatures adoptées ou sorties du PC |
 | `view` | Le point que la caméra montre à l'ouverture ; les premiers pensionnaires s'installent autour |
-| `limits` | Nombre maximal de créatures dans l'enclos, de nourritures et de jouets au sol, et de décorations posées par le joueur (`decor`) |
+| `limits` | Gourmandises qu'une créature accepte par jour (`treatsPerDay`). Nombre maximal de créatures dans l'enclos, de nourritures et de jouets au sol, et de décorations posées par le joueur (`decor`) |
 | `expansions` | Les agrandissements à acheter, voir ci-dessous |
 | `visitors` | Les visiteurs sauvages, voir ci-dessous |
 | `evolution`, `eggs` | Les évolutions et les œufs, voir ci-dessous |

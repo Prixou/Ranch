@@ -32,8 +32,8 @@ const FLING_REACH = 0.5;
 const VISITOR_WARMTH = 2;
 /** Part de son amitié qu'une créature du ranch transmet au visiteur avec qui elle bavarde. */
 const VOUCHING = 0.12;
-/** Une créature déjà rassasiée apprécie moins le repas suivant. */
-const HEARTY_APPETITE = 0.35;
+/** La nourriture préférée fait davantage plaisir. */
+const FAVORITE_BONUS = 1.5;
 const GLOW_FADE = 1.3;
 
 export interface BellCall extends Point {
@@ -340,6 +340,19 @@ export class World {
     this.playSound('pickup', 1.25);
   }
 
+  /** Gourmandises que cette créature peut encore recevoir aujourd'hui. */
+  treatsLeft(record: CreatureRecord): number {
+    return Math.max(0, this.content.ranch.limits.treatsPerDay - this.treatsToday(record));
+  }
+
+  canTreat({ record, visit }: Actor): boolean {
+    return visit !== null || this.treatsLeft(record) > 0;
+  }
+
+  private treatsToday({ treats }: CreatureRecord): number {
+    return treats.day === this.clock.day ? treats.count : 0;
+  }
+
   /** Prend un bout de nourriture ; renvoie `true` quand elle est terminée. */
   bite(food: Food, actor: Actor): boolean {
     if (food.bitesLeft === FOOD_BITES) this.playSound('eat');
@@ -347,12 +360,12 @@ export class World {
     if (food.bitesLeft > 0) return false;
     this.foods = this.foods.filter((other) => other !== food);
     const isFavorite = actor.species.favoriteFood === food.def.id;
-    const appetite = clamp(actor.record.hunger / HEARTY_APPETITE, 0.25, 1);
-    actor.record.hunger = Math.max(0, actor.record.hunger - food.def.nutrition);
     actor.record.energy = Math.min(1, actor.record.energy + 0.05);
     if (actor.visit) this.visitors.feed(actor, isFavorite);
-    else this.befriend(actor, food.def.friendship * (isFavorite ? 2 : 1) * appetite);
-    this.nurture(actor, { happiness: (isFavorite ? 10 : 6) * appetite });
+    else {
+      actor.record.treats = { day: this.clock.day, count: this.treatsToday(actor.record) + 1 };
+      this.nurture(actor, { happiness: food.def.happiness * (isFavorite ? FAVORITE_BONUS : 1) });
+    }
     this.emote(actor, 'heart', isFavorite ? 4 : 1);
     if (isFavorite) this.emote(actor, 'music');
     return true;

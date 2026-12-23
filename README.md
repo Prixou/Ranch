@@ -54,7 +54,7 @@ Le Pokédex montre en silhouette les espèces jamais vues, avec un indice. Pour 
 
 ### Récolter, décorer, agrandir
 
-> Près de la grange, une **gamelle** toujours pleine nourrit tout le monde : chacun y va quand il a faim. C'est la nourriture de base, elle ne remplit aucune jauge.
+> Près de la grange, une **gamelle** toujours pleine donne la nourriture de base : chacun y passe quand il en a envie. Personne n'a jamais faim, et elle ne remplit aucune jauge. Les baies à lancer, elles, sont un bonus de bonheur, limité à trois par Pokémon et par jour du ranch.
 >
 > **Au début du jeu**, les baies à lancer, la balle, les décorations, les liens entre pensionnaires et les cadeaux ne sont pas disponibles : ils s'obtiennent avec la réputation, aux niveaux 2, 3, 4, 5 et 6 dans cet ordre (`unlocks` dans `ranch_config.json`). Le bac à sable les donne tous.
 
