@@ -31,14 +31,33 @@ export function confirmDialog({ title, details, confirmLabel, cancelLabel = 'Ann
   });
 }
 
-/** Propose un fichier au téléchargement. */
-export function downloadBlob(blob: Blob, fileName: string): void {
+interface HostDownloads {
+  save(file: { filename: string; data: Blob }): Promise<unknown>;
+}
+
+/** Dans une page claude.ai, les liens de téléchargement sont bloqués : c'est l'hôte qui enregistre. */
+const host = (window as { claude?: { use?: (name: string) => Promise<unknown> } }).claude;
+const hostDownloads: Promise<HostDownloads | null> | null = host?.use ? (host.use('downloads') as Promise<HostDownloads | null>).catch(() => null) : null;
+
+/** Propose un fichier au téléchargement. Répond `false` s'il a été refusé ou n'a pas pu partir. */
+export async function downloadBlob(blob: Blob, fileName: string): Promise<boolean> {
+  if (hostDownloads) {
+    try {
+      const downloads = await hostDownloads;
+      if (!downloads) return false;
+      await downloads.save({ filename: fileName, data: blob });
+      return true;
+    } catch {
+      return false;
+    }
+  }
   const url = URL.createObjectURL(blob);
   const link = h('a', { href: url, download: fileName });
   document.body.append(link);
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  return true;
 }
 
 /** « 2026-05-04-14h07 » : triable et accepté par tous les systèmes de fichiers. */

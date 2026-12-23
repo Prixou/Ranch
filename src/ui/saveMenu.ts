@@ -1,4 +1,5 @@
 import type { Game, SavingStatus } from '../game';
+import { USES_PACKS } from '../assets/remoteSprites';
 import { confirmDialog, downloadBlob, fileStamp } from './dialogs';
 import { button, h, longDate, setText } from './dom';
 import { plural } from '../core/text';
@@ -20,10 +21,11 @@ export class SaveMenu {
     'div',
     { class: 'popup frame', id: 'save-menu', hidden: true },
     this.status,
-    button('Exporter la sauvegarde (.json)', () => this.export()),
+    button('Exporter la sauvegarde (.json)', () => void this.export()),
     button('Importer', () => this.file.click()),
     this.sandbox,
     this.sandboxHint,
+    USES_PACKS && h('p', { class: 'popup__hint' }, 'Sprites animés : PMDCollab (CC BY-NC 4.0). Sprites fixes : PokeAPI. Pokémon © The Pokémon Company.'),
     button('Nouvelle partie…', () => void this.startOver(), 'button button--quiet'),
   );
   readonly element = h('div', { class: 'menu__group' }, this.trigger, this.popup, this.file);
@@ -48,10 +50,14 @@ export class SaveMenu {
     this.trigger.setAttribute('aria-expanded', String(isOpen));
   }
 
-  export(): void {
+  async export(): Promise<void> {
     const blob = new Blob([JSON.stringify(this.game.snapshot(), null, 2)], { type: 'application/json' });
-    downloadBlob(blob, `ranch-sauvegarde-${fileStamp()}.json`);
+    const isSaved = await downloadBlob(blob, `ranch-sauvegarde-${fileStamp()}.json`);
     this.toggle(false);
+    if (!isSaved) {
+      this.game.toast('La sauvegarde n’a pas été téléchargée.', 'warning');
+      return;
+    }
     this.game.toast(`Sauvegarde exportée : ${plural(this.game.roster.all.length, 'créature')}.`);
   }
 

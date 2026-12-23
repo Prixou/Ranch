@@ -65,9 +65,10 @@ export class Interface {
       title: 'Ancienne partie illisible',
       advice: 'Tout ou partie de l’ancienne sauvegarde est abîmé et n’a pas pu être repris. Une copie intacte est gardée : elle vous sera proposée jusqu’à ce que vous la téléchargiez.',
       actionLabel: 'Télécharger la copie',
-      onAction: () => {
-        downloadBlob(new Blob([game.unreadableSave ?? ''], { type: 'application/json' }), `ranch-sauvegarde-illisible-${fileStamp()}.json`);
-        game.forgetUnreadableSave();
+      onAction: async () => {
+        const isSaved = await downloadBlob(new Blob([game.unreadableSave ?? ''], { type: 'application/json' }), `ranch-sauvegarde-illisible-${fileStamp()}.json`);
+        // La copie n'est oubliée qu'une fois réellement récupérée.
+        if (isSaved) game.forgetUnreadableSave();
       },
     });
     const menu = new MenuBar(game, creatures, inspector, saveMenu);

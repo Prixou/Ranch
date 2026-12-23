@@ -23,11 +23,16 @@ Ouvrez ensuite <http://localhost:3000>.
 | `npm run dev` | Lance le jeu en développement |
 | `npm run typecheck` | Vérifie les types, sans rien produire |
 | `npm run build` | Vérifie les types puis fabrique le jeu dans `dist/` |
+| `npm run build:page` | Même chose dans `dist-page/`, pour un hébergeur qui bloque les autres sites (voir plus bas) |
 | `npm run preview` | Sert le contenu de `dist/` pour l'essayer |
 | `npm run assets` | Recrée les images et sons provisoires **absents** |
 | `npm run assets:force` | Les recrée tous, en **écrasant** les vôtres |
 
 Le dossier `dist/` se dépose tel quel sur un hébergement statique, même dans un sous-dossier.
+
+### Version sans accès aux autres sites
+
+Le jeu lit les images des Pokémon sur GitHub. Là où c'est bloqué, `npm run build:page` les cherche dans `dist-page/packs/`, à remplir avec `scripts/pack-sprites.py` à partir de clones de [SpriteCollab](https://github.com/PMDCollab/SpriteCollab) (CC BY-NC 4.0) et de [PokeAPI/sprites](https://github.com/PokeAPI/sprites).
 
 ## Jouer
 

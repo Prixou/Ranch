@@ -54,8 +54,8 @@ export class PhotoBooth {
     try {
       const [blob] = await Promise.all([toPng(capture()), wait(HIDDEN_MS)]);
       const fileName = `${name}-${fileStamp()}.png`;
-      downloadBlob(blob, fileName);
-      this.showPrint(blob, fileName, name === 'ranch');
+      const isSaved = await downloadBlob(blob, fileName);
+      this.showPrint(blob, isSaved ? 'Photo téléchargée' : 'Photo non téléchargée', fileName, name === 'ranch');
     } catch {
       this.game.toast('La photo n’a pas pu être développée par le navigateur.', 'warning');
     } finally {
@@ -66,7 +66,7 @@ export class PhotoBooth {
   }
 
   /** Tirage posé dans un coin : confirme le téléchargement et propose la vue d'ensemble. */
-  private showPrint(blob: Blob, fileName: string, offersPanorama: boolean): void {
+  private showPrint(blob: Blob, caption: string, fileName: string, offersPanorama: boolean): void {
     const url = URL.createObjectURL(blob);
     const close = button('×', () => this.dismissPrint(), 'button button--close');
     close.setAttribute('aria-label', 'Ranger la photo');
@@ -75,7 +75,7 @@ export class PhotoBooth {
       { class: 'print', attrs: { role: 'status' } },
       close,
       h('img', { src: url, alt: 'Photo du ranch qui vient d’être prise' }),
-      h('figcaption', {}, 'Photo téléchargée', h('small', {}, fileName)),
+      h('figcaption', {}, caption, h('small', {}, fileName)),
       offersPanorama && button('Photographier tout le ranch', () => void this.shootPanorama()),
     );
     this.root.append(element);

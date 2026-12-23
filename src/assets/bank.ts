@@ -15,6 +15,7 @@ import {
   type UiIcon,
 } from '../core/types';
 import type { Diagnostics } from '../data/diagnostics';
+import { fetchRemoteSprite } from './remoteSprites';
 import { pmdSpriteBaseUrl, pokemonSpriteUrl, speciesFolder } from '../data/species';
 import type { AssetLoader, LoadedImage } from './loader';
 import { coatHue, recolorVariant, shiftDominantHue, type ImageSource } from './pixels';
@@ -169,7 +170,7 @@ export class SpriteBank {
         let pending = imageCache.get(fileName);
         if (!pending) {
           const url = `${baseUrl}/${fileName}`;
-          pending = fetch(url, { mode: 'cors' })
+          pending = fetchRemoteSprite(url)
             .then(async (response) => {
               if (!response.ok) return null;
               return createImageBitmap(await response.blob());
@@ -229,7 +230,7 @@ export class SpriteBank {
 
   private async fetchPmdAnimData(url: string): Promise<PmdAnimData | null> {
     try {
-      const response = await fetch(url, { mode: 'cors' });
+      const response = await fetchRemoteSprite(url);
       if (!response.ok) return null;
       return parsePmdAnimData(await response.text());
     } catch {
@@ -246,7 +247,7 @@ export class SpriteBank {
     let pending = this.remotePending.get(key);
     if (!pending) {
       const url = pokemonSpriteUrl(dex, shiny, back);
-      pending = fetch(url, { mode: 'cors' })
+      pending = fetchRemoteSprite(url)
         .then(async (response) => {
           if (!response.ok) throw new Error(`HTTP ${response.status}`);
           const blob = await response.blob();
