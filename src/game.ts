@@ -7,7 +7,7 @@ import { EventBus } from './core/events';
 import type { GameEvents, ToastTone } from './core/gameEvents';
 import { chance, createUid, distance, pick } from './core/math';
 import { plural } from './core/text';
-import { RARITIES, type BiomeDef, type CreatureLocation, type CreatureRecord, type DecorDef, type DecorRecord, type ExpansionDef, type FoodDef, type GameContent, type Point, type Rarity, type SpeciesDef, type ToyDef, type WildRecord } from './core/types';
+import { FEATURES, RARITIES, type BiomeDef, type CreatureLocation, type CreatureRecord, type DecorDef, type DecorRecord, type ExpansionDef, type Feature, type FoodDef, type GameContent, type Point, type Rarity, type SpeciesDef, type ToyDef, type WildRecord } from './core/types';
 import { loadContent } from './data/content';
 import { Diagnostics } from './data/diagnostics';
 import { ancestry, evolutionsOf } from './data/lineage';
@@ -92,6 +92,8 @@ export class Game {
     this.watchFamilies();
     this.watchGarden();
     this.watchGifts();
+    // Un niveau gagné peut apporter une nouveauté : la barre d'outils se met à jour.
+    events.on('centreChanged', () => { if (FEATURES.some((feature) => this.has(feature) !== this.world.unlocked.has(feature))) this.applySettings(); });
     const save = this.storage.read();
     this.unreadableSave = this.storage.unreadable;
     this.isFirstVisit = save === null && this.unreadableSave === null;
@@ -144,6 +146,16 @@ export class Game {
     return this.settings.sandbox || this.centre.level >= reputation;
   }
 
+  /** Vrai une fois la nouveauté obtenue ; le bac à sable donne tout. */
+  has(feature: Feature): boolean {
+    const level = this.content.ranch.unlocks[feature];
+    return this.settings.sandbox || (level !== null && this.centre.level >= level);
+  }
+
+  hasTool(tool: ToolId | 'photo'): boolean {
+    return tool === 'food' || tool === 'toy' || tool === 'decor' ? this.has(tool) : true;
+  }
+
   explore(biome: BiomeDef): void {
     if (this.outing || !this.isOpen(biome)) return;
     this.select(null);
@@ -183,7 +195,7 @@ export class Game {
     const [friend] = this.roster.in('active');
     if (isGuided && friend) {
       this.locate(friend.uid);
-      this.toast(`${friend.nickname} découvre le ranch ! Nourrissez-le, puis ouvrez Adoptions : des familles vous attendent.`, 'rare');
+      this.toast(`${friend.nickname} découvre le ranch ! Ouvrez Adoptions : des familles vous attendent.`, 'rare');
     }
     this.save();
   }
@@ -425,6 +437,7 @@ export class Game {
 
   chooseTool(tool: ToolId): void {
     if (this.tool === tool) return;
+    if (!this.hasTool(tool)) return;
     this.tool = tool;
     this.view.preview = null;
     this.events.emit('toolChanged', undefined);
@@ -534,6 +547,7 @@ export class Game {
   private layOutRanch(): void {
     this.content = { ...this.original, ranch: expandRanch(this.original.ranch, this.world.garden.expansions) };
     this.world.applyContent(this.content, this.sprites);
+    this.updateUnlocks();
     this.renderer.refresh(this.sprites);
   }
 
@@ -756,7 +770,7 @@ export class Game {
       if (!isFirst) return;
       const use = this.settings.sandbox
         ? 'Dans le bac à sable, l’outil Décorer est gratuit : gardez-les pour plus tard.'
-        : 'L’outil Décorer les échange contre des décorations.';
+        : this.has('decor') ? 'L’outil Décorer les échange contre des décorations.' : 'Gardez-les : elles serviront plus tard.';
       this.toast(`${plural(count, 'baie')} au panier ! ${use}`, 'rare');
     });
   }
@@ -857,7 +871,13 @@ export class Game {
     }
   }
 
+  private updateUnlocks(): void {
+    this.world.unlock(new Set(FEATURES.filter((feature) => this.has(feature))));
+    if (!this.hasTool(this.tool)) this.chooseTool('hand');
+  }
+
   private applySettings(): void {
+    this.updateUnlocks();
     this.world.ambience = this.settings.dayNight;
     if (this.outing) this.outing.world.ambience = this.settings.dayNight;
     this.world.gifts.prefersSouvenirs = this.settings.sandbox;

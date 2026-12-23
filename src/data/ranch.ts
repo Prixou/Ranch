@@ -1,5 +1,6 @@
 import {
   EMOTES,
+  FEATURES,
   SOUND_IDS,
   RARITIES,
   TILE_KINDS,
@@ -112,6 +113,7 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics, file = 
     evolution: readEvolution(root.child('evolution')),
     eggs: readEggs(root.child('eggs')),
     gifts: readGifts(root.child('gifts')),
+    unlocks: readUnlocks(root.child('unlocks')),
     firstFriend: root.optionalText('firstFriend'),
     starters: root.texts('starters'),
     nicknames: root.texts('nicknames'),
@@ -246,6 +248,10 @@ function readGifts(reader: Reader): GiftsConfig {
     berries: readSpan(reader.child('berries'), [4, 9]),
     souvenirChance: reader.number('souvenirChance', 0.4, { min: 0, max: 1 }),
   };
+}
+
+function readUnlocks(reader: Reader): RanchConfig['unlocks'] {
+  return Object.fromEntries(FEATURES.map((feature) => [feature, reader.optionalNumber(feature, { min: 1, max: 10, integer: true })])) as RanchConfig['unlocks'];
 }
 
 function readVisitors(reader: Reader): VisitorsConfig {

@@ -68,7 +68,7 @@ export class Gifts {
   update(dt: number): void {
     for (const parcel of this.parcels) this.animate(parcel, dt);
     this.countdown -= dt;
-    if (this.countdown > 0 || !this.config.enabled || this.parcels.length >= this.config.max) return;
+    if (this.countdown > 0 || !this.config.enabled || !this.world.unlocked.has('gifts') || this.parcels.length >= this.config.max) return;
     const giver = this.chooseGiver();
     this.countdown = giver ? randomBetween(...this.config.everySeconds) : RETRY;
     if (giver) this.prepare(giver);

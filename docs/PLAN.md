@@ -18,7 +18,7 @@ Le joueur est un humain que l'on ne voit jamais : tout se joue à la main, à la
 
 Le ranch ouvre **vide** : ni Pokémon, ni arbres, ni visiteurs. Tout se débloque en améliorant le centre : arbres à planter au niveau 2, terrains déjà arborés aux niveaux 3, 6 et 9, visites de sauvages plus tard, avec l'encens de la fête foraine.
 
-Le ranch est **familial**, et le joueur le reprend. Un **tutoriel** l'emmène aussitôt en forêt, où un Chenipan lui propose la **cueillette de baies**. Une fois amis, ils rentrent ensemble au ranch, et un message indique la suite : caresses, repas, familles. On peut le passer ; il est reproposé tant qu'on n'a rencontré personne.
+Le ranch est **familial**, et le joueur le reprend. Un **tutoriel** l'emmène aussitôt en forêt, où un Chenipan lui propose la **cueillette de baies**. Une fois amis, ils rentrent ensemble au ranch, et un message indique la suite : les familles. On peut le passer ; il est reproposé tant qu'on n'a rencontré personne.
 
 ## Devenir amis
 
@@ -52,7 +52,7 @@ Le **caractère** appartient à chaque Pokémon, pas à son espèce. Il choisit 
 
 ## Préparer et confier
 
-Trois jauges : **bonheur** (repas, jeux), **confiance** (les cœurs) et **sociabilité** (la compagnie des autres). Elles ne baissent jamais. Les caresses ne les remplissent pas, et les cadeaux des Pokémon sont coupés : la progression passera par de futurs mini-jeux.
+Trois jauges : **bonheur** (repas, jeux), **confiance** (les cœurs) et **sociabilité** (la compagnie des autres). Elles ne baissent jamais. Les caresses ne les remplissent pas. Nourriture, balle, décorations, liens entre pensionnaires et cadeaux sont prêts mais **absents au début** : ils s'obtiendront plus tard (`unlocks` dans `ranch_config.json`, étapes à choisir).
 
 Le tableau montre trois demandes, sans limite de temps, chacune remplaçable. Une étoile par critère : l'espèce ou le type, le caractère, la jauge qui compte pour la famille (60 sur 100). Il en faut au moins une. L'adoption est définitive ; la famille écrit ensuite quatre lettres, de plus en plus espacées. Un légendaire ne se confie pas.
 

@@ -39,7 +39,7 @@ Le jeu lit les images des Pokémon sur GitHub. Là où c'est bloqué, `npm run b
 La Clairière est un centre d'adoption pour Pokémon. Au début, le ranch est vide : ni Pokémon, ni arbres. À vous de lui donner vie.
 
 1. **Explorer.** Partez en forêt et cliquez sur un Pokémon sauvage. Il propose un mini-jeu selon son caractère : une course, un cache-cache ou une cueillette. Un Pokémon courant devient votre ami dès la première victoire ; un rare en demande trois. Certains ne sortent que la nuit. Le cache-cache se joue sur la carte du biome elle-même ; la course demande un ami au ranch, et sa piste dépend du sauvage.
-2. **Préparer.** Au ranch, repas et jeux remplissent le bonheur et la confiance ; la compagnie des autres, la sociabilité. Les caresses, elles, ne rapportent rien : c'est juste pour le plaisir.
+2. **Préparer.** Trois jauges (bonheur, confiance, sociabilité) comptent pour les familles. Les moyens de les remplir s'obtiendront plus tard dans le jeu ; les caresses, elles, sont juste pour le plaisir.
 3. **Faire adopter.** Le tableau des adoptions montre trois familles. Plus le Pokémon leur ressemble, plus il vaut d'étoiles, et plus le don est généreux. Elles vous écrivent ensuite.
 4. **Grandir.** La réputation et les dons ouvrent de nouveaux terrains : 8 places, puis 16, 24 et 32. Le PC, lui, n'a pas de limite.
 
@@ -54,13 +54,15 @@ Le Pokédex montre en silhouette les espèces jamais vues, avec un indice. Pour 
 
 ### Récolter, décorer, agrandir
 
+> **Au début du jeu**, la nourriture, la balle, les décorations, les liens entre pensionnaires et les cadeaux ne sont pas disponibles : ils s'obtiendront en cours de partie (`unlocks` dans `ranch_config.json`). Le bac à sable les donne tous.
+
 Les premières baies se gagnent à la **baie perchée**, en forêt : tout ce que vous attrapez va au panier. À partir du niveau 2, vous pouvez planter des arbres ; ceux à baies en portent de nouvelles régulièrement, et **un clic les met au panier**. Nourrir les créatures reste gratuit : le panier ne sert qu'à embellir le ranch, avec l'outil **Décorer**.
 
 - **Poser** : choisissez un objet, puis cliquez dans le ranch. L'aperçu s'estompe là où il n'y a pas la place.
 - **Déplacer** : faites glisser une décoration déjà posée.
 - **Ranger** : choisissez « Ranger », puis cliquez sur l'objet. Toutes ses baies vous reviennent.
 - **Regarder faire** : les Pokémon se servent de vos décorations. Ils dorment sur le foin ou le coussin, s'assoient sur le banc, se réchauffent au brasero le soir, dansent autour du totem, se cachent dans les buissons… Chacun a ses préférences selon ses types, et profiter d'un objet que vous avez posé renforce son amitié.
-- **Agrandir** : trois nouveaux terrains, l'un après l'autre, avec des arbres et huit places de plus chacun. Ils se paient en pièces et demandent une réputation de niveau 3, 6 et 9.
+- **Agrandir**, depuis le panneau Adoptions : trois nouveaux terrains, l'un après l'autre, avec des arbres et huit places de plus chacun. Ils se paient en pièces et demandent une réputation de niveau 3, 6 et 9.
 
 Les baies poussent aussi pendant votre absence. Dans le bac à sable, tout est offert.
 
@@ -72,8 +74,8 @@ Les baies poussent aussi pendant votre absence. Dans le bac à sable, tout est o
 | Glisser une créature | La soulever et la déposer ailleurs, ou sur le panneau Pokémon pour l'envoyer au PC |
 | Glisser le sol, flèches ou ZQSD | Déplacer la vue |
 | Molette, `+` et `−` | Zoomer |
-| `1` à `6` | Main, Nourriture, Balle, Cloche, Photo, Décorer |
-| `2` ou `3` une seconde fois | Lancer une baie ou la balle vers le curseur, sans cliquer |
+| `1`, `2`, `3`… | Les outils de la barre, dans l'ordre |
+| La même touche une seconde fois | Avec la nourriture ou la balle, la lancer vers le curseur, sans cliquer |
 | `E` | Explorer |
 | `T` | Tableau des adoptions, lettres, album |
 | `C` | Panneau des Pokémon : ranch, PC, Pokédex |

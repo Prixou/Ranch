@@ -267,6 +267,10 @@ export interface EggsConfig {
   shinyBoost: number;
 }
 
+/** Ce qui s'obtient en cours de partie. `company` : les liens entre pensionnaires remplissent leurs jauges. */
+export const FEATURES = ['food', 'toy', 'decor', 'company', 'gifts'] as const;
+export type Feature = (typeof FEATURES)[number];
+
 export interface GiftsConfig {
   enabled: boolean;
   /** Paquets présents en même temps. */
@@ -303,6 +307,8 @@ export interface RanchConfig {
   evolution: { enabled: boolean; friendship: [number, number] };
   eggs: EggsConfig;
   gifts: GiftsConfig;
+  /** Niveau de réputation qui donne accès à chaque nouveauté ; `null` tant qu'aucune étape ne la donne. */
+  unlocks: Record<Feature, number | null>;
   /** Espèce qui attend le joueur en forêt pendant le tutoriel. */
   firstFriend: string | null;
   starters: string[];

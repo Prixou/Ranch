@@ -6,7 +6,7 @@ import type { SpriteBank } from '../assets/bank';
 import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { chance, clamp, damp, distance, randomBetween, TAU } from '../core/math';
-import type { CreatureRecord, DecorDef, EmoteKind, FoodDef, GameContent, ItemDef, Point, Rect, SoundId, ToyDef } from '../core/types';
+import type { CreatureRecord, DecorDef, EmoteKind, Feature, FoodDef, GameContent, ItemDef, Point, Rect, SoundId, ToyDef } from '../core/types';
 import type { Diagnostics } from '../data/diagnostics';
 import { RANCH_FILE } from '../data/ranch';
 import { unknownSpecies } from '../data/species';
@@ -61,6 +61,8 @@ export class World {
   readonly gifts: Gifts;
   /** Endroit que regarde le joueur, si on le connaît : ses meilleures amies viennent l'y rejoindre. */
   attention: Point | null = null;
+  /** Nouveautés déjà obtenues par le joueur ; les autres n'ont encore aucun effet. */
+  unlocked: ReadonlySet<Feature> = new Set();
   /** Ambiance jour/nuit activée par le joueur. */
   ambience = true;
   /** Secondes de jeu écoulées depuis le lancement. */
@@ -263,8 +265,7 @@ export class World {
 
   /** Fin d'une conversation : une créature du ranch rassure un visiteur, ou un couple trouve un œuf. */
   chatEnded(a: Actor, b: Actor): void {
-    this.nurture(a, { happiness: 1, sociability: 6 });
-    this.nurture(b, { happiness: 1, sociability: 6 });
+    if (this.unlocked.has('company')) for (const friend of [a, b]) this.nurture(friend, { happiness: 1, sociability: 6 });
     if (a.visit && !b.visit) this.visitors.trust(a, b.record.friendship * VOUCHING);
     else if (b.visit && !a.visit) this.visitors.trust(b, a.record.friendship * VOUCHING);
     else this.nursery.chatEnded(a, b);
@@ -276,6 +277,7 @@ export class World {
 
   /** Une créature a fini de profiter d'une décoration ; si c'est le joueur qui l'a posée, elle lui en sait gré. */
   leisureEnded(actor: Actor, { def, decor }: Leisure): void {
+    if (!this.unlocked.has('decor')) return;
     const own = this.decor.find((other) => other.def.id === def.id && other.x === decor.x && other.y === decor.y)?.own;
     this.nurture(actor, { happiness: own ? 4 : 2 });
     if (!own) return;
@@ -405,6 +407,13 @@ export class World {
     if (chance(0.4)) this.befriend(actor, 0.5);
     this.nurture(actor, { happiness: 0.6, sociability: 0.4 });
     this.playSound('drop', 1.6, 0.5);
+  }
+
+  /** Change ce que le joueur a obtenu ; un objet dont l'outil n'est plus là ne traîne pas dans le ranch. */
+  unlock(features: ReadonlySet<Feature>): void {
+    this.unlocked = features;
+    if (!features.has('food')) this.foods = [];
+    if (!features.has('toy')) this.toys = [];
   }
 
   findFood(id: string | null): Food | undefined {

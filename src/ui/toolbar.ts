@@ -4,9 +4,8 @@ import type { Game, ToolId } from '../game';
 import type { InputController } from '../input/controller';
 import type { Formation } from '../world/formation';
 import { basket } from './basket';
-import { amount, coins } from './coins';
-import { confirmDialog } from './dialogs';
 import { h, setText } from './dom';
+import { expansionButton } from './expansion';
 import { imageIcon, sheetIcon } from './images';
 import type { PhotoBooth } from './photo';
 
@@ -60,9 +59,14 @@ export class Toolbar {
     this.render();
   }
 
-  /** Active l'outil n° `index` de la barre (touches 1 à 6). Au clavier, l'outil déjà en main sert aussitôt, au point visé. */
+  /** Outils déjà obtenus, dans l'ordre de la barre. */
+  private get tools(): typeof TOOLS {
+    return TOOLS.filter(({ id }) => this.game.hasTool(id));
+  }
+
+  /** Active l'outil n° `index` de la barre (touches 1 et suivantes). Au clavier, l'outil déjà en main sert aussitôt, au point visé. */
   activate(index: number, byKeyboard = true): void {
-    const tool = TOOLS[index]?.id;
+    const tool = this.tools[index]?.id;
     if (!tool) return;
     if (tool === 'photo') {
       void this.photo.shoot();
@@ -75,7 +79,7 @@ export class Toolbar {
   }
 
   private render(): void {
-    this.slots.replaceChildren(...TOOLS.map((tool, index) => this.slot(tool, index)));
+    this.slots.replaceChildren(...this.tools.map((tool, index) => this.slot(tool, index)));
     this.renderOptions();
   }
 
@@ -135,43 +139,12 @@ export class Toolbar {
       if (game.isTidying) this.renderOptions();
       else game.changeSettings({ decorId });
     });
-    const { nextExpansion: expansion } = game;
-    if (expansion) {
-      const price = game.priceOf(expansion);
-      options.prepend(
-        h(
-          'button',
-          { type: 'button', class: 'choice choice--expand', title: `Agrandir le ranch : ${expansion.name}`, on: { click: () => void this.offerExpansion() } },
-          'Agrandir',
-          game.isOpen(expansion) ? price > 0 && coins(game, price) : h('span', { class: 'choice__price' }, `Niveau ${expansion.reputation}`),
-        ),
-      );
-    }
+    const expand = expansionButton(game);
+    if (expand) options.prepend(expand);
     options.prepend(basket(game));
     options.hidden = false;
     options.scrollLeft = scroll;
     options.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }
-
-  private async offerExpansion(): Promise<void> {
-    const { game } = this;
-    const { nextExpansion: expansion } = game;
-    if (!expansion) return;
-    const price = game.priceOf(expansion);
-    const missing = price - game.centre.money;
-    const isOpen = game.isOpen(expansion);
-    const canBuy = isOpen && missing <= 0;
-    const places = expansion.activeCreatures > 0 ? ` et ${plural(expansion.activeCreatures, 'place')} de plus pour vos Pokémon` : '';
-    const confirmed = await confirmDialog({
-      title: `${expansion.name} ?`,
-      details: [
-        h('p', {}, `Un nouveau terrain${places}. Vos Pokémon et vos décorations restent où elles sont.`),
-        h('p', {}, !isOpen ? `Il faut d’abord une réputation de niveau ${expansion.reputation} : faites adopter vos Pokémon pour que l’on parle du centre.` : price === 0 ? 'C’est offert.' : `Il coûte ${amount(price)} pièces${missing > 0 ? ` : il en manque ${amount(missing)}` : ''}.`),
-      ],
-      confirmLabel: canBuy ? 'Agrandir' : 'D’accord',
-      cancelLabel: 'Plus tard',
-    });
-    if (confirmed && canBuy) game.expand();
   }
 
   private itemChoices(items: readonly ItemDef[]): Choice[] {

@@ -8,13 +8,15 @@ const ENERGY_DURATION = 330;
 const REST_DURATION = 45;
 
 const HUNGRY_LEVEL = 0.72;
+const CONTENT_HUNGER = 0.3;
 const TIRED_LEVEL = 0.25;
 
 /** Les besoins évoluent doucement et n'ont jamais de conséquence triste : ils guident les envies. */
 export function updateNeeds(self: Actor, world: World, dt: number): void {
   const { record, mind } = self;
   const asleep = mind.state === 'sleep' || (mind.state === 'enjoy' && self.mood === 'sleep');
-  record.hunger = clamp(record.hunger + (dt / HUNGER_DURATION) * (asleep ? 0.4 : 1), 0, 1);
+  // Tant qu'on ne peut pas les nourrir, personne n'a faim.
+  record.hunger = world.unlocked.has('food') ? clamp(record.hunger + (dt / HUNGER_DURATION) * (asleep ? 0.4 : 1), 0, 1) : Math.min(record.hunger, CONTENT_HUNGER);
   record.energy = clamp(record.energy + (asleep ? dt / REST_DURATION : -dt / ENERGY_DURATION), 0, 1);
   mind.socialCooldown = Math.max(0, mind.socialCooldown - dt);
   mind.playCooldown = Math.max(0, mind.playCooldown - dt);

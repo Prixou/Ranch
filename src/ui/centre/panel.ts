@@ -7,6 +7,7 @@ import type { Game } from '../../game';
 import { button, h, longDate, setText } from '../dom';
 import { coins } from '../coins';
 import { speciesPortrait } from '../images';
+import { expansionButton } from '../expansion';
 import { chooseCompanion, stars } from './confide';
 import { familyPortrait } from './family';
 
@@ -37,7 +38,7 @@ export class CentrePanel {
       h('div', { class: 'creatures__tabs', attrs: { role: 'group', 'aria-label': 'Rubriques' } }, ...Object.values(this.tabs), close),
       this.scroller,
     );
-    for (const event of ['centreChanged', 'contentReloaded', 'densityChanged', 'settingsChanged'] as const) game.events.on(event, () => void (this.isStale = true));
+    for (const event of ['centreChanged', 'contentReloaded', 'densityChanged', 'settingsChanged', 'berriesChanged'] as const) game.events.on(event, () => void (this.isStale = true));
   }
 
   get isOpen(): boolean {
@@ -85,11 +86,13 @@ export class CentrePanel {
     bar.style.width = `${needed === null ? 100 : (gained / needed) * 100}%`;
     const next = MILESTONES.filter((milestone) => milestone.level > level);
     const upcoming = next.filter((milestone) => milestone.level === next[0]?.level);
+    const expand = expansionButton(game);
     return [
       h('div', { class: 'centre__head' }, h('strong', {}, `Réputation : niveau ${level}`), coins(game, game.centre.money)),
       h('span', { class: 'gauge__bar', attrs: { role: 'img', 'aria-label': needed === null ? 'Niveau maximal' : `${gained} points sur ${needed}` } }, bar),
       h('p', { class: 'centre__next' }, needed === null ? 'Tout le monde connaît le centre !' : `Encore ${plural(needed - gained, 'point')} avant le niveau ${level + 1}.`),
       ...upcoming.map(({ level: at, label, isReady }) => h('p', { class: 'centre__next' }, `Niveau ${at} : ${label}${isReady ? '' : ' (bientôt dans le jeu)'}`)),
+      ...(expand ? [expand] : []),
     ];
   }
 
