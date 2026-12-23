@@ -489,6 +489,8 @@ L'amitié va de 0 à 100 ; un cœur vaut 20.
 
 ### Les cadeaux
 
+Coupés pour l'instant (`enabled: false`) : la progression passera par les mini-jeux.
+
 | Champ de `gifts` | Rôle |
 | --- | --- |
 | `enabled` | `false` : plus aucun nouveau cadeau |

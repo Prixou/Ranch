@@ -52,7 +52,7 @@ Le **caractère** appartient à chaque Pokémon, pas à son espèce. Il choisit 
 
 ## Préparer et confier
 
-Trois jauges : **bonheur** (repas, soins, jeux), **confiance** (les cœurs) et **sociabilité** (la compagnie des autres). Elles ne baissent jamais.
+Trois jauges : **bonheur** (repas, jeux), **confiance** (les cœurs) et **sociabilité** (la compagnie des autres). Elles ne baissent jamais. Les caresses ne les remplissent pas, et les cadeaux des Pokémon sont coupés : la progression passera par de futurs mini-jeux.
 
 Le tableau montre trois demandes, sans limite de temps, chacune remplaçable. Une étoile par critère : l'espèce ou le type, le caractère, la jauge qui compte pour la famille (60 sur 100). Il en faut au moins une. L'adoption est définitive ; la famille écrit ensuite quatre lettres, de plus en plus espacées. Un légendaire ne se confie pas.
 

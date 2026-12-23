@@ -39,7 +39,7 @@ Le jeu lit les images des Pokémon sur GitHub. Là où c'est bloqué, `npm run b
 La Clairière est un centre d'adoption pour Pokémon. Au début, le ranch est vide : ni Pokémon, ni arbres. À vous de lui donner vie.
 
 1. **Explorer.** Partez en forêt et cliquez sur un Pokémon sauvage. Il propose un mini-jeu selon son caractère : une course, un cache-cache ou une cueillette. Un Pokémon courant devient votre ami dès la première victoire ; un rare en demande trois. Certains ne sortent que la nuit. Le cache-cache se joue sur la carte du biome elle-même ; la course demande un ami au ranch, et sa piste dépend du sauvage.
-2. **Préparer.** Au ranch, repas, caresses et jeux remplissent le bonheur et la confiance ; la compagnie des autres, la sociabilité.
+2. **Préparer.** Au ranch, repas et jeux remplissent le bonheur et la confiance ; la compagnie des autres, la sociabilité. Les caresses, elles, ne rapportent rien : c'est juste pour le plaisir.
 3. **Faire adopter.** Le tableau des adoptions montre trois familles. Plus le Pokémon leur ressemble, plus il vaut d'étoiles, et plus le don est généreux. Elles vous écrivent ensuite.
 4. **Grandir.** La réputation et les dons ouvrent de nouveaux terrains : 8 places, puis 16, 24 et 32. Le PC, lui, n'a pas de limite.
 
@@ -49,7 +49,6 @@ Une partie commencée avant l'arrivée du centre est convertie à l'ouverture : 
 
 - **Évolutions.** À trois cœurs (cinq pour la seconde évolution d'une lignée), la fiche propose de **faire évoluer** le Pokémon. Rien n'est automatique, et s'il y a plusieurs formes possibles, vous choisissez.
 - **Grands amis.** À partir de quatre cœurs, ils viennent d'eux-mêmes voir ce que vous faites, là où se trouve votre curseur.
-- **Cadeaux.** À partir de deux cœurs, un Pokémon apporte parfois un paquet là où se trouve votre curseur. Dedans, des baies ou un **souvenir** : dix décorations introuvables au catalogue, chacune liée à certains types (un brasero pour les Feu, un coquillage pour les Eau…). Un paquet attend aussi longtemps qu'il faut.
 
 Le Pokédex montre en silhouette les espèces jamais vues, avec un indice. Pour tout adopter librement, activez le **bac à sable** dans le menu Sauvegarde.
 
@@ -69,7 +68,6 @@ Les baies poussent aussi pendant votre absence. Dans le bac à sable, tout est o
 | --- | --- |
 | Clic sur une créature | La caresser |
 | Clic sur un Pokémon sauvage, en promenade | Jouer avec lui |
-| Clic sur un cadeau | L'ouvrir |
 | Clic sur un arbre à baies | Cueillir les baies mûres |
 | Glisser une créature | La soulever et la déposer ailleurs, ou sur le panneau Pokémon pour l'envoyer au PC |
 | Glisser le sol, flèches ou ZQSD | Déplacer la vue |

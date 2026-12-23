@@ -183,7 +183,7 @@ export class Game {
     const [friend] = this.roster.in('active');
     if (isGuided && friend) {
       this.locate(friend.uid);
-      this.toast(`${friend.nickname} découvre le ranch ! Caressez-le, nourrissez-le, puis ouvrez Adoptions : des familles vous attendent.`, 'rare');
+      this.toast(`${friend.nickname} découvre le ranch ! Nourrissez-le, puis ouvrez Adoptions : des familles vous attendent.`, 'rare');
     }
     this.save();
   }

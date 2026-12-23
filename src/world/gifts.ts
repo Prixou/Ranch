@@ -15,8 +15,6 @@ const RETRY = 5;
 const FIDGET: [number, number] = [4, 7];
 /** Chance d'un souvenir déjà reçu, quand plus aucun nouveau ne correspond aux types de la créature. */
 const DUPLICATE_CHANCE = 0.4;
-/** Plaisir d'offrir, en points d'amitié. */
-const JOY = 3;
 const MAX_FLYING_BERRIES = 8;
 
 /** Les cadeaux : qui en apporte un, ce qu'il contient, et ce qui se passe quand le joueur l'ouvre. */
@@ -124,7 +122,6 @@ export class Gifts {
     world.emoteAt(parcel, 18, 'music', 2);
     world.playSound('hatch', 1.25);
     if (giver && !giver.isAloft) {
-      world.befriend(giver, JOY);
       world.emote(giver, 'heart', 3);
       if (isAvailable(giver)) switchState(giver, world, 'happy');
     }

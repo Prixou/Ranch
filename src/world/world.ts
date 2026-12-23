@@ -28,9 +28,7 @@ const TOY_CARRY = 110;
 const MAX_FLING_SPEED = 620;
 /** Un jouet lâché hors de l'enclos rejoint la rive en suivant l'élan du geste pendant ce temps. */
 const FLING_REACH = 0.5;
-/** Une caresse trop rapprochée de la précédente compte peu : la patience paie. */
-const PET_COOLDOWN = 12;
-/** Jeux et caresses convainquent un visiteur plus vite qu'ils ne nourrissent une amitié. */
+/** Les jeux convainquent un visiteur plus vite qu'ils ne nourrissent une amitié. */
 const VISITOR_WARMTH = 2;
 /** Part de son amitié qu'une créature du ranch transmet au visiteur avec qui elle bavarde. */
 const VOUCHING = 0.12;
@@ -68,7 +66,6 @@ export class World {
   /** Secondes de jeu écoulées depuis le lancement. */
   time = 0;
   private readonly director = new Director();
-  private readonly lastPetAt = new Map<string, number>();
 
   constructor(
     private content: GameContent,
@@ -196,6 +193,7 @@ export class World {
     this.gifts.reset();
   }
 
+  /** Un simple geste tendre : il ne remplit aucune jauge. */
   pet(actor: Actor): void {
     if (actor.isAloft || actor.evolvesInto || actor.visit?.isLeaving) return;
     if (actor.visit && actor.record.friendship < PETTABLE_TRUST) {
@@ -205,10 +203,6 @@ export class World {
       actor.hop(110);
       return;
     }
-    const recent = this.time - (this.lastPetAt.get(actor.uid) ?? -Infinity) < PET_COOLDOWN;
-    this.lastPetAt.set(actor.uid, this.time);
-    this.befriend(actor, recent ? 0.25 : 4);
-    this.nurture(actor, { happiness: recent ? 0.1 : 1.5 });
     this.emote(actor, 'heart', 4);
     // Les petites créatures ont une voix plus aiguë.
     this.playSound('pet', clamp(16 / actor.species.hitboxRadius, 0.75, 1.35));
