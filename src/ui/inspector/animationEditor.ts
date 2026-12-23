@@ -1,4 +1,4 @@
-import { DIRECTIONS, type AnimKey, type Direction, type SpeciesDef, type SpriteDef, type SpriteMode } from '../../core/types';
+import type { AnimKey, Direction, SpeciesDef, SpriteDef, SpriteMode } from '../../core/types';
 import { DEFAULT_ROW_ORDER } from '../../data/sprites';
 import { button, h, setText } from '../dom';
 import { OptionalNumberField, SelectField, SliderField } from './fields';
@@ -57,8 +57,10 @@ export class AnimationEditor {
     this.frameCount.set(def.frameCount);
     this.fps.set(def.fps);
     this.rows.forEach((row, i) => row.set(def.rowOrder[i] ?? 'down'));
-    // Une image fixe n'a ni découpe en frames, ni cadence, ni lignes.
-    this.dimensions.hidden = this.fps.element.hidden = def.mode === 'single_png';
+    // Une image fixe n'a ni cadence, ni lignes, ni découpe… sauf dimensions restées dans le fichier, qu'il faut pouvoir retirer.
+    const isStill = def.mode === 'single_png';
+    this.dimensions.hidden = isStill && def.frameWidth === null && def.frameHeight === null;
+    this.frameCount.element.hidden = this.fps.element.hidden = isStill;
     this.rowOrder.hidden = def.mode !== 'grid_4dir';
   }
 
@@ -83,7 +85,7 @@ export class AnimationEditor {
   private shareRowOrder(): void {
     const { species, def } = this;
     if (!species || !def) return;
-    const rowOrder = DIRECTIONS.length === def.rowOrder.length ? [...def.rowOrder] : [...DEFAULT_ROW_ORDER];
+    const rowOrder = [...def.rowOrder];
     for (const [key, animation] of Object.entries(species.animations)) {
       if (animation.mode === 'grid_4dir') this.onChange(species, key as AnimKey, { rowOrder });
     }

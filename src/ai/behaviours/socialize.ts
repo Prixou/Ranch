@@ -17,8 +17,8 @@ export const socialize: Behaviour = {
     if (mind.time > mind.duration) return 'idle';
 
     const gap = distance(self, friend);
-    if (gap > self.species.hitboxRadius + friend.species.hitboxRadius + 6) {
-      const speed = self.species.speed * 0.8;
+    const speed = self.species.speed * 0.8;
+    if (speed > 0 && gap > self.species.hitboxRadius + friend.species.hitboxRadius + 6) {
       self.wantX = ((friend.x - self.x) / gap) * speed;
       self.wantY = ((friend.y - self.y) / gap) * speed;
       return null;

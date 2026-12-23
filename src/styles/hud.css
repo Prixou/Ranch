@@ -1,3 +1,19 @@
+/*
+ * Place prise par ce qui est ouvert. Tout le reste s'ajuste à ces mesures (voir « Place disponible »,
+ * plus bas) : aucune commande ne doit jamais se retrouver sous une autre.
+ */
+.ui {
+  --taken-left: 0px;
+  --taken-right: 0px;
+  /* Hauteur de la barre d'outils et de ses options, tenue à jour par interface.ts. */
+  --toolbar-height: 117px;
+  --above-toolbar: calc(var(--gap) + var(--toolbar-height) + 8px);
+  /* Limite basse de la colonne de gauche. */
+  --left-floor: var(--gap);
+  /* Décalage des messages, pour ne pas couvrir la fiche. */
+  --toast-shift: 0px;
+}
+
 /* ── Colonnes ──────────────────────────────────────────────────────────────── */
 
 .column {
@@ -16,15 +32,24 @@
 }
 
 .column--left {
+  bottom: var(--left-floor);
   left: var(--gap);
   width: 312px;
   align-items: flex-start;
+  container: left / size;
+}
+
+.column--left > .frame {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-color: var(--paper-line) transparent;
 }
 
 .column--right {
   right: var(--gap);
   width: 440px;
   align-items: flex-end;
+  container: right / size;
 }
 
 /* L'appareil photo efface toute l'interface le temps du déclic. */
@@ -70,7 +95,7 @@
   justify-content: flex-end;
   gap: 8px;
   width: max-content;
-  max-width: calc(100vw - var(--gap) * 2);
+  max-width: calc(100vw - var(--gap) * 2 - var(--taken-left));
 }
 
 .menu__count {
@@ -79,6 +104,11 @@
 
 .menu__group {
   position: relative;
+}
+
+/* Une fenêtre déroulée passe devant tout, y compris la barre d'outils d'une fenêtre basse. */
+.column--right:has(.popup:not([hidden])) {
+  z-index: 4;
 }
 
 .popup {
@@ -92,17 +122,27 @@
   padding: 14px;
 }
 
-/* ── Barre d'outils ────────────────────────────────────────────────────────── */
+/* ── Barre d'outils et messages ────────────────────────────────────────────── */
+
+/* Au centre de ce que les panneaux laissent libre : messages, puis zoom, puis outils. */
+.dock {
+  position: absolute;
+  right: calc(var(--gap) + var(--taken-right));
+  bottom: var(--gap);
+  left: calc(var(--gap) + var(--taken-left));
+  z-index: 3;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  container: dock / inline-size;
+  pointer-events: none;
+}
 
 .toolbar {
-  position: absolute;
-  bottom: var(--gap);
-  z-index: 1;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   gap: 12px;
-  transform: translateX(-50%);
-  pointer-events: none;
 }
 
 .toolbar > * {
@@ -112,6 +152,7 @@
 .toolbar__slots {
   display: flex;
   gap: 6px;
+  max-width: calc(100% - var(--px) * 4);
   margin: calc(var(--px) * 2);
   padding: 6px;
   background: var(--wood);
@@ -129,6 +170,7 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 6px;
+  max-width: min(100%, 528px);
 }
 
 .slot {
@@ -137,6 +179,7 @@
   justify-items: center;
   gap: 2px;
   width: 90px;
+  min-width: 0;
   margin: var(--px);
   padding: 8px 2px 9px;
   border: 0;
@@ -191,8 +234,18 @@
 
 .zoom {
   display: flex;
+  justify-self: end;
   gap: 6px;
-  margin-top: auto;
+  pointer-events: auto;
+}
+
+/* Assez de place pour se tenir à droite des outils plutôt qu'au-dessus. */
+@container dock (min-width: 750px) {
+  .zoom {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+  }
 }
 
 /* ── Étiquette de survol ───────────────────────────────────────────────────── */
@@ -201,6 +254,7 @@
   position: absolute;
   top: 0;
   left: 0;
+  z-index: 4;
   display: grid;
   justify-items: center;
   gap: 2px;
@@ -254,8 +308,8 @@
 
 .print {
   position: absolute;
-  bottom: 28px;
-  left: 24px;
+  bottom: calc(var(--left-floor) + 12px);
+  left: calc(var(--gap) + var(--taken-left) + 8px);
   z-index: 3;
   display: grid;
   justify-items: start;
@@ -316,62 +370,122 @@
   gap: 8px;
 }
 
-/* ── Espace libre ──────────────────────────────────────────────────────────── */
+/* ── Place disponible ──────────────────────────────────────────────────────── */
 
-/* La barre d'outils et les messages se centrent entre les panneaux ouverts, sans passer dessous. */
-.toolbar,
-.toasts {
-  left: calc((100% + var(--taken-left, 0px) - var(--taken-right, 0px)) / 2);
-  max-width: calc(100% - var(--taken-left, 0px) - var(--taken-right, 0px) - 20px);
+/* interface.ts pose ces classes : has-panel (créatures), has-profile (fiche), is-inspecting (inspecteur). */
+.ui.has-panel {
+  --taken-right: 456px;
 }
 
+.ui.is-inspecting {
+  --taken-left: 424px;
+}
+
+.is-inspecting .column--left {
+  display: none;
+}
+
+/* Plus assez large pour la fiche et les outils côte à côte : la colonne de gauche s'arrête au-dessus. */
+@media (max-width: 1215px) {
+  .ui {
+    --left-floor: var(--above-toolbar);
+  }
+
+  .ui.has-profile {
+    --toast-shift: 328px;
+  }
+}
+
+@media (max-width: 1675px) {
+  .ui.has-panel {
+    --left-floor: var(--above-toolbar);
+  }
+
+  .ui.has-panel.has-profile {
+    --toast-shift: 328px;
+  }
+}
+
+/* Le tirage d'une photo se pose à côté de la fiche, jamais sur ses boutons. */
 @media (min-width: 821px) {
-  .ui:has(.creatures:not([hidden])) {
-    --taken-right: 456px;
-  }
-
-  .ui.is-inspecting {
-    --taken-left: 424px;
+  .ui.has-profile .print {
+    bottom: calc(var(--above-toolbar) + 12px);
+    left: calc(var(--gap) + 336px);
   }
 }
 
-@media (min-width: 1200px) {
-  .ui:not(.is-inspecting):has(.profile:not([hidden])) .toasts {
-    --taken-left: 332px;
-  }
-}
-
-@media (max-width: 1380px) {
-  .ui.is-inspecting:has(.creatures:not([hidden])) .slot {
-    width: 60px;
-  }
-
-  .ui.is-inspecting:has(.creatures:not([hidden])) :is(.slot__label, .slot__key) {
+/* Colonne trop courte : la fiche prend aussi la place de l'enseigne. */
+@container left (max-height: 580px) {
+  .column--left:has(.profile:not([hidden])) .nameplate {
     display: none;
   }
 }
 
-/* ── Petits écrans ─────────────────────────────────────────────────────────── */
+/* Moins de place qu'il n'en faut aux cinq outils : les icônes suffisent, et les options défilent. */
+@container dock (max-width: 540px) {
+  .toolbar__slots {
+    gap: 2px;
+  }
+
+  .slot {
+    width: 62px;
+  }
+
+  .slot__label,
+  .slot__key {
+    display: none;
+  }
+
+  .toolbar__options {
+    flex-wrap: nowrap;
+    justify-content: safe center;
+    gap: 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .toolbar__options .choice {
+    flex: none;
+    gap: 4px;
+    padding-inline: 4px;
+  }
+}
+
+/* Presque plus rien entre deux panneaux : mieux vaut pas d'outils que des outils à moitié recouverts. */
+@container dock (max-width: 270px) {
+  .toolbar {
+    display: none;
+  }
+}
+
+@container dock (max-width: 110px) {
+  .zoom {
+    display: none;
+  }
+}
+
+/* ── Petites fenêtres, tablettes et téléphones ─────────────────────────────── */
 
 @media (max-width: 900px) {
   :root {
     --gap: 8px;
   }
 
+  .ui.has-panel {
+    --taken-right: 448px;
+  }
+
   .column--right {
     width: min(440px, calc(100vw - 16px));
   }
 
-  .column--left {
-    top: 108px;
-    bottom: 128px;
-  }
-
-  .nameplate {
+  .nameplate,
+  .menu kbd {
     display: none;
   }
 
   .menu {
+    position: relative;
     gap: 4px;
   }
 
@@ -379,51 +493,140 @@
     padding-inline: 8px;
   }
 
-  .toolbar__slots {
-    gap: 2px;
+  /* La fenêtre de sauvegarde s'aligne alors sur le menu entier, pour ne pas sortir de l'écran. */
+  .menu__group {
+    position: static;
   }
 
-  .slot {
-    flex: 0 1 62px;
-    width: auto;
+  .ui.has-profile .menu {
+    max-width: calc(100vw - 336px);
   }
 
-  .slot__label {
+  /* L'inspecteur a besoin de presque toute la largeur : il passe seul. */
+  .is-inspecting .column--right {
     display: none;
   }
 
-  .slot__key,
-  .menu kbd,
-  .zoom {
+  .ui.is-inspecting.has-panel {
+    --taken-right: 0px;
+  }
+}
+
+@media (max-width: 820px) and (orientation: landscape) {
+  .column--right {
+    width: 340px;
+  }
+
+  .ui.has-panel {
+    --taken-right: 348px;
+  }
+}
+
+/* Une chose à la fois : la fiche remplace le panneau, qui revient quand on la ferme. */
+@media (max-width: 820px), (max-width: 1215px) and (max-height: 520px) {
+  .has-profile .creatures {
     display: none;
   }
 
-  .popup {
-    right: -60px;
+  .ui.has-panel.has-profile {
+    --taken-right: 0px;
   }
 }
 
-/* Le panneau occupe toute la largeur : la barre d'outils et les messages restent dessous. */
-@media (max-width: 820px) {
-  .creatures {
-    margin-bottom: 118px;
+/* Fenêtre basse : la hauteur est trop précieuse, fiche et outils se mettent côte à côte. */
+@media (max-width: 1215px) and (max-height: 520px) and (orientation: landscape) {
+  .ui.has-profile {
+    --taken-left: 328px;
+    --left-floor: var(--gap);
+    --toast-shift: 0px;
   }
 
-  .toasts {
-    top: auto;
-    bottom: 124px;
+  .print {
+    bottom: calc(var(--above-toolbar) + 4px);
+  }
+
+  .print img {
+    max-height: 90px;
   }
 }
 
-/* Téléphone couché : la hauteur manque, les colonnes prennent tout l'écran. */
-@media (max-width: 900px) and (max-height: 520px) {
+@container right (max-height: 400px) {
+  .column--right:has(.creatures:not([hidden])) .menu {
+    display: none;
+  }
+}
+
+/* Téléphone ou tablette debout : le menu en haut, les outils en bas, et toute la largeur entre les deux. */
+@media (max-width: 820px) and (orientation: portrait) {
+  .ui.has-panel {
+    --taken-right: 0px;
+  }
+
+  .ui.has-profile {
+    --toast-shift: 0px;
+  }
+
   .column--left {
-    top: 8px;
-    bottom: 8px;
+    top: 112px;
+    justify-content: flex-end;
   }
 
-  .toasts {
-    top: 58px;
+  .ui.has-profile .menu {
+    max-width: calc(100vw - var(--gap) * 2);
+  }
+
+  .creatures {
+    margin-bottom: calc(var(--above-toolbar) - var(--gap) + var(--px) * 2);
+  }
+
+  .has-panel .zoom {
+    display: none;
+  }
+
+  /* Un seul message à la fois par-dessus le bas d'un panneau. */
+  .has-panel .toast:not(:last-child),
+  .is-inspecting .toast:not(:last-child) {
+    display: none;
+  }
+
+  .print {
+    top: 124px;
     bottom: auto;
+  }
+}
+
+/* Fiche en bande au bas de l'écran : la créature que l'on vient de caresser reste visible au-dessus. */
+@media (max-width: 560px) and (orientation: portrait) {
+  .ui {
+    --card-height: 330px;
+  }
+
+  .column--left {
+    top: max(112px, calc(100% - var(--above-toolbar) - var(--card-height)));
+    width: calc(100% - var(--gap) * 2);
+  }
+
+  /* Les messages passent au-dessus d'elle, pour ne pas cacher ses boutons. */
+  .has-profile .toasts {
+    margin-bottom: calc(var(--card-height) + 8px);
+  }
+
+  .has-profile .toast:not(:last-child) {
+    display: none;
+  }
+
+  .has-profile .zoom {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .ui.is-inspecting {
+    --taken-left: 0px;
+  }
+
+  .is-inspecting .toolbar,
+  .is-inspecting .zoom {
+    display: none;
   }
 }

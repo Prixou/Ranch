@@ -36,28 +36,26 @@ export class Toolbar {
     private readonly input: InputController,
     private readonly photo: PhotoBooth,
   ) {
-    for (const event of ['toolChanged', 'settingsChanged', 'contentReloaded'] as const) game.events.on(event, () => this.render());
+    for (const event of ['toolChanged', 'settingsChanged', 'contentReloaded', 'densityChanged'] as const) game.events.on(event, () => this.render());
     this.render();
   }
 
-  /** Active l'outil n° `index` de la barre (touches 1 à 5). */
-  activate(index: number): void {
+  /** Active l'outil n° `index` de la barre (touches 1 à 5). Au clavier, l'outil déjà en main sert aussitôt, au point visé. */
+  activate(index: number, byKeyboard = true): void {
     const tool = TOOLS[index]?.id;
     if (!tool) return;
     if (tool === 'photo') {
       void this.photo.shoot();
       return;
     }
+    const isInHand = this.game.tool === tool;
     this.game.chooseTool(tool);
-    // Prendre la cloche, c'est déjà la faire sonner : au point visé, sinon au centre de la vue.
-    if (tool === 'bell') this.game.ringBell(this.input.aim);
+    // Prendre la cloche, c'est déjà la faire sonner.
+    if (tool === 'bell' || (isInHand && byKeyboard)) this.input.useTool();
   }
 
   private render(): void {
-    // Les boutons sont recréés : celui qui avait le focus au clavier le retrouve.
-    const focused = [...this.slots.children].indexOf(document.activeElement ?? this.slots);
     this.slots.replaceChildren(...TOOLS.map((tool, index) => this.slot(tool, index)));
-    (this.slots.children[focused] as HTMLElement | undefined)?.focus();
     this.renderOptions();
   }
 
@@ -69,7 +67,8 @@ export class Toolbar {
         class: 'slot',
         title: `${help} (${index + 1})`,
         attrs: { 'data-tool': id, ...(id !== 'photo' && { 'aria-pressed': String(this.game.tool === id) }) },
-        on: { click: () => this.activate(index) },
+        // `detail` vaut 0 quand le bouton est actionné par Entrée ou Espace.
+        on: { click: (event) => this.activate(index, event.detail === 0) },
       },
       this.toolIcon(id),
       h('span', { class: 'slot__label' }, label),
@@ -108,7 +107,6 @@ export class Toolbar {
   /** Un choix unique n'est pas un choix : la rangée n'apparaît qu'à partir de deux possibilités. */
   private fillOptions(title: string, choices: readonly Choice[], current: string | undefined, onChoose: (id: string) => void): void {
     const { options } = this;
-    const focused = [...options.children].indexOf(document.activeElement ?? options);
     options.hidden = choices.length < 2;
     options.setAttribute('aria-label', title);
     options.replaceChildren(
@@ -116,7 +114,8 @@ export class Toolbar {
         h('button', { type: 'button', class: 'choice', attrs: { 'aria-pressed': String(id === current) }, on: { click: () => onChoose(id) } }, icon, label),
       ),
     );
-    (options.children[focused] as HTMLElement | undefined)?.focus();
+    // Sur un petit écran, la rangée défile : le choix en cours doit rester visible.
+    options.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   /** Changer de disposition réorganise aussitôt les créatures déjà rassemblées. */

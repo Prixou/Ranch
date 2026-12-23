@@ -7,6 +7,10 @@ const SQUASH_STIFFNESS = 260;
 const SQUASH_DAMPING = 15;
 const TILT_STIFFNESS = 90;
 const TILT_DAMPING = 7;
+/** Toutes les demi-secondes, une créature qui n'a presque pas avancé malgré ses efforts se met à se faufiler. */
+const PROGRESS_WINDOW = 0.5;
+const EXPECTED_PROGRESS = 0.3;
+const SQUEEZE_DURATION = 0.8;
 
 /** Mémoire de la machine à états d'une créature. */
 export interface Mind {
@@ -23,7 +27,7 @@ export interface Mind {
   stuckFor: number;
   /** Objet ou créature visé(e). */
   targetId: string | null;
-  /** Place à rejoindre (cloche) ou point de chute (dépose). */
+  /** Point de chute (dépose), ou position du curseur (créature portée). */
   slot: Point | null;
   socialCooldown: number;
   playCooldown: number;
@@ -42,6 +46,10 @@ export class Actor implements Body {
   /** Vitesse demandée par le comportement, remise à zéro à chaque pas. */
   wantX = 0;
   wantY = 0;
+  /** Depuis le dernier bilan : point de départ, secondes écoulées et distance que la créature voulait parcourir. */
+  private readonly effort = { x: 0, y: 0, time: 0, wanted: 0 };
+  /** Secondes pendant lesquelles elle peut encore se glisser entre celles qui lui barraient la route. */
+  private squeezeFor = 0;
 
   direction: Direction = 'down';
   /** Dernier côté regardé : 1 vers la droite, -1 vers la gauche. */
@@ -88,8 +96,29 @@ export class Actor implements Body {
     return this.z <= 0 && this.vz <= 0;
   }
 
+  /** Dans la main du joueur, ou en train de retomber. */
+  get isAloft(): boolean {
+    return this.mind.state === 'held' || this.mind.state === 'falling';
+  }
+
   get speed(): number {
     return Math.hypot(this.vx, this.vy);
+  }
+
+  get isSqueezing(): boolean {
+    return this.squeezeFor > 0;
+  }
+
+  /** Compare le chemin parcouru à celui que la créature voulait faire : si une autre la bloque, elle se faufile. */
+  trackProgress(dt: number): void {
+    const { effort } = this;
+    this.squeezeFor -= dt;
+    effort.time += dt;
+    effort.wanted += Math.hypot(this.wantX, this.wantY) * dt;
+    if (effort.time < PROGRESS_WINDOW) return;
+    const progress = Math.hypot(this.x - effort.x, this.y - effort.y);
+    if (effort.wanted > 6 && progress < effort.wanted * EXPECTED_PROGRESS) this.squeezeFor = SQUEEZE_DURATION;
+    Object.assign(effort, { x: this.x, y: this.y, time: 0, wanted: 0 });
   }
 
   /** Impulsion verticale ; sans effet si la créature est déjà en l'air. */
@@ -121,7 +150,7 @@ export class Actor implements Body {
   }
 
   animate(dt: number, targetTilt: number): void {
-    const moving = this.mind.state !== 'held' && this.mind.state !== 'falling' && this.speed > 5;
+    const moving = !this.isAloft && this.speed > 5;
     const pose = moving ? 'walk' : this.mood;
     if (pose !== this.pose) {
       this.pose = pose;

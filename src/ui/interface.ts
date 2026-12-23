@@ -2,15 +2,17 @@ import type { Game } from '../game';
 import type { InputController } from '../input/controller';
 import { CreaturePanel } from './creatures/panel';
 import { ProfileCard } from './creatures/profile';
-import { confirmDialog } from './dialogs';
+import { confirmDialog, downloadBlob, fileStamp } from './dialogs';
 import { h } from './dom';
+import { FocusKeeper } from './focusKeeper';
 import { provideHeartImage } from './hearts';
 import { Inspector } from './inspector/inspector';
 import { MenuBar } from './menuBar';
 import { Nameplate } from './nameplate';
 import { NameTag } from './nameTag';
+import { Notice } from './notice';
 import { PhotoBooth } from './photo';
-import { RegistryNotice } from './registryNotice';
+import { keepProfileClear } from './profileFraming';
 import { SaveMenu } from './saveMenu';
 import { bindShortcuts } from './shortcuts';
 import { Toasts } from './toasts';
@@ -24,12 +26,20 @@ interface Part {
 /** Assemble tout ce qui est posé par-dessus le ranch. */
 export class Interface {
   private readonly parts: readonly Part[];
+  /** Répartition de la place, à appeler à chaque image : hud.css s'appuie sur ces classes. */
+  private readonly arrange: () => void;
 
   constructor(game: Game, input: InputController, root: HTMLElement) {
-    const notice = new RegistryNotice(() => void reload());
+    const registryNotice = new Notice({
+      title: 'Un registre est illisible',
+      advice: 'La partie est en sécurité. Corrigez le fichier, puis relisez-le.',
+      actionLabel: 'Recharger les assets',
+      onAction: () => void reload(),
+    });
+    const showFailures = (failures: readonly string[]): void => (failures.length > 0 ? registryNotice.show(failures) : registryNotice.hide());
     const reload = async (): Promise<void> => {
-      const failures = await game.reloadAssets();
-      notice.show(failures);
+      const failures = await game.reloadAssets().catch((error: unknown) => [`Relecture interrompue : ${error instanceof Error ? error.message : String(error)}`]);
+      showFailures(failures);
       if (failures.length === 0) game.toast('Fichiers relus, la partie continue.');
       // L'inspecteur recouvre l'avertissement durable : l'erreur passe alors par un message.
       else if (inspector.isOpen) for (const failure of failures) game.toast(failure, 'warning');
@@ -40,6 +50,18 @@ export class Interface {
     const creatures = new CreaturePanel(game, input);
     const inspector = new Inspector(game, reload);
     const saveMenu = new SaveMenu(game);
+    const savingNotice = new Notice({
+      title: 'Partie non enregistrée',
+      advice: 'Ce navigateur refuse d’enregistrer : son stockage est plein ou interdit. Exportez la sauvegarde avant de fermer la page.',
+      actionLabel: 'Exporter',
+      onAction: () => saveMenu.export(),
+    });
+    const lostNotice = new Notice({
+      title: 'Ancienne partie illisible',
+      advice: 'Un nouveau ranch vient d’ouvrir. Une copie de l’ancienne partie est gardée : téléchargez-la avant de continuer.',
+      actionLabel: 'Télécharger la copie',
+      onAction: () => downloadBlob(new Blob([game.unreadableSave ?? ''], { type: 'application/json' }), `ranch-sauvegarde-illisible-${fileStamp()}.json`),
+    });
     const menu = new MenuBar(game, creatures, inspector, saveMenu);
     const toolbar = new Toolbar(game, input, new PhotoBooth(game, root));
     const zoom = new ZoomControls(game);
@@ -47,13 +69,19 @@ export class Interface {
 
     root.append(
       nameTag.element,
-      h('div', { class: 'column column--left' }, nameplate.element, notice.element, profile.element),
+      h('div', { class: 'column column--left' }, nameplate.element, registryNotice.element, savingNotice.element, lostNotice.element, profile.element),
       inspector.element,
-      h('div', { class: 'column column--right' }, menu.element, creatures.element, zoom.element),
-      toolbar.element,
-      new Toasts(game).element,
+      h('div', { class: 'column column--right' }, menu.element, creatures.element),
+      h('div', { class: 'dock' }, new Toasts(game).element, zoom.element, toolbar.element),
     );
-    this.parts = [nameplate, nameTag, menu, profile, creatures, inspector, zoom];
+    this.parts = [nameplate, nameTag, menu, profile, creatures, inspector, zoom, new FocusKeeper(root)];
+    this.arrange = () => {
+      root.classList.toggle('is-inspecting', inspector.isOpen);
+      root.classList.toggle('has-profile', profile.isOpen && !inspector.isOpen);
+      root.classList.toggle('has-panel', creatures.isOpen);
+    };
+    new ResizeObserver(() => root.style.setProperty('--toolbar-height', `${toolbar.element.offsetHeight}px`)).observe(toolbar.element);
+    keepProfileClear(game, profile.element);
 
     bindShortcuts({ game, input, toolbar, menu, saveMenu, creatures, inspector, zoom });
     // Les navigateurs n'autorisent le son qu'à partir du premier geste du joueur.
@@ -61,14 +89,19 @@ export class Interface {
 
     provideHeartImage(game, root);
     game.events.on('contentReloaded', () => provideHeartImage(game, root));
-    game.events.on('inspectorToggled', ({ open }) => root.classList.toggle('is-inspecting', open));
-    game.events.on('openedElsewhere', () => void offerToResume());
+    game.events.on('savingChanged', () => {
+      if (game.saving === 'refused') savingNotice.show();
+      else savingNotice.hide();
+      if (game.saving === 'elsewhere') void offerToResume();
+    });
 
-    notice.show(game.startupFailures);
+    showFailures(game.startupFailures);
+    if (game.unreadableSave !== null) lostNotice.show();
     if (game.isFirstVisit) game.toast('Bienvenue ! Un clic caresse une créature, un glisser la soulève.', 'rare');
   }
 
   update(dt: number): void {
+    this.arrange();
     for (const part of this.parts) part.update(dt);
   }
 }

@@ -19,7 +19,6 @@ export class AssetLoader {
   private readonly root = new URL(`${import.meta.env.BASE_URL}assets/`, document.baseURI);
   private images = new Map<string, Promise<LoadedImage | null>>();
   private readonly problems = new Map<string, string>();
-  private objectUrls = new Map<string, string>();
   // Revalide auprès du serveur : une image remplacée sur le disque est toujours prise en compte.
   private cacheMode: RequestCache = 'no-cache';
 
@@ -28,10 +27,6 @@ export class AssetLoader {
     this.cacheMode = 'reload';
     this.images = new Map();
     this.problems.clear();
-    const stale = [...this.objectUrls.values()];
-    this.objectUrls = new Map();
-    // Laisse le temps à l'interface de se redessiner avec les nouvelles adresses.
-    setTimeout(() => stale.forEach((url) => URL.revokeObjectURL(url)), 10_000);
   }
 
   image(path: string): Promise<LoadedImage | null> {
@@ -54,18 +49,14 @@ export class AssetLoader {
     return response ? response.arrayBuffer() : null;
   }
 
-  /** Adresse locale d'une image déjà téléchargée, utilisable depuis la feuille de style. */
-  objectUrl(image: LoadedImage): string {
-    let url = this.objectUrls.get(image.path);
-    if (!url) {
-      url = URL.createObjectURL(image.blob);
-      this.objectUrls.set(image.path, url);
-    }
-    return url;
-  }
-
   problemWith(path: string): string {
     return this.problems.get(path) ?? 'fichier introuvable';
+  }
+
+  /** Toujours relatif à public/assets/, même si le chemin commence par « / » ou s'écrit avec des « \ ». */
+  private urlOf(path: string): URL {
+    const relative = path.replaceAll('\\', '/').replace(/^\/+/, '');
+    return new URL(`./${encodeURI(relative).replace(/[?#]/g, encodeURIComponent)}`, this.root);
   }
 
   private async loadImage(path: string): Promise<LoadedImage | null> {
@@ -82,9 +73,8 @@ export class AssetLoader {
   }
 
   private async request(path: string): Promise<Response | null> {
-    const url = new URL(path.split('/').map(encodeURIComponent).join('/'), this.root);
     try {
-      const response = await fetch(url, { cache: this.cacheMode, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+      const response = await fetch(this.urlOf(path), { cache: this.cacheMode, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
       // Certains hébergeurs répondent la page d'accueil (code 200) à la place d'un fichier absent.
       const isFallbackPage = response.headers.get('content-type')?.includes('text/html') ?? false;
       if (response.ok && !isFallbackPage) return response;

@@ -556,8 +556,9 @@ function foxBack(image, { tail = 0, bob = 0, breath = 0, sway = 0, feet = [0, 0]
 }
 
 /** Roulé en boule, la queue rabattue sur le museau ; `breath` (0 ou 1) soulève le dos et la queue. */
-function foxCurled(image, breath) {
+function foxCurled(target, breath) {
   const coat = PELAGE_ROUX;
+  const image = new Raster(40, 40);
   plush(image, [ball(22, 29.5 - breath * 0.7, 14.5, 9.4 + breath * 0.7)], coat.fur, { round: 8 });
   foxEar(image, 8, 25, -1.6, coat, 0.6);
   foxEar(image, 18, 25, 1.6, coat, -0.6);
@@ -567,7 +568,8 @@ function foxCurled(image, breath) {
   stamp(image, 6, 26, REGARDS.sleep, VISAGE);
   stamp(image, 15, 26, REGARDS.sleep, VISAGE);
   stamp(image, 4, 29, ['rr'], VISAGE);
-  return contour(image);
+  // Dessiné tête à gauche, puis retourné : toutes les images à un seul côté regardent à droite.
+  return target.blit(contour(image), 0, 0, { flipX: true });
 }
 
 /** Planche à 4 lignes : bas, gauche (miroir de la droite), droite, haut. */
@@ -690,12 +692,12 @@ function owl(image, { puff = 0, rise = 0, flap = 0, mood = 'open' }, coat) {
   const body = [ball(cx, 26 + up / 2, 12 + puff, 11.4), ...owlHead(cx, up, puff)];
   plush(image, body, dye(coat.down, [ball(cx, 31.4, 8.2 + puff * 0.7, 8.4), CREME], ...owlDiscs(cx, up, coat)), { melt: 1.6 });
   [[-4, 28], [0, 27], [4, 28], [-2, 31], [2, 31], [0, 34]].forEach(([dx, y]) => stamp(image, cx + dx - 1, y, ['ff'], { f: coat.fleck }));
-  for (const side of sides) owlWing(image, side, (dx, y) => [cx + side * (11.4 + puff + dx), y + up], flap, coat.wing);
+  for (const side of sides) owlWing(image, (dx, y) => [cx + side * (11.4 + puff + dx), y + up], flap, coat.wing);
   return owlFace(contour(image), cx, up, mood, coat);
 }
 
 /** Aile repliée le long du flanc (`flap` = 0) ou levée, ses trois plumes écartées en éventail. */
-function owlWing(image, side, at, flap, ramp) {
+function owlWing(image, at, flap, ramp) {
   if (flap === 0) return plush(image, [limb(at(-0.6, 21), at(1.6, 26), at(-1.4, 31.6), [2.6, 3.2, 1.2])], ramp, { round: 3 });
   const drop = (1 - flap) * 9;
   const feathers = [[4.4, 17.4], [4.2, 12.8], [1.4, 9.4]].map(([dx, y]) => limb(at(-3, 25.6), at(1.4, 21 + drop / 3), at(dx, y + drop), [2.6, 2.4, 0.9]));

@@ -1,4 +1,4 @@
-import { clamp, damp } from '../core/math';
+import { clamp, damp, distance } from '../core/math';
 import type { Point, Rect } from '../core/types';
 
 const MIN_ZOOM = 1;
@@ -22,6 +22,9 @@ export class Camera {
   private worldHeight = 1;
   private destination: Point | null = null;
   private zoomChosen = false;
+  /** Bande du bas de l'écran cachée par l'interface, en pixels : la vue peut dépasser d'autant le bas de la carte. */
+  private hiddenBelow = 0;
+  private wantedHiddenBelow = 0;
 
   setWorld(width: number, height: number): void {
     this.worldWidth = width;
@@ -44,9 +47,15 @@ export class Camera {
     this.constrain();
   }
 
-  /** Déplacement progressif vers un point. */
+  /** Déplacement progressif, jusqu'à montrer ce point au milieu de ce que l'interface laisse voir. */
   glideTo(point: Point): void {
     this.destination = { x: point.x, y: point.y };
+  }
+
+  /** Signale que l'interface recouvre tout le bas de l'écran sur cette hauteur (téléphone tenu debout). */
+  coverBelow(height: number): void {
+    this.wantedHiddenBelow = height;
+    this.hiddenBelow = Math.max(this.hiddenBelow, height);
   }
 
   /** Décale la vue d'une distance exprimée en pixels d'écran. */
@@ -57,9 +66,9 @@ export class Camera {
     this.constrain();
   }
 
-  /** Change de cran de zoom en gardant immobile le point du monde sous `anchor`. */
-  zoomBy(steps: number, anchor: Point = { x: this.width / 2, y: this.height / 2 }): void {
-    const zoom = clamp(this.zoom + steps, MIN_ZOOM, MAX_ZOOM);
+  /** Règle le zoom, au cran entier le plus proche, en gardant immobile le point du monde sous `anchor`. */
+  zoomTo(wanted: number, anchor: Point = { x: this.width / 2, y: this.height / 2 }): void {
+    const zoom = clamp(Math.round(wanted), MIN_ZOOM, MAX_ZOOM);
     if (zoom === this.zoom) return;
     const before = this.toWorld(anchor);
     this.zoom = zoom;
@@ -80,13 +89,17 @@ export class Camera {
   }
 
   update(dt: number): void {
+    if (this.hiddenBelow > this.wantedHiddenBelow) {
+      // La place rendue par l'interface se referme en douceur : la vue ne saute pas.
+      this.hiddenBelow = Math.max(this.wantedHiddenBelow, this.hiddenBelow - this.height * 2 * dt);
+      this.constrain();
+    }
     if (!this.destination) return;
-    this.x = damp(this.x, this.destination.x, 6, dt);
-    this.y = damp(this.y, this.destination.y, 6, dt);
-    const { x, y } = this;
-    this.constrain();
-    const arrived = Math.abs(this.destination.x - this.x) + Math.abs(this.destination.y - this.y) < 0.5;
-    if (arrived || this.x !== x || this.y !== y) this.destination = null;
+    // Le but est d'abord ramené dans la carte : près d'un bord, la vue s'en approche autant que possible.
+    const goal = this.withinWorld({ x: this.destination.x, y: this.destination.y + this.hiddenBelow / this.zoom / 2 });
+    this.x = damp(this.x, goal.x, 6, dt);
+    this.y = damp(this.y, goal.y, 6, dt);
+    if (distance(this, goal) < 0.5) this.destination = null;
   }
 
   /** Position à l'écran de l'origine du monde, alignée sur la grille de pixels. */
@@ -106,20 +119,20 @@ export class Camera {
     return { x: this.originX + point.x * this.zoom, y: this.originY + point.y * this.zoom };
   }
 
-  /** Portion du monde visible, élargie de `margin` pixels du monde. */
-  visibleArea(margin = 0): Rect {
-    const corner = this.toWorld({ x: 0, y: 0 });
-    return {
-      x: corner.x - margin,
-      y: corner.y - margin,
-      width: this.width / this.zoom + margin * 2,
-      height: this.height / this.zoom + margin * 2,
-    };
+  /** Portion du monde visible. */
+  visibleArea(): Rect {
+    return { ...this.toWorld({ x: 0, y: 0 }), width: this.width / this.zoom, height: this.height / this.zoom };
   }
 
   private constrain(): void {
-    this.x = constrainAxis(this.x, this.width / this.zoom / 2, this.worldWidth);
-    this.y = constrainAxis(this.y, this.height / this.zoom / 2, this.worldHeight);
+    Object.assign(this, this.withinWorld(this));
+  }
+
+  private withinWorld({ x, y }: Point): Point {
+    return {
+      x: constrainAxis(x, this.width / this.zoom / 2, this.worldWidth),
+      y: constrainAxis(y, this.height / this.zoom / 2, this.worldHeight + this.hiddenBelow / this.zoom),
+    };
   }
 }
 

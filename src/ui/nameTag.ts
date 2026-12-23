@@ -1,10 +1,14 @@
-import { BEHAVIOURS } from '../ai/brain';
+import { clamp } from '../core/math';
 import type { Game } from '../game';
 import type { InputController } from '../input/controller';
+import { describeActivity } from './creatures/mood';
 import { h, setText } from './dom';
 import { hearts, updateHearts } from './hearts';
 
-/** Étiquette qui suit la créature survolée : surnom, amitié et activité du moment. */
+/** Écart avec le bord de l'écran, en pixels CSS. */
+const MARGIN = 6;
+
+/** Étiquette qui suit la créature survolée, sous ses pieds pour ne pas cacher ses émotes : surnom, amitié et activité. */
 export class NameTag {
   private readonly name = h('strong', { class: 'name-tag__name' });
   private readonly gauge = hearts(0);
@@ -24,11 +28,15 @@ export class NameTag {
     if (!actor) return;
     this.element.classList.toggle('is-rare', actor.record.variant);
     setText(this.name, actor.record.nickname);
-    setText(this.activity, BEHAVIOURS[actor.mind.state].label);
+    setText(this.activity, describeActivity(actor));
     updateHearts(this.gauge, actor.record.friendship);
 
-    const head = renderer.camera.toScreen({ x: actor.x, y: actor.y - actor.z - world.headHeight(actor) - 5 });
-    const ratio = renderer.canvas.width / Math.max(1, renderer.canvas.clientWidth);
-    this.element.style.transform = `translate(-50%, -100%) translate(${Math.round(head.x / ratio)}px, ${Math.round(head.y / ratio)}px)`;
+    const { camera, canvas } = renderer;
+    const { offsetWidth: width, offsetHeight: height } = this.element;
+    const ratio = canvas.width / Math.max(1, canvas.clientWidth);
+    const below = camera.toScreen({ x: actor.x, y: actor.y + actor.species.shadowRadius * 0.4 + 4 });
+    const x = clamp(below.x / ratio - width / 2, MARGIN, canvas.clientWidth - width - MARGIN);
+    const y = clamp(below.y / ratio, MARGIN, canvas.clientHeight - height - MARGIN);
+    this.element.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
   }
 }

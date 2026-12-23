@@ -10,7 +10,7 @@ import { Diagnostics } from './data/diagnostics';
 import { unknownSpecies } from './data/species';
 import { Renderer, type ViewState } from './render/renderer';
 import { Roster } from './save/roster';
-import { cleanNickname, createSaveFile, DEFAULT_SETTINGS, parseSaveFile, type SaveFile, type Settings } from './save/saveFile';
+import { cleanNickname, createSaveFile, DEFAULT_SETTINGS, parseSaveFile, type SaveFile, type SaveReading, type Settings } from './save/saveFile';
 import { SaveStorage } from './save/storage';
 import type { Formation } from './world/formation';
 import { World } from './world/world';
@@ -19,6 +19,11 @@ const AUTOSAVE_INTERVAL_MS = 10_000;
 const FALLBACK_STARTERS = 6;
 
 export type ToolId = 'hand' | 'food' | 'toy' | 'bell';
+/**
+ * `refused` : le navigateur refuse d'enregistrer (stockage plein ou interdit).
+ * `elsewhere` : la partie est ouverte dans un autre onglet, enregistrer ici effacerait ce qui s'y passe.
+ */
+export type SavingStatus = 'automatic' | 'refused' | 'elsewhere';
 
 /**
  * Façade du jeu : assemble les modules et expose les actions du joueur. L'interface et les
@@ -33,10 +38,11 @@ export class Game {
   settings: Settings = { ...DEFAULT_SETTINGS };
   /** Vrai si aucune partie n'était enregistrée dans ce navigateur. */
   readonly isFirstVisit: boolean;
+  /** Partie trouvée au démarrage mais illisible, telle quelle : le joueur peut en récupérer la copie. */
+  readonly unreadableSave: string | null;
   private readonly storage = new SaveStorage();
-  private storageWarned = false;
-  /** Partie rouverte dans un autre onglet : enregistrer ici effacerait ce qui se passe là-bas. */
-  private isOutdated = false;
+  /** Comment va l'enregistrement automatique : l'interface l'affiche dès qu'il ne fonctionne plus. */
+  saving: SavingStatus = 'automatic';
   /** Premiers pensionnaires en attente : creatures.json était illisible au moment de les créer. */
   private awaitsStarters = false;
 
@@ -48,14 +54,15 @@ export class Game {
     canvas: HTMLCanvasElement,
     public content: GameContent,
     public sprites: SpriteBank,
-    /** Registres illisibles au démarrage, à signaler au joueur. */
-    readonly startupFailures: readonly string[],
+    /** Registres illisibles au démarrage : des valeurs neutres les remplacent tant qu'ils ne sont pas réparés. */
+    public startupFailures: readonly string[],
   ) {
     this.world = new World(content, sprites, events, diagnostics);
     this.renderer = new Renderer(canvas, this.world, sprites);
     events.on('sound', ({ id, pitch, volume }) => audio.play(id, { pitch, volume }));
     const save = this.storage.read();
-    this.isFirstVisit = save === null;
+    this.unreadableSave = this.storage.unreadable;
+    this.isFirstVisit = save === null && this.unreadableSave === null;
     this.restore(save);
     this.renderer.camera.centerOn(content.ranch.view);
   }
@@ -92,8 +99,9 @@ export class Game {
     return this.content.ranch.limits.activeCreatures;
   }
 
-  get hasRoom(): boolean {
-    return this.roster.in('active').length < this.activeLimit;
+  /** Places encore libres dans l'enclos ; jamais négatif, même si la limite vient d'être abaissée. */
+  get freePlaces(): number {
+    return Math.max(0, this.activeLimit - this.roster.in('active').length);
   }
 
   /** Accueille une nouvelle créature ; elle rejoint la réserve si l'enclos est complet. */
@@ -108,7 +116,7 @@ export class Game {
       friendship: 0,
       hunger: 0.35 + Math.random() * 0.3,
       energy: 0.6 + Math.random() * 0.4,
-      location: this.hasRoom ? 'active' : 'reserve',
+      location: this.freePlaces > 0 ? 'active' : 'reserve',
       position: null,
       adoptedAt: Date.now(),
     };
@@ -133,7 +141,7 @@ export class Game {
     for (const uid of uids) {
       const record = this.roster.find(uid);
       if (!record || record.location === location) continue;
-      if (location === 'active' && !this.hasRoom) {
+      if (location === 'active' && this.freePlaces === 0) {
         this.toast(`L’enclos est complet (${this.activeLimit} créatures). Envoyez d’abord quelqu’un en réserve.`, 'warning');
         break;
       }
@@ -150,11 +158,11 @@ export class Game {
     return moved;
   }
 
+  /** Change un surnom ; vide, il est refusé et l'ancien reste. */
   rename(uid: string, nickname: string): void {
     const record = this.roster.find(uid);
-    if (!record) return;
-    const name = cleanNickname(nickname) || this.speciesOf(record).name;
-    if (name === record.nickname) return;
+    const name = cleanNickname(nickname);
+    if (!record || !name || name === record.nickname) return;
     record.nickname = name;
     this.events.emit('rosterChanged', undefined);
     this.save();
@@ -232,6 +240,9 @@ export class Game {
     const { content, failures } = await loadContent(this.loader, this.diagnostics);
     if (failures.length > 0) return failures;
     const sprites = await SpriteBank.load(content, this.loader, this.diagnostics);
+    // Registre réparé après un démarrage de secours : chacun retrouve la place qu'il occupait avant.
+    const before = this.startupFailures.length > 0 ? this.snapshot() : null;
+    this.startupFailures = [];
     this.content = content;
     this.sprites = sprites;
     this.world.applyContent(content, sprites);
@@ -239,17 +250,15 @@ export class Game {
     void this.audio.load(content.ranch.sounds, this.loader);
     this.events.emit('contentReloaded', undefined);
     if (this.awaitsStarters) this.restore(null);
+    else if (before) this.restore(before);
     return [];
-  }
-
-  /** Adresse d'une image chargée, pour la feuille de style de l'interface. */
-  imageUrl(image: Parameters<AssetLoader['objectUrl']>[0]): string {
-    return this.loader.objectUrl(image);
   }
 
   // ── Sauvegarde ─────────────────────────────────────────────────────────────
 
   startAutosave(): void {
+    // Un premier essai tout de suite : si le navigateur refuse, mieux vaut le savoir avant d'avoir joué.
+    this.save();
     setInterval(() => this.save(), AUTOSAVE_INTERVAL_MS);
     // Fermeture d'onglet, changement d'application sur mobile : dernier moment fiable pour écrire.
     document.addEventListener('visibilitychange', () => {
@@ -261,22 +270,23 @@ export class Game {
 
   save(): void {
     if (this.awaitsStarters || !this.ownsSave()) return;
-    if (this.storage.write(this.snapshot()) || this.storageWarned) return;
-    this.storageWarned = true;
-    this.toast('Le navigateur refuse d’enregistrer la partie. Pensez à exporter la sauvegarde.', 'warning');
+    this.setSaving(this.storage.write(this.snapshot()) ? 'automatic' : 'refused');
   }
 
   snapshot(): SaveFile {
-    for (const actor of this.world.actors) {
-      const resting = actor.mind.state === 'held' || actor.mind.state === 'falling' ? this.world.terrain.nearestReachable(actor) : actor;
-      actor.record.position = { x: Math.round(resting.x), y: Math.round(resting.y) };
+    // Registre illisible au démarrage : la carte n'est peut-être qu'une carte de secours, les vraies positions sont gardées.
+    if (this.startupFailures.length === 0) {
+      for (const actor of this.world.actors) {
+        const resting = actor.isAloft ? this.world.terrain.nearestWalkable(actor) : actor;
+        actor.record.position = { x: Math.round(resting.x), y: Math.round(resting.y) };
+      }
     }
     const { hour, day } = this.world.clock;
     return createSaveFile(this.roster.all, { hour, day }, this.settings);
   }
 
   /** Vérifie un fichier de sauvegarde sans l'appliquer ; lève une erreur explicite s'il est inutilisable. */
-  async readSaveFile(file: File): Promise<SaveFile> {
+  async readSaveFile(file: File): Promise<SaveReading> {
     return parseSaveFile(await file.text());
   }
 
@@ -286,13 +296,16 @@ export class Game {
     this.save();
   }
 
-  /** Faux dès qu'un autre onglet a repris la partie ; l'interface est prévenue une seule fois. */
+  /** Faux dès qu'un autre onglet a repris la partie. */
   private ownsSave(): boolean {
-    if (!this.isOutdated && this.storage.isOutdated) {
-      this.isOutdated = true;
-      this.events.emit('openedElsewhere', undefined);
-    }
-    return !this.isOutdated;
+    if (this.storage.isOutdated) this.setSaving('elsewhere');
+    return this.saving !== 'elsewhere';
+  }
+
+  private setSaving(status: SavingStatus): void {
+    if (this.saving === status) return;
+    this.saving = status;
+    this.events.emit('savingChanged', undefined);
   }
 
   private restore(save: SaveFile | null): void {
@@ -308,8 +321,9 @@ export class Game {
       this.settings = { ...DEFAULT_SETTINGS, dayNight: this.content.ranch.dayNight.enabled };
       this.roster.replaceAll(this.createStarters());
     }
-    // Une limite abaissée depuis (ou un fichier importé) ne doit pas surcharger l'enclos.
-    this.roster.in('active').slice(this.activeLimit).forEach((record) => (record.location = 'reserve'));
+    // Une limite abaissée depuis (ou un fichier importé) ne doit pas surcharger l'enclos. Mais si un registre
+    // est illisible, la limite n'est qu'une valeur par défaut : personne ne déménage à cause d'une faute de frappe.
+    if (this.startupFailures.length === 0) this.roster.in('active').slice(this.activeLimit).forEach((record) => (record.location = 'reserve'));
     for (const record of this.roster.in('active')) this.world.addActor(record);
     this.applySettings();
     this.events.emit('rosterChanged', undefined);
@@ -337,7 +351,7 @@ export class Game {
     const room = (point: Point): number => Math.min(Number.MAX_VALUE, ...others.map((other) => distance(point, other)));
     let best: Point | null = null;
     for (let attempt = 0; attempt < 12; attempt++) {
-      const point = this.world.terrain.randomReachable(view, 20, 170);
+      const point = this.world.terrain.randomWalkable(view, 20, 170);
       if (point && (!best || room(point) > room(best))) best = point;
     }
     return best ?? view;

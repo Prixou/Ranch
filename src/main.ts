@@ -13,7 +13,7 @@ async function start(): Promise<void> {
   const game = await Game.load(canvas, showProgress);
   const input = new InputController(game);
   const ui = new Interface(game, input, root);
-  fitCanvasToScreen(canvas, game.renderer);
+  fitCanvasToScreen(game);
 
   const loop = new GameLoop(
     (dt) => game.update(dt),

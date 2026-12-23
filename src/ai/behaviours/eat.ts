@@ -1,8 +1,12 @@
 import { distance } from '../../core/math';
 import { followCourse, runningPace, setCourse } from '../locomotion';
+import type { Actor } from '../../world/actor';
 import type { Behaviour } from '../states';
 
 const BITE_INTERVAL = 0.5;
+
+/** Distance à laquelle une créature croque sans avoir à s'approcher. */
+export const biteReach = (self: Actor): number => self.species.hitboxRadius * 0.8 + 6;
 
 /** Court vers la nourriture réservée, puis la croque en plusieurs bouchées. */
 export const eat: Behaviour = {
@@ -17,8 +21,7 @@ export const eat: Behaviour = {
     const food = world.findFood(mind.targetId);
     if (!food || food.eaterUid !== self.uid) return 'idle';
 
-    const reach = self.species.hitboxRadius * 0.8 + 6;
-    if (distance(self, food) > reach) {
+    if (distance(self, food) > biteReach(self)) {
       // La nourriture peut encore rebondir : on corrige le cap dès qu'elle s'est écartée du but.
       const goal = mind.path.at(-1);
       if ((!goal || distance(goal, food) > 10) && !setCourse(self, world, food)) return 'idle';

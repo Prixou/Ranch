@@ -9,17 +9,22 @@ const CLEARANCE_X = 8;
 const CLEARANCE_Y = 5;
 /** Couverture d'eau à partir de laquelle on ne marche plus (la rive visible commence à 0,5). */
 const SHORE_LIMIT = 0.32;
+/** Cases dont le plan se prolonge hors de la carte : un chemin qui mène au bord ne s'y arrête pas net. */
+const OVERFLOW = 2;
 /** Irrégularité des berges et des bords de chemin. */
 const EDGE_NOISE = 0.11;
 const EDGE_NOISE_SIZE = 11;
 
 /**
  * Le sol du ranch : nature de chaque point (herbe, chemin, eau), zones praticables et chemins.
- * Un point est praticable s'il est dans une « walkableZone », hors de l'eau et hors de tout obstacle.
+ * Un point est praticable s'il est dans une « walkableZone », hors de l'eau et de tout obstacle, et
+ * relié au reste de l'enclos : aucune créature ne peut donc s'y retrouver piégée.
  */
 export class Terrain {
   readonly width: number;
   readonly height: number;
+  /** Largeur de la bande hors carte où peuvent encore se voir de l'eau ou un chemin. */
+  readonly margin: number;
   private readonly cols: number;
   private readonly rows: number;
   private readonly free: Uint8Array;
@@ -28,6 +33,7 @@ export class Terrain {
   constructor(private readonly config: RanchConfig) {
     this.width = config.cols * config.tileSize;
     this.height = config.rows * config.tileSize;
+    this.margin = (OVERFLOW + 1) * config.tileSize;
     this.cols = Math.ceil(this.width / CELL);
     this.rows = Math.ceil(this.height / CELL);
     this.free = new Uint8Array(this.cols * this.rows);
@@ -45,6 +51,7 @@ export class Terrain {
       this.stamp(inflated, () => 0);
     }
     this.finder.rebuild();
+    this.sealPockets();
   }
 
   /** Vrai si la configuration laisse au moins un endroit où marcher. */
@@ -83,14 +90,9 @@ export class Terrain {
     return this.free[Math.floor(y / CELL) * this.cols + Math.floor(x / CELL)] === 1;
   }
 
-  /** Praticable et relié au reste de l'enclos : une créature posée ici ne sera jamais piégée. */
-  isReachable(x: number, y: number): boolean {
-    return this.isWalkable(x, y) && this.finder.isInMainRegion(x, y);
-  }
-
-  /** Point accessible le plus proche, en cherchant par anneaux de plus en plus larges. */
-  nearestReachable(target: Point): Point {
-    if (this.isReachable(target.x, target.y)) return { x: target.x, y: target.y };
+  /** Point praticable le plus proche, en cherchant par anneaux de plus en plus larges. */
+  nearestWalkable(target: Point): Point {
+    if (this.isWalkable(target.x, target.y)) return { x: target.x, y: target.y };
     const col = clamp(Math.floor(target.x / CELL), 0, this.cols - 1);
     const row = clamp(Math.floor(target.y / CELL), 0, this.rows - 1);
     for (let ring = 1; ring < Math.max(this.cols, this.rows); ring++) {
@@ -99,7 +101,7 @@ export class Terrain {
         const step = Math.abs(dy) === ring ? 1 : ring * 2;
         for (let dx = -ring; dx <= ring; dx += step) {
           const point = { x: (col + dx + 0.5) * CELL, y: (row + dy + 0.5) * CELL };
-          if (this.isReachable(point.x, point.y) && (!best || distance(point, target) < distance(best, target))) best = point;
+          if (this.isWalkable(point.x, point.y) && (!best || distance(point, target) < distance(best, target))) best = point;
         }
       }
       if (best) return best;
@@ -107,8 +109,8 @@ export class Terrain {
     return { x: this.width / 2, y: this.height / 2 };
   }
 
-  /** Point accessible au hasard, autour de `center` si on le précise ; `null` après trop d'essais. */
-  randomReachable(center?: Point, minRadius = 0, maxRadius = 0): Point | null {
+  /** Point praticable au hasard, autour de `center` si on le précise ; `null` après trop d'essais. */
+  randomWalkable(center?: Point, minRadius = 0, maxRadius = 0): Point | null {
     for (let attempt = 0; attempt < 30; attempt++) {
       let point: Point;
       if (center) {
@@ -118,9 +120,14 @@ export class Terrain {
       } else {
         point = { x: Math.random() * this.width, y: Math.random() * this.height };
       }
-      if (this.isReachable(point.x, point.y)) return point;
+      if (this.isWalkable(point.x, point.y)) return point;
     }
     return null;
+  }
+
+  /** Vrai si rien ne sépare les deux points : on peut aller de l'un à l'autre tout droit. */
+  isLineFree(from: Point, to: Point): boolean {
+    return this.finder.isLineFree(from, to);
   }
 
   /** Suite de points à rejoindre en ligne droite, ou `null` si la cible est hors d'atteinte. */
@@ -130,7 +137,20 @@ export class Terrain {
 
   private isTile(kind: TileKind, col: number, row: number): 0 | 1 {
     const { cols, rows, tiles } = this.config;
-    return tiles[clamp(row, 0, rows - 1) * cols + clamp(col, 0, cols - 1)] === kind ? 1 : 0;
+    const nearestCol = clamp(col, 0, cols - 1);
+    const nearestRow = clamp(row, 0, rows - 1);
+    if (Math.max(Math.abs(col - nearestCol), Math.abs(row - nearestRow)) > OVERFLOW) return 0;
+    return tiles[nearestRow * cols + nearestCol] === kind ? 1 : 0;
+  }
+
+  /** Ferme les recoins sans issue (îlot, fente derrière un bâtiment), où l'on entrerait sans pouvoir ressortir. */
+  private sealPockets(): void {
+    const linked = this.free.map((isFree, cell) => {
+      const point = { x: ((cell % this.cols) + 0.5) * CELL, y: (Math.floor(cell / this.cols) + 0.5) * CELL };
+      return isFree === 1 && this.finder.isInMainRegion(point) ? 1 : 0;
+    });
+    this.free.set(linked);
+    this.finder.rebuild();
   }
 
   private stamp(area: Area, value: (x: number, y: number) => 0 | 1): void {

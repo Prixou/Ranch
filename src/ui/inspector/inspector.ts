@@ -18,6 +18,9 @@ const FALLBACK_NOTES: Record<AnimState, string> = {
   happy: 'Pas d’image de joie : le repos est animé par des sauts et des cœurs.',
 };
 
+/** Hauteur d'une créature au bout du curseur scale, en pixels du ranch : autant qu'une grange. */
+const TALLEST_CREATURE = 192;
+
 /** Inspecteur d'assets (F2) : repères sur le ranch et réglage des sprites en direct. */
 export class Inspector {
   private readonly workshop: SpeciesWorkshop;
@@ -110,7 +113,8 @@ export class Inspector {
     game.events.on('speciesEdited', () => this.refreshFields());
     game.events.on('selectionChanged', ({ uid }) => {
       const record = game.roster.find(uid);
-      if (this.isOpen && record) this.showVariant(record.variant, record.speciesId);
+      // Une espèce retirée de creatures.json n'a plus rien à régler : on reste sur la précédente.
+      if (this.isOpen && record && game.content.species.has(record.speciesId)) this.showVariant(record.variant, record.speciesId);
     });
   }
 
@@ -165,7 +169,10 @@ export class Inspector {
   private choose(speciesId: string | null, focusRanch = false): void {
     this.speciesId = speciesId;
     if (speciesId !== null) this.speciesSelect.value = speciesId;
-    if (this.species) this.stage.show(this.species, this.variant);
+    if (this.species) {
+      this.stage.show(this.species, this.variant);
+      this.fitSliders(this.species);
+    }
     this.refreshFields();
     this.publishView();
     const actor = focusRanch ? this.game.world.actors.find(({ species }) => species.id === speciesId) : undefined;
@@ -187,12 +194,20 @@ export class Inspector {
     this.refreshFields();
   }
 
+  /** Course des curseurs à la mesure de l'image : une planche de 1024 px se règle aussi finement qu'une de 32. */
+  private fitSliders(species: SpeciesDef): void {
+    const { frameHeight } = this.game.sprites.animation(species, 'idle', false).sheet;
+    const largest = TALLEST_CREATURE / frameHeight;
+    const step = roundStep(largest / 80);
+    this.scale.setRange(step * 2, Math.ceil(largest / step) * step, step);
+    const reach = Math.max(16, Math.round(frameHeight / 2));
+    this.offsetY.setRange(-reach, reach, 1);
+  }
+
   private refreshFields(): void {
     const { species, stage } = this;
     this.areDiagnosticsStale = true;
     if (!species) return;
-    const reach = Math.max(16, Math.round(this.game.sprites.animation(species, 'idle', false).sheet.frameHeight / 2));
-    this.offsetY.setRange(-reach, reach);
     this.scale.set(species.scale);
     this.offsetY.set(species.offsetY);
     this.shadowRadius.set(species.shadowRadius);
@@ -244,6 +259,7 @@ export class Inspector {
         return;
       }
     }
+    this.workshop.markCopied(species);
     this.game.toast(`Bloc « ${species.id} » copié : collez-le à la place de l’ancien dans creatures.json.`);
   }
 
@@ -297,6 +313,13 @@ export class Inspector {
 
 function choices<Id extends string>(ids: readonly Id[], labels: Record<Id, string>, onChoose: (id: Id) => void): Record<Id, HTMLButtonElement> {
   return Object.fromEntries(ids.map((id) => [id, button(labels[id], () => onChoose(id), 'choice')])) as Record<Id, HTMLButtonElement>;
+}
+
+/** Pas de curseur commode le plus proche en dessous : 0.05, 0.02, 0.01, 0.005… */
+function roundStep(step: number): number {
+  const power = Math.floor(Math.log10(step) + 1e-9);
+  const digit = step / 10 ** power;
+  return Number(`${digit >= 5 - 1e-9 ? 5 : digit >= 2 - 1e-9 ? 2 : 1}e${power}`);
 }
 
 function press(element: HTMLElement, isPressed: boolean): void {

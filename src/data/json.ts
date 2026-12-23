@@ -35,11 +35,14 @@ function locateError(text: string): JsonSyntaxError | null {
   };
   const readString = (): void => {
     const start = position++;
-    while (text[position] !== '"') {
-      if (position >= text.length || text[position] === '\n') fail('guillemet fermant manquant', start);
-      position += text[position] === '\\' ? 2 : 1;
+    for (;;) {
+      const character = text[position];
+      if (character === undefined || character === '\n' || character === '\r') return fail('guillemet fermant manquant', start);
+      if (character < ' ') fail(character === '\t' ? 'tabulation interdite dans un texte' : 'caractère invisible interdit dans un texte');
+      if (character === '\\' && !/^\\(["\\/bfnrt]|u[\da-fA-F]{4})/.test(text.slice(position, position + 6))) fail('« \\ » isolé : écrivez « / » dans un chemin, ou doublez-le');
+      position += character === '\\' ? 2 : 1;
+      if (character === '"') return;
     }
-    position++;
   };
   const readList = (close: '}' | ']', readEntry: () => void): void => {
     position++;

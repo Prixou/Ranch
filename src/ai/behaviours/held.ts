@@ -11,7 +11,6 @@ export const held: Behaviour = {
   enter(self) {
     self.mood = 'idle';
     self.vz = 0;
-    self.soaring = false;
     self.direction = 'down';
     self.jolt(-5);
   },

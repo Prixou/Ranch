@@ -43,4 +43,7 @@ export function syncChildren(parent: Element, children: readonly Element[]): voi
   });
 }
 
+/** « 1er mars 2027 » : le navigateur, lui, écrirait « 1 mars ». */
+export const longDate = (date: Date): string => date.toLocaleDateString('fr-FR', { dateStyle: 'long' }).replace(/^1 /, '1er ');
+
 export const plural = (count: number, singular: string, many = `${singular}s`): string => `${count} ${count > 1 ? many : singular}`;

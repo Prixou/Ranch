@@ -70,7 +70,8 @@ export function drawActor(context: CanvasRenderingContext2D, actor: Actor, sprit
 export function drawMissingLabel(context: CanvasRenderingContext2D, path: string, box: Rect): void {
   const lines = path.split(/(?<=\/)/);
   const longest = Math.max(...lines.map((line) => line.length));
-  const size = Math.max(10, Math.floor(Math.min(box.width / (longest * 0.62), box.height / (lines.length * 1.35))));
+  // L'étiquette laisse toujours voir le damier autour d'elle.
+  const size = Math.max(10, Math.floor(Math.min((box.width * 0.85) / (longest * 0.62), (box.height * 0.6) / (lines.length * 1.35))));
   context.save();
   context.font = `600 ${size}px ui-monospace, Menlo, Consolas, monospace`;
   context.textAlign = 'center';

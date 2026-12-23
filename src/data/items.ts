@@ -8,11 +8,13 @@ export const ITEMS_FILE = 'data/items.json';
 /** Lit items.json : nourritures, jouets et décorations. */
 export function readItemCatalog(json: unknown, diagnostics: Diagnostics): ItemCatalog {
   const root = new Reader(json, ITEMS_FILE, diagnostics);
-  return {
+  const catalog: ItemCatalog = {
     foods: readList(root, 'foods', readFood),
     toys: readList(root, 'toys', readToy),
     decorations: new Map(readList(root, 'decorations', readDecor).map((decor) => [decor.id, decor])),
   };
+  root.reportUnknownKeys();
+  return catalog;
 }
 
 function readList<Item extends ItemDef>(root: Reader, key: string, read: (reader: Reader, base: ItemDef) => Item): Item[] {
@@ -20,7 +22,7 @@ function readList<Item extends ItemDef>(root: Reader, key: string, read: (reader
   for (const reader of root.children(key)) {
     const id = reader.optionalText('id');
     if (!id) {
-      reader.warn('« id » manquant, objet ignoré');
+      reader.reject('« id » manquant, objet ignoré');
       continue;
     }
     if (items.has(id)) reader.warn(`« ${id} » est défini deux fois : la dernière définition l'emporte`);

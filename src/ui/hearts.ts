@@ -13,7 +13,7 @@ export function hearts(friendship: number): HTMLElement {
 export function updateHearts(gauge: HTMLElement, friendship: number): void {
   gauge.style.setProperty('--fill', `${friendship}%`);
   const count = (friendship / 100) * HEARTS;
-  gauge.setAttribute('aria-label', `Amitié : ${count.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} cœurs sur ${HEARTS}`);
+  gauge.setAttribute('aria-label', `Amitié : ${count.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} ${count < 2 ? 'cœur' : 'cœurs'} sur ${HEARTS}`);
 }
 
 /** Donne à la feuille de style l'image du cœur ; sans elle, l'amitié s'affiche en simple barre. */
@@ -21,6 +21,7 @@ export function provideHeartImage(game: Game, root: HTMLElement): void {
   const image = game.sprites.emote('heart');
   root.classList.toggle('has-heart-image', image !== null);
   if (!image) return;
-  root.style.setProperty('--heart', `url("${game.imageUrl(image)}")`);
+  // Adresse volontairement jamais libérée : quelques centaines d'octets, et la jauge ne peut pas perdre son image.
+  root.style.setProperty('--heart', `url("${URL.createObjectURL(image.blob)}")`);
   root.style.setProperty('--heart-ratio', String(image.width / image.height));
 }

@@ -1,3 +1,4 @@
+import type { Point } from '../../core/types';
 import type { Game } from '../../game';
 import type { PointerPoint, Tool } from './tool';
 
@@ -8,7 +9,11 @@ export class BellTool implements Tool {
   constructor(private readonly game: Game) {}
 
   click(point: PointerPoint): void {
-    this.game.ringBell(point.world);
+    this.use(point.world);
+  }
+
+  use(at: Point): void {
+    this.game.ringBell(at);
   }
 
   cursor(): string {

@@ -4,7 +4,10 @@ import { h } from '../dom';
 
 const GRID_COLOR = '#35e4ff';
 const FRAME_COLOR = '#ff2d2d';
-const MAX_HEIGHT = 190;
+const LABEL_BACKGROUND = '#35336a';
+const LABEL_COLOR = '#fff4dc';
+const LABEL_SIZE = 12;
+const MAX_HEIGHT = 300;
 const MAX_ZOOM = 4;
 
 /** La planche entière et sa découpe : on voit aussitôt si les dimensions des frames sont justes. */
@@ -20,18 +23,33 @@ export class SheetView {
     if (signature === this.shown) return;
     this.shown = signature;
 
-    const fit = Math.min((maxWidth * window.devicePixelRatio) / image.width, (MAX_HEIGHT * window.devicePixelRatio) / image.height, MAX_ZOOM * window.devicePixelRatio);
-    const zoom = fit >= 1 ? Math.floor(fit) : fit;
     const { canvas } = this;
-    canvas.width = Math.max(1, Math.round(image.width * zoom));
-    canvas.height = Math.max(1, Math.round(image.height * zoom));
-    canvas.style.width = `${canvas.width / window.devicePixelRatio}px`;
     const context = canvas.getContext('2d');
     if (!context) return;
-    context.imageSmoothingEnabled = false;
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const density = window.devicePixelRatio;
+    const font = `600 ${Math.round(LABEL_SIZE * density)}px ui-monospace, Menlo, Consolas, monospace`;
+    context.font = font;
+    // En « grid_4dir », le nom de chaque ligne s'écrit à gauche de la planche, sans rien recouvrir.
+    const names = sheet.mode === 'grid_4dir' ? sheet.def.rowOrder.slice(0, Math.floor(image.height / frameHeight)) : [];
+    const gutter = names.length > 0 ? Math.ceil(Math.max(...names.map((name) => context.measureText(name).width)) + LABEL_SIZE * density) : 0;
 
-    const rows = sheet.mode === 'grid_4dir' ? Math.min(4, Math.floor(image.height / frameHeight)) : 1;
+    const fit = Math.min((maxWidth * density - gutter) / image.width, (MAX_HEIGHT * density) / image.height, MAX_ZOOM * density);
+    const zoom = fit >= 1 ? Math.floor(fit) : fit;
+    canvas.width = gutter + Math.max(1, Math.round(image.width * zoom));
+    canvas.height = Math.max(1, Math.round(image.height * zoom));
+    canvas.style.width = `${canvas.width / density}px`;
+    context.fillStyle = LABEL_BACKGROUND;
+    context.fillRect(0, 0, gutter, canvas.height);
+    context.fillStyle = LABEL_COLOR;
+    context.font = font;
+    context.textBaseline = 'middle';
+    names.forEach((name, row) => context.fillText(name, (LABEL_SIZE * density) / 2, (row + 0.5) * frameHeight * zoom));
+
+    context.translate(gutter, 0);
+    context.imageSmoothingEnabled = false;
+    context.drawImage(image, 0, 0, canvas.width - gutter, canvas.height);
+
+    const rows = Math.max(1, names.length);
     const outline = (x: number, y: number, color: string, line: number): void => {
       context.strokeStyle = color;
       context.lineWidth = line;
@@ -44,18 +62,7 @@ export class SheetView {
 
     for (let row = 0; row < rows; row++) {
       for (let column = 0; column < frameCount; column++) outline(column * frameWidth, row * frameHeight, GRID_COLOR, 1);
-      if (sheet.mode === 'grid_4dir') this.label(context, sheet.def.rowOrder[row] ?? '', (row * frameHeight + 1) * zoom);
     }
-    outline(current.x, current.y, FRAME_COLOR, Math.max(2, Math.round(window.devicePixelRatio * 2)));
-  }
-
-  private label(context: CanvasRenderingContext2D, text: string, top: number): void {
-    const size = Math.round(10 * window.devicePixelRatio);
-    context.font = `600 ${size}px ui-monospace, Menlo, Consolas, monospace`;
-    context.textBaseline = 'top';
-    context.fillStyle = 'rgba(24, 18, 38, 0.82)';
-    context.fillRect(0, top, context.measureText(text).width + size * 0.6, size * 1.3);
-    context.fillStyle = '#ffffff';
-    context.fillText(text, size * 0.3, top + size * 0.15);
+    outline(current.x, current.y, FRAME_COLOR, Math.max(2, Math.round(density * 2)));
   }
 }

@@ -1,3 +1,4 @@
+import type { Point } from '../../core/types';
 import type { Game } from '../../game';
 import type { ToolPreview } from '../../render/renderer';
 import type { PointerPoint, Tool } from './tool';
@@ -9,6 +10,10 @@ export class FoodTool implements Tool {
   constructor(private readonly game: Game) {}
 
   click(point: PointerPoint): void {
+    this.use(point.world);
+  }
+
+  use(at: Point): void {
     const { food, world, renderer } = this.game;
     if (!food) {
       this.game.toast('Aucune nourriture dans items.json.', 'warning');
@@ -16,7 +21,7 @@ export class FoodTool implements Tool {
     }
     // Elle part de la main du joueur, juste sous le bord inférieur de la vue.
     const view = renderer.camera.visibleArea();
-    world.throwFood(food, { x: view.x + view.width / 2, y: view.y + view.height + 10 }, point.world);
+    world.throwFood(food, { x: view.x + view.width / 2, y: view.y + view.height + 10 }, at);
   }
 
   preview(point: PointerPoint): ToolPreview | null {

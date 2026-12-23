@@ -2,15 +2,15 @@ import type { CreatureRecord } from '../../core/types';
 import type { Game } from '../../game';
 import { NICKNAME_MAX_LENGTH } from '../../save/saveFile';
 import { confirmDialog } from '../dialogs';
-import { button, h, setText } from '../dom';
+import { button, h, longDate, setText } from '../dom';
 import { hearts, updateHearts } from '../hearts';
 import { sheetIcon, speciesPortrait } from '../images';
-import { describeMood } from './mood';
+import { describeActivity, describeNeed } from './mood';
 
 const PORTRAIT_SIZE = 80;
 const FOOD_ICON_SIZE = 32;
 /** Au-delà, le surnom s'écrit plus petit pour rester entier dans la fiche. */
-const LONG_NICKNAME = 11;
+const LONG_NICKNAME = 18;
 
 /** Fiche de la créature sélectionnée : surnom, amitié, goûts et actions. */
 export class ProfileCard {
@@ -27,7 +27,8 @@ export class ProfileCard {
   private readonly species = h('p', { class: 'profile__species' });
   private readonly rare = h('span', { class: 'badge badge--rare' }, 'Variante rare');
   private readonly gauge = hearts(0);
-  private readonly mood = h('p', { class: 'profile__mood' });
+  private readonly activity = h('strong');
+  private readonly need = h('span');
   private readonly description = h('p', { class: 'profile__description' });
   private readonly favorite = h('p', { class: 'profile__favorite' });
   private readonly since = h('p', { class: 'profile__since' });
@@ -47,9 +48,9 @@ export class ProfileCard {
       'section',
       { class: 'profile frame', hidden: true, attrs: { 'aria-label': 'Fiche de la créature' } },
       button('×', () => this.game.select(null), 'button button--close'),
-      h('div', { class: 'profile__head' }, this.portrait, h('div', { class: 'profile__identity' }, this.nickname, this.species, this.gauge)),
-      this.rare,
-      this.mood,
+      this.nickname,
+      h('div', { class: 'profile__head' }, this.portrait, h('div', { class: 'profile__identity' }, this.species, this.gauge, this.rare)),
+      h('p', { class: 'profile__mood' }, this.activity, this.need),
       this.description,
       this.favorite,
       this.since,
@@ -61,15 +62,22 @@ export class ProfileCard {
     events.on('selectionChanged', () => this.render());
     events.on('rosterChanged', () => this.render());
     events.on('contentReloaded', () => this.render());
+    events.on('densityChanged', () => this.render());
     events.on('speciesEdited', () => this.renderPortrait());
     events.on('friendshipChanged', ({ uid }) => {
       if (this.record?.uid === uid) updateHearts(this.gauge, this.record.friendship);
     });
   }
 
+  get isOpen(): boolean {
+    return !this.element.hidden;
+  }
+
   update(): void {
     const { record } = this;
-    if (record) setText(this.mood, describeMood(record, this.game.world.findActor(record.uid)));
+    if (!record) return;
+    setText(this.activity, describeActivity(this.game.world.findActor(record.uid)));
+    setText(this.need, describeNeed(record));
   }
 
   private get record(): CreatureRecord | undefined {
@@ -90,7 +98,7 @@ export class ProfileCard {
     this.description.hidden = species.description === '';
     this.renderPortrait();
     this.renderFavorite(species.favoriteFood);
-    setText(this.since, `Au ranch depuis le ${new Date(record.adoptedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}`);
+    setText(this.since, `Au ranch depuis le ${longDate(new Date(record.adoptedAt))}`);
     this.petButton.hidden = record.location !== 'active';
     setText(this.moveButton, record.location === 'active' ? 'Envoyer en réserve' : 'Faire venir au ranch');
   }

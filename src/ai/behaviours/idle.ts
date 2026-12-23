@@ -13,7 +13,7 @@ export const idle: Behaviour = {
   update(self, world) {
     if (self.mind.time < self.mind.duration) return null;
     if (wantsToSleep(self, world)) return 'sleep';
-    if (chance(0.25)) {
+    if (chance(0.25) || self.species.speed === 0) {
       self.face({ x: self.x - self.facing * 10, y: self.y + randomBetween(-12, 12) });
       return 'idle';
     }

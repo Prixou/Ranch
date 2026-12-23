@@ -1,4 +1,5 @@
 import { Director } from '../ai/director';
+import { REUNION_DURATION } from '../ai/behaviours/gather';
 import { switchState, think } from '../ai/brain';
 import type { SpriteBank } from '../assets/bank';
 import type { EventBus } from '../core/events';
@@ -11,21 +12,25 @@ import { unknownSpecies } from '../data/species';
 import { Actor } from './actor';
 import { DayClock } from './clock';
 import { colliders, placeDecor } from './decor';
-import { assignSlots, formationSlots, type Formation } from './formation';
-import { GRAVITY, launchTowards, stepBody, type Body } from './physics';
+import { arrangeFormation, assignSlots, type Formation } from './formation';
+import { GRAVITY, launchTowards, stepBody, type Body, type Material } from './physics';
 import { Terrain } from './terrain';
 import { Food, FOOD_BITES, Toy, type DecorInstance, type Emote } from './things';
 
-const BELL_DURATION = 8;
-const FOOD_BOUNCE = 0.42;
-const FOOD_FRICTION = 6;
+const FOOD_MATERIAL: Material = { bounce: 0.42, friction: 6, carry: 18 };
+/** Élan qu'un jouet garde en retombant sur la rive. */
+const TOY_CARRY = 110;
 const MAX_FLING_SPEED = 620;
+/** Un jouet lâché hors de l'enclos rejoint la rive en suivant l'élan du geste pendant ce temps. */
+const FLING_REACH = 0.5;
 /** Une caresse trop rapprochée de la précédente compte peu : la patience paie. */
 const PET_COOLDOWN = 2.5;
 
 export interface BellCall extends Point {
   startedAt: number;
   endsAt: number;
+  /** Place réservée à chaque créature de l'enclos, y compris celles qui sont en l'air au moment de l'appel. */
+  places: ReadonlyMap<Actor, Point>;
 }
 
 /** L'enclos vivant : créatures présentes, objets au sol, décor et ambiance. */
@@ -63,10 +68,11 @@ export class World {
     this.build();
     for (const actor of this.actors) {
       actor.species = this.speciesOf(actor.record);
-      if (actor.mind.state === 'held' || actor.mind.state === 'falling') continue;
-      Object.assign(actor, this.terrain.nearestReachable(actor));
-      // Les anciens trajets n'ont plus de sens si la carte a changé.
-      if (actor.mind.path.length > 0) switchState(actor, this, 'idle');
+      if (actor.isAloft) continue;
+      Object.assign(actor, this.terrain.nearestWalkable(actor));
+      // Les anciens trajets n'ont plus de sens si la carte a changé ; l'appel de la cloche, lui, tient toujours.
+      if (actor.mind.state === 'gather') switchState(actor, this, 'gather');
+      else if (actor.mind.path.length > 0) switchState(actor, this, 'idle');
     }
     this.foods = this.foods.filter((food) => this.refreshThing(food, content.items.foods));
     this.toys = this.toys.filter((toy) => this.refreshThing(toy, content.items.toys));
@@ -86,7 +92,10 @@ export class World {
       think(actor, this, dt);
     }
     this.keepApart(dt);
-    for (const actor of this.actors) this.move(actor, dt);
+    for (const actor of this.actors) {
+      this.move(actor, dt);
+      actor.trackProgress(dt);
+    }
     this.updateThings(dt);
     this.updateEmotes(dt);
     if (this.bellCall && this.time > this.bellCall.endsAt + 3) this.bellCall = null;
@@ -100,13 +109,13 @@ export class World {
     this.actors.push(actor);
     const { spawn } = this.content.ranch;
     if (record.position && !arriveAt) {
-      Object.assign(actor, this.terrain.nearestReachable(record.position));
+      Object.assign(actor, this.terrain.nearestWalkable(record.position));
       return actor;
     }
-    const landing = arriveAt ?? this.terrain.randomReachable(spawn, 24, 90) ?? spawn;
+    const landing = arriveAt ?? this.terrain.randomWalkable(spawn, 24, 90) ?? spawn;
     Object.assign(actor, arriveAt ? { x: landing.x, y: landing.y, z: 60 } : { x: spawn.x, y: spawn.y });
     actor.direction = 'down';
-    switchState(actor, this, 'falling', { slot: this.terrain.nearestReachable(landing) });
+    switchState(actor, this, 'falling', { slot: this.terrain.nearestWalkable(landing) });
     return actor;
   }
 
@@ -128,7 +137,7 @@ export class World {
   }
 
   pet(actor: Actor): void {
-    if (actor.mind.state === 'held' || actor.mind.state === 'falling') return;
+    if (actor.isAloft) return;
     const recent = this.time - (this.lastPetAt.get(actor.uid) ?? -Infinity) < PET_COOLDOWN;
     this.lastPetAt.set(actor.uid, this.time);
     this.befriend(actor, recent ? 0.5 : 2);
@@ -149,7 +158,7 @@ export class World {
 
   /** Repose la créature ; au-dessus de l'eau ou hors de l'enclos, elle rejoint le bord le plus proche. */
   release(actor: Actor): void {
-    switchState(actor, this, 'falling', { slot: this.terrain.nearestReachable(actor) });
+    switchState(actor, this, 'falling', { slot: this.terrain.nearestWalkable(actor) });
   }
 
   befriend(actor: Actor, points: number): void {
@@ -176,12 +185,17 @@ export class World {
   // ── Cloche ─────────────────────────────────────────────────────────────────
 
   ringBell(point: Point, formation: Formation): void {
-    const center = this.terrain.nearestReachable(point);
-    this.bellCall = { ...center, startedAt: this.time, endsAt: this.time + BELL_DURATION };
+    const { center, slots } = arrangeFormation(formation, this.terrain.nearestWalkable(point), this.actors.length, this.terrain);
+    // Chaque créature qui se met en route repousse la fin de la réunion : voir le comportement « gather ».
+    this.bellCall = { ...center, startedAt: this.time, endsAt: this.time + REUNION_DURATION, places: assignSlots(this.actors, slots, center) };
     this.playSound('bell');
-    const guests = this.actors.filter((actor) => actor.mind.state !== 'held' && actor.mind.state !== 'falling');
-    const slots = formationSlots(formation, center, guests.length, this.terrain);
-    for (const [actor, slot] of assignSlots(guests, slots, center)) switchState(actor, this, 'gather', { slot });
+    for (const actor of this.actors) if (!actor.isAloft) switchState(actor, this, 'gather');
+  }
+
+  /** Vrai si la cloche appelle encore cette créature : portée au moment de l'appel, elle y répond en touchant le sol. */
+  isCalling(actor: Actor): boolean {
+    const call = this.bellCall;
+    return call !== null && this.time < call.endsAt && call.places.has(actor);
   }
 
   // ── Nourriture et jouets ───────────────────────────────────────────────────
@@ -189,6 +203,7 @@ export class World {
   /** Lance une nourriture depuis la main du joueur (`from`) vers `target`. */
   throwFood(def: FoodDef, from: Point, target: Point): void {
     const food = new Food(def, from);
+    food.z = 30;
     this.toss(food, target);
     this.foods.push(food);
     if (this.foods.length > this.content.ranch.limits.foods) {
@@ -224,6 +239,7 @@ export class World {
 
   holdToy(toy: Toy): void {
     toy.isHeld = true;
+    toy.soaring = false;
     toy.z = 16;
     toy.vx = 0;
     toy.vy = 0;
@@ -231,16 +247,16 @@ export class World {
     this.playSound('pickup', 1.1);
   }
 
-  /** Lance un jouet tenu selon l'élan du geste. */
+  /** Lance un jouet tenu selon l'élan du geste ; lâché au-dessus de l'eau, il vole jusqu'à la rive. */
   flingToy(toy: Toy, velocity: Point): void {
     toy.isHeld = false;
     toy.idleFor = 0;
-    Object.assign(toy, this.terrain.nearestReachable(toy));
     const speed = Math.hypot(velocity.x, velocity.y);
     const limit = speed > MAX_FLING_SPEED ? MAX_FLING_SPEED / speed : 1;
     toy.vx = velocity.x * limit;
     toy.vy = velocity.y * limit;
     toy.vz = 120 + Math.min(speed, MAX_FLING_SPEED) * 0.3;
+    if (!this.terrain.isWalkable(toy.x, toy.y)) this.toss(toy, { x: toy.x + toy.vx * FLING_REACH, y: toy.y + toy.vy * FLING_REACH });
   }
 
   /** Coup de museau : le jouet repart à l'opposé de la créature, avec un peu de fantaisie. */
@@ -320,13 +336,13 @@ export class World {
     const def = defs.find((candidate) => candidate.id === thing.def.id);
     if (!def) return false;
     thing.def = def;
-    if (!thing.soaring) Object.assign(thing, this.terrain.nearestReachable(thing));
+    if (!thing.soaring) Object.assign(thing, this.terrain.nearestWalkable(thing));
     return true;
   }
 
+  /** Envoie un objet en cloche vers l'endroit praticable le plus proche de `target`. */
   private toss(body: Body, target: Point): void {
-    const landing = this.terrain.nearestReachable(target);
-    body.z = 30;
+    const landing = this.terrain.nearestWalkable(target);
     body.soaring = true;
     launchTowards(body, landing, clamp(distance(body, landing) / 560, 0.4, 0.85));
   }
@@ -378,7 +394,7 @@ export class World {
         const room = (a.species.hitboxRadius + b.species.hitboxRadius) * 0.8;
         const dx = b.x - a.x;
         const dy = b.y - a.y;
-        if (Math.abs(dx) > room || Math.abs(dy) > room) continue;
+        if (Math.abs(dx) > room || Math.abs(dy) > room || a.isSqueezing || b.isSqueezing) continue;
         const gap = Math.hypot(dx, dy);
         if (gap >= room) continue;
         const [weightA, weightB] = [pushWeight(a), pushWeight(b)];
@@ -396,7 +412,7 @@ export class World {
   private updateThings(dt: number): void {
     for (const food of this.foods) {
       if (food.isResting) continue;
-      if (stepBody(food, this.terrain, dt, FOOD_BOUNCE, FOOD_FRICTION) === 'bounce') this.playSound('drop', 1.5, 0.35);
+      if (stepBody(food, this.terrain, dt, FOOD_MATERIAL) === 'bounce') this.playSound('drop', 1.5, 0.35);
     }
     for (const toy of this.toys) {
       if (toy.isHeld) continue;
@@ -405,7 +421,7 @@ export class World {
         continue;
       }
       const impact = -toy.vz;
-      if (stepBody(toy, this.terrain, dt, toy.def.bounce, toy.def.friction) === 'bounce') this.playSound('drop', 1.4, clamp(impact / 500, 0.1, 0.6));
+      if (stepBody(toy, this.terrain, dt, { ...toy.def, carry: TOY_CARRY }) === 'bounce') this.playSound('drop', 1.4, clamp(impact / 500, 0.1, 0.6));
       toy.angle += (toy.vx / toy.def.radius) * dt;
     }
   }

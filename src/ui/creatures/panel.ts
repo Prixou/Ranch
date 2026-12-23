@@ -1,14 +1,13 @@
 import type { CreatureLocation, CreatureRecord } from '../../core/types';
 import type { Game } from '../../game';
 import type { InputController } from '../../input/controller';
-import { button, h, plural, setText, syncChildren } from '../dom';
+import { button, h, plural, setText, syncChildren, type Child } from '../dom';
 import { adoptionList } from './adoption';
 import { CreatureCell } from './cell';
 import { CreatureFilters } from './filters';
 
 type Tab = CreatureLocation | 'adopt';
 
-const TAB_NAMES: Record<Tab, string> = { active: 'Enclos actif', reserve: 'Réserve', adopt: 'Adopter' };
 const EMPTY_TEXT: Record<CreatureLocation, string> = {
   active: 'L’enclos est vide. Faites venir une créature de la réserve ou adoptez-en une.',
   reserve: 'La réserve est vide. Envoyez-y des créatures pour faire de la place dans l’enclos.',
@@ -21,9 +20,13 @@ export class CreaturePanel {
   private isStale = true;
   private readonly cells = new Map<string, CreatureCell>();
 
-  private readonly tabs = Object.fromEntries(
-    (Object.keys(TAB_NAMES) as Tab[]).map((tab) => [tab, h('button', { type: 'button', class: 'tab', attrs: { 'data-tab': tab }, on: { click: () => this.show(tab) } })]),
-  ) as Record<Tab, HTMLButtonElement>;
+  private readonly counts: Record<CreatureLocation, HTMLElement> = { active: h('span', { class: 'tab__count' }), reserve: h('span', { class: 'tab__count' }) };
+  private readonly tabs: Record<Tab, HTMLButtonElement> = {
+    // « actif » s'efface quand le panneau est étroit.
+    active: this.tabButton('active', 'Enclos', h('span', { class: 'tab__extra' }, ' actif'), ' ', this.counts.active),
+    reserve: this.tabButton('reserve', 'Réserve ', this.counts.reserve),
+    adopt: this.tabButton('adopt', 'Adopter'),
+  };
   private readonly filters: CreatureFilters;
   private readonly grid = h('ul', { class: 'creatures__grid' });
   private readonly empty = h('p', { class: 'creatures__empty' });
@@ -54,8 +57,10 @@ export class CreaturePanel {
       h('div', { class: 'creatures__footer' }, this.bulk),
       h('p', { class: 'creatures__drop', attrs: { 'aria-hidden': 'true' } }, 'Déposer ici pour l’envoyer en réserve'),
     );
-    for (const event of ['rosterChanged', 'selectionChanged', 'friendshipChanged'] as const) game.events.on(event, refresh);
-    for (const event of ['contentReloaded', 'speciesEdited'] as const) game.events.on(event, rebuild);
+    game.events.on('rosterChanged', refresh);
+    // La liste des adoptions ne montre ni l'amitié ni la sélection : la redessiner ferait perdre un clic en cours.
+    for (const event of ['selectionChanged', 'friendshipChanged'] as const) game.events.on(event, () => { if (this.tab !== 'adopt') refresh(); });
+    for (const event of ['contentReloaded', 'speciesEdited', 'densityChanged'] as const) game.events.on(event, rebuild);
   }
 
   get isOpen(): boolean {
@@ -79,11 +84,14 @@ export class CreaturePanel {
     this.render();
   }
 
+  private tabButton(tab: Tab, ...label: Child[]): HTMLButtonElement {
+    return h('button', { type: 'button', class: 'tab', attrs: { 'data-tab': tab }, on: { click: () => this.show(tab) } }, ...label);
+  }
+
   private render(): void {
     const { game, tab } = this;
-    setText(this.tabs.active, `${TAB_NAMES.active} ${game.roster.in('active').length}/${game.activeLimit}`);
-    setText(this.tabs.reserve, `${TAB_NAMES.reserve} ${game.roster.in('reserve').length}`);
-    setText(this.tabs.adopt, TAB_NAMES.adopt);
+    setText(this.counts.active, `${game.roster.in('active').length}/${game.activeLimit}`);
+    setText(this.counts.reserve, String(game.roster.in('reserve').length));
     for (const [name, element] of Object.entries(this.tabs)) element.setAttribute('aria-pressed', String(name === tab));
 
     this.grid.classList.toggle('is-list', tab === 'adopt');
@@ -93,9 +101,7 @@ export class CreaturePanel {
   }
 
   private renderAdoptions(): void {
-    const focused = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.species : undefined;
     this.grid.replaceChildren(...adoptionList(this.game));
-    if (focused) this.grid.querySelector<HTMLElement>(`[data-species="${CSS.escape(focused)}"]`)?.focus();
     this.renderEmpty(this.game.content.species.size === 0 ? 'creatures.json ne contient aucune espèce utilisable.' : null, false);
     this.bulk.hidden = true;
   }
@@ -108,8 +114,7 @@ export class CreaturePanel {
     syncChildren(this.grid, shown.map((record) => this.cellFor(record).element));
     this.renderEmpty(shown.length > 0 ? null : here.length > 0 ? 'Aucune créature ne correspond à ces filtres.' : EMPTY_TEXT[location], here.length > 0);
 
-    const freePlaces = game.activeLimit - game.roster.in('active').length;
-    const movable = location === 'active' ? shown.length : Math.min(shown.length, freePlaces);
+    const movable = location === 'active' ? shown.length : Math.min(shown.length, game.freePlaces);
     this.bulk.hidden = shown.length < 2;
     this.bulk.disabled = movable === 0;
     if (location === 'active') setText(this.bulk, `Envoyer ces ${shown.length} créatures en réserve`);
@@ -122,12 +127,12 @@ export class CreaturePanel {
     this.clearFilters.hidden = message === null || !canClear;
   }
 
-  /** Les dernières arrivées d'abord. */
+  /** Les dernières arrivées d'abord. L'ordre ne dépend pas du surnom : renommer ne doit pas déplacer les cases sous le curseur. */
   private visibleRecords(location: CreatureLocation): CreatureRecord[] {
     return this.game.roster
       .in(location)
       .filter((record) => this.filters.accepts(record))
-      .sort((a, b) => b.adoptedAt - a.adoptedAt || a.nickname.localeCompare(b.nickname, 'fr'));
+      .sort((a, b) => b.adoptedAt - a.adoptedAt);
   }
 
   private cellFor(record: CreatureRecord): CreatureCell {
@@ -143,7 +148,7 @@ export class CreaturePanel {
   private moveAll(): void {
     if (this.tab === 'adopt') return;
     const destination = this.tab === 'active' ? 'reserve' : 'active';
-    const room = destination === 'active' ? this.game.activeLimit - this.game.roster.in('active').length : Infinity;
+    const room = destination === 'active' ? this.game.freePlaces : Infinity;
     this.game.transferAll(this.visibleRecords(this.tab).slice(0, room).map(({ uid }) => uid), destination);
   }
 }

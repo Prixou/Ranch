@@ -3,6 +3,7 @@ import { lerp, seededRandom } from '../core/math';
 import type { Area, DecorDef, GameContent, Point } from '../core/types';
 import type { Diagnostics } from '../data/diagnostics';
 import { RANCH_FILE } from '../data/ranch';
+import { suggestion } from '../data/suggest';
 import type { Terrain } from './terrain';
 import type { DecorInstance } from './things';
 
@@ -13,7 +14,7 @@ export function placeDecor(content: GameContent, bank: SpriteBank, terrain: Terr
 
   const definition = (id: string): DecorDef | null => {
     const def = items.decorations.get(id);
-    if (!def) diagnostics.warn(RANCH_FILE, `décor « ${id} » absent de items.json, ignoré`);
+    if (!def) diagnostics.warn(RANCH_FILE, `décor « ${id} » absent de items.json, ignoré${suggestion(id, items.decorations.keys())}`);
     return def ?? null;
   };
 

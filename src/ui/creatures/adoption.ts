@@ -32,7 +32,6 @@ function adoptionCard(game: Game, species: SpeciesDef, owned: number): HTMLEleme
 function adoptButton(game: Game, species: SpeciesDef): HTMLElement {
   const adopt = button('Adopter', () => game.adopt(species.id), 'button button--primary');
   adopt.setAttribute('aria-label', `Adopter : ${species.name}`);
-  adopt.dataset.species = species.id;
   return adopt;
 }
 

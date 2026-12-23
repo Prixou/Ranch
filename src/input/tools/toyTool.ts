@@ -1,4 +1,5 @@
 import { randomBetween } from '../../core/math';
+import type { Point } from '../../core/types';
 import type { Game } from '../../game';
 import type { ToolPreview } from '../../render/renderer';
 import type { Toy } from '../../world/things';
@@ -17,15 +18,8 @@ export class ToyTool implements Tool {
   }
 
   grab(point: PointerPoint): boolean {
-    const { toy: def, world } = this.game;
-    if (!def) {
-      this.game.toast('Aucun jouet dans items.json.', 'warning');
-      return false;
-    }
-    // Reprendre une balle déjà au sol plutôt que d'en sortir une nouvelle.
-    const existing = world.toyAt(point.world);
-    if (existing) world.holdToy(existing);
-    this.toy = existing ?? world.takeToy(def, point.world);
+    this.toy = this.take(point.world);
+    if (!this.toy) return false;
     this.velocity.reset(point);
     this.follow(point);
     return true;
@@ -42,7 +36,12 @@ export class ToyTool implements Tool {
     this.velocity.track(point);
     this.follow(point);
     this.toy = null;
-    this.game.world.flingToy(toy, hasMoved ? this.velocity.current : { x: randomBetween(-60, 60), y: randomBetween(-40, 20) });
+    this.game.world.flingToy(toy, hasMoved ? this.velocity.current : gentleToss());
+  }
+
+  use(at: Point): void {
+    const toy = this.take(at);
+    if (toy) this.game.world.flingToy(toy, gentleToss());
   }
 
   cancel(): void {
@@ -60,7 +59,22 @@ export class ToyTool implements Tool {
     return point && this.game.world.toyAt(point.world) ? 'grab' : 'crosshair';
   }
 
+  /** Reprend une balle déjà posée là plutôt que d'en sortir une nouvelle. */
+  private take(at: Point): Toy | null {
+    const { toy, world } = this.game;
+    if (!toy) {
+      this.game.toast('Aucun jouet dans items.json.', 'warning');
+      return null;
+    }
+    const existing = world.toyAt(at);
+    if (existing) world.holdToy(existing);
+    return existing ?? world.takeToy(toy, at);
+  }
+
   private follow({ world }: PointerPoint): void {
     if (this.toy) Object.assign(this.toy, { x: world.x, y: world.y + this.toy.z + this.toy.def.radius });
   }
 }
+
+/** Élan d'une balle simplement lâchée. */
+const gentleToss = (): Point => ({ x: randomBetween(-60, 60), y: randomBetween(-40, 20) });

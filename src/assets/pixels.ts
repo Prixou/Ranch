@@ -1,20 +1,22 @@
+import { lerp } from '../core/math';
 import type { Rect } from '../core/types';
 
 /** Toute image dessinable dont la taille est connue. */
 export type ImageSource = ImageBitmap | HTMLCanvasElement;
 
-export function createCanvas(width: number, height: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
+/** `willReadFrequently` : à réserver aux canvas dont on relit les pixels, les autres restent en mémoire graphique. */
+export function createCanvas(width: number, height: number, willReadFrequently = false): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(width));
   canvas.height = Math.max(1, Math.round(height));
-  const context = canvas.getContext('2d', { willReadFrequently: true });
+  const context = canvas.getContext('2d', { willReadFrequently });
   if (!context) throw new Error('Canvas 2D indisponible dans ce navigateur');
   context.imageSmoothingEnabled = false;
   return [canvas, context];
 }
 
 export function readPixels(source: ImageSource, area: Rect = { x: 0, y: 0, width: source.width, height: source.height }): ImageData {
-  const [, context] = createCanvas(area.width, area.height);
+  const [, context] = createCanvas(area.width, area.height, true);
   context.drawImage(source, area.x, area.y, area.width, area.height, 0, 0, area.width, area.height);
   return context.getImageData(0, 0, Math.max(1, area.width), Math.max(1, area.height));
 }
@@ -42,14 +44,33 @@ export function opaqueBounds(source: ImageSource, area: Rect): Rect {
 const HUE_BINS = 36;
 /** Écart de teinte, en degrés, au-delà duquel une couleur n'est plus considérée comme dominante. */
 const HUE_REACH = 60;
+/** Changement moyen par pixel, sur 255, en dessous duquel une variante ne se distinguerait pas. */
+const VISIBLE_CHANGE = 9;
+/** Dorure d'un pelage sans couleur : du violet nuit pour les ombres au crème pour les lumières. */
+const GILDING: readonly [number, number, number][] = [[42, 28, 78], [216, 150, 60], [255, 238, 182]];
 
-/**
- * Copie de l'image où seule la teinte dominante tourne de `degrees` : une baie rouge devient
- * bleue mais sa feuille reste verte, un pelage change de couleur mais pas les yeux.
- */
+/** Copie de l'image où seule la teinte dominante tourne de `degrees` : une baie rouge devient bleue mais sa feuille reste verte. */
 export function shiftDominantHue(source: ImageSource, degrees: number): HTMLCanvasElement {
   const pixels = readPixels(source);
-  const { data } = pixels;
+  rotateHue(pixels.data, degrees);
+  return toCanvas(pixels);
+}
+
+/** Couleurs d'une variante rare : le pelage change de teinte, pas les yeux ; gris, noir ou blanc, il devient doré. */
+export function recolorVariant(source: ImageSource, degrees: number): HTMLCanvasElement {
+  const pixels = readPixels(source);
+  if (rotateHue(pixels.data, degrees) < VISIBLE_CHANGE) gild(pixels.data);
+  return toCanvas(pixels);
+}
+
+function toCanvas(pixels: ImageData): HTMLCanvasElement {
+  const [canvas, context] = createCanvas(pixels.width, pixels.height);
+  context.putImageData(pixels, 0, 0);
+  return canvas;
+}
+
+/** Fait tourner la teinte dominante sur place ; renvoie le changement moyen des pixels visibles, sur 255. */
+function rotateHue(data: Uint8ClampedArray, degrees: number): number {
   const histogram = new Float64Array(HUE_BINS);
   const hsl: [number, number, number] = [0, 0, 0];
 
@@ -64,19 +85,30 @@ export function shiftDominantHue(source: ImageSource, degrees: number): HTMLCanv
   for (let bin = 1; bin < HUE_BINS; bin++) if (weight(bin) > weight(dominant)) dominant = bin;
   const center = dominant * 10 + 5;
 
+  let visible = 0;
+  let change = 0;
   for (let i = 0; i < data.length; i += 4) {
     if (data[i + 3] === 0) continue;
+    visible++;
     toHsl(data[i]!, data[i + 1]!, data[i + 2]!, hsl);
     const gap = Math.abs(((hsl[0] - center + 540) % 360) - 180);
     if (gap > HUE_REACH) continue;
     const [r, g, b] = fromHsl((hsl[0] + degrees + 720) % 360, hsl[1], hsl[2]);
+    change += Math.abs(r - data[i]!) + Math.abs(g - data[i + 1]!) + Math.abs(b - data[i + 2]!);
     data[i] = r;
     data[i + 1] = g;
     data[i + 2] = b;
   }
-  const [canvas, context] = createCanvas(source.width, source.height);
-  context.putImageData(pixels, 0, 0);
-  return canvas;
+  return change / Math.max(1, visible * 3);
+}
+
+/** Remplace chaque couleur par celle de la dorure qui a la même clarté. */
+function gild(data: Uint8ClampedArray): void {
+  for (let i = 0; i < data.length; i += 4) {
+    const light = ((data[i]! * 0.3 + data[i + 1]! * 0.59 + data[i + 2]! * 0.11) / 255) * (GILDING.length - 1);
+    const step = Math.min(GILDING.length - 2, Math.floor(light));
+    for (let channel = 0; channel < 3; channel++) data[i + channel] = lerp(GILDING[step]![channel]!, GILDING[step + 1]![channel]!, light - step);
+  }
 }
 
 /** RVB (0-255) → teinte (0-360), saturation et luminosité (0-1), écrits dans `out`. */

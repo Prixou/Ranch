@@ -5,7 +5,7 @@ import { h } from './dom';
 const DURATION_MS: Record<ToastTone, number> = { info: 3200, rare: 5200, warning: 6000 };
 const MAX_VISIBLE = 3;
 
-/** Messages brefs en haut de l'écran, lus aussi par les lecteurs d'écran. */
+/** Messages brefs au-dessus de la barre d'outils, lus aussi par les lecteurs d'écran. */
 export class Toasts {
   readonly element = h('div', { class: 'toasts', attrs: { role: 'status', 'aria-live': 'polite' } });
 

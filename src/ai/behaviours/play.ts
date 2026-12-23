@@ -21,6 +21,7 @@ export const play: Behaviour = {
     if (!toy) return 'idle';
     if (mind.time > mind.duration) {
       world.befriend(self, 1);
+      world.emote(self, 'heart', 2);
       return 'happy';
     }
     if (toy.isHeld) {
@@ -35,7 +36,7 @@ export const play: Behaviour = {
       if (mind.timer <= 0) {
         world.kick(toy, self);
         self.hop(120);
-        if (chance(0.45)) world.emote(self, 'music');
+        if (chance(0.45)) world.emote(self, chance(0.5) ? 'heart' : 'music');
         mind.path = [];
         mind.timer = KICK_PAUSE;
       }
@@ -44,7 +45,7 @@ export const play: Behaviour = {
 
     if (mind.timer <= 0) {
       mind.timer = RETHINK_INTERVAL;
-      setCourse(self, world, world.terrain.nearestReachable({ x: toy.x + toy.vx * 0.3, y: toy.y + toy.vy * 0.3 }));
+      setCourse(self, world, world.terrain.nearestWalkable({ x: toy.x + toy.vx * 0.3, y: toy.y + toy.vy * 0.3 }));
     }
     followCourse(self, dt, runningPace(self, 1.8, 80));
     return null;

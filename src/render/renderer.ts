@@ -12,6 +12,9 @@ import { ShadowPainter } from './shadows';
 /** Rotation des jouets par crans : les pixels restent lisibles pendant qu'ils roulent. */
 const SPIN_STEP = Math.PI / 8;
 const BELL_SWING_DURATION = 2.4;
+/** Hauteurs dans le ranch, en pixels du monde, quelle que soit la taille du PNG. */
+const EMOTE_HEIGHT = 16;
+const BELL_HEIGHT = 32;
 /** Remplace une émote dont le PNG manque. */
 const EMOTE_TEXT: Record<EmoteKind, string> = { heart: '♥', zzz: 'Zzz', music: '♪', hungry: '…' };
 
@@ -123,8 +126,8 @@ export class Renderer {
       drawables.push({ depth: toy.isHeld ? Infinity : toy.y, draw: () => this.drawItem(sheet, box, world.time, Math.round(toy.angle / SPIN_STEP) * SPIN_STEP) });
     }
     for (const actor of world.actors) {
-      // Une créature dans la main du joueur passe devant tout le reste.
-      drawables.push({ depth: actor.mind.state === 'held' ? Infinity : actor.y, draw: () => drawActor(context, actor, placeActor(actor, bank, camera)) });
+      // Dans la main du joueur et jusqu'à l'atterrissage, une créature passe devant tout le reste.
+      drawables.push({ depth: actor.isAloft ? Infinity : actor.y, draw: () => drawActor(context, actor, placeActor(actor, bank, camera)) });
     }
     return drawables.sort((a, b) => a.depth - b.depth);
   }
@@ -178,8 +181,9 @@ export class Renderer {
       context.globalAlpha = Math.min(1, (emote.life - emote.age) / 0.35);
       const image = this.bank.emote(emote.kind);
       if (image) {
-        const width = Math.round(image.width * camera.zoom * growth);
-        const height = Math.round(image.height * camera.zoom * growth);
+        const scale = scaleToHeight(image, EMOTE_HEIGHT * camera.zoom) * growth;
+        const width = Math.round(image.width * scale);
+        const height = Math.round(image.height * scale);
         context.drawImage(image.bitmap, Math.round(at.x - width / 2), Math.round(at.y - height), width, height);
       } else {
         this.drawEmoteText(EMOTE_TEXT[emote.kind], at);
@@ -210,7 +214,7 @@ export class Renderer {
     const age = world.time - call.startedAt;
     if (age > BELL_SWING_DURATION) return;
     const fade = 1 - age / BELL_SWING_DURATION;
-    const scale = camera.zoom * 2;
+    const scale = scaleToHeight(image, BELL_HEIGHT * camera.zoom);
     const at = camera.toScreen({ x: call.x, y: call.y - 34 });
     context.save();
     context.globalAlpha = Math.min(1, fade * 3);
@@ -227,4 +231,10 @@ export class Renderer {
     this.drawItem(image, this.itemBox(image, item, ground.x, ground.y - 7), 0);
     context.globalAlpha = 1;
   }
+}
+
+/** Agrandissement qui donne à peu près cette hauteur, en gardant des pixels entiers quand l'image est agrandie. */
+function scaleToHeight(image: { height: number }, height: number): number {
+  const scale = height / image.height;
+  return scale > 1 ? Math.round(scale) : scale;
 }

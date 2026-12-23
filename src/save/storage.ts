@@ -8,6 +8,8 @@ const TAB_KEY = 'ranch-creatures.onglet';
 
 /** Sauvegarde dans le navigateur. Un stockage plein ou désactivé n'empêche jamais de jouer. */
 export class SaveStorage {
+  /** Texte de la dernière partie si elle s'est révélée illisible ; une copie reste aussi dans le navigateur. */
+  unreadable: string | null = null;
   private readonly tab = createUid('onglet');
 
   constructor() {
@@ -16,22 +18,19 @@ export class SaveStorage {
 
   /** Vrai si la partie a été rouverte depuis dans un autre onglet, seul autorisé à enregistrer. */
   get isOutdated(): boolean {
-    try {
-      return (localStorage.getItem(TAB_KEY) ?? this.tab) !== this.tab;
-    } catch {
-      return false;
-    }
+    return (this.load(TAB_KEY) ?? this.tab) !== this.tab;
   }
 
-  /** Relit la dernière partie ; `null` s'il n'y en a pas ou si elle est illisible (une copie est gardée). */
+  /** Relit la dernière partie ; `null` s'il n'y en a pas ou si elle est illisible. */
   read(): SaveFile | null {
-    let text: string | null = null;
+    const text = this.load(KEY);
+    if (text === null) return null;
     try {
-      text = localStorage.getItem(KEY);
-      return text === null ? null : parseSaveFile(text);
+      return parseSaveFile(text).save;
     } catch (error) {
       console.warn('Sauvegarde du navigateur illisible, une nouvelle partie commence', error);
-      if (text !== null) this.store(BROKEN_KEY, text);
+      this.unreadable = text;
+      this.store(BROKEN_KEY, text);
       return null;
     }
   }
@@ -39,6 +38,14 @@ export class SaveStorage {
   /** Renvoie `false` si le navigateur refuse d'enregistrer. */
   write(save: SaveFile): boolean {
     return this.store(KEY, JSON.stringify(save));
+  }
+
+  private load(key: string): string | null {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
   }
 
   private store(key: string, value: string): boolean {

@@ -41,7 +41,8 @@ export function bindShortcuts({ game, input, toolbar, menu, saveMenu, creatures,
       return;
     }
     if (event.ctrlKey || event.metaKey || event.altKey || isBusy(event.target)) return;
-    if (input.setKey(event.code, true)) {
+    // Sur un curseur de l'inspecteur, les flèches règlent la valeur au lieu de déplacer la vue.
+    if (!(isSlider(event.target) && event.code.startsWith('Arrow')) && input.setKey(event.code, true)) {
       event.preventDefault();
       return;
     }
@@ -54,6 +55,10 @@ export function bindShortcuts({ game, input, toolbar, menu, saveMenu, creatures,
   window.addEventListener('keyup', (event) => void input.setKey(event.code, false));
 }
 
+const isSlider = (target: EventTarget | null): boolean => target instanceof HTMLInputElement && target.type === 'range';
+
+/** Vrai pendant la saisie d'un texte ou d'un nombre, le choix dans une liste ou un dialogue. */
 function isBusy(target: EventTarget | null): boolean {
-  return (target instanceof Element && target.closest('input, select, textarea') !== null) || document.querySelector('dialog[open]') !== null;
+  const isTyping = target instanceof Element && target.closest('input:not([type="range"], [type="checkbox"]), select, textarea') !== null;
+  return isTyping || document.querySelector('dialog[open]') !== null;
 }

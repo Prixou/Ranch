@@ -18,12 +18,14 @@ export interface PointerPoint {
 export interface Tool {
   /** Début d'appui ; renvoie `true` si l'outil saisit quelque chose. */
   grab?(point: PointerPoint): boolean;
-  /** Suit le curseur tant que quelque chose est saisi (`hasMoved` : le geste est un glissement). */
+  /** Suit le curseur tant que quelque chose est saisi (`hasMoved` : glissement, ou appui prolongé au doigt). */
   move?(point: PointerPoint, hasMoved: boolean): void;
   drop?(point: PointerPoint, hasMoved: boolean): void;
   /** Geste interrompu (perte de focus, appel système) : tout remettre en place. */
   cancel?(): void;
   click?(point: PointerPoint): void;
+  /** Utilise l'outil sans geste, au point visé : c'est ce que font les raccourcis clavier. */
+  use?(at: Point): void;
   preview?(point: PointerPoint): ToolPreview | null;
   cursor(point: PointerPoint | null): string;
   /** Vrai pendant qu'un objet est porté : la vue défile quand on approche du bord. */

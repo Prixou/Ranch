@@ -18,6 +18,16 @@ export interface Body extends Point {
   soaring: boolean;
 }
 
+/** Comportement d'un objet au contact du sol. */
+export interface Material {
+  /** Part de vitesse verticale rendue par un rebond, de 0 à 1. */
+  bounce: number;
+  /** Freinage au sol, par seconde. */
+  friction: number;
+  /** Vitesse horizontale gardée, au plus, en touchant la cible d'un lancer. */
+  carry: number;
+}
+
 /** Donne à `body` la vitesse qui le fait retomber exactement sur `target` après `seconds`. */
 export function launchTowards(body: Body, target: Point, seconds: number): void {
   body.vx = (target.x - body.x) / seconds;
@@ -28,7 +38,7 @@ export function launchTowards(body: Body, target: Point, seconds: number): void 
 export type Contact = 'air' | 'bounce' | 'ground';
 
 /** Avance un objet lancé : chute, rebond amorti, roulement puis arrêt. */
-export function stepBody(body: Body, terrain: Terrain, dt: number, bounce: number, friction: number): Contact {
+export function stepBody(body: Body, terrain: Terrain, dt: number, { bounce, friction, carry }: Material): Contact {
   slide(body, terrain, dt);
   body.vz -= GRAVITY * dt;
   body.z += body.vz * dt;
@@ -38,9 +48,15 @@ export function stepBody(body: Body, terrain: Terrain, dt: number, bounce: numbe
   const impact = -body.vz;
   if (body.soaring) {
     body.soaring = false;
-    const landing = terrain.nearestReachable(body);
+    const landing = terrain.nearestWalkable(body);
     body.x = landing.x;
     body.y = landing.y;
+    // Arrivé à destination, il s'y arrête : sans cela, l'élan du lancer l'emporterait bien plus loin.
+    const excess = Math.hypot(body.vx, body.vy) / carry;
+    if (excess > 1) {
+      body.vx /= excess;
+      body.vy /= excess;
+    }
   }
   if (impact > REST_SPEED) {
     body.vz = impact * bounce;

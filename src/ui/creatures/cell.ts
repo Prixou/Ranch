@@ -37,6 +37,7 @@ export class CreatureCell {
           pointermove: (event) => this.onPointerMove(event),
           pointerup: (event) => this.onPointerUp(event),
           pointercancel: () => this.endDrag(),
+          lostpointercapture: () => this.endDrag(),
         },
       },
       speciesPortrait(game, species, record.variant, PORTRAIT_SIZE),
@@ -76,6 +77,8 @@ export class CreatureCell {
     // Au doigt, le geste sert à faire défiler la grille.
     if (this.record.location !== 'reserve' || event.button !== 0 || event.pointerType === 'touch') return;
     this.pressedAt = { x: event.clientX, y: event.clientY };
+    // Dès l'appui : parti du bord d'une case, un geste vif en sort avant d'avoir franchi le seuil.
+    this.open.setPointerCapture(event.pointerId);
   }
 
   private onPointerMove(event: PointerEvent): void {
@@ -84,7 +87,6 @@ export class CreatureCell {
     if (!this.ghost) {
       if (Math.hypot(event.clientX - pressedAt.x, event.clientY - pressedAt.y) < DRAG_THRESHOLD) return;
       this.wasDragged = true;
-      this.open.setPointerCapture(event.pointerId);
       this.ghost = h('div', { class: 'ghost' }, speciesPortrait(this.game, this.game.speciesOf(this.record), this.record.variant, PORTRAIT_SIZE));
       document.body.append(this.ghost);
       document.body.dataset.dragging = 'true';

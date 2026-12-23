@@ -12,12 +12,29 @@ const MAX_RADIUS = 104;
 const ROW_LENGTH = 9;
 /** La vue est inclinée : un cercle au sol paraît aplati à l'écran. */
 const FLATTENING = 0.68;
+const MAX_SHIFTS = 5;
 
-/** Places à occuper autour de `center`, en ronde(s) concentrique(s) ou en file(s). */
-export function formationSlots(formation: Formation, center: Point, count: number, terrain: Terrain): Point[] {
-  const slots = formation === 'circle' ? circleSlots(center, count) : lineSlots(center, count);
-  return slots.map((slot) => terrain.nearestReachable(slot));
+/**
+ * Places à occuper autour de `target`, en ronde(s) concentrique(s) ou en file(s). Trop près d'un bord,
+ * toute la formation se décale : ramener chaque place séparément en empilerait plusieurs au même endroit.
+ */
+export function arrangeFormation(formation: Formation, target: Point, count: number, terrain: Terrain): { center: Point; slots: Point[] } {
+  const arrange = formation === 'circle' ? circleSlots : lineSlots;
+  let center = target;
+  for (let attempt = 0; ; attempt++) {
+    const wanted = arrange(center, count);
+    const slots = wanted.map((slot) => terrain.nearestWalkable(slot));
+    const shift = {
+      x: widest(slots.map((slot, i) => slot.x - wanted[i]!.x)),
+      y: widest(slots.map((slot, i) => slot.y - wanted[i]!.y)),
+    };
+    if (attempt === MAX_SHIFTS || Math.hypot(shift.x, shift.y) < 4) return { center: terrain.nearestWalkable(center), slots };
+    center = { x: center.x + shift.x, y: center.y + shift.y };
+  }
 }
+
+/** Plus grand écart en valeur absolue, avec son signe. */
+const widest = (gaps: readonly number[]): number => gaps.reduce((best, gap) => (Math.abs(gap) > Math.abs(best) ? gap : best), 0);
 
 function circleSlots(center: Point, count: number): Point[] {
   const slots: Point[] = [];

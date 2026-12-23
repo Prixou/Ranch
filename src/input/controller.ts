@@ -1,5 +1,7 @@
+import { distance } from '../core/math';
 import type { Point } from '../core/types';
 import type { Game, ToolId } from '../game';
+import { isOverReserve } from './dropZone';
 import { BellTool } from './tools/bellTool';
 import { FoodTool } from './tools/foodTool';
 import { HandTool } from './tools/handTool';
@@ -8,6 +10,8 @@ import { ToyTool } from './tools/toyTool';
 
 /** Distance, en pixels CSS, à partir de laquelle un appui devient un glissement. */
 const DRAG_THRESHOLD = { mouse: 5, touch: 11 };
+/** Au doigt, un appui prolongé soulève sans glisser. À la souris, un clic, même long, reste une caresse. */
+const LONG_PRESS_MS = 450;
 const KEYBOARD_PAN_SPEED = 900;
 const EDGE_SIZE = 56;
 const EDGE_PAN_SPEED = 700;
@@ -18,6 +22,7 @@ const WHEEL_PAUSE_MS = 110;
 interface Gesture {
   pointerId: number;
   start: Point;
+  startedAt: number;
   last: Point;
   threshold: number;
   hasMoved: boolean;
@@ -25,6 +30,14 @@ interface Gesture {
   tool: Tool | null;
   /** Appui du bouton principal, donc susceptible de finir en clic. */
   isPrimary: boolean;
+  isTouch: boolean;
+}
+
+/** Deux doigts posés : leur écart règle le zoom, leur milieu entraîne la vue. */
+interface Pinch {
+  fingers: Map<number, Point>;
+  gap: number;
+  zoom: number;
 }
 
 /** Traduit souris, doigt, molette et touches de déplacement en actions d'outils et de caméra. */
@@ -34,6 +47,7 @@ export class InputController {
   private readonly tools: Record<ToolId, Tool>;
   private readonly canvas: HTMLCanvasElement;
   private gesture: Gesture | null = null;
+  private pinch: Pinch | null = null;
   private pointer: Point | null = null;
   private wheel = 0;
   private lastZoomAt = 0;
@@ -52,6 +66,8 @@ export class InputController {
     canvas.addEventListener('pointerleave', () => { if (!this.gesture) this.pointer = null; });
     canvas.addEventListener('wheel', this.onWheel, { passive: false });
     canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+    // Après un toucher, le navigateur simule un clic de souris : il tomberait sur la fiche qui vient de s'ouvrir sous le doigt.
+    canvas.addEventListener('touchend', (event) => event.preventDefault());
     window.addEventListener('blur', () => this.pressedKeys.clear());
     // Changer d'outil au clavier en plein geste ne doit rien laisser en suspens.
     game.events.on('toolChanged', () => this.abortGesture());
@@ -85,7 +101,9 @@ export class InputController {
     this.panFromKeyboard(dt);
     const { gesture, tool } = this;
     if (gesture?.tool) {
-      if (gesture.tool.isCarrying) this.panFromEdges(gesture.last, dt);
+      if (gesture.isTouch && performance.now() - gesture.startedAt > LONG_PRESS_MS) gesture.hasMoved = true;
+      // Viser le bouton « Créatures », tout en haut de l'écran, ne doit pas faire filer la vue.
+      if (gesture.tool.isCarrying && !isOverReserve(gesture.last)) this.panFromEdges(gesture.last, dt);
       gesture.tool.move?.(this.locate(gesture.last), gesture.hasMoved);
     }
 
@@ -96,30 +114,46 @@ export class InputController {
     this.canvas.style.cursor = gesture && !gesture.tool && gesture.hasMoved ? 'grabbing' : tool.cursor(point);
   }
 
+  /** Utilise l'outil en main au point visé, sans passer par un geste. */
+  useTool(): void {
+    this.tool.use?.(this.aim);
+  }
+
   private readonly onPointerDown = (event: PointerEvent): void => {
-    if (this.gesture) return;
+    if (this.pinch) return;
+    if (this.gesture) {
+      if (this.gesture.isTouch && event.pointerType === 'touch') this.startPinch(this.gesture, event);
+      return;
+    }
     event.preventDefault();
     // Retire le focus d'un champ de saisie éventuel : son contenu est validé avant l'action.
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     this.canvas.setPointerCapture(event.pointerId);
     const client = { x: event.clientX, y: event.clientY };
-    this.pointer = event.pointerType === 'touch' ? null : client;
+    const isTouch = event.pointerType === 'touch';
+    this.pointer = isTouch ? null : client;
     const isPrimary = event.button === 0;
     const isGrabbed = isPrimary && (this.tool.grab?.(this.locate(client)) ?? false);
     this.gesture = {
       pointerId: event.pointerId,
       start: client,
+      startedAt: performance.now(),
       last: client,
-      threshold: event.pointerType === 'touch' ? DRAG_THRESHOLD.touch : DRAG_THRESHOLD.mouse,
+      threshold: isTouch ? DRAG_THRESHOLD.touch : DRAG_THRESHOLD.mouse,
       hasMoved: false,
       tool: isGrabbed ? this.tool : null,
       isPrimary,
+      isTouch,
     };
   };
 
   private readonly onPointerMove = (event: PointerEvent): void => {
     const client = { x: event.clientX, y: event.clientY };
     if (event.pointerType !== 'touch') this.pointer = client;
+    if (this.pinch?.fingers.has(event.pointerId)) {
+      this.followPinch(this.pinch, event.pointerId, client);
+      return;
+    }
     const { gesture } = this;
     if (!gesture || gesture.pointerId !== event.pointerId) return;
     if (!gesture.hasMoved && Math.hypot(client.x - gesture.start.x, client.y - gesture.start.y) > gesture.threshold) {
@@ -128,13 +162,13 @@ export class InputController {
     if (gesture.tool) {
       gesture.tool.move?.(this.locate(client), gesture.hasMoved);
     } else if (gesture.hasMoved) {
-      const ratio = this.pixelRatio;
-      this.game.renderer.camera.pan((gesture.last.x - client.x) * ratio, (gesture.last.y - client.y) * ratio);
+      this.drag(gesture.last, client);
     }
     gesture.last = client;
   };
 
   private readonly onPointerUp = (event: PointerEvent): void => {
+    this.endPinch(event.pointerId);
     const { gesture } = this;
     if (!gesture || gesture.pointerId !== event.pointerId) return;
     this.gesture = null;
@@ -144,6 +178,7 @@ export class InputController {
   };
 
   private readonly onPointerCancel = (event: PointerEvent): void => {
+    this.endPinch(event.pointerId);
     if (this.gesture?.pointerId === event.pointerId) this.abortGesture();
   };
 
@@ -152,10 +187,48 @@ export class InputController {
     // Pincer sur un pavé tactile envoie de petits deltas avec Ctrl ; les lignes valent ~30 px.
     this.wheel += event.deltaY * (event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 30 : 1) * (event.ctrlKey ? 5 : 1);
     if (Math.abs(this.wheel) < WHEEL_STEP || event.timeStamp - this.lastZoomAt < WHEEL_PAUSE_MS) return;
-    this.game.renderer.camera.zoomBy(this.wheel < 0 ? 1 : -1, this.locate({ x: event.clientX, y: event.clientY }).screen);
+    const { camera } = this.game.renderer;
+    camera.zoomTo(camera.zoom - Math.sign(this.wheel), this.locate({ x: event.clientX, y: event.clientY }).screen);
     this.wheel = 0;
     this.lastZoomAt = event.timeStamp;
   };
+
+  /** Un second doigt se pose : ce que le premier tenait est reposé, et le geste devient un zoom. */
+  private startPinch(gesture: Gesture, event: PointerEvent): void {
+    this.abortGesture();
+    this.canvas.setPointerCapture(event.pointerId);
+    const second = { x: event.clientX, y: event.clientY };
+    this.pinch = {
+      fingers: new Map([[gesture.pointerId, gesture.last], [event.pointerId, second]]),
+      gap: Math.max(1, distance(gesture.last, second)),
+      zoom: this.game.renderer.camera.zoom,
+    };
+  }
+
+  private followPinch({ fingers, gap, zoom }: Pinch, pointerId: number, client: Point): void {
+    const before = middle(fingers);
+    fingers.set(pointerId, client);
+    const after = middle(fingers);
+    this.drag(before, after);
+    const [first, second] = [...fingers.values()] as [Point, Point];
+    this.game.renderer.camera.zoomTo((zoom * distance(first, second)) / gap, this.locate(after).screen);
+  }
+
+  /** Un doigt se lève : l'autre continue de déplacer la vue, sans jamais valoir un clic. */
+  private endPinch(pointerId: number): void {
+    const { pinch } = this;
+    if (!pinch?.fingers.delete(pointerId)) return;
+    this.pinch = null;
+    for (const [remaining, last] of pinch.fingers) {
+      this.gesture = { pointerId: remaining, start: last, startedAt: 0, last, threshold: 0, hasMoved: true, tool: null, isPrimary: false, isTouch: true };
+    }
+  }
+
+  /** La vue suit le doigt ou le curseur, au pixel près. */
+  private drag(from: Point, to: Point): void {
+    const ratio = this.pixelRatio;
+    this.game.renderer.camera.pan((from.x - to.x) * ratio, (from.y - to.y) * ratio);
+  }
 
   private abortGesture(): void {
     const { gesture } = this;
@@ -200,6 +273,11 @@ export class InputController {
     const distance = EDGE_PAN_SPEED * this.pixelRatio * dt;
     this.game.renderer.camera.pan(x * distance, y * distance);
   }
+}
+
+function middle(fingers: ReadonlyMap<number, Point>): Point {
+  const [first, second] = [...fingers.values()] as [Point, Point];
+  return { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
 }
 
 /** Flèches et ZQSD (touches repérées par leur position, donc aussi WASD). */

@@ -3,11 +3,10 @@ import type { Point } from '../../core/types';
 import type { Game } from '../../game';
 import type { Actor } from '../../world/actor';
 import type { Toy } from '../../world/things';
+import { isOverReserve } from '../dropZone';
 import type { PointerPoint, Tool } from './tool';
 import { VelocityTracker } from './velocity';
 
-/** Appui prolongé sans bouger : on soulève aussi la créature. */
-const LONG_PRESS_MS = 260;
 /** Où le curseur tient la créature, en part de sa hauteur. */
 const GRIP = 0.75;
 
@@ -15,7 +14,6 @@ const GRIP = 0.75;
 export class HandTool implements Tool {
   private target: Actor | null = null;
   private toy: Toy | null = null;
-  private pressedAt = 0;
   private isLifted = false;
   private readonly velocity = new VelocityTracker();
 
@@ -27,7 +25,6 @@ export class HandTool implements Tool {
 
   grab(point: PointerPoint): boolean {
     const { world } = this.game;
-    this.pressedAt = point.time;
     this.isLifted = false;
     this.target = world.actorAt(point.world, 3);
     this.toy = this.target ? null : world.toyAt(point.world);
@@ -39,7 +36,7 @@ export class HandTool implements Tool {
     const { world } = this.game;
     this.velocity.track(point);
     if (this.target) {
-      if (!this.isLifted && (hasMoved || point.time - this.pressedAt > LONG_PRESS_MS)) {
+      if (!this.isLifted && hasMoved) {
         this.isLifted = true;
         world.lift(this.target);
         document.body.dataset.carrying = 'true';
@@ -58,9 +55,7 @@ export class HandTool implements Tool {
     const { game, target, toy, isLifted } = this;
     this.forget();
     if (target && isLifted) {
-      // Lâchée sur le panneau des créatures : direction la réserve.
-      const over = document.elementFromPoint(point.client.x, point.client.y);
-      if (over?.closest('[data-accepts="creature"]') && game.transfer(target.uid, 'reserve')) return;
+      if (isOverReserve(point.client) && game.transfer(target.uid, 'reserve')) return;
       game.world.release(target);
     } else if (target) {
       game.world.pet(target);

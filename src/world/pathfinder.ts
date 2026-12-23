@@ -62,9 +62,10 @@ export class PathFinder {
     }
   }
 
-  isInMainRegion(x: number, y: number): boolean {
-    const cell = this.nearestFreeCell({ x, y }, 1);
-    return cell >= 0 && this.region[cell] === this.mainRegion;
+  /** Vrai si l'on peut rejoindre la zone principale en ligne droite depuis ce point. */
+  isInMainRegion(point: Point): boolean {
+    const cell = this.nearestFreeCell(point, 1);
+    return cell >= 0 && this.region[cell] === this.mainRegion && this.isLineFree(point, this.center(cell));
   }
 
   find(from: Point, to: Point): Point[] | null {
@@ -138,7 +139,8 @@ export class PathFinder {
     return result;
   }
 
-  private isLineFree(from: Point, to: Point): boolean {
+  /** Vrai si l'on peut marcher tout droit d'un point à l'autre. */
+  isLineFree(from: Point, to: Point): boolean {
     const steps = Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / 3);
     for (let step = 1; step <= steps; step++) {
       const t = step / steps;

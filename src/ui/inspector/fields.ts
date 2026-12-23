@@ -16,34 +16,45 @@ interface SliderOptions {
 export class SliderField {
   private readonly range: HTMLInputElement;
   private readonly number: HTMLInputElement;
+  private value = 0;
   readonly element: HTMLElement;
 
-  constructor(private readonly options: SliderOptions) {
-    const { name, help, step, action } = options;
+  constructor(options: SliderOptions) {
+    const { name, help, min, max, step, action } = options;
     const onInput = (event: Event): void => {
       const value = (event.target as HTMLInputElement).valueAsNumber;
       if (!Number.isFinite(value)) return;
       this.set(value, event.target as HTMLInputElement);
       options.onInput(value);
     };
-    this.range = h('input', { type: 'range', step: String(step), attrs: { 'aria-label': name }, on: { input: onInput } });
-    this.number = h('input', { type: 'number', class: 'field', step: String(step), attrs: { 'aria-label': `${name}, valeur exacte` }, on: { input: onInput } });
+    this.range = h('input', { type: 'range', min: String(min), max: String(max), step: String(step), attrs: { 'aria-label': name }, on: { input: onInput } });
+    this.number = h('input', {
+      type: 'number',
+      class: 'field',
+      step: String(step),
+      attrs: { 'aria-label': `${name}, valeur exacte` },
+      // En quittant le champ, il montre la valeur en vigueur, même s'il a été vidé ou si elle a été bornée.
+      on: { input: onInput, blur: () => (this.number.value = String(this.value)) },
+    });
     this.element = h('div', { class: 'setting', title: help }, h('span', { class: 'setting__name' }, name), this.range, this.number, action);
-    this.set(options.min);
+    this.set(min);
   }
 
-  /** Affiche `value` ; `source` désigne le champ en cours de saisie, à ne pas réécrire. */
+  /**
+   * Affiche `value` ; `source` désigne le champ en cours de saisie, à ne pas réécrire. La course du curseur
+   * s'élargit au besoin mais ne se resserre jamais d'elle-même : il s'emballerait sous la souris.
+   */
   set(value: number, source?: HTMLInputElement): void {
-    const { min, max } = this.options;
-    this.range.min = String(Math.min(min, value));
-    this.range.max = String(Math.max(max, value));
+    this.value = value;
+    this.range.min = String(Math.min(Number(this.range.min), value));
+    this.range.max = String(Math.max(Number(this.range.max), value));
     if (source !== this.range) this.range.value = String(value);
     if (source !== this.number && this.number !== document.activeElement) this.number.value = String(value);
   }
 
-  setRange(min: number, max: number): void {
-    this.options.min = min;
-    this.options.max = max;
+  setRange(min: number, max: number, step: number): void {
+    Object.assign(this.range, { min: String(min), max: String(max), step: String(step) });
+    this.number.step = String(step);
   }
 }
 

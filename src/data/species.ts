@@ -2,11 +2,19 @@ import { ANIM_KEYS, type AnimKey, type SpeciesDef, type SpriteDef } from '../cor
 import type { Diagnostics } from './diagnostics';
 import { Reader, isObject, type JsonObject } from './reader';
 import { readSprite } from './sprites';
+import { suggestion } from './suggest';
 
 export const CREATURES_FILE = 'data/creatures.json';
 
 /** Dossier des images d'une espèce, relatif à public/assets/. */
 export const speciesFolder = (id: string): string => `creatures/${id}/`;
+
+/** Refuse un registre sans liste d'espèces : le ranch s'ouvrirait vide, sans explication. */
+export function requireSpeciesList(json: unknown): void {
+  if (Array.isArray(json) || (isObject(json) && Array.isArray(json.creatures))) return;
+  const near = isObject(json) && json.creatures === undefined ? Object.keys(json).find((key) => suggestion(key, ['creatures'])) : undefined;
+  throw new Error(`la liste « creatures » est absente${near ? ` : renommez « ${near} »` : ''}`);
+}
 
 /**
  * Lit creatures.json. Accepte `{ "creatures": [ … ] }` ou directement une liste ; une entrée
@@ -24,6 +32,7 @@ export function readSpeciesRegistry(json: unknown, diagnostics: Diagnostics): Ma
     if (registry.has(species.id)) diagnostics.warn(CREATURES_FILE, `${species.id} est défini deux fois : la dernière définition l'emporte`);
     registry.set(species.id, species);
   });
+  root.reportUnknownKeys();
   return registry;
 }
 
@@ -31,8 +40,8 @@ export function readSpeciesRegistry(json: unknown, diagnostics: Diagnostics): Ma
 export function readSpecies(raw: JsonObject, diagnostics: Diagnostics): SpeciesDef {
   const id = String(raw.id).trim();
   const reader = new Reader(raw, CREATURES_FILE, diagnostics, id);
-  return {
-    id,
+  const species: SpeciesDef = {
+    id: reader.text('id', id),
     name: reader.text('name', id),
     category: reader.text('category', 'Sans catégorie'),
     description: reader.text('description', ''),
@@ -49,21 +58,18 @@ export function readSpecies(raw: JsonObject, diagnostics: Diagnostics): SpeciesD
     raw,
     unknown: false,
   };
+  reader.reportUnknownKeys();
+  return species;
 }
 
 function readAnimations(species: Reader, diagnostics: Diagnostics): Partial<Record<AnimKey, SpriteDef>> {
   const block = species.child('animations');
   const animations: Partial<Record<AnimKey, SpriteDef>> = {};
-  for (const key of block.keys()) {
-    if (!(ANIM_KEYS as readonly string[]).includes(key)) {
-      block.warn(`« ${key} » n'est pas un état connu (${ANIM_KEYS.join(', ')})`);
-      continue;
-    }
+  for (const key of ANIM_KEYS) {
+    if (!block.has(key)) continue;
     const value = block.raw(key);
-    if (value === null) continue;
     // Raccourci accepté : "idle": "idle.png" équivaut à { "file": "idle.png" }.
-    const definition = typeof value === 'string' ? { file: value } : value;
-    animations[key as AnimKey] = readSprite(new Reader(definition, CREATURES_FILE, diagnostics, `${String(species.raw('id'))}.animations.${key}`), `${key}.png`);
+    animations[key] = readSprite(block.child(key, typeof value === 'string' ? { file: value } : value), `${key}.png`);
   }
   // idle.png est obligatoire : sans déclaration, on suppose une image fixe.
   animations.idle ??= readSprite(new Reader({}, CREATURES_FILE, diagnostics), 'idle.png');

@@ -10,7 +10,7 @@ export const wander: Behaviour = {
     self.mood = 'idle';
     self.mind.duration = randomBetween(0.85, 1.2);
     for (let attempt = 0; attempt < 4; attempt++) {
-      const target = world.terrain.randomReachable(self, 50, 240);
+      const target = world.terrain.randomWalkable(self, 50, 240);
       if (target && setCourse(self, world, target)) return;
     }
   },

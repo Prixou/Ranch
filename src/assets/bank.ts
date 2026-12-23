@@ -16,7 +16,7 @@ import {
 import type { Diagnostics } from '../data/diagnostics';
 import { speciesFolder } from '../data/species';
 import type { AssetLoader, LoadedImage } from './loader';
-import { shiftDominantHue, type ImageSource } from './pixels';
+import { recolorVariant, shiftDominantHue, type ImageSource } from './pixels';
 import { SpriteSheet } from './sheet';
 
 /** Mouvement ajouté par le code quand l'image seule ne raconte pas l'état. */
@@ -85,6 +85,8 @@ export class SpriteBank {
       if (!bank.images.has(path)) diagnostics.error(path, loader.problemWith(path));
     }
     for (const species of content.species.values()) bank.buildSpecies(species);
+    // Dès maintenant, pour que l'inspecteur signale tout de suite une planche mal décrite.
+    for (const item of bank.allItems()) bank.item(item);
     return bank;
   }
 
@@ -125,7 +127,7 @@ export class SpriteBank {
 
   /** Image d'un objet ou d'un décor ; damier si le fichier manque. */
   item(item: ItemDef): SpriteSheet {
-    const key = `item/${item.id}`;
+    const key = `item/${item.sprite.file}/${item.hueShift}/${item.id}`;
     let sheet = this.sheets.get(key);
     if (!sheet) {
       sheet = this.buildSheet(item.sprite.file, item.sprite);
@@ -185,7 +187,7 @@ export class SpriteBank {
     if (normal.sheet.isMissing) return normal;
     let sheet = this.recolored.get(normal.sheet.path + normal.sheet.def.mode);
     if (!sheet || sheet.def !== normal.sheet.def) {
-      sheet = normal.sheet.withImage(shiftDominantHue(normal.sheet.image, VARIANT_HUE_SHIFT));
+      sheet = normal.sheet.withImage(recolorVariant(normal.sheet.image, VARIANT_HUE_SHIFT));
       this.recolored.set(normal.sheet.path + normal.sheet.def.mode, sheet);
     }
     return { ...normal, sheet };
@@ -195,7 +197,7 @@ export class SpriteBank {
     let sheet = this.recolored.get(key);
     if (!sheet) {
       const def: SpriteDef = { file: key, mode: 'single_png', frameWidth: null, frameHeight: null, frameCount: 1, fps: 0, rowOrder: ['down', 'left', 'right', 'up'] };
-      sheet = new SpriteSheet(key, shiftDominantHue(image, VARIANT_HUE_SHIFT), def);
+      sheet = new SpriteSheet(key, recolorVariant(image, VARIANT_HUE_SHIFT), def);
       this.recolored.set(key, sheet);
     }
     return sheet.image;
@@ -211,14 +213,19 @@ export class SpriteBank {
     return (path && this.images.get(path)) || null;
   }
 
+  private allItems(): ItemDef[] {
+    const { foods, toys, decorations } = this.content.items;
+    return [...foods, ...toys, ...decorations.values()];
+  }
+
   /** Liste sans doublon de tous les fichiers cités par les registres. */
   private allPaths(): Set<string> {
-    const { species, items, ranch } = this.content;
+    const { species, ranch } = this.content;
     const paths = new Set<string>();
     for (const kind of TILE_KINDS) paths.add(ranch.tileFiles[kind]);
     for (const kind of EMOTES) if (ranch.emotes[kind]) paths.add(ranch.emotes[kind]);
     for (const path of Object.values(ranch.icons)) if (path) paths.add(path);
-    for (const item of [...items.foods, ...items.toys, ...items.decorations.values()]) paths.add(item.sprite.file);
+    for (const item of this.allItems()) paths.add(item.sprite.file);
     for (const def of species.values()) {
       const folder = speciesFolder(def.id);
       if (def.icon) paths.add(folder + def.icon);

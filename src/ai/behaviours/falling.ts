@@ -23,17 +23,14 @@ export const falling: Behaviour = {
     self.z += self.vz * dt;
     if (self.z > 0) return null;
 
-    const { slot } = self.mind;
-    if (slot) {
-      self.x = slot.x;
-      self.y = slot.y;
-    }
+    // La carte a pu changer pendant la chute (assets rechargés).
+    if (self.mind.slot) Object.assign(self, world.terrain.nearestWalkable(self.mind.slot));
     self.z = 0;
     self.vx = 0;
     self.vy = 0;
     self.vz = 0;
     self.jolt(7);
     world.playSound('drop');
-    return 'idle';
+    return world.isCalling(self) ? 'gather' : 'idle';
   },
 };

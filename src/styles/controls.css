@@ -266,6 +266,7 @@ input[type='range']::-moz-range-thumb {
 
 .dialog {
   width: min(460px, calc(100vw - 48px));
+  overflow-wrap: anywhere;
   padding: 26px;
   border: calc(var(--px) * 2) solid var(--wood-dark);
   background: var(--paper);
@@ -290,19 +291,14 @@ input[type='range']::-moz-range-thumb {
 }
 
 .toasts {
-  position: absolute;
-  top: 76px;
-  z-index: 5;
   display: grid;
   justify-items: center;
   gap: 10px;
-  width: 520px;
-  transform: translateX(-50%);
-  pointer-events: none;
+  padding-left: var(--toast-shift);
 }
 
 .toast {
-  max-width: 100%;
+  max-width: min(520px, 100%);
   padding: 9px 18px 11px;
   background: var(--ink);
   color: var(--paper);
@@ -333,6 +329,6 @@ input[type='range']::-moz-range-thumb {
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(-12px);
+    transform: translateY(12px);
   }
 }

@@ -30,10 +30,6 @@ export class CreatureFilters {
     this.rare.addEventListener('click', () => this.setRareOnly(!this.rareOnly));
   }
 
-  get isActive(): boolean {
-    return this.search.value.trim() !== '' || this.species.value !== ALL_SPECIES || this.rareOnly;
-  }
-
   accepts(record: CreatureRecord): boolean {
     if (this.rareOnly && !record.variant) return false;
     if (this.species.value !== ALL_SPECIES && record.speciesId !== this.species.value) return false;

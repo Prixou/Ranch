@@ -14,8 +14,6 @@ export const damp = (value: number, target: number, rate: number, dt: number): n
 
 export const randomBetween = (min: number, max: number): number => min + Math.random() * (max - min);
 
-export const randomInt = (min: number, max: number): number => Math.floor(randomBetween(min, max + 1));
-
 export const chance = (probability: number): boolean => Math.random() < probability;
 
 export function pick<T>(list: readonly T[]): T | undefined {

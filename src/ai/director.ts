@@ -2,6 +2,7 @@ import { chance, distance, randomBetween } from '../core/math';
 import type { Actor } from '../world/actor';
 import type { Food } from '../world/things';
 import type { World } from '../world/world';
+import { biteReach } from './behaviours/eat';
 import { isAvailable, switchState } from './brain';
 
 const INTERVAL = 0.35;
@@ -32,7 +33,8 @@ export class Director {
   /** Attribue chaque nourriture libre à la créature la plus motivée : proche, affamée, gourmande. */
   private serveFood(world: World): void {
     for (const food of world.foods) {
-      if (food.eaterUid !== null) continue;
+      // En plein vol, elle est encore loin de l'endroit visé : on attend de savoir qui est le plus près.
+      if (food.eaterUid !== null || food.soaring) continue;
       food.waiting += INTERVAL;
       const awake = world.actors.filter(isAvailable);
       let guest = mostMotivated(awake, food);
@@ -67,8 +69,8 @@ export class Director {
         const a = strollers[i]!;
         const b = strollers[j]!;
         if (!isAvailable(a) || !isAvailable(b)) continue;
-        if (distance(a, b) > a.species.hitboxRadius + b.species.hitboxRadius + MEETING_GAP || !chance(0.6)) continue;
-        this.startChat(world, a, b);
+        if (distance(a, b) > a.species.hitboxRadius + b.species.hitboxRadius + MEETING_GAP) continue;
+        if (chance(0.6) && world.terrain.isLineFree(a, b)) this.startChat(world, a, b);
       }
     }
   }
@@ -88,7 +90,8 @@ function mostMotivated(actors: readonly Actor[], food: Food): Actor | null {
   let bestScore = Infinity;
   for (const actor of actors) {
     const gap = distance(actor, food);
-    if (gap > SMELL_RADIUS) continue;
+    // Une espèce immobile (« speed » : 0) ne mange que ce qui tombe à ses pieds.
+    if (gap > (actor.species.speed > 0 ? SMELL_RADIUS : biteReach(actor))) continue;
     const greed = 0.4 + actor.record.hunger + (actor.species.favoriteFood === food.def.id ? 0.5 : 0);
     const score = (gap + 30) / greed;
     if (score < bestScore) {

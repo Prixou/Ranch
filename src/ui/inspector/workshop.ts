@@ -9,6 +9,8 @@ interface Draft {
   base: JsonObject;
   /** Le même bloc, réglages compris. */
   block: JsonObject;
+  /** Dernier bloc copié par le joueur, sinon `base` : la différence avec `block` n'existe que dans l'inspecteur. */
+  copied: JsonObject;
 }
 
 /** Valeurs à écrire dans un bloc ; `null` retire le champ (retour à la valeur automatique). */
@@ -33,7 +35,7 @@ export class SpeciesWorkshop {
 
   isModified(species: SpeciesDef): boolean {
     const draft = this.drafts.get(species.id);
-    return draft !== undefined && !isSameJson(draft.block, draft.base);
+    return draft !== undefined && !isSame(draft.block, draft.base);
   }
 
   change(species: SpeciesDef, changes: Changes): void {
@@ -51,26 +53,36 @@ export class SpeciesWorkshop {
     });
   }
 
+  /** Le bloc vient d'être copié : ses réglages sont désormais entre les mains du joueur. */
+  markCopied(species: SpeciesDef): void {
+    const draft = this.drafts.get(species.id);
+    if (draft) draft.copied = structuredClone(draft.block);
+  }
+
   reset(species: SpeciesDef): void {
     this.drafts.delete(species.id);
     this.apply(species, species.raw);
   }
 
   private edit(species: SpeciesDef, change: (block: JsonObject) => void): void {
-    const draft = this.drafts.get(species.id) ?? { base: species.raw, block: structuredClone(species.raw) };
+    const draft = this.drafts.get(species.id) ?? { base: species.raw, block: structuredClone(species.raw), copied: species.raw };
     this.drafts.set(species.id, draft);
     change(draft.block);
     this.apply(species, draft.block);
   }
 
   /**
-   * Après « Recharger les assets », les réglages non recopiés sont repris là où ils en étaient ;
-   * si le bloc du fichier a changé entre-temps, c'est lui qui fait foi.
+   * Après « Recharger les assets », les réglages reprennent là où ils en étaient. Si le bloc du fichier a
+   * changé entre-temps, c'est lui qui fait foi : seuls les réglages jamais copiés sont reportés dessus.
    */
   private resumeDrafts(): void {
     for (const [id, draft] of this.drafts) {
       const species = this.game.content.species.get(id);
-      if (species && isSameJson(species.raw, draft.base)) this.apply(species, draft.block);
+      if (species && !isSame(species.raw, draft.base)) {
+        const { raw } = species;
+        Object.assign(draft, { base: raw, block: replay(draft.copied, draft.block, raw), copied: raw });
+      }
+      if (species && !isSame(draft.block, draft.base)) this.apply(species, draft.block);
       else this.drafts.delete(id);
     }
   }
@@ -97,7 +109,19 @@ const slicing = ({ animations }: SpeciesDef): string =>
     return def && [def.file, def.mode, def.frameWidth, def.frameHeight, def.frameCount];
   }));
 
-const isSameJson = (a: JsonObject, b: JsonObject): boolean => JSON.stringify(a) === JSON.stringify(b);
+const isSame = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+/** Refait sur `target` les changements qui mènent de `before` à `after`, champ par champ. */
+function replay(before: JsonObject, after: JsonObject, target: JsonObject): JsonObject {
+  const result = structuredClone(target);
+  for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+    const [from, to, current] = [before[key], after[key], result[key]];
+    if (isSame(from, to)) continue;
+    if (to === undefined) delete result[key];
+    else result[key] = isObject(from) && isObject(to) && isObject(current) ? replay(from, to, current) : structuredClone(to);
+  }
+  return result;
+}
 
 function merge(target: JsonObject, changes: Changes): void {
   for (const [key, value] of Object.entries(changes)) {

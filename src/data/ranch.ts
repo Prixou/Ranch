@@ -44,7 +44,7 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics): RanchC
     walkableZones.push({ shape: 'rect', x: px(1), y: px(1), width: px(cols - 2), height: px(rows - 2) });
   }
 
-  return {
+  const config: RanchConfig = {
     name: root.text('name', 'La Clairière'),
     tileSize,
     cols,
@@ -90,6 +90,8 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics): RanchC
     icons: readPaths<UiIcon>(root.child('icons'), ['hand', 'bell', 'camera'], (icon) => UI_ICONS[icon]),
     sounds: readPaths<SoundId>(root.child('sounds'), SOUND_IDS, (sound) => `audio/${sound}.wav`),
   };
+  root.reportUnknownKeys();
+  return config;
 }
 
 function readArea(reader: Reader, tileSize: number): Area {
@@ -109,8 +111,10 @@ function readLayout(map: Reader, cols: number, rows: number): TileKind[] {
   for (const symbol of custom.keys()) legend.set(symbol, custom.choice(symbol, TILE_KINDS, 'ground'));
 
   const lines = map.list('layout').map(String);
-  if (lines.length > 0 && (lines.length !== rows || lines.some((line) => [...line].length !== cols))) {
-    map.warn(`« layout » devrait compter ${rows} lignes de ${cols} caractères ; les cases manquantes deviennent de l'herbe`);
+  if (lines.length > 0 && lines.length !== rows) map.warn(`« layout » compte ${lines.length} lignes au lieu de ${rows}`);
+  const uneven = lines.flatMap((line, index) => ([...line].length === cols ? [] : [`ligne ${index + 1} (${[...line].length})`]));
+  if (uneven.length > 0) {
+    map.warn(`« layout » attend ${cols} caractères par ligne ; à corriger : ${uneven.slice(0, 5).join(', ')}${uneven.length > 5 ? '…' : ''}. Une case manquante devient de l'herbe`);
   }
   const unknown = new Set<string>();
   const tiles: TileKind[] = [];

@@ -2,12 +2,20 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#7ba85a" />
     <meta name="description" content="Un sanctuaire de petites créatures à observer, nourrir et câliner." />
     <title>La Clairière</title>
-    <link rel="icon" type="image/png" href="/assets/creatures/blob_vert/icon.png" />
+    <link rel="icon" type="image/png" href="/assets/ui/emote_heart.png" />
     <link rel="stylesheet" href="/src/styles/main.css" />
+    <noscript>
+      <style>
+        #loading-bar,
+        #loading-text {
+          display: none;
+        }
+      </style>
+    </noscript>
   </head>
   <body>
     <canvas id="ranch" class="ranch" aria-label="Vue du ranch : les créatures s’y promènent, dorment et jouent"></canvas>
@@ -16,8 +24,8 @@
       <p class="loading__title">La Clairière</p>
       <progress id="loading-bar" class="loading__bar" max="1" value="0" aria-label="Chargement du ranch"></progress>
       <p id="loading-text" class="loading__text">Ouverture du portail…</p>
+      <noscript><p class="loading__text">Le ranch a besoin de JavaScript pour prendre vie.</p></noscript>
     </div>
-    <noscript><p class="loading__text">Le ranch a besoin de JavaScript pour prendre vie.</p></noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

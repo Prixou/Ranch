@@ -15,7 +15,8 @@ export class ZoomControls {
   }
 
   zoom(step: 1 | -1): void {
-    this.game.renderer.camera.zoomBy(step);
+    const { camera } = this.game.renderer;
+    camera.zoomTo(camera.zoom + step);
   }
 
   update(): void {

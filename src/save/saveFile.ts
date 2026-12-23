@@ -27,6 +27,12 @@ export interface SaveFile {
   creatures: CreatureRecord[];
 }
 
+/** Sauvegarde relue, avec le nombre de fiches trop abîmées pour être reprises. */
+export interface SaveReading {
+  save: SaveFile;
+  skipped: number;
+}
+
 export function createSaveFile(creatures: CreatureRecord[], clock: SaveFile['clock'], settings: Settings): SaveFile {
   return { format: SAVE_FORMAT, version: SAVE_VERSION, savedAt: new Date().toISOString(), clock, settings, creatures };
 }
@@ -35,7 +41,7 @@ export function createSaveFile(creatures: CreatureRecord[], clock: SaveFile['clo
  * Relit une sauvegarde (navigateur ou fichier importé). Les champs abîmés prennent une valeur
  * raisonnable ; seul un document qui n'est manifestement pas une sauvegarde est refusé.
  */
-export function parseSaveFile(text: string): SaveFile {
+export function parseSaveFile(text: string): SaveReading {
   const json = parseJson(text);
   if (!isObject(json) || json.format !== SAVE_FORMAT || !Array.isArray(json.creatures)) {
     throw new Error('ce fichier n’est pas une sauvegarde du ranch');
@@ -46,13 +52,17 @@ export function parseSaveFile(text: string): SaveFile {
   const clock = isObject(json.clock) ? json.clock : {};
   const settings = isObject(json.settings) ? json.settings : {};
   const creatures = new Map<string, CreatureRecord>();
+  let skipped = 0;
   for (const entry of json.creatures) {
     const record = isObject(entry) ? readRecord(entry) : null;
-    if (!record) continue;
+    if (!record) {
+      skipped++;
+      continue;
+    }
     if (creatures.has(record.uid)) record.uid = createUid('c');
     creatures.set(record.uid, record);
   }
-  return {
+  const save: SaveFile = {
     format: SAVE_FORMAT,
     version: SAVE_VERSION,
     savedAt: typeof json.savedAt === 'string' ? json.savedAt : new Date().toISOString(),
@@ -66,6 +76,7 @@ export function parseSaveFile(text: string): SaveFile {
     },
     creatures: [...creatures.values()],
   };
+  return { save, skipped };
 }
 
 /** Nettoie un surnom saisi ou importé. */

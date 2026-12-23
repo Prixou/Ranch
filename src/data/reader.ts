@@ -1,5 +1,6 @@
 import { clamp } from '../core/math';
 import type { Diagnostics } from './diagnostics';
+import { suggestion } from './suggest';
 
 export type JsonObject = Record<string, unknown>;
 
@@ -18,6 +19,10 @@ interface NumberLimits {
  */
 export class Reader {
   private readonly source: JsonObject;
+  /** Clés que le jeu a demandées, présentes ou non. */
+  private readonly known = new Set<string>();
+  private readonly parts: Reader[] = [];
+  private isRejected = false;
 
   constructor(
     value: unknown,
@@ -30,6 +35,7 @@ export class Reader {
   }
 
   has(key: string): boolean {
+    this.known.add(key);
     return this.source[key] !== undefined && this.source[key] !== null;
   }
 
@@ -38,6 +44,7 @@ export class Reader {
   }
 
   raw(key: string): unknown {
+    this.known.add(key);
     return this.source[key];
   }
 
@@ -97,16 +104,41 @@ export class Reader {
     return this.list(key).filter((value): value is string => typeof value === 'string' && value.trim() !== '');
   }
 
-  child(key: string): Reader {
-    return new Reader(this.source[key] ?? undefined, this.file, this.diagnostics, this.at(key));
+  child(key: string, value = this.raw(key)): Reader {
+    return this.part(value ?? undefined, key);
   }
 
   children(key: string): Reader[] {
-    return this.list(key).map((value, index) => new Reader(value, this.file, this.diagnostics, this.at(`${key}[${index}]`)));
+    return this.list(key).map((value, index) => this.part(value, `${key}[${index}]`));
   }
 
   warn(message: string): void {
     this.diagnostics.warn(this.file, this.path ? `${this.path} : ${message}` : message);
+  }
+
+  /** Renonce à ce bloc : inutile de commenter ses autres champs. */
+  reject(message: string): void {
+    this.warn(message);
+    this.isRejected = true;
+  }
+
+  /**
+   * À appeler une fois tout lu : signale les clés que le jeu n'a jamais demandées, sans doute mal
+   * orthographiées, ici et dans les blocs imbriqués. Celles qui commencent par « _ » sont des notes.
+   */
+  reportUnknownKeys(): void {
+    if (this.isRejected) return;
+    for (const key of this.keys()) {
+      if (this.known.has(key) || key.startsWith('_')) continue;
+      this.warn(`« ${key} » est inconnu, donc ignoré${suggestion(key, this.known) || ` (champs possibles : ${[...this.known].join(', ')})`}`);
+    }
+    for (const part of this.parts) part.reportUnknownKeys();
+  }
+
+  private part(value: unknown, key: string): Reader {
+    const part = new Reader(value, this.file, this.diagnostics, this.at(key));
+    this.parts.push(part);
+    return part;
   }
 
   private at(key: string): string {

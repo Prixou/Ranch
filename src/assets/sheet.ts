@@ -109,5 +109,20 @@ function computeLayout(def: SpriteDef, width: number, height: number, report: (m
   const rows = Math.max(1, Math.floor(height / frameHeight));
   if (rows < expectedRows) report(`grid_4dir attend 4 lignes de ${frameHeight} px, l’image de ${height} px n’en contient que ${rows}`);
 
+  const usedWidth = frameWidth * Math.min(frameCount, available);
+  const usedHeight = frameHeight * Math.min(rows, expectedRows);
+  // Si l'image est au contraire trop petite, la remarque ci-dessus a déjà tout dit.
+  const fits = frameCount <= available && rows >= expectedRows;
+  if (fits && (usedWidth < width || usedHeight < height)) report(`l’image fait ${width}×${height} px, mais ${usage(def, frameWidth, frameHeight, frameCount, height)}`);
+
   return { frameWidth, frameHeight, frameCount: Math.min(frameCount, available), rows };
+}
+
+/** Explique ce que le découpage déclaré laisse de côté, et comment le corriger. */
+function usage({ mode }: SpriteDef, frameWidth: number, frameHeight: number, frameCount: number, height: number): string {
+  const frame = `${frameWidth}×${frameHeight}`;
+  if (mode === 'single_png') return `« frameWidth » et « frameHeight » n’en montrent que ${frame} : retirez-les pour l’afficher en entier`;
+  if (mode === 'grid_4dir') return `4 lignes de ${frameCount} frames de ${frame} n’en couvrent que ${frameWidth * frameCount}×${frameHeight * 4}`;
+  const advice = height === frameHeight * 4 ? '. Ces quatre lignes sont peut-être quatre directions : essayez « grid_4dir »' : '';
+  return `${frameCount} ${frameCount > 1 ? 'frames' : 'frame'} de ${frame} n’en ${frameCount > 1 ? 'couvrent' : 'couvre'} que ${frameWidth * frameCount}×${frameHeight}${advice}`;
 }
