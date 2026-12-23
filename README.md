@@ -1,0 +1,77 @@
+# La Clairière
+
+Un ranch de petites créatures à observer, nourrir et câliner, en 2D pixel art. Jeu original, écrit avec Vite, TypeScript et Canvas 2D.
+
+Toutes les images, tous les réglages et tous les sons vivent dans [`public/assets/`](public/assets/) : remplacez un fichier, et le ranch change. Le mode d'emploi complet est dans [README_ASSETS.md](public/assets/README_ASSETS.md).
+
+## Lancer le jeu
+
+Il faut Node.js 20.19 ou plus récent (22.12 pour la version 22).
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Ouvrez ensuite l'adresse affichée, en général <http://localhost:5173>.
+
+| Commande | Rôle |
+| --- | --- |
+| `npm run dev` | Lance le jeu en développement |
+| `npm run typecheck` | Vérifie les types, sans rien produire |
+| `npm run build` | Vérifie les types puis fabrique le jeu dans `dist/` |
+| `npm run preview` | Sert le contenu de `dist/` pour l'essayer |
+| `npm run assets` | Recrée les images et sons provisoires **absents** |
+| `npm run assets:force` | Les recrée tous, en **écrasant** les vôtres |
+
+Le dossier `dist/` se dépose tel quel sur un hébergement statique, même dans un sous-dossier.
+
+## Jouer
+
+| Geste | Effet |
+| --- | --- |
+| Clic sur une créature | La caresser |
+| Glisser une créature | La soulever et la déposer ailleurs, ou sur le panneau Créatures pour l'envoyer en réserve |
+| Glisser le sol, flèches ou ZQSD | Déplacer la vue |
+| Molette, `+` et `−` | Zoomer |
+| `1` à `5` | Main, Nourriture, Balle, Cloche, Photo |
+| `C` | Panneau des créatures : enclos, réserve, adoption |
+| `N` | Teinte jour et nuit |
+| `M` | Son |
+| `F2` | Inspecteur d'assets |
+| `Échap` | Ranger l'outil, fermer |
+
+La partie s'enregistre toute seule dans le navigateur. Le bouton **Sauvegarde** permet de l'exporter dans un fichier `.json` et de l'importer ailleurs.
+
+## Le code
+
+```
+scripts/generate-placeholders.mjs   dessine les PNG et sons provisoires (fs et zlib uniquement)
+src/
+├── main.ts        démarrage
+├── game.ts        la partie : ce que l'interface et les outils peuvent demander au jeu
+├── core/          boucle de jeu, types, événements, calculs
+├── data/          lecture et vérification des trois fichiers JSON
+├── assets/        chargement par fetch(), découpe des planches, solutions de secours, sons
+├── world/         le ranch : terrain, chemins, créatures, objets, horloge
+├── ai/            machine à états des créatures, un fichier par comportement
+├── render/        dessin : sol, tri en profondeur, ombres, caméra, repères de debug
+├── input/         souris, doigt, clavier, et un fichier par outil
+├── save/          effectif, sauvegarde automatique, export et import
+├── ui/            barre d'outils, panneau des créatures, inspecteur, mode photo
+└── styles/        feuilles de style
+```
+
+| Pour… | Commencer par |
+| --- | --- |
+| Ajouter ou remplacer une espèce, une baie, un jouet, un décor | `public/assets/data/`, sans toucher au code |
+| Ajouter un comportement | un fichier dans `src/ai/behaviours/`, à déclarer dans `src/ai/states.ts` et `src/ai/brain.ts` |
+| Ajouter un outil | un fichier dans `src/input/tools/`, à déclarer dans `src/input/controller.ts` et `src/ui/toolbar.ts` |
+| Ajouter un champ à une fiche | `src/core/types.ts` puis le lecteur correspondant de `src/data/` |
+
+## Crédits
+
+Les dessins et les sons fournis sont originaux et produits par le script du projet. Les deux polices, [Jersey 10](https://github.com/scfried/soft-type-jersey) et [Nunito](https://github.com/googlefonts/nunito), sont distribuées sous licence SIL Open Font License 1.1.

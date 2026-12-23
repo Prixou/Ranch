@@ -1,0 +1,25 @@
+import type { ToastTone } from '../core/gameEvents';
+import type { Game } from '../game';
+import { h } from './dom';
+
+const DURATION_MS: Record<ToastTone, number> = { info: 3200, rare: 5200, warning: 6000 };
+const MAX_VISIBLE = 3;
+
+/** Messages brefs en haut de l'écran, lus aussi par les lecteurs d'écran. */
+export class Toasts {
+  readonly element = h('div', { class: 'toasts', attrs: { role: 'status', 'aria-live': 'polite' } });
+
+  constructor(game: Game) {
+    game.events.on('toast', ({ message, tone }) => this.show(message, tone));
+  }
+
+  private show(message: string, tone: ToastTone): void {
+    const toast = h('p', { class: `toast toast--${tone}` }, message);
+    this.element.append(toast);
+    while (this.element.childElementCount > MAX_VISIBLE) this.element.firstElementChild?.remove();
+    setTimeout(() => {
+      toast.classList.add('is-leaving');
+      setTimeout(() => toast.remove(), 250);
+    }, DURATION_MS[tone]);
+  }
+}

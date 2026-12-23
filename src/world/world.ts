@@ -1,0 +1,434 @@
+import { Director } from '../ai/director';
+import { switchState, think } from '../ai/brain';
+import type { SpriteBank } from '../assets/bank';
+import type { EventBus } from '../core/events';
+import type { GameEvents } from '../core/gameEvents';
+import { chance, clamp, damp, distance, randomBetween, TAU } from '../core/math';
+import type { CreatureRecord, EmoteKind, FoodDef, GameContent, Point, SoundId, ToyDef } from '../core/types';
+import type { Diagnostics } from '../data/diagnostics';
+import { RANCH_FILE } from '../data/ranch';
+import { unknownSpecies } from '../data/species';
+import { Actor } from './actor';
+import { DayClock } from './clock';
+import { colliders, placeDecor } from './decor';
+import { assignSlots, formationSlots, type Formation } from './formation';
+import { GRAVITY, launchTowards, stepBody, type Body } from './physics';
+import { Terrain } from './terrain';
+import { Food, FOOD_BITES, Toy, type DecorInstance, type Emote } from './things';
+
+const BELL_DURATION = 8;
+const FOOD_BOUNCE = 0.42;
+const FOOD_FRICTION = 6;
+const MAX_FLING_SPEED = 620;
+/** Une caresse trop rapprochée de la précédente compte peu : la patience paie. */
+const PET_COOLDOWN = 2.5;
+
+export interface BellCall extends Point {
+  startedAt: number;
+  endsAt: number;
+}
+
+/** L'enclos vivant : créatures présentes, objets au sol, décor et ambiance. */
+export class World {
+  terrain!: Terrain;
+  decor: DecorInstance[] = [];
+  readonly actors: Actor[] = [];
+  foods: Food[] = [];
+  toys: Toy[] = [];
+  emotes: Emote[] = [];
+  bellCall: BellCall | null = null;
+  readonly clock: DayClock;
+  /** Ambiance jour/nuit activée par le joueur. */
+  ambience = true;
+  /** Secondes de jeu écoulées depuis le lancement. */
+  time = 0;
+  private readonly director = new Director();
+  private readonly lastPetAt = new Map<string, number>();
+
+  constructor(
+    private content: GameContent,
+    private sprites: SpriteBank,
+    private readonly events: EventBus<GameEvents>,
+    private readonly diagnostics: Diagnostics,
+  ) {
+    this.clock = new DayClock(content.ranch.dayNight);
+    this.build();
+  }
+
+  /** Adopte des registres et des images relus, sans toucher aux créatures ni aux objets en jeu. */
+  applyContent(content: GameContent, sprites: SpriteBank): void {
+    this.content = content;
+    this.sprites = sprites;
+    this.clock.configure(content.ranch.dayNight);
+    this.build();
+    for (const actor of this.actors) {
+      actor.species = this.speciesOf(actor.record);
+      if (actor.mind.state === 'held' || actor.mind.state === 'falling') continue;
+      Object.assign(actor, this.terrain.nearestReachable(actor));
+      // Les anciens trajets n'ont plus de sens si la carte a changé.
+      if (actor.mind.path.length > 0) switchState(actor, this, 'idle');
+    }
+    this.foods = this.foods.filter((food) => this.refreshThing(food, content.items.foods));
+    this.toys = this.toys.filter((toy) => this.refreshThing(toy, content.items.toys));
+  }
+
+  get isNightTime(): boolean {
+    return this.ambience && this.clock.isNight;
+  }
+
+  update(dt: number): void {
+    this.time += dt;
+    this.clock.advance(dt);
+    this.director.update(this, dt);
+    for (const actor of this.actors) {
+      actor.wantX = 0;
+      actor.wantY = 0;
+      think(actor, this, dt);
+    }
+    this.keepApart(dt);
+    for (const actor of this.actors) this.move(actor, dt);
+    this.updateThings(dt);
+    this.updateEmotes(dt);
+    if (this.bellCall && this.time > this.bellCall.endsAt + 3) this.bellCall = null;
+  }
+
+  // ── Créatures ──────────────────────────────────────────────────────────────
+
+  /** Fait entrer une créature : à sa dernière position connue, sinon d'un bond depuis la grange. */
+  addActor(record: CreatureRecord, arriveAt?: Point): Actor {
+    const actor = new Actor(record, this.speciesOf(record));
+    this.actors.push(actor);
+    const { spawn } = this.content.ranch;
+    if (record.position && !arriveAt) {
+      Object.assign(actor, this.terrain.nearestReachable(record.position));
+      return actor;
+    }
+    const landing = arriveAt ?? this.terrain.randomReachable(spawn, 24, 90) ?? spawn;
+    Object.assign(actor, arriveAt ? { x: landing.x, y: landing.y, z: 60 } : { x: spawn.x, y: spawn.y });
+    actor.direction = 'down';
+    switchState(actor, this, 'falling', { slot: this.terrain.nearestReachable(landing) });
+    return actor;
+  }
+
+  removeActor(uid: string): void {
+    const index = this.actors.findIndex((actor) => actor.uid === uid);
+    if (index === -1) return;
+    const actor = this.actors[index]!;
+    // Repasser par « repos » libère la baie ou le jouet que la créature avait réservé.
+    switchState(actor, this, 'idle');
+    this.actors.splice(index, 1);
+  }
+
+  clear(): void {
+    this.actors.length = 0;
+    this.foods = [];
+    this.toys = [];
+    this.emotes = [];
+    this.bellCall = null;
+  }
+
+  pet(actor: Actor): void {
+    if (actor.mind.state === 'held' || actor.mind.state === 'falling') return;
+    const recent = this.time - (this.lastPetAt.get(actor.uid) ?? -Infinity) < PET_COOLDOWN;
+    this.lastPetAt.set(actor.uid, this.time);
+    this.befriend(actor, recent ? 0.5 : 2);
+    this.emote(actor, 'heart', 4);
+    // Les petites créatures ont une voix plus aiguë.
+    this.playSound('pet', clamp(16 / actor.species.hitboxRadius, 0.75, 1.35));
+    switchState(actor, this, 'happy');
+  }
+
+  lift(actor: Actor): void {
+    this.playSound('pickup');
+    switchState(actor, this, 'held', { slot: { x: actor.x, y: actor.y } });
+  }
+
+  carry(actor: Actor, ground: Point): void {
+    actor.mind.slot = { x: clamp(ground.x, 0, this.terrain.width), y: clamp(ground.y, 0, this.terrain.height) };
+  }
+
+  /** Repose la créature ; au-dessus de l'eau ou hors de l'enclos, elle rejoint le bord le plus proche. */
+  release(actor: Actor): void {
+    switchState(actor, this, 'falling', { slot: this.terrain.nearestReachable(actor) });
+  }
+
+  befriend(actor: Actor, points: number): void {
+    const before = actor.record.friendship;
+    actor.record.friendship = clamp(before + points, 0, 100);
+    if (actor.record.friendship !== before) this.events.emit('friendshipChanged', { uid: actor.uid });
+  }
+
+  findActor(uid: string | null): Actor | undefined {
+    return this.actors.find((actor) => actor.uid === uid);
+  }
+
+  /** Créature sous un point du monde ; la plus proche de l'écran l'emporte. */
+  actorAt(point: Point, tolerance = 0): Actor | null {
+    let found: Actor | null = null;
+    for (const actor of this.actors) {
+      const radius = actor.species.hitboxRadius;
+      const center = { x: actor.x, y: actor.y - actor.z - radius };
+      if (distance(point, center) <= radius + tolerance && (!found || actor.y > found.y)) found = actor;
+    }
+    return found;
+  }
+
+  // ── Cloche ─────────────────────────────────────────────────────────────────
+
+  ringBell(point: Point, formation: Formation): void {
+    const center = this.terrain.nearestReachable(point);
+    this.bellCall = { ...center, startedAt: this.time, endsAt: this.time + BELL_DURATION };
+    this.playSound('bell');
+    const guests = this.actors.filter((actor) => actor.mind.state !== 'held' && actor.mind.state !== 'falling');
+    const slots = formationSlots(formation, center, guests.length, this.terrain);
+    for (const [actor, slot] of assignSlots(guests, slots, center)) switchState(actor, this, 'gather', { slot });
+  }
+
+  // ── Nourriture et jouets ───────────────────────────────────────────────────
+
+  /** Lance une nourriture depuis la main du joueur (`from`) vers `target`. */
+  throwFood(def: FoodDef, from: Point, target: Point): void {
+    const food = new Food(def, from);
+    this.toss(food, target);
+    this.foods.push(food);
+    if (this.foods.length > this.content.ranch.limits.foods) {
+      const oldest = this.foods.findIndex((other) => other.eaterUid === null);
+      this.foods.splice(Math.max(0, oldest), 1);
+    }
+    this.playSound('pickup', 1.25);
+  }
+
+  /** Prend un bout de nourriture ; renvoie `true` quand elle est terminée. */
+  bite(food: Food, actor: Actor): boolean {
+    if (food.bitesLeft === FOOD_BITES) this.playSound('eat');
+    food.bitesLeft--;
+    if (food.bitesLeft > 0) return false;
+    this.foods = this.foods.filter((other) => other !== food);
+    const isFavorite = actor.species.favoriteFood === food.def.id;
+    actor.record.hunger = Math.max(0, actor.record.hunger - food.def.nutrition);
+    actor.record.energy = Math.min(1, actor.record.energy + 0.05);
+    this.befriend(actor, food.def.friendship * (isFavorite ? 2 : 1));
+    this.emote(actor, 'heart', isFavorite ? 4 : 1);
+    if (isFavorite) this.emote(actor, 'music');
+    return true;
+  }
+
+  /** Prépare un jouet dans la main du joueur ; au-delà de la limite, le plus ancien est repris. */
+  takeToy(def: ToyDef, at: Point): Toy {
+    if (this.toys.length >= this.content.ranch.limits.toys) this.toys.shift();
+    const toy = new Toy(def, at);
+    this.toys.push(toy);
+    this.holdToy(toy);
+    return toy;
+  }
+
+  holdToy(toy: Toy): void {
+    toy.isHeld = true;
+    toy.z = 16;
+    toy.vx = 0;
+    toy.vy = 0;
+    toy.vz = 0;
+    this.playSound('pickup', 1.1);
+  }
+
+  /** Lance un jouet tenu selon l'élan du geste. */
+  flingToy(toy: Toy, velocity: Point): void {
+    toy.isHeld = false;
+    toy.idleFor = 0;
+    Object.assign(toy, this.terrain.nearestReachable(toy));
+    const speed = Math.hypot(velocity.x, velocity.y);
+    const limit = speed > MAX_FLING_SPEED ? MAX_FLING_SPEED / speed : 1;
+    toy.vx = velocity.x * limit;
+    toy.vy = velocity.y * limit;
+    toy.vz = 120 + Math.min(speed, MAX_FLING_SPEED) * 0.3;
+  }
+
+  /** Coup de museau : le jouet repart à l'opposé de la créature, avec un peu de fantaisie. */
+  kick(toy: Toy, actor: Actor): void {
+    const angle = Math.atan2(toy.y - actor.y, toy.x - actor.x) + randomBetween(-0.7, 0.7);
+    const strength = randomBetween(130, 230);
+    toy.vx = Math.cos(angle) * strength;
+    toy.vy = Math.sin(angle) * strength;
+    toy.vz = randomBetween(150, 240);
+    toy.idleFor = 0;
+    if (chance(0.4)) this.befriend(actor, 0.5);
+    this.playSound('drop', 1.6, 0.5);
+  }
+
+  findFood(id: string | null): Food | undefined {
+    return this.foods.find((food) => food.id === id);
+  }
+
+  findToy(id: string | null): Toy | undefined {
+    return this.toys.find((toy) => toy.id === id);
+  }
+
+  toyAt(point: Point, tolerance = 4): Toy | null {
+    return this.toys.find((toy) => distance(point, { x: toy.x, y: toy.y - toy.z - toy.def.radius }) <= toy.def.radius + tolerance) ?? null;
+  }
+
+  // ── Émotes et sons ─────────────────────────────────────────────────────────
+
+  emote(actor: Actor, kind: EmoteKind, count = 1): void {
+    const height = this.headHeight(actor) + actor.z;
+    // Un Zzz s'attarde au-dessus du dormeur, les autres émotes s'envolent.
+    const [life, rise] = kind === 'zzz' ? [2.1, 13] : [1.3, 24];
+    for (let i = 0; i < count; i++) {
+      const spread = count > 1 ? 14 : 4;
+      this.emotes.push({
+        kind,
+        x: actor.x + randomBetween(-spread, spread),
+        y: actor.y,
+        z: height + randomBetween(0, count > 1 ? 8 : 2),
+        // Les émotes d'une même gerbe apparaissent en cascade.
+        age: -i * 0.09,
+        life: life * randomBetween(0.85, 1.15),
+        rise,
+        drift: randomBetween(-5, 5),
+        phase: Math.random() * TAU,
+      });
+    }
+  }
+
+  /** Hauteur du sommet visible de la créature au-dessus de ses pieds. */
+  headHeight(actor: Actor): number {
+    const { sheet } = this.sprites.animation(actor.species, 'idle', actor.record.variant);
+    return (sheet.frameHeight - sheet.visibleArea.y - actor.species.offsetY) * actor.species.scale;
+  }
+
+  playSound(id: SoundId, pitch = 1, volume = 1): void {
+    this.events.emit('sound', { id, pitch, volume });
+  }
+
+  // ── Rouages internes ───────────────────────────────────────────────────────
+
+  private build(): void {
+    this.terrain = new Terrain(this.content.ranch);
+    this.decor = placeDecor(this.content, this.sprites, this.terrain, this.diagnostics);
+    this.terrain.block(colliders(this.decor));
+    if (!this.terrain.hasWalkableArea) {
+      this.diagnostics.error(RANCH_FILE, 'aucun endroit praticable : vérifiez « walkableZones » et « obstacles ». Toute la carte est ouverte en attendant');
+      this.terrain.openEverything();
+    }
+  }
+
+  private speciesOf(record: CreatureRecord) {
+    return this.content.species.get(record.speciesId) ?? unknownSpecies(record.speciesId);
+  }
+
+  private refreshThing<Def extends { id: string }>(thing: Body & { def: Def }, defs: readonly Def[]): boolean {
+    const def = defs.find((candidate) => candidate.id === thing.def.id);
+    if (!def) return false;
+    thing.def = def;
+    if (!thing.soaring) Object.assign(thing, this.terrain.nearestReachable(thing));
+    return true;
+  }
+
+  private toss(body: Body, target: Point): void {
+    const landing = this.terrain.nearestReachable(target);
+    body.z = 30;
+    body.soaring = true;
+    launchTowards(body, landing, clamp(distance(body, landing) / 560, 0.4, 0.85));
+  }
+
+  private move(actor: Actor, dt: number): void {
+    if (actor.mind.state === 'held') {
+      actor.animate(dt, clamp(actor.vx * 0.004, -0.55, 0.55));
+      return;
+    }
+    if (actor.mind.state !== 'falling') {
+      actor.vx = damp(actor.vx, actor.wantX, 9, dt);
+      actor.vy = damp(actor.vy, actor.wantY, 9, dt);
+      this.shift(actor, actor.vx * dt, actor.vy * dt);
+      if (actor.speed > 5) actor.faceMovement();
+      if (!actor.isGrounded) {
+        actor.vz -= GRAVITY * dt;
+        actor.z += actor.vz * dt;
+        if (actor.z <= 0) {
+          actor.z = 0;
+          actor.vz = 0;
+          actor.jolt(3.5);
+        }
+      }
+    }
+    actor.animate(dt, 0);
+  }
+
+  /** Déplace en glissant le long des obstacles plutôt qu'en s'y arrêtant net. */
+  private shift(actor: Actor, dx: number, dy: number): void {
+    const { terrain } = this;
+    if (terrain.isWalkable(actor.x + dx, actor.y + dy)) {
+      actor.x += dx;
+      actor.y += dy;
+    } else if (terrain.isWalkable(actor.x + dx, actor.y)) {
+      actor.x += dx;
+    } else if (terrain.isWalkable(actor.x, actor.y + dy)) {
+      actor.y += dy;
+    }
+  }
+
+  /** Repousse en douceur les créatures qui se chevauchent ; celles qui sont occupées ne bougent pas. */
+  private keepApart(dt: number): void {
+    const { actors } = this;
+    const ease = Math.min(1, dt * 7);
+    for (let i = 0; i < actors.length; i++) {
+      for (let j = i + 1; j < actors.length; j++) {
+        const a = actors[i]!;
+        const b = actors[j]!;
+        const room = (a.species.hitboxRadius + b.species.hitboxRadius) * 0.8;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        if (Math.abs(dx) > room || Math.abs(dy) > room) continue;
+        const gap = Math.hypot(dx, dy);
+        if (gap >= room) continue;
+        const [weightA, weightB] = [pushWeight(a), pushWeight(b)];
+        const total = weightA + weightB;
+        if (total === 0) continue;
+        const angle = gap > 0.01 ? Math.atan2(dy, dx) : Math.random() * TAU;
+        const push = (room - gap) * ease;
+        const [px, py] = [Math.cos(angle) * push, Math.sin(angle) * push];
+        this.shift(a, (-px * weightA) / total, (-py * weightA) / total);
+        this.shift(b, (px * weightB) / total, (py * weightB) / total);
+      }
+    }
+  }
+
+  private updateThings(dt: number): void {
+    for (const food of this.foods) {
+      if (food.isResting) continue;
+      if (stepBody(food, this.terrain, dt, FOOD_BOUNCE, FOOD_FRICTION) === 'bounce') this.playSound('drop', 1.5, 0.35);
+    }
+    for (const toy of this.toys) {
+      if (toy.isHeld) continue;
+      if (toy.isResting) {
+        toy.idleFor += dt;
+        continue;
+      }
+      const impact = -toy.vz;
+      if (stepBody(toy, this.terrain, dt, toy.def.bounce, toy.def.friction) === 'bounce') this.playSound('drop', 1.4, clamp(impact / 500, 0.1, 0.6));
+      toy.angle += (toy.vx / toy.def.radius) * dt;
+    }
+  }
+
+  private updateEmotes(dt: number): void {
+    for (const emote of this.emotes) {
+      emote.age += dt;
+      if (emote.age < 0) continue;
+      emote.z += emote.rise * dt;
+      emote.x += emote.drift * dt;
+    }
+    this.emotes = this.emotes.filter((emote) => emote.age < emote.life);
+  }
+}
+
+function pushWeight(actor: Actor): number {
+  switch (actor.mind.state) {
+    case 'held':
+    case 'falling':
+    case 'sleep':
+    case 'eat':
+      return 0;
+    default:
+      return 1;
+  }
+}

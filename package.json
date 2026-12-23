@@ -1,0 +1,26 @@
+{
+  "name": "la-clairiere",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "La Clairière : un sanctuaire de petites créatures en 2D, entièrement pilotable depuis public/assets/.",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "assets": "node scripts/generate-placeholders.mjs",
+    "assets:force": "node scripts/generate-placeholders.mjs --force"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3",
+    "vite": "^8.4.5"
+  },
+  "dependencies": {
+    "@fontsource-variable/nunito": "^5.3.1",
+    "@fontsource/jersey-10": "^5.3.1"
+  }
+}

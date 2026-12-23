@@ -1,0 +1,349 @@
+import { AudioManager } from './assets/audio';
+import { SpriteBank } from './assets/bank';
+import { AssetLoader } from './assets/loader';
+import { EventBus } from './core/events';
+import type { GameEvents, ToastTone } from './core/gameEvents';
+import { chance, createUid, distance, pick } from './core/math';
+import type { CreatureLocation, CreatureRecord, FoodDef, GameContent, Point, SpeciesDef, ToyDef } from './core/types';
+import { loadContent } from './data/content';
+import { Diagnostics } from './data/diagnostics';
+import { unknownSpecies } from './data/species';
+import { Renderer, type ViewState } from './render/renderer';
+import { Roster } from './save/roster';
+import { cleanNickname, createSaveFile, DEFAULT_SETTINGS, parseSaveFile, type SaveFile, type Settings } from './save/saveFile';
+import { SaveStorage } from './save/storage';
+import type { Formation } from './world/formation';
+import { World } from './world/world';
+
+const AUTOSAVE_INTERVAL_MS = 10_000;
+const FALLBACK_STARTERS = 6;
+
+export type ToolId = 'hand' | 'food' | 'toy' | 'bell';
+
+/**
+ * Façade du jeu : assemble les modules et expose les actions du joueur. L'interface et les
+ * outils ne parlent qu'à cette classe et s'abonnent à `events` pour rester à jour.
+ */
+export class Game {
+  readonly view: ViewState = { selectedUid: null, preview: null, inspector: null };
+  readonly roster = new Roster();
+  readonly world: World;
+  readonly renderer: Renderer;
+  tool: ToolId = 'hand';
+  settings: Settings = { ...DEFAULT_SETTINGS };
+  /** Vrai si aucune partie n'était enregistrée dans ce navigateur. */
+  readonly isFirstVisit: boolean;
+  private readonly storage = new SaveStorage();
+  private storageWarned = false;
+  /** Premiers pensionnaires en attente : creatures.json était illisible au moment de les créer. */
+  private awaitsStarters = false;
+
+  private constructor(
+    readonly events: EventBus<GameEvents>,
+    readonly diagnostics: Diagnostics,
+    readonly audio: AudioManager,
+    private readonly loader: AssetLoader,
+    canvas: HTMLCanvasElement,
+    public content: GameContent,
+    public sprites: SpriteBank,
+    /** Registres illisibles au démarrage, à signaler au joueur. */
+    readonly startupFailures: readonly string[],
+  ) {
+    this.world = new World(content, sprites, events, diagnostics);
+    this.renderer = new Renderer(canvas, this.world, sprites);
+    events.on('sound', ({ id, pitch, volume }) => audio.play(id, { pitch, volume }));
+    const save = this.storage.read();
+    this.isFirstVisit = save === null;
+    this.restore(save);
+    this.renderer.camera.centerOn(content.ranch.view);
+  }
+
+  static async load(canvas: HTMLCanvasElement, onProgress: (done: number, total: number) => void): Promise<Game> {
+    const diagnostics = new Diagnostics();
+    const loader = new AssetLoader();
+    const audio = new AudioManager();
+    const { content, failures } = await loadContent(loader, diagnostics);
+    const sprites = await SpriteBank.load(content, loader, diagnostics, onProgress);
+    // Les sons arrivent quand ils peuvent : ils ne retardent jamais l'ouverture du ranch.
+    void audio.load(content.ranch.sounds, loader);
+    return new Game(new EventBus<GameEvents>(), diagnostics, audio, loader, canvas, content, sprites, failures);
+  }
+
+  // ── Boucle ─────────────────────────────────────────────────────────────────
+
+  update(dt: number): void {
+    this.world.update(dt);
+    this.renderer.camera.update(dt);
+  }
+
+  render(): void {
+    this.renderer.draw(this.view);
+  }
+
+  // ── Créatures ──────────────────────────────────────────────────────────────
+
+  speciesOf(record: CreatureRecord): SpeciesDef {
+    return this.content.species.get(record.speciesId) ?? unknownSpecies(record.speciesId);
+  }
+
+  get activeLimit(): number {
+    return this.content.ranch.limits.activeCreatures;
+  }
+
+  get hasRoom(): boolean {
+    return this.roster.in('active').length < this.activeLimit;
+  }
+
+  /** Accueille une nouvelle créature ; elle rejoint la réserve si l'enclos est complet. */
+  adopt(speciesId: string, variant?: boolean): CreatureRecord | null {
+    const species = this.content.species.get(speciesId);
+    if (!species) return null;
+    const record: CreatureRecord = {
+      uid: createUid('c'),
+      speciesId,
+      nickname: this.freshNickname(species),
+      variant: variant ?? chance(species.variantChance),
+      friendship: 0,
+      hunger: 0.35 + Math.random() * 0.3,
+      energy: 0.6 + Math.random() * 0.4,
+      location: this.hasRoom ? 'active' : 'reserve',
+      position: null,
+      adoptedAt: Date.now(),
+    };
+    this.roster.add(record);
+    if (record.location === 'active') this.world.addActor(record);
+    this.events.emit('rosterChanged', undefined);
+    const place = record.location === 'active' ? 'rejoint l’enclos' : 'attend en réserve (enclos complet)';
+    if (record.variant) this.toast(`${record.nickname} ${place}. Une variante rare !`, 'rare');
+    else this.toast(`${record.nickname} ${place}.`);
+    this.save();
+    return record;
+  }
+
+  /** Transfère une créature entre l'enclos et la réserve. `arriveAt` : point d'arrivée choisi au ranch. */
+  transfer(uid: string, location: CreatureLocation, arriveAt?: Point): boolean {
+    return this.transferAll([uid], location, arriveAt) === 1;
+  }
+
+  /** Transfère plusieurs créatures, dans la limite des places libres ; renvoie combien ont bougé. */
+  transferAll(uids: readonly string[], location: CreatureLocation, arriveAt?: Point): number {
+    let moved = 0;
+    for (const uid of uids) {
+      const record = this.roster.find(uid);
+      if (!record || record.location === location) continue;
+      if (location === 'active' && !this.hasRoom) {
+        this.toast(`L’enclos est complet (${this.activeLimit} créatures). Envoyez d’abord quelqu’un en réserve.`, 'warning');
+        break;
+      }
+      record.location = location;
+      record.position = null;
+      if (location === 'active') this.world.addActor(record, arriveAt);
+      else this.world.removeActor(uid);
+      moved++;
+    }
+    if (moved > 0) {
+      this.events.emit('rosterChanged', undefined);
+      this.save();
+    }
+    return moved;
+  }
+
+  rename(uid: string, nickname: string): void {
+    const record = this.roster.find(uid);
+    if (!record) return;
+    const name = cleanNickname(nickname) || this.speciesOf(record).name;
+    if (name === record.nickname) return;
+    record.nickname = name;
+    this.events.emit('rosterChanged', undefined);
+    this.save();
+  }
+
+  /** Départ définitif. */
+  release(uid: string): void {
+    const record = this.roster.find(uid);
+    if (!record) return;
+    this.world.removeActor(uid);
+    this.roster.remove(uid);
+    if (this.view.selectedUid === uid) this.select(null);
+    this.events.emit('rosterChanged', undefined);
+    this.toast(`${record.nickname} repart vers de nouvelles aventures.`);
+    this.save();
+  }
+
+  select(uid: string | null): void {
+    if (this.view.selectedUid === uid) return;
+    this.view.selectedUid = uid;
+    this.events.emit('selectionChanged', { uid });
+  }
+
+  /** Amène la caméra sur une créature présente au ranch. */
+  locate(uid: string): void {
+    const actor = this.world.findActor(uid);
+    if (actor) this.renderer.camera.glideTo(actor);
+  }
+
+  // ── Outils et réglages ─────────────────────────────────────────────────────
+
+  chooseTool(tool: ToolId): void {
+    if (this.tool === tool) return;
+    this.tool = tool;
+    this.view.preview = null;
+    this.events.emit('toolChanged', undefined);
+  }
+
+  get food(): FoodDef | undefined {
+    const { foods } = this.content.items;
+    return foods.find((food) => food.id === this.settings.foodId) ?? foods[0];
+  }
+
+  get toy(): ToyDef | undefined {
+    const { toys } = this.content.items;
+    return toys.find((toy) => toy.id === this.settings.toyId) ?? toys[0];
+  }
+
+  ringBell(at: Point): void {
+    this.world.ringBell(at, this.settings.formation);
+  }
+
+  setFormation(formation: Formation): void {
+    this.changeSettings({ formation });
+  }
+
+  changeSettings(changes: Partial<Settings>): void {
+    Object.assign(this.settings, changes);
+    this.applySettings();
+    this.save();
+  }
+
+  toast(message: string, tone: ToastTone = 'info'): void {
+    this.events.emit('toast', { message, tone });
+  }
+
+  // ── Assets ─────────────────────────────────────────────────────────────────
+
+  /**
+   * Relit tous les fichiers de public/assets/ sans interrompre la partie. Si un registre est
+   * illisible, l'ancien contenu reste en place et l'erreur est renvoyée pour affichage.
+   */
+  async reloadAssets(): Promise<string[]> {
+    this.loader.refresh();
+    const { content, failures } = await loadContent(this.loader, this.diagnostics);
+    if (failures.length > 0) return failures;
+    const sprites = await SpriteBank.load(content, this.loader, this.diagnostics);
+    this.content = content;
+    this.sprites = sprites;
+    this.world.applyContent(content, sprites);
+    this.renderer.refresh(sprites);
+    void this.audio.load(content.ranch.sounds, this.loader);
+    this.events.emit('contentReloaded', undefined);
+    if (this.awaitsStarters) this.restore(null);
+    return [];
+  }
+
+  /** Adresse d'une image chargée, pour la feuille de style de l'interface. */
+  imageUrl(image: Parameters<AssetLoader['objectUrl']>[0]): string {
+    return this.loader.objectUrl(image);
+  }
+
+  // ── Sauvegarde ─────────────────────────────────────────────────────────────
+
+  startAutosave(): void {
+    setInterval(() => this.save(), AUTOSAVE_INTERVAL_MS);
+    // Fermeture d'onglet, changement d'application sur mobile : dernier moment fiable pour écrire.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') this.save();
+    });
+    window.addEventListener('pagehide', () => this.save());
+  }
+
+  save(): void {
+    if (this.awaitsStarters || this.storage.write(this.snapshot()) || this.storageWarned) return;
+    this.storageWarned = true;
+    this.toast('Le navigateur refuse d’enregistrer la partie. Pensez à exporter la sauvegarde.', 'warning');
+  }
+
+  snapshot(): SaveFile {
+    for (const actor of this.world.actors) {
+      const resting = actor.mind.state === 'held' || actor.mind.state === 'falling' ? this.world.terrain.nearestReachable(actor) : actor;
+      actor.record.position = { x: Math.round(resting.x), y: Math.round(resting.y) };
+    }
+    const { hour, day } = this.world.clock;
+    return createSaveFile(this.roster.all, { hour, day }, this.settings);
+  }
+
+  /** Vérifie un fichier de sauvegarde sans l'appliquer ; lève une erreur explicite s'il est inutilisable. */
+  async readSaveFile(file: File): Promise<SaveFile> {
+    return parseSaveFile(await file.text());
+  }
+
+  /** Remplace la partie en cours par une sauvegarde importée. */
+  importSave(save: SaveFile): void {
+    this.restore(save);
+    this.save();
+  }
+
+  private restore(save: SaveFile | null): void {
+    this.world.clear();
+    this.select(null);
+    this.awaitsStarters = !save && this.content.species.size === 0;
+    if (save) {
+      this.settings = { ...save.settings };
+      this.world.clock.hour = save.clock.hour;
+      this.world.clock.day = save.clock.day;
+      this.roster.replaceAll(save.creatures);
+    } else {
+      this.settings = { ...DEFAULT_SETTINGS, dayNight: this.content.ranch.dayNight.enabled };
+      this.roster.replaceAll(this.createStarters());
+    }
+    // Une limite abaissée depuis (ou un fichier importé) ne doit pas surcharger l'enclos.
+    this.roster.in('active').slice(this.activeLimit).forEach((record) => (record.location = 'reserve'));
+    for (const record of this.roster.in('active')) this.world.addActor(record);
+    this.applySettings();
+    this.events.emit('rosterChanged', undefined);
+  }
+
+  /** Premiers pensionnaires : ceux de ranch_config.json, sinon les premières espèces du registre. */
+  private createStarters(): CreatureRecord[] {
+    const { species, ranch } = this.content;
+    const wanted = ranch.starters.filter((id) => species.has(id));
+    const starters = wanted.length > 0 ? wanted : [...species.keys()].slice(0, FALLBACK_STARTERS);
+    const taken = new Set<string>();
+    const places: Point[] = [];
+    return starters.map((speciesId) => {
+      const nickname = this.freshNickname(species.get(speciesId)!, taken);
+      taken.add(nickname);
+      const position = this.starterPlace(places);
+      places.push(position);
+      return { uid: createUid('c'), speciesId, nickname, variant: false, friendship: 0, hunger: 0.3 + Math.random() * 0.35, energy: 0.6 + Math.random() * 0.4, location: 'active', position, adoptedAt: Date.now() };
+    });
+  }
+
+  /** Place libre dans la vue d'ouverture : la plus à l'écart des pensionnaires déjà installés. */
+  private starterPlace(others: readonly Point[]): Point {
+    const { view } = this.content.ranch;
+    const room = (point: Point): number => Math.min(Number.MAX_VALUE, ...others.map((other) => distance(point, other)));
+    let best: Point | null = null;
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const point = this.world.terrain.randomReachable(view, 20, 170);
+      if (point && (!best || room(point) > room(best))) best = point;
+    }
+    return best ?? view;
+  }
+
+  /** Surnom encore libre, tiré de la liste de ranch_config.json (« Noisette 2 » quand elle est épuisée). */
+  private freshNickname(species: SpeciesDef, taken: ReadonlySet<string> = new Set()): string {
+    const used = new Set([...taken, ...this.roster.all.map((record) => record.nickname)]);
+    const { nicknames } = this.content.ranch;
+    const names = (nicknames.length > 0 ? nicknames : [species.name]).map(cleanNickname);
+    for (let number = 1; ; number++) {
+      const free = pick(names.map((name) => (number === 1 ? name : `${name} ${number}`)).filter((name) => !used.has(name)));
+      if (free) return free;
+    }
+  }
+
+  private applySettings(): void {
+    this.world.ambience = this.settings.dayNight;
+    this.audio.muted = this.settings.muted;
+    this.events.emit('settingsChanged', undefined);
+  }
+}

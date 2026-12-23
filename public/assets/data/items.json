@@ -1,0 +1,17 @@
+{
+  "_aide": "Nourritures, jouets et décorations. « hueShift » fait tourner la teinte dominante : un seul PNG peut donner plusieurs objets.",
+  "foods": [
+    { "id": "food_berry", "name": "Baie rouge", "file": "items/food_berry.png", "scale": 1, "offsetY": 0, "shadowRadius": 5, "nutrition": 0.35, "friendship": 2 },
+    { "id": "food_berry_blue", "name": "Baie bleue", "file": "items/food_berry.png", "hueShift": 230, "scale": 1, "offsetY": 0, "shadowRadius": 5, "nutrition": 0.35, "friendship": 2 },
+    { "id": "food_berry_gold", "name": "Baie dorée", "file": "items/food_berry.png", "hueShift": 55, "scale": 1, "offsetY": 0, "shadowRadius": 5, "nutrition": 0.35, "friendship": 2 }
+  ],
+  "toys": [
+    { "id": "toy_ball", "name": "Ballon", "file": "items/toy_ball.png", "scale": 1, "offsetY": 0, "shadowRadius": 6, "radius": 7, "bounce": 0.7, "friction": 0.9 }
+  ],
+  "decorations": [
+    { "id": "fence", "name": "Clôture", "file": "environment/fence.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
+    { "id": "barn", "name": "Grange", "file": "environment/barn.png", "scale": 1, "offsetY": 0, "shadowRadius": 0, "collider": { "width": 148, "height": 104 } },
+    { "id": "tree", "name": "Arbre", "file": "environment/tree.png", "scale": 1, "offsetY": 0, "shadowRadius": 20, "collider": { "width": 18, "height": 10 } },
+    { "id": "decor_flower", "name": "Fleurs", "file": "environment/decor_flower.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 }
+  ]
+}

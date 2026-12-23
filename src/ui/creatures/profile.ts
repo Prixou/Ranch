@@ -1,0 +1,147 @@
+import type { CreatureRecord } from '../../core/types';
+import type { Game } from '../../game';
+import { NICKNAME_MAX_LENGTH } from '../../save/saveFile';
+import { confirmDialog } from '../dialogs';
+import { button, h, setText } from '../dom';
+import { hearts, updateHearts } from '../hearts';
+import { sheetIcon, speciesPortrait } from '../images';
+import { describeMood } from './mood';
+
+const PORTRAIT_SIZE = 80;
+const FOOD_ICON_SIZE = 32;
+/** Au-delà, le surnom s'écrit plus petit pour rester entier dans la fiche. */
+const LONG_NICKNAME = 11;
+
+/** Fiche de la créature sélectionnée : surnom, amitié, goûts et actions. */
+export class ProfileCard {
+  private readonly portrait = h('div', { class: 'profile__portrait' });
+  private readonly nickname = h('input', {
+    class: 'profile__name',
+    type: 'text',
+    maxLength: NICKNAME_MAX_LENGTH,
+    autocomplete: 'off',
+    spellcheck: false,
+    attrs: { 'aria-label': 'Surnom' },
+    title: 'Cliquer pour renommer',
+  });
+  private readonly species = h('p', { class: 'profile__species' });
+  private readonly rare = h('span', { class: 'badge badge--rare' }, 'Variante rare');
+  private readonly gauge = hearts(0);
+  private readonly mood = h('p', { class: 'profile__mood' });
+  private readonly description = h('p', { class: 'profile__description' });
+  private readonly favorite = h('p', { class: 'profile__favorite' });
+  private readonly since = h('p', { class: 'profile__since' });
+  private readonly petButton = button('Caresser', () => this.pet());
+  private readonly moveButton = button('', () => this.move());
+  private readonly releaseButton = button('Relâcher…', () => void this.release(), 'button button--quiet');
+  readonly element: HTMLElement;
+
+  constructor(private readonly game: Game) {
+    this.nickname.addEventListener('change', () => this.rename());
+    this.nickname.addEventListener('input', () => this.fitNickname());
+    this.nickname.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && this.record) this.showNickname(this.record.nickname);
+      if (event.key === 'Enter' || event.key === 'Escape') this.nickname.blur();
+    });
+    this.element = h(
+      'section',
+      { class: 'profile frame', hidden: true, attrs: { 'aria-label': 'Fiche de la créature' } },
+      button('×', () => this.game.select(null), 'button button--close'),
+      h('div', { class: 'profile__head' }, this.portrait, h('div', { class: 'profile__identity' }, this.nickname, this.species, this.gauge)),
+      this.rare,
+      this.mood,
+      this.description,
+      this.favorite,
+      this.since,
+      h('div', { class: 'profile__actions' }, this.petButton, this.moveButton, this.releaseButton),
+    );
+    this.element.firstElementChild?.setAttribute('aria-label', 'Fermer la fiche');
+
+    const { events } = game;
+    events.on('selectionChanged', () => this.render());
+    events.on('rosterChanged', () => this.render());
+    events.on('contentReloaded', () => this.render());
+    events.on('speciesEdited', () => this.renderPortrait());
+    events.on('friendshipChanged', ({ uid }) => {
+      if (this.record?.uid === uid) updateHearts(this.gauge, this.record.friendship);
+    });
+  }
+
+  update(): void {
+    const { record } = this;
+    if (record) setText(this.mood, describeMood(record, this.game.world.findActor(record.uid)));
+  }
+
+  private get record(): CreatureRecord | undefined {
+    return this.game.roster.find(this.game.view.selectedUid);
+  }
+
+  private render(): void {
+    const { game, record } = this;
+    this.element.hidden = !record;
+    if (!record) return;
+    const species = game.speciesOf(record);
+    // Ne pas écraser un surnom en cours de saisie.
+    if (document.activeElement !== this.nickname) this.showNickname(record.nickname);
+    setText(this.species, `${species.name} · ${species.category}`);
+    this.rare.hidden = !record.variant;
+    updateHearts(this.gauge, record.friendship);
+    setText(this.description, species.description);
+    this.description.hidden = species.description === '';
+    this.renderPortrait();
+    this.renderFavorite(species.favoriteFood);
+    setText(this.since, `Au ranch depuis le ${new Date(record.adoptedAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}`);
+    this.petButton.hidden = record.location !== 'active';
+    setText(this.moveButton, record.location === 'active' ? 'Envoyer en réserve' : 'Faire venir au ranch');
+  }
+
+  private renderPortrait(): void {
+    const { game, record } = this;
+    if (record) this.portrait.replaceChildren(speciesPortrait(game, game.speciesOf(record), record.variant, PORTRAIT_SIZE));
+  }
+
+  private renderFavorite(foodId: string | null): void {
+    const food = this.game.content.items.foods.find(({ id }) => id === foodId);
+    this.favorite.hidden = !food;
+    if (food) this.favorite.replaceChildren(sheetIcon(this.game.sprites.item(food), FOOD_ICON_SIZE), `Raffole de : ${food.name.toLocaleLowerCase('fr')}`);
+  }
+
+  private rename(): void {
+    const { record } = this;
+    if (!record) return;
+    this.game.rename(record.uid, this.nickname.value);
+    // Le surnom a pu être nettoyé, ou refusé s'il était vide.
+    this.showNickname(record.nickname);
+  }
+
+  private showNickname(nickname: string): void {
+    this.nickname.value = nickname;
+    this.fitNickname();
+  }
+
+  private fitNickname(): void {
+    this.nickname.classList.toggle('is-long', this.nickname.value.length > LONG_NICKNAME);
+  }
+
+  private pet(): void {
+    const actor = this.game.world.findActor(this.game.view.selectedUid);
+    if (actor) this.game.world.pet(actor);
+  }
+
+  private move(): void {
+    const { record } = this;
+    if (record) this.game.transfer(record.uid, record.location === 'active' ? 'reserve' : 'active');
+  }
+
+  private async release(): Promise<void> {
+    const { record } = this;
+    if (!record) return;
+    const confirmed = await confirmDialog({
+      title: `Relâcher ${record.nickname} ?`,
+      details: [h('p', {}, `${record.nickname} quittera définitivement le ranch. Pour faire de la place sans lui dire adieu, choisissez plutôt la réserve.`)],
+      confirmLabel: 'Relâcher',
+      cancelLabel: 'Garder',
+    });
+    if (confirmed) this.game.release(record.uid);
+  }
+}

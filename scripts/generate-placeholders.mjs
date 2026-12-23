@@ -1,0 +1,1354 @@
+#!/usr/bin/env node
+/**
+ * generate-placeholders.mjs — fabrique les assets provisoires du ranch.
+ *
+ * Aucune dépendance : seulement `fs` et `zlib`, fournis avec Node.
+ *
+ *   node scripts/generate-placeholders.mjs                      crée uniquement les fichiers ABSENTS
+ *   node scripts/generate-placeholders.mjs --force              régénère tout (écrase vos propres images !)
+ *   node scripts/generate-placeholders.mjs --only=blob_vert     se limite aux chemins contenant ce texte
+ *   node scripts/generate-placeholders.mjs --out=./essai        écrit dans un autre dossier
+ *
+ * Le script ne sert qu'à produire des fichiers de départ : le jeu, lui, ne connaît que
+ * les .png et .wav présents dans public/assets/. Remplacez-les librement.
+ */
+import fs from 'node:fs';
+import zlib from 'node:zlib';
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 1. Encodeur PNG (RGBA 8 bits)
+// ═════════════════════════════════════════════════════════════════════════════
+
+const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+
+function crc32(buffer) {
+  let c = 0xffffffff;
+  for (const byte of buffer) c = CRC_TABLE[(c ^ byte) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function pngChunk(type, data) {
+  const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+  const length = Buffer.alloc(4);
+  length.writeUInt32BE(data.length);
+  const checksum = Buffer.alloc(4);
+  checksum.writeUInt32BE(crc32(body));
+  return Buffer.concat([length, body, checksum]);
+}
+
+function encodePng({ width, height, data }) {
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header[8] = 8; // bits par canal
+  header[9] = 6; // couleur + transparence (RGBA)
+
+  // Chaque ligne est précédée d'un octet de filtre (0 = aucun).
+  const stride = width * 4;
+  const raw = Buffer.alloc((stride + 1) * height);
+  for (let y = 0; y < height; y++) {
+    Buffer.from(data.buffer, data.byteOffset + y * stride, stride).copy(raw, y * (stride + 1) + 1);
+  }
+
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pngChunk('IHDR', header),
+    pngChunk('IDAT', zlib.deflateSync(raw, { level: 9 })),
+    pngChunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 2. Boîte à outils pixel art
+// ═════════════════════════════════════════════════════════════════════════════
+
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const lerp = (a, b, t) => a + (b - a) * t;
+const TAU = Math.PI * 2;
+
+/** Générateur pseudo-aléatoire déterministe : même graine, mêmes images à chaque exécution. */
+function random(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const colorCache = new Map();
+/** '#rrggbb' ou '#rrggbbaa' (ou tableau déjà converti) → [r, g, b, a]. */
+function rgba(color) {
+  if (Array.isArray(color)) return color.length === 4 ? color : [...color, 255];
+  let parsed = colorCache.get(color);
+  if (!parsed) {
+    const value = color.slice(1);
+    parsed = [0, 2, 4, 6].map((i) => (i < value.length ? parseInt(value.slice(i, i + 2), 16) : 255));
+    colorCache.set(color, parsed);
+  }
+  return parsed;
+}
+
+/** Mélange linéaire de deux couleurs. */
+const mix = (a, b, t) => {
+  const ca = rgba(a);
+  const cb = rgba(b);
+  return ca.map((channel, i) => Math.round(lerp(channel, cb[i], t)));
+};
+
+/**
+ * Peintre « volume » : éclaire une forme comme une bille, lumière en haut à gauche.
+ * `ramp` va du plus sombre au plus clair. À passer comme couleur à ellipse(), polygon()…
+ */
+const lit = (ramp, { light = [-0.5, -0.75], depth = 0.55, offset = 0 } = {}) => (x, y, u, v) => {
+  const nz = Math.sqrt(Math.max(0, 1 - u * u - v * v));
+  const intensity = (u * light[0] + v * light[1] + nz * depth + 1) / 2 + offset;
+  return ramp[Math.floor(clamp(intensity, 0, 0.9999) * ramp.length)];
+};
+
+/**
+ * Petite image RGBA avec des primitives sans anticrénelage.
+ * Toutes les formes acceptent soit une couleur, soit un peintre `(x, y, u, v) => couleur | null`
+ * où (u, v) ∈ [-1, 1] repère le pixel dans la forme.
+ */
+class Raster {
+  constructor(width, height) {
+    this.width = width;
+    this.height = height;
+    this.data = new Uint8ClampedArray(width * height * 4);
+  }
+
+  /** Pose un pixel ; une couleur semi-transparente se mélange avec le dessous. */
+  set(x, y, color) {
+    x = Math.floor(x);
+    y = Math.floor(y);
+    if (color == null || x < 0 || y < 0 || x >= this.width || y >= this.height) return this;
+    const [r, g, b, a] = rgba(color);
+    const i = (y * this.width + x) * 4;
+    const under = this.data[i + 3] / 255;
+    const over = a / 255;
+    const alpha = over + under * (1 - over);
+    if (alpha === 0) return this;
+    const blend = (top, bottom) => (top * over + bottom * under * (1 - over)) / alpha;
+    this.data[i] = blend(r, this.data[i]);
+    this.data[i + 1] = blend(g, this.data[i + 1]);
+    this.data[i + 2] = blend(b, this.data[i + 2]);
+    this.data[i + 3] = alpha * 255;
+    return this;
+  }
+
+  get(x, y) {
+    if (x < 0 || y < 0 || x >= this.width || y >= this.height) return [0, 0, 0, 0];
+    const i = (y * this.width + x) * 4;
+    return [...this.data.slice(i, i + 4)];
+  }
+
+  opaque(x, y) {
+    return x >= 0 && y >= 0 && x < this.width && y < this.height && this.data[(y * this.width + x) * 4 + 3] > 0;
+  }
+
+  /** Remplit tous les pixels dont le centre vérifie `inside(px, py)` dans la boîte donnée. */
+  fill(x0, y0, x1, y1, inside, paint) {
+    const cx = (x0 + x1) / 2;
+    const cy = (y0 + y1) / 2;
+    const rx = Math.max(0.5, (x1 - x0) / 2);
+    const ry = Math.max(0.5, (y1 - y0) / 2);
+    for (let y = Math.floor(y0); y <= Math.ceil(y1); y++) {
+      for (let x = Math.floor(x0); x <= Math.ceil(x1); x++) {
+        const px = x + 0.5;
+        const py = y + 0.5;
+        if (!inside(px, py)) continue;
+        this.set(x, y, typeof paint === 'function' ? paint(x, y, (px - cx) / rx, (py - cy) / ry) : paint);
+      }
+    }
+    return this;
+  }
+
+  rect(x, y, width, height, paint) {
+    return this.fill(x, y, x + width, y + height, (px, py) => px > x && px < x + width && py > y && py < y + height, paint);
+  }
+
+  ellipse(cx, cy, rx, ry, paint) {
+    return this.fill(cx - rx, cy - ry, cx + rx, cy + ry, (px, py) => ((px - cx) / rx) ** 2 + ((py - cy) / ry) ** 2 <= 1, paint);
+  }
+
+  polygon(points, paint) {
+    const xs = points.map((p) => p[0]);
+    const ys = points.map((p) => p[1]);
+    const inside = (px, py) => {
+      let hit = false;
+      for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+        const [xi, yi] = points[i];
+        const [xj, yj] = points[j];
+        if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) hit = !hit;
+      }
+      return hit;
+    };
+    return this.fill(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), inside, paint);
+  }
+
+  line(x0, y0, x1, y1, color) {
+    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
+    for (let i = 0; i <= steps; i++) this.set(Math.round(lerp(x0, x1, i / steps)), Math.round(lerp(y0, y1, i / steps)), color);
+    return this;
+  }
+
+  /**
+   * Trait épais le long d'une courbe de Bézier quadratique, rayon interpolé de r0 à r1 :
+   * idéal pour queues, oreilles, pattes et branches.
+   */
+  stroke([x0, y0], [cx, cy], [x1, y1], r0, r1, paint) {
+    const steps = 24;
+    const dots = Array.from({ length: steps + 1 }, (_, i) => {
+      const t = i / steps;
+      const k = 1 - t;
+      return [k * k * x0 + 2 * k * t * cx + t * t * x1, k * k * y0 + 2 * k * t * cy + t * t * y1, lerp(r0, r1, t)];
+    });
+    const minX = Math.min(...dots.map((d) => d[0] - d[2]));
+    const maxX = Math.max(...dots.map((d) => d[0] + d[2]));
+    const minY = Math.min(...dots.map((d) => d[1] - d[2]));
+    const maxY = Math.max(...dots.map((d) => d[1] + d[2]));
+    return this.fill(minX, minY, maxX, maxY, (px, py) => dots.some(([dx, dy, r]) => (px - dx) ** 2 + (py - dy) ** 2 <= r * r), paint);
+  }
+
+  /** Recopie une autre image (transparence respectée), éventuellement en miroir. */
+  blit(source, dx = 0, dy = 0, { flipX = false } = {}) {
+    for (let y = 0; y < source.height; y++) {
+      for (let x = 0; x < source.width; x++) {
+        if (source.opaque(x, y)) this.set(dx + (flipX ? source.width - 1 - x : x), dy + y, source.get(x, y));
+      }
+    }
+    return this;
+  }
+
+  /**
+   * Contour extérieur d'un pixel. Par défaut chaque pixel de contour est une version
+   * très assombrie de la couleur voisine : plus doux qu'un liseré noir uniforme.
+   */
+  outline(color = (neighbour) => mix(neighbour, '#2a1b3d', 0.68)) {
+    const added = [];
+    for (let y = 0; y < this.height; y++) {
+      for (let x = 0; x < this.width; x++) {
+        if (this.opaque(x, y)) continue;
+        const from = [[0, -1], [-1, 0], [1, 0], [0, 1]].find(([ox, oy]) => this.opaque(x + ox, y + oy));
+        if (from) added.push([x, y, typeof color === 'function' ? color(this.get(x + from[0], y + from[1])) : color]);
+      }
+    }
+    for (const [x, y, c] of added) this.set(x, y, c);
+    return this;
+  }
+}
+
+/** Assemble une planche : `draw(frame, colonne, ligne)` remplit chaque case. */
+function sheet(frameWidth, frameHeight, columns, rows, draw) {
+  const result = new Raster(frameWidth * columns, frameHeight * rows);
+  for (let row = 0; row < rows; row++) {
+    for (let column = 0; column < columns; column++) {
+      const frame = new Raster(frameWidth, frameHeight);
+      draw(frame, column, row);
+      result.blit(frame, column * frameWidth, row * frameHeight);
+    }
+  }
+  return result;
+}
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 3. Dessins
+// ═════════════════════════════════════════════════════════════════════════════
+
+// ── 3.1 Palette « peluche gourmande » ───────────────────────────────────────
+
+/** Registre teinte → [rampe, rang] : plis et contours restent dans leur famille, jamais gris. */
+const FAMILLES = new Map();
+
+/** Déclare une rampe de 5 tons, de l'ombre (plus froide) à l'éclat (plus chaud). */
+function rampe(text) {
+  const tones = text.split(' ');
+  tones.forEach((tone, i) => FAMILLES.set(String(rgba(tone)), [tones, i]));
+  return tones;
+}
+
+const MENTHE = rampe('#2f8f96 #4cbfa6 #7fe3ba #b4f7d0 #f0fff2');
+const MIEL = rampe('#b8603a #e8923a #ffc14d #ffdf86 #fff9dc');
+const FRAMBOISE = rampe('#8a2558 #c43c70 #ec6488 #ff9bab #ffdcd8');
+const ROUX = rampe('#a8443f #d9683f #f7934f #ffb870 #ffdca4');
+const CREME = rampe('#c2928f #eccbae #fdebd0 #fff7e6 #fffffa');
+const CACAO = rampe('#4a2a3c #6b3f45 #8f5a50 #b57d63 #d6a582');
+const GIVRE = rampe('#5a6c9e #8299c4 #aec4e2 #d3e4f5 #f4fbff');
+const PRUNE = rampe('#4c2c68 #6e4087 #935aa4 #b77fc0 #dcaedb');
+const MAUVE = rampe('#8a5fa0 #b488c0 #d9b3da #f0d5ea #fdf0f8');
+const SOLEIL = rampe('#d67a35 #f5ab3d #ffd556 #ffeb8e #fffcd6');
+const BONBON = rampe('#bb4e88 #e87aa3 #fda8be #ffccd5 #fff0ec');
+const LILAS = rampe('#7059b4 #9b83d6 #c3aeef #dfd1fb #f8f2ff');
+const CIEL = rampe('#3c7fc0 #5cb0e2 #8fd6f5 #c5f0fb #f0fdff');
+const FEUILLE = rampe('#2f7470 #479a6c #72bd70 #a5dc86 #daf5ad');
+const BOIS = rampe('#7a4550 #a8694f #d09460 #e9bb82 #fbdfae');
+
+const OEIL = '#3a1d42';
+const ROSE = '#ff93a5';
+
+/** Même rampe, plongée dans l'ombre : pour les pattes et branches du fond. */
+const shaded = (ramp) => [ramp[0], ramp[0], ramp[1], ramp[1], ramp[2]];
+
+// ── 3.2 Modelage « peluche » ────────────────────────────────────────────────
+
+const LUMIERE = { x: -0.46, y: -0.69, z: 0.56 };
+const PALIERS = [-0.24, 0.18, 0.86, 0.985]; // éclairement séparant les 5 tons d'une rampe
+
+/** Boule ou ellipse inclinée, décrite par sa distance signée (négative à l'intérieur). */
+const ball = (cx, cy, rx, ry = rx, angle = 0) => (x, y) => {
+  const u = (x - cx) * Math.cos(angle) + (y - cy) * Math.sin(angle);
+  const v = (y - cy) * Math.cos(angle) - (x - cx) * Math.sin(angle);
+  const k = Math.hypot(u / rx, v / ry);
+  return k === 0 ? -Math.min(rx, ry) : (k * (k - 1)) / Math.hypot(u / rx ** 2, v / ry ** 2);
+};
+
+/** Boudin courbe (Bézier) dont l'épaisseur suit `radii` ; `from` n'en garde que la fin. */
+const limb = ([x0, y0], [x1, y1], [x2, y2], radii, from = 0) => {
+  const dots = Array.from({ length: 17 }, (_, i) => {
+    const t = lerp(from, 1, i / 16);
+    const k = 1 - t;
+    const slot = Math.min(Math.floor(t * (radii.length - 1)), radii.length - 2);
+    const radius = lerp(radii[slot], radii[slot + 1], t * (radii.length - 1) - slot);
+    return [k * k * x0 + 2 * k * t * x1 + t * t * x2, k * k * y0 + 2 * k * t * y1 + t * t * y2, radius];
+  });
+  return (x, y) => Math.min(...dots.map(([dx, dy, radius]) => Math.hypot(x - dx, y - dy) - radius));
+};
+
+/** Assombrit en tirant vers le prune : 0 = intact, 1 = presque noir, mais jamais noir pur. */
+const darken = (color, strength) => rgba(color).slice(0, 3).map((channel, i) => channel * lerp(1, [0.42, 0.32, 0.5][i], strength));
+
+const family = (color) => FAMILLES.get(String(rgba(color))) ?? [[color], 0];
+
+/** Teinte d'un pli : deux crans plus bas dans la rampe, ou plus sombre encore si on est déjà à l'ombre. */
+const crease = (color) => {
+  const [ramp, rank] = family(color);
+  return rank > 1 ? ramp[rank - 2] : darken(ramp[0], 0.35);
+};
+
+/** Contour final d'un pixel : ombre de la rampe voisine, un peu plus légère du côté éclairé. */
+const contour = (image) => image.outline((neighbour) => {
+  const [ramp, rank] = family(neighbour);
+  return darken(ramp[0], 0.86 - rank * 0.08);
+});
+
+/** Union où les formes fondent l'une dans l'autre sur `k` pixels. */
+const melted = (a, b, k) => Math.min(a, b) - Math.max(k - Math.abs(a - b), 0) ** 2 / (4 * k);
+
+/** Motif : la rampe de base est remplacée dans chaque [zone, rampe] (la dernière l'emporte). */
+const dye = (base, ...zones) => (x, y) => zones.reduce((ramp, [zone, other]) => (zone(x, y) < 0 ? other : ramp), base);
+
+/**
+ * Modèle d'un seul tenant plusieurs formes fondues : bords bombés sur `round` pixels,
+ * éclairés selon la rampe (ou le motif) `paint`. Un pli marque ce qui est juste derrière, selon
+ * `fold(teinte)` : côté ombre seulement, ou tout autour avec `hem: true` ; `null` = pas de pli.
+ */
+function plush(image, parts, paint, { round = 6, melt = 3, fold = crease, hem = false } = {}) {
+  const columns = image.width + 2;
+  const field = Array.from({ length: columns * (image.height + 2) }, (_, i) =>
+    parts.map((part) => part((i % columns) - 0.5, Math.floor(i / columns) - 0.5)).reduce((a, b) => melted(a, b, melt)));
+  for (let y = 0; y < image.height; y++) {
+    for (let x = 0; x < image.width; x++) {
+      const i = (y + 1) * columns + x + 1;
+      const depth = field[i];
+      if (depth >= 1) continue;
+      const slopeX = field[i + 1] - field[i - 1];
+      const slopeY = field[i + columns] - field[i - columns];
+      const facing = (slopeX * LUMIERE.x + slopeY * LUMIERE.y) / (Math.hypot(slopeX, slopeY) || 1);
+      if (depth >= 0) {
+        if (fold && (hem || facing < 0.15) && image.opaque(x, y)) image.set(x, y, fold(image.get(x, y)));
+        continue;
+      }
+      const tilt = clamp(1 + depth / round, 0, 1);
+      const shade = tilt * facing + Math.sqrt(1 - tilt * tilt) * LUMIERE.z;
+      const ramp = typeof paint === 'function' ? paint(x + 0.5, y + 0.5) : paint;
+      image.set(x, y, ramp[PALIERS.filter((limit) => shade > limit).length]);
+    }
+  }
+  return image;
+}
+
+/** Tampon : des lignes de texte, un caractère par pixel, coloriées par `colors`. */
+function stamp(image, x, y, rows, colors, flipX = false) {
+  rows.forEach((row, dy) => [...row].forEach((key, dx) => image.set(x + (flipX ? row.length - 1 - dx : dx), y + dy, colors[key])));
+  return image;
+}
+
+/** Découpe un bloc de texte en motifs : une colonne par nom, séparées par une espace. */
+const atlas = (names, text) => {
+  const lines = text.trim().split('\n').map((line) => line.trim().split(/\s+/));
+  return Object.fromEntries(names.map((name, i) => [name, lines.map((cells) => cells[i])]));
+};
+
+const VISAGE = { k: OEIL, v: '#6d4a7e', w: '#ffffff', r: ROSE, m: '#8f3a55', l: '#ff7d92' };
+const REGARDS = {
+  open: ['wkk', 'kkk', 'kkk', 'kkv'],
+  wide: ['.kk.', 'kwkk', 'kkkk', 'kkkk', '.kv.'],
+  huge: ['.kkk.', 'kwwkk', 'kwkkk', 'kkkkk', 'kkkkv', '.kvv.'],
+  happy: ['.kk.', 'k..k'],
+  sleep: ['k..k', '.kk.'],
+  squint: ['k..', '.kk', 'k..'],
+};
+
+// ── 3.3 Gelée (blob_vert) ───────────────────────────────────────────────────
+
+/** Dôme mou posé sur `base` : sommet bien rond, bas à peine rentré. */
+const dome = (cx, base, rx, height) => (x, y) => {
+  const rise = (base - y) / height;
+  const t = rise > 0.3 ? (rise - 0.3) / 0.7 : (0.3 - rise) / 0.4;
+  const n = rise > 0.3 ? 2.5 : 3;
+  const k = (Math.abs((x - cx) / rx) ** n + t ** n) ** (1 / n);
+  return Math.max((k - 1) * Math.min(rx, height) * 0.8, y - base);
+};
+
+const BRIN = ['.ll....ll.', 'lldd..lldd', '.ddd..ddd.', '...dddd...', '....dd....'];
+const ECLAT = ['..www', '.ww..', 'ww...', 'w....'];
+
+/** Une gelée : `lean` penche le sommet, `lift` décolle du sol. */
+function blob(image, { width = 20, height = 15, lean = 0, lift = 0, mood = 'wide', ramp = MENTHE, sprig = FEUILLE }) {
+  const cx = image.width / 2;
+  const base = image.height - 1 - lift;
+  const skewed = (part) => (x, y) => part(x - lean * ((base - y) / height) ** 2, y);
+  stamp(image, Math.round(cx - 5 + lean * 1.4), base - height - 4, BRIN, { d: sprig[1], l: sprig[2] });
+  plush(image, [skewed(dome(cx, base, width / 2, height))], ramp);
+  stamp(image, Math.round(cx - width * 0.36 + lean * 0.8), base - height + 2, ECLAT.slice(0, height < 13 ? 2 : 4), { w: ramp[4] });
+  return blobFace(contour(image), Math.round(cx + lean * 0.5), base - Math.round(height * 0.6), width, mood);
+}
+
+const BOUCHES = { happy: ['mmmm', '.ll.'], wide: ['m..m', '.mm.'], huge: ['m....m', '.mmmm.'] };
+
+function blobFace(image, x, y, width, mood) {
+  const gap = Math.round(width * 0.2);
+  const look = REGARDS[mood];
+  const mouth = BOUCHES[mood] ?? ['mm'];
+  const cheek = mood === 'huge' ? ['rrr', 'rrr'] : ['rr'];
+  const below = y + Math.max(3, look.length);
+  stamp(image, x - gap - look[0].length + 1, y, look, VISAGE);
+  stamp(image, x + gap - 1, y, look, VISAGE, mood === 'squint');
+  stamp(image, x - gap - 2 - cheek[0].length, below, cheek, VISAGE);
+  stamp(image, x + gap + 2, below, cheek, VISAGE);
+  return stamp(image, x - mouth[0].length / 2, y + Math.max(4, look.length - 1), mouth, VISAGE);
+}
+
+const BLOB_REPOS = [{ lean: 0.8 }, { width: 22, height: 14 }, { lean: -0.8 }, { height: 16 }];
+// Un saut complet : tassement, détente, sommet, descente, réception, retour.
+const BLOB_SAUT = [
+  { width: 24, height: 11, mood: 'open' }, { width: 17, height: 19, lift: 2 }, { width: 19, height: 16, lift: 6 },
+  { width: 18, height: 17, lift: 3 }, { width: 26, height: 10, mood: 'squint' }, { width: 19, height: 16 },
+];
+const BLOB_DODO = [[26, 10], [24, 11], [24, 12], [24, 11]].map(([width, height]) => ({ width, height, mood: 'sleep' }));
+const BLOB_JOIE = [[20, 15, 2], [22, 14, 1], [20, 15, -1], [20, 15, -2], [22, 14, -1], [20, 15, 1]]
+  .map(([width, height, lean]) => ({ width, height, lean, mood: 'happy' }));
+
+const blobSheet = (poses, colors) => sheet(32, 32, poses.length, 1, (image, i) => blob(image, { ...poses[i], ...colors }));
+const blobIcon = () => blob(new Raster(32, 32), { width: 28, height: 23, mood: 'huge' });
+
+// ── 3.4 Renardeau (renard_pixel) ────────────────────────────────────────────
+
+const PELAGE_ROUX = { fur: ROUX, cream: CREME, sock: CACAO, ear: rampe('#a8443f #c9605a #e58a7a #f7b09a #ffd0b8') };
+const PELAGE_GIVRE = {
+  fur: GIVRE,
+  cream: rampe('#93a6d2 #cbdaf0 #f1f7ff #fafdff #feffff'),
+  sock: rampe('#33375f #4b5486 #6a78ab #8f9dc9 #b9c5e4'),
+  ear: rampe('#5a6c9e #8d86b8 #c0a5cc #dfc3dc #f2dcea'),
+};
+
+/** Queue touffue : boudin renflé dont la pointe est crème. */
+function brush(image, points, { fur, cream }, hem = false) {
+  const radii = [2, 4.2, 5.6, 5, 1.4];
+  plush(image, [limb(...points, radii)], dye(fur, [limb(...points, radii, 0.7), cream]), { round: 5, hem });
+}
+
+/** Patte courte à chaussette, posée bien à plat ; `step` avance le pied, `raise` le soulève. */
+function paw(image, x, hip, { fur, sock }, { step = 0, raise = 0 } = {}, far = false) {
+  const ground = 39 - raise;
+  const leg = limb([x, hip], [x + step * 0.3, (hip + ground) / 2], [x + step, ground - 1.6], [2.4, 1.9, 2]);
+  const coat = dye(fur, [(px, py) => ground - 4 - py, sock]);
+  plush(image, [(px, py) => Math.max(leg(px, py), py - ground)], far ? (px, py) => shaded(coat(px, py)) : coat, { round: 1.6 });
+}
+
+/** Oreille dressée ; `inner` décale le pavillon vers l'avant, `null` montre le dos à pointe sombre. */
+function foxEar(image, x, y, lean, { fur, sock, ear }, inner) {
+  const cone = (dx, dy, radii, from) => limb([x + dx, y + dy], [x + lean + dx, y - 6 + dy], [x + lean * 1.3 + dx, y - 9.5 + dy], radii, from);
+  const shell = [4.8, 3.6, 1.5];
+  plush(image, [cone(0, 0, shell)], inner === null ? dye(fur, [cone(0, 0, shell, 0.66), sock]) : fur, { round: 4 });
+  if (inner !== null) plush(image, [cone(inner, 2, [2.8, 1.9, 0.5])], ear, { round: 3, fold: null });
+}
+
+/** Volume commun aux têtes de face et de dos. */
+const foxSkull = (cx, cy) => [
+  ball(cx, cy, 11.6, 9),
+  ball(cx, cy - 2, 8, 8),
+  ball(cx, cy + 6, 6, 4.6),
+  ...[-1, 1].flatMap((side) => [
+    ball(cx + side * 6, cy + 4, 6.4, 5.4),
+    limb([cx + side * 9, cy + 3], [cx + side * 12, cy + 4], [cx + side * 13.2, cy + 6.4], [3.2, 2.2, 0.7]),
+  ]),
+];
+
+/** Tête de face, centrée en (cx, cy) : masque crème et joues touffues. */
+function foxFace(image, cx, cy, coat) {
+  foxEar(image, cx - 7, cy - 4, -2, coat, 0.6);
+  foxEar(image, cx + 7, cy - 4, 2, coat, -0.6);
+  const mask = [-1, 1].map((side) => [ball(cx + side * 7.6, cy + 6.4, 6.4, 5), coat.cream]);
+  plush(image, foxSkull(cx, cy), dye(coat.fur, ...mask, [ball(cx, cy + 7.5, 5, 4), coat.cream]));
+  stamp(image, cx - 9, cy - 1, REGARDS.wide, VISAGE);
+  stamp(image, cx + 5, cy - 1, REGARDS.wide, VISAGE);
+  stamp(image, cx - 11, cy + 5, ['rrr'], VISAGE);
+  stamp(image, cx + 8, cy + 5, ['rrr'], VISAGE);
+  return stamp(image, cx - 2, cy + 4, ['kkkk', '.kk.', '.mm.'], VISAGE);
+}
+
+/** Tête de profil tournée vers la droite. */
+function foxProfile(image, cx, cy, coat) {
+  foxEar(image, cx + 4, cy - 4, 1.6, coat, 0.8);
+  foxEar(image, cx - 5, cy - 4, -1.6, coat, 0.8);
+  const cheek = limb([cx - 5, cy + 3], [cx - 9, cy + 5], [cx - 11, cy + 7], [4.4, 2.8, 0.7]);
+  const mask = [[ball(cx + 10, cy + 7, 7, 4.4), coat.cream], [ball(cx - 1, cy + 7.6, 8, 4.4), coat.cream]];
+  plush(image, [ball(cx, cy, 11, 9), ball(cx, cy + 3.6, 10, 5.8), ball(cx + 10.4, cy + 4.2, 3.5, 3), cheek], dye(coat.fur, ...mask));
+  stamp(image, cx + 3, cy - 1, REGARDS.wide, VISAGE);
+  stamp(image, cx, cy + 5, ['rrr'], VISAGE);
+  stamp(image, cx + 12, cy + 2, ['kk', 'kk'], VISAGE);
+  stamp(image, cx + 9, cy + 6, ['mm'], VISAGE);
+}
+
+function foxFront(image, { tail = 0, bob = 0, breath = 0, sway = 0, feet = [0, 0] }, coat) {
+  const x = 20 + sway;
+  const y = -bob;
+  brush(image, [[x + 5, 33 + y], [x + 15 + tail, 36 + y], [x + 12 + tail * 2, 21 + y]], coat);
+  feet.forEach((raise, i) => paw(image, i ? 24 : 16, 32 + y, coat, { raise }));
+  plush(image, [ball(x, 30.4 + y, 7.2 + breath * 0.5, 5.4)], dye(coat.fur, [ball(x, 27.6 + y, 4.6, 6), coat.cream]), { round: 4 });
+  foxFace(image, x, 17 + y + breath, coat);
+  return contour(image);
+}
+
+/** De profil vers la droite ; `legs` suit l'ordre décrit au-dessus de RENARD_MARCHE. */
+function foxSide(image, { tail = 0, bob = 0, breath = 0, legs = [] }, coat) {
+  const y = -bob;
+  paw(image, 25.6, 32 + y, coat, legs[3], true);
+  paw(image, 14.2, 32 + y, coat, legs[1], true);
+  brush(image, [[14, 32 + y], [5 + tail * 0.6, 36 + y], [7.6 + tail, 19 + y]], coat);
+  paw(image, 24.8, 32 + y, coat, legs[0]);
+  paw(image, 13.4, 32 + y, coat, legs[2]);
+  const body = [ball(20, 29.4 + y, 8.6, 5 + breath * 0.4), ball(15, 29.4 + y, 5.2, 5.2), ball(24.6, 29 + y, 4.8, 5.2)];
+  plush(image, body, dye(coat.fur, [ball(28.6, 28.6 + y, 5.4, 5.6), coat.cream]), { round: 4.4 });
+  foxProfile(image, 24, 17 + y + breath, coat);
+  return contour(image);
+}
+
+/** De dos, la croupe est plus proche de nous que la tête : elle passe devant, et la queue aussi. */
+function foxBack(image, { tail = 0, bob = 0, breath = 0, sway = 0, feet = [0, 0] }, coat) {
+  const x = 20 + sway;
+  const y = -bob;
+  foxEar(image, x - 7, 13 + y + breath, -2, coat, null);
+  foxEar(image, x + 7, 13 + y + breath, 2, coat, null);
+  plush(image, foxSkull(x, 17 + y + breath), coat.fur);
+  feet.forEach((raise, i) => paw(image, i ? 24 : 16, 32 + y, coat, { raise }));
+  plush(image, [ball(x, 30 + y, 7.4 + breath * 0.5, 6)], coat.fur, { round: 5, hem: true });
+  brush(image, [[x - 3, 33 + y], [x - 15 - tail, 36 + y], [x - 12 - tail * 2, 21 + y]], coat, true);
+  return contour(image);
+}
+
+/** Roulé en boule, la queue rabattue sur le museau ; `breath` (0 ou 1) soulève le dos et la queue. */
+function foxCurled(image, breath) {
+  const coat = PELAGE_ROUX;
+  plush(image, [ball(22, 29.5 - breath * 0.7, 14.5, 9.4 + breath * 0.7)], coat.fur, { round: 8 });
+  foxEar(image, 8, 25, -1.6, coat, 0.6);
+  foxEar(image, 18, 25, 1.6, coat, -0.6);
+  const mask = [ball(12, 35, 9, 5), coat.cream];
+  plush(image, [ball(13, 30, 10, 7.6)], dye(coat.fur, mask));
+  brush(image, [[34.6, 29], [32, 34.4 - breath], [8, 32.6 - breath]], coat, true);
+  stamp(image, 6, 26, REGARDS.sleep, VISAGE);
+  stamp(image, 15, 26, REGARDS.sleep, VISAGE);
+  stamp(image, 4, 29, ['rr'], VISAGE);
+  return contour(image);
+}
+
+/** Planche à 4 lignes : bas, gauche (miroir de la droite), droite, haut. */
+const foxSheet = (poses, coat) => sheet(40, 40, 4, 4, (image, column, row) => {
+  const pose = poses[column];
+  if (row === 1) return image.blit(foxSide(new Raster(40, 40), pose, coat), 0, 0, { flipX: true });
+  return [foxFront, null, foxSide, foxBack][row](image, pose, coat);
+});
+
+const RENARD_REPOS = [{ tail: 0 }, { tail: 1, breath: 1 }, { tail: 0, breath: 1 }, { tail: -1 }];
+// Trot, pattes en diagonale. Ordre : avant proche, arrière éloigné, arrière proche, avant éloigné.
+const RENARD_MARCHE = [
+  { tail: 0, sway: -1, feet: [0, 3], legs: [{ step: 3 }, { step: 3 }, { step: -3 }, { step: -3 }] },
+  { tail: 1, bob: 1, legs: [{}, {}, { step: 1, raise: 2 }, { step: 1, raise: 2 }] },
+  { tail: 0, sway: 1, feet: [3, 0], legs: [{ step: -3 }, { step: -3 }, { step: 3 }, { step: 3 }] },
+  { tail: -1, bob: 1, legs: [{ step: 1, raise: 2 }, { step: 1, raise: 2 }, {}, {}] },
+];
+
+const foxIcon = () => contour(foxFace(new Raster(32, 32), 16, 19, PELAGE_ROUX));
+
+// ── 3.5 Lapin nuage (lapin_nuage) ───────────────────────────────────────────
+
+const COTON_BLANC = { puff: ['#8d9fd0', '#b4c6ea', '#d6e3f7', '#eff5fd', '#ffffff'], ear: ['#e39cba', '#ffc6d2'], ink: '#3b4a86' };
+const COTON_PECHE = { puff: ['#bf7aa0', '#eda3a6', '#ffcab0', '#ffe4ca', '#fff8ea'], ear: ['#e07b8c', '#ffa99c'], ink: '#74355c' };
+
+const LAPIN = atlas(['eye', 'farEye', 'nose', 'curl'], `
+.kk. .k. lll. ..bbb.
+kwkk kwk .l.. .b...b
+kkkk kkk m.m. b..b.b
+kkkk kkk .... b.b..b
+.kv. .v. .... b..bb.
+.... ... .... .b....
+`);
+
+/** Pose une pièce devant l'image et la détache d'un trait doux, seulement là où elle recouvre du dessin. */
+function overlay(image, piece, ink, strength) {
+  const near = [[0, -1], [-1, 0], [1, 0], [0, 1]];
+  for (let y = 0; y < image.height; y++) {
+    for (let x = 0; x < image.width; x++) {
+      if (piece.opaque(x, y) || !image.opaque(x, y)) continue;
+      if (near.some(([dx, dy]) => piece.opaque(x + dx, y + dy))) image.set(x, y, mix(image.get(x, y), ink, strength));
+    }
+  }
+  return image.blit(piece);
+}
+
+/** Longue oreille cotonneuse ; le pavillon rose suit la même courbe, plus fin et plus court. */
+function longEar(image, root, bend, tip, { puff, ear, ink }) {
+  const along = (t) => [0, 1].map((n) => (1 - t) ** 2 * root[n] + 2 * (1 - t) * t * bend[n] + t * t * tip[n]);
+  const piece = new Raster(image.width, image.height).stroke(root, bend, tip, 2.4, 3, lit(puff, { offset: 0.14 }));
+  piece.stroke(along(0.22), along(0.22).map((v, n) => v + (bend[n] - root[n]) * 0.62), along(0.86), 0.9, 1.4, (x, y, u) => ear[u < 0 ? 1 : 0]);
+  return overlay(image, piece, ink, 0.3);
+}
+
+/** Boule de coton, éclairée en haut à gauche. */
+const cotton = (image, [cx, cy, rx, ry = rx], { puff }, offset) => image.ellipse(cx, cy, rx, ry, lit(puff, { offset }));
+
+/** Tête de trois quarts, décalée de `dx` pixels. */
+function bunnyHead(image, dx, coat) {
+  const head = new Raster(image.width, image.height);
+  const ovals = [[31, 22, 10, 8.2], [24, 25.6, 4.6, 4.2], [37.8, 26, 4.2, 4], [27, 15.2, 3.6, 3], [32, 14, 3.8, 3.2]];
+  ovals.forEach(([cx, ...oval]) => cotton(head, [cx + dx, ...oval], coat, 0.1));
+  overlay(image, head, coat.ink, 0.32);
+  stamp(image, 27 + dx, 19, LAPIN.eye, VISAGE);
+  stamp(image, 37 + dx, 19, LAPIN.farEye, VISAGE);
+  stamp(image, 33 + dx, 24, LAPIN.nose, VISAGE);
+  return image.rect(24 + dx, 25, 3, 2, ROSE).rect(39 + dx, 25, 2, 2, ROSE);
+}
+
+/** Lapin de trois quarts vers la droite, tout en bouffées ; les 6 lignes du bas restent volontairement vides. */
+function cloudBunny(coat) {
+  const image = new Raster(48, 48);
+  const puffs = (list, strength) => list.forEach((oval) => overlay(image, cotton(new Raster(48, 48), oval, coat, -0.08), coat.ink, strength));
+  longEar(image, [33.5, 17], [33.5, 6], [38.5, 4.8], coat);
+  puffs([[6.8, 33.8, 4, 3.8], [10.5, 27.5, 4.8], [17, 23.6, 5.2], [23, 24.5, 4.6]], 0.2); // queue et dos
+  puffs([[18, 31.6, 11, 8], [29.5, 34, 5.6]], 0.16); // flanc et poitrail
+  puffs([[11.5, 37, 5, 3.6], [17.5, 38.4, 4.4, 2.6], [25.4, 38.6, 3.4, 2.5], [32.4, 38.6, 3.4, 2.5]], 0.28); // pattes
+  stamp(image, 14, 28, LAPIN.curl, { b: coat.puff[1] });
+  longEar(image, [26, 16], [18.5, -3], [11.5, 14.2], coat);
+  return bunnyHead(image, 0, coat).outline(coat.ink);
+}
+
+function bunnyIcon(coat) {
+  const image = new Raster(32, 32);
+  longEar(image, [21.5, 17], [21.5, 6], [26.5, 4.8], coat);
+  longEar(image, [14, 16], [8.5, -2], [5, 13], coat);
+  return bunnyHead(image, -12, coat).outline(coat.ink);
+}
+
+// ── 3.6 Chouette (chouette_prune) ───────────────────────────────────────────
+
+// `down` duvet, `disc` masque facial, `wing` ailes, `ring` cerne des yeux, `fleck` mouchetures du ventre.
+const PLUMAGE_PRUNE = { down: PRUNE, disc: MAUVE, wing: rampe('#3f2459 #5a3374 #784a8c #9a68a8 #c190c6'), ring: '#5a3374', fleck: PRUNE[3] };
+const PLUMAGE_MENTHE = {
+  down: MENTHE,
+  disc: rampe('#5fbfae #9be5cd #cbf8e2 #ecfff4 #fafffc'),
+  wing: rampe('#a8593c #d98a38 #f7b84a #ffd977 #fff3bd'),
+  ring: MENTHE[0],
+  fleck: MENTHE[2],
+};
+
+/** Œil rond cerclé : iris doré, grande pupille, reflet blanc. */
+const OEIL_CHOUETTE = ['..cccc..', '.cggggc.', 'cggkkggc', 'cgkwkkgc', 'cgkkkkgc', 'cggkkggc', '.cyyyyc.', '..cccc..'];
+const PAUPIERES = { open: OEIL_CHOUETTE, sleep: ['k.....k', '.k...k.', '..kkk..'], happy: ['..kkk..', '.k...k.', 'k.....k'] };
+
+/** Volumes de la tête, aigrettes comprises. */
+const owlHead = (cx, up, puff = 0) => [
+  ball(cx, 18 + up, 11.4 + puff * 0.7, 8.6),
+  ball(cx, 13 + up, 8.2, 8.6),
+  ...[-1, 1].map((side) => limb([cx + side * 6.6, 9.6 + up], [cx + side * 8.2, 7 + up], [cx + side * 10.2, 3.6 + up], [2.6, 1.9, 0.6])),
+];
+const owlDiscs = (cx, up, { disc }) => [-1, 1].map((side) => [ball(cx + side * 5, 16.5 + up, 6.6, 6.6), disc]);
+
+/** `rise` hausse la tête, `puff` gonfle le plumage, `flap` lève les ailes (0 à 1). */
+function owl(image, { puff = 0, rise = 0, flap = 0, mood = 'open' }, coat) {
+  const cx = 18;
+  const up = -rise;
+  const sides = [-1, 1];
+  sides.forEach((side) => stamp(image, cx + side * 5 - (side < 0 ? 3 : 2), 37, ['.ooo.', 'o.o.o'], { o: MIEL[1] }));
+  const body = [ball(cx, 26 + up / 2, 12 + puff, 11.4), ...owlHead(cx, up, puff)];
+  plush(image, body, dye(coat.down, [ball(cx, 31.4, 8.2 + puff * 0.7, 8.4), CREME], ...owlDiscs(cx, up, coat)), { melt: 1.6 });
+  [[-4, 28], [0, 27], [4, 28], [-2, 31], [2, 31], [0, 34]].forEach(([dx, y]) => stamp(image, cx + dx - 1, y, ['ff'], { f: coat.fleck }));
+  for (const side of sides) owlWing(image, side, (dx, y) => [cx + side * (11.4 + puff + dx), y + up], flap, coat.wing);
+  return owlFace(contour(image), cx, up, mood, coat);
+}
+
+/** Aile repliée le long du flanc (`flap` = 0) ou levée, ses trois plumes écartées en éventail. */
+function owlWing(image, side, at, flap, ramp) {
+  if (flap === 0) return plush(image, [limb(at(-0.6, 21), at(1.6, 26), at(-1.4, 31.6), [2.6, 3.2, 1.2])], ramp, { round: 3 });
+  const drop = (1 - flap) * 9;
+  const feathers = [[4.4, 17.4], [4.2, 12.8], [1.4, 9.4]].map(([dx, y]) => limb(at(-3, 25.6), at(1.4, 21 + drop / 3), at(dx, y + drop), [2.6, 2.4, 0.9]));
+  plush(image, feathers, ramp, { round: 2.6, melt: 0.4 });
+  // Rainures entre les plumes.
+  for (const [dx, y] of [[3.2, 16.4], [1.8, 12.6]]) {
+    const [x0, y0] = at(dx - 2.6, y + drop + 4);
+    const [x1, y1] = at(dx, y + drop);
+    image.line(x0 - 0.5, y0 - 0.5, x1 - 0.5, y1 - 0.5, ramp[0]);
+  }
+  return image;
+}
+
+function owlFace(image, cx, up, mood, { ring }) {
+  const look = PAUPIERES[mood];
+  const colors = { ...VISAGE, c: ring, o: MIEL[1], g: MIEL[2], y: MIEL[3] };
+  const y = (mood === 'open' ? 12 : 16) + up;
+  stamp(image, cx - 1 - look[0].length, y, look, colors);
+  stamp(image, cx + 1, y, look, colors);
+  stamp(image, cx - 2, 19 + up, ['yggo', '.oo.'], colors);
+  stamp(image, cx - 8, 21 + up, ['rr'], VISAGE);
+  return stamp(image, cx + 6, 21 + up, ['rr'], VISAGE);
+}
+
+function owlIcon(coat) {
+  const head = plush(new Raster(32, 32), owlHead(16, 2), dye(coat.down, ...owlDiscs(16, 2, coat)), { melt: 1.6 });
+  return owlFace(contour(head), 16, 2, 'open', coat);
+}
+
+const CHOUETTE_REPOS = [{}, { rise: 1, puff: 0.4 }, { rise: 1 }, { mood: 'sleep' }];
+const CHOUETTE_DODO = [{ mood: 'sleep', puff: 0.4, rise: -1 }, { mood: 'sleep', puff: 1.3 }];
+const CHOUETTE_JOIE = [{ flap: 0 }, { flap: 0.6, rise: 1 }, { flap: 1, rise: 2 }, { flap: 0.6, rise: 1 }].map((pose) => ({ ...pose, mood: 'happy' }));
+const owlSheet = (poses, coat = PLUMAGE_PRUNE) => sheet(36, 40, poses.length, 1, (image, i) => owl(image, poses[i], coat));
+
+// ── 3.7 Poussin (poussin_soleil) ────────────────────────────────────────────
+
+const DUVET = { ...VISAGE, a: SOLEIL[0], b: SOLEIL[1], c: SOLEIL[2], d: SOLEIL[3], e: SOLEIL[4], o: '#ff9a38', O: '#e96a2c', y: '#ffc55c' };
+
+// Trop petit pour le modelage : chaque pixel est posé à la main (contour ajouté ensuite).
+// Cinq rayons de soleil auréolent la tête, le corps se pose par-dessus.
+const RAYONS = [
+  '.........oo.........',
+  '.........oo.........',
+  '....oo..oOOo..oo....',
+  '....ooo.oOOo.ooo....',
+  '....oOOooOOooOOo....',
+  '.oo..oOOOOOOOOo..oo.',
+  '.oooOOOOOOOOOOOOooo.',
+  '..ooOOOOOOOOOOOOoo..',
+];
+const POUSSIN = atlas(['down', 'right', 'up'], `
+.....deeedccccb..... .....ddeedccccb..... .....deeedccccb.....
+....dkddcccccbkb.... ....ddeedcccckcb.... ....deedccccccbb....
+...dkwkcccccckwkb... ....ddedcccckwkbb... ...ddedccccccccbb...
+...dkkkcccccckkkb... ....dccccccckkkcb... ...ddccccccccccbb...
+...dkkkcccccckkkb... ....dccccccckkkcyo.. ...dccccccccccccb...
+...dcvccyoooccvcb... ....dccccccccvcoooo. ...dccccccccccccb...
+...drrcccOOcccrrb... .d..dcccccccrrcbOO.. ...dccccccccccccb...
+..ddcbccccccccbcbb.. .dddcccccccccccb.... ..ddcbccccccccbcbb..
+..dccbccccccccbcba.. .ddccbddccccccbb.... ..dccbccccccccbcba..
+..dcbcccccccccbbba.. ..dccbdddccbccbb.... ..dcbcccbddbccbbba..
+...bbcccccccccbba... ..dcccbdddbbccba.... ...bbccbdddcbccba...
+....bccccccccbba.... ...ccccbbbccccba.... ....bccbddcbccba....
+.....bbccccbbba..... ....bccccccccba..... .....bbbccbbbba.....
+......bbbbaaaa...... ......bbbbaaa....... ......bbbbaaaa......
+`);
+const PATTE = ['.o.', '.o.', 'ooO'];
+const PATTES = [DUVET, { o: '#d9602c', O: '#a8432c' }]; // la patte éloignée est plus sombre
+
+/**
+ * `dip` tasse (ou hausse) le corps, `tilt` déhanche la tête. Pattes : levées `front` de face et de
+ * dos, couples [avance, levée] `side` de profil.
+ */
+function chick(image, view, { dip = 0, tilt = 0, front = [0, 0], side = [[-2, 0], [2, 0]] }) {
+  const profile = view === 'right';
+  const feet = profile ? side.map(([step, raise]) => [10 + step, raise]) : front.map((raise, i) => [7 + i * 7, raise]);
+  feet.map(([x, raise], i) => [x, raise, profile ? PATTES[i] : DUVET]).reverse()
+    .forEach(([x, raise, colors]) => stamp(image, x, 20 - raise, PATTE, colors));
+  // De profil, on retire le rayon de droite, qui passerait devant le bec.
+  stamp(image, 2 + tilt, 2 + dip, RAYONS.map((row) => (profile ? row.slice(0, 16) : row)), DUVET);
+  POUSSIN[view].forEach((row, i) => stamp(image, 2 + (i < 7 ? tilt : 0), 7 + i + dip, [row], DUVET));
+  return contour(image);
+}
+
+/** Planche à 4 lignes : bas, droite, haut, gauche (miroir de la droite). */
+const chickSheet = (poses) => sheet(24, 24, poses.length, 4, (image, column, row) => {
+  if (row === 3) return image.blit(chick(new Raster(24, 24), 'right', poses[column]), 0, 0, { flipX: true });
+  return chick(image, ['down', 'right', 'up'][row], poses[column]);
+});
+
+const POUSSIN_REPOS = [{}, { dip: 1 }];
+// Dandinement : appui d'un côté, passage, appui de l'autre côté, passage.
+const POUSSIN_MARCHE = [
+  { tilt: -1, front: [0, 2], side: [[3, 0], [-3, 1]] },
+  { dip: -1, side: [[0, 0], [1, 2]] },
+  { tilt: 1, front: [2, 0], side: [[-3, 1], [3, 0]] },
+  { dip: -1, side: [[1, 2], [0, 0]] },
+];
+
+// ── 3.8 Axolotl (axolotl_rose) ──────────────────────────────────────────────
+
+const PEAU_ROSE = { skin: BONBON, gill: FRAMBOISE, fin: rampe('#e97ba4 #fda9bf #ffc6cf #ffe0de #fff6f0') };
+const PEAU_LILAS = { skin: LILAS, gill: CIEL, fin: rampe('#8fb4ee #a9d3f8 #c6f1fc #e6fbff #faffff') };
+
+// Chaque pose : centre de la tête, angles des branchies, abscisses des pieds, puis courbes et
+// épaisseurs du corps (`spine`, `girth`) et de la queue (`tail`, `fin` = hauteur de nageoire).
+const POSES_AXOLOTL = {
+  idle: {
+    head: [13.6, 25], gills: [-1.25, -0.62, -0.02], mood: 'wide', feet: [17, 33], far: [24, 38],
+    spine: [[19, 30], [30, 32], [38, 32]], girth: [6.4, 6.2, 5], tail: [[34, 31], [48, 36], [53, 24]], fin: 6,
+  },
+  sleep: {
+    head: [14, 29], gills: [-0.75, -0.3, 0.12], mood: 'sleep', feet: [34], far: [],
+    spine: [[20, 32], [30, 33], [38, 33.4]], girth: [6.4, 6, 5], tail: [[34, 32.6], [47, 36.4], [53, 29]], fin: 4.4,
+  },
+  happy: {
+    head: [16, 14.4], gills: [-0.34, 0.04, 0.44], mood: 'happy', feet: [15, 26], far: [], arm: [[18, 27], [13, 31.6], [8.6, 26.6]],
+    spine: [[20, 22], [21, 31], [26, 32]], girth: [7, 8.6, 6.4], tail: [[28, 32], [45, 38.6], [51, 21]], fin: 5.4,
+  },
+};
+
+/** Branchie en plumeau : une tige claire bordée de franges. */
+function plume(image, [x, y], angle, length, ramp) {
+  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+  const along = (t, side) => [x + cos * length * t - sin * side, y + sin * length * t + cos * side];
+  const fringe = [0.4, 0.66, 0.92].flatMap((t) => [-1, 1].map((side) => ball(...along(t, side * 2), 1.5)));
+  plush(image, [limb(along(0, 0), along(0.5, 0), along(1.1, 0), [1.4, 1.9, 1.3]), ...fringe], ramp, { round: 1.4, melt: 0.3, hem: true, fold: () => ramp[0] });
+  plush(image, [limb(along(0.1, 0), along(0.5, 0), along(1, 0), [0.7, 0.7, 0.6])], [ramp[2], ramp[3], ramp[3], ramp[3], ramp[4]], { fold: null });
+}
+
+/** Patte courte posée à plat ; le pied avance vers la gauche. */
+function flipper(image, x, ramp) {
+  const leg = limb([x + 2, 32], [x + 2, 36], [x, 37.6], [2.8, 2.3, 2.3]);
+  plush(image, [(px, py) => Math.max(leg(px, py), py - 39)], ramp, { round: 2.6 });
+}
+
+function axolotl({ skin, gill, fin }, { head: [hx, hy], spine, girth, tail, fin: height, feet, far, arm, gills, mood }) {
+  const image = new Raster(56, 40);
+  plush(image, [limb(...tail, [3, height, height * 0.9, 1])], fin, { round: 5 });
+  far.forEach((foot) => flipper(image, foot, shaded(skin)));
+  plush(image, [limb(...spine, girth), limb(...tail, [4.6, 3.4, 2, 0.7])], skin, { round: 6 });
+  feet.forEach((foot) => flipper(image, foot, skin));
+  if (arm) plush(image, [limb(...arm, [2.4, 2.1, 2.5])], skin, { round: 2.6 });
+  gills.forEach((angle, i) => plume(image, [hx + 7 + i * 1.6, hy - 6.4 + i * 4.6], angle, 12.5 - i, gill));
+  plush(image, [ball(hx, hy, 11.4, 9), ball(hx - 2.2, hy + 3, 9.6, 6.6)], dye(skin, [ball(hx - 2.6, hy + 11.4, 11, 6), fin]), { round: 7 });
+  const x = Math.round(hx);
+  const y = Math.round(hy);
+  stamp(image, x - 7, y - 2 + (mood === 'wide' ? 0 : 2), REGARDS[mood], VISAGE);
+  stamp(image, x - 1, y + 3, ['rrr', 'rrr'], VISAGE);
+  stamp(image, x - 10, y + 4, mood === 'happy' ? ['mmmmmmm', '.mlllm.', '..mmm..'] : ['m......m', '.mmmmmm.'], VISAGE);
+  return contour(image);
+}
+
+/** Portrait de face, les six branchies en couronne. */
+function axolotlIcon({ skin, gill, fin }) {
+  const image = new Raster(32, 32);
+  for (const [dx, y, angle, length] of [[5.4, 22.4, 0.05, 7.6], [5.2, 18.6, -0.5, 9], [3.4, 15.4, -1.12, 9.4]]) {
+    for (const side of [-1, 1]) plume(image, [16 + side * dx, y], side > 0 ? angle : Math.PI - angle, length, gill);
+  }
+  plush(image, [ball(16, 21, 8.8, 7.6), ball(16, 23.4, 7.8, 6)], dye(skin, [ball(16, 31, 8.4, 5.2), fin]), { round: 7 });
+  stamp(image, 8, 18, REGARDS.wide, VISAGE);
+  stamp(image, 20, 18, REGARDS.wide, VISAGE);
+  stamp(image, 8, 24, ['rr'], VISAGE);
+  stamp(image, 22, 24, ['rr'], VISAGE);
+  stamp(image, 13, 23, ['m....m', '.mmmm.'], VISAGE);
+  return contour(image);
+}
+
+// ── 3.9 Tuiles de sol, raccordables sur leurs quatre bords ──────────────────
+
+const TUILE = 64;
+
+/** Bruit doux : grille aléatoire de `cells` cases qui reboucle sur la tuile. */
+function tileNoise(cells, seed) {
+  const next = random(seed);
+  const grid = Array.from({ length: cells * cells }, next);
+  const at = (cx, cy) => grid[(cy % cells) * cells + (cx % cells)];
+  const ease = (t) => t * t * (3 - 2 * t);
+  return (x, y) => {
+    const [gx, gy] = [(x / TUILE) * cells, (y / TUILE) * cells];
+    const [cx, cy, u, v] = [Math.floor(gx), Math.floor(gy), ease(gx % 1), ease(gy % 1)];
+    return lerp(lerp(at(cx, cy), at(cx + 1, cy), u), lerp(at(cx, cy + 1), at(cx + 1, cy + 1), u), v);
+  };
+}
+
+/** Points semés au hasard, espacés d'au moins `gap` pixels même à travers les bords. */
+function scatter(count, gap, seed) {
+  const next = random(seed);
+  const points = [];
+  const apart = (a, b) => Math.min(Math.abs(a - b), TUILE - Math.abs(a - b));
+  for (let tries = 0; points.length < count && tries < 5000; tries++) {
+    const point = [Math.floor(next() * TUILE), Math.floor(next() * TUILE)];
+    if (points.every(([x, y]) => Math.hypot(apart(x, point[0]), apart(y, point[1])) >= gap)) points.push(point);
+  }
+  return points;
+}
+
+/** Fond en larges taches fondues : `tones` du plus sombre au plus clair. */
+function patchwork(tones, cells, seed) {
+  const image = new Raster(TUILE, TUILE);
+  const [broad, fine] = [tileNoise(cells, seed), tileNoise(cells * 2, seed + 1)];
+  return image.rect(0, 0, TUILE, TUILE, (x, y) => {
+    const value = clamp((broad(x, y) * 0.65 + fine(x, y) * 0.35 - 0.24) / 0.52, 0, 0.999);
+    return tones[Math.floor(value * tones.length)];
+  });
+}
+
+/** Tampon dont les pixels qui sortent d'un côté reviennent de l'autre. */
+const wrapStamp = (image, x, y, rows, colors) => rows.forEach((row, dy) =>
+  [...row].forEach((key, dx) => image.set((x + dx) % TUILE, (y + dy) % TUILE, colors[key])));
+
+function groundTile() {
+  const image = patchwork(['#8fbd73', '#93c176', '#97c57a'], 6, 11);
+  const blades = [['l..', 'dl.', '.d.'], ['..l', '.ld', '.d.'], ['l.l', 'dld'], ['.l..l', 'd.ld.', '.d.d.'], ['l', 'd'], ['.l', 'd.']];
+  scatter(46, 6, 5).forEach(([x, y], i) => wrapStamp(image, x, y, blades[i % blades.length], { l: '#a7d186', d: '#83b36c' }));
+  return image;
+}
+
+function pathTile() {
+  const image = patchwork(['#e6cb9d', '#e9cfa2', '#ecd4a8'], 7, 23);
+  const pebbles = [['.hh.', 'hssd', '.dd.'], ['.h.', 'hsd', '.d.'], ['hs', 'dd']];
+  scatter(9, 15, 8).forEach(([x, y], i) => wrapStamp(image, x, y, pebbles[i % 3], { h: '#fbeed2', s: '#dcc3a6', d: '#bb9b88' }));
+  scatter(48, 5.5, 31).forEach(([x, y], i) => wrapStamp(image, x, y, [['d'], ['dd'], ['l'], ['ll']][i % 4], { d: '#d6b685', l: '#f7e6c4' }));
+  return image;
+}
+
+function waterTile() {
+  const image = patchwork(['#77c8df', '#7bcbe1', '#7fcee3'], 6, 47);
+  const ripples = [['.lll...', 'l...lll'], ['..lll.', 'll...l'], ['llll'], ['.ll', 'l..']];
+  scatter(15, 13, 3).forEach(([x, y], i) => wrapStamp(image, x, y, ripples[i % 4], { l: '#a3e2ed' }));
+  scatter(7, 20, 9).forEach(([x, y], i) => wrapStamp(image, x, y, [['ww.w'], ['www']][i % 2], { w: '#e6fbf8' }));
+  scatter(9, 15, 77).forEach(([x, y]) => wrapStamp(image, x, y, ['ddddd'], { d: '#66bad6' }));
+  return image;
+}
+
+// ── 3.10 Décor posé : clôture, arbre, grange ────────────────────────────────
+
+const HERBE = rampe('#2f7a5c #4a9a5f #74bd66 #a6db7c #d8f3a2');
+const ECORCE = rampe('#643f4c #8d5b52 #b98260 #dcab7c #f5d3a2');
+
+/** Un poteau à tête ronde et deux traverses qui filent d'un bord à l'autre. */
+function fence() {
+  const image = new Raster(32, 32);
+  for (const y of [14, 23]) image.rect(0, y, 32, 5, (px, py) => BOIS[[3, 2, 2, 2, 1][py - y]]);
+  [[1, 17], [25, 16], [8, 25], [22, 26], [28, 25]].forEach(([x, y]) => image.rect(x, y, 4, 1, BOIS[1]));
+  const head = ['..3333..', '.344332.', '34443322', '44433322'];
+  const grain = ['33322211', '33322221', '33222211', '33322221', '33322121', '33322221'];
+  const rows = [...head, ...Array.from({ length: 19 }, (_, i) => grain[i % grain.length])];
+  // Ombre portée du poteau sur les traverses.
+  image.rect(11, 10, 10, 22, (px, py) => (image.opaque(px, py) ? crease(image.get(px, py)) : null));
+  stamp(image, 12, 8, rows, Object.fromEntries(BOIS.map((tone, i) => [i, tone])));
+  for (const y of [15, 24]) stamp(image, 15, y, ['40', '00'], { 4: BOIS[4], 0: BOIS[0] });
+  return contour(image);
+}
+
+function tree() {
+  const image = new Raster(72, 88);
+  const roots = [-1, 1].map((side) => limb([36, 74], [36 + side * 4, 83], [36 + side * 10, 85.4], [5, 4, 1.4]));
+  const shade = (x, y) => y - 67 - Math.abs(x - 36) * 0.3;
+  const trunk = [limb([36, 54], [35, 70], [36, 80], [6, 5.6, 6.4]), limb([36, 66], [46, 60], [50, 52], [2.6, 2.4, 2])];
+  plush(image, [...trunk, ...roots], dye(ECORCE, [shade, shaded(ECORCE)]), { round: 7 });
+  [[33, 70, 6], [38, 73, 5], [35, 79, 4], [40, 80, 3]].forEach(([x, y, length]) => image.line(x, y, x, y + length, ECORCE[1]));
+  const crown = [[21, 47, 14], [51, 47, 14], [36, 51, 13], [14.6, 33, 12], [57.4, 33, 12], [36, 36, 16], [24, 19, 12.6], [47.4, 19, 12.6], [36, 14, 11.6]];
+  crown.forEach(([x, y, radius], i) => leafMass(image, x, y, radius, i));
+  const fruit = { D: ECORCE[1], r: FRAMBOISE[2], p: FRAMBOISE[4], R: FRAMBOISE[1] };
+  [[20, 27], [43, 31], [30, 44], [53, 42], [36, 14], [15, 45], [57, 26]].forEach(([x, y]) =>
+    stamp(image, x, y, ['.D..', 'rprR', 'rrrR', '.RR.'], fruit));
+  return contour(image);
+}
+
+/** Masse de feuillage : boule à bord festonné, puis virgules de feuilles claires et sombres. */
+function leafMass(image, cx, cy, radius, seed) {
+  const lobes = Array.from({ length: 10 }, (_, i) => (i / 10) * TAU).map((angle) =>
+    ball(cx + Math.cos(angle) * radius * 0.76, cy + Math.sin(angle) * radius * 0.72, radius * 0.3));
+  plush(image, [ball(cx, cy, radius * 0.86, radius * 0.82), ...lobes], FEUILLE, { round: radius, melt: 4 });
+  const next = random(seed + 40);
+  for (let i = 0; i < radius * 1.6; i++) {
+    const angle = next() * TAU;
+    const [x, y] = [cx + Math.cos(angle) * radius * 0.7 * next(), cy + Math.sin(angle) * radius * 0.7 * next()].map(Math.round);
+    const lightSide = (x - cx) + (y - cy) * 1.4 < 0;
+    stamp(image, x, y, [['ll.', '..l'], ['.ll', 'l..']][i % 2], { l: FEUILLE[lightSide ? 3 : 1] });
+  }
+}
+
+const FACADE = rampe('#8a3358 #b54a66 #d9656f #ea877f #f8b09a');
+const TOITURE = rampe('#76465a #a0604f #c98553 #e4ab69 #f8d08f');
+const FOIN = rampe('#a8672f #d8963a #f3c04f #ffdd7d #fff3b8');
+const PIERRE = rampe('#7d6480 #a48a9c #c9b1b2 #e4d2c6 #fbeedd');
+const FAITE = [[4, 86], [28, 46], [80, 24], [132, 46], [156, 86]]; // arête avant du toit
+const RIVE = [[11, 86], [32, 51], [80, 30.5], [128, 51], [149, 86]]; // bas de la planche de rive
+
+/** Hauteur de la ligne brisée à l'abscisse x (prolongée au-delà de ses extrémités). */
+function heightOn(line, x) {
+  const i = clamp(line.filter(([px]) => px < x).length, 1, line.length - 1);
+  const [[x0, y0], [x1, y1]] = [line[i - 1], line[i]];
+  return lerp(y0, y1, (x - x0) / (x1 - x0));
+}
+
+/** Planche : base unie, arêtes claires en haut à gauche, sombres en bas à droite, liseré `edge`. */
+function board(image, x, y, width, height, ramp, edge) {
+  if (edge) image.rect(x - 1, y - 1, width + 2, height + 2, edge);
+  return image.rect(x, y, width, height, (px, py) => {
+    if (px === x + width - 1 || py === y + height - 1) return ramp[1];
+    return px === x || py === y ? ramp[3] : ramp[2];
+  });
+}
+
+/** Tuiles en rangées qui descendent du faîte ; le versant droit est à l'ombre. */
+function roof(image) {
+  image.polygon([...FAITE, ...FAITE.map(([x, y]) => [x, y - 19]).reverse()], (x, y) => {
+    const span = Math.abs(x + 0.5 - 80);
+    const steep = span > 52;
+    const width = steep ? 5.8 : 6.5;
+    const slide = steep ? span - 52 : span;
+    const course = Math.floor(slide / width);
+    const inRow = slide % width;
+    const inTile = ((steep ? y : y - heightOn(FAITE, x + 0.5)) + course * 3.4 + 68) % 6.8;
+    const tone = (x < 80 ? 3 : 2) - (steep ? 1 : 0);
+    if (span < 2) return TOITURE[4];
+    if (inRow > width - 1.2 || inTile < 0.95) return TOITURE[tone - 1];
+    return inRow < 1.6 && inTile > 3.4 ? TOITURE[tone + 1] : TOITURE[tone];
+  });
+}
+
+/** Planche de rive crème qui coiffe le pignon : arête claire dehors, ombrée dedans. */
+function bargeboard(image) {
+  image.polygon([...FAITE, ...[...RIVE].reverse()], (x, y) => {
+    const out = x < 80 ? -1 : 1;
+    const above = (dx, dy) => y + dy + 0.5 < heightOn(FAITE, x + dx + 0.5);
+    const below = (dx, dy) => y + dy + 0.5 > heightOn(RIVE, x + dx + 0.5);
+    if (above(0, -1) || above(out, 0)) return CREME[3];
+    if (below(0, 1) || below(-out, 0)) return CREME[0];
+    return below(0, 2) || below(-2 * out, 0) ? CREME[1] : CREME[2];
+  });
+}
+
+/** Murs bardés de planches légèrement nuancées, soubassement de pierre et montants crème. */
+function facade(image) {
+  const wall = [[13, 143], [13, 86], [11, 86], [11, 80], [30, 50], [80, 28], [130, 50], [149, 80], [149, 86], [147, 86], [147, 143]];
+  const next = random(12);
+  const tints = Array.from({ length: 18 }, () => mix(FACADE[2], next() < 0.5 ? FACADE[1] : FACADE[3], next() * 0.35));
+  image.polygon(wall, (x, y) => {
+    const groove = (x - 8) % 9;
+    if (y < heightOn(RIVE, x + 0.5) + 6) return FACADE[groove === 0 ? 0 : 1];
+    return groove === 0 ? FACADE[1] : groove === 1 ? FACADE[3] : tints[Math.floor((x - 8) / 9)];
+  });
+  for (let i = 0; i < 26; i++) {
+    const [x, y] = [18 + Math.floor(next() * 124), 60 + Math.floor(next() * 76)];
+    if ((x - 8) % 9 > 1) image.rect(x, y, 1, 3, FACADE[i % 2 ? 1 : 3]);
+  }
+  for (let x = 13; x < 147; x += 11) board(image, x, 138, Math.min(11, 147 - x), 5, PIERRE);
+  board(image, 13, 86, 134, 4, CREME, FACADE[0]);
+  board(image, 13, 86, 5, 57, CREME, FACADE[0]);
+  board(image, 142, 86, 5, 57, CREME, FACADE[0]);
+}
+
+/** Vantail : planches, croix de Saint-André, cadre crème et petit cœur au croisement. */
+function doorLeaf(image, x, y, width, height) {
+  image.rect(x, y, width, height, (px) => (px - x) % 6 === 0 ? FACADE[1] : mix(FACADE[2], FACADE[3], 0.4));
+  for (const shift of [-1, 0, 1]) {
+    const tone = CREME[2 - shift];
+    image.line(x + 2 + shift, y + 2, x + width - 3 + shift, y + height - 3, tone);
+    image.line(x + width - 3 + shift, y + 2, x + 2 + shift, y + height - 3, tone);
+  }
+  const frame = [[0, 0, width, 3], [0, height - 3, width, 3], [0, 0, 3, height], [width - 3, 0, 3, height]];
+  frame.forEach(([dx, dy, w, h]) => board(image, x + dx, y + dy, w, h, CREME));
+  const heart = ['.DD.DD.', 'DprDrrD', 'DrrrrRD', 'DrrrrRD', '.DrrRD.', '..DRD..', '...D...'];
+  const tones = { D: FRAMBOISE[0], R: FRAMBOISE[1], r: FRAMBOISE[2], p: FRAMBOISE[4] };
+  stamp(image, x + Math.floor(width / 2) - 3, y + Math.floor(height / 2) - 3, heart, tones);
+}
+
+/** Lucarne arrondie d'où déborde un tas de foin piqué de brins. */
+function hayLoft(image) {
+  const dark = (x, y) => (y < 50 ? '#4a2340' : '#5f3049');
+  image.rect(65, 50, 30, 28, CREME[2]).ellipse(80, 51, 15, 10, CREME[2]);
+  image.rect(68, 51, 24, 26, dark).ellipse(80, 52, 12, 8, dark);
+  plush(image, [ball(73, 72, 6, 7), ball(81, 70, 7, 8), ball(88, 73, 5, 6), ball(80, 77, 14, 4)], FOIN, { round: 5, melt: 1 });
+  scatter(60, 3, 4)
+    .map(([x, y]) => [69 + (x % 20), 62 + (y % 17)])
+    .filter(([x, y]) => family(image.get(x, y))[0] === FOIN)
+    .forEach(([x, y], i) => image.line(x, y, x + 2, y - 1, FOIN[i % 2 ? 1 : 4]));
+  board(image, 62, 80, 36, 4, CREME, FACADE[0]);
+}
+
+/** Fenêtre éclairée et sa jardinière fleurie. */
+function barnWindow(image, x) {
+  board(image, x, 98, 20, 20, CREME, FACADE[0]);
+  image.rect(x + 3, 101, 14, 14, (px, py) => (px - x + py - 98 < 14 ? '#fff2b0' : '#ffd97a'));
+  image.rect(x + 9, 101, 2, 14, CREME[2]).rect(x + 3, 107, 14, 2, CREME[2]);
+  board(image, x - 2, 119, 24, 5, BOIS, FACADE[0]);
+  const leaves = [ball(x + 2, 118, 3, 2.4), ball(x + 8, 117.6, 3.4, 2.6), ball(x + 14, 118, 3.4, 2.4), ball(x + 18, 118, 2.6, 2.2)];
+  plush(image, leaves, HERBE, { round: 2, melt: 0.6 });
+  [[0, 115], [5, 114], [10, 115], [14, 114], [18, 116]].forEach(([dx, y], i) =>
+    stamp(image, x + dx, y, ['.p.', 'pyp', '.p.'], { p: [FRAMBOISE[2], '#fff3e0', LILAS[2]][i % 3], y: MIEL[2] }));
+}
+
+function barn() {
+  const image = new Raster(160, 144);
+  facade(image);
+  roof(image);
+  bargeboard(image);
+  hayLoft(image);
+  barnWindow(image, 23);
+  barnWindow(image, 117);
+  board(image, 50, 93, 60, 50, CREME, FACADE[0]);
+  doorLeaf(image, 53, 96, 27, 47);
+  doorLeaf(image, 80, 96, 27, 47);
+  image.rect(80, 96, 1, 47, FACADE[0]);
+  for (const x of [76, 83]) stamp(image, x, 118, ['yy', 'yo'], { y: MIEL[3], o: MIEL[1] });
+  return contour(image);
+}
+
+// ── 3.11 Objets et interface (16×16, dessinés pixel par pixel) ──────────────
+
+const PAUME = rampe('#b96a5c #efa88e #ffd3b4 #ffeeda #fffaf0');
+const TURQUOISE = rampe('#1f7f92 #33a7b4 #4ec6c6 #a5eee0 #e2fff6');
+const VIOLETTE = rampe('#3f2f7c #5a479f #9d86e2 #dccffa #f9f4ff');
+const TEINTES = {
+  D: FRAMBOISE[0], R: FRAMBOISE[1], r: FRAMBOISE[2], p: FRAMBOISE[3],
+  O: MIEL[0], o: MIEL[1], y: MIEL[2], Y: MIEL[3], w: '#ffffff', c: CREME[3], C: CREME[1],
+  T: TURQUOISE[0], t: TURQUOISE[2], u: TURQUOISE[3], V: VIOLETTE[1], v: VIOLETTE[2], l: VIOLETTE[3],
+  G: HERBE[1], g: HERBE[2], h: PAUME[3], s: PAUME[2], S: PAUME[1],
+};
+
+const EMOTES = atlas(['heart', 'zzz', 'music', 'hungry'], `
+................ ................ ................ ................
+................ .........vvvvv.. ................ ................
+................ ............VV.. ......TTTTTTTT.. ....cccccccc....
+...pppp..rrrr... ...........VV... ......TttttttT.. ..ccccGGgGcccc..
+..pwwprrrrrrrR.. ..........VV.... ......TTTTTTTT.. ..cccrpGrrRccc..
+..pwprrrrrrrrR.. .........VVVVV.. ......T......T.. ..cccprrprRccc..
+..prrrrrrrrrrR.. .vvvvvvv........ ......T......T.. ..cccrrprrRccc..
+..rrrrrrrrrrrR.. .VVVVVVV........ ......T......T.. ..ccccrrrRcccc..
+..rrrrrrrrrrRR.. .....VV......... ......T......T.. ..cccccrRccccc..
+...rrrrrrrrRR... ....VV.......... ...TTTT...TTTT.. ....cccccccc....
+....rrrrrrRR.... ...VV........... ..TutTT..TutTT.. ................
+.....rrrrRR..... ..VV............ ..TttTT..TttTT.. ................
+......rrRR...... .VVVVVVV........ ...TTT....TTT... ...cc...........
+.......RR....... .VVVVVVV........ ................ ...cc...........
+`);
+
+const OBJETS = atlas(['berry', 'bell', 'hand', 'camera', 'flower'], `
+................ ................ ................ ................ ................
+......GG..G..... ...rrr.....rrr.. ........hhh..... ................ .....rrr........
+...GG.gGGgG.GG.. ..rpprRrprRrrpr. ....hhh.hss.hhh. .....cccccC..... ....rprrr..ccc..
+...GggggggggG... ..rrrRRrrRRrrrR. ....hssShssShsS. .rr..ctuutC.yyy. ....rryrR.cwccc.
+..rpGggGGgGrpr.. ...RR.YyyyO.RR.. ....hssShssShsS. .cccccccccccccC. ....rrrrR.ccycC.
+.rwprRrwprRrwpr. .....YYyyyyo.... ....hssShssShsS. .cwcccTTTTccccC. .....RRR..ccccC.
+.rprrDrprrDrprR. ....YwYyyyyyo... ....hssShssShsS. .ccccTtuutTcccC. ......G....CCC..
+.RrrRrrrRrrrrRR. ....YwYyyyyyo... .hh.hssShssShsS. .rrrTuwwuttTrrR. .vvv..G.....G...
+..RrwprRrwprRr.. ....YwYyyyyyo... .hsshsssssssssS. .rrrTuwwuttTrrR. .lvvV.Gg....G.g.
+..rDrprrDrprrD.. ....YwYyyyyyo... .hssssrrsrrssSS. .rrrTuuutttTrrR. .vyvV.Gg.g.GG.g.
+..RrrrRrrrrRRR.. ...YYYyyyyyyoo.. .ShsssprrrrssSS. .rrrTtttttTTrrR. ..VV..Gg.g.G.gg.
+...RrwprRrwpR... ..YYYyyyyyyyyoo. ..SssssrrrssssS. .ccccTtttTTcccC. ...G..GG.ggG.g..
+...DRrprrRrrD... ..OoooooooooooO. ...SssssrssssS.. .cccccTTTTccccC. .g.GG.gG.gGGgG..
+....DRrrRRRD.... .......oyO...... ....SssssssssS.. .CCCCCCCCCCCCCC. .gg.GGgGggGgG...
+.....DDRRDD..... ........O....... .....uuuuuuuut.. ................ ..gGgGgGgGgGg...
+`);
+
+const drawn = (rows) => contour(stamp(new Raster(16, 16), 0, 0, rows, TEINTES));
+
+/** Touffe fleurie : seules les corolles sont cernées, les brins se fondent dans l'herbe. */
+const flowerPatch = (rows) => {
+  const only = (keys) => rows.map((row) => [...row].map((key) => (keys.includes(key) ? key : '.')).join(''));
+  const petals = contour(stamp(new Raster(16, 16), 0, 1, only('rRpcCwyvVl'), TEINTES));
+  return stamp(petals, 0, 1, only('gG'), TEINTES);
+};
+
+/** Vignette d'émotion : liseré clair tout autour, lisible de jour comme de nuit. */
+const sticker = (rows, inked) => {
+  const image = stamp(new Raster(16, 16), 0, 0, rows, TEINTES);
+  return (inked ? contour(image) : image).outline('#fff6e6');
+};
+
+/** Ballon de plage : quartiers qui rayonnent d'un pôle décalé en haut à gauche. */
+function beachBall() {
+  const quarters = [MIEL, CREME, TURQUOISE];
+  return contour(plush(new Raster(16, 16), [ball(8, 8, 6.9)], (x, y) => {
+    const [dx, dy] = [x - 6, y - 5.4];
+    if (Math.hypot(dx, dy) < 1.5) return CREME;
+    return quarters[Math.floor(((Math.atan2(dy, dx) + 0.5 + TAU) / TAU) * 6) % 3];
+  }, { round: 7 }));
+}
+
+// ── 3.12 Catalogue ──────────────────────────────────────────────────────────
+
+const IMAGES = {
+  'creatures/blob_vert/idle.png': [128, 32, () => blobSheet(BLOB_REPOS)],
+  'creatures/blob_vert/walk.png': [192, 32, () => blobSheet(BLOB_SAUT)],
+  'creatures/blob_vert/sleep.png': [128, 32, () => blobSheet(BLOB_DODO)],
+  'creatures/blob_vert/happy.png': [192, 32, () => blobSheet(BLOB_JOIE)],
+  'creatures/blob_vert/variant.png': [128, 32, () => blobSheet(BLOB_REPOS, { ramp: MIEL, sprig: FRAMBOISE })],
+  'creatures/blob_vert/icon.png': [32, 32, blobIcon],
+  'creatures/renard_pixel/idle.png': [160, 160, () => foxSheet(RENARD_REPOS, PELAGE_ROUX)],
+  'creatures/renard_pixel/walk.png': [160, 160, () => foxSheet(RENARD_MARCHE, PELAGE_ROUX)],
+  'creatures/renard_pixel/sleep.png': [80, 40, () => sheet(40, 40, 2, 1, foxCurled)],
+  'creatures/renard_pixel/variant.png': [160, 160, () => foxSheet(RENARD_REPOS, PELAGE_GIVRE)],
+  'creatures/renard_pixel/icon.png': [32, 32, foxIcon],
+  'creatures/chouette_prune/idle.png': [144, 40, () => owlSheet(CHOUETTE_REPOS)],
+  'creatures/chouette_prune/sleep.png': [72, 40, () => owlSheet(CHOUETTE_DODO)],
+  'creatures/chouette_prune/happy.png': [144, 40, () => owlSheet(CHOUETTE_JOIE)],
+  'creatures/chouette_prune/variant.png': [144, 40, () => owlSheet(CHOUETTE_REPOS, PLUMAGE_MENTHE)],
+  'creatures/chouette_prune/icon.png': [32, 32, () => owlIcon(PLUMAGE_PRUNE)],
+  'creatures/poussin_soleil/idle.png': [48, 96, () => chickSheet(POUSSIN_REPOS)],
+  'creatures/poussin_soleil/walk.png': [96, 96, () => chickSheet(POUSSIN_MARCHE)],
+  'creatures/lapin_nuage/idle.png': [48, 48, () => cloudBunny(COTON_BLANC)],
+  'creatures/lapin_nuage/variant.png': [48, 48, () => cloudBunny(COTON_PECHE)],
+  'creatures/lapin_nuage/icon.png': [32, 32, () => bunnyIcon(COTON_BLANC)],
+  'creatures/axolotl_rose/idle.png': [56, 40, () => axolotl(PEAU_ROSE, POSES_AXOLOTL.idle)],
+  'creatures/axolotl_rose/sleep.png': [56, 40, () => axolotl(PEAU_ROSE, POSES_AXOLOTL.sleep)],
+  'creatures/axolotl_rose/happy.png': [56, 40, () => axolotl(PEAU_ROSE, POSES_AXOLOTL.happy)],
+  'creatures/axolotl_rose/variant.png': [56, 40, () => axolotl(PEAU_LILAS, POSES_AXOLOTL.idle)],
+  'creatures/axolotl_rose/icon.png': [32, 32, () => axolotlIcon(PEAU_ROSE)],
+  'environment/ground_tile.png': [64, 64, groundTile],
+  'environment/path_tile.png': [64, 64, pathTile],
+  'environment/water_tile.png': [64, 64, waterTile],
+  'environment/fence.png': [32, 32, fence],
+  'environment/barn.png': [160, 144, barn],
+  'environment/tree.png': [72, 88, tree],
+  'environment/decor_flower.png': [16, 16, () => flowerPatch(OBJETS.flower)],
+  'items/food_berry.png': [16, 16, () => drawn(OBJETS.berry)],
+  'items/toy_ball.png': [16, 16, beachBall],
+  'items/tool_bell.png': [16, 16, () => drawn(OBJETS.bell)],
+  'ui/emote_heart.png': [16, 16, () => sticker(EMOTES.heart, true)],
+  'ui/emote_zzz.png': [16, 16, () => sticker(EMOTES.zzz)],
+  'ui/emote_music.png': [16, 16, () => sticker(EMOTES.music)],
+  'ui/emote_hungry.png': [16, 16, () => sticker(EMOTES.hungry, true)],
+  'ui/tool_hand.png': [16, 16, () => drawn(OBJETS.hand)],
+  'ui/tool_camera.png': [16, 16, () => drawn(OBJETS.camera)],
+};
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 4. Sons (WAV mono 16 bits, synthèse pure)
+// ═════════════════════════════════════════════════════════════════════════════
+
+const SAMPLE_RATE = 22050;
+
+function encodeWav(samples) {
+  const data = Buffer.alloc(samples.length * 2);
+  samples.forEach((sample, i) => data.writeInt16LE(Math.round(clamp(sample, -1, 1) * 32767), i * 2));
+  const header = Buffer.alloc(44);
+  header.write('RIFF', 0, 'ascii');
+  header.writeUInt32LE(36 + data.length, 4);
+  header.write('WAVEfmt ', 8, 'ascii');
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20); // PCM non compressé
+  header.writeUInt16LE(1, 22); // mono
+  header.writeUInt32LE(SAMPLE_RATE, 24);
+  header.writeUInt32LE(SAMPLE_RATE * 2, 28);
+  header.writeUInt16LE(2, 32);
+  header.writeUInt16LE(16, 34);
+  header.write('data', 36, 'ascii');
+  header.writeUInt32LE(data.length, 40);
+  return Buffer.concat([header, data]);
+}
+
+/** Échantillonne `voice(t)` pendant `seconds`, avec un court fondu final contre les clics. */
+function synth(seconds, voice) {
+  const length = Math.floor(seconds * SAMPLE_RATE);
+  return Array.from({ length }, (_, i) => {
+    const t = i / SAMPLE_RATE;
+    return voice(t) * Math.min(1, (seconds - t) / 0.02);
+  });
+}
+
+/** Sinusoïde dont la fréquence glisse de f0 à f1 ; `phase` accumulée pour rester continue. */
+function sweep(f0, f1, seconds) {
+  return (t) => Math.sin(TAU * (f0 * t + ((f1 - f0) * t * t) / (2 * seconds)));
+}
+
+/** Enveloppe : attaque brève puis extinction exponentielle. */
+const pluck = (t, attack, decay) => (t < 0 ? 0 : Math.min(1, t / attack) * Math.exp(-t / decay));
+
+const SOUNDS = {
+  // Petit « wip » tendre qui monte.
+  'audio/pet.wav': () => {
+    const low = sweep(480, 860, 0.2);
+    const high = sweep(960, 1720, 0.2);
+    return synth(0.24, (t) => (low(t) * 0.42 + high(t) * 0.1) * pluck(t, 0.012, 0.08));
+  },
+  // Bulle qui décolle.
+  'audio/pickup.wav': () => {
+    const voice = sweep(260, 640, 0.13);
+    return synth(0.16, (t) => voice(t) * 0.4 * pluck(t, 0.006, 0.07));
+  },
+  // « Pof » étouffé dans l'herbe.
+  'audio/drop.wav': () => {
+    const thump = sweep(190, 60, 0.18);
+    const noise = random(7);
+    let soft = 0;
+    return synth(0.2, (t) => {
+      soft += (noise() * 2 - 1 - soft) * 0.18;
+      return thump(t) * 0.6 * pluck(t, 0.004, 0.06) + soft * 0.5 * pluck(t, 0.002, 0.03);
+    });
+  },
+  // Trois petites bouchées croquantes.
+  'audio/eat.wav': () => {
+    const noise = random(21);
+    let previous = 0;
+    return synth(0.46, (t) => {
+      const white = noise() * 2 - 1;
+      const crisp = white - previous * 0.55;
+      previous = white;
+      const bites = pluck(t, 0.004, 0.022) + pluck(t - 0.15, 0.004, 0.026) * 0.85 + pluck(t - 0.3, 0.004, 0.02) * 0.7;
+      return crisp * 0.26 * bites;
+    });
+  },
+  // Clochette de laiton, deux tintements.
+  'audio/bell.wav': () => {
+    const partials = [[0.5, 0.16, 1.1], [1, 0.34, 0.8], [1.19, 0.12, 0.55], [1.56, 0.12, 0.42], [2, 0.16, 0.36], [2.66, 0.09, 0.22], [3.76, 0.05, 0.12]];
+    const strike = (t) => (t < 0 ? 0 : partials.reduce((sum, [ratio, gain, decay]) => sum + Math.sin(TAU * 1046.5 * ratio * t) * gain * pluck(t, 0.002, decay), 0));
+    return synth(2, (t) => (strike(t) + strike(t - 0.3) * 0.7) * 0.5);
+  },
+};
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 5. Écriture des fichiers
+// ═════════════════════════════════════════════════════════════════════════════
+
+const options = Object.fromEntries(
+  process.argv.slice(2).map((argument) => {
+    const [key, value] = argument.replace(/^--/, '').split('=');
+    return [key, value ?? true];
+  }),
+);
+
+const root = String(options.out ?? `${import.meta.dirname}/../public/assets`).replace(/[\\/]+$/, '');
+const report = { created: 0, kept: 0 };
+
+function write(path, build) {
+  if (typeof options.only === 'string' && !path.includes(options.only)) return;
+  const file = `${root}/${path}`;
+  if (!options.force && fs.existsSync(file)) {
+    report.kept++;
+    return;
+  }
+  fs.mkdirSync(file.slice(0, file.lastIndexOf('/')), { recursive: true });
+  fs.writeFileSync(file, build());
+  report.created++;
+  console.log(`  + ${path}`);
+}
+
+console.log(`Assets provisoires → ${options.out ?? 'public/assets'}`);
+for (const [path, [width, height, draw]] of Object.entries(IMAGES)) {
+  write(path, () => {
+    const image = draw();
+    if (image.width !== width || image.height !== height) {
+      throw new Error(`${path} : ${image.width}×${image.height} obtenu, ${width}×${height} attendu.`);
+    }
+    return encodePng(image);
+  });
+}
+for (const [path, build] of Object.entries(SOUNDS)) write(path, () => encodeWav(build()));
+
+console.log(`${report.created} fichier(s) créé(s), ${report.kept} déjà présent(s) et laissé(s) intact(s).`);
+if (report.kept > 0) console.log('Pour tout régénérer, y compris vos images personnalisées : ajoutez --force.');

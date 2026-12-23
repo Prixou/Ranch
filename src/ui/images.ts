@@ -1,0 +1,44 @@
+import type { Portrait } from '../assets/bank';
+import type { LoadedImage } from '../assets/loader';
+import type { SpriteSheet } from '../assets/sheet';
+import type { SpeciesDef } from '../core/types';
+import type { Game } from '../game';
+import { h } from './dom';
+
+/**
+ * Vignettes de l'interface, dessinées dans de petits canvas à la densité réelle de l'écran :
+ * le dessin est agrandi d'un nombre entier de fois, comme dans le ranch.
+ */
+function drawThumbnail(canvas: HTMLCanvasElement, { image, area }: Portrait, size: number): void {
+  const side = Math.round(size * window.devicePixelRatio);
+  canvas.width = side;
+  canvas.height = side;
+  const context = canvas.getContext('2d');
+  if (!context) return;
+  context.imageSmoothingEnabled = false;
+  const fit = side / Math.max(area.width, area.height, 1);
+  const scale = fit >= 1 ? Math.floor(fit) : fit;
+  const width = Math.max(1, Math.round(area.width * scale));
+  const height = Math.max(1, Math.round(area.height * scale));
+  context.drawImage(image, area.x, area.y, area.width, area.height, Math.round((side - width) / 2), Math.round((side - height) / 2), width, height);
+}
+
+function thumbnail(source: Portrait | null, size: number, className: string): HTMLCanvasElement {
+  const canvas = h('canvas', { class: className, attrs: { 'aria-hidden': 'true' } });
+  canvas.style.width = `${size}px`;
+  canvas.style.height = `${size}px`;
+  if (source) drawThumbnail(canvas, source, size);
+  return canvas;
+}
+
+export function speciesPortrait(game: Game, species: SpeciesDef, variant: boolean, size: number): HTMLCanvasElement {
+  return thumbnail(game.sprites.portrait(species, variant), size, 'portrait');
+}
+
+export function sheetIcon(sheet: SpriteSheet, size: number): HTMLCanvasElement {
+  return thumbnail({ image: sheet.image, area: sheet.frameRect(0, 'down') }, size, 'icon');
+}
+
+export function imageIcon(image: LoadedImage | null, size: number): HTMLCanvasElement {
+  return thumbnail(image && { image: image.bitmap, area: { x: 0, y: 0, width: image.width, height: image.height } }, size, 'icon');
+}

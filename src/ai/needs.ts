@@ -1,0 +1,34 @@
+import { chance, clamp, randomBetween } from '../core/math';
+import type { Actor } from '../world/actor';
+import type { World } from '../world/world';
+
+/** Durées, en secondes, pour passer d'un extrême à l'autre. */
+const HUNGER_DURATION = 420;
+const ENERGY_DURATION = 330;
+const REST_DURATION = 45;
+
+const HUNGRY_LEVEL = 0.72;
+const TIRED_LEVEL = 0.25;
+
+/** Les besoins évoluent doucement et n'ont jamais de conséquence triste : ils guident les envies. */
+export function updateNeeds(self: Actor, world: World, dt: number): void {
+  const { record, mind } = self;
+  const asleep = mind.state === 'sleep';
+  record.hunger = clamp(record.hunger + (dt / HUNGER_DURATION) * (asleep ? 0.4 : 1), 0, 1);
+  record.energy = clamp(record.energy + (asleep ? dt / REST_DURATION : -dt / ENERGY_DURATION), 0, 1);
+  mind.socialCooldown = Math.max(0, mind.socialCooldown - dt);
+  mind.playCooldown = Math.max(0, mind.playCooldown - dt);
+
+  if (record.hunger < HUNGRY_LEVEL || asleep || mind.state === 'held') return;
+  mind.hungerSignal -= dt;
+  if (mind.hungerSignal <= 0) {
+    mind.hungerSignal = randomBetween(12, 24);
+    world.emote(self, 'hungry');
+  }
+}
+
+export function wantsToSleep(self: Actor, world: World): boolean {
+  const { energy } = self.record;
+  if (energy < TIRED_LEVEL) return true;
+  return world.isNightTime ? energy < 0.92 && chance(0.4) : chance(0.03);
+}

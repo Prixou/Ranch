@@ -1,0 +1,46 @@
+import type { Point } from '../core/types';
+import type { Actor } from '../world/actor';
+import type { World } from '../world/world';
+import { eat } from './behaviours/eat';
+import { falling } from './behaviours/falling';
+import { gather } from './behaviours/gather';
+import { happy } from './behaviours/happy';
+import { held } from './behaviours/held';
+import { idle } from './behaviours/idle';
+import { play } from './behaviours/play';
+import { sleep } from './behaviours/sleep';
+import { socialize } from './behaviours/socialize';
+import { wander } from './behaviours/wander';
+import { updateNeeds } from './needs';
+import type { Behaviour, StateId } from './states';
+
+export const BEHAVIOURS: Record<StateId, Behaviour> = { idle, wander, sleep, eat, play, socialize, gather, happy, held, falling };
+
+export interface Intent {
+  targetId?: string;
+  slot?: Point;
+}
+
+/** Change d'état : l'ancien comportement se termine proprement avant que le nouveau ne commence. */
+export function switchState(self: Actor, world: World, next: StateId, { targetId, slot }: Intent = {}): void {
+  const { mind } = self;
+  BEHAVIOURS[mind.state].leave?.(self, world);
+  mind.state = next;
+  mind.time = 0;
+  mind.duration = 0;
+  mind.timer = 0;
+  mind.path = [];
+  mind.targetId = targetId ?? null;
+  mind.slot = slot ?? null;
+  BEHAVIOURS[next].enter?.(self, world);
+}
+
+/** Un pas de réflexion : besoins, puis comportement courant. */
+export function think(self: Actor, world: World, dt: number): void {
+  self.mind.time += dt;
+  updateNeeds(self, world, dt);
+  const next = BEHAVIOURS[self.mind.state].update(self, world, dt);
+  if (next) switchState(self, world, next);
+}
+
+export const isAvailable = (self: Actor): boolean => BEHAVIOURS[self.mind.state].interruptible;

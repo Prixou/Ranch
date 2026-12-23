@@ -1,0 +1,7 @@
+@import '@fontsource/jersey-10/index.css';
+@import '@fontsource-variable/nunito/index.css';
+@import './base.css';
+@import './controls.css';
+@import './hud.css';
+@import './creatures.css';
+@import './inspector.css';

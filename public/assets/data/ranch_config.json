@@ -1,0 +1,113 @@
+{
+  "_aide": "Toutes les positions et tailles sont en cases (tuiles), depuis le coin haut gauche ; les décimales sont permises. y indique toujours le pied de l'objet.",
+  "name": "La Clairière",
+  "map": {
+    "tileSize": 32,
+    "cols": 40,
+    "rows": 25,
+    "smoothEdges": true,
+    "tiles": {
+      "ground": "environment/ground_tile.png",
+      "path": "environment/path_tile.png",
+      "water": "environment/water_tile.png"
+    },
+    "legend": { ".": "ground", "=": "path", "~": "water" },
+    "layout": [
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "........................................",
+      "...........................~~~~~........",
+      "..........................~~~~~~~.......",
+      ".........................~~~~~~~~~......",
+      "........===..............~~~~~~~~~......",
+      "........===...............~~~~~~~~......",
+      ".........===...............~~~~~~.......",
+      "..........===...............~~~.........",
+      "...........=====........................",
+      ".............==========.................",
+      "................=========...............",
+      "...................===..................",
+      "...................==...................",
+      "..................===...................",
+      "..................==....................",
+      "..................==....................",
+      ".................===....................",
+      ".................==.....................",
+      ".................==....................."
+    ]
+  },
+  "walkableZones": [
+    { "x": 3, "y": 6.1, "width": 34, "height": 16.5 }
+  ],
+  "obstacles": [],
+  "fences": [
+    { "item": "fence", "fromX": 2.5, "toX": 37.5, "y": 5.7 },
+    { "item": "fence", "fromX": 2.5, "toX": 16.5, "y": 23.3 },
+    { "item": "fence", "fromX": 19.5, "toX": 37.5, "y": 23.3 }
+  ],
+  "decor": [
+    { "item": "barn", "x": 9.3, "y": 9.6 },
+    { "item": "tree", "x": 18.4, "y": 9.2 },
+    { "item": "tree", "x": 34.6, "y": 17.6 },
+    { "item": "tree", "x": 13.4, "y": 20.4 },
+    { "item": "tree", "x": 25.8, "y": 20.8 },
+    { "item": "tree", "x": 5.2, "y": 16.4 }
+  ],
+  "scatter": [
+    { "item": "tree", "x": 0, "y": 1.2, "width": 40, "height": 4, "spacing": 2.05, "jitter": 0.5, "density": 0.94, "seed": 4 },
+    { "item": "tree", "x": -0.4, "y": 5.2, "width": 2.6, "height": 20, "spacing": 1.75, "jitter": 0.4, "density": 1, "seed": 9 },
+    { "item": "tree", "x": 37.8, "y": 5.2, "width": 2.6, "height": 20, "spacing": 1.75, "jitter": 0.4, "density": 1, "seed": 12 },
+    { "item": "decor_flower", "x": 3.4, "y": 6.6, "width": 33, "height": 16, "spacing": 2.3, "jitter": 0.95, "density": 0.4, "seed": 21 }
+  ],
+  "spawn": { "x": 9.4, "y": 10.4 },
+  "view": { "x": 15.4, "y": 10.9 },
+  "limits": { "activeCreatures": 24, "foods": 24, "toys": 3 },
+  "starters": ["blob_vert", "renard_pixel", "lapin_nuage", "chouette_prune", "poussin_soleil", "axolotl_rose"],
+  "nicknames": [
+    "Noisette", "Biscuit", "Pistache", "Praline", "Caramel", "Pépin", "Bulle", "Figue", "Olive", "Réglisse",
+    "Muscade", "Myrtille", "Flocon", "Plume", "Galette", "Brioche", "Clémentine", "Sésame", "Guimauve", "Cannelle",
+    "Tartine", "Moutarde", "Radis", "Câline", "Pompon", "Doudou", "Miette", "Nougat", "Cacao", "Pollen",
+    "Trèfle", "Coquelicot", "Mirabelle", "Tilleul", "Verveine", "Bergamote", "Cerise", "Groseille", "Litchi", "Papaye",
+    "Zéphyr", "Brindille", "Mousse", "Galet", "Cachou", "Berlingot", "Dragée", "Chouquette", "Financier", "Madeleine"
+  ],
+  "dayNight": {
+    "enabled": true,
+    "dayLengthSeconds": 600,
+    "startHour": 9,
+    "night": { "from": 21.5, "to": 6 },
+    "tints": [
+      { "hour": 0, "color": "#a6b2e6" },
+      { "hour": 5, "color": "#acb3e3" },
+      { "hour": 6.5, "color": "#f7d6cc" },
+      { "hour": 8, "color": "#fff5e4" },
+      { "hour": 10, "color": "#ffffff" },
+      { "hour": 16, "color": "#ffffff" },
+      { "hour": 18, "color": "#ffe8c2" },
+      { "hour": 19.5, "color": "#fbcfb4" },
+      { "hour": 21, "color": "#bab4df" },
+      { "hour": 22, "color": "#a6b2e6" }
+    ]
+  },
+  "icons": {
+    "hand": "ui/tool_hand.png",
+    "bell": "items/tool_bell.png",
+    "camera": "ui/tool_camera.png"
+  },
+  "emotes": {
+    "heart": "ui/emote_heart.png",
+    "zzz": "ui/emote_zzz.png",
+    "music": "ui/emote_music.png",
+    "hungry": "ui/emote_hungry.png"
+  },
+  "sounds": {
+    "pet": "audio/pet.wav",
+    "pickup": "audio/pickup.wav",
+    "drop": "audio/drop.wav",
+    "eat": "audio/eat.wav",
+    "bell": "audio/bell.wav"
+  }
+}

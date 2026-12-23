@@ -1,0 +1,218 @@
+/**
+ * Vocabulaire commun du jeu et forme des trois registres JSON une fois validés.
+ * Les fichiers bruts de public/assets/data/ sont convertis vers ces types par src/data/.
+ */
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+export interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+// ── Sprites ──────────────────────────────────────────────────────────────────
+
+export const DIRECTIONS = ['down', 'left', 'right', 'up'] as const;
+export type Direction = (typeof DIRECTIONS)[number];
+
+export const SPRITE_MODES = ['single_png', 'strip', 'grid_4dir'] as const;
+export type SpriteMode = (typeof SPRITE_MODES)[number];
+
+export const ANIM_STATES = ['idle', 'walk', 'sleep', 'happy'] as const;
+export type AnimState = (typeof ANIM_STATES)[number];
+
+/**
+ * Clés reconnues dans `animations`. `variant` est le repos de la variante rare ;
+ * `variant_walk`, `variant_sleep` et `variant_happy` permettent de lui donner un jeu complet.
+ */
+export const ANIM_KEYS = [...ANIM_STATES, 'variant', 'variant_walk', 'variant_sleep', 'variant_happy'] as const;
+export type AnimKey = (typeof ANIM_KEYS)[number];
+
+export interface SpriteDef {
+  file: string;
+  mode: SpriteMode;
+  /** `null` : à déduire de la taille de l'image. */
+  frameWidth: number | null;
+  frameHeight: number | null;
+  frameCount: number | null;
+  fps: number;
+  rowOrder: Direction[];
+}
+
+// ── creatures.json ───────────────────────────────────────────────────────────
+
+export interface SpeciesDef {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  /** Vitesse de marche, en pixels du monde par seconde. */
+  speed: number;
+  favoriteFood: string | null;
+  /** Probabilité (0 à 1) qu'une nouvelle créature soit la variante rare. */
+  variantChance: number;
+  scale: number;
+  /** Pixels vides sous les pieds dans l'image source : le sprite est descendu d'autant. */
+  offsetY: number;
+  hitboxRadius: number;
+  shadowRadius: number;
+  /** Sens du regard dans l'image source (modes single_png et strip). */
+  facing: 'left' | 'right';
+  icon: string | null;
+  animations: Partial<Record<AnimKey, SpriteDef>>;
+  /** Bloc d'origine tel qu'écrit dans creatures.json, conservé pour l'inspecteur. */
+  raw: Record<string, unknown>;
+  /** Vrai pour une espèce citée par la sauvegarde mais absente de creatures.json. */
+  unknown: boolean;
+}
+
+// ── items.json ───────────────────────────────────────────────────────────────
+
+export interface ItemDef {
+  id: string;
+  name: string;
+  sprite: SpriteDef;
+  scale: number;
+  offsetY: number;
+  shadowRadius: number;
+  /** Rotation de teinte en degrés : décline un même PNG en plusieurs couleurs. */
+  hueShift: number;
+}
+
+export interface FoodDef extends ItemDef {
+  /** Part de la faim rassasiée, de 0 à 1. */
+  nutrition: number;
+  /** Points d'amitié gagnés (doublés si c'est la nourriture préférée). */
+  friendship: number;
+}
+
+export interface ToyDef extends ItemDef {
+  radius: number;
+  /** Énergie conservée à chaque rebond, de 0 à 1. */
+  bounce: number;
+  /** Freinage au sol, par seconde. */
+  friction: number;
+}
+
+export interface DecorDef extends ItemDef {
+  /** Emprise au sol infranchissable, mesurée depuis le pied du décor. */
+  collider: { width: number; height: number } | null;
+}
+
+export interface ItemCatalog {
+  foods: FoodDef[];
+  toys: ToyDef[];
+  decorations: Map<string, DecorDef>;
+}
+
+// ── ranch_config.json ────────────────────────────────────────────────────────
+
+export const TILE_KINDS = ['ground', 'path', 'water'] as const;
+export type TileKind = (typeof TILE_KINDS)[number];
+
+export const EMOTES = ['heart', 'zzz', 'music', 'hungry'] as const;
+export type EmoteKind = (typeof EMOTES)[number];
+
+export const SOUND_IDS = ['pet', 'pickup', 'drop', 'eat', 'bell'] as const;
+export type SoundId = (typeof SOUND_IDS)[number];
+
+export type UiIcon = 'hand' | 'bell' | 'camera';
+
+/** Zone rectangulaire ou elliptique, en pixels du monde. */
+export interface Area extends Rect {
+  shape: 'rect' | 'ellipse';
+}
+
+export interface DecorPlacement extends Point {
+  item: string;
+}
+
+/** Rangée de segments (clôture) posés côte à côte de `fromX` à `toX`. */
+export interface DecorRow {
+  item: string;
+  fromX: number;
+  toX: number;
+  y: number;
+}
+
+/** Semis automatique et reproductible (forêt, fleurs…) dans une zone. */
+export interface DecorScatter extends Rect {
+  item: string;
+  spacing: number;
+  jitter: number;
+  density: number;
+  seed: number;
+}
+
+export interface Tint {
+  hour: number;
+  color: [number, number, number];
+}
+
+export interface DayNightConfig {
+  enabled: boolean;
+  dayLengthSeconds: number;
+  startHour: number;
+  nightFrom: number;
+  nightTo: number;
+  tints: Tint[];
+}
+
+export interface RanchConfig {
+  name: string;
+  tileSize: number;
+  cols: number;
+  rows: number;
+  /** Nature de chaque case, ligne par ligne. */
+  tiles: TileKind[];
+  tileFiles: Record<TileKind, string>;
+  smoothEdges: boolean;
+  walkableZones: Area[];
+  obstacles: Area[];
+  decor: DecorPlacement[];
+  fences: DecorRow[];
+  scatter: DecorScatter[];
+  spawn: Point;
+  /** Point centré par la caméra à l'ouverture du jeu ; les premiers pensionnaires s'installent autour. */
+  view: Point;
+  limits: { activeCreatures: number; foods: number; toys: number };
+  starters: string[];
+  nicknames: string[];
+  dayNight: DayNightConfig;
+  emotes: Record<EmoteKind, string | null>;
+  icons: Record<UiIcon, string | null>;
+  sounds: Record<SoundId, string | null>;
+}
+
+export interface GameContent {
+  species: Map<string, SpeciesDef>;
+  items: ItemCatalog;
+  ranch: RanchConfig;
+}
+
+// ── Créatures du joueur ──────────────────────────────────────────────────────
+
+export type CreatureLocation = 'active' | 'reserve';
+
+/** Tout ce qui est sauvegardé à propos d'une créature, qu'elle soit au ranch ou en réserve. */
+export interface CreatureRecord {
+  uid: string;
+  speciesId: string;
+  nickname: string;
+  variant: boolean;
+  /** De 0 à 100. */
+  friendship: number;
+  /** De 0 (rassasiée) à 1 (affamée). */
+  hunger: number;
+  /** De 0 (épuisée) à 1 (en pleine forme). */
+  energy: number;
+  location: CreatureLocation;
+  /** Dernière position connue au ranch ; `null` si elle n'y est jamais allée. */
+  position: Point | null;
+  adoptedAt: number;
+}

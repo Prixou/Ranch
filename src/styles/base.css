@@ -1,0 +1,167 @@
+/* Carnet du sanctuaire : bois, papier crème et encre prune. */
+:root {
+  --ink: #3b2742;
+  --ink-soft: #75586b;
+  --paper: #fff4dc;
+  --paper-light: #fffdf5;
+  --paper-shade: #f3dfb6;
+  --paper-line: #d9bb84;
+  --wood: #a4643d;
+  --wood-light: #c4844f;
+  --wood-dark: #5a3226;
+  --berry: #c2385a;
+  --berry-dark: #87203f;
+  --honey: #f7c456;
+  --honey-dark: #c98a1e;
+  --leaf: #3f7a3b;
+  --night: #35336a;
+
+  /* Un « pixel » d'interface : bordures, crans et reliefs en sont des multiples. */
+  --px: 3px;
+  --gap: 16px;
+
+  /* Police pixel : nette uniquement aux multiples de 10 px. */
+  --font-title: 'Jersey 10', 'Trebuchet MS', sans-serif;
+  --font-text: 'Nunito Variable', ui-rounded, 'Trebuchet MS', sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #7ba85a;
+  color: var(--ink);
+  font: 600 15px/1.45 var(--font-text);
+}
+
+h2,
+h3,
+p,
+ul,
+figure {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+h2,
+h3 {
+  font-family: var(--font-title);
+  font-weight: 400;
+  line-height: 1;
+}
+
+h2 {
+  font-size: 30px;
+}
+
+h3 {
+  font-size: 20px;
+}
+
+:focus-visible {
+  outline: var(--px) solid var(--night);
+  outline-offset: 5px;
+}
+
+.ranch {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  /* Le pixel art ne doit jamais être lissé, ni par le canvas ni par le navigateur. */
+  image-rendering: pixelated;
+}
+
+.ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ui canvas,
+.ghost canvas {
+  image-rendering: pixelated;
+}
+
+/* ── Chargement ────────────────────────────────────────────────────────────── */
+
+.loading {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 18px;
+  padding: 24px;
+  background: #7ba85a;
+  color: var(--paper-light);
+  text-align: center;
+  transition: opacity 0.45s ease;
+}
+
+.loading.is-done {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.loading__title {
+  font: 400 70px/1 var(--font-title);
+  text-shadow: 0 var(--px) 0 var(--leaf), 0 calc(var(--px) * 2) 0 var(--leaf);
+}
+
+.loading__text {
+  max-width: 60ch;
+  font-size: 17px;
+  font-weight: 700;
+  text-shadow: 0 1px 0 var(--leaf);
+}
+
+.loading__bar {
+  width: min(320px, 70vw);
+  height: 18px;
+  border: 0;
+  appearance: none;
+  background: var(--leaf);
+}
+
+.loading__bar::-webkit-progress-bar {
+  background: var(--leaf);
+}
+
+.loading__bar::-webkit-progress-value {
+  background: var(--honey);
+}
+
+.loading__bar::-moz-progress-bar {
+  background: var(--honey);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

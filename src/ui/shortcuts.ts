@@ -1,0 +1,59 @@
+import type { Game } from '../game';
+import type { InputController } from '../input/controller';
+import type { CreaturePanel } from './creatures/panel';
+import type { Inspector } from './inspector/inspector';
+import type { MenuBar } from './menuBar';
+import type { SaveMenu } from './saveMenu';
+import type { Toolbar } from './toolbar';
+import type { ZoomControls } from './zoomControls';
+
+interface Targets {
+  game: Game;
+  input: InputController;
+  toolbar: Toolbar;
+  menu: MenuBar;
+  saveMenu: SaveMenu;
+  creatures: CreaturePanel;
+  inspector: Inspector;
+  zoom: ZoomControls;
+}
+
+/** Raccourcis clavier. Ils se taisent pendant une saisie ou quand un dialogue est ouvert. */
+export function bindShortcuts({ game, input, toolbar, menu, saveMenu, creatures, inspector, zoom }: Targets): void {
+  const letters: Record<string, () => void> = {
+    n: () => menu.toggleDayNight(),
+    m: () => menu.toggleSound(),
+    c: () => creatures.toggle(),
+    '+': () => zoom.zoom(1),
+    '-': () => zoom.zoom(-1),
+    // Échap referme d'abord le menu, puis range l'outil, puis la fiche.
+    Escape: () => {
+      if (saveMenu.isOpen) saveMenu.toggle(false);
+      else if (game.tool !== 'hand') game.chooseTool('hand');
+      else game.select(null);
+    },
+  };
+
+  window.addEventListener('keydown', (event) => {
+    if (event.key === 'F2') {
+      event.preventDefault();
+      if (!event.repeat) inspector.toggle();
+      return;
+    }
+    if (event.ctrlKey || event.metaKey || event.altKey || isBusy(event.target)) return;
+    if (input.setKey(event.code, true)) {
+      event.preventDefault();
+      return;
+    }
+    if (event.repeat) return;
+    // Repérées par leur position : sur un clavier AZERTY, les chiffres demandent Maj.
+    const digit = /^(?:Digit|Numpad)([1-5])$/.exec(event.code)?.[1];
+    if (digit) toolbar.activate(Number(digit) - 1);
+    else (letters[event.key] ?? letters[event.key.toLowerCase()])?.();
+  });
+  window.addEventListener('keyup', (event) => void input.setKey(event.code, false));
+}
+
+function isBusy(target: EventTarget | null): boolean {
+  return (target instanceof Element && target.closest('input, select, textarea') !== null) || document.querySelector('dialog[open]') !== null;
+}

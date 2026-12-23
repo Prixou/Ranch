@@ -1,0 +1,75 @@
+import { createUid } from '../core/math';
+import type { DecorDef, EmoteKind, FoodDef, Point, ToyDef } from '../core/types';
+import type { Body } from './physics';
+
+/** Nombre de bouchées pour terminer une nourriture. */
+export const FOOD_BITES = 3;
+
+class Thing implements Body {
+  readonly id: string;
+  z = 0;
+  vx = 0;
+  vy = 0;
+  vz = 0;
+  soaring = false;
+
+  constructor(
+    prefix: string,
+    public x: number,
+    public y: number,
+  ) {
+    this.id = createUid(prefix);
+  }
+
+  get isResting(): boolean {
+    return this.z <= 0 && this.vz === 0 && this.vx === 0 && this.vy === 0;
+  }
+}
+
+export class Food extends Thing {
+  bitesLeft = FOOD_BITES;
+  /** Créature qui a réservé cette nourriture. */
+  eaterUid: string | null = null;
+  /** Secondes passées au sol sans que personne ne vienne. */
+  waiting = 0;
+
+  constructor(
+    public def: FoodDef,
+    from: Point,
+  ) {
+    super('food', from.x, from.y);
+  }
+}
+
+export class Toy extends Thing {
+  isHeld = false;
+  /** Secondes depuis la dernière impulsion : un jouet oublié n'attire plus personne. */
+  idleFor = 0;
+  /** Rotation affichée quand il roule, en radians. */
+  angle = 0;
+
+  constructor(
+    public def: ToyDef,
+    from: Point,
+  ) {
+    super('toy', from.x, from.y);
+  }
+}
+
+/** Émote flottante (cœur, Zzz, note, faim). */
+export interface Emote {
+  kind: EmoteKind;
+  x: number;
+  y: number;
+  z: number;
+  age: number;
+  life: number;
+  /** Vitesses, en pixels par seconde. */
+  rise: number;
+  drift: number;
+  phase: number;
+}
+
+export interface DecorInstance extends Point {
+  def: DecorDef;
+}

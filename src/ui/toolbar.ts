@@ -1,0 +1,127 @@
+import type { ItemDef } from '../core/types';
+import type { Game, ToolId } from '../game';
+import type { InputController } from '../input/controller';
+import type { Formation } from '../world/formation';
+import { h } from './dom';
+import { imageIcon, sheetIcon } from './images';
+import type { PhotoBooth } from './photo';
+
+const ICON_SIZE = 48;
+const CHOICE_ICON_SIZE = 32;
+
+const TOOLS: readonly { id: ToolId | 'photo'; label: string; help: string }[] = [
+  { id: 'hand', label: 'Main', help: 'Cliquer pour caresser, glisser pour déplacer' },
+  { id: 'food', label: 'Nourriture', help: 'Cliquer dans le ranch pour lancer une baie' },
+  { id: 'toy', label: 'Balle', help: 'Glisser puis relâcher pour lancer la balle' },
+  { id: 'bell', label: 'Cloche', help: 'Appelle toutes les créatures ; cliquer dans le ranch pour choisir l’endroit' },
+  { id: 'photo', label: 'Photo', help: 'Masque l’interface et télécharge une capture du ranch' },
+];
+
+const FORMATION_LABELS: Record<Formation, string> = { circle: 'En ronde', line: 'En file' };
+
+interface Choice {
+  id: string;
+  label: string;
+  icon?: HTMLElement;
+}
+
+/** Barre d'outils du bas, surmontée des options de l'outil en main. */
+export class Toolbar {
+  private readonly slots = h('div', { class: 'toolbar__slots' });
+  private readonly options = h('div', { class: 'toolbar__options', attrs: { role: 'group' } });
+  readonly element = h('div', { class: 'toolbar', attrs: { role: 'toolbar', 'aria-label': 'Outils' } }, this.options, this.slots);
+
+  constructor(
+    private readonly game: Game,
+    private readonly input: InputController,
+    private readonly photo: PhotoBooth,
+  ) {
+    for (const event of ['toolChanged', 'settingsChanged', 'contentReloaded'] as const) game.events.on(event, () => this.render());
+    this.render();
+  }
+
+  /** Active l'outil n° `index` de la barre (touches 1 à 5). */
+  activate(index: number): void {
+    const tool = TOOLS[index]?.id;
+    if (!tool) return;
+    if (tool === 'photo') {
+      void this.photo.shoot();
+      return;
+    }
+    this.game.chooseTool(tool);
+    // Prendre la cloche, c'est déjà la faire sonner : au point visé, sinon au centre de la vue.
+    if (tool === 'bell') this.game.ringBell(this.input.aim);
+  }
+
+  private render(): void {
+    // Les boutons sont recréés : celui qui avait le focus au clavier le retrouve.
+    const focused = [...this.slots.children].indexOf(document.activeElement ?? this.slots);
+    this.slots.replaceChildren(...TOOLS.map((tool, index) => this.slot(tool, index)));
+    (this.slots.children[focused] as HTMLElement | undefined)?.focus();
+    this.renderOptions();
+  }
+
+  private slot({ id, label, help }: (typeof TOOLS)[number], index: number): HTMLElement {
+    return h(
+      'button',
+      {
+        type: 'button',
+        class: 'slot',
+        title: `${help} (${index + 1})`,
+        attrs: { 'data-tool': id, ...(id !== 'photo' && { 'aria-pressed': String(this.game.tool === id) }) },
+        on: { click: () => this.activate(index) },
+      },
+      this.toolIcon(id),
+      h('span', { class: 'slot__label' }, label),
+      h('kbd', { class: 'slot__key', attrs: { 'aria-hidden': 'true' } }, String(index + 1)),
+    );
+  }
+
+  private toolIcon(id: ToolId | 'photo'): HTMLElement {
+    const { sprites, food, toy } = this.game;
+    if (id === 'food' || id === 'toy') {
+      const item = id === 'food' ? food : toy;
+      return item ? sheetIcon(sprites.item(item), ICON_SIZE) : imageIcon(null, ICON_SIZE);
+    }
+    return imageIcon(sprites.icon(id === 'photo' ? 'camera' : id), ICON_SIZE);
+  }
+
+  private renderOptions(): void {
+    const { game, options } = this;
+    const { foods, toys } = game.content.items;
+    if (game.tool === 'food') {
+      this.fillOptions('Nourriture à lancer', this.itemChoices(foods), game.food?.id, (foodId) => game.changeSettings({ foodId }));
+    } else if (game.tool === 'toy') {
+      this.fillOptions('Jouet à lancer', this.itemChoices(toys), game.toy?.id, (toyId) => game.changeSettings({ toyId }));
+    } else if (game.tool === 'bell') {
+      const choices = Object.entries(FORMATION_LABELS).map(([id, label]) => ({ id, label }));
+      this.fillOptions('Disposition à l’appel', choices, game.settings.formation, (formation) => this.changeFormation(formation as Formation));
+    } else {
+      options.hidden = true;
+    }
+  }
+
+  private itemChoices(items: readonly ItemDef[]): Choice[] {
+    return items.map((item) => ({ id: item.id, label: item.name, icon: sheetIcon(this.game.sprites.item(item), CHOICE_ICON_SIZE) }));
+  }
+
+  /** Un choix unique n'est pas un choix : la rangée n'apparaît qu'à partir de deux possibilités. */
+  private fillOptions(title: string, choices: readonly Choice[], current: string | undefined, onChoose: (id: string) => void): void {
+    const { options } = this;
+    const focused = [...options.children].indexOf(document.activeElement ?? options);
+    options.hidden = choices.length < 2;
+    options.setAttribute('aria-label', title);
+    options.replaceChildren(
+      ...choices.map(({ id, label, icon }) =>
+        h('button', { type: 'button', class: 'choice', attrs: { 'aria-pressed': String(id === current) }, on: { click: () => onChoose(id) } }, icon, label),
+      ),
+    );
+    (options.children[focused] as HTMLElement | undefined)?.focus();
+  }
+
+  /** Changer de disposition réorganise aussitôt les créatures déjà rassemblées. */
+  private changeFormation(formation: Formation): void {
+    this.game.setFormation(formation);
+    this.game.ringBell(this.game.world.bellCall ?? this.input.aim);
+  }
+}

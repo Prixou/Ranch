@@ -1,0 +1,338 @@
+/* ── Cadres ────────────────────────────────────────────────────────────────── */
+
+/* Page de papier dans un cadre de bois. Les ombres pleines laissent les coins crantés, comme des pixels. */
+.frame {
+  --shift: calc(var(--px) * 2);
+  position: relative;
+  margin: var(--shift);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow:
+    0 calc(var(--px) * -1) 0 0 var(--wood),
+    0 var(--px) 0 0 var(--wood),
+    calc(var(--px) * -1) 0 0 0 var(--wood),
+    var(--px) 0 0 0 var(--wood),
+    0 calc(var(--shift) * -1) 0 0 var(--wood-dark),
+    0 var(--shift) 0 0 var(--wood-dark),
+    calc(var(--shift) * -1) 0 0 0 var(--wood-dark),
+    var(--shift) 0 0 0 var(--wood-dark),
+    calc(var(--px) * -1) calc(var(--px) * -1) 0 0 var(--wood-dark),
+    var(--px) calc(var(--px) * -1) 0 0 var(--wood-dark),
+    calc(var(--px) * -1) var(--px) 0 0 var(--wood-dark),
+    var(--px) var(--px) 0 0 var(--wood-dark),
+    0 calc(var(--px) * 4) 0 0 rgb(40 25 50 / 22%);
+}
+
+/* ── Boutons ───────────────────────────────────────────────────────────────── */
+
+.button,
+.choice {
+  --edge: var(--wood-dark);
+  --face: var(--paper);
+  --relief: var(--paper-shade);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  margin: var(--px);
+  padding: 4px 11px 7px;
+  border: 0;
+  background: var(--face);
+  color: var(--ink);
+  font: 400 20px/1 var(--font-title);
+  text-align: center;
+  cursor: pointer;
+  box-shadow:
+    inset 0 calc(var(--px) * -1) 0 0 var(--relief),
+    0 calc(var(--px) * -1) 0 0 var(--edge),
+    0 var(--px) 0 0 var(--edge),
+    calc(var(--px) * -1) 0 0 0 var(--edge),
+    var(--px) 0 0 0 var(--edge);
+}
+
+.button:hover:not(:disabled),
+.choice:hover:not(:disabled) {
+  --face: var(--paper-light);
+}
+
+.button:active:not(:disabled),
+.choice:active:not(:disabled) {
+  --relief: var(--face);
+  transform: translateY(2px);
+}
+
+.button:disabled {
+  color: var(--ink-soft);
+  cursor: default;
+  opacity: 0.6;
+}
+
+.button--primary {
+  --face: var(--berry);
+  --relief: var(--berry-dark);
+  color: var(--paper-light);
+}
+
+.button--primary:hover:not(:disabled) {
+  --face: #d2476a;
+}
+
+.button[aria-pressed='true'],
+.button[aria-pressed='true']:hover,
+.choice[aria-pressed='true'],
+.choice[aria-pressed='true']:hover {
+  --face: var(--honey);
+  --relief: var(--honey-dark);
+  color: var(--ink);
+}
+
+.button--quiet {
+  --edge: transparent;
+  --relief: transparent;
+  --face: transparent;
+  color: var(--ink-soft);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.button--quiet:hover:not(:disabled) {
+  --face: var(--paper-shade);
+  color: var(--ink);
+}
+
+.button--small {
+  min-height: 28px;
+  padding: 1px 9px 4px;
+}
+
+.button--square {
+  width: 40px;
+  min-height: 40px;
+  padding: 0 0 4px;
+  font-size: 30px;
+}
+
+.button--close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  width: 30px;
+  min-height: 30px;
+  padding: 0 0 3px;
+}
+
+.choice {
+  min-height: 32px;
+  padding: 2px 8px 5px;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+kbd {
+  padding: 1px 5px 2px;
+  background: var(--paper-shade);
+  color: var(--ink-soft);
+  font: 700 12px/1.2 var(--font-text);
+}
+
+/* ── Champs ────────────────────────────────────────────────────────────────── */
+
+.field {
+  min-width: 0;
+  min-height: 36px;
+  padding: 4px 10px;
+  border: var(--px) solid var(--paper-line);
+  border-radius: 0;
+  background: var(--paper-light);
+  color: var(--ink);
+  font: 700 14px/1.3 var(--font-text);
+}
+
+.field::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
+}
+
+.field:focus-visible {
+  border-color: var(--night);
+  outline: none;
+}
+
+input[type='range'] {
+  min-width: 0;
+  height: 24px;
+  margin: 0;
+  appearance: none;
+  background: linear-gradient(var(--paper-line), var(--paper-line)) center / 100% 6px no-repeat;
+  cursor: pointer;
+}
+
+input[type='range']::-webkit-slider-thumb {
+  width: 15px;
+  height: 24px;
+  appearance: none;
+  border: var(--px) solid var(--wood-dark);
+  background: var(--honey);
+}
+
+input[type='range']::-moz-range-thumb {
+  width: 15px;
+  height: 24px;
+  border: var(--px) solid var(--wood-dark);
+  border-radius: 0;
+  background: var(--honey);
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.checkbox input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--berry);
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 9px 4px;
+  background: var(--paper-shade);
+  color: var(--ink);
+  font: 400 20px/1 var(--font-title);
+}
+
+.badge--rare {
+  background: var(--night);
+  color: var(--honey);
+}
+
+/* Cinq cœurs vides, recouverts à proportion de l'amitié. */
+.hearts {
+  --size: 16px;
+  --image: var(--heart);
+  position: relative;
+  display: inline-block;
+  width: calc(var(--size) * var(--heart-ratio, 1) * 5);
+  height: var(--size);
+}
+
+.hearts::before,
+.hearts::after {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--image) left center / auto 100% repeat-x;
+  content: '';
+  image-rendering: pixelated;
+}
+
+.hearts::before {
+  width: 100%;
+  filter: grayscale(1);
+  opacity: 0.28;
+}
+
+.hearts::after {
+  width: var(--fill, 0%);
+}
+
+/* Simple barre quand la place manque, ou si emote_heart.png est absent. */
+.ui:not(.has-heart-image) .hearts,
+.cell .hearts {
+  width: 80%;
+  max-width: 80px;
+  height: 6px;
+}
+
+.ui:not(.has-heart-image) .hearts::before,
+.ui:not(.has-heart-image) .hearts::after,
+.cell .hearts::before,
+.cell .hearts::after {
+  background: var(--berry);
+}
+
+/* ── Dialogues et messages ─────────────────────────────────────────────────── */
+
+.dialog {
+  width: min(460px, calc(100vw - 48px));
+  padding: 26px;
+  border: calc(var(--px) * 2) solid var(--wood-dark);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.dialog::backdrop {
+  background: rgb(43 27 54 / 55%);
+}
+
+.dialog__details {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 22px;
+}
+
+.dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.toasts {
+  position: absolute;
+  top: 76px;
+  z-index: 5;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: 520px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.toast {
+  max-width: 100%;
+  padding: 9px 18px 11px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+  text-align: center;
+  overflow-wrap: anywhere;
+  box-shadow:
+    calc(var(--px) * -1) 0 0 0 var(--ink),
+    var(--px) 0 0 0 var(--ink),
+    0 calc(var(--px) * -1) 0 0 var(--ink),
+    0 var(--px) 0 0 var(--ink);
+  animation: toast-in 0.22s ease-out;
+}
+
+.toast--rare {
+  color: var(--honey);
+}
+
+.toast--warning {
+  --ink: var(--berry-dark);
+}
+
+.toast.is-leaving {
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}

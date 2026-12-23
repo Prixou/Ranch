@@ -1,0 +1,39 @@
+import { clamp, distance } from '../../core/math';
+import { GRAVITY, launchTowards } from '../../world/physics';
+import type { Behaviour } from '../states';
+
+/** Chute après une dépose (ou saut d'arrivée) : termine toujours sur un endroit praticable. */
+export const falling: Behaviour = {
+  label: 'atterrit en douceur',
+  interruptible: false,
+  enter(self) {
+    self.mood = 'idle';
+    const target = self.mind.slot ?? { x: self.x, y: self.y };
+    self.mind.slot = target;
+    // Lâchée au-dessus d'un bon endroit, elle tombe tout droit ; sinon elle rebondit jusqu'à la rive.
+    const drop = Math.sqrt((2 * self.z) / GRAVITY);
+    const gap = distance(self, target);
+    launchTowards(self, target, clamp(gap / 260, Math.max(0.12, drop), 0.8));
+    if (gap > 8) self.face(target);
+  },
+  update(self, world, dt) {
+    self.x += self.vx * dt;
+    self.y += self.vy * dt;
+    self.vz -= GRAVITY * dt;
+    self.z += self.vz * dt;
+    if (self.z > 0) return null;
+
+    const { slot } = self.mind;
+    if (slot) {
+      self.x = slot.x;
+      self.y = slot.y;
+    }
+    self.z = 0;
+    self.vx = 0;
+    self.vy = 0;
+    self.vz = 0;
+    self.jolt(7);
+    world.playSound('drop');
+    return 'idle';
+  },
+};

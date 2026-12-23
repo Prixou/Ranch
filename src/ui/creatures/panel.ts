@@ -1,0 +1,149 @@
+import type { CreatureLocation, CreatureRecord } from '../../core/types';
+import type { Game } from '../../game';
+import type { InputController } from '../../input/controller';
+import { button, h, plural, setText, syncChildren } from '../dom';
+import { adoptionList } from './adoption';
+import { CreatureCell } from './cell';
+import { CreatureFilters } from './filters';
+
+type Tab = CreatureLocation | 'adopt';
+
+const TAB_NAMES: Record<Tab, string> = { active: 'Enclos actif', reserve: 'Réserve', adopt: 'Adopter' };
+const EMPTY_TEXT: Record<CreatureLocation, string> = {
+  active: 'L’enclos est vide. Faites venir une créature de la réserve ou adoptez-en une.',
+  reserve: 'La réserve est vide. Envoyez-y des créatures pour faire de la place dans l’enclos.',
+};
+
+/** Panneau latéral : l'enclos actif, la réserve et les adoptions. */
+export class CreaturePanel {
+  private tab: Tab = 'active';
+  /** Rien n'est redessiné tant que le panneau est fermé, et au plus une fois par image. */
+  private isStale = true;
+  private readonly cells = new Map<string, CreatureCell>();
+
+  private readonly tabs = Object.fromEntries(
+    (Object.keys(TAB_NAMES) as Tab[]).map((tab) => [tab, h('button', { type: 'button', class: 'tab', attrs: { 'data-tab': tab }, on: { click: () => this.show(tab) } })]),
+  ) as Record<Tab, HTMLButtonElement>;
+  private readonly filters: CreatureFilters;
+  private readonly grid = h('ul', { class: 'creatures__grid' });
+  private readonly empty = h('p', { class: 'creatures__empty' });
+  private readonly clearFilters = button('Effacer les filtres', () => this.filters.clear());
+  private readonly bulk = button('', () => this.moveAll());
+  private readonly scroller = h('div', { class: 'creatures__scroll' }, this.grid, this.empty, this.clearFilters);
+  readonly element: HTMLElement;
+
+  constructor(
+    private readonly game: Game,
+    private readonly input: InputController,
+  ) {
+    const refresh = (): void => void (this.isStale = true);
+    const rebuild = (): void => {
+      // Les portraits ont pu changer : les cases sont recréées.
+      this.cells.clear();
+      this.isStale = true;
+    };
+    this.filters = new CreatureFilters(game, refresh);
+    const close = button('×', () => this.toggle(false), 'button button--close');
+    close.setAttribute('aria-label', 'Fermer le panneau');
+    this.element = h(
+      'aside',
+      { class: 'creatures frame', hidden: true, attrs: { 'aria-label': 'Créatures', 'data-accepts': 'creature' } },
+      h('div', { class: 'creatures__tabs', attrs: { role: 'group', 'aria-label': 'Rubriques' } }, ...Object.values(this.tabs), close),
+      this.filters.element,
+      this.scroller,
+      h('div', { class: 'creatures__footer' }, this.bulk),
+      h('p', { class: 'creatures__drop', attrs: { 'aria-hidden': 'true' } }, 'Déposer ici pour l’envoyer en réserve'),
+    );
+    for (const event of ['rosterChanged', 'selectionChanged', 'friendshipChanged'] as const) game.events.on(event, refresh);
+    for (const event of ['contentReloaded', 'speciesEdited'] as const) game.events.on(event, rebuild);
+  }
+
+  get isOpen(): boolean {
+    return !this.element.hidden;
+  }
+
+  toggle(isOpen = !this.isOpen): void {
+    this.element.hidden = !isOpen;
+    this.isStale = true;
+  }
+
+  show(tab: Tab): void {
+    if (this.tab !== tab) this.scroller.scrollTop = 0;
+    this.tab = tab;
+    this.toggle(true);
+  }
+
+  update(): void {
+    if (!this.isOpen || !this.isStale) return;
+    this.isStale = false;
+    this.render();
+  }
+
+  private render(): void {
+    const { game, tab } = this;
+    setText(this.tabs.active, `${TAB_NAMES.active} ${game.roster.in('active').length}/${game.activeLimit}`);
+    setText(this.tabs.reserve, `${TAB_NAMES.reserve} ${game.roster.in('reserve').length}`);
+    setText(this.tabs.adopt, TAB_NAMES.adopt);
+    for (const [name, element] of Object.entries(this.tabs)) element.setAttribute('aria-pressed', String(name === tab));
+
+    this.grid.classList.toggle('is-list', tab === 'adopt');
+    this.filters.element.hidden = tab === 'adopt';
+    if (tab === 'adopt') this.renderAdoptions();
+    else this.renderCreatures(tab);
+  }
+
+  private renderAdoptions(): void {
+    const focused = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.species : undefined;
+    this.grid.replaceChildren(...adoptionList(this.game));
+    if (focused) this.grid.querySelector<HTMLElement>(`[data-species="${CSS.escape(focused)}"]`)?.focus();
+    this.renderEmpty(this.game.content.species.size === 0 ? 'creatures.json ne contient aucune espèce utilisable.' : null, false);
+    this.bulk.hidden = true;
+  }
+
+  private renderCreatures(location: CreatureLocation): void {
+    const { game, filters } = this;
+    const here = game.roster.in(location);
+    filters.refresh(here);
+    const shown = this.visibleRecords(location);
+    syncChildren(this.grid, shown.map((record) => this.cellFor(record).element));
+    this.renderEmpty(shown.length > 0 ? null : here.length > 0 ? 'Aucune créature ne correspond à ces filtres.' : EMPTY_TEXT[location], here.length > 0);
+
+    const freePlaces = game.activeLimit - game.roster.in('active').length;
+    const movable = location === 'active' ? shown.length : Math.min(shown.length, freePlaces);
+    this.bulk.hidden = shown.length < 2;
+    this.bulk.disabled = movable === 0;
+    if (location === 'active') setText(this.bulk, `Envoyer ces ${shown.length} créatures en réserve`);
+    else setText(this.bulk, movable === 0 ? 'L’enclos est complet' : `Faire venir ${plural(movable, 'créature')} au ranch`);
+  }
+
+  private renderEmpty(message: string | null, canClear: boolean): void {
+    this.empty.hidden = message === null;
+    setText(this.empty, message ?? '');
+    this.clearFilters.hidden = message === null || !canClear;
+  }
+
+  /** Les dernières arrivées d'abord. */
+  private visibleRecords(location: CreatureLocation): CreatureRecord[] {
+    return this.game.roster
+      .in(location)
+      .filter((record) => this.filters.accepts(record))
+      .sort((a, b) => b.adoptedAt - a.adoptedAt || a.nickname.localeCompare(b.nickname, 'fr'));
+  }
+
+  private cellFor(record: CreatureRecord): CreatureCell {
+    let cell = this.cells.get(record.uid);
+    if (cell?.record !== record) {
+      cell = new CreatureCell(this.game, this.input, record);
+      this.cells.set(record.uid, cell);
+    }
+    cell.refresh();
+    return cell;
+  }
+
+  private moveAll(): void {
+    if (this.tab === 'adopt') return;
+    const destination = this.tab === 'active' ? 'reserve' : 'active';
+    const room = destination === 'active' ? this.game.activeLimit - this.game.roster.in('active').length : Infinity;
+    this.game.transferAll(this.visibleRecords(this.tab).slice(0, room).map(({ uid }) => uid), destination);
+  }
+}

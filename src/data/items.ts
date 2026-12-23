@@ -1,0 +1,71 @@
+import type { DecorDef, FoodDef, ItemCatalog, ItemDef, ToyDef } from '../core/types';
+import type { Diagnostics } from './diagnostics';
+import { Reader } from './reader';
+import { readSprite } from './sprites';
+
+export const ITEMS_FILE = 'data/items.json';
+
+/** Lit items.json : nourritures, jouets et décorations. */
+export function readItemCatalog(json: unknown, diagnostics: Diagnostics): ItemCatalog {
+  const root = new Reader(json, ITEMS_FILE, diagnostics);
+  return {
+    foods: readList(root, 'foods', readFood),
+    toys: readList(root, 'toys', readToy),
+    decorations: new Map(readList(root, 'decorations', readDecor).map((decor) => [decor.id, decor])),
+  };
+}
+
+function readList<Item extends ItemDef>(root: Reader, key: string, read: (reader: Reader, base: ItemDef) => Item): Item[] {
+  const items = new Map<string, Item>();
+  for (const reader of root.children(key)) {
+    const id = reader.optionalText('id');
+    if (!id) {
+      reader.warn('« id » manquant, objet ignoré');
+      continue;
+    }
+    if (items.has(id)) reader.warn(`« ${id} » est défini deux fois : la dernière définition l'emporte`);
+    items.set(id, read(reader, readBase(reader, id)));
+  }
+  return [...items.values()];
+}
+
+function readBase(reader: Reader, id: string): ItemDef {
+  return {
+    id,
+    name: reader.text('name', id),
+    sprite: readSprite(reader, `items/${id}.png`),
+    scale: reader.number('scale', 1, { min: 0.01, max: 50 }),
+    offsetY: reader.number('offsetY', 0, { min: -4096, max: 4096 }),
+    shadowRadius: reader.number('shadowRadius', 0, { min: 0, max: 1000 }),
+    hueShift: reader.number('hueShift', 0, { min: -360, max: 360 }),
+  };
+}
+
+function readFood(reader: Reader, base: ItemDef): FoodDef {
+  return {
+    ...base,
+    nutrition: reader.number('nutrition', 0.35, { min: 0, max: 1 }),
+    friendship: reader.number('friendship', 2, { min: 0, max: 100 }),
+  };
+}
+
+function readToy(reader: Reader, base: ItemDef): ToyDef {
+  return {
+    ...base,
+    radius: reader.number('radius', 7, { min: 1, max: 200 }),
+    bounce: reader.number('bounce', 0.68, { min: 0, max: 0.95 }),
+    friction: reader.number('friction', 0.9, { min: 0.05, max: 20 }),
+  };
+}
+
+function readDecor(reader: Reader, base: ItemDef): DecorDef {
+  if (!reader.has('collider')) return { ...base, collider: null };
+  const collider = reader.child('collider');
+  return {
+    ...base,
+    collider: {
+      width: collider.number('width', 16, { min: 0, max: 4096 }),
+      height: collider.number('height', 8, { min: 0, max: 4096 }),
+    },
+  };
+}
