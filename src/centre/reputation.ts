@@ -14,6 +14,7 @@ export function progressOf(points: number): { level: number; gained: number; nee
 
 /** Étapes à venir, annoncées dans le panneau. `isReady` : déjà dans cette version du jeu. */
 export const MILESTONES: readonly { level: number; label: string; isReady: boolean }[] = [
+  { level: 2, label: 'Des arbres à planter au ranch', isReady: true },
   { level: 2, label: 'Visites surprises de familles', isReady: false },
   { level: 3, label: 'Ranch à 16 places', isReady: true },
   { level: 3, label: 'La plage', isReady: false },

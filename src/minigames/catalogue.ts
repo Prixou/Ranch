@@ -1,9 +1,11 @@
 import type { MinigameId } from '../core/types';
 import { BerryCatch } from './berries';
-import { HideAndSeek } from './hide';
 import type { Minigame, MinigameSetup } from './minigame';
 import { Race } from './race';
 
-const GAMES: Record<MinigameId, new (setup: MinigameSetup) => Minigame> = { race: Race, hide: HideAndSeek, berries: BerryCatch };
+/** Le cache-cache n'est pas ici : il se joue sur la carte du biome (voir outing/search.ts). */
+export type StageGameId = Exclude<MinigameId, 'hide'>;
 
-export const startMinigame = (id: MinigameId, setup: MinigameSetup): Minigame => new GAMES[id](setup);
+const GAMES: Record<StageGameId, new (setup: MinigameSetup) => Minigame> = { race: Race, berries: BerryCatch };
+
+export const startMinigame = (id: StageGameId, setup: MinigameSetup): Minigame => new GAMES[id](setup);

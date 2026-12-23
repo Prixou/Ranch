@@ -114,6 +114,8 @@ export interface DecorDef extends ItemDef {
   collider: { width: number; height: number } | null;
   /** Prix en baies ; `null` si l'objet ne se pose que depuis ranch_config.json. */
   cost: number | null;
+  /** Niveau de réputation à partir duquel on peut l'acheter. */
+  reputation: number;
   /** Pas de la grille sur laquelle l'objet s'aligne, en pixels ; 0 = placement libre. */
   grid: number;
   /** Rayon de la lueur nocturne, en pixels ; 0 = aucune. */
@@ -172,7 +174,9 @@ export type EmoteKind = (typeof EMOTES)[number];
 export const SOUND_IDS = ['pet', 'pickup', 'drop', 'eat', 'bell', 'evolve', 'hatch'] as const;
 export type SoundId = (typeof SOUND_IDS)[number];
 
-export type UiIcon = 'hand' | 'bell' | 'camera' | 'decor' | 'coin' | 'basket' | 'pinecone';
+export type UiIcon = 'hand' | 'bell' | 'camera' | 'decor' | 'coin' | 'basket' | 'pinecone' | FamilySheet;
+/** Planche de portraits de familles, une par train de vie. */
+export type FamilySheet = 'familyModest' | 'familyAverage' | 'familyWealthy' | 'familyPatron';
 
 /** Zone rectangulaire ou elliptique, en pixels du monde. */
 export interface Area extends Rect {

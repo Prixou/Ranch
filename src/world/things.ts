@@ -117,6 +117,8 @@ export interface Emote {
   phase: number;
   /** Objet qui s'envole à la place d'une émote. */
   item?: ItemDef;
+  /** Mots affichés à la place d'une émote. */
+  text?: string;
 }
 
 export interface DecorInstance extends Point {
@@ -125,4 +127,6 @@ export interface DecorInstance extends Point {
   own?: DecorRecord;
   /** Maturité de chaque baie, de 0 à 1. */
   growth?: number[];
+  /** Temps restant du frémissement de son feuillage, en secondes. */
+  rustle?: number;
 }

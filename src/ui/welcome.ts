@@ -9,16 +9,16 @@ export function welcome(game: Game, openPc: () => void): void {
   const friends = game.roster.in(isConverted ? 'reserve' : 'active').slice(0, 4);
   const intro: Child[] = isConverted
     ? [h('p', {}, 'La Clairière est devenue un centre d’adoption ! Tous vos Pokémon sont au PC, avec leurs cœurs et leurs surnoms. Faites revenir au ranch ceux que vous voulez.')]
-    : [h('p', {}, 'Vous voilà responsable d’un centre d’adoption. Deux amis vous attendent déjà.')];
+    : [h('p', {}, 'Vous voilà responsable d’un centre d’adoption. Le ranch est encore tout nu : à vous de lui donner vie.')];
   const dialog = h(
     'dialog',
     { class: 'dialog', attrs: { 'aria-labelledby': 'welcome-title' } },
     h('h2', { id: 'welcome-title' }, 'Bienvenue à La Clairière'),
-    h('div', { class: 'dialog__details' }, h('div', { class: 'farewell__pair' }, ...friends.map((record) => speciesPortrait(game, game.speciesOf(record), record.variant, 64))), ...intro),
+    h('div', { class: 'dialog__details' }, friends.length > 0 && h('div', { class: 'farewell__pair' }, ...friends.map((record) => speciesPortrait(game, game.speciesOf(record), record.variant, 64))), ...intro),
     h(
       'ol',
       { class: 'steps' },
-      step('Explorez', 'Partez en forêt et jouez avec les Pokémon sauvages : ils deviendront vos amis.'),
+      step('Explorez', 'Partez en forêt et jouez avec les Pokémon sauvages : votre premier ami vous y attend.'),
       step('Prenez soin d’eux', 'Au ranch, repas, caresses et compagnie remplissent leurs jauges.'),
       step('Trouvez-leur une famille', 'Chaque famille cherche un compagnon précis. Son don fait grandir le centre.'),
     ),

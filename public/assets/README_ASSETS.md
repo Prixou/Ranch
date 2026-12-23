@@ -76,6 +76,7 @@ public/assets/
 │   ├── emote_hungry.png      faim
 │   ├── emote_surprise.png    visiteur sauvage qui se fait remarquer
 │   ├── coin.png              pièce du centre
+│   ├── families_*.png        portraits des familles (modest, average, wealthy, patron) : des carrés côte à côte, autant que vous voulez
 │   ├── tool_hand.png         icône du bouton Main
 │   ├── tool_decorate.png     icône du bouton Décorer
 │   └── tool_camera.png       icône du bouton Photo
@@ -360,6 +361,7 @@ Les champs `mode`, `frameWidth`, `frameHeight`, `frameCount` et `fps` fonctionne
   | Champ | Rôle |
   | --- | --- |
   | `cost` | Prix en baies. L'objet apparaît alors dans l'outil Décorer ; `0` = offert. Sans ce champ, il ne se place que depuis `ranch_config.json` |
+  | `reputation` | Niveau de réputation à atteindre pour l'acheter (1 par défaut) |
   | `grid` | Aligne l'objet sur une grille, en pixels. Pratique pour des barrières jointives |
   | `glow` | Rayon de sa lueur la nuit, en pixels |
   | `harvest` | Fait pousser des baies dessus : `item` (l'`id` d'une nourriture, dont l'image est dessinée sur l'arbre), `growSeconds` (durée de la pousse) et `spots` (place de chaque baie, en pixels de votre PNG depuis son coin haut gauche) |
@@ -421,7 +423,7 @@ La carte se dessine au clavier, une lettre par case :
 | `visitors` | Les visiteurs sauvages, voir ci-dessous |
 | `evolution`, `eggs` | Les évolutions et les œufs, voir ci-dessous |
 | `gifts` | Les cadeaux des créatures, voir ci-dessous |
-| `starters` | Les espèces présentes au début d'une nouvelle partie |
+| `starters` | Les espèces présentes au début d'une nouvelle partie ; `[]` = aucune |
 | `nicknames` | Les surnoms donnés aux nouveaux venus |
 | `dayNight` | `enabled`, `dayLengthSeconds` (durée d'une journée), `startHour`, `night` (heures de sommeil) et `tints` (la teinte de la lumière, heure par heure ; `#ffffff` = plein jour) |
 | `icons`, `emotes`, `sounds` | Chemins des icônes, des émotes et des sons |

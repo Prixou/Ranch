@@ -33,6 +33,10 @@ const UI_ICONS: Record<UiIcon, string> = {
   coin: 'ui/coin.png',
   basket: 'items/basket.png',
   pinecone: 'items/pinecone.png',
+  familyModest: 'ui/families_modest.png',
+  familyAverage: 'ui/families_average.png',
+  familyWealthy: 'ui/families_wealthy.png',
+  familyPatron: 'ui/families_patron.png',
 };
 
 /**

@@ -50,6 +50,8 @@ export class World {
   terrain!: Terrain;
   decor: DecorInstance[] = [];
   readonly actors: Actor[] = [];
+  /** Joueur de cache-cache : on le dessine quand il se montre, mais il ne vit plus sa vie. */
+  hider: Actor | null = null;
   foods: Food[] = [];
   toys: Toy[] = [];
   emotes: Emote[] = [];
@@ -455,6 +457,11 @@ export class World {
     if (item) this.emotes.push({ kind: 'heart', item, x, y, z: height, age: -rank * 0.07, life: 0.9, rise: 46, drift: 0, phase: 0 });
   }
 
+  /** Quelques mots qui montent d'un point du sol. */
+  say(text: string, { x, y }: Point, height: number): void {
+    this.emotes.push({ kind: 'surprise', text, x, y, z: height, age: 0, life: 1.6, rise: 14, drift: 0, phase: 0 });
+  }
+
   foodDef(id: string): FoodDef | undefined {
     return this.content.items.foods.find((food) => food.id === id);
   }
@@ -470,9 +477,14 @@ export class World {
     return { x: at.x - width / 2, y: at.y - height + def.offsetY * def.scale, width, height };
   }
 
+  /** Planche de la créature au repos. */
+  poseOf(actor: Actor): ReturnType<SpriteBank['animation']> {
+    return this.sprites.animation(actor.species, 'idle', actor.record.variant);
+  }
+
   /** Hauteur du sommet visible de la créature au-dessus de ses pieds. */
   headHeight(actor: Actor): number {
-    const { sheet } = this.sprites.animation(actor.species, 'idle', actor.record.variant);
+    const { sheet } = this.poseOf(actor);
     const offsetY = sheet.isPmd || (actor.species.autoOffsetY && !sheet.isMissing) ? sheet.bottomMargin : actor.species.offsetY;
     const scale = sheet.isPmd ? 1 : actor.species.scale;
     return (sheet.frameHeight - sheet.visibleArea.y - offsetY) * scale;
@@ -577,6 +589,7 @@ export class World {
   }
 
   private updateThings(dt: number): void {
+    for (const decor of this.decor) if (decor.rustle) decor.rustle = Math.max(0, decor.rustle - dt);
     for (const food of this.foods) {
       if (food.isResting) continue;
       if (stepBody(food, this.terrain, dt, FOOD_MATERIAL) === 'bounce') this.playSound('drop', 1.5, 0.35);

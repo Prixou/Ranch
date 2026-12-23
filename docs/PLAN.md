@@ -14,6 +14,12 @@ Le joueur est un humain que l'on ne voit jamais : tout se joue à la main, à la
 | 4 | Grotte et Pokéathlon, puis neige et concours de beauté | à venir |
 | 5 | Volcan, quêtes légendaires | à venir |
 
+## Le début de la partie
+
+Le ranch ouvre **vide** : ni Pokémon, ni arbres, ni visiteurs. Tout se débloque en améliorant le centre : arbres à planter au niveau 2, terrains déjà arborés aux niveaux 3, 6 et 9, visites de sauvages plus tard, avec l'encens de la fête foraine.
+
+À venir : une courte **introduction en bande dessinée**, où l'on adopte **Chenipan**, le tout premier Pokémon.
+
 ## Devenir amis
 
 | Rareté | Mini-jeux à gagner | Difficulté |
@@ -40,6 +46,10 @@ Le **caractère** appartient à chaque Pokémon, pas à son espèce. Il choisit 
 | Joyeux | Danse | Baie perchée |
 | Inquiet | Coup de main | Baie perchée |
 
+- **Course** : on saute les obstacles, mais on passe sous les branches orange sans sauter. Le type du sauvage choisit la piste (branches, boue, rochers, sous-bois), son caractère choisit son allure. L'ami compte aussi : sa Vitesse, son Saut, et les ailés planent. Sans ami au ranch, le sauvage propose un autre jeu.
+- **Cache-cache** : le Pokémon se cache trois fois sur la carte du biome, que l'on parcourt pour le trouver. Une cachette vide répond « chaud » ou « froid ».
+- **Baie perchée** : « Prêt ? Partez ! », et l'on rattrape les baies, qui vont au panier du ranch. L'animation sera refaite.
+
 ## Préparer et confier
 
 Trois jauges : **bonheur** (repas, soins, jeux), **confiance** (les cœurs) et **sociabilité** (la compagnie des autres). Elles ne baissent jamais.
@@ -64,7 +74,7 @@ Chaque étoile vaut 1 point, ×2 pour un Pokémon peu courant, ×4 pour un rare.
 | Niveau | Points | Ouvre |
 | --- | --- | --- |
 | 1 | 0 | Forêt, 8 places |
-| 2 | 5 | Visites surprises |
+| 2 | 5 | Arbres à planter, visites surprises |
 | 3 | 19 | Plage, 16 places (1 500 pièces) |
 | 4 | 45 | Maison et œufs |
 | 5 | 85 | Montagne |
@@ -76,6 +86,7 @@ Chaque étoile vaut 1 point, ×2 pour un Pokémon peu courant, ×4 pour un rare.
 
 ## Plus tard
 
+- **Graphismes** : portraits, biomes et animations de mini-jeux seront embellis au fil des versions. Tout est en fichiers PNG, remplaçables sans toucher au code ; la taille d'un biome se règle dans son fichier.
 - **Maison** : la collection personnelle du joueur, avec les 1025 espèces pour but. 6 pensionnaires, puis 9 et 12. Les œufs y sont réservés.
 - **Fête foraine** : des tickets, des objets à prix fixe, jamais de tirage au sort ni d'argent réel. Un encens y fait venir des visiteurs au ranch.
 - **Pokéathlon** : équipes de trois, trois épreuves, sur la Vitesse, la Puissance, la Technique, l'Endurance et le Saut. Ces qualités sont déjà enregistrées pour chaque Pokémon.

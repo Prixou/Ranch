@@ -23,6 +23,8 @@ export interface Outcome {
   /** `null` : perdu, sans gravité. */
   medal: Medal | null;
   summary: string;
+  /** Baies ramassées, à mettre au panier du ranch. */
+  berries?: number;
 }
 
 /** Une partie en cours. Tout se joue à la main : la souris ou un doigt, jamais un personnage. */
@@ -50,20 +52,33 @@ export interface MinigameInfo {
 export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
   race: {
     title: 'Course',
-    rules: ['Votre ami court tout seul.', 'Touchez l’écran (ou Espace) juste avant un obstacle pour le faire sauter.', 'Un saut au bon moment lui donne des ailes !'],
+    rules: ['Votre ami court tout seul : touchez l’écran (ou Espace) juste avant un obstacle pour le faire sauter.', 'Attention aux branches orange : on passe dessous, sans sauter !', 'Un saut au bon moment lui donne des ailes.'],
     needsFriend: true,
   },
   hide: {
     title: 'Cache-cache',
-    rules: ['Il se cache cinq fois.', 'Guettez les feuilles qui bougent et ce qui dépasse, puis touchez sa cachette.', 'Vous n’avez droit qu’à quelques essais à chaque fois.'],
+    rules: ['Il se cache trois fois, quelque part dans les environs.', 'Faites glisser la carte, guettez les feuilles qui bougent et ce qui dépasse, puis touchez sa cachette.', 'Raté ? « Chaud » ou « froid » vous dit si vous approchez.'],
     needsFriend: false,
   },
   berries: {
     title: 'Baie perchée',
-    rules: ['Touchez l’arbre plusieurs fois pour le secouer.', 'Déplacez le panier pour attraper les baies.', 'Laissez tomber les pommes de pin !'],
+    rules: ['Au signal, les baies tombent : déplacez le panier pour les attraper.', 'Laissez tomber les pommes de pin !', 'Vos baies vont au panier du ranch, pour le décorer.'],
     needsFriend: false,
   },
 };
+
+/** Temps d'attente avant le signal de départ, en secondes. */
+export const READY_TIME = 1.3;
+const GO_TIME = 0.7;
+
+/** « Prêt ? », puis « Partez ! » qui s'envole quand le jeu a déjà commencé. */
+export function drawSignal(stage: Stage, elapsed: number, y: number): void {
+  if (elapsed < READY_TIME) stage.text('Prêt ?', stage.width / 2, y, { size: 36 + Math.max(0, 0.2 - elapsed) * 60 });
+  else if (elapsed < READY_TIME + GO_TIME) {
+    const age = (elapsed - READY_TIME) / GO_TIME;
+    stage.text('Partez !', stage.width / 2, y - age * 10, { size: 44 + age * 6, color: '#ffe873', alpha: 1 - age ** 3 });
+  }
+}
 
 export const MEDAL_LABEL: Record<Medal, string> = { bronze: 'Médaille de bronze', silver: 'Médaille d’argent', gold: 'Médaille d’or' };
 

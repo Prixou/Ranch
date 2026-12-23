@@ -102,7 +102,7 @@ export class CentrePanel {
     return h(
       'li',
       { class: 'request' },
-      h('div', { class: 'request__head' }, familyPortrait(request.look, request.wealth, 72), h('div', {}, h('h3', {}, `Famille ${family}`), h('p', { class: 'request__message' }, `« ${request.message} »`))),
+      h('div', { class: 'request__head' }, familyPortrait(this.game, request.look, request.wealth, 96), h('div', {}, h('h3', {}, `Famille ${family}`), h('p', { class: 'request__message' }, `« ${request.message} »`))),
       h(
         'ul',
         { class: 'request__wishes', attrs: { 'aria-label': 'Ce qu’elle recherche' } },
@@ -151,7 +151,7 @@ export class CentrePanel {
               { class: 'memory' },
               this.portrait(entry, 56),
               h('div', {}, h('strong', {}, `${entry.variant ? '✨ ' : ''}${entry.nickname}`), h('p', { class: 'centre__next' }, `Famille ${entry.family}, le ${longDate(new Date(entry.confidedAt))}`), stars(entry.stars)),
-              familyPortrait(entry.look, entry.wealth, 48),
+              familyPortrait(this.game, entry.look, entry.wealth, 48),
             ),
           )
         : [h('li', { class: 'creatures__empty' }, 'L’album gardera le souvenir de chaque Pokémon confié.')]),

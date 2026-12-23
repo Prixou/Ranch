@@ -22,6 +22,8 @@ export class OutingBar {
 
   update(): void {
     const { outing } = this.game;
+    // Pendant un cache-cache, le haut de l'écran est au jeu.
+    this.element.hidden = !outing || outing.search !== null;
     if (!outing) return;
     const { clock, actors } = outing.world;
     setText(this.place, outing.biome.name);

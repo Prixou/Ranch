@@ -25,7 +25,6 @@ import type { Egg } from './world/things';
 import { World } from './world/world';
 
 const AUTOSAVE_INTERVAL_MS = 10_000;
-const FALLBACK_STARTERS = 6;
 /** Un visiteur apprivoisé commence sa vie au ranch avec un cœur. */
 const WELCOME_FRIENDSHIP = 20;
 /** Un petit né au ranch connaît déjà tout le monde. */
@@ -156,6 +155,7 @@ export class Game {
   goHome(): void {
     const { outing } = this;
     if (!outing) return;
+    outing.endSearch();
     this.centre.biomes[outing.biome.id] = outing.snapshot();
     this.outing = null;
     this.world.garden.catchUp((performance.now() - this.leftRanchAt) / 1000);
@@ -444,6 +444,10 @@ export class Game {
       this.toast('Il n’y a pas la place ici.');
       return false;
     }
+    if (garden.stockOf(def.id) === 0 && !this.isOpen(def)) {
+      this.toast(`${def.name} : il faut une réputation de niveau ${def.reputation}.`);
+      return false;
+    }
     if (garden.count >= content.ranch.limits.decor) {
       this.toast(`Le ranch compte déjà ${garden.count} décorations : rangez-en une d’abord.`, 'warning');
       return false;
@@ -492,7 +496,7 @@ export class Game {
   private spend(price: number, what: string): boolean {
     const { garden } = this.world;
     if (garden.berries < price) {
-      this.toast(`${what} : il manque ${plural(price - garden.berries, 'baie')}. Les arbres en portent de nouvelles régulièrement.`);
+      this.toast(`${what} : il manque ${plural(price - garden.berries, 'baie')}. Jouez à la baie perchée en forêt pour en gagner.`);
       return false;
     }
     garden.berries -= price;
@@ -785,11 +789,10 @@ export class Game {
     return this.pokedex.meet(speciesId) ? ` Nouvelle espèce au Pokédex : ${this.pokedex.metCount} sur ${this.content.species.size}.` : '';
   }
 
-  /** Premiers pensionnaires : ceux de ranch_config.json, sinon les premières espèces du registre. */
+  /** Premiers pensionnaires : ceux de ranch_config.json. Sans aucun, le ranch ouvre vide. */
   private createStarters(): CreatureRecord[] {
     const { species, ranch } = this.content;
-    const wanted = ranch.starters.filter((id) => species.has(id));
-    const starters = wanted.length > 0 ? wanted : [...species.keys()].slice(0, FALLBACK_STARTERS);
+    const starters = ranch.starters.filter((id) => species.has(id));
     const taken = new Set<string>();
     const places: Point[] = [];
     return starters.map((speciesId) => {

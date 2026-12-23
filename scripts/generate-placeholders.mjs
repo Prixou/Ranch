@@ -969,19 +969,20 @@ function tree() {
 }
 
 /** Masse de feuillage : boule à bord festonné, puis virgules de feuilles claires et sombres. */
-function leafMass(image, cx, cy, radius, seed) {
+function leafMass(image, cx, cy, radius, seed, ramp = FEUILLE) {
   const lobes = Array.from({ length: 10 }, (_, i) => (i / 10) * TAU).map((angle) =>
     ball(cx + Math.cos(angle) * radius * 0.76, cy + Math.sin(angle) * radius * 0.72, radius * 0.3));
-  plush(image, [ball(cx, cy, radius * 0.86, radius * 0.82), ...lobes], FEUILLE, { round: radius, melt: 4 });
+  plush(image, [ball(cx, cy, radius * 0.86, radius * 0.82), ...lobes], ramp, { round: radius, melt: 4 });
   const next = random(seed + 40);
   for (let i = 0; i < radius * 1.6; i++) {
     const angle = next() * TAU;
     const [x, y] = [cx + Math.cos(angle) * radius * 0.7 * next(), cy + Math.sin(angle) * radius * 0.7 * next()].map(Math.round);
     const lightSide = (x - cx) + (y - cy) * 1.4 < 0;
-    stamp(image, x, y, [['ll.', '..l'], ['.ll', 'l..']][i % 2], { l: FEUILLE[lightSide ? 3 : 1] });
+    stamp(image, x, y, [['ll.', '..l'], ['.ll', 'l..']][i % 2], { l: ramp[lightSide ? 3 : 1] });
   }
 }
 
+const AUTOMNE = rampe('#96383f #cf5a35 #f28c38 #ffba52 #ffe28f');
 const SAPIN = rampe('#1f5a5c #2f7d68 #4a9f72 #7cc484 #b9e59f');
 
 /** Sous-bois : la même herbe, plus sombre et plus bleue, semée de feuilles tombées. */
@@ -1498,7 +1499,301 @@ function sparkLamp() {
   return contour(image);
 }
 
-// ── 3.12 Catalogue ──────────────────────────────────────────────────────────
+// ── 3.12 Portraits des familles ─────────────────────────────────────────────
+
+const PEAUX = {
+  clair: rampe('#d08573 #f0b092 #ffdcbd #ffebd6 #fff8ee'),
+  rose: rampe('#c4706e #e99c8a #ffcab0 #ffdfcb #fff2e6'),
+  dore: rampe('#a05c3e #cb8a5a #ebb883 #f7d0a0 #ffe9c6'),
+  brun: rampe('#693a34 #915843 #ba7d59 #d49c74 #eec49c'),
+  fonce: rampe('#40263a #60393c #865441 #a87152 #cc9976'),
+};
+const CHEVEUX = {
+  noir: rampe('#241a36 #35274b #4b3a63 #6b5785 #9a86b0'),
+  brun: rampe('#40232f #5f3636 #82503f #a8704f #d29c70'),
+  chatain: rampe('#6b3a35 #935438 #bd7a42 #dda159 #f7cc85'),
+  blond: rampe('#a8643a #d6953f #f5c353 #ffdf83 #fff4c4'),
+  roux: rampe('#7d2f3a #b04a38 #dd7240 #f79c59 #ffc78a'),
+  gris: rampe('#5f5a78 #8a86a0 #b4b1c2 #d6d4de #f6f5f8'),
+  blanc: rampe('#8d8aa6 #bdbccd #e2e1e9 #f5f4f7 #ffffff'),
+  lavande: rampe('#6a5596 #9079b8 #b9a4d8 #d9caee #f5eefd'),
+};
+const TISSUS = {
+  kaki: rampe('#46553f #667a4f #8b9f62 #afc07e #d6dfa8'),
+  jean: rampe('#33456f #4a6595 #6a8ab8 #92b0d3 #c4d9ec'),
+  brique: rampe('#7a3040 #a8484a #cf6c5c #e99478 #fbc4a2'),
+  bleu: rampe('#2c5a86 #3c80ae #5aa8cf #8acce4 #c6ecf5'),
+  jaune: rampe('#b0683a #dc9940 #f7c757 #ffe08a #fff5c8'),
+  vert: rampe('#27594f #357d62 #54a378 #85c896 #c0e8bd'),
+  prune: rampe('#3e2350 #5d3573 #834f98 #ab78ba #d8b0de'),
+  nuit: rampe('#1f1c38 #2e2b51 #444271 #666598 #9c9cc6'),
+  bordeaux: rampe('#4c1830 #74253f #a03a52 #c96370 #eda09c'),
+  ivoire: rampe('#b09a9a #d6c6bd #f2e8d8 #fcf6ea #ffffff'),
+  rose: rampe('#a34a78 #d27199 #f29db5 #ffc5cd #ffe9e6'),
+};
+const TETE = { x: 24, y: 23 };
+
+/** Buste d'une famille, en 48 × 48 : décor, dos des cheveux, épaules, visage, mèches puis accessoires. */
+function portrait({ fond, peau, cheveux, coiffe, habit, tenue = 'pull', chapeau, lunettes, barbe, bijou, rides, sourire = 'doux' }) {
+  const image = new Raster(48, 48);
+  const [skin, hair, cloth] = [PEAUX[peau], CHEVEUX[cheveux], TISSUS[habit]];
+  const { x: cx, y: cy } = TETE;
+  const hairBack = [];
+  const hairFront = [];
+  const face = (x, y) => melted(ball(cx, cy, 11.4, 11.2)(x, y), ball(cx, cy + 4.4, 10.2, 8)(x, y), 3);
+  // Le visage reste dégagé sous cette ligne : la frange s'y arrête net.
+  const cut = (part, line) => (x, y) => Math.max(part(x, y), y - line(x));
+  const cap = (line, grow = 0) => cut(ball(cx, cy - 1.5, 13.2 + grow, 13 + grow), line);
+  const shapes = {
+    court: () => hairFront.push(cap((x) => 17.4 - Math.sin((x - 11) * 0.42) * 2.4 + Math.abs(x - cx) * 0.22)),
+    raie: () => hairFront.push(cap((x) => 13 + Math.abs(x - 17) * 0.36), ball(13, 18, 2.6, 5), ball(35.4, 18, 2.4, 5)),
+    long: () => {
+      hairBack.push(ball(cx, 22, 15, 15), limb([12, 20], [6, 32], [11, 43], [5, 6, 4]), limb([36, 20], [42, 32], [37, 43], [5, 6, 4]));
+      hairFront.push(cap((x) => 13.6 + Math.abs(x - 20) * 0.42), limb([13, 16], [10.6, 24], [12, 32], [2.6, 2.6, 1.4]), limb([35, 16], [37.4, 24], [36, 32], [2.6, 2.6, 1.4]));
+    },
+    carre: () => {
+      hairBack.push(ball(cx, 21, 15.4, 14.6), ball(12.6, 28, 5, 6.4), ball(35.4, 28, 5, 6.4));
+      hairFront.push(cap((x) => 17.2 + Math.abs(x - cx) * 0.12), ball(12, 25, 2.4, 7), ball(36, 25, 2.4, 7));
+    },
+    boucles: () => {
+      for (let i = 0; i < 13; i++) {
+        const angle = Math.PI * (0.86 + (i / 12) * 1.28);
+        hairBack.push(ball(cx + Math.cos(angle) * 13.4, cy - 3 + Math.sin(angle) * 12.4, 5.2));
+      }
+      for (let i = 0; i < 6; i++) hairFront.push(ball(14.6 + i * 3.8, 12.6 - Math.sin((i / 5) * Math.PI) * 2.6, 3.7));
+    },
+    pics: () => {
+      hairFront.push(cap((x) => 14 + Math.abs(x - cx) * 0.2));
+      [[13, 13, 7, 7], [17, 9, 13, 1.6], [23, 8, 22, 0.8], [29, 9, 32, 1.4], [34, 13, 41, 6.4]].forEach(([x0, y0, x1, y1]) => hairFront.push(limb([x0, y0], [(x0 + x1) / 2, (y0 + y1) / 2], [x1, y1], [4.6, 3, 0.8])));
+      [[17, 15], [23, 16], [29, 15.4]].forEach(([x, y]) => hairFront.push(limb([x, 11], [x + 0.6, 13], [x - 1.4, y + 2.4], [3, 2.2, 0.6])));
+    },
+    chignon: () => {
+      hairBack.push(ball(cx, 5.4, 7, 5.6));
+      hairFront.push(cap((x) => 12.6 + Math.abs(x - 27) * 0.4), ball(12.6, 19, 2, 4.6), ball(35.4, 19, 2, 4.6));
+    },
+    nattes: () => {
+      for (const side of [-1, 1]) for (const [dx, dy, radius] of [[13.6, 26, 3.6], [15.2, 31, 3.4], [15.4, 36, 3.1], [14.6, 40.6, 2.4]]) hairBack.push(ball(cx + side * dx, dy, radius));
+      hairFront.push(cap((x) => 13 + Math.abs(x - cx) * 0.46), ball(12.6, 19, 2.2, 5), ball(35.4, 19, 2.2, 5));
+    },
+    couettes: () => {
+      for (const side of [-1, 1]) hairBack.push(ball(cx + side * 16, 15, 5.4, 6.2), limb([cx + side * 17, 17], [cx + side * 21, 24], [cx + side * 17, 29], [4.4, 3.6, 1]));
+      hairFront.push(cap((x) => 16.6 - Math.cos((x - cx) * 0.5) * 1.6 + Math.abs(x - cx) * 0.2));
+    },
+    chauve: () => hairFront.push(cut(ball(11.8, 22, 3, 5.4), () => 28), cut(ball(36.2, 22, 3, 5.4), () => 28)),
+    savant: () => {
+      for (const side of [-1, 1]) hairBack.push(ball(cx + side * 13, 17, 6), ball(cx + side * 15, 23, 5), ball(cx + side * 9, 11, 5.6));
+      hairFront.push(ball(18, 11.6, 4), ball(24, 10.4, 4.4), ball(30, 11.6, 4));
+    },
+  };
+  shapes[coiffe]();
+
+  const [sky, hill, light] = fond;
+  image.rect(0, 0, 48, 48, (x, y) => (y > 33 + Math.sin(x * 0.17 + 1) * 2.4 ? hill : (x - 34) ** 2 + (y - 10) ** 2 < 90 ? light : sky));
+  // Le personnage se découpe d'un trait sur le décor.
+  const figure = new Raster(48, 48);
+  if (hairBack.length > 0) plush(figure, hairBack, shaded(hair).map((tone, i) => (i > 2 ? hair[2] : tone)), { round: 7, melt: 2.4 });
+  plush(figure, [ball(cx, 34, 4.4, 5.4)], shaded(skin), { round: 4 });
+  const body = [ball(cx, 51, 18, 13), ball(cx, 45, 12, 7)];
+  plush(figure, body, cloth, { round: 9, melt: 5 });
+  dress(figure, tenue, cloth, skin);
+  plush(figure, [ball(12.4, 25, 2.9, 3.4)], skin, { round: 3 });
+  plush(figure, [ball(35.6, 25, 2.9, 3.4)], skin, { round: 3 });
+  plush(figure, [face], skin, { round: 9 });
+  [[13.2, 24.6], [34, 24.6]].forEach(([x, y]) => figure.rect(Math.floor(x), Math.floor(y), 1, 2, skin[1]));
+
+  // Regard, joues, nez et bouche.
+  const iris = { noir: '#5b3a52', brun: '#7a4a3c', chatain: '#4f7a5a', blond: '#3f78b5', roux: '#3f8a6b', gris: '#5a6c9e', blanc: '#5a6c9e', lavande: '#7059b4' }[cheveux];
+  for (const [x, flip] of [[16, false], [28, true]]) {
+    if (sourire === 'rire') stamp(figure, x, 24, ['.kk.', 'k..k'], VISAGE);
+    else stamp(figure, x, 22, ['kkkk', 'kwik', 'kiik', 'kiik', '.kk.'], { k: OEIL, w: '#ffffff', i: iris });
+    stamp(figure, x, 19, [flip ? '.bbb' : 'bbb.'], { b: hair[0] });
+    figure.rect(flip ? 32 : 13, 28, 3, 2, (px, py) => mix(figure.get(px, py), '#ff7f8c', 0.42));
+  }
+  if (rides) for (const x of [15, 31]) figure.set(x, 28, skin[1]).set(x + 1, 29, skin[1]);
+  figure.rect(23, 27, 2, 1, skin[1]);
+  if (barbe === 'moustache') plush(figure, [limb([24, 30], [19, 29.4], [16, 32], [1.8, 2, 0.7]), limb([24, 30], [29, 29.4], [32, 32], [1.8, 2, 0.7])], hair, { round: 2 });
+  if (barbe === 'pleine') {
+    plush(figure, [(x, y) => Math.max(melted(ball(cx, 31, 11.6, 6.8)(x, y), ball(cx, 34, 8, 5)(x, y), 2), 28.6 + Math.cos((x - cx) * 0.3) * 1.2 - y)], hair, { round: 5 });
+    stamp(figure, 21, 31, ['mmmmmm', '.mllm.'], VISAGE);
+  } else if (barbe === 'moustache') figure.rect(23, 33, 2, 1, '#a34a52');
+  else if (sourire === 'doux') stamp(figure, 21, 30, ['m....m', '.mmmm.'], { m: '#a34a52' });
+  else stamp(figure, 21, 30, ['mmmmmm', 'mwwwwm', '.mllm.'], VISAGE);
+
+  if (hairFront.length > 0) {
+    const locks = new Raster(48, 48);
+    plush(locks, hairFront, hair, { round: 6, melt: 1.6 });
+    // Ombre portée des mèches sur le front.
+    for (let y = 47; y > 0; y--) for (let x = 0; x < 48; x++) if (locks.opaque(x, y - 1) && !locks.opaque(x, y) && face(x + 0.5, y + 0.5) < -0.5 && y < 23 && String(figure.get(x, y)) !== String(rgba(OEIL))) figure.set(x, y, skin[1]);
+    figure.blit(locks);
+  }
+  adorn(figure, { chapeau, lunettes, bijou, cloth, hair });
+  return image.blit(contour(figure));
+}
+
+/** Vêtement : ce qui distingue une salopette d'un smoking. */
+function dress(image, tenue, cloth, skin) {
+  const white = TISSUS.ivoire;
+  const inside = (x, y) => image.opaque(x, y) && y > 36;
+  const put = (x, y, color) => inside(x, y) && image.set(x, y, color);
+  const area = (test, paint) => { for (let y = 36; y < 48; y++) for (let x = 0; x < 48; x++) if (test(x, y)) put(x, y, typeof paint === 'function' ? paint(x, y) : paint); };
+  const vee = (depth, slope) => (x, y) => y < depth - Math.abs(x - 23.5) * slope;
+  if (tenue === 'pull') area((x, y) => y > 37 && y < 41 && Math.abs(x - 23.5) < 8.5 - (y - 38), (x) => cloth[x % 2 ? 1 : 3]);
+  if (tenue === 'chemise') {
+    area(vee(43, 1), skin[2]);
+    area((x, y) => Math.abs(y - (43 - Math.abs(x - 23.5))) < 2 && Math.abs(x - 23.5) < 8, cloth[4]);
+    area((x, y) => x === 23 && y > 43, cloth[1]);
+  }
+  if (tenue === 'salopette') {
+    area((x, y) => y > 42 && Math.abs(x - 23.5) < 9, (x, y) => TISSUS.jean[y === 43 ? 4 : 2]);
+    area((x) => Math.abs(Math.abs(x - 23.5) - 9) < 2, TISSUS.jean[2]);
+    for (const x of [14, 32]) image.rect(x, 43, 2, 2, MIEL[2]);
+  }
+  if (tenue === 'chale') {
+    area((x, y) => y - 38 < Math.abs(x - 23.5) * 0.9 && y > 37, (x, y) => ((x + y) % 5 === 0 ? cloth[4] : cloth[3]));
+    image.ellipse(24, 40.5, 2, 2, MIEL[3]);
+  }
+  if (tenue === 'capuche') {
+    area((x, y) => y < 42 && Math.abs(x - 23.5) > 4 && Math.abs(x - 23.5) < 13, (x, y) => cloth[y < 39 ? 3 : 1]);
+    for (const x of [19, 28]) image.rect(x, 41, 1, 5, white[3]);
+  }
+  if (tenue === 'costume' || tenue === 'smoking') {
+    area(vee(49, 1.25), (x, y) => white[x < 23 ? 3 : 2 + (y % 2)]);
+    area((x, y) => Math.abs(y - (49 - Math.abs(x - 23.5) * 1.25)) < 1.6, cloth[tenue === 'smoking' ? 3 : 1]);
+    if (tenue === 'costume') image.rect(23, 38, 2, 10, (px, py) => FRAMBOISE[py < 40 ? 1 : (py + px) % 4 === 0 ? 3 : 2]);
+    else stamp(image, 19, 38, ['r.....r.', 'rr.rr.rr', 'rrrRRrrr', 'rr.rr.rr', 'r.....r.'], { r: FRAMBOISE[1], R: FRAMBOISE[3] });
+  }
+  if (tenue === 'robe') {
+    area(vee(43.5, 0.62), skin[2]);
+    area((x, y) => Math.abs(y - (43.5 - Math.abs(x - 23.5) * 0.62)) < 0.8, cloth[4]);
+  }
+  if (tenue === 'fourrure') area((x, y) => y < 44 && y > 36 + Math.abs(x - 23.5) * 0.1, (x, y) => CREME[[3, 4, 2, 3, 1][(x * 3 + y * 7) % 5]]);
+}
+
+/** Chapeaux, lunettes et bijoux. */
+function adorn(image, { chapeau, lunettes, bijou, cloth, hair }) {
+  const lens = { k: '#4a3550', w: '#ffffff88' };
+  if (lunettes === 'rondes') {
+    for (const x of [15, 27]) stamp(image, x, 21, ['.kkkk.', 'k....k', 'k....k', 'k....k', 'k....k', '.kkkk.'], lens);
+    image.rect(21, 23, 6, 1, lens.k);
+  }
+  if (lunettes === 'monocle') {
+    stamp(image, 27, 21, ['.gggg.', 'g....g', 'g....g', 'g....g', 'g....g', '.gggg.'], { g: MIEL[2] });
+    image.line(33, 27, 35, 36, MIEL[1]);
+  }
+  if (chapeau === 'paille') {
+    plush(image, [ball(24, 8.4, 9.6, 7.6)], FOIN, { round: 5 });
+    image.rect(14, 10, 20, 3, (px, py) => BRIQUE_RUBAN[py - 10]);
+    plush(image, [ball(24, 13.6, 20, 3.8)], FOIN, { round: 3 });
+    for (let x = 6; x < 43; x += 3) image.set(x, 13 + (x % 2), FOIN[1]);
+  }
+  if (chapeau === 'casquette') {
+    plush(image, [(x, y) => Math.max(ball(24, 13, 13, 11)(x, y), y - 14)], cloth, { round: 7 });
+    plush(image, [ball(20, 14.6, 13, 2.6)], cloth.slice(0, 1).concat(cloth.slice(0, 4)), { round: 2 });
+    image.ellipse(24, 8.6, 3, 3, CREME[4]).ellipse(24, 8.6, 1.4, 1.4, FRAMBOISE[2]);
+  }
+  if (chapeau === 'foulard') {
+    plush(image, [(x, y) => Math.max(ball(24, 15, 13.8, 13)(x, y), y - 15 - Math.abs(x - 24) * 0.22)], FRAMBOISE, { round: 7 });
+    for (const [x, y] of [[17, 8], [24, 5], [31, 8], [20, 12], [28, 12], [13, 14], [35, 14]]) image.rect(x, y, 2, 2, CREME[4]);
+  }
+  if (chapeau === 'capeline') {
+    plush(image, [ball(24, 8, 9.4, 7)], cloth, { round: 5 });
+    plush(image, [ball(24, 13, 22, 4.4, -0.1)], cloth, { round: 3 });
+    image.rect(15, 9, 18, 2, CREME[4]);
+    [[33, 8], [36, 10], [33.4, 11.4]].forEach(([x, y]) => plush(image, [ball(x, y, 2.6)], BONBON, { round: 2 }));
+  }
+  if (chapeau === 'melon' || chapeau === 'haut') {
+    const top = chapeau === 'haut' ? 0 : 5;
+    image.rect(15, top, 18, 12 - top, (px) => TISSUS.nuit[px < 18 ? 3 : px > 29 ? 0 : px < 24 ? 2 : 1]);
+    image.rect(15, 8, 18, 3, (px, py) => FRAMBOISE[py === 8 ? 3 : 1]);
+    plush(image, [ball(24, 12, 15.6, 2.8)], TISSUS.nuit, { round: 2 });
+  }
+  if (chapeau === 'plume') {
+    plush(image, [(x, y) => Math.max(ball(24, 12, 14.6, 9)(x, y), y - 13)], cloth, { round: 5 });
+    image.rect(10, 11, 28, 2, MIEL[2]);
+    plush(image, [limb([33, 11], [41, 9], [42, 0], [1.6, 3.2, 0.8])], TURQUOISE, { round: 2 });
+  }
+  if (chapeau === 'diademe') {
+    for (const [x, height] of [[14, 2], [17, 3], [20, 4], [23, 6], [26, 4], [29, 3], [32, 2]]) image.rect(x, 10 - height, 2, height, MIEL[3]);
+    image.rect(14, 10, 20, 2, (px, py) => MIEL[py === 10 ? 4 : 1]);
+    image.rect(23, 6, 2, 2, FRAMBOISE[2]);
+  }
+  if (chapeau === 'noeud') {
+    for (const side of [-1, 1]) plush(image, [ball(33 + side * 3.6, 9, 3.4, 2.8, side * 0.4)], FRAMBOISE, { round: 2 });
+    image.rect(32, 8, 2, 2, FRAMBOISE[4]);
+  }
+  if (bijou === 'perles') for (let i = 0; i < 9; i++) image.ellipse(16 + i * 2, 38.5 + Math.sin((i / 8) * Math.PI) * 3.4, 1.1, 1.1, i % 2 ? CREME[4] : CREME[3]);
+  if (bijou === 'boucles') for (const x of [11, 36]) image.rect(x, 29, 2, 3, (px, py) => MIEL[py === 29 ? 4 : 2]);
+  if (bijou === 'medaille') {
+    image.rect(33, 41, 3, 3, (px) => FRAMBOISE[px === 34 ? 4 : 2]);
+    image.ellipse(34.5, 45.5, 2, 2, MIEL[3]);
+  }
+  if (bijou === 'fleur') plush(image, [ball(34, 12, 2.6), ball(37.4, 14.4, 2.6), ball(33.6, 15.8, 2.6)], BONBON, { round: 2 });
+  if (bijou === 'mèche') image.rect(20, 5, 3, 5, hair[4]);
+}
+
+const BRIQUE_RUBAN = [TISSUS.brique[3], TISSUS.brique[2], TISSUS.brique[1]];
+const PRES = ['#bfe3ea', '#a9cf8a', '#e4f5ee'];
+const VILLE = ['#f6dcb4', '#e2b489', '#fff0cf'];
+const SALON = ['#e3cbe2', '#b795c0', '#f5e6f2'];
+const PALAIS = ['#8f7fb8', '#6b588f', '#c4b2dc'];
+
+/** Six visages par train de vie : ajoutez-en autant que vous voulez au bout de chaque planche. */
+const FAMILLES_PORTRAITS = {
+  modest: [
+    { fond: PRES, peau: 'dore', cheveux: 'chatain', coiffe: 'court', habit: 'brique', tenue: 'salopette', chapeau: 'paille', barbe: 'pleine' },
+    { fond: PRES, peau: 'clair', cheveux: 'roux', coiffe: 'nattes', habit: 'vert', tenue: 'salopette', sourire: 'large' },
+    { fond: PRES, peau: 'rose', cheveux: 'blanc', coiffe: 'chignon', habit: 'prune', tenue: 'chale', lunettes: 'rondes', rides: true },
+    { fond: PRES, peau: 'brun', cheveux: 'noir', coiffe: 'court', habit: 'bleu', tenue: 'pull', chapeau: 'casquette', sourire: 'large' },
+    { fond: PRES, peau: 'fonce', cheveux: 'noir', coiffe: 'boucles', habit: 'jaune', tenue: 'chemise', chapeau: 'foulard' },
+    { fond: PRES, peau: 'clair', cheveux: 'gris', coiffe: 'chauve', habit: 'kaki', tenue: 'pull', barbe: 'moustache', rides: true, sourire: 'rire' },
+  ],
+  average: [
+    { fond: VILLE, peau: 'rose', cheveux: 'brun', coiffe: 'raie', habit: 'bleu', tenue: 'chemise', lunettes: 'rondes' },
+    { fond: VILLE, peau: 'dore', cheveux: 'noir', coiffe: 'carre', habit: 'brique', tenue: 'pull' },
+    { fond: VILLE, peau: 'clair', cheveux: 'blond', coiffe: 'pics', habit: 'vert', tenue: 'capuche', sourire: 'large' },
+    { fond: VILLE, peau: 'fonce', cheveux: 'noir', coiffe: 'boucles', habit: 'jaune', tenue: 'robe', bijou: 'boucles', sourire: 'large' },
+    { fond: VILLE, peau: 'clair', cheveux: 'roux', coiffe: 'court', habit: 'jean', tenue: 'chemise', barbe: 'pleine' },
+    { fond: VILLE, peau: 'brun', cheveux: 'brun', coiffe: 'couettes', habit: 'rose', tenue: 'pull', chapeau: 'noeud', sourire: 'rire' },
+  ],
+  wealthy: [
+    { fond: SALON, peau: 'clair', cheveux: 'chatain', coiffe: 'chignon', habit: 'prune', tenue: 'robe', bijou: 'perles' },
+    { fond: SALON, peau: 'brun', cheveux: 'noir', coiffe: 'raie', habit: 'nuit', tenue: 'costume' },
+    { fond: SALON, peau: 'rose', cheveux: 'roux', coiffe: 'long', habit: 'vert', tenue: 'robe', chapeau: 'capeline', bijou: 'boucles' },
+    { fond: SALON, peau: 'dore', cheveux: 'gris', coiffe: 'raie', habit: 'bordeaux', tenue: 'costume', barbe: 'moustache', rides: true },
+    { fond: SALON, peau: 'fonce', cheveux: 'brun', coiffe: 'long', habit: 'rose', tenue: 'robe', bijou: 'fleur', sourire: 'large' },
+    { fond: SALON, peau: 'clair', cheveux: 'blond', coiffe: 'raie', habit: 'bleu', tenue: 'costume', sourire: 'rire' },
+  ],
+  patron: [
+    { fond: PALAIS, peau: 'rose', cheveux: 'gris', coiffe: 'raie', habit: 'nuit', tenue: 'smoking', chapeau: 'haut', barbe: 'moustache', lunettes: 'monocle' },
+    { fond: PALAIS, peau: 'dore', cheveux: 'noir', coiffe: 'long', habit: 'bordeaux', tenue: 'robe', chapeau: 'diademe', bijou: 'perles' },
+    { fond: PALAIS, peau: 'clair', cheveux: 'blanc', coiffe: 'savant', habit: 'nuit', tenue: 'smoking', barbe: 'moustache', bijou: 'medaille', rides: true },
+    { fond: PALAIS, peau: 'fonce', cheveux: 'noir', coiffe: 'carre', habit: 'bordeaux', tenue: 'fourrure', chapeau: 'plume', bijou: 'boucles' },
+    { fond: PALAIS, peau: 'brun', cheveux: 'noir', coiffe: 'court', habit: 'prune', tenue: 'smoking', barbe: 'pleine', bijou: 'medaille' },
+    { fond: PALAIS, peau: 'rose', cheveux: 'lavande', coiffe: 'boucles', habit: 'nuit', tenue: 'fourrure', bijou: 'perles', lunettes: 'rondes', rides: true },
+  ],
+};
+
+const familySheet = (list) => sheet(48, 48, list.length, 1, (frame, column) => frame.blit(portrait(list[column])));
+
+// ── 3.13 Pistes de course ───────────────────────────────────────────────────
+
+/** Branche basse au feuillage d'automne : on passe dessous, et sa couleur prévient de loin. */
+function lowBranch() {
+  const image = new Raster(72, 120);
+  plush(image, [limb([36, 40], [35, 80], [36, 118], [6, 5, 7]), limb([36, 60], [50, 50], [60, 40], [3, 3, 2]), limb([36, 60], [22, 50], [12, 40], [3, 3, 2])], dye(ECORCE, [(x, y) => y - 74, shaded(ECORCE)]), { round: 7 });
+  [[14, 38, 12], [58, 38, 12], [36, 42, 13], [24, 22, 14], [48, 22, 14], [36, 13, 12]].forEach(([x, y, radius], i) => leafMass(image, x, y, radius, i + 60, AUTOMNE));
+  return contour(image);
+}
+
+/** Flaque de boue, longue : il faut sauter franchement. */
+function puddle() {
+  const image = new Raster(48, 14);
+  image.ellipse(24, 7.5, 22.5, 5.6, CACAO[1]).ellipse(24, 8, 20.5, 4.6, CACAO[2]);
+  [[12, 6, 8], [27, 9, 10], [22, 5, 5]].forEach(([x, y, width]) => image.rect(x, y, width, 1, CACAO[4]));
+  return contour(image);
+}
+
+// ── 3.14 Catalogue ──────────────────────────────────────────────────────────
 
 const IMAGES = {
   'creatures/blob_vert/idle.png': [128, 32, () => blobSheet(BLOB_REPOS)],
@@ -1536,6 +1831,8 @@ const IMAGES = {
   'environment/forest_ground_tile.png': [64, 64, forestGroundTile],
   'environment/pine.png': [64, 92, pine],
   'environment/log.png': [44, 24, log],
+  'environment/low_branch.png': [72, 120, lowBranch],
+  'environment/puddle.png': [48, 14, puddle],
   'environment/decor_flower.png': [16, 16, () => flowerPatch(OBJETS.flower)],
   'environment/bench.png': [40, 28, bench],
   'environment/lantern.png': [24, 44, lantern],
@@ -1566,6 +1863,10 @@ const IMAGES = {
   'ui/emote_music.png': [16, 16, () => sticker(EMOTES.music)],
   'ui/emote_hungry.png': [16, 16, () => sticker(EMOTES.hungry, true)],
   'ui/emote_surprise.png': [16, 16, () => sticker(EMOTES.surprise, true)],
+  'ui/families_modest.png': [288, 48, () => familySheet(FAMILLES_PORTRAITS.modest)],
+  'ui/families_average.png': [288, 48, () => familySheet(FAMILLES_PORTRAITS.average)],
+  'ui/families_wealthy.png': [288, 48, () => familySheet(FAMILLES_PORTRAITS.wealthy)],
+  'ui/families_patron.png': [288, 48, () => familySheet(FAMILLES_PORTRAITS.patron)],
   'ui/coin.png': [16, 16, coin],
   'ui/tool_hand.png': [16, 16, () => drawn(OBJETS.hand)],
   'ui/tool_decorate.png': [16, 16, pottedFlower],

@@ -437,6 +437,18 @@
   pointer-events: none;
 }
 
+/* Yeux fermés, le temps que le Pokémon se cache. */
+.play__curtain {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #2b1b36;
+  color: #ffe873;
+  font: 400 120px/1 var(--font-title);
+}
+
+.play__curtain[hidden],
 .play__bar[hidden],
 .play__canvas[hidden],
 .play__card[hidden] {
@@ -455,6 +467,10 @@
 
 .play__hint {
   text-align: center;
+}
+
+.play__score {
+  white-space: pre-line;
 }
 
 .play__card {
@@ -524,12 +540,13 @@
 
 .runner > span:last-child {
   display: grid;
-  max-width: 96px;
+  max-width: 118px;
   text-align: left;
   overflow-wrap: anywhere;
 }
 
 .runner small {
+  white-space: nowrap;
   font: 700 12px/1.2 var(--font-text);
 }
 

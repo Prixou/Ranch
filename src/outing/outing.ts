@@ -9,6 +9,7 @@ import type { Diagnostics } from '../data/diagnostics';
 import { CLEAN_VIEW, Renderer } from '../render/renderer';
 import type { DayClock } from '../world/clock';
 import { World } from '../world/world';
+import { Search } from './search';
 
 /** Part de chaque rareté parmi les Pokémon croisés. */
 const RARITY_ODDS: Record<Rarity, number> = { common: 62, uncommon: 29, rare: 9, legendary: 0 };
@@ -32,6 +33,8 @@ export class Outing {
   readonly renderer: Renderer;
   /** Vrai pendant un mini-jeu : la forêt retient son souffle. */
   isPaused = false;
+  /** Partie de cache-cache en cours sur la carte. */
+  search: Search | null = null;
   private readonly wild: WildRecord[] = [];
   private nextArrival = randomBetween(...ARRIVAL_SECONDS);
   private wasNight: boolean;
@@ -66,7 +69,14 @@ export class Outing {
   update(dt: number): void {
     this.renderer.camera.update(dt);
     if (this.isPaused) return;
+    const { hour, day } = this.world.clock;
     this.world.update(dt);
+    if (this.search) {
+      // Pendant le jeu, le temps s'arrête : personne n'arrive ni ne va se coucher.
+      Object.assign(this.world.clock, { hour, day });
+      this.search.update(dt);
+      return;
+    }
     this.clock.hour = this.world.clock.hour;
     this.clock.day = this.world.clock.day;
     if (this.clock.isNight !== this.wasNight) {
@@ -106,6 +116,16 @@ export class Outing {
     creature.friendship = Math.min(FULL_TRUST, creature.friendship + (medal ? Math.ceil(FULL_TRUST / needed) : CONSOLATION));
     const actor = this.world.findActor(creature.uid);
     if (actor) this.world.emote(actor, medal ? 'heart' : 'music', medal ? 4 : 2);
+  }
+
+  startSearch({ creature }: WildRecord, difficulty: number): void {
+    const species = this.content.species.get(creature.speciesId);
+    if (species) this.search = new Search(this.world, this.renderer.camera, creature, species, difficulty, (id, pitch, volume) => this.world.playSound(id, pitch, volume));
+  }
+
+  endSearch(): void {
+    this.search?.end();
+    this.search = null;
   }
 
   /** Il quitte la forêt pour le ranch. */

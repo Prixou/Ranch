@@ -1,10 +1,9 @@
 import { chance, clamp, pick, randomBetween } from '../core/math';
 import type { FoodDef, Point } from '../core/types';
-import { decorOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
+import { decorOf, drawSignal, READY_TIME, type Minigame, type MinigameSetup, type Outcome } from './minigame';
 import { FACING } from './stage';
 
 const WAVES = 3;
-const SHAKES = 6;
 const TREE_SCALE = 2;
 /** Demi-ouverture du panier. */
 const CATCH_WIDTH = 19;
@@ -23,12 +22,13 @@ interface Falling {
   age: number;
 }
 
-/** On secoue l'arbre, puis on promène le panier dessous. */
+/** Au signal, l'arbre s'ébroue et l'on promène le panier dessous. */
 export class BerryCatch implements Minigame {
   outcome: Outcome | null = null;
   private time = 0;
   private wave = 1;
-  private shakes = 0;
+  /** Temps écoulé depuis le « Prêt ? » de la manche. */
+  private signal = 0;
   private wobble = 0;
   private isRaining = false;
   private falling: Falling[] = [];
@@ -42,8 +42,7 @@ export class BerryCatch implements Minigame {
   constructor(private readonly setup: MinigameSetup) {}
 
   get hint(): string {
-    if (this.isRaining) return 'Attrapez les baies !';
-    return this.outcome ? '' : `Secouez l’arbre ! (${this.wave}/${WAVES})`;
+    return this.outcome ? '' : `Manche ${this.wave} sur ${WAVES}`;
   }
 
   get score(): string {
@@ -52,11 +51,6 @@ export class BerryCatch implements Minigame {
 
   press({ x }: Point): void {
     this.basket = x;
-    if (this.isRaining) return;
-    this.shakes++;
-    this.wobble = 0.35;
-    this.setup.play('drop', 1.5 + this.shakes * 0.08, 0.6);
-    if (this.shakes >= SHAKES) this.startRain();
   }
 
   move({ x }: Point): void {
@@ -70,6 +64,8 @@ export class BerryCatch implements Minigame {
   private startRain(): void {
     const { difficulty, content } = this.setup;
     this.isRaining = true;
+    this.wobble = 0.6;
+    this.setup.play('drop', 1.5, 0.7);
     const count = 9 + this.wave + Math.min(difficulty, 5);
     const coneShare = 0.18 + Math.min(difficulty, 5) * 0.05;
     const length = 7.5 + this.wave * 0.5;
@@ -90,7 +86,11 @@ export class BerryCatch implements Minigame {
     this.wobble = Math.max(0, this.wobble - dt);
     this.cheer = Math.max(0, this.cheer - dt);
     this.basket = clamp((this.basket ?? stage.width / 2) + this.steering * BASKET_KEY_SPEED * dt, 18, stage.width - 18);
-    if (!this.isRaining) return;
+    this.signal += dt;
+    if (!this.isRaining) {
+      if (this.signal >= READY_TIME) this.startRain();
+      return;
+    }
     const drop = this.basketY - 14 - this.branchY;
     for (const fruit of this.falling) {
       if (fruit.delay > 0) {
@@ -124,14 +124,14 @@ export class BerryCatch implements Minigame {
   private endWave(): void {
     this.isRaining = false;
     this.falling = [];
-    this.shakes = 0;
+    this.signal = 0;
     if (this.wave < WAVES) {
       this.wave++;
       return;
     }
     const share = (this.caught - this.cones) / Math.max(1, this.berries);
     const medal = share >= 0.9 && this.cones === 0 ? 'gold' : share >= 0.75 ? 'silver' : share >= 0.55 ? 'bronze' : null;
-    this.outcome = { medal, summary: `${this.caught} baies sur ${this.berries}${this.cones > 0 ? ` · ${this.cones} pomme${this.cones > 1 ? 's' : ''} de pin` : ''}` };
+    this.outcome = { medal, berries: this.caught, summary: `${this.caught} baies sur ${this.berries}${this.cones > 0 ? ` · ${this.cones} pomme${this.cones > 1 ? 's' : ''} de pin` : ''}` };
   }
 
   private get basketY(): number {
@@ -178,10 +178,6 @@ export class BerryCatch implements Minigame {
     }
     stage.shadow(x, this.basketY + 8, 18);
     stage.image(stage.sprites.icon('basket'), x, this.basketY + 10);
-    if (!this.isRaining && !this.outcome) {
-      const beat = 1 + Math.sin(this.time * 7) * 0.06;
-      stage.text('Touchez !', stage.width / 2, foot - 108, { size: 20 * beat, color: '#ffe873' });
-      for (let i = 0; i < SHAKES; i++) stage.fill(i < this.shakes ? '#ffe873' : 'rgb(59 39 66 / 65%)', { x: stage.width / 2 - SHAKES * 6 + i * 12 + 1, y: foot - 92, width: 9, height: 5 });
-    }
+    if (!this.outcome) drawSignal(stage, this.signal, foot - 104);
   }
 }

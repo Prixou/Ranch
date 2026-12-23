@@ -50,17 +50,9 @@
     { "item": "fence", "fromX": 19.5, "toX": 37.5, "y": 23.3 }
   ],
   "decor": [
-    { "item": "barn", "x": 9.3, "y": 9.6 },
-    { "item": "berry_tree", "x": 18.4, "y": 9.2 },
-    { "item": "berry_tree_blue", "x": 34.6, "y": 17.6 },
-    { "item": "berry_tree", "x": 13.4, "y": 20.4 },
-    { "item": "berry_tree_gold", "x": 25.8, "y": 20.8 },
-    { "item": "berry_tree_blue", "x": 5.2, "y": 16.4 }
+    { "item": "barn", "x": 9.3, "y": 9.6 }
   ],
   "scatter": [
-    { "item": "tree", "x": 0, "y": 1.2, "width": 40, "height": 4, "spacing": 2.05, "jitter": 0.5, "density": 0.94, "seed": 4 },
-    { "item": "tree", "x": -0.4, "y": 5.2, "width": 2.6, "height": 20, "spacing": 1.75, "jitter": 0.4, "density": 1, "seed": 9 },
-    { "item": "tree", "x": 37.8, "y": 5.2, "width": 2.6, "height": 20, "spacing": 1.75, "jitter": 0.4, "density": 1, "seed": 12 },
     { "item": "decor_flower", "x": 3.4, "y": 6.6, "width": 33, "height": 16, "spacing": 2.3, "jitter": 0.95, "density": 0.4, "seed": 21 }
   ],
   "spawn": { "x": 9.4, "y": 10.4 },
@@ -114,7 +106,7 @@
     "berries": { "min": 4, "max": 9 },
     "souvenirChance": 0.4
   },
-  "starters": ["pokemon_0133", "pokemon_0025"],
+  "starters": [],
   "nicknames": [],
   "dayNight": {
     "enabled": true,

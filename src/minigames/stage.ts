@@ -146,11 +146,12 @@ export class Stage {
     context.restore();
   }
 
-  /** Décor ou objet posé en (x, y), au milieu de sa base. */
-  item(def: ItemDef | undefined, x: number, y: number, { scale = 1, angle = 0 } = {}): Rect {
+  /** Décor ou objet posé en (x, y), au milieu de sa base. `sink` : pixels du bas de l'image enfoncés dans le sol. */
+  item(def: ItemDef | undefined, x: number, y: number, { scale = 1, angle = 0, sink = 0 } = {}): Rect {
     if (!def) return { x, y, width: 0, height: 0 };
     const sheet = this.sprites.item(def);
-    return this.stamp(sheet.image, sheet.frameRect(0, 'down'), x, y, def.scale * scale, angle);
+    const frame = sheet.frameRect(0, 'down');
+    return this.stamp(sheet.image, { ...frame, height: Math.max(1, frame.height - Math.round(sink)) }, x, y, def.scale * scale, angle);
   }
 
   image(image: LoadedImage | null, x: number, y: number, { scale = 1, angle = 0 } = {}): Rect {
