@@ -64,7 +64,7 @@ export class CreaturePanel {
     for (const event of ['rosterChanged', 'visitorArrived', 'settingsChanged'] as const) game.events.on(event, refresh);
     // La liste des adoptions ne montre ni l'amitié ni la sélection : la redessiner ferait perdre un clic en cours.
     for (const event of ['selectionChanged', 'friendshipChanged'] as const) game.events.on(event, () => { if (this.tab !== 'adopt') refresh(); });
-    for (const event of ['contentReloaded', 'speciesEdited', 'densityChanged'] as const) game.events.on(event, rebuild);
+    for (const event of ['contentReloaded', 'speciesEdited', 'densityChanged', 'creatureEvolved'] as const) game.events.on(event, rebuild);
   }
 
   get isOpen(): boolean {

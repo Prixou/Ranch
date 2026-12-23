@@ -2,7 +2,7 @@ import { LIFT_HEIGHT } from '../../ai/behaviours/held';
 import type { Point } from '../../core/types';
 import type { Game } from '../../game';
 import type { Actor } from '../../world/actor';
-import type { Toy } from '../../world/things';
+import type { Egg, Toy } from '../../world/things';
 import { isOverReserve } from '../dropZone';
 import type { PointerPoint, Tool } from './tool';
 import { VelocityTracker } from './velocity';
@@ -10,10 +10,11 @@ import { VelocityTracker } from './velocity';
 /** Où le curseur tient la créature, en part de sa hauteur. */
 const GRIP = 0.75;
 
-/** Main : caresser d'un clic, soulever et déposer d'un glisser, renvoyer la balle. */
+/** Main : caresser d'un clic, soulever et déposer d'un glisser, renvoyer la balle, réchauffer un œuf. */
 export class HandTool implements Tool {
   private target: Actor | null = null;
   private toy: Toy | null = null;
+  private egg: Egg | null = null;
   private isLifted = false;
   private readonly velocity = new VelocityTracker();
 
@@ -28,8 +29,9 @@ export class HandTool implements Tool {
     this.isLifted = false;
     this.target = world.actorAt(point.world, 3);
     this.toy = this.target ? null : world.toyAt(point.world);
+    this.egg = this.target || this.toy ? null : world.nursery.at(point.world);
     this.velocity.reset(point);
-    return this.target !== null || this.toy !== null;
+    return this.target !== null || this.toy !== null || this.egg !== null;
   }
 
   move(point: PointerPoint, hasMoved: boolean): void {
@@ -53,7 +55,7 @@ export class HandTool implements Tool {
   }
 
   drop(point: PointerPoint): void {
-    const { game, target, toy, isLifted } = this;
+    const { game, target, toy, egg, isLifted } = this;
     this.forget();
     if (target && isLifted) {
       if (isOverReserve(point.client) && game.transfer(target.uid, 'reserve')) return;
@@ -64,6 +66,8 @@ export class HandTool implements Tool {
     } else if (toy) {
       // Un simple clic sur la balle la fait sautiller sur place.
       game.world.flingToy(toy, isLifted ? this.velocity.current : { x: 0, y: 0 });
+    } else if (egg) {
+      game.world.nursery.pet(egg);
     }
   }
 
@@ -83,7 +87,9 @@ export class HandTool implements Tool {
   cursor(point: PointerPoint | null): string {
     if (this.isLifted) return 'grabbing';
     const { world } = this.game;
-    return point && (world.actorAt(point.world, 3) || world.toyAt(point.world)) ? 'grab' : 'default';
+    if (!point) return 'default';
+    if (world.actorAt(point.world, 3) || world.toyAt(point.world)) return 'grab';
+    return world.nursery.at(point.world) ? 'pointer' : 'default';
   }
 
   /** Point du sol à la verticale de la créature suspendue sous le curseur. */
@@ -94,6 +100,7 @@ export class HandTool implements Tool {
   private forget(): void {
     this.target = null;
     this.toy = null;
+    this.egg = null;
     this.isLifted = false;
     delete document.body.dataset.carrying;
   }

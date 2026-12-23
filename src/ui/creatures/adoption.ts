@@ -192,8 +192,11 @@ export class PokedexAdoption {
 
   /** Où et quand guetter l'espèce. */
   private hint(species: SpeciesDef): string {
-    const { visitors } = this.game.world;
-    return `${MOMENT_LABEL[visitors.momentOf(species)]}, ${visitors.comesByWater(species) ? 'par la mare' : 'de la forêt'}.`;
+    const { content, pokedex, world } = this.game;
+    const { visitors } = world;
+    const parent = species.evolvesFrom === null ? undefined : content.species.get(species.evolvesFrom);
+    const family = parent && pokedex.hasSeen(parent.id) ? ` Évolution de ${parent.name}.` : '';
+    return `${MOMENT_LABEL[visitors.momentOf(species)]}, ${visitors.comesByWater(species) ? 'par la mare' : 'de la forêt'}.${family}`;
   }
 
   private adoptButtons(species: SpeciesDef): HTMLElement {

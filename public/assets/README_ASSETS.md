@@ -59,6 +59,7 @@ public/assets/
 ├── items/
 │   ├── food_berry.png        baie
 │   ├── toy_ball.png          ballon
+│   ├── egg.png               œuf
 │   └── tool_bell.png         cloche (bouton de la barre d'outils)
 ├── ui/
 │   ├── emote_heart.png       cœur
@@ -73,7 +74,9 @@ public/assets/
     ├── pickup.wav            créature soulevée, objet lancé
     ├── drop.wav              créature reposée, rebond d'un objet
     ├── eat.wav               bouchée
-    └── bell.wav              cloche
+    ├── bell.wav              cloche
+    ├── evolve.wav            évolution
+    └── hatch.wav             éclosion d'un œuf
 ```
 
 ---
@@ -198,7 +201,8 @@ Voici un bloc complet de `data/creatures.json` :
 | `speed` | Vitesse de promenade, en pixels du ranch par seconde (30 = tranquille, 60 = vif, `0` = reste sur place) | `40` |
 | `favoriteFood` | `id` d'une nourriture de `items.json` : attire davantage et compte double pour l'amitié | aucune |
 | `types` | Liste de types (`["Eau", "Vol"]`) : ils décident de l'heure et de l'endroit des visites, voir `visitors` | aucun |
-| `rarity` | Fréquence des visites sauvages : `"common"`, `"uncommon"`, `"rare"` ou `"legendary"` | `"common"` |
+| `rarity` | Fréquence des visites sauvages : `"common"`, `"uncommon"`, `"rare"` ou `"legendary"`. Une espèce légendaire ne trouve jamais d'œuf | `"common"` |
+| `evolvesFrom` | `id` de l'espèce dont celle-ci est l'évolution. Plusieurs espèces peuvent citer la même : le joueur choisit | aucune |
 | `variantChance` | Chance d'obtenir la variante rare, à l'adoption comme chez un visiteur : `0.05` = 5 %, `0` = jamais | `0.05` |
 | `scale` | Taille à l'écran : `2` = deux fois plus grand, `0.5` = moitié | `1` |
 | `offsetY` | Décalage vertical en pixels **de l'image** : une valeur positive fait descendre le dessin | `0` |
@@ -313,9 +317,9 @@ Les réglages sont visibles tout de suite mais ne modifient pas vos fichiers : c
 
 ---
 
-## 10. Nourritures, jouets et décors : items.json
+## 10. Nourritures, jouets, œufs et décors : items.json
 
-Trois listes, avec des champs communs :
+Quatre listes, avec des champs communs :
 
 | Champ | Rôle | Par défaut |
 | --- | --- | --- |
@@ -330,6 +334,7 @@ Les champs `mode`, `frameWidth`, `frameHeight`, `frameCount` et `fps` fonctionne
 
 - **`foods`** : `nutrition` (de 0 à 1, faim apaisée ; `0.35`) et `friendship` (points d'amitié ; `2`). Chaque nourriture ajoutée apparaît comme un choix de l'outil Nourriture.
 - **`toys`** : `radius` (taille pour les rebonds ; `7`), `bounce` (de 0 = mou à 0.95 = très rebondissant ; `0.68`) et `friction` (freinage au sol ; `0.9`).
+- **`eggs`** : les aspects possibles d'un œuf, tirés au hasard. Sans cette liste, aucun œuf n'apparaît.
 - **`decorations`** : `collider` (facultatif), un rectangle infranchissable posé au pied de l'objet. Il ne concerne que la base : une créature peut passer *derrière* un arbre.
 
   ```
@@ -374,6 +379,7 @@ La carte se dessine au clavier, une lettre par case :
 | `view` | Le point que la caméra montre à l'ouverture ; les premiers pensionnaires s'installent autour |
 | `limits` | Nombre maximal de créatures dans l'enclos, de nourritures et de jouets au sol |
 | `visitors` | Les visiteurs sauvages, voir ci-dessous |
+| `evolution`, `eggs` | Les évolutions et les œufs, voir ci-dessous |
 | `starters` | Les espèces présentes au début d'une nouvelle partie |
 | `nicknames` | Les surnoms donnés aux nouveaux venus |
 | `dayNight` | `enabled`, `dayLengthSeconds` (durée d'une journée), `startHour`, `night` (heures de sommeil) et `tints` (la teinte de la lumière, heure par heure ; `#ffffff` = plein jour) |
@@ -390,6 +396,21 @@ La carte se dessine au clavier, une lettre par case :
 | `nightTypes`, `dayTypes` | Types qui préfèrent la nuit ou le jour. Les autres viennent à toute heure |
 | `shoreTypes` | Types qui arrivent par l'eau |
 | `rarities` | Pour chaque rareté : `chance` (part relative des visites) et `trustPerMeal` (confiance gagnée par nourriture, sur 100, doublée pour la préférée) |
+
+### Les évolutions et les œufs
+
+L'amitié va de 0 à 100 ; un cœur vaut 20.
+
+| Champ | Rôle |
+| --- | --- |
+| `evolution.enabled` | `false` : plus aucune évolution |
+| `evolution.firstFriendship`, `nextFriendship` | Amitié demandée pour la première évolution d'une lignée, puis pour les suivantes |
+| `eggs.enabled` | `false` : plus aucun nouvel œuf |
+| `eggs.max` | Œufs présents en même temps |
+| `eggs.friendship` | Amitié demandée à chacun des deux parents |
+| `eggs.everySeconds` | Attente entre deux œufs, `min` et `max` en secondes |
+| `eggs.hatchSeconds` | Durée d'incubation d'un œuf laissé seul ; couvé, il éclot deux fois plus vite |
+| `eggs.shinyBoost` | Multiplie `variantChance` pour les petits nés d'un œuf |
 
 Les zones (`walkableZones`, `obstacles`) s'écrivent `{ "x", "y", "width", "height" }`, avec `"shape": "ellipse"` si vous les voulez rondes.
 

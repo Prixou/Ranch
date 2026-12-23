@@ -12,6 +12,7 @@ import { ToyTool } from './tools/toyTool';
 const DRAG_THRESHOLD = { mouse: 5, touch: 11 };
 /** Au doigt, un appui prolongé soulève sans glisser. À la souris, un clic, même long, reste une caresse. */
 const LONG_PRESS_MS = 450;
+const TOUCH_MEMORY_MS = 10_000;
 const KEYBOARD_PAN_SPEED = 900;
 const EDGE_SIZE = 56;
 const EDGE_PAN_SPEED = 700;
@@ -49,6 +50,8 @@ export class InputController {
   private gesture: Gesture | null = null;
   private pinch: Pinch | null = null;
   private pointer: Point | null = null;
+  /** Dernier endroit touché du doigt : il compte comme un regard pendant quelques secondes. */
+  private touched: { world: Point; at: number } | null = null;
   private wheel = 0;
   private lastZoomAt = 0;
   private readonly pressedKeys = new Set<string>();
@@ -109,6 +112,8 @@ export class InputController {
 
     const point = this.pointer ? this.locate(this.pointer) : null;
     const isFree = !gesture || !gesture.hasMoved;
+    if (this.touched && performance.now() - this.touched.at > TOUCH_MEMORY_MS) this.touched = null;
+    this.game.world.attention = point?.world ?? this.touched?.world ?? null;
     this.hoveredUid = point && isFree ? (this.game.world.actorAt(point.world, 3)?.uid ?? null) : null;
     this.game.view.preview = point && isFree ? (tool.preview?.(point) ?? null) : null;
     this.canvas.style.cursor = gesture && !gesture.tool && gesture.hasMoved ? 'grabbing' : tool.cursor(point);
@@ -132,6 +137,7 @@ export class InputController {
     const client = { x: event.clientX, y: event.clientY };
     const isTouch = event.pointerType === 'touch';
     this.pointer = isTouch ? null : client;
+    this.touched = isTouch ? { world: this.worldAt(client), at: performance.now() } : null;
     const isPrimary = event.button === 0;
     const isGrabbed = isPrimary && (this.tool.grab?.(this.locate(client)) ?? false);
     this.gesture = {

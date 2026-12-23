@@ -14,8 +14,6 @@ export const FULL_TRUST = 100;
 const MEAL_EXTENSION = 45;
 /** Premier visiteur après l'ouverture du jeu : assez tôt pour découvrir la mécanique. */
 const FIRST_VISIT = [12, 25] as const;
-/** Une image qui tarde ne retient pas le visiteur plus longtemps. */
-const SPRITE_PATIENCE_MS = 6000;
 const ACQUAINTANCES_KEPT = 12;
 const RETURN_CHANCE = 0.35;
 /** Une espèce encore jamais accueillie a plus de chances de passer. */
@@ -93,10 +91,7 @@ export class Visitors {
     if (!species) return null;
     const isShiny = variant ?? friend?.variant ?? chance(species.variantChance);
     this.expected++;
-    if (species.dex !== null) {
-      const patience = new Promise((resolve) => setTimeout(resolve, SPRITE_PATIENCE_MS));
-      await Promise.race([this.sprites.preloadPokemon(species.dex, isShiny), patience]);
-    }
+    await this.sprites.whenReady(species, isShiny);
     if (season !== this.season) return null;
     this.expected--;
     const record: CreatureRecord = {
@@ -150,7 +145,7 @@ export class Visitors {
     const before = record.friendship;
     record.friendship = Math.min(FULL_TRUST, before + points);
     if (record.friendship === before) return;
-    this.events.emit('friendshipChanged', { uid: actor.uid });
+    this.events.emit('friendshipChanged', { uid: actor.uid, before });
     if (record.friendship === FULL_TRUST) {
       this.world.emote(actor, 'heart', 5);
       this.world.emote(actor, 'music');

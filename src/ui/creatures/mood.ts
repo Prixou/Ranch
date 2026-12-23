@@ -1,4 +1,5 @@
 import { BEHAVIOURS } from '../../ai/brain';
+import type { Game } from '../../game';
 import type { CreatureRecord } from '../../core/types';
 import type { Actor } from '../../world/actor';
 import { FULL_TRUST, PETTABLE_TRUST } from '../../world/visitors';
@@ -21,4 +22,13 @@ export function describeTrust({ record, visit }: Actor): string {
   if (record.friendship >= FULL_TRUST) return 'Il a pleinement confiance, et attend que vous l’accueilliez.';
   if (record.friendship >= PETTABLE_TRUST) return 'Il s’habitue à vous : il accepte maintenant les caresses.';
   return 'Encore méfiant. Lancez des baies tout près de lui, ou laissez-le jouer à la balle.';
+}
+
+/** Où en est une créature du ranch sur le chemin de sa prochaine forme ; vide si elle n'évolue plus. */
+export function describeEvolution(game: Game, { speciesId, friendship, location }: CreatureRecord): string {
+  if (game.evolutionsOf(speciesId).length === 0) return '';
+  const needed = game.evolutionFriendship(speciesId);
+  if (friendship >= needed) return location === 'active' ? 'Prêt à évoluer !' : 'Prêt à évoluer, une fois au ranch.';
+  const hearts = (needed / 20).toLocaleString('fr-FR', { maximumFractionDigits: 1 });
+  return `Évolue à partir de ${hearts} cœur${needed >= 40 ? 's' : ''}.`;
 }

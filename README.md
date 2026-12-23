@@ -33,11 +33,18 @@ Le dossier `dist/` se dépose tel quel sur un hébergement statique, même dans 
 
 Des Pokémon sauvages passent au ranch, de jour ou de nuit, par la forêt ou par la mare. Lancez-leur des baies pour gagner leur confiance : au bout de leurs cinq cœurs, ouvrez leur fiche pour les **accueillir**. Rien ne presse et rien n'est perdu : un visiteur reparti trop tôt reviendra, et se souviendra de vous.
 
+Les cœurs comptent : caresses et repas les remplissent peu à peu.
+
+- **Évolutions.** À trois cœurs (cinq pour la seconde évolution d'une lignée), la fiche propose de **faire évoluer** le Pokémon. Rien n'est automatique, et s'il y a plusieurs formes possibles, vous choisissez.
+- **Grands amis.** À partir de quatre cœurs, ils viennent d'eux-mêmes voir ce que vous faites, là où se trouve votre curseur.
+- **Œufs.** Deux Pokémon de l'enclos à trois cœurs, avec un type en commun, trouvent parfois un œuf. Il éclot tout seul en quelques minutes, plus vite quand un ami le couve ou quand vous le caressez. Le petit est au premier stade de la lignée d'un de ses parents, avec quatre fois plus de chances d'être shiny. Les légendaires n'ont pas d'œufs.
+
 Le Pokédex montre en silhouette les espèces jamais vues, avec un indice. Pour tout adopter librement, activez le **bac à sable** dans le menu Sauvegarde ; c'est le réglage des parties commencées avant l'arrivée des visiteurs.
 
 | Geste | Effet |
 | --- | --- |
 | Clic sur une créature | La caresser |
+| Clic sur un œuf | Le réchauffer un peu |
 | Glisser une créature | La soulever et la déposer ailleurs, ou sur le panneau Créatures pour l'envoyer en réserve |
 | Glisser le sol, flèches ou ZQSD | Déplacer la vue |
 | Molette, `+` et `−` | Zoomer |

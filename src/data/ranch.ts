@@ -5,6 +5,7 @@ import {
   TILE_KINDS,
   type Area,
   type DayNightConfig,
+  type EggsConfig,
   type EmoteKind,
   type Point,
   type RanchConfig,
@@ -89,6 +90,8 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics): RanchC
       toys: limits.number('toys', 3, { min: 1, max: 30, integer: true }),
     },
     visitors: readVisitors(root.child('visitors')),
+    evolution: readEvolution(root.child('evolution')),
+    eggs: readEggs(root.child('eggs')),
     starters: root.texts('starters'),
     nicknames: root.texts('nicknames'),
     dayNight: readDayNight(root.child('dayNight')),
@@ -154,21 +157,38 @@ const VISITOR_DEFAULTS: VisitorsConfig = {
   },
 };
 
-function readVisitors(reader: Reader): VisitorsConfig {
-  const span = (key: 'everySeconds' | 'staySeconds'): [number, number] => {
-    const range = reader.child(key);
-    const [min, max] = VISITOR_DEFAULTS[key];
-    const seconds = { min: 1, max: 86400 };
-    const shortest = range.number('min', min, seconds);
-    return [shortest, Math.max(shortest, range.number('max', Math.max(max, shortest), seconds))];
+/** Durée au hasard entre `min` et `max`, en secondes. */
+function readSpan(range: Reader, [min, max]: readonly [number, number]): [number, number] {
+  const seconds = { min: 1, max: 86400 };
+  const shortest = range.number('min', min, seconds);
+  return [shortest, Math.max(shortest, range.number('max', Math.max(max, shortest), seconds))];
+}
+
+function readEvolution(reader: Reader): RanchConfig['evolution'] {
+  const points = { min: 0, max: 100 };
+  const first = reader.number('firstFriendship', 60, points);
+  return { enabled: reader.flag('enabled', true), friendship: [first, reader.number('nextFriendship', Math.max(first, 100), points)] };
+}
+
+function readEggs(reader: Reader): EggsConfig {
+  return {
+    enabled: reader.flag('enabled', true),
+    max: reader.number('max', 2, { min: 1, max: 10, integer: true }),
+    friendship: reader.number('friendship', 60, { min: 0, max: 100 }),
+    everySeconds: readSpan(reader.child('everySeconds'), [150, 360]),
+    hatchSeconds: reader.number('hatchSeconds', 300, { min: 5, max: 86400 }),
+    shinyBoost: reader.number('shinyBoost', 4, { min: 0, max: 1000 }),
   };
+}
+
+function readVisitors(reader: Reader): VisitorsConfig {
   const types = (key: 'nightTypes' | 'dayTypes' | 'shoreTypes'): string[] => (reader.has(key) ? reader.texts(key) : VISITOR_DEFAULTS[key]);
   const rarities = reader.child('rarities');
   return {
     enabled: reader.flag('enabled', VISITOR_DEFAULTS.enabled),
     max: reader.number('max', VISITOR_DEFAULTS.max, { min: 1, max: 10, integer: true }),
-    everySeconds: span('everySeconds'),
-    staySeconds: span('staySeconds'),
+    everySeconds: readSpan(reader.child('everySeconds'), VISITOR_DEFAULTS.everySeconds),
+    staySeconds: readSpan(reader.child('staySeconds'), VISITOR_DEFAULTS.staySeconds),
     nightTypes: types('nightTypes'),
     dayTypes: types('dayTypes'),
     shoreTypes: types('shoreTypes'),

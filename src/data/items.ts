@@ -5,12 +5,13 @@ import { readSprite } from './sprites';
 
 export const ITEMS_FILE = 'data/items.json';
 
-/** Lit items.json : nourritures, jouets et décorations. */
+/** Lit items.json : nourritures, jouets, œufs et décorations. */
 export function readItemCatalog(json: unknown, diagnostics: Diagnostics): ItemCatalog {
   const root = new Reader(json, ITEMS_FILE, diagnostics);
   const catalog: ItemCatalog = {
     foods: readList(root, 'foods', readFood),
     toys: readList(root, 'toys', readToy),
+    eggs: readList(root, 'eggs', (_reader, base) => base),
     decorations: new Map(readList(root, 'decorations', readDecor).map((decor) => [decor.id, decor])),
   };
   root.reportUnknownKeys();

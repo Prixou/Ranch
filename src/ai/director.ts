@@ -17,6 +17,9 @@ const PLAYERS_PER_TOY = 3;
 /** Un jouet immobile depuis plus longtemps n'intéresse plus personne. */
 const TOY_BOREDOM = 5;
 const MEETING_GAP = 14;
+/** Chance, à chaque passage, qu'une créature aille s'occuper d'un œuf laissé seul. */
+const BROOD_CHANCE = 0.05;
+const BROOD_FRIENDSHIP = 40;
 
 /**
  * Metteur en scène : propose régulièrement des activités aux créatures disponibles.
@@ -32,6 +35,7 @@ export class Director {
     this.serveFood(world);
     this.invitePlayers(world);
     this.introduceFriends(world);
+    this.appointBrooders(world);
   }
 
   /** Attribue chaque nourriture libre à la créature la plus motivée : proche, affamée, gourmande. */
@@ -79,6 +83,16 @@ export class Director {
         if (distance(a, b) > a.species.hitboxRadius + b.species.hitboxRadius + MEETING_GAP) continue;
         if (chance(0.6) && world.terrain.isLineFree(a, b)) this.startChat(world, a, b);
       }
+    }
+  }
+
+  /** Un œuf seul trouve une gardienne : un de ses parents d'abord, sinon une bonne amie du ranch. */
+  private appointBrooders(world: World): void {
+    for (const egg of world.nursery.eggs) {
+      if (egg.isHatching || !chance(BROOD_CHANCE) || world.nursery.broodersOf(egg).length > 0) continue;
+      const free = world.actors.filter((actor) => isAvailable(actor) && !actor.visit && actor.species.speed > 0);
+      const keeper = free.find(({ uid }) => egg.parents.includes(uid)) ?? free.find(({ record }) => record.friendship >= BROOD_FRIENDSHIP);
+      if (keeper) switchState(keeper, world, 'brood', { targetId: egg.id });
     }
   }
 

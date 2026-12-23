@@ -17,7 +17,10 @@ export const socialize: Behaviour = {
     const { mind } = self;
     const friend = world.findActor(mind.targetId);
     if (!friend || friend.mind.state !== 'socialize' || friend.mind.targetId !== self.uid) return 'idle';
-    if (mind.time > mind.duration) return 'idle';
+    if (mind.time > mind.duration) {
+      world.chatEnded(self, friend);
+      return 'idle';
+    }
 
     const gap = distance(self, friend);
     const speed = self.species.speed * 0.8;

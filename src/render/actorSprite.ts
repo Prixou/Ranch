@@ -65,12 +65,33 @@ export function drawActor(context: CanvasRenderingContext2D, actor: Actor, sprit
   if (deformation.lean !== 0) context.rotate(deformation.lean * actor.facing);
   context.scale(flip ? -scaleX : scaleX, scaleY);
   context.drawImage(sheet.image, source.x, source.y, source.width, source.height, box.x - foot.x, box.y - foot.y, box.width, box.height);
+  if (actor.glow > 0 && !sheet.isMissing) {
+    context.globalAlpha = actor.glow;
+    context.drawImage(silhouette(sprite), 0, 0, source.width, source.height, box.x - foot.x, box.y - foot.y, box.width, box.height);
+  }
   context.restore();
 
   if (actor.record.variant && !sheet.isMissing) {
     drawShinySparkles(context, actor, sprite, time);
   }
   if (sheet.isMissing) drawMissingLabel(context, sheet.path, box);
+}
+
+const GLOW_COLOR = '#fffbe8';
+let scratch: CanvasRenderingContext2D | null = null;
+
+/** Contour plein de l'image courante, dessiné dans un canvas réutilisé : l'éclat d'une évolution. */
+function silhouette({ sheet, source }: PlacedSprite): HTMLCanvasElement {
+  scratch ??= document.createElement('canvas').getContext('2d')!;
+  const { canvas } = scratch;
+  // Changer les dimensions efface aussi l'image précédente.
+  canvas.width = source.width;
+  canvas.height = source.height;
+  scratch.drawImage(sheet.image, source.x, source.y, source.width, source.height, 0, 0, source.width, source.height);
+  scratch.globalCompositeOperation = 'source-in';
+  scratch.fillStyle = GLOW_COLOR;
+  scratch.fillRect(0, 0, source.width, source.height);
+  return canvas;
 }
 
 /** Étoiles scintillantes dorées autour des Pokémon shiny directement dans le ranch. */

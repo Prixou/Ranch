@@ -1,5 +1,5 @@
 import { createUid } from '../core/math';
-import type { DecorDef, EmoteKind, FoodDef, Point, ToyDef } from '../core/types';
+import type { DecorDef, EmoteKind, FoodDef, ItemDef, Point, ToyDef } from '../core/types';
 import type { Body } from './physics';
 
 /** Nombre de bouchées pour terminer une nourriture. */
@@ -53,6 +53,34 @@ export class Toy extends Thing {
     from: Point,
   ) {
     super('toy', from.x, from.y);
+  }
+}
+
+export class Egg extends Thing {
+  speciesId = '';
+  variant = false;
+  parents: string[] = [];
+  /** De 0 (tout juste trouvé) à 1 (il éclot). */
+  warmth = 0;
+  hatchingFor = 0;
+  shakeFor = 0;
+  nextShake = 3;
+  lastPetAt = -Infinity;
+
+  constructor(
+    public def: ItemDef,
+    at: Point,
+  ) {
+    super('egg', at.x, at.y);
+  }
+
+  get isHatching(): boolean {
+    return this.warmth >= 1;
+  }
+
+  /** Balancement affiché, en radians. */
+  get angle(): number {
+    return this.shakeFor > 0 ? Math.sin(this.shakeFor * 30) * (this.isHatching ? 0.32 : 0.2) : 0;
   }
 }
 

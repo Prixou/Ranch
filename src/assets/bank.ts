@@ -21,6 +21,8 @@ import { coatHue, recolorVariant, shiftDominantHue, type ImageSource } from './p
 import { parsePmdAnimData, type PmdAnimData } from './pmd';
 import { SpriteSheet } from './sheet';
 
+const SPRITE_PATIENCE_MS = 6000;
+
 /** Mouvement ajouté par le code quand l'image seule ne raconte pas l'état. */
 export type ProceduralMotion = 'breathe' | 'bounce' | 'doze' | 'joy';
 
@@ -131,6 +133,12 @@ export class SpriteBank {
       if (bundle.status === 'ready') return bundle.sheets.idle ?? bundle.sheets.walk ?? null;
       return this.loadPokeApiSprite(dex, shiny, _back);
     });
+  }
+
+  /** Attend les images d'une espèce, mais jamais longtemps : une image qui tarde ne bloque pas le jeu. */
+  async whenReady({ dex }: SpeciesDef, shiny: boolean): Promise<void> {
+    if (dex === null) return;
+    await Promise.race([this.preloadPokemon(dex, shiny), new Promise((resolve) => setTimeout(resolve, SPRITE_PATIENCE_MS))]);
   }
 
   private loadPmdBundle(dex: number, shiny: boolean): Promise<PmdBundle> {
@@ -430,8 +438,8 @@ export class SpriteBank {
   }
 
   private allItems(): ItemDef[] {
-    const { foods, toys, decorations } = this.content.items;
-    return [...foods, ...toys, ...decorations.values()];
+    const { foods, toys, eggs, decorations } = this.content.items;
+    return [...foods, ...toys, ...eggs, ...decorations.values()];
   }
 
   /** Liste sans doublon de tous les fichiers locaux cités par les registres. */

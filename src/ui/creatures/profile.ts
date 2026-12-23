@@ -6,7 +6,8 @@ import { confirmDialog } from '../dialogs';
 import { button, h, longDate, setText } from '../dom';
 import { hearts, updateHearts } from '../hearts';
 import { sheetIcon, speciesPortrait } from '../images';
-import { describeActivity, describeNeed, describeTrust } from './mood';
+import { chooseEvolution } from './evolution';
+import { describeActivity, describeEvolution, describeNeed, describeTrust } from './mood';
 
 const PORTRAIT_SIZE = 80;
 const FOOD_ICON_SIZE = 32;
@@ -29,7 +30,7 @@ export class ProfileCard {
   private readonly species = h('p', { class: 'profile__species' });
   private readonly rare = h('span', { class: 'badge badge--rare' }, '✨ Shiny');
   private readonly gauge = hearts(0);
-  /** Visiteur : comment gagner sa confiance. À côté de la photo, pour rester visible sur un téléphone. */
+  /** Visiteur : comment gagner sa confiance ; pensionnaire : quand il évoluera. À côté de la photo, pour rester visible sur un téléphone. */
   private readonly advice = h('p', { class: 'profile__advice' });
   private readonly activity = h('strong');
   private readonly need = h('span');
@@ -38,6 +39,7 @@ export class ProfileCard {
   private readonly favorite = h('p', { class: 'profile__favorite' });
   private readonly since = h('p', { class: 'profile__since' });
   private readonly welcomeButton = button('Accueillir', () => this.welcome(), 'button button--primary');
+  private readonly evolveButton = button('Faire évoluer', () => void this.evolve(), 'button button--primary');
   private readonly petButton = button('Caresser', () => this.pet());
   private readonly moveButton = button('', () => this.move());
   private readonly releaseButton = button('Relâcher…', () => void this.part(), 'button button--quiet');
@@ -61,7 +63,7 @@ export class ProfileCard {
       this.description,
       this.favorite,
       this.since,
-      h('div', { class: 'profile__actions' }, this.welcomeButton, this.petButton, this.moveButton, this.releaseButton),
+      h('div', { class: 'profile__actions' }, this.welcomeButton, this.evolveButton, this.petButton, this.moveButton, this.releaseButton),
     );
     this.element.firstElementChild?.setAttribute('aria-label', 'Fermer la fiche');
 
@@ -87,6 +89,7 @@ export class ProfileCard {
     if (!actor?.visit) {
       setText(this.activity, describeActivity(actor));
       setText(this.need, describeNeed(record));
+      this.evolveButton.disabled = !!actor?.evolvesInto;
     } else {
       setText(this.advice, describeTrust(actor));
       this.welcomeButton.disabled = record.friendship < FULL_TRUST || actor.visit.isLeaving;
@@ -123,7 +126,6 @@ export class ProfileCard {
     setText(this.description, species.description);
     this.description.hidden = isWild || species.description === '';
     this.mood.hidden = this.since.hidden = isWild;
-    this.advice.hidden = !isWild;
     this.renderPortrait();
     this.renderFavorite(species.favoriteFood);
     setText(this.since, `Au ranch depuis le ${longDate(new Date(record.adoptedAt))}`);
@@ -140,6 +142,10 @@ export class ProfileCard {
     if (!record) return;
     updateHearts(this.gauge, record.friendship, isWild ? 'Confiance' : undefined);
     this.petButton.hidden = record.location !== 'active' || (isWild && record.friendship < PETTABLE_TRUST);
+    const evolution = isWild ? '' : describeEvolution(this.game, record);
+    if (!isWild) setText(this.advice, evolution);
+    this.advice.hidden = !isWild && evolution === '';
+    this.evolveButton.hidden = evolution === '' || record.location !== 'active' || record.friendship < this.game.evolutionFriendship(record.speciesId);
   }
 
   private renderPortrait(): void {
@@ -183,6 +189,13 @@ export class ProfileCard {
   private welcome(): void {
     const { record } = this;
     if (record) this.game.welcome(record.uid);
+  }
+
+  private async evolve(): Promise<void> {
+    const { game, record } = this;
+    if (!record) return;
+    const into = await chooseEvolution(game, record, game.evolutionsOf(record.speciesId));
+    if (into) await game.evolve(record.uid, into);
   }
 
   /** Un visiteur repart librement ; un pensionnaire, seulement après confirmation. */

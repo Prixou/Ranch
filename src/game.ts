@@ -7,6 +7,7 @@ import { chance, createUid, distance, pick } from './core/math';
 import type { CreatureLocation, CreatureRecord, FoodDef, GameContent, Point, SpeciesDef, ToyDef } from './core/types';
 import { loadContent } from './data/content';
 import { Diagnostics } from './data/diagnostics';
+import { ancestry, evolutionsOf } from './data/lineage';
 import { unknownSpecies } from './data/species';
 import { Renderer, type ViewState } from './render/renderer';
 import { Pokedex } from './save/pokedex';
@@ -15,12 +16,15 @@ import { cleanNickname, createSaveFile, DEFAULT_SETTINGS, parseSaveFile, type Sa
 import { SaveStorage } from './save/storage';
 import type { Formation } from './world/formation';
 import { FULL_TRUST } from './world/visitors';
+import type { Egg } from './world/things';
 import { World } from './world/world';
 
 const AUTOSAVE_INTERVAL_MS = 10_000;
 const FALLBACK_STARTERS = 6;
 /** Un visiteur apprivoisé commence sa vie au ranch avec un cœur. */
 const WELCOME_FRIENDSHIP = 20;
+/** Un petit né au ranch connaît déjà tout le monde. */
+const NEWBORN_FRIENDSHIP = 40;
 
 export type ToolId = 'hand' | 'food' | 'toy' | 'bell';
 /**
@@ -67,6 +71,7 @@ export class Game {
     events.on('sound', ({ id, pitch, volume }) => audio.play(id, { pitch, volume }));
     this.world.visitors.isMet = (speciesId) => this.pokedex.hasMet(speciesId);
     this.greetVisitors();
+    this.watchFamilies();
     const save = this.storage.read();
     this.unreadableSave = this.storage.unreadable;
     this.isFirstVisit = save === null && this.unreadableSave === null;
@@ -127,7 +132,7 @@ export class Game {
       speciesId,
       nickname: this.freshNickname(species),
       variant: isShiny,
-      friendship: 0,
+      friendship: WELCOME_FRIENDSHIP,
       hunger: 0.35 + Math.random() * 0.3,
       energy: 0.6 + Math.random() * 0.4,
       location: this.freePlaces > 0 ? 'active' : 'reserve',
@@ -159,15 +164,37 @@ export class Game {
     actor.visit = null;
     Object.assign(record, { nickname: this.freshNickname(actor.species), friendship: WELCOME_FRIENDSHIP, adoptedAt: Date.now(), location: hasRoom ? 'active' : 'reserve' });
     this.roster.add(record);
-    const isNew = this.pokedex.meet(record.speciesId);
+    const news = this.noteMeeting(record.speciesId);
     if (hasRoom) this.world.pet(actor);
     else this.world.removeActor(uid);
     this.events.emit('rosterChanged', undefined);
     const place = hasRoom ? 'rejoint le ranch' : 'rejoint la réserve (enclos complet)';
-    const news = isNew ? ` Nouvelle espèce au Pokédex : ${this.pokedex.metCount} sur ${this.content.species.size}.` : '';
     this.toast(`${record.variant ? '✨ ' : ''}${record.nickname} ${place} !${news}`, 'rare');
     this.save();
     return true;
+  }
+
+  /** Formes que cette espèce peut prendre. */
+  evolutionsOf(speciesId: string): SpeciesDef[] {
+    return this.content.ranch.evolution.enabled ? evolutionsOf(this.content.species, speciesId) : [];
+  }
+
+  /** Amitié demandée pour évoluer : la première évolution d'une lignée est plus facile que les suivantes. */
+  evolutionFriendship(speciesId: string): number {
+    const [first, next] = this.content.ranch.evolution.friendship;
+    return ancestry(this.content.species, speciesId).length > 1 ? next : first;
+  }
+
+  /** Fait évoluer une créature de l'enclos, une fois les images de sa nouvelle forme arrivées. */
+  async evolve(uid: string, into: string): Promise<void> {
+    const record = this.roster.find(uid);
+    const target = this.content.species.get(into);
+    const from = record?.speciesId;
+    if (!record || !target || target.evolvesFrom !== from || record.friendship < this.evolutionFriendship(target.evolvesFrom)) return;
+    await this.sprites.whenReady(target, record.variant);
+    // Entre-temps, elle a pu partir en réserve, ou évoluer déjà.
+    const actor = this.world.findActor(uid);
+    if (actor && record.speciesId === from) actor.evolvesInto ??= target;
   }
 
   /** Transfère une créature entre l'enclos et la réserve. `arriveAt` : point d'arrivée choisi au ranch. */
@@ -332,6 +359,7 @@ export class Game {
       pokedex: this.pokedex.snapshot(),
       visitors: this.world.visitors.snapshot(),
       acquaintances: this.world.visitors.acquaintances,
+      eggs: this.world.nursery.snapshot(),
     });
   }
 
@@ -392,6 +420,7 @@ export class Game {
     for (const record of this.roster.in('active')) this.world.addActor(record);
     this.world.visitors.restore(save?.visitors ?? []);
     this.world.visitors.acquaintances = save?.acquaintances ?? [];
+    this.world.nursery.restore(save?.eggs ?? []);
     this.applySettings();
     this.events.emit('rosterChanged', undefined);
   }
@@ -414,6 +443,63 @@ export class Game {
     this.events.on('visitorLeft', ({ uid }) => {
       if (this.view.selectedUid === uid) this.select(null);
     });
+  }
+
+  /** Suit les évolutions, les œufs et les naissances. */
+  private watchFamilies(): void {
+    this.events.on('friendshipChanged', ({ uid, before }) => {
+      const record = this.roster.find(uid);
+      if (!record || record.friendship <= before) return;
+      const needed = this.evolutionFriendship(record.speciesId);
+      if (before < needed && record.friendship >= needed && this.evolutionsOf(record.speciesId).length > 0) this.toast(`${record.nickname} est prêt à évoluer : ouvrez sa fiche !`, 'rare');
+    });
+    this.events.on('creatureEvolved', ({ uid, from }) => {
+      const record = this.roster.find(uid);
+      if (!record) return;
+      const species = this.speciesOf(record);
+      const before = record.nickname;
+      // Un surnom choisi reste ; « Évoli » ou « Évoli 2 » suivent la nouvelle espèce.
+      const isDefaultName = before.replace(/ \d+$/, '') === cleanNickname(from.name);
+      if (isDefaultName) record.nickname = this.freshNickname(species);
+      this.toast(`${before} a évolué en ${species.name} !${this.noteMeeting(species.id)}`, 'rare');
+      this.events.emit('rosterChanged', undefined);
+      this.save();
+    });
+    this.events.on('eggFound', ({ id }) => {
+      const parents = this.world.nursery.find(id)?.parents.map((uid) => this.roster.find(uid)?.nickname) ?? [];
+      this.toast(`${parents.join(' et ')} ont trouvé un œuf ! Gardez-le au chaud.`, 'rare');
+      this.save();
+    });
+    this.events.on('eggHatched', ({ egg }) => this.welcomeNewborn(egg));
+  }
+
+  private welcomeNewborn({ speciesId, variant, x, y }: Egg): void {
+    const species = this.content.species.get(speciesId) ?? unknownSpecies(speciesId);
+    const hasRoom = this.freePlaces > 0;
+    const record: CreatureRecord = {
+      uid: createUid('c'),
+      speciesId,
+      nickname: this.freshNickname(species),
+      variant,
+      friendship: NEWBORN_FRIENDSHIP,
+      hunger: 0.6,
+      energy: 1,
+      location: hasRoom ? 'active' : 'reserve',
+      position: { x, y },
+      adoptedAt: Date.now(),
+    };
+    this.roster.add(record);
+    if (hasRoom) this.world.celebrateBirth(record);
+    this.world.playSound('hatch');
+    const news = this.noteMeeting(speciesId);
+    this.toast(`${variant ? '✨ ' : ''}${record.nickname} est sorti de l’œuf !${hasRoom ? '' : ' Il vous attend en réserve (enclos complet).'}${news}`, 'rare');
+    this.events.emit('rosterChanged', undefined);
+    this.save();
+  }
+
+  /** Inscrit une espèce au Pokédex ; renvoie la nouvelle à annoncer si c'est une première. */
+  private noteMeeting(speciesId: string): string {
+    return this.pokedex.meet(speciesId) ? ` Nouvelle espèce au Pokédex : ${this.pokedex.metCount} sur ${this.content.species.size}.` : '';
   }
 
   /** Premiers pensionnaires : ceux de ranch_config.json, sinon les premières espèces du registre. */

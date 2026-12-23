@@ -1,6 +1,10 @@
-import { chance, randomBetween } from '../../core/math';
+import { chance, distance, randomBetween } from '../../core/math';
 import { wantsToSleep } from '../needs';
 import type { Behaviour } from '../states';
+
+/** Une créature à quatre cœurs ou plus recherche volontiers la compagnie du joueur. */
+const ATTACHED_FRIENDSHIP = 80;
+const COMPANY_RADIUS = 520;
 
 /** Repos : regarde autour, puis part se promener ou faire la sieste. */
 export const idle: Behaviour = {
@@ -13,6 +17,8 @@ export const idle: Behaviour = {
   update(self, world) {
     if (self.mind.time < self.mind.duration) return null;
     if (wantsToSleep(self, world)) return 'sleep';
+    const { attention } = world;
+    if (attention && !self.visit && self.species.speed > 0 && self.record.friendship >= ATTACHED_FRIENDSHIP && distance(self, attention) < COMPANY_RADIUS && chance(0.3)) return 'follow';
     if (chance(0.25) || self.species.speed === 0) {
       self.face({ x: self.x - self.facing * 10, y: self.y + randomBetween(-12, 12) });
       return 'idle';

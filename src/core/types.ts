@@ -54,6 +54,8 @@ export interface SpeciesDef {
   gen: number | null;
   /** Fréquence de ses visites au ranch. */
   rarity: Rarity;
+  /** Espèce dont celle-ci est l'évolution. */
+  evolvesFrom: string | null;
   /** Types Pokémon (en français). */
   types: string[];
   name: string;
@@ -115,6 +117,8 @@ export interface DecorDef extends ItemDef {
 export interface ItemCatalog {
   foods: FoodDef[];
   toys: ToyDef[];
+  /** Aspects possibles d'un œuf. */
+  eggs: ItemDef[];
   decorations: Map<string, DecorDef>;
 }
 
@@ -126,7 +130,7 @@ export type TileKind = (typeof TILE_KINDS)[number];
 export const EMOTES = ['heart', 'zzz', 'music', 'hungry', 'surprise'] as const;
 export type EmoteKind = (typeof EMOTES)[number];
 
-export const SOUND_IDS = ['pet', 'pickup', 'drop', 'eat', 'bell'] as const;
+export const SOUND_IDS = ['pet', 'pickup', 'drop', 'eat', 'bell', 'evolve', 'hatch'] as const;
 export type SoundId = (typeof SOUND_IDS)[number];
 
 export type UiIcon = 'hand' | 'bell' | 'camera';
@@ -190,6 +194,19 @@ export interface VisitorsConfig {
   rarities: Record<Rarity, { chance: number; trustPerMeal: number }>;
 }
 
+export interface EggsConfig {
+  enabled: boolean;
+  /** Œufs au sol en même temps. */
+  max: number;
+  /** Amitié demandée à chacun des deux parents. */
+  friendship: number;
+  everySeconds: [number, number];
+  /** Durée d'incubation d'un œuf laissé seul ; couvé, il éclot deux fois plus vite. */
+  hatchSeconds: number;
+  /** Multiplie la chance de variante rare d'un nouveau-né. */
+  shinyBoost: number;
+}
+
 export interface RanchConfig {
   name: string;
   tileSize: number;
@@ -209,6 +226,9 @@ export interface RanchConfig {
   view: Point;
   limits: { activeCreatures: number; foods: number; toys: number };
   visitors: VisitorsConfig;
+  /** `friendship` : amitié demandée (sur 100) pour la première évolution d'une lignée, puis pour les suivantes. */
+  evolution: { enabled: boolean; friendship: [number, number] };
+  eggs: EggsConfig;
   starters: string[];
   nicknames: string[];
   dayNight: DayNightConfig;
@@ -256,4 +276,12 @@ export interface Acquaintance {
   speciesId: string;
   variant: boolean;
   trust: number;
+}
+
+export interface EggRecord extends Point {
+  itemId: string;
+  speciesId: string;
+  variant: boolean;
+  parents: string[];
+  warmth: number;
 }

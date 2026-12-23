@@ -82,6 +82,21 @@
       "legendary": { "chance": 2, "trustPerMeal": 10 }
     }
   },
+  "evolution": {
+    "_aide": "Amitié demandée, sur 100 (20 = un cœur) : pour la première évolution d'une lignée, puis pour les suivantes. Les lignées se lisent dans creatures.json, champ « evolvesFrom ».",
+    "enabled": true,
+    "firstFriendship": 60,
+    "nextFriendship": 100
+  },
+  "eggs": {
+    "_aide": "Deux créatures à l'amitié suffisante et partageant un type trouvent parfois un œuf. Couvé, il éclot deux fois plus vite que « hatchSeconds ».",
+    "enabled": true,
+    "max": 2,
+    "friendship": 60,
+    "everySeconds": { "min": 150, "max": 360 },
+    "hatchSeconds": 300,
+    "shinyBoost": 4
+  },
   "starters": ["pokemon_0001", "pokemon_0004", "pokemon_0007", "pokemon_0025", "pokemon_0133", "pokemon_0039"],
   "nicknames": [],
   "dayNight": {
@@ -119,6 +134,8 @@
     "pickup": "audio/pickup.wav",
     "drop": "audio/drop.wav",
     "eat": "audio/eat.wav",
-    "bell": "audio/bell.wav"
+    "bell": "audio/bell.wav",
+    "evolve": "audio/evolve.wav",
+    "hatch": "audio/hatch.wav"
   }
 }

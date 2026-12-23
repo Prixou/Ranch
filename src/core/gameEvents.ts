@@ -1,4 +1,5 @@
-import type { SoundId } from './types';
+import type { Egg } from '../world/things';
+import type { SoundId, SpeciesDef } from './types';
 
 export type ToastTone = 'info' | 'warning' | 'rare';
 
@@ -8,7 +9,11 @@ export interface GameEvents {
   /** Une créature a été ajoutée, déplacée, renommée ou relâchée. */
   rosterChanged: undefined;
   /** L'amitié d'une créature a changé. */
-  friendshipChanged: { uid: string };
+  friendshipChanged: { uid: string; before: number };
+  creatureEvolved: { uid: string; from: SpeciesDef };
+  eggFound: { id: string };
+  /** L'œuf vient de disparaître : à la partie d'accueillir le nouveau-né. */
+  eggHatched: { egg: Egg };
   /** Un visiteur sauvage entre dans l'enclos. */
   visitorArrived: { uid: string; byWater: boolean; isReturning: boolean };
   /** Sa jauge de confiance vient de se remplir : on peut l'accueillir. */

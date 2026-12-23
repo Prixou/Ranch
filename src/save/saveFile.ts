@@ -1,5 +1,5 @@
 import { clamp, createUid } from '../core/math';
-import type { Acquaintance, CreatureRecord, Point, VisitRecord } from '../core/types';
+import type { Acquaintance, CreatureRecord, EggRecord, Point, VisitRecord } from '../core/types';
 import { parseJson } from '../data/json';
 import { isObject, type JsonObject } from '../data/reader';
 import { FORMATIONS, type Formation } from '../world/formation';
@@ -31,6 +31,7 @@ export interface SaveFile {
   pokedex: PokedexRecord;
   visitors: VisitRecord[];
   acquaintances: Acquaintance[];
+  eggs: EggRecord[];
 }
 
 /** Sauvegarde relue, avec le nombre de fiches trop abîmées pour être reprises. */
@@ -86,6 +87,7 @@ export function parseSaveFile(text: string): SaveReading {
     pokedex: readPokedex(json.pokedex),
     visitors: readVisitors(json.visitors, creatures),
     acquaintances: readAcquaintances(json.acquaintances),
+    eggs: readEggs(json.eggs),
   };
   return { save, skipped };
 }
@@ -143,6 +145,16 @@ function readAcquaintances(value: unknown): Acquaintance[] {
   return value.flatMap((entry) =>
     isObject(entry) && typeof entry.speciesId === 'string' ? [{ speciesId: entry.speciesId, variant: entry.variant === true, trust: number(entry.trust, 0, 0, 100) }] : [],
   );
+}
+
+function readEggs(value: unknown): EggRecord[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry) => {
+    const at = readPoint(entry);
+    if (!at || !isObject(entry) || typeof entry.speciesId !== 'string' || entry.speciesId === '') return [];
+    const parents = Array.isArray(entry.parents) ? entry.parents.filter((uid): uid is string => typeof uid === 'string') : [];
+    return [{ ...at, itemId: String(entry.itemId), speciesId: entry.speciesId, variant: entry.variant === true, parents, warmth: number(entry.warmth, 0, 0, 1) }];
+  });
 }
 
 function readPoint(value: unknown): Point | null {

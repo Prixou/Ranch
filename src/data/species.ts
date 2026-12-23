@@ -72,6 +72,7 @@ export function readSpecies(raw: JsonObject, diagnostics: Diagnostics): SpeciesD
     gen,
     types,
     rarity: reader.choice('rarity', RARITIES, 'common'),
+    evolvesFrom: reader.optionalText('evolvesFrom'),
     name: reader.text('name', id),
     category: reader.text('category', types[0] ?? 'Sans catégorie'),
     // Vide, elle est simplement masquée : rien à signaler.
@@ -119,6 +120,7 @@ export function unknownSpecies(id: string): SpeciesDef {
     dex: null,
     gen: null,
     rarity: 'common',
+    evolvesFrom: null,
     types: [],
     name: id,
     category: 'Espèce absente',

@@ -1182,6 +1182,13 @@ function beachBall() {
   }, { round: 7 }));
 }
 
+/** Œuf crème à grosses pastilles roses. */
+function egg() {
+  const body = [ball(9, 13, 6.7), ball(9, 9.5, 5.2, 7)];
+  const spots = [[6, 8, 1.9], [12.4, 11.5, 2.1], [6.6, 15.6, 2], [11, 18, 1.4]].map(([x, y, r]) => [ball(x, y, r), BONBON]);
+  return contour(plush(new Raster(18, 22), body, dye(CREME, ...spots), { round: 7 }));
+}
+
 // ── 3.12 Catalogue ──────────────────────────────────────────────────────────
 
 const IMAGES = {
@@ -1220,6 +1227,7 @@ const IMAGES = {
   'environment/decor_flower.png': [16, 16, () => flowerPatch(OBJETS.flower)],
   'items/food_berry.png': [16, 16, () => drawn(OBJETS.berry)],
   'items/toy_ball.png': [16, 16, beachBall],
+  'items/egg.png': [18, 22, egg],
   'items/tool_bell.png': [16, 16, () => drawn(OBJETS.bell)],
   'ui/emote_heart.png': [16, 16, () => sticker(EMOTES.heart, true)],
   'ui/emote_zzz.png': [16, 16, () => sticker(EMOTES.zzz)],
@@ -1304,6 +1312,26 @@ const SOUNDS = {
       previous = white;
       const bites = pluck(t, 0.004, 0.022) + pluck(t - 0.15, 0.004, 0.026) * 0.85 + pluck(t - 0.3, 0.004, 0.02) * 0.7;
       return crisp * 0.26 * bites;
+    });
+  },
+  // Arpège scintillant qui s'élève, puis s'épanouit.
+  'audio/evolve.wav': () => {
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568];
+    const chime = (t, f) => (Math.sin(TAU * f * t) * 0.3 + Math.sin(TAU * f * 2 * t) * 0.08) * pluck(t, 0.01, 0.32);
+    return synth(2.4, (t) => {
+      const climb = notes.reduce((sum, f, i) => sum + chime(t - i * 0.22, f), 0);
+      const bloom = [1046.5, 1318.5, 1568].reduce((sum, f) => sum + Math.sin(TAU * f * t) * pluck(t - 1.5, 0.03, 0.4), 0);
+      return climb * 0.55 + bloom * 0.12;
+    });
+  },
+  // Coquille qui craque, puis un petit cri.
+  'audio/hatch.wav': () => {
+    const noise = random(33);
+    const chirp = sweep(900, 1700, 0.16);
+    return synth(0.75, (t) => {
+      const crack = (noise() * 2 - 1) * (pluck(t, 0.001, 0.02) + pluck(t - 0.12, 0.001, 0.03));
+      const peep = (from) => (t < from || t > from + 0.16 ? 0 : chirp(t - from) * Math.sin((Math.PI * (t - from)) / 0.16));
+      return crack * 0.4 + (peep(0.3) + peep(0.5)) * 0.32;
     });
   },
   // Clochette de laiton, deux tintements.

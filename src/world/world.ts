@@ -13,6 +13,7 @@ import { Actor } from './actor';
 import { DayClock } from './clock';
 import { colliders, placeDecor } from './decor';
 import { arrangeFormation, assignSlots, type Formation } from './formation';
+import { Nursery } from './nursery';
 import { GRAVITY, launchTowards, stepBody, type Body, type Material } from './physics';
 import { Terrain } from './terrain';
 import { PETTABLE_TRUST, Visitors } from './visitors';
@@ -25,9 +26,14 @@ const MAX_FLING_SPEED = 620;
 /** Un jouet lâché hors de l'enclos rejoint la rive en suivant l'élan du geste pendant ce temps. */
 const FLING_REACH = 0.5;
 /** Une caresse trop rapprochée de la précédente compte peu : la patience paie. */
-const PET_COOLDOWN = 2.5;
+const PET_COOLDOWN = 12;
 /** Jeux et caresses convainquent un visiteur plus vite qu'ils ne nourrissent une amitié. */
-const VISITOR_WARMTH = 4;
+const VISITOR_WARMTH = 2;
+/** Part de son amitié qu'une créature du ranch transmet au visiteur avec qui elle bavarde. */
+const VOUCHING = 0.12;
+/** Une créature déjà rassasiée apprécie moins le repas suivant. */
+const HEARTY_APPETITE = 0.35;
+const GLOW_FADE = 1.3;
 
 export interface BellCall extends Point {
   startedAt: number;
@@ -47,6 +53,9 @@ export class World {
   bellCall: BellCall | null = null;
   readonly clock: DayClock;
   readonly visitors: Visitors;
+  readonly nursery: Nursery;
+  /** Endroit que regarde le joueur, si on le connaît : ses meilleures amies viennent l'y rejoindre. */
+  attention: Point | null = null;
   /** Ambiance jour/nuit activée par le joueur. */
   ambience = true;
   /** Secondes de jeu écoulées depuis le lancement. */
@@ -62,6 +71,7 @@ export class World {
   ) {
     this.clock = new DayClock(content.ranch.dayNight);
     this.visitors = new Visitors(this, events, content, sprites);
+    this.nursery = new Nursery(this, events, content, sprites);
     this.build();
   }
 
@@ -72,6 +82,7 @@ export class World {
     this.clock.configure(content.ranch.dayNight);
     this.visitors.configure(content, sprites);
     this.build();
+    this.nursery.configure(content, sprites);
     for (const actor of this.actors) {
       actor.species = this.speciesOf(actor.record);
       if (actor.isAloft) continue;
@@ -95,16 +106,19 @@ export class World {
     for (const actor of this.actors) {
       actor.wantX = 0;
       actor.wantY = 0;
+      if (actor.evolvesInto && actor.mind.state !== 'evolve' && !actor.isAloft) switchState(actor, this, 'evolve');
       think(actor, this, dt);
     }
     this.keepApart(dt);
     for (const actor of this.actors) {
       this.move(actor, dt);
       actor.trackProgress(dt);
+      if (actor.mind.state !== 'evolve' || !actor.evolvesInto) actor.glow = Math.max(0, actor.glow - dt * GLOW_FADE);
     }
     this.updateThings(dt);
     this.updateEmotes(dt);
     this.visitors.update(dt);
+    this.nursery.update(dt);
     if (this.bellCall && this.time > this.bellCall.endsAt + 3) this.bellCall = null;
   }
 
@@ -126,6 +140,16 @@ export class World {
     return actor;
   }
 
+  /** Un petit sort de sa coquille, là où se trouvait l'œuf. */
+  celebrateBirth(record: CreatureRecord): void {
+    const actor = this.addActor(record);
+    actor.glow = 1;
+    actor.direction = 'down';
+    switchState(actor, this, 'happy');
+    this.emote(actor, 'heart', 4);
+    this.emote(actor, 'music');
+  }
+
   removeActor(uid: string): void {
     const index = this.actors.findIndex((actor) => actor.uid === uid);
     if (index === -1) return;
@@ -142,10 +166,11 @@ export class World {
     this.emotes = [];
     this.bellCall = null;
     this.visitors.reset();
+    this.nursery.reset();
   }
 
   pet(actor: Actor): void {
-    if (actor.isAloft || actor.visit?.isLeaving) return;
+    if (actor.isAloft || actor.evolvesInto || actor.visit?.isLeaving) return;
     if (actor.visit && actor.record.friendship < PETTABLE_TRUST) {
       // Encore méfiant : un petit bond de surprise, sans rancune.
       this.emote(actor, 'surprise');
@@ -155,7 +180,7 @@ export class World {
     }
     const recent = this.time - (this.lastPetAt.get(actor.uid) ?? -Infinity) < PET_COOLDOWN;
     this.lastPetAt.set(actor.uid, this.time);
-    this.befriend(actor, recent ? 0.5 : 2);
+    this.befriend(actor, recent ? 0.25 : 4);
     this.emote(actor, 'heart', 4);
     // Les petites créatures ont une voix plus aiguë.
     this.playSound('pet', clamp(16 / actor.species.hitboxRadius, 0.75, 1.35));
@@ -183,7 +208,28 @@ export class World {
     }
     const before = actor.record.friendship;
     actor.record.friendship = clamp(before + points, 0, 100);
-    if (actor.record.friendship !== before) this.events.emit('friendshipChanged', { uid: actor.uid });
+    if (actor.record.friendship !== before) this.events.emit('friendshipChanged', { uid: actor.uid, before });
+  }
+
+  /** Fait prendre à une créature la forme qu'elle attendait. */
+  transform(actor: Actor): void {
+    const { evolvesInto, species } = actor;
+    if (!evolvesInto) return;
+    actor.evolvesInto = null;
+    actor.record.speciesId = evolvesInto.id;
+    actor.species = this.speciesOf(actor.record);
+    actor.glow = 1;
+    actor.jolt(-5);
+    this.emote(actor, 'music', 3);
+    this.emote(actor, 'heart', 3);
+    this.events.emit('creatureEvolved', { uid: actor.uid, from: species });
+  }
+
+  /** Fin d'une conversation : une créature du ranch rassure un visiteur, ou un couple trouve un œuf. */
+  chatEnded(a: Actor, b: Actor): void {
+    if (a.visit && !b.visit) this.visitors.trust(a, b.record.friendship * VOUCHING);
+    else if (b.visit && !a.visit) this.visitors.trust(b, a.record.friendship * VOUCHING);
+    else this.nursery.chatEnded(a, b);
   }
 
   findActor(uid: string | null): Actor | undefined {
@@ -241,10 +287,11 @@ export class World {
     if (food.bitesLeft > 0) return false;
     this.foods = this.foods.filter((other) => other !== food);
     const isFavorite = actor.species.favoriteFood === food.def.id;
+    const appetite = clamp(actor.record.hunger / HEARTY_APPETITE, 0.25, 1);
     actor.record.hunger = Math.max(0, actor.record.hunger - food.def.nutrition);
     actor.record.energy = Math.min(1, actor.record.energy + 0.05);
     if (actor.visit) this.visitors.feed(actor, isFavorite);
-    else this.befriend(actor, food.def.friendship * (isFavorite ? 2 : 1));
+    else this.befriend(actor, food.def.friendship * (isFavorite ? 2 : 1) * appetite);
     this.emote(actor, 'heart', isFavorite ? 4 : 1);
     if (isFavorite) this.emote(actor, 'music');
     return true;
@@ -316,15 +363,19 @@ export class World {
   // ── Émotes et sons ─────────────────────────────────────────────────────────
 
   emote(actor: Actor, kind: EmoteKind, count = 1): void {
-    const height = this.headHeight(actor) + actor.z;
+    this.emoteAt(actor, this.headHeight(actor) + actor.z, kind, count);
+  }
+
+  /** Émotes au-dessus d'un point du sol, à la hauteur donnée. */
+  emoteAt(ground: Point, height: number, kind: EmoteKind, count = 1): void {
     // Un Zzz s'attarde au-dessus du dormeur, les autres émotes s'envolent.
     const [life, rise] = kind === 'zzz' ? [2.1, 13] : [1.3, 24];
     for (let i = 0; i < count; i++) {
       const spread = count > 1 ? 14 : 4;
       this.emotes.push({
         kind,
-        x: actor.x + randomBetween(-spread, spread),
-        y: actor.y,
+        x: ground.x + randomBetween(-spread, spread),
+        y: ground.y,
         z: height + randomBetween(0, count > 1 ? 8 : 2),
         // Les émotes d'une même gerbe apparaissent en cascade.
         age: -i * 0.09,
@@ -475,6 +526,8 @@ function pushWeight(actor: Actor): number {
     case 'falling':
     case 'sleep':
     case 'eat':
+    case 'evolve':
+    case 'brood':
       return 0;
     default:
       return 1;

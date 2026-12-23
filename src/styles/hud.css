@@ -133,6 +133,13 @@
   font: 400 20px/1 var(--font-title);
 }
 
+.warmth {
+  width: 84px;
+  height: 10px;
+  border: 2px solid var(--wood-dark);
+  background: linear-gradient(var(--honey), var(--honey)) 0 0 / var(--fill, 0%) 100% no-repeat var(--paper-shade);
+}
+
 @keyframes visitor-in {
   from {
     opacity: 0;

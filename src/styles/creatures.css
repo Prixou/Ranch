@@ -338,6 +338,42 @@
   filter: brightness(0);
 }
 
+/* ── Choix d'une évolution ─────────────────────────────────────────────────── */
+
+.evolutions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.evolution {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 6px 10px;
+  border: var(--px) solid var(--paper-line);
+  background: var(--paper-light);
+  color: var(--ink-soft);
+  font: 700 12.5px/1.3 var(--font-text);
+  cursor: pointer;
+}
+
+.evolution:hover,
+.evolution:focus-visible {
+  border-color: var(--berry);
+}
+
+.evolution strong {
+  color: var(--ink);
+  font: 400 20px/1.1 var(--font-title);
+}
+
+.evolution.is-unknown .portrait {
+  opacity: 0.55;
+  filter: brightness(0);
+}
+
 /* ── Fiche ─────────────────────────────────────────────────────────────────── */
 
 .profile {

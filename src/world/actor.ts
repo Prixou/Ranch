@@ -51,6 +51,10 @@ export class Actor implements Body {
   soaring = false;
   /** Renseigné tant que la créature est un visiteur sauvage. */
   visit: Visit | null = null;
+  /** Forme qu'elle s'apprête à prendre ; son évolution commence dès qu'elle a les pattes au sol. */
+  evolvesInto: SpeciesDef | null = null;
+  /** Éclat blanc qui recouvre la créature, de 0 à 1 ; il s'éteint de lui-même. */
+  glow = 0;
   /** Vitesse demandée par le comportement, remise à zéro à chaque pas. */
   wantX = 0;
   wantY = 0;
