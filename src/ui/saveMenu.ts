@@ -1,6 +1,7 @@
 import type { Game, SavingStatus } from '../game';
 import { confirmDialog, downloadBlob, fileStamp } from './dialogs';
-import { button, h, longDate, plural, setText } from './dom';
+import { button, h, longDate, setText } from './dom';
+import { plural } from '../core/text';
 
 const STATUS_TEXT: Record<SavingStatus, string> = {
   automatic: 'La partie s’enregistre toute seule dans ce navigateur.',
@@ -58,7 +59,7 @@ export class SaveMenu {
     const { sandbox } = this.game.settings;
     this.sandbox.setAttribute('aria-pressed', String(sandbox));
     setText(this.sandbox, `Bac à sable : ${sandbox ? 'activé' : 'désactivé'}`);
-    setText(this.sandboxHint, sandbox ? 'Tous les Pokémon s’adoptent librement dans le Pokédex.' : 'Le Pokédex se remplit en apprivoisant les visiteurs sauvages.');
+    setText(this.sandboxHint, sandbox ? 'Tous les Pokémon s’adoptent librement dans le Pokédex, et les décorations sont offertes.' : 'Le Pokédex se remplit en apprivoisant les visiteurs sauvages, et les baies cueillies paient les décorations.');
   }
 
   private async startOver(): Promise<void> {

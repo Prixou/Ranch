@@ -1,5 +1,5 @@
 import { clamp, createUid } from '../core/math';
-import type { Acquaintance, CreatureRecord, EggRecord, Point, VisitRecord } from '../core/types';
+import type { Acquaintance, CreatureRecord, EggRecord, GardenRecord, Point, VisitRecord } from '../core/types';
 import { parseJson } from '../data/json';
 import { isObject, type JsonObject } from '../data/reader';
 import { FORMATIONS, type Formation } from '../world/formation';
@@ -15,11 +15,12 @@ export interface Settings {
   formation: Formation;
   foodId: string | null;
   toyId: string | null;
+  decorId: string | null;
   /** Bac à sable : le Pokédex est ouvert et l'adoption libre. Sinon, il faut apprivoiser les visiteurs. */
   sandbox: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { dayNight: true, muted: false, formation: 'circle', foodId: null, toyId: null, sandbox: false };
+export const DEFAULT_SETTINGS: Settings = { dayNight: true, muted: false, formation: 'circle', foodId: null, toyId: null, decorId: null, sandbox: false };
 
 export interface SaveFile {
   format: typeof SAVE_FORMAT;
@@ -32,6 +33,7 @@ export interface SaveFile {
   visitors: VisitRecord[];
   acquaintances: Acquaintance[];
   eggs: EggRecord[];
+  garden: GardenRecord;
 }
 
 /** Sauvegarde relue, avec le nombre de fiches trop abîmées pour être reprises. */
@@ -80,6 +82,7 @@ export function parseSaveFile(text: string): SaveReading {
       formation: FORMATIONS.find((formation) => formation === settings.formation) ?? DEFAULT_SETTINGS.formation,
       foodId: typeof settings.foodId === 'string' ? settings.foodId : null,
       toyId: typeof settings.toyId === 'string' ? settings.toyId : null,
+      decorId: typeof settings.decorId === 'string' ? settings.decorId : null,
       // Une partie d'avant les visiteurs garde l'adoption libre qu'elle a toujours eue.
       sandbox: settings.sandbox !== false,
     },
@@ -88,6 +91,7 @@ export function parseSaveFile(text: string): SaveReading {
     visitors: readVisitors(json.visitors, creatures),
     acquaintances: readAcquaintances(json.acquaintances),
     eggs: readEggs(json.eggs),
+    garden: readGarden(json.garden),
   };
   return { save, skipped };
 }
@@ -155,6 +159,24 @@ function readEggs(value: unknown): EggRecord[] {
     const parents = Array.isArray(entry.parents) ? entry.parents.filter((uid): uid is string => typeof uid === 'string') : [];
     return [{ ...at, itemId: String(entry.itemId), speciesId: entry.speciesId, variant: entry.variant === true, parents, warmth: number(entry.warmth, 0, 0, 1) }];
   });
+}
+
+function readGarden(value: unknown): GardenRecord {
+  const garden = isObject(value) ? value : {};
+  const count = (key: string): number => Math.floor(number(garden[key], 0, 0, 1e9));
+  const decor = Array.isArray(garden.decor) ? garden.decor : [];
+  return {
+    berries: count('berries'),
+    harvested: count('harvested'),
+    expansions: count('expansions'),
+    decor: decor.flatMap((entry) => {
+      const at = readPoint(entry);
+      return at && isObject(entry) && typeof entry.item === 'string' ? [{ item: entry.item, ...at, paid: number(entry.paid, 0, 0, 1e6) }] : [];
+    }),
+    trees: Object.fromEntries(
+      Object.entries(isObject(garden.trees) ? garden.trees : {}).flatMap(([key, ripeness]) => (Array.isArray(ripeness) ? [[key, ripeness.map((part) => number(part, 0, 0, 1))]] : [])),
+    ),
+  };
 }
 
 function readPoint(value: unknown): Point | null {

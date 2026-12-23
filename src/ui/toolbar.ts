@@ -1,8 +1,11 @@
+import { plural } from '../core/text';
 import type { ItemDef } from '../core/types';
 import type { Game, ToolId } from '../game';
 import type { InputController } from '../input/controller';
 import type { Formation } from '../world/formation';
-import { h } from './dom';
+import { basket, berries } from './basket';
+import { confirmDialog } from './dialogs';
+import { h, setText } from './dom';
 import { imageIcon, sheetIcon } from './images';
 import type { PhotoBooth } from './photo';
 
@@ -15,14 +18,20 @@ const TOOLS: readonly { id: ToolId | 'photo'; label: string; help: string }[] = 
   { id: 'toy', label: 'Balle', help: 'Glisser puis relâcher pour lancer la balle' },
   { id: 'bell', label: 'Cloche', help: 'Appelle toutes les créatures ; cliquer dans le ranch pour choisir l’endroit' },
   { id: 'photo', label: 'Photo', help: 'Masque l’interface et télécharge une capture du ranch' },
+  { id: 'decor', label: 'Décorer', help: 'Poser, déplacer ou ranger des décorations, et agrandir le ranch' },
 ];
 
 const FORMATION_LABELS: Record<Formation, string> = { circle: 'En ronde', line: 'En file' };
+
+/** Choix de l'outil Décorer qui reprend les objets posés. */
+const TIDY = '';
 
 interface Choice {
   id: string;
   label: string;
   icon?: HTMLElement;
+  /** Prix en baies, affiché à la place du nom tant que l'objet n'est pas choisi. */
+  price?: number;
 }
 
 /** Barre d'outils du bas, surmontée des options de l'outil en main. */
@@ -37,10 +46,15 @@ export class Toolbar {
     private readonly photo: PhotoBooth,
   ) {
     for (const event of ['toolChanged', 'settingsChanged', 'contentReloaded', 'densityChanged'] as const) game.events.on(event, () => this.render());
+    game.events.on('berriesChanged', () => {
+      const count = this.element.querySelector('.slot__berries');
+      if (count) setText(count, String(game.world.garden.berries));
+      if (game.tool === 'decor') this.renderOptions();
+    });
     this.render();
   }
 
-  /** Active l'outil n° `index` de la barre (touches 1 à 5). Au clavier, l'outil déjà en main sert aussitôt, au point visé. */
+  /** Active l'outil n° `index` de la barre (touches 1 à 6). Au clavier, l'outil déjà en main sert aussitôt, au point visé. */
   activate(index: number, byKeyboard = true): void {
     const tool = TOOLS[index]?.id;
     if (!tool) return;
@@ -72,6 +86,7 @@ export class Toolbar {
       },
       this.toolIcon(id),
       h('span', { class: 'slot__label' }, label),
+      id === 'decor' && h('span', { class: 'slot__berries', attrs: { 'aria-hidden': 'true' } }, String(this.game.world.garden.berries)),
       h('kbd', { class: 'slot__key', attrs: { 'aria-hidden': 'true' } }, String(index + 1)),
     );
   }
@@ -95,9 +110,57 @@ export class Toolbar {
     } else if (game.tool === 'bell') {
       const choices = Object.entries(FORMATION_LABELS).map(([id, label]) => ({ id, label }));
       this.fillOptions('Disposition à l’appel', choices, game.settings.formation, (formation) => this.changeFormation(formation as Formation));
+    } else if (game.tool === 'decor') {
+      this.renderDecorations();
     } else {
       options.hidden = true;
     }
+  }
+
+  private renderDecorations(): void {
+    const { game, options } = this;
+    const scroll = options.scrollLeft;
+    const choices: Choice[] = game.decorations.map((item) => ({ id: item.id, label: item.name, icon: sheetIcon(game.sprites.item(item), CHOICE_ICON_SIZE), price: game.priceOf(item) }));
+    this.fillOptions('Décorations', [{ id: TIDY, label: 'Ranger' }, ...choices], game.isTidying ? TIDY : game.decoration?.id, (decorId) => {
+      game.isTidying = decorId === TIDY;
+      if (game.isTidying) this.renderOptions();
+      else game.changeSettings({ decorId });
+    });
+    const { nextExpansion: expansion } = game;
+    if (expansion) {
+      const price = game.priceOf(expansion);
+      options.prepend(
+        h(
+          'button',
+          { type: 'button', class: 'choice choice--expand', title: `Agrandir le ranch : ${expansion.name}`, on: { click: () => void this.offerExpansion() } },
+          'Agrandir',
+          price > 0 && berries(game, price),
+        ),
+      );
+    }
+    options.prepend(basket(game));
+    options.hidden = false;
+    options.scrollLeft = scroll;
+    options.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  private async offerExpansion(): Promise<void> {
+    const { game } = this;
+    const { nextExpansion: expansion } = game;
+    if (!expansion) return;
+    const price = game.priceOf(expansion);
+    const missing = price - game.world.garden.berries;
+    const places = expansion.activeCreatures > 0 ? ` et ${plural(expansion.activeCreatures, 'place')} de plus dans l’enclos` : '';
+    const confirmed = await confirmDialog({
+      title: `${expansion.name} ?`,
+      details: [
+        h('p', {}, `Un nouveau terrain${places}. Vos créatures et vos décorations restent où elles sont.`),
+        h('p', {}, price === 0 ? 'C’est offert.' : missing > 0 ? `Il coûte ${plural(price, 'baie')} : encore ${missing} à cueillir.` : `Il coûte ${plural(price, 'baie')}.`),
+      ],
+      confirmLabel: missing > 0 ? 'D’accord' : 'Agrandir',
+      cancelLabel: 'Plus tard',
+    });
+    if (confirmed && missing <= 0) game.expand();
   }
 
   private itemChoices(items: readonly ItemDef[]): Choice[] {
@@ -110,9 +173,23 @@ export class Toolbar {
     options.hidden = choices.length < 2;
     options.setAttribute('aria-label', title);
     options.replaceChildren(
-      ...choices.map(({ id, label, icon }) =>
-        h('button', { type: 'button', class: 'choice', attrs: { 'aria-pressed': String(id === current) }, on: { click: () => onChoose(id) } }, icon, label),
-      ),
+      ...choices.map(({ id, label, icon, price }) => {
+        const isShort = price !== undefined && price > this.game.world.garden.berries;
+        const text = price === undefined || id === current ? label : null;
+        return h(
+          'button',
+          {
+            type: 'button',
+            class: `choice${isShort ? ' is-short' : ''}`,
+            title: label,
+            attrs: { 'aria-pressed': String(id === current), 'aria-label': price ? `${label}, ${plural(price, 'baie')}` : label },
+            on: { click: () => onChoose(id) },
+          },
+          icon,
+          text,
+          price ? h('span', { class: 'choice__price' }, String(price)) : null,
+        );
+      }),
     );
     // Sur un petit écran, la rangée défile : le choix en cours doit rester visible.
     options.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });

@@ -10,7 +10,7 @@ import { VelocityTracker } from './velocity';
 /** Où le curseur tient la créature, en part de sa hauteur. */
 const GRIP = 0.75;
 
-/** Main : caresser d'un clic, soulever et déposer d'un glisser, renvoyer la balle, réchauffer un œuf. */
+/** Main : caresser d'un clic, soulever et déposer d'un glisser, renvoyer la balle, réchauffer un œuf, cueillir des baies. */
 export class HandTool implements Tool {
   private target: Actor | null = null;
   private toy: Toy | null = null;
@@ -71,9 +71,9 @@ export class HandTool implements Tool {
     }
   }
 
-  /** Clic dans le vide : on referme la fiche de la créature sélectionnée. */
-  click(): void {
-    this.game.select(null);
+  /** Clic sur un arbre : on cueille ses baies ; dans le vide, on referme la fiche de la créature sélectionnée. */
+  click(point: PointerPoint): void {
+    if (this.game.world.garden.harvestAt(point.world) === 0) this.game.select(null);
   }
 
   cancel(): void {
@@ -89,7 +89,7 @@ export class HandTool implements Tool {
     const { world } = this.game;
     if (!point) return 'default';
     if (world.actorAt(point.world, 3) || world.toyAt(point.world)) return 'grab';
-    return world.nursery.at(point.world) ? 'pointer' : 'default';
+    return world.nursery.at(point.world) || world.garden.treeAt(point.world) ? 'pointer' : 'default';
   }
 
   /** Point du sol à la verticale de la créature suspendue sous le curseur. */

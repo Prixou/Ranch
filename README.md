@@ -41,14 +41,26 @@ Les cœurs comptent : caresses et repas les remplissent peu à peu.
 
 Le Pokédex montre en silhouette les espèces jamais vues, avec un indice. Pour tout adopter librement, activez le **bac à sable** dans le menu Sauvegarde ; c'est le réglage des parties commencées avant l'arrivée des visiteurs.
 
+### Récolter, décorer, agrandir
+
+Les baies grossissent sur les arbres de l'enclos ; quand elles sont mûres, **un clic les met au panier**. Nourrir les créatures reste gratuit : le panier ne sert qu'à embellir le ranch, avec l'outil **Décorer**.
+
+- **Poser** : choisissez un objet, puis cliquez dans l'enclos. L'aperçu s'estompe là où il n'y a pas la place.
+- **Déplacer** : faites glisser une décoration déjà posée.
+- **Ranger** : choisissez « Ranger », puis cliquez sur l'objet. Toutes ses baies vous reviennent.
+- **Agrandir** : trois nouveaux terrains, l'un après l'autre, avec des arbres et des places de plus dans l'enclos.
+
+Les baies poussent aussi pendant votre absence. Dans le bac à sable, tout est offert.
+
 | Geste | Effet |
 | --- | --- |
 | Clic sur une créature | La caresser |
 | Clic sur un œuf | Le réchauffer un peu |
+| Clic sur un arbre à baies | Cueillir les baies mûres |
 | Glisser une créature | La soulever et la déposer ailleurs, ou sur le panneau Créatures pour l'envoyer en réserve |
 | Glisser le sol, flèches ou ZQSD | Déplacer la vue |
 | Molette, `+` et `−` | Zoomer |
-| `1` à `5` | Main, Nourriture, Balle, Cloche, Photo |
+| `1` à `6` | Main, Nourriture, Balle, Cloche, Photo, Décorer |
 | `2` ou `3` une seconde fois | Lancer une baie ou la balle vers le curseur, sans cliquer |
 | `C` | Panneau des créatures : enclos, réserve, Pokédex |
 | `N` | Teinte jour et nuit |

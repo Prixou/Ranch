@@ -48,7 +48,7 @@ export function bindShortcuts({ game, input, toolbar, menu, saveMenu, creatures,
     }
     if (event.repeat) return;
     // Repérées par leur position : sur un clavier AZERTY, les chiffres demandent Maj.
-    const digit = /^(?:Digit|Numpad)([1-5])$/.exec(event.code)?.[1];
+    const digit = /^(?:Digit|Numpad)([1-6])$/.exec(event.code)?.[1];
     if (digit) toolbar.activate(Number(digit) - 1);
     else (letters[event.key] ?? letters[event.key.toLowerCase()])?.();
   });

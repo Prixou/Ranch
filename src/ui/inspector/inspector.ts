@@ -1,7 +1,8 @@
 import { ANIM_KEYS, ANIM_STATES, DIRECTIONS, type AnimKey, type AnimState, type Direction, type SpeciesDef } from '../../core/types';
 import type { Game } from '../../game';
 import type { PlacedSprite } from '../../render/actorSprite';
-import { button, h, plural, setText } from '../dom';
+import { button, h, setText } from '../dom';
+import { plural } from '../../core/text';
 import { AnimationEditor } from './animationEditor';
 import { SelectField, SliderField } from './fields';
 import { PreviewStage } from './previewStage';

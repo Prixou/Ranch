@@ -1,0 +1,78 @@
+import type { Area, DecorScatter, ExpansionDef, Point, RanchConfig, Rect, TileKind } from '../core/types';
+
+type Axis = 'x' | 'y';
+
+/** Carte du ranch une fois ses `count` premiers agrandissements achetés. La configuration d'origine reste intacte. */
+export function expandRanch(base: RanchConfig, count: number): RanchConfig {
+  return base.expansions.slice(0, count).reduce(enlarge, base);
+}
+
+/** Milieu de la bande de terrain ajoutée par un agrandissement, sur la carte `ranch` qui le contient. */
+export function newLand({ insert }: ExpansionDef, { cols, rows, tileSize }: RanchConfig): Point {
+  const middle = (insert.at + insert.count / 2) * tileSize;
+  return insert.axis === 'x' ? { x: middle, y: (rows * tileSize) / 2 } : { x: (cols * tileSize) / 2, y: middle };
+}
+
+function enlarge(ranch: RanchConfig, { insert, activeCreatures, decor, ponds }: ExpansionDef): RanchConfig {
+  const wider = stretch(ranch, insert.axis, Math.min(insert.at, insert.axis === 'x' ? ranch.cols - 1 : ranch.rows - 1), insert.count);
+  return {
+    ...wider,
+    tiles: wider.tiles.map((kind, index) => (ponds.some((pond) => holds(pond, index, wider)) ? 'water' : kind)),
+    decor: [...wider.decor, ...decor],
+    limits: { ...wider.limits, activeCreatures: wider.limits.activeCreatures + activeCreatures },
+  };
+}
+
+/** Insère `count` rangées de cases en `at` : ce qui est au-delà se décale, ce qui est à cheval s'allonge. */
+function stretch(ranch: RanchConfig, axis: Axis, at: number, count: number): RanchConfig {
+  const { tileSize } = ranch;
+  const edge = at * tileSize;
+  const extra = count * tileSize;
+  const shift = (value: number): number => (value >= edge ? value + extra : value);
+  const move = <Place extends Point>(place: Place): Place => ({ ...place, [axis]: shift(place[axis]) });
+  const size = axis === 'x' ? 'width' : 'height';
+  const area = (zone: Area): Area => ({ ...move(zone), [size]: zone[size] + (zone[axis] < edge && zone[axis] + zone[size] > edge ? extra : 0) });
+  return {
+    ...ranch,
+    cols: ranch.cols + (axis === 'x' ? count : 0),
+    rows: ranch.rows + (axis === 'y' ? count : 0),
+    tiles: insertTiles(ranch, axis, at, count),
+    walkableZones: ranch.walkableZones.map(area),
+    obstacles: ranch.obstacles.map(area),
+    decor: ranch.decor.map(move),
+    fences: ranch.fences.map((row) => (axis === 'x' ? { ...row, fromX: shift(row.fromX), toX: shift(row.toX) } : { ...row, y: shift(row.y) })),
+    scatter: ranch.scatter.flatMap((scatter) => stretchScatter(scatter, axis, edge, extra)),
+    spawn: move(ranch.spawn),
+    view: move(ranch.view),
+  };
+}
+
+function insertTiles({ tiles, cols, rows }: RanchConfig, axis: Axis, at: number, count: number): TileKind[] {
+  const lines = Array.from({ length: rows }, (_, row) => tiles.slice(row * cols, (row + 1) * cols));
+  if (axis === 'y') return [...lines.slice(0, at), ...Array.from({ length: count }, () => lines[at]!), ...lines.slice(at)].flat();
+  return lines.flatMap((line) => [...line.slice(0, at), ...Array.from({ length: count }, () => line[at]!), ...line.slice(at)]);
+}
+
+/** Un semis à cheval garde ses objets d'origine, de part et d'autre ; un second semis remplit la bande ajoutée. */
+function stretchScatter(scatter: DecorScatter, axis: Axis, at: number, size: number): DecorScatter[] {
+  const { x, y, width, height, gaps } = scatter;
+  const from = spread(scatter, { x, y });
+  const to = spread(scatter, { x: x + width, y: y + height });
+  const widened = { ...scatter, gaps: [...gaps, { axis, at, size }] };
+  if (from[axis] >= at || to[axis] <= at) return [widened];
+  const strip: Rect = { ...from, width: to.x - from.x, height: to.y - from.y, [axis]: at, [axis === 'x' ? 'width' : 'height']: size };
+  return [widened, { ...scatter, ...strip, gaps: [], seed: scatter.seed * 31 + at }];
+}
+
+/** Où se retrouve un point d'un semis, une fois les agrandissements insérés. */
+export function spread({ gaps }: Pick<DecorScatter, 'gaps'>, point: Point): Point {
+  const moved = { x: point.x, y: point.y };
+  for (const { axis, at, size } of gaps) if (moved[axis] >= at) moved[axis] += size;
+  return moved;
+}
+
+function holds(pond: Rect, index: number, { cols, tileSize }: RanchConfig): boolean {
+  const u = (((index % cols) + 0.5) * tileSize - pond.x - pond.width / 2) / (pond.width / 2);
+  const v = ((Math.floor(index / cols) + 0.5) * tileSize - pond.y - pond.height / 2) / (pond.height / 2);
+  return u * u + v * v <= 1;
+}

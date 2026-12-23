@@ -51,11 +51,11 @@
   ],
   "decor": [
     { "item": "barn", "x": 9.3, "y": 9.6 },
-    { "item": "tree", "x": 18.4, "y": 9.2 },
-    { "item": "tree", "x": 34.6, "y": 17.6 },
-    { "item": "tree", "x": 13.4, "y": 20.4 },
-    { "item": "tree", "x": 25.8, "y": 20.8 },
-    { "item": "tree", "x": 5.2, "y": 16.4 }
+    { "item": "berry_tree", "x": 18.4, "y": 9.2 },
+    { "item": "berry_tree_blue", "x": 34.6, "y": 17.6 },
+    { "item": "berry_tree", "x": 13.4, "y": 20.4 },
+    { "item": "berry_tree_gold", "x": 25.8, "y": 20.8 },
+    { "item": "berry_tree_blue", "x": 5.2, "y": 16.4 }
   ],
   "scatter": [
     { "item": "tree", "x": 0, "y": 1.2, "width": 40, "height": 4, "spacing": 2.05, "jitter": 0.5, "density": 0.94, "seed": 4 },
@@ -65,7 +65,7 @@
   ],
   "spawn": { "x": 9.4, "y": 10.4 },
   "view": { "x": 15.4, "y": 10.9 },
-  "limits": { "activeCreatures": 24, "foods": 24, "toys": 3 },
+  "limits": { "activeCreatures": 24, "foods": 24, "toys": 3, "decor": 120 },
   "visitors": {
     "_aide": "Passages de créatures sauvages. Les types s'écrivent comme dans creatures.json ; « chance » est une part relative, « trustPerMeal » la confiance gagnée par baie (sur 100, doublée pour la préférée).",
     "enabled": true,
@@ -82,6 +82,14 @@
       "legendary": { "chance": 2, "trustPerMeal": 10 }
     }
   },
+  "expansions": [
+    { "name": "Le pré de l’Est", "cost": 60, "insert": { "direction": "columns", "at": 36, "count": 10 }, "activeCreatures": 8,
+      "decor": [{ "item": "berry_tree_gold", "x": 40.6, "y": 10.4 }, { "item": "berry_tree", "x": 43.2, "y": 19.6 }] },
+    { "name": "Le verger du Sud", "cost": 120, "insert": { "direction": "rows", "at": 22, "count": 7 }, "activeCreatures": 8,
+      "decor": [{ "item": "berry_tree", "x": 7.2, "y": 26.4 }, { "item": "berry_tree_blue", "x": 12.4, "y": 28.2 }, { "item": "berry_tree_gold", "x": 24.6, "y": 27.2 }, { "item": "berry_tree", "x": 31.2, "y": 25.8 }] },
+    { "name": "L’étang de l’Est", "cost": 200, "insert": { "direction": "columns", "at": 46, "count": 11 }, "activeCreatures": 10,
+      "decor": [{ "item": "berry_tree_blue", "x": 48.8, "y": 25.4 }], "ponds": [{ "x": 47.5, "y": 11, "width": 7, "height": 7 }] }
+  ],
   "evolution": {
     "_aide": "Amitié demandée, sur 100 (20 = un cœur) : pour la première évolution d'une lignée, puis pour les suivantes. Les lignées se lisent dans creatures.json, champ « evolvesFrom ».",
     "enabled": true,
@@ -120,7 +128,8 @@
   "icons": {
     "hand": "ui/tool_hand.png",
     "bell": "items/tool_bell.png",
-    "camera": "ui/tool_camera.png"
+    "camera": "ui/tool_camera.png",
+    "decor": "ui/tool_decorate.png"
   },
   "emotes": {
     "heart": "ui/emote_heart.png",

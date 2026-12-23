@@ -112,6 +112,22 @@ export interface ToyDef extends ItemDef {
 export interface DecorDef extends ItemDef {
   /** Emprise au sol infranchissable, mesurée depuis le pied du décor. */
   collider: { width: number; height: number } | null;
+  /** Prix en baies ; `null` si l'objet ne se pose que depuis ranch_config.json. */
+  cost: number | null;
+  /** Pas de la grille sur laquelle l'objet s'aligne, en pixels ; 0 = placement libre. */
+  grid: number;
+  /** Rayon de la lueur nocturne, en pixels ; 0 = aucune. */
+  glow: number;
+  harvest: HarvestDef | null;
+}
+
+/** Baies qui poussent sur un décor. */
+export interface HarvestDef {
+  /** Nourriture d'items.json, dessinée sur l'arbre. */
+  item: string;
+  growSeconds: number;
+  /** Place de chaque baie, en pixels du PNG de l'arbre depuis son coin haut gauche. */
+  spots: Point[];
 }
 
 export interface ItemCatalog {
@@ -133,7 +149,7 @@ export type EmoteKind = (typeof EMOTES)[number];
 export const SOUND_IDS = ['pet', 'pickup', 'drop', 'eat', 'bell', 'evolve', 'hatch'] as const;
 export type SoundId = (typeof SOUND_IDS)[number];
 
-export type UiIcon = 'hand' | 'bell' | 'camera';
+export type UiIcon = 'hand' | 'bell' | 'camera' | 'decor';
 
 /** Zone rectangulaire ou elliptique, en pixels du monde. */
 export interface Area extends Rect {
@@ -159,6 +175,21 @@ export interface DecorScatter extends Rect {
   jitter: number;
   density: number;
   seed: number;
+  /** Bandes de terrain insérées par les agrandissements : les objets semés au-delà se décalent. */
+  gaps: { axis: 'x' | 'y'; at: number; size: number }[];
+}
+
+/** Agrandissement du ranch, à acheter dans l'ordre de la liste. */
+export interface ExpansionDef {
+  name: string;
+  cost: number;
+  /** Colonnes (`x`) ou lignes (`y`) de cases insérées dans la carte à partir de `at`. */
+  insert: { axis: 'x' | 'y'; at: number; count: number };
+  /** Places gagnées dans l'enclos. */
+  activeCreatures: number;
+  /** Positions sur la carte agrandie. */
+  decor: DecorPlacement[];
+  ponds: Rect[];
 }
 
 export interface Tint {
@@ -224,7 +255,8 @@ export interface RanchConfig {
   spawn: Point;
   /** Point centré par la caméra à l'ouverture du jeu ; les premiers pensionnaires s'installent autour. */
   view: Point;
-  limits: { activeCreatures: number; foods: number; toys: number };
+  limits: { activeCreatures: number; foods: number; toys: number; decor: number };
+  expansions: ExpansionDef[];
   visitors: VisitorsConfig;
   /** `friendship` : amitié demandée (sur 100) pour la première évolution d'une lignée, puis pour les suivantes. */
   evolution: { enabled: boolean; friendship: [number, number] };
@@ -284,4 +316,18 @@ export interface EggRecord extends Point {
   variant: boolean;
   parents: string[];
   warmth: number;
+}
+
+/** Décoration posée par le joueur ; `paid` : baies rendues quand il la range. */
+export interface DecorRecord extends DecorPlacement {
+  paid: number;
+}
+
+export interface GardenRecord {
+  berries: number;
+  harvested: number;
+  expansions: number;
+  decor: DecorRecord[];
+  /** Maturité des baies, de 0 à 1, par arbre (« id@x,y »). */
+  trees: Record<string, number[]>;
 }

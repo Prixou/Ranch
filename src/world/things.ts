@@ -1,5 +1,5 @@
 import { createUid } from '../core/math';
-import type { DecorDef, EmoteKind, FoodDef, ItemDef, Point, ToyDef } from '../core/types';
+import type { DecorDef, DecorRecord, EmoteKind, FoodDef, ItemDef, Point, ToyDef } from '../core/types';
 import type { Body } from './physics';
 
 /** Nombre de bouchées pour terminer une nourriture. */
@@ -96,8 +96,14 @@ export interface Emote {
   rise: number;
   drift: number;
   phase: number;
+  /** Objet qui s'envole à la place d'une émote. */
+  item?: ItemDef;
 }
 
 export interface DecorInstance extends Point {
   def: DecorDef;
+  /** Fiche de la décoration, si c'est le joueur qui l'a posée. */
+  own?: DecorRecord;
+  /** Maturité de chaque baie, de 0 à 1. */
+  growth?: number[];
 }

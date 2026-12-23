@@ -7,6 +7,7 @@ import {
   type DayNightConfig,
   type EggsConfig,
   type EmoteKind,
+  type ExpansionDef,
   type Point,
   type RanchConfig,
   type SoundId,
@@ -23,7 +24,7 @@ export const RANCH_FILE = 'data/ranch_config.json';
 /** Côté maximal de la carte en pixels : au-delà, certains navigateurs refusent de créer l'image du sol. */
 const MAX_MAP_SIDE = 4096;
 const DEFAULT_LEGEND: Record<string, TileKind> = { '.': 'ground', '=': 'path', '~': 'water' };
-const UI_ICONS: Record<UiIcon, string> = { hand: 'ui/tool_hand.png', bell: 'items/tool_bell.png', camera: 'ui/tool_camera.png' };
+const UI_ICONS: Record<UiIcon, string> = { hand: 'ui/tool_hand.png', bell: 'items/tool_bell.png', camera: 'ui/tool_camera.png', decor: 'ui/tool_decorate.png' };
 
 /**
  * Lit ranch_config.json. Dans le fichier, toutes les positions sont exprimées en cases (tuiles) ;
@@ -81,6 +82,7 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics): RanchC
       jitter: reader.number('jitter', 0.35, { min: 0, max: 1 }),
       density: reader.number('density', 1, { min: 0, max: 1 }),
       seed: reader.number('seed', index + 1, { integer: true }),
+      gaps: [],
     })),
     spawn: point(root.child('spawn'), cols / 2, rows / 2),
     view: point(root.child('view'), cols / 2, rows / 2),
@@ -88,7 +90,9 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics): RanchC
       activeCreatures: limits.number('activeCreatures', 24, { min: 1, max: 200, integer: true }),
       foods: limits.number('foods', 24, { min: 1, max: 200, integer: true }),
       toys: limits.number('toys', 3, { min: 1, max: 30, integer: true }),
+      decor: limits.number('decor', 120, { min: 0, max: 1000, integer: true }),
     },
+    expansions: readExpansions(root, cols, rows, tileSize),
     visitors: readVisitors(root.child('visitors')),
     evolution: readEvolution(root.child('evolution')),
     eggs: readEggs(root.child('eggs')),
@@ -96,11 +100,45 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics): RanchC
     nicknames: root.texts('nicknames'),
     dayNight: readDayNight(root.child('dayNight')),
     emotes: readPaths<EmoteKind>(root.child('emotes'), EMOTES, (kind) => `ui/emote_${kind}.png`),
-    icons: readPaths<UiIcon>(root.child('icons'), ['hand', 'bell', 'camera'], (icon) => UI_ICONS[icon]),
+    icons: readPaths<UiIcon>(root.child('icons'), ['hand', 'bell', 'camera', 'decor'], (icon) => UI_ICONS[icon]),
     sounds: readPaths<SoundId>(root.child('sounds'), SOUND_IDS, (sound) => `audio/${sound}.wav`),
   };
   root.reportUnknownKeys();
   return config;
+}
+
+/** Les agrandissements s'achètent dans l'ordre : le premier qui dépasse la taille permise écarte aussi les suivants. */
+function readExpansions(root: Reader, cols: number, rows: number, tileSize: number): ExpansionDef[] {
+  const side = { x: cols, y: rows };
+  const expansions: ExpansionDef[] = [];
+  for (const reader of root.children('expansions')) {
+    const expansion = readExpansion(reader, tileSize);
+    side[expansion.insert.axis] += expansion.insert.count;
+    if (Math.max(side.x, side.y) * tileSize > MAX_MAP_SIDE) {
+      reader.warn(`la carte dépasserait ${MAX_MAP_SIDE} pixels de côté : agrandissement ignoré, ainsi que les suivants`);
+      break;
+    }
+    expansions.push(expansion);
+  }
+  return expansions;
+}
+
+/** Dans le fichier, les positions d'un agrandissement s'expriment sur la carte déjà agrandie. */
+function readExpansion(reader: Reader, tileSize: number): ExpansionDef {
+  const insert = reader.child('insert');
+  const px = (from: Reader, key: string): number => from.number(key, 0) * tileSize;
+  return {
+    name: reader.text('name', 'Nouveau terrain'),
+    cost: reader.number('cost', 50, { min: 0, max: 1e6, integer: true }),
+    insert: {
+      axis: insert.choice('direction', ['columns', 'rows'], 'columns') === 'columns' ? 'x' : 'y',
+      at: insert.number('at', 0, { min: 0, max: 1000, integer: true }),
+      count: insert.number('count', 8, { min: 1, max: 60, integer: true }),
+    },
+    activeCreatures: reader.number('activeCreatures', 0, { min: 0, max: 200, integer: true }),
+    decor: reader.children('decor').map((place) => ({ item: place.text('item', ''), x: px(place, 'x'), y: px(place, 'y') })),
+    ponds: reader.children('ponds').map((pond) => ({ x: px(pond, 'x'), y: px(pond, 'y'), width: pond.number('width', 4, { min: 1 }) * tileSize, height: pond.number('height', 3, { min: 1 }) * tileSize })),
+  };
 }
 
 function readArea(reader: Reader, tileSize: number): Area {

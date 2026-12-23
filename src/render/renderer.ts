@@ -1,7 +1,7 @@
 import type { SpriteBank } from '../assets/bank';
 import type { SpriteSheet } from '../assets/sheet';
 import type { EmoteKind, ItemDef, Point, Rect } from '../core/types';
-import { FOOD_BITES } from '../world/things';
+import { FOOD_BITES, type DecorInstance } from '../world/things';
 import type { World } from '../world/world';
 import { drawActor, drawMissingLabel, placeActor } from './actorSprite';
 import { Camera } from './camera';
@@ -13,6 +13,8 @@ import { ShadowPainter } from './shadows';
 const SPIN_STEP = Math.PI / 8;
 const BELL_SWING_DURATION = 2.4;
 /** Hauteurs dans le ranch, en pixels du monde, quelle que soit la taille du PNG. */
+/** Maturité à partir de laquelle une baie se voit sur l'arbre. */
+const SPROUT = 0.12;
 const EMOTE_HEIGHT = 16;
 const BELL_HEIGHT = 32;
 /** Remplace une émote dont le PNG manque. */
@@ -23,6 +25,10 @@ export interface ToolPreview {
   image: SpriteSheet;
   item: Pick<ItemDef, 'scale' | 'offsetY' | 'shadowRadius'>;
   ground: Point;
+  /** Hauteur à laquelle l'objet flotte sous le curseur, en pixels du monde. */
+  lift?: number;
+  /** On ne peut pas le poser ici : l'aperçu s'estompe. */
+  isBlocked?: boolean;
 }
 
 export interface ViewState {
@@ -111,10 +117,18 @@ export class Renderer {
     const { context, world, bank } = this;
     const drawables: Drawable[] = [];
 
-    for (const { def, x, y } of world.decor) {
+    for (const decor of world.decor) {
+      const { def, x, y } = decor;
       const sheet = bank.item(def);
       const box = this.itemBox(sheet, def, x, y);
-      if (this.isOnScreen(box)) drawables.push({ depth: y, draw: () => this.drawItem(sheet, box, world.time) });
+      if (!this.isOnScreen(box)) continue;
+      drawables.push({
+        depth: y,
+        draw: () => {
+          this.drawItem(sheet, box, world.time);
+          this.drawFruits(decor, box);
+        },
+      });
     }
     for (const food of world.foods) {
       const sheet = bank.item(food.def);
@@ -160,6 +174,22 @@ export class Renderer {
     if (sheet.isMissing) drawMissingLabel(context, sheet.path, box);
   }
 
+  /** Baies d'un arbre : elles grossissent sur place jusqu'à maturité. */
+  private drawFruits({ def, growth }: DecorInstance, box: Rect): void {
+    const fruit = def.harvest && this.world.foodDef(def.harvest.item);
+    if (!fruit || !def.harvest || !growth) return;
+    const sheet = this.bank.item(fruit);
+    const scale = def.scale * this.camera.zoom;
+    def.harvest.spots.forEach((spot, i) => {
+      const ripeness = growth[i] ?? 0;
+      if (ripeness < SPROUT) return;
+      const size = ripeness < 1 ? 0.2 + 0.55 * ripeness : 1;
+      const width = Math.max(1, Math.round(sheet.frameWidth * fruit.scale * size * this.camera.zoom));
+      const height = Math.max(1, Math.round(sheet.frameHeight * fruit.scale * size * this.camera.zoom));
+      this.drawItem(sheet, { x: Math.round(box.x + spot.x * scale - width / 2), y: Math.round(box.y + spot.y * scale - height / 2), width, height }, 0);
+    });
+  }
+
   private isOnScreen(box: Rect): boolean {
     return box.x < this.camera.width && box.y < this.camera.height && box.x + box.width > 0 && box.y + box.height > 0;
   }
@@ -173,7 +203,29 @@ export class Renderer {
     context.globalCompositeOperation = 'multiply';
     context.fillStyle = `rgb(${r}, ${g}, ${b})`;
     context.fillRect(0, 0, this.camera.width, this.camera.height);
+    this.drawGlow(1 - (r + g + b) / 765);
     context.globalCompositeOperation = 'source-over';
+  }
+
+  /** Halo des lanternes, d'autant plus marqué que la nuit est sombre. */
+  private drawGlow(darkness: number): void {
+    const { context, camera } = this;
+    context.globalCompositeOperation = 'lighter';
+    context.globalAlpha = Math.min(1, darkness * 2.6);
+    for (const { def, x, y } of this.world.decor) {
+      if (def.glow === 0) continue;
+      const { height } = this.itemBox(this.bank.item(def), def, x, y);
+      const at = camera.toScreen({ x, y });
+      const radius = def.glow * camera.zoom;
+      const center = { x: at.x, y: at.y - height * 0.6 };
+      const halo = context.createRadialGradient(center.x, center.y, 0, center.x, center.y, radius);
+      halo.addColorStop(0, 'rgb(255 206 120 / 85%)');
+      halo.addColorStop(0.3, 'rgb(255 176 84 / 36%)');
+      halo.addColorStop(1, 'rgb(255 150 60 / 0%)');
+      context.fillStyle = halo;
+      context.fillRect(center.x - radius, center.y - radius, radius * 2, radius * 2);
+    }
+    context.globalAlpha = 1;
   }
 
   private drawEmotes(): void {
@@ -184,7 +236,11 @@ export class Renderer {
       const at = camera.toScreen({ x: emote.x + Math.sin(emote.age * 5 + emote.phase) * 2, y: emote.y - emote.z });
       context.globalAlpha = Math.min(1, (emote.life - emote.age) / 0.35);
       const image = this.bank.emote(emote.kind);
-      if (image) {
+      if (emote.item) {
+        const sheet = this.bank.item(emote.item);
+        const [width, height] = [sheet.frameWidth, sheet.frameHeight].map((side) => Math.round(side * emote.item!.scale * camera.zoom)) as [number, number];
+        this.drawItem(sheet, { x: Math.round(at.x - width / 2), y: Math.round(at.y - height / 2), width, height }, 0);
+      } else if (image) {
         const scale = scaleToHeight(image, EMOTE_HEIGHT * camera.zoom) * growth;
         const width = Math.round(image.width * scale);
         const height = Math.round(image.height * scale);
@@ -228,11 +284,11 @@ export class Renderer {
     context.restore();
   }
 
-  private drawPreview({ image, item, ground }: ToolPreview): void {
+  private drawPreview({ image, item, ground, lift = 7, isBlocked = false }: ToolPreview): void {
     const { context, camera, shadows } = this;
     shadows.draw(context, camera, ground.x, ground.y, Math.max(5, item.shadowRadius));
-    context.globalAlpha = 0.75;
-    this.drawItem(image, this.itemBox(image, item, ground.x, ground.y - 7), 0);
+    context.globalAlpha = isBlocked ? 0.3 : 0.75;
+    this.drawItem(image, this.itemBox(image, item, ground.x, ground.y - lift), 0);
     context.globalAlpha = 1;
   }
 }

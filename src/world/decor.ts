@@ -4,6 +4,7 @@ import type { Area, DecorDef, GameContent, Point } from '../core/types';
 import type { Diagnostics } from '../data/diagnostics';
 import { RANCH_FILE } from '../data/ranch';
 import { suggestion } from '../data/suggest';
+import { spread } from './expansion';
 import type { Terrain } from './terrain';
 import type { DecorInstance } from './things';
 
@@ -41,9 +42,10 @@ export function placeDecor(content: GameContent, bank: SpriteBank, terrain: Terr
       for (let x = area.x + area.spacing / 2; x < area.x + area.width; x += area.spacing) {
         // Tirer les trois nombres dans tous les cas garde le semis stable quand on change la densité.
         const [dx, dy, luck] = [random(), random(), random()];
+        const cell = spread(area, { x, y });
         const point = {
-          x: Math.round(x + lerp(-0.5, 0.5, dx) * area.spacing * area.jitter),
-          y: Math.round(y + lerp(-0.5, 0.5, dy) * area.spacing * area.jitter),
+          x: Math.round(cell.x + lerp(-0.5, 0.5, dx) * area.spacing * area.jitter),
+          y: Math.round(cell.y + lerp(-0.5, 0.5, dy) * area.spacing * area.jitter),
         };
         if (luck < area.density && isMeadow(terrain, point) && !obstacles.some((zone) => covers(zone, point))) placed.push({ def, ...point });
       }

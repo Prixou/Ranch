@@ -1,7 +1,8 @@
 import type { CreatureLocation, CreatureRecord } from '../../core/types';
 import type { Game } from '../../game';
 import type { InputController } from '../../input/controller';
-import { button, h, plural, setText, syncChildren, type Child } from '../dom';
+import { button, h, setText, syncChildren, type Child } from '../dom';
+import { plural } from '../../core/text';
 import { PokedexAdoption } from './adoption';
 import { CreatureCell } from './cell';
 import { CreatureFilters } from './filters';

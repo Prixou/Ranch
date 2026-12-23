@@ -1,4 +1,4 @@
-import type { DecorDef, FoodDef, ItemCatalog, ItemDef, ToyDef } from '../core/types';
+import type { DecorDef, FoodDef, HarvestDef, ItemCatalog, ItemDef, ToyDef } from '../core/types';
 import type { Diagnostics } from './diagnostics';
 import { Reader } from './reader';
 import { readSprite } from './sprites';
@@ -62,13 +62,21 @@ function readToy(reader: Reader, base: ItemDef): ToyDef {
 }
 
 function readDecor(reader: Reader, base: ItemDef): DecorDef {
-  if (!reader.has('collider')) return { ...base, collider: null };
   const collider = reader.child('collider');
   return {
     ...base,
-    collider: {
-      width: collider.number('width', 16, { min: 0, max: 4096 }),
-      height: collider.number('height', 8, { min: 0, max: 4096 }),
-    },
+    collider: reader.has('collider') ? { width: collider.number('width', 16, { min: 0, max: 4096 }), height: collider.number('height', 8, { min: 0, max: 4096 }) } : null,
+    cost: reader.optionalNumber('cost', { min: 0, max: 1e6, integer: true }),
+    grid: reader.number('grid', 0, { min: 0, max: 512 }),
+    glow: reader.number('glow', 0, { min: 0, max: 1000 }),
+    harvest: reader.has('harvest') ? readHarvest(reader.child('harvest')) : null,
+  };
+}
+
+function readHarvest(reader: Reader): HarvestDef {
+  return {
+    item: reader.text('item', 'food_berry'),
+    growSeconds: reader.number('growSeconds', 240, { min: 1, max: 86400 }),
+    spots: reader.children('spots').map((spot) => ({ x: spot.number('x', 0), y: spot.number('y', 0) })),
   };
 }

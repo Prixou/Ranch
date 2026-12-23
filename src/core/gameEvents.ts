@@ -11,6 +11,10 @@ export interface GameEvents {
   /** L'amitié d'une créature a changé. */
   friendshipChanged: { uid: string; before: number };
   creatureEvolved: { uid: string; from: SpeciesDef };
+  /** Des baies sont mûres et le joueur n'en a encore jamais cueilli. */
+  harvestReady: undefined;
+  berriesHarvested: { count: number; isFirst: boolean };
+  berriesChanged: undefined;
   eggFound: { id: string };
   /** L'œuf vient de disparaître : à la partie d'accueillir le nouveau-né. */
   eggHatched: { egg: Egg };

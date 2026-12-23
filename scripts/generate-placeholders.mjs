@@ -1182,6 +1182,100 @@ function beachBall() {
   }, { round: 7 }));
 }
 
+/** Banc de bois clair, vu de face. */
+function bench() {
+  const image = new Raster(40, 28);
+  for (const x of [5, 32]) image.rect(x, 3, 3, 23, (px) => BOIS[px === x ? 2 : 1]);
+  for (const x of [2, 35]) image.rect(x, 17, 3, 10, (px) => BOIS[px === x ? 2 : 1]);
+  for (const y of [4, 9]) board(image, 2, y, 36, 4, BOIS);
+  image.rect(1, 14, 38, 5, (px, py) => BOIS[[4, 3, 3, 2, 1][py - 14]]);
+  [[9, 6], [26, 11], [17, 16]].forEach(([x, y]) => image.rect(x, y, 5, 1, BOIS[1]));
+  return contour(image);
+}
+
+/** Lanterne accrochée à un poteau ; sa lueur nocturne est réglée par « glow » dans items.json. */
+function lantern() {
+  const image = new Raster(24, 44);
+  image.rect(5, 6, 4, 37, (px) => BOIS[[3, 2, 2, 1][px - 5]]);
+  image.rect(3, 40, 8, 3, (px, py) => BOIS[py === 40 ? 3 : 1]);
+  image.rect(5, 4, 14, 3, (px, py) => BOIS[[3, 2, 1][py - 4]]);
+  image.rect(16, 7, 1, 3, CACAO[0]);
+  image.rect(13, 10, 7, 2, CACAO[1]).rect(12, 12, 9, 1, CACAO[0]);
+  image.rect(12, 13, 9, 9, (px, py) => (px === 12 || px === 20 ? CACAO[1] : Math.hypot(px - 16, py - 18) < 2.4 ? MIEL[4] : MIEL[3]));
+  image.rect(12, 22, 9, 2, CACAO[1]);
+  return contour(image);
+}
+
+/** Rocher moussu. */
+function stone() {
+  const image = new Raster(30, 22);
+  plush(image, [ball(13, 13, 10.5, 7.8), ball(20, 15, 7.6, 5.6)], PIERRE, { round: 7 });
+  image.rect(0, 20, 30, 2, null);
+  const moss = [ball(9, 7.6, 5, 2), ball(13.6, 6.6, 4, 1.8), ball(21, 10.4, 3.4, 1.4)];
+  plush(image, moss, HERBE, { round: 2, melt: 1 });
+  [[15, 14], [8, 15], [21, 16]].forEach(([x, y]) => image.rect(x, y, 3, 1, PIERRE[1]));
+  return contour(image);
+}
+
+/** Famille de trois champignons à pois. */
+function mushrooms() {
+  const image = new Raster(24, 22);
+  const one = (x, base, size) => {
+    plush(image, [limb([x, base - size], [x, base - 2], [x, base - 1.6], [size * 0.32, size * 0.4])], CREME, { round: 3 });
+    plush(image, [(px, py) => Math.max(ball(x, base - size, size * 0.86, size * 0.72)(px, py), py - (base - size * 0.72))], FRAMBOISE, { round: size * 0.6 });
+    [[-0.45, -1.15], [0.2, -1.35], [0.5, -0.95]].forEach(([dx, dy]) => image.set(x + dx * size, base + dy * size, '#fff6e6'));
+  };
+  one(17, 18, 5.4);
+  one(9, 20, 9);
+  one(18.6, 21, 3.6);
+  return contour(image);
+}
+
+/** Botte de foin ficelée. */
+function hayBale() {
+  const image = new Raster(36, 28);
+  const next = random(63);
+  image.rect(2, 6, 32, 20, (px, py) => FOIN[py < 12 ? 3 : px > 29 || py > 23 ? 1 : 2]);
+  for (let i = 0; i < 46; i++) {
+    const [x, y] = [3 + Math.floor(next() * 27), 7 + Math.floor(next() * 18)];
+    image.rect(x, y, 2 + Math.floor(next() * 3), 1, FOIN[y < 12 ? (i % 2 ? 4 : 2) : i % 2 ? 3 : 1]);
+  }
+  [[4, 5], [11, 4], [20, 5], [27, 4], [33, 9], [1, 14], [34, 18]].forEach(([x, y]) => image.rect(x, y, 2, 2, FOIN[3]));
+  for (const x of [10, 24]) image.rect(x, 6, 2, 20, (px) => FACADE[px === x ? 2 : 1]);
+  return contour(image);
+}
+
+/** Buisson fleuri. */
+function bush() {
+  const image = new Raster(38, 30);
+  [[11, 17, 9.5], [27, 17, 9.5], [19, 13, 11], [19, 20, 9]].forEach(([x, y, radius], i) => leafMass(image, x, y, radius, i + 20));
+  [[9, 12], [17, 6], [26, 11], [13, 20], [23, 19], [31, 17], [5, 18]].forEach(([x, y], i) =>
+    stamp(image, x, y, ['.p.', 'pyp', '.p.'], { p: [BONBON[3], '#fff3e0', LILAS[3]][i % 3], y: MIEL[2] }));
+  return contour(image);
+}
+
+/** Tonneau coupé, débordant de fleurs. */
+function planter() {
+  const image = new Raster(28, 30);
+  image.rect(4, 14, 20, 14, (px) => BOIS[(px - 4) % 5 === 4 ? 0 : px < 9 ? 3 : px > 18 ? 1 : 2]);
+  for (const y of [17, 24]) image.rect(4, y, 20, 2, (px, py) => PIERRE[py === y ? 2 : 1]);
+  plush(image, [ball(8, 12, 5.4, 4.4), ball(14, 10, 6.4, 5), ball(20, 12, 5.4, 4.4)], HERBE, { round: 4, melt: 1 });
+  [[4, 8], [9, 5], [14, 3], [18, 7], [21, 10], [11, 10], [7, 13], [16, 12]].forEach(([x, y], i) =>
+    stamp(image, x, y, ['.p.', 'pyp', '.p.'], { p: [FRAMBOISE[2], MIEL[3], '#fff3e0', LILAS[2]][i % 4], y: i % 4 === 1 ? ROUX[1] : MIEL[2] }));
+  return contour(image);
+}
+
+/** Icône de l'outil Décorer : une fleur en pot. */
+function pottedFlower() {
+  const image = new Raster(16, 16);
+  image.rect(7, 6, 2, 5, HERBE[1]);
+  stamp(image, 3, 7, ['gg....gg', '.gGggGg.'], { g: HERBE[2], G: HERBE[1] });
+  stamp(image, 4, 1, ['..pp...', '.pPPpp.', 'pPyyPpp', 'pPyyPpp', '.pPPpp.', '..pp...'], { p: BONBON[2], P: BONBON[3], y: MIEL[2] });
+  image.rect(4, 10, 8, 2, (px, py) => ROUX[py === 10 ? 3 : 2]);
+  image.rect(5, 12, 6, 3, (px) => ROUX[px < 7 ? 2 : 1]);
+  return contour(image);
+}
+
 /** Œuf crème à grosses pastilles roses. */
 function egg() {
   const body = [ball(9, 13, 6.7), ball(9, 9.5, 5.2, 7)];
@@ -1225,6 +1319,13 @@ const IMAGES = {
   'environment/barn.png': [160, 144, barn],
   'environment/tree.png': [72, 88, tree],
   'environment/decor_flower.png': [16, 16, () => flowerPatch(OBJETS.flower)],
+  'environment/bench.png': [40, 28, bench],
+  'environment/lantern.png': [24, 44, lantern],
+  'environment/stone.png': [30, 22, stone],
+  'environment/mushrooms.png': [24, 22, mushrooms],
+  'environment/hay_bale.png': [36, 28, hayBale],
+  'environment/bush.png': [38, 30, bush],
+  'environment/planter.png': [28, 30, planter],
   'items/food_berry.png': [16, 16, () => drawn(OBJETS.berry)],
   'items/toy_ball.png': [16, 16, beachBall],
   'items/egg.png': [18, 22, egg],
@@ -1235,6 +1336,7 @@ const IMAGES = {
   'ui/emote_hungry.png': [16, 16, () => sticker(EMOTES.hungry, true)],
   'ui/emote_surprise.png': [16, 16, () => sticker(EMOTES.surprise, true)],
   'ui/tool_hand.png': [16, 16, () => drawn(OBJETS.hand)],
+  'ui/tool_decorate.png': [16, 16, pottedFlower],
   'ui/tool_camera.png': [16, 16, () => drawn(OBJETS.camera)],
 };
 

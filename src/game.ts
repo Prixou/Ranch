@@ -4,7 +4,8 @@ import { AssetLoader } from './assets/loader';
 import { EventBus } from './core/events';
 import type { GameEvents, ToastTone } from './core/gameEvents';
 import { chance, createUid, distance, pick } from './core/math';
-import type { CreatureLocation, CreatureRecord, FoodDef, GameContent, Point, SpeciesDef, ToyDef } from './core/types';
+import { plural } from './core/text';
+import type { CreatureLocation, CreatureRecord, DecorDef, DecorRecord, ExpansionDef, FoodDef, GameContent, Point, SpeciesDef, ToyDef } from './core/types';
 import { loadContent } from './data/content';
 import { Diagnostics } from './data/diagnostics';
 import { ancestry, evolutionsOf } from './data/lineage';
@@ -14,6 +15,7 @@ import { Pokedex } from './save/pokedex';
 import { Roster } from './save/roster';
 import { cleanNickname, createSaveFile, DEFAULT_SETTINGS, parseSaveFile, type SaveFile, type SaveReading, type Settings } from './save/saveFile';
 import { SaveStorage } from './save/storage';
+import { expandRanch, newLand } from './world/expansion';
 import type { Formation } from './world/formation';
 import { FULL_TRUST } from './world/visitors';
 import type { Egg } from './world/things';
@@ -26,7 +28,7 @@ const WELCOME_FRIENDSHIP = 20;
 /** Un petit né au ranch connaît déjà tout le monde. */
 const NEWBORN_FRIENDSHIP = 40;
 
-export type ToolId = 'hand' | 'food' | 'toy' | 'bell';
+export type ToolId = 'hand' | 'food' | 'toy' | 'bell' | 'decor';
 /**
  * `refused` : le navigateur refuse d'enregistrer (stockage plein ou interdit).
  * `elsewhere` : la partie est ouverte dans un autre onglet, enregistrer ici effacerait ce qui s'y passe.
@@ -44,6 +46,10 @@ export class Game {
   readonly world: World;
   readonly renderer: Renderer;
   tool: ToolId = 'hand';
+  /** Outil Décorer en mode « Ranger » : un clic reprend l'objet au lieu d'en poser un. */
+  isTidying = false;
+  /** Contenu tel que lu dans les fichiers, avant tout agrandissement. */
+  private original: GameContent;
   settings: Settings = { ...DEFAULT_SETTINGS };
   /** Vrai si aucune partie n'était enregistrée dans ce navigateur. */
   readonly isFirstVisit: boolean;
@@ -66,12 +72,14 @@ export class Game {
     /** Registres illisibles au démarrage : des valeurs neutres les remplacent tant qu'ils ne sont pas réparés. */
     public startupFailures: readonly string[],
   ) {
+    this.original = content;
     this.world = new World(content, sprites, events, diagnostics);
     this.renderer = new Renderer(canvas, this.world, sprites);
     events.on('sound', ({ id, pitch, volume }) => audio.play(id, { pitch, volume }));
     this.world.visitors.isMet = (speciesId) => this.pokedex.hasMet(speciesId);
     this.greetVisitors();
     this.watchFamilies();
+    this.watchGarden();
     const save = this.storage.read();
     this.unreadableSave = this.storage.unreadable;
     this.isFirstVisit = save === null && this.unreadableSave === null;
@@ -278,6 +286,93 @@ export class Game {
     return toys.find((toy) => toy.id === this.settings.toyId) ?? toys[0];
   }
 
+  /** Décorations que l'on peut acheter. */
+  get decorations(): DecorDef[] {
+    return [...this.content.items.decorations.values()].filter(({ cost }) => cost !== null);
+  }
+
+  get decoration(): DecorDef | undefined {
+    const { decorations } = this;
+    return decorations.find(({ id }) => id === this.settings.decorId) ?? decorations[0];
+  }
+
+  /** Prix demandé au joueur ; tout est offert dans le bac à sable. */
+  priceOf({ cost }: { cost: number | null }): number {
+    return this.settings.sandbox ? 0 : (cost ?? 0);
+  }
+
+  /** Pose la décoration choisie au plus près de `target`, contre des baies. */
+  placeDecor(target: Point): boolean {
+    const { decoration: def, content } = this;
+    const { garden } = this.world;
+    if (!def) {
+      this.toast('Aucune décoration à poser : ajoutez un « cost » dans items.json.', 'warning');
+      return false;
+    }
+    const at = garden.align(def, target);
+    if (!garden.canPlace(def, at)) {
+      this.toast('Il n’y a pas la place ici.');
+      return false;
+    }
+    if (garden.count >= content.ranch.limits.decor) {
+      this.toast(`Le ranch compte déjà ${garden.count} décorations : rangez-en une d’abord.`, 'warning');
+      return false;
+    }
+    const price = this.priceOf(def);
+    if (!this.spend(price, def.name)) return false;
+    garden.place({ item: def.id, ...at, paid: price });
+    this.world.playSound('drop', 0.9);
+    this.save();
+    return true;
+  }
+
+  /** Range une décoration ; les baies dépensées reviennent toutes au panier. */
+  storeDecor(record: DecorRecord): void {
+    const { garden } = this.world;
+    garden.remove(record);
+    garden.berries += record.paid;
+    this.world.playSound('pickup');
+    this.events.emit('berriesChanged', undefined);
+    this.save();
+  }
+
+  /** Prochain agrandissement à acheter ; `undefined` quand le ranch a atteint sa taille finale. */
+  get nextExpansion(): ExpansionDef | undefined {
+    return this.original.ranch.expansions[this.world.garden.expansions];
+  }
+
+  expand(): boolean {
+    const { nextExpansion: expansion, world } = this;
+    if (!expansion || !this.spend(this.priceOf(expansion), expansion.name)) return false;
+    world.garden.expansions++;
+    this.layOutRanch();
+    this.renderer.camera.glideTo(newLand(expansion, this.content.ranch));
+    world.playSound('evolve');
+    const places = expansion.activeCreatures > 0 ? ` L’enclos accueille maintenant ${this.activeLimit} créatures.` : '';
+    this.toast(`Le ranch s’agrandit : ${expansion.name} !${places}`, 'rare');
+    this.events.emit('berriesChanged', undefined);
+    this.save();
+    return true;
+  }
+
+  private spend(price: number, what: string): boolean {
+    const { garden } = this.world;
+    if (garden.berries < price) {
+      this.toast(`${what} : il manque ${plural(price - garden.berries, 'baie')}. Les arbres en portent de nouvelles régulièrement.`);
+      return false;
+    }
+    garden.berries -= price;
+    this.events.emit('berriesChanged', undefined);
+    return true;
+  }
+
+  /** Applique au monde les agrandissements achetés. */
+  private layOutRanch(): void {
+    this.content = { ...this.original, ranch: expandRanch(this.original.ranch, this.world.garden.expansions) };
+    this.world.applyContent(this.content, this.sprites);
+    this.renderer.refresh(this.sprites);
+  }
+
   ringBell(at: Point): void {
     this.world.ringBell(at, this.settings.formation);
   }
@@ -310,10 +405,9 @@ export class Game {
     // Registre réparé après un démarrage de secours : chacun retrouve la place qu'il occupait avant.
     const before = this.startupFailures.length > 0 ? this.snapshot() : null;
     this.startupFailures = [];
-    this.content = content;
+    this.original = content;
     this.sprites = sprites;
-    this.world.applyContent(content, sprites);
-    this.renderer.refresh(sprites);
+    this.layOutRanch();
     void this.audio.load(content.ranch.sounds, this.loader);
     this.events.emit('contentReloaded', undefined);
     if (this.awaitsStarters) {
@@ -360,6 +454,7 @@ export class Game {
       visitors: this.world.visitors.snapshot(),
       acquaintances: this.world.visitors.acquaintances,
       eggs: this.world.nursery.snapshot(),
+      garden: this.world.garden.snapshot(),
     });
   }
 
@@ -400,6 +495,8 @@ export class Game {
   private restore(save: SaveFile | null): void {
     this.world.clear();
     this.select(null);
+    this.world.garden.restore(save?.garden ?? null, save ? Math.max(0, (Date.now() - Date.parse(save.savedAt)) / 1000) || 0 : 0);
+    this.layOutRanch();
     this.awaitsStarters = !save && this.content.species.size === 0;
     if (save) {
       this.settings = { ...save.settings };
@@ -473,6 +570,17 @@ export class Game {
     this.events.on('eggHatched', ({ egg }) => this.welcomeNewborn(egg));
   }
 
+  private watchGarden(): void {
+    this.events.on('harvestReady', () => this.toast('Des baies sont mûres : cliquez sur un arbre pour les cueillir.', 'rare'));
+    this.events.on('berriesHarvested', ({ count, isFirst }) => {
+      if (!isFirst) return;
+      const use = this.settings.sandbox
+        ? 'Dans le bac à sable, l’outil Décorer est gratuit : gardez-les pour plus tard.'
+        : 'L’outil Décorer les échange contre des décorations et de nouveaux terrains.';
+      this.toast(`${plural(count, 'baie')} au panier ! ${use}`, 'rare');
+    });
+  }
+
   private welcomeNewborn({ speciesId, variant, x, y }: Egg): void {
     const species = this.content.species.get(speciesId) ?? unknownSpecies(speciesId);
     const hasRoom = this.freePlaces > 0;
@@ -517,7 +625,7 @@ export class Game {
       places.push(position);
       const isShiny = chance(def.variantChance);
       if (def.dex !== null && isShiny) void this.sprites.preloadPokemon(def.dex, true, false);
-      return { uid: createUid('c'), speciesId, nickname, variant: isShiny, friendship: 0, hunger: 0.3 + Math.random() * 0.35, energy: 0.6 + Math.random() * 0.4, location: 'active', position, adoptedAt: Date.now() };
+      return { uid: createUid('c'), speciesId, nickname, variant: isShiny, friendship: WELCOME_FRIENDSHIP, hunger: 0.3 + Math.random() * 0.35, energy: 0.6 + Math.random() * 0.4, location: 'active', position, adoptedAt: Date.now() };
     });
   }
 

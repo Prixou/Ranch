@@ -85,6 +85,13 @@ export class Terrain {
     return clamp(blend + valueNoise(x / EDGE_NOISE_SIZE, y / EDGE_NOISE_SIZE) * EDGE_NOISE, 0, 1);
   }
 
+  /** Vrai sur la terre ferme de l'enclos, qu'un décor s'y trouve ou non. */
+  isLand(x: number, y: number): boolean {
+    const { walkableZones, obstacles } = this.config;
+    const isInside = (area: Area): boolean => contains(area, x, y);
+    return walkableZones.some(isInside) && !obstacles.some(isInside) && this.coverage('water', x, y) < SHORE_LIMIT;
+  }
+
   isWalkable(x: number, y: number): boolean {
     if (x < 0 || y < 0 || x >= this.width || y >= this.height) return false;
     return this.free[Math.floor(y / CELL) * this.cols + Math.floor(x / CELL)] === 1;

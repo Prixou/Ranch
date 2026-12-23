@@ -55,7 +55,8 @@ public/assets/
 │   ├── fence.png             un tronçon de clôture
 │   ├── barn.png              grange
 │   ├── tree.png              arbre
-│   └── decor_flower.png      fleurs
+│   ├── decor_flower.png      fleurs
+│   └── bench, bush, hay_bale, lantern, mushrooms, planter, stone .png   décorations à poser
 ├── items/
 │   ├── food_berry.png        baie
 │   ├── toy_ball.png          ballon
@@ -68,6 +69,7 @@ public/assets/
 │   ├── emote_hungry.png      faim
 │   ├── emote_surprise.png    visiteur sauvage qui se fait remarquer
 │   ├── tool_hand.png         icône du bouton Main
+│   ├── tool_decorate.png     icône du bouton Décorer
 │   └── tool_camera.png       icône du bouton Photo
 └── audio/                    facultatif : le jeu marche très bien sans
     ├── pet.wav               caresse
@@ -335,7 +337,7 @@ Les champs `mode`, `frameWidth`, `frameHeight`, `frameCount` et `fps` fonctionne
 - **`foods`** : `nutrition` (de 0 à 1, faim apaisée ; `0.35`) et `friendship` (points d'amitié ; `2`). Chaque nourriture ajoutée apparaît comme un choix de l'outil Nourriture.
 - **`toys`** : `radius` (taille pour les rebonds ; `7`), `bounce` (de 0 = mou à 0.95 = très rebondissant ; `0.68`) et `friction` (freinage au sol ; `0.9`).
 - **`eggs`** : les aspects possibles d'un œuf, tirés au hasard. Sans cette liste, aucun œuf n'apparaît.
-- **`decorations`** : `collider` (facultatif), un rectangle infranchissable posé au pied de l'objet. Il ne concerne que la base : une créature peut passer *derrière* un arbre.
+- **`decorations`** : `collider` (facultatif), un rectangle infranchissable posé au pied de l'objet. Il ne concerne que la base : une créature peut passer *derrière* un arbre. Les autres champs, tous facultatifs, sont décrits après le dessin.
 
   ```
        ▄▄▄▄▄▄▄
@@ -344,6 +346,19 @@ Les champs `mode`, `frameWidth`, `frameHeight`, `frameCount` et `fps` fonctionne
           █
         ┌─█─┐  ← collider : { "width": 18, "height": 10 }
         └─●─┘
+  ```
+
+  | Champ | Rôle |
+  | --- | --- |
+  | `cost` | Prix en baies. L'objet apparaît alors dans l'outil Décorer ; `0` = offert. Sans ce champ, il ne se place que depuis `ranch_config.json` |
+  | `grid` | Aligne l'objet sur une grille, en pixels. Pratique pour des barrières jointives |
+  | `glow` | Rayon de sa lueur la nuit, en pixels |
+  | `harvest` | Fait pousser des baies dessus : `item` (l'`id` d'une nourriture, dont l'image est dessinée sur l'arbre), `growSeconds` (durée de la pousse) et `spots` (place de chaque baie, en pixels de votre PNG depuis son coin haut gauche) |
+
+  Pour proposer une nouvelle décoration, il suffit donc d'un PNG et d'une ligne :
+
+  ```json
+  { "id": "fountain", "name": "Fontaine", "file": "environment/fountain.png", "shadowRadius": 20, "collider": { "width": 40, "height": 14 }, "cost": 30 }
   ```
 
 ---
@@ -377,13 +392,27 @@ La carte se dessine au clavier, une lettre par case :
 | `scatter` | Semis d'objets dans une zone : `spacing` (écart), `jitter` (désordre), `density` (de 0 à 1), `seed` (change la répartition) |
 | `spawn` | Où arrivent les créatures adoptées ou sorties de la réserve |
 | `view` | Le point que la caméra montre à l'ouverture ; les premiers pensionnaires s'installent autour |
-| `limits` | Nombre maximal de créatures dans l'enclos, de nourritures et de jouets au sol |
+| `limits` | Nombre maximal de créatures dans l'enclos, de nourritures et de jouets au sol, et de décorations posées par le joueur (`decor`) |
+| `expansions` | Les agrandissements à acheter, voir ci-dessous |
 | `visitors` | Les visiteurs sauvages, voir ci-dessous |
 | `evolution`, `eggs` | Les évolutions et les œufs, voir ci-dessous |
 | `starters` | Les espèces présentes au début d'une nouvelle partie |
 | `nicknames` | Les surnoms donnés aux nouveaux venus |
 | `dayNight` | `enabled`, `dayLengthSeconds` (durée d'une journée), `startHour`, `night` (heures de sommeil) et `tints` (la teinte de la lumière, heure par heure ; `#ffffff` = plein jour) |
 | `icons`, `emotes`, `sounds` | Chemins des icônes, des émotes et des sons |
+
+### Les agrandissements
+
+Le joueur les achète dans l'ordre de la liste. Chacun insère une bande de terrain dans la carte : ce qui se trouve au-delà se décale, les clôtures et les zones à cheval s'allongent, et rien d'autre ne bouge.
+
+| Champ d'un élément de `expansions` | Rôle |
+| --- | --- |
+| `name`, `cost` | Nom affiché, et prix en baies |
+| `insert` | `direction` (`columns` ou `rows`), `at` (la colonne ou la ligne où insérer) et `count` (combien de cases) |
+| `activeCreatures` | Places gagnées dans l'enclos |
+| `decor`, `ponds` | Objets et mares rondes du nouveau terrain. Les positions se comptent sur la carte **déjà agrandie** |
+
+Le côté de la carte reste limité à 4096 pixels, agrandissements compris.
 
 ### Les visiteurs sauvages
 

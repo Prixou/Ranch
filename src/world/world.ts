@@ -5,13 +5,14 @@ import type { SpriteBank } from '../assets/bank';
 import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { chance, clamp, damp, distance, randomBetween, TAU } from '../core/math';
-import type { CreatureRecord, EmoteKind, FoodDef, GameContent, Point, SoundId, ToyDef } from '../core/types';
+import type { CreatureRecord, DecorDef, EmoteKind, FoodDef, GameContent, ItemDef, Point, Rect, SoundId, ToyDef } from '../core/types';
 import type { Diagnostics } from '../data/diagnostics';
 import { RANCH_FILE } from '../data/ranch';
 import { unknownSpecies } from '../data/species';
 import { Actor } from './actor';
 import { DayClock } from './clock';
 import { colliders, placeDecor } from './decor';
+import { Garden } from './garden';
 import { arrangeFormation, assignSlots, type Formation } from './formation';
 import { Nursery } from './nursery';
 import { GRAVITY, launchTowards, stepBody, type Body, type Material } from './physics';
@@ -54,6 +55,7 @@ export class World {
   readonly clock: DayClock;
   readonly visitors: Visitors;
   readonly nursery: Nursery;
+  readonly garden: Garden;
   /** Endroit que regarde le joueur, si on le connaît : ses meilleures amies viennent l'y rejoindre. */
   attention: Point | null = null;
   /** Ambiance jour/nuit activée par le joueur. */
@@ -72,6 +74,7 @@ export class World {
     this.clock = new DayClock(content.ranch.dayNight);
     this.visitors = new Visitors(this, events, content, sprites);
     this.nursery = new Nursery(this, events, content, sprites);
+    this.garden = new Garden(this, events);
     this.build();
   }
 
@@ -93,6 +96,19 @@ export class World {
     }
     this.foods = this.foods.filter((food) => this.refreshThing(food, content.items.foods));
     this.toys = this.toys.filter((toy) => this.refreshThing(toy, content.items.toys));
+  }
+
+  /** Recalcule le terrain quand un décor infranchissable est posé ou retiré ; chacun s'écarte s'il le faut. */
+  rebuild(): void {
+    this.build();
+    this.nursery.configure(this.content, this.sprites);
+    for (const actor of this.actors) {
+      if (actor.isAloft) continue;
+      if (!this.terrain.isWalkable(actor.x, actor.y)) switchState(actor, this, 'falling', { slot: this.terrain.nearestWalkable(actor) });
+      else if (actor.mind.state === 'gather') switchState(actor, this, 'gather');
+      else if (actor.mind.path.length > 0) switchState(actor, this, 'idle');
+    }
+    for (const thing of [...this.foods, ...this.toys]) if (!thing.soaring) Object.assign(thing, this.terrain.nearestWalkable(thing));
   }
 
   get isNightTime(): boolean {
@@ -119,6 +135,7 @@ export class World {
     this.updateEmotes(dt);
     this.visitors.update(dt);
     this.nursery.update(dt);
+    this.garden.update(dt);
     if (this.bellCall && this.time > this.bellCall.endsAt + 3) this.bellCall = null;
   }
 
@@ -387,6 +404,27 @@ export class World {
     }
   }
 
+  /** Fait s'envoler une image d'objet (nourriture cueillie) ; `rank` échelonne une gerbe. */
+  fly(foodId: string, ground: Point, height: number, rank: number): void {
+    const item = this.foodDef(foodId);
+    if (item) this.emotes.push({ kind: 'heart', item, ...ground, z: height, age: -rank * 0.07, life: 0.9, rise: 46, drift: 0, phase: 0 });
+  }
+
+  foodDef(id: string): FoodDef | undefined {
+    return this.content.items.foods.find((food) => food.id === id);
+  }
+
+  decorDef(id: string): DecorDef | undefined {
+    return this.content.items.decorations.get(id);
+  }
+
+  /** Cadre occupé par l'image d'un objet posé en `at`, en pixels du monde. */
+  boundsOf(def: ItemDef, at: Point): Rect {
+    const { frameWidth, frameHeight } = this.sprites.item(def);
+    const [width, height] = [frameWidth * def.scale, frameHeight * def.scale];
+    return { x: at.x - width / 2, y: at.y - height + def.offsetY * def.scale, width, height };
+  }
+
   /** Hauteur du sommet visible de la créature au-dessus de ses pieds. */
   headHeight(actor: Actor): number {
     const { sheet } = this.sprites.animation(actor.species, 'idle', actor.record.variant);
@@ -404,6 +442,7 @@ export class World {
   private build(): void {
     this.terrain = new Terrain(this.content.ranch);
     this.decor = placeDecor(this.content, this.sprites, this.terrain, this.diagnostics);
+    this.garden.furnish(this.decor, this.content.items);
     this.terrain.block(colliders(this.decor));
     if (!this.terrain.hasWalkableArea) {
       this.diagnostics.error(RANCH_FILE, 'aucun endroit praticable : vérifiez « walkableZones » et « obstacles ». Toute la carte est ouverte en attendant');

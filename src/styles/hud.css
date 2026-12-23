@@ -80,7 +80,55 @@
   font: 400 30px/37px var(--font-title);
 }
 
+/* ── Panier de baies ───────────────────────────────────────────────────────── */
+
+.berries {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Il reste en vue quand le catalogue défile. */
+.toolbar__options .basket {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  flex: none;
+  margin: var(--px);
+  padding: 4px 10px 7px;
+  background: var(--wood-dark);
+  color: var(--paper-light);
+  font: 400 20px/1 var(--font-title);
+}
+
+.choice__price {
+  color: var(--berry);
+}
+
+.choice[aria-pressed='true'] .choice__price {
+  color: var(--ink);
+}
+
+/* Encore trop cher : l'objet s'efface, mais reste lisible. */
+.choice.is-short .icon {
+  opacity: 0.45;
+}
+
+.choice--expand {
+  --face: var(--berry);
+  --relief: var(--berry-dark);
+  color: var(--paper-light);
+}
+
+.choice--expand:hover:not(:disabled) {
+  --face: #d2476a;
+}
+
 .nameplate__time {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
   padding: 7px 20px 8px;
   font-size: 15px;
   font-weight: 800;
@@ -230,7 +278,7 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 6px;
-  max-width: min(100%, 528px);
+  max-width: min(100%, 660px);
 }
 
 .slot {
@@ -290,6 +338,21 @@
   color: var(--ink);
 }
 
+/* Le panier, quand l'enseigne qui l'affiche n'a pas la place de se montrer. */
+.slot__berries {
+  display: none;
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 20px;
+  padding: 2px 4px;
+  background: var(--berry);
+  color: var(--paper-light);
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ── Zoom ──────────────────────────────────────────────────────────────────── */
 
 .zoom {
@@ -300,7 +363,7 @@
 }
 
 /* Assez de place pour se tenir à droite des outils plutôt qu'au-dessus. */
-@container dock (min-width: 750px) {
+@container dock (min-width: 850px) {
   .zoom {
     position: absolute;
     right: 0;
@@ -491,8 +554,8 @@
   }
 }
 
-/* Moins de place qu'il n'en faut aux cinq outils : les icônes suffisent, et les options défilent. */
-@container dock (max-width: 540px) {
+/* Moins de place qu'il n'en faut aux six outils : les icônes suffisent, et les options défilent. */
+@container dock (max-width: 640px) {
   .toolbar__slots {
     gap: 2px;
   }
@@ -518,6 +581,20 @@
     flex: none;
     gap: 4px;
     padding-inline: 4px;
+  }
+}
+
+/* Écran bas : le catalogue de décorations tient sur une seule ligne, qui défile. */
+@media (max-height: 520px) {
+  .toolbar__options {
+    flex-wrap: nowrap;
+    justify-content: safe center;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .toolbar__options .choice {
+    flex: none;
   }
 }
 
@@ -552,6 +629,10 @@
   .nameplate,
   .menu kbd {
     display: none;
+  }
+
+  .slot__berries {
+    display: block;
   }
 
   .visitor {

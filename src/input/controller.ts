@@ -2,6 +2,7 @@ import { distance } from '../core/math';
 import type { Point } from '../core/types';
 import type { Game, ToolId } from '../game';
 import { isOverReserve } from './dropZone';
+import { DecorTool } from './tools/decorTool';
 import { BellTool } from './tools/bellTool';
 import { FoodTool } from './tools/foodTool';
 import { HandTool } from './tools/handTool';
@@ -58,7 +59,7 @@ export class InputController {
 
   constructor(private readonly game: Game) {
     this.canvas = game.renderer.canvas;
-    this.tools = { hand: new HandTool(game), food: new FoodTool(game), toy: new ToyTool(game), bell: new BellTool(game) };
+    this.tools = { hand: new HandTool(game), food: new FoodTool(game), toy: new ToyTool(game), bell: new BellTool(game), decor: new DecorTool(game) };
 
     const { canvas } = this;
     canvas.addEventListener('pointerdown', this.onPointerDown);
@@ -115,7 +116,9 @@ export class InputController {
     if (this.touched && performance.now() - this.touched.at > TOUCH_MEMORY_MS) this.touched = null;
     this.game.world.attention = point?.world ?? this.touched?.world ?? null;
     this.hoveredUid = point && isFree ? (this.game.world.actorAt(point.world, 3)?.uid ?? null) : null;
-    this.game.view.preview = point && isFree ? (tool.preview?.(point) ?? null) : null;
+    // Un objet porté garde son aperçu, au doigt comme à la souris.
+    const aim = gesture?.tool?.isCarrying ? this.locate(gesture.last) : isFree ? point : null;
+    this.game.view.preview = (aim && tool.preview?.(aim)) ?? null;
     this.canvas.style.cursor = gesture && !gesture.tool && gesture.hasMoved ? 'grabbing' : tool.cursor(point);
   }
 

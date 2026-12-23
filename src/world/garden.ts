@@ -1,0 +1,208 @@
+import type { EventBus } from '../core/events';
+import type { GameEvents } from '../core/gameEvents';
+import type { Area, DecorDef, DecorRecord, GardenRecord, ItemCatalog, Point, Rect } from '../core/types';
+import { colliders } from './decor';
+import type { DecorInstance } from './things';
+import type { World } from './world';
+
+/** Un joueur qui n'a encore rien cueilli reçoit un conseil après ce délai, en secondes. */
+const HINT_DELAY = 25;
+/** Deux décorations ne se posent pas exactement au même endroit. */
+const ELBOW_ROOM = 5;
+/** Les baies d'un même arbre mûrissent l'une après l'autre. */
+const LAG_PER_SPOT = 0.08;
+
+/** Ce que le joueur cultive et installe : le panier de baies, les arbres qui en portent et les décorations posées. */
+export class Garden {
+  berries = 0;
+  /** Baies cueillies depuis le début de la partie. */
+  harvested = 0;
+  /** Nombre d'agrandissements achetés. */
+  expansions = 0;
+  private records: DecorRecord[] = [];
+  /** Décoration en main : elle compte toujours parmi `records`, mais n'est plus au sol. */
+  private lifted: DecorRecord | null = null;
+  /** Maturité de chaque baie, de 0 à 1, par arbre. */
+  private readonly growth = new Map<string, number[]>();
+  /** Temps passé loin du ranch, que les arbres rattrapent au retour. */
+  private absence = 0;
+  private hintIn = HINT_DELAY;
+
+  constructor(
+    private readonly world: World,
+    private readonly events: EventBus<GameEvents>,
+  ) {}
+
+  get count(): number {
+    return this.records.length;
+  }
+
+  /** Remplace tout le jardin ; le monde doit ensuite être reconstruit. */
+  restore(saved: GardenRecord | null, absence = 0): void {
+    this.berries = saved?.berries ?? 0;
+    this.harvested = saved?.harvested ?? 0;
+    this.expansions = saved?.expansions ?? 0;
+    this.records = (saved?.decor ?? []).map((record) => ({ ...record }));
+    this.lifted = null;
+    this.absence = absence;
+    this.hintIn = HINT_DELAY;
+    this.growth.clear();
+    for (const [key, ripeness] of Object.entries(saved?.trees ?? {})) this.growth.set(key, [...ripeness]);
+  }
+
+  snapshot(): GardenRecord {
+    const trees = [...this.growth].map(([key, ripeness]) => [key, ripeness.map((value) => Math.round(value * 1000) / 1000)]);
+    return { berries: this.berries, harvested: this.harvested, expansions: this.expansions, decor: this.records, trees: Object.fromEntries(trees) };
+  }
+
+  /** Ajoute les décorations du joueur au décor de la carte, et rend leurs baies aux arbres. */
+  furnish(decor: DecorInstance[], items: ItemCatalog): void {
+    for (const record of this.records) {
+      const def = record === this.lifted ? undefined : items.decorations.get(record.item);
+      if (def) decor.push({ def, x: record.x, y: record.y, own: record });
+    }
+    for (const instance of decor) this.awaken(instance);
+    this.grow(decor, this.absence);
+    this.absence = 0;
+  }
+
+  update(dt: number): void {
+    this.grow(this.world.decor, dt);
+    if (this.harvested > 0 || this.hintIn <= 0) return;
+    this.hintIn -= dt;
+    if (this.hintIn <= 0 && this.world.decor.some(isRipe)) this.events.emit('harvestReady', undefined);
+  }
+
+  // ── Récolte ────────────────────────────────────────────────────────────────
+
+  /** Arbre portant des baies mûres sous un point du monde. */
+  treeAt(point: Point): DecorInstance | null {
+    return this.topmost(point, isRipe);
+  }
+
+  /** Cueille les baies mûres de l'arbre visé ; renvoie leur nombre. */
+  harvestAt(point: Point): number {
+    const tree = this.treeAt(point);
+    if (!tree?.growth || !tree.def.harvest) return 0;
+    const bounds = this.world.boundsOf(tree.def, tree);
+    let picked = 0;
+    tree.def.harvest.spots.forEach((spot, i) => {
+      if (tree.growth![i]! < 1) return;
+      tree.growth![i] = 0;
+      const ground = { x: bounds.x + spot.x * tree.def.scale, y: tree.y };
+      this.world.fly(tree.def.harvest!.item, ground, tree.y - bounds.y - spot.y * tree.def.scale, picked++);
+    });
+    this.berries += picked;
+    this.harvested += picked;
+    this.world.playSound('pickup', 1.4);
+    this.events.emit('berriesHarvested', { count: picked, isFirst: this.harvested === picked });
+    this.events.emit('berriesChanged', undefined);
+    return picked;
+  }
+
+  // ── Décoration ─────────────────────────────────────────────────────────────
+
+  /** Décoration du joueur sous un point du monde ; la plus proche de l'écran l'emporte. */
+  ownAt(point: Point): DecorInstance | null {
+    return this.topmost(point, ({ own }) => own !== undefined);
+  }
+
+  /** Aligne un emplacement sur la grille de l'objet, s'il en a une. */
+  align({ grid }: DecorDef, { x, y }: Point): Point {
+    const step = Math.max(1, grid);
+    return { x: Math.round(x / step) * step, y: Math.round(y / step) * step };
+  }
+
+  /** Vrai si l'on peut poser cet objet ici : sur la terre ferme de l'enclos, sans empiéter sur un autre. */
+  canPlace(def: DecorDef, at: Point): boolean {
+    const { terrain, decor } = this.world;
+    const reach = (def.collider?.width ?? 0) / 2;
+    if (![at.x - reach, at.x, at.x + reach].every((x) => terrain.isLand(x, at.y))) return false;
+    if (decor.some((other) => Math.hypot(other.x - at.x, other.y - at.y) < ELBOW_ROOM)) return false;
+    const [footprint] = colliders([{ def, ...at }]);
+    return !colliders(decor).some((zone) => (footprint ? overlaps(zone, footprint) : overlaps(zone, { ...at, width: 0, height: 0 })));
+  }
+
+  place(record: DecorRecord): void {
+    this.records.push(record);
+    // Un arbre fraîchement planté commence sans aucune baie.
+    this.growth.delete(keyOf(record.item, record));
+    this.install(record, 0);
+  }
+
+  remove(record: DecorRecord): void {
+    this.records = this.records.filter((other) => other !== record);
+    this.growth.delete(keyOf(record.item, record));
+    this.uninstall(record);
+  }
+
+  /** Prend une décoration en main pour la déplacer ; `putDown` la repose. */
+  lift(record: DecorRecord): void {
+    this.lifted = record;
+    this.uninstall(record);
+  }
+
+  putDown(at: Point): void {
+    const { lifted: record } = this;
+    if (!record) return;
+    this.lifted = null;
+    const before = keyOf(record.item, record);
+    const ripeness = this.growth.get(before);
+    this.growth.delete(before);
+    record.x = at.x;
+    record.y = at.y;
+    if (ripeness) this.growth.set(keyOf(record.item, record), ripeness);
+    this.install(record, 0);
+  }
+
+  private install(record: DecorRecord, ripeness: number): void {
+    const def = this.world.decorDef(record.item);
+    if (!def) return;
+    const instance: DecorInstance = { def, x: record.x, y: record.y, own: record };
+    this.awaken(instance, ripeness);
+    this.world.decor.push(instance);
+    // Un objet que l'on traverse ne change rien aux chemins.
+    if (def.collider) this.world.rebuild();
+  }
+
+  private uninstall(record: DecorRecord): void {
+    const { world } = this;
+    const instance = world.decor.find(({ own }) => own === record);
+    world.decor = world.decor.filter((other) => other !== instance);
+    if (instance?.def.collider) world.rebuild();
+  }
+
+  /** Relie un arbre à la maturité de ses baies ; un arbre jamais vu en est couvert. */
+  private awaken(instance: DecorInstance, ripeness = 1): void {
+    const { harvest } = instance.def;
+    if (!harvest) return;
+    const key = keyOf(instance.def.id, instance);
+    const known = this.growth.get(key) ?? [];
+    instance.growth = harvest.spots.map((_, i) => known[i] ?? ripeness);
+    this.growth.set(key, instance.growth);
+  }
+
+  private grow(decor: readonly DecorInstance[], seconds: number): void {
+    for (const { def, growth } of decor) {
+      if (!growth || !def.harvest) continue;
+      for (let i = 0; i < growth.length; i++) growth[i] = Math.min(1, growth[i]! + (seconds / def.harvest.growSeconds) * Math.max(0.3, 1 - i * LAG_PER_SPOT));
+    }
+  }
+
+  private topmost(point: Point, accept: (instance: DecorInstance) => boolean): DecorInstance | null {
+    let found: DecorInstance | null = null;
+    for (const instance of this.world.decor) {
+      if (!accept(instance) || (found && instance.y <= found.y)) continue;
+      const { x, y, width, height } = this.world.boundsOf(instance.def, instance);
+      if (point.x >= x && point.x <= x + width && point.y >= y && point.y <= y + height) found = instance;
+    }
+    return found;
+  }
+}
+
+const keyOf = (item: string, { x, y }: Point): string => `${item}@${Math.round(x)},${Math.round(y)}`;
+
+const isRipe = ({ growth }: DecorInstance): boolean => growth?.some((value) => value >= 1) ?? false;
+
+const overlaps = (zone: Area, other: Rect): boolean =>
+  other.x < zone.x + zone.width && other.x + other.width > zone.x && other.y < zone.y + zone.height && other.y + other.height > zone.y;
