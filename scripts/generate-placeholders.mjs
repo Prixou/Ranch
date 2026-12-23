@@ -1315,18 +1315,26 @@ const SOUNDS = {
 // 5. Écriture des fichiers
 // ═════════════════════════════════════════════════════════════════════════════
 
-const options = Object.fromEntries(
-  process.argv.slice(2).map((argument) => {
-    const [key, value] = argument.replace(/^--/, '').split('=');
-    return [key, value ?? true];
-  }),
-);
+/** Lit les options. Une faute de frappe arrête tout, plutôt que d'écraser des images par erreur. */
+function readOptions(args) {
+  const options = { force: false, only: '', out: '' };
+  for (const argument of args) {
+    const [, name, value] = /^--(force|only|out)(?:=(.+))?$/.exec(argument) ?? [];
+    if (!name || (name === 'force') !== (value === undefined)) {
+      console.error(`Option incomprise : ${argument}\nOptions possibles : --force, --only=texte, --out=dossier. Aucun fichier n'a été touché.`);
+      process.exit(1);
+    }
+    options[name] = value ?? true;
+  }
+  return options;
+}
 
-const root = String(options.out ?? `${import.meta.dirname}/../public/assets`).replace(/[\\/]+$/, '');
+const options = readOptions(process.argv.slice(2));
+const root = (options.out || `${import.meta.dirname}/../public/assets`).replace(/[\\/]+$/, '');
 const report = { created: 0, kept: 0 };
 
 function write(path, build) {
-  if (typeof options.only === 'string' && !path.includes(options.only)) return;
+  if (!path.includes(options.only)) return;
   const file = `${root}/${path}`;
   if (!options.force && fs.existsSync(file)) {
     report.kept++;
@@ -1338,7 +1346,7 @@ function write(path, build) {
   console.log(`  + ${path}`);
 }
 
-console.log(`Assets provisoires → ${options.out ?? 'public/assets'}`);
+console.log(`Assets provisoires → ${options.out || 'public/assets'}`);
 for (const [path, [width, height, draw]] of Object.entries(IMAGES)) {
   write(path, () => {
     const image = draw();
@@ -1350,5 +1358,6 @@ for (const [path, [width, height, draw]] of Object.entries(IMAGES)) {
 }
 for (const [path, build] of Object.entries(SOUNDS)) write(path, () => encodeWav(build()));
 
-console.log(`${report.created} fichier(s) créé(s), ${report.kept} déjà présent(s) et laissé(s) intact(s).`);
+if (report.created + report.kept === 0) console.log(`Aucun chemin ne contient « ${options.only} ».`);
+else console.log(`${report.created} fichier(s) créé(s), ${report.kept} déjà présent(s) et laissé(s) intact(s).`);
 if (report.kept > 0) console.log('Pour tout régénérer, y compris vos images personnalisées : ajoutez --force.');

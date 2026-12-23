@@ -30,7 +30,6 @@ export class CreatureCell {
       {
         type: 'button',
         class: 'cell__open',
-        title: `${species.name}${record.variant ? ', variante rare' : ''}`,
         on: {
           // Le clic qui termine un glissement (detail > 0 : souris, pas clavier) n'ouvre pas la fiche.
           click: (event) => { if (!this.wasDragged || event.detail === 0) this.choose(); },
@@ -52,6 +51,7 @@ export class CreatureCell {
     const { record } = this;
     const isActive = record.location === 'active';
     setText(this.name, record.nickname);
+    this.open.title = `${record.nickname} · ${this.game.speciesOf(record).name}${record.variant ? ', variante rare' : ''}`;
     updateHearts(this.gauge, record.friendship);
     this.open.setAttribute('aria-pressed', String(this.game.view.selectedUid === record.uid));
     const action = isActive ? `Envoyer ${record.nickname} en réserve` : `Faire venir ${record.nickname} au ranch`;
