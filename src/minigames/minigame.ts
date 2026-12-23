@@ -37,7 +37,8 @@ export interface Minigame {
   readonly outcome: Outcome | null;
   update(dt: number): void;
   draw(): void;
-  press(point: Point): void;
+  /** `isTouch` : au doigt, un appui peut être le début d'un glissement. */
+  press(point: Point, isTouch?: boolean): void;
   move?(point: Point): void;
   /** Le doigt ou le bouton se relève. */
   release?(): void;
@@ -54,7 +55,7 @@ export interface MinigameInfo {
 export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
   race: {
     title: 'Poursuite',
-    rules: ['Rattrapez-le avant la forêt ! Glissez à gauche ou à droite (ou ← →) pour changer de couloir.', 'Les obstacles vous ralentissent, les baies vous donnent de l’élan.', 'Tout près et dans son couloir, touchez l’écran (ou Espace) pour bondir.'],
+    rules: ['Rattrapez-le avant la forêt ! Votre ami suit la souris ; au doigt, glissez à gauche ou à droite (ou ← →).', 'Les obstacles vous ralentissent, les baies vous donnent de l’élan.', 'Tout près et dans son couloir, touchez l’écran, cliquez (ou Espace) pour bondir.'],
     needsFriend: true,
   },
   hide: {
@@ -64,7 +65,7 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
   },
   berries: {
     title: 'Baie perchée',
-    rules: ['Au signal, les baies tombent : déplacez le panier pour les attraper.', 'Laissez tomber les pommes de pin !', 'Vos baies vont au panier du ranch, pour le décorer.'],
+    rules: ['Une baie qui tremble va tomber : glissez le panier dessous.', 'Laissez tomber les pommes de pin !', 'Vos baies vont au panier du ranch, pour le décorer.'],
     needsFriend: false,
   },
 };

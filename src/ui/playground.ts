@@ -50,12 +50,12 @@ export class Playground {
     this.canvas.addEventListener('pointerdown', (event) => {
       event.preventDefault();
       this.canvas.setPointerCapture(event.pointerId);
-      if (this.stage) this.minigame?.press(this.stage.locate(event.clientX, event.clientY));
+      if (this.stage) this.minigame?.press(this.stage.locate(event.clientX, event.clientY), event.pointerType === 'touch');
     });
     this.canvas.addEventListener('pointermove', (event) => {
       if (this.stage) this.minigame?.move?.(this.stage.locate(event.clientX, event.clientY));
     });
-    this.canvas.addEventListener('pointerup', () => this.minigame?.release?.());
+    for (const type of ['pointerup', 'pointercancel'] as const) this.canvas.addEventListener(type, () => this.minigame?.release?.());
     const steer = (event: KeyboardEvent, isDown: boolean): void => {
       const direction = event.code === 'ArrowLeft' ? -1 : event.code === 'ArrowRight' ? 1 : 0;
       if (direction !== 0 && this.minigame) {
@@ -63,10 +63,7 @@ export class Playground {
         this.steering = [...(isDown ? [direction] : []), ...this.steering.filter((other) => other !== direction)] as (-1 | 1)[];
         this.minigame.steer?.(this.steering[0] ?? 0);
       }
-      else if (isDown && !event.repeat && ['Space', 'ArrowUp'].includes(event.code) && this.minigame && this.stage) {
-        this.minigame.press({ x: this.stage.width / 2, y: this.stage.height / 2 });
-        this.minigame.release?.();
-      }
+      else if (isDown && !event.repeat && ['Space', 'ArrowUp'].includes(event.code) && this.minigame && this.stage) this.minigame.press({ x: this.stage.width / 2, y: this.stage.height / 2 });
       else return;
       event.preventDefault();
     };
@@ -78,6 +75,8 @@ export class Playground {
   update(dt: number): void {
     this.followSearch();
     const { minigame, stage } = this;
+    // Pendant le jeu, c'est le Pokémon ou le panier qui tient lieu de pointeur.
+    this.canvas.classList.toggle('is-playing', minigame !== null && !minigame.outcome);
     if (!minigame || !stage) return;
     stage.fit();
     for (let left = Math.min(dt, 0.1); left > 0 && !minigame.outcome; left -= MAX_STEP) minigame.update(Math.min(left, MAX_STEP));

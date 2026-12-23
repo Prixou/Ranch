@@ -27,6 +27,18 @@ export interface CreaturePose {
   clip?: Rect;
 }
 
+/** Façon de poser une image. */
+export interface Placement {
+  scale?: number;
+  angle?: number;
+  /** Point autour duquel elle tourne : 0 = sa base, 1 = son sommet. */
+  pivot?: number;
+  /** Écrasement : positif, elle s'aplatit ; négatif, elle s'étire. */
+  squash?: number;
+  /** Lignes de l'image masquées, à partir du haut. */
+  crop?: number;
+}
+
 /** Scène d'un mini-jeu : un petit écran en pixels entiers, dessiné avec les images du ranch. */
 export class Stage {
   /** Taille visible, en pixels de jeu. */
@@ -146,16 +158,22 @@ export class Stage {
   }
 
   /** Décor ou objet posé en (x, y), au milieu de sa base. `sink` : pixels du bas de l'image enfoncés dans le sol. */
-  item(def: ItemDef | undefined, x: number, y: number, { scale = 1, angle = 0, sink = 0 } = {}): Rect {
+  item(def: ItemDef | undefined, x: number, y: number, { sink = 0, ...placement }: Placement & { sink?: number } = {}): Rect {
     if (!def) return { x, y, width: 0, height: 0 };
     const sheet = this.sprites.item(def);
     const frame = sheet.frameRect(0, 'down');
-    return this.stamp(sheet.image, { ...frame, height: Math.max(1, frame.height - Math.round(sink)) }, x, y, def.scale * scale, angle);
+    return this.stamp(sheet.image, { ...frame, height: Math.max(1, frame.height - Math.round(sink)) }, x, y, { ...placement, scale: def.scale * (placement.scale ?? 1) });
   }
 
-  image(image: LoadedImage | null, x: number, y: number, { scale = 1, angle = 0 } = {}): Rect {
+  image(image: LoadedImage | null, x: number, y: number, placement: Placement = {}): Rect {
     if (!image) return { x, y, width: 0, height: 0 };
-    return this.stamp(image.bitmap, { x: 0, y: 0, width: image.width, height: image.height }, x, y, scale, angle);
+    return this.stamp(image.bitmap, { x: 0, y: 0, width: image.width, height: image.height }, x, y, placement);
+  }
+
+  /** Petit carré de couleur : feuille, éclat, poussière. */
+  speck(color: string, x: number, y: number, size: number): void {
+    this.context.fillStyle = color;
+    this.context.fillRect(this.snap(x - size / 2), this.snap(y - size / 2), size, size);
   }
 
   emote(kind: EmoteKind, x: number, y: number, alpha = 1): void {
@@ -181,17 +199,18 @@ export class Stage {
     context.restore();
   }
 
-  private stamp(image: CanvasImageSource, source: Rect, x: number, y: number, scale: number, angle: number): Rect {
+  private stamp(image: CanvasImageSource, source: Rect, x: number, y: number, { scale = 1, angle = 0, pivot = 0, squash = 0, crop = 0 }: Placement): Rect {
     const { context } = this;
-    const [width, height] = [source.width * scale, source.height * scale];
+    const [width, height] = [source.width * scale * (1 + squash), (source.height - crop) * scale * (1 - squash)];
+    const [from, rows] = [source.y + crop, source.height - crop];
     const box = { x: this.snap(x - width / 2), y: this.snap(y - height), width, height };
     if (angle === 0) {
-      context.drawImage(image, source.x, source.y, source.width, source.height, box.x, box.y, width, height);
+      context.drawImage(image, source.x, from, source.width, rows, box.x, box.y, width, height);
     } else {
       context.save();
-      context.translate(this.snap(x), this.snap(y));
+      context.translate(this.snap(x), this.snap(y - height * pivot));
       context.rotate(angle);
-      context.drawImage(image, source.x, source.y, source.width, source.height, -width / 2, -height, width, height);
+      context.drawImage(image, source.x, from, source.width, rows, -width / 2, -height * (1 - pivot), width, height);
       context.restore();
     }
     return box;

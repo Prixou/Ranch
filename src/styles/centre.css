@@ -426,6 +426,10 @@
   outline: none;
 }
 
+.play__canvas.is-playing {
+  cursor: none;
+}
+
 .play__bar {
   position: fixed;
   inset: 0 0 auto;

@@ -29,6 +29,11 @@ const ALERT_RANGE = 82;
 /** Trop loin devant, il ralentit pour narguer : on ne le perd jamais de vue bien longtemps. */
 const TEASE_RANGE = 185;
 const LEAP_TIME = 0.32;
+/** Un bond parti un rien trop tôt compte encore, en secondes. */
+const LEAP_GRACE = 0.16;
+const LEAP_HEIGHT = 20;
+/** Écart maximal avec le milieu du sentier, quand l'ami suit la souris. */
+const ROAM = LANE_WIDTH + 6;
 const PARTY_TIME = 1.5;
 /** Part du chemin parcourue par le sauvage quand on l'attrape. */
 const GOLD_SHARE = 0.37;
@@ -125,10 +130,12 @@ export class Chase implements Minigame {
   private rollIn: number;
   private hits = 0;
   /** Bond en cours, et s'il a atteint son but. */
-  private leap: { age: number; from: Point; isCatch: boolean } | null = null;
+  private leap: { age: number; from: Point & { z: number }; isCatch: boolean } | null = null;
   private endedAt: number | null = null;
   private shout: { text: string; age: number; color: string } | null = null;
   private steering = 0;
+  /** Où la souris veut l'ami, en écart avec le milieu du sentier ; `null` au doigt et au clavier. */
+  private aim: number | null = null;
   /** Départ du geste en cours, et s'il a déjà fait changer de couloir. */
   private held: { x: number; hasSwiped: boolean } | null = null;
 
@@ -189,15 +196,18 @@ export class Chase implements Minigame {
 
   // ── Gestes ─────────────────────────────────────────────────────────────────
 
-  press({ x }: Point): void {
-    this.held = { x, hasSwiped: false };
+  /** Au doigt, on attend de savoir s'il glisse ou s'il touche ; à la souris, le bond part aussitôt. */
+  press({ x }: Point, isTouch = false): void {
+    if (isTouch) this.held = { x, hasSwiped: false };
+    else this.pounce();
   }
 
-  /** Doigt posé : chaque glissement change de couloir. Souris libre : l'ami suit le pointeur. */
+  /** Doigt posé : chaque glissement change de couloir. Souris : l'ami la suit sans à-coup, même entre deux couloirs. */
   move({ x }: Point): void {
     const { held } = this;
     if (!held) {
-      this.friend.lane = clamp(Math.round((x - this.setup.stage.width / 2) / LANE_WIDTH) + 1, 0, 2);
+      this.aim = clamp(x - this.setup.stage.width / 2, -ROAM, ROAM);
+      this.friend.lane = clamp(Math.round(this.aim / LANE_WIDTH) + 1, 0, 2);
       return;
     }
     const slide = x - held.x;
@@ -212,28 +222,46 @@ export class Chase implements Minigame {
   }
 
   steer(direction: -1 | 0 | 1): void {
-    if (direction !== this.steering) this.shift(direction);
+    if (direction !== 0 && direction !== this.steering) this.shift(direction);
     this.steering = direction;
   }
 
   private shift(direction: number): void {
+    this.aim = null;
     this.friend.lane = clamp(this.friend.lane + direction, 0, 2);
   }
 
   private pounce(): void {
     const { friend } = this;
     if (this.time < READY_TIME || this.endedAt !== null || this.leap || friend.stumble > 0) return;
-    const isCatch = this.isAligned && this.gap <= this.reach;
-    this.leap = { age: 0, from: { x: friend.x, y: friend.d }, isCatch };
+    this.leap = { age: 0, from: { x: friend.x, y: friend.d, z: 0 }, isCatch: false };
     this.setup.play('pickup', 1.2, 0.6);
-    if (isCatch) {
-      this.endedAt = this.time;
-      this.setup.play('bell', 1.2, 0.7);
-      this.say('Attrapé !', '#ffe873');
-    } else if (this.gap < SCARE_RANGE) {
-      this.wild.boost = 70;
-      this.say('Raté !', '#ffd0c8');
-    }
+    if (this.canCatch) this.grab();
+  }
+
+  private get canCatch(): boolean {
+    return this.isAligned && this.gap <= this.reach;
+  }
+
+  private grab(): void {
+    const { friend } = this;
+    this.leap = { age: 0, from: { x: friend.x, y: friend.d, z: this.leapHeight }, isCatch: true };
+    this.endedAt = this.time;
+    this.setup.play('bell', 1.2, 0.7);
+    this.say('Attrapé !', '#ffe873');
+  }
+
+  private get leapHeight(): number {
+    if (!this.leap) return 0;
+    const progress = Math.min(1, this.leap.age / LEAP_TIME);
+    return this.leap.from.z * (1 - progress) + Math.sin(progress * Math.PI) * LEAP_HEIGHT;
+  }
+
+  private miss(): void {
+    this.leap = null;
+    if (this.gap >= SCARE_RANGE) return;
+    this.wild.boost = 70;
+    this.say('Raté !', '#ffd0c8');
   }
 
   // ── Course ─────────────────────────────────────────────────────────────────
@@ -244,7 +272,8 @@ export class Chase implements Minigame {
     if (this.time < READY_TIME || this.outcome) return;
     if (this.leap) {
       this.leap.age += dt;
-      if (!this.leap.isCatch && this.leap.age > LEAP_TIME) this.leap = null;
+      if (!this.leap.isCatch && this.leap.age < LEAP_GRACE && this.canCatch) this.grab();
+      else if (!this.leap.isCatch && this.leap.age > LEAP_TIME) this.miss();
     }
     if (this.endedAt !== null) {
       if (!this.leap?.isCatch) this.wild.d += this.wildSpeed * dt;
@@ -257,16 +286,16 @@ export class Chase implements Minigame {
     if (this.wild.d >= TRACK_LENGTH) this.endedAt = this.time;
   }
 
-  private advance(body: Runner, speed: number, dt: number): void {
+  private advance(body: Runner, speed: number, dt: number, target = laneX(body.lane)): void {
     body.stumble = Math.max(0, body.stumble - dt);
     body.boost *= Math.exp(-dt / 0.6);
     body.d += (body.stumble > 0 ? speed * 0.4 : speed + body.boost) * dt;
-    body.x += (laneX(body.lane) - body.x) * (1 - Math.exp(-dt / LANE_TIME));
+    body.x += (target - body.x) * (1 - Math.exp(-dt / LANE_TIME));
   }
 
   private runFriend(dt: number): void {
     const { friend } = this;
-    this.advance(friend, this.friendSpeed, dt);
+    this.advance(friend, this.friendSpeed, dt, this.aim ?? undefined);
     friend.d = Math.min(friend.d, this.wild.d - NEAREST);
     for (const obstacle of this.obstacles) {
       if (obstacle.isHit || Math.abs(obstacle.d - friend.d) > 9 || Math.abs(laneX(obstacle.lane) - friend.x) > 23) continue;
@@ -423,6 +452,8 @@ export class Chase implements Minigame {
       // Avant le signal, il se retourne pour vous narguer.
       stage.creature({ species, variant: record.variant, x, y, alpha, state: isParty ? 'happy' : isRunning ? 'walk' : 'idle', facing: isRunning ? FACING.up : FACING.down, time: this.time * (isRunning ? 1.9 : 1) });
       if (isParty) stage.emote('heart', x, y - 40);
+      // Le moment de bondir se lit sur lui, sans quitter la course des yeux.
+      else if (this.canCatch && this.endedAt === null) stage.text('▼', x, y - 42 - Math.abs(Math.sin(this.time * 9)) * 4, { size: 20, color: '#ffe873' });
       else if (this.alarm > 0) stage.emote('surprise', x, y - 38);
     });
   }
@@ -440,7 +471,7 @@ export class Chase implements Minigame {
     const isRunning = this.time >= READY_TIME && !isParty && this.endedAt === null;
     stand(y + 0.5, () => {
       stage.shadow(x, y, 12);
-      stage.creature({ species, variant: record.variant, x, y, z: Math.sin(progress * Math.PI) * 20, state: isParty ? 'happy' : isRunning || leap ? 'walk' : 'idle', facing: isParty ? FACING.down : FACING.up, time: this.time * (isRunning ? 1.9 : 1) });
+      stage.creature({ species, variant: record.variant, x, y, z: this.leapHeight, state: isParty ? 'happy' : isRunning || leap ? 'walk' : 'idle', facing: isParty ? FACING.down : FACING.up, time: this.time * (isRunning ? 1.9 : 1) });
       if (friend.stumble > 0) stage.emote('surprise', x, y - 38);
     });
   }
