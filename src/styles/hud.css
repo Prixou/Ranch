@@ -135,6 +135,21 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Saison et temps qu'il fait. */
+.nameplate__sky {
+  display: flex;
+  gap: 14px;
+  padding: 0 20px 9px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.nameplate__part {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
 /* ── Visiteurs ─────────────────────────────────────────────────────────────── */
 
 .visitors {
@@ -227,7 +242,9 @@
   display: grid;
   gap: 8px;
   width: 292px;
+  max-height: calc(100dvh - 92px);
   padding: 14px;
+  overflow-y: auto;
 }
 
 /* ── Barre d'outils et messages ────────────────────────────────────────────── */

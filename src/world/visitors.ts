@@ -2,7 +2,7 @@ import { isAvailable, switchState } from '../ai/brain';
 import type { SpriteBank } from '../assets/bank';
 import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
-import { chance, createUid, distance, pick, randomBetween } from '../core/math';
+import { chance, createUid, distance, pick, randomBetween, weighted } from '../core/math';
 import { RARITIES, type Acquaintance, type CreatureRecord, type GameContent, type Point, type Rarity, type SpeciesDef, type VisitRecord } from '../core/types';
 import type { Actor } from './actor';
 import type { World } from './world';
@@ -221,7 +221,7 @@ export class Visitors {
   }
 
   private appeal(species: SpeciesDef): number {
-    const novelty = this.isMet(species.id) ? 1 : NOVELTY;
+    const novelty = (this.isMet(species.id) ? 1 : NOVELTY) * this.world.sky.appeal(species);
     // Sans cycle jour et nuit, il fait toujours jour : chaque espèce peut alors venir à toute heure.
     if (!this.world.ambience) return novelty;
     const moment = this.momentOf(species);
@@ -270,14 +270,4 @@ function randomEdge({ width, height }: Size): Point {
 function nearestEdge({ x, y }: Point, { width, height }: Size): Point {
   const edges: Point[] = [{ x, y: 0 }, { x: width, y }, { x, y: height }, { x: 0, y }];
   return edges.reduce((best, edge) => (distance(edge, { x, y }) < distance(best, { x, y }) ? edge : best));
-}
-
-function weighted<Item>(items: readonly Item[], weigh: (item: Item) => number): Item | undefined {
-  const weights = items.map(weigh);
-  let draw = Math.random() * weights.reduce((sum, weight) => sum + weight, 0);
-  for (const [index, weight] of weights.entries()) {
-    draw -= weight;
-    if (draw < 0) return items[index];
-  }
-  return undefined;
 }

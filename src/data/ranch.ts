@@ -13,12 +13,12 @@ import {
   type RanchConfig,
   type SoundId,
   type TileKind,
-  type Tint,
   type UiIcon,
   type VisitorsConfig,
 } from '../core/types';
 import type { Diagnostics } from './diagnostics';
 import { Reader } from './reader';
+import { readSeasons, readTints, readWeather } from './sky';
 
 export const RANCH_FILE = 'data/ranch_config.json';
 
@@ -98,6 +98,8 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics): RanchC
     evolution: readEvolution(root.child('evolution')),
     eggs: readEggs(root.child('eggs')),
     gifts: readGifts(root.child('gifts')),
+    seasons: readSeasons(root.child('seasons')),
+    weather: readWeather(root.child('weather'), (reader) => readSpan(reader, [90, 210])),
     starters: root.texts('starters'),
     nicknames: root.texts('nicknames'),
     dayNight: readDayNight(root.child('dayNight')),
@@ -256,19 +258,13 @@ function readVisitors(reader: Reader): VisitorsConfig {
 function readDayNight(reader: Reader): DayNightConfig {
   const hour = { min: 0, max: 24 };
   const night = reader.child('night');
-  const tints = reader.children('tints').map((tint): Tint => {
-    const color = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(tint.text('color', '#ffffff'));
-    if (!color) tint.warn('« color » doit s’écrire "#rrggbb"');
-    const channel = (index: number): number => parseInt(color?.[index] ?? 'ff', 16);
-    return { hour: tint.number('hour', 0, hour), color: [channel(1), channel(2), channel(3)] };
-  });
   return {
     enabled: reader.flag('enabled', true),
     dayLengthSeconds: reader.number('dayLengthSeconds', 600, { min: 10, max: 86400 }),
     startHour: reader.number('startHour', 9, hour),
     nightFrom: night.number('from', 21, hour),
     nightTo: night.number('to', 6, hour),
-    tints: tints.sort((a, b) => a.hour - b.hour),
+    tints: readTints(reader),
   };
 }
 

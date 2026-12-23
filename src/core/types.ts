@@ -92,6 +92,8 @@ export interface ItemDef {
   shadowRadius: number;
   /** Rotation de teinte en degrés : décline un même PNG en plusieurs couleurs. */
   hueShift: number;
+  /** Image à la place de `sprite.file`, saison par saison. */
+  seasonal: Record<string, string>;
 }
 
 export interface FoodDef extends ItemDef {
@@ -125,7 +127,7 @@ export interface DecorDef extends ItemDef {
   use: DecorUse | null;
 }
 
-export const LEISURE_ACTIONS = ['nap', 'sit', 'warm', 'dance', 'admire', 'sniff', 'snack', 'hide'] as const;
+export const LEISURE_ACTIONS = ['nap', 'sit', 'warm', 'dance', 'admire', 'sniff', 'snack', 'hide', 'shelter'] as const;
 export type LeisureAction = (typeof LEISURE_ACTIONS)[number];
 
 export interface DecorUse {
@@ -134,6 +136,8 @@ export interface DecorUse {
   types: string[];
   /** Attrait par rapport aux autres décorations (1 = normal). */
   appeal: number;
+  /** On vient aussi s'y abriter de la pluie. */
+  isShelter: boolean;
   spots: UseSpot[];
 }
 
@@ -169,7 +173,7 @@ export type TileKind = (typeof TILE_KINDS)[number];
 export const EMOTES = ['heart', 'zzz', 'music', 'hungry', 'surprise'] as const;
 export type EmoteKind = (typeof EMOTES)[number];
 
-export const SOUND_IDS = ['pet', 'pickup', 'drop', 'eat', 'bell', 'evolve', 'hatch'] as const;
+export const SOUND_IDS = ['pet', 'pickup', 'drop', 'eat', 'bell', 'evolve', 'hatch', 'rain', 'wind', 'thunder'] as const;
 export type SoundId = (typeof SOUND_IDS)[number];
 
 export type UiIcon = 'hand' | 'bell' | 'camera' | 'decor';
@@ -273,6 +277,59 @@ export interface GiftsConfig {
   souvenirChance: number;
 }
 
+/** Petites images qui traversent l'écran : pluie, neige, feuilles, lucioles… */
+export interface ParticleDef extends ItemDef {
+  /** Nombre visible sur 640 × 400 pixels du monde. */
+  count: number;
+  /** Vitesses vers le bas et vers la droite, en pixels par seconde. */
+  fall: number;
+  drift: number;
+  /** Ampleur du balancement, en pixels. */
+  sway: number;
+  opacity: number;
+  when: 'any' | 'day' | 'night';
+  /** Brille dans le noir : la teinte de la nuit ne l'assombrit pas. */
+  glows: boolean;
+  /** Impact au sol. */
+  splash: ItemDef | null;
+}
+
+export interface SeasonDef {
+  id: string;
+  name: string;
+  icon: string | null;
+  message: string;
+  /** Types de visiteurs plus fréquents. */
+  types: string[];
+  tileFiles: Partial<Record<TileKind, string>>;
+  /** Lumière de la saison, heure par heure ; vide = celle de « dayNight ». */
+  tints: Tint[];
+  /** Part relative de chaque temps. */
+  weather: Record<string, number>;
+  /** Ce qui flotte dans l'air en temps normal, puis par grand vent. */
+  drift: ParticleDef | null;
+  gust: ParticleDef | null;
+}
+
+export interface WeatherDef {
+  id: string;
+  name: string;
+  icon: string | null;
+  nightIcon: string | null;
+  message: string;
+  /** Types qui adorent ce temps. */
+  types: string[];
+  tint: [number, number, number];
+  growth: number;
+  isWet: boolean;
+  isCold: boolean;
+  /** Le vent emporte ce que la saison lui donne (`gust`). */
+  isWindy: boolean;
+  hasLightning: boolean;
+  sound: SoundId | null;
+  particles: ParticleDef | null;
+}
+
 export interface RanchConfig {
   name: string;
   tileSize: number;
@@ -297,6 +354,9 @@ export interface RanchConfig {
   evolution: { enabled: boolean; friendship: [number, number] };
   eggs: EggsConfig;
   gifts: GiftsConfig;
+  /** `days` : durée d'une saison, en jours du ranch. */
+  seasons: { enabled: boolean; days: number; list: SeasonDef[] };
+  weather: { enabled: boolean; everySeconds: [number, number]; list: WeatherDef[] };
   starters: string[];
   nicknames: string[];
   dayNight: DayNightConfig;
@@ -309,6 +369,18 @@ export interface GameContent {
   species: Map<string, SpeciesDef>;
   items: ItemCatalog;
   ranch: RanchConfig;
+}
+
+/** Le ciel tel qu'il est sauvegardé. */
+export interface SkyRecord {
+  season: string;
+  /** Jour où la saison a commencé. */
+  since: number;
+  weather: string;
+  /** Secondes avant le prochain changement de temps. */
+  remaining: number;
+  /** Temps déjà rencontrés. */
+  known: string[];
 }
 
 // ── Créatures du joueur ──────────────────────────────────────────────────────

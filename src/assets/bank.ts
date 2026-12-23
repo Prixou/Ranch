@@ -83,6 +83,8 @@ export class SpriteBank {
   private readonly remotePending = new Map<string, Promise<SpriteSheet | null>>();
   private readonly remoteFailed = new Set<string>();
   private pokeballSheet: SpriteSheet | null = null;
+  /** Saison dont les décors et le sol portent les couleurs ; `null` = images de toute l'année. */
+  season: string | null = null;
 
   private constructor(
     private readonly content: GameContent,
@@ -115,7 +117,7 @@ export class SpriteBank {
       }),
     ]);
 
-    for (const folder of ['creatures/', 'environment/', 'items/', 'ui/']) diagnostics.forget(folder);
+    for (const folder of ['creatures/', 'environment/', 'items/', 'ui/', 'weather/']) diagnostics.forget(folder);
     for (const path of paths) {
       if (!bank.images.has(path)) diagnostics.error(path, loader.problemWith(path));
     }
@@ -309,10 +311,13 @@ export class SpriteBank {
 
   /** Image d'un objet ou d'un décor ; damier si le fichier manque. */
   item(item: ItemDef): SpriteSheet {
-    const key = `item/${item.sprite.file}/${item.hueShift}/${item.id}`;
+    const dressed = this.season === null ? undefined : item.seasonal[this.season];
+    // Image de saison absente du dossier : celle de toute l'année la remplace.
+    const file = dressed && this.images.has(dressed) ? dressed : item.sprite.file;
+    const key = `item/${file}/${item.hueShift}/${item.id}`;
     let sheet = this.sheets.get(key);
     if (!sheet) {
-      sheet = this.buildSheet(item.sprite.file, item.sprite);
+      sheet = this.buildSheet(file, item.sprite);
       if (item.hueShift !== 0 && !sheet.isMissing) sheet = sheet.withImage(shiftDominantHue(sheet.image, item.hueShift));
       this.sheets.set(key, sheet);
     }
@@ -327,7 +332,15 @@ export class SpriteBank {
     return this.optional(this.content.ranch.icons[name]);
   }
 
+  /** Image quelconque citée par ranch_config.json (icône de saison ou de temps). */
+  picture(path: string | null): LoadedImage | null {
+    return this.optional(path);
+  }
+
   tile(kind: TileKind): LoadedImage | null {
+    const season = this.content.ranch.seasons.list.find(({ id }) => id === this.season);
+    const dressed = this.optional(season?.tileFiles[kind] ?? null);
+    if (dressed) return dressed;
     return this.optional(this.content.ranch.tileFiles[kind]);
   }
 
@@ -439,7 +452,13 @@ export class SpriteBank {
 
   private allItems(): ItemDef[] {
     const { foods, toys, eggs, gifts, decorations } = this.content.items;
-    return [...foods, ...toys, ...eggs, ...gifts, ...decorations.values()];
+    return [...foods, ...toys, ...eggs, ...gifts, ...decorations.values(), ...this.particles()];
+  }
+
+  private particles(): ItemDef[] {
+    const { seasons, weather } = this.content.ranch;
+    const all = [...seasons.list.flatMap(({ drift, gust }) => [drift, gust]), ...weather.list.map(({ particles }) => particles)];
+    return all.flatMap((particles) => (particles ? [particles, ...(particles.splash ? [particles.splash] : [])] : []));
   }
 
   /** Liste sans doublon de tous les fichiers locaux cités par les registres. */
@@ -449,7 +468,9 @@ export class SpriteBank {
     for (const kind of TILE_KINDS) paths.add(ranch.tileFiles[kind]);
     for (const kind of EMOTES) if (ranch.emotes[kind]) paths.add(ranch.emotes[kind]);
     for (const path of Object.values(ranch.icons)) if (path) paths.add(path);
-    for (const item of this.allItems()) paths.add(item.sprite.file);
+    for (const item of this.allItems()) for (const file of [item.sprite.file, ...Object.values(item.seasonal)]) paths.add(file);
+    for (const { icon, tileFiles } of ranch.seasons.list) for (const file of [icon, ...Object.values(tileFiles)]) if (file) paths.add(file);
+    for (const { icon, nightIcon } of ranch.weather.list) for (const file of [icon, nightIcon]) if (file) paths.add(file);
     for (const def of species.values()) {
       if (def.dex !== null) continue;
       const folder = speciesFolder(def.id);

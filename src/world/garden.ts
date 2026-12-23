@@ -73,8 +73,9 @@ export class Garden {
     this.absence = 0;
   }
 
-  update(dt: number): void {
-    this.grow(this.world.decor, dt);
+  /** `growing` : temps ressenti par les arbres, plus long sous la pluie. */
+  update(dt: number, growing = dt): void {
+    this.grow(this.world.decor, growing);
     if (this.harvested > 0 || this.hintIn <= 0) return;
     this.hintIn -= dt;
     if (this.hintIn <= 0 && this.world.decor.some(isRipe)) this.events.emit('harvestReady', undefined);

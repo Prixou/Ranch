@@ -1,5 +1,5 @@
 import { lerp } from '../core/math';
-import type { DayNightConfig } from '../core/types';
+import type { DayNightConfig, Tint } from '../core/types';
 
 /** Horloge du ranch : fait défiler les heures et donne la teinte de l'ambiance. */
 export class DayClock {
@@ -33,9 +33,9 @@ export class DayClock {
     return `${String(Math.floor(minutes / 60) % 24).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
   }
 
-  /** Couleur à multiplier sur l'image (blanc = plein jour), interpolée entre les deux repères voisins. */
-  get tint(): [number, number, number] {
-    const { tints } = this.config;
+  /** Couleur à multiplier sur l'image (blanc = plein jour), interpolée entre les deux repères voisins. `seasonal` : lumière propre à la saison. */
+  tint(seasonal: readonly Tint[] = []): [number, number, number] {
+    const tints = seasonal.length > 0 ? seasonal : this.config.tints;
     const last = tints.at(-1);
     if (!last) return [255, 255, 255];
     const nextIndex = tints.findIndex((tint) => tint.hour > this.hour);

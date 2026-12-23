@@ -20,6 +20,17 @@ export function pick<T>(list: readonly T[]): T | undefined {
   return list[Math.floor(Math.random() * list.length)];
 }
 
+/** Tire un élément au hasard, à proportion de son poids. */
+export function weighted<Item>(items: readonly Item[], weigh: (item: Item) => number): Item | undefined {
+  const weights = items.map(weigh);
+  let draw = Math.random() * weights.reduce((sum, weight) => sum + weight, 0);
+  for (const [index, weight] of weights.entries()) {
+    draw -= weight;
+    if (draw < 0) return items[index];
+  }
+  return undefined;
+}
+
 /** Générateur pseudo-aléatoire à graine : le décor semé est identique à chaque lancement. */
 export function seededRandom(seed: number): () => number {
   let state = seed >>> 0;

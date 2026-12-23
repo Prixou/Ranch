@@ -134,6 +134,50 @@
       { "hour": 22, "color": "#a6b2e6" }
     ]
   },
+  "seasons": {
+    "_aide": "« days » : durée d'une saison en jours du ranch. « weather » : part relative de chaque temps. « drift » flotte dans l'air en temps normal, « gust » quand le vent se lève.",
+    "enabled": true,
+    "days": 3,
+    "list": [
+      { "id": "spring", "name": "Printemps", "message": "Les arbres se couvrent de fleurs.", "types": ["Plante", "Fée"],
+        "tiles": { "ground": "environment/seasons/ground_tile_spring.png" },
+        "weather": { "clear": 45, "rain": 30, "wind": 16, "fog": 9 },
+        "drift": { "file": "weather/petal.png", "mode": "strip", "frameWidth": 5, "frameHeight": 5, "fps": 3, "count": 7, "fall": 16, "drift": -12, "sway": 14 },
+        "gust": { "file": "weather/petal.png", "mode": "strip", "frameWidth": 5, "frameHeight": 5, "fps": 6, "count": 60, "fall": 38, "drift": -130, "sway": 16 } },
+      { "id": "summer", "name": "Été", "message": "Les nuits se remplissent de lucioles.", "types": ["Feu", "Insecte"],
+        "weather": { "clear": 58, "storm": 20, "rain": 10, "wind": 12 },
+        "drift": { "file": "weather/firefly.png", "mode": "strip", "frameWidth": 9, "frameHeight": 9, "fps": 3, "count": 16, "fall": 2, "drift": 3, "sway": 26, "when": "night", "glows": true },
+        "gust": { "file": "weather/green_leaf.png", "mode": "strip", "frameWidth": 8, "frameHeight": 8, "fps": 7, "count": 26, "fall": 36, "drift": -140, "sway": 18 } },
+      { "id": "autumn", "name": "Automne", "message": "Les feuilles roussissent et s’envolent.", "types": ["Spectre", "Sol"],
+        "tiles": { "ground": "environment/seasons/ground_tile_autumn.png" },
+        "weather": { "clear": 32, "rain": 26, "wind": 26, "fog": 16 },
+        "drift": { "file": "weather/leaf.png", "mode": "strip", "frameWidth": 8, "frameHeight": 8, "fps": 4, "count": 7, "fall": 22, "drift": -14, "sway": 16 },
+        "gust": { "file": "weather/leaf.png", "mode": "strip", "frameWidth": 8, "frameHeight": 8, "fps": 7, "count": 48, "fall": 40, "drift": -140, "sway": 18 } },
+      { "id": "winter", "name": "Hiver", "message": "La neige recouvre le ranch.", "types": ["Glace", "Acier"],
+        "tiles": { "ground": "environment/seasons/ground_tile_winter.png", "path": "environment/seasons/path_tile_winter.png", "water": "environment/seasons/water_tile_winter.png" },
+        "tints": [{ "hour": 0, "color": "#a6b2e6" }, { "hour": 5, "color": "#acb3e3" }, { "hour": 7, "color": "#f3d9e4" }, { "hour": 9, "color": "#ffffff" }, { "hour": 15.5, "color": "#ffffff" }, { "hour": 17.5, "color": "#fde6ea" }, { "hour": 19, "color": "#eecbdd" }, { "hour": 20.5, "color": "#bab4df" }, { "hour": 22, "color": "#a6b2e6" }],
+        "weather": { "clear": 40, "snow": 46, "fog": 14 },
+        "gust": { "file": "weather/snowflake.png", "mode": "strip", "frameWidth": 7, "frameHeight": 7, "fps": 0, "count": 80, "fall": 50, "drift": -120, "sway": 10 } }
+    ]
+  },
+  "weather": {
+    "_aide": "Le temps change toutes les « everySeconds ». Les « types » cités l'adorent : ils passent plus souvent et sautent de joie. « growth » accélère les baies ; « wet » donne envie de s'abriter, « cold » de se réchauffer.",
+    "enabled": true,
+    "everySeconds": { "min": 90, "max": 210 },
+    "list": [
+      { "id": "clear", "name": "Beau temps", "nightIcon": "ui/weather_night.png" },
+      { "id": "rain", "name": "Pluie", "message": "Voilà la pluie : les baies poussent deux fois plus vite.", "types": ["Eau", "Électrik", "Insecte"], "tint": "#ccd8ea", "growth": 2, "wet": true, "sound": "rain",
+        "particles": { "file": "weather/raindrop.png", "count": 95, "fall": 460, "drift": -115, "splash": { "file": "weather/splash.png", "mode": "strip", "frameWidth": 9, "frameHeight": 5 } } },
+      { "id": "storm", "name": "Orage", "message": "L’orage gronde au loin : les baies poussent deux fois plus vite.", "types": ["Électrik", "Dragon", "Eau"], "tint": "#a9b2d2", "growth": 2, "wet": true, "lightning": true, "sound": "rain",
+        "particles": { "file": "weather/raindrop.png", "count": 150, "fall": 560, "drift": -140, "splash": { "file": "weather/splash.png", "mode": "strip", "frameWidth": 9, "frameHeight": 5 } } },
+      { "id": "snow", "name": "Neige", "message": "Il neige ! Un brasero serait le bienvenu.", "types": ["Glace", "Acier"], "tint": "#e6edf8", "cold": true,
+        "particles": { "file": "weather/snowflake.png", "mode": "strip", "frameWidth": 7, "frameHeight": 7, "fps": 0, "count": 95, "fall": 34, "drift": -9, "sway": 12 } },
+      { "id": "wind", "name": "Grand vent", "message": "Le vent se lève.", "types": ["Vol", "Dragon", "Plante"], "windy": true, "sound": "wind",
+        "particles": { "file": "weather/green_leaf.png", "mode": "strip", "frameWidth": 8, "frameHeight": 8, "fps": 7, "count": 26, "fall": 36, "drift": -140, "sway": 18 } },
+      { "id": "fog", "name": "Brume", "message": "La brume tombe sur le ranch.", "types": ["Spectre", "Ténèbres", "Psy"], "tint": "#e4e4f2",
+        "particles": { "file": "weather/fog.png", "count": 9, "fall": 1, "drift": 9, "sway": 14, "opacity": 0.85 } }
+    ]
+  },
   "icons": {
     "hand": "ui/tool_hand.png",
     "bell": "items/tool_bell.png",
@@ -154,6 +198,9 @@
     "eat": "audio/eat.wav",
     "bell": "audio/bell.wav",
     "evolve": "audio/evolve.wav",
-    "hatch": "audio/hatch.wav"
+    "hatch": "audio/hatch.wav",
+    "rain": "audio/rain.wav",
+    "wind": "audio/wind.wav",
+    "thunder": "audio/thunder.wav"
   }
 }

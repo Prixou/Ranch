@@ -4,7 +4,7 @@ import { AssetLoader } from './assets/loader';
 import { EventBus } from './core/events';
 import type { GameEvents, ToastTone } from './core/gameEvents';
 import { chance, createUid, distance, pick } from './core/math';
-import { plural } from './core/text';
+import { enumerate, plural } from './core/text';
 import type { CreatureLocation, CreatureRecord, DecorDef, DecorRecord, ExpansionDef, FoodDef, GameContent, Point, SpeciesDef, ToyDef } from './core/types';
 import { loadContent } from './data/content';
 import { Diagnostics } from './data/diagnostics';
@@ -81,6 +81,7 @@ export class Game {
     this.watchFamilies();
     this.watchGarden();
     this.watchGifts();
+    this.watchSky();
     const save = this.storage.read();
     this.unreadableSave = this.storage.unreadable;
     this.isFirstVisit = save === null && this.unreadableSave === null;
@@ -103,6 +104,8 @@ export class Game {
 
   update(dt: number): void {
     this.world.update(dt);
+    const { id, volume } = this.world.sky.sound;
+    this.audio.ambience(id, volume);
     this.renderer.camera.update(dt);
   }
 
@@ -376,6 +379,8 @@ export class Game {
   /** Applique au monde les agrandissements achetés. */
   private layOutRanch(): void {
     this.content = { ...this.original, ranch: expandRanch(this.original.ranch, this.world.garden.expansions) };
+    this.world.sky.configure(this.content.ranch);
+    this.sprites.season = this.world.sky.season?.id ?? null;
     this.world.applyContent(this.content, this.sprites);
     this.renderer.refresh(this.sprites);
   }
@@ -463,6 +468,7 @@ export class Game {
       eggs: this.world.nursery.snapshot(),
       garden: this.world.garden.snapshot(),
       gifts: this.world.gifts.snapshot(),
+      sky: this.world.sky.snapshot(),
     });
   }
 
@@ -483,9 +489,9 @@ export class Game {
 
   /** Nouvelle partie, avec ses premiers pensionnaires et un Pokédex à remplir ; seuls les réglages de confort restent. */
   startOver(): void {
-    const { dayNight, muted, formation } = this.settings;
+    const { dayNight, muted, formation, weather } = this.settings;
     this.restore(null);
-    this.changeSettings({ dayNight, muted, formation });
+    this.changeSettings({ dayNight, muted, formation, weather });
   }
 
   /** Faux dès qu'un autre onglet a repris la partie. */
@@ -503,6 +509,8 @@ export class Game {
   private restore(save: SaveFile | null): void {
     this.world.clear();
     this.select(null);
+    this.world.sky.restore(save?.sky ?? null, save?.clock.day ?? 1);
+    this.world.sky.enabled = save?.settings.weather ?? DEFAULT_SETTINGS.weather;
     this.world.garden.restore(save?.garden ?? null, save ? Math.max(0, (Date.now() - Date.parse(save.savedAt)) / 1000) || 0 : 0);
     this.layOutRanch();
     this.awaitsStarters = !save && this.content.species.size === 0;
@@ -588,6 +596,28 @@ export class Game {
         : 'L’outil Décorer les échange contre des décorations et de nouveaux terrains.';
       this.toast(`${plural(count, 'baie')} au panier ! ${use}`, 'rare');
     });
+  }
+
+  /** Annonce les saisons, et chaque temps la première fois qu'on le rencontre. */
+  private watchSky(): void {
+    this.events.on('seasonChanged', ({ season }) => {
+      this.dressForSeason();
+      this.toast(`${season.name} ! ${season.message}`.trim(), 'rare');
+      this.save();
+    });
+    this.events.on('weatherComing', ({ weather, isFirst }) => {
+      if (!isFirst || !weather.message) return;
+      this.toast(`${weather.message}${weather.types.length > 0 ? ` Les Pokémon ${enumerate(weather.types)} adorent ça.` : ''}`);
+    });
+    this.events.on('weatherChanged', () => this.world.weatherTurned());
+  }
+
+  /** Met le ranch aux couleurs de la saison, si elle a changé. */
+  private dressForSeason(): void {
+    const season = this.world.sky.season?.id ?? null;
+    if (this.sprites.season === season) return;
+    this.sprites.season = season;
+    this.renderer.changeSeason();
   }
 
   private watchGifts(): void {
@@ -688,6 +718,8 @@ export class Game {
 
   private applySettings(): void {
     this.world.ambience = this.settings.dayNight;
+    this.world.sky.enabled = this.settings.weather;
+    this.dressForSeason();
     this.world.gifts.prefersSouvenirs = this.settings.sandbox;
     this.audio.muted = this.settings.muted;
     this.events.emit('settingsChanged', undefined);

@@ -42,6 +42,16 @@ Les cœurs comptent : caresses et repas les remplissent peu à peu.
 
 Le Pokédex montre en silhouette les espèces jamais vues, avec un indice. Pour tout adopter librement, activez le **bac à sable** dans le menu Sauvegarde ; c'est le réglage des parties commencées avant l'arrivée des visiteurs.
 
+### Météo et saisons
+
+Le ranch change de couleurs tous les trois jours de jeu : cerisiers en fleurs au printemps, lucioles les nuits d'été, feuilles rousses en automne, neige en hiver. Le temps, lui, tourne toutes les quelques minutes : pluie, orage, grand vent, brume ou neige.
+
+- **Les visiteurs suivent le temps.** Les Eau aiment la pluie, les Glace la neige, les Spectre la brume… Ils passent alors bien plus souvent. Le Pokédex indique ce que préfère chaque espèce.
+- **Au ranch aussi, on réagit.** Ceux qui adorent ce temps sautent de joie ; sous la pluie, les autres s'abritent près des arbres et de la grange, et quand il neige, le brasero attire du monde.
+- **Sous la pluie, les baies poussent deux fois plus vite.**
+
+Le menu Sauvegarde permet de tout désactiver. Dans le bac à sable, il permet aussi de passer à la saison ou au temps suivant.
+
 ### Récolter, décorer, agrandir
 
 Les baies grossissent sur les arbres de l'enclos ; quand elles sont mûres, **un clic les met au panier**. Nourrir les créatures reste gratuit : le panier ne sert qu'à embellir le ranch, avec l'outil **Décorer**.
@@ -85,7 +95,7 @@ src/
 ├── core/          boucle de jeu, types, événements, calculs
 ├── data/          lecture et vérification des trois fichiers JSON
 ├── assets/        chargement par fetch(), découpe des planches, solutions de secours, sons
-├── world/         le ranch : terrain, chemins, créatures, objets, horloge
+├── world/         le ranch : terrain, chemins, créatures, objets, horloge, saisons et météo
 ├── ai/            machine à états des créatures, un fichier par comportement
 ├── render/        dessin : sol, tri en profondeur, ombres, caméra, repères de debug
 ├── input/         souris, doigt, clavier, et un fichier par outil
