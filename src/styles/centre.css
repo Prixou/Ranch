@@ -337,6 +337,14 @@
   font: 400 20px/1.15 var(--font-title);
 }
 
+.memories {
+  margin-top: 12px;
+}
+
+.memories .is-locked {
+  opacity: 0.55;
+}
+
 /* ── Promenade ─────────────────────────────────────────────────────────────── */
 
 /* Loin du ranch, ses commandes n'ont rien à faire à l'écran. */

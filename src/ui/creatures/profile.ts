@@ -8,6 +8,7 @@ import { confirmDialog } from '../dialogs';
 import { button, h, longDate, setText } from '../dom';
 import { hearts, updateHearts } from '../hearts';
 import { sheetIcon, speciesPortrait } from '../images';
+import { showMemories } from '../memories';
 import { chooseEvolution } from './evolution';
 import { describeActivity, describeEvolution, describeNeed, describeTrust } from './mood';
 
@@ -46,6 +47,7 @@ export class ProfileCard {
   private readonly since = h('p', { class: 'profile__since' });
   private readonly welcomeButton = button('Accueillir', () => this.welcome(), 'button button--primary');
   private readonly evolveButton = button('Faire évoluer', () => void this.evolve(), 'button button--primary');
+  private readonly memoriesButton = button('Souvenirs', () => this.record && showMemories(this.game, this.record.nickname));
   private readonly petButton = button('Caresser', () => this.pet());
   private readonly moveButton = button('', () => this.move());
   private readonly releaseButton = button('Relâcher…', () => void this.part(), 'button button--quiet');
@@ -71,7 +73,7 @@ export class ProfileCard {
       this.description,
       this.favorite,
       this.since,
-      h('div', { class: 'profile__actions' }, this.welcomeButton, this.evolveButton, this.petButton, this.moveButton, this.releaseButton),
+      h('div', { class: 'profile__actions' }, this.welcomeButton, this.evolveButton, this.petButton, this.memoriesButton, this.moveButton, this.releaseButton),
     );
     this.element.firstElementChild?.setAttribute('aria-label', 'Fermer la fiche');
 
@@ -133,7 +135,7 @@ export class ProfileCard {
     const dexLabel = species.dex !== null ? `#${String(species.dex).padStart(4, '0')} · ` : '';
     setText(this.species, `${dexLabel}${species.name} · ${labelTypes}`);
     this.rare.hidden = !record.variant;
-    this.mascot.hidden = !record.isMascot;
+    this.mascot.hidden = this.memoriesButton.hidden = !record.isMascot;
     this.portrait.classList.toggle('is-shiny', record.variant);
     setText(this.description, species.description);
     this.description.hidden = isWild || species.description === '';

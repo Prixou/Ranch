@@ -16,9 +16,9 @@ Le joueur est un humain que l'on ne voit jamais : tout se joue à la main, à la
 
 ## Le début de la partie
 
-La partie s'ouvre directement avec **Chenipan**, déjà au ranch, sans introduction. Il est **shiny** et **mascotte du centre** : il ne se relâche pas et ne se confie à aucune famille, et les parties déjà commencées l'accueillent aussi. Son histoire reste un mystère au départ.
+La partie s'ouvre directement avec **Chenipan**, déjà au ranch, sans introduction. Il est **shiny** et **mascotte du centre** : il ne se relâche pas et ne se confie à aucune famille, et les parties déjà commencées l'accueillent aussi.
 
-À venir : la raconter **au fil du temps**, par petits morceaux, à mesure que le centre grandit.
+Le ranch est **familial**, et le joueur le reprend. L'arrivée de Chenipan (l'éternuement en forêt, la baie trop haute, la caresse, l'épaule) se raconte en **cinq courts souvenirs**, un par niveau du centre du 1er au 5e, à relire dans sa fiche avec le bouton « Souvenirs ».
 
 Hormis lui, le ranch ouvre **vide** : ni arbres, ni visiteurs. Tout se débloque en améliorant le centre : arbres à planter au niveau 2, terrains déjà arborés aux niveaux 3, 6 et 9, visites de sauvages plus tard, avec l'encens de la fête foraine.
 

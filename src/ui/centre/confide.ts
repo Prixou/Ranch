@@ -7,6 +7,7 @@ import { amount } from '../coins';
 import { confirmDialog } from '../dialogs';
 import { h } from '../dom';
 import { speciesPortrait } from '../images';
+import { hasMemoryAt } from '../memories';
 import { familyPortrait } from './family';
 
 export const stars = (count: number): HTMLElement =>
@@ -89,7 +90,11 @@ function celebrate(game: Game, record: CreatureRecord, { request, stars: count, 
     h('p', { class: 'farewell__reputation' }, `Réputation : +${reputation}${newLevel ? ` · Le centre passe au niveau ${newLevel} !` : ''}`),
     h('form', { method: 'dialog', class: 'dialog__actions' }, h('button', { class: 'button button--primary' }, `Au revoir, ${record.nickname} !`)),
   );
-  dialog.addEventListener('close', () => dialog.remove());
+  dialog.addEventListener('close', () => {
+    dialog.remove();
+    const mascot = game.roster.all.find(({ isMascot }) => isMascot);
+    if (mascot && newLevel && hasMemoryAt(newLevel)) game.toast(`Un nouveau souvenir vous revient : il est dans la fiche de ${mascot.nickname}.`, 'rare');
+  });
   document.body.append(dialog);
   dialog.showModal();
 }

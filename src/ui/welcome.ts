@@ -10,7 +10,7 @@ export function welcome(game: Game, openPc: () => void = () => {}): void {
   const friends = game.roster.in(isConverted ? 'reserve' : 'active').slice(0, 4);
   const intro: Child[] = isConverted
     ? [h('p', {}, 'La Clairière est devenue un centre d’adoption ! Vos anciens Pokémon sont au PC, avec leurs cœurs et leurs surnoms. Faites revenir au ranch ceux que vous voulez.')]
-    : [h('p', {}, `Vous voilà responsable d’un centre d’adoption. ${first ? `${first.nickname} vous y attendait déjà. D’où vient-il ? Vous le découvrirez avec le temps.` : ''} Tout est encore nu : à vous de lui donner vie.`)];
+    : [h('p', {}, `Le ranch de votre famille devient un centre d’adoption, et c’est vous qui le reprenez. ${first ? `${first.nickname} vous accompagne.` : ''} Tout est encore nu : à vous de lui redonner vie.`)];
   const dialog = h(
     'dialog',
     { class: 'dialog', attrs: { 'aria-labelledby': 'welcome-title' } },
