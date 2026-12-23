@@ -384,7 +384,8 @@
   }
 
   .slot {
-    width: 62px;
+    flex: 0 1 62px;
+    width: auto;
   }
 
   .slot__label {

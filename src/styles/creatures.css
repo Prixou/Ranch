@@ -367,3 +367,20 @@
 .is-inspecting .column--left {
   display: none;
 }
+
+/* Téléphone debout : onglets resserrés, choix de l'espèce sur sa propre ligne. */
+@media (max-width: 440px) {
+  .tab {
+    padding-inline: 4px;
+    font-size: 18px;
+  }
+
+  .filters {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .filters__species {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}

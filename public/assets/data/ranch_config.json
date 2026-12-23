@@ -1,5 +1,5 @@
 {
-  "_aide": "Toutes les positions et tailles sont en cases (tuiles), depuis le coin haut gauche ; les décimales sont permises. y indique toujours le pied de l'objet.",
+  "_aide": "Toutes les positions et tailles sont en cases (tuiles), depuis le coin haut gauche ; les décimales sont permises. y indique toujours le pied de l’objet.",
   "name": "La Clairière",
   "map": {
     "tileSize": 32,
