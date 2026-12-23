@@ -1,5 +1,5 @@
-import type { Egg } from '../world/things';
-import type { SoundId, SpeciesDef } from './types';
+import type { Egg, Parcel } from '../world/things';
+import type { DecorDef, SoundId, SpeciesDef } from './types';
 
 export type ToastTone = 'info' | 'warning' | 'rare';
 
@@ -15,6 +15,9 @@ export interface GameEvents {
   harvestReady: undefined;
   berriesHarvested: { count: number; isFirst: boolean };
   berriesChanged: undefined;
+  /** Une créature vient de poser un paquet. */
+  giftBrought: { parcel: Parcel };
+  giftOpened: { parcel: Parcel; souvenir: DecorDef | undefined; berries: number; isNew: boolean };
   eggFound: { id: string };
   /** L'œuf vient de disparaître : à la partie d'accueillir le nouveau-né. */
   eggHatched: { egg: Egg };

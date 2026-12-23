@@ -32,6 +32,8 @@ interface Choice {
   icon?: HTMLElement;
   /** Prix en baies, affiché à la place du nom tant que l'objet n'est pas choisi. */
   price?: number;
+  /** Souvenir : nombre d'exemplaires encore à poser. */
+  stock?: number;
 }
 
 /** Barre d'outils du bas, surmontée des options de l'outil en main. */
@@ -119,8 +121,11 @@ export class Toolbar {
 
   private renderDecorations(): void {
     const { game, options } = this;
+    const { garden } = game.world;
     const scroll = options.scrollLeft;
-    const choices: Choice[] = game.decorations.map((item) => ({ id: item.id, label: item.name, icon: sheetIcon(game.sprites.item(item), CHOICE_ICON_SIZE), price: game.priceOf(item) }));
+    // Un souvenir dont tous les exemplaires sont posés s'efface du catalogue, sauf s'il est en main.
+    const available = game.decorations.filter((item) => item.cost !== null || garden.stockOf(item.id) > 0 || (!game.isTidying && item === game.decoration));
+    const choices: Choice[] = available.map((item) => ({ id: item.id, label: item.name, icon: sheetIcon(game.sprites.item(item), CHOICE_ICON_SIZE), price: game.priceOf(item), ...(garden.souvenirs.has(item.id) && { stock: garden.stockOf(item.id) }) }));
     this.fillOptions('Décorations', [{ id: TIDY, label: 'Ranger' }, ...choices], game.isTidying ? TIDY : game.decoration?.id, (decorId) => {
       game.isTidying = decorId === TIDY;
       if (game.isTidying) this.renderOptions();
@@ -173,8 +178,9 @@ export class Toolbar {
     options.hidden = choices.length < 2;
     options.setAttribute('aria-label', title);
     options.replaceChildren(
-      ...choices.map(({ id, label, icon, price }) => {
-        const isShort = price !== undefined && price > this.game.world.garden.berries;
+      ...choices.map(({ id, label, icon, price, stock }) => {
+        const isShort = stock === 0 || (price !== undefined && !stock && price > this.game.world.garden.berries);
+        const tag = stock !== undefined ? `×${stock}` : price ? String(price) : null;
         const text = price === undefined || id === current ? label : null;
         return h(
           'button',
@@ -182,12 +188,12 @@ export class Toolbar {
             type: 'button',
             class: `choice${isShort ? ' is-short' : ''}`,
             title: label,
-            attrs: { 'aria-pressed': String(id === current), 'aria-label': price ? `${label}, ${plural(price, 'baie')}` : label },
+            attrs: { 'aria-pressed': String(id === current), 'aria-label': stock !== undefined ? `${label}, ${stock} à poser` : price ? `${label}, ${plural(price, 'baie')}` : label },
             on: { click: () => onChoose(id) },
           },
           icon,
           text,
-          price ? h('span', { class: 'choice__price' }, String(price)) : null,
+          tag && h('span', { class: 'choice__price' }, tag),
         );
       }),
     );

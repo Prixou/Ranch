@@ -353,6 +353,11 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Qui offre ce cadeau. */
+.visitor__from {
+  font: 700 14px/1.2 var(--font-text);
+}
+
 /* ── Zoom ──────────────────────────────────────────────────────────────────── */
 
 .zoom {

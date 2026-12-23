@@ -438,8 +438,8 @@ export class SpriteBank {
   }
 
   private allItems(): ItemDef[] {
-    const { foods, toys, eggs, decorations } = this.content.items;
-    return [...foods, ...toys, ...eggs, ...decorations.values()];
+    const { foods, toys, eggs, gifts, decorations } = this.content.items;
+    return [...foods, ...toys, ...eggs, ...gifts, ...decorations.values()];
   }
 
   /** Liste sans doublon de tous les fichiers locaux cités par les registres. */

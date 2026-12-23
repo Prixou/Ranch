@@ -119,6 +119,8 @@ export interface DecorDef extends ItemDef {
   /** Rayon de la lueur nocturne, en pixels ; 0 = aucune. */
   glow: number;
   harvest: HarvestDef | null;
+  /** Types des créatures qui peuvent l'offrir en souvenir ; vide = jamais offerte. */
+  giftTypes: string[];
 }
 
 /** Baies qui poussent sur un décor. */
@@ -135,6 +137,8 @@ export interface ItemCatalog {
   toys: ToyDef[];
   /** Aspects possibles d'un œuf. */
   eggs: ItemDef[];
+  /** Aspects possibles d'un paquet cadeau. */
+  gifts: ItemDef[];
   decorations: Map<string, DecorDef>;
 }
 
@@ -238,6 +242,18 @@ export interface EggsConfig {
   shinyBoost: number;
 }
 
+export interface GiftsConfig {
+  enabled: boolean;
+  /** Paquets présents en même temps. */
+  max: number;
+  /** Amitié à partir de laquelle une créature offre des cadeaux. */
+  friendship: number;
+  everySeconds: [number, number];
+  /** Baies dans un paquet qui n'a pas de souvenir. */
+  berries: [number, number];
+  souvenirChance: number;
+}
+
 export interface RanchConfig {
   name: string;
   tileSize: number;
@@ -261,6 +277,7 @@ export interface RanchConfig {
   /** `friendship` : amitié demandée (sur 100) pour la première évolution d'une lignée, puis pour les suivantes. */
   evolution: { enabled: boolean; friendship: [number, number] };
   eggs: EggsConfig;
+  gifts: GiftsConfig;
   starters: string[];
   nicknames: string[];
   dayNight: DayNightConfig;
@@ -321,6 +338,8 @@ export interface EggRecord extends Point {
 /** Décoration posée par le joueur ; `paid` : baies rendues quand il la range. */
 export interface DecorRecord extends DecorPlacement {
   paid: number;
+  /** Offerte par une créature : une fois rangée, on peut la reposer. */
+  isSouvenir?: boolean;
 }
 
 export interface GardenRecord {
@@ -330,4 +349,15 @@ export interface GardenRecord {
   decor: DecorRecord[];
   /** Maturité des baies, de 0 à 1, par arbre (« id@x,y »). */
   trees: Record<string, number[]>;
+  /** Souvenirs reçus, et combien attendent d'être posés. */
+  souvenirs: Record<string, number>;
+}
+
+/** Paquet cadeau pas encore ouvert. */
+export interface GiftRecord extends Point {
+  itemId: string;
+  giverUid: string;
+  giverName: string;
+  berries: number;
+  souvenir: string | null;
 }

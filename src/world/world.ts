@@ -13,6 +13,7 @@ import { Actor } from './actor';
 import { DayClock } from './clock';
 import { colliders, placeDecor } from './decor';
 import { Garden } from './garden';
+import { Gifts } from './gifts';
 import { arrangeFormation, assignSlots, type Formation } from './formation';
 import { Nursery } from './nursery';
 import { GRAVITY, launchTowards, stepBody, type Body, type Material } from './physics';
@@ -56,6 +57,7 @@ export class World {
   readonly visitors: Visitors;
   readonly nursery: Nursery;
   readonly garden: Garden;
+  readonly gifts: Gifts;
   /** Endroit que regarde le joueur, si on le connaît : ses meilleures amies viennent l'y rejoindre. */
   attention: Point | null = null;
   /** Ambiance jour/nuit activée par le joueur. */
@@ -75,6 +77,7 @@ export class World {
     this.visitors = new Visitors(this, events, content, sprites);
     this.nursery = new Nursery(this, events, content, sprites);
     this.garden = new Garden(this, events);
+    this.gifts = new Gifts(this, events, content);
     this.build();
   }
 
@@ -86,6 +89,7 @@ export class World {
     this.visitors.configure(content, sprites);
     this.build();
     this.nursery.configure(content, sprites);
+    this.gifts.configure(content);
     for (const actor of this.actors) {
       actor.species = this.speciesOf(actor.record);
       if (actor.isAloft) continue;
@@ -102,6 +106,7 @@ export class World {
   rebuild(): void {
     this.build();
     this.nursery.configure(this.content, this.sprites);
+    this.gifts.configure(this.content);
     for (const actor of this.actors) {
       if (actor.isAloft) continue;
       if (!this.terrain.isWalkable(actor.x, actor.y)) switchState(actor, this, 'falling', { slot: this.terrain.nearestWalkable(actor) });
@@ -136,6 +141,7 @@ export class World {
     this.visitors.update(dt);
     this.nursery.update(dt);
     this.garden.update(dt);
+    this.gifts.update(dt);
     if (this.bellCall && this.time > this.bellCall.endsAt + 3) this.bellCall = null;
   }
 
@@ -184,6 +190,7 @@ export class World {
     this.bellCall = null;
     this.visitors.reset();
     this.nursery.reset();
+    this.gifts.reset();
   }
 
   pet(actor: Actor): void {
@@ -404,10 +411,9 @@ export class World {
     }
   }
 
-  /** Fait s'envoler une image d'objet (nourriture cueillie) ; `rank` échelonne une gerbe. */
-  fly(foodId: string, ground: Point, height: number, rank: number): void {
-    const item = this.foodDef(foodId);
-    if (item) this.emotes.push({ kind: 'heart', item, ...ground, z: height, age: -rank * 0.07, life: 0.9, rise: 46, drift: 0, phase: 0 });
+  /** Fait s'envoler une image d'objet (baie cueillie, souvenir déballé) ; `rank` échelonne une gerbe. */
+  fly(item: ItemDef | undefined, { x, y }: Point, height: number, rank: number): void {
+    if (item) this.emotes.push({ kind: 'heart', item, x, y, z: height, age: -rank * 0.07, life: 0.9, rise: 46, drift: 0, phase: 0 });
   }
 
   foodDef(id: string): FoodDef | undefined {

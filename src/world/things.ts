@@ -84,6 +84,25 @@ export class Egg extends Thing {
   }
 }
 
+export class Parcel extends Thing {
+  giverUid = '';
+  /** Nom de la créature au moment du cadeau : elle a pu partir ou changer de nom depuis. */
+  giverName = '';
+  /** Créature qui le porte sur la tête ; `null` une fois posé. */
+  carrierUid: string | null = null;
+  berries = 0;
+  /** Décoration offerte. */
+  souvenir: string | null = null;
+  nextFidget = 3;
+
+  constructor(
+    public def: ItemDef,
+    at: Point,
+  ) {
+    super('gift', at.x, at.y);
+  }
+}
+
 /** Émote flottante (cœur, Zzz, note, faim). */
 export interface Emote {
   kind: EmoteKind;

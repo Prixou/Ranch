@@ -19,6 +19,8 @@ export class Garden {
   harvested = 0;
   /** Nombre d'agrandissements achetés. */
   expansions = 0;
+  /** Souvenirs reçus au moins une fois, avec le nombre d'exemplaires rangés. */
+  readonly souvenirs = new Map<string, number>();
   private records: DecorRecord[] = [];
   /** Décoration en main : elle compte toujours parmi `records`, mais n'est plus au sol. */
   private lifted: DecorRecord | null = null;
@@ -46,13 +48,15 @@ export class Garden {
     this.lifted = null;
     this.absence = absence;
     this.hintIn = HINT_DELAY;
+    this.souvenirs.clear();
+    for (const [id, count] of Object.entries(saved?.souvenirs ?? {})) this.souvenirs.set(id, count);
     this.growth.clear();
     for (const [key, ripeness] of Object.entries(saved?.trees ?? {})) this.growth.set(key, [...ripeness]);
   }
 
   snapshot(): GardenRecord {
     const trees = [...this.growth].map(([key, ripeness]) => [key, ripeness.map((value) => Math.round(value * 1000) / 1000)]);
-    return { berries: this.berries, harvested: this.harvested, expansions: this.expansions, decor: this.records, trees: Object.fromEntries(trees) };
+    return { berries: this.berries, harvested: this.harvested, expansions: this.expansions, decor: this.records, trees: Object.fromEntries(trees), souvenirs: Object.fromEntries(this.souvenirs) };
   }
 
   /** Ajoute les décorations du joueur au décor de la carte, et rend leurs baies aux arbres. */
@@ -90,7 +94,7 @@ export class Garden {
       if (tree.growth![i]! < 1) return;
       tree.growth![i] = 0;
       const ground = { x: bounds.x + spot.x * tree.def.scale, y: tree.y };
-      this.world.fly(tree.def.harvest!.item, ground, tree.y - bounds.y - spot.y * tree.def.scale, picked++);
+      this.world.fly(this.world.foodDef(tree.def.harvest!.item), ground, tree.y - bounds.y - spot.y * tree.def.scale, picked++);
     });
     this.berries += picked;
     this.harvested += picked;
@@ -98,6 +102,23 @@ export class Garden {
     this.events.emit('berriesHarvested', { count: picked, isFirst: this.harvested === picked });
     this.events.emit('berriesChanged', undefined);
     return picked;
+  }
+
+  // ── Cadeaux ────────────────────────────────────────────────────────────────
+
+  receiveBerries(count: number): void {
+    this.berries += count;
+    this.events.emit('berriesChanged', undefined);
+  }
+
+  receiveSouvenir(id: string): void {
+    this.souvenirs.set(id, this.stockOf(id) + 1);
+    this.events.emit('berriesChanged', undefined);
+  }
+
+  /** Exemplaires d'un souvenir prêts à être posés. */
+  stockOf(id: string): number {
+    return this.souvenirs.get(id) ?? 0;
   }
 
   // ── Décoration ─────────────────────────────────────────────────────────────
@@ -125,12 +146,16 @@ export class Garden {
 
   place(record: DecorRecord): void {
     this.records.push(record);
+    if (record.isSouvenir) this.souvenirs.set(record.item, Math.max(0, this.stockOf(record.item) - 1));
     // Un arbre fraîchement planté commence sans aucune baie.
     this.growth.delete(keyOf(record.item, record));
     this.install(record, 0);
   }
 
+  /** Retire une décoration : ses baies retournent au panier, un souvenir retourne en réserve. */
   remove(record: DecorRecord): void {
+    this.berries += record.paid;
+    if (record.isSouvenir) this.souvenirs.set(record.item, this.stockOf(record.item) + 1);
     this.records = this.records.filter((other) => other !== record);
     this.growth.delete(keyOf(record.item, record));
     this.uninstall(record);

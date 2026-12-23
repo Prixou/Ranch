@@ -13,7 +13,7 @@ Tout ce que vous voyez et entendez dans le jeu vient de ce dossier. Aucune image
 7. [Pas à pas : remplacer les images d'une espèce](#7-pas-à-pas--remplacer-les-images-dune-espèce)
 8. [Pas à pas : ajouter une nouvelle espèce](#8-pas-à-pas--ajouter-une-nouvelle-espèce)
 9. [Calibrer un sprite avec l'inspecteur (F2)](#9-calibrer-un-sprite-avec-linspecteur-f2)
-10. [Nourritures, jouets et décors : items.json](#10-nourritures-jouets-et-décors--itemsjson)
+10. [Nourritures, jouets, œufs, cadeaux et décors : items.json](#10-nourritures-jouets-œufs-cadeaux-et-décors--itemsjson)
 11. [La carte et l'ambiance : ranch_config.json](#11-la-carte-et-lambiance--ranch_configjson)
 12. [Les sons](#12-les-sons)
 13. [Régénérer les images provisoires](#13-régénérer-les-images-provisoires)
@@ -56,11 +56,13 @@ public/assets/
 │   ├── barn.png              grange
 │   ├── tree.png              arbre
 │   ├── decor_flower.png      fleurs
-│   └── bench, bush, hay_bale, lantern, mushrooms, planter, stone .png   décorations à poser
+│   ├── bench, bush, hay_bale, lantern, mushrooms, planter, stone .png   décorations à poser
+│   └── souvenir_<nom>.png     décorations offertes par les créatures
 ├── items/
 │   ├── food_berry.png        baie
 │   ├── toy_ball.png          ballon
 │   ├── egg.png               œuf
+│   ├── gift.png              paquet cadeau
 │   └── tool_bell.png         cloche (bouton de la barre d'outils)
 ├── ui/
 │   ├── emote_heart.png       cœur
@@ -319,9 +321,9 @@ Les réglages sont visibles tout de suite mais ne modifient pas vos fichiers : c
 
 ---
 
-## 10. Nourritures, jouets, œufs et décors : items.json
+## 10. Nourritures, jouets, œufs, cadeaux et décors : items.json
 
-Quatre listes, avec des champs communs :
+Cinq listes, avec des champs communs :
 
 | Champ | Rôle | Par défaut |
 | --- | --- | --- |
@@ -337,6 +339,7 @@ Les champs `mode`, `frameWidth`, `frameHeight`, `frameCount` et `fps` fonctionne
 - **`foods`** : `nutrition` (de 0 à 1, faim apaisée ; `0.35`) et `friendship` (points d'amitié ; `2`). Chaque nourriture ajoutée apparaît comme un choix de l'outil Nourriture.
 - **`toys`** : `radius` (taille pour les rebonds ; `7`), `bounce` (de 0 = mou à 0.95 = très rebondissant ; `0.68`) et `friction` (freinage au sol ; `0.9`).
 - **`eggs`** : les aspects possibles d'un œuf, tirés au hasard. Sans cette liste, aucun œuf n'apparaît.
+- **`gifts`** : les aspects possibles d'un paquet cadeau. Sans cette liste, aucun cadeau n'apparaît.
 - **`decorations`** : `collider` (facultatif), un rectangle infranchissable posé au pied de l'objet. Il ne concerne que la base : une créature peut passer *derrière* un arbre. Les autres champs, tous facultatifs, sont décrits après le dessin.
 
   ```
@@ -354,6 +357,8 @@ Les champs `mode`, `frameWidth`, `frameHeight`, `frameCount` et `fps` fonctionne
   | `grid` | Aligne l'objet sur une grille, en pixels. Pratique pour des barrières jointives |
   | `glow` | Rayon de sa lueur la nuit, en pixels |
   | `harvest` | Fait pousser des baies dessus : `item` (l'`id` d'une nourriture, dont l'image est dessinée sur l'arbre), `growSeconds` (durée de la pousse) et `spots` (place de chaque baie, en pixels de votre PNG depuis son coin haut gauche) |
+
+  Avec `"giftTypes": ["Eau", "Glace"]`, la décoration devient aussi un souvenir : les créatures d'un de ces types peuvent l'offrir au joueur. Sans `cost`, c'est la seule façon de l'obtenir.
 
   Pour proposer une nouvelle décoration, il suffit donc d'un PNG et d'une ligne :
 
@@ -396,6 +401,7 @@ La carte se dessine au clavier, une lettre par case :
 | `expansions` | Les agrandissements à acheter, voir ci-dessous |
 | `visitors` | Les visiteurs sauvages, voir ci-dessous |
 | `evolution`, `eggs` | Les évolutions et les œufs, voir ci-dessous |
+| `gifts` | Les cadeaux des créatures, voir ci-dessous |
 | `starters` | Les espèces présentes au début d'une nouvelle partie |
 | `nicknames` | Les surnoms donnés aux nouveaux venus |
 | `dayNight` | `enabled`, `dayLengthSeconds` (durée d'une journée), `startHour`, `night` (heures de sommeil) et `tints` (la teinte de la lumière, heure par heure ; `#ffffff` = plein jour) |
@@ -440,6 +446,17 @@ L'amitié va de 0 à 100 ; un cœur vaut 20.
 | `eggs.everySeconds` | Attente entre deux œufs, `min` et `max` en secondes |
 | `eggs.hatchSeconds` | Durée d'incubation d'un œuf laissé seul ; couvé, il éclot deux fois plus vite |
 | `eggs.shinyBoost` | Multiplie `variantChance` pour les petits nés d'un œuf |
+
+### Les cadeaux
+
+| Champ de `gifts` | Rôle |
+| --- | --- |
+| `enabled` | `false` : plus aucun nouveau cadeau |
+| `max` | Paquets présents en même temps |
+| `friendship` | Amitié à partir de laquelle une créature offre des cadeaux |
+| `everySeconds` | Attente entre deux cadeaux, `min` et `max` en secondes |
+| `berries` | Nombre de baies d'un paquet, `min` et `max` |
+| `souvenirChance` | Chance, de 0 à 1, de trouver un souvenir plutôt que des baies. Le tout premier cadeau est toujours un souvenir |
 
 Les zones (`walkableZones`, `obstacles`) s'écrivent `{ "x", "y", "width", "height" }`, avec `"shape": "ellipse"` si vous les voulez rondes.
 

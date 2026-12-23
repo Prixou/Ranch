@@ -80,6 +80,7 @@ export class Game {
     this.greetVisitors();
     this.watchFamilies();
     this.watchGarden();
+    this.watchGifts();
     const save = this.storage.read();
     this.unreadableSave = this.storage.unreadable;
     this.isFirstVisit = save === null && this.unreadableSave === null;
@@ -286,9 +287,11 @@ export class Game {
     return toys.find((toy) => toy.id === this.settings.toyId) ?? toys[0];
   }
 
-  /** Décorations que l'on peut acheter. */
+  /** Décorations que l'on peut poser : les souvenirs déjà reçus, puis celles qui s'achètent. */
   get decorations(): DecorDef[] {
-    return [...this.content.items.decorations.values()].filter(({ cost }) => cost !== null);
+    const all = [...this.content.items.decorations.values()];
+    const isSouvenir = ({ id }: DecorDef): boolean => this.world.garden.souvenirs.has(id);
+    return [...all.filter(isSouvenir), ...all.filter((def) => def.cost !== null && !isSouvenir(def))];
   }
 
   get decoration(): DecorDef | undefined {
@@ -318,19 +321,23 @@ export class Game {
       this.toast(`Le ranch compte déjà ${garden.count} décorations : rangez-en une d’abord.`, 'warning');
       return false;
     }
-    const price = this.priceOf(def);
+    const isSouvenir = garden.stockOf(def.id) > 0;
+    if (!isSouvenir && def.cost === null) {
+      this.toast(`${def.name} : tous vos exemplaires sont déjà posés. Faites-les glisser pour les déplacer.`);
+      return false;
+    }
+    const price = isSouvenir ? 0 : this.priceOf(def);
     if (!this.spend(price, def.name)) return false;
-    garden.place({ item: def.id, ...at, paid: price });
+    garden.place({ item: def.id, ...at, paid: price, ...(isSouvenir && { isSouvenir }) });
+    this.events.emit('berriesChanged', undefined);
     this.world.playSound('drop', 0.9);
     this.save();
     return true;
   }
 
-  /** Range une décoration ; les baies dépensées reviennent toutes au panier. */
+  /** Range une décoration ; les baies dépensées reviennent toutes au panier, un souvenir reste disponible. */
   storeDecor(record: DecorRecord): void {
-    const { garden } = this.world;
-    garden.remove(record);
-    garden.berries += record.paid;
+    this.world.garden.remove(record);
     this.world.playSound('pickup');
     this.events.emit('berriesChanged', undefined);
     this.save();
@@ -455,6 +462,7 @@ export class Game {
       acquaintances: this.world.visitors.acquaintances,
       eggs: this.world.nursery.snapshot(),
       garden: this.world.garden.snapshot(),
+      gifts: this.world.gifts.snapshot(),
     });
   }
 
@@ -518,6 +526,7 @@ export class Game {
     this.world.visitors.restore(save?.visitors ?? []);
     this.world.visitors.acquaintances = save?.acquaintances ?? [];
     this.world.nursery.restore(save?.eggs ?? []);
+    this.world.gifts.restore(save?.gifts ?? []);
     this.applySettings();
     this.events.emit('rosterChanged', undefined);
   }
@@ -578,6 +587,27 @@ export class Game {
         ? 'Dans le bac à sable, l’outil Décorer est gratuit : gardez-les pour plus tard.'
         : 'L’outil Décorer les échange contre des décorations et de nouveaux terrains.';
       this.toast(`${plural(count, 'baie')} au panier ! ${use}`, 'rare');
+    });
+  }
+
+  private watchGifts(): void {
+    this.events.on('giftBrought', ({ parcel: { giverName } }) => {
+      const isFirst = this.world.garden.souvenirs.size === 0;
+      this.toast(`${giverName} vous apporte un cadeau !${isFirst ? ' Cliquez sur le paquet pour l’ouvrir.' : ''}`, 'rare');
+      this.save();
+    });
+    this.events.on('giftOpened', ({ parcel: { giverName }, souvenir, berries, isNew }) => {
+      if (souvenir) {
+        const { catalogue } = this.world.gifts;
+        const found = catalogue.filter(({ id }) => this.world.garden.souvenirs.has(id)).length;
+        this.toast(`${giverName} vous offre : ${souvenir.name} !${isNew ? ` Souvenir ${found} sur ${catalogue.length}, à poser avec l’outil Décorer.` : ' Encore un, pour décorer.'}`, 'rare');
+        // L'outil Décorer s'ouvrira sur ce souvenir.
+        this.isTidying = false;
+        this.changeSettings({ decorId: souvenir.id });
+      } else {
+        this.toast(`${giverName} vous offre ${plural(berries, 'baie')} !`, 'rare');
+        this.save();
+      }
     });
   }
 
@@ -654,6 +684,7 @@ export class Game {
 
   private applySettings(): void {
     this.world.ambience = this.settings.dayNight;
+    this.world.gifts.prefersSouvenirs = this.settings.sandbox;
     this.audio.muted = this.settings.muted;
     this.events.emit('settingsChanged', undefined);
   }

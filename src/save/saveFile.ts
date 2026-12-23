@@ -1,5 +1,5 @@
 import { clamp, createUid } from '../core/math';
-import type { Acquaintance, CreatureRecord, EggRecord, GardenRecord, Point, VisitRecord } from '../core/types';
+import type { Acquaintance, CreatureRecord, EggRecord, GardenRecord, GiftRecord, Point, VisitRecord } from '../core/types';
 import { parseJson } from '../data/json';
 import { isObject, type JsonObject } from '../data/reader';
 import { FORMATIONS, type Formation } from '../world/formation';
@@ -34,6 +34,7 @@ export interface SaveFile {
   acquaintances: Acquaintance[];
   eggs: EggRecord[];
   garden: GardenRecord;
+  gifts: GiftRecord[];
 }
 
 /** Sauvegarde relue, avec le nombre de fiches trop abîmées pour être reprises. */
@@ -92,6 +93,7 @@ export function parseSaveFile(text: string): SaveReading {
     acquaintances: readAcquaintances(json.acquaintances),
     eggs: readEggs(json.eggs),
     garden: readGarden(json.garden),
+    gifts: readGifts(json.gifts),
   };
   return { save, skipped };
 }
@@ -161,6 +163,25 @@ function readEggs(value: unknown): EggRecord[] {
   });
 }
 
+function readGifts(value: unknown): GiftRecord[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((entry) => {
+    const at = readPoint(entry);
+    if (!at || !isObject(entry)) return [];
+    const { giverUid, giverName, souvenir } = entry;
+    return [
+      {
+        ...at,
+        itemId: String(entry.itemId),
+        giverUid: typeof giverUid === 'string' ? giverUid : '',
+        giverName: typeof giverName === 'string' ? cleanNickname(giverName) : '',
+        berries: Math.floor(number(entry.berries, 0, 0, 1e6)),
+        souvenir: typeof souvenir === 'string' ? souvenir : null,
+      },
+    ];
+  });
+}
+
 function readGarden(value: unknown): GardenRecord {
   const garden = isObject(value) ? value : {};
   const count = (key: string): number => Math.floor(number(garden[key], 0, 0, 1e9));
@@ -171,11 +192,12 @@ function readGarden(value: unknown): GardenRecord {
     expansions: count('expansions'),
     decor: decor.flatMap((entry) => {
       const at = readPoint(entry);
-      return at && isObject(entry) && typeof entry.item === 'string' ? [{ item: entry.item, ...at, paid: number(entry.paid, 0, 0, 1e6) }] : [];
+      return at && isObject(entry) && typeof entry.item === 'string' ? [{ item: entry.item, ...at, paid: number(entry.paid, 0, 0, 1e6), ...(entry.isSouvenir === true && { isSouvenir: true }) }] : [];
     }),
     trees: Object.fromEntries(
       Object.entries(isObject(garden.trees) ? garden.trees : {}).flatMap(([key, ripeness]) => (Array.isArray(ripeness) ? [[key, ripeness.map((part) => number(part, 0, 0, 1))]] : [])),
     ),
+    souvenirs: Object.fromEntries(Object.entries(isObject(garden.souvenirs) ? garden.souvenirs : {}).map(([id, count]) => [id, Math.floor(number(count, 0, 0, 1e6))])),
   };
 }
 

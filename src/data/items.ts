@@ -5,13 +5,14 @@ import { readSprite } from './sprites';
 
 export const ITEMS_FILE = 'data/items.json';
 
-/** Lit items.json : nourritures, jouets, œufs et décorations. */
+/** Lit items.json : nourritures, jouets, œufs, cadeaux et décorations. */
 export function readItemCatalog(json: unknown, diagnostics: Diagnostics): ItemCatalog {
   const root = new Reader(json, ITEMS_FILE, diagnostics);
   const catalog: ItemCatalog = {
     foods: readList(root, 'foods', readFood),
     toys: readList(root, 'toys', readToy),
     eggs: readList(root, 'eggs', (_reader, base) => base),
+    gifts: readList(root, 'gifts', (_reader, base) => base),
     decorations: new Map(readList(root, 'decorations', readDecor).map((decor) => [decor.id, decor])),
   };
   root.reportUnknownKeys();
@@ -70,6 +71,7 @@ function readDecor(reader: Reader, base: ItemDef): DecorDef {
     grid: reader.number('grid', 0, { min: 0, max: 512 }),
     glow: reader.number('glow', 0, { min: 0, max: 1000 }),
     harvest: reader.has('harvest') ? readHarvest(reader.child('harvest')) : null,
+    giftTypes: reader.has('giftTypes') ? reader.texts('giftTypes') : [],
   };
 }
 

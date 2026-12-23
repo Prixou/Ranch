@@ -104,7 +104,7 @@ export class Renderer {
   private drawShadows(view: ViewState, placements: readonly { actor: World['actors'][number]; sprite: ReturnType<typeof placeActor> }[]): void {
     const { context, camera, shadows, world } = this;
     for (const { def, x, y } of world.decor) shadows.draw(context, camera, x, y, def.shadowRadius * def.scale);
-    for (const { def, x, y, z } of [...world.foods, ...world.toys, ...world.nursery.eggs]) shadows.draw(context, camera, x, y, def.shadowRadius * def.scale, z);
+    for (const { def, x, y, z } of [...world.foods, ...world.toys, ...world.nursery.eggs, ...world.gifts.parcels.filter(({ carrierUid }) => !carrierUid)]) shadows.draw(context, camera, x, y, def.shadowRadius * def.scale, z);
     for (const { actor, sprite } of placements) {
       const shadowRadius = sprite.sheet.isPmd ? Math.max(8, Math.round(sprite.sheet.visibleArea.width * 0.44)) : actor.species.shadowRadius;
       if (actor.uid === view.selectedUid) shadows.drawRing(context, camera, actor.x, actor.y, shadowRadius + 5);
@@ -145,6 +145,12 @@ export class Renderer {
       const sheet = bank.item(egg.def);
       const box = this.itemBox(sheet, egg.def, egg.x, egg.y - egg.z);
       drawables.push({ depth: egg.y, draw: () => this.drawItem(sheet, box, world.time, egg.angle) });
+    }
+    for (const { def, x, y, z, carrierUid } of world.gifts.parcels) {
+      const sheet = bank.item(def);
+      const box = this.itemBox(sheet, def, x, y - z);
+      // Porté sur la tête, il passe juste devant sa créature.
+      drawables.push({ depth: carrierUid ? y + 0.5 : y, draw: () => this.drawItem(sheet, box, world.time) });
     }
     for (const { actor, sprite } of placements) drawables.push({ depth: actor.depth, draw: () => drawActor(context, actor, sprite, world.time) });
     return drawables.sort((a, b) => a.depth - b.depth);

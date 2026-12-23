@@ -38,6 +38,7 @@ Les cœurs comptent : caresses et repas les remplissent peu à peu.
 - **Évolutions.** À trois cœurs (cinq pour la seconde évolution d'une lignée), la fiche propose de **faire évoluer** le Pokémon. Rien n'est automatique, et s'il y a plusieurs formes possibles, vous choisissez.
 - **Grands amis.** À partir de quatre cœurs, ils viennent d'eux-mêmes voir ce que vous faites, là où se trouve votre curseur.
 - **Œufs.** Deux Pokémon de l'enclos à trois cœurs, avec un type en commun, trouvent parfois un œuf. Il éclot tout seul en quelques minutes, plus vite quand un ami le couve ou quand vous le caressez. Le petit est au premier stade de la lignée d'un de ses parents, avec quatre fois plus de chances d'être shiny. Les légendaires n'ont pas d'œufs.
+- **Cadeaux.** À partir de deux cœurs, un Pokémon apporte parfois un paquet là où se trouve votre curseur. Dedans, des baies ou un **souvenir** : dix décorations introuvables au catalogue, chacune liée à certains types (un brasero pour les Feu, un coquillage pour les Eau…). Un paquet attend aussi longtemps qu'il faut.
 
 Le Pokédex montre en silhouette les espèces jamais vues, avec un indice. Pour tout adopter librement, activez le **bac à sable** dans le menu Sauvegarde ; c'est le réglage des parties commencées avant l'arrivée des visiteurs.
 
@@ -56,6 +57,7 @@ Les baies poussent aussi pendant votre absence. Dans le bac à sable, tout est o
 | --- | --- |
 | Clic sur une créature | La caresser |
 | Clic sur un œuf | Le réchauffer un peu |
+| Clic sur un cadeau | L'ouvrir |
 | Clic sur un arbre à baies | Cueillir les baies mûres |
 | Glisser une créature | La soulever et la déposer ailleurs, ou sur le panneau Créatures pour l'envoyer en réserve |
 | Glisser le sol, flèches ou ZQSD | Déplacer la vue |

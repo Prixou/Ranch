@@ -6,6 +6,7 @@ import {
   type Area,
   type DayNightConfig,
   type EggsConfig,
+  type GiftsConfig,
   type EmoteKind,
   type ExpansionDef,
   type Point,
@@ -96,6 +97,7 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics): RanchC
     visitors: readVisitors(root.child('visitors')),
     evolution: readEvolution(root.child('evolution')),
     eggs: readEggs(root.child('eggs')),
+    gifts: readGifts(root.child('gifts')),
     starters: root.texts('starters'),
     nicknames: root.texts('nicknames'),
     dayNight: readDayNight(root.child('dayNight')),
@@ -216,6 +218,17 @@ function readEggs(reader: Reader): EggsConfig {
     everySeconds: readSpan(reader.child('everySeconds'), [150, 360]),
     hatchSeconds: reader.number('hatchSeconds', 300, { min: 5, max: 86400 }),
     shinyBoost: reader.number('shinyBoost', 4, { min: 0, max: 1000 }),
+  };
+}
+
+function readGifts(reader: Reader): GiftsConfig {
+  return {
+    enabled: reader.flag('enabled', true),
+    max: reader.number('max', 3, { min: 1, max: 20, integer: true }),
+    friendship: reader.number('friendship', 40, { min: 0, max: 100 }),
+    everySeconds: readSpan(reader.child('everySeconds'), [100, 220]),
+    berries: readSpan(reader.child('berries'), [4, 9]),
+    souvenirChance: reader.number('souvenirChance', 0.4, { min: 0, max: 1 }),
   };
 }
 
