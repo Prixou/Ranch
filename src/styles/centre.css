@@ -422,6 +422,7 @@
   height: 100%;
   cursor: pointer;
   touch-action: none;
+  outline: none;
 }
 
 .play__bar {
@@ -470,7 +471,7 @@
 }
 
 .play__score {
-  white-space: pre-line;
+  white-space: pre;
 }
 
 .play__card {

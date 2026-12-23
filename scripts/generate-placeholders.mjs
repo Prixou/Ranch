@@ -1037,7 +1037,6 @@ function leafMass(image, cx, cy, radius, seed, ramp = FEUILLE) {
   }
 }
 
-const AUTOMNE = rampe('#96383f #cf5a35 #f28c38 #ffba52 #ffe28f');
 const SAPIN = rampe('#1f5a5c #2f7d68 #4a9f72 #7cc484 #b9e59f');
 
 /** Sous-bois : la même herbe, plus sombre et plus bleue, semée de feuilles tombées. */
@@ -1844,14 +1843,6 @@ const familySheet = (list) => sheet(48, 48, list.length, 1, (frame, column) => f
 
 // ── 3.13 Pistes de course ───────────────────────────────────────────────────
 
-/** Branche basse au feuillage d'automne : on passe dessous, et sa couleur prévient de loin. */
-function lowBranch() {
-  const image = new Raster(72, 120);
-  plush(image, [limb([36, 40], [35, 80], [36, 118], [6, 5, 7]), limb([36, 60], [50, 50], [60, 40], [3, 3, 2]), limb([36, 60], [22, 50], [12, 40], [3, 3, 2])], dye(ECORCE, [(x, y) => y - 74, shaded(ECORCE)]), { round: 7 });
-  [[14, 38, 12], [58, 38, 12], [36, 42, 13], [24, 22, 14], [48, 22, 14], [36, 13, 12]].forEach(([x, y, radius], i) => leafMass(image, x, y, radius, i + 60, AUTOMNE));
-  return contour(image);
-}
-
 /** Flaque de boue, longue : il faut sauter franchement. */
 function puddle() {
   const image = new Raster(48, 14);
@@ -1904,7 +1895,6 @@ const IMAGES = {
   'environment/forest_ground_tile.png': [64, 64, forestGroundTile],
   'environment/pine.png': [64, 92, pine],
   'environment/log.png': [44, 24, log],
-  'environment/low_branch.png': [72, 120, lowBranch],
   'environment/puddle.png': [48, 14, puddle],
   'environment/decor_flower.png': [16, 16, () => flowerPatch(OBJETS.flower)],
   'environment/bench.png': [40, 28, bench],

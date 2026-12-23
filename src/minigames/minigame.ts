@@ -39,6 +39,8 @@ export interface Minigame {
   draw(): void;
   press(point: Point): void;
   move?(point: Point): void;
+  /** Le doigt ou le bouton se relève. */
+  release?(): void;
   /** Flèches et espace, pour jouer au clavier. */
   steer?(direction: -1 | 0 | 1): void;
 }
@@ -51,8 +53,8 @@ export interface MinigameInfo {
 
 export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
   race: {
-    title: 'Course',
-    rules: ['Votre ami court tout seul : touchez l’écran (ou Espace) juste avant un obstacle pour le faire sauter.', 'Attention aux branches orange : on passe dessous, sans sauter !', 'Un saut au bon moment lui donne des ailes.'],
+    title: 'Poursuite',
+    rules: ['Rattrapez-le avant la forêt ! Glissez à gauche ou à droite (ou ← →) pour changer de couloir.', 'Les obstacles vous ralentissent, les baies vous donnent de l’élan.', 'Tout près et dans son couloir, touchez l’écran (ou Espace) pour bondir.'],
     needsFriend: true,
   },
   hide: {

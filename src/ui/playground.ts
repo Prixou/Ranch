@@ -4,7 +4,7 @@ import type { Game } from '../game';
 import { plural } from '../core/text';
 import { startMinigame } from '../minigames/catalogue';
 import { MEDAL_LABEL, MINIGAME_INFO, type Minigame, type Outcome } from '../minigames/minigame';
-import { describeRace } from '../minigames/race';
+import { describeChase } from '../minigames/chase';
 import { Stage } from '../minigames/stage';
 import { FULL_TRUST, WINS_NEEDED } from '../outing/outing';
 import { button, h, setText } from './dom';
@@ -17,7 +17,7 @@ const MAX_STEP = 1 / 60;
 
 /** Rencontre avec un Pokémon sauvage : on fait connaissance, on joue, et l'on devient amis. */
 export class Playground {
-  private readonly canvas = h('canvas', { class: 'play__canvas', attrs: { 'aria-label': 'Mini-jeu' } });
+  private readonly canvas = h('canvas', { class: 'play__canvas', attrs: { 'aria-label': 'Mini-jeu', tabindex: '-1' } });
   private readonly hint = h('p', { class: 'play__hint', attrs: { 'aria-live': 'polite' } });
   private readonly score = h('span', { class: 'play__score' });
   private readonly bar = h('div', { class: 'play__bar' }, this.score, this.hint, button('Arrêter', () => this.dialog.close(), 'button button--small'));
@@ -31,6 +31,8 @@ export class Playground {
   private encounter: WildRecord | null = null;
   private minigame: Minigame | null = null;
   private stage: Stage | null = null;
+  /** Flèches tenues, la dernière en premier. */
+  private steering: (-1 | 1)[] = [];
   private gameId: MinigameId = 'hide';
   private difficulty = 1;
   /** Dernier ami choisi pour courir : proposé d'office la fois suivante. */
@@ -53,10 +55,18 @@ export class Playground {
     this.canvas.addEventListener('pointermove', (event) => {
       if (this.stage) this.minigame?.move?.(this.stage.locate(event.clientX, event.clientY));
     });
+    this.canvas.addEventListener('pointerup', () => this.minigame?.release?.());
     const steer = (event: KeyboardEvent, isDown: boolean): void => {
       const direction = event.code === 'ArrowLeft' ? -1 : event.code === 'ArrowRight' ? 1 : 0;
-      if (direction !== 0 && this.minigame) this.minigame.steer?.(isDown ? direction : 0);
-      else if (isDown && !event.repeat && ['Space', 'ArrowUp'].includes(event.code) && this.minigame && this.stage) this.minigame.press({ x: this.stage.width / 2, y: this.stage.height / 2 });
+      if (direction !== 0 && this.minigame) {
+        // Relâcher une flèche rend la main à l'autre si elle est encore tenue.
+        this.steering = [...(isDown ? [direction] : []), ...this.steering.filter((other) => other !== direction)] as (-1 | 1)[];
+        this.minigame.steer?.(this.steering[0] ?? 0);
+      }
+      else if (isDown && !event.repeat && ['Space', 'ArrowUp'].includes(event.code) && this.minigame && this.stage) {
+        this.minigame.press({ x: this.stage.width / 2, y: this.stage.height / 2 });
+        this.minigame.release?.();
+      }
       else return;
       event.preventDefault();
     };
@@ -139,9 +149,9 @@ export class Playground {
       h('div', { class: 'play__head' }, speciesPortrait(game, species, creature.variant, 96), h('div', {}, h('h2', {}, `${creature.variant ? '✨ ' : ''}${species.name}`), h('p', {}, `${capital(CHARACTER_INFO[creature.character].label)}, ${RARITY_LABEL[rarity]}`), hearts(creature.friendship), h('p', { class: 'play__small' }, needed === 1 ? 'Une victoire suffit pour devenir amis.' : `${needed} victoires pour devenir amis.`))),
       h('h3', {}, `Il propose : ${title.toLocaleLowerCase('fr')}`),
       h('ul', { class: 'play__rules' }, ...rules.map((rule) => h('li', {}, rule))),
-      needsFriend && h('p', { class: 'play__small' }, describeRace(species, creature.character)),
+      needsFriend && h('p', { class: 'play__small' }, describeChase(species, creature.character)),
       needsFriend && this.friendPicker(runners),
-      gameId !== CHARACTER_INFO[creature.character].game && h('p', { class: 'play__small' }, 'Il aurait aimé courir : revenez avec un ami au ranch pour faire la course.'),
+      gameId !== CHARACTER_INFO[creature.character].game && h('p', { class: 'play__small' }, 'Il aurait aimé être poursuivi : revenez avec un ami au ranch.'),
       best && h('p', { class: 'play__small' }, `Votre record : ${MEDAL_LABEL[best].toLocaleLowerCase('fr')}`),
       h('div', { class: 'dialog__actions' }, button('Plus tard', () => this.dialog.close()), play),
     );
@@ -197,13 +207,14 @@ export class Playground {
       this.dialog.close();
       return;
     }
+    this.steering = [];
     this.card.hidden = true;
     this.bar.hidden = this.canvas.hidden = false;
     this.stage = new Stage(this.canvas, game.sprites, game.outing.biome.place.tileFiles);
     this.stage.fit();
     this.minigame = startMinigame(this.gameId, { stage: this.stage, content: game.content, wild, friend, difficulty: this.difficulty, play: (id, pitch = 1, volume = 1) => game.audio.play(id, { pitch, volume }) });
     // Le clavier doit répondre tout de suite, sans bouton sous la barre d'espace.
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    this.canvas.focus();
   }
 
   // ── Après ──────────────────────────────────────────────────────────────────

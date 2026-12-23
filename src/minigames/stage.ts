@@ -68,33 +68,32 @@ export class Stage {
     return { x: (clientX - bounds.left) * ratio, y: (clientY - bounds.top) * ratio };
   }
 
-  /** Herbe sur toute la scène, décalée de `scroll` pixels vers la gauche. */
-  ground(scroll = 0): void {
+  /** Herbe sur toute la scène, décalée de `left` pixels vers la gauche et de `down` vers le bas. */
+  ground(left = 0, down = 0): void {
     const { context, width, height } = this;
     const tile = this.sprites.tile('ground', this.tiles);
     this.pattern ??= tile && context.createPattern(tile.bitmap, 'repeat');
-    const shift = this.snap(scroll % (tile?.width ?? 1));
+    const shift = this.snap(left % (tile?.width ?? 1));
+    const drop = this.snap(down % (tile?.height ?? 1));
     context.save();
-    context.translate(-shift, 0);
+    context.translate(-shift, drop);
     context.fillStyle = this.pattern ?? '#73a76d';
-    context.fillRect(0, 0, width + shift + 1, height + 1);
+    context.fillRect(0, -drop, width + shift + 1, height + 1);
     context.restore();
   }
 
-  /** Bande de terre battue. */
-  path(y: number, height: number, scroll = 0): void {
+  /** Sentier de terre battue, de haut en bas de la scène, centré en `x`, qui défile vers le bas. */
+  road(x: number, width: number, scroll: number): void {
     const tile = this.sprites.tile('path', this.tiles);
     if (!tile) return;
     const { context } = this;
-    const pattern = context.createPattern(tile.bitmap, 'repeat');
-    const shift = this.snap(scroll % tile.width);
+    const drop = this.snap(scroll % tile.height);
     context.save();
-    context.translate(-shift, this.snap(y));
-    context.fillStyle = pattern ?? '#e6cb9d';
-    context.fillRect(0, 0, this.width + shift + 1, height);
+    context.translate(this.snap(x - width / 2), drop);
+    context.fillStyle = context.createPattern(tile.bitmap, 'repeat') ?? '#e6cb9d';
+    context.fillRect(0, -drop, width, this.height + 1);
     context.fillStyle = 'rgb(90 60 50 / 28%)';
-    context.fillRect(0, 0, this.width + shift + 1, 1);
-    context.fillRect(0, height - 1, this.width + shift + 1, 1);
+    for (const edge of [0, width - 2]) context.fillRect(edge, -drop, 2, this.height + 1);
     context.restore();
   }
 

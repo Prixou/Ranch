@@ -35,9 +35,9 @@ Le **caractère** appartient à chaque Pokémon, pas à son espèce. Il choisit 
 
 | Caractère | Mini-jeu prévu | En version 1 |
 | --- | --- | --- |
-| Rapide | Course | Course |
-| Joueur | Balle | Course |
-| Fort | Bras de fer | Course |
+| Rapide | Poursuite | Poursuite |
+| Joueur | Balle | Poursuite |
+| Fort | Bras de fer | Poursuite |
 | Timide | Cache-cache | Cache-cache |
 | Craintif | Approche | Cache-cache |
 | Curieux | Trésor | Cache-cache |
@@ -46,7 +46,7 @@ Le **caractère** appartient à chaque Pokémon, pas à son espèce. Il choisit 
 | Joyeux | Danse | Baie perchée |
 | Inquiet | Coup de main | Baie perchée |
 
-- **Course** : on saute les obstacles, mais on passe sous les branches orange sans sauter. Le type du sauvage choisit la piste (branches, boue, rochers, sous-bois), son caractère choisit son allure. L'ami compte aussi : sa Vitesse, son Saut, et les ailés planent. Sans ami au ranch, le sauvage propose un autre jeu.
+- **Poursuite** : vue de dessus, trois couloirs. On évite les obstacles, on ramasse des baies pour l'élan, et l'on bondit sur le sauvage une fois tout près, dans son couloir, avant qu'il n'atteigne la forêt. Son type choisit le sentier (boue, rochers, sous-bois), son caractère sa ruse : le rapide s'essouffle, le joueur esquive deux fois, le fort fait rouler des rochers. L'ami compte aussi : sa Vitesse, son Saut (longueur du bond), et les Pokémon Vol survolent les flaques. Sans ami au ranch, le sauvage propose un autre jeu.
 - **Cache-cache** : le Pokémon se cache trois fois sur la carte du biome, que l'on parcourt pour le trouver. Une cachette vide répond « chaud » ou « froid ».
 - **Baie perchée** : « Prêt ? Partez ! », et l'on rattrape les baies, qui vont au panier du ranch. L'animation sera refaite.
 

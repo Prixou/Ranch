@@ -38,7 +38,7 @@ Le jeu lit les images des Pokémon sur GitHub. Là où c'est bloqué, `npm run b
 
 La Clairière est un centre d'adoption pour Pokémon. Au début, le ranch est vide : ni Pokémon, ni arbres. À vous de lui donner vie.
 
-1. **Explorer.** Partez en forêt et cliquez sur un Pokémon sauvage. Il propose un mini-jeu selon son caractère : une course, un cache-cache ou une cueillette. Un Pokémon courant devient votre ami dès la première victoire ; un rare en demande trois. Certains ne sortent que la nuit. Le cache-cache se joue sur la carte du biome elle-même ; la course demande un ami au ranch, et sa piste dépend du sauvage.
+1. **Explorer.** Partez en forêt et cliquez sur un Pokémon sauvage. Il propose un mini-jeu selon son caractère : une poursuite, un cache-cache ou une cueillette. Un Pokémon courant devient votre ami dès la première victoire ; un rare en demande trois. Certains ne sortent que la nuit. Le cache-cache se joue sur la carte du biome elle-même ; la poursuite demande un ami au ranch, et son sentier dépend du sauvage.
 2. **Préparer.** Trois jauges (bonheur, confiance, sociabilité) comptent pour les familles. Les moyens de les remplir s'obtiennent avec la réputation ; les caresses, elles, sont juste pour le plaisir.
 3. **Faire adopter.** Le tableau des adoptions montre trois familles. Plus le Pokémon leur ressemble, plus il vaut d'étoiles, et plus le don est généreux. Elles vous écrivent ensuite.
 4. **Grandir.** La réputation et les dons ouvrent de nouveaux terrains : 8 places, puis 16, 24 et 32. Le PC, lui, n'a pas de limite.
@@ -81,7 +81,7 @@ Les baies poussent aussi pendant votre absence. Dans le bac à sable, tout est o
 | `E` | Explorer |
 | `T` | Tableau des adoptions, lettres, album |
 | `C` | Panneau des Pokémon : ranch, PC, Pokédex |
-| Espace, flèches | Dans un mini-jeu : sauter ou secouer, déplacer le panier |
+| Espace, flèches | Dans un mini-jeu : bondir, changer de couloir, déplacer le panier |
 | `N` | Teinte jour et nuit |
 | `M` | Son |
 | `F2` | Inspecteur d'assets |
@@ -104,7 +104,7 @@ src/
 ├── world/         le ranch : terrain, chemins, créatures, objets, horloge
 ├── centre/        adoptions : familles, réputation, lettres, caractères
 ├── outing/        promenade dans un biome, ses Pokémon sauvages et le cache-cache
-├── minigames/     course, baie perchée, et leur petite scène
+├── minigames/     poursuite, baie perchée, et leur petite scène
 ├── ai/            machine à états des créatures, un fichier par comportement
 ├── render/        dessin : sol, tri en profondeur, ombres, caméra, repères de debug
 ├── input/         souris, doigt, clavier, et un fichier par outil
