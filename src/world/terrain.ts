@@ -44,6 +44,10 @@ export class Terrain {
     this.block(config.obstacles);
   }
 
+  get tileFiles(): RanchConfig['tileFiles'] {
+    return this.config.tileFiles;
+  }
+
   /** Rend infranchissables des zones supplémentaires, puis recalcule les chemins possibles. */
   block(areas: readonly Area[]): void {
     for (const area of areas) {

@@ -65,10 +65,10 @@
   ],
   "spawn": { "x": 9.4, "y": 10.4 },
   "view": { "x": 15.4, "y": 10.9 },
-  "limits": { "activeCreatures": 24, "foods": 24, "toys": 3, "decor": 120 },
+  "limits": { "activeCreatures": 8, "foods": 24, "toys": 3, "decor": 120 },
   "visitors": {
-    "_aide": "Passages de créatures sauvages. Les types s'écrivent comme dans creatures.json ; « chance » est une part relative, « trustPerMeal » la confiance gagnée par baie (sur 100, doublée pour la préférée).",
-    "enabled": true,
+    "_aide": "Passages de créatures sauvages. Les types s'écrivent comme dans creatures.json ; « chance » est une part relative, « trustPerMeal » la confiance gagnée par baie (sur 100, doublée pour la préférée). Coupés : les Pokémon se rencontrent maintenant dans les biomes.",
+    "enabled": false,
     "max": 2,
     "everySeconds": { "min": 60, "max": 150 },
     "staySeconds": { "min": 180, "max": 300 },
@@ -83,11 +83,11 @@
     }
   },
   "expansions": [
-    { "name": "Le pré de l’Est", "cost": 60, "insert": { "direction": "columns", "at": 36, "count": 10 }, "activeCreatures": 8,
+    { "name": "Le pré de l’Est", "cost": 1500, "reputation": 3, "insert": { "direction": "columns", "at": 36, "count": 10 }, "activeCreatures": 8,
       "decor": [{ "item": "berry_tree_gold", "x": 40.6, "y": 10.4 }, { "item": "berry_tree", "x": 43.2, "y": 19.6 }] },
-    { "name": "Le verger du Sud", "cost": 120, "insert": { "direction": "rows", "at": 22, "count": 7 }, "activeCreatures": 8,
+    { "name": "Le verger du Sud", "cost": 6000, "reputation": 6, "insert": { "direction": "rows", "at": 22, "count": 7 }, "activeCreatures": 8,
       "decor": [{ "item": "berry_tree", "x": 7.2, "y": 26.4 }, { "item": "berry_tree_blue", "x": 12.4, "y": 28.2 }, { "item": "berry_tree_gold", "x": 24.6, "y": 27.2 }, { "item": "berry_tree", "x": 31.2, "y": 25.8 }] },
-    { "name": "L’étang de l’Est", "cost": 200, "insert": { "direction": "columns", "at": 46, "count": 11 }, "activeCreatures": 10,
+    { "name": "L’étang de l’Est", "cost": 15000, "reputation": 9, "insert": { "direction": "columns", "at": 46, "count": 11 }, "activeCreatures": 8,
       "decor": [{ "item": "berry_tree_blue", "x": 48.8, "y": 25.4 }], "ponds": [{ "x": 47.5, "y": 11, "width": 7, "height": 7 }] }
   ],
   "evolution": {
@@ -97,8 +97,8 @@
     "nextFriendship": 100
   },
   "eggs": {
-    "_aide": "Deux créatures à l'amitié suffisante et partageant un type trouvent parfois un œuf. Couvé, il éclot deux fois plus vite que « hatchSeconds ».",
-    "enabled": true,
+    "_aide": "Deux créatures à l'amitié suffisante et partageant un type trouvent parfois un œuf. Couvé, il éclot deux fois plus vite que « hatchSeconds ». Coupés en attendant la maison ; ceux déjà trouvés écloront.",
+    "enabled": false,
     "max": 2,
     "friendship": 60,
     "everySeconds": { "min": 150, "max": 360 },
@@ -114,7 +114,7 @@
     "berries": { "min": 4, "max": 9 },
     "souvenirChance": 0.4
   },
-  "starters": ["pokemon_0001", "pokemon_0004", "pokemon_0007", "pokemon_0025", "pokemon_0133", "pokemon_0039"],
+  "starters": ["pokemon_0133", "pokemon_0025"],
   "nicknames": [],
   "dayNight": {
     "enabled": true,
@@ -138,7 +138,10 @@
     "hand": "ui/tool_hand.png",
     "bell": "items/tool_bell.png",
     "camera": "ui/tool_camera.png",
-    "decor": "ui/tool_decorate.png"
+    "decor": "ui/tool_decorate.png",
+    "coin": "ui/coin.png",
+    "basket": "items/basket.png",
+    "pinecone": "items/pinecone.png"
   },
   "emotes": {
     "heart": "ui/emote_heart.png",

@@ -1,0 +1,110 @@
+{
+  "_aide": "La forêt : qui y vit et sa carte. « rarity » (common, uncommon, rare, legendary) ne vaut que dans ce biome et fixe le nombre de mini-jeux à gagner ; « nightOnly » : ne se montre que la nuit. « place » s'écrit comme ranch_config.json.",
+  "id": "forest",
+  "name": "La forêt",
+  "reputation": 1,
+  "population": 10,
+  "species": [
+    { "id": "pokemon_0010", "rarity": "common" },
+    { "id": "pokemon_0013", "rarity": "common" },
+    { "id": "pokemon_0016", "rarity": "common" },
+    { "id": "pokemon_0019", "rarity": "common" },
+    { "id": "pokemon_0161", "rarity": "common" },
+    { "id": "pokemon_0263", "rarity": "common" },
+    { "id": "pokemon_0046", "rarity": "common" },
+    { "id": "pokemon_0187", "rarity": "common" },
+    { "id": "pokemon_0285", "rarity": "common" },
+    { "id": "pokemon_0163", "rarity": "common", "nightOnly": true },
+    { "id": "pokemon_0043", "rarity": "common", "nightOnly": true },
+    { "id": "pokemon_0025", "rarity": "uncommon" },
+    { "id": "pokemon_0133", "rarity": "uncommon" },
+    { "id": "pokemon_0037", "rarity": "uncommon" },
+    { "id": "pokemon_0001", "rarity": "uncommon" },
+    { "id": "pokemon_0216", "rarity": "uncommon" },
+    { "id": "pokemon_0190", "rarity": "uncommon" },
+    { "id": "pokemon_0123", "rarity": "rare" },
+    { "id": "pokemon_0127", "rarity": "rare" },
+    { "id": "pokemon_0143", "rarity": "rare" }
+  ],
+  "place": {
+    "name": "Forêt",
+    "map": {
+      "tileSize": 32,
+      "cols": 46,
+      "rows": 32,
+      "smoothEdges": true,
+      "tiles": {
+        "ground": "environment/forest_ground_tile.png",
+        "path": "environment/path_tile.png",
+        "water": "environment/water_tile.png"
+      },
+      "legend": {
+        ".": "ground",
+        "=": "path",
+        "~": "water"
+      },
+      "layout": [
+        "..............................................",
+        "..............................................",
+        "..............................................",
+        "..............................................",
+        "..............................................",
+        "..............................................",
+        "..............................................",
+        "..............................................",
+        "..............................................",
+        "..............................................",
+        "..............................................",
+        "..............................................",
+        "..............................................",
+        "..............................................",
+        "...............................=====..........",
+        ".............................=================",
+        "===========......==============.....==========",
+        "=============================..........=......",
+        "=..........=======...===...=..................",
+        "..............=.......==......................",
+        "......................==......................",
+        "......................==......~~~~~~~.........",
+        "......................==.....~~~~~~~~~........",
+        "......................==.....~~~~~~~~~~.......",
+        "......................==.....~~~~~~~~~~.......",
+        ".....................==.......~~~~~~~~........",
+        "....................===........~~~~~~.........",
+        "....................==........................",
+        "...................==.........................",
+        "...................==.........................",
+        "...................==.........................",
+        "...................==........................."
+      ]
+    },
+    "walkableZones": [
+      { "x": 2, "y": 4, "width": 42, "height": 26 }
+    ],
+    "decor": [
+      { "item": "log", "x": 11.5, "y": 12.4 },
+      { "item": "log", "x": 25.2, "y": 21.6 },
+      { "item": "log", "x": 37.4, "y": 10.6 },
+      { "item": "stone", "x": 17.4, "y": 22.8 },
+      { "item": "stone", "x": 29.4, "y": 11.2 },
+      { "item": "stone", "x": 28.2, "y": 25.6 },
+      { "item": "mushrooms", "x": 12.8, "y": 12.9 },
+      { "item": "mushrooms", "x": 38.8, "y": 11.2 },
+      { "item": "mushrooms", "x": 24, "y": 8.4 },
+      { "item": "mushrooms", "x": 9.4, "y": 24.6 }
+    ],
+    "scatter": [
+      { "item": "pine", "x": 0, "y": 1.2, "width": 46, "height": 4, "spacing": 1.9, "jitter": 0.5, "density": 0.96, "seed": 4 },
+      { "item": "pine", "x": 0, "y": 30.6, "width": 46, "height": 2, "spacing": 1.9, "jitter": 0.4, "density": 1, "seed": 5 },
+      { "item": "tree", "x": -0.4, "y": 4.6, "width": 2.6, "height": 27, "spacing": 1.75, "jitter": 0.4, "density": 1, "seed": 9 },
+      { "item": "pine", "x": 43.8, "y": 4.6, "width": 2.6, "height": 27, "spacing": 1.75, "jitter": 0.4, "density": 1, "seed": 12 },
+      { "item": "pine", "x": 3, "y": 6, "width": 40, "height": 23, "spacing": 4.4, "jitter": 0.8, "density": 0.34, "seed": 31 },
+      { "item": "tree", "x": 4.5, "y": 7.5, "width": 37, "height": 21, "spacing": 5.2, "jitter": 0.8, "density": 0.3, "seed": 17 },
+      { "item": "bush", "x": 3, "y": 6, "width": 40, "height": 24, "spacing": 4.1, "jitter": 0.9, "density": 0.3, "seed": 23 },
+      { "item": "mushrooms", "x": 3, "y": 6, "width": 40, "height": 24, "spacing": 5.3, "jitter": 0.95, "density": 0.22, "seed": 41 },
+      { "item": "decor_flower", "x": 3, "y": 5.6, "width": 40, "height": 24, "spacing": 2.6, "jitter": 0.95, "density": 0.24, "seed": 21 }
+    ],
+    "spawn": { "x": 22, "y": 17 },
+    "view": { "x": 21, "y": 16 }
+  }
+}

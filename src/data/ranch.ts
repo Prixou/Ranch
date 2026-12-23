@@ -25,14 +25,22 @@ export const RANCH_FILE = 'data/ranch_config.json';
 /** Côté maximal de la carte en pixels : au-delà, certains navigateurs refusent de créer l'image du sol. */
 const MAX_MAP_SIDE = 4096;
 const DEFAULT_LEGEND: Record<string, TileKind> = { '.': 'ground', '=': 'path', '~': 'water' };
-const UI_ICONS: Record<UiIcon, string> = { hand: 'ui/tool_hand.png', bell: 'items/tool_bell.png', camera: 'ui/tool_camera.png', decor: 'ui/tool_decorate.png' };
+const UI_ICONS: Record<UiIcon, string> = {
+  hand: 'ui/tool_hand.png',
+  bell: 'items/tool_bell.png',
+  camera: 'ui/tool_camera.png',
+  decor: 'ui/tool_decorate.png',
+  coin: 'ui/coin.png',
+  basket: 'items/basket.png',
+  pinecone: 'items/pinecone.png',
+};
 
 /**
  * Lit ranch_config.json. Dans le fichier, toutes les positions sont exprimées en cases (tuiles) ;
  * elles sont converties ici, une fois pour toutes, en pixels du monde.
  */
-export function readRanchConfig(json: unknown, diagnostics: Diagnostics): RanchConfig {
-  const root = new Reader(json, RANCH_FILE, diagnostics);
+export function readRanchConfig(json: unknown, diagnostics: Diagnostics, file = RANCH_FILE): RanchConfig {
+  const root = new Reader(json, file, diagnostics);
   const map = root.child('map');
   const tileSize = map.number('tileSize', 32, { min: 4, max: 512, integer: true });
   const mapSize = { min: 4, max: Math.max(4, Math.floor(MAX_MAP_SIDE / tileSize)), integer: true };
@@ -102,7 +110,7 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics): RanchC
     nicknames: root.texts('nicknames'),
     dayNight: readDayNight(root.child('dayNight')),
     emotes: readPaths<EmoteKind>(root.child('emotes'), EMOTES, (kind) => `ui/emote_${kind}.png`),
-    icons: readPaths<UiIcon>(root.child('icons'), ['hand', 'bell', 'camera', 'decor'], (icon) => UI_ICONS[icon]),
+    icons: readPaths<UiIcon>(root.child('icons'), Object.keys(UI_ICONS) as UiIcon[], (icon) => UI_ICONS[icon]),
     sounds: readPaths<SoundId>(root.child('sounds'), SOUND_IDS, (sound) => `audio/${sound}.wav`),
   };
   root.reportUnknownKeys();
@@ -131,7 +139,8 @@ function readExpansion(reader: Reader, tileSize: number): ExpansionDef {
   const px = (from: Reader, key: string): number => from.number(key, 0) * tileSize;
   return {
     name: reader.text('name', 'Nouveau terrain'),
-    cost: reader.number('cost', 50, { min: 0, max: 1e6, integer: true }),
+    cost: reader.number('cost', 1500, { min: 0, max: 1e6, integer: true }),
+    reputation: reader.number('reputation', 1, { min: 1, max: 10, integer: true }),
     insert: {
       axis: insert.choice('direction', ['columns', 'rows'], 'columns') === 'columns' ? 'x' : 'y',
       at: insert.number('at', 0, { min: 0, max: 1000, integer: true }),

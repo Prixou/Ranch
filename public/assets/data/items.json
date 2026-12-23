@@ -67,6 +67,8 @@
       "use": { "action": "admire", "types": ["Électrik", "Acier"] } },
     { "id": "fence", "name": "Clôture", "file": "environment/fence.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "barn", "name": "Grange", "file": "environment/barn.png", "scale": 1, "offsetY": 0, "shadowRadius": 0, "collider": { "width": 148, "height": 104 } },
-    { "id": "tree", "name": "Arbre", "file": "environment/tree.png", "scale": 1, "offsetY": 0, "shadowRadius": 20, "collider": { "width": 18, "height": 10 } }
+    { "id": "tree", "name": "Arbre", "file": "environment/tree.png", "scale": 1, "offsetY": 0, "shadowRadius": 20, "collider": { "width": 18, "height": 10 } },
+    { "id": "pine", "name": "Sapin", "file": "environment/pine.png", "scale": 1, "offsetY": 0, "shadowRadius": 19, "collider": { "width": 16, "height": 8 } },
+    { "id": "log", "name": "Souche couchée", "file": "environment/log.png", "scale": 1, "offsetY": 0, "shadowRadius": 16, "collider": { "width": 34, "height": 8 }, "use": { "action": "sit", "types": ["Normal", "Insecte"], "spots": [{ "x": 0, "z": 12 }] } }
   ]
 }

@@ -5,7 +5,7 @@ import type { Actor } from '../../world/actor';
 import { FULL_TRUST, PETTABLE_TRUST } from '../../world/visitors';
 
 /** Ce que fait la créature en ce moment : « se promène ». */
-export const describeActivity = (actor: Actor | undefined): string => (actor ? activityOf(actor) : 'se repose à la réserve');
+export const describeActivity = (actor: Actor | undefined): string => (actor ? activityOf(actor) : 'se repose au PC');
 
 /** Son besoin le plus pressant, ou sa bonne humeur. */
 export function describeNeed({ hunger, energy, location }: CreatureRecord): string {

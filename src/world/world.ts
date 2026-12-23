@@ -206,6 +206,7 @@ export class World {
     const recent = this.time - (this.lastPetAt.get(actor.uid) ?? -Infinity) < PET_COOLDOWN;
     this.lastPetAt.set(actor.uid, this.time);
     this.befriend(actor, recent ? 0.25 : 4);
+    this.nurture(actor, { happiness: recent ? 0.1 : 1.5 });
     this.emote(actor, 'heart', 4);
     // Les petites créatures ont une voix plus aiguë.
     this.playSound('pet', clamp(16 / actor.species.hitboxRadius, 0.75, 1.35));
@@ -241,6 +242,15 @@ export class World {
     if (actor.record.friendship !== before) this.events.emit('friendshipChanged', { uid: actor.uid, before });
   }
 
+  /** Soins, jeux et compagnie : ce qui prépare une créature du ranch à rejoindre une famille. */
+  nurture({ record, visit, uid }: Actor, { happiness = 0, sociability = 0 }: { happiness?: number; sociability?: number }): void {
+    if (visit) return;
+    const before = record.happiness + record.sociability;
+    record.happiness = clamp(record.happiness + happiness, 0, 100);
+    record.sociability = clamp(record.sociability + sociability, 0, 100);
+    if (record.happiness + record.sociability !== before) this.events.emit('gaugesChanged', { uid });
+  }
+
   /** Fait prendre à une créature la forme qu'elle attendait. */
   transform(actor: Actor): void {
     const { evolvesInto, species } = actor;
@@ -257,6 +267,8 @@ export class World {
 
   /** Fin d'une conversation : une créature du ranch rassure un visiteur, ou un couple trouve un œuf. */
   chatEnded(a: Actor, b: Actor): void {
+    this.nurture(a, { happiness: 1, sociability: 6 });
+    this.nurture(b, { happiness: 1, sociability: 6 });
     if (a.visit && !b.visit) this.visitors.trust(a, b.record.friendship * VOUCHING);
     else if (b.visit && !a.visit) this.visitors.trust(b, a.record.friendship * VOUCHING);
     else this.nursery.chatEnded(a, b);
@@ -269,6 +281,7 @@ export class World {
   /** Une créature a fini de profiter d'une décoration ; si c'est le joueur qui l'a posée, elle lui en sait gré. */
   leisureEnded(actor: Actor, { def, decor }: Leisure): void {
     const own = this.decor.find((other) => other.def.id === def.id && other.x === decor.x && other.y === decor.y)?.own;
+    this.nurture(actor, { happiness: own ? 4 : 2 });
     if (!own) return;
     const isFavorite = def.use?.types.some((type) => actor.species.types.includes(type)) ?? false;
     this.befriend(actor, isFavorite ? 2 : 1);
@@ -340,6 +353,7 @@ export class World {
     actor.record.energy = Math.min(1, actor.record.energy + 0.05);
     if (actor.visit) this.visitors.feed(actor, isFavorite);
     else this.befriend(actor, food.def.friendship * (isFavorite ? 2 : 1) * appetite);
+    this.nurture(actor, { happiness: (isFavorite ? 10 : 6) * appetite });
     this.emote(actor, 'heart', isFavorite ? 4 : 1);
     if (isFavorite) this.emote(actor, 'music');
     return true;
@@ -393,6 +407,7 @@ export class World {
     toy.vz = randomBetween(150, 240);
     toy.idleFor = 0;
     if (chance(0.4)) this.befriend(actor, 0.5);
+    this.nurture(actor, { happiness: 0.6, sociability: 0.4 });
     this.playSound('drop', 1.6, 0.5);
   }
 

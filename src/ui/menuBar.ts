@@ -1,19 +1,24 @@
 import type { Game } from '../game';
+import type { CentrePanel } from './centre/panel';
+import { chooseOuting } from './explore';
 import type { CreaturePanel } from './creatures/panel';
 import { button, h, setText } from './dom';
 import type { Inspector } from './inspector/inspector';
 import type { SaveMenu } from './saveMenu';
 
-/** Boutons du haut de l'écran : créatures, ambiance, son, sauvegarde et inspecteur. */
+/** Boutons du haut de l'écran : créatures, adoptions, exploration, ambiance, son, sauvegarde et inspecteur. */
 export class MenuBar {
   private readonly count = h('span', { class: 'menu__count' });
-  // Lâcher une créature sur ce bouton l'envoie en réserve, même panneau fermé.
+  // Lâcher une créature sur ce bouton l'envoie au PC, même panneau fermé.
   private readonly creatures = h(
     'button',
-    { type: 'button', class: 'button button--primary', attrs: { 'data-accepts': 'creature' }, title: 'Enclos, réserve et adoptions (C)', on: { click: () => this.panel.toggle() } },
-    'Créatures ',
+    { type: 'button', class: 'button button--primary', attrs: { 'data-accepts': 'creature' }, title: 'Ranch, PC et Pokédex (C)', on: { click: () => this.open(this.panel) } },
+    'Pokémon ',
     this.count,
   );
+  private readonly letters = h('span', { class: 'menu__count' });
+  private readonly adoptions = h('button', { type: 'button', class: 'button button--primary', title: 'Familles, lettres et album (T)', on: { click: () => this.open(this.centre) } }, 'Adoptions', this.letters);
+  private readonly explore = h('button', { type: 'button', class: 'button button--explore', title: 'Partir à la rencontre des Pokémon sauvages (E)', on: { click: () => chooseOuting(this.game) } }, 'Explorer');
   private readonly dayNight = button('Jour / nuit', () => this.toggleDayNight());
   private readonly sound = button('Son', () => this.toggleSound());
   private readonly debug = h(
@@ -27,12 +32,20 @@ export class MenuBar {
   constructor(
     private readonly game: Game,
     private readonly panel: CreaturePanel,
+    private readonly centre: CentrePanel,
     private readonly inspector: Inspector,
     saveMenu: SaveMenu,
   ) {
     this.dayNight.title = 'Teinte dorée ou bleutée selon l’heure (N)';
     this.sound.title = 'Activer ou couper les sons (M)';
-    this.element = h('nav', { class: 'menu', attrs: { 'aria-label': 'Menu du ranch' } }, this.creatures, this.dayNight, this.sound, saveMenu.element, this.debug);
+    this.element = h('nav', { class: 'menu', attrs: { 'aria-label': 'Menu du ranch' } }, this.explore, this.adoptions, this.creatures, this.dayNight, this.sound, saveMenu.element, this.debug);
+  }
+
+  /** Un seul panneau à la fois : ouvrir l'un referme l'autre. */
+  open(panel: CreaturePanel | CentrePanel, show = (): void => panel.toggle()): void {
+    const other = panel === this.panel ? this.centre : this.panel;
+    other.toggle(false);
+    show();
   }
 
   toggleDayNight(): void {
@@ -46,6 +59,9 @@ export class MenuBar {
   update(): void {
     const { roster, activeLimit, settings } = this.game;
     setText(this.count, `${roster.in('active').length}/${activeLimit}`);
+    const { unread } = this.game.centre;
+    setText(this.letters, unread > 0 ? `✉ ${unread}` : '');
+    press(this.adoptions, this.centre.isOpen);
     press(this.creatures, this.panel.isOpen);
     press(this.dayNight, settings.dayNight);
     press(this.sound, !settings.muted);

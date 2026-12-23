@@ -1,0 +1,208 @@
+import type { SpriteBank } from '../assets/bank';
+import type { LoadedImage } from '../assets/loader';
+import type { SpriteSheet } from '../assets/sheet';
+import type { AnimState, Direction, EmoteKind, ItemDef, RanchConfig, Rect, SpeciesDef } from '../core/types';
+import { proceduralLift } from './pose';
+
+/** Place minimale à montrer, en pixels de jeu : le zoom entier le plus grand qui la respecte est retenu. */
+const MIN_WIDTH = 220;
+const MIN_HEIGHT = 230;
+const DIRECTIONS: readonly Direction[] = ['down', 'right', 'right', 'right', 'up', 'left', 'left', 'left'];
+
+/** Sens des planches PMD : 0 = bas, 2 = droite, 4 = haut, 6 = gauche. */
+export const FACING = { down: 0, right: 2, up: 4, left: 6 } as const;
+
+export interface CreaturePose {
+  species: SpeciesDef;
+  variant: boolean;
+  /** Point de contact avec le sol. */
+  x: number;
+  y: number;
+  z?: number;
+  state?: AnimState;
+  facing?: number;
+  time: number;
+  alpha?: number;
+  /** Ne montre que ce qui dépasse de ce cadre. */
+  clip?: Rect;
+}
+
+/** Scène d'un mini-jeu : un petit écran en pixels entiers, dessiné avec les images du ranch. */
+export class Stage {
+  /** Taille visible, en pixels de jeu. */
+  width = MIN_WIDTH;
+  height = MIN_HEIGHT;
+  private zoom = 1;
+  private readonly context: CanvasRenderingContext2D;
+  private pattern: CanvasPattern | null = null;
+
+  constructor(
+    readonly canvas: HTMLCanvasElement,
+    readonly sprites: SpriteBank,
+    private readonly tiles: RanchConfig['tileFiles'],
+  ) {
+    const context = canvas.getContext('2d', { alpha: false });
+    if (!context) throw new Error('Canvas 2D indisponible dans ce navigateur');
+    this.context = context;
+  }
+
+  /** À appeler à chaque image : suit la taille de la fenêtre. */
+  fit(): void {
+    const { canvas } = this;
+    const width = Math.max(1, Math.round(canvas.clientWidth * window.devicePixelRatio));
+    const height = Math.max(1, Math.round(canvas.clientHeight * window.devicePixelRatio));
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+    this.zoom = Math.max(1, Math.floor(Math.min(width / MIN_WIDTH, height / MIN_HEIGHT)));
+    this.width = width / this.zoom;
+    this.height = height / this.zoom;
+    this.context.setTransform(this.zoom, 0, 0, this.zoom, 0, 0);
+    this.context.imageSmoothingEnabled = false;
+    this.context.globalAlpha = 1;
+  }
+
+  /** Point du jeu sous une position de la page. */
+  locate(clientX: number, clientY: number): { x: number; y: number } {
+    const bounds = this.canvas.getBoundingClientRect();
+    const ratio = this.canvas.width / Math.max(1, bounds.width) / this.zoom;
+    return { x: (clientX - bounds.left) * ratio, y: (clientY - bounds.top) * ratio };
+  }
+
+  /** Herbe sur toute la scène, décalée de `scroll` pixels vers la gauche. */
+  ground(scroll = 0): void {
+    const { context, width, height } = this;
+    const tile = this.sprites.tile('ground', this.tiles);
+    this.pattern ??= tile && context.createPattern(tile.bitmap, 'repeat');
+    const shift = this.snap(scroll % (tile?.width ?? 1));
+    context.save();
+    context.translate(-shift, 0);
+    context.fillStyle = this.pattern ?? '#73a76d';
+    context.fillRect(0, 0, width + shift + 1, height + 1);
+    context.restore();
+  }
+
+  /** Bande de terre battue. */
+  path(y: number, height: number, scroll = 0): void {
+    const tile = this.sprites.tile('path', this.tiles);
+    if (!tile) return;
+    const { context } = this;
+    const pattern = context.createPattern(tile.bitmap, 'repeat');
+    const shift = this.snap(scroll % tile.width);
+    context.save();
+    context.translate(-shift, this.snap(y));
+    context.fillStyle = pattern ?? '#e6cb9d';
+    context.fillRect(0, 0, this.width + shift + 1, height);
+    context.fillStyle = 'rgb(90 60 50 / 28%)';
+    context.fillRect(0, 0, this.width + shift + 1, 1);
+    context.fillRect(0, height - 1, this.width + shift + 1, 1);
+    context.restore();
+  }
+
+  fill(color: string, rect: Rect = { x: 0, y: 0, width: this.width + 1, height: this.height + 1 }): void {
+    this.context.fillStyle = color;
+    this.context.fillRect(rect.x, rect.y, rect.width, rect.height);
+  }
+
+  shadow(x: number, y: number, radius: number): void {
+    const { context } = this;
+    context.fillStyle = 'rgb(40 35 60 / 24%)';
+    context.beginPath();
+    context.ellipse(this.snap(x), this.snap(y), radius, radius * 0.42, 0, 0, Math.PI * 2);
+    context.fill();
+  }
+
+  /** Taille visible d'un Pokémon à l'arrêt, en pixels de jeu. */
+  sizeOf(species: SpeciesDef, variant: boolean): { width: number; height: number } {
+    const { sheet } = this.sprites.animation(species, 'idle', variant);
+    const scale = this.scaleOf(sheet, species);
+    return { width: sheet.visibleArea.width * scale, height: sheet.visibleArea.height * scale };
+  }
+
+  creature({ species, variant, x, y, z = 0, state = 'idle', facing = FACING.down, time, alpha = 1, clip }: CreaturePose): void {
+    const { context } = this;
+    const direction = DIRECTIONS[facing] ?? 'down';
+    const { sheet, motion } = this.sprites.animation(species, state, variant, direction);
+    const frame = sheet.frameAt(time);
+    const source = sheet.isPmd ? sheet.frameRectAtRow(frame, facing) : sheet.frameRect(frame, direction);
+    const scale = this.scaleOf(sheet, species);
+    const width = source.width * scale;
+    const height = source.height * scale;
+    const left = this.snap(x - width / 2);
+    const top = this.snap(y - z - proceduralLift(motion, time) - height + sheet.bottomMargin * scale);
+    // Un sprite sans planche de directions regarde toujours du même côté : on le retourne au besoin.
+    const isFlipped = !sheet.isPmd && sheet.mode !== 'grid_4dir' && !sheet.isMissing && direction !== 'up' && direction !== 'down' && (direction === 'right') !== (species.facing === 'right');
+    context.save();
+    context.globalAlpha = alpha;
+    if (clip) {
+      context.beginPath();
+      context.rect(clip.x, clip.y, clip.width, clip.height);
+      context.clip();
+    }
+    if (isFlipped) {
+      context.translate(left * 2 + width, 0);
+      context.scale(-1, 1);
+    }
+    context.drawImage(sheet.image, source.x, source.y, source.width, source.height, left, top, width, height);
+    context.restore();
+  }
+
+  /** Décor ou objet posé en (x, y), au milieu de sa base. */
+  item(def: ItemDef | undefined, x: number, y: number, { scale = 1, angle = 0 } = {}): Rect {
+    if (!def) return { x, y, width: 0, height: 0 };
+    const sheet = this.sprites.item(def);
+    return this.stamp(sheet.image, sheet.frameRect(0, 'down'), x, y, def.scale * scale, angle);
+  }
+
+  image(image: LoadedImage | null, x: number, y: number, { scale = 1, angle = 0 } = {}): Rect {
+    if (!image) return { x, y, width: 0, height: 0 };
+    return this.stamp(image.bitmap, { x: 0, y: 0, width: image.width, height: image.height }, x, y, scale, angle);
+  }
+
+  emote(kind: EmoteKind, x: number, y: number, alpha = 1): void {
+    this.context.globalAlpha = alpha;
+    this.image(this.sprites.emote(kind), x, y);
+    this.context.globalAlpha = 1;
+  }
+
+  /** Texte à liseré, lisible sur n'importe quel fond. */
+  text(text: string, x: number, y: number, { size = 10, color = '#fffdf5', align = 'center', alpha = 1 }: { size?: number; color?: string; align?: CanvasTextAlign; alpha?: number } = {}): void {
+    const { context } = this;
+    context.save();
+    context.globalAlpha = alpha;
+    context.font = `400 ${size}px "Jersey 10", sans-serif`;
+    context.textAlign = align;
+    context.textBaseline = 'middle';
+    context.lineWidth = Math.max(2, size / 6);
+    context.lineJoin = 'round';
+    context.strokeStyle = '#3b2742';
+    context.strokeText(text, x, y);
+    context.fillStyle = color;
+    context.fillText(text, x, y);
+    context.restore();
+  }
+
+  private stamp(image: CanvasImageSource, source: Rect, x: number, y: number, scale: number, angle: number): Rect {
+    const { context } = this;
+    const [width, height] = [source.width * scale, source.height * scale];
+    const box = { x: this.snap(x - width / 2), y: this.snap(y - height), width, height };
+    if (angle === 0) {
+      context.drawImage(image, source.x, source.y, source.width, source.height, box.x, box.y, width, height);
+    } else {
+      context.save();
+      context.translate(this.snap(x), this.snap(y));
+      context.rotate(angle);
+      context.drawImage(image, source.x, source.y, source.width, source.height, -width / 2, -height, width, height);
+      context.restore();
+    }
+    return box;
+  }
+
+  private scaleOf(sheet: SpriteSheet, species: SpeciesDef): number {
+    return sheet.isPmd ? 1 : species.scale;
+  }
+
+  /** Aligne sur les pixels de l'écran, pour que rien ne scintille en se déplaçant. */
+  private snap(value: number): number {
+    return Math.round(value * this.zoom) / this.zoom;
+  }
+}

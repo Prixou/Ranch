@@ -1,3 +1,5 @@
+import { Centre, type Adoption } from './centre/centre';
+import { newNature } from './centre/nature';
 import { AudioManager } from './assets/audio';
 import { SpriteBank } from './assets/bank';
 import { AssetLoader } from './assets/loader';
@@ -5,11 +7,12 @@ import { EventBus } from './core/events';
 import type { GameEvents, ToastTone } from './core/gameEvents';
 import { chance, createUid, distance, pick } from './core/math';
 import { plural } from './core/text';
-import type { CreatureLocation, CreatureRecord, DecorDef, DecorRecord, ExpansionDef, FoodDef, GameContent, Point, SpeciesDef, ToyDef } from './core/types';
+import { RARITIES, type BiomeDef, type CreatureLocation, type CreatureRecord, type DecorDef, type DecorRecord, type ExpansionDef, type FoodDef, type GameContent, type Point, type Rarity, type SpeciesDef, type ToyDef, type WildRecord } from './core/types';
 import { loadContent } from './data/content';
 import { Diagnostics } from './data/diagnostics';
 import { ancestry, evolutionsOf } from './data/lineage';
 import { unknownSpecies } from './data/species';
+import { Outing } from './outing/outing';
 import { Renderer, type ViewState } from './render/renderer';
 import { Pokedex } from './save/pokedex';
 import { Roster } from './save/roster';
@@ -43,6 +46,10 @@ export class Game {
   readonly view: ViewState = { selectedUid: null, preview: null, inspector: null };
   readonly roster = new Roster();
   readonly pokedex = new Pokedex();
+  readonly centre: Centre;
+  /** Biome où se promène le joueur ; `null` au ranch. */
+  outing: Outing | null = null;
+  private leftRanchAt = 0;
   readonly world: World;
   readonly renderer: Renderer;
   tool: ToolId = 'hand';
@@ -51,6 +58,8 @@ export class Game {
   /** Contenu tel que lu dans les fichiers, avant tout agrandissement. */
   private original: GameContent;
   settings: Settings = { ...DEFAULT_SETTINGS };
+  /** Partie d'avant le centre d'adoption, convertie à l'ouverture : l'interface explique ce qui a changé. */
+  isConverted = false;
   /** Vrai si aucune partie n'était enregistrée dans ce navigateur. */
   readonly isFirstVisit: boolean;
   /** Partie trouvée au démarrage mais illisible, telle quelle : le joueur peut en récupérer la copie. */
@@ -73,6 +82,7 @@ export class Game {
     public startupFailures: readonly string[],
   ) {
     this.original = content;
+    this.centre = new Centre(events);
     this.world = new World(content, sprites, events, diagnostics);
     this.renderer = new Renderer(canvas, this.world, sprites);
     events.on('sound', ({ id, pitch, volume }) => audio.play(id, { pitch, volume }));
@@ -102,12 +112,128 @@ export class Game {
   // ── Boucle ─────────────────────────────────────────────────────────────────
 
   update(dt: number): void {
+    this.centre.update(dt);
+    if (this.outing) {
+      this.outing.update(dt);
+      return;
+    }
     this.world.update(dt);
     this.renderer.camera.update(dt);
   }
 
   render(): void {
-    this.renderer.draw(this.view);
+    if (this.outing) this.outing.render();
+    else this.renderer.draw(this.view);
+  }
+
+  /** Le monde affiché, et celui qui le dessine : le ranch, ou le biome en cours d'exploration. */
+  get scene(): { world: World; renderer: Renderer } {
+    return this.outing ?? this;
+  }
+
+  /** Taille du canvas, en pixels physiques. */
+  resize(width: number, height: number): void {
+    this.renderer.resize(width, height);
+    this.outing?.renderer.resize(width, height);
+  }
+
+  // ── Exploration ────────────────────────────────────────────────────────────
+
+  isOpen({ reputation }: { reputation: number }): boolean {
+    return this.settings.sandbox || this.centre.level >= reputation;
+  }
+
+  explore(biome: BiomeDef): void {
+    if (this.outing || !this.isOpen(biome)) return;
+    this.select(null);
+    this.chooseTool('hand');
+    this.leftRanchAt = performance.now();
+    this.outing = new Outing(biome, this.content, this.sprites, this.events, this.diagnostics, this.renderer.canvas, this.world.clock, this.centre.biomes[biome.id], this.settings.dayNight);
+    this.events.emit('sceneChanged', undefined);
+    this.save();
+  }
+
+  goHome(): void {
+    const { outing } = this;
+    if (!outing) return;
+    this.centre.biomes[outing.biome.id] = outing.snapshot();
+    this.outing = null;
+    this.world.garden.catchUp((performance.now() - this.leftRanchAt) / 1000);
+    this.events.emit('sceneChanged', undefined);
+    this.save();
+  }
+
+  /** Un Pokémon sauvage a pleinement confiance : il quitte son biome et rejoint le ranch, ou le PC si le ranch est complet. */
+  befriendWild({ creature }: WildRecord): CreatureRecord {
+    this.outing?.leave(creature.uid);
+    const hasRoom = this.freePlaces > 0;
+    const record: CreatureRecord = {
+      ...creature,
+      uid: createUid('c'),
+      nickname: this.freshNickname(this.speciesOf(creature)),
+      friendship: WELCOME_FRIENDSHIP,
+      hunger: 0.4,
+      location: hasRoom ? 'active' : 'reserve',
+      position: null,
+      adoptedAt: Date.now(),
+    };
+    this.roster.add(record);
+    if (hasRoom) this.world.addActor(record);
+    const news = this.noteMeeting(record.speciesId);
+    this.events.emit('rosterChanged', undefined);
+    this.toast(`${record.variant ? '✨ ' : ''}${record.nickname} ${hasRoom ? 'rejoint le ranch' : 'vous attend au PC (ranch complet)'} !${news}`, 'rare');
+    this.save();
+    return record;
+  }
+
+  // ── Centre d'adoption ──────────────────────────────────────────────────────
+
+  /** Rareté qui compte pour les dons : celle du biome où vit l'espèce ou son ancêtre, sinon celle de creatures.json. */
+  rarityOf(species: SpeciesDef): Rarity {
+    const line = ancestry(this.content.species, species.id).map(({ id }) => id);
+    const local = this.content.biomes.flatMap((biome) => biome.species).filter(({ id }) => line.includes(id));
+    const best = Math.max(...local.map(({ rarity }) => RARITIES.indexOf(rarity)));
+    return local.length > 0 ? RARITIES[best]! : species.rarity;
+  }
+
+  /** Confie définitivement un Pokémon du ranch à une famille du tableau. */
+  confide(requestId: string, uid: string): Adoption | null {
+    const request = this.centre.requests.find(({ id }) => id === requestId);
+    const record = this.roster.find(uid);
+    if (!request || record?.location !== 'active') return null;
+    const species = this.speciesOf(record);
+    const rarity = this.rarityOf(species);
+    // Un légendaire n'appartient à personne : il ne se confie pas.
+    if (rarity === 'legendary') return null;
+    const adoption = this.centre.confide(request, record, species, rarity);
+    if (!adoption) return null;
+    this.world.removeActor(uid);
+    this.roster.remove(uid);
+    if (this.view.selectedUid === uid) this.select(null);
+    this.fillBoard();
+    this.events.emit('rosterChanged', undefined);
+    this.world.playSound('evolve');
+    this.save();
+    return adoption;
+  }
+
+  dismissRequest(id: string): void {
+    this.centre.dismiss(id);
+    this.fillBoard();
+    this.save();
+  }
+
+  /** Les familles demandent surtout ce qui se trouve dans les biomes ouverts, parfois une espèce que le joueur possède déjà. */
+  private fillBoard(): void {
+    const wildlife = this.content.biomes.filter((biome) => this.isOpen(biome)).flatMap(({ species }) => species);
+    this.centre.fillBoard(() => {
+      const own = pick(this.roster.all.filter((record) => this.rarityOf(this.speciesOf(record)) !== 'legendary'));
+      if (own && (wildlife.length === 0 || chance(0.2))) return this.speciesOf(own);
+      const luck = Math.random();
+      const rarity: Rarity = luck < 0.65 ? 'common' : luck < 0.93 ? 'uncommon' : 'rare';
+      const wild = pick(wildlife.filter((kind) => kind.rarity === rarity)) ?? pick(wildlife);
+      return this.content.species.get(wild?.id ?? '');
+    });
   }
 
   // ── Créatures ──────────────────────────────────────────────────────────────
@@ -130,7 +256,7 @@ export class Game {
     return Math.max(0, this.activeLimit - this.roster.in('active').length);
   }
 
-  /** Accueille une nouvelle créature ; elle rejoint la réserve si l'enclos est complet. */
+  /** Accueille une nouvelle créature ; elle rejoint le PC si le ranch est complet. */
   adopt(speciesId: string, variant?: boolean): CreatureRecord | null {
     const species = this.content.species.get(speciesId);
     if (!species) return null;
@@ -144,6 +270,7 @@ export class Game {
       friendship: WELCOME_FRIENDSHIP,
       hunger: 0.35 + Math.random() * 0.3,
       energy: 0.6 + Math.random() * 0.4,
+      ...newNature(),
       location: this.freePlaces > 0 ? 'active' : 'reserve',
       position: null,
       adoptedAt: Date.now(),
@@ -152,7 +279,7 @@ export class Game {
     this.pokedex.meet(speciesId);
     if (record.location === 'active') this.world.addActor(record);
     this.events.emit('rosterChanged', undefined);
-    const place = record.location === 'active' ? 'rejoint l’enclos' : 'attend en réserve (enclos complet)';
+    const place = record.location === 'active' ? 'rejoint le ranch' : 'attend au PC (ranch complet)';
     if (record.variant) {
       this.toast(`✨ ${record.nickname} ${place}. Un Pokémon Shiny !`, 'rare');
       const actor = this.world.findActor(record.uid);
@@ -177,7 +304,7 @@ export class Game {
     if (hasRoom) this.world.pet(actor);
     else this.world.removeActor(uid);
     this.events.emit('rosterChanged', undefined);
-    const place = hasRoom ? 'rejoint le ranch' : 'rejoint la réserve (enclos complet)';
+    const place = hasRoom ? 'rejoint le ranch' : 'rejoint le PC (ranch complet)';
     this.toast(`${record.variant ? '✨ ' : ''}${record.nickname} ${place} !${news}`, 'rare');
     this.save();
     return true;
@@ -218,7 +345,7 @@ export class Game {
       const record = this.roster.find(uid);
       if (!record || record.location === location) continue;
       if (location === 'active' && this.freePlaces === 0) {
-        this.toast(`L’enclos est complet (${this.activeLimit} créatures). Envoyez d’abord quelqu’un en réserve.`, 'warning');
+        this.toast(`Le ranch est complet (${this.activeLimit} places). Envoyez d’abord quelqu’un au PC.`, 'warning');
         break;
       }
       record.location = location;
@@ -350,12 +477,12 @@ export class Game {
 
   expand(): boolean {
     const { nextExpansion: expansion, world } = this;
-    if (!expansion || !this.spend(this.priceOf(expansion), expansion.name)) return false;
+    if (!expansion || !this.isOpen(expansion) || !this.centre.spend(this.priceOf(expansion))) return false;
     world.garden.expansions++;
     this.layOutRanch();
     this.renderer.camera.glideTo(newLand(expansion, this.content.ranch));
     world.playSound('evolve');
-    const places = expansion.activeCreatures > 0 ? ` L’enclos accueille maintenant ${this.activeLimit} créatures.` : '';
+    const places = expansion.activeCreatures > 0 ? ` Il accueille maintenant ${this.activeLimit} Pokémon.` : '';
     this.toast(`Le ranch s’agrandit : ${expansion.name} !${places}`, 'rare');
     this.events.emit('berriesChanged', undefined);
     this.save();
@@ -414,6 +541,7 @@ export class Game {
     this.startupFailures = [];
     this.original = content;
     this.sprites = sprites;
+    this.goHome();
     this.layOutRanch();
     void this.audio.load(content.ranch.sounds, this.loader);
     this.events.emit('contentReloaded', undefined);
@@ -452,6 +580,7 @@ export class Game {
         actor.record.position = { x: Math.round(resting.x), y: Math.round(resting.y) };
       }
     }
+    if (this.outing) this.centre.biomes[this.outing.biome.id] = this.outing.snapshot();
     const { hour, day } = this.world.clock;
     return createSaveFile({
       clock: { hour, day },
@@ -463,6 +592,7 @@ export class Game {
       eggs: this.world.nursery.snapshot(),
       garden: this.world.garden.snapshot(),
       gifts: this.world.gifts.snapshot(),
+      centre: this.centre.snapshot(),
     });
   }
 
@@ -501,16 +631,24 @@ export class Game {
   }
 
   private restore(save: SaveFile | null): void {
+    if (this.outing) {
+      this.outing = null;
+      this.events.emit('sceneChanged', undefined);
+    }
     this.world.clear();
     this.select(null);
     this.world.garden.restore(save?.garden ?? null, save ? Math.max(0, (Date.now() - Date.parse(save.savedAt)) / 1000) || 0 : 0);
     this.layOutRanch();
+    this.isConverted = false;
     this.awaitsStarters = !save && this.content.species.size === 0;
     if (save) {
       this.settings = { ...save.settings };
       this.world.clock.hour = save.clock.hour;
       this.world.clock.day = save.clock.day;
       this.roster.replaceAll(save.creatures);
+      // Une partie d'avant le centre : tout le monde passe au PC, d'où chacun peut revenir quand on veut.
+      this.isConverted = save.centre === null;
+      if (this.isConverted) for (const record of this.roster.in('active')) Object.assign(record, { location: 'reserve', position: null });
     } else {
       this.settings = { ...DEFAULT_SETTINGS, dayNight: this.content.ranch.dayNight.enabled };
       this.world.clock.hour = this.content.ranch.dayNight.startHour;
@@ -527,6 +665,8 @@ export class Game {
     this.world.visitors.acquaintances = save?.acquaintances ?? [];
     this.world.nursery.restore(save?.eggs ?? []);
     this.world.gifts.restore(save?.gifts ?? []);
+    this.centre.restore(save?.centre ?? null);
+    this.fillBoard();
     this.applySettings();
     this.events.emit('rosterChanged', undefined);
   }
@@ -585,7 +725,7 @@ export class Game {
       if (!isFirst) return;
       const use = this.settings.sandbox
         ? 'Dans le bac à sable, l’outil Décorer est gratuit : gardez-les pour plus tard.'
-        : 'L’outil Décorer les échange contre des décorations et de nouveaux terrains.';
+        : 'L’outil Décorer les échange contre des décorations.';
       this.toast(`${plural(count, 'baie')} au panier ! ${use}`, 'rare');
     });
   }
@@ -626,6 +766,7 @@ export class Game {
       friendship: NEWBORN_FRIENDSHIP,
       hunger: 0.6,
       energy: 1,
+      ...newNature(),
       location: hasRoom ? 'active' : 'reserve',
       position: { x, y },
       adoptedAt: Date.now(),
@@ -634,7 +775,7 @@ export class Game {
     if (hasRoom) this.world.celebrateBirth(record);
     this.world.playSound('hatch');
     const news = this.noteMeeting(speciesId);
-    this.toast(`${variant ? '✨ ' : ''}${record.nickname} est sorti de l’œuf !${hasRoom ? '' : ' Il vous attend en réserve (enclos complet).'}${news}`, 'rare');
+    this.toast(`${variant ? '✨ ' : ''}${record.nickname} est sorti de l’œuf !${hasRoom ? '' : ' Il vous attend au PC (ranch complet).'}${news}`, 'rare');
     this.events.emit('rosterChanged', undefined);
     this.save();
   }
@@ -659,7 +800,7 @@ export class Game {
       places.push(position);
       const isShiny = chance(def.variantChance);
       if (def.dex !== null && isShiny) void this.sprites.preloadPokemon(def.dex, true, false);
-      return { uid: createUid('c'), speciesId, nickname, variant: isShiny, friendship: WELCOME_FRIENDSHIP, hunger: 0.3 + Math.random() * 0.35, energy: 0.6 + Math.random() * 0.4, location: 'active', position, adoptedAt: Date.now() };
+      return { uid: createUid('c'), speciesId, nickname, variant: isShiny, friendship: WELCOME_FRIENDSHIP, hunger: 0.3 + Math.random() * 0.35, energy: 0.6 + Math.random() * 0.4, ...newNature(), location: 'active', position, adoptedAt: Date.now() };
     });
   }
 
@@ -688,6 +829,7 @@ export class Game {
 
   private applySettings(): void {
     this.world.ambience = this.settings.dayNight;
+    if (this.outing) this.outing.world.ambience = this.settings.dayNight;
     this.world.gifts.prefersSouvenirs = this.settings.sandbox;
     this.audio.muted = this.settings.muted;
     this.events.emit('settingsChanged', undefined);

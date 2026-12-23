@@ -789,7 +789,7 @@
 /* Fiche en bande au bas de l'écran : la créature que l'on vient de caresser reste visible au-dessus. */
 @media (max-width: 560px) and (orientation: portrait) {
   .ui {
-    --card-height: 330px;
+    --card-height: 400px;
   }
 
   .ui.has-profile,

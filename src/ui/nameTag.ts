@@ -1,3 +1,4 @@
+import { CHARACTER_INFO } from '../centre/nature';
 import { clamp } from '../core/math';
 import type { Game } from '../game';
 import type { InputController } from '../input/controller';
@@ -21,15 +22,16 @@ export class NameTag {
   ) {}
 
   update(): void {
-    const { world, renderer, view } = this.game;
+    const { view, outing } = this.game;
+    const { world, renderer } = this.game.scene;
     // L'inspecteur écrit déjà le nom du fichier au-dessus de chaque créature.
     const actor = view.inspector ? undefined : world.findActor(this.input.hoveredUid);
     this.element.hidden = !actor;
     if (!actor) return;
     this.element.classList.toggle('is-rare', actor.record.variant);
-    setText(this.name, `${actor.record.variant ? '✨ ' : ''}${actor.record.nickname}${actor.visit ? ' sauvage' : ''}`);
-    setText(this.activity, describeActivity(actor));
-    updateHearts(this.gauge, actor.record.friendship, actor.visit ? 'Confiance' : undefined);
+    setText(this.name, `${actor.record.variant ? '✨ ' : ''}${actor.record.nickname}${actor.visit || outing ? ' sauvage' : ''}`);
+    setText(this.activity, outing ? `${CHARACTER_INFO[actor.record.character].label}, ${describeActivity(actor)}` : describeActivity(actor));
+    updateHearts(this.gauge, actor.record.friendship, actor.visit || outing ? 'Confiance' : undefined);
 
     const { camera, canvas } = renderer;
     const { offsetWidth: width, offsetHeight: height } = this.element;

@@ -15,12 +15,12 @@ export class ZoomControls {
   }
 
   zoom(step: 1 | -1): void {
-    const { camera } = this.game.renderer;
+    const { camera } = this.game.scene.renderer;
     camera.zoomTo(camera.zoom + step);
   }
 
   update(): void {
-    const { camera } = this.game.renderer;
+    const { camera } = this.game.scene.renderer;
     this.zoomIn.disabled = !camera.canZoomIn;
     this.zoomOut.disabled = !camera.canZoomOut;
   }

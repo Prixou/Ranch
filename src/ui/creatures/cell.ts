@@ -56,7 +56,7 @@ export class CreatureCell {
     this.open.title = `${record.nickname} · ${this.game.speciesOf(record).name}${record.variant ? ' ✨ Shiny' : ''}`;
     updateHearts(this.gauge, record.friendship);
     this.open.setAttribute('aria-pressed', String(this.game.view.selectedUid === record.uid));
-    const action = isActive ? `Envoyer ${record.nickname} en réserve` : `Faire venir ${record.nickname} au ranch`;
+    const action = isActive ? `Envoyer ${record.nickname} au PC` : `Faire venir ${record.nickname} au ranch`;
     setText(this.move, isActive ? '→' : '←');
     this.move.title = action;
     this.move.setAttribute('aria-label', action);
@@ -71,7 +71,7 @@ export class CreatureCell {
     this.game.transfer(this.record.uid, this.record.location === 'active' ? 'reserve' : 'active', arriveAt);
   }
 
-  // ── Glisser de la réserve vers le ranch ────────────────────────────────────
+  // ── Glisser du PC vers le ranch ───────────────────────────────────────────
 
   private onPointerDown(event: PointerEvent): void {
     this.wasDragged = false;

@@ -1,5 +1,6 @@
 import type { Game } from '../game';
 import type { InputController } from '../input/controller';
+import { CentrePanel } from './centre/panel';
 import { CreaturePanel } from './creatures/panel';
 import { ProfileCard } from './creatures/profile';
 import { confirmDialog, downloadBlob, fileStamp } from './dialogs';
@@ -11,13 +12,16 @@ import { MenuBar } from './menuBar';
 import { Nameplate } from './nameplate';
 import { NameTag } from './nameTag';
 import { Notice } from './notice';
+import { OutingBar } from './outingBar';
 import { PhotoBooth } from './photo';
+import { Playground } from './playground';
 import { keepProfileClear } from './profileFraming';
 import { SaveMenu } from './saveMenu';
 import { bindShortcuts } from './shortcuts';
 import { Toasts } from './toasts';
 import { Toolbar } from './toolbar';
 import { VisitorList } from './visitorList';
+import { welcome } from './welcome';
 import { ZoomControls } from './zoomControls';
 
 interface Part {
@@ -53,6 +57,9 @@ export class Interface {
     const visitors = new VisitorList(game);
     const profile = new ProfileCard(game);
     const creatures = new CreaturePanel(game, input);
+    const centre = new CentrePanel(game);
+    const outingBar = new OutingBar(game);
+    const playground = new Playground(game);
     const inspector = new Inspector(game, reload);
     const saveMenu = new SaveMenu(game);
     const savingNotice = new Notice({
@@ -71,28 +78,30 @@ export class Interface {
         if (isSaved) game.forgetUnreadableSave();
       },
     });
-    const menu = new MenuBar(game, creatures, inspector, saveMenu);
+    const menu = new MenuBar(game, creatures, centre, inspector, saveMenu);
     const toolbar = new Toolbar(game, input, new PhotoBooth(game, root));
     const zoom = new ZoomControls(game);
     const nameTag = new NameTag(game, input);
 
     root.append(
       nameTag.element,
+      outingBar.element,
       h('div', { class: 'column column--left' }, nameplate.element, registryNotice.element, savingNotice.element, lostNotice.element, visitors.element, profile.element),
       inspector.element,
-      h('div', { class: 'column column--right' }, menu.element, creatures.element),
+      h('div', { class: 'column column--right' }, menu.element, creatures.element, centre.element),
       h('div', { class: 'dock' }, new Toasts(game).element, zoom.element, toolbar.element),
     );
-    this.parts = [nameplate, visitors, nameTag, menu, profile, creatures, inspector, zoom, new FocusKeeper(root)];
+    this.parts = [nameplate, visitors, nameTag, menu, profile, creatures, centre, outingBar, playground, inspector, zoom, new FocusKeeper(root)];
     this.arrange = () => {
       root.classList.toggle('is-inspecting', inspector.isOpen);
       root.classList.toggle('has-profile', profile.isOpen && !inspector.isOpen);
-      root.classList.toggle('has-panel', creatures.isOpen);
+      root.classList.toggle('has-panel', creatures.isOpen || centre.isOpen);
+      root.classList.toggle('is-outing', game.outing !== null);
     };
     new ResizeObserver(() => root.style.setProperty('--toolbar-height', `${toolbar.element.offsetHeight}px`)).observe(toolbar.element);
     keepProfileClear(game, profile.element);
 
-    bindShortcuts({ game, input, toolbar, menu, saveMenu, creatures, inspector, zoom });
+    bindShortcuts({ game, input, toolbar, menu, saveMenu, creatures, centre, inspector, zoom });
     // Les navigateurs n'autorisent le son qu'à partir du premier geste du joueur.
     for (const gesture of ['pointerdown', 'pointerup', 'keydown'] as const) window.addEventListener(gesture, () => game.audio.unlock(), { capture: true });
 
@@ -106,7 +115,8 @@ export class Interface {
 
     showFailures(game.startupFailures);
     if (game.unreadableSave !== null) lostNotice.show();
-    if (game.isFirstVisit) game.toast('Bienvenue ! Un clic caresse une créature, un glisser la soulève.', 'rare');
+    game.events.on('sceneChanged', () => game.outing && inspector.isOpen && inspector.toggle());
+    if (game.isFirstVisit || game.isConverted) welcome(game, () => menu.open(creatures, () => creatures.show('reserve')));
   }
 
   update(dt: number): void {

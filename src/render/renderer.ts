@@ -76,9 +76,10 @@ export class Renderer {
 
   /** Taille en pixels physiques : un pixel du canvas correspond toujours à un pixel de l'écran. */
   resize(width: number, height: number): void {
-    if (this.canvas.width === width && this.canvas.height === height) return;
-    this.canvas.width = width;
-    this.canvas.height = height;
+    // Le canvas est partagé entre le ranch et les biomes, mais chacun a sa caméra. Le retailler l'efface : jamais sans raison.
+    if (this.canvas.width !== width) this.canvas.width = width;
+    if (this.canvas.height !== height) this.canvas.height = height;
+    if (this.camera.width === width && this.camera.height === height) return;
     this.camera.resize(width, height);
   }
 

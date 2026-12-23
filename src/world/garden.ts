@@ -80,6 +80,11 @@ export class Garden {
     if (this.hintIn <= 0 && this.world.decor.some(isRipe)) this.events.emit('harvestReady', undefined);
   }
 
+  /** Rattrape le temps passé loin du ranch. */
+  catchUp(seconds: number): void {
+    this.grow(this.world.decor, seconds);
+  }
+
   // ── Récolte ────────────────────────────────────────────────────────────────
 
   /** Arbre portant des baies mûres sous un point du monde. */

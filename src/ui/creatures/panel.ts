@@ -10,11 +10,11 @@ import { CreatureFilters } from './filters';
 type Tab = CreatureLocation | 'adopt';
 
 const EMPTY_TEXT: Record<CreatureLocation, string> = {
-  active: 'L’enclos est vide. Faites venir un Pokémon de la réserve ou ouvrez le Pokédex.',
-  reserve: 'La réserve est vide. Envoyez-y des Pokémon pour faire de la place dans l’enclos.',
+  active: 'Le ranch est vide. Faites venir un Pokémon du PC, ou partez explorer.',
+  reserve: 'Le PC est vide. Envoyez-y des Pokémon pour faire de la place au ranch.',
 };
 
-/** Panneau latéral : l'enclos actif, la réserve et le Pokédex (adoption). */
+/** Panneau latéral : les Pokémon du ranch, le PC et le Pokédex (adoption). */
 export class CreaturePanel {
   private tab: Tab = 'active';
   /** Rien n'est redessiné tant que le panneau est fermé, et au plus une fois par image. */
@@ -23,9 +23,8 @@ export class CreaturePanel {
 
   private readonly counts: Record<CreatureLocation, HTMLElement> = { active: h('span', { class: 'tab__count' }), reserve: h('span', { class: 'tab__count' }) };
   private readonly tabs: Record<Tab, HTMLButtonElement> = {
-    // « actif » s'efface quand le panneau est étroit.
-    active: this.tabButton('active', 'Enclos', h('span', { class: 'tab__extra' }, ' actif'), ' ', this.counts.active),
-    reserve: this.tabButton('reserve', 'Réserve ', this.counts.reserve),
+    active: this.tabButton('active', 'Ranch ', this.counts.active),
+    reserve: this.tabButton('reserve', 'PC ', this.counts.reserve),
     adopt: this.tabButton('adopt', 'Pokédex'),
   };
   private readonly filters: CreatureFilters;
@@ -60,7 +59,7 @@ export class CreaturePanel {
       this.pokedex.element,
       this.scroller,
       h('div', { class: 'creatures__footer' }, this.bulk),
-      h('p', { class: 'creatures__drop', attrs: { 'aria-hidden': 'true' } }, 'Déposer ici pour l’envoyer en réserve'),
+      h('p', { class: 'creatures__drop', attrs: { 'aria-hidden': 'true' } }, 'Déposer ici pour l’envoyer au PC'),
     );
     for (const event of ['rosterChanged', 'visitorArrived', 'settingsChanged'] as const) game.events.on(event, refresh);
     // La liste des adoptions ne montre ni l'amitié ni la sélection : la redessiner ferait perdre un clic en cours.
@@ -130,8 +129,8 @@ export class CreaturePanel {
     const movable = location === 'active' ? shown.length : Math.min(shown.length, game.freePlaces);
     this.bulk.hidden = shown.length < 2;
     this.bulk.disabled = movable === 0;
-    if (location === 'active') setText(this.bulk, `Envoyer ces ${shown.length} Pokémon en réserve`);
-    else setText(this.bulk, movable === 0 ? 'L’enclos est complet' : `Faire venir ${plural(movable, 'Pokémon', 'Pokémon')} au ranch`);
+    if (location === 'active') setText(this.bulk, `Envoyer ces ${shown.length} Pokémon au PC`);
+    else setText(this.bulk, movable === 0 ? 'Le ranch est complet' : `Faire venir ${plural(movable, 'Pokémon', 'Pokémon')} au ranch`);
   }
 
   private renderEmpty(message: string | null, canClear: boolean): void {

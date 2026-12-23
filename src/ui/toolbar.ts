@@ -3,7 +3,8 @@ import type { ItemDef } from '../core/types';
 import type { Game, ToolId } from '../game';
 import type { InputController } from '../input/controller';
 import type { Formation } from '../world/formation';
-import { basket, berries } from './basket';
+import { basket } from './basket';
+import { amount, coins } from './coins';
 import { confirmDialog } from './dialogs';
 import { h, setText } from './dom';
 import { imageIcon, sheetIcon } from './images';
@@ -48,6 +49,7 @@ export class Toolbar {
     private readonly photo: PhotoBooth,
   ) {
     for (const event of ['toolChanged', 'settingsChanged', 'contentReloaded', 'densityChanged'] as const) game.events.on(event, () => this.render());
+    game.events.on('centreChanged', () => { if (game.tool === 'decor') this.renderOptions(); });
     game.events.on('berriesChanged', () => {
       const count = this.element.querySelector('.slot__berries');
       if (count) setText(count, String(game.world.garden.berries));
@@ -139,7 +141,7 @@ export class Toolbar {
           'button',
           { type: 'button', class: 'choice choice--expand', title: `Agrandir le ranch : ${expansion.name}`, on: { click: () => void this.offerExpansion() } },
           'Agrandir',
-          price > 0 && berries(game, price),
+          game.isOpen(expansion) ? price > 0 && coins(game, price) : h('span', { class: 'choice__price' }, `Niveau ${expansion.reputation}`),
         ),
       );
     }
@@ -154,18 +156,20 @@ export class Toolbar {
     const { nextExpansion: expansion } = game;
     if (!expansion) return;
     const price = game.priceOf(expansion);
-    const missing = price - game.world.garden.berries;
-    const places = expansion.activeCreatures > 0 ? ` et ${plural(expansion.activeCreatures, 'place')} de plus dans l’enclos` : '';
+    const missing = price - game.centre.money;
+    const isOpen = game.isOpen(expansion);
+    const canBuy = isOpen && missing <= 0;
+    const places = expansion.activeCreatures > 0 ? ` et ${plural(expansion.activeCreatures, 'place')} de plus pour vos Pokémon` : '';
     const confirmed = await confirmDialog({
       title: `${expansion.name} ?`,
       details: [
-        h('p', {}, `Un nouveau terrain${places}. Vos créatures et vos décorations restent où elles sont.`),
-        h('p', {}, price === 0 ? 'C’est offert.' : missing > 0 ? `Il coûte ${plural(price, 'baie')} : encore ${missing} à cueillir.` : `Il coûte ${plural(price, 'baie')}.`),
+        h('p', {}, `Un nouveau terrain${places}. Vos Pokémon et vos décorations restent où elles sont.`),
+        h('p', {}, !isOpen ? `Il faut d’abord une réputation de niveau ${expansion.reputation} : faites adopter vos Pokémon pour que l’on parle du centre.` : price === 0 ? 'C’est offert.' : `Il coûte ${amount(price)} pièces${missing > 0 ? ` : il en manque ${amount(missing)}` : ''}.`),
       ],
-      confirmLabel: missing > 0 ? 'D’accord' : 'Agrandir',
+      confirmLabel: canBuy ? 'Agrandir' : 'D’accord',
       cancelLabel: 'Plus tard',
     });
-    if (confirmed && missing <= 0) game.expand();
+    if (confirmed && canBuy) game.expand();
   }
 
   private itemChoices(items: readonly ItemDef[]): Choice[] {

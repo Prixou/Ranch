@@ -39,7 +39,8 @@ public/assets/
 ├── data/                     les réglages, en texte
 │   ├── creatures.json        toutes les espèces
 │   ├── items.json            nourritures, jouets, décors
-│   └── ranch_config.json     carte, zones, clôtures, jour et nuit, sons
+│   ├── ranch_config.json     carte, zones, clôtures, jour et nuit, sons
+│   └── biome_forest.json     la forêt : ses habitants et sa carte
 ├── creatures/
 │   └── <id_espece>/          un dossier par espèce, nommé comme son « id »
 │       ├── idle.png          obligatoire : au repos
@@ -50,6 +51,8 @@ public/assets/
 │       └── icon.png          facultatif : portrait carré pour l'interface
 ├── environment/              le sol et le décor
 │   ├── ground_tile.png       herbe
+│   ├── forest_ground_tile.png  sous-bois
+│   ├── pine, log .png        sapin et tronc couché de la forêt
 │   ├── path_tile.png         chemin (sert aussi de sable au bord de l'eau)
 │   ├── water_tile.png        eau
 │   ├── fence.png             un tronçon de clôture
@@ -61,6 +64,8 @@ public/assets/
 ├── items/
 │   ├── food_berry.png        baie
 │   ├── toy_ball.png          ballon
+│   ├── basket.png            panier du mini-jeu des baies
+│   ├── pinecone.png          pomme de pin à éviter
 │   ├── egg.png               œuf
 │   ├── gift.png              paquet cadeau
 │   └── tool_bell.png         cloche (bouton de la barre d'outils)
@@ -70,6 +75,7 @@ public/assets/
 │   ├── emote_music.png       note de musique
 │   ├── emote_hungry.png      faim
 │   ├── emote_surprise.png    visiteur sauvage qui se fait remarquer
+│   ├── coin.png              pièce du centre
 │   ├── tool_hand.png         icône du bouton Main
 │   ├── tool_decorate.png     icône du bouton Décorer
 │   └── tool_camera.png       icône du bouton Photo
@@ -408,7 +414,7 @@ La carte se dessine au clavier, une lettre par case :
 | `fences` | Rangées de clôture : `fromX`, `toX`, `y`. Le pas suit la largeur de votre image |
 | `decor` | Objets posés un par un : `item`, `x`, `y` |
 | `scatter` | Semis d'objets dans une zone : `spacing` (écart), `jitter` (désordre), `density` (de 0 à 1), `seed` (change la répartition) |
-| `spawn` | Où arrivent les créatures adoptées ou sorties de la réserve |
+| `spawn` | Où arrivent les créatures adoptées ou sorties du PC |
 | `view` | Le point que la caméra montre à l'ouverture ; les premiers pensionnaires s'installent autour |
 | `limits` | Nombre maximal de créatures dans l'enclos, de nourritures et de jouets au sol, et de décorations posées par le joueur (`decor`) |
 | `expansions` | Les agrandissements à acheter, voir ci-dessous |
@@ -426,14 +432,30 @@ Le joueur les achète dans l'ordre de la liste. Chacun insère une bande de terr
 
 | Champ d'un élément de `expansions` | Rôle |
 | --- | --- |
-| `name`, `cost` | Nom affiché, et prix en baies |
+| `name`, `cost` | Nom affiché, et prix en pièces |
+| `reputation` | Niveau de réputation demandé, de 1 à 10 |
 | `insert` | `direction` (`columns` ou `rows`), `at` (la colonne ou la ligne où insérer) et `count` (combien de cases) |
-| `activeCreatures` | Places gagnées dans l'enclos |
+| `activeCreatures` | Places gagnées au ranch |
 | `decor`, `ponds` | Objets et mares rondes du nouveau terrain. Les positions se comptent sur la carte **déjà agrandie** |
 
 Le côté de la carte reste limité à 4096 pixels, agrandissements compris.
 
+### Les biomes : biome_forest.json
+
+| Champ | Rôle |
+| --- | --- |
+| `id`, `name` | Identifiant et nom affiché |
+| `reputation` | Niveau de réputation qui ouvre le lieu |
+| `population` | Pokémon présents en même temps |
+| `species` | Ses habitants : `id`, `rarity` (`common`, `uncommon`, `rare`, `legendary`) et `nightOnly` (`true` : la nuit seulement) |
+| `place` | Sa carte, écrite comme celle du ranch : `map`, `walkableZones`, `decor`, `scatter`, `view`… |
+
+La `rarity` d'un biome décide du nombre de mini-jeux à gagner, puis du don des familles. Les sons, les émotes et l'heure sont ceux du ranch.
+
 ### Les visiteurs sauvages
+
+Ils sont coupés (`enabled: false`) depuis que l'on va soi-même à la rencontre des Pokémon. Les œufs aussi, en attendant la maison.
+
 
 | Champ de `visitors` | Rôle |
 | --- | --- |

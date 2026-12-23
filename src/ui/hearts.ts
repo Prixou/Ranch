@@ -22,6 +22,7 @@ export function provideHeartImage(game: Game, root: HTMLElement): void {
   root.classList.toggle('has-heart-image', image !== null);
   if (!image) return;
   // Adresse volontairement jamais libérée : quelques centaines d'octets, et la jauge ne peut pas perdre son image.
-  root.style.setProperty('--heart', `url("${URL.createObjectURL(image.blob)}")`);
-  root.style.setProperty('--heart-ratio', String(image.width / image.height));
+  // Posée à la racine : les fenêtres, hors de `root`, montrent aussi des cœurs.
+  document.documentElement.style.setProperty('--heart', `url("${URL.createObjectURL(image.blob)}")`);
+  document.documentElement.style.setProperty('--heart-ratio', String(image.width / image.height));
 }

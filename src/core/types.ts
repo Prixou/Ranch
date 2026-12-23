@@ -172,7 +172,7 @@ export type EmoteKind = (typeof EMOTES)[number];
 export const SOUND_IDS = ['pet', 'pickup', 'drop', 'eat', 'bell', 'evolve', 'hatch'] as const;
 export type SoundId = (typeof SOUND_IDS)[number];
 
-export type UiIcon = 'hand' | 'bell' | 'camera' | 'decor';
+export type UiIcon = 'hand' | 'bell' | 'camera' | 'decor' | 'coin' | 'basket' | 'pinecone';
 
 /** Zone rectangulaire ou elliptique, en pixels du monde. */
 export interface Area extends Rect {
@@ -205,7 +205,10 @@ export interface DecorScatter extends Rect {
 /** Agrandissement du ranch, à acheter dans l'ordre de la liste. */
 export interface ExpansionDef {
   name: string;
+  /** Prix en pièces. */
   cost: number;
+  /** Niveau de réputation à partir duquel il est en vente. */
+  reputation: number;
   /** Colonnes (`x`) ou lignes (`y`) de cases insérées dans la carte à partir de `at`. */
   insert: { axis: 'x' | 'y'; at: number; count: number };
   /** Places gagnées dans l'enclos. */
@@ -305,17 +308,133 @@ export interface RanchConfig {
   sounds: Record<SoundId, string | null>;
 }
 
+/** Espèce que l'on croise dans un biome ; sa rareté y remplace celle de creatures.json. */
+export interface BiomeSpecies {
+  id: string;
+  rarity: Rarity;
+  /** Ne se montre que la nuit. */
+  isNocturnal: boolean;
+}
+
+/** Lieu à explorer, hors du ranch. */
+export interface BiomeDef {
+  id: string;
+  name: string;
+  /** Niveau de réputation demandé pour s'y rendre. */
+  reputation: number;
+  /** Pokémon présents en même temps. */
+  population: number;
+  species: BiomeSpecies[];
+  /** Carte du lieu, au même format que celle du ranch. */
+  place: RanchConfig;
+}
+
 export interface GameContent {
   species: Map<string, SpeciesDef>;
   items: ItemCatalog;
   ranch: RanchConfig;
+  biomes: BiomeDef[];
+}
+
+// ── Caractère, jeux et adoptions ─────────────────────────────────────────────
+
+export const CHARACTERS = ['fast', 'shy', 'greedy', 'playful', 'wary', 'cheerful', 'curious', 'clever', 'strong', 'anxious'] as const;
+/** Tempérament propre à chaque Pokémon, quelle que soit son espèce : il choisit le mini-jeu et compte pour l'adoption. */
+export type Character = (typeof CHARACTERS)[number];
+
+export const QUALITIES = ['speed', 'power', 'technique', 'stamina', 'jump'] as const;
+/** Qualités sportives, de 1 à 5. */
+export type Qualities = Record<(typeof QUALITIES)[number], number>;
+
+export const MINIGAMES = ['race', 'hide', 'berries'] as const;
+export type MinigameId = (typeof MINIGAMES)[number];
+
+export const MEDALS = ['bronze', 'silver', 'gold'] as const;
+export type Medal = (typeof MEDALS)[number];
+
+/** Les trois jauges qui préparent à l'adoption ; la confiance est l'amitié. */
+export const GAUGES = ['happiness', 'friendship', 'sociability'] as const;
+export type Gauge = (typeof GAUGES)[number];
+
+export const WEALTHS = ['modest', 'average', 'wealthy', 'patron'] as const;
+export type Wealth = (typeof WEALTHS)[number];
+
+export const TEMPERAMENTS = ['calm', 'sporty', 'lively', 'warm'] as const;
+/** Groupe de caractères qu'une famille recherche. */
+export type Temperament = (typeof TEMPERAMENTS)[number];
+
+/** Famille venue au tableau, et ce qu'elle espère. */
+export interface RequestRecord {
+  id: string;
+  family: string;
+  /** Graine du portrait. */
+  look: number;
+  wealth: Wealth;
+  /** Espèce ou type souhaité. */
+  wish: { kind: 'species' | 'type'; value: string };
+  temperament: Temperament;
+  gauge: Gauge;
+  message: string;
+}
+
+/** Pokémon confié à une famille. */
+export interface ConfidedRecord {
+  uid: string;
+  speciesId: string;
+  nickname: string;
+  variant: boolean;
+  character: Character;
+  family: string;
+  look: number;
+  wealth: Wealth;
+  stars: number;
+  donation: number;
+  confidedAt: number;
+  /** Lettres déjà envoyées, et date de la prochaine ; `null` quand la famille a tout raconté. */
+  letters: number;
+  nextLetterAt: number | null;
+}
+
+export interface LetterRecord {
+  id: string;
+  /** Pokémon confié dont elle parle. */
+  uid: string;
+  text: string;
+  /** Décor de la photo jointe. */
+  scene: number;
+  sentAt: number;
+  isRead: boolean;
+}
+
+/** Pokémon sauvage croisé dans un biome ; sa confiance est l'amitié de sa fiche. */
+export interface WildRecord {
+  creature: CreatureRecord;
+  /** Mini-jeux déjà gagnés avec lui. */
+  wins: number;
+}
+
+export interface WildGroup {
+  wild: WildRecord[];
+  metAt: number;
+  isNight: boolean;
+}
+
+/** Tout ce qui concerne le centre d'adoption, tel qu'enregistré. */
+export interface CentreRecord {
+  money: number;
+  reputation: number;
+  requests: RequestRecord[];
+  album: ConfidedRecord[];
+  letters: LetterRecord[];
+  medals: Partial<Record<MinigameId, Medal>>;
+  biomes: Record<string, WildGroup>;
 }
 
 // ── Créatures du joueur ──────────────────────────────────────────────────────
 
 export type CreatureLocation = 'active' | 'reserve';
 
-/** Tout ce qui est sauvegardé à propos d'une créature, qu'elle soit au ranch ou en réserve. */
+/** Tout ce qui est sauvegardé à propos d'une créature, qu'elle soit au ranch ou au PC. */
 export interface CreatureRecord {
   uid: string;
   speciesId: string;
@@ -327,6 +446,12 @@ export interface CreatureRecord {
   hunger: number;
   /** De 0 (épuisée) à 1 (en pleine forme). */
   energy: number;
+  /** De 0 à 100 : soins, repas et jeux. */
+  happiness: number;
+  /** De 0 à 100 : temps passé avec les autres. */
+  sociability: number;
+  character: Character;
+  qualities: Qualities;
   location: CreatureLocation;
   /** Dernière position connue au ranch ; `null` si elle n'y est jamais allée. */
   position: Point | null;

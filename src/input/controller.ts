@@ -2,6 +2,7 @@ import { distance } from '../core/math';
 import type { Point } from '../core/types';
 import type { Game, ToolId } from '../game';
 import { isOverReserve } from './dropZone';
+import { ApproachTool } from './tools/approachTool';
 import { DecorTool } from './tools/decorTool';
 import { BellTool } from './tools/bellTool';
 import { FoodTool } from './tools/foodTool';
@@ -47,6 +48,8 @@ export class InputController {
   /** Créature sous le curseur, pour l'étiquette de l'interface. */
   hoveredUid: string | null = null;
   private readonly tools: Record<ToolId, Tool>;
+  /** Dans un biome, un seul outil : s'approcher d'un Pokémon. */
+  private readonly approach: Tool;
   private readonly canvas: HTMLCanvasElement;
   private gesture: Gesture | null = null;
   private pinch: Pinch | null = null;
@@ -61,6 +64,8 @@ export class InputController {
     this.canvas = game.renderer.canvas;
     this.tools = { hand: new HandTool(game), food: new FoodTool(game), toy: new ToyTool(game), bell: new BellTool(game), decor: new DecorTool(game) };
 
+    this.approach = new ApproachTool(game);
+
     const { canvas } = this;
     canvas.addEventListener('pointerdown', this.onPointerDown);
     canvas.addEventListener('pointermove', this.onPointerMove);
@@ -74,16 +79,16 @@ export class InputController {
     canvas.addEventListener('touchend', (event) => event.preventDefault());
     window.addEventListener('blur', () => this.pressedKeys.clear());
     // Changer d'outil au clavier en plein geste ne doit rien laisser en suspens.
-    game.events.on('toolChanged', () => this.abortGesture());
+    for (const event of ['toolChanged', 'sceneChanged'] as const) game.events.on(event, () => this.abortGesture());
   }
 
   private get tool(): Tool {
-    return this.tools[this.game.tool];
+    return this.game.outing ? this.approach : this.tools[this.game.tool];
   }
 
   /** Dernier point visé dans le monde, ou le centre de la vue si le curseur est ailleurs. */
   get aim(): Point {
-    const { camera } = this.game.renderer;
+    const { camera } = this.game.scene.renderer;
     return this.pointer ? this.worldAt(this.pointer) : { x: camera.x, y: camera.y };
   }
 
@@ -114,8 +119,8 @@ export class InputController {
     const point = this.pointer ? this.locate(this.pointer) : null;
     const isFree = !gesture || !gesture.hasMoved;
     if (this.touched && performance.now() - this.touched.at > TOUCH_MEMORY_MS) this.touched = null;
-    this.game.world.attention = point?.world ?? this.touched?.world ?? null;
-    this.hoveredUid = point && isFree ? (this.game.world.actorAt(point.world, 3)?.uid ?? null) : null;
+    this.game.scene.world.attention = point?.world ?? this.touched?.world ?? null;
+    this.hoveredUid = point && isFree ? (this.game.scene.world.actorAt(point.world, 3)?.uid ?? null) : null;
     // Un objet porté garde son aperçu, au doigt comme à la souris.
     const aim = gesture?.tool?.isCarrying ? this.locate(gesture.last) : isFree ? point : null;
     this.game.view.preview = (aim && tool.preview?.(aim)) ?? null;
@@ -196,7 +201,7 @@ export class InputController {
     // Pincer sur un pavé tactile envoie de petits deltas avec Ctrl ; les lignes valent ~30 px.
     this.wheel += event.deltaY * (event.deltaMode === WheelEvent.DOM_DELTA_LINE ? 30 : 1) * (event.ctrlKey ? 5 : 1);
     if (Math.abs(this.wheel) < WHEEL_STEP || event.timeStamp - this.lastZoomAt < WHEEL_PAUSE_MS) return;
-    const { camera } = this.game.renderer;
+    const { camera } = this.game.scene.renderer;
     camera.zoomTo(camera.zoom - Math.sign(this.wheel), this.locate({ x: event.clientX, y: event.clientY }).screen);
     this.wheel = 0;
     this.lastZoomAt = event.timeStamp;
@@ -210,7 +215,7 @@ export class InputController {
     this.pinch = {
       fingers: new Map([[gesture.pointerId, gesture.last], [event.pointerId, second]]),
       gap: Math.max(1, distance(gesture.last, second)),
-      zoom: this.game.renderer.camera.zoom,
+      zoom: this.game.scene.renderer.camera.zoom,
     };
   }
 
@@ -220,7 +225,7 @@ export class InputController {
     const after = middle(fingers);
     this.drag(before, after);
     const [first, second] = [...fingers.values()] as [Point, Point];
-    this.game.renderer.camera.zoomTo((zoom * distance(first, second)) / gap, this.locate(after).screen);
+    this.game.scene.renderer.camera.zoomTo((zoom * distance(first, second)) / gap, this.locate(after).screen);
   }
 
   /** Un doigt se lève : l'autre continue de déplacer la vue, sans jamais valoir un clic. */
@@ -236,7 +241,7 @@ export class InputController {
   /** La vue suit le doigt ou le curseur, au pixel près. */
   private drag(from: Point, to: Point): void {
     const ratio = this.pixelRatio;
-    this.game.renderer.camera.pan((from.x - to.x) * ratio, (from.y - to.y) * ratio);
+    this.game.scene.renderer.camera.pan((from.x - to.x) * ratio, (from.y - to.y) * ratio);
   }
 
   private abortGesture(): void {
@@ -253,7 +258,7 @@ export class InputController {
     const bounds = this.canvas.getBoundingClientRect();
     const ratio = this.canvas.width / Math.max(1, bounds.width);
     const screen = { x: (client.x - bounds.left) * ratio, y: (client.y - bounds.top) * ratio };
-    return { screen, client, world: this.game.renderer.camera.toWorld(screen), time: performance.now() };
+    return { screen, client, world: this.game.scene.renderer.camera.toWorld(screen), time: performance.now() };
   }
 
   private panFromKeyboard(dt: number): void {
@@ -265,7 +270,7 @@ export class InputController {
     }
     if (x === 0 && y === 0) return;
     const distance = KEYBOARD_PAN_SPEED * this.pixelRatio * dt;
-    this.game.renderer.camera.pan(Math.sign(x) * distance, Math.sign(y) * distance);
+    this.game.scene.renderer.camera.pan(Math.sign(x) * distance, Math.sign(y) * distance);
   }
 
   /** Quand on porte quelque chose vers le bord de l'écran, la vue suit. */
@@ -280,7 +285,7 @@ export class InputController {
     const y = pull(client.y - bounds.top, bounds.height);
     if (x === 0 && y === 0) return;
     const distance = EDGE_PAN_SPEED * this.pixelRatio * dt;
-    this.game.renderer.camera.pan(x * distance, y * distance);
+    this.game.scene.renderer.camera.pan(x * distance, y * distance);
   }
 }
 

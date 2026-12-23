@@ -13,7 +13,7 @@ export function fitCanvasToScreen(game: Game): void {
     const width = physicalSize(bounds.width, exact?.inlineSize);
     const height = physicalSize(bounds.height, exact?.blockSize);
     if (width === 0 || height === 0) return;
-    game.renderer.resize(width, height);
+    game.resize(width, height);
     // Changer la taille d'un canvas l'efface : sans ce dessin immédiat, le ranch virerait au noir tant qu'on étire la fenêtre.
     game.render();
   };

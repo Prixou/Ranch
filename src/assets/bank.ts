@@ -328,8 +328,9 @@ export class SpriteBank {
     return this.optional(this.content.ranch.icons[name]);
   }
 
-  tile(kind: TileKind): LoadedImage | null {
-    return this.optional(this.content.ranch.tileFiles[kind]);
+  /** Tuile de sol : celle du ranch, sauf pour un biome qui a les siennes. */
+  tile(kind: TileKind, files = this.content.ranch.tileFiles): LoadedImage | null {
+    return this.optional(files[kind]);
   }
 
   /** Portrait pour l'interface : icon.png, sinon la première frame de idle.png. */
@@ -445,9 +446,9 @@ export class SpriteBank {
 
   /** Liste sans doublon de tous les fichiers locaux cités par les registres. */
   private allPaths(): Set<string> {
-    const { species, ranch } = this.content;
+    const { species, ranch, biomes } = this.content;
     const paths = new Set<string>();
-    for (const kind of TILE_KINDS) paths.add(ranch.tileFiles[kind]);
+    for (const { tileFiles } of [ranch, ...biomes.map(({ place }) => place)]) for (const kind of TILE_KINDS) paths.add(tileFiles[kind]);
     for (const kind of EMOTES) if (ranch.emotes[kind]) paths.add(ranch.emotes[kind]);
     for (const path of Object.values(ranch.icons)) if (path) paths.add(path);
     for (const item of this.allItems()) paths.add(item.sprite.file);

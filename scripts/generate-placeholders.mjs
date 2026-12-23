@@ -982,6 +982,77 @@ function leafMass(image, cx, cy, radius, seed) {
   }
 }
 
+const SAPIN = rampe('#1f5a5c #2f7d68 #4a9f72 #7cc484 #b9e59f');
+
+/** Sous-bois : la même herbe, plus sombre et plus bleue, semée de feuilles tombées. */
+function forestGroundTile() {
+  const image = patchwork(['#6ea26a', '#73a76d', '#78ac71'], 6, 61);
+  const blades = [['l..', 'dl.', '.d.'], ['..l', '.ld', '.d.'], ['l.l', 'dld'], ['l', 'd'], ['.l', 'd.']];
+  scatter(52, 5.5, 15).forEach(([x, y], i) => wrapStamp(image, x, y, blades[i % blades.length], { l: '#8bbd7c', d: '#5f935f' }));
+  scatter(7, 17, 27).forEach(([x, y], i) => wrapStamp(image, x, y, [['.a', 'ab'], ['ab.', '.b.']][i % 2], { a: '#c79a5f', b: '#a5774c' }));
+  return image;
+}
+
+/** Sapin : quatre jupes de branches superposées, de la plus large à la pointe. */
+function pine() {
+  const image = new Raster(64, 92);
+  plush(image, [limb([32, 70], [32, 80], [32, 88], [5, 5, 6])], dye(ECORCE, [(x, y) => y - 80, shaded(ECORCE)]), { round: 6 });
+  const skirts = [[76, 27, 30], [59, 23, 28], [42, 18.5, 26], [26, 13, 24]];
+  for (const [base, half, height] of skirts) {
+    const part = new Raster(64, 92);
+    const edge = (x) => base + Math.abs(Math.sin((x / half) * 5.2)) * 4 - Math.abs(x - 32) * 0.08;
+    part.fill(32 - half, base - height, 32 + half, base + 5, (x, y) => {
+      const t = (y - (base - height)) / height;
+      return t > 0 && y < edge(x) && Math.abs(x - 32) < half * Math.min(1, t ** 0.8);
+    }, (x, y) => {
+      const light = -(x - 32) / half * 0.5 - (y - base + height * 0.5) / height;
+      const grain = ((x * 7 + y * 13) % 11) / 11 - 0.5;
+      return SAPIN[clamp(Math.floor(2 + light * 1.7 + grain * 0.7), 0, 4)];
+    });
+    image.blit(contour(part));
+  }
+  return image;
+}
+
+/** Tronc couché : l'écorce, la coupe claire et ses cernes, un peu de mousse. */
+function log() {
+  const image = new Raster(44, 24);
+  plush(image, [limb([9, 14], [20, 13.5], [35, 14], [7, 7, 7])], ECORCE, { round: 7 });
+  for (const [x, y, length] of [[17, 9, 8], [22, 13, 10], [16, 17, 7], [29, 18, 5]]) image.line(x, y, x + length, y, ECORCE[1]);
+  image.ellipse(9, 14, 5.4, 6.6, BOIS[4]).ellipse(9, 14, 4, 5, BOIS[3]).ellipse(9, 14, 2.6, 3.4, BOIS[4]).ellipse(9, 14, 1.2, 1.6, BOIS[2]);
+  image.ellipse(28, 7.6, 7, 2.2, HERBE[2]).ellipse(26, 7, 4, 1.4, HERBE[3]);
+  return contour(image);
+}
+
+/** Panier d'osier à fond rond, l'ouverture vue de trois quarts. */
+function basket() {
+  const image = new Raster(40, 26);
+  image.polygon([[3, 8], [37, 8], [31, 24], [9, 24]], (x, y) => ((Math.floor(x / 3) + Math.floor(y / 3)) % 2 ? BOIS[3] : BOIS[2]));
+  image.polygon([[28, 8], [37, 8], [31, 24], [26, 24]], (x, y) => ((Math.floor(x / 3) + Math.floor(y / 3)) % 2 ? BOIS[2] : BOIS[1]));
+  image.ellipse(20, 8, 18, 5, BOIS[3]).ellipse(20, 8, 15.5, 3.4, BOIS[0]);
+  return contour(image);
+}
+
+/** Pomme de pin, la tête en bas. */
+function pinecone() {
+  const image = new Raster(16, 18);
+  image.fill(2, 2, 14, 17, (x, y) => Math.abs(x - 8) < 5.6 * Math.sin(Math.PI * clamp((y - 0.5) / 16.5, 0, 1) ** 0.8), (x, y) => {
+    const row = Math.floor(y / 3);
+    const scale = (x + (row % 2) * 2) % 4;
+    return y % 3 === 2 ? ECORCE[0] : ECORCE[scale === 0 ? 1 : x < 8 ? 3 : 2];
+  });
+  image.rect(7, 0, 2, 3, ECORCE[1]);
+  return contour(image);
+}
+
+/** Pièce du centre, frappée d'une patte. */
+function coin() {
+  const image = new Raster(16, 16);
+  image.ellipse(8, 8, 6.6, 6.6, MIEL[1]).ellipse(7.6, 7.6, 5.6, 5.6, MIEL[2]).ellipse(8, 8, 4.4, 4.4, MIEL[3]);
+  stamp(image, 5, 5, ['.o.o..', 'o.oo.o', '.oooo.', '.oooo.', '..oo..'], { o: MIEL[1] });
+  return contour(image);
+}
+
 const FACADE = rampe('#8a3358 #b54a66 #d9656f #ea877f #f8b09a');
 const TOITURE = rampe('#76465a #a0604f #c98553 #e4ab69 #f8d08f');
 const FOIN = rampe('#a8672f #d8963a #f3c04f #ffdd7d #fff3b8');
@@ -1462,6 +1533,9 @@ const IMAGES = {
   'environment/fence.png': [32, 32, fence],
   'environment/barn.png': [160, 144, barn],
   'environment/tree.png': [72, 88, tree],
+  'environment/forest_ground_tile.png': [64, 64, forestGroundTile],
+  'environment/pine.png': [64, 92, pine],
+  'environment/log.png': [44, 24, log],
   'environment/decor_flower.png': [16, 16, () => flowerPatch(OBJETS.flower)],
   'environment/bench.png': [40, 28, bench],
   'environment/lantern.png': [24, 44, lantern],
@@ -1482,6 +1556,8 @@ const IMAGES = {
   'environment/souvenir_spark.png': [26, 44, sparkLamp],
   'items/gift.png': [20, 20, gift],
   'items/food_berry.png': [16, 16, () => drawn(OBJETS.berry)],
+  'items/basket.png': [40, 26, basket],
+  'items/pinecone.png': [16, 18, pinecone],
   'items/toy_ball.png': [16, 16, beachBall],
   'items/egg.png': [18, 22, egg],
   'items/tool_bell.png': [16, 16, () => drawn(OBJETS.bell)],
@@ -1490,6 +1566,7 @@ const IMAGES = {
   'ui/emote_music.png': [16, 16, () => sticker(EMOTES.music)],
   'ui/emote_hungry.png': [16, 16, () => sticker(EMOTES.hungry, true)],
   'ui/emote_surprise.png': [16, 16, () => sticker(EMOTES.surprise, true)],
+  'ui/coin.png': [16, 16, coin],
   'ui/tool_hand.png': [16, 16, () => drawn(OBJETS.hand)],
   'ui/tool_decorate.png': [16, 16, pottedFlower],
   'ui/tool_camera.png': [16, 16, () => drawn(OBJETS.camera)],

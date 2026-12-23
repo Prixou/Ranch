@@ -1,3 +1,4 @@
+import { newNature } from '../centre/nature';
 import { isAvailable, switchState } from '../ai/brain';
 import type { SpriteBank } from '../assets/bank';
 import type { EventBus } from '../core/events';
@@ -102,6 +103,7 @@ export class Visitors {
       friendship: friend?.trust ?? 0,
       hunger: 0.6,
       energy: 0.9,
+      ...newNature(),
       location: 'active',
       position: null,
       adoptedAt: Date.now(),

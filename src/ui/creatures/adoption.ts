@@ -194,8 +194,11 @@ export class PokedexAdoption {
   private hint(species: SpeciesDef): string {
     const { content, pokedex, world } = this.game;
     const { visitors } = world;
+    const biome = content.biomes.find(({ species: kinds }) => kinds.some(({ id }) => id === species.id));
     const parent = species.evolvesFrom === null ? undefined : content.species.get(species.evolvesFrom);
     const family = parent && pokedex.hasSeen(parent.id) ? ` Évolution de ${parent.name}.` : '';
+    if (biome) return `Lieu : ${biome.name}${biome.species.find(({ id }) => id === species.id)?.isNocturnal ? ', la nuit seulement' : ''}.${family}`;
+    if (!content.ranch.visitors.enabled) return family.trim() || 'Vit dans un lieu encore inconnu.';
     return `${MOMENT_LABEL[visitors.momentOf(species)]}, ${visitors.comesByWater(species) ? 'par la mare' : 'de la forêt'}.${family}`;
   }
 

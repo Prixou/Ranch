@@ -1,0 +1,94 @@
+import type { Adoption } from '../../centre/centre';
+import { matchOf } from '../../centre/families';
+import { CHARACTER_INFO, GAUGE_LABEL, READY_LEVEL } from '../../centre/nature';
+import type { CreatureRecord, RequestRecord } from '../../core/types';
+import type { Game } from '../../game';
+import { amount } from '../coins';
+import { confirmDialog } from '../dialogs';
+import { h } from '../dom';
+import { speciesPortrait } from '../images';
+import { familyPortrait } from './family';
+
+export const stars = (count: number): HTMLElement =>
+  h('span', { class: 'stars', attrs: { role: 'img', 'aria-label': `${count} étoile${count > 1 ? 's' : ''} sur 3` } }, '★'.repeat(count), h('span', { class: 'stars__empty' }, '★'.repeat(3 - count)));
+
+/** Tous les pensionnaires, les mieux assortis d'abord ; la famille repart avec celui qu'on lui confie. */
+export function chooseCompanion(game: Game, request: RequestRecord): Promise<void> {
+  return new Promise((resolve) => {
+    const candidates = game.roster
+      .in('active')
+      .map((record) => ({ record, species: game.speciesOf(record), match: matchOf(request, record, game.speciesOf(record)) }))
+      .filter(({ species }) => game.rarityOf(species) !== 'legendary')
+      .sort((a, b) => b.match.stars - a.match.stars);
+    const tick = (isMet: boolean, label: string): HTMLElement => h('span', { class: `tick${isMet ? ' is-met' : ''}` }, `${isMet ? '★' : '☆'} ${label}`);
+    const dialog = h(
+      'dialog',
+      { class: 'dialog companions', attrs: { 'aria-labelledby': 'companions-title' } },
+      h('h2', { id: 'companions-title' }, `Pour la famille ${request.family}`),
+      h('p', { class: 'dialog__details' }, candidates.length > 0 ? 'Il faut au moins une étoile. Plus il y en a, plus le don sera généreux.' : 'Le ranch est vide : allez d’abord explorer, ou faites venir quelqu’un du PC.'),
+      h(
+        'ul',
+        { class: 'companions__list' },
+        ...candidates.map(({ record, species, match }) =>
+          h(
+            'li',
+            {},
+            h(
+              'button',
+              { type: 'button', class: 'companion', disabled: match.stars === 0, on: { click: () => (dialog.close(), void confirm(game, request, record, match.stars)) } },
+              speciesPortrait(game, species, record.variant, 56),
+              h(
+                'span',
+                { class: 'companion__text' },
+                h('strong', {}, `${record.variant ? '✨ ' : ''}${record.nickname}`),
+                h('span', { class: 'companion__ticks' }, tick(match.wish, species.types.join(' / ')), tick(match.character, CHARACTER_INFO[record.character].label), tick(match.gauge, `${GAUGE_LABEL[request.gauge]} ${Math.round(record[request.gauge])}/${READY_LEVEL}`)),
+              ),
+              stars(match.stars),
+            ),
+          ),
+        ),
+      ),
+      h('form', { method: 'dialog', class: 'dialog__actions' }, h('button', { class: 'button' }, 'Fermer')),
+    );
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      resolve();
+    });
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+}
+
+async function confirm(game: Game, request: RequestRecord, record: CreatureRecord, count: number): Promise<void> {
+  const species = game.speciesOf(record);
+  const isLast = game.roster.all.filter(({ speciesId }) => speciesId === record.speciesId).length === 1;
+  const agreed = await confirmDialog({
+    title: `Confier ${record.nickname} ?`,
+    details: [
+      stars(count),
+      h('p', {}, `${record.nickname} partira pour toujours avec la famille ${request.family}. Elle vous écrira pour donner des nouvelles.`),
+      isLast && h('p', {}, `C’est votre seul ${species.name}. Son espèce reste au Pokédex, et vous pourrez en rencontrer d’autres.`),
+    ],
+    confirmLabel: 'Confier',
+    cancelLabel: 'Le garder',
+  });
+  if (!agreed) return;
+  const adoption = game.confide(request.id, record.uid);
+  if (adoption) celebrate(game, record, adoption);
+}
+
+function celebrate(game: Game, record: CreatureRecord, { request, stars: count, donation, reputation, newLevel }: Adoption): void {
+  const dialog = h(
+    'dialog',
+    { class: 'dialog farewell', attrs: { 'aria-labelledby': 'farewell-title' } },
+    h('h2', { id: 'farewell-title' }, 'Une belle adoption !'),
+    h('div', { class: 'farewell__pair' }, familyPortrait(request.look, request.wealth, 84), h('span', { class: 'farewell__heart', attrs: { 'aria-hidden': 'true' } }, '♥'), speciesPortrait(game, game.speciesOf(record), record.variant, 84)),
+    stars(count),
+    h('p', {}, `La famille ${request.family} donne ${amount(donation)} pièces au centre.`),
+    h('p', { class: 'farewell__reputation' }, `Réputation : +${reputation}${newLevel ? ` · Le centre passe au niveau ${newLevel} !` : ''}`),
+    h('form', { method: 'dialog', class: 'dialog__actions' }, h('button', { class: 'button button--primary' }, `Au revoir, ${record.nickname} !`)),
+  );
+  dialog.addEventListener('close', () => dialog.remove());
+  document.body.append(dialog);
+  dialog.showModal();
+}

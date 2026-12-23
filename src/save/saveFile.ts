@@ -1,12 +1,16 @@
 import { clamp, createUid } from '../core/math';
-import type { Acquaintance, CreatureRecord, EggRecord, GardenRecord, GiftRecord, Point, VisitRecord } from '../core/types';
+import { newNature } from '../centre/nature';
+import { CHARACTERS, QUALITIES } from '../core/types';
+import type { Acquaintance, CentreRecord, CreatureRecord, EggRecord, GardenRecord, GiftRecord, Point, VisitRecord } from '../core/types';
 import { parseJson } from '../data/json';
 import { isObject, type JsonObject } from '../data/reader';
 import { FORMATIONS, type Formation } from '../world/formation';
+import { readCentre } from './centreRecord';
 import type { PokedexRecord } from './pokedex';
 
 export const SAVE_FORMAT = 'ranch-creatures';
-const SAVE_VERSION = 1;
+/** 2 : le ranch est devenu un centre d'adoption. Une partie plus ancienne est convertie à l'ouverture (voir Game.restore). */
+const SAVE_VERSION = 2;
 export const NICKNAME_MAX_LENGTH = 24;
 
 export interface Settings {
@@ -16,7 +20,7 @@ export interface Settings {
   foodId: string | null;
   toyId: string | null;
   decorId: string | null;
-  /** Bac à sable : le Pokédex est ouvert et l'adoption libre. Sinon, il faut apprivoiser les visiteurs. */
+  /** Bac à sable : le Pokédex est ouvert et l'adoption libre. Sinon, il faut les rencontrer en explorant. */
   sandbox: boolean;
 }
 
@@ -35,6 +39,8 @@ export interface SaveFile {
   eggs: EggRecord[];
   garden: GardenRecord;
   gifts: GiftRecord[];
+  /** `null` : partie d'avant l'ouverture du centre. */
+  centre: CentreRecord | null;
 }
 
 /** Sauvegarde relue, avec le nombre de fiches trop abîmées pour être reprises. */
@@ -94,6 +100,7 @@ export function parseSaveFile(text: string): SaveReading {
     eggs: readEggs(json.eggs),
     garden: readGarden(json.garden),
     gifts: readGifts(json.gifts),
+    centre: readCentre(json.centre, readRecord),
   };
   return { save, skipped };
 }
@@ -114,6 +121,9 @@ function readRecord(entry: JsonObject): CreatureRecord | null {
   if (typeof entry.speciesId !== 'string' || entry.speciesId === '') return null;
   const legacy = LEGACY_SPECIES_MAP[entry.speciesId];
   const speciesId = legacy ? legacy.speciesId : entry.speciesId;
+  // Une fiche d'avant le centre reçoit un caractère, qu'elle gardera.
+  const nature = newNature(CHARACTERS.find((character) => character === entry.character));
+  const qualities = isObject(entry.qualities) ? entry.qualities : {};
   const rawName = typeof entry.nickname === 'string' && cleanNickname(entry.nickname);
   return {
     uid: typeof entry.uid === 'string' && entry.uid !== '' ? entry.uid : createUid('c'),
@@ -123,6 +133,10 @@ function readRecord(entry: JsonObject): CreatureRecord | null {
     friendship: number(entry.friendship, 0, 0, 100),
     hunger: number(entry.hunger, 0.3, 0, 1),
     energy: number(entry.energy, 0.8, 0, 1),
+    happiness: number(entry.happiness, nature.happiness, 0, 100),
+    sociability: number(entry.sociability, nature.sociability, 0, 100),
+    character: nature.character,
+    qualities: { ...nature.qualities, ...Object.fromEntries(QUALITIES.filter((name) => name in qualities).map((name) => [name, Math.round(number(qualities[name], 3, 1, 5))])) },
     location: entry.location === 'reserve' ? 'reserve' : 'active',
     position: readPoint(entry.position),
     adoptedAt: number(entry.adoptedAt, Date.now(), 0, 8.64e15),

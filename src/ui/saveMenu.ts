@@ -65,7 +65,7 @@ export class SaveMenu {
     const { sandbox } = this.game.settings;
     this.sandbox.setAttribute('aria-pressed', String(sandbox));
     setText(this.sandbox, `Bac à sable : ${sandbox ? 'activé' : 'désactivé'}`);
-    setText(this.sandboxHint, sandbox ? 'Tous les Pokémon s’adoptent librement dans le Pokédex, et les décorations sont offertes.' : 'Le Pokédex se remplit en apprivoisant les visiteurs sauvages, et les baies cueillies paient les décorations.');
+    setText(this.sandboxHint, sandbox ? 'Tous les Pokémon s’adoptent librement dans le Pokédex, et tout le reste est offert et ouvert.' : 'Le Pokédex se remplit en explorant. Les dons des familles paient les terrains, et les baies, les décorations.');
   }
 
   private async startOver(): Promise<void> {
@@ -73,14 +73,14 @@ export class SaveMenu {
     const confirmed = await confirmDialog({
       title: 'Commencer une nouvelle partie ?',
       details: [
-        h('p', {}, `Vos ${plural(this.game.roster.all.length, 'créature')} et votre Pokédex seront remplacés par un nouveau départ, où l’on apprivoise les visiteurs sauvages.`),
+        h('p', {}, `Vos ${plural(this.game.roster.all.length, 'créature')} et votre Pokédex seront remplacés par un nouveau départ, avec un centre tout neuf.`),
         h('p', {}, 'Pensez à exporter la partie en cours avant, si vous voulez la garder.'),
       ],
       confirmLabel: 'Recommencer',
     });
     if (!confirmed) return;
     this.game.startOver();
-    this.game.toast('Nouveau départ ! Les premiers visiteurs ne vont pas tarder.', 'rare');
+    this.game.toast('Nouveau départ ! La forêt vous attend : touchez Explorer.', 'rare');
   }
 
   private async import(): Promise<void> {

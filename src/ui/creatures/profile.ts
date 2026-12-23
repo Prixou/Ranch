@@ -1,4 +1,6 @@
-import type { CreatureRecord } from '../../core/types';
+import { CHARACTER_INFO, GAUGE_LABEL, QUALITY_LABEL, READY_LEVEL } from '../../centre/nature';
+import { GAUGES, QUALITIES, type CreatureRecord, type Gauge as GaugeId } from '../../core/types';
+import { Gauge } from '../coins';
 import type { Game } from '../../game';
 import { FULL_TRUST, PETTABLE_TRUST } from '../../world/visitors';
 import { NICKNAME_MAX_LENGTH } from '../../save/saveFile';
@@ -35,6 +37,9 @@ export class ProfileCard {
   private readonly activity = h('strong');
   private readonly need = h('span');
   private readonly mood = h('p', { class: 'profile__mood' }, this.activity, this.need);
+  private readonly gauges: Record<GaugeId, Gauge> = { happiness: new Gauge(), friendship: new Gauge(), sociability: new Gauge() };
+  private readonly readiness = h('div', { class: 'profile__gauges' }, ...GAUGES.map((name) => this.gauges[name].element));
+  private readonly nature = h('p', { class: 'profile__nature' });
   private readonly description = h('p', { class: 'profile__description' });
   private readonly favorite = h('p', { class: 'profile__favorite' });
   private readonly since = h('p', { class: 'profile__since' });
@@ -60,6 +65,8 @@ export class ProfileCard {
       this.wild,
       h('div', { class: 'profile__head' }, this.portrait, h('div', { class: 'profile__identity' }, this.species, this.gauge, this.rare, this.advice)),
       this.mood,
+      this.readiness,
+      this.nature,
       this.description,
       this.favorite,
       this.since,
@@ -75,6 +82,9 @@ export class ProfileCard {
     events.on('speciesEdited', () => this.renderPortrait());
     events.on('friendshipChanged', ({ uid }) => {
       if (this.record?.uid === uid) this.renderTrust();
+    });
+    events.on('gaugesChanged', ({ uid }) => {
+      if (this.record?.uid === uid) this.renderGauges();
     });
   }
 
@@ -125,7 +135,8 @@ export class ProfileCard {
     this.portrait.classList.toggle('is-shiny', record.variant);
     setText(this.description, species.description);
     this.description.hidden = isWild || species.description === '';
-    this.mood.hidden = this.since.hidden = isWild;
+    this.mood.hidden = this.since.hidden = this.readiness.hidden = this.nature.hidden = isWild;
+    setText(this.nature, `Caractère ${CHARACTER_INFO[record.character].label} · ${QUALITIES.map((name) => `${QUALITY_LABEL[name]} ${record.qualities[name]}`).join(', ')}`);
     this.renderPortrait();
     this.renderFavorite(species.favoriteFood);
     setText(this.since, `Au ranch depuis le ${longDate(new Date(record.adoptedAt))}`);
@@ -134,12 +145,20 @@ export class ProfileCard {
     this.releaseButton.disabled = false;
     setText(this.releaseButton, isWild ? 'Laisser repartir' : 'Relâcher…');
     this.renderTrust();
-    setText(this.moveButton, record.location === 'active' ? 'Envoyer en réserve' : 'Faire venir au ranch');
+    setText(this.moveButton, record.location === 'active' ? 'Envoyer au PC' : 'Faire venir au ranch');
+  }
+
+  /** Ce qui rassure les familles : soins, confiance et vie en groupe. */
+  private renderGauges(): void {
+    const { record } = this;
+    if (!record) return;
+    for (const name of GAUGES) this.gauges[name].set(GAUGE_LABEL[name], record[name], record[name] >= READY_LEVEL);
   }
 
   private renderTrust(): void {
     const { record, isWild } = this;
     if (!record) return;
+    this.renderGauges();
     updateHearts(this.gauge, record.friendship, isWild ? 'Confiance' : undefined);
     this.petButton.hidden = record.location !== 'active' || (isWild && record.friendship < PETTABLE_TRUST);
     const evolution = isWild ? '' : describeEvolution(this.game, record);
@@ -210,7 +229,7 @@ export class ProfileCard {
     if (!record) return;
     const confirmed = await confirmDialog({
       title: `Relâcher ${record.nickname} ?`,
-      details: [h('p', {}, `${record.nickname} quittera définitivement le ranch. Pour faire de la place sans lui dire adieu, choisissez plutôt la réserve.`)],
+      details: [h('p', {}, `${record.nickname} quittera définitivement le ranch. Pour faire de la place sans lui dire adieu, envoyez-le plutôt au PC.`)],
       confirmLabel: 'Relâcher',
       cancelLabel: 'Garder',
     });
