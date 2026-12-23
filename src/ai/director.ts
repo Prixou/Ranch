@@ -5,6 +5,7 @@ import { FULL_TRUST } from '../world/visitors';
 import type { World } from '../world/world';
 import { biteReach } from './behaviours/eat';
 import { isAvailable, switchState } from './brain';
+import { findLeisure, reserve } from './leisure';
 
 const INTERVAL = 0.35;
 const FOOD_WAKE_UP_DELAY = 1.6;
@@ -20,6 +21,13 @@ const MEETING_GAP = 14;
 /** Chance, à chaque passage, qu'une créature aille s'occuper d'un œuf laissé seul. */
 const BROOD_CHANCE = 0.05;
 const BROOD_FRIENDSHIP = 40;
+/** Chance, à chaque passage, qu'une créature disponible aille profiter d'une décoration. */
+const LEISURE_CHANCE = 0.06;
+const LEISURE_RETRY = 12;
+/** Une nouveauté attend un instant qu'on vienne l'essayer, puis perd son attrait. */
+const NOVELTY_DELAY = 1.5;
+const NOVELTY_LIFE = 90;
+const NOVELTY_RADIUS = 520;
 
 /**
  * Metteur en scène : propose régulièrement des activités aux créatures disponibles.
@@ -36,6 +44,8 @@ export class Director {
     this.invitePlayers(world);
     this.introduceFriends(world);
     this.appointBrooders(world);
+    this.showNovelties(world);
+    this.offerLeisure(world);
   }
 
   /** Attribue chaque nourriture libre à la créature la plus motivée : proche, affamée, gourmande. */
@@ -53,7 +63,12 @@ export class Director {
         // Tout le monde dort ou s'amuse : l'odeur finit par réveiller quelqu'un.
         guest = mostMotivated(world.actors.filter((actor) => actor.mind.state === 'sleep'), food);
       }
-      if (!guest) continue;
+      if (!guest) {
+        // Même confortablement installée, une gourmande finit par se lever.
+        const lounger = food.waiting > FOOD_WAKE_UP_DELAY ? mostMotivated(world.actors.filter(({ mind, leisure }) => leisure !== null && mind.isSettled), food) : null;
+        if (lounger?.leisure) lounger.leisure.isOver = true;
+        continue;
+      }
       food.eaterUid = guest.uid;
       food.waiting = 0;
       switchState(guest, world, 'eat', { targetId: food.id });
@@ -96,6 +111,36 @@ export class Director {
     }
   }
 
+  /** Une décoration tout juste posée éveille la curiosité : quelqu'un vient l'essayer. */
+  private showNovelties(world: World): void {
+    const { novelties } = world.garden;
+    for (const [record, placedAt] of novelties) {
+      const age = world.time - placedAt;
+      const decor = world.decor.find(({ own }) => own === record);
+      if (age < NOVELTY_DELAY || !decor) continue;
+      if (age > NOVELTY_LIFE || !decor.def.use) {
+        novelties.delete(record);
+        continue;
+      }
+      const tester = world.actors.filter((actor) => canRelax(actor) && distance(actor, decor) < NOVELTY_RADIUS).sort((a, b) => distance(a, decor) - distance(b, decor))[0];
+      const leisure = tester && reserve(world, tester, decor);
+      if (!tester || !leisure) continue;
+      novelties.delete(record);
+      tester.leisure = leisure;
+      switchState(tester, world, 'enjoy');
+      world.announceTrial(tester, decor.def);
+    }
+  }
+
+  private offerLeisure(world: World): void {
+    for (const actor of world.actors) {
+      if (!canRelax(actor) || actor.mind.leisureCooldown > 0 || !chance(LEISURE_CHANCE)) continue;
+      actor.leisure = findLeisure(world, actor);
+      if (actor.leisure) switchState(actor, world, 'enjoy');
+      else actor.mind.leisureCooldown = LEISURE_RETRY;
+    }
+  }
+
   private startChat(world: World, a: Actor, b: Actor): void {
     switchState(a, world, 'socialize', { targetId: b.uid });
     switchState(b, world, 'socialize', { targetId: a.uid });
@@ -105,6 +150,8 @@ export class Director {
     b.mind.timer = 0.8;
   }
 }
+
+const canRelax = (actor: Actor): boolean => isAvailable(actor) && !actor.visit && !actor.evolvesInto && actor.species.speed > 0;
 
 function mostMotivated(actors: readonly Actor[], food: Food): Actor | null {
   let best: Actor | null = null;

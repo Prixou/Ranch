@@ -591,6 +591,10 @@ export class Game {
   }
 
   private watchGifts(): void {
+    this.events.on('decorTried', ({ uid, def }) => {
+      const record = this.roster.find(uid);
+      if (record) this.toast(`${record.nickname} vient essayer votre nouveauté : ${def.name}.`);
+    });
     this.events.on('giftBrought', ({ parcel: { giverName } }) => {
       const isFirst = this.world.garden.souvenirs.size === 0;
       this.toast(`${giverName} vous apporte un cadeau !${isFirst ? ' Cliquez sur le paquet pour l’ouvrir.' : ''}`, 'rare');

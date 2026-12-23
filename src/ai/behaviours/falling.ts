@@ -9,9 +9,9 @@ const VISITOR_LEAP = 0.55;
 export const falling: Behaviour = {
   label: 'atterrit en douceur',
   interruptible: false,
-  enter(self) {
+  enter(self, world) {
     self.mood = 'idle';
-    const target = self.mind.slot ?? (self.visit?.isLeaving ? self.visit.entrance : { x: self.x, y: self.y });
+    const target = self.mind.slot ?? (self.visit?.isLeaving ? self.visit.entrance : world.terrain.nearestWalkable(self));
     self.mind.slot = target;
     // Lâchée au-dessus d'un bon endroit, elle tombe tout droit ; sinon elle rebondit jusqu'à la rive.
     const drop = Math.sqrt((2 * self.z) / GRAVITY);

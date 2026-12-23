@@ -49,6 +49,7 @@ Les baies grossissent sur les arbres de l'enclos ; quand elles sont mûres, **un
 - **Poser** : choisissez un objet, puis cliquez dans l'enclos. L'aperçu s'estompe là où il n'y a pas la place.
 - **Déplacer** : faites glisser une décoration déjà posée.
 - **Ranger** : choisissez « Ranger », puis cliquez sur l'objet. Toutes ses baies vous reviennent.
+- **Regarder faire** : les Pokémon se servent de vos décorations. Ils dorment sur le foin ou le coussin, s'assoient sur le banc, se réchauffent au brasero le soir, dansent autour du totem, se cachent dans les buissons… Chacun a ses préférences selon ses types, et profiter d'un objet que vous avez posé renforce son amitié.
 - **Agrandir** : trois nouveaux terrains, l'un après l'autre, avec des arbres et des places de plus dans l'enclos.
 
 Les baies poussent aussi pendant votre absence. Dans le bac à sable, tout est offert.

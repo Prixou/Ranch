@@ -358,6 +358,19 @@ Les champs `mode`, `frameWidth`, `frameHeight`, `frameCount` et `fps` fonctionne
   | `glow` | Rayon de sa lueur la nuit, en pixels |
   | `harvest` | Fait pousser des baies dessus : `item` (l'`id` d'une nourriture, dont l'image est dessinée sur l'arbre), `growSeconds` (durée de la pousse) et `spots` (place de chaque baie, en pixels de votre PNG depuis son coin haut gauche) |
 
+  Avec `use`, les créatures se servent de la décoration :
+
+  ```json
+  "use": { "action": "sit", "types": ["Normal", "Fée"], "spots": [{ "x": -9, "z": 11 }, { "x": 9, "z": 11 }] }
+  ```
+
+  | Champ de `use` | Rôle |
+  | --- | --- |
+  | `action` | `nap` (dormir), `sit` (s'asseoir), `warm` (se réchauffer, surtout le soir), `dance` (danser), `admire` (admirer), `sniff` (renifler), `snack` (grignoter) ou `hide` (se cacher) |
+  | `types` | Types de créatures qui l'apprécient le plus. Les autres viennent aussi, moins souvent |
+  | `appeal` | Attrait par rapport aux autres décorations (`1`) |
+  | `spots` | Les places, une créature chacune, en pixels depuis le pied de l'objet : `x` vers la droite, `y` vers le bas (`1`), `z` hauteur de l'assise. Sans `spots`, elles s'installent à gauche, à droite et devant |
+
   Avec `"giftTypes": ["Eau", "Glace"]`, la décoration devient aussi un souvenir : les créatures d'un de ces types peuvent l'offrir au joueur. Sans `cost`, c'est la seule façon de l'obtenir.
 
   Pour proposer une nouvelle décoration, il suffit donc d'un PNG et d'une ligne :

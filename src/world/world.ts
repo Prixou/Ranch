@@ -1,6 +1,7 @@
 import { Director } from '../ai/director';
 import { REUNION_DURATION } from '../ai/behaviours/gather';
 import { switchState, think } from '../ai/brain';
+import { isStanding, type Leisure } from '../ai/leisure';
 import type { SpriteBank } from '../assets/bank';
 import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
@@ -92,7 +93,7 @@ export class World {
     this.gifts.configure(content);
     for (const actor of this.actors) {
       actor.species = this.speciesOf(actor.record);
-      if (actor.isAloft) continue;
+      if (actor.isAloft || this.isInstalled(actor)) continue;
       Object.assign(actor, this.terrain.nearestWalkable(actor));
       // Les anciens trajets n'ont plus de sens si la carte a changé ; l'appel de la cloche, lui, tient toujours.
       if (actor.mind.state === 'gather') switchState(actor, this, 'gather');
@@ -108,7 +109,7 @@ export class World {
     this.nursery.configure(this.content, this.sprites);
     this.gifts.configure(this.content);
     for (const actor of this.actors) {
-      if (actor.isAloft) continue;
+      if (actor.isAloft || this.isInstalled(actor)) continue;
       if (!this.terrain.isWalkable(actor.x, actor.y)) switchState(actor, this, 'falling', { slot: this.terrain.nearestWalkable(actor) });
       else if (actor.mind.state === 'gather') switchState(actor, this, 'gather');
       else if (actor.mind.path.length > 0) switchState(actor, this, 'idle');
@@ -127,7 +128,7 @@ export class World {
     for (const actor of this.actors) {
       actor.wantX = 0;
       actor.wantY = 0;
-      if (actor.evolvesInto && actor.mind.state !== 'evolve' && !actor.isAloft) switchState(actor, this, 'evolve');
+      if (actor.evolvesInto && actor.mind.state !== 'evolve' && !actor.isAloft) switchState(actor, this, actor.perch === null ? 'evolve' : 'falling');
       think(actor, this, dt);
     }
     this.keepApart(dt);
@@ -208,6 +209,11 @@ export class World {
     this.emote(actor, 'heart', 4);
     // Les petites créatures ont une voix plus aiguë.
     this.playSound('pet', clamp(16 / actor.species.hitboxRadius, 0.75, 1.35));
+    // Bien installée sur une décoration, elle savoure sans se lever.
+    if (actor.mind.state === 'enjoy' && actor.mind.isSettled) {
+      if (actor.mood !== 'sleep') actor.hop(90);
+      return;
+    }
     switchState(actor, this, 'happy');
   }
 
@@ -256,6 +262,24 @@ export class World {
     else this.nursery.chatEnded(a, b);
   }
 
+  announceTrial(actor: Actor, def: DecorDef): void {
+    this.events.emit('decorTried', { uid: actor.uid, def });
+  }
+
+  /** Une créature a fini de profiter d'une décoration ; si c'est le joueur qui l'a posée, elle lui en sait gré. */
+  leisureEnded(actor: Actor, { def, decor }: Leisure): void {
+    const own = this.decor.find((other) => other.def.id === def.id && other.x === decor.x && other.y === decor.y)?.own;
+    if (!own) return;
+    const isFavorite = def.use?.types.some((type) => actor.species.types.includes(type)) ?? false;
+    this.befriend(actor, isFavorite ? 2 : 1);
+    if (isFavorite) this.emote(actor, 'heart', 3);
+  }
+
+  /** Vrai si la créature est posée sur une décoration, ou à côté, et que celle-ci n'a pas bougé. */
+  private isInstalled({ mind, leisure }: Actor): boolean {
+    return leisure !== null && mind.isSettled && isStanding(this, leisure);
+  }
+
   findActor(uid: string | null): Actor | undefined {
     return this.actors.find((actor) => actor.uid === uid);
   }
@@ -280,7 +304,7 @@ export class World {
     // Chaque créature qui se met en route repousse la fin de la réunion : voir le comportement « gather ».
     this.bellCall = { ...center, startedAt: this.time, endsAt: this.time + REUNION_DURATION, places: assignSlots(residents, slots, center) };
     this.playSound('bell');
-    for (const actor of residents) if (!actor.isAloft) switchState(actor, this, 'gather');
+    for (const actor of residents) if (!actor.isAloft) switchState(actor, this, actor.perch === null ? 'gather' : 'falling');
   }
 
   /** Vrai si la cloche appelle encore cette créature : portée au moment de l'appel, elle y répond en touchant le sol. */
@@ -488,8 +512,8 @@ export class World {
       if (!actor.isGrounded) {
         actor.vz -= GRAVITY * dt;
         actor.z += actor.vz * dt;
-        if (actor.z <= 0) {
-          actor.z = 0;
+        if (actor.z <= (actor.perch ?? 0)) {
+          actor.z = actor.perch ?? 0;
           actor.vz = 0;
           actor.jolt(3.5);
         }
@@ -574,6 +598,8 @@ function pushWeight(actor: Actor): number {
     case 'evolve':
     case 'brood':
       return 0;
+    case 'enjoy':
+      return actor.mind.isSettled ? 0 : 1;
     default:
       return 1;
   }

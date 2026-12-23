@@ -5,6 +5,7 @@ import { bring } from './behaviours/bring';
 import { brood } from './behaviours/brood';
 import { depart } from './behaviours/depart';
 import { eat } from './behaviours/eat';
+import { enjoy } from './behaviours/enjoy';
 import { evolve } from './behaviours/evolve';
 import { falling } from './behaviours/falling';
 import { follow } from './behaviours/follow';
@@ -16,10 +17,11 @@ import { play } from './behaviours/play';
 import { sleep } from './behaviours/sleep';
 import { socialize } from './behaviours/socialize';
 import { wander } from './behaviours/wander';
+import { ACTIONS } from './leisure';
 import { updateNeeds } from './needs';
 import type { Behaviour, StateId } from './states';
 
-export const BEHAVIOURS: Record<StateId, Behaviour> = { idle, wander, sleep, eat, play, socialize, gather, happy, held, falling, depart, evolve, brood, follow, bring };
+export const BEHAVIOURS: Record<StateId, Behaviour> = { idle, wander, sleep, eat, play, socialize, gather, happy, held, falling, depart, evolve, brood, follow, bring, enjoy };
 
 export interface Intent {
   targetId?: string;
@@ -48,5 +50,8 @@ export function think(self: Actor, world: World, dt: number): void {
   const next = BEHAVIOURS[self.mind.state].update(self, world, dt);
   if (next) switchState(self, world, next);
 }
+
+/** Ce que fait la créature, en quelques mots : « se promène », « se réchauffe ». */
+export const activityOf = ({ mind, leisure }: Actor): string => (leisure && mind.isSettled ? ACTIONS[leisure.action].label : BEHAVIOURS[mind.state].label);
 
 export const isAvailable = (self: Actor): boolean => BEHAVIOURS[self.mind.state].interruptible;

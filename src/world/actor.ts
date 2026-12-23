@@ -1,5 +1,6 @@
 import type { AnimState, CreatureRecord, Direction, Point, SpeciesDef } from '../core/types';
 import { pmdDirectionFromVector } from '../assets/pmd';
+import type { Leisure } from '../ai/leisure';
 import type { StateId } from '../ai/states';
 import type { Body } from './physics';
 import type { Visit } from './visitors';
@@ -37,6 +38,7 @@ export interface Mind {
   isSettled: boolean;
   socialCooldown: number;
   playCooldown: number;
+  leisureCooldown: number;
   hungerSignal: number;
 }
 
@@ -53,6 +55,10 @@ export class Actor implements Body {
   visit: Visit | null = null;
   /** Forme qu'elle s'apprête à prendre ; son évolution commence dès qu'elle a les pattes au sol. */
   evolvesInto: SpeciesDef | null = null;
+  /** Décoration dont elle profite, ou vers laquelle elle se dirige. */
+  leisure: Leisure | null = null;
+  /** Hauteur à laquelle elle est installée sur une décoration ; `null` = au sol. */
+  perch: number | null = null;
   /** Éclat blanc qui recouvre la créature, de 0 à 1 ; il s'éteint de lui-même. */
   glow = 0;
   /** Vitesse demandée par le comportement, remise à zéro à chaque pas. */
@@ -95,6 +101,7 @@ export class Actor implements Body {
     isSettled: false,
     socialCooldown: 4 + Math.random() * 12,
     playCooldown: 0,
+    leisureCooldown: 4 + Math.random() * 20,
     hungerSignal: 5 + Math.random() * 10,
   };
 
@@ -108,7 +115,7 @@ export class Actor implements Body {
   }
 
   get isGrounded(): boolean {
-    return this.z <= 0 && this.vz <= 0;
+    return this.z <= (this.perch ?? 0) && this.vz <= 0;
   }
 
   /** Dans la main du joueur, ou en train de retomber. */

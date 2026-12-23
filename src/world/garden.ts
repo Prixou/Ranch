@@ -28,6 +28,8 @@ export class Garden {
   private readonly growth = new Map<string, number[]>();
   /** Temps passé loin du ranch, que les arbres rattrapent au retour. */
   private absence = 0;
+  /** Décorations tout juste posées, que personne n'a encore essayées, avec l'heure de leur pose. */
+  readonly novelties = new Map<DecorRecord, number>();
   private hintIn = HINT_DELAY;
 
   constructor(
@@ -46,6 +48,7 @@ export class Garden {
     this.expansions = saved?.expansions ?? 0;
     this.records = (saved?.decor ?? []).map((record) => ({ ...record }));
     this.lifted = null;
+    this.novelties.clear();
     this.absence = absence;
     this.hintIn = HINT_DELAY;
     this.souvenirs.clear();
@@ -147,6 +150,7 @@ export class Garden {
   place(record: DecorRecord): void {
     this.records.push(record);
     if (record.isSouvenir) this.souvenirs.set(record.item, Math.max(0, this.stockOf(record.item) - 1));
+    this.novelties.set(record, this.world.time);
     // Un arbre fraîchement planté commence sans aucune baie.
     this.growth.delete(keyOf(record.item, record));
     this.install(record, 0);
@@ -156,6 +160,7 @@ export class Garden {
   remove(record: DecorRecord): void {
     this.berries += record.paid;
     if (record.isSouvenir) this.souvenirs.set(record.item, this.stockOf(record.item) + 1);
+    this.novelties.delete(record);
     this.records = this.records.filter((other) => other !== record);
     this.growth.delete(keyOf(record.item, record));
     this.uninstall(record);

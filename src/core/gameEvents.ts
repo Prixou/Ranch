@@ -18,6 +18,8 @@ export interface GameEvents {
   /** Une créature vient de poser un paquet. */
   giftBrought: { parcel: Parcel };
   giftOpened: { parcel: Parcel; souvenir: DecorDef | undefined; berries: number; isNew: boolean };
+  /** Une créature va essayer une décoration tout juste posée. */
+  decorTried: { uid: string; def: DecorDef };
   eggFound: { id: string };
   /** L'œuf vient de disparaître : à la partie d'accueillir le nouveau-né. */
   eggHatched: { egg: Egg };

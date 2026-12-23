@@ -1,4 +1,5 @@
 import { chance, distance, randomBetween } from '../../core/math';
+import { findLeisure } from '../leisure';
 import { wantsToSleep } from '../needs';
 import type { Behaviour } from '../states';
 
@@ -16,7 +17,11 @@ export const idle: Behaviour = {
   },
   update(self, world) {
     if (self.mind.time < self.mind.duration) return null;
-    if (wantsToSleep(self, world)) return 'sleep';
+    if (wantsToSleep(self, world)) {
+      // Un bon lit ou un feu de camp dans les parages vaut mieux que l'herbe.
+      if (self.species.speed > 0) self.leisure = findLeisure(world, self, true);
+      return self.leisure ? 'enjoy' : 'sleep';
+    }
     const { attention } = world;
     if (attention && !self.visit && self.species.speed > 0 && self.record.friendship >= ATTACHED_FRIENDSHIP && distance(self, attention) < COMPANY_RADIUS && chance(0.3)) return 'follow';
     if (chance(0.25) || self.species.speed === 0) {

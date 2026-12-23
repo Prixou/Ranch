@@ -1,4 +1,4 @@
-import { BEHAVIOURS } from '../ai/brain';
+import { activityOf } from '../ai/brain';
 import type { SpriteBank } from '../assets/bank';
 import { createCanvas } from '../assets/pixels';
 import type { Point, Rect } from '../core/types';
@@ -39,7 +39,7 @@ export class DebugOverlay {
       const details = [
         sprite.sheet.isMissing ? `${file} introuvable` : sprite.fallback ? `${file} (repli : ${actor.pose})` : file,
         sprite.sheet.frameCount > 1 ? `${sprite.frame + 1}/${sprite.sheet.frameCount}` : null,
-        BEHAVIOURS[actor.mind.state].label,
+        activityOf(actor),
       ];
       drawLabel(context, details.filter(Boolean).join(' · '), { x: sprite.box.x + sprite.box.width / 2, y: sprite.box.y }, camera, actor.species.id === view.speciesId);
     }

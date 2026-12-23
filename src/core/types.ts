@@ -121,6 +121,25 @@ export interface DecorDef extends ItemDef {
   harvest: HarvestDef | null;
   /** Types des créatures qui peuvent l'offrir en souvenir ; vide = jamais offerte. */
   giftTypes: string[];
+  /** Ce que les créatures en font ; `null` = un simple ornement. */
+  use: DecorUse | null;
+}
+
+export const LEISURE_ACTIONS = ['nap', 'sit', 'warm', 'dance', 'admire', 'sniff', 'snack', 'hide'] as const;
+export type LeisureAction = (typeof LEISURE_ACTIONS)[number];
+
+export interface DecorUse {
+  action: LeisureAction;
+  /** Types que cette décoration attire le plus. */
+  types: string[];
+  /** Attrait par rapport aux autres décorations (1 = normal). */
+  appeal: number;
+  spots: UseSpot[];
+}
+
+/** Place d'une créature, en pixels depuis le pied de la décoration ; `z` : hauteur de l'assise. */
+export interface UseSpot extends Point {
+  z: number;
 }
 
 /** Baies qui poussent sur un décor. */

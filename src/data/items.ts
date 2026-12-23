@@ -1,4 +1,5 @@
-import type { DecorDef, FoodDef, HarvestDef, ItemCatalog, ItemDef, ToyDef } from '../core/types';
+import { around } from '../ai/leisure';
+import { LEISURE_ACTIONS, type DecorDef, type DecorUse, type FoodDef, type HarvestDef, type ItemCatalog, type ItemDef, type ToyDef } from '../core/types';
 import type { Diagnostics } from './diagnostics';
 import { Reader } from './reader';
 import { readSprite } from './sprites';
@@ -63,15 +64,28 @@ function readToy(reader: Reader, base: ItemDef): ToyDef {
 }
 
 function readDecor(reader: Reader, base: ItemDef): DecorDef {
-  const collider = reader.child('collider');
+  const size = reader.child('collider');
+  const collider = reader.has('collider') ? { width: size.number('width', 16, { min: 0, max: 4096 }), height: size.number('height', 8, { min: 0, max: 4096 }) } : null;
   return {
     ...base,
-    collider: reader.has('collider') ? { width: collider.number('width', 16, { min: 0, max: 4096 }), height: collider.number('height', 8, { min: 0, max: 4096 }) } : null,
+    collider,
     cost: reader.optionalNumber('cost', { min: 0, max: 1e6, integer: true }),
     grid: reader.number('grid', 0, { min: 0, max: 512 }),
     glow: reader.number('glow', 0, { min: 0, max: 1000 }),
     harvest: reader.has('harvest') ? readHarvest(reader.child('harvest')) : null,
     giftTypes: reader.has('giftTypes') ? reader.texts('giftTypes') : [],
+    use: reader.has('use') ? readUse(reader.child('use'), collider) : null,
+  };
+}
+
+function readUse(reader: Reader, collider: DecorDef['collider']): DecorUse {
+  const offset = { min: -200, max: 200 };
+  const spots = reader.children('spots').map((spot) => ({ x: spot.number('x', 0, offset), y: spot.number('y', 1, offset), z: spot.number('z', 0, { min: 0, max: 200 }) }));
+  return {
+    action: reader.choice('action', LEISURE_ACTIONS, 'admire'),
+    types: reader.has('types') ? reader.texts('types') : [],
+    appeal: reader.number('appeal', 1, { min: 0, max: 100 }),
+    spots: spots.length > 0 ? spots : around({ collider }),
   };
 }
 
