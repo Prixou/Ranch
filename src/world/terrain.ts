@@ -96,6 +96,12 @@ export class Terrain {
     return walkableZones.some(isInside) && !obstacles.some(isInside) && this.coverage('water', x, y) < SHORE_LIMIT;
   }
 
+  /** Vrai à plus de `margin` pixels de tout bord de l'enclos. */
+  isInside({ x, y }: Point, margin: number): boolean {
+    const corners = [[-margin, -margin], [margin, -margin], [-margin, margin], [margin, margin]] as const;
+    return corners.every(([dx, dy]) => this.config.walkableZones.some((zone) => contains(zone, x + dx, y + dy)));
+  }
+
   isWalkable(x: number, y: number): boolean {
     if (x < 0 || y < 0 || x >= this.width || y >= this.height) return false;
     return this.free[Math.floor(y / CELL) * this.cols + Math.floor(x / CELL)] === 1;

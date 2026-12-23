@@ -1,5 +1,5 @@
 import type { Adoption } from '../../centre/centre';
-import { matchOf } from '../../centre/families';
+import { matchOf, SHINY_BONUS } from '../../centre/families';
 import { CHARACTER_INFO, GAUGE_LABEL, READY_LEVEL } from '../../centre/nature';
 import type { CreatureRecord, RequestRecord } from '../../core/types';
 import type { Game } from '../../game';
@@ -67,6 +67,7 @@ async function confirm(game: Game, request: RequestRecord, record: CreatureRecor
     details: [
       stars(count),
       h('p', {}, `${record.nickname} partira pour toujours avec la famille ${request.family}. Elle vous écrira pour donner des nouvelles.`),
+      record.variant && h('p', { class: 'farewell__shiny' }, `✨ Il est shiny : la famille donnera ${SHINY_BONUS} fois plus.`),
       isLast && h('p', {}, `C’est votre seul ${species.name}. Son espèce reste au Pokédex, et vous pourrez en rencontrer d’autres.`),
     ],
     confirmLabel: 'Confier',
@@ -85,6 +86,7 @@ function celebrate(game: Game, record: CreatureRecord, { request, stars: count, 
     h('div', { class: 'farewell__pair' }, familyPortrait(game, request.look, request.wealth, 96), h('span', { class: 'farewell__heart', attrs: { 'aria-hidden': 'true' } }, '♥'), speciesPortrait(game, game.speciesOf(record), record.variant, 96)),
     stars(count),
     h('p', {}, `La famille ${request.family} donne ${amount(donation)} pièces au centre.`),
+    record.variant && h('p', { class: 'farewell__shiny' }, `✨ Don de shiny : ${SHINY_BONUS} fois plus !`),
     h('p', { class: 'farewell__reputation' }, `Réputation : +${reputation}${newLevel ? ` · Le centre passe au niveau ${newLevel} !` : ''}`),
     h('form', { method: 'dialog', class: 'dialog__actions' }, h('button', { class: 'button button--primary' }, `Au revoir, ${record.nickname} !`)),
   );

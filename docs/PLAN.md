@@ -47,7 +47,7 @@ Le **caractère** appartient à chaque Pokémon, pas à son espèce. Il choisit 
 | Inquiet | Coup de main | Baie perchée |
 
 - **Poursuite** : vue de dessus, trois couloirs. On évite les obstacles, on ramasse des baies pour l'élan, et l'on bondit sur le sauvage une fois tout près, dans son couloir, avant qu'il n'atteigne la forêt. Son type choisit le sentier (boue, rochers, sous-bois), son caractère sa ruse : le rapide s'essouffle, le joueur esquive deux fois, le fort fait rouler des rochers. L'ami compte aussi : sa Vitesse, son Saut (longueur du bond), et les Pokémon Vol survolent les flaques. Sans ami au ranch, le sauvage propose un autre jeu.
-- **Cache-cache** : le Pokémon se cache trois fois sur la carte du biome, que l'on parcourt pour le trouver. Une cachette vide répond « chaud » ou « froid ».
+- **Cache-cache** : le Pokémon se cache trois fois sur la carte du biome, que l'on parcourt pour le trouver. Une cachette vide répond « chaud » ou « froid ». Les arbres qui bordent la carte ne comptent pas : ils ne cachent personne et ne coûtent pas d'essai.
 - **Baie perchée** : « Prêt ? Partez ! », et l'on rattrape les baies, qui vont au panier du ranch. L'animation sera refaite.
 
 ## Préparer et confier
@@ -65,7 +65,7 @@ Le tableau montre trois demandes, sans limite de temps, chacune remplaçable. Un
 | Aisée | 10 % | 22 % | 250 à 450 |
 | Mécène | 2 % | 8 % | 600 à 1 000 |
 
-Le don est multiplié par 1, 1,5 ou 2 selon les étoiles, et par 1, 2 ou 5 selon la rareté. Le portrait et le message laissent deviner la famille, jamais le montant.
+Le don est multiplié par 1, 1,5 ou 2 selon les étoiles, et par 1, 2 ou 5 selon la rareté. Un shiny (1 chance sur 128) multiplie encore le don par 8 ; la réputation, elle, ne change pas. Le portrait et le message laissent deviner la famille, jamais le montant.
 
 ### Réputation
 

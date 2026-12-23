@@ -77,7 +77,7 @@ export class Centre {
   confide(request: RequestRecord, record: CreatureRecord, species: SpeciesDef, rarity: Rarity): Adoption | null {
     const { stars } = matchOf(request, record, species);
     if (stars === 0 || !this.requests.includes(request)) return null;
-    const donation = drawDonation(request.wealth, stars, rarity);
+    const donation = drawDonation(request.wealth, stars, rarity, record.variant);
     const reputation = reputationFor(request.wealth, stars, rarity);
     const { level } = this;
     this.money += donation;

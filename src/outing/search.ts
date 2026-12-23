@@ -19,6 +19,10 @@ const TALL = 60;
 /** Ce qui dépasse de la cachette, en pixels. */
 const PEEK = 10;
 const FINGER = 6;
+/** Le rideau d'arbres qui ferme la carte, en pixels : rien à y fouiller. */
+const BORDER = 48;
+/** Et l'on ne se cache pas juste à côté : les cimes du bord couvriraient la cachette. */
+const HIDEOUT_BORDER = 96;
 /** Distance à la cachette, en pixels du monde, et ce que l'on en dit. */
 const WARMTH: readonly [number, string][] = [[120, 'Brûlant !'], [250, 'Chaud !'], [430, 'Tiède…'], [Infinity, 'Froid…']];
 const COMPASS = ['à l’est', 'au sud-est', 'au sud', 'au sud-ouest', 'à l’ouest', 'au nord-ouest', 'au nord', 'au nord-est'];
@@ -62,11 +66,12 @@ export class Search {
     if (start) Object.assign(this.hider, { x: start.x, y: start.y });
     this.spots = world.decor.filter((decor) => decor.def.shadowRadius >= MIN_SHADOW && this.isReachable(decor));
     const height = world.headHeight(this.hider);
-    const fitting = this.spots.filter((spot) => {
+    const inner = this.spots.filter((spot) => world.terrain.isInside(spot, HIDEOUT_BORDER));
+    const fitting = inner.filter((spot) => {
       const bounds = this.boundsOf(spot);
       return bounds.height > TALL || height <= bounds.height + 2;
     });
-    this.hideouts = fitting.length > ROUNDS ? fitting : this.spots;
+    this.hideouts = fitting.length > ROUNDS ? fitting : inner.length > ROUNDS ? inner : this.spots;
     world.removeActor(record.uid);
     this.hide();
   }
@@ -271,7 +276,8 @@ export class Search {
 
   /** Seulement dans la partie où l'on se promène : les arbres du bord ne cachent personne. */
   private isReachable({ x, y }: Point): boolean {
-    return distance(this.world.terrain.nearestWalkable({ x, y: y + 6 }), { x, y }) < 24;
+    const { terrain } = this.world;
+    return terrain.isInside({ x, y }, BORDER) && distance(terrain.nearestWalkable({ x, y: y + 6 }), { x, y }) < 24;
   }
 
   private isInView({ x, y }: Point): boolean {

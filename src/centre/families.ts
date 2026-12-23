@@ -17,6 +17,8 @@ const RARITY_BONUS: Record<Rarity, { donation: number; reputation: number }> = {
   rare: { donation: 5, reputation: 4 },
   legendary: { donation: 5, reputation: 4 },
 };
+/** Un shiny ne se croise qu'une fois sur cent environ : sa famille donne en conséquence. */
+export const SHINY_BONUS = 8;
 /** Une famille modeste donne peu, mais parle de vous autour d'elle. */
 const WORD_OF_MOUTH = 1;
 
@@ -79,8 +81,8 @@ export function matchOf({ wish, temperament, gauge }: RequestRecord, record: Cre
 }
 
 /** Don au centre, au hasard dans les moyens de la famille. */
-export function drawDonation(wealth: Wealth, stars: number, rarity: Rarity): number {
-  const amount = randomBetween(...MEANS[wealth].donation) * (STAR_BONUS[stars] ?? 1) * RARITY_BONUS[rarity].donation;
+export function drawDonation(wealth: Wealth, stars: number, rarity: Rarity, isShiny: boolean): number {
+  const amount = randomBetween(...MEANS[wealth].donation) * (STAR_BONUS[stars] ?? 1) * RARITY_BONUS[rarity].donation * (isShiny ? SHINY_BONUS : 1);
   return Math.round(amount / 5) * 5;
 }
 
