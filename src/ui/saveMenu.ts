@@ -93,7 +93,7 @@ export class SaveMenu {
       title: 'Commencer une nouvelle partie ?',
       details: [
         h('p', {}, `Vos ${plural(this.game.roster.all.length, 'créature')} et votre Pokédex seront remplacés par un nouveau départ, où l’on apprivoise les visiteurs sauvages.`),
-        h('p', {}, 'Pensez à exporter la partie en cours avant, si vous voulez la garder.'),
+        h('p', {}, 'Pensez à exporter la partie en cours avant, si vous voulez la garder. L’album photo, lui, ne bouge pas.'),
       ],
       confirmLabel: 'Recommencer',
     });

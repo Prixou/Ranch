@@ -347,7 +347,7 @@ export interface RanchConfig {
   spawn: Point;
   /** Point centré par la caméra à l'ouverture du jeu ; les premiers pensionnaires s'installent autour. */
   view: Point;
-  limits: { activeCreatures: number; foods: number; toys: number; decor: number };
+  limits: { activeCreatures: number; foods: number; toys: number; decor: number; photos: number };
   expansions: ExpansionDef[];
   visitors: VisitorsConfig;
   /** `friendship` : amitié demandée (sur 100) pour la première évolution d'une lignée, puis pour les suivantes. */

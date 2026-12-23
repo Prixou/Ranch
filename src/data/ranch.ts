@@ -92,6 +92,7 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics): RanchC
       foods: limits.number('foods', 24, { min: 1, max: 200, integer: true }),
       toys: limits.number('toys', 3, { min: 1, max: 30, integer: true }),
       decor: limits.number('decor', 120, { min: 0, max: 1000, integer: true }),
+      photos: limits.number('photos', 100, { min: 0, max: 1000, integer: true }),
     },
     expansions: readExpansions(root, cols, rows, tileSize),
     visitors: readVisitors(root.child('visitors')),

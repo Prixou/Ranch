@@ -1,5 +1,6 @@
 import type { Game } from '../game';
 import type { InputController } from '../input/controller';
+import { AlbumWindow } from './album/album';
 import { CreaturePanel } from './creatures/panel';
 import { ProfileCard } from './creatures/profile';
 import { confirmDialog, downloadBlob, fileStamp } from './dialogs';
@@ -70,8 +71,9 @@ export class Interface {
         game.forgetUnreadableSave();
       },
     });
-    const menu = new MenuBar(game, creatures, inspector, saveMenu);
-    const toolbar = new Toolbar(game, input, new PhotoBooth(game, root));
+    const album = new AlbumWindow(game, root);
+    const menu = new MenuBar(game, creatures, inspector, saveMenu, album);
+    const toolbar = new Toolbar(game, input, new PhotoBooth(game, root, album));
     const zoom = new ZoomControls(game);
     const nameTag = new NameTag(game, input);
 
@@ -91,7 +93,7 @@ export class Interface {
     new ResizeObserver(() => root.style.setProperty('--toolbar-height', `${toolbar.element.offsetHeight}px`)).observe(toolbar.element);
     keepProfileClear(game, profile.element);
 
-    bindShortcuts({ game, input, toolbar, menu, saveMenu, creatures, inspector, zoom });
+    bindShortcuts({ game, input, toolbar, menu, saveMenu, creatures, inspector, zoom, album });
     // Les navigateurs n'autorisent le son qu'à partir du premier geste du joueur.
     for (const gesture of ['pointerdown', 'pointerup', 'keydown'] as const) window.addEventListener(gesture, () => game.audio.unlock(), { capture: true });
 

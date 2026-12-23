@@ -52,6 +52,12 @@ Le ranch change de couleurs tous les trois jours de jeu : cerisiers en fleurs au
 
 Le menu Sauvegarde permet de tout désactiver. Dans le bac à sable, il permet aussi de passer à la saison ou au temps suivant.
 
+### L'album photo
+
+L'outil Photo range chaque cliché dans l'**album**, avec son moment (jour, heure, saison, temps qu'il fait) et les Pokémon qui y figurent. Vous pouvez y écrire une légende, marquer vos favorites, ne montrer que les photos d'un Pokémon, télécharger une image ou la retirer.
+
+Chaque photo est aussi téléchargée ; une case au bas de l'album permet de s'en passer. L'album contient jusqu'à 100 photos. Il reste **dans le navigateur** et ne fait pas partie du fichier de sauvegarde : téléchargez celles que vous voulez emporter. Une nouvelle partie ne l'efface pas.
+
 ### Récolter, décorer, agrandir
 
 Les baies grossissent sur les arbres de l'enclos ; quand elles sont mûres, **un clic les met au panier**. Nourrir les créatures reste gratuit : le panier ne sert qu'à embellir le ranch, avec l'outil **Décorer**.
@@ -76,6 +82,7 @@ Les baies poussent aussi pendant votre absence. Dans le bac à sable, tout est o
 | `1` à `6` | Main, Nourriture, Balle, Cloche, Photo, Décorer |
 | `2` ou `3` une seconde fois | Lancer une baie ou la balle vers le curseur, sans cliquer |
 | `C` | Panneau des créatures : enclos, réserve, Pokédex |
+| `P` | Album photo |
 | `N` | Teinte jour et nuit |
 | `M` | Son |
 | `F2` | Inspecteur d'assets |
@@ -100,7 +107,7 @@ src/
 ├── render/        dessin : sol, tri en profondeur, ombres, caméra, repères de debug
 ├── input/         souris, doigt, clavier, et un fichier par outil
 ├── save/          effectif, sauvegarde automatique, export et import
-├── ui/            barre d'outils, panneau des créatures, inspecteur, mode photo
+├── ui/            barre d'outils, panneau des créatures, inspecteur, photos et album
 └── styles/        feuilles de style
 ```
 

@@ -495,6 +495,19 @@
   overflow-wrap: anywhere;
 }
 
+.print__link {
+  justify-self: start;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--berry-dark);
+  font: 800 14px/1.4 var(--font-text);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 @keyframes print-in {
   from {
     opacity: 0;

@@ -20,9 +20,11 @@ export interface Settings {
   sandbox: boolean;
   /** Météo et saisons. */
   weather: boolean;
+  /** Chaque photo est aussi téléchargée, en plus d'être rangée dans l'album. */
+  downloadPhotos: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { dayNight: true, muted: false, formation: 'circle', foodId: null, toyId: null, decorId: null, sandbox: false, weather: true };
+export const DEFAULT_SETTINGS: Settings = { dayNight: true, muted: false, formation: 'circle', foodId: null, toyId: null, decorId: null, sandbox: false, weather: true, downloadPhotos: true };
 
 export interface SaveFile {
   format: typeof SAVE_FORMAT;
@@ -90,6 +92,7 @@ export function parseSaveFile(text: string): SaveReading {
       // Une partie d'avant les visiteurs garde l'adoption libre qu'elle a toujours eue.
       sandbox: settings.sandbox !== false,
       weather: settings.weather !== false,
+      downloadPhotos: settings.downloadPhotos !== false,
     },
     creatures: [...creatures.values()],
     pokedex: readPokedex(json.pokedex),

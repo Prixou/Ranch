@@ -416,7 +416,7 @@ La carte se dessine au clavier, une lettre par case :
 | `scatter` | Semis d'objets dans une zone : `spacing` (écart), `jitter` (désordre), `density` (de 0 à 1), `seed` (change la répartition) |
 | `spawn` | Où arrivent les créatures adoptées ou sorties de la réserve |
 | `view` | Le point que la caméra montre à l'ouverture ; les premiers pensionnaires s'installent autour |
-| `limits` | Nombre maximal de créatures dans l'enclos, de nourritures et de jouets au sol, et de décorations posées par le joueur (`decor`) |
+| `limits` | Nombre maximal de créatures dans l'enclos, de nourritures et de jouets au sol, de décorations posées par le joueur (`decor`) et de photos dans l'album (`photos`) |
 | `expansions` | Les agrandissements à acheter, voir ci-dessous |
 | `visitors` | Les visiteurs sauvages, voir ci-dessous |
 | `evolution`, `eggs` | Les évolutions et les œufs, voir ci-dessous |

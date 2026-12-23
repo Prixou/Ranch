@@ -65,7 +65,7 @@
   ],
   "spawn": { "x": 9.4, "y": 10.4 },
   "view": { "x": 15.4, "y": 10.9 },
-  "limits": { "activeCreatures": 24, "foods": 24, "toys": 3, "decor": 120 },
+  "limits": { "activeCreatures": 24, "foods": 24, "toys": 3, "decor": 120, "photos": 100 },
   "visitors": {
     "_aide": "Passages de créatures sauvages. Les types s'écrivent comme dans creatures.json ; « chance » est une part relative, « trustPerMeal » la confiance gagnée par baie (sur 100, doublée pour la préférée).",
     "enabled": true,

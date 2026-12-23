@@ -11,6 +11,7 @@ import { Diagnostics } from './data/diagnostics';
 import { ancestry, evolutionsOf } from './data/lineage';
 import { unknownSpecies } from './data/species';
 import { Renderer, type ViewState } from './render/renderer';
+import { Album } from './save/album';
 import { Pokedex } from './save/pokedex';
 import { Roster } from './save/roster';
 import { cleanNickname, createSaveFile, DEFAULT_SETTINGS, parseSaveFile, type SaveFile, type SaveReading, type Settings } from './save/saveFile';
@@ -43,6 +44,8 @@ export class Game {
   readonly view: ViewState = { selectedUid: null, preview: null, inspector: null };
   readonly roster = new Roster();
   readonly pokedex = new Pokedex();
+  /** Photos du navigateur, communes à toutes les parties. */
+  readonly album = new Album();
   readonly world: World;
   readonly renderer: Renderer;
   tool: ToolId = 'hand';
@@ -489,9 +492,9 @@ export class Game {
 
   /** Nouvelle partie, avec ses premiers pensionnaires et un Pokédex à remplir ; seuls les réglages de confort restent. */
   startOver(): void {
-    const { dayNight, muted, formation, weather } = this.settings;
+    const { dayNight, muted, formation, weather, downloadPhotos } = this.settings;
     this.restore(null);
-    this.changeSettings({ dayNight, muted, formation, weather });
+    this.changeSettings({ dayNight, muted, formation, weather, downloadPhotos });
   }
 
   /** Faux dès qu'un autre onglet a repris la partie. */
