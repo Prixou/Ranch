@@ -16,7 +16,7 @@ export function progressOf(points: number): { level: number; gained: number; nee
 
 /** Nom de chaque nouveauté dans le panneau, et message quand on l'obtient. */
 export const FEATURE_INFO: Record<Feature, { label: string; news: string }> = {
-  food: { label: 'La nourriture', news: 'La nourriture arrive : lancez des baies à vos Pokémon pour gagner leur confiance.' },
+  food: { label: 'Des baies à lancer', news: 'Des baies à lancer ! Vos Pokémon s’en régalent, et vous gagnez leur confiance.' },
   toy: { label: 'La balle', news: 'Voici la balle : lancez-la et vos Pokémon joueront avec.' },
   decor: { label: 'Les décorations', news: 'L’outil Décorer est à vous : échangez vos baies contre des arbres, des bancs, des fleurs…' },
   company: { label: 'Les liens entre Pokémon', news: 'Vos Pokémon se lient entre eux : leurs discussions les rendent plus sociables.' },

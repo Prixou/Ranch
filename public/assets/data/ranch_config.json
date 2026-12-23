@@ -54,6 +54,7 @@
   ],
   "decor": [
     { "item": "barn", "x": 9.3, "y": 9.6 },
+    { "item": "bowl", "x": 14, "y": 9.3 },
     { "item": "fence_post", "x": 2.5, "y": 5.71 },
     { "item": "fence_post", "x": 37.5, "y": 5.71 },
     { "item": "sign", "x": 20.4, "y": 24.6 },

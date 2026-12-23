@@ -277,7 +277,8 @@ export class World {
 
   /** Une créature a fini de profiter d'une décoration ; si c'est le joueur qui l'a posée, elle lui en sait gré. */
   leisureEnded(actor: Actor, { def, decor }: Leisure): void {
-    if (!this.unlocked.has('decor')) return;
+    // La gamelle nourrit, rien de plus : ses repas ne remplissent aucune jauge.
+    if (def.use?.action === 'eat' || !this.unlocked.has('decor')) return;
     const own = this.decor.find((other) => other.def.id === def.id && other.x === decor.x && other.y === decor.y)?.own;
     this.nurture(actor, { happiness: own ? 4 : 2 });
     if (!own) return;

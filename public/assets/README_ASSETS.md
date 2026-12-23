@@ -58,6 +58,7 @@ public/assets/
 │   ├── fence.png             un tronçon de clôture
 │   ├── fence_side, fence_post, gate .png   clôture vue de côté, poteau d'angle, portail
 │   ├── sign, woodpile .png   panneau, tas de bois
+│   ├── bowl.png              gamelle, où les créatures mangent seules
 │   ├── barn.png              grange
 │   ├── tree.png              arbre
 │   ├── decor_flower.png      fleurs
@@ -376,7 +377,7 @@ Les champs `mode`, `frameWidth`, `frameHeight`, `frameCount` et `fps` fonctionne
 
   | Champ de `use` | Rôle |
   | --- | --- |
-  | `action` | `nap` (dormir), `sit` (s'asseoir), `warm` (se réchauffer, surtout le soir), `dance` (danser), `admire` (admirer), `sniff` (renifler), `snack` (grignoter) ou `hide` (se cacher) |
+  | `action` | `nap` (dormir), `sit` (s'asseoir), `warm` (se réchauffer, surtout le soir), `dance` (danser), `admire` (admirer), `sniff` (renifler), `snack` (grignoter), `eat` (manger à sa faim, sans gagner de jauge) ou `hide` (se cacher) |
   | `types` | Types de créatures qui l'apprécient le plus. Les autres viennent aussi, moins souvent |
   | `appeal` | Attrait par rapport aux autres décorations (`1`) |
   | `spots` | Les places, une créature chacune, en pixels depuis le pied de l'objet : `x` vers la droite, `y` vers le bas (`1`), `z` hauteur de l'assise. Sans `spots`, elles s'installent à gauche, à droite et devant |

@@ -5,7 +5,7 @@ import { FULL_TRUST } from '../world/visitors';
 import type { World } from '../world/world';
 import { biteReach } from './behaviours/eat';
 import { isAvailable, switchState } from './brain';
-import { findLeisure, reserve } from './leisure';
+import { findLeisure, findMeal, reserve } from './leisure';
 
 const INTERVAL = 0.35;
 const FOOD_WAKE_UP_DELAY = 1.6;
@@ -24,6 +24,8 @@ const BROOD_FRIENDSHIP = 40;
 /** Chance, à chaque passage, qu'une créature disponible aille profiter d'une décoration. */
 const LEISURE_CHANCE = 0.06;
 const LEISURE_RETRY = 12;
+/** Faim à partir de laquelle une créature se rend à la gamelle. */
+const MEAL_HUNGER = 0.55;
 /** Une nouveauté attend un instant qu'on vienne l'essayer, puis perd son attrait. */
 const NOVELTY_DELAY = 1.5;
 const NOVELTY_LIFE = 90;
@@ -45,6 +47,7 @@ export class Director {
     this.introduceFriends(world);
     this.appointBrooders(world);
     this.showNovelties(world);
+    this.callToMeal(world);
     this.offerLeisure(world);
   }
 
@@ -129,6 +132,15 @@ export class Director {
       tester.leisure = leisure;
       switchState(tester, world, 'enjoy');
       world.announceTrial(tester, decor.def);
+    }
+  }
+
+  /** Les affamées vont d'elles-mêmes à la gamelle ; si elle est entourée, elles attendent une place. */
+  private callToMeal(world: World): void {
+    for (const actor of world.actors) {
+      if (!canRelax(actor) || actor.record.hunger < MEAL_HUNGER) continue;
+      actor.leisure = findMeal(world, actor);
+      if (actor.leisure) switchState(actor, world, 'enjoy');
     }
   }
 

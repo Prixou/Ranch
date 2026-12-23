@@ -54,7 +54,9 @@ Le Pokédex montre en silhouette les espèces jamais vues, avec un indice. Pour 
 
 ### Récolter, décorer, agrandir
 
-> **Au début du jeu**, la nourriture, la balle, les décorations, les liens entre pensionnaires et les cadeaux ne sont pas disponibles : ils s'obtiennent avec la réputation, aux niveaux 2, 3, 4, 5 et 6 dans cet ordre (`unlocks` dans `ranch_config.json`). Le bac à sable les donne tous.
+> Près de la grange, une **gamelle** toujours pleine nourrit tout le monde : chacun y va quand il a faim. C'est la nourriture de base, elle ne remplit aucune jauge.
+>
+> **Au début du jeu**, les baies à lancer, la balle, les décorations, les liens entre pensionnaires et les cadeaux ne sont pas disponibles : ils s'obtiennent avec la réputation, aux niveaux 2, 3, 4, 5 et 6 dans cet ordre (`unlocks` dans `ranch_config.json`). Le bac à sable les donne tous.
 
 Les premières baies se gagnent à la **baie perchée**, en forêt : tout ce que vous attrapez va au panier. À partir du niveau 4, vous pouvez planter des arbres ; ceux à baies en portent de nouvelles régulièrement, et **un clic les met au panier**. Nourrir les créatures reste gratuit : le panier ne sert qu'à embellir le ranch, avec l'outil **Décorer**.
 

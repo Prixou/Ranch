@@ -16,7 +16,7 @@ Le joueur est un humain que l'on ne voit jamais : tout se joue à la main, à la
 
 ## Le début de la partie
 
-Le ranch ouvre **vide** : ni Pokémon, ni arbres, ni visiteurs. Tout se débloque en améliorant le centre : nourriture, balle, décorations, liens et cadeaux aux niveaux 2 à 6, terrains déjà arborés aux niveaux 3, 6 et 9, visites de sauvages plus tard, avec l'encens de la fête foraine.
+Le ranch ouvre **vide** : ni Pokémon, ni arbres, ni visiteurs. Tout se débloque en améliorant le centre : baies à lancer, balle, décorations, liens et cadeaux aux niveaux 2 à 6, terrains déjà arborés aux niveaux 3, 6 et 9, visites de sauvages plus tard, avec l'encens de la fête foraine.
 
 Le ranch est **familial**, et le joueur le reprend. Un **tutoriel** l'emmène aussitôt en forêt, où un Chenipan lui propose la **cueillette de baies**. Une fois amis, ils rentrent ensemble au ranch, et un message indique la suite : les familles. On peut le passer ; il est reproposé tant qu'on n'a rencontré personne.
 
@@ -52,7 +52,7 @@ Le **caractère** appartient à chaque Pokémon, pas à son espèce. Il choisit 
 
 ## Préparer et confier
 
-Trois jauges : **bonheur** (repas, jeux), **confiance** (les cœurs) et **sociabilité** (la compagnie des autres). Elles ne baissent jamais. Les caresses ne les remplissent pas. Nourriture, balle, décorations, liens entre pensionnaires et cadeaux sont prêts mais **absents au début** : ils s'obtiennent avec la réputation, aux niveaux 2, 3, 4, 5 et 6 dans cet ordre (`unlocks` dans `ranch_config.json`).
+Trois jauges : **bonheur** (repas, jeux), **confiance** (les cœurs) et **sociabilité** (la compagnie des autres). Elles ne baissent jamais. Les caresses ne les remplissent pas. Une gamelle près de la grange donne la nourriture de base, sans rien rapporter ; la nourriture spéciale viendra plus tard. Baies à lancer, balle, décorations, liens entre pensionnaires et cadeaux sont prêts mais **absents au début** : ils s'obtiennent avec la réputation, aux niveaux 2, 3, 4, 5 et 6 dans cet ordre (`unlocks` dans `ranch_config.json`).
 
 Le tableau montre trois demandes, sans limite de temps, chacune remplaçable. Une étoile par critère : l'espèce ou le type, le caractère, la jauge qui compte pour la famille (60 sur 100). Il en faut au moins une. L'adoption est définitive ; la famille écrit ensuite quatre lettres, de plus en plus espacées. Un légendaire ne se confie pas.
 
@@ -74,7 +74,7 @@ Chaque étoile vaut 1 point, ×2 pour un Pokémon peu courant, ×4 pour un rare.
 | Niveau | Points | Ouvre |
 | --- | --- | --- |
 | 1 | 0 | Forêt, 8 places |
-| 2 | 5 | Nourriture, visites surprises |
+| 2 | 5 | Baies à lancer, visites surprises |
 | 3 | 19 | Balle, plage, 16 places (1 500 pièces) |
 | 4 | 45 | Décorations et arbres à planter, maison et œufs |
 | 5 | 85 | Liens entre Pokémon, montagne |

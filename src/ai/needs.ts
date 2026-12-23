@@ -1,6 +1,7 @@
 import { chance, clamp, randomBetween } from '../core/math';
 import type { Actor } from '../world/actor';
 import type { World } from '../world/world';
+import { isBowl } from './leisure';
 
 /** Durées, en secondes, pour passer d'un extrême à l'autre. */
 const HUNGER_DURATION = 420;
@@ -15,8 +16,8 @@ const TIRED_LEVEL = 0.25;
 export function updateNeeds(self: Actor, world: World, dt: number): void {
   const { record, mind } = self;
   const asleep = mind.state === 'sleep' || (mind.state === 'enjoy' && self.mood === 'sleep');
-  // Tant qu'on ne peut pas les nourrir, personne n'a faim.
-  record.hunger = world.unlocked.has('food') ? clamp(record.hunger + (dt / HUNGER_DURATION) * (asleep ? 0.4 : 1), 0, 1) : Math.min(record.hunger, CONTENT_HUNGER);
+  // Sans rien à manger dans les parages, personne n'a faim.
+  record.hunger = canEat(self, world) ? clamp(record.hunger + (dt / HUNGER_DURATION) * (asleep ? 0.4 : 1), 0, 1) : Math.min(record.hunger, CONTENT_HUNGER);
   record.energy = clamp(record.energy + (asleep ? dt / REST_DURATION : -dt / ENERGY_DURATION), 0, 1);
   mind.socialCooldown = Math.max(0, mind.socialCooldown - dt);
   mind.playCooldown = Math.max(0, mind.playCooldown - dt);
@@ -29,6 +30,8 @@ export function updateNeeds(self: Actor, world: World, dt: number): void {
     world.emote(self, 'hungry');
   }
 }
+
+const canEat = ({ species }: Actor, world: World): boolean => world.unlocked.has('food') || (species.speed > 0 && world.decor.some(isBowl));
 
 export function wantsToSleep(self: Actor, world: World): boolean {
   // Un visiteur reste sur ses gardes : il dormira chez lui.

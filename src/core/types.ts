@@ -127,7 +127,7 @@ export interface DecorDef extends ItemDef {
   use: DecorUse | null;
 }
 
-export const LEISURE_ACTIONS = ['nap', 'sit', 'warm', 'dance', 'admire', 'sniff', 'snack', 'hide'] as const;
+export const LEISURE_ACTIONS = ['nap', 'sit', 'warm', 'dance', 'admire', 'sniff', 'snack', 'eat', 'hide'] as const;
 export type LeisureAction = (typeof LEISURE_ACTIONS)[number];
 
 export interface DecorUse {

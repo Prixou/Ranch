@@ -1392,6 +1392,18 @@ function planter() {
   return contour(image);
 }
 
+/** Grande gamelle rouge, pleine de croquettes. */
+function bowl() {
+  const image = new Raster(48, 30);
+  image.polygon([[3, 13], [45, 13], [41, 27], [7, 27]], (x, y) => FRAMBOISE[x < 11 ? 3 : x > 36 || y > 24 ? 1 : 2]);
+  image.ellipse(24, 13, 21, 6.4, FRAMBOISE[3]).ellipse(24, 13.4, 18, 4.8, FRAMBOISE[0]);
+  image.ellipse(24, 11, 16, 5.6, BOIS[1]);
+  for (const [x, y] of [[11, 11], [17, 8], [24, 6], [31, 8], [37, 11], [14, 13], [21, 11], [28, 11], [34, 13], [24, 14.5], [18, 15], [30, 15]])
+    image.ellipse(x, y, 3.2, 2.4, BOIS[2]).ellipse(x - 0.5, y - 0.6, 2, 1.4, BOIS[4]);
+  stamp(image, 20, 19, ['.cc.cc.', 'ccccccc', 'ccccccc', '.ccccc.', '..ccc..', '...c...'], { c: '#fff3e0' });
+  return contour(image);
+}
+
 /** Icône de l'outil Décorer : une fleur en pot. */
 function pottedFlower() {
   const image = new Raster(16, 16);
@@ -1886,6 +1898,7 @@ const IMAGES = {
   'environment/gate.png': [96, 36, gate],
   'environment/sign.png': [32, 38, sign],
   'environment/woodpile.png': [48, 32, woodpile],
+  'environment/bowl.png': [48, 30, bowl],
   'environment/barn.png': [160, 144, barn],
   'environment/tree.png': [72, 88, tree],
   'environment/forest_ground_tile.png': [64, 64, forestGroundTile],
