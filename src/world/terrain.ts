@@ -110,11 +110,16 @@ export class Terrain {
   }
 
   /** Point praticable au hasard, autour de `center` si on le précise ; `null` après trop d'essais. */
-  randomWalkable(center: Point, minRadius: number, maxRadius: number): Point | null {
+  randomWalkable(center?: Point, minRadius = 0, maxRadius = 0): Point | null {
     for (let attempt = 0; attempt < 30; attempt++) {
-      const angle = Math.random() * Math.PI * 2;
-      const radius = lerp(minRadius, maxRadius, Math.random());
-      const point = { x: center.x + Math.cos(angle) * radius, y: center.y + Math.sin(angle) * radius };
+      let point: Point;
+      if (center) {
+        const angle = Math.random() * Math.PI * 2;
+        const radius = lerp(minRadius, maxRadius, Math.random());
+        point = { x: center.x + Math.cos(angle) * radius, y: center.y + Math.sin(angle) * radius };
+      } else {
+        point = { x: Math.random() * this.width, y: Math.random() * this.height };
+      }
       if (this.isWalkable(point.x, point.y)) return point;
     }
     return null;

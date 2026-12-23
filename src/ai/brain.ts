@@ -32,7 +32,6 @@ export function switchState(self: Actor, world: World, next: StateId, { targetId
   mind.path = [];
   mind.targetId = targetId ?? null;
   mind.slot = slot ?? null;
-  mind.isSettled = false;
   BEHAVIOURS[next].enter?.(self, world);
 }
 

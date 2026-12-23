@@ -37,16 +37,13 @@ export class Interface {
       onAction: () => void reload(),
     });
     const showFailures = (failures: readonly string[]): void => (failures.length > 0 ? registryNotice.show(failures) : registryNotice.hide());
-    const readAgain = async (): Promise<void> => {
+    const reload = async (): Promise<void> => {
       const failures = await game.reloadAssets().catch((error: unknown) => [`Relecture interrompue : ${error instanceof Error ? error.message : String(error)}`]);
       showFailures(failures);
       if (failures.length === 0) game.toast('Fichiers relus, la partie continue.');
       // L'inspecteur recouvre l'avertissement durable : l'erreur passe alors par un message.
       else if (inspector.isOpen) for (const failure of failures) game.toast(failure, 'warning');
     };
-    // Une demande faite pendant une relecture attend son tour : les fichiers les plus récents l'emportent toujours.
-    let lastReload = Promise.resolve();
-    const reload = (): Promise<void> => (lastReload = lastReload.then(readAgain));
 
     const nameplate = new Nameplate(game);
     const profile = new ProfileCard(game);
@@ -61,12 +58,9 @@ export class Interface {
     });
     const lostNotice = new Notice({
       title: 'Ancienne partie illisible',
-      advice: 'Tout ou partie de l’ancienne sauvegarde est abîmé et n’a pas pu être repris. Une copie intacte est gardée : elle vous sera proposée jusqu’à ce que vous la téléchargiez.',
+      advice: 'Un nouveau ranch vient d’ouvrir. Une copie de l’ancienne partie est gardée : téléchargez-la avant de continuer.',
       actionLabel: 'Télécharger la copie',
-      onAction: () => {
-        downloadBlob(new Blob([game.unreadableSave ?? ''], { type: 'application/json' }), `ranch-sauvegarde-illisible-${fileStamp()}.json`);
-        game.forgetUnreadableSave();
-      },
+      onAction: () => downloadBlob(new Blob([game.unreadableSave ?? ''], { type: 'application/json' }), `ranch-sauvegarde-illisible-${fileStamp()}.json`),
     });
     const menu = new MenuBar(game, creatures, inspector, saveMenu);
     const toolbar = new Toolbar(game, input, new PhotoBooth(game, root));

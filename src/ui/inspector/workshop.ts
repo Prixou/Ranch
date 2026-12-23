@@ -39,10 +39,7 @@ export class SpeciesWorkshop {
   }
 
   change(species: SpeciesDef, changes: Changes): void {
-    this.edit(species, (block) => {
-      merge(block, changes);
-      keepAccepted(block, changes, readSpecies(block, new Diagnostics()));
-    });
+    this.edit(species, (block) => merge(block, changes));
   }
 
   changeAnimation(species: SpeciesDef, key: AnimKey, changes: Changes): void {
@@ -53,7 +50,6 @@ export class SpeciesWorkshop {
       animations[key] = isObject(current) ? current : { file: typeof current === 'string' ? current : `${key}.png` };
       merge(animations[key] as JsonObject, changes);
       block.animations = animations;
-      keepAccepted(animations[key] as JsonObject, changes, readSpecies(block, new Diagnostics()).animations[key]);
     });
   }
 
@@ -125,13 +121,6 @@ function replay(before: JsonObject, after: JsonObject, target: JsonObject): Json
     else result[key] = isObject(from) && isObject(to) && isObject(current) ? replay(from, to, current) : structuredClone(to);
   }
   return result;
-}
-
-/** Remplace chaque nombre qui vient d'être saisi par celui que le jeu a retenu, borné au besoin : le bloc copié dit ce que montre l'écran. */
-function keepAccepted(target: JsonObject, changes: Changes, accepted: object | undefined): void {
-  for (const [key, value] of Object.entries(accepted ?? {})) {
-    if (typeof changes[key] === 'number' && typeof value === 'number') target[key] = value;
-  }
 }
 
 function merge(target: JsonObject, changes: Changes): void {

@@ -150,7 +150,17 @@
 }
 
 .cell.is-rare .cell__open {
-  background: linear-gradient(#e6e4ff, var(--paper-light) 70%);
+  border-color: var(--honey-dark);
+  background: linear-gradient(160deg, #fff3b8, var(--paper-light) 65%);
+}
+
+.cell__shiny {
+  position: absolute;
+  top: 3px;
+  left: 5px;
+  font-size: 13px;
+  line-height: 1;
+  pointer-events: none;
 }
 
 .cell__name {
@@ -197,52 +207,125 @@
   cursor: grabbing !important;
 }
 
-/* ── Adoption ──────────────────────────────────────────────────────────────── */
+/* ── Portraits Pokémon ─────────────────────────────────────────────────────── */
+
+.portrait--pokemon {
+  display: inline-grid;
+  place-items: center;
+  overflow: hidden;
+  flex: none;
+}
+
+.portrait__img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  transform: scale(1.22);
+  pointer-events: none;
+}
+
+/* ── Pokédex / Adoption ────────────────────────────────────────────────────── */
+
+.pokedex-filters {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px 0;
+}
+
+.pokedex__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.pokedex__row--selects {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pokedex__shiny-toggle {
+  white-space: nowrap;
+}
+
+.pokedex__summary {
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.creatures__scroll > .button {
+  width: calc(100% - var(--px) * 2);
+  margin-top: 10px;
+}
 
 .adoption {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 4px 14px;
-  padding: 12px;
+  gap: 4px 12px;
+  padding: 10px 12px;
   border: var(--px) solid var(--paper-line);
   background: var(--paper-light);
 }
 
+.adoption.is-shiny-preview {
+  border-color: var(--honey-dark);
+  background: linear-gradient(155deg, #fff5c4, var(--paper-light) 68%);
+}
+
 .adoption__text {
-  font-size: 14px;
-  line-height: 1.4;
+  font-size: 13.5px;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
 .adoption__name {
-  margin-right: 8px;
+  margin-right: 6px;
   font: 400 20px/1 var(--font-title);
 }
 
 .adoption__category {
   color: var(--ink-soft);
   font-weight: 700;
+  font-size: 12.5px;
 }
 
 .adoption .portrait {
   align-self: center;
 }
 
-/* Dernière ligne : rareté à gauche, bouton à droite. */
+/* Dernière ligne : rareté à gauche, boutons à droite. */
 .adoption__footer {
   display: flex;
   grid-column: 1 / -1;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
   color: var(--ink-soft);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
-  line-height: 1.35;
+  line-height: 1.3;
 }
 
-.adoption__footer .button {
+.adoption__facts {
+  min-width: 0;
+}
+
+.adoption__actions {
+  display: flex;
   flex: none;
+  gap: 4px;
+}
+
+.button--shiny {
+  --face: var(--honey);
+  --relief: var(--honey-dark);
+  color: var(--ink);
+}
+
+.button--shiny:hover:not(:disabled) {
+  --face: #ffe08a;
 }
 
 /* ── Fiche ─────────────────────────────────────────────────────────────────── */
@@ -270,6 +353,11 @@
   background: var(--paper-light);
   box-shadow: 0 0 0 2px var(--paper-line), 2px 4px 0 2px rgb(90 50 38 / 18%);
   transform: rotate(-3deg);
+}
+
+.profile__portrait.is-shiny {
+  background: linear-gradient(155deg, #fff1a6, var(--paper-light) 70%);
+  box-shadow: 0 0 0 2px var(--honey-dark), 2px 4px 0 2px rgb(201 138 30 / 28%);
 }
 
 .profile__portrait::before {

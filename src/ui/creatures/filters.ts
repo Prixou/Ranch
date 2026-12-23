@@ -17,7 +17,7 @@ export class CreatureFilters {
     attrs: { 'aria-label': 'Chercher un surnom' },
   });
   private readonly species = h('select', { class: 'field filters__species', attrs: { 'aria-label': 'Filtrer par espèce' } });
-  private readonly rare = h('button', { type: 'button', class: 'choice', attrs: { 'aria-pressed': 'false' }, title: 'N’afficher que les variantes rares' }, 'Rares');
+  private readonly rare = h('button', { type: 'button', class: 'choice', attrs: { 'aria-pressed': 'false' }, title: 'N’afficher que les Pokémon Shiny' }, '✨ Shiny');
   readonly element = h('div', { class: 'filters' }, this.search, this.species, this.rare);
   private rareOnly = false;
 
@@ -33,7 +33,10 @@ export class CreatureFilters {
   accepts(record: CreatureRecord): boolean {
     if (this.rareOnly && !record.variant) return false;
     if (this.species.value !== ALL_SPECIES && record.speciesId !== this.species.value) return false;
-    return normalize(record.nickname).includes(normalize(this.search.value.trim()));
+    const query = normalize(this.search.value.trim());
+    if (!query) return true;
+    const species = this.game.speciesOf(record);
+    return normalize(record.nickname).includes(query) || normalize(species.name).includes(query);
   }
 
   clear(): void {
@@ -42,22 +45,26 @@ export class CreatureFilters {
     this.setRareOnly(false);
   }
 
-  /** Liste les espèces, rangées par catégorie, avec le nombre de créatures concernées. */
+  /** Liste les espèces présentes, rangées par catégorie/type, avec le nombre de créatures concernées. */
   refresh(records: readonly CreatureRecord[]): void {
     const counts = new Map<string, number>();
     for (const { speciesId } of records) counts.set(speciesId, (counts.get(speciesId) ?? 0) + 1);
 
     const categories = new Map<string, SpeciesDef[]>();
-    const absent = records.filter(({ speciesId }) => !this.game.content.species.has(speciesId)).map((record) => this.game.speciesOf(record));
-    for (const species of new Map([...this.game.content.species.values(), ...absent].map((def) => [def.id, def])).values()) {
+    for (const speciesId of counts.keys()) {
+      const species = this.game.content.species.get(speciesId) ?? this.game.speciesOf(records.find((r) => r.speciesId === speciesId)!);
       categories.set(species.category, [...(categories.get(species.category) ?? []), species]);
     }
 
     const chosen = this.species.value;
     this.species.replaceChildren(
-      h('option', { value: ALL_SPECIES }, 'Toutes les espèces'),
-      ...[...categories].map(([label, list]) =>
-        h('optgroup', { label }, ...list.map(({ id, name }) => h('option', { value: id }, `${name} (${counts.get(id) ?? 0})`))),
+      h('option', { value: ALL_SPECIES }, 'Tous les Pokémon'),
+      ...[...categories].sort(([a], [b]) => a.localeCompare(b, 'fr')).map(([label, list]) =>
+        h(
+          'optgroup',
+          { label },
+          ...list.sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(({ id, name }) => h('option', { value: id }, `${name} (${counts.get(id) ?? 0})`)),
+        ),
       ),
     );
     this.species.value = chosen;

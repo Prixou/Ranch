@@ -2,9 +2,6 @@ import { chance, distance, randomBetween } from '../../core/math';
 import type { Behaviour } from '../states';
 
 const REPLY_INTERVAL = 1.1;
-/** Écart entre les deux corps : celui qu'elles prennent, puis celui qu'elles tolèrent si on les bouscule. */
-const CHAT_GAP = 6;
-const DRIFT_GAP = 14;
 
 /** Deux créatures qui se croisent se font face et sautillent chacune leur tour. */
 export const socialize: Behaviour = {
@@ -21,9 +18,7 @@ export const socialize: Behaviour = {
 
     const gap = distance(self, friend);
     const speed = self.species.speed * 0.8;
-    const reach = self.species.hitboxRadius + friend.species.hitboxRadius + (mind.isSettled ? DRIFT_GAP : CHAT_GAP);
-    mind.isSettled = speed === 0 || gap <= reach;
-    if (!mind.isSettled) {
+    if (speed > 0 && gap > self.species.hitboxRadius + friend.species.hitboxRadius + 6) {
       self.wantX = ((friend.x - self.x) / gap) * speed;
       self.wantY = ((friend.y - self.y) / gap) * speed;
       return null;

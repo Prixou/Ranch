@@ -5,6 +5,22 @@ import { readSprite } from './sprites';
 import { suggestion } from './suggest';
 
 export const CREATURES_FILE = 'data/creatures.json';
+export const DEFAULT_SHINY_CHANCE = 1 / 128;
+
+const POKE_SPRITE_BASE = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon';
+const PMD_SPRITE_BASE = 'https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master/sprite';
+
+/** URL officielle du sprite Pokémon pixel-art (96×96, normal ou shiny, face ou dos). */
+export function pokemonSpriteUrl(dex: number, shiny: boolean, back = false): string {
+  const folder = back ? (shiny ? 'back/shiny/' : 'back/') : shiny ? 'shiny/' : '';
+  return `${POKE_SPRITE_BASE}/${folder}${dex}.png`;
+}
+
+/** Dossier des planches animées 8 directions PMDCollab (normal ou shiny). */
+export function pmdSpriteBaseUrl(dex: number, shiny: boolean): string {
+  const padded = String(dex).padStart(4, '0');
+  return shiny ? `${PMD_SPRITE_BASE}/${padded}/0000/0001` : `${PMD_SPRITE_BASE}/${padded}`;
+}
 
 /** Dossier des images d'une espèce, relatif à public/assets/. */
 export const speciesFolder = (id: string): string => `creatures/${id}/`;
@@ -40,23 +56,42 @@ export function readSpeciesRegistry(json: unknown, diagnostics: Diagnostics): Ma
 export function readSpecies(raw: JsonObject, diagnostics: Diagnostics): SpeciesDef {
   const id = String(raw.id).trim();
   const reader = new Reader(raw, CREATURES_FILE, diagnostics, id);
+  const dex = typeof raw.dex === 'number' && Number.isInteger(raw.dex) && raw.dex > 0 ? raw.dex : null;
+  const gen = typeof raw.gen === 'number' && Number.isInteger(raw.gen) && raw.gen > 0 ? raw.gen : null;
+  const types = Array.isArray(raw.types) ? raw.types.filter((t): t is string => typeof t === 'string') : [];
+  // Déclare ces clés comme reconnues pour ne pas spammer les diagnostics de l'inspecteur.
+  if (reader.has('dex')) reader.raw('dex');
+  if (reader.has('gen')) reader.raw('gen');
+  if (reader.has('types')) reader.raw('types');
+  if (reader.has('autoOffsetY')) reader.raw('autoOffsetY');
+
+  const isPokemon = dex !== null;
   const species: SpeciesDef = {
     id: reader.text('id', id),
+    dex,
+    gen,
+    types,
     name: reader.text('name', id),
-    category: reader.text('category', 'Sans catégorie'),
-    // Vide, elle est simplement masquée : rien à signaler.
-    description: reader.raw('description') === '' ? '' : reader.text('description', ''),
+    category: reader.text('category', types[0] ?? 'Sans catégorie'),
+    description: reader.text('description', ''),
     speed: reader.number('speed', 40, { min: 0, max: 1000 }),
     favoriteFood: reader.optionalText('favoriteFood'),
-    variantChance: reader.number('variantChance', 0.05, { min: 0, max: 1 }),
-    scale: reader.number('scale', 1, { min: 0.01, max: 50 }),
+    variantChance: reader.number('variantChance', isPokemon ? DEFAULT_SHINY_CHANCE : 0.05, { min: 0, max: 1 }),
+    scale: reader.number('scale', isPokemon ? 0.7 : 1, { min: 0.01, max: 50 }),
     offsetY: reader.number('offsetY', 0, { min: -4096, max: 4096 }),
+    autoOffsetY: raw.autoOffsetY === true || isPokemon,
     hitboxRadius: reader.number('hitboxRadius', 14, { min: 1, max: 1000 }),
     shadowRadius: reader.number('shadowRadius', 12, { min: 0, max: 1000 }),
-    facing: reader.choice('facing', ['right', 'left'], 'right'),
+    facing: reader.choice('facing', ['right', 'left'], isPokemon ? 'left' : 'right'),
     icon: reader.optionalText('icon'),
-    animations: readAnimations(reader, diagnostics),
+    animations: isPokemon
+      ? {
+          idle: { file: 'idle.png', mode: 'single_png', frameWidth: null, frameHeight: null, frameCount: 1, fps: 0, rowOrder: ['down', 'left', 'right', 'up'] },
+          variant: { file: 'variant.png', mode: 'single_png', frameWidth: null, frameHeight: null, frameCount: 1, fps: 0, rowOrder: ['down', 'left', 'right', 'up'] },
+        }
+      : readAnimations(reader, diagnostics),
     raw,
+    unknown: false,
   };
   reader.reportUnknownKeys();
   return species;
@@ -80,6 +115,9 @@ function readAnimations(species: Reader, diagnostics: Diagnostics): Partial<Reco
 export function unknownSpecies(id: string): SpeciesDef {
   return {
     id,
+    dex: null,
+    gen: null,
+    types: [],
     name: id,
     category: 'Espèce absente',
     description: `« ${id} » n'existe plus dans creatures.json. Rétablissez son bloc pour la retrouver intacte.`,
@@ -88,11 +126,13 @@ export function unknownSpecies(id: string): SpeciesDef {
     variantChance: 0,
     scale: 1,
     offsetY: 0,
+    autoOffsetY: false,
     hitboxRadius: 16,
     shadowRadius: 14,
     facing: 'right',
     icon: null,
     animations: { idle: { file: 'idle.png', mode: 'single_png', frameWidth: null, frameHeight: null, frameCount: 1, fps: 0, rowOrder: ['down', 'left', 'right', 'up'] } },
     raw: { id },
+    unknown: true,
   };
 }

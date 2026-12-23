@@ -9,8 +9,6 @@ export interface LoadedImage {
 }
 
 const REQUEST_TIMEOUT_MS = 20_000;
-/** Autant que ce qu'un navigateur ouvre vers un même site : au-delà, l'attente en file serait comptée dans le délai. */
-const PARALLEL_REQUESTS = 6;
 
 /**
  * Seul point d'accès aux fichiers de public/assets/ : tout passe par fetch(), avec un chemin
@@ -23,8 +21,6 @@ export class AssetLoader {
   private readonly problems = new Map<string, string>();
   // Revalide auprès du serveur : une image remplacée sur le disque est toujours prise en compte.
   private cacheMode: RequestCache = 'no-cache';
-  private freeSlots = PARALLEL_REQUESTS;
-  private readonly waiting: (() => void)[] = [];
 
   /** Oublie tout ce qui a été chargé pour relire les fichiers modifiés. */
   refresh(): void {
@@ -43,13 +39,14 @@ export class AssetLoader {
   }
 
   async json(path: string): Promise<unknown> {
-    const text = await this.download(path, (response) => response.text());
-    if (text === null) throw new Error(this.problemWith(path));
-    return parseJson(text);
+    const response = await this.request(path);
+    if (!response) throw new Error(this.problemWith(path));
+    return parseJson(await response.text());
   }
 
-  bytes(path: string): Promise<ArrayBuffer | null> {
-    return this.download(path, (response) => response.arrayBuffer());
+  async bytes(path: string): Promise<ArrayBuffer | null> {
+    const response = await this.request(path);
+    return response ? response.arrayBuffer() : null;
   }
 
   problemWith(path: string): string {
@@ -63,9 +60,10 @@ export class AssetLoader {
   }
 
   private async loadImage(path: string): Promise<LoadedImage | null> {
-    const blob = await this.download(path, (response) => response.blob());
-    if (!blob) return null;
+    const response = await this.request(path);
+    if (!response) return null;
     try {
+      const blob = await response.blob();
       const bitmap = await createImageBitmap(blob);
       return { path, bitmap, width: bitmap.width, height: bitmap.height, blob };
     } catch {
@@ -74,24 +72,15 @@ export class AssetLoader {
     }
   }
 
-  /** Télécharge un fichier en entier, `read` compris, dès qu'une place se libère ; `null` s'il n'arrive pas. */
-  private async download<Content>(path: string, read: (response: Response) => Promise<Content>): Promise<Content | null> {
-    if (this.freeSlots > 0) this.freeSlots--;
-    else await new Promise<void>((resolve) => this.waiting.push(resolve));
+  private async request(path: string): Promise<Response | null> {
     try {
       const response = await fetch(this.urlOf(path), { cache: this.cacheMode, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
       // Certains hébergeurs répondent la page d'accueil (code 200) à la place d'un fichier absent.
       const isFallbackPage = response.headers.get('content-type')?.includes('text/html') ?? false;
-      if (response.ok && !isFallbackPage) return await read(response);
+      if (response.ok && !isFallbackPage) return response;
       this.problems.set(path, response.ok || response.status === 404 ? 'fichier introuvable' : `erreur ${response.status} du serveur`);
-      // Le contenu ne sera pas lu : la connexion est rendue tout de suite.
-      await response.body?.cancel();
     } catch {
       this.problems.set(path, 'téléchargement impossible (serveur arrêté ?)');
-    } finally {
-      const next = this.waiting.shift();
-      if (next) next();
-      else this.freeSlots++;
     }
     return null;
   }

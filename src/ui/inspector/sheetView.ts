@@ -1,4 +1,3 @@
-import type { ImageSource } from '../../assets/pixels';
 import type { SpriteSheet } from '../../assets/sheet';
 import type { Direction } from '../../core/types';
 import { h } from '../dom';
@@ -15,16 +14,14 @@ const MAX_ZOOM = 4;
 export class SheetView {
   readonly canvas = h('canvas', { class: 'sheet', attrs: { role: 'img', 'aria-label': 'Planche de sprites et sa découpe' } });
   private shown = '';
-  private shownImage: ImageSource | null = null;
 
   draw(sheet: SpriteSheet, frame: number, direction: Direction, maxWidth: number): void {
     const { image, frameWidth, frameHeight, frameCount } = sheet;
     const current = sheet.frameRect(frame, direction);
-    // Rien n'a bougé depuis la dernière image : inutile de redessiner. Un fichier relu donne toujours une image neuve.
-    const signature = [sheet.path, frameWidth, frameHeight, frameCount, current.x, current.y, sheet.def.rowOrder, maxWidth, window.devicePixelRatio].join();
-    if (signature === this.shown && image === this.shownImage) return;
+    // Rien n'a bougé depuis la dernière image : inutile de redessiner.
+    const signature = [sheet.path, image.width, image.height, frameWidth, frameHeight, frameCount, current.x, current.y, sheet.def.rowOrder, maxWidth, window.devicePixelRatio].join();
+    if (signature === this.shown) return;
     this.shown = signature;
-    this.shownImage = image;
 
     const { canvas } = this;
     const context = canvas.getContext('2d');

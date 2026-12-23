@@ -82,13 +82,25 @@ export function parseSaveFile(text: string): SaveReading {
 /** Nettoie un surnom saisi ou importé. */
 export const cleanNickname = (value: string): string => [...value.replace(/\s+/g, ' ').trim()].slice(0, NICKNAME_MAX_LENGTH).join('').trim();
 
+const LEGACY_SPECIES_MAP: Record<string, { speciesId: string; name: string }> = {
+  blob_vert: { speciesId: 'pokemon_0001', name: 'Bulbizarre' },
+  renard_pixel: { speciesId: 'pokemon_0133', name: 'Évoli' },
+  lapin_nuage: { speciesId: 'pokemon_0039', name: 'Rondoudou' },
+  chouette_prune: { speciesId: 'pokemon_0163', name: 'Hoothoot' },
+  poussin_soleil: { speciesId: 'pokemon_0025', name: 'Pikachu' },
+  axolotl_rose: { speciesId: 'pokemon_0194', name: 'Axoloto' },
+};
+
 function readRecord(entry: JsonObject): CreatureRecord | null {
   if (typeof entry.speciesId !== 'string' || entry.speciesId === '') return null;
+  const legacy = LEGACY_SPECIES_MAP[entry.speciesId];
+  const speciesId = legacy ? legacy.speciesId : entry.speciesId;
+  const rawName = typeof entry.nickname === 'string' && cleanNickname(entry.nickname);
   return {
     uid: typeof entry.uid === 'string' && entry.uid !== '' ? entry.uid : createUid('c'),
-    speciesId: entry.speciesId,
-    nickname: (typeof entry.nickname === 'string' && cleanNickname(entry.nickname)) || entry.speciesId,
-    variant: entry.variant === true,
+    speciesId,
+    nickname: legacy ? legacy.name : rawName || speciesId,
+    variant: entry.shiny === true || entry.variant === true,
     friendship: number(entry.friendship, 0, 0, 100),
     hunger: number(entry.hunger, 0.3, 0, 1),
     energy: number(entry.energy, 0.8, 0, 1),

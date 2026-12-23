@@ -3,6 +3,7 @@ import type { LoadedImage } from '../assets/loader';
 import type { SpriteSheet } from '../assets/sheet';
 import type { SpeciesDef } from '../core/types';
 import type { Game } from '../game';
+import { pokemonSpriteUrl } from '../data/species';
 import { h } from './dom';
 
 /**
@@ -31,7 +32,24 @@ function thumbnail(source: Portrait | null, size: number, className: string): HT
   return canvas;
 }
 
-export function speciesPortrait(game: Game, species: SpeciesDef, variant: boolean, size: number): HTMLCanvasElement {
+export function speciesPortrait(game: Game, species: SpeciesDef, variant: boolean, size: number): HTMLElement {
+  if (species.dex !== null) {
+    const img = h('img', {
+      class: 'portrait__img',
+      attrs: {
+        src: pokemonSpriteUrl(species.dex, variant, false),
+        alt: '',
+        loading: 'lazy',
+        decoding: 'async',
+        draggable: 'false',
+        'aria-hidden': 'true',
+      },
+    });
+    const wrap = h('span', { class: 'portrait portrait--pokemon', attrs: { 'aria-hidden': 'true' } }, img);
+    wrap.style.width = `${size}px`;
+    wrap.style.height = `${size}px`;
+    return wrap;
+  }
   return thumbnail(game.sprites.portrait(species, variant), size, 'portrait');
 }
 

@@ -4,6 +4,7 @@ import {
   TILE_KINDS,
   type AnimKey,
   type AnimState,
+  type Direction,
   type EmoteKind,
   type GameContent,
   type ItemDef,
@@ -14,9 +15,10 @@ import {
   type UiIcon,
 } from '../core/types';
 import type { Diagnostics } from '../data/diagnostics';
-import { speciesFolder } from '../data/species';
+import { pmdSpriteBaseUrl, pokemonSpriteUrl, speciesFolder } from '../data/species';
 import type { AssetLoader, LoadedImage } from './loader';
-import { coatHue, recolorVariant, shiftDominantHue, type ImageSource } from './pixels';
+import { recolorVariant, shiftDominantHue, type ImageSource } from './pixels';
+import { parsePmdAnimData, type PmdAnimData } from './pmd';
 import { SpriteSheet } from './sheet';
 
 /** Mouvement ajouté par le code quand l'image seule ne raconte pas l'état. */
@@ -39,7 +41,7 @@ const VARIANT_HUE_SHIFT = 165;
 
 const FALLBACK_MOTION: Record<AnimState, ProceduralMotion | null> = { idle: null, walk: 'bounce', sleep: 'doze', happy: 'joy' };
 /** Mouvement ajouté à une image fixe (single_png), même quand elle est dédiée à l'état. */
-const STILL_MOTION: Record<AnimState, ProceduralMotion> = { idle: 'breathe', walk: 'bounce', sleep: 'breathe', happy: 'joy' };
+const STILL_MOTION: Record<AnimState, ProceduralMotion> = { idle: 'breathe', walk: 'bounce', sleep: 'doze', happy: 'joy' };
 
 const FALLBACK_NOTES: Partial<Record<AnimKey, string>> = {
   walk: 'idle.png est utilisé avec un rebond de marche',
@@ -48,18 +50,35 @@ const FALLBACK_NOTES: Partial<Record<AnimKey, string>> = {
   variant: 'la variante est obtenue en changeant la teinte',
 };
 
+const PMD_STATE_PRIORITY: readonly { state: AnimState; names: readonly string[] }[] = [
+  { state: 'idle', names: ['Idle'] },
+  { state: 'walk', names: ['Walk'] },
+  { state: 'sleep', names: ['Sleep', 'EventSleep'] },
+  { state: 'happy', names: ['Hop'] },
+];
+
+interface PmdBundle {
+  status: 'loading' | 'ready' | 'failed';
+  sheets: Partial<Record<AnimState, SpriteSheet>>;
+  shadowSize: number;
+}
+
 /**
  * Toutes les images du jeu, prêtes à dessiner, avec la chaîne de repli.
- * Une banque est immuable vis-à-vis des fichiers : « Recharger les assets » en construit une neuve
- * puis remplace l'ancienne d'un bloc, la partie en cours n'est jamais dans un état intermédiaire.
+ * Pour les Pokémon (1025 espèces), les planches animées 8 directions PMDCollab (normales et shiny)
+ * sont chargées à la demande avec repli automatique vers les sprites pixel-art 96×96 PokeAPI.
  */
 export class SpriteBank {
   private readonly images = new Map<string, LoadedImage>();
   private readonly sheets = new Map<string, SpriteSheet>();
   private readonly choices = new Map<string, AnimationChoice>();
   private readonly recolored = new Map<string, SpriteSheet>();
-  /** Teinte du pelage de chaque espèce, relevée une seule fois : toutes ses images changent ainsi de la même façon. */
-  private readonly coats = new Map<string, number | null>();
+  private readonly pmdBundles = new Map<string, PmdBundle>();
+  private readonly pmdPending = new Map<string, Promise<PmdBundle>>();
+  private readonly remoteSheets = new Map<string, SpriteSheet>();
+  private readonly remotePending = new Map<string, Promise<SpriteSheet | null>>();
+  private readonly remoteFailed = new Set<string>();
+  private pokeballSheet: SpriteSheet | null = null;
 
   private constructor(
     private readonly content: GameContent,
@@ -74,28 +93,175 @@ export class SpriteBank {
   ): Promise<SpriteBank> {
     const bank = new SpriteBank(content, diagnostics);
     const paths = bank.allPaths();
+    const startersToWarm = content.ranch.starters
+      .map((id) => content.species.get(id))
+      .filter((def): def is SpeciesDef => Boolean(def && def.dex !== null));
+    const total = paths.size + startersToWarm.length;
     let done = 0;
-    await Promise.all(
-      [...paths].map(async (path) => {
+
+    await Promise.all([
+      ...[...paths].map(async (path) => {
         const image = await loader.image(path);
         if (image) bank.images.set(path, image);
-        onProgress(++done, paths.size);
+        onProgress(++done, total);
       }),
-    );
+      ...startersToWarm.map(async (species) => {
+        await bank.preloadPokemon(species.dex!, false, false);
+        onProgress(++done, total);
+      }),
+    ]);
+
     for (const folder of ['creatures/', 'environment/', 'items/', 'ui/']) diagnostics.forget(folder);
     for (const path of paths) {
       if (!bank.images.has(path)) diagnostics.error(path, loader.problemWith(path));
     }
-    for (const species of content.species.values()) bank.buildSpecies(species);
+    for (const species of content.species.values()) {
+      if (species.dex === null) bank.buildSpecies(species);
+    }
     // Dès maintenant, pour que l'inspecteur signale tout de suite une planche mal décrite.
     for (const item of bank.allItems()) bank.item(item);
     return bank;
   }
 
+  /** Précharge les planches animées PMDCollab d'un Pokémon (normal ou shiny), avec repli PokeAPI. */
+  preloadPokemon(dex: number, shiny: boolean, _back = false): Promise<SpriteSheet | null> {
+    return this.loadPmdBundle(dex, shiny).then((bundle) => {
+      if (bundle.status === 'ready') return bundle.sheets.idle ?? bundle.sheets.walk ?? null;
+      return this.loadPokeApiSprite(dex, shiny, _back);
+    });
+  }
+
+  private loadPmdBundle(dex: number, shiny: boolean): Promise<PmdBundle> {
+    const key = `${dex}/${shiny ? 's' : 'n'}`;
+    const existing = this.pmdBundles.get(key);
+    if (existing && existing.status !== 'loading') return Promise.resolve(existing);
+    const inFlight = this.pmdPending.get(key);
+    if (inFlight) return inFlight;
+
+    const bundle: PmdBundle = { status: 'loading', sheets: {}, shadowSize: 1 };
+    this.pmdBundles.set(key, bundle);
+
+    const baseUrl = pmdSpriteBaseUrl(dex, shiny);
+    const promise = (async (): Promise<PmdBundle> => {
+      let animData: PmdAnimData | null = await this.fetchPmdAnimData(`${baseUrl}/AnimData.xml`);
+      if (!animData && shiny) {
+        animData = await this.fetchPmdAnimData(`${pmdSpriteBaseUrl(dex, false)}/AnimData.xml`);
+      }
+      if (!animData) {
+        bundle.status = 'failed';
+        void this.loadPokeApiSprite(dex, shiny, false);
+        return bundle;
+      }
+
+      bundle.shadowSize = animData.shadowSize;
+      const imageCache = new Map<string, Promise<ImageBitmap | null>>();
+      const fetchSheetImage = (fileName: string): Promise<ImageBitmap | null> => {
+        let pending = imageCache.get(fileName);
+        if (!pending) {
+          const url = `${baseUrl}/${fileName}`;
+          pending = fetch(url, { mode: 'cors' })
+            .then(async (response) => {
+              if (!response.ok) return null;
+              return createImageBitmap(await response.blob());
+            })
+            .catch(() => null);
+          imageCache.set(fileName, pending);
+        }
+        return pending;
+      };
+
+      await Promise.all(
+        PMD_STATE_PRIORITY.map(async ({ state, names }) => {
+          for (const name of names) {
+            const entry = animData.anims.get(name);
+            if (!entry) continue;
+            const bitmap = await fetchSheetImage(entry.fileName);
+            if (!bitmap) continue;
+            const url = `${baseUrl}/${entry.fileName}`;
+            const def: SpriteDef = {
+              file: url,
+              mode: 'grid_4dir',
+              frameWidth: entry.frameWidth,
+              frameHeight: entry.frameHeight,
+              frameCount: entry.durationsSec.length,
+              fps: 0,
+              rowOrder: ['down', 'left', 'right', 'up'],
+            };
+            bundle.sheets[state] = new SpriteSheet(url, bitmap, def, false, () => {}, {
+              frameDurations: entry.durationsSec,
+              isPmd: true,
+            });
+            break;
+          }
+        }),
+      );
+
+      if (bundle.sheets.idle || bundle.sheets.walk) {
+        bundle.status = 'ready';
+      } else {
+        bundle.status = 'failed';
+        void this.loadPokeApiSprite(dex, shiny, false);
+      }
+      return bundle;
+    })()
+      .catch(() => {
+        bundle.status = 'failed';
+        void this.loadPokeApiSprite(dex, shiny, false);
+        return bundle;
+      })
+      .finally(() => {
+        this.pmdPending.delete(key);
+      });
+
+    this.pmdPending.set(key, promise);
+    return promise;
+  }
+
+  private async fetchPmdAnimData(url: string): Promise<PmdAnimData | null> {
+    try {
+      const response = await fetch(url, { mode: 'cors' });
+      if (!response.ok) return null;
+      return parsePmdAnimData(await response.text());
+    } catch {
+      return null;
+    }
+  }
+
+  /** Charge un sprite Pokémon pixel-art 96×96 depuis PokeAPI en repli (ou pour les ~5 % absents de PMDCollab). */
+  private loadPokeApiSprite(dex: number, shiny: boolean, back: boolean): Promise<SpriteSheet | null> {
+    const key = `${dex}/${shiny ? 's' : 'n'}/${back ? 'b' : 'f'}`;
+    const cached = this.remoteSheets.get(key);
+    if (cached) return Promise.resolve(cached);
+    if (this.remoteFailed.has(key)) return Promise.resolve(null);
+    let pending = this.remotePending.get(key);
+    if (!pending) {
+      const url = pokemonSpriteUrl(dex, shiny, back);
+      pending = fetch(url, { mode: 'cors' })
+        .then(async (response) => {
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const blob = await response.blob();
+          const bitmap = await createImageBitmap(blob);
+          const def: SpriteDef = { file: url, mode: 'single_png', frameWidth: null, frameHeight: null, frameCount: 1, fps: 0, rowOrder: ['down', 'left', 'right', 'up'] };
+          const sheet = new SpriteSheet(url, bitmap, def, false);
+          this.remoteSheets.set(key, sheet);
+          return sheet;
+        })
+        .catch(() => {
+          this.remoteFailed.add(key);
+          return null;
+        })
+        .finally(() => {
+          this.remotePending.delete(key);
+        });
+      this.remotePending.set(key, pending);
+    }
+    return pending;
+  }
+
   /** (Re)découpe les planches d'une espèce ; appelé aussi quand l'inspecteur change ses dimensions. */
   buildSpecies(species: SpeciesDef): void {
+    if (species.dex !== null) return;
     const folder = speciesFolder(species.id);
-    this.coats.delete(species.id);
     for (const key of this.choices.keys()) if (key.startsWith(`${species.id}/`)) this.choices.delete(key);
     for (const key of this.recolored.keys()) if (key.startsWith(folder)) this.recolored.delete(key);
     for (const key of ANIM_KEYS) {
@@ -115,10 +281,12 @@ export class SpriteBank {
   }
 
   /**
-   * Choisit quoi dessiner pour une créature, avec la chaîne de repli :
-   * image de l'état → idle.png animé par le code → damier magenta portant le chemin manquant.
+   * Choisit quoi dessiner pour une créature (planches animées PMD 8 directions, repli PokeAPI pixel-art ou planche locale).
    */
-  animation(species: SpeciesDef, state: AnimState, variant: boolean): AnimationChoice {
+  animation(species: SpeciesDef, state: AnimState, variant: boolean, direction: Direction = 'down'): AnimationChoice {
+    if (species.dex !== null) {
+      return this.choosePokemon(species.dex, state, variant, direction === 'up');
+    }
     const key = `${species.id}/${state}/${variant}`;
     let choice = this.choices.get(key);
     if (!choice) {
@@ -154,16 +322,50 @@ export class SpriteBank {
 
   /** Portrait pour l'interface : icon.png, sinon la première frame de idle.png. */
   portrait(species: SpeciesDef, variant: boolean): Portrait {
-    const ownVariant = variant && this.sheets.has(`${speciesFolder(species.id)}variant`);
-    const icon = species.icon ? this.images.get(speciesFolder(species.id) + species.icon) : undefined;
-    if (icon && !ownVariant) {
-      const image = variant ? this.recolor(species, `${icon.path}#icon`, icon.bitmap) : icon.bitmap;
-      return { image, area: { x: 0, y: 0, width: icon.width, height: icon.height } };
+    if (species.dex === null) {
+      const ownVariant = variant && this.sheets.has(`${speciesFolder(species.id)}variant`);
+      const icon = species.icon ? this.images.get(speciesFolder(species.id) + species.icon) : undefined;
+      if (icon && !ownVariant) {
+        const image = variant ? this.recolor(`${icon.path}#icon`, icon.bitmap) : icon.bitmap;
+        return { image, area: { x: 0, y: 0, width: icon.width, height: icon.height } };
+      }
     }
     const { sheet } = this.animation(species, 'idle', variant);
     const frame = sheet.frameRect(0, 'down');
     const visible = sheet.visibleArea;
     return { image: sheet.image, area: { x: frame.x + visible.x, y: frame.y + visible.y, width: visible.width, height: visible.height } };
+  }
+
+  private choosePokemon(dex: number, state: AnimState, shiny: boolean, wantBack: boolean): AnimationChoice {
+    const pmdKey = `${dex}/${shiny ? 's' : 'n'}`;
+    const bundle = this.pmdBundles.get(pmdKey);
+
+    if (bundle?.status === 'ready') {
+      const exact = bundle.sheets[state];
+      if (exact) return { sheet: exact, motion: null, fallback: false };
+      const base = bundle.sheets.idle ?? bundle.sheets.walk;
+      if (base) return { sheet: base, motion: FALLBACK_MOTION[state], fallback: true };
+    }
+
+    if (!bundle) {
+      void this.loadPmdBundle(dex, shiny);
+    }
+
+    if (bundle?.status === 'failed') {
+      const frontKey = `${dex}/${shiny ? 's' : 'n'}/f`;
+      const backKey = `${dex}/${shiny ? 's' : 'n'}/b`;
+      if (wantBack) {
+        const back = this.remoteSheets.get(backKey);
+        if (back) return { sheet: back, motion: STILL_MOTION[state], fallback: false };
+        void this.loadPokeApiSprite(dex, shiny, true);
+      }
+      const front = this.remoteSheets.get(frontKey);
+      if (front) return { sheet: front, motion: STILL_MOTION[state], fallback: wantBack };
+      void this.loadPokeApiSprite(dex, shiny, false);
+    }
+
+    this.pokeballSheet ??= SpriteSheet.pokeball(`pokemon_${dex}`);
+    return { sheet: this.pokeballSheet, motion: STILL_MOTION[state], fallback: true };
   }
 
   private chooseNormal(species: SpeciesDef, state: AnimState): AnimationChoice {
@@ -182,35 +384,23 @@ export class SpriteBank {
     const folder = speciesFolder(species.id);
     const exact = this.sheets.get(folder + (state === 'idle' ? 'variant' : `variant_${state}`));
     if (exact) return { sheet: exact, motion: exact.mode === 'single_png' ? STILL_MOTION[state] : null, fallback: false };
-    // Garder les bonnes couleurs prime sur l'animation : mieux vaut variant.png animé par le code
-    // que le walk.png de la forme ordinaire.
     const base = this.sheets.get(`${folder}variant`);
     if (base) return { sheet: base, motion: FALLBACK_MOTION[state], fallback: true };
     const normal = this.animation(species, state, false);
     if (normal.sheet.isMissing) return normal;
     let sheet = this.recolored.get(normal.sheet.path + normal.sheet.def.mode);
     if (!sheet || sheet.def !== normal.sheet.def) {
-      sheet = normal.sheet.withImage(this.dye(species, normal.sheet.image));
+      sheet = normal.sheet.withImage(recolorVariant(normal.sheet.image, VARIANT_HUE_SHIFT));
       this.recolored.set(normal.sheet.path + normal.sheet.def.mode, sheet);
     }
     return { ...normal, sheet };
   }
 
-  private dye(species: SpeciesDef, image: ImageSource): ImageSource {
-    let coat = this.coats.get(species.id);
-    if (coat === undefined) {
-      const { sheet } = this.animation(species, 'idle', false);
-      coat = coatHue(sheet.isMissing ? image : sheet.image, VARIANT_HUE_SHIFT);
-      this.coats.set(species.id, coat);
-    }
-    return recolorVariant(image, coat, VARIANT_HUE_SHIFT);
-  }
-
-  private recolor(species: SpeciesDef, key: string, image: ImageSource): ImageSource {
+  private recolor(key: string, image: ImageSource): ImageSource {
     let sheet = this.recolored.get(key);
     if (!sheet) {
       const def: SpriteDef = { file: key, mode: 'single_png', frameWidth: null, frameHeight: null, frameCount: 1, fps: 0, rowOrder: ['down', 'left', 'right', 'up'] };
-      sheet = new SpriteSheet(key, this.dye(species, image), def);
+      sheet = new SpriteSheet(key, recolorVariant(image, VARIANT_HUE_SHIFT), def);
       this.recolored.set(key, sheet);
     }
     return sheet.image;
@@ -231,7 +421,7 @@ export class SpriteBank {
     return [...foods, ...toys, ...decorations.values()];
   }
 
-  /** Liste sans doublon de tous les fichiers cités par les registres. */
+  /** Liste sans doublon de tous les fichiers locaux cités par les registres. */
   private allPaths(): Set<string> {
     const { species, ranch } = this.content;
     const paths = new Set<string>();
@@ -240,6 +430,7 @@ export class SpriteBank {
     for (const path of Object.values(ranch.icons)) if (path) paths.add(path);
     for (const item of this.allItems()) paths.add(item.sprite.file);
     for (const def of species.values()) {
+      if (def.dex !== null) continue;
       const folder = speciesFolder(def.id);
       if (def.icon) paths.add(folder + def.icon);
       for (const animation of Object.values(def.animations)) paths.add(folder + animation.file);

@@ -35,9 +35,6 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics): RanchC
   const rows = map.number('rows', 18, mapSize);
   const files = map.child('tiles');
   const limits = root.child('limits');
-  // Large débord permis autour de la carte, mais une faute de frappe ne doit pas semer des millions d'objets.
-  const across = { min: -cols, max: cols * 2 };
-  const down = { min: -rows, max: rows * 2 };
   const px = (value: number): number => value * tileSize;
   const point = (reader: Reader, x: number, y: number): Point => ({ x: px(reader.number('x', x)), y: px(reader.number('y', y)) });
 
@@ -64,16 +61,16 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics): RanchC
     decor: root.children('decor').map((reader) => ({ item: reader.text('item', ''), ...point(reader, 0, 0) })),
     fences: root.children('fences').map((reader) => ({
       item: reader.text('item', 'fence'),
-      fromX: px(reader.number('fromX', 0, across)),
-      toX: px(reader.number('toX', cols, across)),
-      y: px(reader.number('y', 0, down)),
+      fromX: px(reader.number('fromX', 0)),
+      toX: px(reader.number('toX', cols)),
+      y: px(reader.number('y', 0)),
     })),
     scatter: root.children('scatter').map((reader, index) => ({
       item: reader.text('item', ''),
-      x: px(reader.number('x', 0, across)),
-      y: px(reader.number('y', 0, down)),
-      width: px(reader.number('width', cols, { ...across, min: 0 })),
-      height: px(reader.number('height', rows, { ...down, min: 0 })),
+      x: px(reader.number('x', 0)),
+      y: px(reader.number('y', 0)),
+      width: px(reader.number('width', cols, { min: 0 })),
+      height: px(reader.number('height', rows, { min: 0 })),
       spacing: px(reader.number('spacing', 2, { min: 0.25 })),
       jitter: reader.number('jitter', 0.35, { min: 0, max: 1 }),
       density: reader.number('density', 1, { min: 0, max: 1 }),

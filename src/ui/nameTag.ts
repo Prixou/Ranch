@@ -27,7 +27,7 @@ export class NameTag {
     this.element.hidden = !actor;
     if (!actor) return;
     this.element.classList.toggle('is-rare', actor.record.variant);
-    setText(this.name, actor.record.nickname);
+    setText(this.name, actor.record.variant ? `✨ ${actor.record.nickname}` : actor.record.nickname);
     setText(this.activity, describeActivity(actor));
     updateHearts(this.gauge, actor.record.friendship);
 

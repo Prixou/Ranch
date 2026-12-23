@@ -1,4 +1,5 @@
 import type { AnimState, CreatureRecord, Direction, Point, SpeciesDef } from '../core/types';
+import { pmdDirectionFromVector } from '../assets/pmd';
 import type { StateId } from '../ai/states';
 import type { Body } from './physics';
 
@@ -31,8 +32,6 @@ export interface Mind {
   targetId: string | null;
   /** Point de chute (dépose), ou position du curseur (créature portée). */
   slot: Point | null;
-  /** Installée pour l'état courant : seul un écart net la remet en marche. */
-  isSettled: boolean;
   socialCooldown: number;
   playCooldown: number;
   hungerSignal: number;
@@ -56,6 +55,8 @@ export class Actor implements Body {
   private squeezeFor = 0;
 
   direction: Direction = 'down';
+  /** Orientation sur 8 directions (lignes 0..7 des planches PMDCollab). */
+  direction8 = 0;
   /** Dernier côté regardé : 1 vers la droite, -1 vers la gauche. */
   facing: 1 | -1 = Math.random() < 0.5 ? 1 : -1;
   /** Animation voulue à l'arrêt ; la marche la remplace dès que la créature avance. */
@@ -82,7 +83,6 @@ export class Actor implements Body {
     stuckFor: 0,
     targetId: null,
     slot: null,
-    isSettled: false,
     socialCooldown: 4 + Math.random() * 12,
     playCooldown: 0,
     hungerSignal: 5 + Math.random() * 10,
@@ -151,6 +151,7 @@ export class Actor implements Body {
     const dx = point.x - this.x;
     const dy = point.y - this.y;
     if (Math.abs(dx) > 1) this.facing = dx > 0 ? 1 : -1;
+    if (Math.hypot(dx, dy) > 1) this.direction8 = pmdDirectionFromVector(dx, dy);
     this.direction = Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
   }
 
@@ -159,6 +160,7 @@ export class Actor implements Body {
     const ax = Math.abs(this.vx);
     const ay = Math.abs(this.vy);
     if (ax > 3) this.facing = this.vx > 0 ? 1 : -1;
+    this.direction8 = pmdDirectionFromVector(this.vx, this.vy);
     if (ax > ay * 1.15) this.direction = this.vx > 0 ? 'right' : 'left';
     else if (ay > ax * 1.15) this.direction = this.vy > 0 ? 'down' : 'up';
   }

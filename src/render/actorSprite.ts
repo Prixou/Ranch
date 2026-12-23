@@ -21,15 +21,19 @@ export interface PlacedSprite {
 
 export function placeActor(actor: Actor, bank: SpriteBank, camera: Camera): PlacedSprite {
   const { species } = actor;
-  const { sheet, motion, fallback } = bank.animation(species, actor.pose, actor.record.variant);
+  const { sheet, motion, fallback } = bank.animation(species, actor.pose, actor.record.variant, actor.direction);
   const frame = sheet.frameAt(actor.poseTime);
-  const source = sheet.frameRect(frame, actor.direction);
+  const isPmd = sheet.isPmd;
+  const source = isPmd ? sheet.frameRectAtRow(frame, actor.direction8) : sheet.frameRect(frame, actor.direction);
   const deformation = proceduralDeformation(motion, actor);
-  const scale = species.scale * camera.zoom;
+  // Les sprites PMDCollab sont déjà en pixel-art natif (24–48 px) : échelle 1 pour rester 1:1 avec le décor.
+  const scale = (isPmd ? 1 : species.scale) * camera.zoom;
   const width = Math.max(1, Math.round(source.width * scale));
   const height = Math.max(1, Math.round(source.height * scale));
   const ground = camera.toScreen({ x: actor.x, y: actor.y - actor.z - deformation.lift });
   const foot = { x: Math.round(ground.x), y: Math.round(ground.y) };
+  const offsetY = isPmd || (species.autoOffsetY && !sheet.isMissing) ? sheet.bottomMargin : species.offsetY;
+  const isBackSprite = !isPmd && species.dex !== null && actor.direction === 'up' && !fallback;
   return {
     sheet,
     fallback,
@@ -37,14 +41,14 @@ export function placeActor(actor: Actor, bank: SpriteBank, camera: Camera): Plac
     source,
     foot,
     // Ancrage en bas au centre ; offsetY rattrape les lignes transparentes sous les pieds.
-    box: { x: foot.x - Math.round(width / 2), y: foot.y - height + Math.round(species.offsetY * scale), width, height },
-    // En grid_4dir chaque direction a sa ligne ; les autres modes se retournent.
-    flip: sheet.mode !== 'grid_4dir' && !sheet.isMissing && (actor.facing === 1) !== (species.facing === 'right'),
+    box: { x: foot.x - Math.round(width / 2), y: foot.y - height + Math.round(offsetY * scale), width, height },
+    // Les planches PMD (8 dir) et grid_4dir ont déjà chaque direction dessinée : jamais de miroir horizontal.
+    flip: !isPmd && !isBackSprite && sheet.mode !== 'grid_4dir' && !sheet.isMissing && (actor.facing === 1) !== (species.facing === 'right'),
     deformation,
   };
 }
 
-export function drawActor(context: CanvasRenderingContext2D, actor: Actor, sprite: PlacedSprite): void {
+export function drawActor(context: CanvasRenderingContext2D, actor: Actor, sprite: PlacedSprite, time = 0): void {
   const { sheet, source, foot, box, flip, deformation } = sprite;
   const scaleX = deformation.scaleX * (1 + actor.squash * 0.7);
   const scaleY = deformation.scaleY * (1 - actor.squash);
@@ -63,7 +67,42 @@ export function drawActor(context: CanvasRenderingContext2D, actor: Actor, sprit
   context.drawImage(sheet.image, source.x, source.y, source.width, source.height, box.x - foot.x, box.y - foot.y, box.width, box.height);
   context.restore();
 
+  if (actor.record.variant && !sheet.isMissing) {
+    drawShinySparkles(context, actor, sprite, time);
+  }
   if (sheet.isMissing) drawMissingLabel(context, sheet.path, box);
+}
+
+/** Étoiles scintillantes dorées autour des Pokémon shiny directement dans le ranch. */
+function drawShinySparkles(context: CanvasRenderingContext2D, actor: Actor, sprite: PlacedSprite, time: number): void {
+  const { box, sheet } = sprite;
+  const vis = sheet.visibleArea;
+  const rx = Math.max(12, (vis.width * (box.width / Math.max(1, sheet.frameWidth))) * 0.52);
+  const ry = Math.max(12, (vis.height * (box.height / Math.max(1, sheet.frameHeight))) * 0.52);
+  const cx = box.x + box.width / 2;
+  const cy = box.y + (vis.y + vis.height * 0.45) * (box.height / Math.max(1, sheet.frameHeight));
+  // Graine stable par créature pour désynchroniser le scintillement entre shiny.
+  let seed = 0;
+  for (let i = 0; i < actor.uid.length; i++) seed = (seed * 31 + actor.uid.charCodeAt(i)) | 0;
+
+  context.save();
+  for (let i = 0; i < 3; i++) {
+    const cycle = (time * 1.15 + i * 0.37 + Math.abs(seed % 100) * 0.01) % 1;
+    // Apparition brève en étoile 4 branches puis disparition douce.
+    if (cycle > 0.65) continue;
+    const t = cycle / 0.65;
+    const pulse = Math.sin(t * Math.PI);
+    const angle = (seed + i * 2.1 + Math.floor(time * 1.15 + i * 0.37) * 1.7) % (Math.PI * 2);
+    const px = Math.round(cx + Math.cos(angle) * rx * (0.75 + 0.3 * pulse));
+    const py = Math.round(cy + Math.sin(angle) * ry * 0.85 - t * 6);
+    const arm = Math.max(2, Math.round(pulse * 5.5));
+    const thin = Math.max(1, Math.round(arm * 0.34));
+    context.globalAlpha = 0.95 * pulse;
+    context.fillStyle = i % 2 === 0 ? '#ffe873' : '#fffdf0';
+    context.fillRect(px - arm, py - Math.floor(thin / 2), arm * 2 + 1, thin);
+    context.fillRect(px - Math.floor(thin / 2), py - arm, thin, arm * 2 + 1);
+  }
+  context.restore();
 }
 
 /** Écrit en clair le chemin du fichier manquant sur le damier magenta. */

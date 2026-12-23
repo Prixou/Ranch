@@ -44,7 +44,8 @@ export class CreatureCell {
       this.name,
       this.gauge,
     );
-    this.element = h('li', { class: `cell${record.variant ? ' is-rare' : ''}` }, this.open, this.move);
+    const shinyStar = record.variant ? h('span', { class: 'cell__shiny', attrs: { 'aria-label': 'Shiny' } }, '✨') : null;
+    this.element = h('li', { class: `cell${record.variant ? ' is-rare' : ''}` }, this.open, ...(shinyStar ? [shinyStar] : []), this.move);
     this.refresh();
   }
 
@@ -52,7 +53,7 @@ export class CreatureCell {
     const { record } = this;
     const isActive = record.location === 'active';
     setText(this.name, record.nickname);
-    this.open.title = `${record.nickname} · ${this.game.speciesOf(record).name}${record.variant ? ', variante rare' : ''}`;
+    this.open.title = `${record.nickname} · ${this.game.speciesOf(record).name}${record.variant ? ' ✨ Shiny' : ''}`;
     updateHearts(this.gauge, record.friendship);
     this.open.setAttribute('aria-pressed', String(this.game.view.selectedUid === record.uid));
     const action = isActive ? `Envoyer ${record.nickname} en réserve` : `Faire venir ${record.nickname} au ranch`;

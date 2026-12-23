@@ -18,8 +18,7 @@ export function keepProfileClear(game: Game, card: HTMLElement): void {
   new ResizeObserver(() => {
     const bounds = card.getBoundingClientRect();
     const isBand = bounds.width > canvas.clientWidth * BAND_WIDTH;
-    const density = canvas.width / Math.max(1, canvas.clientWidth);
-    camera.cover(isBand ? 0 : bounds.right * density, isBand ? canvas.height - bounds.top * density : 0);
+    camera.coverBelow(isBand ? canvas.height * (1 - bounds.top / Math.max(1, canvas.clientHeight)) : 0);
     const actor = game.world.findActor(game.view.selectedUid);
     if (actor && isUnder(bounds, actor)) camera.glideTo(actor);
   }).observe(card);

@@ -85,8 +85,9 @@ export class Renderer {
     context.imageSmoothingEnabled = false;
 
     this.ground.draw(context, camera, world.time);
-    this.drawShadows(view);
-    for (const drawable of this.sortedDrawables()) drawable.draw();
+    const placements = this.world.actors.map((actor) => ({ actor, sprite: placeActor(actor, this.bank, camera) }));
+    this.drawShadows(view, placements);
+    for (const drawable of this.sortedDrawables(placements)) drawable.draw();
     this.drawAmbience();
     this.drawBell();
     this.drawEmotes();
@@ -94,19 +95,20 @@ export class Renderer {
     if (view.inspector) this.overlay.draw(context, camera, world, this.bank, view.inspector);
   }
 
-  private drawShadows(view: ViewState): void {
+  private drawShadows(view: ViewState, placements: readonly { actor: World['actors'][number]; sprite: ReturnType<typeof placeActor> }[]): void {
     const { context, camera, shadows, world } = this;
     for (const { def, x, y } of world.decor) shadows.draw(context, camera, x, y, def.shadowRadius * def.scale);
     for (const { def, x, y, z } of [...world.foods, ...world.toys]) shadows.draw(context, camera, x, y, def.shadowRadius * def.scale, z);
-    for (const actor of world.actors) {
-      if (actor.uid === view.selectedUid) shadows.drawRing(context, camera, actor.x, actor.y, actor.species.shadowRadius + 5);
-      shadows.draw(context, camera, actor.x, actor.y, actor.species.shadowRadius, actor.z);
+    for (const { actor, sprite } of placements) {
+      const shadowRadius = sprite.sheet.isPmd ? Math.max(8, Math.round(sprite.sheet.visibleArea.width * 0.44)) : actor.species.shadowRadius;
+      if (actor.uid === view.selectedUid) shadows.drawRing(context, camera, actor.x, actor.y, shadowRadius + 5);
+      shadows.draw(context, camera, actor.x, actor.y, shadowRadius, actor.z + sprite.deformation.lift);
     }
   }
 
   /** Tout ce qui se dresse sur le sol, trié du fond vers l'avant selon la position des pieds. */
-  private sortedDrawables(): Drawable[] {
-    const { context, camera, world, bank } = this;
+  private sortedDrawables(placements: readonly { actor: World['actors'][number]; sprite: ReturnType<typeof placeActor> }[]): Drawable[] {
+    const { context, world, bank } = this;
     const drawables: Drawable[] = [];
 
     for (const { def, x, y } of world.decor) {
@@ -125,7 +127,7 @@ export class Renderer {
       const box = this.itemBox(sheet, toy.def, toy.x, toy.y - toy.z);
       drawables.push({ depth: toy.isHeld ? Infinity : toy.y, draw: () => this.drawItem(sheet, box, world.time, Math.round(toy.angle / SPIN_STEP) * SPIN_STEP) });
     }
-    for (const actor of world.actors) drawables.push({ depth: actor.depth, draw: () => drawActor(context, actor, placeActor(actor, bank, camera)) });
+    for (const { actor, sprite } of placements) drawables.push({ depth: actor.depth, draw: () => drawActor(context, actor, sprite, world.time) });
     return drawables.sort((a, b) => a.depth - b.depth);
   }
 
@@ -230,9 +232,8 @@ export class Renderer {
   }
 }
 
-/** Agrandissement qui donne cette hauteur, arrondi à des pixels entiers tant que l'écart de taille reste discret. */
+/** Agrandissement qui donne à peu près cette hauteur, en gardant des pixels entiers quand l'image est agrandie. */
 function scaleToHeight(image: { height: number }, height: number): number {
   const scale = height / image.height;
-  const whole = Math.round(scale);
-  return Math.abs(whole / scale - 1) < 0.15 ? whole : scale;
+  return scale > 1 ? Math.round(scale) : scale;
 }

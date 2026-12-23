@@ -108,11 +108,13 @@ export class Game {
   adopt(speciesId: string, variant?: boolean): CreatureRecord | null {
     const species = this.content.species.get(speciesId);
     if (!species) return null;
+    const isShiny = variant ?? chance(species.variantChance);
+    if (species.dex !== null) void this.sprites.preloadPokemon(species.dex, isShiny, false);
     const record: CreatureRecord = {
       uid: createUid('c'),
       speciesId,
       nickname: this.freshNickname(species),
-      variant: variant ?? chance(species.variantChance),
+      variant: isShiny,
       friendship: 0,
       hunger: 0.35 + Math.random() * 0.3,
       energy: 0.6 + Math.random() * 0.4,
@@ -124,8 +126,13 @@ export class Game {
     if (record.location === 'active') this.world.addActor(record);
     this.events.emit('rosterChanged', undefined);
     const place = record.location === 'active' ? 'rejoint l’enclos' : 'attend en réserve (enclos complet)';
-    if (record.variant) this.toast(`${record.nickname} ${place}. Une variante rare !`, 'rare');
-    else this.toast(`${record.nickname} ${place}.`);
+    if (record.variant) {
+      this.toast(`✨ ${record.nickname} ${place}. Un Pokémon Shiny !`, 'rare');
+      const actor = this.world.findActor(record.uid);
+      if (actor) this.world.emote(actor, 'music', 3);
+    } else {
+      this.toast(`${record.nickname} ${place}.`);
+    }
     this.save();
     return record;
   }
@@ -249,11 +256,8 @@ export class Game {
     this.renderer.refresh(sprites);
     void this.audio.load(content.ranch.sounds, this.loader);
     this.events.emit('contentReloaded', undefined);
-    if (this.awaitsStarters) {
-      const { settings } = this;
-      this.restore(null);
-      this.changeSettings(settings);
-    } else if (before) this.restore(before);
+    if (this.awaitsStarters) this.restore(null);
+    else if (before) this.restore(before);
     return [];
   }
 
@@ -286,10 +290,6 @@ export class Game {
     }
     const { hour, day } = this.world.clock;
     return createSaveFile(this.roster.all, { hour, day }, this.settings);
-  }
-
-  forgetUnreadableSave(): void {
-    this.storage.forgetUnreadable();
   }
 
   /** Vérifie un fichier de sauvegarde sans l'appliquer ; lève une erreur explicite s'il est inutilisable. */
@@ -344,11 +344,14 @@ export class Game {
     const taken = new Set<string>();
     const places: Point[] = [];
     return starters.map((speciesId) => {
-      const nickname = this.freshNickname(species.get(speciesId)!, taken);
+      const def = species.get(speciesId)!;
+      const nickname = this.freshNickname(def, taken);
       taken.add(nickname);
       const position = this.starterPlace(places);
       places.push(position);
-      return { uid: createUid('c'), speciesId, nickname, variant: false, friendship: 0, hunger: 0.3 + Math.random() * 0.35, energy: 0.6 + Math.random() * 0.4, location: 'active', position, adoptedAt: Date.now() };
+      const isShiny = chance(def.variantChance);
+      if (def.dex !== null && isShiny) void this.sprites.preloadPokemon(def.dex, true, false);
+      return { uid: createUid('c'), speciesId, nickname, variant: isShiny, friendship: 0, hunger: 0.3 + Math.random() * 0.35, energy: 0.6 + Math.random() * 0.4, location: 'active', position, adoptedAt: Date.now() };
     });
   }
 

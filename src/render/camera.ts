@@ -22,9 +22,9 @@ export class Camera {
   private worldHeight = 1;
   private destination: Point | null = null;
   private zoomChosen = false;
-  /** Bandes de l'écran cachées par l'interface, en pixels : la vue peut dépasser d'autant ces bords de la carte. */
-  private hidden = { left: 0, below: 0 };
-  private wantedHidden = { left: 0, below: 0 };
+  /** Bande du bas de l'écran cachée par l'interface, en pixels : la vue peut dépasser d'autant le bas de la carte. */
+  private hiddenBelow = 0;
+  private wantedHiddenBelow = 0;
 
   setWorld(width: number, height: number): void {
     this.worldWidth = width;
@@ -52,10 +52,10 @@ export class Camera {
     this.destination = { x: point.x, y: point.y };
   }
 
-  /** Signale que l'interface recouvre la gauche ou le bas de l'écran sur cette épaisseur. */
-  cover(left: number, below: number): void {
-    this.wantedHidden = { left, below };
-    this.hidden = { left: Math.max(this.hidden.left, left), below: Math.max(this.hidden.below, below) };
+  /** Signale que l'interface recouvre tout le bas de l'écran sur cette hauteur (téléphone tenu debout). */
+  coverBelow(height: number): void {
+    this.wantedHiddenBelow = height;
+    this.hiddenBelow = Math.max(this.hiddenBelow, height);
   }
 
   /** Décale la vue d'une distance exprimée en pixels d'écran. */
@@ -89,17 +89,14 @@ export class Camera {
   }
 
   update(dt: number): void {
-    const { hidden, wantedHidden } = this;
-    if (hidden.left > wantedHidden.left || hidden.below > wantedHidden.below) {
+    if (this.hiddenBelow > this.wantedHiddenBelow) {
       // La place rendue par l'interface se referme en douceur : la vue ne saute pas.
-      const step = this.height * 2 * dt;
-      hidden.left = Math.max(wantedHidden.left, hidden.left - step);
-      hidden.below = Math.max(wantedHidden.below, hidden.below - step);
+      this.hiddenBelow = Math.max(this.wantedHiddenBelow, this.hiddenBelow - this.height * 2 * dt);
       this.constrain();
     }
     if (!this.destination) return;
     // Le but est d'abord ramené dans la carte : près d'un bord, la vue s'en approche autant que possible.
-    const goal = this.withinWorld({ x: this.destination.x - hidden.left / this.zoom / 2, y: this.destination.y + hidden.below / this.zoom / 2 });
+    const goal = this.withinWorld({ x: this.destination.x, y: this.destination.y + this.hiddenBelow / this.zoom / 2 });
     this.x = damp(this.x, goal.x, 6, dt);
     this.y = damp(this.y, goal.y, 6, dt);
     if (distance(this, goal) < 0.5) this.destination = null;
@@ -133,14 +130,13 @@ export class Camera {
 
   private withinWorld({ x, y }: Point): Point {
     return {
-      x: constrainAxis(x, this.width / this.zoom / 2, this.worldWidth, this.hidden.left / this.zoom, 0),
-      y: constrainAxis(y, this.height / this.zoom / 2, this.worldHeight, 0, this.hidden.below / this.zoom),
+      x: constrainAxis(x, this.width / this.zoom / 2, this.worldWidth),
+      y: constrainAxis(y, this.height / this.zoom / 2, this.worldHeight + this.hiddenBelow / this.zoom),
     };
   }
 }
 
-/** Garde la vue dans la carte, ou centre la carte si elle est plus petite que la vue ; `before` et `after` : débords permis. */
-function constrainAxis(value: number, halfView: number, worldSize: number, before: number, after: number): number {
-  const margin = Math.min(halfView, worldSize / 2);
-  return clamp(value, margin - before, worldSize - margin + after);
+/** Garde la vue dans la carte, ou centre la carte si elle est plus petite que la vue. */
+function constrainAxis(value: number, halfView: number, worldSize: number): number {
+  return halfView * 2 >= worldSize ? worldSize / 2 : clamp(value, halfView, worldSize - halfView);
 }

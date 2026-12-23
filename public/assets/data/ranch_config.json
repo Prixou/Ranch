@@ -66,14 +66,8 @@
   "spawn": { "x": 9.4, "y": 10.4 },
   "view": { "x": 15.4, "y": 10.9 },
   "limits": { "activeCreatures": 24, "foods": 24, "toys": 3 },
-  "starters": ["blob_vert", "renard_pixel", "lapin_nuage", "chouette_prune", "poussin_soleil", "axolotl_rose"],
-  "nicknames": [
-    "Noisette", "Biscuit", "Pistache", "Praline", "Caramel", "Pépin", "Bulle", "Figue", "Olive", "Réglisse",
-    "Muscade", "Myrtille", "Flocon", "Plume", "Galette", "Brioche", "Clémentine", "Sésame", "Guimauve", "Cannelle",
-    "Tartine", "Moutarde", "Radis", "Câline", "Pompon", "Doudou", "Miette", "Nougat", "Cacao", "Pollen",
-    "Trèfle", "Coquelicot", "Mirabelle", "Tilleul", "Verveine", "Bergamote", "Cerise", "Groseille", "Litchi", "Papaye",
-    "Zéphyr", "Brindille", "Mousse", "Galet", "Cachou", "Berlingot", "Dragée", "Chouquette", "Financier", "Madeleine"
-  ],
+  "starters": ["pokemon_0001", "pokemon_0004", "pokemon_0007", "pokemon_0025", "pokemon_0133", "pokemon_0039"],
+  "nicknames": [],
   "dayNight": {
     "enabled": true,
     "dayLengthSeconds": 600,

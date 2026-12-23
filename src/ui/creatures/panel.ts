@@ -2,18 +2,18 @@ import type { CreatureLocation, CreatureRecord } from '../../core/types';
 import type { Game } from '../../game';
 import type { InputController } from '../../input/controller';
 import { button, h, plural, setText, syncChildren, type Child } from '../dom';
-import { adoptionList } from './adoption';
+import { PokedexAdoption } from './adoption';
 import { CreatureCell } from './cell';
 import { CreatureFilters } from './filters';
 
 type Tab = CreatureLocation | 'adopt';
 
 const EMPTY_TEXT: Record<CreatureLocation, string> = {
-  active: 'L’enclos est vide. Faites venir une créature de la réserve ou adoptez-en une.',
-  reserve: 'La réserve est vide. Envoyez-y des créatures pour faire de la place dans l’enclos.',
+  active: 'L’enclos est vide. Faites venir un Pokémon de la réserve ou ouvrez le Pokédex.',
+  reserve: 'La réserve est vide. Envoyez-y des Pokémon pour faire de la place dans l’enclos.',
 };
 
-/** Panneau latéral : l'enclos actif, la réserve et les adoptions. */
+/** Panneau latéral : l'enclos actif, la réserve et le Pokédex (adoption). */
 export class CreaturePanel {
   private tab: Tab = 'active';
   /** Rien n'est redessiné tant que le panneau est fermé, et au plus une fois par image. */
@@ -25,14 +25,15 @@ export class CreaturePanel {
     // « actif » s'efface quand le panneau est étroit.
     active: this.tabButton('active', 'Enclos', h('span', { class: 'tab__extra' }, ' actif'), ' ', this.counts.active),
     reserve: this.tabButton('reserve', 'Réserve ', this.counts.reserve),
-    adopt: this.tabButton('adopt', 'Adopter'),
+    adopt: this.tabButton('adopt', 'Pokédex'),
   };
   private readonly filters: CreatureFilters;
+  private readonly pokedex: PokedexAdoption;
   private readonly grid = h('ul', { class: 'creatures__grid' });
   private readonly empty = h('p', { class: 'creatures__empty' });
   private readonly clearFilters = button('Effacer les filtres', () => this.filters.clear());
   private readonly bulk = button('', () => this.moveAll());
-  private readonly scroller = h('div', { class: 'creatures__scroll' }, this.grid, this.empty, this.clearFilters);
+  private readonly scroller: HTMLElement;
   readonly element: HTMLElement;
 
   constructor(
@@ -46,13 +47,16 @@ export class CreaturePanel {
       this.isStale = true;
     };
     this.filters = new CreatureFilters(game, refresh);
+    this.pokedex = new PokedexAdoption(game, refresh);
+    this.scroller = h('div', { class: 'creatures__scroll' }, this.grid, this.empty, this.clearFilters, this.pokedex.moreButton);
     const close = button('×', () => this.toggle(false), 'button button--close');
     close.setAttribute('aria-label', 'Fermer le panneau');
     this.element = h(
       'aside',
-      { class: 'creatures frame', hidden: true, attrs: { 'aria-label': 'Créatures', 'data-accepts': 'creature' } },
+      { class: 'creatures frame', hidden: true, attrs: { 'aria-label': 'Pokémon', 'data-accepts': 'creature' } },
       h('div', { class: 'creatures__tabs', attrs: { role: 'group', 'aria-label': 'Rubriques' } }, ...Object.values(this.tabs), close),
       this.filters.element,
+      this.pokedex.element,
       this.scroller,
       h('div', { class: 'creatures__footer' }, this.bulk),
       h('p', { class: 'creatures__drop', attrs: { 'aria-hidden': 'true' } }, 'Déposer ici pour l’envoyer en réserve'),
@@ -96,29 +100,37 @@ export class CreaturePanel {
 
     this.grid.classList.toggle('is-list', tab === 'adopt');
     this.filters.element.hidden = tab === 'adopt';
+    this.pokedex.element.hidden = tab !== 'adopt';
     if (tab === 'adopt') this.renderAdoptions();
     else this.renderCreatures(tab);
   }
 
   private renderAdoptions(): void {
-    this.grid.replaceChildren(...adoptionList(this.game));
-    this.renderEmpty(this.game.content.species.size === 0 ? 'creatures.json ne contient aucune espèce utilisable.' : null, false);
+    const total = this.pokedex.renderList(this.grid);
+    const message =
+      this.game.content.species.size === 0
+        ? 'creatures.json ne contient aucune espèce utilisable.'
+        : total === 0
+          ? 'Aucun Pokémon ne correspond à cette recherche.'
+          : null;
+    this.renderEmpty(message, false);
     this.bulk.hidden = true;
   }
 
   private renderCreatures(location: CreatureLocation): void {
     const { game, filters } = this;
+    this.pokedex.moreButton.hidden = true;
     const here = game.roster.in(location);
     filters.refresh(here);
     const shown = this.visibleRecords(location);
     syncChildren(this.grid, shown.map((record) => this.cellFor(record).element));
-    this.renderEmpty(shown.length > 0 ? null : here.length > 0 ? 'Aucune créature ne correspond à ces filtres.' : EMPTY_TEXT[location], here.length > 0);
+    this.renderEmpty(shown.length > 0 ? null : here.length > 0 ? 'Aucun Pokémon ne correspond à ces filtres.' : EMPTY_TEXT[location], here.length > 0);
 
     const movable = location === 'active' ? shown.length : Math.min(shown.length, game.freePlaces);
     this.bulk.hidden = shown.length < 2;
     this.bulk.disabled = movable === 0;
-    if (location === 'active') setText(this.bulk, `Envoyer ces ${shown.length} créatures en réserve`);
-    else setText(this.bulk, movable === 0 ? 'L’enclos est complet' : `Faire venir ${plural(movable, 'créature')} au ranch`);
+    if (location === 'active') setText(this.bulk, `Envoyer ces ${shown.length} Pokémon en réserve`);
+    else setText(this.bulk, movable === 0 ? 'L’enclos est complet' : `Faire venir ${plural(movable, 'Pokémon', 'Pokémon')} au ranch`);
   }
 
   private renderEmpty(message: string | null, canClear: boolean): void {

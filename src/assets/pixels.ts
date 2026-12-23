@@ -52,22 +52,14 @@ const GILDING: readonly [number, number, number][] = [[42, 28, 78], [216, 150, 6
 /** Copie de l'image où seule la teinte dominante tourne de `degrees` : une baie rouge devient bleue mais sa feuille reste verte. */
 export function shiftDominantHue(source: ImageSource, degrees: number): HTMLCanvasElement {
   const pixels = readPixels(source);
-  rotateHue(pixels.data, dominantHue(pixels.data), degrees);
+  rotateHue(pixels.data, degrees);
   return toCanvas(pixels);
 }
 
-/** Teinte à faire tourner pour obtenir la variante rare, ou `null` pour un pelage gris, noir ou blanc, à dorer. */
-export function coatHue(source: ImageSource, degrees: number): number | null {
-  const { data } = readPixels(source);
-  const hue = dominantHue(data);
-  return rotateHue(data, hue, degrees) < VISIBLE_CHANGE ? null : hue;
-}
-
-/** Couleurs d'une variante rare : le pelage de teinte `coat` en change, pas les yeux ; sans teinte, il devient doré. */
-export function recolorVariant(source: ImageSource, coat: number | null, degrees: number): HTMLCanvasElement {
+/** Couleurs d'une variante rare : le pelage change de teinte, pas les yeux ; gris, noir ou blanc, il devient doré. */
+export function recolorVariant(source: ImageSource, degrees: number): HTMLCanvasElement {
   const pixels = readPixels(source);
-  if (coat === null) gild(pixels.data);
-  else rotateHue(pixels.data, coat, degrees);
+  if (rotateHue(pixels.data, degrees) < VISIBLE_CHANGE) gild(pixels.data);
   return toCanvas(pixels);
 }
 
@@ -77,8 +69,8 @@ function toCanvas(pixels: ImageData): HTMLCanvasElement {
   return canvas;
 }
 
-/** Teinte la plus présente, en degrés, chaque couleur comptant selon son éclat. */
-function dominantHue(data: Uint8ClampedArray): number {
+/** Fait tourner la teinte dominante sur place ; renvoie le changement moyen des pixels visibles, sur 255. */
+function rotateHue(data: Uint8ClampedArray, degrees: number): number {
   const histogram = new Float64Array(HUE_BINS);
   const hsl: [number, number, number] = [0, 0, 0];
 
@@ -91,12 +83,8 @@ function dominantHue(data: Uint8ClampedArray): number {
   const weight = (bin: number): number => histogram[(bin + HUE_BINS - 1) % HUE_BINS]! + 2 * histogram[bin]! + histogram[(bin + 1) % HUE_BINS]!;
   let dominant = 0;
   for (let bin = 1; bin < HUE_BINS; bin++) if (weight(bin) > weight(dominant)) dominant = bin;
-  return dominant * 10 + 5;
-}
+  const center = dominant * 10 + 5;
 
-/** Fait tourner sur place les teintes proches de `center` ; renvoie le changement moyen des pixels visibles, sur 255. */
-function rotateHue(data: Uint8ClampedArray, center: number, degrees: number): number {
-  const hsl: [number, number, number] = [0, 0, 0];
   let visible = 0;
   let change = 0;
   for (let i = 0; i < data.length; i += 4) {

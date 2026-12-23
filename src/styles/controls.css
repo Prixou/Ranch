@@ -214,8 +214,9 @@ input[type='range']::-moz-range-thumb {
 }
 
 .badge--rare {
-  background: var(--night);
-  color: var(--honey);
+  background: var(--honey);
+  color: var(--ink);
+  box-shadow: inset 0 -2px 0 0 var(--honey-dark), 0 0 0 2px var(--wood-dark);
 }
 
 /* Cinq cœurs vides, recouverts à proportion de l'amitié. */

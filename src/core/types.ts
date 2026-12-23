@@ -48,17 +48,25 @@ export interface SpriteDef {
 
 export interface SpeciesDef {
   id: string;
+  /** Numéro du Pokédex national (1 à 1025) pour charger les sprites Pokémon à la demande. */
+  dex: number | null;
+  /** Génération Pokémon (1 à 9). */
+  gen: number | null;
+  /** Types Pokémon (en français). */
+  types: string[];
   name: string;
   category: string;
   description: string;
   /** Vitesse de marche, en pixels du monde par seconde. */
   speed: number;
   favoriteFood: string | null;
-  /** Probabilité (0 à 1) qu'une nouvelle créature soit la variante rare. */
+  /** Probabilité (0 à 1) qu'une nouvelle créature soit shiny (variante rare). */
   variantChance: number;
   scale: number;
   /** Pixels vides sous les pieds dans l'image source : le sprite est descendu d'autant. */
   offsetY: number;
+  /** Calcule automatiquement `offsetY` depuis la marge transparente basse du sprite. */
+  autoOffsetY: boolean;
   hitboxRadius: number;
   shadowRadius: number;
   /** Sens du regard dans l'image source (modes single_png et strip). */
@@ -67,6 +75,8 @@ export interface SpeciesDef {
   animations: Partial<Record<AnimKey, SpriteDef>>;
   /** Bloc d'origine tel qu'écrit dans creatures.json, conservé pour l'inspecteur. */
   raw: Record<string, unknown>;
+  /** Vrai pour une espèce citée par la sauvegarde mais absente de creatures.json. */
+  unknown: boolean;
 }
 
 // ── items.json ───────────────────────────────────────────────────────────────

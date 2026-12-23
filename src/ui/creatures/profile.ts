@@ -25,7 +25,7 @@ export class ProfileCard {
     title: 'Cliquer pour renommer',
   });
   private readonly species = h('p', { class: 'profile__species' });
-  private readonly rare = h('span', { class: 'badge badge--rare' }, 'Variante rare');
+  private readonly rare = h('span', { class: 'badge badge--rare' }, '✨ Shiny');
   private readonly gauge = hearts(0);
   private readonly activity = h('strong');
   private readonly need = h('span');
@@ -91,8 +91,11 @@ export class ProfileCard {
     const species = game.speciesOf(record);
     // Ne pas écraser un surnom en cours de saisie.
     if (document.activeElement !== this.nickname) this.showNickname(record.nickname);
-    setText(this.species, `${species.name} · ${species.category}`);
+    const labelTypes = species.types.length > 0 ? species.types.join(' / ') : species.category;
+    const dexLabel = species.dex !== null ? `#${String(species.dex).padStart(4, '0')} · ` : '';
+    setText(this.species, `${dexLabel}${species.name} · ${labelTypes}`);
     this.rare.hidden = !record.variant;
+    this.portrait.classList.toggle('is-shiny', record.variant);
     updateHearts(this.gauge, record.friendship);
     setText(this.description, species.description);
     this.description.hidden = species.description === '';

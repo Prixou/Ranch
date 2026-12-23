@@ -9,8 +9,6 @@ import { VelocityTracker } from './velocity';
 /** Balle : apparaît dans la main dès l'appui, puis part selon l'élan du geste. */
 export class ToyTool implements Tool {
   private toy: Toy | null = null;
-  /** La balle tenue vient d'être sortie : elle n'était pas déjà dans l'enclos. */
-  private isNew = false;
   private readonly velocity = new VelocityTracker();
 
   constructor(private readonly game: Game) {}
@@ -46,13 +44,9 @@ export class ToyTool implements Tool {
     if (toy) this.game.world.flingToy(toy, gentleToss());
   }
 
-  /** Geste interrompu, par un zoom à deux doigts par exemple : une balle à peine sortie est rangée, une autre reposée. */
   cancel(): void {
-    const { toy, game } = this;
+    if (this.toy) this.game.world.flingToy(this.toy, { x: 0, y: 0 });
     this.toy = null;
-    if (!toy) return;
-    if (this.isNew) game.world.removeToy(toy);
-    else game.world.flingToy(toy, { x: 0, y: 0 });
   }
 
   preview(point: PointerPoint): ToolPreview | null {
@@ -73,7 +67,6 @@ export class ToyTool implements Tool {
       return null;
     }
     const existing = world.toyAt(at);
-    this.isNew = !existing;
     if (existing) world.holdToy(existing);
     return existing ?? world.takeToy(toy, at);
   }
