@@ -11,7 +11,8 @@ export class SpriteSheet {
   readonly frameHeight: number;
   readonly frameCount: number;
   private readonly rows: number;
-  private trimmed: Rect | null = null;
+  /** Mesure de la frame de face, avec la ligne où elle a été prise : rowOrder peut changer à chaud. */
+  private trimmed: { row: number; area: Rect } | null = null;
 
   constructor(
     /** Chemin du fichier, relatif à public/assets/. */
@@ -69,8 +70,9 @@ export class SpriteSheet {
 
   /** Partie réellement visible de la première frame de face, relative à cette frame. */
   get visibleArea(): Rect {
-    this.trimmed ??= opaqueBounds(this.image, this.frameRect(0, 'down'));
-    return this.trimmed;
+    const front = this.frameRect(0, 'down');
+    if (this.trimmed?.row !== front.y) this.trimmed = { row: front.y, area: opaqueBounds(this.image, front) };
+    return this.trimmed.area;
   }
 
   /** Lignes transparentes sous le dessin : la valeur naturelle de `offsetY`. */

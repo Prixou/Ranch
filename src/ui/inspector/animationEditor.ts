@@ -30,7 +30,7 @@ export class AnimationEditor {
   private readonly frameHeight = new OptionalNumberField('frameHeight', (frameHeight) => this.change({ frameHeight }));
   private readonly frameCount = new OptionalNumberField('frameCount', (frameCount) => this.change({ frameCount }));
   private readonly dimensions = h('div', { class: 'settings-row' }, this.frameWidth.element, this.frameHeight.element, this.frameCount.element);
-  private readonly fps = new SliderField({ name: 'fps', help: 'Images par seconde', min: 0, max: 24, step: 0.5, onInput: (fps) => this.change({ fps }) });
+  readonly fps = new SliderField({ name: 'fps', help: 'Images par seconde', min: 0, max: 24, step: 0.5, onInput: (fps) => this.change({ fps }) });
   private readonly rows = [0, 1, 2, 3].map(
     (row) => new SelectField<Direction>(`ligne ${row + 1}`, DIRECTION_LABELS, (direction) => this.changeRow(row, direction)),
   );

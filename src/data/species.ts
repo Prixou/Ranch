@@ -44,7 +44,8 @@ export function readSpecies(raw: JsonObject, diagnostics: Diagnostics): SpeciesD
     id: reader.text('id', id),
     name: reader.text('name', id),
     category: reader.text('category', 'Sans catégorie'),
-    description: reader.text('description', ''),
+    // Vide, elle est simplement masquée : rien à signaler.
+    description: reader.raw('description') === '' ? '' : reader.text('description', ''),
     speed: reader.number('speed', 40, { min: 0, max: 1000 }),
     favoriteFood: reader.optionalText('favoriteFood'),
     variantChance: reader.number('variantChance', 0.05, { min: 0, max: 1 }),
@@ -56,7 +57,6 @@ export function readSpecies(raw: JsonObject, diagnostics: Diagnostics): SpeciesD
     icon: reader.optionalText('icon'),
     animations: readAnimations(reader, diagnostics),
     raw,
-    unknown: false,
   };
   reader.reportUnknownKeys();
   return species;
@@ -94,6 +94,5 @@ export function unknownSpecies(id: string): SpeciesDef {
     icon: null,
     animations: { idle: { file: 'idle.png', mode: 'single_png', frameWidth: null, frameHeight: null, frameCount: 1, fps: 0, rowOrder: ['down', 'left', 'right', 'up'] } },
     raw: { id },
-    unknown: true,
   };
 }

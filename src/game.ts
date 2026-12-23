@@ -249,8 +249,11 @@ export class Game {
     this.renderer.refresh(sprites);
     void this.audio.load(content.ranch.sounds, this.loader);
     this.events.emit('contentReloaded', undefined);
-    if (this.awaitsStarters) this.restore(null);
-    else if (before) this.restore(before);
+    if (this.awaitsStarters) {
+      const { settings } = this;
+      this.restore(null);
+      this.changeSettings(settings);
+    } else if (before) this.restore(before);
     return [];
   }
 
@@ -283,6 +286,10 @@ export class Game {
     }
     const { hour, day } = this.world.clock;
     return createSaveFile(this.roster.all, { hour, day }, this.settings);
+  }
+
+  forgetUnreadableSave(): void {
+    this.storage.forgetUnreadable();
   }
 
   /** Vérifie un fichier de sauvegarde sans l'appliquer ; lève une erreur explicite s'il est inutilisable. */

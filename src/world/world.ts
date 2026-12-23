@@ -228,13 +228,16 @@ export class World {
     return true;
   }
 
-  /** Prépare un jouet dans la main du joueur ; au-delà de la limite, le plus ancien est repris. */
+  /** Prépare un jouet dans la main du joueur. */
   takeToy(def: ToyDef, at: Point): Toy {
-    if (this.toys.length >= this.content.ranch.limits.toys) this.toys.shift();
     const toy = new Toy(def, at);
     this.toys.push(toy);
     this.holdToy(toy);
     return toy;
+  }
+
+  removeToy(toy: Toy): void {
+    this.toys = this.toys.filter((other) => other !== toy);
   }
 
   holdToy(toy: Toy): void {
@@ -247,8 +250,13 @@ export class World {
     this.playSound('pickup', 1.1);
   }
 
-  /** Lance un jouet tenu selon l'élan du geste ; lâché au-dessus de l'eau, il vole jusqu'à la rive. */
+  /**
+   * Lance un jouet tenu selon l'élan du geste ; lâché au-dessus de l'eau, il vole jusqu'à la rive.
+   * Au-delà de la limite, le plus ancien est repris.
+   */
   flingToy(toy: Toy, velocity: Point): void {
+    const oldest = this.toys.find((other) => other !== toy);
+    if (oldest && this.toys.length > this.content.ranch.limits.toys) this.removeToy(oldest);
     toy.isHeld = false;
     toy.idleFor = 0;
     const speed = Math.hypot(velocity.x, velocity.y);

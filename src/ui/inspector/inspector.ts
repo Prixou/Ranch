@@ -31,6 +31,8 @@ export class Inspector {
   private showZones = false;
   private areDiagnosticsStale = true;
   private shownDiagnostics = '';
+  /** Hauteur de frame pour laquelle la course des curseurs a été calculée. */
+  private fittedHeight = 0;
 
   private readonly speciesSelect = h('select', { class: 'field', on: { change: () => this.choose(this.speciesSelect.value, true) } });
   private readonly modified = h('span', { class: 'badge' }, 'Modifié');
@@ -110,7 +112,11 @@ export class Inspector {
     );
 
     game.events.on('contentReloaded', () => this.refreshSpecies());
-    game.events.on('speciesEdited', () => this.refreshFields());
+    game.events.on('speciesEdited', () => {
+      // Une nouvelle découpe change la taille de la créature, donc la course utile des curseurs.
+      if (this.species && this.idleHeight(this.species) !== this.fittedHeight) this.fitSliders(this.species);
+      this.refreshFields();
+    });
     game.events.on('selectionChanged', ({ uid }) => {
       const record = game.roster.find(uid);
       // Une espèce retirée de creatures.json n'a plus rien à régler : on reste sur la précédente.
@@ -126,11 +132,13 @@ export class Inspector {
     this.element.hidden = !isOpen;
     if (isOpen) {
       const selected = this.game.roster.find(this.game.view.selectedUid);
-      if (selected) this.speciesId = selected.speciesId;
+      if (selected) {
+        this.speciesId = selected.speciesId;
+        this.variant = selected.variant;
+      }
       this.refreshSpecies();
     }
     this.publishView();
-    this.game.events.emit('inspectorToggled', { open: isOpen });
   }
 
   update(dt: number): void {
@@ -174,6 +182,7 @@ export class Inspector {
       this.fitSliders(this.species);
     }
     this.refreshFields();
+    for (const slider of [this.scale, this.offsetY, this.shadowRadius, this.hitboxRadius, this.animation.fps]) slider.settle();
     this.publishView();
     const actor = focusRanch ? this.game.world.actors.find(({ species }) => species.id === speciesId) : undefined;
     if (actor) this.game.locate(actor.uid);
@@ -196,12 +205,17 @@ export class Inspector {
 
   /** Course des curseurs à la mesure de l'image : une planche de 1024 px se règle aussi finement qu'une de 32. */
   private fitSliders(species: SpeciesDef): void {
-    const { frameHeight } = this.game.sprites.animation(species, 'idle', false).sheet;
+    const frameHeight = this.idleHeight(species);
+    this.fittedHeight = frameHeight;
     const largest = TALLEST_CREATURE / frameHeight;
     const step = roundStep(largest / 80);
     this.scale.setRange(step * 2, Math.ceil(largest / step) * step, step);
     const reach = Math.max(16, Math.round(frameHeight / 2));
     this.offsetY.setRange(-reach, reach, 1);
+  }
+
+  private idleHeight(species: SpeciesDef): number {
+    return this.game.sprites.animation(species, 'idle', false).sheet.frameHeight;
   }
 
   private refreshFields(): void {
@@ -242,7 +256,9 @@ export class Inspector {
   }
 
   private reset(): void {
-    if (this.species) this.workshop.reset(this.species);
+    if (!this.species) return;
+    this.workshop.reset(this.species);
+    this.choose(this.speciesId);
   }
 
   private async copy(): Promise<void> {
