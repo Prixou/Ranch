@@ -82,7 +82,7 @@ Les premières baies se gagnent à la **baie perchée**, en forêt : tout ce que
 - **Déplacer** : faites glisser une décoration déjà posée.
 - **Ranger** : choisissez « Ranger », puis cliquez sur l'objet. Toutes ses baies vous reviennent.
 - **Regarder faire** : les Pokémon se servent de vos décorations. Ils dorment sur le foin ou le coussin, s'assoient sur le banc, se réchauffent au brasero le soir, dansent autour du totem, se cachent dans les buissons… Chacun a ses préférences selon ses types, et profiter d'un objet que vous avez posé renforce son amitié.
-- **Agrandir**, depuis le panneau Adoptions : trois nouveaux terrains, l'un après l'autre, avec des arbres et huit places de plus chacun. Ils se paient en pièces et demandent une réputation de niveau 4, 10 et 17.
+- **Agrandir**, depuis le panneau Adoptions : trois nouveaux terrains, l'un après l'autre, avec des arbres et huit places de plus chacun. Ils se paient en pièces et demandent une réputation de niveau 3, 6 et 9.
 
 Les baies poussent aussi pendant votre absence. Dans le bac à sable, tout est offert.
 

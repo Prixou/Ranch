@@ -1,7 +1,7 @@
 import type { Feature } from '../core/types';
 
-/** Points cumulés demandés pour chaque niveau, du 1er au 20e : chacun demande un peu plus que le précédent. Seules les adoptions en rapportent. */
-const THRESHOLDS = [0, 5, 19, 45, 85, 141, 214, 307, 420, 555, 700, 855, 1020, 1195, 1380, 1575, 1780, 1995, 2220, 2460] as const;
+/** Points cumulés demandés pour chaque niveau, du 1er au 10e : chacun demande nettement plus que le précédent. Seules les adoptions en rapportent. */
+const THRESHOLDS = [0, 10, 40, 110, 250, 480, 820, 1270, 1830, 2500] as const;
 export const MAX_LEVEL = THRESHOLDS.length;
 
 export const levelOf = (points: number): number => THRESHOLDS.filter((needed) => points >= needed).length;
