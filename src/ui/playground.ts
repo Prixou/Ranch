@@ -445,7 +445,8 @@ export class Playground {
     const runner = MINIGAME_INFO[this.gameId].friend ? (trial?.friend.record ?? game.roster.find(this.friendUid)) : undefined;
     const friend: Player | null = runner ? { record: runner, species: game.speciesOf(runner) } : null;
     this.showCard(h('p', {}, 'On se prépare…'));
-    await Promise.all([wild, friend].map((player) => player && game.sprites.whenReady(player.species, player.record.variant)));
+    const cast = (MINIGAME_INFO[this.gameId].cast ?? []).flatMap((id) => game.content.species.get(id) ?? []);
+    await Promise.all([...[wild, friend].map((player) => player && game.sprites.whenReady(player.species, player.record.variant)), ...cast.map((species) => game.sprites.whenReady(species, false))]);
     // La fenêtre a pu être fermée entre-temps.
     if (this.encounter !== encounter || this.host !== host || this.trial !== trial || !this.dialog.open) return;
     if (this.gameId === 'hide') {
@@ -524,7 +525,9 @@ export class Playground {
 
   /** Entrée doit suffire pour continuer. */
   private focusMain(): void {
-    this.card.querySelector<HTMLElement>('.button--primary:not(:disabled)')?.focus();
+    this.card.querySelector<HTMLElement>('.button--primary:not(:disabled)')?.focus({ preventScroll: true });
+    // Sur un petit écran, la carte se lit depuis le début.
+    this.dialog.scrollTop = 0;
   }
 
   private leave(): void {

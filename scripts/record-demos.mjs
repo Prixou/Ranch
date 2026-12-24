@@ -147,16 +147,16 @@ function film({ id, width, height, zoom, milliseconds }) {
     const middle = width / 2;
     if (id === 'vine') {
       glide(middle + 34, height - 46, 0.2);
-      // À la cinquième liane, il lâche trop tard : on voit la chute, puis il repart.
-      const isClumsy = game.best === 4 && !state.hasFallen;
-      const isTime = isClumsy ? game.spin > 0 && game.angle > 1.02 : game.isGoodTime && game.angle > 0.62;
-      if (game.phase === 'landed') state.hasFallen = true;
+      // Trois parfaits, un grand élan, puis il lâche trop tard : Saquedeneu le rattrape.
+      const { swing } = game;
+      const isClumsy = game.best >= 5 && game.hasRescuer;
+      const isTime = isClumsy ? swing.spin > 0 && swing.angle > 1 : game.isGoodTime && game.isPerfectTime;
       if (isTime && state.wait <= 0 && game.phase === 'swinging') {
         touch();
         state.wait = 0.3;
         game.press();
       }
-      isDone = game.best >= 8 && game.phaseTime > 0.3;
+      isDone = game.best >= 10 && game.phase === 'swinging' && game.phaseTime > 0.9;
     } else if (id === 'ball') {
       const { x, y } = game.contact;
       const left = game.flight - game.phaseTime;

@@ -39,6 +39,8 @@ export interface Placement {
   squash?: number;
   /** Lignes de l'image masquées, à partir du haut. */
   crop?: number;
+  /** Opacité, de 0 à 1. */
+  alpha?: number;
 }
 
 /** Scène d'un mini-jeu : un petit écran en pixels entiers, dessiné avec les images du ranch. */
@@ -192,9 +194,7 @@ export class Stage {
   }
 
   emote(kind: EmoteKind, x: number, y: number, alpha = 1): void {
-    this.context.globalAlpha = alpha;
-    this.image(this.sprites.emote(kind), x, y);
-    this.context.globalAlpha = 1;
+    this.image(this.sprites.emote(kind), x, y, { alpha });
   }
 
   /** Texte à liseré, lisible sur n'importe quel fond. */
@@ -214,8 +214,9 @@ export class Stage {
     context.restore();
   }
 
-  private stamp(image: CanvasImageSource, source: Rect, x: number, y: number, { scale = 1, angle = 0, pivot = 0, squash = 0, crop = 0 }: Placement): Rect {
+  private stamp(image: CanvasImageSource, source: Rect, x: number, y: number, { scale = 1, angle = 0, pivot = 0, squash = 0, crop = 0, alpha = 1 }: Placement): Rect {
     const { context } = this;
+    context.globalAlpha = alpha;
     const [width, height] = [source.width * scale * (1 + squash), (source.height - crop) * scale * (1 - squash)];
     const [from, rows] = [source.y + crop, source.height - crop];
     const box = { x: this.snap(x - width / 2), y: this.snap(y - height), width, height };
@@ -228,6 +229,7 @@ export class Stage {
       context.drawImage(image, source.x, from, source.width, rows, -width / 2, -height * (1 - pivot), width, height);
       context.restore();
     }
+    context.globalAlpha = 1;
     return box;
   }
 

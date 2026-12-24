@@ -170,7 +170,18 @@ Deux familles, comme dans PokéPark : ceux qui servent à **devenir amis**, choi
 | Glissade | Neige 2 | Descendre la piste au plus vite | Empoleon's Snow Slide |
 | Ring | Volcan 2 | Pousser les autres hors du cercle | Rhyperior's Bumper Burn |
 
-**Liane** : l'ami se balance, un seul geste pour lâcher. 45 secondes, une baie attrapée en vol en rend 2. Une chute coûte un peu plus d'une seconde. Le Saut porte plus loin, la Technique agrandit la prise. Médailles à 6, 14 et 24 lianes. L'attraction se rejoue sans limite, ne donne ni pièces ni réputation, mais du **bonheur** : 3, puis 6, 9 et 12 selon la médaille. Réglages : `src/minigames/vine.ts`, `JOY` dans `src/game.ts`.
+**Liane** : l'ami se balance, un seul geste pour lâcher. 40 secondes ; une baie attrapée en vol en rend 2, un nouveau lieu 4, soit une minute environ. Le Saut porte plus loin, la Technique agrandit la prise. Réglé avec un joueur simulé : maladroit bronze, moyen argent, bon or.
+
+| Lianes | Lieu | Ce qu'on y trouve | Médaille au bout |
+|---|---|---|---|
+| 1 à 8 | La clairière | Lianes simples, pour apprendre ; Papilusion peut passer dès la 7e | Bronze (8) |
+| 9 à 18 | Le sous-bois | Longues (lentes, grand vol) et courtes (rapides) ; Papilusion, toiles de Mimigal | Argent (18) |
+| 19 à 32 | La cascade | Usées (cassent au 2e balancement) et fleuries (propulsent deux lianes plus loin) | Or (32) |
+| 33 et plus | La canopée, au couchant | Tout à la fois, et le vent balance les lianes | Le record |
+
+L'**étoile** marque le milieu du bon moment ; elle n'apparaît que si le passage laisse le temps de réussir. Lâcher à 5 centièmes près, c'est « Parfait ! » ; trois de suite, un **grand élan** qui saute deux lianes. **Papilusion**, attrapé en vol, en saute deux aussi. Une **toile** colle une seconde. **Saquedeneu** rattrape la première chute ; les autres coûtent un peu plus d'une seconde. Gardé pour plus tard : pouvoirs selon le type de l'ami (avec la fête foraine), deux chemins, haut et bas.
+
+L'attraction se rejoue sans limite, ne donne ni pièces ni réputation, mais du **bonheur** : 3, puis 6, 9 et 12 selon la médaille. Réglages : `src/minigames/vine.ts`, `vineCourse.ts` (lianes et lieux), `JOY` dans `src/game.ts`.
 
 **Balle au ranch** : une partie dure une dizaine de secondes et ajoute 1 point à chacune des trois jauges, au plus trois fois par Pokémon et par jour du ranch (10 minutes) : un petit coup de pouce, l'essentiel doit venir des mini-jeux. La fiche dit s'il a encore envie d'y jouer. Réglages : `playsPerDay` dans `ranch_config.json`, `playEnded` dans `src/world/world.ts`.
 

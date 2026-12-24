@@ -62,7 +62,7 @@ Elle arrive au niveau 2. **Au ranch**, lancez-la : jusqu'à trois Pokémon coure
 
 Chaque lieu a trois niveaux, qui s'ouvrent avec la réputation. **Au niveau 2, la forêt s'agrandit** : un sentier mène à l'est, jusqu'au grand arbre, avec huit espèces de plus et davantage de Pokémon.
 
-Saquedeneu y tient la **liane**, la première attraction. Un ami du ranch s'y balance ; touchez l'écran (ou Espace) quand il s'élance vers l'avant, et il attrape la liane suivante. Une chute fait seulement perdre un peu de temps. On vise un record et une médaille, et l'ami en ressort **plus heureux**.
+Saquedeneu y tient la **liane**, la première attraction. Un ami du ranch s'y balance ; touchez l'écran (ou Espace) quand il passe dans l'étoile dorée, et il s'envole vers la liane suivante. Trois lâchers **parfaits** de suite donnent un grand élan. En chemin, la forêt change (clairière, sous-bois, cascade, canopée au couchant) et les lianes aussi : longues, courtes, fleuries, ou si usées qu'elles cassent. Papilusion peut vous emporter, Mimigal tend ses toiles, et Saquedeneu vous rattrape une fois. Une autre chute fait seulement perdre un peu de temps. On vise un record et une médaille, et l'ami en ressort **plus heureux**.
 
 De temps en temps, un pensionnaire du ranch porte un **point d'exclamation** : il a envie d'une attraction que vous avez débloquée. Sa fiche dit laquelle et vous y emmène ; si vous jouez avec lui, le bonheur gagné est doublé. Son envie passe au bout de cinq minutes, sans conséquence.
 

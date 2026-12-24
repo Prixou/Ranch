@@ -510,6 +510,16 @@
   padding: 20px;
 }
 
+/* Sur un petit écran, les boutons restent visibles pendant qu'on lit la carte. */
+.play__card > .dialog__actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin: 0 -20px -20px;
+  padding: 10px 20px 20px;
+  background: var(--paper);
+}
+
 .play__card > .portrait,
 .play__card > .hearts,
 .play__card > .medal {

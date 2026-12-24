@@ -87,6 +87,12 @@
     { "id": "play_hand", "name": "Main du jeu", "file": "items/play_hand.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "play_net", "name": "Filet du jeu", "file": "items/play_net.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "vine_backdrop", "name": "Fond de forêt", "file": "environment/vine_backdrop.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
+    { "id": "vine_underwood", "name": "Fond de sous-bois", "file": "environment/vine_underwood.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
+    { "id": "vine_falls", "name": "Fond de cascade", "file": "environment/vine_falls.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
+    { "id": "vine_sunset", "name": "Fond de canopée", "file": "environment/vine_sunset.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
+    { "id": "vine_web", "name": "Toile", "file": "environment/vine_web.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
+    { "id": "vine_flower", "name": "Fleur de liane", "file": "environment/vine_flower.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
+    { "id": "vine_star", "name": "Étoile du lâcher", "file": "environment/vine_star.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "vine_canopy", "name": "Plafond de feuilles", "file": "environment/vine_canopy.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "puddle", "name": "Flaque de boue", "file": "environment/puddle.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "log", "name": "Souche couchée", "file": "environment/log.png", "seasonal": { "winter": "environment/seasons/log_winter.png" }, "scale": 1, "offsetY": 0, "shadowRadius": 16, "collider": { "width": 34, "height": 8 }, "use": { "action": "sit", "types": ["Normal", "Insecte"], "spots": [{ "x": 0, "z": 12 }] } }

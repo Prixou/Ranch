@@ -58,6 +58,8 @@ export interface MinigameInfo {
   rules: readonly string[];
   /** Pour les jeux qui demandent un ami du ranch : à qui l'on fait appel, et les qualités qui l'aident. */
   friend: { question: string; missing: string; qualities: readonly (keyof Qualities)[] } | null;
+  /** Espèces croisées pendant la partie, dont il faut les images. */
+  cast?: readonly string[];
   /** Pour une attraction : ce dont un Pokémon a envie (« veut … »), ce que l'on compte, et combien il en faut pour chaque médaille. */
   attraction?: { wish: string; unit: string; medalAt: Record<Medal, number> };
 }
@@ -90,9 +92,10 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
   vine: {
     title: 'Liane',
     goal: 'Volez de liane en liane, le plus loin possible.',
-    rules: ['Votre ami se balance tout seul. Touchez l’écran, cliquez ou appuyez sur Espace pour lâcher la liane.', 'Lâchez quand il s’élance vers l’avant : il s’envole et attrape la suivante.', 'S’il tombe, il remonte, mais le temps passe. Une baie attrapée au vol en redonne un peu.'],
+    rules: ['Touchez l’écran, cliquez ou appuyez sur Espace quand votre ami passe dans l’étoile : il s’envole vers la liane suivante.', 'Pile dans l’étoile, c’est « Parfait ! ». Trois de suite donnent un grand élan.', 'Une liane usée casse vite. S’il tombe, il remonte, mais le temps passe.'],
     friend: { question: 'Qui se balancera ?', missing: 'Il faut un ami au ranch pour se balancer.', qualities: ['jump', 'technique'] },
-    attraction: { wish: 'faire de la liane', unit: 'liane', medalAt: { bronze: 6, silver: 14, gold: 24 } },
+    attraction: { wish: 'faire de la liane', unit: 'liane', medalAt: { bronze: 8, silver: 18, gold: 32 } },
+    cast: ['pokemon_0012', 'pokemon_0114', 'pokemon_0167'],
   },
 };
 
