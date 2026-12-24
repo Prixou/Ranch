@@ -1,12 +1,16 @@
 import { plural } from '../../core/text';
 import { activityOf } from '../../ai/brain';
 import type { Game } from '../../game';
-import type { CreatureRecord } from '../../core/types';
+import type { CreatureRecord, MinigameId } from '../../core/types';
+import { MINIGAME_INFO } from '../../minigames/minigame';
 import type { Actor } from '../../world/actor';
 import { FULL_TRUST, PETTABLE_TRUST } from '../../world/visitors';
 
 /** Ce que fait la créature en ce moment : « se promène ». */
 export const describeActivity = (actor: Actor | undefined): string => (actor ? activityOf(actor) : 'se repose au PC');
+
+/** Son envie du moment : « veut faire de la liane ». */
+export const describeWish = (game: MinigameId): string => `veut ${MINIGAME_INFO[game].attraction?.wish ?? 'jouer'}`;
 
 /** Sa forme du moment, ou les gourmandises qu'on peut encore lui offrir aujourd'hui. */
 export function describeNeed({ world }: Game, record: CreatureRecord): string {

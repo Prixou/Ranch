@@ -1,4 +1,4 @@
-import { CHARACTER_INFO, QUALITY_LABEL } from '../centre/nature';
+import { CHARACTER_INFO, GAUGE_LABEL, QUALITY_LABEL, READY_LEVEL } from '../centre/nature';
 import type { CreatureRecord, Medal, MinigameId, Rarity, SpeciesDef, WildRecord } from '../core/types';
 import { LURE_PRICE, type Game } from '../game';
 import { plural } from '../core/text';
@@ -8,7 +8,9 @@ import { describeChase } from '../minigames/chase';
 import { Stage } from '../minigames/stage';
 import { FULL_TRUST, WINS_NEEDED } from '../outing/outing';
 import { FAMILIAR_AFTER } from '../save/pokedex';
+import type { Actor } from '../world/actor';
 import { berries } from './basket';
+import { Gauge } from './coins';
 import { button, h, setText } from './dom';
 import { hearts } from './hearts';
 import { sheetIcon, speciesPortrait } from './images';
@@ -33,6 +35,8 @@ export class Playground {
   /** Consigne en grand, au début de chaque étape du cache-cache. */
   private readonly shout = h('p', { class: 'play__shout', hidden: true, attrs: { role: 'status' } });
   private encounter: WildRecord | null = null;
+  /** Celui qui tient l'attraction où l'on se trouve ; `null` pendant une rencontre. */
+  private host: Actor | null = null;
   private minigame: Minigame | null = null;
   private stage: Stage | null = null;
   /** Flèches tenues, la dernière en premier. */
@@ -43,7 +47,17 @@ export class Playground {
   private friendUid: string | null = null;
 
   constructor(private readonly game: Game) {
-    game.events.on('wildApproached', ({ uid }) => this.meet(uid));
+    game.events.on('wildApproached', ({ uid }) => {
+      const attraction = game.outing?.attractionOf(uid);
+      if (attraction) this.visit(attraction);
+      else this.meet(uid);
+    });
+    game.events.on('attractionChosen', ({ game: id, friendUid }) => {
+      const host = game.outing?.hostOf(id);
+      if (host) game.outing?.renderer.camera.centerOn(host);
+      this.friendUid = friendUid;
+      this.visit(id);
+    });
     this.dialog.addEventListener('close', () => {
       if (!game.outing?.search) this.leave();
       if (game.tutorial === 'home') game.goHome();
@@ -120,6 +134,7 @@ export class Playground {
     const encounter = outing?.find(uid);
     if (!outing || !encounter || this.dialog.open || outing.search) return;
     this.encounter = encounter;
+    this.host = null;
     outing.isPaused = true;
     const { creature } = encounter;
     game.pokedex.see(creature.speciesId);
@@ -133,7 +148,7 @@ export class Playground {
   /** Sans ami au ranch, impossible de courir : le sauvage propose autre chose, toujours la même chose. */
   private gameFor({ character, uid }: CreatureRecord): MinigameId {
     const { game } = CHARACTER_INFO[character];
-    if (!MINIGAME_INFO[game].needsFriend || this.game.roster.in('active').length > 0) return game;
+    if (!MINIGAME_INFO[game].friend || this.game.roster.in('active').length > 0) return game;
     return uid.charCodeAt(uid.length - 1) % 2 === 0 ? 'hide' : 'berries';
   }
 
@@ -142,27 +157,106 @@ export class Playground {
     if (!encounter || !game.outing) return;
     const { creature } = encounter;
     const species = game.speciesOf(creature);
-    const { title, goal, needsFriend } = MINIGAME_INFO[gameId];
+    const { title, goal, friend } = MINIGAME_INFO[gameId];
     const rarity = game.outing.rarityOf(creature.speciesId);
     const needed = WINS_NEEDED[rarity];
-    const runners = game.roster.in('active');
-    if (!runners.some(({ uid }) => uid === this.friendUid)) this.friendUid = [...runners].sort((a, b) => b.qualities.speed - a.qualities.speed)[0]?.uid ?? null;
-    const canPlay = !needsFriend || this.friendUid !== null;
+    const canPlay = !friend || this.proposeFriend();
     const best = game.centre.medals[gameId];
-    const play = button('Jouer', () => (game.settings.learnedGames.includes(gameId) ? void this.start() : this.explain(() => void this.start())), 'button button--primary');
+    const play = this.playButton();
     const isFull = !game.canWelcome;
     play.disabled = !canPlay || isFull;
     this.showCard(
       h('div', { class: 'play__head' }, speciesPortrait(game, species, creature.variant, 96), h('div', {}, h('h2', {}, `${creature.variant ? '✨ ' : ''}${species.name}`), h('p', {}, `${capital(CHARACTER_INFO[creature.character].label)}, ${RARITY_LABEL[rarity]}`), hearts(creature.friendship), h('p', { class: 'play__small' }, needed === 1 ? 'Une victoire suffit pour devenir amis.' : `${needed} victoires pour devenir amis.`))),
       h('h3', {}, `Il propose : ${title.toLocaleLowerCase('fr')}`),
-      h('p', {}, `${goal} `, button('Comment jouer ?', () => this.explain(() => this.showIntro()), 'button button--quiet button--small')),
-      needsFriend && h('p', { class: 'play__small' }, describeChase(species, creature.character)),
-      needsFriend && this.friendPicker(runners),
+      h('p', {}, `${goal} `, this.helpButton(() => this.showIntro())),
+      friend && h('p', { class: 'play__small' }, describeChase(species, creature.character)),
+      friend && this.friendPicker(),
       gameId !== CHARACTER_INFO[creature.character].game && h('p', { class: 'play__small' }, 'Il aurait aimé être poursuivi : revenez avec un ami au ranch.'),
       best && h('p', { class: 'play__small' }, `Votre record : ${MEDAL_LABEL[best].toLocaleLowerCase('fr')}`),
       this.acquaintance(species),
       isFull && h('p', { class: 'play__warning' }, `Votre ranch est complet (${game.activeLimit} places). Confiez d’abord un Pokémon à une famille, dans Adoptions, puis revenez le voir.`),
       h('div', { class: 'dialog__actions' }, button('Plus tard', () => this.dialog.close()), game.canLure(encounter) && this.lureButton(encounter), play),
+    );
+  }
+
+  /** Choisit d'office un ami pour jouer, si celui de la dernière fois n'est plus là ; faux si le ranch est vide. */
+  private proposeFriend(): boolean {
+    const { game, gameId } = this;
+    const friends = game.roster.in('active');
+    if (!friends.some(({ uid }) => uid === this.friendUid)) {
+      const quality = MINIGAME_INFO[gameId].friend?.qualities[0] ?? 'speed';
+      const appeal = (record: CreatureRecord): number => record.qualities[quality] + (this.isKeen(record) ? 10 : 0);
+      this.friendUid = [...friends].sort((a, b) => appeal(b) - appeal(a))[0]?.uid ?? null;
+    }
+    return this.friendUid !== null;
+  }
+
+  /** Vrai s'il a justement envie de ce jeu-là. */
+  private isKeen({ uid }: CreatureRecord): boolean {
+    return this.game.world.findActor(uid)?.wish === this.gameId;
+  }
+
+  private playButton(label = 'Jouer'): HTMLButtonElement {
+    return button(label, () => (this.game.settings.learnedGames.includes(this.gameId) ? void this.start() : this.explain(() => void this.start())), 'button button--primary');
+  }
+
+  private helpButton(back: () => void): HTMLButtonElement {
+    return button('Comment jouer ?', () => this.explain(back), 'button button--quiet button--small');
+  }
+
+  // ── Attractions ────────────────────────────────────────────────────────────
+
+  private visit(id: MinigameId): void {
+    const { game } = this;
+    const { outing } = game;
+    const host = outing?.hostOf(id);
+    if (!outing || !host || this.dialog.open || outing.search) return;
+    this.host = host;
+    this.encounter = null;
+    this.gameId = id;
+    this.difficulty = 1;
+    outing.isPaused = true;
+    game.pokedex.see(host.record.speciesId);
+    this.showBooth();
+    this.dialog.showModal();
+    this.focusMain();
+  }
+
+  private showBooth(): void {
+    const { game, host, gameId } = this;
+    const { title, goal, attraction } = MINIGAME_INFO[gameId];
+    if (!host || !attraction) return;
+    const { medalAt, unit } = attraction;
+    const record = game.centre.records[gameId];
+    const medal = game.centre.medals[gameId];
+    const play = this.playButton();
+    play.disabled = !this.proposeFriend();
+    this.showCard(
+      h('div', { class: 'play__head' }, speciesPortrait(game, host.species, false, 96), h('div', {}, h('h2', {}, title), h('p', {}, `${host.species.name} vous attend.`), h('p', { class: 'play__small' }, 'L’ami qui joue en ressort plus heureux.'))),
+      h('p', {}, `${goal} `, this.helpButton(() => this.showBooth())),
+      this.friendPicker(),
+      h('p', { class: 'play__small' }, `Bronze : ${plural(medalAt.bronze, unit)} · Argent : ${medalAt.silver} · Or : ${medalAt.gold}`),
+      record !== undefined && h('p', { class: 'play__small' }, `Votre record : ${plural(record, unit)}${medal ? `, ${MEDAL_LABEL[medal].toLocaleLowerCase('fr')}` : ''}`),
+      h('div', { class: 'dialog__actions' }, button('Plus tard', () => this.dialog.close()), play),
+    );
+  }
+
+  private finishAttraction({ medal, summary, points = 0 }: Outcome): void {
+    const { game, gameId } = this;
+    const friend = game.roster.find(this.friendUid);
+    if (!friend) return this.dialog.close();
+    const { happiness, hadWish, isRecord } = game.enjoyAttraction(gameId, friend.uid, medal, points);
+    const gauge = new Gauge();
+    gauge.set(GAUGE_LABEL.happiness, friend.happiness, friend.happiness >= READY_LEVEL);
+    game.audio.play(medal ? 'evolve' : 'pet', { volume: 0.7 });
+    this.showCard(
+      this.medal(medal),
+      h('p', {}, summary),
+      isRecord && h('p', {}, h('strong', {}, 'Nouveau record !')),
+      speciesPortrait(game, game.speciesOf(friend), friend.variant, 120),
+      h('p', {}, happiness > 0 ? `${friend.nickname} est plus heureux : +${happiness}${hadWish ? ', deux fois plus car il en avait envie !' : '.'}` : `${friend.nickname} est déjà comblé.`),
+      h('div', { class: 'profile__gauges' }, gauge.element),
+      h('div', { class: 'dialog__actions' }, button('Terminé', () => this.dialog.close()), button('Rejouer', () => this.showBooth(), 'button button--primary')),
     );
   }
 
@@ -236,11 +330,14 @@ export class Playground {
     return [h('h3', {}, `${name} est votre ami !`), h('p', {}, location === 'active' ? 'Il file au ranch, où il vous attendra.' : 'Le ranch est complet : il vous attend au PC.')];
   }
 
-  /** Choix de l'ami du ranch qui courra. */
-  private friendPicker(runners: readonly CreatureRecord[]): HTMLElement {
-    const { game } = this;
-    if (runners.length === 0) return h('p', { class: 'play__warning' }, 'Il faut un ami au ranch pour courir. Jouez d’abord avec un Pokémon d’un autre caractère.');
-    const list = h('div', { class: 'runners', attrs: { role: 'group', 'aria-label': 'Qui courra pour vous ?' } });
+  /** Choix de l'ami du ranch qui jouera. */
+  private friendPicker(): HTMLElement {
+    const { game, gameId } = this;
+    const { friend, attraction } = MINIGAME_INFO[gameId];
+    const runners = game.roster.in('active');
+    if (!friend) return h('div');
+    if (runners.length === 0) return h('p', { class: 'play__warning' }, friend.missing);
+    const list = h('div', { class: 'runners', attrs: { role: 'group', 'aria-label': friend.question } });
     const render = (): void =>
       list.replaceChildren(
         ...runners.map((record) =>
@@ -249,7 +346,7 @@ export class Playground {
             {
               type: 'button',
               class: 'choice runner',
-              title: `${QUALITY_LABEL.speed} ${record.qualities.speed} sur 5, ${QUALITY_LABEL.jump} ${record.qualities.jump} sur 5`,
+              title: friend.qualities.map((name) => `${QUALITY_LABEL[name]} ${record.qualities[name]} sur 5`).join(', '),
               attrs: { 'aria-pressed': String(record.uid === this.friendUid) },
               on: {
                 click: () => {
@@ -259,28 +356,35 @@ export class Playground {
               },
             },
             speciesPortrait(game, game.speciesOf(record), record.variant, 40),
-            h('span', {}, record.nickname, h('small', {}, `Vitesse ${record.qualities.speed} · Saut ${record.qualities.jump}`)),
+            h(
+              'span',
+              {},
+              `${record.nickname}${this.isKeen(record) ? ' !' : ''}`,
+              h('small', {}, friend.qualities.map((name) => `${QUALITY_LABEL[name]} ${record.qualities[name]}`).join(' · ')),
+              attraction && h('small', {}, this.isKeen(record) ? 'En a très envie' : `Bonheur ${record.happiness} %`),
+            ),
           ),
         ),
       );
     render();
-    return h('div', {}, h('p', { class: 'play__small' }, 'Qui courra pour vous ?'), list);
+    return h('div', {}, h('p', { class: 'play__small' }, friend.question), list);
   }
 
   // ── Pendant ────────────────────────────────────────────────────────────────
 
   private async start(): Promise<void> {
-    const { game, encounter } = this;
-    if (!encounter || !game.outing) return;
-    const { creature } = encounter;
+    const { game, encounter, host } = this;
+    const creature = encounter?.creature ?? host?.record;
+    if (!creature || !game.outing) return;
     const wild = { record: creature, species: game.speciesOf(creature) };
-    const runner = MINIGAME_INFO[this.gameId].needsFriend ? game.roster.find(this.friendUid) : undefined;
+    const runner = MINIGAME_INFO[this.gameId].friend ? game.roster.find(this.friendUid) : undefined;
     const friend = runner ? { record: runner, species: game.speciesOf(runner) } : null;
     this.showCard(h('p', {}, 'On se prépare…'));
     await Promise.all([wild, friend].map((player) => player && game.sprites.whenReady(player.species, player.record.variant)));
     // La fenêtre a pu être fermée entre-temps.
-    if (this.encounter !== encounter || !this.dialog.open) return;
+    if (this.encounter !== encounter || this.host !== host || !this.dialog.open) return;
     if (this.gameId === 'hide') {
+      if (!encounter) return;
       game.outing.isPaused = false;
       game.outing.startSearch(encounter, this.difficulty);
       this.dialog.close();
@@ -298,9 +402,11 @@ export class Playground {
 
   // ── Après ──────────────────────────────────────────────────────────────────
 
-  private finish({ medal, summary, berries: picked = 0 }: Outcome): void {
+  private finish(outcome: Outcome): void {
     const { game, encounter } = this;
+    const { medal, summary, berries: picked = 0 } = outcome;
     this.minigame = null;
+    if (this.host) return this.finishAttraction(outcome);
     if (!encounter || !game.outing) return;
     const { creature } = encounter;
     const species = game.speciesOf(creature);
@@ -359,6 +465,7 @@ export class Playground {
     this.minigame = null;
     this.stage = null;
     this.encounter = null;
+    this.host = null;
     this.game.outing?.endSearch();
     if (this.game.outing) this.game.outing.isPaused = false;
   }

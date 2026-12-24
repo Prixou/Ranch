@@ -1,5 +1,5 @@
 import type { Egg, Parcel } from '../world/things';
-import type { DecorDef, SeasonDef, SoundId, SpeciesDef, WeatherDef } from './types';
+import type { DecorDef, MinigameId, SeasonDef, SoundId, SpeciesDef, WeatherDef } from './types';
 
 export type ToastTone = 'info' | 'warning' | 'rare';
 
@@ -18,6 +18,8 @@ export interface GameEvents {
   sceneChanged: undefined;
   /** Le joueur s'approche d'un Pokémon sauvage, dans un biome. */
   wildApproached: { uid: string };
+  /** On se rend à une attraction avec un ami du ranch. */
+  attractionChosen: { game: MinigameId; friendUid: string };
   creatureEvolved: { uid: string; from: SpeciesDef };
   /** Des baies sont mûres et le joueur n'en a encore jamais cueilli. */
   harvestReady: undefined;

@@ -2,7 +2,8 @@ import { CHARACTER_INFO } from '../centre/nature';
 import { clamp } from '../core/math';
 import type { Game } from '../game';
 import type { InputController } from '../input/controller';
-import { describeActivity } from './creatures/mood';
+import { MINIGAME_INFO } from '../minigames/minigame';
+import { describeActivity, describeWish } from './creatures/mood';
 import { h, setText } from './dom';
 import { hearts, updateHearts } from './hearts';
 
@@ -28,10 +29,14 @@ export class NameTag {
     const actor = view.inspector ? undefined : world.findActor(this.input.hoveredUid);
     this.element.hidden = !actor;
     if (!actor) return;
+    const isWild = actor.visit !== null || outing !== null;
+    // Celui qui tient une attraction n'est pas à apprivoiser.
+    const attraction = outing?.attractionOf(actor.uid) ?? null;
     this.element.classList.toggle('is-rare', actor.record.variant);
-    setText(this.name, `${actor.record.variant ? '✨ ' : ''}${actor.record.nickname}${actor.visit || outing ? ' sauvage' : ''}`);
-    setText(this.activity, outing ? `${CHARACTER_INFO[actor.record.character].label}, ${describeActivity(actor)}` : describeActivity(actor));
-    updateHearts(this.gauge, actor.record.friendship, actor.visit || outing ? 'Confiance' : undefined);
+    setText(this.name, `${actor.record.variant ? '✨ ' : ''}${actor.record.nickname}${isWild && !attraction ? ' sauvage' : ''}`);
+    setText(this.activity, attraction ? `attraction : ${MINIGAME_INFO[attraction].title.toLocaleLowerCase('fr')}` : outing ? `${CHARACTER_INFO[actor.record.character].label}, ${describeActivity(actor)}` : actor.wish ? describeWish(actor.wish) : describeActivity(actor));
+    this.gauge.hidden = attraction !== null;
+    updateHearts(this.gauge, actor.record.friendship, isWild ? 'Confiance' : undefined);
 
     const { camera, canvas } = renderer;
     const { offsetWidth: width, offsetHeight: height } = this.element;

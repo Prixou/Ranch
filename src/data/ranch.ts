@@ -11,6 +11,7 @@ import {
   type GiftsConfig,
   type EmoteKind,
   type DecorPlacement,
+  type DecorScatter,
   type ExpansionDef,
   type Point,
   type RanchConfig,
@@ -56,7 +57,7 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics, file = 
   const files = map.child('tiles');
   const limits = root.child('limits');
   const house = root.child('house');
-  // Large débord permis autour de la carte, mais une faute de frappe ne doit pas semer des millions d'objets.
+  // Débord permis autour de la carte.
   const across = { min: -cols, max: cols * 2 };
   const down = { min: -rows, max: rows * 2 };
   const px = (value: number): number => value * tileSize;
@@ -91,18 +92,7 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics, file = 
       const to = isColumn ? { x, y: reader.number('toY', rows, down) } : { x: reader.number('toX', cols, across), y };
       return { item: reader.text('item', isColumn ? 'fence_side' : 'fence'), from: { x: px(from.x), y: px(from.y) }, to: { x: px(to.x), y: px(to.y) } };
     }),
-    scatter: root.children('scatter').map((reader, index) => ({
-      item: reader.text('item', ''),
-      x: px(reader.number('x', 0, across)),
-      y: px(reader.number('y', 0, down)),
-      width: px(reader.number('width', cols, { ...across, min: 0 })),
-      height: px(reader.number('height', rows, { ...down, min: 0 })),
-      spacing: px(reader.number('spacing', 2, { min: 0.25 })),
-      jitter: reader.number('jitter', 0.35, { min: 0, max: 1 }),
-      density: reader.number('density', 1, { min: 0, max: 1 }),
-      seed: reader.number('seed', index + 1, { integer: true }),
-      gaps: [],
-    })),
+    scatter: readScatter(root, cols, rows, tileSize),
     spawn: point(root.child('spawn'), cols / 2, rows / 2),
     view: point(root.child('view'), cols / 2, rows / 2),
     limits: {
@@ -139,7 +129,7 @@ function readExpansions(root: Reader, cols: number, rows: number, tileSize: numb
   const side = { x: cols, y: rows };
   const expansions: ExpansionDef[] = [];
   for (const reader of root.children('expansions')) {
-    const expansion = readExpansion(reader, tileSize);
+    const expansion = readExpansion(reader, side.x, side.y, tileSize);
     side[expansion.insert.axis] += expansion.insert.count;
     if (Math.max(side.x, side.y) * tileSize > MAX_MAP_SIDE) {
       reader.warn(`la carte dépasserait ${MAX_MAP_SIDE} pixels de côté : agrandissement ignoré, ainsi que les suivants`);
@@ -151,22 +141,40 @@ function readExpansions(root: Reader, cols: number, rows: number, tileSize: numb
 }
 
 /** Dans le fichier, les positions d'un agrandissement s'expriment sur la carte déjà agrandie. */
-function readExpansion(reader: Reader, tileSize: number): ExpansionDef {
+function readExpansion(reader: Reader, cols: number, rows: number, tileSize: number): ExpansionDef {
   const insert = reader.child('insert');
   const px = (from: Reader, key: string): number => from.number(key, 0) * tileSize;
+  const axis = insert.choice('direction', ['columns', 'rows'], 'columns') === 'columns' ? 'x' : 'y';
+  const count = insert.number('count', 8, { min: 1, max: 60, integer: true });
   return {
     name: reader.text('name', 'Nouveau terrain'),
     cost: reader.number('cost', 1500, { min: 0, max: 1e6, integer: true }),
     reputation: reader.optionalNumber('reputation', { min: 1, max: MAX_LEVEL, integer: true }),
-    insert: {
-      axis: insert.choice('direction', ['columns', 'rows'], 'columns') === 'columns' ? 'x' : 'y',
-      at: insert.number('at', 0, { min: 0, max: 1000, integer: true }),
-      count: insert.number('count', 8, { min: 1, max: 60, integer: true }),
-    },
+    insert: { axis, at: insert.number('at', 0, { min: 0, max: 1000, integer: true }), count },
     activeCreatures: reader.number('activeCreatures', 0, { min: 0, max: 200, integer: true }),
+    tiles: reader.has('layout') ? readLayout(reader, axis === 'x' ? count : cols, axis === 'x' ? rows : count) : null,
     decor: readPlacements(reader, 'decor', tileSize),
+    scatter: readScatter(reader, cols + (axis === 'x' ? count : 0), rows + (axis === 'x' ? 0 : count), tileSize),
     ponds: reader.children('ponds').map((pond) => ({ x: px(pond, 'x'), y: px(pond, 'y'), width: pond.number('width', 4, { min: 1 }) * tileSize, height: pond.number('height', 3, { min: 1 }) * tileSize })),
   };
+}
+
+function readScatter(root: Reader, cols: number, rows: number, tileSize: number): DecorScatter[] {
+  // Large débord permis autour de la carte, mais une faute de frappe ne doit pas semer des millions d'objets.
+  const across = { min: -cols, max: cols * 2 };
+  const down = { min: -rows, max: rows * 2 };
+  return root.children('scatter').map((reader, index) => ({
+    item: reader.text('item', ''),
+    x: reader.number('x', 0, across) * tileSize,
+    y: reader.number('y', 0, down) * tileSize,
+    width: reader.number('width', cols, { ...across, min: 0 }) * tileSize,
+    height: reader.number('height', rows, { ...down, min: 0 }) * tileSize,
+    spacing: reader.number('spacing', 2, { min: 0.25 }) * tileSize,
+    jitter: reader.number('jitter', 0.35, { min: 0, max: 1 }),
+    density: reader.number('density', 1, { min: 0, max: 1 }),
+    seed: reader.number('seed', index + 1, { integer: true }),
+    gaps: [],
+  }));
 }
 
 const readPlacements = (reader: Reader, key: string, tileSize: number): DecorPlacement[] =>

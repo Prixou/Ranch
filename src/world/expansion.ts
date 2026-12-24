@@ -13,12 +13,14 @@ export function newLand({ insert }: ExpansionDef, { cols, rows, tileSize }: Ranc
   return insert.axis === 'x' ? { x: middle, y: (rows * tileSize) / 2 } : { x: (cols * tileSize) / 2, y: middle };
 }
 
-function enlarge(ranch: RanchConfig, { insert, activeCreatures, decor, ponds }: ExpansionDef): RanchConfig {
-  const wider = stretch(ranch, insert.axis, Math.min(insert.at, insert.axis === 'x' ? ranch.cols - 1 : ranch.rows - 1), insert.count);
+function enlarge(ranch: RanchConfig, { insert, activeCreatures, tiles, decor, scatter, ponds }: ExpansionDef): RanchConfig {
+  const at = Math.min(insert.at, insert.axis === 'x' ? ranch.cols - 1 : ranch.rows - 1);
+  const wider = stretch(ranch, insert.axis, at, insert.count);
   return {
     ...wider,
-    tiles: wider.tiles.map((kind, index) => (ponds.some((pond) => holds(pond, index, wider)) ? 'water' : kind)),
+    tiles: wider.tiles.map((kind, index) => (ponds.some((pond) => holds(pond, index, wider)) ? 'water' : (tiles && tileOfBand(tiles, insert.axis, at, insert.count, index, wider)) || kind)),
     decor: [...wider.decor, ...decor],
+    scatter: [...wider.scatter, ...scatter],
     limits: { ...wider.limits, activeCreatures: wider.limits.activeCreatures + activeCreatures },
   };
 }
@@ -45,6 +47,14 @@ function stretch(ranch: RanchConfig, axis: Axis, at: number, count: number): Ran
     spawn: move(ranch.spawn),
     view: move(ranch.view),
   };
+}
+
+/** Sol dessiné pour la bande ajoutée ; `undefined` en dehors d'elle. */
+function tileOfBand(tiles: readonly TileKind[], axis: Axis, at: number, count: number, index: number, { cols }: RanchConfig): TileKind | undefined {
+  const [col, row] = [index % cols, Math.floor(index / cols)];
+  const depth = (axis === 'x' ? col : row) - at;
+  if (depth < 0 || depth >= count) return undefined;
+  return axis === 'x' ? tiles[row * count + depth] : tiles[depth * cols + col];
 }
 
 function insertTiles({ tiles, cols, rows }: RanchConfig, axis: Axis, at: number, count: number): TileKind[] {

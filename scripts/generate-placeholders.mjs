@@ -1031,6 +1031,68 @@ function tree(ramps = [FEUILLE], sprinkle = null) {
   return contour(image);
 }
 
+/** Le grand arbre de la forêt : un vieux géant aux branches larges, d'où pendent des lianes. */
+function greatTree(ramps = [FEUILLE], vine = FEUILLE) {
+  const image = new Raster(208, 224);
+  const bark = dye(ECORCE, [(x, y) => y - 132 - Math.abs(x - 104) * 0.25, shaded(ECORCE)]);
+  const roots = [[-1, 46, 219], [1, 46, 219], [-1, 27, 222], [1, 27, 222]].map(([side, reach, y]) => limb([104 + side * 8, 188], [104 + side * reach * 0.6, 208], [104 + side * reach, y], [11, 8, 2]));
+  const trunk = [limb([104, 96], [101, 150], [104, 214], [19, 16, 21]), limb([104, 140], [66, 122], [34, 96], [9, 8, 6]), limb([104, 140], [142, 122], [174, 96], [9, 8, 6])];
+  plush(image, [...trunk, ...roots], bark, { round: 14, melt: 5 });
+  // Écorce ridée, un nœud, et de la mousse au pied.
+  [[92, 150, 34], [98, 168, 30], [106, 146, 44], [113, 160, 36], [95, 196, 14], [110, 200, 12], [102, 122, 18]].forEach(([x, y, length], i) => image.line(x, y, x + (i % 2 ? 1 : -1), y + length, ECORCE[1]).line(x + 1, y + 2, x + 1 + (i % 2 ? 1 : -1), y + length - 4, ECORCE[3]));
+  image.ellipse(105, 172, 6.5, 8.5, ECORCE[1]).ellipse(105, 172.5, 4.6, 6.4, ECORCE[0]);
+  [[86, 208], [92, 214], [118, 212], [124, 206], [101, 217]].forEach(([x, y]) => stamp(image, x, y, ['.mm.', 'mMmm', '.mm.'], { m: HERBE[2], M: HERBE[3] }));
+  // Les lianes de derrière, puis le feuillage, puis celles de devant.
+  const hang = (x, y, length, bow = 0) => {
+    for (let i = 0; i < length; i++) {
+      const at = Math.round(x + Math.sin((i / length) * Math.PI) * bow);
+      image.rect(at - 1, y + i, 4, 1, vine[0]).rect(at, y + i, 2, 1, vine[i % 7 < 3 ? 2 : 1]);
+      if (i % 11 === 6) stamp(image, at + (i % 2 ? 2 : -4), y + i - 1, i % 2 ? ['.ll.', 'lLLd', '.dd.'] : ['.ll.', 'dLLl', '.dd.'], { l: vine[2], L: vine[3], d: vine[0] });
+    }
+    stamp(image, Math.round(x) - 2, y + length - 2, ['.ll.', 'lLLd', 'dlld', '.dd.'], { l: vine[2], L: vine[3], d: vine[0] });
+  };
+  const crown = [[36, 88, 24], [172, 88, 24], [66, 100, 24], [142, 100, 24], [104, 104, 25], [22, 62, 21], [186, 62, 21], [60, 66, 29], [148, 66, 29], [104, 70, 32], [44, 38, 25], [164, 38, 25], [82, 30, 27], [126, 30, 27], [104, 22, 21]];
+  hang(48, 104, 62, 2);
+  hang(160, 104, 56, -2);
+  crown.forEach(([x, y, radius], i) => leafMass(image, x, y, radius, i + 5, ramps[i % ramps.length]));
+  [[24, 88, 74, -2], [68, 112, 46, 2], [138, 112, 52, -2], [183, 86, 82, 2]].forEach(([x, y, length, bow]) => hang(x, y, length, bow));
+  return contour(image);
+}
+
+/** Fond du jeu de la liane : une forêt claire dans la brume, qui se raccorde à elle-même tous les 240 pixels. */
+function vineBackdrop() {
+  const [WIDTH, HEIGHT] = [240, 172];
+  const image = new Raster(WIDTH, HEIGHT);
+  const mist = rampe('#93c9a4 #a3d2aa #b5dcb1 #c7e6b9 #d6eec2');
+  // Dégradé tramé : d'une bande à l'autre, un pixel sur deux.
+  image.rect(0, 0, WIDTH, HEIGHT, (x, y) => mist[clamp(Math.floor((y / HEIGHT) * 5 + ((x + y) % 2 ? 0.22 : -0.22)), 0, 4)]);
+  const around = (draw) => [-WIDTH, 0, WIDTH].forEach(draw);
+  const trunk = (x, half, tones, lean) => around((shift) => image.fill(x + shift - half - 9, 0, x + shift + half + 9, HEIGHT, (px, py) => {
+    const flare = Math.max(0, py - HEIGHT + 26) ** 2 / 90 + Math.max(0, 26 - py) ** 2 / 140;
+    return Math.abs(px - x - shift - Math.sin(py / 38 + x) * lean) < half + flare;
+  }, (px, py) => {
+    const side = (px - x - shift - Math.sin(py / 38 + x) * lean) / half;
+    return side < -0.45 ? tones[2] : side > 0.5 ? tones[0] : (px * 5 + Math.floor(py / 7) * 3) % 11 === 0 ? tones[0] : tones[1];
+  }));
+  const puff = (points, tone) => points.forEach(([x, y, radius]) => around((shift) => image.ellipse(x + shift, y, radius, radius * 0.8, tone)));
+  [18, 74, 112, 168, 214].forEach((x, i) => trunk(x, 4 + (i % 2), ['#92c8a3', '#9ccda8', '#a9d6b0'], 2));
+  puff([[0, 166, 20], [38, 168, 16], [66, 164, 22], [104, 169, 15], [138, 165, 21], [176, 168, 17], [206, 164, 20]], '#9ccfa3');
+  puff([[30, 6, 24], [70, 0, 22], [116, 8, 23], [160, 2, 24], [204, 8, 22]], '#86bf9b');
+  // Rayons de lumière entre les troncs.
+  [[50, 26], [142, 18], [196, 22]].forEach(([x, width]) => around((shift) => image.polygon([[x + shift, 0], [x + shift + width, 0], [x + shift + width - 46, HEIGHT], [x + shift - 46, HEIGHT]], '#fffad63a')));
+  [44, 134, 192].forEach((x, i) => trunk(x, 9 - i, ['#64a07f', '#74ae8a', '#8bc09a'], 3));
+  puff([[16, 174, 22], [58, 176, 18], [96, 174, 24], [150, 176, 20], [184, 174, 18], [226, 175, 22]], '#74b08a');
+  puff([[12, 170, 9], [90, 168, 11], [156, 171, 9], [222, 170, 10]], '#86be96');
+  return image;
+}
+
+/** Plafond de feuilles du jeu de la liane : une touffe qui se répète tous les 96 pixels. */
+function vineCanopy() {
+  const image = new Raster(136, 60);
+  [[22, 26, 19], [114, 26, 19], [46, 20, 18], [90, 20, 18], [68, 28, 21], [34, 38, 14], [102, 38, 14], [68, 42, 13]].forEach(([x, y, radius], i) => leafMass(image, x, y, radius, i + 21, i % 3 === 1 ? SAPIN : FEUILLE));
+  return contour(image);
+}
+
 /** Masse de feuillage : boule à bord festonné, puis virgules de feuilles claires et sombres. */
 function leafMass(image, cx, cy, radius, seed, ramp = FEUILLE) {
   const lobes = Array.from({ length: 10 }, (_, i) => (i / 10) * TAU).map((angle) =>
@@ -2397,6 +2459,9 @@ const IMAGES = {
   'environment/forest_ground_tile.png': [64, 64, forestGroundTile],
   'environment/pine.png': [64, 92, pine],
   'environment/log.png': [44, 24, log],
+  'environment/great_tree.png': [208, 224, greatTree],
+  'environment/vine_canopy.png': [136, 60, vineCanopy],
+  'environment/vine_backdrop.png': [240, 172, vineBackdrop],
   'environment/puddle.png': [48, 14, puddle],
   'environment/decor_flower.png': [16, 16, () => flowerPatch(OBJETS.flower)],
   'environment/bench.png': [40, 28, bench],
@@ -2438,6 +2503,8 @@ const IMAGES = {
     spots.forEach(([x, y]) => stamp(image, x, y, ['.w.', 'wyw', '.w.'], { w: '#fffafa', y: MIEL[2] })))],
   'environment/seasons/tree_autumn.png': [72, 88, () => tree([ERABLE, HETRE, ERABLE, HETRE, ERABLE], () => {})],
   'environment/seasons/tree_winter.png': [72, 88, () => snowed(tree([SAPIN_GIVRE], () => {}), 2)],
+  'environment/seasons/great_tree_autumn.png': [208, 224, () => greatTree([ERABLE, HETRE, FEUILLE, HETRE, ERABLE])],
+  'environment/seasons/great_tree_winter.png': [208, 224, () => snowed(greatTree([SAPIN_GIVRE], SAPIN_GIVRE), 3)],
   'environment/seasons/bush_autumn.png': [38, 30, () => bush(HETRE, [FRAMBOISE[2], FRAMBOISE[3]])],
   'environment/seasons/bush_winter.png': [38, 30, () => snowed(bush(SAPIN_GIVRE, [FRAMBOISE[2]]), 2)],
   'environment/seasons/flower_autumn.png': [16, 16, leafPile],

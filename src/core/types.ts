@@ -218,8 +218,11 @@ export interface ExpansionDef {
   insert: { axis: 'x' | 'y'; at: number; count: number };
   /** Places gagnées dans l'enclos. */
   activeCreatures: number;
+  /** Sols de la bande ajoutée, ligne par ligne ; `null` : elle prolonge simplement ses voisines. */
+  tiles: TileKind[] | null;
   /** Positions sur la carte agrandie. */
   decor: DecorPlacement[];
+  scatter: DecorScatter[];
   ponds: Rect[];
 }
 
@@ -387,19 +390,47 @@ export interface BiomeSpecies {
   rarity: Rarity;
   /** Ne se montre que la nuit. */
   isNocturnal: boolean;
+  /** Niveau du lieu à partir duquel elle s'y installe. */
+  level: number;
+}
+
+/** Jeu installé à un endroit précis d'un lieu, que l'on fait avec un ami du ranch. */
+export interface AttractionDef {
+  game: MinigameId;
+  /** Espèce de celui qui la tient. */
+  host: string;
+  /** Niveau du lieu à partir duquel elle ouvre. */
+  level: number;
+  /** Où il se tient, sur la carte agrandie jusqu'à ce niveau. */
+  x: number;
+  y: number;
+}
+
+/** Ce qu'un lieu devient quand la réputation grandit. */
+export interface BiomeLevel {
+  /** Niveau de réputation demandé. */
+  reputation: number;
+  /** Pokémon que l'on trouve en arrivant, de `min` à `max`, et `limit` au plus en même temps quand on reste. */
+  population: { min: number; max: number; limit: number };
+  /** Ce qui change, annoncé au joueur ; vide pour le premier. */
+  news: string;
 }
 
 /** Lieu à explorer, hors du ranch. */
 export interface BiomeDef {
   id: string;
   name: string;
-  /** Niveau de réputation demandé pour s'y rendre. */
-  reputation: number;
-  /** Pokémon que l'on trouve en arrivant, de `min` à `max`, et `limit` au plus en même temps quand on reste. */
-  population: { min: number; max: number; limit: number };
+  /** Du premier au dernier ; la carte gagne un agrandissement à chaque niveau suivant. */
+  levels: BiomeLevel[];
   species: BiomeSpecies[];
+  attractions: AttractionDef[];
   /** Carte du lieu, au même format que celle du ranch. */
   place: RanchConfig;
+}
+
+/** Un lieu tel qu'il est à son niveau du moment : sa carte agrandie, et ceux qui y vivent déjà. */
+export interface Habitat extends Pick<BiomeDef, 'id' | 'name' | 'species' | 'attractions' | 'place'>, Pick<BiomeLevel, 'population'> {
+  level: number;
 }
 
 export interface GameContent {
@@ -419,7 +450,7 @@ export const QUALITIES = ['speed', 'power', 'technique', 'stamina', 'jump'] as c
 /** Qualités sportives, de 1 à 5. */
 export type Qualities = Record<(typeof QUALITIES)[number], number>;
 
-export const MINIGAMES = ['race', 'hide', 'berries'] as const;
+export const MINIGAMES = ['race', 'hide', 'berries', 'vine'] as const;
 export type MinigameId = (typeof MINIGAMES)[number];
 
 export const MEDALS = ['bronze', 'silver', 'gold'] as const;
@@ -495,6 +526,8 @@ export interface WildGroup {
   wild: WildRecord[];
   /** Dernière fois que l'on y était. */
   metAt: number;
+  /** Niveau du lieu ce jour-là. */
+  level: number;
 }
 
 /** Tout ce qui concerne le centre d'adoption, tel qu'enregistré. */
@@ -507,6 +540,8 @@ export interface CentreRecord {
   album: ConfidedRecord[];
   letters: LetterRecord[];
   medals: Partial<Record<MinigameId, Medal>>;
+  /** Meilleur score de chaque attraction. */
+  records: Partial<Record<MinigameId, number>>;
   biomes: Record<string, WildGroup>;
 }
 

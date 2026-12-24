@@ -9,7 +9,7 @@ import { button, h, longDate, setText } from '../dom';
 import { hearts, updateHearts } from '../hearts';
 import { sheetIcon, speciesPortrait } from '../images';
 import { chooseEvolution } from './evolution';
-import { describeActivity, describeEvolution, describeNeed, describeTrust } from './mood';
+import { describeActivity, describeEvolution, describeNeed, describeTrust, describeWish } from './mood';
 
 const PORTRAIT_SIZE = 80;
 const FOOD_ICON_SIZE = 32;
@@ -37,6 +37,9 @@ export class ProfileCard {
   private readonly activity = h('strong');
   private readonly need = h('span');
   private readonly mood = h('p', { class: 'profile__mood' }, this.activity, this.need);
+  /** Attraction dont il a envie, et comment y aller. */
+  private readonly wishText = h('strong');
+  private readonly wish = h('div', { class: 'profile__wish', hidden: true }, this.wishText, button('Allons-y !', () => this.grantWish(), 'button button--primary button--small'));
   private readonly gauges: Record<GaugeId, Gauge> = { happiness: new Gauge(), friendship: new Gauge(), sociability: new Gauge() };
   private readonly readiness = h('div', { class: 'profile__gauges' }, ...GAUGES.map((name) => this.gauges[name].element));
   private readonly nature = h('p', { class: 'profile__nature' });
@@ -64,6 +67,7 @@ export class ProfileCard {
       this.nickname,
       this.wild,
       h('div', { class: 'profile__head' }, this.portrait, h('div', { class: 'profile__identity' }, this.species, this.gauge, this.rare, this.advice)),
+      this.wish,
       this.mood,
       this.readiness,
       this.nature,
@@ -96,6 +100,8 @@ export class ProfileCard {
     const { record } = this;
     if (!record) return;
     const actor = this.game.world.findActor(record.uid);
+    this.wish.hidden = !actor?.wish;
+    if (actor?.wish) setText(this.wishText, `${record.nickname} ${describeWish(actor.wish)} !`);
     if (!actor?.visit) {
       setText(this.activity, describeActivity(actor));
       setText(this.need, describeNeed(this.game, record));
@@ -193,6 +199,11 @@ export class ProfileCard {
 
   private fitNickname(): void {
     this.nickname.classList.toggle('is-long', this.nickname.value.length > LONG_NICKNAME);
+  }
+
+  private grantWish(): void {
+    const actor = this.game.world.findActor(this.game.view.selectedUid);
+    if (actor?.wish) this.game.visitAttraction(actor.wish, actor.uid);
   }
 
   private pet(): void {

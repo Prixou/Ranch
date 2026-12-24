@@ -9,7 +9,7 @@ Le joueur est un humain que l'on ne voit jamais : tout se joue à la main, à la
 | Version | Contenu | État |
 | --- | --- | --- |
 | 1 | Forêt, trois mini-jeux, adoptions, jauges, dons, réputation, lettres, PC, ranch de 8 à 32 places | **faite** |
-| 2 | Niveaux 2 et 3 : forêt 2, plage, balle, trésor, liane | à venir (maison **faite**) |
+| 2 | Niveaux 2 et 3 : forêt 2, plage, balle, trésor, liane | en cours (forêt 2, liane et maison **faites**) |
 | 3 | Niveau 4 : fête foraine, plage 2, danse | à venir |
 | 4 | Niveaux 5 et 6 : montagne, grotte, forêt 3, plage 3 | à venir |
 | 5 | Niveaux 7 et 8 : neige, volcan, concours de beauté | à venir |
@@ -107,12 +107,12 @@ Chaque étoile vaut 1 point, ×2 pour un Pokémon peu courant, ×4 pour un rare.
 
 ## Les dix niveaux
 
-**Pour l'instant, seule la maison dépend du niveau** ; le reste sera ouvert ligne par ligne. Règle : **au moins un nouveau lieu, ou un lieu qui grandit, à chaque niveau**. « ✔ » : déjà programmé, à rouvrir.
+**Pour l'instant, seules la forêt 2 (avec la liane) et la maison dépendent du niveau** ; le reste sera ouvert ligne par ligne. Règle : **au moins un nouveau lieu, ou un lieu qui grandit, à chaque niveau**. « ✔ » : déjà programmé, à rouvrir.
 
 | Niveau | Points | Lieux | Nouveautés | Mini-jeux |
 | --- | --- | --- | --- | --- |
 | 1 | 0 | **Forêt 1** | Auberge, 8 places | Poursuite, cache-cache, baie perchée (faits) |
-| 2 | 10 | **Forêt 2** | Balle ✔ (rend la troisième étoile possible) | Balle, Liane |
+| 2 | 10 | **Forêt 2** (faite) | Troisième étoile possible, par le bonheur (fait) ; balle ✔ | Liane (faite), Balle |
 | 3 | 40 | **Plage 1** | **Maison et PC** (3 000 pièces, faits), 16 places ✔ (1 500) | Trésor |
 | 4 | 110 | **Fête foraine**, plage 2 | Décorations et arbres ✔, tickets, premier Charme Chroma possible | Danse, Anneaux, stands |
 | 5 | 250 | **Montagne 1**, forêt 3 | Œufs dans la maison, liens et cloche ✔ | Bras de fer |
@@ -128,15 +128,15 @@ Chaque étoile vaut 1 point, ×2 pour un Pokémon peu courant, ×4 pour un rare.
 
 | | La carte | Pokémon en arrivant | Au plus | Espèces | Ce qui s'ajoute |
 | --- | --- | --- | --- | --- | --- |
-| **1** | Celle d'aujourd'hui pour la forêt | 8 à 12 | 16 | 20 | Un nouveau mini-jeu d'amitié |
+| **1** | La carte de départ | 8 à 12 | 16 | 20 | Un nouveau mini-jeu d'amitié |
 | **2** | Un passage s'ouvre vers une nouvelle partie | 10 à 14 | 20 | environ 28 | L'**attraction** du lieu |
 | **3** | Un dernier coin, plus secret | 12 à 16 | 24 | environ 36 | De nouveaux rares, l'attraction en difficile |
 
-Les raretés ne changent pas (80 / 17 / 3) : plus de monde fait simplement croiser plus de rares. Nombres à ajuster en jouant.
+Les raretés ne changent pas (80 / 17 / 3) : plus de monde fait simplement croiser plus de rares. Nombres à ajuster en jouant, dans le fichier du biome (`levels`). À la première visite d'un lieu qui vient de grandir, au moins quatre nouveaux venus sont déjà là.
 
 | Lieu | 1 | 2 | 3 |
 | --- | --- | --- | --- |
-| Forêt | Clairière et mare | Le grand arbre et ses lianes | Le bois ancien, dans la brume |
+| Forêt | Clairière et mare (fait) | Le grand arbre et ses lianes (fait) | Le bois ancien, dans la brume |
 | Plage | Le sable et les rochers | Le ponton et les îlots | Le récif, à marée basse |
 | Montagne | Les alpages | Le col et l'éboulis | Le sommet |
 | Grotte | L'entrée | Le lac souterrain | La salle des cristaux |
@@ -162,12 +162,16 @@ Deux familles, comme dans PokéPark : ceux qui servent à **devenir amis**, choi
 
 | Attraction | Lieu | Principe | Inspirée de |
 | --- | --- | --- | --- |
-| Liane | Forêt 2 | Prendre de l'élan, lâcher au bon moment, aller loin | Venusaur's Vine Swing, Tangrowth's Swing-Along |
+| Liane (faite) | Forêt 2 | Prendre de l'élan, lâcher au bon moment, aller loin | Venusaur's Vine Swing, Tangrowth's Swing-Along |
 | Anneaux | Plage 2 | Voler dans des anneaux qui valent plus ou moins de points | Pelipper's Circle Circuit |
 | Casse-rochers | Montagne 2 | Frapper les rochers qui arrivent, enchaîner les coups parfaits | Blaziken's Boulder Bash |
 | Casse-briques | Grotte 2 | Renvoyer la balle pour briser les panneaux | Bastiodon's Panel Crush |
 | Glissade | Neige 2 | Descendre la piste au plus vite | Empoleon's Snow Slide |
 | Ring | Volcan 2 | Pousser les autres hors du cercle | Rhyperior's Bumper Burn |
+
+**Liane** : l'ami se balance, un seul geste pour lâcher. 45 secondes, une baie attrapée en vol en rend 2. Une chute coûte un peu plus d'une seconde. Le Saut porte plus loin, la Technique agrandit la prise. Médailles à 6, 14 et 24 lianes. L'attraction se rejoue sans limite, ne donne ni pièces ni réputation, mais du **bonheur** : 3, puis 6, 9 et 12 selon la médaille. Réglages : `src/minigames/vine.ts`, `JOY` dans `src/game.ts`.
+
+**Envies** : au ranch, un pensionnaire à la fois porte un point d'exclamation, « X veut faire de la liane ! ». Seules les attractions débloquées comptent, et toute nouvelle attraction s'y ajoute d'elle-même. Une envie toutes les 1 à 2 minutes et demie, qui passe au bout de 5 ; y répondre double le bonheur gagné. Réglages : `src/world/wishes.ts`.
 
 **Stands de la fête foraine** : tir aux ballons (Rayquaza's Balloon Panic, Rotom's Spooky Shoot-'em-Up), grand gâteau (Cake Contraption, PokéPark 2), piste de danse (Dance Inferno, PokéPark 2). Les tickets s'achètent en pièces : l'argent aura enfin un usage après la maison. **Pokéathlon** : haies et course de relais (Absol's Hurdle Bounce, Bulbasaur's Daring Dash).
 

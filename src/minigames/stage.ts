@@ -23,6 +23,8 @@ export interface CreaturePose {
   facing?: number;
   time: number;
   alpha?: number;
+  /** Inclinaison autour du sommet de la tête, en radians : il pend à quelque chose. */
+  angle?: number;
   /** Ne montre que ce qui dépasse de ce cadre. */
   clip?: Rect;
 }
@@ -91,7 +93,8 @@ export class Stage {
     const { context, width, height } = this;
     const tile = this.sprites.tile('ground', this.tiles);
     this.pattern ??= tile && context.createPattern(tile.bitmap, 'repeat');
-    const shift = this.snap(left % (tile?.width ?? 1));
+    const side = tile?.width ?? 1;
+    const shift = this.snap(((left % side) + side) % side);
     const drop = this.snap(down % (tile?.height ?? 1));
     context.save();
     context.translate(-shift, drop);
@@ -135,7 +138,7 @@ export class Stage {
     return { width: sheet.visibleArea.width * scale, height: sheet.visibleArea.height * scale };
   }
 
-  creature({ species, variant, x, y, z = 0, state = 'idle', facing = FACING.down, time, alpha = 1, clip }: CreaturePose): void {
+  creature({ species, variant, x, y, z = 0, state = 'idle', facing = FACING.down, time, alpha = 1, angle = 0, clip }: CreaturePose): void {
     const { context } = this;
     const direction = DIRECTIONS[facing] ?? 'down';
     const { sheet, motion } = this.sprites.animation(species, state, variant, direction);
@@ -154,6 +157,12 @@ export class Stage {
       context.beginPath();
       context.rect(clip.x, clip.y, clip.width, clip.height);
       context.clip();
+    }
+    if (angle !== 0) {
+      const head = this.snap(y - z - sheet.visibleArea.height * scale);
+      context.translate(this.snap(x), head);
+      context.rotate(angle);
+      context.translate(-this.snap(x), -head);
     }
     if (isFlipped) {
       context.translate(left * 2 + width, 0);

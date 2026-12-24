@@ -33,6 +33,7 @@ export class Centre {
   album: ConfidedRecord[] = [];
   letters: LetterRecord[] = [];
   medals: Partial<Record<MinigameId, Medal>> = {};
+  records: Partial<Record<MinigameId, number>> = {};
   biomes: Record<string, WildGroup> = {};
   /** Saison en cours, que l’on verra sur les photos reçues. */
   season: string | null = null;
@@ -41,13 +42,13 @@ export class Centre {
   constructor(private readonly events: EventBus<GameEvents>) {}
 
   restore(saved: CentreRecord | null): void {
-    const { money = 0, hasHouse = false, reputation = 0, requests = [], album = [], letters = [], medals = {}, biomes = {} } = saved ?? {};
-    Object.assign(this, structuredClone({ money, hasHouse, reputation, requests, album, letters, medals, biomes }));
+    const { money = 0, hasHouse = false, reputation = 0, requests = [], album = [], letters = [], medals = {}, records = {}, biomes = {} } = saved ?? {};
+    Object.assign(this, structuredClone({ money, hasHouse, reputation, requests, album, letters, medals, records, biomes }));
   }
 
   snapshot(): CentreRecord {
-    const { money, hasHouse, reputation, requests, album, letters, medals, biomes } = this;
-    return { money, hasHouse, reputation, requests, album, letters, medals, biomes };
+    const { money, hasHouse, reputation, requests, album, letters, medals, records, biomes } = this;
+    return { money, hasHouse, reputation, requests, album, letters, medals, records, biomes };
   }
 
   get level(): number {
@@ -119,12 +120,24 @@ export class Centre {
 
   /** Note une médaille ; l'or rapporte quelques pièces, renvoyées. */
   award(game: MinigameId, medal: Medal, difficulty: number): number {
-    const best = this.medals[game];
-    if (!best || MEDALS.indexOf(medal) > MEDALS.indexOf(best)) this.medals[game] = medal;
+    this.keepMedal(game, medal);
     const reward = medal === 'gold' ? GOLD_REWARD + (difficulty - 1) * 10 : 0;
     this.money += reward;
     this.changed();
     return reward;
+  }
+
+  /** Note une partie d'attraction, que l'on peut rejouer autant qu'on veut : ni pièces ni réputation. Vrai si le record tombe. */
+  score(game: MinigameId, medal: Medal | null, points: number): boolean {
+    if (medal) this.keepMedal(game, medal);
+    const isRecord = points > (this.records[game] ?? 0);
+    if (isRecord) this.records[game] = points;
+    return isRecord;
+  }
+
+  private keepMedal(game: MinigameId, medal: Medal): void {
+    const best = this.medals[game];
+    if (!best || MEDALS.indexOf(medal) > MEDALS.indexOf(best)) this.medals[game] = medal;
   }
 
   // ── Lettres ────────────────────────────────────────────────────────────────

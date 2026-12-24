@@ -130,7 +130,7 @@ export class CentrePanel {
         criterion(wished, ''),
         criterion(`Caractère ${label}`, characters.map((character) => CHARACTER_INFO[character].label).join(', ')),
         // La troisième étoile se montre dès le début, même avant d'avoir de quoi la gagner.
-        criterion(gauge === 'happiness' ? 'Bonheur bien rempli' : `${GAUGE_LABEL[gauge]} bien remplie`, sources.map((feature) => FEATURE_INFO[feature].short).join(', ') || 'pas encore possible', sources.length === 0),
+        criterion(gauge === 'happiness' ? 'Bonheur bien rempli' : `${GAUGE_LABEL[gauge]} bien remplie`, sources.join(', ') || 'pas encore possible', sources.length === 0),
       ),
       h(
         'div',

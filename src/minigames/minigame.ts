@@ -1,4 +1,5 @@
-import type { CreatureRecord, GameContent, ItemDef, Medal, MinigameId, Point, SoundId, SpeciesDef } from '../core/types';
+import { MEDALS } from '../core/types';
+import type { CreatureRecord, GameContent, ItemDef, Medal, MinigameId, Point, Qualities, SoundId, SpeciesDef } from '../core/types';
 import type { Stage } from './stage';
 
 export interface Player {
@@ -25,6 +26,8 @@ export interface Outcome {
   summary: string;
   /** Baies ramassées, à mettre au panier du ranch. */
   berries?: number;
+  /** Score d'une attraction, pour battre son record. */
+  points?: number;
 }
 
 /** Une partie en cours. Tout se joue à la main : la souris ou un doigt, jamais un personnage. */
@@ -51,7 +54,10 @@ export interface MinigameInfo {
   /** Le but, en une phrase. */
   goal: string;
   rules: readonly string[];
-  needsFriend: boolean;
+  /** Pour les jeux qui demandent un ami du ranch : à qui l'on fait appel, et les qualités qui l'aident. */
+  friend: { question: string; missing: string; qualities: readonly (keyof Qualities)[] } | null;
+  /** Pour une attraction : ce dont un Pokémon a envie (« veut … »), ce que l'on compte, et combien il en faut pour chaque médaille. */
+  attraction?: { wish: string; unit: string; medalAt: Record<Medal, number> };
 }
 
 export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
@@ -59,19 +65,26 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
     title: 'Poursuite',
     goal: 'Rattrapez-le avant qu’il n’atteigne la forêt.',
     rules: ['Changez de couloir : votre ami suit la souris, ou glissez le doigt à gauche et à droite (ou les flèches).', 'Évitez les obstacles et ramassez les baies pour accélérer.', 'Juste derrière lui, touchez l’écran ou cliquez (ou Espace) pour bondir et l’attraper.'],
-    needsFriend: true,
+    friend: { question: 'Qui courra pour vous ?', missing: 'Il faut un ami au ranch pour courir. Jouez d’abord avec un Pokémon d’un autre caractère.', qualities: ['speed', 'jump'] },
   },
   hide: {
     title: 'Cache-cache',
     goal: 'Attrapez-le jusqu’à trois fois avant la fin du temps.',
     rules: ['Suivez ses traces en faisant glisser la carte, puis touchez la cachette où ça bouge.', 'Il s’enfuit : touchez-le pendant qu’il court !', 'Trop tard ? Touchez la cachette où il vient d’entrer, et il repart. Une prise suffit pour gagner.'],
-    needsFriend: false,
+    friend: null,
   },
   berries: {
     title: 'Baie perchée',
     goal: 'Attrapez un maximum de baies dans le panier.',
     rules: ['Une baie qui tremble va tomber : glissez le panier dessous.', 'Laissez tomber les pommes de pin !', 'Vos baies vont au panier du ranch, pour le décorer.'],
-    needsFriend: false,
+    friend: null,
+  },
+  vine: {
+    title: 'Liane',
+    goal: 'Volez de liane en liane, le plus loin possible.',
+    rules: ['Votre ami se balance tout seul. Touchez l’écran, cliquez ou appuyez sur Espace pour lâcher la liane.', 'Lâchez quand il s’élance vers l’avant : il s’envole et attrape la suivante.', 'S’il tombe, il remonte, mais le temps passe. Une baie attrapée au vol en redonne un peu.'],
+    friend: { question: 'Qui se balancera ?', missing: 'Il faut un ami au ranch pour se balancer.', qualities: ['jump', 'technique'] },
+    attraction: { wish: 'faire de la liane', unit: 'liane', medalAt: { bronze: 6, silver: 14, gold: 24 } },
   },
 };
 
@@ -86,6 +99,12 @@ export function drawSignal(stage: Stage, elapsed: number, y: number): void {
     const age = (elapsed - READY_TIME) / GO_TIME;
     stage.text('Partez !', stage.width / 2, y - age * 10, { size: 44 + age * 6, color: '#ffe873', alpha: 1 - age ** 3 });
   }
+}
+
+/** Médaille que vaut un score à une attraction. */
+export function medalFor(game: MinigameId, points: number): Medal | null {
+  const needed = MINIGAME_INFO[game].attraction?.medalAt;
+  return (needed && [...MEDALS].reverse().find((medal) => points >= needed[medal])) ?? null;
 }
 
 export const MEDAL_LABEL: Record<Medal, string> = { bronze: 'Médaille de bronze', silver: 'Médaille d’argent', gold: 'Médaille d’or' };

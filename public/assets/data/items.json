@@ -82,6 +82,9 @@
       "use": { "action": "shelter" } },
     { "id": "pine", "name": "Sapin", "file": "environment/pine.png", "seasonal": { "winter": "environment/seasons/pine_winter.png" }, "scale": 1, "offsetY": 0, "shadowRadius": 19, "collider": { "width": 16, "height": 8 }, "cost": 12, "reputation": 2,
       "use": { "action": "shelter" } },
+    { "id": "great_tree", "name": "Grand arbre", "file": "environment/great_tree.png", "seasonal": { "autumn": "environment/seasons/great_tree_autumn.png", "winter": "environment/seasons/great_tree_winter.png" }, "scale": 1, "offsetY": 0, "shadowRadius": 46, "collider": { "width": 84, "height": 20 } },
+    { "id": "vine_backdrop", "name": "Fond de forêt", "file": "environment/vine_backdrop.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
+    { "id": "vine_canopy", "name": "Plafond de feuilles", "file": "environment/vine_canopy.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "puddle", "name": "Flaque de boue", "file": "environment/puddle.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "log", "name": "Souche couchée", "file": "environment/log.png", "seasonal": { "winter": "environment/seasons/log_winter.png" }, "scale": 1, "offsetY": 0, "shadowRadius": 16, "collider": { "width": 34, "height": 8 }, "use": { "action": "sit", "types": ["Normal", "Insecte"], "spots": [{ "x": 0, "z": 12 }] } }
   ]

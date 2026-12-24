@@ -4,10 +4,11 @@ import { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { chance, createUid, distance, randomBetween } from '../core/math';
 import { CHARACTERS, RARITIES } from '../core/types';
-import type { BiomeDef, BiomeSpecies, CreatureRecord, GameContent, Medal, Point, Rarity, WildGroup, WildRecord } from '../core/types';
+import type { AttractionDef, BiomeSpecies, CreatureRecord, GameContent, Habitat, Medal, MinigameId, Point, Rarity, WildGroup, WildRecord } from '../core/types';
 import { contentOf } from '../data/biomes';
 import type { Diagnostics } from '../data/diagnostics';
 import { CLEAN_VIEW, Renderer } from '../render/renderer';
+import { Actor } from '../world/actor';
 import type { DayClock } from '../world/clock';
 import type { Sky } from '../world/sky';
 import { World } from '../world/world';
@@ -36,6 +37,8 @@ const GRACE_MS = 5 * MINUTE;
 /** Au-delà, une absence plus longue ne change plus rien : tout le monde s'est déjà renouvelé. */
 const MAX_CATCH_UP_MS = 120 * MINUTE;
 const ELBOW_ROOM = 70;
+/** Nouveaux venus que l'on découvre au moins quand un lieu vient de grandir. */
+const NEWCOMERS = 4;
 
 /** Une sortie dans un biome : un petit monde à part, le temps de la promenade. */
 export class Outing {
@@ -54,7 +57,7 @@ export class Outing {
   private guest: string | null = null;
 
   constructor(
-    readonly biome: BiomeDef,
+    readonly biome: Habitat,
     private readonly content: GameContent,
     private readonly sprites: SpriteBank,
     events: EventBus<GameEvents>,
@@ -85,6 +88,7 @@ export class Outing {
     this.renderer.camera.centerOn(biome.place.view);
     this.wasNight = clock.isNight;
     this.crowd = Math.floor(randomBetween(biome.population.min, biome.population.max + 1));
+    for (const attraction of biome.attractions) this.installHost(attraction);
     this.settle(group);
     this.nextArrival = randomBetween(...this.pace);
   }
@@ -125,6 +129,16 @@ export class Outing {
 
   find(uid: string): WildRecord | undefined {
     return this.wild.find(({ creature }) => creature.uid === uid);
+  }
+
+  /** Celui qui tient cette attraction. */
+  hostOf(game: MinigameId): Actor | undefined {
+    return this.world.hosts.find(({ wish }) => wish === game);
+  }
+
+  /** Attraction que tient ce Pokémon ; `null` si c'est un simple habitant. */
+  attractionOf(uid: string): MinigameId | null {
+    return this.world.hosts.find((host) => host.uid === uid)?.wish ?? null;
   }
 
   rarityOf(speciesId: string): Rarity {
@@ -174,7 +188,7 @@ export class Outing {
 
   snapshot(): WildGroup {
     for (const { record, x, y } of this.world.actors) record.position = { x: Math.round(x), y: Math.round(y) };
-    return { wild: this.wild, metAt: Date.now() };
+    return { wild: this.wild, metAt: Date.now(), level: this.biome.level };
   }
 
   // ── Peuplement ─────────────────────────────────────────────────────────────
@@ -202,6 +216,11 @@ export class Outing {
       }
     }
     const free = Math.max(0, this.crowd - this.world.actors.length);
+    if (group.level < this.biome.level) {
+      // Le lieu vient de grandir : de nouvelles espèces s'y sont déjà installées.
+      for (let i = 0; i < Math.max(NEWCOMERS, free); i++) this.arrive(this.draw(this.biome.level), { leavesAt: now + Math.max(GRACE_MS, Math.random() * STAY_MS[1]) });
+      return;
+    }
     while (freedAt.length < free) freedAt.push(group.metAt);
     for (const since of freedAt.slice(0, free)) {
       const leavesAt = this.replay(since, now);
@@ -236,13 +255,22 @@ export class Outing {
     return !isNocturnal || this.wasNight;
   }
 
-  /** Tire une rareté, puis l'une de ses espèces dehors à cette heure : ni l'heure, ni le temps qu'il fait, ni les doublons ne changent la part des rares. */
-  private draw(): BiomeSpecies | undefined {
-    const around = this.biome.species.filter((kind) => this.isAround(kind) && this.content.species.has(kind.id));
+  /** Tire une rareté, puis l'une de ses espèces dehors à cette heure : ni l'heure, ni le temps qu'il fait, ni les doublons ne changent la part des rares. `since` : seulement celles arrivées à ce niveau du lieu. */
+  private draw(since = 1): BiomeSpecies | undefined {
+    const around = this.biome.species.filter((kind) => kind.level >= since && this.isAround(kind) && this.content.species.has(kind.id));
     const rarity = weighted(RARITIES.filter((name) => around.some((kind) => kind.rarity === name)), (name) => RARITY_ODDS[name]);
     // Déjà croisée dans le coin : on préfère varier.
     const isHere = ({ id }: BiomeSpecies): boolean => this.world.actors.some(({ record }) => record.speciesId === id);
     return weighted(around.filter((kind) => kind.rarity === rarity), (kind) => this.appealOf(kind.id) * (kind.isNocturnal ? NIGHT_BOOST : 1) * (isHere(kind) ? 0.25 : 1));
+  }
+
+  /** Il reste à sa place, attendant qu'on vienne jouer : ce n'est pas un sauvage à apprivoiser. */
+  private installHost({ game, host, x, y }: AttractionDef): void {
+    const species = this.content.species.get(host);
+    if (!species) return;
+    void this.sprites.whenReady(species, false);
+    const record: CreatureRecord = { uid: createUid('h'), speciesId: host, nickname: species.name, variant: false, friendship: 0, treats: { day: 0, count: 0 }, energy: 1, ...newNature(), location: 'active', position: { x, y }, adoptedAt: 0 };
+    this.world.hosts.push(Object.assign(new Actor(record, species), { x, y, wish: game }));
   }
 
   private appealOf(speciesId: string): number {

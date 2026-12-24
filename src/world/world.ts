@@ -22,6 +22,7 @@ import { GRAVITY, launchTowards, stepBody, type Body, type Material } from './ph
 import { Sky } from './sky';
 import { Terrain } from './terrain';
 import { PETTABLE_TRUST, Visitors } from './visitors';
+import { Wishes } from './wishes';
 import { Food, FOOD_BITES, Toy, type DecorInstance, type Emote } from './things';
 
 const FOOD_MATERIAL: Material = { bounce: 0.42, friction: 6, carry: 18 };
@@ -52,6 +53,8 @@ export class World {
   readonly actors: Actor[] = [];
   /** Joueur de cache-cache : on le dessine quand il se montre, mais il ne vit plus sa vie. */
   hider: Actor | null = null;
+  /** Ceux qui tiennent une attraction : on peut leur parler, mais ils ne bougent pas de leur place. */
+  readonly hosts: Actor[] = [];
   /** Il détale : un viseur le désigne au joueur. */
   isHunted = false;
   /** Traces qu'il laisse au sol. */
@@ -66,6 +69,7 @@ export class World {
   readonly garden: Garden;
   readonly gifts: Gifts;
   readonly sky: Sky;
+  readonly wishes = new Wishes(this);
   /** Endroit que regarde le joueur, si on le connaît : ses meilleures amies viennent l'y rejoindre. */
   attention: Point | null = null;
   /** Nouveautés déjà obtenues par le joueur ; les autres n'ont encore aucun effet. */
@@ -156,6 +160,8 @@ export class World {
     this.nursery.update(dt);
     this.garden.update(dt, dt * this.sky.growth);
     this.gifts.update(dt);
+    this.wishes.update(dt);
+    for (const host of this.hosts) host.animate(dt, 0);
     if (this.bellCall && this.time > this.bellCall.endsAt + 3) this.bellCall = null;
   }
 
@@ -205,6 +211,7 @@ export class World {
     this.visitors.reset();
     this.nursery.reset();
     this.gifts.reset();
+    this.wishes.reset();
   }
 
   /** Un simple geste tendre : il ne remplit aucune jauge. */
@@ -305,13 +312,13 @@ export class World {
   }
 
   findActor(uid: string | null): Actor | undefined {
-    return this.actors.find((actor) => actor.uid === uid);
+    return this.actors.find((actor) => actor.uid === uid) ?? this.hosts.find((host) => host.uid === uid);
   }
 
   /** Créature sous un point du monde ; la plus proche de l'écran l'emporte. */
   actorAt(point: Point, tolerance = 0): Actor | null {
     let found: Actor | null = null;
-    for (const actor of this.actors) {
+    for (const actor of [...this.actors, ...this.hosts]) {
       const radius = actor.species.hitboxRadius;
       const center = { x: actor.x, y: actor.y - actor.z - radius };
       if (distance(point, center) <= radius + tolerance && (!found || actor.y > found.y)) found = actor;

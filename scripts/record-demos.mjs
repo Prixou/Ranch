@@ -1,6 +1,6 @@
 /**
  * Filme une partie de chaque mini-jeu pour l'écran « Comment jouer » :
- *   npm run dev -- --port 4310   puis   node scripts/record-demos.mjs [hide|race|berries]
+ *   npm run dev -- --port 4310   puis   node scripts/record-demos.mjs [hide|race|berries|vine]
  * À relancer quand un mini-jeu change d'allure. Demande Playwright et ffmpeg.
  * Là où GitHub est bloqué : RANCH_PACKS=dossier des paquets de scripts/pack-sprites.py, et `--mode page` pour Vite.
  */
@@ -16,10 +16,10 @@ const [WIDTH, HEIGHT] = [220, 230];
 const ZOOM = 2;
 const FPS = 12.5;
 const MAX_SECONDS = 18;
-const GAMES = process.argv[2] ? [process.argv[2]] : ['hide', 'race', 'berries'];
+const GAMES = process.argv[2] ? [process.argv[2]] : ['hide', 'race', 'berries', 'vine'];
 
 /** Qui joue : le sauvage, et l'ami qui court pour la poursuite. */
-const WILD = { hide: 'pokemon_0133', race: 'pokemon_0133', berries: 'pokemon_0010' };
+const WILD = { hide: 'pokemon_0133', race: 'pokemon_0133', berries: 'pokemon_0010', vine: 'pokemon_0010' };
 const FRIEND = 'pokemon_0025';
 
 /** Dans la page : le temps n'avance qu'à la demande, pour un film régulier. */
@@ -40,25 +40,28 @@ function holdTime() {
 /** Dans la page : prépare la partie. */
 async function prepare({ id, friend }) {
   const { ranch } = window;
-  ranch.changeSettings({ learnedGames: ['hide', 'race', 'berries'], sandbox: true });
+  ranch.changeSettings({ learnedGames: ['hide', 'race', 'berries', 'vine'], sandbox: true });
   ranch.adopt(friend, false);
   ranch.changeSettings({ sandbox: false });
+  // Au niveau 2, le grand arbre et ses lianes sont là.
+  if (id === 'vine') ranch.centre.reputation = 12;
   ranch.explore(ranch.content.biomes[0]);
   const { outing } = ranch;
   const encounter = outing.wild[0];
   for (const { creature } of outing.wild.slice(1)) outing.leave(creature.uid);
-  Object.assign(encounter.creature, { character: { race: 'fast', hide: 'shy', berries: 'greedy' }[id], variant: false });
-  const file = { race: 'chase', berries: 'berries' }[id];
+  Object.assign(encounter.creature, { character: { race: 'fast', hide: 'shy', berries: 'greedy', vine: 'playful' }[id], variant: false });
+  const file = { race: 'chase', berries: 'berries', vine: 'vine' }[id];
   if (file) {
     const module = await import(`/src/minigames/${file}.ts`);
-    const { prototype } = module.Chase ?? module.BerryCatch;
+    const { prototype } = module.Chase ?? module.BerryCatch ?? module.VineSwing;
     const { update } = prototype;
     prototype.update = function (dt) {
       window.minigame = this;
       return update.call(this, dt);
     };
   }
-  ranch.events.emit('wildApproached', { uid: encounter.creature.uid });
+  if (id === 'vine') ranch.events.emit('attractionChosen', { game: 'vine', friendUid: ranch.roster.all[0].uid });
+  else ranch.events.emit('wildApproached', { uid: encounter.creature.uid });
 }
 
 /** Dans la page : joue une image, et renvoie ce que l'on voit avec le pointeur, ou `null` à la fin. */
@@ -142,7 +145,19 @@ function film({ id, width, height, zoom, milliseconds }) {
     const game = window.minigame;
     if (!game) return 'skip';
     const middle = width / 2;
-    if (id === 'berries') {
+    if (id === 'vine') {
+      glide(middle + 34, height - 46, 0.2);
+      // À la cinquième liane, il lâche trop tard : on voit la chute, puis il repart.
+      const isClumsy = game.best === 4 && !state.hasFallen;
+      const isTime = isClumsy ? game.spin > 0 && game.angle > 1.02 : game.isGoodTime && game.angle > 0.62;
+      if (game.phase === 'landed') state.hasFallen = true;
+      if (isTime && state.wait <= 0 && game.phase === 'swinging') {
+        touch();
+        state.wait = 0.3;
+        game.press();
+      }
+      isDone = game.best >= 8 && game.phaseTime > 0.3;
+    } else if (id === 'berries') {
       const next = game.fruits.filter(({ berry, state: at, delay }) => berry && at !== 'gone' && at !== 'bouncing' && delay <= 0).sort((a, b) => b.y - a.y)[0];
       const cone = game.fruits.find(({ berry, state: at, delay, y }) => !berry && at !== 'gone' && delay <= 0 && y > 90);
       let target = next ? middle + next.x : state.x;
@@ -212,7 +227,7 @@ await Promise.all(GAMES.map(async (id) => {
   const page = await browser.newPage({ viewport: { width: WIDTH * ZOOM, height: HEIGHT * ZOOM } });
   page.on('pageerror', (error) => console.log(id, error.message));
   await page.addInitScript(holdTime);
-  await page.addInitScript(`{ let seed = ${{ hide: 11, race: 5, berries: 3 }[id]}; Math.random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }`);
+  await page.addInitScript(`{ let seed = ${{ hide: 11, race: 5, berries: 3, vine: 8 }[id]}; Math.random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }`);
   if (process.env.RANCH_PACKS) await page.route('**/packs/*.json*', (route) => route.fulfill({ path: join(process.env.RANCH_PACKS, basename(new URL(route.request().url()).pathname)), contentType: 'application/json' }));
   await page.route('**/data/biome_forest.json*', async (route) => {
     const json = await (await route.fetch()).json();

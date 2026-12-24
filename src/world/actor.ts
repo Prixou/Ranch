@@ -1,4 +1,4 @@
-import type { AnimState, CreatureRecord, Direction, Point, SpeciesDef } from '../core/types';
+import type { AnimState, CreatureRecord, Direction, MinigameId, Point, SpeciesDef } from '../core/types';
 import { pmdDirectionFromVector } from '../assets/pmd';
 import type { Leisure } from '../ai/leisure';
 import type { StateId } from '../ai/states';
@@ -52,6 +52,8 @@ export class Actor implements Body {
   soaring = false;
   /** Renseigné tant que la créature est un visiteur sauvage. */
   visit: Visit | null = null;
+  /** Attraction dont elle a envie, ou qu'elle tient : un point d'exclamation la signale. */
+  wish: MinigameId | null = null;
   /** Forme qu'elle s'apprête à prendre ; son évolution commence dès qu'elle a les pattes au sol. */
   evolvesInto: SpeciesDef | null = null;
   /** Décoration dont elle profite, ou vers laquelle elle se dirige. */

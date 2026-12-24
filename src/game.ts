@@ -7,12 +7,14 @@ import { EventBus } from './core/events';
 import type { GameEvents, ToastTone } from './core/gameEvents';
 import { chance, createUid, distance, pick } from './core/math';
 import { enumerate, plural } from './core/text';
-import { FEATURES, RARITIES, type BiomeDef, type CreatureLocation, type CreatureRecord, type DecorDef, type DecorRecord, type ExpansionDef, type Feature, type FoodDef, type GameContent, type Gauge, type Point, type Rarity, type SpeciesDef, type ToyDef, type WildRecord } from './core/types';
+import { FEATURES, RARITIES, type AttractionDef, type BiomeDef, type CreatureLocation, type CreatureRecord, type DecorDef, type DecorRecord, type ExpansionDef, type Feature, type FoodDef, type GameContent, type Gauge, type Medal, type MinigameId, type Point, type Rarity, type SpeciesDef, type ToyDef, type WildRecord } from './core/types';
 import { FEATURE_INFO } from './centre/reputation';
+import { habitatOf } from './data/biomes';
 import { loadContent } from './data/content';
 import { Diagnostics } from './data/diagnostics';
 import { ancestry, evolutionsOf } from './data/lineage';
 import { unknownSpecies } from './data/species';
+import { MINIGAME_INFO } from './minigames/minigame';
 import { Outing } from './outing/outing';
 import { Renderer, type ViewState } from './render/renderer';
 import { Album } from './save/album';
@@ -31,6 +33,8 @@ const AUTOSAVE_INTERVAL_MS = 10_000;
 export const LURE_PRICE = 1;
 /** Un visiteur apprivoisé commence sa vie au ranch avec un cœur. */
 const WELCOME_FRIENDSHIP = 20;
+/** Bonheur que donne une partie d'attraction, selon la médaille. */
+const JOY: Record<Medal | 'none', number> = { none: 3, bronze: 6, silver: 9, gold: 12 };
 /** Un petit né au ranch connaît déjà tout le monde. */
 const NEWBORN_FRIENDSHIP = 40;
 
@@ -53,6 +57,8 @@ export class Game {
   /** Biome où se promène le joueur ; `null` au ranch. */
   outing: Outing | null = null;
   private leftRanchAt = 0;
+  /** Niveau de chaque lieu, tel que le joueur le connaît. */
+  private readonly knownLevels = new Map<string, number>();
   /** Photos du navigateur, communes à toutes les parties. */
   readonly album = new Album();
   readonly world: World;
@@ -100,12 +106,14 @@ export class Game {
     this.watchGarden();
     this.watchGifts();
     this.watchSky();
-    // Un niveau gagné peut apporter une nouveauté : la barre d'outils se met à jour.
+    // Un niveau gagné peut apporter une nouveauté ou agrandir un lieu : la barre d'outils se met à jour.
     events.on('centreChanged', () => {
       const gained = FEATURES.filter((feature) => this.has(feature) && !this.world.unlocked.has(feature));
-      if (gained.length === 0) return;
+      const grown = this.content.biomes.filter((biome) => this.levelOf(biome) > (this.knownLevels.get(biome.id) ?? 0));
+      if (gained.length + grown.length === 0) return;
       this.applySettings();
       for (const feature of gained) this.toast(FEATURE_INFO[feature].news, 'rare');
+      for (const biome of grown) this.toast(this.newsOf(biome), 'rare');
     });
     const save = this.storage.read();
     this.unreadableSave = this.storage.unreadable;
@@ -186,13 +194,51 @@ export class Game {
     return this.has('decor') || this.pokedex.hasFamiliar;
   }
 
+  /** Niveau d'un lieu, qui suit la réputation ; 0 tant qu'il est fermé. */
+  levelOf({ levels }: BiomeDef): number {
+    return levels.filter((level) => this.isOpen(level)).length;
+  }
+
+  private newsOf(biome: BiomeDef): string {
+    return biome.levels[this.levelOf(biome) - 1]?.news || `Un nouveau lieu à explorer : ${biome.name} !`;
+  }
+
+  /** Attractions ouvertes, chacune avec le lieu où elle se trouve. */
+  get attractions(): { biome: BiomeDef; attraction: AttractionDef }[] {
+    return this.content.biomes.flatMap((biome) => biome.attractions.filter(({ level }) => level <= this.levelOf(biome)).map((attraction) => ({ biome, attraction })));
+  }
+
+  /** Emmène un ami du ranch droit à une attraction. */
+  visitAttraction(game: MinigameId, friendUid: string): void {
+    const place = this.attractions.find(({ attraction }) => attraction.game === game);
+    if (!place || this.outing) return;
+    this.explore(place.biome);
+    this.events.emit('attractionChosen', { game, friendUid });
+  }
+
+  /** Fin d'une partie : l'ami qui a joué est plus heureux, deux fois plus s'il en avait envie. */
+  enjoyAttraction(game: MinigameId, friendUid: string, medal: Medal | null, points: number): { happiness: number; hadWish: boolean; isRecord: boolean } {
+    const isRecord = this.centre.score(game, medal, points);
+    const actor = this.world.findActor(friendUid);
+    if (!actor) return { happiness: 0, hadWish: false, isRecord };
+    const hadWish = actor.wish === game;
+    const before = actor.record.happiness;
+    this.world.nurture(actor, { happiness: JOY[medal ?? 'none'] * (hadWish ? 2 : 1) });
+    if (hadWish) actor.wish = null;
+    this.save();
+    return { happiness: actor.record.happiness - before, hadWish, isRecord };
+  }
+
   explore(biome: BiomeDef): void {
-    if (this.outing || !this.isOpen(biome)) return;
+    const level = this.levelOf(biome);
+    if (this.outing || level === 0) return;
     this.select(null);
     this.chooseTool('hand');
     this.leftRanchAt = performance.now();
-    this.outing = new Outing(biome, this.content, this.sprites, this.events, this.diagnostics, this.renderer.canvas, this.world.clock, this.world.sky, this.world.shinyOdds, this.centre.biomes[biome.id], this.settings.dayNight);
+    const before = this.centre.biomes[biome.id];
+    this.outing = new Outing(habitatOf(biome, level), this.content, this.sprites, this.events, this.diagnostics, this.renderer.canvas, this.world.clock, this.world.sky, this.world.shinyOdds, before, this.settings.dayNight);
     this.events.emit('sceneChanged', undefined);
+    if (level > (before?.level ?? 1)) this.toast(this.newsOf(biome), 'rare');
     this.save();
   }
 
@@ -305,14 +351,16 @@ export class Game {
     this.save();
   }
 
-  /** Ce que le joueur a déjà pour remplir une jauge. */
-  sourcesOf(gauge: Gauge): Feature[] {
-    return GAUGE_SOURCES[gauge].filter((feature) => this.has(feature));
+  /** Ce que le joueur a déjà pour remplir une jauge, en quelques mots. */
+  sourcesOf(gauge: Gauge): string[] {
+    const features = GAUGE_SOURCES[gauge].filter((feature) => this.has(feature)).map((feature) => FEATURE_INFO[feature].short);
+    const games = gauge === 'happiness' ? this.attractions.map(({ attraction }) => MINIGAME_INFO[attraction.game].title.toLocaleLowerCase('fr')) : [];
+    return [...features, ...games];
   }
 
   /** Les familles demandent surtout ce qui se trouve dans les biomes ouverts, parfois une espèce que le joueur possède déjà. */
   private fillBoard(): void {
-    const wildlife = this.content.biomes.filter((biome) => this.isOpen(biome)).flatMap(({ species }) => species);
+    const wildlife = this.content.biomes.flatMap((biome) => biome.species.filter(({ level }) => level <= this.levelOf(biome)));
     this.centre.fillBoard(() => {
       const own = pick(this.roster.all.filter((record) => this.rarityOf(this.speciesOf(record)) !== 'legendary'));
       if (own && (wildlife.length === 0 || chance(0.2))) return this.speciesOf(own);
@@ -988,6 +1036,8 @@ export class Game {
 
   private updateUnlocks(): void {
     this.world.unlock(new Set(FEATURES.filter((feature) => this.has(feature))));
+    this.world.wishes.games = this.attractions.map(({ attraction }) => attraction.game);
+    for (const biome of this.content.biomes) this.knownLevels.set(biome.id, this.levelOf(biome));
     if (!this.hasTool(this.tool)) this.chooseTool('hand');
   }
 

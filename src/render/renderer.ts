@@ -23,6 +23,7 @@ const FLASH_OPACITY = 0.2;
 const SPROUT = 0.12;
 /** Hauteurs dans le ranch, en pixels du monde, quelle que soit la taille du PNG. */
 const EMOTE_HEIGHT = 16;
+const WISH_HEIGHT = 20;
 const BELL_HEIGHT = 32;
 /** Remplace une émote dont le PNG manque. */
 const EMOTE_TEXT: Record<EmoteKind, string> = { heart: '♥', zzz: 'Zzz', music: '♪', surprise: '!' };
@@ -114,8 +115,8 @@ export class Renderer {
     const { layers } = world.sky;
     drawSplashes(context, camera, this.bank, world.time, layers);
     drawPrints(context, camera, world.prints);
-    const { actors, hider } = world;
-    const placements = (hider ? [...actors, hider] : actors).map((actor) => ({ actor, sprite: placeActor(actor, this.bank, camera) }));
+    const { hider } = world;
+    const placements = [...world.actors, ...world.hosts, ...(hider ? [hider] : [])].map((actor) => ({ actor, sprite: placeActor(actor, this.bank, camera) }));
     this.drawShadows(view, placements);
     for (const drawable of this.sortedDrawables(placements)) drawable.draw();
     drawParticles(context, camera, this.bank, world.time, layers, false);
@@ -125,6 +126,7 @@ export class Renderer {
     this.drawVeil();
     this.drawBell();
     this.drawEmotes();
+    this.drawWishes();
     const target = world.isHunted && placements.find(({ actor }) => actor === hider);
     if (target) drawTarget(context, camera, target.sprite, world.time);
     if (view.preview) this.drawPreview(view.preview);
@@ -311,6 +313,24 @@ export class Renderer {
       }
     }
     context.globalAlpha = 1;
+  }
+
+  /** Un point d'exclamation qui sautille au-dessus de ceux qui ont envie d'une attraction, ou qui en tiennent une. */
+  private drawWishes(): void {
+    const { context, camera, world } = this;
+    const image = this.bank.emote('surprise');
+    for (const actor of [...world.actors, ...world.hosts]) {
+      if (!actor.wish) continue;
+      const hop = this.calm.matches ? 0 : Math.abs(Math.sin(world.time * 3.4)) * 4;
+      const at = camera.toScreen({ x: actor.x, y: actor.y - actor.z - world.headHeight(actor) - 1 - hop });
+      if (!image) {
+        this.drawEmoteText(EMOTE_TEXT.surprise, at);
+        continue;
+      }
+      const scale = scaleToHeight(image, WISH_HEIGHT * camera.zoom);
+      const [width, height] = [Math.round(image.width * scale), Math.round(image.height * scale)];
+      context.drawImage(image.bitmap, Math.round(at.x - width / 2), Math.round(at.y - height), width, height);
+    }
   }
 
   private drawEmoteText(text: string, at: Point): void {

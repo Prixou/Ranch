@@ -15,6 +15,8 @@ const objects = (value: unknown): JsonObject[] => (Array.isArray(value) ? value.
 export function readCentre(value: unknown, readRecord: (entry: JsonObject) => CreatureRecord | null): CentreRecord | null {
   if (!isObject(value)) return null;
   const medals: Partial<Record<MinigameId, Medal>> = {};
+  const records: Partial<Record<MinigameId, number>> = {};
+  if (isObject(value.records)) for (const game of MINIGAMES) if (typeof value.records[game] === 'number') records[game] = whole(value.records[game]);
   if (isObject(value.medals)) for (const game of MINIGAMES) if (MEDALS.includes(value.medals[game] as Medal)) medals[game] = value.medals[game] as Medal;
   return {
     money: whole(value.money),
@@ -60,6 +62,7 @@ export function readCentre(value: unknown, readRecord: (entry: JsonObject) => Cr
       typeof entry.uid === 'string' ? [{ id: text(entry.id) || createUid('l'), uid: entry.uid, text: text(entry.text), season: text(entry.season) || null, sentAt: whole(entry.sentAt, Date.now(), MAX_DATE), isRead: entry.isRead === true }] : [],
     ),
     medals,
+    records,
     biomes: Object.fromEntries(
       Object.entries(isObject(value.biomes) ? value.biomes : {}).flatMap(([id, group]) => {
         if (!isObject(group)) return [];
@@ -67,7 +70,7 @@ export function readCentre(value: unknown, readRecord: (entry: JsonObject) => Cr
           const creature = isObject(entry.creature) ? readRecord(entry.creature) : null;
           return creature ? [{ creature, wins: whole(entry.wins, 0, 10), leavesAt: whole(entry.leavesAt, 0, MAX_DATE) }] : [];
         });
-        return [[id, { wild, metAt: whole(group.metAt, 0, MAX_DATE) }]];
+        return [[id, { wild, metAt: whole(group.metAt, 0, MAX_DATE), level: whole(group.level, 1, 10) }]];
       }),
     ),
   };

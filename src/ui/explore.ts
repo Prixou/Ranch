@@ -1,5 +1,7 @@
 import { MILESTONES } from '../centre/reputation';
+import type { BiomeDef } from '../core/types';
 import type { Game } from '../game';
+import { MINIGAME_INFO } from '../minigames/minigame';
 import { h } from './dom';
 
 /** Lieux annoncés, qui n'existent pas encore dans cette version. */
@@ -9,7 +11,13 @@ const TO_COME = ['La plage', 'La montagne', 'La grotte et le Pokéathlon', 'La n
 export function chooseOuting(game: Game): void {
   if (document.querySelector('dialog[open]')) return;
   const { biomes } = game.content;
-  const met = (ids: readonly { id: string }[]): number => ids.filter(({ id }) => game.pokedex.hasMet(id)).length;
+  const describe = (biome: BiomeDef): string => {
+    const level = game.levelOf(biome);
+    if (level === 0) return `Réputation de niveau ${biome.levels[0]!.reputation}`;
+    const around = biome.species.filter((kind) => kind.level <= level);
+    return `${around.filter(({ id }) => game.pokedex.hasMet(id)).length} espèces accueillies sur ${around.length}, ${around.filter(({ id }) => game.pokedex.isFamiliar(id)).length} bien connues`;
+  };
+  const games = (biome: BiomeDef): string => game.attractions.filter((place) => place.biome === biome).map(({ attraction }) => MINIGAME_INFO[attraction.game].title.toLocaleLowerCase('fr')).join(', ');
   const dialog = h(
     'dialog',
     { class: 'dialog', attrs: { 'aria-labelledby': 'explore-title' } },
@@ -23,9 +31,10 @@ export function chooseOuting(game: Game): void {
           {},
           h(
             'button',
-            { type: 'button', class: 'biome', disabled: !game.isOpen(biome), on: { click: () => (dialog.close(), game.explore(biome)) } },
-            h('strong', {}, biome.name),
-            h('span', {}, game.isOpen(biome) ? `${met(biome.species)} espèces accueillies sur ${biome.species.length}, ${biome.species.filter(({ id }) => game.pokedex.isFamiliar(id)).length} bien connues` : `Réputation de niveau ${biome.reputation}`),
+            { type: 'button', class: 'biome', disabled: game.levelOf(biome) === 0, on: { click: () => (dialog.close(), game.explore(biome)) } },
+            h('strong', {}, `${biome.name}${biome.levels.length > 1 && game.levelOf(biome) > 0 ? ` · niveau ${game.levelOf(biome)}` : ''}`),
+            h('span', {}, describe(biome)),
+            games(biome) !== '' && h('span', {}, `Attraction : ${games(biome)}`),
           ),
         ),
       ),
