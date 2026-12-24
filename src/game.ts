@@ -93,6 +93,7 @@ export class Game {
     this.world = new World(content, sprites, events, diagnostics);
     this.renderer = new Renderer(canvas, this.world, sprites);
     events.on('sound', ({ id, pitch, volume }) => audio.play(id, { pitch, volume }));
+    this.world.shinyOdds = (species) => this.shinyOdds(species);
     this.world.visitors.isMet = (speciesId) => this.pokedex.hasMet(speciesId);
     this.greetVisitors();
     this.watchFamilies();
@@ -160,6 +161,16 @@ export class Game {
     return this.settings.sandbox || this.centre.level >= reputation;
   }
 
+  /** Charmes Chroma obtenus. Celui de la réputation est le premier ; la suite est dans docs/PLAN.md. */
+  get charms(): number {
+    return this.has('charm') ? 1 : 0;
+  }
+
+  /** Chances qu'un Pokémon de cette espèce soit shiny : chaque charme les double. */
+  shinyOdds({ variantChance }: SpeciesDef): number {
+    return Math.min(1, variantChance * 2 ** this.charms);
+  }
+
   /** Vrai une fois la nouveauté obtenue ; le bac à sable donne tout. */
   has(feature: Feature): boolean {
     const level = this.content.ranch.unlocks[feature];
@@ -175,7 +186,7 @@ export class Game {
     this.select(null);
     this.chooseTool('hand');
     this.leftRanchAt = performance.now();
-    this.outing = new Outing(biome, this.content, this.sprites, this.events, this.diagnostics, this.renderer.canvas, this.world.clock, this.world.sky, this.centre.biomes[biome.id], this.settings.dayNight);
+    this.outing = new Outing(biome, this.content, this.sprites, this.events, this.diagnostics, this.renderer.canvas, this.world.clock, this.world.sky, this.world.shinyOdds, this.centre.biomes[biome.id], this.settings.dayNight);
     this.events.emit('sceneChanged', undefined);
     this.save();
   }
@@ -336,7 +347,7 @@ export class Game {
   adopt(speciesId: string, variant?: boolean): CreatureRecord | null {
     const species = this.content.species.get(speciesId);
     if (!species) return null;
-    const isShiny = variant ?? chance(species.variantChance);
+    const isShiny = variant ?? chance(this.shinyOdds(species));
     if (species.dex !== null) void this.sprites.preloadPokemon(species.dex, isShiny, false);
     const record: CreatureRecord = {
       uid: createUid('c'),
@@ -913,7 +924,7 @@ export class Game {
       taken.add(nickname);
       const position = this.starterPlace(places);
       places.push(position);
-      const isShiny = chance(def.variantChance);
+      const isShiny = chance(this.shinyOdds(def));
       if (def.dex !== null && isShiny) void this.sprites.preloadPokemon(def.dex, true, false);
       return { uid: createUid('c'), speciesId, nickname, variant: isShiny, friendship: WELCOME_FRIENDSHIP, treats: { day: 0, count: 0 }, energy: 0.6 + Math.random() * 0.4, ...newNature(), location: 'active', position, adoptedAt: Date.now() };
     });

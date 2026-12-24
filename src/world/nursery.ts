@@ -99,7 +99,7 @@ export class Nursery {
     if (items.eggs.length === 0 || !child) return null;
     const egg = new Egg(pick(items.eggs)!, this.world.terrain.nearestWalkable({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + 4 }));
     egg.speciesId = child.id;
-    egg.variant = chance(child.variantChance * this.config.shinyBoost);
+    egg.variant = chance(this.world.shinyOdds(child) * this.config.shinyBoost);
     egg.parents = [a.uid, b.uid];
     egg.z = 6;
     egg.vz = 170;

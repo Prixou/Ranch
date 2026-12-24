@@ -73,7 +73,21 @@ Le tableau montre trois demandes, sans limite de temps, chacune remplaçable. Un
 | Aisée | 10 % | 22 % | 250 à 450 |
 | Mécène | 2 % | 8 % | 600 à 1 000 |
 
-Le don est multiplié par 1, 1,5 ou 2 selon les étoiles, et par 1, 2 ou 5 selon la rareté. Un shiny (1 chance sur 8192, que des objets amélioreront plus tard) multiplie encore le don par 8 ; la réputation, elle, ne change pas. Le portrait et le message laissent deviner la famille, jamais le montant.
+Le don est multiplié par 1, 1,5 ou 2 selon les étoiles, et par 1, 2 ou 5 selon la rareté. Un shiny (1 chance sur 8192 au départ, voir les Charmes Chroma) multiplie encore le don par 8 ; la réputation, elle, ne change pas. Le portrait et le message laissent deviner la famille, jamais le montant.
+
+### Charmes Chroma
+
+Trois charmes, à obtenir dans n'importe quel ordre. Chacun double les chances de shiny.
+
+| Charme | Comment l'obtenir | État |
+| --- | --- | --- |
+| Réputation | Niveau 10 (`unlocks.charm` dans `ranch_config.json`) | **fait** |
+| Fête foraine | Le lot le plus difficile à gagner | avec la fête foraine |
+| Le troisième | À décider | à venir |
+
+| Charmes | 0 | 1 | 2 | 3 |
+| --- | --- | --- | --- | --- |
+| Shiny | 1/8192 | 1/4096 | 1/2048 | 1/1024 |
 
 ### Réputation
 
@@ -90,7 +104,7 @@ Chaque étoile vaut 1 point, ×2 pour un Pokémon peu courant, ×4 pour un rare.
 | 7 | 214 | Pokéathlon et grotte |
 | 8 | 307 | Concours de beauté et neige |
 | 9 | 420 | 32 places (15 000 pièces) |
-| 10 | 555 | Volcan et quêtes légendaires |
+| 10 | 555 | Volcan et quêtes légendaires, un Charme Chroma |
 
 ## Plus tard
 

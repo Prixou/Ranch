@@ -21,6 +21,7 @@ export const FEATURE_INFO: Record<Feature, { label: string; short: string; news:
   decor: { label: 'Les décorations', short: 'décorations', news: 'L’outil Décorer est à vous : échangez vos baies contre des arbres, des bancs, des fleurs…' },
   company: { label: 'Les liens entre Pokémon', short: 'compagnie', news: 'Vos Pokémon se lient entre eux : leurs discussions les rendent plus sociables.' },
   gifts: { label: 'Les cadeaux', short: 'cadeaux', news: 'Vos meilleurs amis vous apporteront parfois un cadeau.' },
+  charm: { label: 'Un Charme Chroma', short: 'Charme Chroma', news: 'Tout le monde connaît votre centre : on vous offre un Charme Chroma ! Les shiny sont deux fois plus fréquents.' },
 };
 
 /** Étapes à venir, annoncées dans le panneau. `isReady` : déjà dans cette version du jeu. */

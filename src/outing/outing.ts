@@ -52,6 +52,7 @@ export class Outing {
     private readonly clock: DayClock,
     /** Ciel du ranch : c'est le même au-dessus du biome. */
     sky: Sky,
+    private readonly shinyOdds: World['shinyOdds'],
     group: WildGroup | undefined,
     ambience: boolean,
   ) {
@@ -198,7 +199,7 @@ export class Outing {
   private arrive(kind: BiomeSpecies | undefined, isHidden = false, traits: Partial<CreatureRecord> = {}): CreatureRecord | null {
     const species = kind && this.content.species.get(kind.id);
     if (!species) return null;
-    const variant = chance(species.variantChance);
+    const variant = chance(this.shinyOdds(species));
     const creature: CreatureRecord = {
       uid: createUid('w'),
       speciesId: species.id,

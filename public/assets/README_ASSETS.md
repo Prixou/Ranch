@@ -430,7 +430,7 @@ La carte se dessine au clavier, une lettre par case :
 | `expansions` | Les agrandissements à acheter, voir ci-dessous |
 | `visitors` | Les visiteurs sauvages, voir ci-dessous |
 | `evolution`, `eggs` | Les évolutions et les œufs, voir ci-dessous |
-| `unlocks` | Nouveautés absentes au début du jeu (`food`, `toy`, `decor`, `company`, `gifts`) : niveau de réputation qui les donne, ou `null` |
+| `unlocks` | Nouveautés absentes au début du jeu (`food`, `toy`, `decor`, `company`, `gifts`, `charm`) : niveau de réputation qui les donne, ou `null` |
 | `gifts` | Les cadeaux des créatures, voir ci-dessous |
 | `firstFriend` | L'espèce qui attend le joueur en forêt pendant le tutoriel ; elle doit vivre dans un biome |
 | `starters` | Les espèces présentes au début d'une nouvelle partie ; `[]` = aucune |

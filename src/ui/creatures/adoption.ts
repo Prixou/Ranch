@@ -8,6 +8,8 @@ import { speciesPortrait } from '../images';
 
 const PORTRAIT_SIZE = 64;
 const PAGE_SIZE = 48;
+/** Charmes Chroma prévus dans le jeu. */
+const MAX_CHARMS = 3;
 const MOMENT_LABEL: Record<Moment, string> = { day: 'Vient surtout le jour', night: 'Vient surtout la nuit', any: 'Vient à toute heure' };
 const RARITY_LABEL: Record<Rarity, string> = { common: 'Courant', uncommon: 'Peu courant', rare: 'Rare', legendary: 'Légendaire' };
 
@@ -119,7 +121,7 @@ export class PokedexAdoption {
     const totalDex = game.content.species.size;
     setText(
       this.summary,
-      `${filtered.length} résultat${filtered.length > 1 ? 's' : ''} · accueillis : ${game.pokedex.metCount}/${totalDex} · vus : ${game.pokedex.seenCount} · amis sauvages : ${game.pokedex.friendCount} · ✨ ${totalShinyOwned}`,
+      `${filtered.length} résultat${filtered.length > 1 ? 's' : ''} · accueillis : ${game.pokedex.metCount}/${totalDex} · vus : ${game.pokedex.seenCount} · amis sauvages : ${game.pokedex.friendCount}${game.charms > 0 ? ` · Charme Chroma : ${game.charms}/${MAX_CHARMS}` : ''} · ✨ ${totalShinyOwned}`,
     );
 
     const remaining = filtered.length - shown.length;
@@ -194,7 +196,7 @@ export class PokedexAdoption {
     const { pokedex } = this.game;
     const count = pokedex.friendsOf(species.id);
     const bond = count === 0 ? '' : pokedex.isFamiliar(species.id) ? ` · Bien connu (${plural(count, 'ami')})` : ` · Amis : ${count}/${FAMILIAR_AFTER}`;
-    return `${presence}${bond} · ${rarity(species.variantChance)}`;
+    return `${presence}${bond} · ${rarity(this.game.shinyOdds(species))}`;
   }
 
   /** Où et quand guetter l'espèce. */

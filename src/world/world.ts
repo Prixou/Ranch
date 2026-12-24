@@ -6,7 +6,7 @@ import type { SpriteBank } from '../assets/bank';
 import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { chance, clamp, damp, distance, randomBetween, TAU } from '../core/math';
-import type { CreatureRecord, DecorDef, EmoteKind, Feature, FoodDef, GameContent, ItemDef, Point, Rect, SoundId, ToyDef } from '../core/types';
+import type { CreatureRecord, DecorDef, EmoteKind, Feature, FoodDef, GameContent, ItemDef, Point, Rect, SoundId, ToyDef, SpeciesDef } from '../core/types';
 import type { Diagnostics } from '../data/diagnostics';
 import { RANCH_FILE } from '../data/ranch';
 import { unknownSpecies } from '../data/species';
@@ -65,6 +65,8 @@ export class World {
   attention: Point | null = null;
   /** Nouveautés déjà obtenues par le joueur ; les autres n'ont encore aucun effet. */
   unlocked: ReadonlySet<Feature> = new Set();
+  /** Chances qu'un nouveau venu soit shiny, Charmes Chroma compris. */
+  shinyOdds: (species: SpeciesDef) => number = ({ variantChance }) => variantChance;
   /** Ambiance jour/nuit activée par le joueur. */
   ambience = true;
   /** Secondes de jeu écoulées depuis le lancement. */

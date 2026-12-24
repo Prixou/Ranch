@@ -90,7 +90,7 @@ export class Visitors {
     const friend = speciesId === undefined && chance(RETURN_CHANCE) ? this.recall() : undefined;
     const species = content.species.get(speciesId ?? friend?.speciesId ?? '') ?? this.draw();
     if (!species) return null;
-    const isShiny = variant ?? friend?.variant ?? chance(species.variantChance);
+    const isShiny = variant ?? friend?.variant ?? chance(this.world.shinyOdds(species));
     this.expected++;
     await this.sprites.whenReady(species, isShiny);
     if (season !== this.season) return null;

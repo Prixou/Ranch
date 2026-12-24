@@ -269,8 +269,8 @@ export interface EggsConfig {
   shinyBoost: number;
 }
 
-/** Ce qui s'obtient en cours de partie. `company` : les liens entre pensionnaires remplissent leurs jauges. */
-export const FEATURES = ['food', 'toy', 'decor', 'company', 'gifts'] as const;
+/** Ce qui s'obtient en cours de partie. `company` : les liens entre pensionnaires remplissent leurs jauges ; `charm` : un Charme Chroma. */
+export const FEATURES = ['food', 'toy', 'decor', 'company', 'gifts', 'charm'] as const;
 export type Feature = (typeof FEATURES)[number];
 
 export interface GiftsConfig {
