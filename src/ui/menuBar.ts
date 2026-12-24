@@ -1,4 +1,5 @@
 import type { Game } from '../game';
+import type { AlbumWindow } from './album/album';
 import type { CentrePanel } from './centre/panel';
 import { chooseOuting } from './explore';
 import type { CreaturePanel } from './creatures/panel';
@@ -6,7 +7,7 @@ import { button, h, setText } from './dom';
 import type { Inspector } from './inspector/inspector';
 import type { SaveMenu } from './saveMenu';
 
-/** Boutons du haut de l'écran : créatures, adoptions, exploration, ambiance, son, sauvegarde et inspecteur. */
+/** Boutons du haut de l'écran : exploration, adoptions, créatures, ambiance, son, album, sauvegarde et inspecteur. */
 export class MenuBar {
   private readonly count = h('span', { class: 'menu__count' });
   // Lâcher une créature sur ce bouton l'envoie au PC, même panneau fermé.
@@ -35,10 +36,13 @@ export class MenuBar {
     private readonly centre: CentrePanel,
     private readonly inspector: Inspector,
     saveMenu: SaveMenu,
+    album: AlbumWindow,
   ) {
+    const photos = button('Photos', () => void album.open());
+    photos.title = 'Vos photos du ranch (P)';
     this.dayNight.title = 'Teinte dorée ou bleutée selon l’heure (N)';
     this.sound.title = 'Activer ou couper les sons (M)';
-    this.element = h('nav', { class: 'menu', attrs: { 'aria-label': 'Menu du ranch' } }, this.explore, this.adoptions, this.creatures, this.dayNight, this.sound, saveMenu.element, this.debug);
+    this.element = h('nav', { class: 'menu', attrs: { 'aria-label': 'Menu du ranch' } }, this.explore, this.adoptions, this.creatures, photos, this.dayNight, this.sound, saveMenu.element, this.debug);
   }
 
   /** Un seul panneau à la fois : ouvrir l'un referme l'autre. */

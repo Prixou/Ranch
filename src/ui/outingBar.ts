@@ -25,8 +25,11 @@ export class OutingBar {
     // Pendant un cache-cache, le haut de l'écran est au jeu.
     this.element.hidden = !outing || outing.search !== null;
     if (!outing) return;
-    const { clock, actors } = outing.world;
+    const { clock, actors, sky } = outing.world;
+    const { weather } = sky;
+    // Le beau temps va sans dire ; tout autre temps prend la place du reste, pour tenir sur un téléphone.
+    const rest = weather && (weather.particles || weather.isWindy) ? weather.name.toLocaleLowerCase('fr') : `${clock.isNight ? 'nuit' : 'jour'} · ${actors.length} Pokémon`;
     setText(this.place, outing.biome.name);
-    setText(this.time, `${clock.label} · ${clock.isNight ? 'nuit' : 'jour'} · ${actors.length} Pokémon`);
+    setText(this.time, `${clock.label} · ${rest}`);
   }
 }

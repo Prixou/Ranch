@@ -700,3 +700,7 @@
 .button--explore:hover:not(:disabled) {
   --face: #7fbf6b;
 }
+
+.outing .button {
+  white-space: nowrap;
+}

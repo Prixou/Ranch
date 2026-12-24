@@ -1,5 +1,5 @@
 import type { Rarity, SpeciesDef } from '../../core/types';
-import { plural } from '../../core/text';
+import { enumerate, plural } from '../../core/text';
 import type { Game } from '../../game';
 import { FAMILIAR_AFTER } from '../../save/pokedex';
 import type { Moment } from '../../world/visitors';
@@ -201,12 +201,15 @@ export class PokedexAdoption {
   private hint(species: SpeciesDef): string {
     const { content, pokedex, world } = this.game;
     const { visitors } = world;
+    const { weathers, seasons } = world.sky.favoritesOf(species);
+    const liked = [...weathers, ...seasons].map(({ name }) => name.toLowerCase());
+    const tastes = liked.length > 0 ? ` Préfère : ${enumerate(liked)}.` : '';
     const biome = content.biomes.find(({ species: kinds }) => kinds.some(({ id }) => id === species.id));
     const parent = species.evolvesFrom === null ? undefined : content.species.get(species.evolvesFrom);
     const family = parent && pokedex.hasSeen(parent.id) ? ` Évolution de ${parent.name}.` : '';
-    if (biome) return `Lieu : ${biome.name}${biome.species.find(({ id }) => id === species.id)?.isNocturnal ? ', la nuit seulement' : ''}.${family}`;
+    if (biome) return `Lieu : ${biome.name}${biome.species.find(({ id }) => id === species.id)?.isNocturnal ? ', la nuit seulement' : ''}.${tastes}${family}`;
     if (!content.ranch.visitors.enabled) return family.trim() || 'Vit dans un lieu encore inconnu.';
-    return `${MOMENT_LABEL[visitors.momentOf(species)]}, ${visitors.comesByWater(species) ? 'par la mare' : 'de la forêt'}.${family}`;
+    return `${MOMENT_LABEL[visitors.momentOf(species)]}, ${visitors.comesByWater(species) ? 'par la mare' : 'de la forêt'}.${tastes}${family}`;
   }
 
   private adoptButtons(species: SpeciesDef): HTMLElement {

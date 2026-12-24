@@ -274,6 +274,13 @@ function rampe(text) {
   return tones;
 }
 
+/** Rampe d'appoint : un ton déjà déclaré ailleurs garde sa famille, et les autres dessins leurs contours. */
+function nuance(text) {
+  const tones = text.split(' ');
+  for (const [i, tone] of tones.entries()) if (!FAMILLES.has(String(rgba(tone)))) FAMILLES.set(String(rgba(tone)), [tones, i]);
+  return tones;
+}
+
 const MENTHE = rampe('#2f8f96 #4cbfa6 #7fe3ba #b4f7d0 #f0fff2');
 const MIEL = rampe('#b8603a #e8923a #ffc14d #ffdf86 #fff9dc');
 const FRAMBOISE = rampe('#8a2558 #c43c70 #ec6488 #ff9bab #ffdcd8');
@@ -909,23 +916,23 @@ function patchwork(tones, cells, seed) {
 const wrapStamp = (image, x, y, rows, colors) => rows.forEach((row, dy) =>
   [...row].forEach((key, dx) => image.set((x + dx) % TUILE, (y + dy) % TUILE, colors[key])));
 
-function groundTile() {
-  const image = patchwork(['#8fbd73', '#93c176', '#97c57a'], 6, 11);
+function groundTile(tones = ['#8fbd73', '#93c176', '#97c57a'], [light, dark] = ['#a7d186', '#83b36c']) {
+  const image = patchwork(tones, 6, 11);
   const blades = [['l..', 'dl.', '.d.'], ['..l', '.ld', '.d.'], ['l.l', 'dld'], ['.l..l', 'd.ld.', '.d.d.'], ['l', 'd'], ['.l', 'd.']];
-  scatter(46, 6, 5).forEach(([x, y], i) => wrapStamp(image, x, y, blades[i % blades.length], { l: '#a7d186', d: '#83b36c' }));
+  scatter(46, 6, 5).forEach(([x, y], i) => wrapStamp(image, x, y, blades[i % blades.length], { l: light, d: dark }));
   return image;
 }
 
-function pathTile() {
-  const image = patchwork(['#e6cb9d', '#e9cfa2', '#ecd4a8'], 7, 23);
+function pathTile(tones = ['#e6cb9d', '#e9cfa2', '#ecd4a8'], [dark, light] = ['#d6b685', '#f7e6c4']) {
+  const image = patchwork(tones, 7, 23);
   const pebbles = [['.hh.', 'hssd', '.dd.'], ['.h.', 'hsd', '.d.'], ['hs', 'dd']];
   scatter(9, 15, 8).forEach(([x, y], i) => wrapStamp(image, x, y, pebbles[i % 3], { h: '#fbeed2', s: '#dcc3a6', d: '#bb9b88' }));
-  scatter(48, 5.5, 31).forEach(([x, y], i) => wrapStamp(image, x, y, [['d'], ['dd'], ['l'], ['ll']][i % 4], { d: '#d6b685', l: '#f7e6c4' }));
+  scatter(48, 5.5, 31).forEach(([x, y], i) => wrapStamp(image, x, y, [['d'], ['dd'], ['l'], ['ll']][i % 4], { d: dark, l: light }));
   return image;
 }
 
-function waterTile() {
-  const image = patchwork(['#77c8df', '#7bcbe1', '#7fcee3'], 6, 47);
+function waterTile(tones = ['#77c8df', '#7bcbe1', '#7fcee3']) {
+  const image = patchwork(tones, 6, 47);
   const ripples = [['.lll...', 'l...lll'], ['..lll.', 'll...l'], ['llll'], ['.ll', 'l..']];
   scatter(15, 13, 3).forEach(([x, y], i) => wrapStamp(image, x, y, ripples[i % 4], { l: '#a3e2ed' }));
   scatter(7, 20, 9).forEach(([x, y], i) => wrapStamp(image, x, y, [['ww.w'], ['www']][i % 2], { w: '#e6fbf8' }));
@@ -1008,7 +1015,7 @@ function woodpile() {
   return contour(image);
 }
 
-function tree() {
+function tree(ramps = [FEUILLE], sprinkle = null) {
   const image = new Raster(72, 88);
   const roots = [-1, 1].map((side) => limb([36, 74], [36 + side * 4, 83], [36 + side * 10, 85.4], [5, 4, 1.4]));
   const shade = (x, y) => y - 67 - Math.abs(x - 36) * 0.3;
@@ -1016,10 +1023,11 @@ function tree() {
   plush(image, [...trunk, ...roots], dye(ECORCE, [shade, shaded(ECORCE)]), { round: 7 });
   [[33, 70, 6], [38, 73, 5], [35, 79, 4], [40, 80, 3]].forEach(([x, y, length]) => image.line(x, y, x, y + length, ECORCE[1]));
   const crown = [[21, 47, 14], [51, 47, 14], [36, 51, 13], [14.6, 33, 12], [57.4, 33, 12], [36, 36, 16], [24, 19, 12.6], [47.4, 19, 12.6], [36, 14, 11.6]];
-  crown.forEach(([x, y, radius], i) => leafMass(image, x, y, radius, i));
+  crown.forEach(([x, y, radius], i) => leafMass(image, x, y, radius, i, ramps[i % ramps.length]));
   const fruit = { D: ECORCE[1], r: FRAMBOISE[2], p: FRAMBOISE[4], R: FRAMBOISE[1] };
-  [[20, 27], [43, 31], [30, 44], [53, 42], [36, 14], [15, 45], [57, 26]].forEach(([x, y]) =>
-    stamp(image, x, y, ['.D..', 'rprR', 'rrrR', '.RR.'], fruit));
+  const spots = [[20, 27], [43, 31], [30, 44], [53, 42], [36, 14], [15, 45], [57, 26]];
+  if (sprinkle) sprinkle(image, spots);
+  else spots.forEach(([x, y]) => stamp(image, x, y, ['.D..', 'rprR', 'rrrR', '.RR.'], fruit));
   return contour(image);
 }
 
@@ -1040,11 +1048,11 @@ function leafMass(image, cx, cy, radius, seed, ramp = FEUILLE) {
 const SAPIN = rampe('#1f5a5c #2f7d68 #4a9f72 #7cc484 #b9e59f');
 
 /** Sous-bois : la même herbe, plus sombre et plus bleue, semée de feuilles tombées. */
-function forestGroundTile() {
-  const image = patchwork(['#6ea26a', '#73a76d', '#78ac71'], 6, 61);
+function forestGroundTile(ground = ['#6ea26a', '#73a76d', '#78ac71'], [light, dark, leaf, stem] = ['#8bbd7c', '#5f935f', '#c79a5f', '#a5774c']) {
+  const image = patchwork(ground, 6, 61);
   const blades = [['l..', 'dl.', '.d.'], ['..l', '.ld', '.d.'], ['l.l', 'dld'], ['l', 'd'], ['.l', 'd.']];
-  scatter(52, 5.5, 15).forEach(([x, y], i) => wrapStamp(image, x, y, blades[i % blades.length], { l: '#8bbd7c', d: '#5f935f' }));
-  scatter(7, 17, 27).forEach(([x, y], i) => wrapStamp(image, x, y, [['.a', 'ab'], ['ab.', '.b.']][i % 2], { a: '#c79a5f', b: '#a5774c' }));
+  scatter(52, 5.5, 15).forEach(([x, y], i) => wrapStamp(image, x, y, blades[i % blades.length], { l: light, d: dark }));
+  scatter(7, 17, 27).forEach(([x, y], i) => wrapStamp(image, x, y, [['.a', 'ab'], ['ab.', '.b.']][i % 2], { a: leaf, b: stem }));
   return image;
 }
 
@@ -1372,11 +1380,11 @@ function hayBale() {
 }
 
 /** Buisson fleuri. */
-function bush() {
+function bush(ramp = FEUILLE, petals = [BONBON[3], '#fff3e0', LILAS[3]]) {
   const image = new Raster(38, 30);
-  [[11, 17, 9.5], [27, 17, 9.5], [19, 13, 11], [19, 20, 9]].forEach(([x, y, radius], i) => leafMass(image, x, y, radius, i + 20));
+  [[11, 17, 9.5], [27, 17, 9.5], [19, 13, 11], [19, 20, 9]].forEach(([x, y, radius], i) => leafMass(image, x, y, radius, i + 20, ramp));
   [[9, 12], [17, 6], [26, 11], [13, 20], [23, 19], [31, 17], [5, 18]].forEach(([x, y], i) =>
-    stamp(image, x, y, ['.p.', 'pyp', '.p.'], { p: [BONBON[3], '#fff3e0', LILAS[3]][i % 3], y: MIEL[2] }));
+    stamp(image, x, y, ['.p.', 'pyp', '.p.'], { p: petals[i % petals.length], y: MIEL[2] }));
   return contour(image);
 }
 
@@ -1851,7 +1859,132 @@ function puddle() {
   return contour(image);
 }
 
-// ── 3.14 Catalogue ──────────────────────────────────────────────────────────
+// ── 3.15 Catalogue ──────────────────────────────────────────────────────────
+
+// ── 3.14 Les saisons et le temps qu'il fait ─────────────────────────────────
+
+const CERISIER = nuance('#a8557c #d982a4 #f7b3c8 #ffd6df #fff4f4');
+const ERABLE = nuance('#8a3a3c #c05a3c #e88a45 #f8b860 #ffe29a');
+const HETRE = nuance('#8f4a38 #c98436 #ecb347 #fbd56e #fff0ae');
+const SAPIN_GIVRE = nuance('#3f6f7c #6c9fa4 #b4d2d6 #e6f2f7 #fdfeff');
+const NEIGE = ['#f8fcff', '#e3eef8', '#c3d6ea'];
+
+/** Dépose de la neige sur tout ce qui regarde le ciel, juste sous le contour. */
+function snowed(image, thickness = 3) {
+  const bare = new Raster(image.width, image.height).blit(image);
+  for (let x = 0; x < image.width; x++) {
+    for (let y = 0; y < image.height; y++) {
+      if (!bare.opaque(x, y) || bare.opaque(x, y - 1)) continue;
+      // Une bande trop mince (barreau, tige) garde sa couleur ; la neige y tiendrait mal.
+      let room = 0;
+      while (bare.opaque(x, y + room)) room++;
+      if (room < 5) continue;
+      const depth = Math.min(room - 3, thickness + ((x * 7) % 5 < 2 ? 1 : 0));
+      for (let i = 0; i < depth; i++) image.set(x, y + 1 + i, NEIGE[i === depth - 1 ? 2 : i === 0 ? 0 : 1]);
+    }
+  }
+  return image;
+}
+
+/** Dernières feuilles envolées sur l'herbe, ou perce-neige : ce qui remplace les fleurs hors saison. */
+function leafPile() {
+  const image = new Raster(16, 16);
+  [[3, 9, 2], [8, 8, 3], [6, 11, 1], [11, 11, 2], [2, 12, 3], [9, 12, 1]].forEach(([x, y, tone], i) =>
+    stamp(image, x, y, i % 2 ? ['.ll', 'lld', 'dd.'] : ['ll.', 'dll', '.dd'], { l: ERABLE[tone], d: ERABLE[Math.max(0, tone - 1)] }));
+  return contour(image);
+}
+function snowdrop() {
+  const image = stamp(new Raster(16, 16), 2, 3, ['.ww.....', 'wwww....', 'wbbw..w.', '.g...www', '.g...wbw', '..g..g..', '..g.g...', '..ggg...'], { w: '#ffffff', b: '#cfe0f2', g: HERBE[1] });
+  return image.outline('#8fa6c4');
+}
+
+const FEUILLE_AU_VENT = [['.ll.', 'llld', '.dd.'], ['..l.', '.lld', '.dd.', 'd...'], ['.l..', '.ld.', '.ld.', '..d.'], ['ll..', '.lld', '..dd']];
+const PETALE = [['pp.', 'ppq', '.q.'], ['.p.', 'ppq'], ['p..', 'pq.', '.q.'], ['ppp', '.qq']];
+const FLOCONS = [['.w.', 'www', '.w.'], ['w'], ['ww', 'ww'], ['.w.w.', 'w.w.w', '.www.', 'w.w.w', '.w.w.']];
+
+/** Une ligne de petites images : une feuille qui tourne sur elle-même, ou des flocons tous différents. */
+const flock = (size, shapes, colors) => sheet(size, size, shapes.length, 1, (frame, i) =>
+  stamp(frame, Math.floor((size - Math.max(...shapes[i].map((row) => row.length))) / 2), Math.floor((size - shapes[i].length) / 2), shapes[i], colors));
+
+function raindrop() {
+  const image = new Raster(4, 12);
+  for (let i = 0; i < 12; i++) image.set(3 - Math.floor(i / 3), i, i < 4 ? '#d8efff70' : i < 9 ? '#e4f5ffb0' : '#ffffffe0');
+  return image;
+}
+const splash = () => sheet(9, 5, 4, 1, (frame, i) =>
+  stamp(frame, 0, 0, [
+    ['.........', '....w....', '....w....', '...www...', '.........'],
+    ['....w....', '..w...w..', '.........', '...w.w...', '..wwwww..'],
+    ['.........', '.w.....w.', '.........', '..ww.ww..', '.w.....w.'],
+    ['.........', '.........', '.........', 'w.......w', '.w.....w.'],
+  ][i], { w: ['#ffffffd0', '#eefaffc0', '#e4f5ff90', '#e4f5ff50'][i] }));
+
+const firefly = () => sheet(9, 9, 4, 1, (frame, i) => {
+  const glow = [0.35, 0.75, 1, 0.75][i];
+  frame.fill(0, 0, 9, 9, (x, y) => Math.hypot(x - 4.5, y - 4.5) < 4.4, (x, y) => {
+    const reach = 1 - Math.hypot(x - 4, y - 4) / 4.6;
+    return [255, 232, 120, Math.round(Math.max(0, reach) ** 1.6 * 190 * glow)];
+  });
+  frame.set(4, 4, [255, 252, 214, Math.round(255 * glow)]);
+});
+
+/** Nappe de brume : des bouffées translucides qui se fondent, en quelques paliers. */
+function fog() {
+  const image = new Raster(200, 72);
+  const next = random(91);
+  const puffs = Array.from({ length: 15 }, (_, i) => ball(28 + i * 10.3, 36 + (next() - 0.5) * 20, 20 + next() * 10, 8 + next() * 8));
+  return image.fill(0, 0, 200, 72, () => true, (x, y) => {
+    const depth = -Math.min(...puffs.map((puff) => puff(x, y)));
+    const level = Math.min(6, Math.floor(depth / 1.7));
+    return depth <= 0 ? null : [244, 246, 255, 22 + level * 17];
+  });
+}
+
+// Icônes : le liseré clair des émotes les garde lisibles sur l'enseigne en bois.
+const cloud = (image, dy = 0, ramp = GIVRE) => plush(image, [ball(5, 8 + dy, 3.2), ball(8.4, 6 + dy, 3.8), ball(11.6, 8.4 + dy, 2.9), ball(8.2, 9.4 + dy, 5, 2.2)], ramp, { round: 4, melt: 1 });
+const icon = (paint) => {
+  const image = new Raster(16, 16);
+  paint(image);
+  return contour(image);
+};
+const rayed = (image) => {
+  plush(image, [ball(8, 8, 3.7)], SOLEIL, { round: 4 });
+  for (let i = 0; i < 8; i++) {
+    const [dx, dy] = [Math.cos((i / 8) * TAU), Math.sin((i / 8) * TAU)];
+    image.line(Math.round(7.5 + dx * 5.4), Math.round(7.5 + dy * 5.4), Math.round(7.5 + dx * 6.4), Math.round(7.5 + dy * 6.4), MIEL[2]);
+  }
+};
+const CIEUX = {
+  clear: () => icon(rayed),
+  night: () => icon((image) => image.fill(1, 1, 15, 15, (x, y) => Math.hypot(x - 7.5, y - 8) < 5.8 && Math.hypot(x - 10.4, y - 6.2) > 4.9, (x, y) => SOLEIL[x + y < 12 ? 4 : 3])),
+  rain: () => icon((image) => {
+    cloud(image, -2);
+    for (const [x, y] of [[4, 11], [8, 12], [12, 11]]) image.rect(x, y, 1, 3, CIEL[2]);
+  }),
+  storm: () => icon((image) => {
+    cloud(image, -2, nuance('#3f4470 #5a6496 #7f8bb8 #a9b4d6 #d6def0'));
+    stamp(image, 6, 9, ['.yyy', 'yyo.', '.yy.', 'yo..', 'o...'], { y: SOLEIL[3], o: SOLEIL[1] });
+  }),
+  snow: () => icon((image) => stamp(image, 2, 2, ['.....w.....', '...w.w.w...', '....www....', '.w...w...w.', '..w..w..w..', 'wwwwwwwwwww', '..w..w..w..', '.w...w...w.', '....www....', '...w.w.w...', '.....w.....'], { w: '#e8f6ff' })),
+  wind: () => icon((image) => stamp(image, 1, 3, ['.......ww.....', '......w..w....', '.........w....', 'wwwwwwwwww....', '..............', '...wwwwwwwww..', '............w.', 'wwwwww......w.', '......w..www..', '....ww........'], { w: '#dff3f6' })),
+  fog: () => icon((image) => {
+    cloud(image, -2.5, LILAS);
+    image.rect(2, 11, 10, 1, GIVRE[3]).rect(5, 13, 9, 1, GIVRE[3]);
+  }),
+};
+const SAISONS = {
+  spring: () => icon((image) => {
+    [0, 1, 2, 3, 4].forEach((i) => plush(image, [ball(8 + Math.sin((i / 5) * TAU) * 3.6, 8 - Math.cos((i / 5) * TAU) * 3.6, 2.7)], CERISIER, { round: 3 }));
+    plush(image, [ball(8, 8, 1.8)], SOLEIL, { round: 2 });
+  }),
+  summer: () => icon((image) => {
+    plush(image, [ball(8, 8, 5.8)], HERBE, { round: 5 });
+    image.fill(2, 2, 14, 14, (x, y) => Math.hypot(x - 8, y - 8) < 4.6, FRAMBOISE[2]).fill(2, 2, 14, 14, (x, y) => Math.hypot(x - 8, y - 8) < 4.6 && x + y < 14, FRAMBOISE[3]);
+    for (const [x, y] of [[6, 6], [9, 6], [5, 9], [8, 9], [10, 10]]) image.set(x, y, CACAO[0]);
+  }),
+  autumn: () => icon((image) => stamp(image, 2, 2, ['.....l......', '..l.lll.l...', '..lllllll...', 'l.lllllll.l.', 'llllllllllm.', '.lllllllmm..', '..llllmmm...', '.lllllmmmm..', '...llmmm....', '.....d......', '.....d......'], { l: ERABLE[2], m: ERABLE[1], d: ECORCE[1] })),
+  winter: CIEUX.snow,
+};
 
 const IMAGES = {
   'creatures/blob_vert/idle.png': [128, 32, () => blobSheet(BLOB_REPOS)],
@@ -1914,6 +2047,63 @@ const IMAGES = {
   'environment/souvenir_cushion.png': [34, 24, cushion],
   'environment/souvenir_totem.png': [28, 50, totem],
   'environment/souvenir_spark.png': [26, 44, sparkLamp],
+  // Saisons : le jeu prend l'image de la saison si elle existe, sinon celle de toute l'année.
+  'environment/seasons/ground_tile_spring.png': [64, 64, () => {
+    const image = groundTile(['#96c878', '#9acc7b', '#9fd080'], ['#b3dd8e', '#88bb70']);
+    scatter(7, 18, 71).forEach(([x, y], i) => wrapStamp(image, x, y, ['.p.', 'pyp', '.p.'], { p: ['#fff6ee', '#ffd9e2'][i % 2], y: MIEL[2] }));
+    return image;
+  }],
+  'environment/seasons/ground_tile_autumn.png': [64, 64, () => {
+    const image = groundTile(['#afb268', '#b7b76c', '#bfbc70'], ['#d2cb84', '#9a9c5a']);
+    scatter(8, 16, 73).forEach(([x, y], i) => wrapStamp(image, x, y, ['ll.', '.ld'], { l: ERABLE[2 + (i % 2)], d: ERABLE[1] }));
+    return image;
+  }],
+  'environment/seasons/ground_tile_winter.png': [64, 64, () => groundTile(['#d3deed', '#dae4f1', '#e1e9f4'], ['#f4f8fd', '#bccbe0'])],
+  'environment/seasons/path_tile_winter.png': [64, 64, () => pathTile(['#cfc4bd', '#d5cbc4', '#dbd3cc'], ['#b9aeab', '#f1f3f6'])],
+  'environment/seasons/water_tile_winter.png': [64, 64, () => {
+    const image = waterTile(['#93c6dd', '#98cae0', '#9dcee3']);
+    [[8, 12], [40, 34], [22, 50]].forEach(([x, y]) => wrapStamp(image, x, y, ['..wwwwww...', '.wwwwwwwww.', 'wwwwwwwwwww', 'bwwwwwwwwb.', '..bbbbbbb..'], { w: '#eaf6fc', b: '#bcdcec' }));
+    return image;
+  }],
+  'environment/seasons/tree_spring.png': [72, 88, () => tree([CERISIER, CERISIER, nuance('#b5628a #e592b0 #fbc4d3 #ffe3e8 #fffafa')], (image, spots) =>
+    spots.forEach(([x, y]) => stamp(image, x, y, ['.w.', 'wyw', '.w.'], { w: '#fffafa', y: MIEL[2] })))],
+  'environment/seasons/tree_autumn.png': [72, 88, () => tree([ERABLE, HETRE, ERABLE, HETRE, ERABLE], () => {})],
+  'environment/seasons/tree_winter.png': [72, 88, () => snowed(tree([SAPIN_GIVRE], () => {}), 2)],
+  'environment/seasons/bush_autumn.png': [38, 30, () => bush(HETRE, [FRAMBOISE[2], FRAMBOISE[3]])],
+  'environment/seasons/bush_winter.png': [38, 30, () => snowed(bush(SAPIN_GIVRE, [FRAMBOISE[2]]), 2)],
+  'environment/seasons/flower_autumn.png': [16, 16, leafPile],
+  'environment/seasons/flower_winter.png': [16, 16, snowdrop],
+  'environment/seasons/barn_winter.png': [160, 144, () => snowed(barn(), 6)],
+  'environment/seasons/fence_winter.png': [32, 32, () => snowed(fence(), 1)],
+  'environment/seasons/bench_winter.png': [40, 28, () => snowed(bench(), 1)],
+  'environment/seasons/lantern_winter.png': [24, 44, () => snowed(lantern(), 1)],
+  'environment/seasons/stone_winter.png': [30, 22, () => snowed(stone(), 4)],
+  'environment/seasons/mushrooms_winter.png': [24, 22, () => snowed(mushrooms(), 2)],
+  'environment/seasons/pine_winter.png': [64, 92, () => snowed(pine(), 3)],
+  'environment/seasons/log_winter.png': [44, 24, () => snowed(log(), 2)],
+  'environment/seasons/fence_side_winter.png': [12, 54, () => snowed(fenceSide(), 2)],
+  'environment/seasons/fence_post_winter.png': [12, 28, () => snowed(fencePost(), 1)],
+  'environment/seasons/gate_winter.png': [96, 36, () => snowed(gate(), 1)],
+  'environment/seasons/sign_winter.png': [32, 38, () => snowed(sign(), 2)],
+  'environment/seasons/woodpile_winter.png': [48, 32, () => snowed(woodpile(), 2)],
+  'environment/seasons/forest_ground_autumn.png': [64, 64, () => {
+    const image = forestGroundTile(['#93985a', '#9a9e5e', '#a1a463'], ['#b9b272', '#7f834c', '#c79a5f', '#a5774c']);
+    scatter(14, 11, 77).forEach(([x, y], i) => wrapStamp(image, x, y, ['ll.', '.ld'], { l: ERABLE[2 + (i % 2)], d: ERABLE[1] }));
+    return image;
+  }],
+  'environment/seasons/forest_ground_winter.png': [64, 64, () => forestGroundTile(['#c2d1e2', '#cad7e6', '#d1ddea'], ['#e6eef6', '#a9bbd2', '#b4c3d6', '#a4b4ca'])],
+  'environment/seasons/hay_bale_winter.png': [36, 28, () => snowed(hayBale(), 3)],
+  'environment/seasons/planter_winter.png': [28, 30, () => snowed(planter(), 2)],
+  'weather/raindrop.png': [4, 12, raindrop],
+  'weather/splash.png': [36, 5, splash],
+  'weather/snowflake.png': [28, 7, () => flock(7, FLOCONS, { w: '#ffffff' })],
+  'weather/leaf.png': [32, 8, () => flock(8, FEUILLE_AU_VENT, { l: ERABLE[2], d: ERABLE[1] })],
+  'weather/green_leaf.png': [32, 8, () => flock(8, FEUILLE_AU_VENT, { l: FEUILLE[3], d: FEUILLE[1] })],
+  'weather/petal.png': [20, 5, () => flock(5, PETALE, { p: '#ffe3ea', q: '#f7b3c8' })],
+  'weather/firefly.png': [36, 9, firefly],
+  'weather/fog.png': [200, 72, fog],
+  ...Object.fromEntries(Object.entries(CIEUX).map(([name, draw]) => [`ui/weather_${name}.png`, [16, 16, draw]])),
+  ...Object.fromEntries(Object.entries(SAISONS).map(([name, draw]) => [`ui/season_${name}.png`, [16, 16, draw]])),
   'items/gift.png': [20, 20, gift],
   'items/food_berry.png': [16, 16, () => drawn(OBJETS.berry)],
   'items/basket.png': [40, 26, basket],
@@ -1969,6 +2159,16 @@ function synth(seconds, voice) {
   });
 }
 
+/** Boucle sans raccord audible : les `blend` dernières secondes se fondent dans les premières. */
+function seamless(seconds, blend, voice) {
+  const [length, overlap] = [seconds, blend].map((duration) => Math.floor(duration * SAMPLE_RATE));
+  const samples = Array.from({ length: length + overlap }, (_, i) => voice(i / SAMPLE_RATE));
+  return samples.slice(0, length).map((sample, i) => {
+    const t = Math.min(1, i / overlap);
+    return sample * Math.sqrt(t) + (samples[length + i] ?? 0) * Math.sqrt(1 - t);
+  });
+}
+
 /** Sinusoïde dont la fréquence glisse de f0 à f1 ; `phase` accumulée pour rester continue. */
 function sweep(f0, f1, seconds) {
   return (t) => Math.sin(TAU * (f0 * t + ((f1 - f0) * t * t) / (2 * seconds)));
@@ -2019,6 +2219,36 @@ const SOUNDS = {
       const climb = notes.reduce((sum, f, i) => sum + chime(t - i * 0.22, f), 0);
       const bloom = [1046.5, 1318.5, 1568].reduce((sum, f) => sum + Math.sin(TAU * f * t) * pluck(t - 1.5, 0.03, 0.4), 0);
       return climb * 0.55 + bloom * 0.12;
+    });
+  },
+  // Pluie et vent, en boucle : la fin se fond dans le début.
+  'audio/rain.wav': () => {
+    const noise = random(71);
+    let [low, soft] = [0, 0];
+    return seamless(3, 0.6, () => {
+      const white = noise() * 2 - 1;
+      low += (white - low) * 0.42;
+      soft += (low - soft) * 0.06;
+      return (low - soft) * 0.3 + (noise() < 0.0012 ? white * 0.3 : 0);
+    });
+  },
+  'audio/wind.wav': () => {
+    const noise = random(72);
+    let [low, soft] = [0, 0];
+    return seamless(5, 1, (t) => {
+      low += (noise() * 2 - 1 - low) * (0.045 + 0.02 * Math.sin((TAU * t) / 5));
+      soft += (low - soft) * 0.2;
+      return soft * (1.5 + 0.9 * Math.sin((TAU * t) / 2.5));
+    });
+  },
+  // Grondement lointain, sans claquement.
+  'audio/thunder.wav': () => {
+    const noise = random(73);
+    let [low, soft] = [0, 0];
+    return synth(3, (t) => {
+      low += (noise() * 2 - 1 - low) * 0.035;
+      soft += (low - soft) * 0.05;
+      return soft * 5.5 * Math.min(1, t / 0.18) * Math.exp(-t / 0.9) * (1 + 0.5 * Math.sin(t * 13));
     });
   },
   // Coquille qui craque, puis un petit cri.

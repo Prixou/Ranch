@@ -20,6 +20,12 @@ Le ranch ouvre **vide** : ni Pokémon, ni arbres, ni visiteurs. Tout se débloqu
 
 Le ranch est **familial**, et le joueur le reprend. Un **tutoriel** l'emmène aussitôt en forêt, où un Chenipan lui propose la **cueillette de baies**. Une fois amis, ils rentrent ensemble au ranch, et un message indique la suite : les familles. On peut le passer ; il est reproposé tant qu'on n'a rencontré personne.
 
+## Le ciel
+
+**Saisons** (trois jours du ranch chacune) et **météo** (pluie, orage, vent, neige, brume) sont les mêmes au ranch et dans les biomes. Chaque espèce a son temps et sa saison préférés : elle se montre alors plus souvent en promenade, sans que les rares deviennent plus courantes. Sous la pluie, les baies poussent deux fois plus vite.
+
+L'outil Photo range les clichés dans un **album**, gardé par le navigateur (100 au plus).
+
 ## Devenir amis
 
 | Rareté | Mini-jeux à gagner | Difficulté |

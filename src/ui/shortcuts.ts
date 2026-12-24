@@ -1,5 +1,6 @@
 import type { Game } from '../game';
 import type { InputController } from '../input/controller';
+import type { AlbumWindow } from './album/album';
 import type { CentrePanel } from './centre/panel';
 import { chooseOuting } from './explore';
 import type { CreaturePanel } from './creatures/panel';
@@ -19,16 +20,18 @@ interface Targets {
   centre: CentrePanel;
   inspector: Inspector;
   zoom: ZoomControls;
+  album: AlbumWindow;
 }
 
 /** Raccourcis clavier. Ils se taisent pendant une saisie ou quand un dialogue est ouvert. */
-export function bindShortcuts({ game, input, toolbar, menu, saveMenu, creatures, centre, inspector, zoom }: Targets): void {
+export function bindShortcuts({ game, input, toolbar, menu, saveMenu, creatures, centre, inspector, zoom, album }: Targets): void {
   const letters: Record<string, () => void> = {
     n: () => menu.toggleDayNight(),
     m: () => menu.toggleSound(),
     c: () => menu.open(creatures),
     t: () => menu.open(centre),
     e: () => chooseOuting(game),
+    p: () => void album.open(),
     '+': () => zoom.zoom(1),
     '-': () => zoom.zoom(-1),
     // Échap referme d'abord le menu, puis range l'outil, puis la fiche.

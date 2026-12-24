@@ -39,7 +39,7 @@ public/assets/
 ├── data/                     les réglages, en texte
 │   ├── creatures.json        toutes les espèces
 │   ├── items.json            nourritures, jouets, décors
-│   ├── ranch_config.json     carte, zones, clôtures, jour et nuit, sons
+│   ├── ranch_config.json     carte, zones, clôtures, jour et nuit, saisons, météo, sons
 │   └── biome_forest.json     la forêt : ses habitants et sa carte
 ├── creatures/
 │   └── <id_espece>/          un dossier par espèce, nommé comme son « id »
@@ -63,7 +63,9 @@ public/assets/
 │   ├── tree.png              arbre
 │   ├── decor_flower.png      fleurs
 │   ├── bench, bush, hay_bale, lantern, mushrooms, planter, stone .png   décorations à poser
-│   └── souvenir_<nom>.png     décorations offertes par les créatures
+│   ├── souvenir_<nom>.png     décorations offertes par les créatures
+│   └── seasons/              les mêmes, aux couleurs d'une saison : tree_autumn.png, barn_winter.png…
+├── weather/                  pluie, neige, feuilles, pétales, lucioles, brume
 ├── items/
 │   ├── food_berry.png        baie
 │   ├── toy_ball.png          ballon
@@ -81,7 +83,8 @@ public/assets/
 │   ├── families_*.png        portraits des familles (modest, average, wealthy, patron) : des carrés côte à côte, autant que vous voulez
 │   ├── tool_hand.png         icône du bouton Main
 │   ├── tool_decorate.png     icône du bouton Décorer
-│   └── tool_camera.png       icône du bouton Photo
+│   ├── tool_camera.png       icône du bouton Photo
+│   └── season_<id>, weather_<id> .png   icônes de l'enseigne
 └── audio/                    facultatif : le jeu marche très bien sans
     ├── pet.wav               caresse
     ├── pickup.wav            créature soulevée, objet lancé
@@ -89,7 +92,9 @@ public/assets/
     ├── eat.wav               bouchée
     ├── bell.wav              cloche
     ├── evolve.wav            évolution
-    └── hatch.wav             éclosion d'un œuf
+    ├── hatch.wav             éclosion d'un œuf
+    ├── rain.wav, wind.wav    sons de fond, joués en boucle
+    └── thunder.wav           tonnerre
 ```
 
 ---
@@ -376,8 +381,9 @@ Les champs `mode`, `frameWidth`, `frameHeight`, `frameCount` et `fps` fonctionne
 
   | Champ de `use` | Rôle |
   | --- | --- |
-  | `action` | `nap` (dormir), `sit` (s'asseoir), `warm` (se réchauffer, surtout le soir), `dance` (danser), `admire` (admirer), `sniff` (renifler), `snack` (grignoter), `eat` (manger à la gamelle, sans gagner de jauge) ou `hide` (se cacher) |
+  | `action` | `nap` (dormir), `sit` (s'asseoir), `warm` (se réchauffer, surtout le soir), `dance` (danser), `admire` (admirer), `sniff` (renifler), `snack` (grignoter), `eat` (manger à la gamelle, sans gagner de jauge), `hide` (se cacher) ou `shelter` (s'abriter, seulement quand il pleut) |
   | `types` | Types de créatures qui l'apprécient le plus. Les autres viennent aussi, moins souvent |
+  | `shelter` | `true` : on vient aussi s'y abriter de la pluie |
   | `appeal` | Attrait par rapport aux autres décorations (`1`) |
   | `spots` | Les places, une créature chacune, en pixels depuis le pied de l'objet : `x` vers la droite, `y` vers le bas (`1`), `z` hauteur de l'assise. Sans `spots`, elles s'installent à gauche, à droite et devant |
 
@@ -420,7 +426,7 @@ La carte se dessine au clavier, une lettre par case :
 | `scatter` | Semis d'objets dans une zone : `spacing` (écart), `jitter` (désordre), `density` (de 0 à 1), `seed` (change la répartition) |
 | `spawn` | Où arrivent les créatures adoptées ou sorties du PC |
 | `view` | Le point que la caméra montre à l'ouverture ; les premiers pensionnaires s'installent autour |
-| `limits` | Gourmandises qu'une créature accepte par jour (`treatsPerDay`). Nombre maximal de créatures dans l'enclos, de nourritures et de jouets au sol, et de décorations posées par le joueur (`decor`) |
+| `limits` | Gourmandises qu'une créature accepte par jour (`treatsPerDay`). Nombre maximal de créatures dans l'enclos, de nourritures et de jouets au sol, de décorations posées par le joueur (`decor`) et de photos dans l'album (`photos`) |
 | `expansions` | Les agrandissements à acheter, voir ci-dessous |
 | `visitors` | Les visiteurs sauvages, voir ci-dessous |
 | `evolution`, `eggs` | Les évolutions et les œufs, voir ci-dessous |
@@ -430,6 +436,7 @@ La carte se dessine au clavier, une lettre par case :
 | `starters` | Les espèces présentes au début d'une nouvelle partie ; `[]` = aucune |
 | `nicknames` | Les surnoms donnés aux nouveaux venus |
 | `dayNight` | `enabled`, `dayLengthSeconds` (durée d'une journée), `startHour`, `night` (heures de sommeil) et `tints` (la teinte de la lumière, heure par heure ; `#ffffff` = plein jour) |
+| `seasons`, `weather` | Les saisons et le temps qu'il fait, voir ci-dessous |
 | `icons`, `emotes`, `sounds` | Chemins des icônes, des émotes et des sons |
 
 ### Les agrandissements
@@ -500,6 +507,52 @@ Absents tant que `unlocks.gifts` n'est pas atteint.
 | `everySeconds` | Attente entre deux cadeaux, `min` et `max` en secondes |
 | `berries` | Nombre de baies d'un paquet, `min` et `max` |
 | `souvenirChance` | Chance, de 0 à 1, de trouver un souvenir plutôt que des baies. Le tout premier cadeau est toujours un souvenir |
+
+### Les saisons et la météo
+
+Chaque élément de `seasons.list` décrit une saison, dans l'ordre où elles se suivent. `seasons.days` donne leur durée, en jours du ranch.
+
+| Champ d'une saison | Rôle |
+| --- | --- |
+| `id`, `name`, `message` | Identifiant (`spring`, `winter`…), nom affiché, et phrase d'annonce |
+| `icon` | Petite image de l'enseigne. Par défaut `ui/season_<id>.png` |
+| `types` | Types de visiteurs deux fois plus fréquents |
+| `tiles` | Images de sol propres à la saison : `ground`, `path`, `water`. Une image absente laisse celle de toute l'année |
+| `repaint` | Même chose pour les sols des biomes : image de toute l'année → image de la saison |
+| `tints` | Lumière de la saison, heure par heure, écrite comme dans `dayNight`. Facultatif |
+| `weather` | Part relative de chaque temps ; un temps absent de la liste n'arrive jamais |
+| `drift`, `gust` | Particules (voir plus bas) qui flottent dans l'air en temps normal, puis par grand vent |
+
+Pour qu'un **décor** change aussi d'allure, donnez-lui des images de saison dans `items.json`, de la même taille que l'image de base :
+
+```json
+"file": "environment/tree.png", "seasonal": { "winter": "environment/seasons/tree_winter.png" }
+```
+
+Le temps change toutes les `weather.everySeconds` ; le premier de `weather.list` est celui des nouvelles parties.
+
+| Champ d'un temps | Rôle |
+| --- | --- |
+| `id`, `name`, `icon`, `nightIcon`, `message` | Comme pour une saison. `nightIcon` remplace l'icône la nuit ; `message` ne s'affiche qu'à la première rencontre |
+| `types` | Types qui l'adorent : ils passent cinq fois plus souvent, et sautent de joie |
+| `tint` | Teinte de la lumière (`#ffffff` = aucune) |
+| `growth` | Vitesse de pousse des baies (`1`) |
+| `wet`, `cold`, `windy`, `lightning` | `true` : donne envie de s'abriter, donne envie de se réchauffer, emporte le `gust` de la saison, ajoute des éclairs doux et du tonnerre |
+| `sound` | Son de fond en boucle : `rain` ou `wind` |
+| `particles` | Ce qui tombe du ciel |
+
+Les **particules** acceptent tous les champs d'une image, plus ceux-ci :
+
+| Champ | Rôle |
+| --- | --- |
+| `count` | Nombre visible sur 640 × 400 pixels du ranch |
+| `fall`, `drift` | Vitesses vers le bas et vers la droite, en pixels par seconde (négatives dans l'autre sens) |
+| `sway` | Ampleur du balancement, en pixels |
+| `opacity` | De 0 à 1 |
+| `when`, `glows` | `day` ou `night` pour un seul moment de la journée ; `true` pour briller dans le noir |
+| `splash` | Image animée des impacts au sol |
+
+Avec `"fps": 0`, chaque particule garde une seule frame de la planche : pratique pour des flocons tous différents.
 
 Les zones (`walkableZones`, `obstacles`) s'écrivent `{ "x", "y", "width", "height" }`, avec `"shape": "ellipse"` si vous les voulez rondes.
 

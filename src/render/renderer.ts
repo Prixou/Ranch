@@ -1,4 +1,5 @@
 import type { SpriteBank } from '../assets/bank';
+import { createCanvas } from '../assets/pixels';
 import type { SpriteSheet } from '../assets/sheet';
 import type { EmoteKind, ItemDef, Point, Rect } from '../core/types';
 import { FOOD_BITES, type DecorInstance } from '../world/things';
@@ -8,13 +9,17 @@ import { Camera } from './camera';
 import { DebugOverlay, type InspectorView } from './debugOverlay';
 import { GroundLayer } from './ground';
 import { ShadowPainter } from './shadows';
+import { drawParticles, drawSplashes } from './weather';
 
 /** Rotation des jouets par crans : les pixels restent lisibles pendant qu'ils roulent. */
 const SPIN_STEP = Math.PI / 8;
 const BELL_SWING_DURATION = 2.4;
-/** Hauteurs dans le ranch, en pixels du monde, quelle que soit la taille du PNG. */
+/** Durée du fondu d'une saison à l'autre. */
+const SEASON_FADE = 1.8;
+const FLASH_OPACITY = 0.2;
 /** Maturité à partir de laquelle une baie se voit sur l'arbre. */
 const SPROUT = 0.12;
+/** Hauteurs dans le ranch, en pixels du monde, quelle que soit la taille du PNG. */
 const EMOTE_HEIGHT = 16;
 const BELL_HEIGHT = 32;
 /** Remplace une émote dont le PNG manque. */
@@ -54,6 +59,9 @@ export class Renderer {
   private readonly shadows = new ShadowPainter();
   private readonly overlay = new DebugOverlay();
   private ground: GroundLayer;
+  /** Dernière image de la saison passée, qui s'efface peu à peu. */
+  private veil: { image: HTMLCanvasElement; since: number } | null = null;
+  private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   constructor(
     readonly canvas: HTMLCanvasElement,
@@ -74,6 +82,15 @@ export class Renderer {
     this.camera.setWorld(this.world.terrain.width, this.world.terrain.height);
   }
 
+  /** Repeint le sol aux couleurs de la nouvelle saison, en fondu. */
+  changeSeason(): void {
+    const { canvas } = this;
+    const [image, context] = createCanvas(canvas.width, canvas.height);
+    context.drawImage(canvas, 0, 0);
+    this.veil = { image, since: this.world.time };
+    this.ground = new GroundLayer(this.world.terrain, this.bank);
+  }
+
   /** Taille en pixels physiques : un pixel du canvas correspond toujours à un pixel de l'écran. */
   resize(width: number, height: number): void {
     // Le canvas est partagé entre le ranch et les biomes, mais chacun a sa caméra. Le retailler l'efface : jamais sans raison.
@@ -92,11 +109,17 @@ export class Renderer {
     context.imageSmoothingEnabled = false;
 
     this.ground.draw(context, camera, world.time);
+    const { layers } = world.sky;
+    drawSplashes(context, camera, this.bank, world.time, layers);
     const { actors, hider } = world;
     const placements = (hider ? [...actors, hider] : actors).map((actor) => ({ actor, sprite: placeActor(actor, this.bank, camera) }));
     this.drawShadows(view, placements);
     for (const drawable of this.sortedDrawables(placements)) drawable.draw();
+    drawParticles(context, camera, this.bank, world.time, layers, false);
     this.drawAmbience();
+    drawParticles(context, camera, this.bank, world.time, layers, true);
+    this.drawFlash();
+    this.drawVeil();
     this.drawBell();
     this.drawEmotes();
     if (view.preview) this.drawPreview(view.preview);
@@ -203,10 +226,32 @@ export class Renderer {
     return box.x < this.camera.width && box.y < this.camera.height && box.x + box.width > 0 && box.y + box.height > 0;
   }
 
-  /** Teinte dorée ou bleutée du moment, multipliée sur toute l'image. */
+  /** Éclair : une lueur douce qui retombe, sans clignotement. */
+  private drawFlash(): void {
+    const { flash } = this.world.sky;
+    if (flash <= 0 || this.calm.matches) return;
+    this.context.fillStyle = `rgb(236 240 255 / ${flash * flash * FLASH_OPACITY})`;
+    this.context.fillRect(0, 0, this.camera.width, this.camera.height);
+  }
+
+  private drawVeil(): void {
+    if (!this.veil) return;
+    const { image, since } = this.veil;
+    const opacity = 1 - (this.world.time - since) / SEASON_FADE;
+    if (opacity <= 0 || image.width !== this.canvas.width || image.height !== this.canvas.height) {
+      this.veil = null;
+      return;
+    }
+    this.context.globalAlpha = opacity;
+    this.context.drawImage(image, 0, 0);
+    this.context.globalAlpha = 1;
+  }
+
+  /** Teinte du moment (heure et temps qu'il fait), multipliée sur toute l'image. */
   private drawAmbience(): void {
-    if (!this.world.ambience) return;
-    const [r, g, b] = this.world.clock.tint;
+    const { sky, clock, ambience } = this.world;
+    const light = ambience ? clock.tint(sky.season?.tints) : [255, 255, 255];
+    const [r, g, b] = sky.tint.map((channel, i) => Math.round((channel * light[i]!) / 255)) as [number, number, number];
     if (r + g + b >= 765) return;
     const { context } = this;
     context.globalCompositeOperation = 'multiply';

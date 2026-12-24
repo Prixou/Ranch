@@ -50,10 +50,12 @@ export const enjoy: Behaviour = {
     world.leisureEnded(self, leisure);
     return stepDown(self, world);
   },
-  leave(self) {
+  leave(self, world) {
+    // Tant qu'il pleut, elle ne tardera pas à chercher un autre abri.
+    const isPatient = self.leisure?.action !== 'shelter' || !world.sky.isWet;
     self.leisure = null;
     self.perch = null;
-    self.mind.leisureCooldown = randomBetween(35, 80);
+    self.mind.leisureCooldown = isPatient ? randomBetween(35, 80) : randomBetween(2, 6);
   },
 };
 
@@ -139,6 +141,15 @@ function pastime(self: Actor, leisure: Leisure, world: World, dt: number, isDue:
       self.face(leisure.decor);
       self.jolt(3);
       world.playSound('eat', 1, 0.3);
+      return;
+    case 'shelter':
+      record.energy = Math.min(1, record.energy + dt / 120);
+      if (!isDue) return;
+      next(1.5, 3.5);
+      // L'averse est passée : dehors !
+      if (!world.sky.isWet) leisure.isOver = true;
+      self.face(chance(0.7) ? towardsViewer : { x: self.x + randomBetween(-10, 10), y: self.y + 6 });
+      if (chance(0.15)) world.emote(self, 'music');
       return;
     case 'hide':
       if (!isDue) return;

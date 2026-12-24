@@ -18,6 +18,7 @@ import { Gifts } from './gifts';
 import { arrangeFormation, assignSlots, type Formation } from './formation';
 import { Nursery } from './nursery';
 import { GRAVITY, launchTowards, stepBody, type Body, type Material } from './physics';
+import { Sky } from './sky';
 import { Terrain } from './terrain';
 import { PETTABLE_TRUST, Visitors } from './visitors';
 import { Food, FOOD_BITES, Toy, type DecorInstance, type Emote } from './things';
@@ -59,6 +60,7 @@ export class World {
   readonly nursery: Nursery;
   readonly garden: Garden;
   readonly gifts: Gifts;
+  readonly sky: Sky;
   /** Endroit que regarde le joueur, si on le connaît : ses meilleures amies viennent l'y rejoindre. */
   attention: Point | null = null;
   /** Nouveautés déjà obtenues par le joueur ; les autres n'ont encore aucun effet. */
@@ -76,6 +78,7 @@ export class World {
     private readonly diagnostics: Diagnostics,
   ) {
     this.clock = new DayClock(content.ranch.dayNight);
+    this.sky = new Sky(this, events, content.ranch);
     this.visitors = new Visitors(this, events, content, sprites);
     this.nursery = new Nursery(this, events, content, sprites);
     this.garden = new Garden(this, events);
@@ -88,6 +91,7 @@ export class World {
     this.content = content;
     this.sprites = sprites;
     this.clock.configure(content.ranch.dayNight);
+    this.sky.configure(content.ranch);
     this.visitors.configure(content, sprites);
     this.build();
     this.nursery.configure(content, sprites);
@@ -125,6 +129,7 @@ export class World {
   update(dt: number): void {
     this.time += dt;
     this.clock.advance(dt);
+    this.sky.update(dt);
     this.director.update(this, dt);
     for (const actor of this.actors) {
       actor.wantX = 0;
@@ -142,7 +147,7 @@ export class World {
     this.updateEmotes(dt);
     this.visitors.update(dt);
     this.nursery.update(dt);
-    this.garden.update(dt);
+    this.garden.update(dt, dt * this.sky.growth);
     this.gifts.update(dt);
     if (this.bellCall && this.time > this.bellCall.endsAt + 3) this.bellCall = null;
   }
@@ -505,6 +510,17 @@ export class World {
     const offsetY = sheet.isPmd || (actor.species.autoOffsetY && !sheet.isMissing) ? sheet.bottomMargin : actor.species.offsetY;
     const scale = sheet.isPmd ? 1 : actor.species.scale;
     return (sheet.frameHeight - sheet.visibleArea.y - offsetY) * scale;
+  }
+
+  /** Le temps vient de changer : chacun peut avoir envie de bouger. */
+  weatherTurned(): void {
+    for (const { mind } of this.actors) mind.leisureCooldown = Math.min(mind.leisureCooldown, randomBetween(1, 10));
+  }
+
+  /** Coup de tonnerre au loin : les Pokémon éveillés lèvent la tête, ceux que l'orage amuse se réjouissent. */
+  thunder(): void {
+    this.playSound('thunder', 1, 0.6);
+    for (const actor of this.actors) if (!actor.isAloft && actor.mood !== 'sleep' && chance(0.35)) this.emote(actor, this.sky.suits(actor.species) ? 'music' : 'surprise');
   }
 
   playSound(id: SoundId, pitch = 1, volume = 1): void {

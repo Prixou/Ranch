@@ -1,7 +1,7 @@
 import { clamp, createUid } from '../core/math';
 import { newNature } from '../centre/nature';
 import { CHARACTERS, QUALITIES } from '../core/types';
-import type { Acquaintance, CentreRecord, CreatureRecord, EggRecord, GardenRecord, GiftRecord, Point, VisitRecord } from '../core/types';
+import type { Acquaintance, CentreRecord, CreatureRecord, EggRecord, GardenRecord, GiftRecord, Point, SkyRecord, VisitRecord } from '../core/types';
 import { parseJson } from '../data/json';
 import { isObject, type JsonObject } from '../data/reader';
 import { FORMATIONS, type Formation } from '../world/formation';
@@ -22,9 +22,13 @@ export interface Settings {
   decorId: string | null;
   /** Bac à sable : le Pokédex est ouvert et l'adoption libre. Sinon, il faut les rencontrer en explorant. */
   sandbox: boolean;
+  /** Météo et saisons. */
+  weather: boolean;
+  /** Chaque photo est aussi téléchargée, en plus d'être rangée dans l'album. */
+  downloadPhotos: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { dayNight: true, muted: false, formation: 'circle', foodId: null, toyId: null, decorId: null, sandbox: false };
+export const DEFAULT_SETTINGS: Settings = { dayNight: true, muted: false, formation: 'circle', foodId: null, toyId: null, decorId: null, sandbox: false, weather: true, downloadPhotos: true };
 
 export interface SaveFile {
   format: typeof SAVE_FORMAT;
@@ -41,6 +45,7 @@ export interface SaveFile {
   gifts: GiftRecord[];
   /** `null` : partie d'avant l'ouverture du centre. */
   centre: CentreRecord | null;
+  sky: SkyRecord | null;
 }
 
 /** Sauvegarde relue, avec le nombre de fiches trop abîmées pour être reprises. */
@@ -92,6 +97,8 @@ export function parseSaveFile(text: string): SaveReading {
       decorId: typeof settings.decorId === 'string' ? settings.decorId : null,
       // Une partie d'avant les visiteurs garde l'adoption libre qu'elle a toujours eue.
       sandbox: settings.sandbox !== false,
+      weather: settings.weather !== false,
+      downloadPhotos: settings.downloadPhotos !== false,
     },
     creatures: [...creatures.values()],
     pokedex: readPokedex(json.pokedex),
@@ -101,8 +108,22 @@ export function parseSaveFile(text: string): SaveReading {
     garden: readGarden(json.garden),
     gifts: readGifts(json.gifts),
     centre: readCentre(json.centre, readRecord),
+    sky: readSky(json.sky),
   };
   return { save, skipped };
+}
+
+/** `null` pour une partie d'avant les saisons : elle commence la première le jour même. */
+function readSky(value: unknown): SkyRecord | null {
+  if (!isObject(value)) return null;
+  return {
+    season: typeof value.season === 'string' ? value.season : '',
+    // Date illisible : la saison recommence le jour même, elle ne peut pas débuter dans le futur.
+    since: Math.floor(number(value.since, 1e6, 1, 1e6)),
+    weather: typeof value.weather === 'string' ? value.weather : '',
+    remaining: number(value.remaining, 60, 1, 86400),
+    known: Array.isArray(value.known) ? value.known.filter((id): id is string => typeof id === 'string') : [],
+  };
 }
 
 /** Nettoie un surnom saisi ou importé. */

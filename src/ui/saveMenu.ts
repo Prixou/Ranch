@@ -18,6 +18,11 @@ export class SaveMenu {
   private readonly status = h('p', {});
   private readonly sandbox = h('button', { type: 'button', class: 'choice', on: { click: () => this.game.changeSettings({ sandbox: !this.game.settings.sandbox }) } }, 'Bac à sable');
   private readonly sandboxHint = h('p', { class: 'popup__hint' });
+  private readonly weather = h('button', { type: 'button', class: 'choice', on: { click: () => this.game.changeSettings({ weather: !this.game.settings.weather }) } });
+  private readonly nextSeason = h('button', { type: 'button', class: 'choice', on: { click: () => this.game.world.sky.skipSeason() } }, 'Autre saison');
+  private readonly nextWeather = h('button', { type: 'button', class: 'choice', on: { click: () => this.game.world.sky.skipWeather() } }, 'Autre temps');
+  private readonly skyChoices = h('div', { class: 'choices choices--even' }, this.nextSeason, this.nextWeather);
+  private readonly weatherHint = h('p', { class: 'popup__hint' });
   private readonly popup = h(
     'div',
     { class: 'popup frame', id: 'save-menu', hidden: true },
@@ -26,13 +31,16 @@ export class SaveMenu {
     button('Importer', () => this.file.click()),
     this.sandbox,
     this.sandboxHint,
+    this.weather,
+    this.weatherHint,
+    this.skyChoices,
     USES_PACKS && h('p', { class: 'popup__hint' }, 'Sprites animés : PMDCollab (CC BY-NC 4.0). Sprites fixes : PokeAPI. Pokémon © The Pokémon Company.'),
     button('Nouvelle partie…', () => void this.startOver(), 'button button--quiet'),
   );
   readonly element = h('div', { class: 'menu__group' }, this.trigger, this.popup, this.file);
 
   constructor(private readonly game: Game) {
-    game.events.on('settingsChanged', () => this.showMode());
+    for (const event of ['settingsChanged', 'seasonChanged', 'weatherComing', 'contentReloaded'] as const) game.events.on(event, () => this.showMode());
     this.showMode();
     document.addEventListener('pointerdown', (event) => {
       if (this.isOpen && !this.element.contains(event.target as Node)) this.toggle(false);
@@ -47,6 +55,7 @@ export class SaveMenu {
     // Refermé au clavier depuis l'intérieur, le menu rend le focus à son bouton.
     if (!isOpen && this.popup.contains(document.activeElement)) this.trigger.focus();
     setText(this.status, STATUS_TEXT[this.game.saving]);
+    this.showMode();
     this.popup.hidden = !isOpen;
     this.trigger.setAttribute('aria-expanded', String(isOpen));
   }
@@ -63,10 +72,26 @@ export class SaveMenu {
   }
 
   private showMode(): void {
+    this.showSky();
     const { sandbox } = this.game.settings;
     this.sandbox.setAttribute('aria-pressed', String(sandbox));
     setText(this.sandbox, `Bac à sable : ${sandbox ? 'activé' : 'désactivé'}`);
     setText(this.sandboxHint, sandbox ? 'Tous les Pokémon s’adoptent librement dans le Pokédex, et tout le reste est offert et ouvert.' : 'Le Pokédex se remplit en explorant. Les dons des familles paient les terrains, et les baies, les décorations.');
+  }
+
+  private showSky(): void {
+    const { content, settings, world } = this.game;
+    const { seasons, weather } = content.ranch;
+    const isOffered = seasons.enabled || weather.enabled;
+    this.weather.hidden = !isOffered;
+    this.weather.setAttribute('aria-pressed', String(settings.weather));
+    setText(this.weather, `Météo et saisons : ${settings.weather ? 'activées' : 'désactivées'}`);
+    const { season, dayOfSeason } = world.sky;
+    this.weatherHint.hidden = !isOffered;
+    setText(this.weatherHint, !settings.weather ? 'Il fait toujours beau, et le ranch garde les mêmes couleurs.' : season ? `${season.name}, jour ${Math.min(dayOfSeason, seasons.days)} sur ${seasons.days}.` : 'Le temps change toutes les quelques minutes.');
+    this.skyChoices.hidden = !settings.sandbox || !settings.weather;
+    this.nextSeason.hidden = !seasons.enabled;
+    this.nextWeather.hidden = !weather.enabled;
   }
 
   private async startOver(): Promise<void> {
@@ -75,7 +100,7 @@ export class SaveMenu {
       title: 'Commencer une nouvelle partie ?',
       details: [
         h('p', {}, `Vos ${plural(this.game.roster.all.length, 'créature')} et votre Pokédex seront remplacés par un nouveau départ, avec un centre tout neuf.`),
-        h('p', {}, 'Pensez à exporter la partie en cours avant, si vous voulez la garder.'),
+        h('p', {}, 'Pensez à exporter la partie en cours avant, si vous voulez la garder. L’album photo, lui, ne bouge pas.'),
       ],
       confirmLabel: 'Recommencer',
     });

@@ -5,7 +5,7 @@ import { FULL_TRUST } from '../world/visitors';
 import type { World } from '../world/world';
 import { biteReach } from './behaviours/eat';
 import { isAvailable, switchState } from './brain';
-import { findLeisure, reserve } from './leisure';
+import { findLeisure, reserve, wantsShelter } from './leisure';
 
 const INTERVAL = 0.35;
 const FOOD_WAKE_UP_DELAY = 1.6;
@@ -23,6 +23,9 @@ const BROOD_CHANCE = 0.05;
 const BROOD_FRIENDSHIP = 40;
 /** Chance, à chaque passage, qu'une créature disponible aille profiter d'une décoration. */
 const LEISURE_CHANCE = 0.06;
+/** Quand il pleut, on se décide vite ; et par son temps préféré, on saute de joie de temps en temps. */
+const SHELTER_CHANCE = 0.2;
+const DELIGHT_CHANCE = 0.02;
 const LEISURE_RETRY = 12;
 /** Une nouveauté attend un instant qu'on vienne l'essayer, puis perd son attrait. */
 const NOVELTY_DELAY = 1.5;
@@ -134,7 +137,12 @@ export class Director {
 
   private offerLeisure(world: World): void {
     for (const actor of world.actors) {
-      if (!canRelax(actor) || actor.mind.leisureCooldown > 0 || !chance(LEISURE_CHANCE)) continue;
+      if (canRelax(actor) && world.sky.suits(actor.species) && chance(DELIGHT_CHANCE)) {
+        world.emote(actor, 'music');
+        switchState(actor, world, 'happy');
+        continue;
+      }
+      if (!canRelax(actor) || actor.mind.leisureCooldown > 0 || !chance(wantsShelter(world, actor) ? SHELTER_CHANCE : LEISURE_CHANCE)) continue;
       actor.leisure = findLeisure(world, actor);
       if (actor.leisure) switchState(actor, world, 'enjoy');
       else actor.mind.leisureCooldown = LEISURE_RETRY;

@@ -52,6 +52,22 @@ Une partie commencée avant l'arrivée du centre est convertie à l'ouverture : 
 
 Le Pokédex montre en silhouette les espèces jamais vues, avec un indice. Pour tout adopter librement, activez le **bac à sable** dans le menu Sauvegarde.
 
+### Météo et saisons
+
+Le ranch change de couleurs tous les trois jours de jeu : cerisiers en fleurs au printemps, lucioles les nuits d'été, feuilles rousses en automne, neige en hiver. Le temps, lui, tourne toutes les quelques minutes : pluie, orage, grand vent, brume ou neige.
+
+- **La forêt suit le même ciel.** Les Insecte aiment la pluie, les Vol le grand vent, les Spectre la brume… Par leur temps préféré, on les croise bien plus souvent. Le Pokédex indique ce que préfère chaque espèce.
+- **Au ranch aussi, on réagit.** Ceux qui adorent ce temps sautent de joie ; sous la pluie, les autres s'abritent près des arbres et de la grange, et quand il neige, le brasero attire du monde.
+- **Sous la pluie, les baies poussent deux fois plus vite.**
+
+Le menu Sauvegarde permet de tout désactiver. Dans le bac à sable, il permet aussi de passer à la saison ou au temps suivant.
+
+### L'album photo
+
+L'outil Photo range chaque cliché dans l'**album**, avec son moment (jour, heure, saison, temps qu'il fait) et les Pokémon qui y figurent. Vous pouvez y écrire une légende, marquer vos favorites, ne montrer que les photos d'un Pokémon, télécharger une image ou la retirer.
+
+Chaque photo est aussi téléchargée ; une case au bas de l'album permet de s'en passer. L'album contient jusqu'à 100 photos. Il reste **dans le navigateur** et ne fait pas partie du fichier de sauvegarde : téléchargez celles que vous voulez emporter. Une nouvelle partie ne l'efface pas.
+
 ### Récolter, décorer, agrandir
 
 > Près de la grange, une **gamelle** toujours pleine donne la nourriture de base : chacun y passe quand il en a envie. Personne n'a jamais faim, et elle ne remplit aucune jauge. Les baies à lancer, elles, sont un bonus de bonheur, limité à trois par Pokémon et par jour du ranch.
@@ -79,7 +95,8 @@ Les baies poussent aussi pendant votre absence. Dans le bac à sable, tout est o
 | `1`, `2`, `3`… | Les outils de la barre, dans l'ordre |
 | La même touche une seconde fois | Avec la nourriture ou la balle, la lancer vers le curseur, sans cliquer |
 | `E` | Explorer |
-| `T` | Tableau des adoptions, lettres, album |
+| `T` | Tableau des adoptions, lettres, album du centre |
+| `P` | Album photo |
 | `C` | Panneau des Pokémon : ranch, PC, Pokédex |
 | Espace, flèches | Dans un mini-jeu : bondir, changer de couloir, déplacer le panier |
 | `N` | Teinte jour et nuit |
@@ -101,7 +118,7 @@ src/
 ├── core/          boucle de jeu, types, événements, calculs
 ├── data/          lecture et vérification des fichiers JSON
 ├── assets/        chargement par fetch(), découpe des planches, solutions de secours, sons
-├── world/         le ranch : terrain, chemins, créatures, objets, horloge
+├── world/         le ranch : terrain, chemins, créatures, objets, horloge, saisons et météo
 ├── centre/        adoptions : familles, réputation, lettres, caractères
 ├── outing/        promenade dans un biome, ses Pokémon sauvages et le cache-cache
 ├── minigames/     poursuite, baie perchée, et leur petite scène
@@ -109,7 +126,7 @@ src/
 ├── render/        dessin : sol, tri en profondeur, ombres, caméra, repères de debug
 ├── input/         souris, doigt, clavier, et un fichier par outil
 ├── save/          effectif, sauvegarde automatique, export et import
-├── ui/            barre d'outils, panneau des créatures, inspecteur, mode photo
+├── ui/            barre d'outils, panneau des créatures, inspecteur, photos et album
 └── styles/        feuilles de style
 ```
 

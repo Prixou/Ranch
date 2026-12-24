@@ -6,7 +6,7 @@ import { AssetLoader } from './assets/loader';
 import { EventBus } from './core/events';
 import type { GameEvents, ToastTone } from './core/gameEvents';
 import { chance, createUid, distance, pick } from './core/math';
-import { plural } from './core/text';
+import { enumerate, plural } from './core/text';
 import { FEATURES, RARITIES, type BiomeDef, type CreatureLocation, type CreatureRecord, type DecorDef, type DecorRecord, type ExpansionDef, type Feature, type FoodDef, type GameContent, type Point, type Rarity, type SpeciesDef, type ToyDef, type WildRecord } from './core/types';
 import { FEATURE_INFO } from './centre/reputation';
 import { loadContent } from './data/content';
@@ -15,6 +15,7 @@ import { ancestry, evolutionsOf } from './data/lineage';
 import { unknownSpecies } from './data/species';
 import { Outing } from './outing/outing';
 import { Renderer, type ViewState } from './render/renderer';
+import { Album } from './save/album';
 import { Pokedex } from './save/pokedex';
 import { Roster } from './save/roster';
 import { cleanNickname, createSaveFile, DEFAULT_SETTINGS, parseSaveFile, type SaveFile, type SaveReading, type Settings } from './save/saveFile';
@@ -52,6 +53,8 @@ export class Game {
   /** Biome où se promène le joueur ; `null` au ranch. */
   outing: Outing | null = null;
   private leftRanchAt = 0;
+  /** Photos du navigateur, communes à toutes les parties. */
+  readonly album = new Album();
   readonly world: World;
   readonly renderer: Renderer;
   tool: ToolId = 'hand';
@@ -95,6 +98,7 @@ export class Game {
     this.watchFamilies();
     this.watchGarden();
     this.watchGifts();
+    this.watchSky();
     // Un niveau gagné peut apporter une nouveauté : la barre d'outils se met à jour.
     events.on('centreChanged', () => {
       const gained = FEATURES.filter((feature) => this.has(feature) && !this.world.unlocked.has(feature));
@@ -124,6 +128,8 @@ export class Game {
 
   update(dt: number): void {
     this.centre.update(dt);
+    const { id, volume } = this.scene.world.sky.sound;
+    this.audio.ambience(id, volume);
     if (this.outing) {
       this.outing.update(dt);
       return;
@@ -169,7 +175,7 @@ export class Game {
     this.select(null);
     this.chooseTool('hand');
     this.leftRanchAt = performance.now();
-    this.outing = new Outing(biome, this.content, this.sprites, this.events, this.diagnostics, this.renderer.canvas, this.world.clock, this.centre.biomes[biome.id], this.settings.dayNight);
+    this.outing = new Outing(biome, this.content, this.sprites, this.events, this.diagnostics, this.renderer.canvas, this.world.clock, this.world.sky, this.centre.biomes[biome.id], this.settings.dayNight);
     this.events.emit('sceneChanged', undefined);
     this.save();
   }
@@ -197,6 +203,7 @@ export class Game {
     const isGuided = this.tutorial === 'home';
     this.tutorial = null;
     this.centre.biomes[outing.biome.id] = outing.snapshot();
+    this.world.sky.restore(outing.world.sky.snapshot(), this.world.clock.day);
     this.outing = null;
     this.world.garden.catchUp((performance.now() - this.leftRanchAt) / 1000);
     this.events.emit('sceneChanged', undefined);
@@ -567,6 +574,8 @@ export class Game {
   /** Applique au monde les agrandissements achetés. */
   private layOutRanch(): void {
     this.content = { ...this.original, ranch: expandRanch(this.original.ranch, this.world.garden.expansions) };
+    this.world.sky.configure(this.content.ranch);
+    this.sprites.season = this.world.sky.season?.id ?? null;
     this.world.applyContent(this.content, this.sprites);
     this.updateUnlocks();
     this.renderer.refresh(this.sprites);
@@ -658,6 +667,7 @@ export class Game {
       garden: this.world.garden.snapshot(),
       gifts: this.world.gifts.snapshot(),
       centre: this.centre.snapshot(),
+      sky: this.scene.world.sky.snapshot(),
     });
   }
 
@@ -678,9 +688,9 @@ export class Game {
 
   /** Nouvelle partie, avec ses premiers pensionnaires et un Pokédex à remplir ; seuls les réglages de confort restent. */
   startOver(): void {
-    const { dayNight, muted, formation } = this.settings;
+    const { dayNight, muted, formation, weather, downloadPhotos } = this.settings;
     this.restore(null);
-    this.changeSettings({ dayNight, muted, formation });
+    this.changeSettings({ dayNight, muted, formation, weather, downloadPhotos });
   }
 
   /** Faux dès qu'un autre onglet a repris la partie. */
@@ -703,6 +713,8 @@ export class Game {
     }
     this.world.clear();
     this.select(null);
+    this.world.sky.restore(save?.sky ?? null, save?.clock.day ?? 1);
+    this.world.sky.enabled = save?.settings.weather ?? DEFAULT_SETTINGS.weather;
     this.world.garden.restore(save?.garden ?? null, save ? Math.max(0, (Date.now() - Date.parse(save.savedAt)) / 1000) || 0 : 0);
     this.layOutRanch();
     this.isConverted = false;
@@ -798,6 +810,29 @@ export class Game {
         : this.has('decor') ? 'L’outil Décorer les échange contre des décorations.' : 'Gardez-les : elles serviront plus tard.';
       this.toast(`${plural(count, 'baie')} au panier ! ${use}`, 'rare');
     });
+  }
+
+  /** Annonce les saisons, et chaque temps la première fois qu'on le rencontre. */
+  private watchSky(): void {
+    this.events.on('seasonChanged', ({ season }) => {
+      this.dressForSeason();
+      this.toast(`${season.name} ! ${season.message}`.trim(), 'rare');
+      this.save();
+    });
+    this.events.on('weatherComing', ({ weather, isFirst }) => {
+      if (!isFirst || !weather.message) return;
+      this.toast(`${weather.message}${weather.types.length > 0 ? ` Les Pokémon ${enumerate(weather.types)} adorent ça.` : ''}`);
+    });
+    this.events.on('weatherChanged', () => this.scene.world.weatherTurned());
+  }
+
+  /** Met le ranch, et le biome où l'on se promène, aux couleurs de la saison, si elle a changé. */
+  private dressForSeason(): void {
+    const season = this.scene.world.sky.season?.id ?? null;
+    if (this.sprites.season === season) return;
+    this.sprites.season = season;
+    this.scene.renderer.changeSeason();
+    if (this.outing) this.renderer.refresh(this.sprites);
   }
 
   private watchGifts(): void {
@@ -904,7 +939,12 @@ export class Game {
   private applySettings(): void {
     this.updateUnlocks();
     this.world.ambience = this.settings.dayNight;
-    if (this.outing) this.outing.world.ambience = this.settings.dayNight;
+    this.world.sky.enabled = this.settings.weather;
+    if (this.outing) {
+      this.outing.world.ambience = this.settings.dayNight;
+      this.outing.world.sky.enabled = this.settings.weather;
+    }
+    this.dressForSeason();
     this.world.gifts.prefersSouvenirs = this.settings.sandbox;
     this.audio.muted = this.settings.muted;
     this.events.emit('settingsChanged', undefined);

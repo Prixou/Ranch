@@ -34,7 +34,7 @@ function readList<Item extends ItemDef>(root: Reader, key: string, read: (reader
   return [...items.values()];
 }
 
-function readBase(reader: Reader, id: string): ItemDef {
+export function readBase(reader: Reader, id: string): ItemDef {
   return {
     id,
     name: reader.text('name', id),
@@ -43,7 +43,20 @@ function readBase(reader: Reader, id: string): ItemDef {
     offsetY: reader.number('offsetY', 0, { min: -4096, max: 4096 }),
     shadowRadius: reader.number('shadowRadius', 0, { min: 0, max: 1000 }),
     hueShift: reader.number('hueShift', 0, { min: -360, max: 360 }),
+    seasonal: readSeasonal(reader),
   };
+}
+
+/** Table saison → fichier ; une saison absente garde l'image de toute l'année. */
+function readSeasonal(reader: Reader): Record<string, string> {
+  if (!reader.has('seasonal')) return {};
+  const files = reader.child('seasonal');
+  return Object.fromEntries(
+    files.keys().flatMap((season): [string, string][] => {
+      const file = files.optionalText(season);
+      return file ? [[season, file]] : [];
+    }),
+  );
 }
 
 function readFood(reader: Reader, base: ItemDef): FoodDef {
@@ -85,6 +98,7 @@ function readUse(reader: Reader, collider: DecorDef['collider']): DecorUse {
     action: reader.choice('action', LEISURE_ACTIONS, 'admire'),
     types: reader.has('types') ? reader.texts('types') : [],
     appeal: reader.number('appeal', 1, { min: 0, max: 100 }),
+    isShelter: reader.flag('shelter', false),
     spots: spots.length > 0 ? spots : around({ collider }),
   };
 }

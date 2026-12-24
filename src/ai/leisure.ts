@@ -13,6 +13,8 @@ const SMALL_ENOUGH = 16;
 const GROUND_SLACK = 24;
 const JUMP_LENGTH = 42;
 const FAVORITE_TYPE = 3;
+/** Sous la pluie, un abri passe avant presque tout le reste. */
+const SHELTER_APPEAL = 9;
 
 /** Une place sur une décoration, réservée par une créature. */
 export interface Leisure {
@@ -40,11 +42,12 @@ export const ACTIONS: Record<LeisureAction, { label: string; duration: [number, 
   snack: { label: 'se régale', duration: [5, 8] },
   eat: { label: 'mange à la gamelle', duration: [6, 9] },
   hide: { label: 'joue à cache-cache', duration: [8, 13] },
+  shelter: { label: 's’abrite de la pluie', duration: [16, 30] },
 };
 
 /** Choisit une décoration dont profiter ; `forSleep` ne garde que les endroits où dormir. */
 export function findLeisure(world: World, self: Actor, forSleep = false): Leisure | null {
-  const reach = forSleep ? BED_REACH : REACH;
+  const reach = forSleep || wantsShelter(world, self) ? BED_REACH : REACH;
   // De chaque sorte, seule la plus proche compte : un pré fleuri n'éclipse pas l'unique banc.
   const nearest = new Map<string, { leisure: Leisure; weight: number }>();
   // Ce qui pousse derrière la clôture reste hors d'atteinte.
@@ -53,12 +56,15 @@ export function findLeisure(world: World, self: Actor, forSleep = false): Leisur
     const { def } = decor;
     if (nearest.has(def.id) || (forSleep && !isBed(world, def))) continue;
     const leisure = reserve(world, self, decor);
-    if (leisure) nearest.set(def.id, { leisure, weight: appeal(world, self, def) / (1 + distance(decor, self) / 200) });
+    if (leisure) nearest.set(def.id, { leisure, weight: (leisure.action === 'shelter' ? SHELTER_APPEAL : appeal(world, self, def)) / (1 + distance(decor, self) / 200) });
   }
   const options = [...nearest.values()];
   let draw = Math.random() * options.reduce((sum, { weight }) => sum + weight, 0);
   return options.find(({ weight }) => (draw -= weight) <= 0)?.leisure ?? null;
 }
+
+/** Il pleut, et elle n'est pas de celles qui adorent ça. */
+export const wantsShelter = (world: World, { species }: Actor): boolean => world.sky.isWet && !world.sky.suits(species);
 
 /** On dort sur un lit à toute heure, et près d'un feu la nuit. */
 const isBed = (world: World, { use }: DecorDef): boolean => use?.action === 'nap' || (use?.action === 'warm' && world.isNightTime);
@@ -67,7 +73,8 @@ const isBed = (world: World, { use }: DecorDef): boolean => use?.action === 'nap
 export function reserve(world: World, self: Actor, decor: DecorInstance): Leisure | null {
   const { def } = decor;
   if (!def.use) return null;
-  const { action } = def.use;
+  const action = def.use.isShelter && wantsShelter(world, self) ? 'shelter' : def.use.action;
+  if (action === 'shelter' && !wantsShelter(world, self)) return null;
   const { hitboxRadius } = self.species;
   const isSmall = hitboxRadius <= SMALL_ENOUGH;
   if (action === 'hide' && !isSmall) return null;
@@ -121,7 +128,7 @@ function appeal(world: World, { species, record }: Actor, { use, glow }: DecorDe
     case 'nap':
       return taste * clamp(2.2 - record.energy * 2.2, 0.15, 2);
     case 'warm':
-      return taste * (isDark ? 2.5 : 0.6);
+      return taste * (world.sky.isCold ? 3 : isDark ? 2.5 : 0.6);
     case 'admire':
       return taste * (glow > 0 && isDark ? 2 : 1);
     default:

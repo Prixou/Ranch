@@ -9,6 +9,7 @@ import { contentOf } from '../data/biomes';
 import type { Diagnostics } from '../data/diagnostics';
 import { CLEAN_VIEW, Renderer } from '../render/renderer';
 import type { DayClock } from '../world/clock';
+import type { Sky } from '../world/sky';
 import { World } from '../world/world';
 import { Search } from './search';
 
@@ -49,15 +50,23 @@ export class Outing {
     canvas: HTMLCanvasElement,
     /** Heure du ranch : elle continue de passer pendant la promenade. */
     private readonly clock: DayClock,
+    /** Ciel du ranch : c'est le même au-dessus du biome. */
+    sky: Sky,
     group: WildGroup | undefined,
     ambience: boolean,
   ) {
     const bus = new EventBus<GameEvents>();
     bus.on('sound', (sound) => events.emit('sound', sound));
+    bus.on('seasonChanged', (change) => events.emit('seasonChanged', change));
+    bus.on('weatherComing', (change) => events.emit('weatherComing', change));
+    bus.on('weatherChanged', (change) => events.emit('weatherChanged', change));
     this.world = new World(contentOf(content, biome), sprites, bus, diagnostics);
     this.world.ambience = ambience;
     this.world.clock.hour = clock.hour;
     this.world.clock.day = clock.day;
+    this.world.sky.configure(content.ranch);
+    this.world.sky.enabled = sky.enabled;
+    this.world.sky.restore(sky.snapshot(), clock.day);
     this.renderer = new Renderer(canvas, this.world, sprites);
     this.renderer.camera.resize(canvas.width, canvas.height);
     this.renderer.camera.centerOn(biome.place.view);
@@ -172,13 +181,18 @@ export class Outing {
   private draw(): BiomeSpecies | undefined {
     const around = this.biome.species.filter((kind) => this.isAround(kind) && this.content.species.has(kind.id));
     const weights = around.map((kind) => {
-      const peers = around.filter(({ rarity }) => rarity === kind.rarity).length;
+      // Le temps qu'il fait et la saison attirent certaines espèces, sans rendre les rares plus courantes.
+      const peers = around.filter(({ rarity }) => rarity === kind.rarity).reduce((sum, { id }) => sum + this.appealOf(id), 0);
       // Déjà croisée dans le coin : on préfère varier.
       const isHere = this.world.actors.some(({ record }) => record.speciesId === kind.id);
-      return (RARITY_ODDS[kind.rarity] / peers) * (kind.isNocturnal ? NIGHT_BOOST : 1) * (isHere ? 0.25 : 1);
+      return ((RARITY_ODDS[kind.rarity] * this.appealOf(kind.id)) / peers) * (kind.isNocturnal ? NIGHT_BOOST : 1) * (isHere ? 0.25 : 1);
     });
     let luck = Math.random() * weights.reduce((sum, weight) => sum + weight, 0);
     return around.find((_, i) => (luck -= weights[i]!) < 0);
+  }
+
+  private appealOf(speciesId: string): number {
+    return this.world.sky.appeal(this.content.species.get(speciesId)!);
   }
 
   private arrive(kind: BiomeSpecies | undefined, isHidden = false, traits: Partial<CreatureRecord> = {}): CreatureRecord | null {

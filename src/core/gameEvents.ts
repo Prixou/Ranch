@@ -1,5 +1,5 @@
 import type { Egg, Parcel } from '../world/things';
-import type { DecorDef, SoundId, SpeciesDef } from './types';
+import type { DecorDef, SeasonDef, SoundId, SpeciesDef, WeatherDef } from './types';
 
 export type ToastTone = 'info' | 'warning' | 'rare';
 
@@ -28,6 +28,11 @@ export interface GameEvents {
   giftOpened: { parcel: Parcel; souvenir: DecorDef | undefined; berries: number; isNew: boolean };
   /** Une créature va essayer une décoration tout juste posée. */
   decorTried: { uid: string; def: DecorDef };
+  seasonChanged: { season: SeasonDef };
+  /** Le temps va changer ; `isFirst` : jamais vu dans cette partie. */
+  weatherComing: { weather: WeatherDef; isFirst: boolean };
+  /** Il a changé. */
+  weatherChanged: { weather: WeatherDef };
   eggFound: { id: string };
   /** L'œuf vient de disparaître : à la partie d'accueillir le nouveau-né. */
   eggHatched: { egg: Egg };

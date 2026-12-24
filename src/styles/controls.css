@@ -136,6 +136,11 @@
   gap: 4px;
 }
 
+/* Toutes de la même largeur. */
+.choices--even > * {
+  flex: 1;
+}
+
 kbd {
   padding: 1px 5px 2px;
   background: var(--paper-shade);

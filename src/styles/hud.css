@@ -135,6 +135,21 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Saison et temps qu'il fait. */
+.nameplate__sky {
+  display: flex;
+  gap: 14px;
+  padding: 0 20px 9px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.nameplate__part {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
 /* ── Visiteurs ─────────────────────────────────────────────────────────────── */
 
 .visitors {
@@ -228,8 +243,8 @@
   gap: 8px;
   width: 292px;
   max-height: calc(100dvh - 96px);
-  overflow-y: auto;
   padding: 14px;
+  overflow-y: auto;
 }
 
 /* ── Barre d'outils et messages ────────────────────────────────────────────── */
@@ -478,6 +493,19 @@
   color: var(--ink-soft);
   font: 700 12px/1.4 var(--font-text);
   overflow-wrap: anywhere;
+}
+
+.print__link {
+  justify-self: start;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--berry-dark);
+  font: 800 14px/1.4 var(--font-text);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }
 
 @keyframes print-in {
@@ -826,5 +854,13 @@
   .is-inspecting .toolbar,
   .is-inspecting .zoom {
     display: none;
+  }
+}
+
+/* Téléphone tenu droit : le menu tient sur deux rangées. */
+@media (max-width: 480px) {
+  .menu .button {
+    padding-inline: 5px;
+    font-size: 17px;
   }
 }
