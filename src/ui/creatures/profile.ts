@@ -141,7 +141,7 @@ export class ProfileCard {
     this.renderFavorite(species.favoriteFood);
     setText(this.since, `Au ranch depuis le ${longDate(new Date(record.adoptedAt))}`);
     this.welcomeButton.hidden = !isWild;
-    this.moveButton.hidden = isWild;
+    this.moveButton.hidden = isWild || (record.location === 'active' && !this.game.has('pc'));
     this.releaseButton.disabled = false;
     setText(this.releaseButton, isWild ? 'Laisser repartir' : 'Relâcher…');
     this.renderTrust();
@@ -229,7 +229,7 @@ export class ProfileCard {
     if (!record) return;
     const confirmed = await confirmDialog({
       title: `Relâcher ${record.nickname} ?`,
-      details: [h('p', {}, `${record.nickname} quittera définitivement le ranch. Pour faire de la place sans lui dire adieu, envoyez-le plutôt au PC.`)],
+      details: [h('p', {}, `${record.nickname} quittera définitivement le ranch. ${this.game.has('pc') ? 'Pour faire de la place sans lui dire adieu, envoyez-le plutôt au PC.' : 'Pour faire de la place, vous pouvez aussi le confier à une famille, qui vous donnera de ses nouvelles.'}`)],
       confirmLabel: 'Relâcher',
       cancelLabel: 'Garder',
     });

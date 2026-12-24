@@ -150,7 +150,8 @@ export class Playground {
     const canPlay = !needsFriend || this.friendUid !== null;
     const best = game.centre.medals[gameId];
     const play = button('Jouer', () => (game.settings.learnedGames.includes(gameId) ? void this.start() : this.explain(() => void this.start())), 'button button--primary');
-    play.disabled = !canPlay;
+    const isFull = !game.canWelcome;
+    play.disabled = !canPlay || isFull;
     this.showCard(
       h('div', { class: 'play__head' }, speciesPortrait(game, species, creature.variant, 96), h('div', {}, h('h2', {}, `${creature.variant ? '✨ ' : ''}${species.name}`), h('p', {}, `${capital(CHARACTER_INFO[creature.character].label)}, ${RARITY_LABEL[rarity]}`), hearts(creature.friendship), h('p', { class: 'play__small' }, needed === 1 ? 'Une victoire suffit pour devenir amis.' : `${needed} victoires pour devenir amis.`))),
       h('h3', {}, `Il propose : ${title.toLocaleLowerCase('fr')}`),
@@ -160,6 +161,7 @@ export class Playground {
       gameId !== CHARACTER_INFO[creature.character].game && h('p', { class: 'play__small' }, 'Il aurait aimé être poursuivi : revenez avec un ami au ranch.'),
       best && h('p', { class: 'play__small' }, `Votre record : ${MEDAL_LABEL[best].toLocaleLowerCase('fr')}`),
       this.acquaintance(species),
+      isFull && h('p', { class: 'play__warning' }, `Votre ranch est complet (${game.activeLimit} places). Confiez d’abord un Pokémon à une famille, dans Adoptions, puis revenez le voir.`),
       h('div', { class: 'dialog__actions' }, button('Plus tard', () => this.dialog.close()), game.canLure(encounter) && this.lureButton(encounter), play),
     );
   }
@@ -208,7 +210,7 @@ export class Playground {
     const { game } = this;
     const lure = button('Tendre une baie', () => this.lure(encounter), 'button button--berry');
     lure.prepend(berries(game, LURE_PRICE));
-    lure.disabled = game.world.garden.berries < LURE_PRICE;
+    lure.disabled = game.world.garden.berries < LURE_PRICE || !game.canWelcome;
     return lure;
   }
 
@@ -237,7 +239,7 @@ export class Playground {
   /** Choix de l'ami du ranch qui courra. */
   private friendPicker(runners: readonly CreatureRecord[]): HTMLElement {
     const { game } = this;
-    if (runners.length === 0) return h('p', { class: 'play__warning' }, 'Il faut un ami au ranch pour courir. Faites-en venir un du PC, ou jouez d’abord avec un Pokémon d’un autre caractère.');
+    if (runners.length === 0) return h('p', { class: 'play__warning' }, 'Il faut un ami au ranch pour courir. Jouez d’abord avec un Pokémon d’un autre caractère.');
     const list = h('div', { class: 'runners', attrs: { role: 'group', 'aria-label': 'Qui courra pour vous ?' } });
     const render = (): void =>
       list.replaceChildren(

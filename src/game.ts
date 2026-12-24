@@ -262,9 +262,9 @@ export class Game {
     return this.pokedex.isFamiliar(creature.speciesId) && this.outing?.rarityOf(creature.speciesId) !== 'legendary';
   }
 
-  /** Tend une baie à un sauvage ; `null` si l'espèce est encore mal connue ou le panier vide. */
+  /** Tend une baie à un sauvage ; `null` si l'espèce est encore mal connue, le panier vide ou le ranch plein. */
   lureWild(encounter: WildRecord): CreatureRecord | null {
-    if (!this.canLure(encounter) || !this.spend(LURE_PRICE, 'Une baie à tendre')) return null;
+    if (!this.canWelcome || !this.canLure(encounter) || !this.spend(LURE_PRICE, 'Une baie à tendre')) return null;
     return this.befriendWild(encounter);
   }
 
@@ -348,6 +348,16 @@ export class Game {
     return Math.max(0, this.activeLimit - this.roster.in('active').length);
   }
 
+  /** Sans PC, un ranch plein n'accueille plus personne : il faut d'abord confier quelqu'un. */
+  get canWelcome(): boolean {
+    return this.freePlaces > 0 || this.has('pc');
+  }
+
+  /** Le PC se montre une fois obtenu, ou s'il garde encore des Pokémon d'avant : on peut alors les en sortir. */
+  get showsPc(): boolean {
+    return this.has('pc') || this.roster.in('reserve').length > 0;
+  }
+
   /** Accueille une nouvelle créature ; elle rejoint le PC si le ranch est complet. */
   adopt(speciesId: string, variant?: boolean): CreatureRecord | null {
     const species = this.content.species.get(speciesId);
@@ -386,7 +396,7 @@ export class Game {
   /** Accueille pour de bon un visiteur qui a pleinement confiance ; il rejoint la réserve si l'enclos est complet. */
   welcome(uid: string): boolean {
     const actor = this.world.findActor(uid);
-    if (!actor?.visit || actor.visit.isLeaving || actor.record.friendship < FULL_TRUST) return false;
+    if (!actor?.visit || actor.visit.isLeaving || actor.record.friendship < FULL_TRUST || !this.canWelcome) return false;
     const { record } = actor;
     const hasRoom = this.freePlaces > 0;
     actor.visit = null;
@@ -432,12 +442,13 @@ export class Game {
 
   /** Transfère plusieurs créatures, dans la limite des places libres ; renvoie combien ont bougé. */
   transferAll(uids: readonly string[], location: CreatureLocation, arriveAt?: Point): number {
+    if (location === 'reserve' && !this.has('pc')) return 0;
     let moved = 0;
     for (const uid of uids) {
       const record = this.roster.find(uid);
       if (!record || record.location === location) continue;
       if (location === 'active' && this.freePlaces === 0) {
-        this.toast(`Le ranch est complet (${this.activeLimit} places). Envoyez d’abord quelqu’un au PC.`, 'warning');
+        this.toast(`Le ranch est complet (${this.activeLimit} places). ${this.has('pc') ? 'Envoyez d’abord quelqu’un au PC' : 'Confiez d’abord quelqu’un à une famille'}.`, 'warning');
         break;
       }
       record.location = location;

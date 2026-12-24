@@ -1,6 +1,7 @@
 import type { CreatureLocation, CreatureRecord } from '../../core/types';
 import type { Game } from '../../game';
 import type { InputController } from '../../input/controller';
+import { acceptCreatures } from '../../input/dropZone';
 import { button, h, setText, syncChildren, type Child } from '../dom';
 import { plural } from '../../core/text';
 import { PokedexAdoption } from './adoption';
@@ -10,7 +11,7 @@ import { CreatureFilters } from './filters';
 type Tab = CreatureLocation | 'adopt';
 
 const EMPTY_TEXT: Record<CreatureLocation, string> = {
-  active: 'Le ranch est vide. Faites venir un Pokémon du PC, ou partez explorer.',
+  active: 'Le ranch est vide. Partez explorer pour rencontrer des Pokémon.',
   reserve: 'Le PC est vide. Envoyez-y des Pokémon pour faire de la place au ranch.',
 };
 
@@ -33,6 +34,7 @@ export class CreaturePanel {
   private readonly empty = h('p', { class: 'creatures__empty' });
   private readonly clearFilters = button('Effacer les filtres', () => this.filters.clear());
   private readonly bulk = button('', () => this.moveAll());
+  private readonly dropZone = h('p', { class: 'creatures__drop', attrs: { 'aria-hidden': 'true' } }, 'Déposer ici pour l’envoyer au PC');
   private readonly scroller: HTMLElement;
   readonly element: HTMLElement;
 
@@ -53,13 +55,13 @@ export class CreaturePanel {
     close.setAttribute('aria-label', 'Fermer le panneau');
     this.element = h(
       'aside',
-      { class: 'creatures frame', hidden: true, attrs: { 'aria-label': 'Pokémon', 'data-accepts': 'creature' } },
+      { class: 'creatures frame', hidden: true, attrs: { 'aria-label': 'Pokémon' } },
       h('div', { class: 'creatures__tabs', attrs: { role: 'group', 'aria-label': 'Rubriques' } }, ...Object.values(this.tabs), close),
       this.filters.element,
       this.pokedex.element,
       this.scroller,
       h('div', { class: 'creatures__footer' }, this.bulk),
-      h('p', { class: 'creatures__drop', attrs: { 'aria-hidden': 'true' } }, 'Déposer ici pour l’envoyer au PC'),
+      this.dropZone,
     );
     for (const event of ['rosterChanged', 'visitorArrived', 'settingsChanged'] as const) game.events.on(event, refresh);
     // La liste des adoptions ne montre ni l'amitié ni la sélection : la redessiner ferait perdre un clic en cours.
@@ -93,7 +95,12 @@ export class CreaturePanel {
   }
 
   private render(): void {
-    const { game, tab } = this;
+    const { game } = this;
+    this.tabs.reserve.hidden = !game.showsPc;
+    if (this.tab === 'reserve' && !game.showsPc) this.tab = 'active';
+    const { tab } = this;
+    this.dropZone.hidden = !game.has('pc');
+    acceptCreatures(this.element, game.has('pc'));
     setText(this.counts.active, `${game.roster.in('active').length}/${game.activeLimit}`);
     setText(this.counts.reserve, String(game.roster.in('reserve').length));
     for (const [name, element] of Object.entries(this.tabs)) element.setAttribute('aria-pressed', String(name === tab));
@@ -127,7 +134,7 @@ export class CreaturePanel {
     this.renderEmpty(shown.length > 0 ? null : here.length > 0 ? 'Aucun Pokémon ne correspond à ces filtres.' : EMPTY_TEXT[location], here.length > 0);
 
     const movable = location === 'active' ? shown.length : Math.min(shown.length, game.freePlaces);
-    this.bulk.hidden = shown.length < 2;
+    this.bulk.hidden = shown.length < 2 || (location === 'active' && !game.has('pc'));
     this.bulk.disabled = movable === 0;
     if (location === 'active') setText(this.bulk, `Envoyer ces ${shown.length} Pokémon au PC`);
     else setText(this.bulk, movable === 0 ? 'Le ranch est complet' : `Faire venir ${plural(movable, 'Pokémon', 'Pokémon')} au ranch`);

@@ -113,7 +113,7 @@ Chaque étoile vaut 1 point, ×2 pour un Pokémon peu courant, ×4 pour un rare.
 ## Plus tard
 
 - **Graphismes** : portraits, biomes et animations de mini-jeux seront embellis au fil des versions. Tout est en fichiers PNG, remplaçables sans toucher au code ; la taille d'un biome se règle dans son fichier.
-- **Maison** : la collection personnelle du joueur, avec les 1025 espèces pour but. 6 pensionnaires, puis 9 et 12. Les œufs y sont réservés.
+- **Maison** : la collection personnelle du joueur, avec les 1025 espèces pour but. 6 pensionnaires, puis 9 et 12. Les œufs y sont réservés. **Le PC se débloque avec elle** (`unlocks.pc`) : avant, un ranch plein (8 places) n'accueille plus personne, il faut d'abord confier un Pokémon. Ceux qui étaient déjà au PC restent visibles et peuvent en sortir.
 - **Fête foraine** : des tickets, des objets à prix fixe, jamais de tirage au sort ni d'argent réel. Un encens y fait venir des visiteurs au ranch.
 - **Pokéathlon** : équipes de trois, trois épreuves, sur la Vitesse, la Puissance, la Technique, l'Endurance et le Saut. Ces qualités sont déjà enregistrées pour chaque Pokémon.
 - **Concours de beauté** : Sang-froid, Beauté, Grâce, Intelligence, Robustesse ; trois manches, quatre rangs, des rubans.

@@ -41,7 +41,7 @@ La Clairière est un centre d'adoption pour Pokémon. Au début, le ranch est vi
 1. **Explorer.** Partez en forêt et cliquez sur un Pokémon sauvage. Il propose un mini-jeu selon son caractère : une poursuite, un cache-cache ou une cueillette. Un Pokémon courant devient votre ami dès la première victoire ; un rare en demande trois. Après cinq amis d'une même espèce, vous la connaissez assez pour qu'**une baie** suffise, sans jouer. Certains ne sortent que la nuit. Le cache-cache se joue sur la carte du biome elle-même : on suit ses traces, on le débusque et on l'attrape en pleine fuite ; la poursuite demande un ami au ranch, et son sentier dépend du sauvage.
 2. **Préparer.** Trois jauges (bonheur, confiance, sociabilité) comptent pour les familles. Les moyens de les remplir s'obtiennent avec la réputation ; les caresses, elles, sont juste pour le plaisir.
 3. **Faire adopter.** Le tableau des adoptions montre trois familles. Plus le Pokémon leur ressemble, plus il vaut d'étoiles, et plus le don est généreux. Elles ne demandent que des jauges que vous savez déjà remplir. Elles vous écrivent ensuite.
-4. **Grandir.** La réputation et les dons ouvrent de nouveaux terrains : 8 places, puis 16, 24 et 32. Le PC, lui, n'a pas de limite.
+4. **Grandir.** La réputation et les dons ouvrent de nouveaux terrains : 8 places, puis 16, 24 et 32. Le PC, sans limite de place, viendra avec la maison ; d'ici là, un ranch plein n'accueille plus personne tant qu'aucun Pokémon n'est confié.
 
 Rien ne presse et rien n'est perdu : ni limite de temps au tableau, ni échec définitif. Le plan complet et la suite prévue sont dans [docs/PLAN.md](docs/PLAN.md).
 
@@ -72,7 +72,7 @@ Chaque photo est aussi téléchargée ; une case au bas de l'album permet de s'e
 
 > Près de la grange, une **gamelle** toujours pleine donne la nourriture de base : chacun y passe quand il en a envie. Personne n'a jamais faim, et elle ne remplit aucune jauge. Les baies à lancer sont mises de côté, en attendant des nourritures spéciales : un bonus de bonheur, limité à trois par Pokémon et par jour du ranch.
 >
-> **Pour l'instant, les niveaux de réputation n'apportent rien** : la balle, les décorations, les liens entre pensionnaires (avec la cloche), les cadeaux, le Charme Chroma et les agrandissements sont prêts, mais mis de côté pour revenir petit à petit. Chacun se rouvre dans `ranch_config.json` en remplaçant `null` par un niveau (`unlocks`, et `reputation` de chaque agrandissement). Le bac à sable donne tout.
+> **Pour l'instant, les niveaux de réputation n'apportent rien** : la balle, les décorations, les liens entre pensionnaires (avec la cloche), les cadeaux, le Charme Chroma, le PC et les agrandissements sont prêts, mais mis de côté pour revenir petit à petit. Chacun se rouvre dans `ranch_config.json` en remplaçant `null` par un niveau (`unlocks`, et `reputation` de chaque agrandissement). Le bac à sable donne tout.
 
 Les premières baies se gagnent à la **baie perchée**, en forêt : tout ce que vous attrapez va au panier, qui s'affiche dès que les baies servent : pour décorer, ou quand une espèce est assez connue pour venir contre une baie. Avec l'outil Décorer, vous pouvez planter des arbres ; ceux à baies en portent de nouvelles régulièrement, et **un clic les met au panier**. Nourrir les créatures reste gratuit : le panier sert à embellir le ranch, avec l'outil **Décorer**, et à amadouer les espèces que vous connaissez bien.
 
@@ -89,7 +89,7 @@ Les baies poussent aussi pendant votre absence. Dans le bac à sable, tout est o
 | Clic sur une créature | La caresser |
 | Clic sur un Pokémon sauvage, en promenade | Jouer avec lui |
 | Clic sur un arbre à baies | Cueillir les baies mûres |
-| Glisser une créature | La soulever et la déposer ailleurs, ou sur le panneau Pokémon pour l'envoyer au PC |
+| Glisser une créature | La soulever et la déposer ailleurs, ou, une fois le PC obtenu, sur le panneau Pokémon pour l'y envoyer |
 | Glisser le sol, flèches ou ZQSD | Déplacer la vue |
 | Molette, `+` et `−` | Zoomer |
 | `1`, `2`, `3`… | Les outils de la barre, dans l'ordre |

@@ -270,7 +270,7 @@ export interface EggsConfig {
 }
 
 /** Ce qui s'obtient en cours de partie. `company` : les liens entre pensionnaires remplissent leurs jauges ; `charm` : un Charme Chroma. */
-export const FEATURES = ['food', 'toy', 'decor', 'company', 'gifts', 'charm'] as const;
+export const FEATURES = ['food', 'toy', 'decor', 'company', 'gifts', 'charm', 'pc'] as const;
 export type Feature = (typeof FEATURES)[number];
 
 export interface GiftsConfig {

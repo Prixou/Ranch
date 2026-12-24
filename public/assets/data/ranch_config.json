@@ -123,13 +123,14 @@
     "shinyBoost": 4
   },
   "unlocks": {
-    "_aide": "Nouveautés absentes au début du jeu : niveau de réputation (1 à 10) qui les donne, ou null pour les mettre de côté (c'est le cas de toutes pour l'instant, comme des agrandissements ; niveaux prévus dans docs/PLAN.md). « company » : la compagnie des autres remplit les jauges, et la cloche les réunit ; « charm » : un Charme Chroma, qui double les chances de shiny. Le bac à sable donne tout.",
+    "_aide": "Nouveautés absentes au début du jeu : niveau de réputation (1 à 10) qui les donne, ou null pour les mettre de côté (c'est le cas de toutes pour l'instant, comme des agrandissements ; niveaux prévus dans docs/PLAN.md). « company » : la compagnie des autres remplit les jauges, et la cloche les réunit ; « charm » : un Charme Chroma, qui double les chances de shiny ; « pc » : le PC, prévu avec la maison (sans lui, un ranch plein n'accueille plus personne). Le bac à sable donne tout.",
     "food": null,
     "toy": null,
     "decor": null,
     "company": null,
     "gifts": null,
-    "charm": null
+    "charm": null,
+    "pc": null
   },
   "gifts": {
     "_aide": "Une créature à l'amitié suffisante apporte parfois un paquet : des baies, ou un souvenir assorti à ses types (« giftTypes » dans items.json).",

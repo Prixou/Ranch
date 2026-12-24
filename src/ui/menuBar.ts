@@ -3,6 +3,7 @@ import type { AlbumWindow } from './album/album';
 import type { CentrePanel } from './centre/panel';
 import { chooseOuting } from './explore';
 import type { CreaturePanel } from './creatures/panel';
+import { acceptCreatures } from '../input/dropZone';
 import { button, h, setText } from './dom';
 import type { Inspector } from './inspector/inspector';
 import type { SaveMenu } from './saveMenu';
@@ -10,10 +11,10 @@ import type { SaveMenu } from './saveMenu';
 /** Boutons du haut de l'écran : exploration, adoptions, créatures, ambiance, son, album, sauvegarde et inspecteur. */
 export class MenuBar {
   private readonly count = h('span', { class: 'menu__count' });
-  // Lâcher une créature sur ce bouton l'envoie au PC, même panneau fermé.
+  // Une fois le PC obtenu, lâcher une créature sur ce bouton l'y envoie, même panneau fermé.
   private readonly creatures = h(
     'button',
-    { type: 'button', class: 'button button--primary', attrs: { 'data-accepts': 'creature' }, title: 'Ranch, PC et Pokédex (C)', on: { click: () => this.open(this.panel) } },
+    { type: 'button', class: 'button button--primary', title: 'Vos Pokémon et le Pokédex (C)', on: { click: () => this.open(this.panel) } },
     'Pokémon ',
     this.count,
   );
@@ -63,6 +64,7 @@ export class MenuBar {
   update(): void {
     const { roster, activeLimit, settings } = this.game;
     setText(this.count, `${roster.in('active').length}/${activeLimit}`);
+    acceptCreatures(this.creatures, this.game.has('pc'));
     const { unread } = this.game.centre;
     setText(this.letters, unread > 0 ? `✉ ${unread}` : '');
     press(this.adoptions, this.centre.isOpen);
