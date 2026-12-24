@@ -1,3 +1,4 @@
+import { MAX_LEVEL } from '../centre/reputation';
 import { around } from '../ai/leisure';
 import { LEISURE_ACTIONS, type DecorDef, type DecorUse, type FoodDef, type HarvestDef, type ItemCatalog, type ItemDef, type ToyDef } from '../core/types';
 import type { Diagnostics } from './diagnostics';
@@ -82,7 +83,7 @@ function readDecor(reader: Reader, base: ItemDef): DecorDef {
     ...base,
     collider,
     cost: reader.optionalNumber('cost', { min: 0, max: 1e6, integer: true }),
-    reputation: reader.number('reputation', 1, { min: 1, max: 10, integer: true }),
+    reputation: reader.number('reputation', 1, { min: 1, max: MAX_LEVEL, integer: true }),
     grid: reader.number('grid', 0, { min: 0, max: 512 }),
     glow: reader.number('glow', 0, { min: 0, max: 1000 }),
     harvest: reader.has('harvest') ? readHarvest(reader.child('harvest')) : null,

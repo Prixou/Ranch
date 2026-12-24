@@ -1,3 +1,4 @@
+import { MAX_LEVEL } from '../centre/reputation';
 import { RARITIES, type BiomeDef, type GameContent } from '../core/types';
 import type { Diagnostics } from './diagnostics';
 import { readRanchConfig } from './ranch';
@@ -16,7 +17,7 @@ export function readBiome(json: unknown, file: string, diagnostics: Diagnostics)
   const biome: BiomeDef = {
     id: root.text('id', file),
     name: root.text('name', 'Lieu inconnu'),
-    reputation: root.number('reputation', 1, { min: 1, max: 10, integer: true }),
+    reputation: root.number('reputation', 1, { min: 1, max: MAX_LEVEL, integer: true }),
     population: { min, max, limit: population.number('limit', 16, { min: max, max: 30, integer: true }) },
     species: root.children('species').map((reader) => ({
       id: reader.text('id', ''),

@@ -23,7 +23,7 @@ Prix et bâtiments : `house` dans `ranch_config.json`. Des pensionnaires payants
 
 ## Le début de la partie
 
-Le ranch ouvre **vide** : ni Pokémon, ni arbres, ni visiteurs. Tout se débloque en améliorant le centre : balle, décorations, liens et cadeaux aux niveaux 2, 4, 5 et 6, terrains déjà arborés aux niveaux 3, 6 et 9, visites de sauvages plus tard, avec l'encens de la fête foraine.
+Le ranch ouvre **vide** : ni Pokémon, ni arbres, ni visiteurs. Tout se débloque en améliorant le centre : balle, décorations, liens et cadeaux aux niveaux 2, 6, 8 et 10, terrains déjà arborés aux niveaux 4, 10 et 17, visites de sauvages plus tard, avec l'encens de la fête foraine.
 
 L'auberge est **familiale**, et le joueur la reprend. Un **tutoriel** l'emmène aussitôt en forêt, où un Chenipan lui propose la **cueillette de baies**. Une fois amis, ils rentrent ensemble au ranch, et un message indique la suite : les voyageurs. On peut le passer ; il est reproposé tant qu'on n'a rencontré personne.
 
@@ -77,7 +77,7 @@ Le tableau montre trois demandes, sans limite de temps, chacune remplaçable. Un
 
 ### Dons
 
-| Famille | Chance au niveau 1 | Chance au niveau 10 | Don de base |
+| Famille | Chance au niveau 1 | Chance au niveau 20 | Don de base |
 | --- | --- | --- | --- |
 | Modeste | 55 % | 30 % | 60 à 120 |
 | Moyenne | 33 % | 40 % | 120 à 220 |
@@ -92,7 +92,7 @@ Trois charmes, à obtenir dans n'importe quel ordre. Chacun double les chances d
 
 | Charme | Comment l'obtenir | État |
 | --- | --- | --- |
-| Réputation | Niveau 10 (`unlocks.charm` dans `ranch_config.json`) | **fait** |
+| Réputation | Niveau 20 (`unlocks.charm` dans `ranch_config.json`) | **fait** |
 | Fête foraine | Le lot le plus difficile à gagner | avec la fête foraine |
 | Le troisième | À décider | à venir |
 
@@ -102,22 +102,34 @@ Trois charmes, à obtenir dans n'importe quel ordre. Chacun double les chances d
 
 ### Réputation
 
-Chaque étoile vaut 1 point, ×2 pour un Pokémon peu courant, ×4 pour un rare. Une famille modeste ajoute 1 point. La réputation ne baisse jamais.
+Chaque étoile vaut 1 point, ×2 pour un Pokémon peu courant, ×4 pour un rare. Une famille modeste ajoute 1 point. La réputation ne baisse jamais, et **seules les adoptions en rapportent**, une fois la maison achetée. Le Pokédex aura ses propres récompenses.
 
 **Tout ce qui suit est mis de côté pour l'instant** : les niveaux montent, mais n'apportent rien et n'annoncent rien. Chaque ligne sera remise une par une.
 
-| Niveau | Points | Ouvre |
+| Niveau | Points | Ouvrira |
 | --- | --- | --- |
 | 1 | 0 | Forêt, 8 places |
 | 2 | 5 | Balle, visites surprises |
-| 3 | 19 | Plage, 16 places (1 500 pièces) |
-| 4 | 45 | Décorations et arbres à planter, maison et œufs |
-| 5 | 85 | Liens entre Pokémon, cloche (les réunit tous, pour une photo), montagne |
-| 6 | 141 | Cadeaux, fête foraine, 24 places (6 000 pièces) |
-| 7 | 214 | Pokéathlon et grotte |
-| 8 | 307 | Concours de beauté et neige |
-| 9 | 420 | 32 places (15 000 pièces) |
-| 10 | 555 | Volcan et quêtes légendaires, un Charme Chroma |
+| 3 | 19 | |
+| 4 | 45 | 16 places (1 500 pièces) |
+| 5 | 85 | Plage |
+| 6 | 141 | Décorations et arbres à planter |
+| 7 | 214 | Œufs, dans la maison |
+| 8 | 307 | Liens entre Pokémon, cloche (les réunit tous, pour une photo) |
+| 9 | 420 | Montagne |
+| 10 | 555 | Cadeaux, 24 places (6 000 pièces) |
+| 11 | 700 | |
+| 12 | 855 | Fête foraine |
+| 13 | 1 020 | Pokéathlon et grotte |
+| 14 | 1 195 | |
+| 15 | 1 380 | Concours de beauté et neige |
+| 16 | 1 575 | |
+| 17 | 1 780 | 32 places (15 000 pièces) |
+| 18 | 1 995 | Volcan |
+| 19 | 2 220 | |
+| 20 | 2 460 | Quêtes légendaires, un Charme Chroma |
+
+Les niveaux 3, 11, 14, 16 et 19 sont libres pour d'autres idées.
 
 ## Plus tard
 

@@ -1,3 +1,4 @@
+import { MAX_LEVEL } from '../centre/reputation';
 import {
   EMOTES,
   FEATURES,
@@ -156,7 +157,7 @@ function readExpansion(reader: Reader, tileSize: number): ExpansionDef {
   return {
     name: reader.text('name', 'Nouveau terrain'),
     cost: reader.number('cost', 1500, { min: 0, max: 1e6, integer: true }),
-    reputation: reader.optionalNumber('reputation', { min: 1, max: 10, integer: true }),
+    reputation: reader.optionalNumber('reputation', { min: 1, max: MAX_LEVEL, integer: true }),
     insert: {
       axis: insert.choice('direction', ['columns', 'rows'], 'columns') === 'columns' ? 'x' : 'y',
       at: insert.number('at', 0, { min: 0, max: 1000, integer: true }),
@@ -261,7 +262,7 @@ function readGifts(reader: Reader): GiftsConfig {
 }
 
 function readUnlocks(reader: Reader): RanchConfig['unlocks'] {
-  return Object.fromEntries(FEATURES.map((feature) => [feature, reader.optionalNumber(feature, { min: 1, max: 10, integer: true })])) as RanchConfig['unlocks'];
+  return Object.fromEntries(FEATURES.map((feature) => [feature, reader.optionalNumber(feature, { min: 1, max: MAX_LEVEL, integer: true })])) as RanchConfig['unlocks'];
 }
 
 function readVisitors(reader: Reader): VisitorsConfig {
