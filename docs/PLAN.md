@@ -84,7 +84,7 @@ Le tableau montre trois demandes, sans limite de temps, chacune remplaçable. Un
 | Aisée | 10 % | 22 % | 250 à 450 |
 | Mécène | 2 % | 8 % | 600 à 1 000 |
 
-Le don est multiplié par 1, 1,5 ou 2 selon les étoiles, et par 1, 2 ou 5 selon la rareté. Un shiny (1 chance sur 8192 au départ, voir les Charmes Chroma) multiplie encore le don par 8, et la réputation par 25. Le portrait et le message laissent deviner la famille, jamais le montant.
+Le don est multiplié par 1, 1,5 ou 2 selon les étoiles, et par 1, 2 ou 5 selon la rareté. Un shiny (1 chance sur 8192 au départ, voir les Charmes Chroma) multiplie encore le don par 8, et la réputation par 10. Le portrait et le message laissent deviner la famille, jamais le montant.
 
 ### Charmes Chroma
 
@@ -102,7 +102,7 @@ Trois charmes, à obtenir dans n'importe quel ordre. Chacun double les chances d
 
 ### Réputation
 
-Chaque étoile vaut 1 point, ×2 pour un Pokémon peu courant, ×4 pour un rare. Un shiny multiplie le tout par 25 (`SHINY_RENOWN`). Une famille modeste ajoute 1 point. La réputation ne baisse jamais, et **seules les adoptions en rapportent**, une fois la maison achetée. Le Pokédex aura ses propres récompenses. Le dernier niveau demande 800 à 1 000 adoptions : c'est un but au long cours.
+Chaque étoile vaut 1 point, ×2 pour un Pokémon peu courant, ×4 pour un rare. Un shiny multiplie ces points par 10 (`SHINY_RENOWN`). Une famille modeste ajoute 1 point. La réputation ne baisse jamais, et **seules les adoptions en rapportent**, une fois la maison achetée. Le Pokédex aura ses propres récompenses. Le dernier niveau demande 800 à 1 000 adoptions : c'est un but au long cours.
 
 **Tout ce qui suit est mis de côté pour l'instant** : les niveaux montent, mais n'apportent rien et n'annoncent rien. Chaque ligne sera remise une par une.
 

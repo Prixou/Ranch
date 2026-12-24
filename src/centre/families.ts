@@ -19,8 +19,8 @@ const RARITY_BONUS: Record<Rarity, { donation: number; reputation: number }> = {
 };
 /** Un shiny ne se croise qu'une fois sur cent environ : sa famille donne en conséquence. */
 export const SHINY_BONUS = 8;
-/** Et tout le monde parle de cette adoption-là : une seule vaut des dizaines d'autres en réputation. */
-export const SHINY_RENOWN = 25;
+/** Et tout le monde parle de cette adoption-là : une seule en vaut dix en réputation. */
+export const SHINY_RENOWN = 10;
 /** Une famille modeste donne peu, mais parle de vous autour d'elle. */
 const WORD_OF_MOUTH = 1;
 
