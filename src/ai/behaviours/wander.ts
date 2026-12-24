@@ -2,7 +2,7 @@ import { randomBetween } from '../../core/math';
 import { followCourse, setCourse } from '../locomotion';
 import type { Behaviour } from '../states';
 
-/** Promenade vers un point accessible au hasard, en contournant la mare et la grange. */
+/** Promenade vers un point accessible au hasard, en contournant la mare et les bâtiments. */
 export const wander: Behaviour = {
   label: 'se promène',
   interruptible: true,

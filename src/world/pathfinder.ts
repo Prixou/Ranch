@@ -11,7 +11,7 @@ const NEIGHBOURS = [
 
 /**
  * Recherche de chemin A* sur une grille grossière, suivie d'un lissage : les créatures contournent
- * la mare et la grange, puis coupent en ligne droite dès que la voie est libre.
+ * la mare et les bâtiments, puis coupent en ligne droite dès que la voie est libre.
  */
 export class PathFinder {
   /** Nombre de cases de la plus grande zone d'un seul tenant. */

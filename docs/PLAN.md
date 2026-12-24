@@ -1,6 +1,6 @@
 # Le plan de La Clairière
 
-Le ranch est un **centre d'adoption**. On explore un biome, on se lie d'amitié avec un Pokémon grâce à un mini-jeu, on le prépare au ranch, une famille l'adopte. Le don fait grandir le centre, qui ouvre de nouveaux lieux.
+Le ranch est une **auberge** qui devient un **centre d'adoption**. On explore un biome, on se lie d'amitié avec un Pokémon grâce à un mini-jeu, on le prépare au ranch, une famille l'adopte. Le don fait grandir le centre, qui ouvre de nouveaux lieux.
 
 Le joueur est un humain que l'on ne voit jamais : tout se joue à la main, à la souris ou au doigt. L'ambiance est **tranquille, avec des défis** : pas de punition ni d'échec définitif, mais des mini-jeux de plus en plus corsés et des médailles à décrocher.
 
@@ -9,16 +9,23 @@ Le joueur est un humain que l'on ne voit jamais : tout se joue à la main, à la
 | Version | Contenu | État |
 | --- | --- | --- |
 | 1 | Forêt, trois mini-jeux, adoptions, jauges, dons, réputation, lettres, PC, ranch de 8 à 32 places | **faite** |
-| 2 | Visites surprises, plage, maison et œufs, nouveaux mini-jeux | à venir |
+| 2 | Visites surprises, plage, maison (achat **fait**) et œufs, nouveaux mini-jeux | à venir |
 | 3 | Montagne, fête foraine | à venir |
 | 4 | Grotte et Pokéathlon, puis neige et concours de beauté | à venir |
 | 5 | Volcan, quêtes légendaires | à venir |
+
+## Deux chapitres
+
+1. **L'auberge.** Le joueur y loge, avec les Pokémon de passage (8 places, sans PC). Des **voyageurs** les adoptent, et leurs dons paient la maison. Pas encore de réputation ni de courrier.
+2. **La maison et le centre.** Pour 3 000 pièces, la maison apparaît au ranch et apporte le **PC**. L'auberge devient le **centre d'adoption** : elle change d'apparence, la réputation commence à grandir, et les familles écrivent, y compris celles rencontrées à l'auberge. Les récompenses mises de côté s'y rattacheront peu à peu.
+
+Prix et bâtiments : `house` dans `ranch_config.json`. Des pensionnaires payants pourront s'ajouter à l'auberge plus tard.
 
 ## Le début de la partie
 
 Le ranch ouvre **vide** : ni Pokémon, ni arbres, ni visiteurs. Tout se débloque en améliorant le centre : balle, décorations, liens et cadeaux aux niveaux 2, 4, 5 et 6, terrains déjà arborés aux niveaux 3, 6 et 9, visites de sauvages plus tard, avec l'encens de la fête foraine.
 
-Le ranch est **familial**, et le joueur le reprend. Un **tutoriel** l'emmène aussitôt en forêt, où un Chenipan lui propose la **cueillette de baies**. Une fois amis, ils rentrent ensemble au ranch, et un message indique la suite : les familles. On peut le passer ; il est reproposé tant qu'on n'a rencontré personne.
+L'auberge est **familiale**, et le joueur la reprend. Un **tutoriel** l'emmène aussitôt en forêt, où un Chenipan lui propose la **cueillette de baies**. Une fois amis, ils rentrent ensemble au ranch, et un message indique la suite : les voyageurs. On peut le passer ; il est reproposé tant qu'on n'a rencontré personne.
 
 ## Le ciel
 
@@ -64,7 +71,7 @@ Avant la première partie de chaque mini-jeu, un écran **« Comment jouer »** 
 
 ## Préparer et confier
 
-Trois jauges : **bonheur** (repas, jeux), **confiance** (les cœurs) et **sociabilité** (la compagnie des autres). Elles ne baissent jamais. Les caresses ne les remplissent pas. Une gamelle près de la grange donne la nourriture de base, sans rien rapporter : il n'y a pas de faim. Les nourritures spéciales sont un bonus de bonheur, limité par Pokémon et par jour (3 au départ) ; l'outil Nourriture reste caché jusqu'à leur arrivée. Balle, décorations, liens entre pensionnaires et cadeaux sont prêts mais **absents au début** : ils s'obtiennent avec la réputation, aux niveaux 2, 4, 5 et 6 dans cet ordre (`unlocks` dans `ranch_config.json`).
+Trois jauges : **bonheur** (repas, jeux), **confiance** (les cœurs) et **sociabilité** (la compagnie des autres). Elles ne baissent jamais. Les caresses ne les remplissent pas. Une gamelle près de l'auberge donne la nourriture de base, sans rien rapporter : il n'y a pas de faim. Les nourritures spéciales sont un bonus de bonheur, limité par Pokémon et par jour (3 au départ) ; l'outil Nourriture reste caché jusqu'à leur arrivée. Balle, décorations, liens entre pensionnaires et cadeaux sont prêts mais **absents au début** : ils s'obtiennent avec la réputation, aux niveaux 2, 4, 5 et 6 dans cet ordre (`unlocks` dans `ranch_config.json`).
 
 Le tableau montre trois demandes, sans limite de temps, chacune remplaçable. Une étoile par critère : l'espèce ou le type, le caractère, la jauge qui compte pour la famille (60 sur 100). Une famille ne demande qu'une jauge que l'on sait déjà remplir ; au niveau 1 il n'y en a aucune, et l'adoption se juge sur deux étoiles. Il en faut au moins une. L'adoption est définitive ; la famille écrit ensuite quatre lettres, de plus en plus espacées (sur environ un mois et demi), chacune avec une photo du Pokémon dans le lieu que raconte le texte. Tout le centre ne reçoit qu'une lettre tous les 1 à 2 jours, jamais tant que la précédente n'est pas lue. Un légendaire ne se confie pas.
 
@@ -115,7 +122,7 @@ Chaque étoile vaut 1 point, ×2 pour un Pokémon peu courant, ×4 pour un rare.
 ## Plus tard
 
 - **Graphismes** : portraits, biomes et animations de mini-jeux seront embellis au fil des versions. Tout est en fichiers PNG, remplaçables sans toucher au code ; la taille d'un biome se règle dans son fichier.
-- **Maison** : la collection personnelle du joueur, avec les 1025 espèces pour but. 6 pensionnaires, puis 9 et 12. Les œufs y sont réservés. **Le PC se débloque avec elle** (`unlocks.pc`) : avant, un ranch plein (8 places) n'accueille plus personne, il faut d'abord confier un Pokémon. Ceux qui étaient déjà au PC restent visibles et peuvent en sortir.
+- **Maison** (achat et PC : **faits**) : la collection personnelle du joueur, avec les 1025 espèces pour but. 6 pensionnaires, puis 9 et 12. Les œufs y sont réservés. **Le PC se débloque avec elle** : avant, un ranch plein (8 places) n'accueille plus personne, il faut d'abord confier un Pokémon. Ceux qui étaient déjà au PC restent visibles et peuvent en sortir.
 - **Fête foraine** : des tickets, des objets à prix fixe, jamais de tirage au sort ni d'argent réel. Un encens y fait venir des visiteurs au ranch.
 - **Pokéathlon** : équipes de trois, trois épreuves, sur la Vitesse, la Puissance, la Technique, l'Endurance et le Saut. Ces qualités sont déjà enregistrées pour chaque Pokémon.
 - **Concours de beauté** : Sang-froid, Beauté, Grâce, Intelligence, Robustesse ; trois manches, quatre rangs, des rubans.

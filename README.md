@@ -1,6 +1,6 @@
 # La Clairière
 
-Un centre d'adoption pour Pokémon, en 2D pixel art : explorez, devenez amis, trouvez-leur une famille. Écrit avec Vite, TypeScript et Canvas 2D.
+Une auberge pour Pokémon, en 2D pixel art, qui devient un centre d'adoption : explorez, devenez amis, trouvez-leur une famille. Écrit avec Vite, TypeScript et Canvas 2D.
 
 Toutes les images, tous les réglages et tous les sons vivent dans [`public/assets/`](public/assets/) : remplacez un fichier, et le ranch change. Le mode d'emploi complet est dans [README_ASSETS.md](public/assets/README_ASSETS.md).
 
@@ -38,6 +38,8 @@ Le jeu lit les images des Pokémon sur GitHub. Là où c'est bloqué, `npm run b
 
 La Clairière est un centre d'adoption pour Pokémon. Au début, le ranch est vide : ni Pokémon, ni arbres. À vous de lui donner vie.
 
+Au début, vous tenez une **auberge** et vous y logez : des voyageurs adoptent les Pokémon de passage, et leurs dons paient votre **maison** (3 000 pièces, `house` dans `ranch_config.json`). Une fois achetée, elle apporte le PC, et l'auberge devient un vrai **centre d'adoption**, avec la réputation, les lettres et les photos.
+
 1. **Explorer.** Partez en forêt et cliquez sur un Pokémon sauvage. Il propose un mini-jeu selon son caractère : une poursuite, un cache-cache ou une cueillette. Un Pokémon courant devient votre ami dès la première victoire ; un rare en demande trois. Après cinq amis d'une même espèce, vous la connaissez assez pour qu'**une baie** suffise, sans jouer. Certains ne sortent que la nuit. Le cache-cache se joue sur la carte du biome elle-même : on suit ses traces, on le débusque, puis il court d'une cachette à l'autre jusqu'à la fin du temps, et on l'attrape en pleine fuite ; la poursuite demande un ami au ranch, et son sentier dépend du sauvage.
 2. **Préparer.** Trois jauges (bonheur, confiance, sociabilité) comptent pour les familles. Les moyens de les remplir s'obtiennent avec la réputation ; les caresses, elles, sont juste pour le plaisir.
 3. **Faire adopter.** Le tableau des adoptions montre trois familles. Plus le Pokémon leur ressemble, plus il vaut d'étoiles, et plus le don est généreux. Elles ne demandent que des jauges que vous savez déjà remplir. Elles vous écrivent ensuite.
@@ -57,7 +59,7 @@ Le Pokédex montre en silhouette les espèces jamais vues, avec un indice. Pour 
 Le ranch change de couleurs tous les trois jours de jeu : cerisiers en fleurs au printemps, lucioles les nuits d'été, feuilles rousses en automne, neige en hiver. Le temps, lui, tourne toutes les quelques minutes : pluie, orage, grand vent, brume ou neige.
 
 - **La forêt suit le même ciel.** Les Insecte aiment la pluie, les Vol le grand vent, les Spectre la brume… Par leur temps préféré, on les croise bien plus souvent. Le Pokédex indique ce que préfère chaque espèce.
-- **Au ranch aussi, on réagit.** Ceux qui adorent ce temps sautent de joie ; sous la pluie, les autres s'abritent près des arbres et de la grange, et quand il neige, le brasero attire du monde.
+- **Au ranch aussi, on réagit.** Ceux qui adorent ce temps sautent de joie ; sous la pluie, les autres s'abritent près des arbres et de l'auberge, et quand il neige, le brasero attire du monde.
 - **Sous la pluie, les baies poussent deux fois plus vite.**
 
 Le menu Sauvegarde permet de tout désactiver. Dans le bac à sable, il permet aussi de passer à la saison ou au temps suivant.
@@ -70,7 +72,7 @@ Chaque photo est aussi téléchargée ; une case au bas de l'album permet de s'e
 
 ### Récolter, décorer, agrandir
 
-> Près de la grange, une **gamelle** toujours pleine donne la nourriture de base : chacun y passe quand il en a envie. Personne n'a jamais faim, et elle ne remplit aucune jauge. Les baies à lancer sont mises de côté, en attendant des nourritures spéciales : un bonus de bonheur, limité à trois par Pokémon et par jour du ranch.
+> Près de l'auberge, une **gamelle** toujours pleine donne la nourriture de base : chacun y passe quand il en a envie. Personne n'a jamais faim, et elle ne remplit aucune jauge. Les baies à lancer sont mises de côté, en attendant des nourritures spéciales : un bonus de bonheur, limité à trois par Pokémon et par jour du ranch.
 >
 > **Pour l'instant, les niveaux de réputation n'apportent rien** : la balle, les décorations, les liens entre pensionnaires (avec la cloche), les cadeaux, le Charme Chroma, le PC et les agrandissements sont prêts, mais mis de côté pour revenir petit à petit. Chacun se rouvre dans `ranch_config.json` en remplaçant `null` par un niveau (`unlocks`, et `reputation` de chaque agrandissement). Le bac à sable donne tout.
 

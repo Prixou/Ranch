@@ -173,7 +173,7 @@ export class Game {
 
   /** Vrai une fois la nouveauté obtenue ; le bac à sable donne tout. */
   has(feature: Feature): boolean {
-    return this.isOpen({ reputation: this.content.ranch.unlocks[feature] });
+    return (feature === 'pc' && this.centre.hasHouse) || this.isOpen({ reputation: this.content.ranch.unlocks[feature] });
   }
 
   hasTool(tool: ToolId | 'photo'): boolean {
@@ -226,7 +226,7 @@ export class Game {
     const [friend] = this.roster.in('active');
     if (isGuided && friend) {
       this.locate(friend.uid);
-      this.toast(`${friend.nickname} découvre le ranch ! Ouvrez Adoptions : des familles vous attendent.`, 'rare');
+      this.toast(`${friend.nickname} découvre le ranch ! Ouvrez Adoptions : des voyageurs cherchent un compagnon.`, 'rare');
     }
     this.save();
   }
@@ -598,6 +598,26 @@ export class Game {
     return true;
   }
 
+  /** Emménage : la maison sort de terre, et l'auberge devient un vrai centre d'adoption. */
+  buyHouse(): boolean {
+    const { centre, world } = this;
+    if (centre.hasHouse || !centre.spend(this.priceOf(this.original.ranch.house))) return false;
+    centre.hasHouse = true;
+    this.layOutRanch();
+    const house = world.decor.find(({ def }) => def.id === 'house');
+    if (house) {
+      // Ce que l'on avait planté à cet endroit retourne au panier.
+      for (const { own, x, y } of [...world.decor]) if (own && Math.abs(x - house.x) < 70 && y > house.y - 90 && y < house.y + 12) world.garden.remove(own);
+      this.renderer.camera.glideTo(house);
+    }
+    world.playSound('evolve');
+    this.toast('Vous voilà chez vous, avec un PC ! Et l’auberge devient un centre d’adoption.', 'rare');
+    this.events.emit('centreChanged', undefined);
+    this.events.emit('rosterChanged', undefined);
+    this.save();
+    return true;
+  }
+
   private spend(price: number, what: string): boolean {
     const { garden } = this.world;
     if (garden.berries < price) {
@@ -609,9 +629,11 @@ export class Game {
     return true;
   }
 
-  /** Applique au monde les agrandissements achetés. */
+  /** Applique au monde les agrandissements et la maison achetés. */
   private layOutRanch(): void {
-    this.content = { ...this.original, ranch: expandRanch(this.original.ranch, this.world.garden.expansions) };
+    const { ranch } = this.original;
+    const buildings = this.centre.hasHouse ? ranch.house.after : ranch.house.before;
+    this.content = { ...this.original, ranch: expandRanch({ ...ranch, decor: [...ranch.decor, ...buildings] }, this.world.garden.expansions) };
     this.world.sky.configure(this.content.ranch);
     this.centre.season = this.sprites.season = this.world.sky.season?.id ?? null;
     this.world.applyContent(this.content, this.sprites);
@@ -754,6 +776,7 @@ export class Game {
     this.world.sky.restore(save?.sky ?? null, save?.clock.day ?? 1);
     this.world.sky.enabled = save?.settings.weather ?? DEFAULT_SETTINGS.weather;
     this.world.garden.restore(save?.garden ?? null, save ? Math.max(0, (Date.now() - Date.parse(save.savedAt)) / 1000) || 0 : 0);
+    this.centre.restore(save?.centre ?? null);
     this.layOutRanch();
     this.isConverted = false;
     this.awaitsStarters = !save && this.content.species.size === 0;
@@ -783,7 +806,6 @@ export class Game {
     this.world.visitors.acquaintances = save?.acquaintances ?? [];
     this.world.nursery.restore(save?.eggs ?? []);
     this.world.gifts.restore(save?.gifts ?? []);
-    this.centre.restore(save?.centre ?? null);
     // Ce qui était déjà obtenu n'est pas annoncé de nouveau.
     this.updateUnlocks();
     this.centre.easeRequests(this.fillableGauges);

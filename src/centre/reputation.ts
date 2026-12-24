@@ -22,7 +22,7 @@ export const FEATURE_INFO: Record<Feature, { label: string; short: string; news:
   company: { label: 'Les liens entre Pokémon, et la cloche', short: 'compagnie', news: 'Vos Pokémon se lient entre eux : leurs discussions les rendent plus sociables. Et voici la cloche : sonnez-la pour réunir tout le monde, avant une photo par exemple.' },
   gifts: { label: 'Les cadeaux', short: 'cadeaux', news: 'Vos meilleurs amis vous apporteront parfois un cadeau.' },
   charm: { label: 'Un Charme Chroma', short: 'Charme Chroma', news: 'Tout le monde connaît votre centre : on vous offre un Charme Chroma ! Les shiny sont deux fois plus fréquents.' },
-  pc: { label: 'Le PC', short: 'PC', news: 'Le PC est installé : il garde autant de Pokémon que vous voulez, même quand le ranch est plein.' },
+  pc: { label: 'Le PC', short: 'PC', news: 'Le PC est installé dans la maison : il garde autant de Pokémon que vous voulez, même quand le ranch est plein.' },
 };
 
 /**

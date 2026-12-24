@@ -17,6 +17,7 @@ export function readCentre(value: unknown, readRecord: (entry: JsonObject) => Cr
   if (isObject(value.medals)) for (const game of MINIGAMES) if (MEDALS.includes(value.medals[game] as Medal)) medals[game] = value.medals[game] as Medal;
   return {
     money: whole(value.money),
+    hasHouse: value.hasHouse === true,
     reputation: whole(value.reputation),
     requests: objects(value.requests).flatMap((entry) => {
       const wish = isObject(entry.wish) ? entry.wish : {};

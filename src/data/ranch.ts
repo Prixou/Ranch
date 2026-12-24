@@ -9,6 +9,7 @@ import {
   type EggsConfig,
   type GiftsConfig,
   type EmoteKind,
+  type DecorPlacement,
   type ExpansionDef,
   type Point,
   type RanchConfig,
@@ -53,6 +54,7 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics, file = 
   const rows = map.number('rows', 18, mapSize);
   const files = map.child('tiles');
   const limits = root.child('limits');
+  const house = root.child('house');
   // Large débord permis autour de la carte, mais une faute de frappe ne doit pas semer des millions d'objets.
   const across = { min: -cols, max: cols * 2 };
   const down = { min: -rows, max: rows * 2 };
@@ -111,6 +113,7 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics, file = 
       photos: limits.number('photos', 100, { min: 0, max: 1000, integer: true }),
     },
     expansions: readExpansions(root, cols, rows, tileSize),
+    house: { cost: house.number('cost', 3000, { min: 0, max: 1e6, integer: true }), before: readPlacements(house, 'before', tileSize), after: readPlacements(house, 'after', tileSize) },
     visitors: readVisitors(root.child('visitors')),
     evolution: readEvolution(root.child('evolution')),
     eggs: readEggs(root.child('eggs')),
@@ -160,10 +163,13 @@ function readExpansion(reader: Reader, tileSize: number): ExpansionDef {
       count: insert.number('count', 8, { min: 1, max: 60, integer: true }),
     },
     activeCreatures: reader.number('activeCreatures', 0, { min: 0, max: 200, integer: true }),
-    decor: reader.children('decor').map((place) => ({ item: place.text('item', ''), x: px(place, 'x'), y: px(place, 'y') })),
+    decor: readPlacements(reader, 'decor', tileSize),
     ponds: reader.children('ponds').map((pond) => ({ x: px(pond, 'x'), y: px(pond, 'y'), width: pond.number('width', 4, { min: 1 }) * tileSize, height: pond.number('height', 3, { min: 1 }) * tileSize })),
   };
 }
+
+const readPlacements = (reader: Reader, key: string, tileSize: number): DecorPlacement[] =>
+  reader.children(key).map((place) => ({ item: place.text('item', ''), x: place.number('x', 0) * tileSize, y: place.number('y', 0) * tileSize }));
 
 function readArea(reader: Reader, tileSize: number): Area {
   return {

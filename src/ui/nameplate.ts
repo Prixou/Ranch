@@ -26,7 +26,7 @@ export class Nameplate {
 
   update(): void {
     const { content, world, centre } = this.game;
-    setText(this.level, `Niveau ${centre.level}`);
+    setText(this.level, centre.hasHouse ? `Niveau ${centre.level}` : 'L’auberge');
     setText(this.name, content.ranch.name);
     setText(this.time, `Jour ${world.clock.day} · ${world.ambience ? world.clock.label : 'plein jour'}`);
     this.renderSky();

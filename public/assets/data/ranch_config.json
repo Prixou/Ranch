@@ -53,7 +53,6 @@
     { "item": "fence_side", "x": 37.5, "fromY": 5.7, "toY": 23.33 }
   ],
   "decor": [
-    { "item": "barn", "x": 9.3, "y": 9.6 },
     { "item": "bowl", "x": 14, "y": 9.3 },
     { "item": "fence_post", "x": 2.5, "y": 5.71 },
     { "item": "fence_post", "x": 37.5, "y": 5.71 },
@@ -98,6 +97,15 @@
       "rare": { "chance": 12, "trustPerMeal": 17 },
       "legendary": { "chance": 2, "trustPerMeal": 10 }
     }
+  },
+  "house": {
+    "_aide": "La maison à acheter (cost, en pièces). before : bâtiments tant qu'elle ne l'est pas (l'auberge) ; after : ensuite (le centre d'adoption et la maison).",
+    "cost": 3000,
+    "before": [{ "item": "inn", "x": 9.3, "y": 9.6 }],
+    "after": [
+      { "item": "centre", "x": 9.3, "y": 9.6 },
+      { "item": "house", "x": 19.2, "y": 9.4 }
+    ]
   },
   "expansions": [
     { "name": "Le pré de l’Est", "cost": 1500, "reputation": null, "insert": { "direction": "columns", "at": 36, "count": 10 }, "activeCreatures": 8,

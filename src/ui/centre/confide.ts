@@ -66,7 +66,7 @@ async function confirm(game: Game, request: RequestRecord, record: CreatureRecor
     title: `Confier ${record.nickname} ?`,
     details: [
       stars(count, maxStarsOf(request)),
-      h('p', {}, `${record.nickname} partira pour toujours avec la famille ${request.family}. Elle vous écrira pour donner des nouvelles.`),
+      h('p', {}, `${record.nickname} partira pour toujours avec la famille ${request.family}.${game.centre.hasHouse ? ' Elle vous écrira pour donner des nouvelles.' : ''}`),
       record.variant && h('p', { class: 'farewell__shiny' }, `✨ Il est shiny : la famille donnera ${SHINY_BONUS} fois plus.`),
       isLast && h('p', {}, `C’est votre seul ${species.name}. Son espèce reste au Pokédex, et vous pourrez en rencontrer d’autres.`),
     ],
@@ -85,9 +85,9 @@ function celebrate(game: Game, record: CreatureRecord, { request, stars: count, 
     h('h2', { id: 'farewell-title' }, 'Une belle adoption !'),
     h('div', { class: 'farewell__pair' }, familyPortrait(game, request.look, request.wealth, 96), h('span', { class: 'farewell__heart', attrs: { 'aria-hidden': 'true' } }, '♥'), speciesPortrait(game, game.speciesOf(record), record.variant, 96)),
     stars(count, maxStarsOf(request)),
-    h('p', {}, `La famille ${request.family} donne ${amount(donation)} pièces au centre.`),
+    h('p', {}, `La famille ${request.family} donne ${amount(donation)} pièces ${game.centre.hasHouse ? 'au centre' : 'à l’auberge'}.`),
     record.variant && h('p', { class: 'farewell__shiny' }, `✨ Don de shiny : ${SHINY_BONUS} fois plus !`),
-    h('p', { class: 'farewell__reputation' }, `Réputation : +${reputation}${newLevel ? ` · Le centre passe au niveau ${newLevel} !` : ''}`),
+    reputation > 0 && h('p', { class: 'farewell__reputation' }, `Réputation : +${reputation}${newLevel ? ` · Le centre passe au niveau ${newLevel} !` : ''}`),
     h('form', { method: 'dialog', class: 'dialog__actions' }, h('button', { class: 'button button--primary' }, `Au revoir, ${record.nickname} !`)),
   );
   dialog.addEventListener('close', () => dialog.remove());

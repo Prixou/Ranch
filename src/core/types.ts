@@ -359,6 +359,8 @@ export interface RanchConfig {
   view: Point;
   limits: { activeCreatures: number; treatsPerDay: number; foods: number; toys: number; decor: number; photos: number };
   expansions: ExpansionDef[];
+  /** Maison à acheter, et bâtiments du ranch avant (l'auberge) puis après. */
+  house: { cost: number; before: DecorPlacement[]; after: DecorPlacement[] };
   visitors: VisitorsConfig;
   /** `friendship` : amitié demandée (sur 100) pour la première évolution d'une lignée, puis pour les suivantes. */
   evolution: { enabled: boolean; friendship: [number, number] };
@@ -498,6 +500,8 @@ export interface WildGroup {
 /** Tout ce qui concerne le centre d'adoption, tel qu'enregistré. */
 export interface CentreRecord {
   money: number;
+  /** Maison achetée : l'auberge est devenue un vrai centre d'adoption. */
+  hasHouse: boolean;
   reputation: number;
   requests: RequestRecord[];
   album: ConfidedRecord[];

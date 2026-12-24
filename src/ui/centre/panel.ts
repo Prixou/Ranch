@@ -6,6 +6,7 @@ import type { Game } from '../../game';
 import { button, h, longDate, setText } from '../dom';
 import { coins } from '../coins';
 import { expansionButton } from '../expansion';
+import { houseGoal } from '../house';
 import { chooseCompanion, stars } from './confide';
 import { familyPortrait } from './family';
 import { Postcards } from './postcard';
@@ -13,13 +14,14 @@ import { Postcards } from './postcard';
 type Tab = 'board' | 'letters' | 'album';
 const LETTERS_SHOWN = 20;
 
-/** Panneau du centre d'adoption : réputation, demandes des familles, courrier et album. */
+/** Panneau de l'auberge (voyageurs et économies), puis du centre d'adoption : réputation, demandes des familles, courrier et album. */
 export class CentrePanel {
   private tab: Tab = 'board';
   private isStale = true;
+  private readonly boardLabel = h('span');
   private readonly count = h('span', { class: 'tab__count' });
   private readonly tabs: Record<Tab, HTMLButtonElement> = {
-    board: this.tabButton('board', 'Demandes'),
+    board: this.tabButton('board', this.boardLabel),
     letters: this.tabButton('letters', 'Lettres ', this.count),
     album: this.tabButton('album', 'Album'),
   };
@@ -71,12 +73,19 @@ export class CentrePanel {
 
   private render(): void {
     const { centre } = this.game;
+    const { hasHouse } = centre;
+    // À l'auberge, il n'y a que des voyageurs ; le courrier d'une partie plus ancienne reste lisible.
+    this.tabs.letters.hidden = !hasHouse && centre.letters.length === 0;
+    this.tabs.album.hidden = this.tabs.letters.hidden;
+    if (this.tabs[this.tab].hidden) this.tab = 'board';
+    setText(this.boardLabel, hasHouse ? 'Demandes' : 'Voyageurs');
+    this.element.setAttribute('aria-label', hasHouse ? 'Centre d’adoption' : 'Auberge');
     for (const [name, element] of Object.entries(this.tabs)) element.setAttribute('aria-pressed', String(name === this.tab));
     setText(this.count, centre.unread > 0 ? `(${centre.unread})` : '');
     this.postcards.clear();
     this.summary.hidden = this.tab !== 'board';
     if (this.tab === 'board') {
-      this.summary.replaceChildren(...this.reputation());
+      this.summary.replaceChildren(...(hasHouse ? this.reputation() : houseGoal(this.game, () => this.toggle(false))));
       this.list.replaceChildren(...centre.requests.map((request) => this.request(request)));
     } else if (this.tab === 'letters') this.renderLetters();
     else this.renderAlbum();
@@ -112,7 +121,7 @@ export class CentrePanel {
     return h(
       'li',
       { class: 'request' },
-      h('div', { class: 'request__head' }, familyPortrait(this.game, request.look, request.wealth, 96), h('div', {}, h('h3', {}, `Famille ${family}`), h('p', { class: 'request__message' }, `« ${request.message} »`))),
+      h('div', { class: 'request__head' }, familyPortrait(this.game, request.look, request.wealth, 96), h('div', {}, h('h3', {}, game.centre.hasHouse ? `Famille ${family}` : `Famille ${family}, en voyage`), h('p', { class: 'request__message' }, `« ${request.message} »`))),
       h(
         'ul',
         { class: 'request__wishes', attrs: { 'aria-label': 'Ce qu’elle recherche' } },
@@ -123,7 +132,7 @@ export class CentrePanel {
       h(
         'div',
         { class: 'request__actions' },
-        button('Une autre famille', () => game.dismissRequest(request.id), 'button button--quiet button--small'),
+        button(game.centre.hasHouse ? 'Une autre famille' : 'D’autres voyageurs', () => game.dismissRequest(request.id), 'button button--quiet button--small'),
         button('Proposer…', () => void chooseCompanion(game, request), 'button button--primary button--small'),
       ),
     );

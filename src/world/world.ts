@@ -161,7 +161,7 @@ export class World {
 
   // ── Créatures ──────────────────────────────────────────────────────────────
 
-  /** Fait entrer une créature : à sa dernière position connue, sinon d'un bond depuis la grange. */
+  /** Fait entrer une créature : à sa dernière position connue, sinon d'un bond depuis l'auberge. */
   addActor(record: CreatureRecord, arriveAt?: Point): Actor {
     const actor = new Actor(record, this.speciesOf(record));
     this.actors.push(actor);

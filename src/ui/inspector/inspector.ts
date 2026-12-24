@@ -19,7 +19,7 @@ const FALLBACK_NOTES: Record<AnimState, string> = {
   happy: 'Pas d’image de joie : le repos est animé par des sauts et des cœurs.',
 };
 
-/** Hauteur d'une créature au bout du curseur scale, en pixels du ranch : autant qu'une grange. */
+/** Hauteur d'une créature au bout du curseur scale, en pixels du ranch : autant qu'une auberge. */
 const TALLEST_CREATURE = 192;
 
 /** Inspecteur d'assets (F2) : repères sur le ranch et réglage des sprites en direct. */

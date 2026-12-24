@@ -940,7 +940,7 @@ function waterTile(tones = ['#77c8df', '#7bcbe1', '#7fcee3']) {
   return image;
 }
 
-// ── 3.10 Décor posé : clôture, arbre, grange ────────────────────────────────
+// ── 3.10 Décor posé : clôture, arbre, bâtiments ────────────────────────────────
 
 const HERBE = rampe('#2f7a5c #4a9a5f #74bd66 #a6db7c #d8f3a2');
 const ECORCE = rampe('#643f4c #8d5b52 #b98260 #dcab7c #f5d3a2');
@@ -1140,7 +1140,7 @@ function board(image, x, y, width, height, ramp, edge) {
 }
 
 /** Tuiles en rangées qui descendent du faîte ; le versant droit est à l'ombre. */
-function roof(image) {
+function roof(image, ramp = TOITURE) {
   image.polygon([...FAITE, ...FAITE.map(([x, y]) => [x, y - 19]).reverse()], (x, y) => {
     const span = Math.abs(x + 0.5 - 80);
     const steep = span > 52;
@@ -1150,21 +1150,21 @@ function roof(image) {
     const inRow = slide % width;
     const inTile = ((steep ? y : y - heightOn(FAITE, x + 0.5)) + course * 3.4 + 68) % 6.8;
     const tone = (x < 80 ? 3 : 2) - (steep ? 1 : 0);
-    if (span < 2) return TOITURE[4];
-    if (inRow > width - 1.2 || inTile < 0.95) return TOITURE[tone - 1];
-    return inRow < 1.6 && inTile > 3.4 ? TOITURE[tone + 1] : TOITURE[tone];
+    if (span < 2) return ramp[4];
+    if (inRow > width - 1.2 || inTile < 0.95) return ramp[tone - 1];
+    return inRow < 1.6 && inTile > 3.4 ? ramp[tone + 1] : ramp[tone];
   });
 }
 
 /** Planche de rive crème qui coiffe le pignon : arête claire dehors, ombrée dedans. */
-function bargeboard(image) {
+function bargeboard(image, ramp = CREME) {
   image.polygon([...FAITE, ...[...RIVE].reverse()], (x, y) => {
     const out = x < 80 ? -1 : 1;
     const above = (dx, dy) => y + dy + 0.5 < heightOn(FAITE, x + dx + 0.5);
     const below = (dx, dy) => y + dy + 0.5 > heightOn(RIVE, x + dx + 0.5);
-    if (above(0, -1) || above(out, 0)) return CREME[3];
-    if (below(0, 1) || below(-out, 0)) return CREME[0];
-    return below(0, 2) || below(-2 * out, 0) ? CREME[1] : CREME[2];
+    if (above(0, -1) || above(out, 0)) return ramp[3];
+    if (below(0, 1) || below(-out, 0)) return ramp[0];
+    return below(0, 2) || below(-2 * out, 0) ? ramp[1] : ramp[2];
   });
 }
 
@@ -1203,21 +1203,8 @@ function doorLeaf(image, x, y, width, height) {
   stamp(image, x + Math.floor(width / 2) - 3, y + Math.floor(height / 2) - 3, heart, tones);
 }
 
-/** Lucarne arrondie d'où déborde un tas de foin piqué de brins. */
-function hayLoft(image) {
-  const dark = (x, y) => (y < 50 ? '#4a2340' : '#5f3049');
-  image.rect(65, 50, 30, 28, CREME[2]).ellipse(80, 51, 15, 10, CREME[2]);
-  image.rect(68, 51, 24, 26, dark).ellipse(80, 52, 12, 8, dark);
-  plush(image, [ball(73, 72, 6, 7), ball(81, 70, 7, 8), ball(88, 73, 5, 6), ball(80, 77, 14, 4)], FOIN, { round: 5, melt: 1 });
-  scatter(60, 3, 4)
-    .map(([x, y]) => [69 + (x % 20), 62 + (y % 17)])
-    .filter(([x, y]) => family(image.get(x, y))[0] === FOIN)
-    .forEach(([x, y], i) => image.line(x, y, x + 2, y - 1, FOIN[i % 2 ? 1 : 4]));
-  board(image, 62, 80, 36, 4, CREME, FACADE[0]);
-}
-
 /** Fenêtre éclairée et sa jardinière fleurie. */
-function barnWindow(image, x) {
+function litWindow(image, x) {
   board(image, x, 98, 20, 20, CREME, FACADE[0]);
   image.rect(x + 3, 101, 14, 14, (px, py) => (px - x + py - 98 < 14 ? '#fff2b0' : '#ffd97a'));
   image.rect(x + 9, 101, 2, 14, CREME[2]).rect(x + 3, 107, 14, 2, CREME[2]);
@@ -1228,19 +1215,137 @@ function barnWindow(image, x) {
     stamp(image, x + dx, y, ['.p.', 'pyp', '.p.'], { p: [FRAMBOISE[2], '#fff3e0', LILAS[2]][i % 3], y: MIEL[2] }));
 }
 
-function barn() {
+const NUIT = rampe('#3b3f78 #55609f #7485c4 #9fb1e2 #cfdcf7');
+
+/** Poutre de colombage, d'un point à l'autre. */
+function beam(image, x0, y0, x1, y1) {
+  const flat = Math.abs(x1 - x0) > Math.abs(y1 - y0);
+  [[-1, CACAO[3]], [0, CACAO[2]], [1, CACAO[2]], [2, CACAO[0]]].forEach(([shift, tone]) =>
+    image.line(x0 + (flat ? 0 : shift), y0 + (flat ? shift : 0), x1 + (flat ? 0 : shift), y1 + (flat ? shift : 0), tone));
+}
+
+/** Porte arrondie en planches, sous un linteau, avec sa poignée. */
+function roundDoor(image, x, y, width, height, ramp) {
+  const middle = x + width / 2;
+  const arch = (grow, paint) => image.ellipse(middle, y + width / 2, width / 2 + grow, width / 2 + grow, paint).rect(x - grow, y + Math.floor(width / 2), width + grow * 2, height - Math.floor(width / 2), paint);
+  arch(4, CACAO[0]);
+  arch(3, PIERRE[2]);
+  arch(0, (px) => ((px - x) % 5 === 0 ? ramp[0] : (px - x) % 5 === 1 ? ramp[3] : ramp[2]));
+  image.rect(x, y + height - 12, width, 2, ramp[0]).rect(x, y + 13, width, 2, ramp[0]);
+  stamp(image, x + width - 6, y + Math.floor(height / 2) + 3, ['yy', 'yo'], { y: MIEL[3], o: MIEL[1] });
+}
+
+/** L'auberge : murs à colombages, chambres éclairées à l'étage, enseigne à la lune et lanterne. */
+function inn() {
+  const image = new Raster(160, 144);
+  const next = random(31);
+  image.polygon([[13, 143], [13, 86], [11, 86], [11, 80], [30, 50], [80, 28], [130, 50], [149, 80], [149, 86], [147, 86], [147, 143]], (x, y) => (y < heightOn(RIVE, x + 0.5) + 6 ? CREME[1] : mix(CREME[2], CREME[1], next() * 0.25)));
+  for (let x = 13; x < 147; x += 11) board(image, x, 132, Math.min(11, 147 - x), 6, PIERRE).rect(x, 138, 1, 5, PIERRE[0]);
+  for (let x = 8; x < 147; x += 11) if (x >= 13) board(image, x, 138, Math.min(11, 147 - x), 5, PIERRE);
+  board(image, 13, 138, 6, 5, PIERRE);
+  for (const [x0, y0, x1, y1] of [[13, 88, 146, 88], [15, 88, 15, 131], [143, 88, 143, 131], [54, 88, 54, 131], [105, 88, 105, 131], [30, 60, 30, 88], [128, 60, 128, 88], [59, 46, 59, 88], [100, 46, 100, 88], [59, 86, 72, 60], [100, 86, 88, 60]]) beam(image, x0, y0, x1, y1);
+  roof(image, NUIT);
+  bargeboard(image, BOIS);
+  // Les chambres de l'étage.
+  for (const x of [35, 107]) {
+    board(image, x, 65, 18, 19, BOIS, CACAO[0]);
+    image.rect(x + 3, 68, 12, 13, (px, py) => (px - x + py - 65 < 12 ? '#fff2b0' : '#ffd97a')).rect(x + 8, 68, 2, 13, BOIS[2]);
+  }
+  litWindow(image, 25);
+  litWindow(image, 115);
+  roundDoor(image, 68, 102, 24, 41, ROUX);
+  // L'enseigne : une lune et un coussin.
+  board(image, 65, 52, 30, 31, BOIS, CACAO[0]);
+  image.rect(68, 55, 24, 25, NUIT[0]);
+  stamp(image, 70, 56, [
+    '......yyyy....w.....',
+    '....yyyy............',
+    '...yyyy..........w..',
+    '..yyyy.....w........',
+    '..yyyy..............',
+    '..yyyyy.........y...',
+    '..yyyyyyy.....yyy...',
+    '...yyyyyyyyyyyyy....',
+    '....yyyyyyyyyyy.....',
+    '......yyyyyyy.......',
+    '....................',
+    '..cccc..............',
+    '.cwwwwcrrrrrrrrrrr..',
+    '.cwwwwrrpprrpprrppr.',
+    '.ccccrrrrrrrrrrrrrR.',
+    '.bRRRRRRRRRRRRRRRRb.',
+    '.bbbbbbbbbbbbbbbbbb.',
+    '.b................b.',
+    '.b................b.',
+  ], { y: MIEL[2], w: '#ffffff', c: CREME[1], r: FRAMBOISE[2], p: FRAMBOISE[3], R: FRAMBOISE[1], b: BOIS[3] });
+  for (const x of [59, 97]) {
+    image.rect(x, 108, 5, 1, CACAO[0]);
+    stamp(image, x, 109, ['.k.k.', 'kkkkk', 'kywyk', 'kyyyk', 'kyoyk', 'kkkkk'], { k: CACAO[0], y: MIEL[3], w: '#ffffff', o: MIEL[2] });
+  }
+  return contour(image);
+}
+
+/** Le vrai centre d'adoption : la même bâtisse repeinte, un grand cœur au fronton et des fanions. */
+function centre() {
   const image = new Raster(160, 144);
   facade(image);
-  roof(image);
+  roof(image, TURQUOISE);
   bargeboard(image);
-  hayLoft(image);
-  barnWindow(image, 23);
-  barnWindow(image, 117);
-  board(image, 50, 93, 60, 50, CREME, FACADE[0]);
-  doorLeaf(image, 53, 96, 27, 47);
-  doorLeaf(image, 80, 96, 27, 47);
-  image.rect(80, 96, 1, 47, FACADE[0]);
-  for (const x of [76, 83]) stamp(image, x, 118, ['yy', 'yo'], { y: MIEL[3], o: MIEL[1] });
+  image.ellipse(80, 63, 20, 20, FACADE[0]).ellipse(80, 63, 19, 19, CREME[1]).ellipse(80, 62.5, 18, 18, CREME[3]);
+  const heart = (x, y, k) => ((x / k) ** 2 + (y / k) ** 2 - 1) ** 3 - (x / k) ** 2 * (y / k) ** 3 < 0;
+  for (let y = 46; y < 80; y++) {
+    for (let x = 64; x < 97; x++) {
+      const at = (dx, dy, k) => heart(x + 0.5 - 80 + dx, -(y + 0.5 - 62) + dy, k);
+      if (at(0, 0, 11)) image.set(x, y, !at(1, -1, 11) ? FRAMBOISE[1] : !at(-1.5, 1.5, 11) ? FRAMBOISE[3] : FRAMBOISE[2]);
+    }
+  }
+  stamp(image, 72, 55, ['ww', 'w.'], { w: '#ffffff' });
+  [21, 34, 47, 60, 73, 86, 99, 112, 125].forEach((x, i) => {
+    const y = 91 + Math.round(Math.abs(Math.sin(((i + 0.5) / 9) * Math.PI)) * 2);
+    const tone = [MIEL, TURQUOISE, LILAS][i % 3];
+    [11, 9, 7, 5, 3, 1].forEach((width, dy) => image.rect(x + (11 - width) / 2, y + dy, width, 1, dy === 0 ? tone[1] : tone[2]));
+  });
+  litWindow(image, 23);
+  litWindow(image, 117);
+  board(image, 50, 100, 60, 43, CREME, FACADE[0]);
+  doorLeaf(image, 53, 103, 27, 40);
+  doorLeaf(image, 80, 103, 27, 40);
+  image.rect(80, 103, 1, 40, FACADE[0]);
+  for (const x of [76, 83]) stamp(image, x, 122, ['yy', 'yo'], { y: MIEL[3], o: MIEL[1] });
+  return contour(image);
+}
+
+/** La maison : un petit cottage à toit de tuiles roses, sa cheminée et sa lucarne ronde. */
+function house() {
+  const image = new Raster(128, 128);
+  const next = random(47);
+  const ridge = (x) => 22 + Math.abs(x - 64) * 0.86;
+  image.rect(88, 10, 14, 40, (x, y) => ((y % 5 === 0 || (x + (Math.floor(y / 5) % 2) * 4) % 8 === 0) ? PIERRE[1] : x > 97 ? PIERRE[1] : PIERRE[2]));
+  board(image, 86, 8, 18, 5, PIERRE, PIERRE[0]);
+  image.polygon([[18, 127], [18, 64], [64, 24], [110, 64], [110, 127]], (x, y) => (y < ridge(x) + 20 ? CREME[0] : mix(CREME[3], CREME[2], next() * 0.5)));
+  for (let x = 18; x < 110; x += 10) board(image, x, 121, Math.min(10, 110 - x), 6, PIERRE);
+  for (const x of [18, 106]) board(image, x, 74, 4, 47, BOIS, CACAO[1]);
+  image.polygon([[64, 14], [122, 66], [122, 78], [64, 34], [6, 78], [6, 66]], (x, y) => {
+    const span = Math.abs(x + 0.5 - 64);
+    const drop = y - (14 + span * 0.9);
+    const tone = x < 64 ? 3 : 2;
+    if (span < 1.5) return FRAMBOISE[4];
+    if (y > 33 + span * 0.76 - 2) return CREME[x < 64 ? 3 : 1];
+    if (drop % 6 < 1.1) return FRAMBOISE[tone - 1];
+    return (span + (Math.floor(drop / 6) % 2) * 3.5) % 7 < 1 ? FRAMBOISE[tone - 1] : FRAMBOISE[tone];
+  });
+  image.ellipse(64, 60, 10, 10, CACAO[0]).ellipse(64, 60, 9, 9, BOIS[2]).ellipse(64, 60, 6.5, 6.5, (x, y) => (x + y < 124 ? '#fff2b0' : '#ffd97a'));
+  image.rect(63, 54, 2, 13, BOIS[2]).rect(58, 59, 13, 2, BOIS[2]);
+  const window = (x) => {
+    board(image, x, 88, 20, 18, BOIS, CACAO[0]);
+    image.rect(x + 3, 91, 14, 12, (px, py) => (px - x + py - 88 < 14 ? '#fff2b0' : '#ffd97a')).rect(x + 9, 91, 2, 12, BOIS[2]);
+    for (const side of [-6, 21]) board(image, x + side, 88, 5, 18, TURQUOISE, TURQUOISE[0]);
+    plush(image, [ball(x + 2, 109, 4, 3), ball(x + 9, 108, 4.4, 3.2), ball(x + 17, 109, 4, 3)], HERBE, { round: 2, melt: 0.6 });
+    [[1, 106], [7, 105], [14, 106]].forEach(([dx, y], i) => stamp(image, x + dx, y, ['.p.', 'pyp', '.p.'], { p: [FRAMBOISE[2], '#fff3e0', LILAS[2]][i], y: MIEL[2] }));
+  };
+  window(26);
+  window(82);
+  roundDoor(image, 54, 88, 20, 39, TURQUOISE);
   return contour(image);
 }
 
@@ -2285,7 +2390,9 @@ const IMAGES = {
   'environment/sign.png': [32, 38, sign],
   'environment/woodpile.png': [48, 32, woodpile],
   'environment/bowl.png': [48, 30, bowl],
-  'environment/barn.png': [160, 144, barn],
+  'environment/inn.png': [160, 144, inn],
+  'environment/centre.png': [160, 144, centre],
+  'environment/house.png': [128, 128, house],
   'environment/tree.png': [72, 88, tree],
   'environment/forest_ground_tile.png': [64, 64, forestGroundTile],
   'environment/pine.png': [64, 92, pine],
@@ -2335,7 +2442,9 @@ const IMAGES = {
   'environment/seasons/bush_winter.png': [38, 30, () => snowed(bush(SAPIN_GIVRE, [FRAMBOISE[2]]), 2)],
   'environment/seasons/flower_autumn.png': [16, 16, leafPile],
   'environment/seasons/flower_winter.png': [16, 16, snowdrop],
-  'environment/seasons/barn_winter.png': [160, 144, () => snowed(barn(), 6)],
+  'environment/seasons/inn_winter.png': [160, 144, () => snowed(inn(), 6)],
+  'environment/seasons/centre_winter.png': [160, 144, () => snowed(centre(), 6)],
+  'environment/seasons/house_winter.png': [128, 128, () => snowed(house(), 5)],
   'environment/seasons/fence_winter.png': [32, 32, () => snowed(fence(), 1)],
   'environment/seasons/bench_winter.png': [40, 28, () => snowed(bench(), 1)],
   'environment/seasons/lantern_winter.png': [24, 44, () => snowed(lantern(), 1)],

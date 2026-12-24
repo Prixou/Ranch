@@ -23,9 +23,11 @@ export interface Adoption {
   newLevel: number | null;
 }
 
-/** Le centre d'adoption : l'argent, la réputation, les familles qui attendent et celles qui écrivent. */
+/** L'auberge, puis le centre d'adoption : l'argent, la réputation, les familles qui attendent et celles qui écrivent. */
 export class Centre {
   money = 0;
+  /** Avant la maison, on tient une auberge : ni réputation, ni courrier. */
+  hasHouse = false;
   reputation = 0;
   requests: RequestRecord[] = [];
   album: ConfidedRecord[] = [];
@@ -39,13 +41,13 @@ export class Centre {
   constructor(private readonly events: EventBus<GameEvents>) {}
 
   restore(saved: CentreRecord | null): void {
-    const { money = 0, reputation = 0, requests = [], album = [], letters = [], medals = {}, biomes = {} } = saved ?? {};
-    Object.assign(this, structuredClone({ money, reputation, requests, album, letters, medals, biomes }));
+    const { money = 0, hasHouse = false, reputation = 0, requests = [], album = [], letters = [], medals = {}, biomes = {} } = saved ?? {};
+    Object.assign(this, structuredClone({ money, hasHouse, reputation, requests, album, letters, medals, biomes }));
   }
 
   snapshot(): CentreRecord {
-    const { money, reputation, requests, album, letters, medals, biomes } = this;
-    return { money, reputation, requests, album, letters, medals, biomes };
+    const { money, hasHouse, reputation, requests, album, letters, medals, biomes } = this;
+    return { money, hasHouse, reputation, requests, album, letters, medals, biomes };
   }
 
   get level(): number {
@@ -85,7 +87,7 @@ export class Centre {
     const { stars } = matchOf(request, record, species);
     if (stars === 0 || !this.requests.includes(request)) return null;
     const donation = drawDonation(request.wealth, stars, rarity, record.variant);
-    const reputation = reputationFor(request.wealth, stars, rarity);
+    const reputation = this.hasHouse ? reputationFor(request.wealth, stars, rarity) : 0;
     const { level } = this;
     this.money += donation;
     this.reputation += reputation;
@@ -136,7 +138,8 @@ export class Centre {
     this.letterCheck -= dt;
     if (this.letterCheck > 0) return;
     this.letterCheck = LETTER_CHECK;
-    this.receiveLetter();
+    // Ceux qui sont partis de l'auberge écriront plus tard, une fois le centre ouvert.
+    if (this.hasHouse) this.receiveLetter();
   }
 
   readAll(): void {
