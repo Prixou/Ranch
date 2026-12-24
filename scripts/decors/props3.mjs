@@ -167,13 +167,47 @@ export function lantern({ grass = LEAF.summer } = {}) {
 }
 /** Souche, vue presque d'en haut. */
 export function stump({ grass = LEAF.summer } = {}) { const image = new Raster(36, 32); layer(image, (one) => { cover(one, 2, 10, 34, 31, (x, y) => { const u = (x + 0.5 - 18) / (12 + Math.max(0, y - 20) * 0.32); if (Math.abs(u) > 1) return null; const low = 22 + Math.sqrt(1 - u * u) * 7; if (y > low || (y > low - 2 && Math.sin(x * 0.9) > 0.5)) return null; const n = valueNoise(x / 1.5, y / 7, 4); return BARK[clamp(Math.round(3 - u * 1.4 + n), 1, 5)]; }); one.ellipse(18, 11, 12, 8, (x, y, u, v) => { const d = Math.hypot(u, v); return d > 0.86 ? BARK[v < 0 ? 3 : 5] : d > 0.72 ? WOOD[6] : Math.floor(d * 7) % 2 ? WOOD[4] : WOOD[5]; }); }); return rooted(image, [[1, 26], [26, 26]], grass); }
-/** Ponton : plancher vu d'en haut, pilotis plantés dans l'eau. */
-export function dock() {
-  const image = new Raster(54, 78);
-  for (const x of [6, 42]) for (const y of [18, 58]) cover(image, x, y, x + 6, y + 18, (px, py) => (px === x || px === x + 5 ? INK : py > y + 13 ? '#2f6f9e' : WOOD[px < x + 3 ? 2 : 1]));
-  cover(image, 4, 0, 50, 64, (x, y) => { const n = Math.floor(y / 7); const k = y % 7; if (x === 4 || x === 49) return INK; const grain = valueNoise(x / 8 + n * 5, k * 1.2, 2); return k === 6 ? WOOD[1] : WOOD[clamp(5 + (k === 0 ? 1 : 0) + ((n * 37) % 5 === 0 ? -1 : 0) + (grain > 0.4 ? 0 : grain < -0.4 ? -1 : 0), 3, 6)]; });
-  cover(image, 4, 64, 50, 71, (x, y) => (x === 4 || x === 49 || y === 70 ? INK : y === 64 ? WOOD[6] : y < 67 ? WOOD[4] : WOOD[2]));
-  for (const x of [2, 44]) for (const y of [2, 52]) square(image, x, y, 8, 18);
+const ROPE = ramp('#5b3a2c #9a6d45 #cfa46a #ecd09a #fff0c8');
+/** Cote du ponton : il part de l'herbe et reste à sa hauteur, 16 pixels au-dessus de l'eau. */
+export const DOCK = { width: 72, height: 104, left: 13, right: 59, start: 8, front: 74, above: 16 };
+/** Pilotis rond, d'une tête à la hauteur `top` jusqu'à l'eau, où il fait un rond. */
+export function pile(image, x, top, water, w, colors = WOOD) {
+  // Le rond clair que fait l'eau autour du pied.
+  image.ellipse(x + w / 2, water - 1, w / 2 + 4, 3, (px, py, u, v) => (u * u + v * v > 0.42 ? [226, 244, 250, 200] : [28, 72, 130, 150]));
+  layer(image, (one) => {
+    cover(one, x, top, x + w, water + 1, (px, py) => { const u = ((px + 0.5 - x) / w) * 2 - 1; const low = water - 1 + Math.sqrt(1 - u * u) * 1.6; if (py > low) return null; const wet = py > water - 5; const grain = valueNoise(px + x * 3, py / 4, 5); return colors[clamp(Math.round(3.3 - u * 1.7 + (grain > 0.5 ? 0.6 : grain < -0.5 ? -0.6 : 0) - (wet ? 1.4 : 0)), 1, 5)]; });
+    one.ellipse(x + w / 2, top, w / 2, w * 0.3, (px, py, u, v) => (u * u + v * v > 0.6 ? colors[v < 0 ? 5 : 4] : (px + py) % 3 ? colors[6] : colors[5]));
+  });
+  return image;
+}
+export function dock({ grass = LEAF.summer, planks = WOOD } = {}) {
+  const { width, height, left, right, start, front, above } = DOCK;
+  const image = new Raster(width, height);
+  const next = random(5);
+  // Les pilotis du devant, sous le plancher.
+  for (const x of [left + 4, right - 11]) { image.ellipse(x + 3.5, front + above - 1, 7.5, 3, (px, py, u, v) => (u * u + v * v > 0.42 ? [226, 244, 250, 200] : null)); }
+  // Longerons, vus sous le bout du plancher.
+  cover(image, left + 2, front, right - 2, front + 6, (x, y) => (x === left + 2 || x === right - 3 || y === front + 5 ? INK : y < front + 2 ? planks[1] : planks[2]));
+  // Planches en travers, posées une à une : longueurs inégales, clous, joints.
+  let y = start; let n = 0;
+  while (y < front) {
+    const deep = Math.min(front - y, 7 + (next() < 0.35 ? 1 : 0));
+    const [a, b] = [left - Math.floor(next() * 3), right + Math.floor(next() * 3)]; const own = [0, 0.9, -0.7, 0.3, -0.3, 0.7, -0.9][n % 7];
+    cover(image, a, y, b, y + deep, (x, py) => { const k = py - y; if (x === a || x === b - 1) return INK; if (k === deep - 1) return planks[1]; const grain = valueNoise(x / 9 + n * 5, k * 1.1, 2) * 0.8 + valueNoise(x / 2.6, k + n * 7, 9) * 0.3; return planks[clamp(Math.round(4.6 + own + (k === 0 ? 0.9 : 0) - (k === deep - 2 ? 0.7 : 0) + grain * 0.8 - (x > b - 4 ? 0.8 : 0)), 2, 6)]; });
+    for (const x of [left + 5, right - 6]) { image.set(x, y + Math.floor(deep / 2), planks[1]); image.set(x, y + Math.floor(deep / 2) - 1, planks[6]); }
+    y += deep; n++;
+  }
+  for (let x = left - 2; x < right + 2; x++) if (image.opaque(x, start)) image.set(x, start - 1, INK);
+  // Chant du bout : la dernière planche a une épaisseur.
+  cover(image, left - 1, front, right + 1, front + 4, (x, py) => (x === left - 1 || x === right || py === front + 3 ? INK : planks[py === front ? 4 : 2]));
+  // Pieux d'amarrage : ils dépassent du plancher et plongent dans l'eau.
+  for (const x of [left - 3, right - 5]) pile(image, x, front - 13, front + above, 8, planks);
+  // Pieux du bord, plantés dans l'herbe.
+  for (const x of [left - 2, right - 6]) layer(image, (one) => { cover(one, x, start - 3, x + 8, start + 9, (px, py) => { const u = ((px + 0.5 - x) / 8) * 2 - 1; if (py > start + 6 + Math.sqrt(1 - u * u) * 1.8) return null; return planks[clamp(Math.round(3.3 - u * 1.7 + (valueNoise(px + x, py / 4, 5) > 0.5 ? 0.6 : 0)), 1, 5)]; }); one.ellipse(x + 4, start - 3, 4, 2.4, (px, py, u, v) => (u * u + v * v > 0.6 ? planks[v < 0 ? 5 : 4] : planks[6])); });
+  // Un tour de corde sur le pieu de gauche.
+  for (const dy of [0, 3]) cover(image, left - 4, front - 8 + dy, left + 6, front - 5 + dy, (x, py) => { const u = (x + 0.5 - left - 1) / 5; const k = py - (front - 8 + dy) - Math.round(Math.sqrt(Math.max(0, 1 - u * u)) * 1.4) + 1; return k < 0 || k > 2 ? null : k === 2 ? ROPE[0] : ROPE[(x + dy) % 3 === 0 ? 1 : k === 0 ? 4 : 3]; });
+  // L'herbe reprend le seuil.
+  for (const [x, dy] of [[left - 6, 0], [left + 9, -4], [left + 24, -5], [right - 14, -4], [right + 1, 1]]) tuft(image, x, start + dy, grass);
   return image;
 }
 /** Buisson : une boule vue d'en haut, claire dessus et sombre dessous. */
