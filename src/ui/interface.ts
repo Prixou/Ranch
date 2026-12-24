@@ -61,7 +61,7 @@ export class Interface {
     const centre = new CentrePanel(game);
     const outingBar = new OutingBar(game);
     const playground = new Playground(game);
-    const inspector = new Inspector(game, reload);
+    const inspector = new Inspector(game, reload, (id) => playground.try(id));
     const saveMenu = new SaveMenu(game);
     const savingNotice = new Notice({
       title: 'Partie non enregistrée',

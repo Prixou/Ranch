@@ -10,4 +10,6 @@ export type StageGameId = Exclude<MinigameId, 'hide'>;
 
 const GAMES: Record<StageGameId, new (setup: MinigameSetup) => Minigame> = { race: Chase, berries: BerryCatch, ball: BallRally, vine: VineSwing };
 
+export const STAGE_GAMES = Object.keys(GAMES) as StageGameId[];
+
 export const startMinigame = (id: StageGameId, setup: MinigameSetup): Minigame => new GAMES[id](setup);

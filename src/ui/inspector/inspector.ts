@@ -1,6 +1,8 @@
 import { ANIM_KEYS, ANIM_STATES, DIRECTIONS, type AnimKey, type AnimState, type Direction, type SpeciesDef } from '../../core/types';
 import type { Game } from '../../game';
 import type { PlacedSprite } from '../../render/actorSprite';
+import { STAGE_GAMES, type StageGameId } from '../../minigames/catalogue';
+import { MINIGAME_INFO } from '../../minigames/minigame';
 import { button, h, setText } from '../dom';
 import { plural } from '../../core/text';
 import { AnimationEditor } from './animationEditor';
@@ -76,6 +78,8 @@ export class Inspector {
     private readonly game: Game,
     /** Relit les fichiers et montre le résultat au joueur. */
     private readonly reloadAssets: () => Promise<void>,
+    /** Lance un mini-jeu pour l'essayer, sans toucher à la partie. */
+    tryGame: (id: StageGameId) => void,
   ) {
     this.workshop = new SpeciesWorkshop(game);
     this.stage = new PreviewStage(game);
@@ -98,6 +102,7 @@ export class Inspector {
       h('section', { class: 'inspector__section' }, this.jsonDetails, h('div', { class: 'inspector__actions' }, this.resetButton, button('Adopter un exemplaire', () => this.adopt(false)), button('Adopter la variante', () => this.adopt(true)))),
     );
     this.scroll.append(
+      h('section', { class: 'inspector__section' }, h('h3', {}, 'Essayer un mini-jeu'), h('div', { class: 'inspector__actions' }, ...STAGE_GAMES.map((id) => button(MINIGAME_INFO[id].title, () => tryGame(id))))),
       h('div', { class: 'inspector__species' }, h('label', {}, 'Espèce ', this.speciesSelect), this.modified),
       this.diagnostics,
       this.empty,

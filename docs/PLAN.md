@@ -113,7 +113,7 @@ Chaque étoile vaut 1 point, ×2 pour un Pokémon peu courant, ×4 pour un rare.
 | Niveau | Points | Lieux | Nouveautés | Mini-jeux |
 | --- | --- | --- | --- | --- |
 | 1 | 0 | **Forêt 1** | Auberge, 8 places | Poursuite, cache-cache, baie perchée (faits) |
-| 2 | 10 | **Forêt 2** (faite) | Balle au ranch, qui rend la troisième étoile possible (faite) | Liane, Balle (faites) |
+| 2 | 10 | **Forêt 2** (faite) | Balle au ranch, un petit coup de pouce aux trois jauges (faite) | Liane, Balle (faites) |
 | 3 | 40 | **Plage 1** | **Maison et PC** (3 000 pièces, faits), 16 places ✔ (1 500) | Trésor |
 | 4 | 110 | **Fête foraine**, plage 2 | Décorations et arbres ✔, tickets, premier Charme Chroma possible | Danse, Anneaux, stands |
 | 5 | 250 | **Montagne 1**, forêt 3 | Œufs dans la maison, liens et cloche ✔ | Bras de fer |
@@ -172,7 +172,7 @@ Deux familles, comme dans PokéPark : ceux qui servent à **devenir amis**, choi
 
 **Liane** : l'ami se balance, un seul geste pour lâcher. 45 secondes, une baie attrapée en vol en rend 2. Une chute coûte un peu plus d'une seconde. Le Saut porte plus loin, la Technique agrandit la prise. Médailles à 6, 14 et 24 lianes. L'attraction se rejoue sans limite, ne donne ni pièces ni réputation, mais du **bonheur** : 3, puis 6, 9 et 12 selon la médaille. Réglages : `src/minigames/vine.ts`, `JOY` dans `src/game.ts`.
 
-**Balle au ranch** : une partie dure une dizaine de secondes et donne 3 de bonheur, 3 de sociabilité et 2 de confiance, au plus cinq fois par Pokémon et par jour du ranch (10 minutes). La fiche dit s'il a encore envie d'y jouer. Réglages : `playsPerDay` dans `ranch_config.json`, `playEnded` dans `src/world/world.ts`.
+**Balle au ranch** : une partie dure une dizaine de secondes et ajoute 1 point à chacune des trois jauges, au plus trois fois par Pokémon et par jour du ranch (10 minutes) : un petit coup de pouce, l'essentiel doit venir des mini-jeux. La fiche dit s'il a encore envie d'y jouer. Réglages : `playsPerDay` dans `ranch_config.json`, `playEnded` dans `src/world/world.ts`.
 
 **Envies** : au ranch, un pensionnaire à la fois porte un point d'exclamation, « X veut faire de la liane ! ». Seules les attractions débloquées comptent, et toute nouvelle attraction s'y ajoute d'elle-même. Une envie toutes les 1 à 2 minutes et demie, qui passe au bout de 5 ; y répondre double le bonheur gagné. Réglages : `src/world/wishes.ts`.
 

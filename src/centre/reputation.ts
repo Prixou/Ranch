@@ -17,7 +17,7 @@ export function progressOf(points: number): { level: number; gained: number; nee
 /** Nom de chaque nouveauté dans le panneau, nom court dans une liste, et message quand on l'obtient. */
 export const FEATURE_INFO: Record<Feature, { label: string; short: string; news: string }> = {
   food: { label: 'Des baies à lancer', short: 'baies à lancer', news: 'Des baies à lancer ! Elles rendent vos Pokémon plus heureux ; chacun en accepte quelques-unes par jour.' },
-  toy: { label: 'La balle', short: 'balle', news: 'Voici la balle ! Lancez-la au ranch : vos Pokémon jouent avec et s’épanouissent. En forêt, les plus joueurs vous proposeront des échanges.' },
+  toy: { label: 'La balle', short: 'balle', news: 'Voici la balle ! Lancez-la au ranch : vos Pokémon adorent jouer avec, et cela leur fait un peu de bien. En forêt, les plus joueurs vous proposeront des échanges.' },
   decor: { label: 'Les décorations', short: 'décorations', news: 'L’outil Décorer est à vous : échangez vos baies contre des arbres, des bancs, des fleurs…' },
   company: { label: 'Les liens entre Pokémon, et la cloche', short: 'compagnie', news: 'Vos Pokémon se lient entre eux : leurs discussions les rendent plus sociables. Et voici la cloche : sonnez-la pour réunir tout le monde, avant une photo par exemple.' },
   gifts: { label: 'Les cadeaux', short: 'cadeaux', news: 'Vos meilleurs amis vous apporteront parfois un cadeau.' },

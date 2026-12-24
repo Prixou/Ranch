@@ -1,8 +1,9 @@
-import { CHARACTER_INFO, GAUGE_LABEL, QUALITY_LABEL, READY_LEVEL } from '../centre/nature';
+import { CHARACTER_INFO, GAUGE_LABEL, newNature, QUALITY_LABEL, READY_LEVEL } from '../centre/nature';
 import type { Character, CreatureRecord, Medal, MinigameId, Rarity, SpeciesDef, WildRecord } from '../core/types';
 import { LURE_PRICE, type Game } from '../game';
+import { pick } from '../core/math';
 import { plural } from '../core/text';
-import { startMinigame } from '../minigames/catalogue';
+import { startMinigame, type StageGameId } from '../minigames/catalogue';
 import { MEDAL_LABEL, MINIGAME_INFO, type Minigame, type Outcome } from '../minigames/minigame';
 import { describeChase } from '../minigames/chase';
 import { Stage } from '../minigames/stage';
@@ -18,6 +19,13 @@ import { sheetIcon, speciesPortrait } from './images';
 const RARITY_LABEL: Record<Rarity, string> = { common: 'courant', uncommon: 'peu courant', rare: 'rare', legendary: 'légendaire' };
 /** Évite qu'une image lente ne fasse traverser un obstacle. */
 const MAX_STEP = 1 / 60;
+/** Difficultés proposées à l'essai : d'un Pokémon courant à un légendaire. */
+const TRIAL_LEVELS = { Facile: 1, Moyen: 3, Difficile: 5 };
+
+interface Player {
+  record: CreatureRecord;
+  species: SpeciesDef;
+}
 
 /** Rencontre avec un Pokémon sauvage : on fait connaissance, on joue, et l'on devient amis. */
 export class Playground {
@@ -37,6 +45,8 @@ export class Playground {
   private encounter: WildRecord | null = null;
   /** Celui qui tient l'attraction où l'on se trouve ; `null` pendant une rencontre. */
   private host: Actor | null = null;
+  /** Essai lancé depuis l'inspecteur : des Pokémon de passage, et rien ne compte. */
+  private trial: { wild: Player; friend: Player } | null = null;
   private minigame: Minigame | null = null;
   private stage: Stage | null = null;
   /** Flèches tenues, la dernière en premier. */
@@ -250,6 +260,51 @@ export class Playground {
     );
   }
 
+  // ── Essai ──────────────────────────────────────────────────────────────────
+
+  /** Joue à un mini-jeu depuis le ranch, sans rencontre ni récompense : la partie n'en garde aucune trace. */
+  try(id: StageGameId): void {
+    if (this.game.outing || this.dialog.open) return;
+    this.gameId = id;
+    this.difficulty = 1;
+    this.trial = { wild: this.passerBy(), friend: this.passerBy() };
+    this.showTrial();
+    this.dialog.showModal();
+    this.focusMain();
+  }
+
+  /** Un Pokémon de la forêt, le temps d'un essai. */
+  private passerBy(): Player {
+    const { biomes, species: all } = this.game.content;
+    const species = pick((biomes[0]?.species ?? []).flatMap(({ id }) => all.get(id) ?? [])) ?? [...all.values()][0]!;
+    return { species, record: { uid: 'essai', speciesId: species.id, nickname: species.name, variant: false, friendship: 0, treats: { day: 0, count: 0 }, energy: 1, ...newNature(), location: 'active', position: null, adoptedAt: 0 } };
+  }
+
+  private showTrial(): void {
+    const { game, trial, gameId } = this;
+    if (!trial) return;
+    const { title, goal } = MINIGAME_INFO[gameId];
+    const levels = Object.entries(TRIAL_LEVELS).map(([label, level]) =>
+      h('button', { type: 'button', class: 'choice', attrs: { 'aria-pressed': String(level === this.difficulty) }, on: { click: () => { this.difficulty = level; this.showTrial(); } } }, label),
+    );
+    this.showCard(
+      h('div', { class: 'play__head' }, speciesPortrait(game, trial.wild.species, false, 96), h('div', {}, h('h2', {}, title), h('p', {}, `Un essai avec ${trial.wild.species.name}.`), h('p', { class: 'play__small' }, 'Rien ne compte : votre partie ne change pas.'))),
+      h('p', {}, `${goal} `, this.helpButton(() => this.showTrial())),
+      h('div', { class: 'choices', attrs: { role: 'group', 'aria-label': 'Difficulté' } }, ...levels),
+      h('div', { class: 'dialog__actions' }, button('Fermer', () => this.dialog.close()), this.playButton()),
+    );
+  }
+
+  private finishTrial({ medal, summary }: Outcome): void {
+    this.game.audio.play(medal ? 'evolve' : 'pet', { volume: 0.7 });
+    this.showCard(
+      this.medal(medal),
+      h('p', {}, summary),
+      h('p', { class: 'play__small' }, 'C’était un essai : votre partie n’a pas changé.'),
+      h('div', { class: 'dialog__actions' }, button('Terminé', () => this.dialog.close()), button('Rejouer', () => this.showTrial(), 'button button--primary')),
+    );
+  }
+
   private finishAttraction({ medal, summary, points = 0 }: Outcome): void {
     const { game, gameId } = this;
     const friend = game.roster.find(this.friendUid);
@@ -382,18 +437,19 @@ export class Playground {
   // ── Pendant ────────────────────────────────────────────────────────────────
 
   private async start(): Promise<void> {
-    const { game, encounter, host } = this;
-    const creature = encounter?.creature ?? host?.record;
-    if (!creature || !game.outing) return;
-    const wild = { record: creature, species: game.speciesOf(creature) };
-    const runner = MINIGAME_INFO[this.gameId].friend ? game.roster.find(this.friendUid) : undefined;
-    const friend = runner ? { record: runner, species: game.speciesOf(runner) } : null;
+    const { game, encounter, host, trial } = this;
+    const creature = trial?.wild.record ?? encounter?.creature ?? host?.record;
+    const place = game.outing?.biome.place ?? (trial && game.content.biomes[0]?.place);
+    if (!creature || !place) return;
+    const wild: Player = { record: creature, species: game.speciesOf(creature) };
+    const runner = MINIGAME_INFO[this.gameId].friend ? (trial?.friend.record ?? game.roster.find(this.friendUid)) : undefined;
+    const friend: Player | null = runner ? { record: runner, species: game.speciesOf(runner) } : null;
     this.showCard(h('p', {}, 'On se prépare…'));
     await Promise.all([wild, friend].map((player) => player && game.sprites.whenReady(player.species, player.record.variant)));
     // La fenêtre a pu être fermée entre-temps.
-    if (this.encounter !== encounter || this.host !== host || !this.dialog.open) return;
+    if (this.encounter !== encounter || this.host !== host || this.trial !== trial || !this.dialog.open) return;
     if (this.gameId === 'hide') {
-      if (!encounter) return;
+      if (!encounter || !game.outing) return;
       game.outing.isPaused = false;
       game.outing.startSearch(encounter, this.difficulty);
       this.dialog.close();
@@ -402,7 +458,7 @@ export class Playground {
     this.steering = [];
     this.card.hidden = true;
     this.bar.hidden = this.canvas.hidden = false;
-    this.stage = new Stage(this.canvas, game.sprites, game.outing.biome.place.tileFiles);
+    this.stage = new Stage(this.canvas, game.sprites, place.tileFiles);
     this.stage.fit();
     this.minigame = startMinigame(this.gameId, { stage: this.stage, content: game.content, wild, friend, difficulty: this.difficulty, play: (id, pitch = 1, volume = 1) => game.audio.play(id, { pitch, volume }) });
     // Le clavier doit répondre tout de suite, sans bouton sous la barre d'espace.
@@ -415,6 +471,7 @@ export class Playground {
     const { game, encounter } = this;
     const { medal, summary, berries: picked = 0 } = outcome;
     this.minigame = null;
+    if (this.trial) return this.finishTrial(outcome);
     if (this.host) return this.finishAttraction(outcome);
     if (!encounter || !game.outing) return;
     const { creature } = encounter;
@@ -475,6 +532,7 @@ export class Playground {
     this.stage = null;
     this.encounter = null;
     this.host = null;
+    this.trial = null;
     this.game.outing?.endSearch();
     if (this.game.outing) this.game.outing.isPaused = false;
   }

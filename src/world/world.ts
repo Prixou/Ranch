@@ -453,8 +453,9 @@ export class World {
     if (visit) this.befriend(actor, 1);
     else if (left > 0) {
       record.plays = { day: this.clock.day, count: this.content.ranch.limits.playsPerDay - left + 1 };
-      this.befriend(actor, 2);
-      this.nurture(actor, { happiness: 3, sociability: 3 });
+      // Un petit coup de pouce : l'essentiel vient des mini-jeux.
+      this.befriend(actor, 1);
+      this.nurture(actor, { happiness: 1, sociability: 1 });
     }
   }
 

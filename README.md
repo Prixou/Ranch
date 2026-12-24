@@ -41,7 +41,7 @@ La Clairière est un centre d'adoption pour Pokémon. Au début, le ranch est vi
 Au début, vous tenez une **auberge** et vous y logez : des voyageurs adoptent les Pokémon de passage, et leurs dons paient votre **maison** (3 000 pièces, à partir du niveau 3 de réputation, `house` dans `ranch_config.json`). Une fois achetée, elle apporte le PC, et l'auberge devient un vrai **centre d'adoption**, avec des lettres et des photos.
 
 1. **Explorer.** Partez en forêt et cliquez sur un Pokémon sauvage. Il propose un mini-jeu selon son caractère : une poursuite, un cache-cache, une cueillette, ou, dès le niveau 2, des échanges à la balle. Un Pokémon courant devient votre ami dès la première victoire ; un rare en demande trois. Après cinq amis d'une même espèce, vous la connaissez assez pour qu'**une baie** suffise, sans jouer. Certains ne sortent que la nuit. Le cache-cache se joue sur la carte du biome elle-même : on suit ses traces, on le débusque, puis il court d'une cachette à l'autre jusqu'à la fin du temps, et on l'attrape en pleine fuite ; la poursuite demande un ami au ranch, et son sentier dépend du sauvage.
-2. **Préparer.** Trois jauges (bonheur, confiance, sociabilité) comptent pour les familles. Les moyens de les remplir s'obtiennent avec la réputation : dès le niveau 2, la balle les remplit toutes les trois, et la liane donne du bonheur. Les caresses, elles, sont juste pour le plaisir.
+2. **Préparer.** Trois jauges (bonheur, confiance, sociabilité) comptent pour les familles. Les moyens de les remplir s'obtiennent avec la réputation : dès le niveau 2, la balle les fait toutes monter très doucement, et la liane donne du bonheur. Les caresses, elles, sont juste pour le plaisir.
 3. **Faire adopter.** Le tableau des adoptions montre trois familles. Plus le Pokémon leur ressemble, plus il vaut d'étoiles, et plus le don est généreux. La troisième étoile demande une jauge bien remplie : au niveau 1, vous n'avez pas encore de quoi l'obtenir. Elles vous écrivent ensuite.
 4. **Grandir.** La réputation et les dons ouvrent de nouveaux terrains : 8 places, puis 16, 24 et 32. Le PC, sans limite de place, viendra avec la maison ; d'ici là, un ranch plein n'accueille plus personne tant qu'aucun Pokémon n'est confié.
 
@@ -56,7 +56,7 @@ Le Pokédex montre en silhouette les espèces jamais vues, avec un indice. Pour 
 
 ### La balle
 
-Elle arrive au niveau 2. **Au ranch**, lancez-la : jusqu'à trois Pokémon courent jouer avec. Chaque partie remplit un peu leurs trois jauges, cinq fois par jour du ranch et par Pokémon (`playsPerDay`) ; ensuite, ils jouent pour le plaisir. **En forêt**, les Pokémon joueurs proposent le **jeu de balle** : un cercle se referme là où elle arrive, et vous la renvoyez au bon moment.
+Elle arrive au niveau 2. **Au ranch**, lancez-la : jusqu'à trois Pokémon courent jouer avec. C'est un petit coup de pouce : chaque partie ajoute 1 point à leurs trois jauges, trois fois par jour du ranch et par Pokémon (`playsPerDay`) ; ensuite, ils jouent pour le plaisir. **En forêt**, les Pokémon joueurs proposent le **jeu de balle** : un cercle se referme là où elle arrive, et vous la renvoyez au bon moment.
 
 ### Les lieux grandissent, avec leurs attractions
 
@@ -115,7 +115,7 @@ Les baies poussent aussi pendant votre absence. Dans le bac à sable, tout est o
 | Espace, flèches | Dans un mini-jeu : bondir, changer de couloir, déplacer le panier |
 | `N` | Teinte jour et nuit |
 | `M` | Son |
-| `F2` | Inspecteur d'assets |
+| `F2` | Inspecteur d'assets, et essai des mini-jeux sans toucher à la partie |
 | `Échap` | Ranger l'outil, fermer |
 
 Au doigt, pincez pour zoomer ; un appui prolongé soulève une créature sans la faire glisser.
