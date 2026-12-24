@@ -63,8 +63,8 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
   },
   hide: {
     title: 'Cache-cache',
-    goal: 'Retrouvez-le et attrapez-le deux fois.',
-    rules: ['Suivez ses traces en faisant glisser la carte.', 'Touchez la cachette où quelque chose bouge ou dépasse.', 'Il s’enfuit : touchez-le pendant qu’il court, avant qu’il ne se cache ailleurs !'],
+    goal: 'Attrapez-le jusqu’à trois fois avant la fin du temps.',
+    rules: ['Suivez ses traces en faisant glisser la carte, puis touchez la cachette où ça bouge.', 'Il s’enfuit : touchez-le pendant qu’il court !', 'Trop tard ? Touchez la cachette où il vient d’entrer, et il repart. Une prise suffit pour gagner.'],
     needsFriend: false,
   },
   berries: {

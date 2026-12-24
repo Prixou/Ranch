@@ -15,7 +15,7 @@ const URL_PAGE = process.env.RANCH_URL ?? 'http://localhost:4310/';
 const [WIDTH, HEIGHT] = [220, 230];
 const ZOOM = 2;
 const FPS = 12.5;
-const MAX_SECONDS = 16;
+const MAX_SECONDS = 18;
 const GAMES = process.argv[2] ? [process.argv[2]] : ['hide', 'race', 'berries'];
 
 /** Qui joue : le sauvage, et l'ami qui court pour la poursuite. */
@@ -89,8 +89,16 @@ function film({ id, width, height, zoom, milliseconds }) {
     if (search.phase === 'seeking') {
       const { hideout } = search;
       const goal = onScreen({ x: hideout.x, y: hideout.y - 14 });
+      if (search.isFlushed) {
+        glide(goal.x, goal.y, 0.35);
+        if (search.phaseTime > 0.8) {
+          touch();
+          search.startle(hideout);
+        }
+      }
       const isNear = Math.abs(goal.x - width / 2) < 62 && Math.abs(goal.y - height / 2) < 62;
-      if (!isNear && state.time > 1) {
+      if (search.isFlushed) state.isHolding = false;
+      else if (!isNear && state.time > 1) {
         // La main fait glisser la carte le long des traces.
         const { prints } = search.trails[0];
         state.trail = Math.min(prints.length - 1, state.trail + 0.34);
@@ -121,13 +129,15 @@ function film({ id, width, height, zoom, milliseconds }) {
     } else if (search.phase === 'fleeing') {
       const { hider } = search;
       const at = onScreen({ x: hider.x, y: hider.y - 14 });
-      glide(at.x, at.y, search.phaseTime > 1.2 ? 0.45 : 0.1);
-      if (search.phaseTime > 2.1) {
+      // Première fuite : trop tard. À la suivante, on l'attrape.
+      const isLate = search.escapes === 0;
+      glide(at.x, at.y, isLate ? 0.12 : 0.4);
+      if (!isLate && !search.isReleased && search.phaseTime > 1.1) {
         Object.assign(state, at);
         touch();
         search.snatch({ x: hider.x, y: hider.y - 14 });
       }
-    } else isDone = search.phaseTime > 1.3;
+    } else isDone = search.caught === 2 && search.phaseTime > 0.6;
   } else {
     const game = window.minigame;
     if (!game) return 'skip';

@@ -1,6 +1,6 @@
 import { chance, clamp, distance, pick, randomBetween } from '../core/math';
 import { plural } from '../core/text';
-import type { CreatureRecord, Point, SoundId, SpeciesDef } from '../core/types';
+import type { CreatureRecord, Medal, Point, SoundId, SpeciesDef } from '../core/types';
 import type { Outcome } from '../minigames/minigame';
 import { FACING } from '../minigames/stage';
 import type { Camera } from '../render/camera';
@@ -9,10 +9,12 @@ import type { DecorInstance } from '../world/things';
 import type { World } from '../world/world';
 import { along, lengthOf, printAt, smooth, STRIDE, Trail, walk } from './trail';
 
-/** Il faut l'attraper deux fois. */
-const CATCHES = 2;
-/** Temps où l'on ferme les yeux, et celui des retrouvailles. */
+/** Prises pour chaque médaille ; à la dernière, la partie est gagnée d'avance. */
+const MEDAL_AT: Record<number, Medal> = { 1: 'bronze', 2: 'silver', 3: 'gold' };
+const CATCHES = 3;
+/** Temps où l'on ferme les yeux, joie d'une prise avant qu'il ne reparte, et retrouvailles de la fin. */
 const EYES_SHUT = 1.6;
+const JOY = 0.7;
 const REVEAL = 1.6;
 /** Largeur d'ombre à partir de laquelle un décor peut cacher quelqu'un. */
 const MIN_SHADOW = 13;
@@ -38,6 +40,8 @@ const MISTAKE_COST = 3;
 const STARTLE = 0.35;
 const FIRST_STARTLE = 1;
 const FIRST_PACE = 0.75;
+/** Une fois caché sous nos yeux, il se tient tranquille ce temps-là : à nous d'avoir regardé où il allait. */
+const LIE_LOW = 2.5;
 /** On ne l'attrape pas d'un double-clic sur sa cachette. */
 const SAFE = 0.35;
 /** Durée des annonces en grand au milieu de l'écran. */
@@ -52,15 +56,19 @@ const COMPASS = ['à l’est', 'au sud-est', 'au sud', 'au sud-ouest', 'à l’o
 
 type Phase = 'hiding' | 'seeking' | 'fleeing' | 'caught' | 'over';
 
-/** Cache-cache grandeur nature : on suit les traces du Pokémon dans son biome, on le débusque, puis on l'attrape avant qu'il ne se cache ailleurs. */
+/** Cache-cache grandeur nature, sans temps mort : les traces du Pokémon mènent à sa première cachette, puis il court de l'une à l'autre. On l'attrape en pleine course, ou on le débusque de nouveau là où il vient d'entrer. */
 export class Search {
   outcome: Outcome | null = null;
   phase: Phase = 'hiding';
   private phaseTime = 0;
-  /** Secondes de recherche restantes : seule la recherche les consomme. */
+  /** Secondes de jeu restantes. */
   private timeLeft: number;
   private caught = 0;
   private escapes = 0;
+  /** Débusqué au moins une fois : il n'y a plus de piste à suivre, on l'a vu courir. */
+  private isFlushed = false;
+  /** Il repart juste après une prise : on le laisse atteindre sa cachette. */
+  private isReleased = false;
   private mistakes = 0;
   private readonly hider: Actor;
   /** Tout ce que l'on peut fouiller, du premier plan vers le fond, et parmi eux ce qui est assez grand pour lui. */
@@ -73,7 +81,6 @@ export class Search {
   /** Sa course jusqu'à la cachette suivante. */
   private flight: { path: Point[]; length: number; done: number; steps: number; trail: Trail } | null = null;
   private nextClue = 0;
-  private hasEscaped = false;
   private news = '';
   private newsAge = 0;
 
@@ -109,9 +116,10 @@ export class Search {
         return `${nickname} va se cacher…`;
       case 'seeking':
         if (this.news) return this.news;
+        if (this.isFlushed) return 'Touchez la cachette où il est entré !';
         return this.hideout && this.isInView(this.hideout, ARRIVAL_MARGIN) ? 'Tout près ! Guettez ce qui bouge' : 'Suivez ses traces !';
       case 'fleeing':
-        return 'Touchez-le avant qu’il ne se cache !';
+        return this.isReleased ? 'Il repart se cacher : ne le quittez pas des yeux !' : 'Touchez-le avant qu’il ne se cache !';
       case 'caught':
         return 'Attrapé !';
       case 'over':
@@ -120,7 +128,7 @@ export class Search {
   }
 
   get score(): string {
-    return `Attrapé ${this.caught}/${CATCHES}\n${Math.ceil(this.timeLeft)} s`;
+    return `Prises ${this.caught}/${CATCHES}\n${Math.ceil(this.timeLeft)} s`;
   }
 
   /** Ce qu'il faut faire, annoncé en grand au début de chaque étape. */
@@ -128,11 +136,11 @@ export class Search {
     if (this.phaseTime > SHOUT) return '';
     switch (this.phase) {
       case 'seeking':
-        return this.hasEscaped ? 'Échappé ! Suivez ses traces' : 'Suivez ses traces !';
+        return this.isFlushed ? '' : 'Suivez ses traces !';
       case 'fleeing':
-        return 'Il s’enfuit ! Touchez-le !';
+        return this.isReleased ? 'Regardez où il va !' : 'Touchez-le !';
       case 'caught':
-        return this.caught < CATCHES ? 'Attrapé ! Encore une fois' : 'Attrapé !';
+        return `Attrapé ! ${this.caught}/${CATCHES}`;
       case 'over':
         return 'Temps écoulé !';
       case 'hiding':
@@ -152,19 +160,28 @@ export class Search {
     if (this.newsAge > 2.2) this.news = '';
     this.hider.animate(dt, 0);
     if (this.phase !== 'hiding') for (const trail of this.trails) trail.update(dt);
+    if (this.phase === 'seeking' || this.phase === 'fleeing') {
+      this.timeLeft = Math.max(0, this.timeLeft - dt);
+      if (this.timeLeft === 0) {
+        this.runOut();
+        return;
+      }
+    }
     switch (this.phase) {
       case 'hiding':
         if (this.phaseTime > EYES_SHUT) this.enter('seeking');
         break;
       case 'seeking':
-        this.seek(dt);
+        this.giveClues(dt);
         break;
       case 'fleeing':
         this.flee(dt);
         break;
       default:
         this.hider.z = Math.abs(Math.sin(this.phaseTime * 7)) * 7;
-        if (this.phaseTime > REVEAL) this.proceed();
+        if (this.phase === 'over' || this.caught >= CATCHES) {
+          if (this.phaseTime > REVEAL) this.finish();
+        } else if (this.phaseTime > JOY) this.release();
     }
   }
 
@@ -190,13 +207,13 @@ export class Search {
 
   /** L'attrape en pleine course, dès que le doigt se pose ; renvoie `false` s'il n'est pas là. */
   snatch(point: Point): boolean {
-    if (this.phase !== 'fleeing' || this.phaseTime < SAFE || !this.touchesHider(point)) return false;
+    if (this.phase !== 'fleeing' || this.isReleased || this.phaseTime < SAFE || !this.touchesHider(point)) return false;
     this.seize();
     return true;
   }
 
   canCheck(point: Point): boolean {
-    if (this.phase === 'fleeing') return this.touchesHider(point);
+    if (this.phase === 'fleeing') return !this.isReleased && this.touchesHider(point);
     const spot = this.phase === 'seeking' ? this.spotAt(point) : null;
     return spot !== null && !this.checked.has(spot);
   }
@@ -218,84 +235,91 @@ export class Search {
   }
 
   private enter(phase: Phase): void {
-    this.world.isHunted = phase === 'fleeing';
+    this.world.isHunted = phase === 'fleeing' && !this.isReleased;
     this.phase = phase;
     this.phaseTime = 0;
     this.peek = null;
   }
 
-  /** Il part d'où il est, et ses traces mènent à une nouvelle cachette. */
+  /** Il part d'où il est, et ses traces mènent à sa première cachette. */
   private hide(): void {
     const { hider, world, level } = this;
     const from = world.terrain.nearestWalkable(hider);
-    const others = this.hideouts.filter((spot) => spot !== this.hideout);
     // Sur un grand écran, il file plus loin : sinon la cachette serait visible dès le départ.
     const nearest = clamp(this.camera.visibleArea().width * 0.55, 190, 350);
-    const near = others.filter((spot) => distance(spot, from) > nearest && distance(spot, from) < nearest + 130 + level * 20);
+    const near = this.hideouts.filter((spot) => distance(spot, from) > nearest && distance(spot, from) < nearest + 130 + level * 20);
     const doubtful = near.filter((spot) => this.spots.some((other) => other !== spot && distance(other, spot) < DOUBT));
-    this.hideout = pick(doubtful) ?? pick(near) ?? pick(others) ?? null;
-    world.hider = null;
-    this.hasEscaped = false;
-    hider.isInFront = false;
-    this.checked.clear();
+    this.hideout = pick(doubtful) ?? pick(near) ?? pick(this.hideouts) ?? null;
     this.nextClue = 1;
-    this.news = '';
     this.camera.glideTo(from);
     // Nulle part où se cacher : la partie s'arrête là, sans perdant.
     if (this.hideout) this.leaveTrail(from, this.hideout);
     else this.outcome = { medal: 'bronze', summary: 'Aucune cachette dans les parages' };
   }
 
-  private seek(dt: number): void {
-    this.timeLeft = Math.max(0, this.timeLeft - dt);
-    if (this.timeLeft > 0) {
-      this.giveClues(dt);
-      return;
-    }
+  /** Temps écoulé : il se montre, là où il était. */
+  private runOut(): void {
     const { hider, hideout, world } = this;
-    if (!hideout) return;
+    if (this.phase === 'seeking' && hideout) {
+      hideout.rustle = 0.4;
+      Object.assign(hider, { x: hideout.x, y: hideout.y + 9 });
+    }
+    this.flight = null;
     this.enter('over');
-    hideout.rustle = 0.4;
-    Object.assign(hider, { x: hideout.x, y: hideout.y + 9, z: 0, vx: 0, vy: 0, direction: 'down', direction8: FACING.down, mood: 'idle' });
+    Object.assign(hider, { z: 0, vx: 0, vy: 0, direction: 'down', direction8: FACING.down, mood: 'idle', isInFront: true });
     world.hider = hider;
     world.emote(hider, 'music');
-    this.camera.glideTo(hideout);
+    this.camera.glideTo(hider);
   }
 
   /** Débusqué : il sursaute, puis court vers une autre cachette. */
   private startle(hideout: DecorInstance): void {
     const { hider, world } = this;
-    const from = this.footOf(hideout);
-    const routes = this.hideouts.flatMap((spot) => {
-      if (spot === hideout || distance(spot, hideout) < 110 || distance(spot, hideout) > 420) return [];
-      const path = walk(world.terrain, [from, this.footOf(spot)]);
-      return path ? [{ spot, path, length: lengthOf(path) }] : [];
-    });
-    // De préférence une course que l'on voit en entier, ni trop courte ni trop longue.
-    const best = routes.sort((a, b) => Math.abs(a.length - 210) - Math.abs(b.length - 210)).slice(0, 3);
-    const route = pick(best);
-    this.enter('fleeing');
+    this.isFlushed = true;
+    this.isReleased = false;
     hideout.rustle = 0.5;
-    Object.assign(hider, { ...from, z: 0, vx: 0, vy: 0, direction: 'down', direction8: FACING.down, mood: 'idle', isInFront: true });
+    Object.assign(hider, { ...this.footOf(hideout), z: 0, vx: 0, vy: 0, direction: 'down', direction8: FACING.down, mood: 'idle', isInFront: true });
     world.hider = hider;
     world.emote(hider, 'surprise');
     this.play('drop', 1.6, 0.8);
     // Nulle part où filer : il se laisse attraper.
-    if (!route) {
-      this.seize();
-      return;
-    }
+    if (this.runAway()) this.enter('fleeing');
+    else this.seize();
+  }
+
+  /** Après une prise, il file se cacher de nouveau : on le suit des yeux. */
+  private release(): void {
+    this.isReleased = true;
+    this.hider.z = 0;
+    if (this.runAway()) this.enter('fleeing');
+    else this.finish();
+  }
+
+  /** Choisit une autre cachette et le chemin pour y aller ; `false` s'il n'y en a pas. */
+  private runAway(): boolean {
+    const { hideout, hider, world } = this;
+    const from = world.terrain.nearestWalkable(hider);
+    const routes = this.hideouts.flatMap((spot) => {
+      if (spot === hideout || distance(spot, from) < 110 || distance(spot, from) > 420) return [];
+      const path = walk(world.terrain, [from, this.footOf(spot)]);
+      return path ? [{ spot, path, length: lengthOf(path) }] : [];
+    });
+    // De préférence une course que l'on voit en entier, ni trop courte ni trop longue.
+    const route = pick(routes.sort((a, b) => Math.abs(a.length - 210) - Math.abs(b.length - 210)).slice(0, 3));
+    if (!route) return false;
     const trail = new Trail();
-    this.trails.push(trail);
+    this.trails = [...this.trails.filter(({ isGone }) => !isGone), trail];
     this.hideout = route.spot;
     this.flight = { path: route.path, length: route.length, done: 0, steps: 0, trail };
+    return true;
   }
 
   private flee(dt: number): void {
     const { hider, flight, world } = this;
     if (!flight) return;
     const isFirst = this.caught + this.escapes === 0;
-    if (this.phaseTime < (isFirst ? FIRST_STARTLE : STARTLE)) {
+    const pause = this.isReleased ? 0 : isFirst ? FIRST_STARTLE : STARTLE;
+    if (this.phaseTime < pause) {
       hider.z = Math.abs(Math.sin((this.phaseTime / STARTLE) * Math.PI)) * 14;
       return;
     }
@@ -311,15 +335,15 @@ export class Search {
     }
     if (!this.isInView(hider, FOLLOW_MARGIN)) this.camera.glideTo(hider);
     if (flight.done < flight.length) return;
-    // Il traverse la cachette et file plus loin : la piste repart de là.
-    this.escapes++;
+    // Le voilà caché, sous nos yeux : il suffit de l'y débusquer.
+    if (!this.isReleased) this.escapes++;
     this.flight = null;
     if (this.hideout) this.hideout.rustle = 0.5;
-    Object.assign(hider, { vx: 0, vy: 0 });
+    Object.assign(hider, { vx: 0, vy: 0, isInFront: false });
     world.hider = null;
+    this.checked.clear();
+    this.nextClue = LIE_LOW;
     this.play('drop', 1.2, 0.7);
-    this.hide();
-    this.hasEscaped = true;
     this.enter('seeking');
   }
 
@@ -335,16 +359,9 @@ export class Search {
     this.camera.glideTo(hider);
   }
 
-  private proceed(): void {
-    if (this.phase === 'caught' && this.caught < CATCHES) {
-      this.hider.z = 0;
-      this.hide();
-      this.enter('hiding');
-      return;
-    }
+  private finish(): void {
     const { caught, escapes, mistakes } = this;
-    const medal = caught < CATCHES ? (caught > 0 ? 'bronze' : null) : escapes + mistakes <= 1 ? 'gold' : 'silver';
-    this.outcome = { medal, summary: `Attrapé ${caught} fois sur ${CATCHES} · ${plural(escapes, 'fuite')} · ${plural(mistakes, 'erreur')}` };
+    this.outcome = { medal: MEDAL_AT[caught] ?? null, summary: `${plural(caught, 'prise')} sur ${CATCHES} · ${plural(escapes, 'fuite')} · ${plural(mistakes, 'erreur')}` };
   }
 
   // ── Traces ─────────────────────────────────────────────────────────────────
