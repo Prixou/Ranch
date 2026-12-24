@@ -95,6 +95,8 @@ Trois charmes, à obtenir dans n'importe quel ordre. Chacun double les chances d
 
 Chaque étoile vaut 1 point, ×2 pour un Pokémon peu courant, ×4 pour un rare. Une famille modeste ajoute 1 point. La réputation ne baisse jamais.
 
+**Tout ce qui suit est mis de côté pour l'instant** : les niveaux montent, mais n'apportent rien et n'annoncent rien. Chaque ligne sera remise une par une.
+
 | Niveau | Points | Ouvre |
 | --- | --- | --- |
 | 1 | 0 | Forêt, 8 places |

@@ -72,9 +72,9 @@ Chaque photo est aussi téléchargée ; une case au bas de l'album permet de s'e
 
 > Près de la grange, une **gamelle** toujours pleine donne la nourriture de base : chacun y passe quand il en a envie. Personne n'a jamais faim, et elle ne remplit aucune jauge. Les baies à lancer sont mises de côté, en attendant des nourritures spéciales : un bonus de bonheur, limité à trois par Pokémon et par jour du ranch.
 >
-> **Au début du jeu**, la balle, les décorations, les liens entre pensionnaires (avec la cloche, qui les réunit) et les cadeaux ne sont pas disponibles : ils s'obtiennent avec la réputation, aux niveaux 2, 4, 5 et 6 dans cet ordre (`unlocks` dans `ranch_config.json` ; `null` met une nouveauté de côté). Le bac à sable les donne tous.
+> **Pour l'instant, les niveaux de réputation n'apportent rien** : la balle, les décorations, les liens entre pensionnaires (avec la cloche), les cadeaux, le Charme Chroma et les agrandissements sont prêts, mais mis de côté pour revenir petit à petit. Chacun se rouvre dans `ranch_config.json` en remplaçant `null` par un niveau (`unlocks`, et `reputation` de chaque agrandissement). Le bac à sable donne tout.
 
-Les premières baies se gagnent à la **baie perchée**, en forêt : tout ce que vous attrapez va au panier, qui s'affiche dès que les baies servent : au niveau 4, ou quand une espèce est assez connue pour venir contre une baie. À partir du niveau 4, vous pouvez planter des arbres ; ceux à baies en portent de nouvelles régulièrement, et **un clic les met au panier**. Nourrir les créatures reste gratuit : le panier sert à embellir le ranch, avec l'outil **Décorer**, et à amadouer les espèces que vous connaissez bien.
+Les premières baies se gagnent à la **baie perchée**, en forêt : tout ce que vous attrapez va au panier, qui s'affiche dès que les baies servent : pour décorer, ou quand une espèce est assez connue pour venir contre une baie. Avec l'outil Décorer, vous pouvez planter des arbres ; ceux à baies en portent de nouvelles régulièrement, et **un clic les met au panier**. Nourrir les créatures reste gratuit : le panier sert à embellir le ranch, avec l'outil **Décorer**, et à amadouer les espèces que vous connaissez bien.
 
 - **Poser** : choisissez un objet, puis cliquez dans le ranch. L'aperçu s'estompe là où il n'y a pas la place.
 - **Déplacer** : faites glisser une décoration déjà posée.

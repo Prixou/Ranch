@@ -153,7 +153,7 @@ function readExpansion(reader: Reader, tileSize: number): ExpansionDef {
   return {
     name: reader.text('name', 'Nouveau terrain'),
     cost: reader.number('cost', 1500, { min: 0, max: 1e6, integer: true }),
-    reputation: reader.number('reputation', 1, { min: 1, max: 10, integer: true }),
+    reputation: reader.optionalNumber('reputation', { min: 1, max: 10, integer: true }),
     insert: {
       axis: insert.choice('direction', ['columns', 'rows'], 'columns') === 'columns' ? 'x' : 'y',
       at: insert.number('at', 0, { min: 0, max: 1000, integer: true }),

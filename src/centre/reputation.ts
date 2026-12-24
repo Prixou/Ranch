@@ -24,17 +24,8 @@ export const FEATURE_INFO: Record<Feature, { label: string; short: string; news:
   charm: { label: 'Un Charme Chroma', short: 'Charme Chroma', news: 'Tout le monde connaît votre centre : on vous offre un Charme Chroma ! Les shiny sont deux fois plus fréquents.' },
 };
 
-/** Étapes à venir, annoncées dans le panneau. `isReady` : déjà dans cette version du jeu. */
-export const MILESTONES: readonly { level: number; label: string; isReady: boolean }[] = [
-  { level: 2, label: 'Visites surprises de familles', isReady: false },
-  { level: 3, label: 'Ranch à 16 places', isReady: true },
-  { level: 3, label: 'La plage', isReady: false },
-  { level: 4, label: 'La maison et les œufs', isReady: false },
-  { level: 5, label: 'La montagne', isReady: false },
-  { level: 6, label: 'Ranch à 24 places', isReady: true },
-  { level: 6, label: 'La fête foraine', isReady: false },
-  { level: 7, label: 'La grotte et le Pokéathlon', isReady: false },
-  { level: 8, label: 'La neige et les concours de beauté', isReady: false },
-  { level: 9, label: 'Ranch à 32 places', isReady: true },
-  { level: 10, label: 'Le volcan et les quêtes légendaires', isReady: false },
-];
+/**
+ * Étapes à venir, annoncées dans le panneau et dans « Explorer ». `isReady` : déjà dans cette version du jeu.
+ * Vide tant que les niveaux n'apportent rien ; les étapes prévues sont dans docs/PLAN.md.
+ */
+export const MILESTONES: readonly { level: number; label: string; isReady: boolean }[] = [];

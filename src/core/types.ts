@@ -212,8 +212,8 @@ export interface ExpansionDef {
   name: string;
   /** Prix en pièces. */
   cost: number;
-  /** Niveau de réputation à partir duquel il est en vente. */
-  reputation: number;
+  /** Niveau de réputation à partir duquel il est en vente ; `null` : mis de côté. */
+  reputation: number | null;
   /** Colonnes (`x`) ou lignes (`y`) de cases insérées dans la carte à partir de `at`. */
   insert: { axis: 'x' | 'y'; at: number; count: number };
   /** Places gagnées dans l'enclos. */

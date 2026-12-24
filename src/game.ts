@@ -157,8 +157,8 @@ export class Game {
 
   // ── Exploration ────────────────────────────────────────────────────────────
 
-  isOpen({ reputation }: { reputation: number }): boolean {
-    return this.settings.sandbox || this.centre.level >= reputation;
+  isOpen({ reputation }: { reputation: number | null }): boolean {
+    return this.settings.sandbox || (reputation !== null && this.centre.level >= reputation);
   }
 
   /** Charmes Chroma obtenus. Celui de la réputation est le premier ; la suite est dans docs/PLAN.md. */
@@ -173,8 +173,7 @@ export class Game {
 
   /** Vrai une fois la nouveauté obtenue ; le bac à sable donne tout. */
   has(feature: Feature): boolean {
-    const level = this.content.ranch.unlocks[feature];
-    return this.settings.sandbox || (level !== null && this.centre.level >= level);
+    return this.isOpen({ reputation: this.content.ranch.unlocks[feature] });
   }
 
   hasTool(tool: ToolId | 'photo'): boolean {
@@ -568,9 +567,10 @@ export class Game {
     this.save();
   }
 
-  /** Prochain agrandissement à acheter ; `undefined` quand le ranch a atteint sa taille finale. */
+  /** Prochain agrandissement à acheter ; `undefined` quand le ranch a atteint sa taille finale, ou qu'il est mis de côté. */
   get nextExpansion(): ExpansionDef | undefined {
-    return this.original.ranch.expansions[this.world.garden.expansions];
+    const next = this.original.ranch.expansions[this.world.garden.expansions];
+    return next?.reputation === null && !this.settings.sandbox ? undefined : next;
   }
 
   expand(): boolean {
