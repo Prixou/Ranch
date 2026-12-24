@@ -9,21 +9,22 @@ Le joueur est un humain que l'on ne voit jamais : tout se joue à la main, à la
 | Version | Contenu | État |
 | --- | --- | --- |
 | 1 | Forêt, trois mini-jeux, adoptions, jauges, dons, réputation, lettres, PC, ranch de 8 à 32 places | **faite** |
-| 2 | Visites surprises, plage, maison (achat **fait**) et œufs, nouveaux mini-jeux | à venir |
-| 3 | Montagne, fête foraine | à venir |
-| 4 | Grotte et Pokéathlon, puis neige et concours de beauté | à venir |
-| 5 | Volcan, quêtes légendaires | à venir |
+| 2 | Niveaux 2 et 3 : forêt 2, plage, balle, trésor, liane | à venir (maison **faite**) |
+| 3 | Niveau 4 : fête foraine, plage 2, danse | à venir |
+| 4 | Niveaux 5 et 6 : montagne, grotte, forêt 3, plage 3 | à venir |
+| 5 | Niveaux 7 et 8 : neige, volcan, concours de beauté | à venir |
+| 6 | Niveaux 9 et 10 : Pokéathlon, derniers lieux, quêtes légendaires | à venir |
 
 ## Deux chapitres
 
-1. **L'auberge.** Le joueur y loge, avec les Pokémon de passage (8 places, sans PC). Des **voyageurs** les adoptent, et leurs dons paient la maison. Pas encore de réputation ni de courrier.
-2. **La maison et le centre.** Pour 3 000 pièces, la maison apparaît au ranch et apporte le **PC**. L'auberge devient le **centre d'adoption** : elle change d'apparence, la réputation commence à grandir, et les familles écrivent, y compris celles rencontrées à l'auberge. Les récompenses mises de côté s'y rattacheront peu à peu.
+1. **L'auberge.** Le joueur y loge, avec les Pokémon de passage (8 places, sans PC). Des **voyageurs** les adoptent, et leurs dons paient la maison. La réputation grandit déjà, mais personne n'écrit encore.
+2. **La maison et le centre.** Au **niveau 3**, pour 3 000 pièces, la maison apparaît au ranch et apporte le **PC**. L'auberge devient le **centre d'adoption** : elle change d'apparence, et les familles écrivent, y compris celles rencontrées à l'auberge. Les récompenses mises de côté s'y rattacheront peu à peu.
 
 Prix et bâtiments : `house` dans `ranch_config.json`. Des pensionnaires payants pourront s'ajouter à l'auberge plus tard.
 
 ## Le début de la partie
 
-Le ranch ouvre **vide** : ni Pokémon, ni arbres, ni visiteurs. Tout se débloque en améliorant le centre : balle, décorations, liens et cadeaux aux niveaux 2, 4, 5 et 6, terrains déjà arborés aux niveaux 3, 6 et 9, visites de sauvages au niveau 6, avec l'encens de la fête foraine.
+Le ranch ouvre **vide** : ni Pokémon, ni arbres, ni visiteurs. Tout se débloque avec la réputation (voir « Les dix niveaux »).
 
 L'auberge est **familiale**, et le joueur la reprend. Un **tutoriel** l'emmène aussitôt en forêt, où un Chenipan lui propose la **cueillette de baies**. Une fois amis, ils rentrent ensemble au ranch, et un message indique la suite : les voyageurs. On peut le passer ; il est reproposé tant qu'on n'a rencontré personne.
 
@@ -71,7 +72,7 @@ Avant la première partie de chaque mini-jeu, un écran **« Comment jouer »** 
 
 ## Préparer et confier
 
-Trois jauges : **bonheur** (repas, jeux), **confiance** (les cœurs) et **sociabilité** (la compagnie des autres). Elles ne baissent jamais. Les caresses ne les remplissent pas. Une gamelle près de l'auberge donne la nourriture de base, sans rien rapporter : il n'y a pas de faim. Les nourritures spéciales sont un bonus de bonheur, limité par Pokémon et par jour (3 au départ) ; l'outil Nourriture reste caché jusqu'à leur arrivée. Balle, décorations, liens entre pensionnaires et cadeaux sont prêts mais **absents au début** : ils s'obtiendront avec la réputation, aux niveaux 2, 4, 5 et 6 dans cet ordre (`unlocks` dans `ranch_config.json`).
+Trois jauges : **bonheur** (repas, jeux), **confiance** (les cœurs) et **sociabilité** (la compagnie des autres). Elles ne baissent jamais. Les caresses ne les remplissent pas. Une gamelle près de l'auberge donne la nourriture de base, sans rien rapporter : il n'y a pas de faim. Les nourritures spéciales sont un bonus de bonheur, limité par Pokémon et par jour (3 au départ) ; l'outil Nourriture reste caché jusqu'à leur arrivée. Balle, décorations, liens entre pensionnaires et cadeaux sont prêts mais **absents au début** : ils s'obtiendront avec la réputation (`unlocks` dans `ranch_config.json`).
 
 Le tableau montre trois demandes, sans limite de temps, chacune remplaçable. Une étoile par critère : l'espèce ou le type, le caractère, la jauge qui compte pour la famille (60 sur 100). La **troisième étoile** se voit dès le début, marquée « pas encore possible » : elle devient accessible avec la première récompense qui remplit une jauge (la balle). Il faut au moins une étoile. L'adoption est définitive ; la famille écrit ensuite quatre lettres, de plus en plus espacées (sur environ un mois et demi), chacune avec une photo du Pokémon dans le lieu que raconte le texte. Tout le centre ne reçoit qu'une lettre tous les 1 à 2 jours, jamais tant que la précédente n'est pas lue. Un légendaire ne se confie pas.
 
@@ -102,26 +103,75 @@ Trois charmes, à obtenir dans n'importe quel ordre. Chacun double les chances d
 
 ### Réputation
 
-Chaque étoile vaut 1 point, ×2 pour un Pokémon peu courant, ×4 pour un rare. Un shiny multiplie ces points par 10 (`SHINY_RENOWN`). Une famille modeste ajoute 1 point. La réputation ne baisse jamais, et **seules les adoptions en rapportent**, une fois la maison achetée. Le Pokédex aura ses propres récompenses. Le dernier niveau demande 900 à 1 150 adoptions, soit une vingtaine d'heures pour un rythme moyen (simulation : 12 h en allant vite, 50 h en flânant).
+Chaque étoile vaut 1 point, ×2 pour un Pokémon peu courant, ×4 pour un rare. Un shiny multiplie ces points par 10 (`SHINY_RENOWN`). Une famille modeste ajoute 1 point. La réputation ne baisse jamais, et **seules les adoptions en rapportent**, dès l'auberge. Le Pokédex aura ses propres récompenses. Le dernier niveau demande 900 à 1 150 adoptions, soit une vingtaine d'heures pour un rythme moyen (simulation : 12 h en allant vite, 50 h en flânant).
 
-**Tout ce qui suit est mis de côté pour l'instant** : les niveaux montent, mais n'apportent rien et n'annoncent rien. Chaque ligne sera remise une par une.
+## Les dix niveaux
 
-« Prêt » : déjà programmé, il suffit de le rouvrir. « À créer » : tout reste à faire.
+**Pour l'instant, seule la maison dépend du niveau** ; le reste sera ouvert ligne par ligne. Règle : **au moins un nouveau lieu, ou un lieu qui grandit, à chaque niveau**. « ✔ » : déjà programmé, à rouvrir.
 
-| Niveau | Points | Prêt | À créer |
-| --- | --- | --- | --- |
-| 1 | 0 | Forêt, trois mini-jeux, 8 places | |
-| 2 | 10 | Balle (rend la troisième étoile possible) | Mini-jeu de la balle |
-| 3 | 40 | 16 places (1 500 pièces) | Plage et ses Pokémon, mini-jeu du trésor, nourritures spéciales |
-| 4 | 110 | Décorations et arbres à planter, œufs (à installer dans la maison) | Mini-jeu de danse |
-| 5 | 250 | Liens entre Pokémon, cloche (les réunit tous, pour une photo) | Montagne et ses Pokémon, mini-jeu du bras de fer |
-| 6 | 480 | Cadeaux, 24 places (6 000 pièces), visites surprises (avec l'encens) | Fête foraine et son Charme Chroma |
-| 7 | 820 | | Grotte et ses Pokémon, mini-jeu d'approche, Pokéathlon |
-| 8 | 1 270 | | Neige et ses Pokémon, mini-jeu du coup de main, concours de beauté |
-| 9 | 1 830 | 32 places (15 000 pièces) | Mini-jeu de mémoire |
-| 10 | 2 500 | Charme Chroma de la réputation | Volcan, quêtes légendaires |
+| Niveau | Points | Lieux | Nouveautés | Mini-jeux |
+| --- | --- | --- | --- | --- |
+| 1 | 0 | **Forêt 1** | Auberge, 8 places | Poursuite, cache-cache, baie perchée (faits) |
+| 2 | 10 | **Forêt 2** | Balle ✔ (rend la troisième étoile possible) | Balle, Liane |
+| 3 | 40 | **Plage 1** | **Maison et PC** (3 000 pièces, faits), 16 places ✔ (1 500) | Trésor |
+| 4 | 110 | **Fête foraine**, plage 2 | Décorations et arbres ✔, tickets, premier Charme Chroma possible | Danse, Anneaux, stands |
+| 5 | 250 | **Montagne 1**, forêt 3 | Œufs dans la maison, liens et cloche ✔ | Bras de fer |
+| 6 | 480 | **Grotte 1**, plage 3 | 24 places ✔ (6 000), cadeaux ✔, visites surprises (encens) | Approche |
+| 7 | 820 | **Neige 1**, montagne 2 | Nourritures spéciales | Coup de main, Casse-rochers |
+| 8 | 1 270 | **Volcan 1**, grotte 2 | **Concours de beauté** | Mémoire, Casse-briques |
+| 9 | 1 830 | Neige 2, volcan 2, montagne 3 | **Pokéathlon**, 32 places ✔ (15 000) | Glissade, Ring |
+| 10 | 2 500 | Grotte 3, neige 3, volcan 3 | **Quêtes légendaires**, Charme Chroma de la réputation ✔ | Une épreuve par légendaire |
 
 À partir du niveau 6, les paliers sont longs : prévoir une petite récompense à mi-chemin (décoration exclusive, baies, papier à lettres).
+
+### Trois niveaux par lieu
+
+| | La carte | Pokémon en arrivant | Au plus | Espèces | Ce qui s'ajoute |
+| --- | --- | --- | --- | --- | --- |
+| **1** | Celle d'aujourd'hui pour la forêt | 8 à 12 | 16 | 20 | Un nouveau mini-jeu d'amitié |
+| **2** | Un passage s'ouvre vers une nouvelle partie | 10 à 14 | 20 | environ 28 | L'**attraction** du lieu |
+| **3** | Un dernier coin, plus secret | 12 à 16 | 24 | environ 36 | De nouveaux rares, l'attraction en difficile |
+
+Les raretés ne changent pas (80 / 17 / 3) : plus de monde fait simplement croiser plus de rares. Nombres à ajuster en jouant.
+
+| Lieu | 1 | 2 | 3 |
+| --- | --- | --- | --- |
+| Forêt | Clairière et mare | Le grand arbre et ses lianes | Le bois ancien, dans la brume |
+| Plage | Le sable et les rochers | Le ponton et les îlots | Le récif, à marée basse |
+| Montagne | Les alpages | Le col et l'éboulis | Le sommet |
+| Grotte | L'entrée | Le lac souterrain | La salle des cristaux |
+| Neige | La sapinière | La piste | Le lac gelé |
+| Volcan | Les pentes de cendre | Les sources chaudes | Le cratère |
+
+### Les mini-jeux
+
+Deux familles, comme dans PokéPark : ceux qui servent à **devenir amis**, choisis par le caractère du Pokémon, et les **attractions**, une par lieu, tenues par un Pokémon hôte, où l'on vise un score et une médaille avec un ami du ranch. Chaque jeu sort dans une version simple, puis **s'étoffe** quand son lieu grandit. Tout se joue d'un doigt ou à la souris.
+
+| Pour devenir amis | Caractère | Principe | Pour l'étoffer |
+| --- | --- | --- | --- |
+| Poursuite (fait) | Rapide | Rattraper le sauvage | Haies à sauter, obstacles qui tombent, un terrain par lieu |
+| Cache-cache (fait) | Timide | Suivre, débusquer, attraper | Fausses traces, deux fuyards à la fois |
+| Baie perchée (fait) | Gourmand | Attraper les fruits | Fruits dorés, vent, rafales |
+| Balle | Joueur | Se renvoyer la balle au bon moment | Effets, deux balles, série la plus longue |
+| Trésor | Curieux | Creuser en suivant son flair, « tu chauffes » | Fausses pistes, trésor en plusieurs morceaux |
+| Danse | Joyeux | Reproduire ses pas en rythme | Pas doubles, morceaux plus rapides |
+| Bras de fer | Fort | Pousser au bon moment, garder son souffle | Feintes, adversaires plus lourds |
+| Approche | Craintif | Avancer quand il ne regarde pas | Brindilles qui craquent, courants d'air |
+| Coup de main | Inquiet | Dégager et guider un petit perdu | Plusieurs petits, tempête |
+| Mémoire | Malin | Retrouver des paires, puis « quel est ce Pokémon ? » | Silhouettes, cris, cartes qui bougent |
+
+| Attraction | Lieu | Principe | Inspirée de |
+| --- | --- | --- | --- |
+| Liane | Forêt 2 | Prendre de l'élan, lâcher au bon moment, aller loin | Venusaur's Vine Swing, Tangrowth's Swing-Along |
+| Anneaux | Plage 2 | Voler dans des anneaux qui valent plus ou moins de points | Pelipper's Circle Circuit |
+| Casse-rochers | Montagne 2 | Frapper les rochers qui arrivent, enchaîner les coups parfaits | Blaziken's Boulder Bash |
+| Casse-briques | Grotte 2 | Renvoyer la balle pour briser les panneaux | Bastiodon's Panel Crush |
+| Glissade | Neige 2 | Descendre la piste au plus vite | Empoleon's Snow Slide |
+| Ring | Volcan 2 | Pousser les autres hors du cercle | Rhyperior's Bumper Burn |
+
+**Stands de la fête foraine** : tir aux ballons (Rayquaza's Balloon Panic, Rotom's Spooky Shoot-'em-Up), grand gâteau (Cake Contraption, PokéPark 2), piste de danse (Dance Inferno, PokéPark 2). Les tickets s'achètent en pièces : l'argent aura enfin un usage après la maison. **Pokéathlon** : haies et course de relais (Absol's Hurdle Bounce, Bulbasaur's Daring Dash).
+
+Ces attractions servent d'inspiration pour le principe ; les règles, les images et les niveaux sont les nôtres.
 
 ## Plus tard
 

@@ -26,7 +26,7 @@ export interface Adoption {
 /** L'auberge, puis le centre d'adoption : l'argent, la réputation, les familles qui attendent et celles qui écrivent. */
 export class Centre {
   money = 0;
-  /** Avant la maison, on tient une auberge : ni réputation, ni courrier. */
+  /** Avant la maison, on tient une auberge : la réputation grandit déjà, mais personne n'écrit. */
   hasHouse = false;
   reputation = 0;
   requests: RequestRecord[] = [];
@@ -82,7 +82,7 @@ export class Centre {
     const { stars } = matchOf(request, record, species);
     if (stars === 0 || !this.requests.includes(request)) return null;
     const donation = drawDonation(request.wealth, stars, rarity, record.variant);
-    const reputation = this.hasHouse ? reputationFor(request.wealth, stars, rarity, record.variant) : 0;
+    const reputation = reputationFor(request.wealth, stars, rarity, record.variant);
     const { level } = this;
     this.money += donation;
     this.reputation += reputation;

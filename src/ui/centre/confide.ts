@@ -67,7 +67,7 @@ async function confirm(game: Game, request: RequestRecord, record: CreatureRecor
     details: [
       stars(count, MAX_STARS),
       h('p', {}, `${record.nickname} partira pour toujours avec la famille ${request.family}.${game.centre.hasHouse ? ' Elle vous écrira pour donner des nouvelles.' : ''}`),
-      record.variant && h('p', { class: 'farewell__shiny' }, `✨ Il est shiny : la famille donnera ${SHINY_BONUS} fois plus${game.centre.hasHouse ? `, et votre réputation grandira ${SHINY_RENOWN} fois plus` : ''}.`),
+      record.variant && h('p', { class: 'farewell__shiny' }, `✨ Il est shiny : la famille donnera ${SHINY_BONUS} fois plus, et votre réputation grandira ${SHINY_RENOWN} fois plus.`),
       isLast && h('p', {}, `C’est votre seul ${species.name}. Son espèce reste au Pokédex, et vous pourrez en rencontrer d’autres.`),
     ],
     confirmLabel: 'Confier',
@@ -87,7 +87,7 @@ function celebrate(game: Game, record: CreatureRecord, { request, stars: count, 
     stars(count, MAX_STARS),
     h('p', {}, `La famille ${request.family} donne ${amount(donation)} pièces ${game.centre.hasHouse ? 'au centre' : 'à l’auberge'}.`),
     record.variant && h('p', { class: 'farewell__shiny' }, `✨ Don de shiny : ${SHINY_BONUS} fois plus !`),
-    reputation > 0 && h('p', { class: 'farewell__reputation' }, `Réputation : +${reputation}${newLevel ? ` · Le centre passe au niveau ${newLevel} !` : ''}`),
+    reputation > 0 && h('p', { class: 'farewell__reputation' }, `Réputation : +${reputation}${newLevel ? ` · ${game.centre.hasHouse ? 'Le centre' : 'L’auberge'} passe au niveau ${newLevel} !` : ''}`),
     h('form', { method: 'dialog', class: 'dialog__actions' }, h('button', { class: 'button button--primary' }, `Au revoir, ${record.nickname} !`)),
   );
   dialog.addEventListener('close', () => dialog.remove());

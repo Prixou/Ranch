@@ -99,8 +99,9 @@
     }
   },
   "house": {
-    "_aide": "La maison à acheter (cost, en pièces). before : bâtiments tant qu'elle ne l'est pas (l'auberge) ; after : ensuite (le centre d'adoption et la maison).",
+    "_aide": "La maison à acheter (cost, en pièces) une fois la réputation assez grande (reputation, de 1 à 10). before : bâtiments tant qu'elle ne l'est pas (l'auberge) ; after : ensuite (le centre d'adoption et la maison).",
     "cost": 3000,
+    "reputation": 3,
     "before": [{ "item": "inn", "x": 9.3, "y": 9.6 }],
     "after": [
       { "item": "centre", "x": 9.3, "y": 9.6 },

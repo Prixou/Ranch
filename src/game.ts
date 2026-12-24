@@ -596,7 +596,7 @@ export class Game {
   /** Emménage : la maison sort de terre, et l'auberge devient un vrai centre d'adoption. */
   buyHouse(): boolean {
     const { centre, world } = this;
-    if (centre.hasHouse || !centre.spend(this.priceOf(this.original.ranch.house))) return false;
+    if (centre.hasHouse || !this.isOpen(this.original.ranch.house) || !centre.spend(this.priceOf(this.original.ranch.house))) return false;
     centre.hasHouse = true;
     this.layOutRanch();
     const house = world.decor.find(({ def }) => def.id === 'house');

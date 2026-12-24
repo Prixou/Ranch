@@ -14,7 +14,7 @@ import { Postcards } from './postcard';
 type Tab = 'board' | 'letters' | 'album';
 const LETTERS_SHOWN = 20;
 
-/** Panneau de l'auberge (voyageurs et économies), puis du centre d'adoption : réputation, demandes des familles, courrier et album. */
+/** Panneau de l'auberge (voyageurs, réputation et maison à acheter), puis du centre d'adoption : réputation, demandes des familles, courrier et album. */
 export class CentrePanel {
   private tab: Tab = 'board';
   private isStale = true;
@@ -85,7 +85,7 @@ export class CentrePanel {
     this.postcards.clear();
     this.summary.hidden = this.tab !== 'board';
     if (this.tab === 'board') {
-      this.summary.replaceChildren(...(hasHouse ? this.reputation() : houseGoal(this.game, () => this.toggle(false))));
+      this.summary.replaceChildren(...this.reputation());
       this.list.replaceChildren(...centre.requests.map((request) => this.request(request)));
     } else if (this.tab === 'letters') this.renderLetters();
     else this.renderAlbum();
@@ -95,6 +95,7 @@ export class CentrePanel {
 
   private reputation(): HTMLElement[] {
     const { game } = this;
+    const { hasHouse, money } = game.centre;
     const { level, gained, needed } = progressOf(game.centre.reputation);
     const bar = h('span', { class: 'gauge__fill' });
     bar.style.width = `${needed === null ? 100 : (gained / needed) * 100}%`;
@@ -102,13 +103,13 @@ export class CentrePanel {
     const features = FEATURES.map((feature) => ({ level: unlocks[feature] ?? 0, label: FEATURE_INFO[feature].label, isReady: true }));
     const next = [...features, ...MILESTONES].filter((milestone) => milestone.level > level).sort((a, b) => a.level - b.level);
     const upcoming = next.filter((milestone) => milestone.level === next[0]?.level);
-    const expand = expansionButton(game);
+    const goal = hasHouse ? expansionButton(game) : houseGoal(game, () => this.toggle(false));
     return [
-      h('div', { class: 'centre__head' }, h('strong', {}, `Réputation : niveau ${level}`), coins(game, game.centre.money)),
+      h('div', { class: 'centre__head' }, h('strong', {}, `${hasHouse ? 'Réputation' : 'L’auberge'} : niveau ${level}`), coins(game, money)),
       h('span', { class: 'gauge__bar', attrs: { role: 'img', 'aria-label': needed === null ? 'Niveau maximal' : `${gained} points sur ${needed}` } }, bar),
-      h('p', { class: 'centre__next' }, needed === null ? 'Tout le monde connaît le centre !' : `Encore ${plural(needed - gained, 'point')} avant le niveau ${level + 1}.`),
+      h('p', { class: 'centre__next' }, needed === null ? `Tout le monde connaît ${hasHouse ? 'le centre' : 'l’auberge'} !` : `Encore ${plural(needed - gained, 'point')} avant le niveau ${level + 1}.`),
       ...upcoming.map(({ level: at, label, isReady }) => h('p', { class: 'centre__next' }, `Niveau ${at} : ${label}${isReady ? '' : ' (bientôt dans le jeu)'}`)),
-      ...(expand ? [expand] : []),
+      ...(goal ? [goal] : []),
     ];
   }
 

@@ -359,8 +359,8 @@ export interface RanchConfig {
   view: Point;
   limits: { activeCreatures: number; treatsPerDay: number; foods: number; toys: number; decor: number; photos: number };
   expansions: ExpansionDef[];
-  /** Maison à acheter, et bâtiments du ranch avant (l'auberge) puis après. */
-  house: { cost: number; before: DecorPlacement[]; after: DecorPlacement[] };
+  /** Maison à acheter, niveau de réputation qu'elle demande, et bâtiments du ranch avant (l'auberge) puis après. */
+  house: { cost: number; reputation: number; before: DecorPlacement[]; after: DecorPlacement[] };
   visitors: VisitorsConfig;
   /** `friendship` : amitié demandée (sur 100) pour la première évolution d'une lignée, puis pour les suivantes. */
   evolution: { enabled: boolean; friendship: [number, number] };

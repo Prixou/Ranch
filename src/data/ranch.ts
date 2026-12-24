@@ -114,7 +114,7 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics, file = 
       photos: limits.number('photos', 100, { min: 0, max: 1000, integer: true }),
     },
     expansions: readExpansions(root, cols, rows, tileSize),
-    house: { cost: house.number('cost', 3000, { min: 0, max: 1e6, integer: true }), before: readPlacements(house, 'before', tileSize), after: readPlacements(house, 'after', tileSize) },
+    house: { cost: house.number('cost', 3000, { min: 0, max: 1e6, integer: true }), reputation: house.number('reputation', 1, { min: 1, max: MAX_LEVEL, integer: true }), before: readPlacements(house, 'before', tileSize), after: readPlacements(house, 'after', tileSize) },
     visitors: readVisitors(root.child('visitors')),
     evolution: readEvolution(root.child('evolution')),
     eggs: readEggs(root.child('eggs')),
