@@ -1,8 +1,8 @@
 import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { createUid, pick } from '../core/math';
-import { MEDALS, type CentreRecord, type ConfidedRecord, type CreatureRecord, type Gauge, type LetterRecord, type Medal, type MinigameId, type Rarity, type RequestRecord, type SpeciesDef, type WildGroup } from '../core/types';
-import { composeRequest, drawDonation, easeRequest, matchOf, maxStarsOf, reputationFor } from './families';
+import { MEDALS, type CentreRecord, type ConfidedRecord, type CreatureRecord, type LetterRecord, type Medal, type MinigameId, type Rarity, type RequestRecord, type SpeciesDef, type WildGroup } from '../core/types';
+import { composeRequest, drawDonation, matchOf, MAX_STARS, reputationFor } from './families';
 import { letterToWrite, nextLetterAt, postmanReturnsAt, writeLetter } from './letters';
 import { levelOf } from './reputation';
 
@@ -60,22 +60,17 @@ export class Centre {
 
   // ── Tableau ────────────────────────────────────────────────────────────────
 
-  /** Complète le tableau avec des envies que le joueur peut satisfaire : `drawSpecies` tire une espèce accessible, `gauges` sont celles que l'on peut remplir. */
-  fillBoard(drawSpecies: () => SpeciesDef | undefined, gauges: readonly Gauge[]): void {
+  /** Complète le tableau avec des envies que le joueur peut satisfaire : `drawSpecies` tire une espèce accessible. */
+  fillBoard(drawSpecies: () => SpeciesDef | undefined): void {
     for (let attempt = 0; this.requests.length < BOARD_SIZE && attempt < 40; attempt++) {
       const species = drawSpecies();
       if (!species) break;
-      const request = composeRequest(species, this.level, this.requests, gauges);
+      const request = composeRequest(species, this.level, this.requests);
       // Trois familles, trois envies différentes : on ne se résigne à un doublon qu'après beaucoup d'essais.
       if (attempt < 30 && this.requests.some(({ wish }) => wish.value === request.wish.value)) continue;
       this.requests.push(request);
     }
     this.changed();
-  }
-
-  /** Ramène les demandes d'une partie enregistrée à ce que l'on peut satisfaire. */
-  easeRequests(gauges: readonly Gauge[]): void {
-    for (const request of this.requests) easeRequest(request, gauges);
   }
 
   dismiss(id: string): void {
@@ -87,7 +82,7 @@ export class Centre {
     const { stars } = matchOf(request, record, species);
     if (stars === 0 || !this.requests.includes(request)) return null;
     const donation = drawDonation(request.wealth, stars, rarity, record.variant);
-    const reputation = this.hasHouse ? reputationFor(request.wealth, stars, rarity) : 0;
+    const reputation = this.hasHouse ? reputationFor(request.wealth, stars, rarity, record.variant) : 0;
     const { level } = this;
     this.money += donation;
     this.reputation += reputation;
@@ -102,7 +97,7 @@ export class Centre {
       look: request.look,
       wealth: request.wealth,
       stars,
-      maxStars: maxStarsOf(request),
+      maxStars: MAX_STARS,
       donation,
       confidedAt: now,
       letters: 0,

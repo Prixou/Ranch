@@ -23,7 +23,7 @@ Prix et bâtiments : `house` dans `ranch_config.json`. Des pensionnaires payants
 
 ## Le début de la partie
 
-Le ranch ouvre **vide** : ni Pokémon, ni arbres, ni visiteurs. Tout se débloque en améliorant le centre : balle, décorations, liens et cadeaux aux niveaux 2, 4, 5 et 6, terrains déjà arborés aux niveaux 3, 6 et 9, visites de sauvages plus tard, avec l'encens de la fête foraine.
+Le ranch ouvre **vide** : ni Pokémon, ni arbres, ni visiteurs. Tout se débloque en améliorant le centre : balle, décorations, liens et cadeaux aux niveaux 2, 4, 5 et 6, terrains déjà arborés aux niveaux 3, 6 et 9, visites de sauvages au niveau 6, avec l'encens de la fête foraine.
 
 L'auberge est **familiale**, et le joueur la reprend. Un **tutoriel** l'emmène aussitôt en forêt, où un Chenipan lui propose la **cueillette de baies**. Une fois amis, ils rentrent ensemble au ranch, et un message indique la suite : les voyageurs. On peut le passer ; il est reproposé tant qu'on n'a rencontré personne.
 
@@ -71,9 +71,9 @@ Avant la première partie de chaque mini-jeu, un écran **« Comment jouer »** 
 
 ## Préparer et confier
 
-Trois jauges : **bonheur** (repas, jeux), **confiance** (les cœurs) et **sociabilité** (la compagnie des autres). Elles ne baissent jamais. Les caresses ne les remplissent pas. Une gamelle près de l'auberge donne la nourriture de base, sans rien rapporter : il n'y a pas de faim. Les nourritures spéciales sont un bonus de bonheur, limité par Pokémon et par jour (3 au départ) ; l'outil Nourriture reste caché jusqu'à leur arrivée. Balle, décorations, liens entre pensionnaires et cadeaux sont prêts mais **absents au début** : ils s'obtiennent avec la réputation, aux niveaux 2, 4, 5 et 6 dans cet ordre (`unlocks` dans `ranch_config.json`).
+Trois jauges : **bonheur** (repas, jeux), **confiance** (les cœurs) et **sociabilité** (la compagnie des autres). Elles ne baissent jamais. Les caresses ne les remplissent pas. Une gamelle près de l'auberge donne la nourriture de base, sans rien rapporter : il n'y a pas de faim. Les nourritures spéciales sont un bonus de bonheur, limité par Pokémon et par jour (3 au départ) ; l'outil Nourriture reste caché jusqu'à leur arrivée. Balle, décorations, liens entre pensionnaires et cadeaux sont prêts mais **absents au début** : ils s'obtiendront avec la réputation, aux niveaux 2, 4, 5 et 6 dans cet ordre (`unlocks` dans `ranch_config.json`).
 
-Le tableau montre trois demandes, sans limite de temps, chacune remplaçable. Une étoile par critère : l'espèce ou le type, le caractère, la jauge qui compte pour la famille (60 sur 100). Une famille ne demande qu'une jauge que l'on sait déjà remplir ; au niveau 1 il n'y en a aucune, et l'adoption se juge sur deux étoiles. Il en faut au moins une. L'adoption est définitive ; la famille écrit ensuite quatre lettres, de plus en plus espacées (sur environ un mois et demi), chacune avec une photo du Pokémon dans le lieu que raconte le texte. Tout le centre ne reçoit qu'une lettre tous les 1 à 2 jours, jamais tant que la précédente n'est pas lue. Un légendaire ne se confie pas.
+Le tableau montre trois demandes, sans limite de temps, chacune remplaçable. Une étoile par critère : l'espèce ou le type, le caractère, la jauge qui compte pour la famille (60 sur 100). La **troisième étoile** se voit dès le début, marquée « pas encore possible » : elle devient accessible avec la première récompense qui remplit une jauge (la balle). Il faut au moins une étoile. L'adoption est définitive ; la famille écrit ensuite quatre lettres, de plus en plus espacées (sur environ un mois et demi), chacune avec une photo du Pokémon dans le lieu que raconte le texte. Tout le centre ne reçoit qu'une lettre tous les 1 à 2 jours, jamais tant que la précédente n'est pas lue. Un légendaire ne se confie pas.
 
 ### Dons
 
@@ -84,7 +84,7 @@ Le tableau montre trois demandes, sans limite de temps, chacune remplaçable. Un
 | Aisée | 10 % | 22 % | 250 à 450 |
 | Mécène | 2 % | 8 % | 600 à 1 000 |
 
-Le don est multiplié par 1, 1,5 ou 2 selon les étoiles, et par 1, 2 ou 5 selon la rareté. Un shiny (1 chance sur 8192 au départ, voir les Charmes Chroma) multiplie encore le don par 8 ; la réputation, elle, ne change pas. Le portrait et le message laissent deviner la famille, jamais le montant.
+Le don est multiplié par 1, 1,5 ou 2 selon les étoiles, et par 1, 2 ou 5 selon la rareté. Un shiny (1 chance sur 8192 au départ, voir les Charmes Chroma) multiplie encore le don par 8, et la réputation par 25. Le portrait et le message laissent deviner la famille, jamais le montant.
 
 ### Charmes Chroma
 
@@ -102,22 +102,26 @@ Trois charmes, à obtenir dans n'importe quel ordre. Chacun double les chances d
 
 ### Réputation
 
-Chaque étoile vaut 1 point, ×2 pour un Pokémon peu courant, ×4 pour un rare. Une famille modeste ajoute 1 point. La réputation ne baisse jamais, et **seules les adoptions en rapportent**, une fois la maison achetée. Le Pokédex aura ses propres récompenses. Le dernier niveau demande 800 à 1 000 adoptions : c'est un but au long cours.
+Chaque étoile vaut 1 point, ×2 pour un Pokémon peu courant, ×4 pour un rare. Un shiny multiplie le tout par 25 (`SHINY_RENOWN`). Une famille modeste ajoute 1 point. La réputation ne baisse jamais, et **seules les adoptions en rapportent**, une fois la maison achetée. Le Pokédex aura ses propres récompenses. Le dernier niveau demande 800 à 1 000 adoptions : c'est un but au long cours.
 
 **Tout ce qui suit est mis de côté pour l'instant** : les niveaux montent, mais n'apportent rien et n'annoncent rien. Chaque ligne sera remise une par une.
 
-| Niveau | Points | Ouvre |
-| --- | --- | --- |
-| 1 | 0 | Forêt, 8 places |
-| 2 | 10 | Balle, visites surprises |
-| 3 | 40 | Plage, 16 places (1 500 pièces) |
-| 4 | 110 | Décorations et arbres à planter, maison et œufs |
-| 5 | 250 | Liens entre Pokémon, cloche (les réunit tous, pour une photo), montagne |
-| 6 | 480 | Cadeaux, fête foraine, 24 places (6 000 pièces) |
-| 7 | 820 | Pokéathlon et grotte |
-| 8 | 1 270 | Concours de beauté et neige |
-| 9 | 1 830 | 32 places (15 000 pièces) |
-| 10 | 2 500 | Volcan et quêtes légendaires, un Charme Chroma |
+« Prêt » : déjà programmé, il suffit de le rouvrir. « À créer » : tout reste à faire.
+
+| Niveau | Points | Prêt | À créer |
+| --- | --- | --- | --- |
+| 1 | 0 | Forêt, trois mini-jeux, 8 places | |
+| 2 | 10 | Balle (rend la troisième étoile possible) | Mini-jeu de la balle |
+| 3 | 40 | 16 places (1 500 pièces) | Plage et ses Pokémon, mini-jeu du trésor, nourritures spéciales |
+| 4 | 110 | Décorations et arbres à planter, œufs (à installer dans la maison) | Mini-jeu de danse |
+| 5 | 250 | Liens entre Pokémon, cloche (les réunit tous, pour une photo) | Montagne et ses Pokémon, mini-jeu du bras de fer |
+| 6 | 480 | Cadeaux, 24 places (6 000 pièces), visites surprises (avec l'encens) | Fête foraine et son Charme Chroma |
+| 7 | 820 | | Grotte et ses Pokémon, mini-jeu d'approche, Pokéathlon |
+| 8 | 1 270 | | Neige et ses Pokémon, mini-jeu du coup de main, concours de beauté |
+| 9 | 1 830 | 32 places (15 000 pièces) | Mini-jeu de mémoire |
+| 10 | 2 500 | Charme Chroma de la réputation | Volcan, quêtes légendaires |
+
+À partir du niveau 6, les paliers sont longs : prévoir une petite récompense à mi-chemin (décoration exclusive, baies, papier à lettres).
 
 ## Plus tard
 

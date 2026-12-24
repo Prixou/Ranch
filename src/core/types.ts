@@ -446,8 +446,8 @@ export interface RequestRecord {
   /** Espèce ou type souhaité. */
   wish: { kind: 'species' | 'type'; value: string };
   temperament: Temperament;
-  /** Jauge qui compte pour elle ; `null` tant que le centre n'a encore rien pour en remplir une. */
-  gauge: Gauge | null;
+  /** Jauge qui compte pour elle : la troisième étoile, même si l'on n'a encore rien pour la remplir. */
+  gauge: Gauge;
   message: string;
 }
 
@@ -462,7 +462,7 @@ export interface ConfidedRecord {
   look: number;
   wealth: Wealth;
   stars: number;
-  /** Étoiles que sa famille pouvait donner : 2 sans jauge demandée, 3 sinon. */
+  /** Étoiles que sa famille pouvait donner : 3, ou 2 dans les anciennes parties. */
   maxStars: number;
   donation: number;
   confidedAt: number;

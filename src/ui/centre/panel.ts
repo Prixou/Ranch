@@ -117,7 +117,8 @@ export class CentrePanel {
     const { wish, temperament, gauge, family } = request;
     const { label, characters } = TEMPERAMENT_INFO[temperament];
     const wished = wish.kind === 'type' ? `Type ${wish.value}` : (game.content.species.get(wish.value)?.name ?? wish.value);
-    const criterion = (name: string, detail: string): HTMLElement => h('li', {}, h('strong', {}, name), detail && h('span', {}, detail));
+    const sources = game.sourcesOf(gauge);
+    const criterion = (name: string, detail: string, isLocked = false): HTMLElement => h('li', { class: isLocked ? 'is-locked' : '' }, h('strong', {}, name), detail && h('span', {}, detail));
     return h(
       'li',
       { class: 'request' },
@@ -127,7 +128,8 @@ export class CentrePanel {
         { class: 'request__wishes', attrs: { 'aria-label': 'Ce qu’elle recherche' } },
         criterion(wished, ''),
         criterion(`Caractère ${label}`, characters.map((character) => CHARACTER_INFO[character].label).join(', ')),
-        gauge && criterion(`${GAUGE_LABEL[gauge]} bien remplie`.replace('Bonheur bien remplie', 'Bonheur bien rempli'), game.sourcesOf(gauge).map((feature) => FEATURE_INFO[feature].short).join(', ')),
+        // La troisième étoile se montre dès le début, même avant d'avoir de quoi la gagner.
+        criterion(gauge === 'happiness' ? 'Bonheur bien rempli' : `${GAUGE_LABEL[gauge]} bien remplie`, sources.map((feature) => FEATURE_INFO[feature].short).join(', ') || 'pas encore possible', sources.length === 0),
       ),
       h(
         'div',

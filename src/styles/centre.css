@@ -124,6 +124,14 @@
   content: '★';
 }
 
+.request__wishes .is-locked {
+  color: var(--ink-soft);
+}
+
+.request__wishes .is-locked::before {
+  content: '☆';
+}
+
 .request__wishes span {
   color: var(--ink-soft);
   font-size: 12.5px;

@@ -1,5 +1,5 @@
 import { clamp, createUid, lerp, pick, randomBetween } from '../core/math';
-import { TEMPERAMENTS, WEALTHS, type CreatureRecord, type Gauge, type Rarity, type RequestRecord, type SpeciesDef, type Wealth } from '../core/types';
+import { GAUGES, TEMPERAMENTS, WEALTHS, type CreatureRecord, type Gauge, type Rarity, type RequestRecord, type SpeciesDef, type Wealth } from '../core/types';
 import { READY_LEVEL, TEMPERAMENT_INFO } from './nature';
 import { MAX_LEVEL } from './reputation';
 
@@ -19,6 +19,8 @@ const RARITY_BONUS: Record<Rarity, { donation: number; reputation: number }> = {
 };
 /** Un shiny ne se croise qu'une fois sur cent environ : sa famille donne en conséquence. */
 export const SHINY_BONUS = 8;
+/** Et tout le monde parle de cette adoption-là : une seule vaut des dizaines d'autres en réputation. */
+export const SHINY_RENOWN = 25;
 /** Une famille modeste donne peu, mais parle de vous autour d'elle. */
 const WORD_OF_MOUTH = 1;
 
@@ -36,10 +38,8 @@ const NEEDS: Record<Gauge, readonly string[]> = {
   friendship: ['Il faudra qu’il aime les câlins.', 'On aimerait qu’il ait confiance dans les gens.'],
   sociability: ['Il y a du monde chez nous : il devra aimer la compagnie.', 'Il partagera la maison avec d’autres Pokémon.'],
 };
-/** Sans jauge demandée : le centre débute, et la famille le sait. */
-const NO_NEEDS = ['Le reste, nous l’apprendrons ensemble.', 'Nous prendrons le temps de faire connaissance.'];
-
-const needOf = (gauge: Gauge | null): string => pick(gauge ? NEEDS[gauge] : NO_NEEDS)!;
+/** Ce que disaient les familles quand elles ne demandaient pas encore de jauge. */
+const OLD_NEEDS = ['Le reste, nous l’apprendrons ensemble.', 'Nous prendrons le temps de faire connaissance.'];
 
 /** Tire le milieu d'une famille ; les plus généreuses entendent parler du centre à mesure qu'il se fait connaître. */
 function drawWealth(level: number): Wealth {
@@ -49,10 +49,10 @@ function drawWealth(level: number): Wealth {
   return WEALTHS.find((_, i) => (luck -= chances[i]!) < 0) ?? 'modest';
 }
 
-/** Compose une demande autour d'une espèce que l'on peut réellement trouver, et d'une des jauges que l'on peut remplir. */
-export function composeRequest(species: SpeciesDef, level: number, others: readonly RequestRecord[], gauges: readonly Gauge[]): RequestRecord {
+/** Compose une demande autour d'une espèce que l'on peut réellement trouver. La jauge peut être hors de portée au début : c'est la troisième étoile, à gagner plus tard. */
+export function composeRequest(species: SpeciesDef, level: number, others: readonly RequestRecord[]): RequestRecord {
   const wealth = drawWealth(level);
-  const gauge = pick(gauges) ?? null;
+  const gauge = pick(GAUGES)!;
   const type = pick(species.types);
   const wish: RequestRecord['wish'] = type !== undefined && Math.random() < 0.62 ? { kind: 'type', value: type } : { kind: 'species', value: species.id };
   return {
@@ -63,21 +63,19 @@ export function composeRequest(species: SpeciesDef, level: number, others: reado
     wish,
     temperament: pick(TEMPERAMENTS)!,
     gauge,
-    message: `${pick(GREETINGS[wealth])} ${needOf(gauge)}`,
+    message: `${pick(GREETINGS[wealth])} ${pick(NEEDS[gauge])}`,
   };
 }
 
-/** Une famille qui demandait une jauge impossible à remplir pour l'instant change d'avis, et de phrase. */
-export function easeRequest(request: RequestRecord, gauges: readonly Gauge[]): void {
-  const { gauge, message } = request;
-  if (gauge === null || gauges.includes(gauge)) return;
-  request.gauge = pick(gauges) ?? null;
-  const need = NEEDS[gauge].find((text) => message.endsWith(text));
-  if (need) request.message = message.slice(0, -need.length) + needOf(request.gauge);
+/** Une demande d'avant la troisième étoile n'avait pas de jauge : la famille en choisit une, et change de phrase. */
+export function askGauge(message: string): Pick<RequestRecord, 'gauge' | 'message'> {
+  const gauge = pick(GAUGES)!;
+  const old = OLD_NEEDS.find((text) => message.endsWith(text));
+  return { gauge, message: old ? message.slice(0, -old.length) + pick(NEEDS[gauge])! : message };
 }
 
-/** Étoiles que cette famille peut donner : une par critère. */
-export const maxStarsOf = ({ gauge }: RequestRecord): number => (gauge ? 3 : 2);
+/** Une étoile par critère : l'envie, le caractère et la jauge. */
+export const MAX_STARS = 3;
 
 export interface Match {
   wish: boolean;
@@ -91,7 +89,7 @@ export function matchOf({ wish, temperament, gauge }: RequestRecord, record: Cre
   const match = {
     wish: wish.kind === 'type' ? species.types.includes(wish.value) : species.id === wish.value,
     character: TEMPERAMENT_INFO[temperament].characters.includes(record.character),
-    gauge: gauge !== null && record[gauge] >= READY_LEVEL,
+    gauge: record[gauge] >= READY_LEVEL,
   };
   return { ...match, stars: Number(match.wish) + Number(match.character) + Number(match.gauge) };
 }
@@ -102,4 +100,5 @@ export function drawDonation(wealth: Wealth, stars: number, rarity: Rarity, isSh
   return Math.round(amount / 5) * 5;
 }
 
-export const reputationFor = (wealth: Wealth, stars: number, rarity: Rarity): number => stars * RARITY_BONUS[rarity].reputation + (wealth === 'modest' ? WORD_OF_MOUTH : 0);
+export const reputationFor = (wealth: Wealth, stars: number, rarity: Rarity, isShiny: boolean): number =>
+  stars * RARITY_BONUS[rarity].reputation * (isShiny ? SHINY_RENOWN : 1) + (wealth === 'modest' ? WORD_OF_MOUTH : 0);

@@ -1,4 +1,5 @@
 import { createUid } from '../core/math';
+import { askGauge } from '../centre/families';
 import { GAUGES, MEDALS, MINIGAMES, TEMPERAMENTS, WEALTHS, CHARACTERS, type CentreRecord, type CreatureRecord, type Medal, type MinigameId } from '../core/types';
 import { isObject, type JsonObject } from '../data/reader';
 
@@ -30,8 +31,7 @@ export function readCentre(value: unknown, readRecord: (entry: JsonObject) => Cr
           wealth: oneOf(WEALTHS, entry.wealth),
           wish: { kind: wish.kind === 'species' ? ('species' as const) : ('type' as const), value: wish.value },
           temperament: oneOf(TEMPERAMENTS, entry.temperament),
-          gauge: entry.gauge === null ? null : oneOf(GAUGES, entry.gauge),
-          message: text(entry.message),
+          ...(entry.gauge === null ? askGauge(text(entry.message)) : { gauge: oneOf(GAUGES, entry.gauge), message: text(entry.message) }),
         },
       ];
     }),
