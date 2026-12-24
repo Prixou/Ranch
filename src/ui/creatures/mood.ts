@@ -22,7 +22,7 @@ export function describeTrust({ record, visit }: Actor): string {
   if (visit?.isLeaving) return 'Il rentre chez lui. S’il vous connaît un peu, il reviendra.';
   if (record.friendship >= FULL_TRUST) return 'Il a pleinement confiance, et attend que vous l’accueilliez.';
   if (record.friendship >= PETTABLE_TRUST) return 'Il s’habitue à vous : il accepte maintenant les caresses.';
-  return 'Encore méfiant. Lancez des baies tout près de lui, ou laissez-le jouer à la balle.';
+  return 'Encore méfiant. Laissez-lui le temps, ou faites-le jouer à la balle.';
 }
 
 /** Où en est une créature du ranch sur le chemin de sa prochaine forme ; vide si elle n'évolue plus. */

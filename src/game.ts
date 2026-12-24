@@ -790,7 +790,7 @@ export class Game {
       this.pokedex.see(record.speciesId);
       const name = `${record.variant ? '✨ ' : ''}${record.nickname}`;
       const news = isReturning ? `${name} est de retour, et se souvient de vous.` : `Un visiteur ! ${name} sauvage arrive ${byWater ? 'par la mare' : 'de la forêt'}.`;
-      this.toast(isFirst ? `${news} Lancez-lui des baies pour gagner sa confiance.` : news, record.variant ? 'rare' : 'info');
+      this.toast(isFirst && this.has('food') ? `${news} Lancez-lui des baies pour gagner sa confiance.` : news, record.variant ? 'rare' : 'info');
     });
     this.events.on('visitorTrusts', ({ uid }) => {
       const record = this.recordOf(uid);
