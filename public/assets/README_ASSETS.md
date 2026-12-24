@@ -65,6 +65,7 @@ public/assets/
 │   ├── bench, bush, hay_bale, lantern, mushrooms, planter, stone .png   décorations à poser
 │   ├── souvenir_<nom>.png     décorations offertes par les créatures
 │   └── seasons/              les mêmes, aux couleurs d'une saison : tree_autumn.png, barn_winter.png…
+├── photos/                   photos envoyées par les familles : salon, couloir, cuisine, chambre, train (128 × 90, vitres transparentes) et leurs meubles
 ├── weather/                  pluie, neige, feuilles, pétales, lucioles, brume
 ├── items/
 │   ├── food_berry.png        baie

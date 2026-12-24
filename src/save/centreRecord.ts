@@ -56,7 +56,7 @@ export function readCentre(value: unknown, readRecord: (entry: JsonObject) => Cr
       ];
     }),
     letters: objects(value.letters).flatMap((entry) =>
-      typeof entry.uid === 'string' ? [{ id: text(entry.id) || createUid('l'), uid: entry.uid, text: text(entry.text), scene: whole(entry.scene, 0, 99), sentAt: whole(entry.sentAt, Date.now(), MAX_DATE), isRead: entry.isRead === true }] : [],
+      typeof entry.uid === 'string' ? [{ id: text(entry.id) || createUid('l'), uid: entry.uid, text: text(entry.text), season: text(entry.season) || null, sentAt: whole(entry.sentAt, Date.now(), MAX_DATE), isRead: entry.isRead === true }] : [],
     ),
     medals,
     biomes: Object.fromEntries(

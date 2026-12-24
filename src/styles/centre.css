@@ -153,9 +153,8 @@
 
 .letter {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 14px;
-  padding: 14px 12px;
+  gap: 12px;
+  padding: 12px;
 }
 
 .letter.is-new {
@@ -169,35 +168,24 @@
 }
 
 .snapshot {
-  align-self: start;
-  margin: 0;
-  padding: 6px 6px 14px;
+  width: 100%;
+  max-width: 340px;
+  margin: 0 auto;
+  padding: 7px 7px 18px;
   background: #ffffff;
   box-shadow: 0 0 0 2px var(--paper-line), 2px 4px 0 2px rgb(90 50 38 / 18%);
 }
 
-.snapshot .portrait {
-  background: linear-gradient(#a9d8ee 60%, #8fc276 60%);
-}
-
-.snapshot--1 .portrait {
-  background: linear-gradient(#f2d3a6 66%, #b77b56 66%);
-}
-
-.snapshot--2 .portrait {
-  background: linear-gradient(#f7b98f 55%, #e8d3a0 55%);
-}
-
-.snapshot--3 .portrait {
-  background: linear-gradient(#3f4b86 60%, #4f7a62 60%);
+.snapshot canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 128 / 90;
 }
 
 .memory {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
   gap: 10px;
-  padding: 8px 10px;
+  padding: 12px;
 }
 
 .memory strong {

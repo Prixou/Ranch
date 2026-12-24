@@ -596,7 +596,7 @@ export class Game {
   private layOutRanch(): void {
     this.content = { ...this.original, ranch: expandRanch(this.original.ranch, this.world.garden.expansions) };
     this.world.sky.configure(this.content.ranch);
-    this.sprites.season = this.world.sky.season?.id ?? null;
+    this.centre.season = this.sprites.season = this.world.sky.season?.id ?? null;
     this.world.applyContent(this.content, this.sprites);
     this.updateUnlocks();
     this.renderer.refresh(this.sprites);
@@ -852,7 +852,7 @@ export class Game {
   private dressForSeason(): void {
     const season = this.scene.world.sky.season?.id ?? null;
     if (this.sprites.season === season) return;
-    this.sprites.season = season;
+    this.centre.season = this.sprites.season = season;
     this.scene.renderer.changeSeason();
     if (this.outing) this.renderer.refresh(this.sprites);
   }

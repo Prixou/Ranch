@@ -474,8 +474,8 @@ export interface LetterRecord {
   /** Pokémon confié dont elle parle. */
   uid: string;
   text: string;
-  /** Décor de la photo jointe. */
-  scene: number;
+  /** Saison de la photo jointe ; `null` pour les lettres d'avant les saisons. */
+  season: string | null;
   sentAt: number;
   isRead: boolean;
 }

@@ -1,9 +1,9 @@
 import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
-import { createUid, pick } from '../core/math';
+import { createUid } from '../core/math';
 import { MEDALS, type CentreRecord, type ConfidedRecord, type CreatureRecord, type Gauge, type LetterRecord, type Medal, type MinigameId, type Rarity, type RequestRecord, type SpeciesDef, type WildGroup } from '../core/types';
 import { composeRequest, drawDonation, easeRequest, matchOf, maxStarsOf, reputationFor } from './families';
-import { nextLetterAt, SCENES, writeLetter } from './letters';
+import { nextLetterAt, writeLetter } from './letters';
 import { levelOf } from './reputation';
 
 /** Demandes affichées en même temps sur le tableau. */
@@ -32,6 +32,8 @@ export class Centre {
   letters: LetterRecord[] = [];
   medals: Partial<Record<MinigameId, Medal>> = {};
   biomes: Record<string, WildGroup> = {};
+  /** Saison en cours, que l’on verra sur les photos reçues. */
+  season: string | null = null;
   private letterCheck = LETTER_CHECK;
 
   constructor(private readonly events: EventBus<GameEvents>) {}
@@ -151,7 +153,7 @@ export class Centre {
     const text = writeLetter(sender.letters, sender.character, sender.nickname, sender.family);
     sender.letters++;
     sender.nextLetterAt = nextLetterAt(sender.letters, now);
-    this.letters.push({ id: createUid('l'), uid: sender.uid, text, scene: pick([...Array(SCENES).keys()]) ?? 0, sentAt: now, isRead: false });
+    this.letters.push({ id: createUid('l'), uid: sender.uid, text, season: this.season, sentAt: now, isRead: false });
     if (this.letters.length > MAX_LETTERS) this.letters.splice(Math.max(0, this.letters.findIndex(({ isRead }) => isRead)), 1);
     this.events.emit('toast', { message: `Une lettre de la famille ${sender.family}, avec une photo de ${sender.nickname} !`, tone: 'rare' });
     this.changed();

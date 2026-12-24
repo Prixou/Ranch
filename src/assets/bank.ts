@@ -17,6 +17,7 @@ import {
 import type { Diagnostics } from '../data/diagnostics';
 import { fetchRemoteSprite } from './remoteSprites';
 import { pmdSpriteBaseUrl, pokemonSpriteUrl, speciesFolder } from '../data/species';
+import { PHOTO_IMAGES, photoFile } from '../data/photos';
 import type { AssetLoader, LoadedImage } from './loader';
 import { coatHue, recolorVariant, shiftDominantHue, type ImageSource } from './pixels';
 import { parsePmdAnimData, type PmdAnimData } from './pmd';
@@ -118,7 +119,7 @@ export class SpriteBank {
       }),
     ]);
 
-    for (const folder of ['creatures/', 'environment/', 'items/', 'ui/', 'weather/']) diagnostics.forget(folder);
+    for (const folder of ['creatures/', 'environment/', 'items/', 'photos/', 'ui/', 'weather/']) diagnostics.forget(folder);
     for (const path of paths) {
       if (!bank.images.has(path)) diagnostics.error(path, loader.problemWith(path));
     }
@@ -479,6 +480,7 @@ export class SpriteBank {
       if (def.icon) paths.add(folder + def.icon);
       for (const animation of Object.values(def.animations)) paths.add(folder + animation.file);
     }
+    for (const name of PHOTO_IMAGES) paths.add(photoFile(name));
     return paths;
   }
 }

@@ -136,6 +136,7 @@ src/
 | Ajouter ou remplacer une espèce, une baie, un jouet, un décor | `public/assets/data/`, sans toucher au code |
 | Ajouter un comportement | un fichier dans `src/ai/behaviours/`, à déclarer dans `src/ai/states.ts` et `src/ai/brain.ts` |
 | Ajouter un biome | un fichier `public/assets/data/biome_<nom>.json`, à déclarer dans `src/data/biomes.ts` |
+| Ajouter une lettre et sa photo | le texte dans `src/centre/letters.ts`, le lieu dans `src/render/postcard.ts` |
 | Ajouter un mini-jeu | un fichier dans `src/minigames/`, à déclarer dans `catalogue.ts`, `minigame.ts` et `src/centre/nature.ts` |
 | Ajouter un outil | un fichier dans `src/input/tools/`, à déclarer dans `src/input/controller.ts` et `src/ui/toolbar.ts` |
 | Ajouter un champ à une fiche | `src/core/types.ts` puis le lecteur correspondant de `src/data/` |

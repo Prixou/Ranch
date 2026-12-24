@@ -1,15 +1,14 @@
 import { CHARACTER_INFO, GAUGE_LABEL, TEMPERAMENT_INFO } from '../../centre/nature';
 import { FEATURE_INFO, MILESTONES, progressOf } from '../../centre/reputation';
 import { plural } from '../../core/text';
-import { FEATURES, type ConfidedRecord, type RequestRecord } from '../../core/types';
-import { unknownSpecies } from '../../data/species';
+import { FEATURES, type RequestRecord } from '../../core/types';
 import type { Game } from '../../game';
 import { button, h, longDate, setText } from '../dom';
 import { coins } from '../coins';
-import { speciesPortrait } from '../images';
 import { expansionButton } from '../expansion';
 import { chooseCompanion, stars } from './confide';
 import { familyPortrait } from './family';
+import { Postcards } from './postcard';
 
 type Tab = 'board' | 'letters' | 'album';
 const LETTERS_SHOWN = 20;
@@ -27,9 +26,11 @@ export class CentrePanel {
   private readonly summary = h('div', { class: 'centre__summary' });
   private readonly list = h('ul', { class: 'centre__list' });
   private readonly scroller = h('div', { class: 'creatures__scroll' }, this.summary, this.list);
+  private readonly postcards: Postcards;
   readonly element: HTMLElement;
 
   constructor(private readonly game: Game) {
+    this.postcards = new Postcards(game);
     const close = button('×', () => this.toggle(false), 'button button--close');
     close.setAttribute('aria-label', 'Fermer le panneau');
     this.element = h(
@@ -51,9 +52,12 @@ export class CentrePanel {
   }
 
   update(): void {
-    if (!this.isOpen || !this.isStale) return;
-    this.isStale = false;
-    this.render();
+    if (!this.isOpen) return;
+    if (this.isStale) {
+      this.isStale = false;
+      this.render();
+    }
+    this.postcards.update();
   }
 
   private tabButton(tab: Tab, ...label: (string | HTMLElement)[]): HTMLButtonElement {
@@ -69,6 +73,7 @@ export class CentrePanel {
     const { centre } = this.game;
     for (const [name, element] of Object.entries(this.tabs)) element.setAttribute('aria-pressed', String(name === this.tab));
     setText(this.count, centre.unread > 0 ? `(${centre.unread})` : '');
+    this.postcards.clear();
     this.summary.hidden = this.tab !== 'board';
     if (this.tab === 'board') {
       this.summary.replaceChildren(...this.reputation());
@@ -137,7 +142,7 @@ export class CentrePanel {
             return h(
               'li',
               { class: `letter${letter.isRead ? '' : ' is-new'}` },
-              sender && h('figure', { class: `snapshot snapshot--${letter.scene % 4}` }, this.portrait(sender, 72)),
+              sender && this.postcards.create(sender, letter),
               h('div', {}, h('p', { class: 'letter__text' }, letter.text), h('p', { class: 'centre__next' }, longDate(new Date(letter.sentAt)))),
             );
           })
@@ -147,23 +152,19 @@ export class CentrePanel {
   }
 
   private renderAlbum(): void {
-    const { album } = this.game.centre;
+    const { album, letters } = this.game.centre;
     this.list.replaceChildren(
       ...(album.length > 0
         ? [...album].reverse().map((entry) =>
             h(
               'li',
               { class: 'memory' },
-              this.portrait(entry, 56),
+              // La dernière photo reçue de lui.
+              this.postcards.create(entry, letters.filter(({ uid }) => uid === entry.uid).at(-1)),
               h('div', {}, h('strong', {}, `${entry.variant ? '✨ ' : ''}${entry.nickname}`), h('p', { class: 'centre__next' }, `Famille ${entry.family}, le ${longDate(new Date(entry.confidedAt))}`), stars(entry.stars, entry.maxStars)),
-              familyPortrait(this.game, entry.look, entry.wealth, 48),
             ),
           )
         : [h('li', { class: 'creatures__empty' }, 'L’album gardera le souvenir de chaque Pokémon confié.')]),
     );
-  }
-
-  private portrait({ speciesId, variant }: ConfidedRecord, size: number): HTMLElement {
-    return speciesPortrait(this.game, this.game.content.species.get(speciesId) ?? unknownSpecies(speciesId), variant, size);
   }
 }

@@ -63,9 +63,15 @@ export class Stage {
     const { canvas } = this;
     const width = Math.max(1, Math.round(canvas.clientWidth * window.devicePixelRatio));
     const height = Math.max(1, Math.round(canvas.clientHeight * window.devicePixelRatio));
+    this.resize(width, height, Math.max(1, Math.floor(Math.min(width / MIN_WIDTH, height / MIN_HEIGHT))));
+  }
+
+  /** Impose la taille de l'image, en pixels d'écran, et le zoom. */
+  resize(width: number, height: number, zoom: number): void {
+    const { canvas } = this;
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
-    this.zoom = Math.max(1, Math.floor(Math.min(width / MIN_WIDTH, height / MIN_HEIGHT)));
+    this.zoom = zoom;
     this.width = width / this.zoom;
     this.height = height / this.zoom;
     this.context.setTransform(this.zoom, 0, 0, this.zoom, 0, 0);

@@ -1986,6 +1986,268 @@ const SAISONS = {
   winter: CIEUX.snow,
 };
 
+// ── 3.12 Lieux des photos envoyées par les familles ─────────────────────────
+// 128 × 90 ; les vitres et le ciel sont transparents : le jeu y peint le temps qu'il fait.
+
+const TRAIT = '#4a2a3c';
+const [LARGEUR_PHOTO, HAUTEUR_PHOTO, PLINTHE] = [128, 90, 56];
+
+/** Boîte cernée, éclairée par le haut. */
+const boite = (r, x, y, w, h, ramp) => r.rect(x, y, w, h, TRAIT).rect(x + 1, y + 1, w - 2, h - 2, ramp[2]).rect(x + 1, y + 1, w - 2, 1, ramp[3]).rect(x + 1, y + h - 2, w - 2, 1, ramp[1]);
+
+function percer(r, x, y, w, h) {
+  for (let j = y; j < y + h; j++) r.data.fill(0, (j * r.width + x) * 4, (j * r.width + x + w) * 4);
+}
+
+/** Pièce vide : papier peint rayé, plinthe et parquet. */
+function piece([mur, raie], bois = BOIS) {
+  const r = new Raster(LARGEUR_PHOTO, HAUTEUR_PHOTO);
+  r.rect(0, 0, LARGEUR_PHOTO, PLINTHE, mur);
+  for (let x = 4; x < LARGEUR_PHOTO; x += 12) r.rect(x, 0, 5, PLINTHE, raie);
+  r.rect(0, PLINTHE - 5, LARGEUR_PHOTO, 5, '#fff3dc').rect(0, PLINTHE - 5, LARGEUR_PHOTO, 1, bois[1]).rect(0, PLINTHE - 1, LARGEUR_PHOTO, 1, bois[0]);
+  r.rect(0, PLINTHE, LARGEUR_PHOTO, HAUTEUR_PHOTO - PLINTHE, bois[2]);
+  [0, 5, 12, 21, 32].forEach((y, i, rows) => {
+    const top = PLINTHE + y;
+    r.rect(0, top, LARGEUR_PHOTO, 1, bois[1]).rect(0, top + 1, LARGEUR_PHOTO, 1, bois[3]);
+    for (let x = (i * 23) % 40; x < LARGEUR_PHOTO; x += 40) r.rect(x, top, 1, (rows[i + 1] ?? 40) - y, bois[1]);
+  });
+  // Ombre douce au pied du mur.
+  return r.rect(0, PLINTHE, LARGEUR_PHOTO, 3, '#4a2a3c30');
+}
+
+function fenetre(r, x, y, w, h, rideau) {
+  boite(r, x - 4, y - 4, w + 8, h + 8, CREME);
+  r.rect(x - 1, y - 1, w + 2, h + 2, TRAIT);
+  percer(r, x, y, w, h);
+  r.rect(x + Math.floor(w / 2) - 1, y, 2, h, CREME[2]).rect(x, y + Math.floor(h / 2) - 1, w, 2, CREME[2]);
+  boite(r, x - 7, y + h + 3, w + 14, 5, CREME);
+  if (!rideau) return;
+  for (const side of [-1, 1]) {
+    const edge = side < 0 ? x - 8 : x + w + 8;
+    const drape = new Raster(r.width, r.height);
+    drape.polygon([[edge, y - 6], [edge + -side * 15, y - 6], [edge - side * 10, y + h * 0.55], [edge - side * 6, y + h * 0.62], [edge - side * 8, y + h + 8], [edge, y + h + 8]], (px) => rideau[(px % 4 === 0 ? 1 : px % 4 === 2 ? 3 : 2)]);
+    drape.rect(side < 0 ? edge : edge - 8, y + h * 0.58, 8, 2, MIEL[2]);
+    r.blit(drape.outline(TRAIT));
+  }
+  r.rect(x - 11, y - 8, w + 22, 2, BOIS[1]);
+}
+
+function tapis(r, cx, cy, rx, ry, ramp) {
+  r.ellipse(cx, cy, rx, ry, TRAIT).ellipse(cx, cy, rx - 1, ry - 1, ramp[1]).ellipse(cx, cy, rx - 4, ry - 2, ramp[3]).ellipse(cx, cy, rx - 6, ry - 3, ramp[2]);
+}
+
+function cadre(r, x, y, w, h, peindre) {
+  boite(r, x, y, w, h, MIEL);
+  r.rect(x + 2, y + 2, w - 4, h - 4, TRAIT);
+  if (peindre) peindre(x + 3, y + 3, w - 6, h - 6);
+  else percer(r, x + 3, y + 3, w - 6, h - 6);
+}
+
+const mer = (r) => (x, y, w, h) => r.rect(x, y, w, h, CIEL[3]).rect(x, y + h * 0.55, w, h * 0.45, CIEL[1]).rect(x + 2, y + h * 0.7, 4, 1, CIEL[3]).ellipse(x + w * 0.7, y + h * 0.3, 2, 2, SOLEIL[2]);
+
+function photoSalon() {
+  const r = piece(['#f6dcb4', '#f1d1a2']);
+  fenetre(r, 22, 12, 34, 28, FRAMBOISE);
+  cadre(r, 88, 12, 24, 18, mer(r));
+  // Lampadaire
+  r.rect(118, 26, 2, 34, BOIS[0]).rect(113, 60, 12, 2, BOIS[0]);
+  r.blit(new Raster(128, 90).polygon([[114, 14], [124, 14], [128, 27], [110, 27]], (x) => (x < 116 ? SOLEIL[1] : x < 121 ? SOLEIL[3] : SOLEIL[2])).outline(TRAIT));
+  tapis(r, 64, 76, 46, 11, FRAMBOISE);
+  return r;
+}
+
+function photoCouloir() {
+  const r = piece(['#cfe3c8', '#c2dabb']);
+  // Porte d'entrée
+  boite(r, 6, 8, 30, 49, ROUX);
+  for (const [x, y, w, h] of [[10, 13, 9, 16], [23, 13, 9, 16], [10, 34, 9, 18], [23, 34, 9, 18]]) r.rect(x, y, w, h, ROUX[1]).rect(x, y + h - 1, w, 1, ROUX[3]);
+  r.rect(31, 31, 2, 3, SOLEIL[2]);
+  // La grande photo du milieu est vide : le Pokémon y pose.
+  cadre(r, 47, 6, 36, 36);
+  cadre(r, 89, 10, 20, 16, mer(r));
+  // Portemanteau
+  r.rect(112, 30, 14, 2, BOIS[0]);
+  r.blit(new Raster(128, 90).polygon([[114, 31], [122, 31], [125, 49], [112, 49]], (x) => (x < 116 ? CIEL[0] : CIEL[1])).outline(TRAIT));
+  tapis(r, 66, 76, 54, 9, FEUILLE);
+  return r;
+}
+
+function photoCuisine() {
+  const r = piece(['#cdeaf0', '#bfe0e8'], CACAO.map((tone, i) => mix(tone, BOIS[i], 0.6)));
+  // Carrelage
+  for (let y = 32; y < 51; y += 6) for (let x = (y / 6) % 2 < 1 ? 0 : 4; x < 128; x += 8) r.rect(x, y, 7, 5, '#f4fbff');
+  fenetre(r, 10, 8, 24, 18, SOLEIL);
+  // Étagère à confitures
+  boite(r, 50, 24, 48, 4, BOIS);
+  [FRAMBOISE, MIEL, PRUNE, FRAMBOISE, FEUILLE].forEach((ramp, i) => {
+    const x = 53 + i * 9;
+    boite(r, x, 15, 7, 9, ramp);
+    r.rect(x, 13, 7, 3, TRAIT).rect(x + 1, 13, 5, 2, CREME[2]);
+  });
+  // Horloge : l'heure du goûter
+  r.ellipse(114, 17, 9, 9, TRAIT).ellipse(114, 17, 8, 8, MIEL[2]).ellipse(114, 17, 6, 6, CREME[4]).rect(113, 13, 1, 5, TRAIT).rect(113, 17, 5, 1, TRAIT);
+  // Meuble bas
+  boite(r, 0, 40, 40, 24, CREME);
+  boite(r, -2, 37, 44, 5, BOIS);
+  r.rect(19, 43, 1, 19, CREME[0]).rect(15, 50, 2, 4, MIEL[1]).rect(22, 50, 2, 4, MIEL[1]);
+  return r;
+}
+
+function photoChambre() {
+  const r = piece(['#d9d0f2', '#cec4ec']);
+  fenetre(r, 18, 11, 30, 26, CIEL);
+  r.blit(etoile(), 70, 12).blit(etoile(), 90, 20).blit(etoile(), 110, 9);
+  tapis(r, 58, 77, 44, 9, LILAS);
+  return r;
+}
+
+function etoile() {
+  return new Raster(9, 9).polygon([[4.5, 0], [6, 3], [9, 3.5], [6.8, 5.6], [7.4, 9], [4.5, 7.2], [1.6, 9], [2.2, 5.6], [0, 3.5], [3, 3]], SOLEIL[2]);
+}
+
+/** Compartiment de train : tout le paysage défile derrière la vitre. */
+function photoTrain() {
+  const r = new Raster(128, 90).rect(0, 0, 128, 90, '#e9c99a').rect(0, 0, 128, 6, BOIS[1]).rect(0, 6, 128, 1, TRAIT);
+  boite(r, 6, 10, 116, 46, CREME);
+  r.rect(10, 14, 108, 38, TRAIT);
+  percer(r, 11, 15, 106, 36);
+  // Rideaux retenus, puis banquette
+  for (const side of [0, 1]) {
+    const x = side ? 108 : 11;
+    r.rect(x, 15, 9, 36, FRAMBOISE[2]).rect(x + 2, 15, 1, 36, FRAMBOISE[1]).rect(x + 6, 15, 1, 36, FRAMBOISE[3]).rect(side ? x - 1 : x + 9, 15, 1, 36, TRAIT);
+  }
+  boite(r, -2, 60, 132, 14, FEUILLE);
+  for (let x = 14; x < 128; x += 20) r.rect(x, 62, 1, 10, FEUILLE[1]).set(x + 10, 66, FEUILLE[1]);
+  boite(r, -2, 72, 132, 12, FEUILLE);
+  return r.rect(0, 84, 128, 6, CACAO[0]);
+}
+
+const canape = () => {
+  const r = new Raster(66, 34);
+  boite(r, 5, 0, 56, 22, CIEL);
+  r.rect(32, 2, 1, 14, CIEL[1]);
+  boite(r, 6, 15, 27, 9, CIEL);
+  boite(r, 33, 15, 27, 9, CIEL);
+  boite(r, 6, 23, 54, 7, CIEL);
+  for (const x of [0, 56]) boite(r, x, 9, 10, 21, CIEL);
+  return r.rect(3, 30, 4, 4, CACAO[1]).rect(59, 30, 4, 4, CACAO[1]);
+};
+
+const litDouble = () => {
+  const r = new Raster(64, 40);
+  boite(r, 54, 0, 10, 38, BOIS);
+  boite(r, 0, 12, 8, 26, BOIS);
+  boite(r, 6, 18, 50, 10, CREME);
+  boite(r, 6, 22, 50, 14, PRUNE);
+  for (let x = 12; x < 54; x += 9) for (let y = 26; y < 34; y += 5) r.rect(x + (y % 2) * 4, y, 2, 2, PRUNE[4]);
+  boite(r, 40, 12, 15, 10, CREME);
+  return r;
+};
+
+const commode = (isOpen) => {
+  const r = new Raster(40, 38);
+  boite(r, 2, 3, 36, 33, BOIS);
+  boite(r, 0, 0, 40, 5, BOIS);
+  [6, 16, 26].forEach((y, i) => {
+    if (!isOpen) {
+      boite(r, 5, y, 30, 9, BOIS);
+      r.rect(18, y + 4, 4, 2, MIEL[2]);
+      return;
+    }
+    // Tiroir tiré : le fond sombre, ce qui en déborde, puis sa façade, plus basse.
+    r.rect(5, y, 30, 5, TRAIT);
+    [FRAMBOISE, CIEL, SOLEIL].forEach((ramp, k) => r.ellipse(11 + k * 9, y + 3, 4, 3, ramp[(i + k) % 2 ? 2 : 3]));
+    boite(r, 3 - i, y + 4, 34 + i * 2, 8, BOIS);
+    r.rect(18, y + 7, 4, 2, MIEL[2]);
+  });
+  return r;
+};
+
+const tableFete = (isCake) => {
+  const r = new Raster(62, 44);
+  r.rect(6, 28, 4, 16, BOIS[1]).rect(52, 28, 4, 16, BOIS[1]);
+  boite(r, 0, 20, 62, 6, CREME);
+  boite(r, 1, 25, 60, 9, FRAMBOISE);
+  for (let x = 4; x < 60; x += 8) r.rect(x, 26, 4, 7, CREME[2]);
+  if (!isCake) return r;
+  // La moitié du gâteau manque déjà.
+  boite(r, 14, 17, 34, 4, GIVRE);
+  boite(r, 18, 7, 16, 11, MIEL);
+  r.rect(19, 7, 14, 4, BONBON[3]).rect(19, 13, 14, 2, FRAMBOISE[2]).set(20, 11, BONBON[3]).set(24, 11, BONBON[3]).set(29, 11, BONBON[3]);
+  r.rect(33, 8, 1, 9, MIEL[3]).rect(23, 2, 2, 5, CIEL[2]).rect(23, 0, 2, 2, SOLEIL[3]);
+  return r.set(38, 16, MIEL[2]).set(41, 15, MIEL[1]).set(44, 16, BONBON[2]);
+};
+
+/** Maison vue de la rue. */
+const maison = (mur, toit) => {
+  const r = new Raster(76, 66);
+  boite(r, 6, 24, 64, 42, mur);
+  for (let y = 30; y < 64; y += 7) for (let x = 9 + ((y / 7) % 2 < 1 ? 0 : 6); x < 66; x += 13) r.rect(x, y, 4, 1, mur[1]);
+  const top = new Raster(76, 66).polygon([[12, 2], [64, 2], [76, 27], [0, 27]], (x, y) => toit[(y - 2) % 6 === 0 ? 1 : (x + Math.floor((y - 2) / 6) * 4) % 8 === 0 ? 1 : 2]);
+  r.blit(top.outline(TRAIT));
+  boite(r, 30, 38, 16, 28, BOIS);
+  r.rect(33, 42, 10, 8, CIEL[2]).rect(42, 53, 2, 2, SOLEIL[2]);
+  for (const x of [12, 52]) {
+    boite(r, x, 36, 13, 14, CREME);
+    r.rect(x + 2, 38, 9, 10, CIEL[2]).rect(x + 6, 38, 1, 10, CREME[2]).rect(x + 2, 42, 9, 1, CREME[2]).rect(x + 3, 39, 2, 2, CIEL[4]);
+    boite(r, x - 1, 49, 15, 4, FEUILLE);
+    for (let k = 0; k < 4; k++) r.set(x + 1 + k * 3, 48, FRAMBOISE[2]).set(x + 2 + k * 3, 48, SOLEIL[2]);
+  }
+  return r;
+};
+
+const boiteLettres = () => {
+  const r = new Raster(18, 30);
+  r.rect(8, 14, 3, 16, BOIS[1]);
+  boite(r, 1, 3, 16, 13, FRAMBOISE);
+  return r.rect(4, 7, 10, 2, TRAIT).rect(6, 5, 7, 5, CREME[3]).rect(6, 5, 7, 1, CREME[1]).rect(15, 0, 2, 6, SOLEIL[1]);
+};
+
+const arrosoir = () => {
+  const r = new Raster(26, 20);
+  r.stroke([17, 7], [24, 2], [22, 15], 1.4, 1.4, CIEL[1]).stroke([8, 15], [3, 12], [2, 5], 1.6, 1.2, CIEL[1]).rect(0, 3, 5, 2, CIEL[1]);
+  r.rect(7, 7, 12, 12, (x) => (x < 10 ? CIEL[3] : x < 16 ? CIEL[2] : CIEL[1])).rect(7, 11, 12, 1, CIEL[1]);
+  return r.outline(TRAIT);
+};
+
+const aspirateur = () => {
+  const r = new Raster(44, 40);
+  r.stroke([14, 25], [22, 2], [36, 18], 1.6, 1.4, GIVRE[0]).stroke([36, 18], [38, 27], [39, 35], 1.2, 1.2, GIVRE[2]).rect(33, 35, 11, 3, PRUNE[1]);
+  r.ellipse(13, 28, 12, 9, (x, y, u, v) => (v < -0.4 ? FRAMBOISE[3] : v < 0.4 ? FRAMBOISE[2] : FRAMBOISE[1]));
+  r.ellipse(7, 36, 3, 3, CACAO[0]).ellipse(20, 36, 3, 3, CACAO[0]).ellipse(10, 26, 1.5, 2, CREME[4]).ellipse(18, 26, 1.5, 2, CREME[4]);
+  return r.outline(TRAIT);
+};
+
+const chaussette = (ramp) => {
+  const r = new Raster(16, 13);
+  r.rect(3, 1, 6, 8, ramp[2]).ellipse(9, 9, 6, 3, ramp[2]).rect(3, 1, 6, 2, CREME[3]).rect(3, 5, 6, 1, ramp[4]).ellipse(13, 9, 2, 2, ramp[1]);
+  return r.outline(TRAIT);
+};
+
+const doudou = () => {
+  const r = new Raster(18, 20);
+  r.ellipse(5, 4, 3, 3, MIEL[1]).ellipse(13, 4, 3, 3, MIEL[1]).ellipse(9, 14, 6, 5, MIEL[2]).ellipse(9, 7, 6, 5, MIEL[3]).ellipse(9, 14, 3, 3, MIEL[4]).ellipse(9, 9, 2, 1.5, CREME[4]);
+  return r.set(6, 6, OEIL).set(11, 6, OEIL).set(8, 8, OEIL).set(9, 8, OEIL).outline(TRAIT);
+};
+
+const cle = () => new Raster(14, 9).ellipse(4, 4, 3.4, 3.4, SOLEIL[2]).ellipse(4, 4, 1.2, 1.2, TRAIT).rect(7, 3, 6, 2, SOLEIL[2]).rect(10, 5, 1, 2, SOLEIL[2]).rect(12, 5, 1, 2, SOLEIL[2]).outline(TRAIT);
+
+const guirlande = () => {
+  const r = new Raster(128, 20);
+  const fall = (x) => Math.round(3 + 9 * (1 - ((x % 64) / 32 - 1) ** 2));
+  for (let x = 0; x < 128; x++) r.set(x, fall(x), TRAIT);
+  [FRAMBOISE, SOLEIL, CIEL, FEUILLE, PRUNE].forEach((ramp, i, all) => {
+    for (let x = 6 + i * 12; x < 124; x += all.length * 12) r.polygon([[x - 4, fall(x)], [x + 4, fall(x)], [x, fall(x) + 8]], ramp[2]);
+  });
+  return r;
+};
+
+const coussin = () => {
+  const r = new Raster(46, 16);
+  r.ellipse(23, 9, 22, 6, (x, y, u, v) => (v < -0.3 ? LILAS[3] : v < 0.5 ? LILAS[2] : LILAS[1])).ellipse(23, 7, 15, 3, LILAS[4]);
+  return r.outline(TRAIT);
+};
+
 const IMAGES = {
   'creatures/blob_vert/idle.png': [128, 32, () => blobSheet(BLOB_REPOS)],
   'creatures/blob_vert/walk.png': [192, 32, () => blobSheet(BLOB_SAUT)],
@@ -2119,6 +2381,28 @@ const IMAGES = {
   'ui/families_average.png': [288, 48, () => familySheet(FAMILLES_PORTRAITS.average)],
   'ui/families_wealthy.png': [288, 48, () => familySheet(FAMILLES_PORTRAITS.wealthy)],
   'ui/families_patron.png': [288, 48, () => familySheet(FAMILLES_PORTRAITS.patron)],
+  'photos/salon.png': [128, 90, photoSalon],
+  'photos/couloir.png': [128, 90, photoCouloir],
+  'photos/cuisine.png': [128, 90, photoCuisine],
+  'photos/chambre.png': [128, 90, photoChambre],
+  'photos/train.png': [128, 90, photoTrain],
+  'photos/canape.png': [66, 34, canape],
+  'photos/lit.png': [64, 40, litDouble],
+  'photos/commode.png': [40, 38, () => commode(false)],
+  'photos/commode_ouverte.png': [40, 38, () => commode(true)],
+  'photos/table.png': [62, 44, () => tableFete(false)],
+  'photos/gateau.png': [62, 44, () => tableFete(true)],
+  'photos/maison.png': [76, 66, () => maison(CREME, FRAMBOISE)],
+  'photos/maison_bleue.png': [76, 66, () => maison(CIEL, PRUNE)],
+  'photos/boite_lettres.png': [18, 30, boiteLettres],
+  'photos/arrosoir.png': [26, 20, arrosoir],
+  'photos/aspirateur.png': [44, 40, aspirateur],
+  'photos/chaussette.png': [16, 13, () => chaussette(FRAMBOISE)],
+  'photos/chaussette_bleue.png': [16, 13, () => chaussette(CIEL)],
+  'photos/doudou.png': [18, 20, doudou],
+  'photos/cle.png': [14, 9, cle],
+  'photos/guirlande.png': [128, 20, guirlande],
+  'photos/coussin.png': [46, 16, coussin],
   'ui/coin.png': [16, 16, coin],
   'ui/tool_hand.png': [16, 16, () => drawn(OBJETS.hand)],
   'ui/tool_decorate.png': [16, 16, pottedFlower],
