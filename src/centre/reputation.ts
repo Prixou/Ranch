@@ -19,7 +19,7 @@ export const FEATURE_INFO: Record<Feature, { label: string; short: string; news:
   food: { label: 'Des baies à lancer', short: 'baies à lancer', news: 'Des baies à lancer ! Elles rendent vos Pokémon plus heureux ; chacun en accepte quelques-unes par jour.' },
   toy: { label: 'La balle', short: 'balle', news: 'Voici la balle : lancez-la et vos Pokémon joueront avec.' },
   decor: { label: 'Les décorations', short: 'décorations', news: 'L’outil Décorer est à vous : échangez vos baies contre des arbres, des bancs, des fleurs…' },
-  company: { label: 'Les liens entre Pokémon', short: 'compagnie', news: 'Vos Pokémon se lient entre eux : leurs discussions les rendent plus sociables.' },
+  company: { label: 'Les liens entre Pokémon, et la cloche', short: 'compagnie', news: 'Vos Pokémon se lient entre eux : leurs discussions les rendent plus sociables. Et voici la cloche : sonnez-la pour réunir tout le monde, avant une photo par exemple.' },
   gifts: { label: 'Les cadeaux', short: 'cadeaux', news: 'Vos meilleurs amis vous apporteront parfois un cadeau.' },
   charm: { label: 'Un Charme Chroma', short: 'Charme Chroma', news: 'Tout le monde connaît votre centre : on vous offre un Charme Chroma ! Les shiny sont deux fois plus fréquents.' },
 };

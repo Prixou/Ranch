@@ -178,7 +178,13 @@ export class Game {
   }
 
   hasTool(tool: ToolId | 'photo'): boolean {
+    if (tool === 'bell') return this.has('company');
     return tool === 'food' || tool === 'toy' || tool === 'decor' ? this.has(tool) : true;
+  }
+
+  /** Vrai dès que les baies du panier servent : à décorer, ou à tendre à une espèce bien connue. Avant, on n'en parle pas. */
+  get usesBerries(): boolean {
+    return this.has('decor') || this.pokedex.hasFamiliar;
   }
 
   explore(biome: BiomeDef): void {

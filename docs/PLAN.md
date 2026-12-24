@@ -101,7 +101,7 @@ Chaque étoile vaut 1 point, ×2 pour un Pokémon peu courant, ×4 pour un rare.
 | 2 | 5 | Baies à lancer, visites surprises |
 | 3 | 19 | Balle, plage, 16 places (1 500 pièces) |
 | 4 | 45 | Décorations et arbres à planter, maison et œufs |
-| 5 | 85 | Liens entre Pokémon, montagne |
+| 5 | 85 | Liens entre Pokémon, cloche (les réunit tous, pour une photo), montagne |
 | 6 | 141 | Cadeaux, fête foraine, 24 places (6 000 pièces) |
 | 7 | 214 | Pokéathlon et grotte |
 | 8 | 307 | Concours de beauté et neige |

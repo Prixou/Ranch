@@ -16,7 +16,7 @@ const TOOLS: readonly { id: ToolId | 'photo'; label: string; help: string }[] = 
   { id: 'hand', label: 'Main', help: 'Cliquer pour caresser, glisser pour déplacer' },
   { id: 'food', label: 'Nourriture', help: 'Cliquer dans le ranch pour lancer une baie' },
   { id: 'toy', label: 'Balle', help: 'Glisser puis relâcher pour lancer la balle' },
-  { id: 'bell', label: 'Cloche', help: 'Appelle toutes les créatures ; cliquer dans le ranch pour choisir l’endroit' },
+  { id: 'bell', label: 'Cloche', help: 'Réunit tous vos Pokémon, pour une photo par exemple ; cliquer dans le ranch pour choisir l’endroit' },
   { id: 'photo', label: 'Photo', help: 'Photographier le ranch, sans l’interface, pour l’album' },
   { id: 'decor', label: 'Décorer', help: 'Poser, déplacer ou ranger des décorations, et agrandir le ranch' },
 ];

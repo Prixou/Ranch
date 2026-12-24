@@ -37,6 +37,11 @@ export class Pokedex {
     return this.friendsOf(speciesId) >= FAMILIAR_AFTER;
   }
 
+  /** Vrai si l'on connaît bien au moins une espèce. */
+  get hasFamiliar(): boolean {
+    return [...this.befriended.keys()].some((id) => this.isFamiliar(id));
+  }
+
   /** Compte un ami de plus ; renvoie `true` si l'espèce devient bien connue. */
   befriend(speciesId: string): boolean {
     const count = this.friendsOf(speciesId) + 1;

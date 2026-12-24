@@ -123,7 +123,7 @@
     "shinyBoost": 4
   },
   "unlocks": {
-    "_aide": "Nouveautés absentes au début du jeu : niveau de réputation (1 à 10) qui les donne, ou null tant qu'aucune étape ne les donne. « company » : la compagnie des autres remplit les jauges ; « charm » : un Charme Chroma, qui double les chances de shiny. Le bac à sable donne tout.",
+    "_aide": "Nouveautés absentes au début du jeu : niveau de réputation (1 à 10) qui les donne, ou null tant qu'aucune étape ne les donne. « company » : la compagnie des autres remplit les jauges, et la cloche les réunit ; « charm » : un Charme Chroma, qui double les chances de shiny. Le bac à sable donne tout.",
     "food": 2,
     "toy": 3,
     "decor": 4,

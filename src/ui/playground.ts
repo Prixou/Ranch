@@ -305,7 +305,7 @@ export class Playground {
     game.outing.reward(encounter, medal);
     const reward = medal ? game.centre.award(this.gameId, medal, this.difficulty) : 0;
     if (picked > 0) game.world.garden.receiveBerries(picked);
-    const loot = picked > 0 && h('p', { class: 'play__small' }, `+${plural(picked, 'baie')} au panier du ranch`);
+    const loot = picked > 0 && game.usesBerries && h('p', { class: 'play__small' }, `+${plural(picked, 'baie')} au panier du ranch`);
     const isFriend = creature.friendship >= FULL_TRUST;
     game.audio.play(medal ? 'evolve' : 'pet', { volume: 0.7 });
     if (isFriend) {
