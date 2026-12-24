@@ -1,4 +1,4 @@
-import { chance, distance, pick, randomBetween } from '../core/math';
+import { chance, clamp, distance, pick, randomBetween } from '../core/math';
 import { plural } from '../core/text';
 import type { CreatureRecord, Point, SoundId, SpeciesDef } from '../core/types';
 import type { Outcome } from '../minigames/minigame';
@@ -7,11 +7,13 @@ import type { Camera } from '../render/camera';
 import { Actor } from '../world/actor';
 import type { DecorInstance } from '../world/things';
 import type { World } from '../world/world';
+import { along, lengthOf, printAt, smooth, STRIDE, Trail, walk } from './trail';
 
-const ROUNDS = 3;
-/** Temps où l'on ferme les yeux, puis où l'on se retrouve. */
-const EYES_SHUT = 2.4;
-const REVEAL = 2.2;
+/** Il faut l'attraper deux fois. */
+const CATCHES = 2;
+/** Temps où l'on ferme les yeux, et celui des retrouvailles. */
+const EYES_SHUT = 1.6;
+const REVEAL = 1.6;
 /** Largeur d'ombre à partir de laquelle un décor peut cacher quelqu'un. */
 const MIN_SHADOW = 13;
 /** Au-dessus de cette hauteur, on se cache dans le feuillage et non derrière le pied. */
@@ -27,33 +29,46 @@ const GRAIN = 4;
 const BORDER = 48;
 /** Et l'on ne se cache pas juste à côté : les cimes du bord couvriraient la cachette. */
 const HIDEOUT_BORDER = 96;
-/** Distance à la cachette, en pixels du monde, et ce que l'on en dit. */
-const WARMTH: readonly [number, string][] = [[120, 'Brûlant !'], [250, 'Chaud !'], [430, 'Tiède…'], [Infinity, 'Froid…']];
+/** Les traces s'arrêtent à cette distance de lui ; une autre cachette, aussi proche, laisse un doute. */
+const TRAIL_END = 58;
+const DOUBT = 130;
+/** Secondes perdues en fouillant une cachette vide. */
+const MISTAKE_COST = 3;
+/** Surpris, il bondit sur place avant de détaler : on ne peut pas encore l'attraper. */
+const STARTLE = 0.35;
+/** Tolérance autour de lui pendant qu'il court, en pixels. */
+const CATCH_REACH = 20;
+/** Marge de l'écran au-delà de laquelle la vue le suit, de 0 à 0,5. */
+const FOLLOW_MARGIN = 0.22;
+/** Même marge, pour juger que l'on est arrivé près de la cachette : avant, rien ne la trahit. */
+const ARRIVAL_MARGIN = 0.14;
 const COMPASS = ['à l’est', 'au sud-est', 'au sud', 'au sud-ouest', 'à l’ouest', 'au nord-ouest', 'au nord', 'au nord-est'];
 
-type Phase = 'hiding' | 'seeking' | 'found' | 'missed';
+type Phase = 'hiding' | 'seeking' | 'fleeing' | 'caught' | 'over';
 
-/** Cache-cache grandeur nature : le Pokémon se cache quelque part dans son biome, et l'on parcourt la carte pour le trouver. */
+/** Cache-cache grandeur nature : on suit les traces du Pokémon dans son biome, on le débusque, puis on l'attrape avant qu'il ne se cache ailleurs. */
 export class Search {
   outcome: Outcome | null = null;
   phase: Phase = 'hiding';
   private phaseTime = 0;
-  private round = 1;
-  private found = 0;
+  /** Secondes de recherche restantes : seule la recherche les consomme. */
+  private timeLeft: number;
+  private caught = 0;
+  private escapes = 0;
   private mistakes = 0;
-  private triesLeft = 0;
   private readonly hider: Actor;
   /** Tout ce que l'on peut fouiller, du premier plan vers le fond, et parmi eux ce qui est assez grand pour lui. */
   private readonly spots: readonly DecorInstance[];
   private readonly hideouts: readonly DecorInstance[];
   private hideout: DecorInstance | null = null;
+  private trails: Trail[] = [];
   private readonly checked = new Set<DecorInstance>();
   private peek: { side: -1 | 1; age: number } | null = null;
+  /** Sa course jusqu'à la cachette suivante. */
+  private flight: { path: Point[]; length: number; done: number; steps: number; trail: Trail } | null = null;
   private nextClue = 0;
   private news = '';
   private newsAge = 0;
-  private readonly tries: number;
-  private readonly patience: number;
 
   constructor(
     private readonly world: World,
@@ -63,8 +78,7 @@ export class Search {
     private readonly difficulty: number,
     private readonly play: (sound: SoundId, pitch?: number, volume?: number) => void,
   ) {
-    this.tries = difficulty <= 2 ? 6 : difficulty === 3 ? 5 : 4;
-    this.patience = 60 - Math.min(difficulty, 5) * 4;
+    this.timeLeft = 60 - this.level * 3;
     this.hider = new Actor(record, species);
     const start = world.findActor(record.uid);
     if (start) Object.assign(this.hider, { x: start.x, y: start.y });
@@ -75,9 +89,10 @@ export class Search {
       const bounds = this.boundsOf(spot);
       return bounds.height > TALL || height <= bounds.height + 2;
     });
-    this.hideouts = fitting.length > ROUNDS ? fitting : inner.length > ROUNDS ? inner : this.spots;
+    this.hideouts = fitting.length > 3 ? fitting : inner.length > 3 ? inner : this.spots;
     world.removeActor(record.uid);
     this.hide();
+    this.enter('hiding');
   }
 
   get hint(): string {
@@ -86,17 +101,19 @@ export class Search {
       case 'hiding':
         return `${nickname} va se cacher…`;
       case 'seeking':
-        return this.news || `Où est ${nickname} ?`;
-      case 'found':
-        return 'Trouvé !';
-      case 'missed':
+        if (this.news) return this.news;
+        return this.hideout && this.isInView(this.hideout, ARRIVAL_MARGIN) ? 'Tout près ! Guettez ce qui bouge' : 'Suivez ses traces !';
+      case 'fleeing':
+        return 'Il détale, touchez-le !';
+      case 'caught':
+        return 'Attrapé !';
+      case 'over':
         return 'Il était là !';
     }
   }
 
   get score(): string {
-    const left = Math.max(0, Math.ceil(this.patience - this.phaseTime));
-    return `${this.round}/${ROUNDS}${this.phase === 'seeking' ? ` · ${left} s` : ''}\n${plural(this.triesLeft, 'essai')}`;
+    return `Attrapé ${this.caught}/${CATCHES}\n${Math.ceil(this.timeLeft)} s`;
   }
 
   /** Compte à rebours, tant que les yeux sont fermés. */
@@ -108,52 +125,72 @@ export class Search {
     if (this.outcome) return;
     this.phaseTime += dt;
     this.newsAge += dt;
-    if (this.newsAge > 2.6) this.news = '';
+    if (this.newsAge > 2.2) this.news = '';
     this.hider.animate(dt, 0);
-    if (this.phase === 'hiding' && this.phaseTime > EYES_SHUT) this.open();
-    else if (this.phase === 'seeking') this.giveClues(dt);
-    else if (this.phase === 'found' || this.phase === 'missed') {
-      if (this.phase === 'missed') this.hider.z = Math.abs(Math.sin(this.phaseTime * 7)) * 7;
-      if (this.phaseTime > REVEAL) this.nextRound();
+    if (this.phase !== 'hiding') for (const trail of this.trails) trail.update(dt);
+    switch (this.phase) {
+      case 'hiding':
+        if (this.phaseTime > EYES_SHUT) this.enter('seeking');
+        break;
+      case 'seeking':
+        this.seek(dt);
+        break;
+      case 'fleeing':
+        this.flee(dt);
+        break;
+      default:
+        this.hider.z = Math.abs(Math.sin(this.phaseTime * 7)) * 7;
+        if (this.phaseTime > REVEAL) this.proceed();
     }
   }
 
-  /** Fouille l'endroit touché ; toucher l'herbe ne coûte rien. */
+  /** Clic ou appui bref : fouille l'endroit touché ; toucher l'herbe ne coûte rien. */
   tap(point: Point): void {
+    if (this.snatch(point)) return;
     const { hideout } = this;
     if (this.phase !== 'seeking' || !hideout) return;
     const spot = this.spotAt(point);
     // Le surprendre quand il dépasse compte aussi.
-    if (spot === hideout || (this.peek && distance(point, { x: this.hider.x, y: this.hider.y - this.hider.z - 10 }) < 22)) {
-      this.found++;
-      this.play('pet', 1.3);
-      this.reveal('found');
+    if (spot === hideout || (this.peek && this.touchesHider(point))) {
+      this.startle(hideout);
       return;
     }
     if (!spot || this.checked.has(spot)) return;
     this.checked.add(spot);
     spot.rustle = 0.4;
     this.mistakes++;
-    this.triesLeft--;
+    this.timeLeft = Math.max(0, this.timeLeft - MISTAKE_COST);
     this.play('drop', 1.2, 0.7);
-    this.world.say(WARMTH.find(([reach]) => distance(spot, hideout) < reach)![1], spot, this.boundsOf(spot).height * 0.7);
-    if (this.triesLeft === 0) this.reveal('missed');
+    this.world.say(`Personne… −${MISTAKE_COST} s`, spot, this.boundsOf(spot).height * 0.7);
+  }
+
+  /** L'attrape en pleine course, dès que le doigt se pose ; renvoie `false` s'il n'est pas là. */
+  snatch(point: Point): boolean {
+    if (this.phase !== 'fleeing' || this.phaseTime < STARTLE || !this.touchesHider(point)) return false;
+    this.seize();
+    return true;
   }
 
   canCheck(point: Point): boolean {
+    if (this.phase === 'fleeing') return this.touchesHider(point);
     const spot = this.phase === 'seeking' ? this.spotAt(point) : null;
     return spot !== null && !this.checked.has(spot);
   }
 
-  /** Il sort de sa cachette et reprend sa vie dans le biome. */
+  /** Il reprend sa vie dans le biome. */
   end(): void {
     const { world, hider, record } = this;
     world.hider = null;
+    world.prints = [];
     record.position = world.terrain.nearestWalkable(hider);
     if (!world.findActor(record.uid)) world.addActor(record);
   }
 
-  // ── Manches ────────────────────────────────────────────────────────────────
+  // ── Déroulement ────────────────────────────────────────────────────────────
+
+  private get level(): number {
+    return Math.min(this.difficulty, 5);
+  }
 
   private enter(phase: Phase): void {
     this.phase = phase;
@@ -161,78 +198,214 @@ export class Search {
     this.peek = null;
   }
 
-  /** Choisit une cachette, d'autant plus loin de la précédente que le jeu est difficile. */
+  /** Il part d'où il est, et ses traces mènent à une nouvelle cachette. */
   private hide(): void {
-    const from = { x: this.hider.x, y: this.hider.y };
-    const reach = 260 + this.difficulty * 110;
+    const { hider, world, level } = this;
+    const from = world.terrain.nearestWalkable(hider);
     const others = this.hideouts.filter((spot) => spot !== this.hideout);
-    this.hideout = pick(others.filter((spot) => distance(spot, from) > 130 && distance(spot, from) < reach)) ?? pick(others) ?? null;
-    this.world.hider = null;
+    // Sur un grand écran, il file plus loin : sinon la cachette serait visible dès le départ.
+    const nearest = clamp(this.camera.visibleArea().width * 0.55, 190, 350);
+    const near = others.filter((spot) => distance(spot, from) > nearest && distance(spot, from) < nearest + 130 + level * 20);
+    const doubtful = near.filter((spot) => this.spots.some((other) => other !== spot && distance(other, spot) < DOUBT));
+    this.hideout = pick(doubtful) ?? pick(near) ?? pick(others) ?? null;
+    world.hider = null;
+    hider.isInFront = false;
     this.checked.clear();
-    this.triesLeft = this.tries;
-    this.nextClue = 2;
-    this.news = this.hideout && this.difficulty <= 2 ? `Il a filé ${headingTo(from, this.hideout)}…` : '';
-    this.enter('hiding');
+    this.nextClue = 1;
+    this.news = '';
+    this.camera.glideTo(from);
     // Nulle part où se cacher : la partie s'arrête là, sans perdant.
-    if (!this.hideout) this.outcome = { medal: 'bronze', summary: 'Aucune cachette dans les parages' };
+    if (this.hideout) this.leaveTrail(from, this.hideout);
+    else this.outcome = { medal: 'bronze', summary: 'Aucune cachette dans les parages' };
   }
 
-  private open(): void {
-    this.newsAge = 0;
-    this.enter('seeking');
-  }
-
-  private reveal(phase: 'found' | 'missed'): void {
+  private seek(dt: number): void {
+    this.timeLeft = Math.max(0, this.timeLeft - dt);
+    if (this.timeLeft > 0) {
+      this.giveClues(dt);
+      return;
+    }
     const { hider, hideout, world } = this;
     if (!hideout) return;
-    this.enter(phase);
+    this.enter('over');
     hideout.rustle = 0.4;
-    Object.assign(hider, { x: hideout.x, y: hideout.y + 9, z: 0, direction: 'down', direction8: FACING.down, mood: phase === 'found' ? 'happy' : 'idle' });
+    Object.assign(hider, { x: hideout.x, y: hideout.y + 9, z: 0, vx: 0, vy: 0, direction: 'down', direction8: FACING.down, mood: 'idle' });
     world.hider = hider;
-    world.emote(hider, phase === 'found' ? 'heart' : 'music', phase === 'found' ? 3 : 1);
+    world.emote(hider, 'music');
     this.camera.glideTo(hideout);
   }
 
-  private nextRound(): void {
-    if (this.round < ROUNDS) {
-      this.round++;
-      this.hide();
+  /** Débusqué : il sursaute, puis court vers une autre cachette. */
+  private startle(hideout: DecorInstance): void {
+    const { hider, world } = this;
+    const from = this.footOf(hideout);
+    const routes = this.hideouts.flatMap((spot) => {
+      if (spot === hideout || distance(spot, hideout) < 110 || distance(spot, hideout) > 420) return [];
+      const path = walk(world.terrain, [from, this.footOf(spot)]);
+      return path ? [{ spot, path, length: lengthOf(path) }] : [];
+    });
+    // De préférence une course que l'on voit en entier, ni trop courte ni trop longue.
+    const best = routes.sort((a, b) => Math.abs(a.length - 210) - Math.abs(b.length - 210)).slice(0, 3);
+    const route = pick(best);
+    this.enter('fleeing');
+    hideout.rustle = 0.5;
+    Object.assign(hider, { ...from, z: 0, vx: 0, vy: 0, direction: 'down', direction8: FACING.down, mood: 'idle' });
+    world.hider = hider;
+    world.emote(hider, 'surprise');
+    this.play('drop', 1.6, 0.8);
+    // Nulle part où filer : il se laisse attraper.
+    if (!route) {
+      this.seize();
       return;
     }
-    const { found, mistakes } = this;
-    const medal = found === ROUNDS && mistakes <= 3 ? 'gold' : found === ROUNDS ? 'silver' : found === 2 ? 'bronze' : null;
-    this.outcome = { medal, summary: `Trouvé ${found} fois sur ${ROUNDS} · ${plural(mistakes, 'erreur')}` };
+    const trail = new Trail();
+    this.trails.push(trail);
+    this.hideout = route.spot;
+    this.flight = { path: route.path, length: route.length, done: 0, steps: 0, trail };
+  }
+
+  private flee(dt: number): void {
+    const { hider, flight, world } = this;
+    if (!flight) return;
+    if (this.phaseTime < STARTLE) {
+      hider.z = Math.sin((this.phaseTime / STARTLE) * Math.PI) * 14;
+      return;
+    }
+    hider.z = 0;
+    const speed = 92 + this.level * 13;
+    flight.done += speed * dt;
+    const { x, y, angle } = along(flight.path, flight.done);
+    Object.assign(hider, { x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed });
+    hider.faceMovement();
+    for (; flight.steps * STRIDE < flight.done; flight.steps++) {
+      flight.trail.add(printAt(along(flight.path, flight.steps * STRIDE), angle, flight.steps), 1.5);
+      this.syncPrints();
+    }
+    if (!this.isInView(hider, FOLLOW_MARGIN)) this.camera.glideTo(hider);
+    if (flight.done < flight.length) return;
+    // Il traverse la cachette et file plus loin : la piste repart de là.
+    this.escapes++;
+    this.flight = null;
+    if (this.hideout) this.hideout.rustle = 0.5;
+    Object.assign(hider, { vx: 0, vy: 0 });
+    world.hider = null;
+    this.play('drop', 1.2, 0.7);
+    this.hide();
+    this.enter('seeking');
+    this.tell('Il a filé plus loin : suivez ses traces !');
+  }
+
+  private seize(): void {
+    const { hider, world } = this;
+    this.caught++;
+    this.flight = null;
+    this.enter('caught');
+    // Même attrapé derrière un sapin, on veut le voir.
+    Object.assign(hider, { vx: 0, vy: 0, direction: 'down', direction8: FACING.down, mood: 'happy', isInFront: true });
+    this.play('pet', 1.3);
+    world.emote(hider, 'heart', 3);
+    this.camera.glideTo(hider);
+  }
+
+  private proceed(): void {
+    if (this.phase === 'caught' && this.caught < CATCHES) {
+      this.hider.z = 0;
+      this.hide();
+      this.enter('hiding');
+      return;
+    }
+    const { caught, escapes, mistakes } = this;
+    const medal = caught < CATCHES ? (caught > 0 ? 'bronze' : null) : escapes + mistakes <= 1 ? 'gold' : 'silver';
+    this.outcome = { medal, summary: `Attrapé ${caught} fois sur ${CATCHES} · ${plural(escapes, 'fuite')} · ${plural(mistakes, 'erreur')}` };
+  }
+
+  // ── Traces ─────────────────────────────────────────────────────────────────
+
+  /** Une piste qui serpente jusqu'aux abords de la cachette. Plus c'est difficile, plus elle s'efface vite. */
+  private leaveTrail(from: Point, hideout: DecorInstance): void {
+    const { terrain } = this.world;
+    const { level } = this;
+    const goal = this.footOf(hideout);
+    const middle = { x: (from.x + goal.x) / 2, y: (from.y + goal.y) / 2 };
+    const detour = terrain.randomWalkable(middle, 40, 110);
+    const path = smooth((detour && walk(terrain, [from, detour, goal])) ?? walk(terrain, [from, goal]) ?? [from, goal]);
+    const length = lengthOf(path) - TRAIL_END;
+    const pace = 42 + level * 9;
+    // Un grand bond coupe la piste : il faut la retrouver plus loin.
+    const leap = level >= 2 ? { from: length * 0.45, to: length * 0.45 + 40 + level * 10 } : null;
+    const main = new Trail();
+    this.print(main, path, length, pace, leap);
+    this.trails = [main];
+    if (level >= 3) this.leaveFalseTrail(path, length, pace, hideout);
+    this.syncPrints();
+  }
+
+  /** Une fausse piste quitte la vraie, puis s'arrête net au milieu de rien. */
+  private leaveFalseTrail(path: readonly Point[], length: number, pace: number, hideout: DecorInstance): void {
+    const { terrain } = this.world;
+    const fork = along(path, length * 0.3);
+    const start = terrain.nearestWalkable(fork);
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const end = terrain.randomWalkable(start, 110, 170);
+      const branch = end && distance(end, hideout) > 170 && Math.abs(turnBetween(fork.angle, Math.atan2(end.y - start.y, end.x - start.x))) > 0.7 ? walk(terrain, [start, end]) : null;
+      if (!branch) continue;
+      const trail = new Trail();
+      this.print(trail, smooth(branch), lengthOf(branch), pace, null, length * 0.3);
+      this.trails.push(trail);
+      return;
+    }
+  }
+
+  private print(trail: Trail, path: readonly Point[], length: number, pace: number, leap: { from: number; to: number } | null, already = 0): void {
+    for (let i = 0; i * STRIDE < length; i++) {
+      const reach = i * STRIDE;
+      if (leap && reach > leap.from && reach < leap.to) continue;
+      const step = along(path, reach);
+      trail.add(printAt(step, step.angle, i), 5 + (already + reach) / pace);
+    }
+  }
+
+  private syncPrints(): void {
+    this.world.prints = this.trails.flatMap(({ prints }) => prints);
+  }
+
+  /** Où il se tient quand il entre dans une cachette ou en sort. */
+  private footOf({ x, y }: DecorInstance): Point {
+    return this.world.terrain.nearestWalkable({ x, y: y + 8 });
+  }
+
+  private touchesHider({ x, y }: Point): boolean {
+    const { hider, world } = this;
+    const height = world.headHeight(hider);
+    return distance({ x, y }, { x: hider.x, y: hider.y - hider.z - height / 2 }) < CATCH_REACH + height / 3;
   }
 
   // ── Indices ────────────────────────────────────────────────────────────────
 
   private get peekLength(): number {
-    return 1.5 - Math.min(this.difficulty, 5) * 0.13;
+    return 1.4 - this.level * 0.12;
   }
 
   private giveClues(dt: number): void {
-    const { hideout, difficulty, world } = this;
+    const { hideout, level, world } = this;
     if (!hideout) return;
-    if (this.phaseTime > this.patience) {
-      this.reveal('missed');
-      return;
-    }
     if (this.peek) this.showPeek(this.peek, hideout, dt);
     this.nextClue -= dt;
     if (this.nextClue > 0) return;
-    this.nextClue = randomBetween(2.4, 3.4) + difficulty * 0.2;
-    // Le vent remue parfois un autre feuillage : seul ce qui dépasse ne trompe jamais.
-    if (chance(0.08 + difficulty * 0.08)) {
-      const decoy = pick(this.spots.filter((spot) => spot !== hideout && !this.checked.has(spot) && this.isInView(spot)));
-      if (decoy) this.shake(decoy);
+    this.nextClue = randomBetween(1.4, 2.2) + level * 0.15;
+    if (!this.isInView(hideout, ARRIVAL_MARGIN)) {
+      // La piste s'est effacée : un bruit remet sur la voie.
+      if (this.trails.every(({ isGone }) => isGone)) {
+        this.play('drop', 1.9, 0.12);
+        this.tell(`Ça bruisse ${headingTo(this.camera, hideout)}…`);
+      }
       return;
     }
-    if (!this.isInView(hideout)) {
-      this.play('drop', 1.9, 0.12);
-      if (difficulty <= 3) this.tell(`Ça bruisse ${headingTo(this.camera, hideout)}…`);
-    } else if (chance(0.5)) {
-      this.shake(hideout);
-    } else {
+    // Le vent remue parfois un autre feuillage : seul ce qui dépasse ne trompe jamais.
+    const decoy = chance(0.08 + level * 0.07) ? pick(this.spots.filter((spot) => spot !== hideout && !this.checked.has(spot) && this.isInView(spot))) : undefined;
+    if (decoy) this.shake(decoy);
+    else if (chance(0.5)) this.shake(hideout);
+    else {
       this.peek = { side: chance(0.5) ? 1 : -1, age: 0 };
       this.showPeek(this.peek, hideout, 0);
       world.hider = this.hider;
@@ -284,9 +457,11 @@ export class Search {
     return terrain.isInside({ x, y }, BORDER) && distance(terrain.nearestWalkable({ x, y: y + 6 }), { x, y }) < 24;
   }
 
-  private isInView({ x, y }: Point): boolean {
-    const view = this.camera.visibleArea();
-    return x > view.x && x < view.x + view.width && y - 20 > view.y && y - 20 < view.y + view.height;
+  /** `margin` : bande du bord de l'écran qui ne compte pas, de 0 à 0,5. */
+  private isInView({ x, y }: Point, margin = 0): boolean {
+    const { x: left, y: top, width, height } = this.camera.visibleArea();
+    const [u, v] = [(x - left) / width, (y - 20 - top) / height];
+    return u > margin && u < 1 - margin && v > margin && v < 1 - margin;
   }
 
   /** Ce que montre l'image à cet endroit, ou tout près. Le vide autour d'un sapin ne cache pas le buisson d'à côté. */
@@ -328,3 +503,6 @@ export class Search {
 }
 
 const headingTo = (from: Point, to: Point): string => COMPASS[(Math.round(Math.atan2(to.y - from.y, to.x - from.x) / (Math.PI / 4)) + 8) % 8]!;
+
+/** Écart entre deux directions, de -π à π. */
+const turnBetween = (a: number, b: number): number => Math.atan2(Math.sin(b - a), Math.cos(b - a));

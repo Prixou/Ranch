@@ -6,6 +6,7 @@ import { FOOD_BITES, type DecorInstance } from '../world/things';
 import type { World } from '../world/world';
 import { drawActor, drawMissingLabel, placeActor } from './actorSprite';
 import { Camera } from './camera';
+import { drawPrints } from './prints';
 import { DebugOverlay, type InspectorView } from './debugOverlay';
 import { GroundLayer } from './ground';
 import { ShadowPainter } from './shadows';
@@ -111,6 +112,7 @@ export class Renderer {
     this.ground.draw(context, camera, world.time);
     const { layers } = world.sky;
     drawSplashes(context, camera, this.bank, world.time, layers);
+    drawPrints(context, camera, world.prints);
     const { actors, hider } = world;
     const placements = (hider ? [...actors, hider] : actors).map((actor) => ({ actor, sprite: placeActor(actor, this.bank, camera) }));
     this.drawShadows(view, placements);

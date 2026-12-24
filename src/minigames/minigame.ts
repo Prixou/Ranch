@@ -60,7 +60,7 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
   },
   hide: {
     title: 'Cache-cache',
-    rules: ['Il se cache trois fois, quelque part dans les environs.', 'Faites glisser la carte, guettez les feuilles qui bougent et ce qui dépasse, puis touchez sa cachette.', 'Raté ? « Chaud » ou « froid » vous dit si vous approchez.'],
+    rules: ['Suivez ses traces avant qu’elles ne s’effacent, en faisant glisser la carte.', 'Au bout de la piste, guettez ce qui bouge ou dépasse, et touchez sa cachette.', 'Il détale ! Touchez-le avant qu’il ne se cache ailleurs. Attrapez-le deux fois.'],
     needsFriend: false,
   },
   berries: {

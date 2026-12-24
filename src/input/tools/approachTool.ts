@@ -10,6 +10,11 @@ export class ApproachTool implements Tool {
 
   constructor(private readonly game: Game) {}
 
+  /** En fuite, il s'attrape dès que le doigt se pose : attendre le relâcher le laisserait filer. */
+  grab({ world }: PointerPoint): boolean {
+    return this.game.outing?.search?.snatch(world) ?? false;
+  }
+
   click({ world }: PointerPoint): void {
     const search = this.game.outing?.search;
     if (search) {

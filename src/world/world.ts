@@ -6,6 +6,7 @@ import type { SpriteBank } from '../assets/bank';
 import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { chance, clamp, damp, distance, randomBetween, TAU } from '../core/math';
+import type { Print } from '../outing/trail';
 import type { CreatureRecord, DecorDef, EmoteKind, Feature, FoodDef, GameContent, ItemDef, Point, Rect, SoundId, ToyDef, SpeciesDef } from '../core/types';
 import type { Diagnostics } from '../data/diagnostics';
 import { RANCH_FILE } from '../data/ranch';
@@ -51,6 +52,8 @@ export class World {
   readonly actors: Actor[] = [];
   /** Joueur de cache-cache : on le dessine quand il se montre, mais il ne vit plus sa vie. */
   hider: Actor | null = null;
+  /** Traces qu'il laisse au sol. */
+  prints: readonly Print[] = [];
   foods: Food[] = [];
   toys: Toy[] = [];
   emotes: Emote[] = [];

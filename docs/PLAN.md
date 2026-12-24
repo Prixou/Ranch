@@ -55,7 +55,7 @@ Le **caractère** appartient à chaque Pokémon, pas à son espèce. Il choisit 
 | Inquiet | Coup de main | Baie perchée |
 
 - **Poursuite** : vue de dessus, trois couloirs. On évite les obstacles, on ramasse des baies pour l'élan (à la souris, l'ami suit le pointeur librement), et l'on bondit sur le sauvage une fois tout près, dans son couloir, avant qu'il n'atteigne la forêt. Son type choisit le sentier (boue, rochers, sous-bois), son caractère sa ruse : le rapide s'essouffle, le joueur esquive deux fois, le fort fait rouler des rochers. L'ami compte aussi : sa Vitesse, son Saut (longueur du bond), et les Pokémon Vol survolent les flaques. Sans ami au ranch, le sauvage propose un autre jeu.
-- **Cache-cache** : le Pokémon se cache trois fois sur la carte du biome, que l'on parcourt pour le trouver. Une cachette vide répond « chaud » ou « froid ». Les arbres qui bordent la carte ne comptent pas : ils ne cachent personne et ne coûtent pas d'essai.
+- **Cache-cache** : le Pokémon laisse des **traces** qui s'effacent peu à peu ; on les suit sur la carte du biome. Au bout de la piste, plusieurs cachettes possibles : un feuillage qui tremble ou un museau trahit la bonne, une cachette vide coûte 3 secondes. Débusqué, il **détale** : il faut le toucher avant qu'il n'atteigne une autre cachette, sinon une nouvelle piste repart de là. Deux prises à réussir en une minute environ. Plus il est rare, plus les traces s'effacent vite, avec des bonds qui les coupent (niveau 2) et une fausse piste (niveau 3). Les arbres qui bordent la carte ne comptent pas.
 - **Baie perchée** : les fruits mûrissent dans l'arbre, tremblent, puis se décrochent ; on glisse le panier dessous en évitant les pommes de pin. Les baies vont au panier du ranch.
 
 ## Préparer et confier
