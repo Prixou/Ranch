@@ -37,6 +37,8 @@ L'outil Photo range les clichés dans un **album**, gardé par le navigateur (10
 
 Le bronze suffit. L'or rapporte quelques pièces. Une défaite rapproche quand même un peu.
 
+**La forêt garde ses habitants** : on retrouve les mêmes Pokémon à chaque visite, même après avoir quitté le jeu. Seul le temps réel les renouvelle, un par un et au même rythme que l'on soit là ou non : environ un départ toutes les 3 minutes parmi ceux avec qui l'on n'a pas joué, et une place libre reprise en une vingtaine de secondes. Ceux de la nuit rentrent au matin ; un ami commencé attend toujours. Réglages dans `src/outing/outing.ts`.
+
 **Espèces bien connues** : le Pokédex compte les amis sauvages de chaque espèce. Après 5 amis de la même espèce, le joueur peut tendre **une baie** au lieu de jouer, quelle que soit sa rareté (sauf légendaire). Jouer reste possible, pour les médailles et les baies. Réglages : `FAMILIAR_AFTER` et `LURE_PRICE`.
 
 Le **caractère** appartient à chaque Pokémon, pas à son espèce. Il choisit le mini-jeu et compte pour l'adoption.

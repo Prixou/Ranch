@@ -2,7 +2,7 @@ import type { SpriteBank } from '../assets/bank';
 import { CHARACTER_INFO, newNature } from '../centre/nature';
 import { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
-import { chance, createUid, distance, randomBetween } from '../core/math';
+import { chance, createUid, distance, pick, randomBetween } from '../core/math';
 import { CHARACTERS } from '../core/types';
 import type { BiomeDef, BiomeSpecies, CreatureRecord, GameContent, Medal, Point, Rarity, WildGroup, WildRecord } from '../core/types';
 import { contentOf } from '../data/biomes';
@@ -24,9 +24,12 @@ const CONSOLATION = 10;
 export const FULL_TRUST = 100;
 /** Les espèces de la nuit se montrent volontiers, le peu de temps qu'elles sont là. */
 const NIGHT_BOOST = 2.5;
-/** Passé ce délai, les Pokémon avec qui l'on n'avait pas joué ont changé de coin. */
-const GROUP_LIFE_MS = 10 * 60_000;
+/** Une place libre est reprise au bout de ce temps, que l'on soit là ou non : revenir sur ses pas ne fait venir personne. */
 const ARRIVAL_SECONDS: readonly [number, number] = [14, 30];
+/** De temps en temps, un Pokémon avec qui l'on n'a pas joué s'en va, et laisse sa place : un toutes les 3 minutes en moyenne. */
+const STAY_SECONDS = 180;
+/** Allées et venues rejouées au plus après une longue absence : bien assez pour que tout le monde ait changé. */
+const MAX_CATCH_UP = 100;
 const ELBOW_ROOM = 70;
 
 /** Une sortie dans un biome : un petit monde à part, le temps de la promenade. */
@@ -40,6 +43,8 @@ export class Outing {
   private readonly wild: WildRecord[] = [];
   private nextArrival = randomBetween(...ARRIVAL_SECONDS);
   private wasNight: boolean;
+  /** Pokémon du tutoriel : il ne s'en va pas. */
+  private guest: string | null = null;
 
   constructor(
     readonly biome: BiomeDef,
@@ -95,6 +100,7 @@ export class Outing {
       if (!this.wasNight) this.sendToBed();
       this.nextArrival = Math.min(this.nextArrival, 2);
     }
+    if (chance(dt / STAY_SECONDS)) this.wanderOff();
     this.nextArrival -= dt;
     if (this.nextArrival > 0) return;
     this.nextArrival = randomBetween(...ARRIVAL_SECONDS);
@@ -144,7 +150,8 @@ export class Outing {
     const position = this.world.terrain.randomWalkable(this.biome.place.view, 20, 90);
     const character = CHARACTERS.find((name) => CHARACTER_INFO[name].game === 'berries');
     const creature = this.arrive(kind, false, { variant: false, ...(position && { position }), ...newNature(character) });
-    return creature?.uid ?? null;
+    this.guest = creature?.uid ?? null;
+    return this.guest;
   }
 
   /** Il quitte la forêt pour le ranch. */
@@ -156,22 +163,40 @@ export class Outing {
 
   snapshot(): WildGroup {
     for (const { record, x, y } of this.world.actors) record.position = { x: Math.round(x), y: Math.round(y) };
-    return { wild: this.wild, metAt: Date.now(), isNight: this.wasNight };
+    return { wild: this.wild, metAt: Date.now() };
   }
 
   // ── Peuplement ─────────────────────────────────────────────────────────────
 
+  /** À la première visite, tout le monde est tiré au sort ; ensuite on retrouve les mêmes, moins quelques départs selon le temps passé. */
   private settle(group: WildGroup | undefined): void {
-    const isFresh = group !== undefined && Date.now() - group.metAt < GROUP_LIFE_MS && group.isNight === this.wasNight;
     for (const encounter of group?.wild ?? []) {
       const { creature } = encounter;
       const kind = this.biome.species.find(({ id }) => id === creature.speciesId);
       // Celui avec qui l'on a commencé à jouer attend toujours, même s'il ne se montre que la nuit.
-      if (!kind || (!isFresh && creature.friendship === 0)) continue;
+      if (!kind || (!this.isAround(kind) && creature.friendship === 0)) continue;
       this.wild.push(encounter);
       if (this.isAround(kind)) this.show(creature);
     }
-    for (let missing = this.biome.population - this.world.actors.length; missing > 0; missing--) this.arrive(this.draw());
+    const missing = this.biome.population - this.world.actors.length;
+    if (!group) {
+      for (let i = 0; i < missing; i++) this.arrive(this.draw());
+      return;
+    }
+    const seconds = Math.max(0, Date.now() - group.metAt) / 1000;
+    // L'arrondi au hasard garde le même rythme, même en repassant toutes les dix secondes.
+    const happened = (every: number, atMost: number): number => Math.min(atMost, Math.floor(seconds / every + Math.random()));
+    for (let i = happened((ARRIVAL_SECONDS[0] + ARRIVAL_SECONDS[1]) / 2, missing); i > 0; i--) this.arrive(this.draw());
+    for (let i = happened(STAY_SECONDS, MAX_CATCH_UP); i > 0; i--) if (this.wanderOff(false)) this.arrive(this.draw());
+  }
+
+  /** Un Pokémon avec qui l'on n'a pas joué change de coin ; `isDiscreet` : hors de la vue du joueur. */
+  private wanderOff(isDiscreet = true): boolean {
+    const view = this.renderer.camera.visibleArea();
+    const isSeen = ({ x, y }: Point): boolean => x > view.x - 40 && x < view.x + view.width + 40 && y > view.y - 40 && y < view.y + view.height + 60;
+    const restless = pick(this.world.actors.filter((actor) => actor.record.friendship === 0 && actor.uid !== this.guest && !(isDiscreet && isSeen(actor))));
+    if (restless) this.leave(restless.uid);
+    return restless !== undefined;
   }
 
   private isAround({ isNocturnal }: BiomeSpecies): boolean {

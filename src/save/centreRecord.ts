@@ -66,7 +66,7 @@ export function readCentre(value: unknown, readRecord: (entry: JsonObject) => Cr
           const creature = isObject(entry.creature) ? readRecord(entry.creature) : null;
           return creature ? [{ creature, wins: whole(entry.wins, 0, 10) }] : [];
         });
-        return [[id, { wild, metAt: whole(group.metAt, 0, MAX_DATE), isNight: group.isNight === true }]];
+        return [[id, { wild, metAt: whole(group.metAt, 0, MAX_DATE) }]];
       }),
     ),
   };

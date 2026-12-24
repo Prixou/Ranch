@@ -489,8 +489,8 @@ export interface WildRecord {
 
 export interface WildGroup {
   wild: WildRecord[];
+  /** Dernière fois que l'on y était. */
   metAt: number;
-  isNight: boolean;
 }
 
 /** Tout ce qui concerne le centre d'adoption, tel qu'enregistré. */
