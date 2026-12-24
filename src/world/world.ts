@@ -52,6 +52,8 @@ export class World {
   readonly actors: Actor[] = [];
   /** Joueur de cache-cache : on le dessine quand il se montre, mais il ne vit plus sa vie. */
   hider: Actor | null = null;
+  /** Il détale : un viseur le désigne au joueur. */
+  isHunted = false;
   /** Traces qu'il laisse au sol. */
   prints: readonly Print[] = [];
   foods: Food[] = [];

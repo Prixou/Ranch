@@ -454,6 +454,25 @@
   font: 400 120px/1 var(--font-title);
 }
 
+/* Consigne du cache-cache : grande, mais jamais sur le trajet du doigt. */
+.play__shout {
+  position: fixed;
+  inset: 84px 12px auto;
+  color: #ffe873;
+  font: 400 clamp(30px, 8vw, 52px) / 1.05 var(--font-title);
+  text-align: center;
+  text-shadow: 3px 0 #2b1b36, -3px 0 #2b1b36, 0 3px #2b1b36, 0 -3px #2b1b36, 2px 2px #2b1b36, -2px 2px #2b1b36, 2px -2px #2b1b36, -2px -2px #2b1b36, 0 6px #2b1b36;
+  pointer-events: none;
+  animation: shout 0.25s steps(4);
+}
+
+@keyframes shout {
+  from {
+    transform: scale(0.6);
+  }
+}
+
+.play__shout[hidden],
 .play__curtain[hidden],
 .play__bar[hidden],
 .play__canvas[hidden],
@@ -520,7 +539,15 @@
   padding-left: 18px;
   font-size: 14.5px;
   line-height: 1.4;
-  list-style: disc;
+  list-style: decimal;
+}
+
+.play__film {
+  justify-self: center;
+  aspect-ratio: 220 / 230;
+  height: clamp(170px, 40vh, 345px);
+  border: 3px solid var(--outline, #2b1b36);
+  image-rendering: pixelated;
 }
 
 .play__small {

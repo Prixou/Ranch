@@ -34,8 +34,14 @@ const TRAIL_END = 58;
 const DOUBT = 130;
 /** Secondes perdues en fouillant une cachette vide. */
 const MISTAKE_COST = 3;
-/** Surpris, il bondit sur place avant de détaler : on ne peut pas encore l'attraper. */
+/** Surpris, il bondit sur place avant de détaler. La première fois, il hésite plus longtemps et court moins vite : le temps de comprendre. */
 const STARTLE = 0.35;
+const FIRST_STARTLE = 1;
+const FIRST_PACE = 0.75;
+/** On ne l'attrape pas d'un double-clic sur sa cachette. */
+const SAFE = 0.35;
+/** Durée des annonces en grand au milieu de l'écran. */
+const SHOUT = 1.5;
 /** Tolérance autour de lui pendant qu'il court, en pixels. */
 const CATCH_REACH = 20;
 /** Marge de l'écran au-delà de laquelle la vue le suit, de 0 à 0,5. */
@@ -67,6 +73,7 @@ export class Search {
   /** Sa course jusqu'à la cachette suivante. */
   private flight: { path: Point[]; length: number; done: number; steps: number; trail: Trail } | null = null;
   private nextClue = 0;
+  private hasEscaped = false;
   private news = '';
   private newsAge = 0;
 
@@ -104,7 +111,7 @@ export class Search {
         if (this.news) return this.news;
         return this.hideout && this.isInView(this.hideout, ARRIVAL_MARGIN) ? 'Tout près ! Guettez ce qui bouge' : 'Suivez ses traces !';
       case 'fleeing':
-        return 'Il détale, touchez-le !';
+        return 'Touchez-le avant qu’il ne se cache !';
       case 'caught':
         return 'Attrapé !';
       case 'over':
@@ -114,6 +121,23 @@ export class Search {
 
   get score(): string {
     return `Attrapé ${this.caught}/${CATCHES}\n${Math.ceil(this.timeLeft)} s`;
+  }
+
+  /** Ce qu'il faut faire, annoncé en grand au début de chaque étape. */
+  get shout(): string {
+    if (this.phaseTime > SHOUT) return '';
+    switch (this.phase) {
+      case 'seeking':
+        return this.hasEscaped ? 'Échappé ! Suivez ses traces' : 'Suivez ses traces !';
+      case 'fleeing':
+        return 'Il s’enfuit ! Touchez-le !';
+      case 'caught':
+        return this.caught < CATCHES ? 'Attrapé ! Encore une fois' : 'Attrapé !';
+      case 'over':
+        return 'Temps écoulé !';
+      case 'hiding':
+        return '';
+    }
   }
 
   /** Compte à rebours, tant que les yeux sont fermés. */
@@ -166,7 +190,7 @@ export class Search {
 
   /** L'attrape en pleine course, dès que le doigt se pose ; renvoie `false` s'il n'est pas là. */
   snatch(point: Point): boolean {
-    if (this.phase !== 'fleeing' || this.phaseTime < STARTLE || !this.touchesHider(point)) return false;
+    if (this.phase !== 'fleeing' || this.phaseTime < SAFE || !this.touchesHider(point)) return false;
     this.seize();
     return true;
   }
@@ -182,6 +206,7 @@ export class Search {
     const { world, hider, record } = this;
     world.hider = null;
     world.prints = [];
+    world.isHunted = false;
     record.position = world.terrain.nearestWalkable(hider);
     if (!world.findActor(record.uid)) world.addActor(record);
   }
@@ -193,6 +218,7 @@ export class Search {
   }
 
   private enter(phase: Phase): void {
+    this.world.isHunted = phase === 'fleeing';
     this.phase = phase;
     this.phaseTime = 0;
     this.peek = null;
@@ -209,6 +235,7 @@ export class Search {
     const doubtful = near.filter((spot) => this.spots.some((other) => other !== spot && distance(other, spot) < DOUBT));
     this.hideout = pick(doubtful) ?? pick(near) ?? pick(others) ?? null;
     world.hider = null;
+    this.hasEscaped = false;
     hider.isInFront = false;
     this.checked.clear();
     this.nextClue = 1;
@@ -249,7 +276,7 @@ export class Search {
     const route = pick(best);
     this.enter('fleeing');
     hideout.rustle = 0.5;
-    Object.assign(hider, { ...from, z: 0, vx: 0, vy: 0, direction: 'down', direction8: FACING.down, mood: 'idle' });
+    Object.assign(hider, { ...from, z: 0, vx: 0, vy: 0, direction: 'down', direction8: FACING.down, mood: 'idle', isInFront: true });
     world.hider = hider;
     world.emote(hider, 'surprise');
     this.play('drop', 1.6, 0.8);
@@ -267,12 +294,13 @@ export class Search {
   private flee(dt: number): void {
     const { hider, flight, world } = this;
     if (!flight) return;
-    if (this.phaseTime < STARTLE) {
-      hider.z = Math.sin((this.phaseTime / STARTLE) * Math.PI) * 14;
+    const isFirst = this.caught + this.escapes === 0;
+    if (this.phaseTime < (isFirst ? FIRST_STARTLE : STARTLE)) {
+      hider.z = Math.abs(Math.sin((this.phaseTime / STARTLE) * Math.PI)) * 14;
       return;
     }
     hider.z = 0;
-    const speed = 92 + this.level * 13;
+    const speed = (92 + this.level * 13) * (isFirst ? FIRST_PACE : 1);
     flight.done += speed * dt;
     const { x, y, angle } = along(flight.path, flight.done);
     Object.assign(hider, { x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed });
@@ -291,8 +319,8 @@ export class Search {
     world.hider = null;
     this.play('drop', 1.2, 0.7);
     this.hide();
+    this.hasEscaped = true;
     this.enter('seeking');
-    this.tell('Il a filé plus loin : suivez ses traces !');
   }
 
   private seize(): void {

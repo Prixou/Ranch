@@ -112,6 +112,7 @@ La partie s'enregistre toute seule dans le navigateur. Le bouton **Sauvegarde** 
 
 ```
 scripts/generate-placeholders.mjs   dessine les PNG et sons provisoires (fs et zlib uniquement)
+scripts/record-demos.mjs            filme les démos « Comment jouer » des mini-jeux (Playwright et ffmpeg)
 src/
 ├── main.ts        démarrage
 ├── game.ts        la partie : ce que l'interface et les outils peuvent demander au jeu

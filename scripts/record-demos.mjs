@@ -1,0 +1,240 @@
+/**
+ * Filme une partie de chaque mini-jeu pour l'écran « Comment jouer » :
+ *   npm run dev -- --port 4310   puis   node scripts/record-demos.mjs [hide|race|berries]
+ * À relancer quand un mini-jeu change d'allure. Demande Playwright et ffmpeg.
+ * Les acteurs sont les créatures originales du projet, jamais des images de Pokémon.
+ */
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const URL_PAGE = process.env.RANCH_URL ?? 'http://localhost:4310/';
+const [WIDTH, HEIGHT] = [220, 230];
+const ZOOM = 2;
+const FPS = 12.5;
+const MAX_SECONDS = 16;
+const GAMES = process.argv[2] ? [process.argv[2]] : ['hide', 'race', 'berries'];
+
+const sheet = (file, size, rowOrder, frameCount, fps) => ({ file, mode: 'grid_4dir', frameWidth: size, frameHeight: size, frameCount, fps, rowOrder });
+const FOX = ['down', 'left', 'right', 'up'];
+const CHICK = ['down', 'right', 'up', 'left'];
+const actor = (id, animations) => ({ id, name: id, types: ['Normal'], rarity: 'common', category: 'Démo', description: '', speed: 50, scale: 1, hitboxRadius: 12, shadowRadius: 10, animations });
+const ACTORS = [
+  actor('renard_pixel', { idle: sheet('idle.png', 40, FOX, 4, 5), walk: sheet('walk.png', 40, FOX, 4, 10) }),
+  actor('poussin_soleil', { idle: sheet('idle.png', 24, CHICK, 2, 4), walk: sheet('walk.png', 24, CHICK, 4, 10) }),
+];
+
+/** Dans la page : le temps n'avance qu'à la demande, pour un film régulier. */
+function holdTime() {
+  const real = window.requestAnimationFrame.bind(window);
+  let queue = [];
+  let now = null;
+  window.requestAnimationFrame = (callback) => (now === null ? real(callback) : queue.push(callback));
+  window.step = (milliseconds) => {
+    now ??= performance.now();
+    now += milliseconds;
+    const due = queue;
+    queue = [];
+    for (const callback of due) callback(now);
+  };
+}
+
+/** Dans la page : prépare la partie. */
+async function prepare(id) {
+  const { ranch } = window;
+  ranch.changeSettings({ learnedGames: ['hide', 'race', 'berries'], sandbox: true });
+  ranch.adopt('poussin_soleil', false);
+  ranch.changeSettings({ sandbox: false });
+  ranch.explore(ranch.content.biomes[0]);
+  const { outing } = ranch;
+  const encounter = outing.wild[0];
+  for (const { creature } of outing.wild.slice(1)) outing.leave(creature.uid);
+  Object.assign(encounter.creature, { character: { race: 'fast', hide: 'shy', berries: 'greedy' }[id], variant: false });
+  const file = { race: 'chase', berries: 'berries' }[id];
+  if (file) {
+    const module = await import(`/src/minigames/${file}.ts`);
+    const { prototype } = module.Chase ?? module.BerryCatch;
+    const { update } = prototype;
+    prototype.update = function (dt) {
+      window.minigame = this;
+      return update.call(this, dt);
+    };
+  }
+  ranch.events.emit('wildApproached', { uid: encounter.creature.uid });
+}
+
+/** Dans la page : joue une image, et renvoie ce que l'on voit avec le pointeur, ou `null` à la fin. */
+function film({ id, width, height, zoom, milliseconds }) {
+  const { ranch } = window;
+  const state = (window.film ??= { time: 0, x: width / 2, y: height - 40, tap: 9, wait: 0, end: 0, trail: 0 });
+  const seconds = milliseconds / 1000;
+  state.time += seconds;
+  state.tap += seconds;
+  state.wait -= seconds;
+  const glide = (x, y, ease = 0.4) => {
+    state.x += (x - state.x) * ease;
+    state.y += (y - state.y) * ease;
+  };
+  const touch = () => (state.tap = 0);
+  let canvas;
+  let isDone = false;
+
+  if (id === 'hide') {
+    const { outing } = ranch;
+    const { search, renderer } = outing;
+    canvas = renderer.canvas;
+    if (!search) return null;
+    const { camera } = renderer;
+    const onScreen = (point) => {
+      const { x, y } = camera.toScreen(point);
+      return { x: x / zoom, y: y / zoom };
+    };
+    if (search.phase === 'hiding') return 'skip';
+    if (search.phase === 'seeking') {
+      const { hideout } = search;
+      const goal = onScreen({ x: hideout.x, y: hideout.y - 14 });
+      const isNear = Math.abs(goal.x - width / 2) < 62 && Math.abs(goal.y - height / 2) < 62;
+      if (!isNear && state.time > 1) {
+        // La main fait glisser la carte le long des traces.
+        const { prints } = search.trails[0];
+        state.trail = Math.min(prints.length - 1, state.trail + 0.34);
+        const step = onScreen(state.trail >= prints.length - 2 ? { x: hideout.x, y: hideout.y - 14 } : prints[Math.floor(state.trail)]);
+        const [dx, dy] = [(step.x - width / 2) * 0.16, (step.y - height / 2) * 0.16];
+        camera.pan(dx * zoom, dy * zoom);
+        state.isHolding = true;
+        state.x = Math.max(30, Math.min(width - 30, state.x - dx));
+        state.y = Math.max(60, Math.min(height - 24, state.y - dy));
+        if (Math.hypot(state.x - width / 2, state.y - height * 0.6) > 85) Object.assign(state, { x: width / 2, y: height * 0.6 });
+      } else if (isNear) {
+        state.isHolding = false;
+        state.near = (state.near ?? 0) + seconds;
+        if (state.near < 0.4) search.nextClue = 9;
+        else if (!state.hasPeeked) {
+          state.hasPeeked = true;
+          search.peek = { side: 1, age: 0 };
+          outing.world.hider = search.hider;
+        } else if (state.near > 1) {
+          glide(goal.x, goal.y);
+          if (state.near > 1.9) {
+            touch();
+            search.tap(camera.toWorld({ x: goal.x * zoom, y: goal.y * zoom }));
+            if (search.phase === 'seeking') search.startle(hideout);
+          }
+        }
+      }
+    } else if (search.phase === 'fleeing') {
+      const { hider } = search;
+      const at = onScreen({ x: hider.x, y: hider.y - 14 });
+      glide(at.x, at.y, search.phaseTime > 1.2 ? 0.45 : 0.1);
+      if (search.phaseTime > 2.1) {
+        Object.assign(state, at);
+        touch();
+        search.snatch({ x: hider.x, y: hider.y - 14 });
+      }
+    } else isDone = search.phaseTime > 1.3;
+  } else {
+    const game = window.minigame;
+    canvas = document.querySelector('.play__canvas');
+    if (!game) return 'skip';
+    const middle = width / 2;
+    if (id === 'berries') {
+      const next = game.fruits.filter(({ berry, state: at, delay }) => berry && at !== 'gone' && at !== 'bouncing' && delay <= 0).sort((a, b) => b.y - a.y)[0];
+      const cone = game.fruits.find(({ berry, state: at, delay, y }) => !berry && at !== 'gone' && delay <= 0 && y > 90);
+      let target = next ? middle + next.x : state.x;
+      if (cone && Math.abs(middle + cone.x - target) < 26) target += target > middle + cone.x ? 26 : -26;
+      glide(target, height - 14, 0.34);
+      game.move({ x: state.x, y: state.y });
+      isDone = state.time > 10;
+    } else {
+      const { friend, wild } = game;
+      if (!state.isShort) {
+        state.isShort = true;
+        wild.d = friend.d + 120;
+      }
+      const blocked = [0, 1, 2].map((lane) => game.obstacles.some((other) => !other.isHit && other.lane === lane && other.d > friend.d - 5 && other.d < friend.d + 100));
+      let lane = game.gap < 130 ? wild.lane : friend.lane;
+      if (blocked[lane]) lane = [0, 1, 2].filter((other) => !blocked[other]).sort((a, b) => Math.abs(a - friend.lane) - Math.abs(b - friend.lane))[0] ?? friend.lane;
+      glide(middle + (lane - 1) * 46, height - 18, 0.4);
+      game.move({ x: state.x, y: state.y });
+      if (state.time > 6 && game.isAligned && game.gap <= game.reach && state.wait <= 0 && game.endedAt === null) {
+        touch();
+        state.wait = 0.6;
+        game.press({ x: state.x, y: state.y });
+      }
+      if (game.endedAt !== null) state.end += seconds;
+      isDone = state.end > 1.2 || game.outcome !== null;
+    }
+  }
+  window.step(milliseconds / 2);
+  window.step(milliseconds / 2);
+
+  const frame = (window.frame ??= Object.assign(document.createElement('canvas'), { width, height }));
+  const context = frame.getContext('2d');
+  context.imageSmoothingEnabled = false;
+  context.drawImage(canvas, 0, 0, width * zoom, height * zoom, 0, 0, width, height);
+  const [x, y] = [Math.round(state.x), Math.round(state.y)];
+  if (state.tap < 0.45) {
+    context.lineWidth = 2;
+    for (const [color, grow] of [['#2b1b36', 2], ['#ffe873', 0]]) {
+      context.strokeStyle = color;
+      context.beginPath();
+      context.arc(x, y, 7 + state.tap * 30 + grow, 0, Math.PI * 2);
+      context.stroke();
+    }
+  }
+  // Flèche de souris, plus petite quand elle appuie.
+  const isPressed = state.isHolding || state.tap < 0.16;
+  const arrow = ['#', '##', '#o#', '#oo#', '#ooo#', '#oooo#', '#ooooo#', '#oooooo#', '#ooooooo#', '#oooo####', '#o##oo#', '##  #oo#', '#   #oo#', '     ##'];
+  arrow.forEach((row, j) => [...row].forEach((pixel, i) => {
+    if (pixel === ' ') return;
+    context.fillStyle = pixel === '#' ? '#2b1b36' : isPressed ? '#ffe873' : '#fffdf5';
+    context.fillRect(x + i * 2, y + j * 2, 2, 2);
+  }));
+  return { image: frame.toDataURL('image/png').split(',')[1], isDone };
+}
+
+const browser = await chromium.launch();
+await Promise.all(GAMES.map(async (id) => {
+  const page = await browser.newPage({ viewport: { width: WIDTH * ZOOM, height: HEIGHT * ZOOM } });
+  page.on('pageerror', (error) => console.log(id, error.message));
+  await page.addInitScript(holdTime);
+  await page.addInitScript(`{ let seed = ${{ hide: 11, race: 5, berries: 3 }[id]}; Math.random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }`);
+  await page.route('**/data/creatures.json*', async (route) => {
+    const json = await (await route.fetch()).json();
+    json.creatures.push(...ACTORS);
+    await route.fulfill({ json });
+  });
+  await page.route('**/data/biome_forest.json*', async (route) => {
+    const json = await (await route.fetch()).json();
+    json.species = [{ id: 'renard_pixel', rarity: 'common' }];
+    await route.fulfill({ json });
+  });
+  await page.goto(URL_PAGE);
+  await page.waitForFunction(() => window.ranch?.roster);
+  await page.getByText('Passer le tuto').click();
+  await page.waitForTimeout(1200);
+  await page.evaluate(prepare, id);
+  await page.getByRole('button', { name: 'Jouer', exact: true }).click();
+  await page.waitForTimeout(500);
+  if (id === 'hide') await page.evaluate((zoom) => window.ranch.outing.renderer.camera.zoomTo(zoom), ZOOM);
+  const folder = mkdtempSync(join(tmpdir(), `demo-${id}-`));
+  let count = 0;
+  for (let turn = 0; count < MAX_SECONDS * FPS && turn < 2000; turn++) {
+    const shot = await page.evaluate(film, { id, width: WIDTH, height: HEIGHT, zoom: ZOOM, milliseconds: 1000 / FPS });
+    if (shot === null) break;
+    if (shot === 'skip') {
+      await page.waitForTimeout(30);
+      continue;
+    }
+    writeFileSync(join(folder, `${String(count++).padStart(4, '0')}.png`), Buffer.from(shot.image, 'base64'));
+    if (shot.isDone) break;
+  }
+  const output = `public/assets/ui/demo_${id}.webp`;
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', join(folder, '%04d.png'), '-c:v', 'libwebp_anim', '-quality', '50', '-compression_level', '6', '-loop', '0', output]);
+  rmSync(folder, { recursive: true });
+  console.log(id, `${(count / FPS).toFixed(1)} s`, output);
+}));
+await browser.close();

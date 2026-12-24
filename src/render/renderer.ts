@@ -7,6 +7,7 @@ import type { World } from '../world/world';
 import { drawActor, drawMissingLabel, placeActor } from './actorSprite';
 import { Camera } from './camera';
 import { drawPrints } from './prints';
+import { drawTarget } from './target';
 import { DebugOverlay, type InspectorView } from './debugOverlay';
 import { GroundLayer } from './ground';
 import { ShadowPainter } from './shadows';
@@ -124,6 +125,8 @@ export class Renderer {
     this.drawVeil();
     this.drawBell();
     this.drawEmotes();
+    const target = world.isHunted && placements.find(({ actor }) => actor === hider);
+    if (target) drawTarget(context, camera, target.sprite, world.time);
     if (view.preview) this.drawPreview(view.preview);
     if (view.inspector) this.overlay.draw(context, camera, world, this.bank, view.inspector);
   }

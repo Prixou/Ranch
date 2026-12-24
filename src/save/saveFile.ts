@@ -1,7 +1,7 @@
 import { clamp, createUid } from '../core/math';
 import { newNature } from '../centre/nature';
-import { CHARACTERS, QUALITIES } from '../core/types';
-import type { Acquaintance, CentreRecord, CreatureRecord, EggRecord, GardenRecord, GiftRecord, Point, SkyRecord, VisitRecord } from '../core/types';
+import { CHARACTERS, MINIGAMES, QUALITIES } from '../core/types';
+import type { Acquaintance, CentreRecord, CreatureRecord, EggRecord, GardenRecord, GiftRecord, MinigameId, Point, SkyRecord, VisitRecord } from '../core/types';
 import { parseJson } from '../data/json';
 import { isObject, type JsonObject } from '../data/reader';
 import { FORMATIONS, type Formation } from '../world/formation';
@@ -26,9 +26,11 @@ export interface Settings {
   weather: boolean;
   /** Chaque photo est aussi téléchargée, en plus d'être rangée dans l'album. */
   downloadPhotos: boolean;
+  /** Mini-jeux dont on a déjà lu l'explication. */
+  learnedGames: readonly MinigameId[];
 }
 
-export const DEFAULT_SETTINGS: Settings = { dayNight: true, muted: false, formation: 'circle', foodId: null, toyId: null, decorId: null, sandbox: false, weather: true, downloadPhotos: true };
+export const DEFAULT_SETTINGS: Settings = { dayNight: true, muted: false, formation: 'circle', foodId: null, toyId: null, decorId: null, sandbox: false, weather: true, downloadPhotos: true, learnedGames: [] };
 
 export interface SaveFile {
   format: typeof SAVE_FORMAT;
@@ -99,6 +101,7 @@ export function parseSaveFile(text: string): SaveReading {
       sandbox: settings.sandbox !== false,
       weather: settings.weather !== false,
       downloadPhotos: settings.downloadPhotos !== false,
+      learnedGames: MINIGAMES.filter((id) => Array.isArray(settings.learnedGames) && settings.learnedGames.includes(id)),
     },
     creatures: [...creatures.values()],
     pokedex: readPokedex(json.pokedex),

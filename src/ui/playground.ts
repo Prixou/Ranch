@@ -30,6 +30,8 @@ export class Playground {
   private readonly searchScore = h('span', { class: 'play__score' });
   private readonly searchBar = h('div', { class: 'play__bar', hidden: true }, this.searchScore, this.searchHint, button('Arrêter', () => this.leave(), 'button button--small'));
   private readonly curtain = h('div', { class: 'play__curtain', hidden: true, attrs: { 'aria-hidden': 'true' } });
+  /** Consigne en grand, au début de chaque étape du cache-cache. */
+  private readonly shout = h('p', { class: 'play__shout', hidden: true, attrs: { role: 'status' } });
   private encounter: WildRecord | null = null;
   private minigame: Minigame | null = null;
   private stage: Stage | null = null;
@@ -71,7 +73,7 @@ export class Playground {
     };
     this.dialog.addEventListener('keydown', (event) => steer(event, true));
     this.dialog.addEventListener('keyup', (event) => steer(event, false));
-    document.body.append(this.curtain, this.searchBar, this.dialog);
+    document.body.append(this.shout, this.curtain, this.searchBar, this.dialog);
   }
 
   update(dt: number): void {
@@ -94,14 +96,17 @@ export class Playground {
     const countdown = search?.countdown ?? null;
     this.searchBar.hidden = !search;
     this.curtain.hidden = countdown === null;
+    const shout = search?.shout ?? '';
+    this.shout.hidden = shout === '';
     if (!outing || !search) return;
+    if (shout) setText(this.shout, shout);
     setText(this.searchHint, search.hint);
     setText(this.searchScore, search.score);
     if (countdown !== null) setText(this.curtain, String(countdown));
     if (!search.outcome) return;
     outing.endSearch();
     outing.isPaused = true;
-    this.searchBar.hidden = this.curtain.hidden = true;
+    this.searchBar.hidden = this.curtain.hidden = this.shout.hidden = true;
     this.finish(search.outcome);
     this.dialog.showModal();
     this.focusMain();
@@ -137,25 +142,46 @@ export class Playground {
     if (!encounter || !game.outing) return;
     const { creature } = encounter;
     const species = game.speciesOf(creature);
-    const { title, rules, needsFriend } = MINIGAME_INFO[gameId];
+    const { title, goal, needsFriend } = MINIGAME_INFO[gameId];
     const rarity = game.outing.rarityOf(creature.speciesId);
     const needed = WINS_NEEDED[rarity];
     const runners = game.roster.in('active');
     if (!runners.some(({ uid }) => uid === this.friendUid)) this.friendUid = [...runners].sort((a, b) => b.qualities.speed - a.qualities.speed)[0]?.uid ?? null;
     const canPlay = !needsFriend || this.friendUid !== null;
     const best = game.centre.medals[gameId];
-    const play = button('Jouer', () => void this.start(), 'button button--primary');
+    const play = button('Jouer', () => (game.settings.learnedGames.includes(gameId) ? void this.start() : this.explain(() => void this.start())), 'button button--primary');
     play.disabled = !canPlay;
     this.showCard(
       h('div', { class: 'play__head' }, speciesPortrait(game, species, creature.variant, 96), h('div', {}, h('h2', {}, `${creature.variant ? '✨ ' : ''}${species.name}`), h('p', {}, `${capital(CHARACTER_INFO[creature.character].label)}, ${RARITY_LABEL[rarity]}`), hearts(creature.friendship), h('p', { class: 'play__small' }, needed === 1 ? 'Une victoire suffit pour devenir amis.' : `${needed} victoires pour devenir amis.`))),
       h('h3', {}, `Il propose : ${title.toLocaleLowerCase('fr')}`),
-      h('ul', { class: 'play__rules' }, ...rules.map((rule) => h('li', {}, rule))),
+      h('p', {}, `${goal} `, button('Comment jouer ?', () => this.explain(() => this.showIntro()), 'button button--quiet button--small')),
       needsFriend && h('p', { class: 'play__small' }, describeChase(species, creature.character)),
       needsFriend && this.friendPicker(runners),
       gameId !== CHARACTER_INFO[creature.character].game && h('p', { class: 'play__small' }, 'Il aurait aimé être poursuivi : revenez avec un ami au ranch.'),
       best && h('p', { class: 'play__small' }, `Votre record : ${MEDAL_LABEL[best].toLocaleLowerCase('fr')}`),
       this.acquaintance(species),
       h('div', { class: 'dialog__actions' }, button('Plus tard', () => this.dialog.close()), game.canLure(encounter) && this.lureButton(encounter), play),
+    );
+  }
+
+  /** Explication d'un mini-jeu, avec une partie filmée ; elle s'impose avant la toute première. */
+  private explain(next: () => void): void {
+    const { game, gameId } = this;
+    const { title, goal, rules } = MINIGAME_INFO[gameId];
+    const understood = (): void => {
+      const { learnedGames } = game.settings;
+      if (!learnedGames.includes(gameId)) game.changeSettings({ learnedGames: [...learnedGames, gameId] });
+      next();
+    };
+    const film = h('img', { class: 'play__film', src: new URL(`${import.meta.env.BASE_URL}assets/ui/demo_${gameId}.webp`, document.baseURI).href, alt: `Exemple d’une partie de ${title.toLocaleLowerCase('fr')}` });
+    // Sans le film, le texte suffit.
+    film.addEventListener('error', () => film.remove());
+    this.showCard(
+      h('h2', {}, `${title} : comment jouer`),
+      h('p', {}, h('strong', {}, goal)),
+      h('ol', { class: 'play__rules' }, ...rules.map((rule) => h('li', {}, rule))),
+      film,
+      h('div', { class: 'dialog__actions' }, button('Compris !', understood, 'button button--primary')),
     );
   }
 

@@ -48,6 +48,8 @@ export interface Minigame {
 
 export interface MinigameInfo {
   title: string;
+  /** Le but, en une phrase. */
+  goal: string;
   rules: readonly string[];
   needsFriend: boolean;
 }
@@ -55,16 +57,19 @@ export interface MinigameInfo {
 export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
   race: {
     title: 'Poursuite',
-    rules: ['Rattrapez-le avant la forêt ! Votre ami suit la souris ; au doigt, glissez à gauche ou à droite (ou ← →).', 'Les obstacles vous ralentissent, les baies vous donnent de l’élan.', 'Tout près et dans son couloir, touchez l’écran, cliquez (ou Espace) pour bondir.'],
+    goal: 'Rattrapez-le avant qu’il n’atteigne la forêt.',
+    rules: ['Changez de couloir : votre ami suit la souris, ou glissez le doigt à gauche et à droite (ou les flèches).', 'Évitez les obstacles et ramassez les baies pour accélérer.', 'Juste derrière lui, touchez l’écran ou cliquez (ou Espace) pour bondir et l’attraper.'],
     needsFriend: true,
   },
   hide: {
     title: 'Cache-cache',
-    rules: ['Suivez ses traces avant qu’elles ne s’effacent, en faisant glisser la carte.', 'Au bout de la piste, guettez ce qui bouge ou dépasse, et touchez sa cachette.', 'Il détale ! Touchez-le avant qu’il ne se cache ailleurs. Attrapez-le deux fois.'],
+    goal: 'Retrouvez-le et attrapez-le deux fois.',
+    rules: ['Suivez ses traces en faisant glisser la carte.', 'Touchez la cachette où quelque chose bouge ou dépasse.', 'Il s’enfuit : touchez-le pendant qu’il court, avant qu’il ne se cache ailleurs !'],
     needsFriend: false,
   },
   berries: {
     title: 'Baie perchée',
+    goal: 'Attrapez un maximum de baies dans le panier.',
     rules: ['Une baie qui tremble va tomber : glissez le panier dessous.', 'Laissez tomber les pommes de pin !', 'Vos baies vont au panier du ranch, pour le décorer.'],
     needsFriend: false,
   },
