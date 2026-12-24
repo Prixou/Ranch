@@ -102,7 +102,7 @@ Trois charmes, à obtenir dans n'importe quel ordre. Chacun double les chances d
 
 ### Réputation
 
-Chaque étoile vaut 1 point, ×2 pour un Pokémon peu courant, ×4 pour un rare. Un shiny multiplie ces points par 10 (`SHINY_RENOWN`). Une famille modeste ajoute 1 point. La réputation ne baisse jamais, et **seules les adoptions en rapportent**, une fois la maison achetée. Le Pokédex aura ses propres récompenses. Le dernier niveau demande 800 à 1 000 adoptions : c'est un but au long cours.
+Chaque étoile vaut 1 point, ×2 pour un Pokémon peu courant, ×4 pour un rare. Un shiny multiplie ces points par 10 (`SHINY_RENOWN`). Une famille modeste ajoute 1 point. La réputation ne baisse jamais, et **seules les adoptions en rapportent**, une fois la maison achetée. Le Pokédex aura ses propres récompenses. Le dernier niveau demande 900 à 1 150 adoptions, soit une vingtaine d'heures pour un rythme moyen (simulation : 12 h en allant vite, 50 h en flânant).
 
 **Tout ce qui suit est mis de côté pour l'instant** : les niveaux montent, mais n'apportent rien et n'annoncent rien. Chaque ligne sera remise une par une.
 
