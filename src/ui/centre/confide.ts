@@ -1,5 +1,5 @@
 import type { Adoption } from '../../centre/centre';
-import { matchOf, SHINY_BONUS } from '../../centre/families';
+import { matchOf, maxStarsOf, SHINY_BONUS } from '../../centre/families';
 import { CHARACTER_INFO, GAUGE_LABEL, READY_LEVEL } from '../../centre/nature';
 import type { CreatureRecord, RequestRecord } from '../../core/types';
 import type { Game } from '../../game';
@@ -9,8 +9,8 @@ import { h } from '../dom';
 import { speciesPortrait } from '../images';
 import { familyPortrait } from './family';
 
-export const stars = (count: number): HTMLElement =>
-  h('span', { class: 'stars', attrs: { role: 'img', 'aria-label': `${count} étoile${count > 1 ? 's' : ''} sur 3` } }, '★'.repeat(count), h('span', { class: 'stars__empty' }, '★'.repeat(3 - count)));
+export const stars = (count: number, total: number): HTMLElement =>
+  h('span', { class: 'stars', attrs: { role: 'img', 'aria-label': `${count} étoile${count > 1 ? 's' : ''} sur ${total}` } }, '★'.repeat(count), h('span', { class: 'stars__empty' }, '★'.repeat(total - count)));
 
 /** Tous les pensionnaires, les mieux assortis d'abord ; la famille repart avec celui qu'on lui confie. */
 export function chooseCompanion(game: Game, request: RequestRecord): Promise<void> {
@@ -41,9 +41,9 @@ export function chooseCompanion(game: Game, request: RequestRecord): Promise<voi
                 'span',
                 { class: 'companion__text' },
                 h('strong', {}, `${record.variant ? '✨ ' : ''}${record.nickname}`),
-                h('span', { class: 'companion__ticks' }, tick(match.wish, species.types.join(' / ')), tick(match.character, CHARACTER_INFO[record.character].label), tick(match.gauge, `${GAUGE_LABEL[request.gauge]} ${Math.round(record[request.gauge])}/${READY_LEVEL}`)),
+                h('span', { class: 'companion__ticks' }, tick(match.wish, species.types.join(' / ')), tick(match.character, CHARACTER_INFO[record.character].label), request.gauge && tick(match.gauge, `${GAUGE_LABEL[request.gauge]} ${Math.round(record[request.gauge])}/${READY_LEVEL}`)),
               ),
-              stars(match.stars),
+              stars(match.stars, maxStarsOf(request)),
             ),
           ),
         ),
@@ -65,7 +65,7 @@ async function confirm(game: Game, request: RequestRecord, record: CreatureRecor
   const agreed = await confirmDialog({
     title: `Confier ${record.nickname} ?`,
     details: [
-      stars(count),
+      stars(count, maxStarsOf(request)),
       h('p', {}, `${record.nickname} partira pour toujours avec la famille ${request.family}. Elle vous écrira pour donner des nouvelles.`),
       record.variant && h('p', { class: 'farewell__shiny' }, `✨ Il est shiny : la famille donnera ${SHINY_BONUS} fois plus.`),
       isLast && h('p', {}, `C’est votre seul ${species.name}. Son espèce reste au Pokédex, et vous pourrez en rencontrer d’autres.`),
@@ -84,7 +84,7 @@ function celebrate(game: Game, record: CreatureRecord, { request, stars: count, 
     { class: 'dialog farewell', attrs: { 'aria-labelledby': 'farewell-title' } },
     h('h2', { id: 'farewell-title' }, 'Une belle adoption !'),
     h('div', { class: 'farewell__pair' }, familyPortrait(game, request.look, request.wealth, 96), h('span', { class: 'farewell__heart', attrs: { 'aria-hidden': 'true' } }, '♥'), speciesPortrait(game, game.speciesOf(record), record.variant, 96)),
-    stars(count),
+    stars(count, maxStarsOf(request)),
     h('p', {}, `La famille ${request.family} donne ${amount(donation)} pièces au centre.`),
     record.variant && h('p', { class: 'farewell__shiny' }, `✨ Don de shiny : ${SHINY_BONUS} fois plus !`),
     h('p', { class: 'farewell__reputation' }, `Réputation : +${reputation}${newLevel ? ` · Le centre passe au niveau ${newLevel} !` : ''}`),

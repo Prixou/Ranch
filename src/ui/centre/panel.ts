@@ -113,7 +113,7 @@ export class CentrePanel {
         { class: 'request__wishes', attrs: { 'aria-label': 'Ce qu’elle recherche' } },
         criterion(wished, ''),
         criterion(`Caractère ${label}`, characters.map((character) => CHARACTER_INFO[character].label).join(', ')),
-        criterion(`${GAUGE_LABEL[gauge]} bien remplie`.replace('Bonheur bien remplie', 'Bonheur bien rempli'), ''),
+        gauge && criterion(`${GAUGE_LABEL[gauge]} bien remplie`.replace('Bonheur bien remplie', 'Bonheur bien rempli'), game.sourcesOf(gauge).map((feature) => FEATURE_INFO[feature].short).join(', ')),
       ),
       h(
         'div',
@@ -155,7 +155,7 @@ export class CentrePanel {
               'li',
               { class: 'memory' },
               this.portrait(entry, 56),
-              h('div', {}, h('strong', {}, `${entry.variant ? '✨ ' : ''}${entry.nickname}`), h('p', { class: 'centre__next' }, `Famille ${entry.family}, le ${longDate(new Date(entry.confidedAt))}`), stars(entry.stars)),
+              h('div', {}, h('strong', {}, `${entry.variant ? '✨ ' : ''}${entry.nickname}`), h('p', { class: 'centre__next' }, `Famille ${entry.family}, le ${longDate(new Date(entry.confidedAt))}`), stars(entry.stars, entry.maxStars)),
               familyPortrait(this.game, entry.look, entry.wealth, 48),
             ),
           )

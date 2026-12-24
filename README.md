@@ -40,7 +40,7 @@ La Clairière est un centre d'adoption pour Pokémon. Au début, le ranch est vi
 
 1. **Explorer.** Partez en forêt et cliquez sur un Pokémon sauvage. Il propose un mini-jeu selon son caractère : une poursuite, un cache-cache ou une cueillette. Un Pokémon courant devient votre ami dès la première victoire ; un rare en demande trois. Après cinq amis d'une même espèce, vous la connaissez assez pour qu'**une baie** suffise, sans jouer. Certains ne sortent que la nuit. Le cache-cache se joue sur la carte du biome elle-même ; la poursuite demande un ami au ranch, et son sentier dépend du sauvage.
 2. **Préparer.** Trois jauges (bonheur, confiance, sociabilité) comptent pour les familles. Les moyens de les remplir s'obtiennent avec la réputation ; les caresses, elles, sont juste pour le plaisir.
-3. **Faire adopter.** Le tableau des adoptions montre trois familles. Plus le Pokémon leur ressemble, plus il vaut d'étoiles, et plus le don est généreux. Elles vous écrivent ensuite.
+3. **Faire adopter.** Le tableau des adoptions montre trois familles. Plus le Pokémon leur ressemble, plus il vaut d'étoiles, et plus le don est généreux. Elles ne demandent que des jauges que vous savez déjà remplir. Elles vous écrivent ensuite.
 4. **Grandir.** La réputation et les dons ouvrent de nouveaux terrains : 8 places, puis 16, 24 et 32. Le PC, lui, n'a pas de limite.
 
 Rien ne presse et rien n'est perdu : ni limite de temps au tableau, ni échec définitif. Le plan complet et la suite prévue sont dans [docs/PLAN.md](docs/PLAN.md).

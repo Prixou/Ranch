@@ -1,5 +1,5 @@
 import { Centre, type Adoption } from './centre/centre';
-import { newNature } from './centre/nature';
+import { GAUGE_SOURCES, newNature, READY_LEVEL } from './centre/nature';
 import { AudioManager } from './assets/audio';
 import { SpriteBank } from './assets/bank';
 import { AssetLoader } from './assets/loader';
@@ -7,7 +7,7 @@ import { EventBus } from './core/events';
 import type { GameEvents, ToastTone } from './core/gameEvents';
 import { chance, createUid, distance, pick } from './core/math';
 import { enumerate, plural } from './core/text';
-import { FEATURES, RARITIES, type BiomeDef, type CreatureLocation, type CreatureRecord, type DecorDef, type DecorRecord, type ExpansionDef, type Feature, type FoodDef, type GameContent, type Point, type Rarity, type SpeciesDef, type ToyDef, type WildRecord } from './core/types';
+import { FEATURES, GAUGES, RARITIES, type BiomeDef, type CreatureLocation, type CreatureRecord, type DecorDef, type DecorRecord, type ExpansionDef, type Feature, type FoodDef, type GameContent, type Gauge, type Point, type Rarity, type SpeciesDef, type ToyDef, type WildRecord } from './core/types';
 import { FEATURE_INFO } from './centre/reputation';
 import { loadContent } from './data/content';
 import { Diagnostics } from './data/diagnostics';
@@ -289,6 +289,16 @@ export class Game {
     this.save();
   }
 
+  /** Jauges qu'une famille peut demander : celles que l'on sait déjà remplir, ou qu'un Pokémon a déjà bien remplies. */
+  private get fillableGauges(): Gauge[] {
+    return GAUGES.filter((gauge) => this.sourcesOf(gauge).length > 0 || this.roster.all.some((record) => record[gauge] >= READY_LEVEL));
+  }
+
+  /** Ce que le joueur a déjà pour remplir une jauge. */
+  sourcesOf(gauge: Gauge): Feature[] {
+    return GAUGE_SOURCES[gauge].filter((feature) => this.has(feature));
+  }
+
   /** Les familles demandent surtout ce qui se trouve dans les biomes ouverts, parfois une espèce que le joueur possède déjà. */
   private fillBoard(): void {
     const wildlife = this.content.biomes.filter((biome) => this.isOpen(biome)).flatMap(({ species }) => species);
@@ -299,7 +309,7 @@ export class Game {
       const rarity: Rarity = luck < 0.65 ? 'common' : luck < 0.93 ? 'uncommon' : 'rare';
       const wild = pick(wildlife.filter((kind) => kind.rarity === rarity)) ?? pick(wildlife);
       return this.content.species.get(wild?.id ?? '');
-    });
+    }, this.fillableGauges);
   }
 
   // ── Créatures ──────────────────────────────────────────────────────────────
@@ -748,6 +758,7 @@ export class Game {
     this.centre.restore(save?.centre ?? null);
     // Ce qui était déjà obtenu n'est pas annoncé de nouveau.
     this.updateUnlocks();
+    this.centre.easeRequests(this.fillableGauges);
     this.fillBoard();
     this.applySettings();
     this.events.emit('rosterChanged', undefined);

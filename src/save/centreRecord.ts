@@ -29,7 +29,7 @@ export function readCentre(value: unknown, readRecord: (entry: JsonObject) => Cr
           wealth: oneOf(WEALTHS, entry.wealth),
           wish: { kind: wish.kind === 'species' ? ('species' as const) : ('type' as const), value: wish.value },
           temperament: oneOf(TEMPERAMENTS, entry.temperament),
-          gauge: oneOf(GAUGES, entry.gauge),
+          gauge: entry.gauge === null ? null : oneOf(GAUGES, entry.gauge),
           message: text(entry.message),
         },
       ];
@@ -47,6 +47,7 @@ export function readCentre(value: unknown, readRecord: (entry: JsonObject) => Cr
           look: whole(entry.look),
           wealth: oneOf(WEALTHS, entry.wealth),
           stars: whole(entry.stars, 1, 3),
+          maxStars: entry.maxStars === 2 ? 2 : 3,
           donation: whole(entry.donation),
           confidedAt: whole(entry.confidedAt, Date.now(), MAX_DATE),
           letters: whole(entry.letters, 0, 100),

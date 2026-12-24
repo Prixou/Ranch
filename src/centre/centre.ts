@@ -1,8 +1,8 @@
 import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { createUid, pick } from '../core/math';
-import { MEDALS, type CentreRecord, type ConfidedRecord, type CreatureRecord, type LetterRecord, type Medal, type MinigameId, type Rarity, type RequestRecord, type SpeciesDef, type WildGroup } from '../core/types';
-import { composeRequest, drawDonation, matchOf, reputationFor } from './families';
+import { MEDALS, type CentreRecord, type ConfidedRecord, type CreatureRecord, type Gauge, type LetterRecord, type Medal, type MinigameId, type Rarity, type RequestRecord, type SpeciesDef, type WildGroup } from '../core/types';
+import { composeRequest, drawDonation, easeRequest, matchOf, maxStarsOf, reputationFor } from './families';
 import { nextLetterAt, SCENES, writeLetter } from './letters';
 import { levelOf } from './reputation';
 
@@ -56,17 +56,22 @@ export class Centre {
 
   // ── Tableau ────────────────────────────────────────────────────────────────
 
-  /** Complète le tableau avec des envies que le joueur peut satisfaire : `drawSpecies` tire une espèce accessible. */
-  fillBoard(drawSpecies: () => SpeciesDef | undefined): void {
+  /** Complète le tableau avec des envies que le joueur peut satisfaire : `drawSpecies` tire une espèce accessible, `gauges` sont celles que l'on peut remplir. */
+  fillBoard(drawSpecies: () => SpeciesDef | undefined, gauges: readonly Gauge[]): void {
     for (let attempt = 0; this.requests.length < BOARD_SIZE && attempt < 40; attempt++) {
       const species = drawSpecies();
       if (!species) break;
-      const request = composeRequest(species, this.level, this.requests);
+      const request = composeRequest(species, this.level, this.requests, gauges);
       // Trois familles, trois envies différentes : on ne se résigne à un doublon qu'après beaucoup d'essais.
       if (attempt < 30 && this.requests.some(({ wish }) => wish.value === request.wish.value)) continue;
       this.requests.push(request);
     }
     this.changed();
+  }
+
+  /** Ramène les demandes d'une partie enregistrée à ce que l'on peut satisfaire. */
+  easeRequests(gauges: readonly Gauge[]): void {
+    for (const request of this.requests) easeRequest(request, gauges);
   }
 
   dismiss(id: string): void {
@@ -93,6 +98,7 @@ export class Centre {
       look: request.look,
       wealth: request.wealth,
       stars,
+      maxStars: maxStarsOf(request),
       donation,
       confidedAt: now,
       letters: 0,

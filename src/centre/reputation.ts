@@ -14,13 +14,13 @@ export function progressOf(points: number): { level: number; gained: number; nee
   return { level, gained: points - from, needed: to === undefined ? null : to - from };
 }
 
-/** Nom de chaque nouveauté dans le panneau, et message quand on l'obtient. */
-export const FEATURE_INFO: Record<Feature, { label: string; news: string }> = {
-  food: { label: 'Des baies à lancer', news: 'Des baies à lancer ! Elles rendent vos Pokémon plus heureux ; chacun en accepte quelques-unes par jour.' },
-  toy: { label: 'La balle', news: 'Voici la balle : lancez-la et vos Pokémon joueront avec.' },
-  decor: { label: 'Les décorations', news: 'L’outil Décorer est à vous : échangez vos baies contre des arbres, des bancs, des fleurs…' },
-  company: { label: 'Les liens entre Pokémon', news: 'Vos Pokémon se lient entre eux : leurs discussions les rendent plus sociables.' },
-  gifts: { label: 'Les cadeaux', news: 'Vos meilleurs amis vous apporteront parfois un cadeau.' },
+/** Nom de chaque nouveauté dans le panneau, nom court dans une liste, et message quand on l'obtient. */
+export const FEATURE_INFO: Record<Feature, { label: string; short: string; news: string }> = {
+  food: { label: 'Des baies à lancer', short: 'baies à lancer', news: 'Des baies à lancer ! Elles rendent vos Pokémon plus heureux ; chacun en accepte quelques-unes par jour.' },
+  toy: { label: 'La balle', short: 'balle', news: 'Voici la balle : lancez-la et vos Pokémon joueront avec.' },
+  decor: { label: 'Les décorations', short: 'décorations', news: 'L’outil Décorer est à vous : échangez vos baies contre des arbres, des bancs, des fleurs…' },
+  company: { label: 'Les liens entre Pokémon', short: 'compagnie', news: 'Vos Pokémon se lient entre eux : leurs discussions les rendent plus sociables.' },
+  gifts: { label: 'Les cadeaux', short: 'cadeaux', news: 'Vos meilleurs amis vous apporteront parfois un cadeau.' },
 };
 
 /** Étapes à venir, annoncées dans le panneau. `isReady` : déjà dans cette version du jeu. */

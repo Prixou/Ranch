@@ -1,5 +1,5 @@
 import { clamp, pick, randomBetween } from '../core/math';
-import { CHARACTERS, QUALITIES, type Character, type CreatureRecord, type Gauge, type MinigameId, type Qualities, type Temperament } from '../core/types';
+import { CHARACTERS, QUALITIES, type Character, type CreatureRecord, type Feature, type Gauge, type MinigameId, type Qualities, type Temperament } from '../core/types';
 
 interface CharacterInfo {
   label: string;
@@ -30,6 +30,12 @@ export const TEMPERAMENT_INFO: Record<Temperament, { label: string; characters: 
 };
 
 export const GAUGE_LABEL: Record<Gauge, string> = { happiness: 'Bonheur', friendship: 'Confiance', sociability: 'Sociabilité' };
+/** Ce qui remplit chaque jauge, dans l'ordre où on l'obtient (voir World.nurture et World.befriend). */
+export const GAUGE_SOURCES: Record<Gauge, readonly Feature[]> = {
+  happiness: ['food', 'toy', 'decor', 'company'],
+  friendship: ['toy', 'decor'],
+  sociability: ['toy', 'company'],
+};
 /** Jauge assez remplie pour rassurer une famille. */
 export const READY_LEVEL = 60;
 

@@ -121,6 +121,10 @@
   color: var(--paper-light);
 }
 
+.choice--expand .choice__price {
+  color: inherit;
+}
+
 .choice--expand:hover:not(:disabled) {
   --face: #d2476a;
 }
