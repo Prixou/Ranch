@@ -1,9 +1,9 @@
 import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
-import { createUid } from '../core/math';
+import { createUid, pick } from '../core/math';
 import { MEDALS, type CentreRecord, type ConfidedRecord, type CreatureRecord, type Gauge, type LetterRecord, type Medal, type MinigameId, type Rarity, type RequestRecord, type SpeciesDef, type WildGroup } from '../core/types';
 import { composeRequest, drawDonation, easeRequest, matchOf, maxStarsOf, reputationFor } from './families';
-import { nextLetterAt, writeLetter } from './letters';
+import { letterToWrite, nextLetterAt, postmanReturnsAt, writeLetter } from './letters';
 import { levelOf } from './reputation';
 
 /** Demandes affichées en même temps sur le tableau. */
@@ -145,11 +145,14 @@ export class Centre {
     this.changed();
   }
 
-  /** Une seule lettre à la fois, même après une longue absence : on les ouvre une par une. */
+  /** Une lettre reste un événement : une à la fois, jamais deux le même jour, et rien tant que la précédente n'est pas lue. */
   private receiveLetter(): void {
     const now = Date.now();
-    const sender = this.album.filter(({ nextLetterAt: due }) => due !== null && due <= now).sort((a, b) => a.nextLetterAt! - b.nextLetterAt!)[0];
+    const last = this.letters.at(-1);
+    if (this.unread > 0 || (last && now < postmanReturnsAt(last.sentAt))) return;
+    const sender = pick(this.album.filter(({ nextLetterAt: due }) => due !== null && due <= now));
     if (!sender) return;
+    sender.letters = letterToWrite(sender.letters, sender.confidedAt, now);
     const text = writeLetter(sender.letters, sender.character, sender.nickname, sender.family);
     sender.letters++;
     sender.nextLetterAt = nextLetterAt(sender.letters, now);

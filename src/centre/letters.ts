@@ -11,11 +11,20 @@ export type PhotoPlace =
 type Template = readonly [text: string, place: PhotoPlace];
 
 const MINUTE = 60_000;
-/** Attente avant chaque lettre, en minutes : la première rassure vite, les autres prennent leur temps. */
-const DELAYS: readonly (readonly [number, number])[] = [[2, 5], [25, 60], [180, 600], [1440, 4320]];
+const DAY = 1440 * MINUTE;
+/** Attente d’une famille avant chaque lettre, en minutes : la première rassure vite, les autres donnent des nouvelles de loin en loin (2 à 4 jours, 1 à 2 semaines, 3 à 4 semaines). */
+const DELAYS: readonly (readonly [number, number])[] = [[2, 5], [2880, 5760], [10080, 20160], [30240, 40320]];
+/** Passé ce délai, « le premier soir à la maison » n’est plus une nouvelle. */
+const FIRST_NEWS = 3 * DAY;
 export const LETTERS_PER_FAMILY = DELAYS.length;
 
 export const nextLetterAt = (sent: number, now: number): number | null => (DELAYS[sent] ? now + randomBetween(...DELAYS[sent]) * MINUTE : null);
+
+/** Le facteur ne passe qu’une fois tous les 1 à 2 jours, quel que soit le nombre de familles ; `last` : date de la dernière lettre. */
+export const postmanReturnsAt = (last: number): number => last + DAY * (1 + (last % 997) / 997);
+
+/** Lettre à écrire ensuite : une famille qui a attendu son tour trop longtemps ne raconte plus l’arrivée. */
+export const letterToWrite = (sent: number, confidedAt: number, now: number): number => (sent === 0 && now - confidedAt > FIRST_NEWS ? 1 : sent);
 
 const FIRST: readonly Template[] = [
   ['{nom} a visité toutes les pièces, puis s’est endormi au milieu du couloir. Il est déjà chez lui.', 'hall'],
