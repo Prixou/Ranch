@@ -485,6 +485,8 @@ export interface WildRecord {
   creature: CreatureRecord;
   /** Mini-jeux déjà gagnés avec lui. */
   wins: number;
+  /** Heure réelle à laquelle il changera de coin ; 0 dans les anciennes parties. */
+  leavesAt: number;
 }
 
 export interface WildGroup {

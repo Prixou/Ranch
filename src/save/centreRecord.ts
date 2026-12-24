@@ -64,7 +64,7 @@ export function readCentre(value: unknown, readRecord: (entry: JsonObject) => Cr
         if (!isObject(group)) return [];
         const wild = objects(group.wild).flatMap((entry) => {
           const creature = isObject(entry.creature) ? readRecord(entry.creature) : null;
-          return creature ? [{ creature, wins: whole(entry.wins, 0, 10) }] : [];
+          return creature ? [{ creature, wins: whole(entry.wins, 0, 10), leavesAt: whole(entry.leavesAt, 0, MAX_DATE) }] : [];
         });
         return [[id, { wild, metAt: whole(group.metAt, 0, MAX_DATE) }]];
       }),

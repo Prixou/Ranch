@@ -2,7 +2,7 @@ import type { SpriteBank } from '../assets/bank';
 import { CHARACTER_INFO, newNature } from '../centre/nature';
 import { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
-import { chance, createUid, distance, pick, randomBetween } from '../core/math';
+import { chance, createUid, distance, randomBetween } from '../core/math';
 import { CHARACTERS } from '../core/types';
 import type { BiomeDef, BiomeSpecies, CreatureRecord, GameContent, Medal, Point, Rarity, WildGroup, WildRecord } from '../core/types';
 import { contentOf } from '../data/biomes';
@@ -26,10 +26,13 @@ export const FULL_TRUST = 100;
 const NIGHT_BOOST = 2.5;
 /** Une place libre est reprise au bout de ce temps, que l'on soit là ou non : revenir sur ses pas ne fait venir personne. */
 const ARRIVAL_SECONDS: readonly [number, number] = [14, 30];
-/** De temps en temps, un Pokémon avec qui l'on n'a pas joué s'en va, et laisse sa place : un toutes les 3 minutes en moyenne. */
-const STAY_SECONDS = 180;
-/** Allées et venues rejouées au plus après une longue absence : bien assez pour que tout le monde ait changé. */
-const MAX_CATCH_UP = 100;
+const MINUTE = 60_000;
+/** Un Pokémon reste de 20 à 30 minutes, en temps réel, que l'on soit là ou non. */
+const STAY_MS: readonly [number, number] = [20 * MINUTE, 30 * MINUTE];
+/** Celui que l'on découvre en arrivant, ou avec qui l'on vient de jouer, ne part pas avant 5 minutes. */
+const GRACE_MS = 5 * MINUTE;
+/** Au-delà, une absence plus longue ne change plus rien : tout le monde s'est déjà renouvelé. */
+const MAX_CATCH_UP_MS = 120 * MINUTE;
 const ELBOW_ROOM = 70;
 
 /** Une sortie dans un biome : un petit monde à part, le temps de la promenade. */
@@ -100,11 +103,11 @@ export class Outing {
       if (!this.wasNight) this.sendToBed();
       this.nextArrival = Math.min(this.nextArrival, 2);
     }
-    if (chance(dt / STAY_SECONDS)) this.wanderOff();
+    this.sendAway();
     this.nextArrival -= dt;
     if (this.nextArrival > 0) return;
     this.nextArrival = randomBetween(...ARRIVAL_SECONDS);
-    if (this.world.actors.length < this.biome.population + (this.wasNight ? 2 : 0)) this.arrive(this.draw(), true);
+    if (this.world.actors.length < this.capacity) this.arrive(this.draw(), { isHidden: true });
   }
 
   render(): void {
@@ -130,6 +133,7 @@ export class Outing {
     const { creature } = encounter;
     const needed = WINS_NEEDED[this.rarityOf(creature.speciesId)];
     if (medal) encounter.wins++;
+    encounter.leavesAt = Math.max(encounter.leavesAt, Date.now() + GRACE_MS);
     creature.friendship = Math.min(FULL_TRUST, creature.friendship + (medal ? Math.ceil(FULL_TRUST / needed) : CONSOLATION));
     const actor = this.world.findActor(creature.uid);
     if (actor) this.world.emote(actor, medal ? 'heart' : 'music', medal ? 4 : 2);
@@ -149,7 +153,7 @@ export class Outing {
   awaitPlayer(kind: BiomeSpecies): string | null {
     const position = this.world.terrain.randomWalkable(this.biome.place.view, 20, 90);
     const character = CHARACTERS.find((name) => CHARACTER_INFO[name].game === 'berries');
-    const creature = this.arrive(kind, false, { variant: false, ...(position && { position }), ...newNature(character) });
+    const creature = this.arrive(kind, {}, { variant: false, ...(position && { position }), ...newNature(character) });
     this.guest = creature?.uid ?? null;
     return this.guest;
   }
@@ -168,35 +172,59 @@ export class Outing {
 
   // ── Peuplement ─────────────────────────────────────────────────────────────
 
-  /** À la première visite, tout le monde est tiré au sort ; ensuite on retrouve les mêmes, moins quelques départs selon le temps passé. */
+  /** À la première visite, tout le monde est tiré au sort ; ensuite on retrouve les mêmes, sauf ceux dont l'heure de partir est passée. */
   private settle(group: WildGroup | undefined): void {
-    for (const encounter of group?.wild ?? []) {
-      const { creature } = encounter;
-      const kind = this.biome.species.find(({ id }) => id === creature.speciesId);
-      // Celui avec qui l'on a commencé à jouer attend toujours, même s'il ne se montre que la nuit.
-      if (!kind || (!this.isAround(kind) && creature.friendship === 0)) continue;
-      this.wild.push(encounter);
-      if (this.isAround(kind)) this.show(creature);
-    }
-    const missing = this.biome.population - this.world.actors.length;
+    const now = Date.now();
     if (!group) {
-      for (let i = 0; i < missing; i++) this.arrive(this.draw());
+      // Ils ne sont pas tous arrivés à l'instant : leurs départs s'étalent.
+      for (let i = 0; i < this.biome.population; i++) this.arrive(this.draw(), { leavesAt: now + Math.max(GRACE_MS, Math.random() * STAY_MS[1]) });
       return;
     }
-    const seconds = Math.max(0, Date.now() - group.metAt) / 1000;
-    // L'arrondi au hasard garde le même rythme, même en repassant toutes les dix secondes.
-    const happened = (every: number, atMost: number): number => Math.min(atMost, Math.floor(seconds / every + Math.random()));
-    for (let i = happened((ARRIVAL_SECONDS[0] + ARRIVAL_SECONDS[1]) / 2, missing); i > 0; i--) this.arrive(this.draw());
-    for (let i = happened(STAY_SECONDS, MAX_CATCH_UP); i > 0; i--) if (this.wanderOff(false)) this.arrive(this.draw());
+    /** Moment où chaque place s'est libérée. */
+    const freedAt: number[] = [];
+    for (const encounter of group.wild) {
+      const { creature } = encounter;
+      const kind = this.biome.species.find(({ id }) => id === creature.speciesId);
+      // Avant que chacun ait son heure de départ : on en tire une.
+      encounter.leavesAt ||= group.metAt + Math.random() * STAY_MS[1];
+      if (encounter.leavesAt <= now) freedAt.push(Math.max(encounter.leavesAt, group.metAt));
+      // Celui avec qui l'on a commencé à jouer reste dans le coin, même s'il ne se montre que la nuit.
+      else if (kind && (this.isAround(kind) || creature.friendship > 0)) {
+        this.wild.push(encounter);
+        if (this.isAround(kind)) this.show(creature);
+      }
+    }
+    const free = Math.max(0, this.capacity - this.world.actors.length);
+    while (freedAt.length < free) freedAt.push(group.metAt);
+    for (const since of freedAt.slice(0, free)) {
+      const leavesAt = this.replay(since, now);
+      if (leavesAt !== null) this.arrive(this.draw(), { leavesAt: Math.max(leavesAt, now + GRACE_MS) });
+    }
   }
 
-  /** Un Pokémon avec qui l'on n'a pas joué change de coin ; `isDiscreet` : hors de la vue du joueur. */
-  private wanderOff(isDiscreet = true): boolean {
+  /** Ce qu'est devenue une place libre depuis `since` : heure de départ de celui qui l'occupe, ou `null` si elle est encore vide. */
+  private replay(since: number, now: number): number | null {
+    let time = Math.max(since, now - MAX_CATCH_UP_MS);
+    while (time <= now) {
+      time += randomBetween(...ARRIVAL_SECONDS) * 1000;
+      if (time > now) return null;
+      time += randomBetween(...STAY_MS);
+    }
+    return time;
+  }
+
+  /** Ceux dont l'heure est venue changent de coin, hors de la vue du joueur. */
+  private sendAway(): void {
     const view = this.renderer.camera.visibleArea();
     const isSeen = ({ x, y }: Point): boolean => x > view.x - 40 && x < view.x + view.width + 40 && y > view.y - 40 && y < view.y + view.height + 60;
-    const restless = pick(this.world.actors.filter((actor) => actor.record.friendship === 0 && actor.uid !== this.guest && !(isDiscreet && isSeen(actor))));
-    if (restless) this.leave(restless.uid);
-    return restless !== undefined;
+    for (const { creature, leavesAt } of [...this.wild]) {
+      const actor = this.world.findActor(creature.uid);
+      if (leavesAt <= Date.now() && creature.uid !== this.guest && !(actor && isSeen(actor))) this.leave(creature.uid);
+    }
+  }
+
+  private get capacity(): number {
+    return this.biome.population + (this.wasNight ? 2 : 0);
   }
 
   private isAround({ isNocturnal }: BiomeSpecies): boolean {
@@ -221,7 +249,7 @@ export class Outing {
     return this.world.sky.appeal(this.content.species.get(speciesId)!);
   }
 
-  private arrive(kind: BiomeSpecies | undefined, isHidden = false, traits: Partial<CreatureRecord> = {}): CreatureRecord | null {
+  private arrive(kind: BiomeSpecies | undefined, { isHidden = false, leavesAt = Date.now() + randomBetween(...STAY_MS) }: { isHidden?: boolean; leavesAt?: number } = {}, traits: Partial<CreatureRecord> = {}): CreatureRecord | null {
     const species = kind && this.content.species.get(kind.id);
     if (!species) return null;
     const variant = chance(this.shinyOdds(species));
@@ -239,7 +267,7 @@ export class Outing {
       adoptedAt: Date.now(),
       ...traits,
     };
-    this.wild.push({ creature, wins: 0 });
+    this.wild.push({ creature, wins: 0, leavesAt });
     this.show(creature);
     return creature;
   }

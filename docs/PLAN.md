@@ -37,7 +37,7 @@ L'outil Photo range les clichés dans un **album**, gardé par le navigateur (10
 
 Le bronze suffit. L'or rapporte quelques pièces. Une défaite rapproche quand même un peu.
 
-**La forêt garde ses habitants** : on retrouve les mêmes Pokémon à chaque visite, même après avoir quitté le jeu. Seul le temps réel les renouvelle, un par un et au même rythme que l'on soit là ou non : environ un départ toutes les 3 minutes parmi ceux avec qui l'on n'a pas joué, et une place libre reprise en une vingtaine de secondes. Ceux de la nuit rentrent au matin ; un ami commencé attend toujours. Réglages dans `src/outing/outing.ts`.
+**La forêt garde ses habitants** : on retrouve les mêmes Pokémon à chaque visite, même après avoir quitté le jeu. Seul le temps réel les renouvelle : chacun reste **de 20 à 30 minutes**, que l'on soit là ou non, puis un autre prend sa place en une vingtaine de secondes ; après une heure, tous sont nouveaux. Celui que l'on découvre en arrivant reste au moins 5 minutes, et ressortir puis revenir ne relance pas ce délai. Jouer avec lui garantit aussi 5 minutes de plus ; ensuite il part comme les autres, même si l'amitié était commencée. Personne ne disparaît sous les yeux du joueur. Ceux de la nuit rentrent au matin. Réglages dans `src/outing/outing.ts`.
 
 **Espèces bien connues** : le Pokédex compte les amis sauvages de chaque espèce. Après 5 amis de la même espèce, le joueur peut tendre **une baie** au lieu de jouer, quelle que soit sa rareté (sauf légendaire). Jouer reste possible, pour les médailles et les baies. Réglages : `FAMILIAR_AFTER` et `LURE_PRICE`.
 
