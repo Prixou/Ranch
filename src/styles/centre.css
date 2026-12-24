@@ -545,9 +545,8 @@
 .play__film {
   justify-self: center;
   aspect-ratio: 220 / 230;
-  height: clamp(170px, 40vh, 345px);
-  border: 3px solid var(--outline, #2b1b36);
-  image-rendering: pixelated;
+  height: clamp(170px, 42vh, 380px);
+  border: 3px solid #2b1b36;
 }
 
 .play__small {

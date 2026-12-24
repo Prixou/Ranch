@@ -111,7 +111,7 @@ export class Search {
         if (this.news) return this.news;
         return this.hideout && this.isInView(this.hideout, ARRIVAL_MARGIN) ? 'Tout près ! Guettez ce qui bouge' : 'Suivez ses traces !';
       case 'fleeing':
-        return 'Touchez-le avant qu’il ne se cache !';
+        return 'Touchez-le avant qu’il ne se cache !';
       case 'caught':
         return 'Attrapé !';
       case 'over':

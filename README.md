@@ -142,4 +142,4 @@ src/
 
 ## Crédits
 
-Les dessins et les sons fournis sont originaux et produits par le script du projet. Les deux polices, [Jersey 10](https://github.com/scfried/soft-type-jersey) et [Nunito](https://github.com/googlefonts/nunito), sont distribuées sous licence SIL Open Font License 1.1.
+Les dessins et les sons fournis sont originaux et produits par le script du projet. Seule exception : les trois vidéos `public/assets/ui/demo_*.webp` montrent des parties où l'on voit des Pokémon, d'après [SpriteCollab](https://github.com/PMDCollab/SpriteCollab) (CC BY-NC 4.0). Les deux polices, [Jersey 10](https://github.com/scfried/soft-type-jersey) et [Nunito](https://github.com/googlefonts/nunito), sont distribuées sous licence SIL Open Font License 1.1.

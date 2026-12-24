@@ -2,13 +2,13 @@
  * Filme une partie de chaque mini-jeu pour l'écran « Comment jouer » :
  *   npm run dev -- --port 4310   puis   node scripts/record-demos.mjs [hide|race|berries]
  * À relancer quand un mini-jeu change d'allure. Demande Playwright et ffmpeg.
- * Les acteurs sont les créatures originales du projet, jamais des images de Pokémon.
+ * Là où GitHub est bloqué : RANCH_PACKS=dossier des paquets de scripts/pack-sprites.py, et `--mode page` pour Vite.
  */
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const URL_PAGE = process.env.RANCH_URL ?? 'http://localhost:4310/';
@@ -18,14 +18,9 @@ const FPS = 12.5;
 const MAX_SECONDS = 16;
 const GAMES = process.argv[2] ? [process.argv[2]] : ['hide', 'race', 'berries'];
 
-const sheet = (file, size, rowOrder, frameCount, fps) => ({ file, mode: 'grid_4dir', frameWidth: size, frameHeight: size, frameCount, fps, rowOrder });
-const FOX = ['down', 'left', 'right', 'up'];
-const CHICK = ['down', 'right', 'up', 'left'];
-const actor = (id, animations) => ({ id, name: id, types: ['Normal'], rarity: 'common', category: 'Démo', description: '', speed: 50, scale: 1, hitboxRadius: 12, shadowRadius: 10, animations });
-const ACTORS = [
-  actor('renard_pixel', { idle: sheet('idle.png', 40, FOX, 4, 5), walk: sheet('walk.png', 40, FOX, 4, 10) }),
-  actor('poussin_soleil', { idle: sheet('idle.png', 24, CHICK, 2, 4), walk: sheet('walk.png', 24, CHICK, 4, 10) }),
-];
+/** Qui joue : le sauvage, et l'ami qui court pour la poursuite. */
+const WILD = { hide: 'pokemon_0133', race: 'pokemon_0133', berries: 'pokemon_0010' };
+const FRIEND = 'pokemon_0025';
 
 /** Dans la page : le temps n'avance qu'à la demande, pour un film régulier. */
 function holdTime() {
@@ -43,10 +38,10 @@ function holdTime() {
 }
 
 /** Dans la page : prépare la partie. */
-async function prepare(id) {
+async function prepare({ id, friend }) {
   const { ranch } = window;
   ranch.changeSettings({ learnedGames: ['hide', 'race', 'berries'], sandbox: true });
-  ranch.adopt('poussin_soleil', false);
+  ranch.adopt(friend, false);
   ranch.changeSettings({ sandbox: false });
   ranch.explore(ranch.content.biomes[0]);
   const { outing } = ranch;
@@ -79,13 +74,11 @@ function film({ id, width, height, zoom, milliseconds }) {
     state.y += (y - state.y) * ease;
   };
   const touch = () => (state.tap = 0);
-  let canvas;
   let isDone = false;
 
   if (id === 'hide') {
     const { outing } = ranch;
     const { search, renderer } = outing;
-    canvas = renderer.canvas;
     if (!search) return null;
     const { camera } = renderer;
     const onScreen = (point) => {
@@ -137,7 +130,6 @@ function film({ id, width, height, zoom, milliseconds }) {
     } else isDone = search.phaseTime > 1.3;
   } else {
     const game = window.minigame;
-    canvas = document.querySelector('.play__canvas');
     if (!game) return 'skip';
     const middle = width / 2;
     if (id === 'berries') {
@@ -145,7 +137,7 @@ function film({ id, width, height, zoom, milliseconds }) {
       const cone = game.fruits.find(({ berry, state: at, delay, y }) => !berry && at !== 'gone' && delay <= 0 && y > 90);
       let target = next ? middle + next.x : state.x;
       if (cone && Math.abs(middle + cone.x - target) < 26) target += target > middle + cone.x ? 26 : -26;
-      glide(target, height - 14, 0.34);
+      glide(target, height - 18, 0.34);
       game.move({ x: state.x, y: state.y });
       isDone = state.time > 10;
     } else {
@@ -157,7 +149,7 @@ function film({ id, width, height, zoom, milliseconds }) {
       const blocked = [0, 1, 2].map((lane) => game.obstacles.some((other) => !other.isHit && other.lane === lane && other.d > friend.d - 5 && other.d < friend.d + 100));
       let lane = game.gap < 130 ? wild.lane : friend.lane;
       if (blocked[lane]) lane = [0, 1, 2].filter((other) => !blocked[other]).sort((a, b) => Math.abs(a - friend.lane) - Math.abs(b - friend.lane))[0] ?? friend.lane;
-      glide(middle + (lane - 1) * 46, height - 18, 0.4);
+      glide(middle + (lane - 1) * 46, height - 34, 0.4);
       game.move({ x: state.x, y: state.y });
       if (state.time > 6 && game.isAligned && game.gap <= game.reach && state.wait <= 0 && game.endedAt === null) {
         touch();
@@ -171,29 +163,38 @@ function film({ id, width, height, zoom, milliseconds }) {
   window.step(milliseconds / 2);
   window.step(milliseconds / 2);
 
-  const frame = (window.frame ??= Object.assign(document.createElement('canvas'), { width, height }));
-  const context = frame.getContext('2d');
-  context.imageSmoothingEnabled = false;
-  context.drawImage(canvas, 0, 0, width * zoom, height * zoom, 0, 0, width, height);
-  const [x, y] = [Math.round(state.x), Math.round(state.y)];
-  if (state.tap < 0.45) {
-    context.lineWidth = 2;
-    for (const [color, grow] of [['#2b1b36', 2], ['#ffe873', 0]]) {
-      context.strokeStyle = color;
-      context.beginPath();
-      context.arc(x, y, 7 + state.tap * 30 + grow, 0, Math.PI * 2);
-      context.stroke();
-    }
-  }
-  // Flèche de souris, plus petite quand elle appuie.
-  const isPressed = state.isHolding || state.tap < 0.16;
+  drawPointer(state, zoom);
+  return { isDone };
+}
+
+/** Dans la page : la flèche de la souris, par-dessus tout, jaune et cerclée quand elle appuie. */
+function pointer() {
+  const canvas = Object.assign(document.createElement('canvas'), { width: innerWidth, height: innerHeight, popover: 'manual' });
+  canvas.style.cssText = 'position:fixed;inset:0;margin:0;padding:0;border:0;width:100%;height:100%;background:none;pointer-events:none';
+  document.body.append(canvas);
+  const context = canvas.getContext('2d');
   const arrow = ['#', '##', '#o#', '#oo#', '#ooo#', '#oooo#', '#ooooo#', '#oooooo#', '#ooooooo#', '#oooo####', '#o##oo#', '##  #oo#', '#   #oo#', '     ##'];
-  arrow.forEach((row, j) => [...row].forEach((pixel, i) => {
-    if (pixel === ' ') return;
-    context.fillStyle = pixel === '#' ? '#2b1b36' : isPressed ? '#ffe873' : '#fffdf5';
-    context.fillRect(x + i * 2, y + j * 2, 2, 2);
-  }));
-  return { image: frame.toDataURL('image/png').split(',')[1], isDone };
+  window.drawPointer = (state, zoom) => {
+    // Rouvrir la couche la garde au-dessus d'une fenêtre ouverte entre-temps.
+    if (canvas.matches(':popover-open')) canvas.hidePopover();
+    canvas.showPopover();
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    const [x, y] = [Math.round(state.x * zoom), Math.round(state.y * zoom)];
+    if (state.tap < 0.45) {
+      for (const [color, width] of [['#2b1b36', 10], ['#ffe873', 5]]) {
+        Object.assign(context, { strokeStyle: color, lineWidth: width });
+        context.beginPath();
+        context.arc(x, y, 14 + state.tap * 60, 0, Math.PI * 2);
+        context.stroke();
+      }
+    }
+    const isPressed = state.isHolding || state.tap < 0.16;
+    arrow.forEach((row, j) => [...row].forEach((pixel, i) => {
+      if (pixel === ' ') return;
+      context.fillStyle = pixel === '#' ? '#2b1b36' : isPressed ? '#ffe873' : '#fffdf5';
+      context.fillRect(x + i * 3, y + j * 3, 3, 3);
+    }));
+  };
 }
 
 const browser = await chromium.launch();
@@ -202,21 +203,20 @@ await Promise.all(GAMES.map(async (id) => {
   page.on('pageerror', (error) => console.log(id, error.message));
   await page.addInitScript(holdTime);
   await page.addInitScript(`{ let seed = ${{ hide: 11, race: 5, berries: 3 }[id]}; Math.random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }`);
-  await page.route('**/data/creatures.json*', async (route) => {
-    const json = await (await route.fetch()).json();
-    json.creatures.push(...ACTORS);
-    await route.fulfill({ json });
-  });
+  if (process.env.RANCH_PACKS) await page.route('**/packs/*.json*', (route) => route.fulfill({ path: join(process.env.RANCH_PACKS, basename(new URL(route.request().url()).pathname)), contentType: 'application/json' }));
   await page.route('**/data/biome_forest.json*', async (route) => {
     const json = await (await route.fetch()).json();
-    json.species = [{ id: 'renard_pixel', rarity: 'common' }];
+    json.species = [{ id: WILD[id], rarity: 'common' }];
     await route.fulfill({ json });
   });
   await page.goto(URL_PAGE);
   await page.waitForFunction(() => window.ranch?.roster);
   await page.getByText('Passer le tuto').click();
   await page.waitForTimeout(1200);
-  await page.evaluate(prepare, id);
+  await page.evaluate(pointer);
+  await page.evaluate(prepare, { id, friend: FRIEND });
+  // Les messages du ranch s'effacent avant de tourner.
+  await page.addStyleTag({ content: '.toasts { display: none !important; }' });
   await page.getByRole('button', { name: 'Jouer', exact: true }).click();
   await page.waitForTimeout(500);
   if (id === 'hide') await page.evaluate((zoom) => window.ranch.outing.renderer.camera.zoomTo(zoom), ZOOM);
@@ -229,11 +229,11 @@ await Promise.all(GAMES.map(async (id) => {
       await page.waitForTimeout(30);
       continue;
     }
-    writeFileSync(join(folder, `${String(count++).padStart(4, '0')}.png`), Buffer.from(shot.image, 'base64'));
+    await page.screenshot({ path: join(folder, `${String(count++).padStart(4, '0')}.png`) });
     if (shot.isDone) break;
   }
   const output = `public/assets/ui/demo_${id}.webp`;
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', join(folder, '%04d.png'), '-c:v', 'libwebp_anim', '-quality', '50', '-compression_level', '6', '-loop', '0', output]);
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', join(folder, '%04d.png'), '-c:v', 'libwebp_anim', '-quality', '45', '-compression_level', '6', '-loop', '0', output]);
   rmSync(folder, { recursive: true });
   console.log(id, `${(count / FPS).toFixed(1)} s`, output);
 }));
