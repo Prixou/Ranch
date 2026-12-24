@@ -16,7 +16,10 @@ export const describeWish = (game: MinigameId): string => `veut ${MINIGAME_INFO[
 export function describeNeed({ world }: Game, record: CreatureRecord): string {
   if (record.location === 'reserve') return 'n’a besoin de rien';
   if (record.energy < 0.25) return 'tombe de sommeil';
-  if (!world.unlocked.has('food')) return 'en pleine forme';
+  if (!world.unlocked.has('food')) {
+    if (!world.unlocked.has('toy')) return 'en pleine forme';
+    return world.playsLeft(record) > 0 ? 'a envie de jouer à la balle' : 'a assez joué à la balle pour aujourd’hui';
+  }
   const left = world.treatsLeft(record);
   return left > 0 ? `encore ${plural(left, 'gourmandise')} aujourd’hui` : 'assez de gourmandises pour aujourd’hui';
 }

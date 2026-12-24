@@ -20,8 +20,7 @@ export const play: Behaviour = {
     const toy = world.findToy(mind.targetId);
     if (!toy) return 'idle';
     if (mind.time > mind.duration) {
-      world.befriend(self, 1);
-      world.emote(self, 'heart', 2);
+      world.playEnded(self);
       return 'happy';
     }
     if (toy.isHeld) {

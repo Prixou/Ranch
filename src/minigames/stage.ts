@@ -172,11 +172,11 @@ export class Stage {
     context.restore();
   }
 
-  /** Décor ou objet posé en (x, y), au milieu de sa base. `sink` : pixels du bas de l'image enfoncés dans le sol. */
-  item(def: ItemDef | undefined, x: number, y: number, { sink = 0, ...placement }: Placement & { sink?: number } = {}): Rect {
+  /** Décor ou objet posé en (x, y), au milieu de sa base. `sink` : pixels du bas de l'image enfoncés dans le sol ; `cell` : case de sa planche. */
+  item(def: ItemDef | undefined, x: number, y: number, { sink = 0, cell = 0, ...placement }: Placement & { sink?: number; cell?: number } = {}): Rect {
     if (!def) return { x, y, width: 0, height: 0 };
     const sheet = this.sprites.item(def);
-    const frame = sheet.frameRect(0, 'down');
+    const frame = sheet.frameRect(cell, 'down');
     return this.stamp(sheet.image, { ...frame, height: Math.max(1, frame.height - Math.round(sink)) }, x, y, { ...placement, scale: def.scale * (placement.scale ?? 1) });
   }
 

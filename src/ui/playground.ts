@@ -1,5 +1,5 @@
 import { CHARACTER_INFO, GAUGE_LABEL, QUALITY_LABEL, READY_LEVEL } from '../centre/nature';
-import type { CreatureRecord, Medal, MinigameId, Rarity, SpeciesDef, WildRecord } from '../core/types';
+import type { Character, CreatureRecord, Medal, MinigameId, Rarity, SpeciesDef, WildRecord } from '../core/types';
 import { LURE_PRICE, type Game } from '../game';
 import { plural } from '../core/text';
 import { startMinigame } from '../minigames/catalogue';
@@ -81,7 +81,10 @@ export class Playground {
         this.steering = [...(isDown ? [direction] : []), ...this.steering.filter((other) => other !== direction)] as (-1 | 1)[];
         this.minigame.steer?.(this.steering[0] ?? 0);
       }
-      else if (isDown && !event.repeat && ['Space', 'ArrowUp'].includes(event.code) && this.minigame && this.stage) this.minigame.press({ x: this.stage.width / 2, y: this.stage.height / 2 });
+      else if (isDown && !event.repeat && ['Space', 'ArrowUp'].includes(event.code) && this.minigame && this.stage) {
+        if (this.minigame.strike) this.minigame.strike();
+        else this.minigame.press({ x: this.stage.width / 2, y: this.stage.height / 2 });
+      }
       else return;
       event.preventDefault();
     };
@@ -147,9 +150,15 @@ export class Playground {
 
   /** Sans ami au ranch, impossible de courir : le sauvage propose autre chose, toujours la même chose. */
   private gameFor({ character, uid }: CreatureRecord): MinigameId {
-    const { game } = CHARACTER_INFO[character];
+    const game = this.favoriteOf(character);
     if (!MINIGAME_INFO[game].friend || this.game.roster.in('active').length > 0) return game;
     return uid.charCodeAt(uid.length - 1) % 2 === 0 ? 'hide' : 'berries';
+  }
+
+  /** Le jeu de son caractère, ou celui qu'il propose en attendant que le sien soit débloqué. */
+  private favoriteOf(character: Character): MinigameId {
+    const { game, waits } = CHARACTER_INFO[character];
+    return waits && !this.game.has(waits.feature) ? waits.game : game;
   }
 
   private showIntro(): void {
@@ -171,7 +180,7 @@ export class Playground {
       h('p', {}, `${goal} `, this.helpButton(() => this.showIntro())),
       friend && h('p', { class: 'play__small' }, describeChase(species, creature.character)),
       friend && this.friendPicker(),
-      gameId !== CHARACTER_INFO[creature.character].game && h('p', { class: 'play__small' }, 'Il aurait aimé être poursuivi : revenez avec un ami au ranch.'),
+      gameId !== this.favoriteOf(creature.character) && h('p', { class: 'play__small' }, 'Il aurait aimé être poursuivi : revenez avec un ami au ranch.'),
       best && h('p', { class: 'play__small' }, `Votre record : ${MEDAL_LABEL[best].toLocaleLowerCase('fr')}`),
       this.acquaintance(species),
       isFull && h('p', { class: 'play__warning' }, `Votre ranch est complet (${game.activeLimit} places). Confiez d’abord un Pokémon à une famille, dans Adoptions, puis revenez le voir.`),

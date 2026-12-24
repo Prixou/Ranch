@@ -437,9 +437,25 @@ export class World {
     toy.vy = Math.sin(angle) * strength;
     toy.vz = randomBetween(150, 240);
     toy.idleFor = 0;
-    if (chance(0.4)) this.befriend(actor, 0.5);
-    this.nurture(actor, { happiness: 0.6, sociability: 0.4 });
     this.playSound('drop', 1.6, 0.5);
+  }
+
+  /** Parties de balle qui rapprocheront encore cette créature du joueur aujourd'hui. */
+  playsLeft({ plays }: CreatureRecord): number {
+    return Math.max(0, this.content.ranch.limits.playsPerDay - (plays?.day === this.clock.day ? plays.count : 0));
+  }
+
+  /** Fin d'une partie de balle : les premières de la journée remplissent les trois jauges, ensuite on joue pour le plaisir. */
+  playEnded(actor: Actor): void {
+    const { record, visit } = actor;
+    const left = this.playsLeft(record);
+    this.emote(actor, 'heart', !visit && left > 0 ? 3 : 1);
+    if (visit) this.befriend(actor, 1);
+    else if (left > 0) {
+      record.plays = { day: this.clock.day, count: this.content.ranch.limits.playsPerDay - left + 1 };
+      this.befriend(actor, 2);
+      this.nurture(actor, { happiness: 3, sociability: 3 });
+    }
   }
 
   /** Change ce que le joueur a obtenu ; un objet dont l'outil n'est plus là ne traîne pas dans le ranch. */

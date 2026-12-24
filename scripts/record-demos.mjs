@@ -1,6 +1,6 @@
 /**
  * Filme une partie de chaque mini-jeu pour l'écran « Comment jouer » :
- *   npm run dev -- --port 4310   puis   node scripts/record-demos.mjs [hide|race|berries|vine]
+ *   npm run dev -- --port 4310   puis   node scripts/record-demos.mjs [hide|race|berries|ball|vine]
  * À relancer quand un mini-jeu change d'allure. Demande Playwright et ffmpeg.
  * Là où GitHub est bloqué : RANCH_PACKS=dossier des paquets de scripts/pack-sprites.py, et `--mode page` pour Vite.
  */
@@ -16,10 +16,10 @@ const [WIDTH, HEIGHT] = [220, 230];
 const ZOOM = 2;
 const FPS = 12.5;
 const MAX_SECONDS = 18;
-const GAMES = process.argv[2] ? [process.argv[2]] : ['hide', 'race', 'berries', 'vine'];
+const GAMES = process.argv[2] ? [process.argv[2]] : ['hide', 'race', 'berries', 'ball', 'vine'];
 
 /** Qui joue : le sauvage, et l'ami qui court pour la poursuite. */
-const WILD = { hide: 'pokemon_0133', race: 'pokemon_0133', berries: 'pokemon_0010', vine: 'pokemon_0010' };
+const WILD = { hide: 'pokemon_0133', race: 'pokemon_0133', berries: 'pokemon_0010', ball: 'pokemon_0133', vine: 'pokemon_0010' };
 const FRIEND = 'pokemon_0025';
 
 /** Dans la page : le temps n'avance qu'à la demande, pour un film régulier. */
@@ -40,20 +40,20 @@ function holdTime() {
 /** Dans la page : prépare la partie. */
 async function prepare({ id, friend }) {
   const { ranch } = window;
-  ranch.changeSettings({ learnedGames: ['hide', 'race', 'berries', 'vine'], sandbox: true });
+  ranch.changeSettings({ learnedGames: ['hide', 'race', 'berries', 'ball', 'vine'], sandbox: true });
   ranch.adopt(friend, false);
   ranch.changeSettings({ sandbox: false });
-  // Au niveau 2, le grand arbre et ses lianes sont là.
-  if (id === 'vine') ranch.centre.reputation = 12;
+  // Le niveau 2 apporte la balle, le grand arbre et ses lianes.
+  if (id === 'vine' || id === 'ball') ranch.centre.reputation = 12;
   ranch.explore(ranch.content.biomes[0]);
   const { outing } = ranch;
   const encounter = outing.wild[0];
   for (const { creature } of outing.wild.slice(1)) outing.leave(creature.uid);
-  Object.assign(encounter.creature, { character: { race: 'fast', hide: 'shy', berries: 'greedy', vine: 'playful' }[id], variant: false });
-  const file = { race: 'chase', berries: 'berries', vine: 'vine' }[id];
+  Object.assign(encounter.creature, { character: { race: 'fast', hide: 'shy', berries: 'greedy', ball: 'playful', vine: 'playful' }[id], variant: false });
+  const file = { race: 'chase', berries: 'berries', ball: 'ball', vine: 'vine' }[id];
   if (file) {
     const module = await import(`/src/minigames/${file}.ts`);
-    const { prototype } = module.Chase ?? module.BerryCatch ?? module.VineSwing;
+    const { prototype } = module.Chase ?? module.BerryCatch ?? module.BallRally ?? module.VineSwing;
     const { update } = prototype;
     prototype.update = function (dt) {
       window.minigame = this;
@@ -157,6 +157,19 @@ function film({ id, width, height, zoom, milliseconds }) {
         game.press();
       }
       isDone = game.best >= 8 && game.phaseTime > 0.3;
+    } else if (id === 'ball') {
+      const { x, y } = game.contact;
+      const left = game.flight - game.phaseTime;
+      // La cinquième balle est touchée trop tard : on voit ce que cela coûte.
+      const isLate = game.returns === 4 && game.balls === 3;
+      if (game.phase === 'coming') glide(x, y, isLate ? 0.05 : 0.32);
+      game.move({ x: state.x, y: state.y });
+      if (game.phase === 'coming' && !isLate && state.wait <= 0 && left < (game.returns % 3 === 1 ? 0.12 : 0.05)) {
+        Object.assign(state, { x, y, wait: 0.4 });
+        touch();
+        game.press({ x, y });
+      }
+      isDone = state.time > 14 && game.phase === 'going' && game.phaseTime > 0.3;
     } else if (id === 'berries') {
       const next = game.fruits.filter(({ berry, state: at, delay }) => berry && at !== 'gone' && at !== 'bouncing' && delay <= 0).sort((a, b) => b.y - a.y)[0];
       const cone = game.fruits.find(({ berry, state: at, delay, y }) => !berry && at !== 'gone' && delay <= 0 && y > 90);
@@ -227,7 +240,7 @@ await Promise.all(GAMES.map(async (id) => {
   const page = await browser.newPage({ viewport: { width: WIDTH * ZOOM, height: HEIGHT * ZOOM } });
   page.on('pageerror', (error) => console.log(id, error.message));
   await page.addInitScript(holdTime);
-  await page.addInitScript(`{ let seed = ${{ hide: 11, race: 5, berries: 3, vine: 8 }[id]}; Math.random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }`);
+  await page.addInitScript(`{ let seed = ${{ hide: 11, race: 5, berries: 3, ball: 4, vine: 8 }[id]}; Math.random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }`);
   if (process.env.RANCH_PACKS) await page.route('**/packs/*.json*', (route) => route.fulfill({ path: join(process.env.RANCH_PACKS, basename(new URL(route.request().url()).pathname)), contentType: 'application/json' }));
   await page.route('**/data/biome_forest.json*', async (route) => {
     const json = await (await route.fetch()).json();

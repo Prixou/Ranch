@@ -45,8 +45,10 @@ export interface Minigame {
   move?(point: Point): void;
   /** Le doigt ou le bouton se relève. */
   release?(): void;
-  /** Flèches et espace, pour jouer au clavier. */
+  /** Flèches, pour jouer au clavier. */
   steer?(direction: -1 | 0 | 1): void;
+  /** Espace, dans un jeu où l'on vise ; sinon, il vaut un appui au milieu de l'écran. */
+  strike?(): void;
 }
 
 export interface MinigameInfo {
@@ -77,6 +79,12 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
     title: 'Baie perchée',
     goal: 'Attrapez un maximum de baies dans le panier.',
     rules: ['Une baie qui tremble va tomber : glissez le panier dessous.', 'Laissez tomber les pommes de pin !', 'Vos baies vont au panier du ranch, pour le décorer.'],
+    friend: null,
+  },
+  ball: {
+    title: 'Jeu de balle',
+    goal: 'Tenez 30 échanges avec lui.',
+    rules: ['Un cercle se referme là où la balle arrive. Dès qu’il se referme sur elle, touchez-la (ou cliquez, ou appuyez sur Espace) : votre main la renvoie.', 'Pile au bon moment, c’est « Parfait ! », et l’échange compte double.', 'Il a plus d’un tour dans son sac : balles hautes, rapides ou tournantes. Vous pouvez en perdre deux ; à la troisième, c’est fini.'],
     friend: null,
   },
   vine: {

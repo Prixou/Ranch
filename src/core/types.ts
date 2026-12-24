@@ -360,7 +360,7 @@ export interface RanchConfig {
   spawn: Point;
   /** Point centré par la caméra à l'ouverture du jeu ; les premiers pensionnaires s'installent autour. */
   view: Point;
-  limits: { activeCreatures: number; treatsPerDay: number; foods: number; toys: number; decor: number; photos: number };
+  limits: { activeCreatures: number; treatsPerDay: number; playsPerDay: number; foods: number; toys: number; decor: number; photos: number };
   expansions: ExpansionDef[];
   /** Maison à acheter, niveau de réputation qu'elle demande, et bâtiments du ranch avant (l'auberge) puis après. */
   house: { cost: number; reputation: number; before: DecorPlacement[]; after: DecorPlacement[] };
@@ -450,7 +450,7 @@ export const QUALITIES = ['speed', 'power', 'technique', 'stamina', 'jump'] as c
 /** Qualités sportives, de 1 à 5. */
 export type Qualities = Record<(typeof QUALITIES)[number], number>;
 
-export const MINIGAMES = ['race', 'hide', 'berries', 'vine'] as const;
+export const MINIGAMES = ['race', 'hide', 'berries', 'ball', 'vine'] as const;
 export type MinigameId = (typeof MINIGAMES)[number];
 
 export const MEDALS = ['bronze', 'silver', 'gold'] as const;
@@ -571,6 +571,8 @@ export interface CreatureRecord {
   friendship: number;
   /** Gourmandises reçues, et le jour du ranch où elles l'ont été : leur nombre par jour est limité. */
   treats: { day: number; count: number };
+  /** Parties de balle qui ont compté, et le jour du ranch où elles ont eu lieu. */
+  plays?: { day: number; count: number };
   /** De 0 (épuisée) à 1 (en pleine forme). */
   energy: number;
   /** De 0 à 100 : soins, repas et jeux. */

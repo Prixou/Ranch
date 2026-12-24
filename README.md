@@ -40,8 +40,8 @@ La Clairière est un centre d'adoption pour Pokémon. Au début, le ranch est vi
 
 Au début, vous tenez une **auberge** et vous y logez : des voyageurs adoptent les Pokémon de passage, et leurs dons paient votre **maison** (3 000 pièces, à partir du niveau 3 de réputation, `house` dans `ranch_config.json`). Une fois achetée, elle apporte le PC, et l'auberge devient un vrai **centre d'adoption**, avec des lettres et des photos.
 
-1. **Explorer.** Partez en forêt et cliquez sur un Pokémon sauvage. Il propose un mini-jeu selon son caractère : une poursuite, un cache-cache ou une cueillette. Un Pokémon courant devient votre ami dès la première victoire ; un rare en demande trois. Après cinq amis d'une même espèce, vous la connaissez assez pour qu'**une baie** suffise, sans jouer. Certains ne sortent que la nuit. Le cache-cache se joue sur la carte du biome elle-même : on suit ses traces, on le débusque, puis il court d'une cachette à l'autre jusqu'à la fin du temps, et on l'attrape en pleine fuite ; la poursuite demande un ami au ranch, et son sentier dépend du sauvage.
-2. **Préparer.** Trois jauges (bonheur, confiance, sociabilité) comptent pour les familles. Les moyens de les remplir s'obtiennent avec la réputation : le bonheur, dès le niveau 2, avec la liane. Les caresses, elles, sont juste pour le plaisir.
+1. **Explorer.** Partez en forêt et cliquez sur un Pokémon sauvage. Il propose un mini-jeu selon son caractère : une poursuite, un cache-cache, une cueillette, ou, dès le niveau 2, des échanges à la balle. Un Pokémon courant devient votre ami dès la première victoire ; un rare en demande trois. Après cinq amis d'une même espèce, vous la connaissez assez pour qu'**une baie** suffise, sans jouer. Certains ne sortent que la nuit. Le cache-cache se joue sur la carte du biome elle-même : on suit ses traces, on le débusque, puis il court d'une cachette à l'autre jusqu'à la fin du temps, et on l'attrape en pleine fuite ; la poursuite demande un ami au ranch, et son sentier dépend du sauvage.
+2. **Préparer.** Trois jauges (bonheur, confiance, sociabilité) comptent pour les familles. Les moyens de les remplir s'obtiennent avec la réputation : dès le niveau 2, la balle les remplit toutes les trois, et la liane donne du bonheur. Les caresses, elles, sont juste pour le plaisir.
 3. **Faire adopter.** Le tableau des adoptions montre trois familles. Plus le Pokémon leur ressemble, plus il vaut d'étoiles, et plus le don est généreux. La troisième étoile demande une jauge bien remplie : au niveau 1, vous n'avez pas encore de quoi l'obtenir. Elles vous écrivent ensuite.
 4. **Grandir.** La réputation et les dons ouvrent de nouveaux terrains : 8 places, puis 16, 24 et 32. Le PC, sans limite de place, viendra avec la maison ; d'ici là, un ranch plein n'accueille plus personne tant qu'aucun Pokémon n'est confié.
 
@@ -53,6 +53,10 @@ Une partie commencée avant l'arrivée du centre est convertie à l'ouverture : 
 - **Grands amis.** À partir de quatre cœurs, ils viennent d'eux-mêmes voir ce que vous faites, là où se trouve votre curseur.
 
 Le Pokédex montre en silhouette les espèces jamais vues, avec un indice. Pour tout adopter librement, activez le **bac à sable** dans le menu Sauvegarde.
+
+### La balle
+
+Elle arrive au niveau 2. **Au ranch**, lancez-la : jusqu'à trois Pokémon courent jouer avec. Chaque partie remplit un peu leurs trois jauges, cinq fois par jour du ranch et par Pokémon (`playsPerDay`) ; ensuite, ils jouent pour le plaisir. **En forêt**, les Pokémon joueurs proposent le **jeu de balle** : un cercle se referme là où elle arrive, et vous la renvoyez au bon moment.
 
 ### Les lieux grandissent, avec leurs attractions
 
@@ -82,7 +86,7 @@ Chaque photo est aussi téléchargée ; une case au bas de l'album permet de s'e
 
 > Près de l'auberge, une **gamelle** toujours pleine donne la nourriture de base : chacun y passe quand il en a envie. Personne n'a jamais faim, et elle ne remplit aucune jauge. Les baies à lancer sont mises de côté, en attendant des nourritures spéciales : un bonus de bonheur, limité à trois par Pokémon et par jour du ranch.
 >
-> **Pour l'instant, les niveaux de réputation n'ouvrent que la forêt agrandie et la liane, au niveau 2, puis la maison, au niveau 3** : la balle, les décorations, les liens entre pensionnaires (avec la cloche), les cadeaux, le Charme Chroma, le PC et les agrandissements sont prêts, mais mis de côté pour revenir petit à petit. Chacun se rouvre dans `ranch_config.json` en remplaçant `null` par un niveau (`unlocks`, et `reputation` de chaque agrandissement). Le bac à sable donne tout.
+> **Pour l'instant, les niveaux de réputation n'ouvrent que la forêt agrandie, la liane et la balle, au niveau 2, puis la maison, au niveau 3** : les décorations, les liens entre pensionnaires (avec la cloche), les cadeaux, le Charme Chroma, le PC et les agrandissements sont prêts, mais mis de côté pour revenir petit à petit. Chacun se rouvre dans `ranch_config.json` en remplaçant `null` par un niveau (`unlocks`, et `reputation` de chaque agrandissement). Le bac à sable donne tout.
 
 Les premières baies se gagnent à la **baie perchée**, en forêt : tout ce que vous attrapez va au panier, qui s'affiche dès que les baies servent : pour décorer, ou quand une espèce est assez connue pour venir contre une baie. Avec l'outil Décorer, vous pouvez planter des arbres ; ceux à baies en portent de nouvelles régulièrement, et **un clic les met au panier**. Nourrir les créatures reste gratuit : le panier sert à embellir le ranch, avec l'outil **Décorer**, et à amadouer les espèces que vous connaissez bien.
 
@@ -132,7 +136,7 @@ src/
 ├── world/         le ranch : terrain, chemins, créatures, objets, horloge, saisons et météo
 ├── centre/        adoptions : familles, réputation, lettres, caractères
 ├── outing/        promenade dans un biome, ses Pokémon sauvages et le cache-cache
-├── minigames/     poursuite, baie perchée, liane, et leur petite scène
+├── minigames/     poursuite, baie perchée, jeu de balle, liane, et leur petite scène
 ├── ai/            machine à états des créatures, un fichier par comportement
 ├── render/        dessin : sol, tri en profondeur, ombres, caméra, repères de debug
 ├── input/         souris, doigt, clavier, et un fichier par outil
@@ -155,4 +159,4 @@ src/
 
 ## Crédits
 
-Les dessins et les sons fournis sont originaux et produits par le script du projet. Seule exception : les quatre vidéos `public/assets/ui/demo_*.webp` montrent des parties où l'on voit des Pokémon, d'après [SpriteCollab](https://github.com/PMDCollab/SpriteCollab) (CC BY-NC 4.0). Les deux polices, [Jersey 10](https://github.com/scfried/soft-type-jersey) et [Nunito](https://github.com/googlefonts/nunito), sont distribuées sous licence SIL Open Font License 1.1.
+Les dessins et les sons fournis sont originaux et produits par le script du projet. Seule exception : les cinq vidéos `public/assets/ui/demo_*.webp` montrent des parties où l'on voit des Pokémon, d'après [SpriteCollab](https://github.com/PMDCollab/SpriteCollab) (CC BY-NC 4.0). Les deux polices, [Jersey 10](https://github.com/scfried/soft-type-jersey) et [Nunito](https://github.com/googlefonts/nunito), sont distribuées sous licence SIL Open Font License 1.1.

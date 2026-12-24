@@ -1474,13 +1474,54 @@ const sticker = (rows, inked) => {
 };
 
 /** Ballon de plage : quartiers qui rayonnent d'un pôle décalé en haut à gauche. */
-function beachBall() {
+function beachBall(image = new Raster(16, 16), center = 8, radius = 6.9) {
   const quarters = [MIEL, CREME, TURQUOISE];
-  return contour(plush(new Raster(16, 16), [ball(8, 8, 6.9)], (x, y) => {
-    const [dx, dy] = [x - 6, y - 5.4];
-    if (Math.hypot(dx, dy) < 1.5) return CREME;
+  const zoom = radius / 6.9;
+  return contour(plush(image, [ball(center, center, radius)], (x, y) => {
+    const [dx, dy] = [x - center + 2 * zoom, y - center + 2.6 * zoom];
+    if (Math.hypot(dx, dy) < 1.5 * zoom) return CREME;
     return quarters[Math.floor(((Math.atan2(dy, dx) + 0.5 + TAU) / TAU) * 6) % 3];
-  }, { round: 7 }));
+  }, { round: 7 * zoom }));
+}
+
+/** Le même, dessiné à chaque taille : dans le jeu de la balle, il grossit en venant vers nous. */
+const growingBall = () => sheet(40, 40, 14, 1, (image, i) => beachBall(image, 20, 5 + i));
+
+/** Votre main vue de dos, prête à renvoyer la balle. */
+function playHand() {
+  const image = new Raster(44, 52);
+  const cuff = (x, y) => y - 43;
+  const fingers = [[13.5, 13], [20, 8.5], [26.6, 9.5], [32.6, 14.5]].map(([x, y], i) => limb([16 + i * 5, 30], [15 + i * 5.6, 20], [x, y], [4, 3.7, 3.2]));
+  const thumb = limb([14, 36], [7, 32], [5.6, 24.6], [4.8, 3.9, 3.2]);
+  plush(image, [thumb], PAUME, { round: 4 });
+  [...fingers].reverse().forEach((finger) => plush(image, [finger], PAUME, { round: 4, hem: true }));
+  plush(image, [ball(23.4, 33.4, 11.6, 10), limb([23, 34], [23.4, 40], [23.6, 45], [9, 8, 8])], PAUME, { round: 8 });
+  plush(image, [limb([14, 47.4], [23.6, 48.6], [33.4, 47.4], [3.6, 3.8, 3.6])], dye(TURQUOISE, [cuff, TURQUOISE]), { round: 4 });
+  // Les plis des doigts, et le petit cœur de l'outil Main.
+  [[17.6, 25], [23, 23.6], [28.4, 24.6]].forEach(([x, y]) => image.line(x, y, x, y + 3, PAUME[1]));
+  stamp(image, 20, 32, ['rr.rr', 'rprrR', 'rrrrR', '.rrR.', '..R..'], { r: FRAMBOISE[2], p: FRAMBOISE[4], R: FRAMBOISE[1] });
+  return contour(image);
+}
+
+/** Filet du jeu de la balle : deux piquets, des mailles de ficelle et des fanions. */
+function playNet() {
+  const [WIDTH, HEIGHT] = [212, 40];
+  const image = new Raster(WIDTH, HEIGHT);
+  const sag = (x) => 10 + Math.sin(((x - 6) / (WIDTH - 12)) * Math.PI) * 4;
+  for (let x = 7; x < WIDTH - 7; x++) image.set(x, 34, CREME[1]).set(x, Math.round(sag(x)), CREME[4]).set(x, Math.round(sag(x)) + 1, CREME[1]);
+  [FRAMBOISE, MIEL, TURQUOISE, HERBE].forEach((_, row, all) => {
+    for (let x = 18 + row * 16; x < WIDTH - 14; x += 64) {
+      const ramp = all[row];
+      const top = Math.round(sag(x)) + 1;
+      ['ddddddd', '.lllll.', '.lllll.', '..lll..', '..lll..', '...l...'].forEach((line, dy) => [...line].forEach((key, dx) => key !== '.' && image.set(x + dx - 3, top + dy, ramp[key === 'd' ? 1 : 2])));
+    }
+  });
+  for (const x of [5, WIDTH - 6]) plush(image, [limb([x, 7], [x, 20], [x, 36], [2.6, 2.6, 3])], BOIS, { round: 3 });
+  for (const x of [5, WIDTH - 6]) plush(image, [ball(x, 5, 3.6)], FRAMBOISE, { round: 3 });
+  contour(image);
+  // Les mailles viennent après le contour : fines et claires, on voit au travers.
+  for (let x = 8; x < WIDTH - 8; x++) for (let y = 10; y < 33; y++) if (y > sag(x) + 2 && !image.opaque(x, y) && ((x + y) % 8 === 0 || (x - y + 800) % 8 === 0)) image.set(x, y, [...rgba(CREME[3]).slice(0, 3), 165]);
+  return image;
 }
 
 /** Banc de bois clair, vu de face. */
@@ -2546,7 +2587,10 @@ const IMAGES = {
   'items/food_berry.png': [16, 16, () => drawn(OBJETS.berry)],
   'items/basket.png': [40, 26, basket],
   'items/pinecone.png': [16, 18, pinecone],
-  'items/toy_ball.png': [16, 16, beachBall],
+  'items/toy_ball.png': [16, 16, () => beachBall()],
+  'items/play_ball.png': [560, 40, growingBall],
+  'items/play_hand.png': [44, 52, playHand],
+  'items/play_net.png': [212, 40, playNet],
   'items/egg.png': [18, 22, egg],
   'items/tool_bell.png': [16, 16, () => drawn(OBJETS.bell)],
   'ui/emote_heart.png': [16, 16, () => sticker(EMOTES.heart, true)],

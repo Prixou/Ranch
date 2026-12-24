@@ -81,7 +81,7 @@
   ],
   "spawn": { "x": 9.4, "y": 10.4 },
   "view": { "x": 15.4, "y": 10.9 },
-  "limits": { "activeCreatures": 8, "treatsPerDay": 3, "foods": 24, "toys": 3, "decor": 120, "photos": 100 },
+  "limits": { "activeCreatures": 8, "treatsPerDay": 3, "playsPerDay": 5, "foods": 24, "toys": 3, "decor": 120, "photos": 100 },
   "visitors": {
     "_aide": "Passages de créatures sauvages. Les types s'écrivent comme dans creatures.json ; « chance » est une part relative, « trustPerMeal » la confiance gagnée par baie (sur 100, doublée pour la préférée). Coupés : les Pokémon se rencontrent maintenant dans les biomes.",
     "enabled": false,
@@ -132,9 +132,9 @@
     "shinyBoost": 4
   },
   "unlocks": {
-    "_aide": "Nouveautés absentes au début du jeu : niveau de réputation (1 à 10) qui les donne, ou null pour les mettre de côté (c'est le cas de toutes pour l'instant, comme des agrandissements ; niveaux prévus dans docs/PLAN.md). « company » : la compagnie des autres remplit les jauges, et la cloche les réunit ; « charm » : un Charme Chroma, qui double les chances de shiny ; « pc » : le PC, prévu avec la maison (sans lui, un ranch plein n'accueille plus personne). Le bac à sable donne tout.",
+    "_aide": "Nouveautés absentes au début du jeu : niveau de réputation (1 à 10) qui les donne, ou null pour les mettre de côté (c'est encore le cas de la plupart, comme des agrandissements ; niveaux prévus dans docs/PLAN.md). « toy » : la balle au ranch, et le jeu de la balle en forêt. « company » : la compagnie des autres remplit les jauges, et la cloche les réunit ; « charm » : un Charme Chroma, qui double les chances de shiny ; « pc » : le PC, prévu avec la maison (sans lui, un ranch plein n'accueille plus personne). Le bac à sable donne tout.",
     "food": null,
-    "toy": null,
+    "toy": 2,
     "decor": null,
     "company": null,
     "gifts": null,

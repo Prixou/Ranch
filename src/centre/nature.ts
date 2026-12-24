@@ -7,13 +7,15 @@ interface CharacterInfo {
   game: MinigameId;
   /** Qualité où il excelle. */
   gift: keyof Qualities;
+  /** Tant que cette nouveauté n'est pas débloquée, il propose un autre jeu. */
+  waits?: { feature: Feature; game: MinigameId };
 }
 
 export const CHARACTER_INFO: Record<Character, CharacterInfo> = {
   fast: { label: 'rapide', game: 'race', gift: 'speed' },
   shy: { label: 'timide', game: 'hide', gift: 'technique' },
   greedy: { label: 'gourmand', game: 'berries', gift: 'stamina' },
-  playful: { label: 'joueur', game: 'race', gift: 'jump' },
+  playful: { label: 'joueur', game: 'ball', gift: 'jump', waits: { feature: 'toy', game: 'race' } },
   wary: { label: 'craintif', game: 'hide', gift: 'speed' },
   cheerful: { label: 'joyeux', game: 'berries', gift: 'jump' },
   curious: { label: 'curieux', game: 'hide', gift: 'technique' },

@@ -9,7 +9,7 @@ Le joueur est un humain que l'on ne voit jamais : tout se joue à la main, à la
 | Version | Contenu | État |
 | --- | --- | --- |
 | 1 | Forêt, trois mini-jeux, adoptions, jauges, dons, réputation, lettres, PC, ranch de 8 à 32 places | **faite** |
-| 2 | Niveaux 2 et 3 : forêt 2, plage, balle, trésor, liane | en cours (forêt 2, liane et maison **faites**) |
+| 2 | Niveaux 2 et 3 : forêt 2, plage, balle, trésor, liane | en cours (forêt 2, liane, balle et maison **faites**) |
 | 3 | Niveau 4 : fête foraine, plage 2, danse | à venir |
 | 4 | Niveaux 5 et 6 : montagne, grotte, forêt 3, plage 3 | à venir |
 | 5 | Niveaux 7 et 8 : neige, volcan, concours de beauté | à venir |
@@ -51,10 +51,10 @@ Le bronze suffit. L'or rapporte quelques pièces. Une défaite rapproche quand m
 
 Le **caractère** appartient à chaque Pokémon, pas à son espèce. Il choisit le mini-jeu et compte pour l'adoption.
 
-| Caractère | Mini-jeu prévu | En version 1 |
+| Caractère | Mini-jeu prévu | Aujourd’hui |
 | --- | --- | --- |
 | Rapide | Poursuite | Poursuite |
-| Joueur | Balle | Poursuite |
+| Joueur | Balle | Balle dès le niveau 2, poursuite avant |
 | Fort | Bras de fer | Poursuite |
 | Timide | Cache-cache | Cache-cache |
 | Craintif | Approche | Cache-cache |
@@ -69,6 +69,7 @@ Avant la première partie de chaque mini-jeu, un écran **« Comment jouer »** 
 - **Poursuite** : vue de dessus, trois couloirs. On évite les obstacles, on ramasse des baies pour l'élan (à la souris, l'ami suit le pointeur librement), et l'on bondit sur le sauvage une fois tout près, dans son couloir, avant qu'il n'atteigne la forêt. Son type choisit le sentier (boue, rochers, sous-bois), son caractère sa ruse : le rapide s'essouffle, le joueur esquive deux fois, le fort fait rouler des rochers. L'ami compte aussi : sa Vitesse, son Saut (longueur du bond), et les Pokémon Vol survolent les flaques. Sans ami au ranch, le sauvage propose un autre jeu.
 - **Cache-cache** : le Pokémon laisse des **traces** qui s'effacent peu à peu ; on les suit sur la carte du biome. Au bout de la piste, plusieurs cachettes possibles : un feuillage qui tremble ou un museau trahit la bonne, une cachette vide coûte 3 secondes. Débusqué, il **détale** vers une autre cachette, entouré d'un viseur (plus lentement la première fois, le temps de comprendre), et tout s'enchaîne sans nouvelle piste : on l'attrape en pleine course, ou on touche la cachette où on l'a vu entrer, et il repart. Après une prise, il file se cacher sans que l'on puisse le reprendre aussitôt. Une minute environ ; une prise donne le bronze, deux l'argent, trois l'or et la fin de la partie. Plus il est rare, plus les traces s'effacent vite, avec des bonds qui les coupent (niveau 2) et une fausse piste (niveau 3). Les arbres qui bordent la carte ne comptent pas.
 - **Baie perchée** : les fruits mûrissent dans l'arbre, tremblent, puis se décrochent ; on glisse le panier dessous en évitant les pommes de pin. Les baies vont au panier du ranch.
+- **Jeu de balle** : le Pokémon frappe, un cercle se referme là où la balle arrive, et votre main la renvoie si l'on touche au bon moment. **30 échanges** à tenir, un coup parfait comptant double ; on a trois balles, et la médaille dépend de celles qui restent. L'allure monte avec la série et retombe après une balle perdue. Il varie ses coups : hautes, puis rapides (il prévient d'un bond), puis tournantes, et des feintes à partir de la difficulté 3. La tolérance se resserre avec la difficulté. Pas besoin d'ami au ranch. Réglages : `src/minigames/ball.ts`.
 
 ## Préparer et confier
 
@@ -107,12 +108,12 @@ Chaque étoile vaut 1 point, ×2 pour un Pokémon peu courant, ×4 pour un rare.
 
 ## Les dix niveaux
 
-**Pour l'instant, seules la forêt 2 (avec la liane) et la maison dépendent du niveau** ; le reste sera ouvert ligne par ligne. Règle : **au moins un nouveau lieu, ou un lieu qui grandit, à chaque niveau**. « ✔ » : déjà programmé, à rouvrir.
+**Pour l'instant, seules la forêt 2 (avec la liane), la balle et la maison dépendent du niveau** ; le reste sera ouvert ligne par ligne. Règle : **au moins un nouveau lieu, ou un lieu qui grandit, à chaque niveau**. « ✔ » : déjà programmé, à rouvrir.
 
 | Niveau | Points | Lieux | Nouveautés | Mini-jeux |
 | --- | --- | --- | --- | --- |
 | 1 | 0 | **Forêt 1** | Auberge, 8 places | Poursuite, cache-cache, baie perchée (faits) |
-| 2 | 10 | **Forêt 2** (faite) | Troisième étoile possible, par le bonheur (fait) ; balle ✔ | Liane (faite), Balle |
+| 2 | 10 | **Forêt 2** (faite) | Balle au ranch, qui rend la troisième étoile possible (faite) | Liane, Balle (faites) |
 | 3 | 40 | **Plage 1** | **Maison et PC** (3 000 pièces, faits), 16 places ✔ (1 500) | Trésor |
 | 4 | 110 | **Fête foraine**, plage 2 | Décorations et arbres ✔, tickets, premier Charme Chroma possible | Danse, Anneaux, stands |
 | 5 | 250 | **Montagne 1**, forêt 3 | Œufs dans la maison, liens et cloche ✔ | Bras de fer |
@@ -152,7 +153,7 @@ Deux familles, comme dans PokéPark : ceux qui servent à **devenir amis**, choi
 | Poursuite (fait) | Rapide | Rattraper le sauvage | Haies à sauter, obstacles qui tombent, un terrain par lieu |
 | Cache-cache (fait) | Timide | Suivre, débusquer, attraper | Fausses traces, deux fuyards à la fois |
 | Baie perchée (fait) | Gourmand | Attraper les fruits | Fruits dorés, vent, rafales |
-| Balle | Joueur | Se renvoyer la balle au bon moment | Effets, deux balles, série la plus longue |
+| Balle (faite) | Joueur | Se renvoyer la balle au bon moment | Deux balles à la fois, coups propres à chaque type, public qui encourage |
 | Trésor | Curieux | Creuser en suivant son flair, « tu chauffes » | Fausses pistes, trésor en plusieurs morceaux |
 | Danse | Joyeux | Reproduire ses pas en rythme | Pas doubles, morceaux plus rapides |
 | Bras de fer | Fort | Pousser au bon moment, garder son souffle | Feintes, adversaires plus lourds |
@@ -170,6 +171,8 @@ Deux familles, comme dans PokéPark : ceux qui servent à **devenir amis**, choi
 | Ring | Volcan 2 | Pousser les autres hors du cercle | Rhyperior's Bumper Burn |
 
 **Liane** : l'ami se balance, un seul geste pour lâcher. 45 secondes, une baie attrapée en vol en rend 2. Une chute coûte un peu plus d'une seconde. Le Saut porte plus loin, la Technique agrandit la prise. Médailles à 6, 14 et 24 lianes. L'attraction se rejoue sans limite, ne donne ni pièces ni réputation, mais du **bonheur** : 3, puis 6, 9 et 12 selon la médaille. Réglages : `src/minigames/vine.ts`, `JOY` dans `src/game.ts`.
+
+**Balle au ranch** : une partie dure une dizaine de secondes et donne 3 de bonheur, 3 de sociabilité et 2 de confiance, au plus cinq fois par Pokémon et par jour du ranch (10 minutes). La fiche dit s'il a encore envie d'y jouer. Réglages : `playsPerDay` dans `ranch_config.json`, `playEnded` dans `src/world/world.ts`.
 
 **Envies** : au ranch, un pensionnaire à la fois porte un point d'exclamation, « X veut faire de la liane ! ». Seules les attractions débloquées comptent, et toute nouvelle attraction s'y ajoute d'elle-même. Une envie toutes les 1 à 2 minutes et demie, qui passe au bout de 5 ; y répondre double le bonheur gagné. Réglages : `src/world/wishes.ts`.
 
