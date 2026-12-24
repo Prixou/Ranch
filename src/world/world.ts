@@ -499,6 +499,12 @@ export class World {
     return { x: at.x - width / 2, y: at.y - height + def.offsetY * def.scale, width, height };
   }
 
+  /** Vrai si l'image d'un objet posé en `at` recouvre ce point : le vide autour du dessin ne compte pas. */
+  isDrawnAt(def: ItemDef, at: Point, point: Point): boolean {
+    const { x, y } = this.boundsOf(def, at);
+    return this.sprites.item(def).isVisibleAt((point.x - x) / def.scale, (point.y - y) / def.scale);
+  }
+
   /** Planche de la créature au repos. */
   poseOf(actor: Actor): ReturnType<SpriteBank['animation']> {
     return this.sprites.animation(actor.species, 'idle', actor.record.variant);

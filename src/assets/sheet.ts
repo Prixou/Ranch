@@ -1,5 +1,5 @@
 import type { Direction, Rect, SpriteDef, SpriteMode } from '../core/types';
-import { createCanvas, opaqueBounds, type ImageSource } from './pixels';
+import { createCanvas, opaqueBounds, readPixels, type ImageSource } from './pixels';
 
 import { pmdDirectionFromCardinal } from './pmd';
 
@@ -18,6 +18,8 @@ export class SpriteSheet {
   private readonly rows: number;
   /** Mesure de la frame de face, avec la ligne où elle a été prise : rowOrder peut changer à chaud. */
   private trimmed: { row: number; area: Rect } | null = null;
+  /** Pixels de la première frame de face, lus à la première question. */
+  private front: ImageData | null = null;
 
   constructor(
     /** Chemin du fichier, relatif à public/assets/. */
@@ -84,6 +86,14 @@ export class SpriteSheet {
     ctx.fill();
     const def: SpriteDef = { file: path, mode: 'single_png', frameWidth: null, frameHeight: null, frameCount: 1, fps: 0, rowOrder: ['down', 'left', 'right', 'up'] };
     return new SpriteSheet(path, canvas, def, false);
+  }
+
+  /** Vrai si la première frame de face a un pixel visible en (x, y), et non du vide autour du dessin. */
+  isVisibleAt(x: number, y: number): boolean {
+    this.front ??= readPixels(this.image, this.frameRect(0, 'down'));
+    const { data, width, height } = this.front;
+    const [column, line] = [Math.floor(x), Math.floor(y)];
+    return column >= 0 && line >= 0 && column < width && line < height && data[(line * width + column) * 4 + 3]! >= 16;
   }
 
   get mode(): SpriteMode {

@@ -19,6 +19,10 @@ const TALL = 60;
 /** Ce qui dépasse de la cachette, en pixels. */
 const PEEK = 10;
 const FINGER = 6;
+/** Part d'un décor qui doit rester visible pour que l'on s'y cache : derrière un sapin, un buisson serait introuvable. */
+const MIN_VISIBLE = 0.4;
+/** Finesse de cette mesure, en pixels. */
+const GRAIN = 4;
 /** Le rideau d'arbres qui ferme la carte, en pixels : rien à y fouiller. */
 const BORDER = 48;
 /** Et l'on ne se cache pas juste à côté : les cimes du bord couvriraient la cachette. */
@@ -39,7 +43,7 @@ export class Search {
   private mistakes = 0;
   private triesLeft = 0;
   private readonly hider: Actor;
-  /** Tout ce que l'on peut fouiller, et parmi eux ce qui est assez grand pour lui. */
+  /** Tout ce que l'on peut fouiller, du premier plan vers le fond, et parmi eux ce qui est assez grand pour lui. */
   private readonly spots: readonly DecorInstance[];
   private readonly hideouts: readonly DecorInstance[];
   private hideout: DecorInstance | null = null;
@@ -64,9 +68,9 @@ export class Search {
     this.hider = new Actor(record, species);
     const start = world.findActor(record.uid);
     if (start) Object.assign(this.hider, { x: start.x, y: start.y });
-    this.spots = world.decor.filter((decor) => decor.def.shadowRadius >= MIN_SHADOW && this.isReachable(decor));
+    this.spots = world.decor.filter((decor) => decor.def.shadowRadius >= MIN_SHADOW && this.isReachable(decor)).sort((a, b) => b.y - a.y);
     const height = world.headHeight(this.hider);
-    const inner = this.spots.filter((spot) => world.terrain.isInside(spot, HIDEOUT_BORDER));
+    const inner = this.spots.filter((spot) => world.terrain.isInside(spot, HIDEOUT_BORDER) && this.visibleShare(spot) >= MIN_VISIBLE);
     const fitting = inner.filter((spot) => {
       const bounds = this.boundsOf(spot);
       return bounds.height > TALL || height <= bounds.height + 2;
@@ -285,14 +289,41 @@ export class Search {
     return x > view.x && x < view.x + view.width && y - 20 > view.y && y - 20 < view.y + view.height;
   }
 
-  private spotAt({ x, y }: Point): DecorInstance | null {
-    let best: DecorInstance | null = null;
-    for (const spot of this.spots) {
-      const box = this.boundsOf(spot);
-      if (x < box.x - FINGER || x > box.x + box.width + FINGER || y < box.y - FINGER || y > box.y + box.height + FINGER) continue;
-      if (!best || spot.y > best.y) best = spot;
+  /** Ce que montre l'image à cet endroit, ou tout près. Le vide autour d'un sapin ne cache pas le buisson d'à côté. */
+  private spotAt(point: Point): DecorInstance | null {
+    const touched = this.drawnAt(point);
+    if (touched) return touched;
+    for (let i = 0; i < 8; i++) {
+      const angle = (i * Math.PI) / 4;
+      const near = this.drawnAt({ x: point.x + Math.cos(angle) * FINGER, y: point.y + Math.sin(angle) * FINGER });
+      if (near) return near;
     }
-    return best;
+    return null;
+  }
+
+  private drawnAt(point: Point): DecorInstance | null {
+    return this.spots.find((spot) => this.world.isDrawnAt(spot.def, spot, point)) ?? null;
+  }
+
+  /** Part de son image, de 0 à 1, que les décors placés devant ne recouvrent pas. */
+  private visibleShare(spot: DecorInstance): number {
+    const { world } = this;
+    const { x, y, width, height } = this.boundsOf(spot);
+    const covers = this.spots.slice(0, this.spots.indexOf(spot)).filter((other) => {
+      const box = this.boundsOf(other);
+      return box.x < x + width && box.x + box.width > x && box.y < y + height && box.y + box.height > y;
+    });
+    if (covers.length === 0) return 1;
+    let [drawn, visible] = [0, 0];
+    for (let dx = GRAIN / 2; dx < width; dx += GRAIN) {
+      for (let dy = GRAIN / 2; dy < height; dy += GRAIN) {
+        const point = { x: x + dx, y: y + dy };
+        if (!world.isDrawnAt(spot.def, spot, point)) continue;
+        drawn++;
+        if (!covers.some((other) => world.isDrawnAt(other.def, other, point))) visible++;
+      }
+    }
+    return visible / Math.max(1, drawn);
   }
 }
 
