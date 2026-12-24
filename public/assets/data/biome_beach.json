@@ -36,7 +36,7 @@
       "#fff6dc"
     ],
     "trails": { "wet": "Le sentier des flaques", "rocky": "Le sentier des rochers", "wild": "Le sentier des dunes", "plain": "La promenade en planches" },
-    "swap": { "tree": "palm_left", "pine": "palm", "berry_tree": "palm_dwarf", "bush": "oyat", "log": "driftwood", "stone": "beach_rock_small", "hay_bale": "sandcastle", "puddle": "beach_puddle", "mushrooms": "starfish", "decor_flower": "seashells", "pinecone": "coconut" }
+    "swap": { "tree": "palm_left", "pine": "palm", "berry_tree": "palm_dwarf", "bush": "oyat", "log": "barrel", "stone": "beach_rock_small", "hay_bale": "sandcastle", "puddle": "beach_puddle", "mushrooms": "starfish", "decor_flower": "seashells", "pinecone": "coconut" }
   },
   "place": {
     "name": "Plage",
@@ -45,6 +45,8 @@
       "cols": 64,
       "rows": 44,
       "smoothEdges": true,
+      "land": "beach",
+      "cliff": [{ "x": -3, "y": 4.6 }, { "x": 6, "y": 4.6 }, { "x": 7.4, "y": 5.3 }, { "x": 21, "y": 5.3 }, { "x": 22.6, "y": 4.4 }, { "x": 26.4, "y": 4.4 }, { "x": 28.6, "y": -3 }, { "x": 34.6, "y": -3 }, { "x": 36.8, "y": 4.2 }, { "x": 43, "y": 4.2 }, { "x": 44.4, "y": 5.4 }, { "x": 55, "y": 5.4 }, { "x": 56.6, "y": 4.3 }, { "x": 67, "y": 4.3 }],
       "shallows": 3.2,
       "tiles": { "ground": "environment/beach_sand_tile.png", "path": "environment/beach_dune_tile.png", "water": "environment/beach_sea_tile.png" },
       "layout": [
@@ -103,14 +105,14 @@
       { "item": "towel", "x": 15.2, "y": 25.4 }, { "item": "parasol", "x": 23.2, "y": 23.6 }, { "item": "parasol_blue", "x": 28, "y": 22 }, { "item": "parasol_yellow", "x": 36.2, "y": 22.8 },
       { "item": "parasol_blue", "x": 13.6, "y": 24.8 }, { "item": "bucket", "x": 24.7, "y": 24.6 }, { "item": "bucket", "x": 33.2, "y": 26.6 }, { "item": "bucket", "x": 16.6, "y": 24.2 },
       { "item": "sandcastle", "x": 24.2, "y": 27.4 }, { "item": "sandcastle", "x": 34.9, "y": 26.7 }, { "item": "sandcastle", "x": 11.4, "y": 27 }, { "item": "lifeguard_chair", "x": 30.4, "y": 25.8 },
-      { "item": "rowboat", "x": 42.4, "y": 26.6 }, { "item": "driftwood", "x": 6.4, "y": 24.6 }, { "item": "driftwood", "x": 19.8, "y": 20.6 }, { "item": "driftwood", "x": 44.6, "y": 21 },
-      { "item": "driftwood", "x": 38.6, "y": 18.6 }, { "item": "beach_rock_big", "x": 47.4, "y": 27.6 }, { "item": "beach_rock_big", "x": 53.4, "y": 24.6 }, { "item": "beach_rock_flat", "x": 50.2, "y": 24.2 },
+      { "item": "rowboat", "x": 42.4, "y": 26.6 }, { "item": "barrel", "x": 6.4, "y": 24.6 }, { "item": "deckchair", "x": 19.8, "y": 20.6 }, { "item": "barrel", "x": 44.6, "y": 21 },
+      { "item": "deckchair", "x": 38.6, "y": 18.6 }, { "item": "beach_rock_big", "x": 47.4, "y": 27.6 }, { "item": "beach_rock_big", "x": 53.4, "y": 24.6 }, { "item": "beach_rock_flat", "x": 50.2, "y": 24.2 },
       { "item": "beach_rock_flat", "x": 56.8, "y": 28.6 }, { "item": "beach_rock_big", "x": 58.8, "y": 24.4 }, { "item": "beach_rock_small", "x": 49.2, "y": 29.4 }, { "item": "beach_rock_small", "x": 55.4, "y": 26.2 },
       { "item": "beach_rock_flat", "x": 51.8, "y": 32 }, { "item": "beach_rock_big", "x": 56, "y": 32.4 }, { "item": "beach_rock_small", "x": 47, "y": 30.8 }, { "item": "beach_rock_small", "x": 59.6, "y": 28.8 },
       { "item": "beach_rock_flat", "x": 60, "y": 31.4 }, { "item": "beach_rock_small", "x": 45, "y": 24.4 }, { "item": "tide_pool", "x": 51.8, "y": 28 }, { "item": "tide_pool", "x": 55, "y": 30 },
-      { "item": "tide_pool", "x": 48.6, "y": 25.4 }, { "item": "beach_rock_big", "x": 4.2, "y": 19.4 }, { "item": "beach_rock_flat", "x": 6.8, "y": 18 }, { "item": "beach_rock_small", "x": 8.6, "y": 20.4 },
+      { "item": "tide_pool", "x": 48.6, "y": 25.4 }, { "item": "beach_rock_big", "x": 4.2, "y": 19.4 }, { "item": "beach_rock_flat", "x": 6.8, "y": 18 }, { "item": "beach_rock_small", "x": 40.2, "y": 20.2 },
       { "item": "beach_rock_big", "x": 26.6, "y": 16.6 }, { "item": "beach_rock_small", "x": 28.6, "y": 17.6 }, { "item": "beach_rock_flat", "x": 13.6, "y": 20.4 }, { "item": "beach_rock_small", "x": 35.6, "y": 18.8 },
-      { "item": "beach_rock_flat", "x": 44.4, "y": 14.6 }, { "item": "palm", "x": 8.6, "y": 15.6 }, { "item": "palm_left", "x": 6, "y": 16.6 }, { "item": "palm", "x": 17.6, "y": 17 },
+      { "item": "beach_rock_flat", "x": 47.8, "y": 15.8 }, { "item": "palm", "x": 8.6, "y": 15.6 }, { "item": "palm_left", "x": 6, "y": 16.6 }, { "item": "palm", "x": 17.6, "y": 17 },
       { "item": "palm_left", "x": 15.2, "y": 16 }, { "item": "palm", "x": 23.4, "y": 15.4 }, { "item": "palm_left", "x": 36.4, "y": 15.6 }, { "item": "palm", "x": 38.8, "y": 14.4 },
       { "item": "palm", "x": 42.4, "y": 18.2 }, { "item": "palm_left", "x": 45.6, "y": 17 }, { "item": "palm", "x": 53.4, "y": 17 }, { "item": "palm_left", "x": 56.2, "y": 18.4 },
       { "item": "palm", "x": 58.8, "y": 19.8 }, { "item": "palm_left", "x": 52, "y": 12.4 }, { "item": "palm", "x": 26.4, "y": 9.4 }, { "item": "palm_left", "x": 36.2, "y": 9.6 },
@@ -123,12 +125,12 @@
       { "item": "swim_ring_blue", "x": 35.4, "y": 30.2 }, { "item": "swim_ring", "x": 28.6, "y": 31.4 }, { "item": "starfish_violet", "x": 2.5, "y": 25.3 }, { "item": "seaweed", "x": 4.6, "y": 26.0 },
       { "item": "starfish", "x": 7.1, "y": 26.3 }, { "item": "seashells", "x": 9.7, "y": 27.5 }, { "item": "starfish", "x": 11.1, "y": 27.7 }, { "item": "seashells", "x": 13.9, "y": 28.5 },
       { "item": "seaweed", "x": 15.8, "y": 28.4 }, { "item": "starfish_violet", "x": 18.8, "y": 28.7 }, { "item": "seaweed", "x": 20.9, "y": 28.5 }, { "item": "starfish_violet", "x": 24.0, "y": 28.3 },
-      { "item": "starfish", "x": 25.7, "y": 29.1 }, { "item": "starfish", "x": 28.6, "y": 28.4 }, { "item": "seashells", "x": 31.0, "y": 27.3 }, { "item": "seaweed", "x": 32.7, "y": 26.7 },
-      { "item": "seaweed", "x": 35.1, "y": 27.1 }, { "item": "seashells", "x": 37.2, "y": 27.0 }, { "item": "seashells", "x": 39.6, "y": 27.1 }, { "item": "seashells", "x": 41.3, "y": 27.6 },
-      { "item": "seaweed", "x": 44.9, "y": 28.8 }, { "item": "starfish", "x": 47.2, "y": 30.8 }, { "item": "seashells", "x": 49.1, "y": 32.4 }, { "item": "seashells", "x": 51.0, "y": 33.0 },
-      { "item": "seaweed", "x": 54.0, "y": 33.4 }, { "item": "seaweed", "x": 55.7, "y": 32.5 }, { "item": "starfish", "x": 58.2, "y": 32.8 }, { "item": "seashells", "x": 59.9, "y": 32.0 },
+      { "item": "starfish", "x": 25.7, "y": 29.1 }, { "item": "starfish", "x": 28.6, "y": 28.4 }, { "item": "seashells", "x": 31.0, "y": 27.3 }, { "item": "seaweed", "x": 32.3, "y": 28 },
+      { "item": "seaweed", "x": 28, "y": 27.2 }, { "item": "seashells", "x": 37.2, "y": 27.0 }, { "item": "seashells", "x": 42.9, "y": 28.4 }, { "item": "seashells", "x": 41.3, "y": 27.6 },
+      { "item": "seaweed", "x": 44.9, "y": 28.8 }, { "item": "starfish", "x": 48.2, "y": 31.3 }, { "item": "seashells", "x": 49.1, "y": 32.4 }, { "item": "seashells", "x": 51.0, "y": 33.0 },
+      { "item": "seaweed", "x": 54.0, "y": 33.4 }, { "item": "seaweed", "x": 50, "y": 31 }, { "item": "starfish", "x": 58.2, "y": 32.8 }, { "item": "seashells", "x": 59.9, "y": 32.0 },
       { "item": "seashells", "x": 31, "y": 15.6 }, { "item": "starfish", "x": 19, "y": 13.6 }, { "item": "seashells", "x": 40.6, "y": 22.4 }, { "item": "starfish", "x": 8, "y": 27 },
-      { "item": "seashells", "x": 27.6, "y": 19.4 }, { "item": "starfish_violet", "x": 46.4, "y": 12.8 }
+      { "item": "seashells", "x": 27.6, "y": 19.4 }, { "item": "starfish_violet", "x": 46.4, "y": 12.8 }, { "item": "pier", "x": 39.3, "y": 33.4 }
     ],
     "fences": [
       { "item": "boardwalk", "x": 31.5, "fromY": 0, "toY": 13 }

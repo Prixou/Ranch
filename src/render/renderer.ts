@@ -1,6 +1,7 @@
 import type { SpriteBank } from '../assets/bank';
 import { createCanvas } from '../assets/pixels';
 import type { SpriteSheet } from '../assets/sheet';
+import { clamp, lerp } from '../core/math';
 import type { EmoteKind, ItemDef, Point, Rect } from '../core/types';
 import { FOOD_BITES, type DecorInstance } from '../world/things';
 import type { World } from '../world/world';
@@ -10,6 +11,8 @@ import { drawPrints, drawTracks } from './prints';
 import { drawTarget } from './target';
 import { DebugOverlay, type InspectorView } from './debugOverlay';
 import { GroundLayer } from './ground';
+import { lookOf } from './land';
+import { ShadeLayer } from './shade';
 import { ShadowPainter } from './shadows';
 import { drawParticles, drawSplashes } from './weather';
 
@@ -25,13 +28,18 @@ const SPROUT = 0.12;
 const EMOTE_HEIGHT = 16;
 const WISH_HEIGHT = 20;
 const BELL_HEIGHT = 32;
+/** Ombres portées à la nuit noire, par rapport au plein soleil ; elles pâlissent dès que le ciel se couvre. */
+const NIGHT_SHADE = 0.5;
+const FULL_SUN = 0.6;
+/** Lueur d'une fenêtre autour d'elle, en pixels. */
+const WINDOW_GLOW = 40;
 /** Remplace une émote dont le PNG manque. */
 const EMOTE_TEXT: Record<EmoteKind, string> = { heart: '♥', zzz: 'Zzz', music: '♪', surprise: '!' };
 
 /** Aperçu de l'objet que l'outil courant s'apprête à lancer. */
 export interface ToolPreview {
   image: SpriteSheet;
-  item: Pick<ItemDef, 'scale' | 'offsetY' | 'shadowRadius'>;
+  item: Pick<ItemDef, 'scale' | 'offsetY' | 'shadowRadius' | 'shadow' | 'seasonalShadow'>;
   ground: Point;
   /** Hauteur à laquelle l'objet flotte sous le curseur, en pixels du monde. */
   lift?: number;
@@ -56,19 +64,13 @@ interface Drawable {
 }
 
 /** Dessine le ranch dans son canvas. Aucune forme de décor ici : seulement des PNG, des ombres et des repères. */
-/** Ce qui s'allume la nuit sur un bâtiment, en pixels depuis son pied : carreaux (coin, taille), puis appliques. */
-const LIT: Record<string, { panes: readonly (readonly [number, number, number, number])[]; lamps: readonly (readonly [number, number])[] }> = {
-  inn: { panes: [[-61, -92, 15, 17], [46, -92, 15, 17]], lamps: [[-23, -70], [22, -70]] },
-  centre: { panes: [[-61, -92, 15, 17], [46, -92, 15, 17]], lamps: [[-23, -70], [22, -70]] },
-  house: { panes: [[-47, -90, 12, 17], [35, -90, 12, 17]], lamps: [[-23, -70], [22, -70]] },
-};
-
 export class Renderer {
   readonly camera = new Camera();
   private readonly context: CanvasRenderingContext2D;
   private readonly shadows = new ShadowPainter();
   private readonly overlay = new DebugOverlay();
-  private ground: GroundLayer;
+  private ground!: GroundLayer;
+  private shade!: ShadeLayer;
   /** Dernière image de la saison passée, qui s'efface peu à peu. */
   private veil: { image: HTMLCanvasElement; since: number } | null = null;
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -81,14 +83,14 @@ export class Renderer {
     const context = canvas.getContext('2d', { alpha: false });
     if (!context) throw new Error('Canvas 2D indisponible dans ce navigateur');
     this.context = context;
-    this.ground = new GroundLayer(world.terrain, bank);
+    this.paintGround();
     this.camera.setWorld(world.terrain.width, world.terrain.height);
   }
 
   /** À appeler quand les images ou la carte ont été relues. */
   refresh(bank: SpriteBank): void {
     this.bank = bank;
-    this.ground = new GroundLayer(this.world.terrain, bank);
+    this.paintGround();
     this.camera.setWorld(this.world.terrain.width, this.world.terrain.height);
   }
 
@@ -98,7 +100,14 @@ export class Renderer {
     const [image, context] = createCanvas(canvas.width, canvas.height);
     context.drawImage(canvas, 0, 0);
     this.veil = { image, since: this.world.time };
-    this.ground = new GroundLayer(this.world.terrain, this.bank);
+    this.paintGround();
+  }
+
+  private paintGround(): void {
+    const { bank, world } = this;
+    const look = lookOf(world.terrain.land, bank.season);
+    this.ground = new GroundLayer(world.terrain, bank, look);
+    this.shade = new ShadeLayer(world.terrain, bank, look.shade);
   }
 
   /** Taille en pixels physiques : un pixel du canvas correspond toujours à un pixel de l'écran. */
@@ -145,17 +154,19 @@ export class Renderer {
 
   /** Ce qui est étalé sur le sol, sous les ombres et sous les pas. */
   private drawFlatDecor(): void {
-    for (const { def, x, y } of this.world.decor) {
+    for (const decor of this.world.decor) {
+      const { def, x, y } = decor;
       if (!def.isFlat) continue;
       const sheet = this.bank.item(def);
       const box = this.itemBox(sheet, def, x, y);
-      if (this.isOnScreen(box)) this.drawItem(sheet, box, this.world.time, 0, pickOf(sheet, x, y));
+      if (this.isOnScreen(box)) this.drawFrame(sheet, box, sheet.variantOf(decor));
     }
   }
 
   private drawShadows(view: ViewState, placements: readonly { actor: World['actors'][number]; sprite: ReturnType<typeof placeActor> }[]): void {
     const { context, camera, shadows, world } = this;
-    shadows.cast(context, camera, world.decor.map(({ def, x, y }) => ({ id: def.id, x, y, radius: def.shadowRadius * def.scale })));
+    const brightness = this.light().reduce((sum, channel) => sum + channel, 0) / 765;
+    this.shade.draw(context, camera, world.decor, lerp(NIGHT_SHADE, 1, clamp((brightness - FULL_SUN) / (1 - FULL_SUN), 0, 1)));
     for (const { def, x, y, z } of [...world.foods, ...world.toys, ...world.nursery.eggs, ...world.gifts.parcels.filter(({ carrierUid }) => !carrierUid)]) shadows.draw(context, camera, x, y, def.shadowRadius * def.scale, z);
     for (const { actor, sprite } of placements) {
       const shadowRadius = sprite.sheet.isPmd ? Math.max(8, Math.round(sprite.sheet.visibleArea.width * 0.44)) : actor.species.shadowRadius;
@@ -185,7 +196,7 @@ export class Renderer {
         depth: y,
         draw: () => {
           const shaken = decor.rustle ? { ...box, x: box.x + Math.round(Math.sin(world.time * 46) * 1.8 * this.camera.zoom) } : box;
-          this.drawItem(sheet, shaken, world.time, 0, pickOf(sheet, x, y));
+          this.drawFrame(sheet, shaken, sheet.variantOf(decor));
           this.drawFruits(decor, shaken);
         },
       });
@@ -225,9 +236,13 @@ export class Renderer {
     return { x: Math.round(foot.x - width / 2), y: Math.round(foot.y) - height + Math.round(item.offsetY * scale), width, height };
   }
 
-  private drawItem(sheet: SpriteSheet, box: Rect, time: number, angle = 0, pick: number | null = null): void {
+  private drawItem(sheet: SpriteSheet, box: Rect, time: number, angle = 0): void {
+    this.drawFrame(sheet, box, sheet.frameAt(time), angle);
+  }
+
+  private drawFrame(sheet: SpriteSheet, box: Rect, frame: number, angle = 0): void {
     const { context } = this;
-    const source = sheet.frameRect(pick ?? sheet.frameAt(time), 'down');
+    const source = sheet.frameRect(frame, 'down');
     if (angle === 0) {
       context.drawImage(sheet.image, source.x, source.y, source.width, source.height, box.x, box.y, box.width, box.height);
     } else {
@@ -281,11 +296,15 @@ export class Renderer {
     this.context.globalAlpha = 1;
   }
 
-  /** Teinte du moment (heure et temps qu'il fait), multipliée sur toute l'image. */
-  private drawAmbience(): void {
+  /** Teinte du moment, selon l'heure et le temps qu'il fait. */
+  private light(): [number, number, number] {
     const { sky, clock, ambience } = this.world;
     const light = ambience ? clock.tint(sky.season?.tints) : [255, 255, 255];
-    const [r, g, b] = sky.tint.map((channel, i) => Math.round((channel * light[i]!) / 255)) as [number, number, number];
+    return sky.tint.map((channel, i) => Math.round((channel * light[i]!) / 255)) as [number, number, number];
+  }
+
+  private drawAmbience(): void {
+    const [r, g, b] = this.light();
     if (r + g + b >= 765) return;
     const { context } = this;
     context.globalCompositeOperation = 'multiply';
@@ -295,48 +314,35 @@ export class Renderer {
     context.globalCompositeOperation = 'source-over';
   }
 
-  /** Halo des lanternes, d'autant plus marqué que la nuit est sombre. */
+  /** Lanternes et fenêtres, d'autant plus vives que la nuit est sombre. */
   private drawGlow(darkness: number): void {
     const { context, camera } = this;
     context.globalCompositeOperation = 'lighter';
     context.globalAlpha = Math.min(1, darkness * 2.6);
     for (const { def, x, y } of this.world.decor) {
-      const lit = LIT[def.id];
-      if (lit) this.drawLitWindows(lit, x, y);
+      for (const pane of def.windows) {
+        const at = camera.toScreen({ x: x + pane.x, y: y + pane.y });
+        context.fillStyle = 'rgb(255 176 72 / 60%)';
+        context.fillRect(Math.round(at.x), Math.round(at.y), pane.width * camera.zoom, pane.height * camera.zoom);
+        this.drawHalo({ x: x + pane.x + pane.width / 2, y: y + pane.y + pane.height }, WINDOW_GLOW, 0.5);
+      }
       if (def.glow === 0) continue;
-      const { height } = this.itemBox(this.bank.item(def), def, x, y);
-      const at = camera.toScreen({ x: def.id === 'lantern' ? x + 11 : x, y });
-      const radius = def.glow * camera.zoom;
-      const center = { x: at.x, y: at.y - height * 0.6 };
-      const halo = context.createRadialGradient(center.x, center.y, 0, center.x, center.y, radius);
-      halo.addColorStop(0, 'rgb(255 206 120 / 85%)');
-      halo.addColorStop(0.3, 'rgb(255 176 84 / 36%)');
-      halo.addColorStop(1, 'rgb(255 150 60 / 0%)');
-      context.fillStyle = halo;
-      context.fillRect(center.x - radius, center.y - radius, radius * 2, radius * 2);
+      const lamps = def.lamps.length > 0 ? def.lamps : [{ x: 0, y: -this.bank.item(def).frameHeight * def.scale * 0.6 }];
+      for (const lamp of lamps) this.drawHalo({ x: x + lamp.x, y: y + lamp.y }, def.glow, 1);
     }
     context.globalAlpha = 1;
   }
 
-  /** Fenêtres et appliques d'un bâtiment, la nuit : le carreau s'allume et éclaire un peu autour. */
-  private drawLitWindows({ panes, lamps }: (typeof LIT)[string], x: number, y: number): void {
+  private drawHalo(center: Point, reach: number, strength: number): void {
     const { context, camera } = this;
-    const halo = (dx: number, dy: number, reach: number, strength: number): void => {
-      const at = camera.toScreen({ x: x + dx, y: y + dy });
-      const radius = reach * camera.zoom;
-      const light = context.createRadialGradient(at.x, at.y, 0, at.x, at.y, radius);
-      light.addColorStop(0, `rgb(255 190 96 / ${strength}%)`);
-      light.addColorStop(1, 'rgb(255 150 60 / 0%)');
-      context.fillStyle = light;
-      context.fillRect(at.x - radius, at.y - radius, radius * 2, radius * 2);
-    };
-    for (const [dx, dy, width, height] of panes) {
-      const at = camera.toScreen({ x: x + dx, y: y + dy });
-      context.fillStyle = 'rgb(255 176 72 / 60%)';
-      context.fillRect(Math.round(at.x), Math.round(at.y), width * camera.zoom, height * camera.zoom);
-      halo(dx + width / 2, dy + height / 2 + 6, 40, 46);
-    }
-    for (const [dx, dy] of lamps) halo(dx, dy, 34, 70);
+    const { x, y } = camera.toScreen(center);
+    const radius = reach * camera.zoom;
+    const halo = context.createRadialGradient(x, y, 0, x, y, radius);
+    halo.addColorStop(0, `rgb(255 206 120 / ${85 * strength}%)`);
+    halo.addColorStop(0.3, `rgb(255 176 84 / ${36 * strength}%)`);
+    halo.addColorStop(1, 'rgb(255 150 60 / 0%)');
+    context.fillStyle = halo;
+    context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
   }
 
   private drawEmotes(): void {
@@ -417,19 +423,19 @@ export class Renderer {
 
   private drawPreview({ image, item, ground, lift = 7, isBlocked = false }: ToolPreview): void {
     const { context, camera, shadows } = this;
-    shadows.draw(context, camera, ground.x, ground.y, Math.max(5, item.shadowRadius));
+    const shadow = this.bank.shadow(item);
+    if (shadow) {
+      const [width, height] = [(shadow.width / image.frameCount) * item.scale, shadow.height * item.scale];
+      const corner = camera.toScreen({ x: Math.round(ground.x - width / 2), y: Math.round(ground.y + item.offsetY * item.scale - height / 2) });
+      context.globalAlpha = 0.5;
+      context.drawImage(shadow.bitmap, 0, 0, shadow.width / image.frameCount, shadow.height, Math.round(corner.x), Math.round(corner.y), width * camera.zoom, height * camera.zoom);
+    } else {
+      shadows.draw(context, camera, ground.x, ground.y, Math.max(5, item.shadowRadius));
+    }
     context.globalAlpha = isBlocked ? 0.3 : 0.75;
     this.drawItem(image, this.itemBox(image, item, ground.x, ground.y - lift), 0);
     context.globalAlpha = 1;
   }
-}
-
-/** Une planche sans vitesse est un choix de dessins : chacun garde le sien, selon l'endroit où il est posé. */
-function pickOf(sheet: SpriteSheet, x: number, y: number): number | null {
-  if (sheet.frameCount < 2 || sheet.def.fps > 0) return null;
-  let h = Math.imul(Math.round(x) + 17, 374761393) ^ Math.imul(Math.round(y) + 71, 668265263);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) % sheet.frameCount;
 }
 
 /** Agrandissement qui donne cette hauteur, arrondi à des pixels entiers tant que l'écart de taille reste discret. */

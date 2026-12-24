@@ -12,26 +12,29 @@ export const PALM = ramp('#123a3c #1c5c42 #2b7f42 #45a345 #72c24d #a8da5e #dcf28
 export const PALM_SNOW = ramp('#24466a #3d6e86 #6f9fb8 #a9cbe0 #d5e7f3 #f1f8fd #ffffff');
 const TRUNK = ramp('#3b2229 #6a4132 #93633f #b98a55 #d6ad72 #efd29b');
 const NUT = ramp('#2c1720 #56302a #7d4a32 #a56a3f #c99257');
-const BLEACH = ramp('#4a3038 #7f5f55 #a98a70 #c9ad8a #e1caa4 #f3e3c4 #fff7e4');
+export const BLEACH = ramp('#4a3038 #7f5f55 #a98a70 #c9ad8a #e1caa4 #f3e3c4 #fff7e4');
 const CREAM = ramp('#8b6a63 #c5a691 #e6d0b4 #f7e9cf #fff8e8 #ffffff');
 export const TINTS = { coral: ramp('#5a1c2e #97303c #cf4a48 #ec6e5e #fb9c84 #ffc7b0'), blue: ramp('#1d2b5e #2f4f96 #4279c4 #63a2e2 #94c8f3 #c8e6fb'), green: ramp('#143f3e #1f6b50 #35975b #5bbd6c #93db8d #ccf2bd'), yellow: ramp('#5e3a1c #a86c22 #dd9c2c #f7c545 #fde07a #fff3b8'), violet: ramp('#33205a #5a3a92 #8459c0 #a982de #cbb0f0 #e8daf9') };
 
 /** Repères du palmier : pied, cœur des palmes, et le tracé de chacune. */
 export const PALM_SHAPE = { width: 172, height: 136, foot: [86, 128], heart: [112, 50],
   fronds: [[-1.5, 40], [-2.08, 48], [-0.98, 48], [-2.6, 53], [-0.52, 54], [3.08, 56], [0.07, 57], [2.46, 55], [0.66, 55]] };
+/** Palmier nain des mini-jeux : trapu, droit, la couronne bien ronde. */
+export const DWARF_SHAPE = { width: 128, height: 118, foot: [64, 111], heart: [64, 44], stout: 1.5,
+  fronds: [[-1.57, 38], [-2.12, 45], [-1.02, 45], [-2.62, 50], [-0.52, 50], [3.1, 53], [0.04, 53], [2.5, 51], [0.64, 51], [1.95, 42], [1.19, 42]] };
 /** Point d'une palme à `t` : elle monte un peu, s'éloigne, puis retombe. */
 export const frondAt = ([a, length], t, [cx, cy] = PALM_SHAPE.heart) => { const reach = length * Math.sin(t * 1.35) / Math.sin(1.35); return [cx + Math.cos(a) * reach, cy + Math.sin(a) * reach * 0.52 - Math.sin(t * Math.PI * 0.8) * 13 + t ** 2.6 * 21]; };
-export function palm(leaf = PALM, { flip = false, nuts = true } = {}) {
-  const { width, height, foot, heart, fronds } = PALM_SHAPE;
+export function palm(leaf = PALM, { flip = false, nuts = true, shape = PALM_SHAPE } = {}) {
+  const { width, height, foot, heart, fronds, stout = 1 } = shape;
   const image = new Raster(width, height);
   // Tronc : des anneaux emboîtés, plus larges vers le pied.
   layer(image, (one) => {
     const steps = 160;
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
-      const [x, y] = [foot[0] + 26 * t ** 1.7, lerp(foot[1], heart[1] + 6, t)];
+      const [x, y] = [foot[0] + (heart[0] - foot[0]) * t ** 1.7, lerp(foot[1], heart[1] + 6, t)];
       const ring = (t * 13) % 1;
-      const r = lerp(7, 4.2, Math.min(1, t * 1.25)) + Math.max(0, 0.1 - t) * 28 + (ring < 0.35 ? 0.9 : 0);
+      const r = (lerp(7, 4.2, Math.min(1, t * 1.25)) + Math.max(0, 0.1 - t) * 28 + (ring < 0.35 ? 0.9 : 0)) * stout;
       one.ellipse(x, y, r, r * 0.6, (px, py, u, v) => TRUNK[ring < 0.12 ? 1 : clamp(Math.round(3.3 - u * 1.8 + (ring < 0.4 ? 0.9 : 0) - (ring > 0.86 ? 0.9 : 0) - (t > 0.86 ? 1.2 : 0)), 1, 5)]);
     }
   });
@@ -42,7 +45,7 @@ export function palm(leaf = PALM, { flip = false, nuts = true } = {}) {
     const count = Math.round(length / 2.1);
     for (let k = 1; k <= count; k++) {
       const t = k / count;
-      const [x, y] = frondAt(frond, t); const [bx, by] = frondAt(frond, t - 0.03);
+      const [x, y] = frondAt(frond, t, heart); const [bx, by] = frondAt(frond, t - 0.03, heart);
       const size = Math.hypot(x - bx, y - by) || 1; const [tx, ty] = [(x - bx) / size, (y - by) / size];
       const reach = 12.5 * Math.min(1, 0.3 + t * 2.6) * (t < 0.5 ? 1 : 1 - ((t - 0.5) / 0.5) ** 1.5 * 0.86);
       for (const s of [-1, 1]) leaves.push({ x, y, tx, ty, s, reach, t, k });
@@ -62,22 +65,25 @@ export function palm(leaf = PALM, { flip = false, nuts = true } = {}) {
     }
     // Les trous d'un seul pixel entre deux folioles se referment : sinon le contour les remplit de bruit.
     for (let y = 1; y < height - 1; y++) for (let x = 1; x < width - 1; x++) if (!one.opaque(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([p, q]) => one.opaque(x + p, y + q)).length > 2) one.set(x, y, leaf[1]);
-    for (let k = 0; k <= 60; k++) { const t = k / 60; const [x, y] = frondAt(frond, t * 0.97); one.set(x, y, leaf[clamp(Math.round((front < -0.3 ? 4.4 : 5.4) - t * 0.8), 2, 6)]); }
+    for (let k = 0; k <= 60; k++) { const t = k / 60; const [x, y] = frondAt(frond, t * 0.97, heart); one.set(x, y, leaf[clamp(Math.round((front < -0.3 ? 4.4 : 5.4) - t * 0.8), 2, 6)]); }
   }, leaf[0]);
   const back = fronds.filter(([a]) => Math.sin(a) < 0.05).sort((p, q) => Math.sin(p[0]) - Math.sin(q[0]));
   const front = fronds.filter(([a]) => Math.sin(a) >= 0.05).sort((p, q) => Math.sin(p[0]) - Math.sin(q[0]));
   back.forEach(draw);
   front.slice(0, -2).forEach(draw);
-  if (nuts) for (const [x, y] of [[105, 58], [120, 58], [112, 62]]) layer(image, (one) => one.ellipse(x, y, 4.8, 5, (px, py, u, v) => NUT[clamp(Math.round(2.4 - u * 1.1 - v * 1.3), 1, 4)]), NUT[0]);
+  if (nuts) for (const [x, y] of [[-7, 8], [8, 8], [0, 12]]) layer(image, (one) => one.ellipse(heart[0] + x, heart[1] + y, 4.8, 5, (px, py, u, v) => NUT[clamp(Math.round(2.4 - u * 1.1 - v * 1.3), 1, 4)]), NUT[0]);
   front.slice(-2).forEach(draw);
   if (!flip) return image;
   const mirror = new Raster(width, height); mirror.blit(image, 0, 0, { flipX: true }); return mirror;
 }
 /** Parasol vu d'en haut : la toile rayonne autour de sa pointe. */
-export function parasol(tint = TINTS.coral) {
+/** Sable remonté au pied d'un objet planté : clair, puis à l'ombre. */
+const HEAP = ['#fbe8b4', '#dcb274'];
+const HEAP_SNOW = ['#ffffff', '#c6cfe0'];
+export function parasol(tint = TINTS.coral, { snow = false } = {}) {
   const image = new Raster(88, 98);
   layer(image, (one) => { cover(one, 43, 40, 47, 92, (x, y) => BLEACH[x === 43 ? 5 : x === 46 ? 1 : 3]); });
-  image.ellipse(45, 92, 8, 3.4, (x, y, u, v) => (v < 0 ? '#fbe8b4' : '#dcb274'));
+  image.ellipse(45, 92, 8, 3.4, (x, y, u, v) => (snow ? HEAP_SNOW : HEAP)[v < 0 ? 0 : 1]);
   layer(image, (one) => {
     const [cx, cy, rx, ry] = [44, 33, 40, 25];
     cover(one, 2, 4, 87, 70, (x, y) => {
@@ -165,9 +171,9 @@ export function deckchair(tint = TINTS.blue) {
   return image;
 }
 /** Tonneau échoué, couché et à demi pris dans le sable. */
-export function barrel() {
+export function barrel({ snow = false } = {}) {
   const image = new Raster(62, 46);
-  const SAND = ramp('#b98548 #dcae69 #f0cd8c #fbe6b4');
+  const SAND = snow ? ramp('#a5aec8 #c6cfe0 #dfe7f1 #ffffff') : ramp('#b98548 #dcae69 #f0cd8c #fbe6b4');
   const [ax, ay] = [-0.94, -0.34]; const length = 31; const [cx, cy] = [43, 27];
   layer(image, (one) => {
     for (let k = length * 3; k >= 0; k--) {
@@ -240,12 +246,12 @@ export function sandcastle() {
   for (const [x, y] of [[22, 47], [45, 46], [12, 45]]) pixels(image, x, y, ['.a.', 'aba'], { a: '#ff9db0', b: '#e8446a' });
   return image;
 }
-export function bucket(tint = TINTS.blue) {
+export function bucket(tint = TINTS.blue, { snow = false } = {}) {
   const image = new Raster(40, 40);
-  layer(image, (one) => { cover(one, 4, 12, 26, 36, (x, y) => { const t = clamp((y - 12) / 18, 0, 1); const half = lerp(10, 7.4, t); const u = (x + 0.5 - 15) / half; if (Math.abs(u) > 1 || y > 30 + Math.sqrt(1 - u * u) * 3.6) return null; return tint[clamp(Math.round(3.4 - u * 1.4 - (y > 22 && y < 26 ? -1 : 0)), 1, 5)]; }); one.ellipse(15, 12, 10, 5, tint[5]); one.ellipse(15, 12.4, 8, 3.6, (x, y, u, v) => (v < -0.2 ? '#dcb274' : '#fbe8b4')); });
+  layer(image, (one) => { cover(one, 4, 12, 26, 36, (x, y) => { const t = clamp((y - 12) / 18, 0, 1); const half = lerp(10, 7.4, t); const u = (x + 0.5 - 15) / half; if (Math.abs(u) > 1 || y > 30 + Math.sqrt(1 - u * u) * 3.6) return null; return tint[clamp(Math.round(3.4 - u * 1.4 - (y > 22 && y < 26 ? -1 : 0)), 1, 5)]; }); one.ellipse(15, 12, 10, 5, tint[5]); one.ellipse(15, 12.4, 8, 3.6, (x, y, u, v) => (snow ? HEAP_SNOW : HEAP)[v < -0.2 ? 1 : 0]); });
   for (let i = 0; i <= 30; i++) { const a = Math.PI * (i / 30); image.set(15 - Math.cos(a) * 10, 11 - Math.sin(a) * 8, CREAM[3]); image.set(15 - Math.cos(a) * 10, 12 - Math.sin(a) * 8, CREAM[1]); }
   layer(image, (one) => { cover(one, 30, 6, 33, 26, (x) => TINTS.yellow[x === 30 ? 4 : x === 32 ? 1 : 3]); cover(one, 27, 4, 36, 8, (x, y) => TINTS.yellow[y < 6 ? 5 : 3]); one.ellipse(31.5, 30, 5, 6.4, (x, y, u, v) => TINTS.yellow[u + v < 0 ? 4 : 2]); });
-  image.ellipse(31, 36.4, 7, 2.6, (x, y, u, v) => (v < 0 ? '#fbe8b4' : '#dcb274'));
+  image.ellipse(31, 36.4, 7, 2.6, (x, y, u, v) => (snow ? HEAP_SNOW : HEAP)[v < 0 ? 0 : 1]);
   return image;
 }
 export function tidePool({ rocksOnly = false } = {}) {

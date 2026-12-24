@@ -326,6 +326,11 @@ export class SpriteBank {
     return sheet;
   }
 
+  /** Ombre au sol d'un objet, une case par dessin de sa planche ; `null` s'il n'en a pas à lui. */
+  shadow({ shadow, seasonalShadow }: Pick<ItemDef, 'shadow' | 'seasonalShadow'>): LoadedImage | null {
+    return this.optional((this.season && seasonalShadow[this.season]) || shadow);
+  }
+
   emote(kind: EmoteKind): LoadedImage | null {
     return this.optional(this.content.ranch.emotes[kind]);
   }
@@ -471,7 +476,7 @@ export class SpriteBank {
     for (const { tileFiles } of [ranch, ...biomes.flatMap(({ place, scenery }) => [place, scenery])]) for (const kind of TILE_KINDS) paths.add(tileFiles[kind]);
     for (const kind of EMOTES) if (ranch.emotes[kind]) paths.add(ranch.emotes[kind]);
     for (const path of Object.values(ranch.icons)) if (path) paths.add(path);
-    for (const item of this.allItems()) for (const file of [item.sprite.file, ...Object.values(item.seasonal)]) paths.add(file);
+    for (const { sprite, seasonal, shadow, seasonalShadow } of this.allItems()) for (const file of [sprite.file, shadow, ...Object.values(seasonal), ...Object.values(seasonalShadow)]) if (file) paths.add(file);
     for (const { icon, tileFiles, repaint } of ranch.seasons.list) for (const file of [icon, ...Object.values(tileFiles), ...Object.values(repaint)]) if (file) paths.add(file);
     for (const { icon, nightIcon } of ranch.weather.list) for (const file of [icon, nightIcon]) if (file) paths.add(file);
     for (const def of species.values()) {

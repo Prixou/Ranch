@@ -1,0 +1,137 @@
+import type { SpriteBank } from '../assets/bank';
+import { createCanvas, type ImageSource } from '../assets/pixels';
+import type { DecorInstance } from '../world/things';
+import { CLIFF, type Relief } from '../world/relief';
+import type { Terrain } from '../world/terrain';
+import type { Camera } from './camera';
+import type { Rgb } from './land';
+
+/**
+ * Le soleil du jeu, en haut à gauche : de combien l'ombre s'écarte vers la droite et vers nous, pour chaque pixel de hauteur.
+ * Les images de environment/shadows/ sont dessinées avec le même (scripts/decors/shade.mjs).
+ */
+export const SUN = { x: 0.45, y: 0.14 };
+/** Opacité, dans ces images, d'un sol pleinement à l'ombre ; plus claire au bord, plus sombre là où l'objet le touche. */
+export const SHADE_ALPHA = 190 / 255;
+const EDGE = 0.6;
+const CONTACT = 1.22;
+/** Bande sombre au ras d'une falaise. */
+const SEAM = 3;
+/** Une avancée de la falaise ne porte ombre sur la paroi voisine que si elle dépasse d'autant de pixels. */
+const JUT = 3;
+
+/**
+ * Ombres portées du décor et des falaises, réunies sur une seule image de la taille du sol. Deux ombres qui se
+ * couvrent ne s'additionnent pas : la plus sombre l'emporte. L'image n'est refaite que si le décor change.
+ */
+export class ShadeLayer {
+  private readonly canvas: HTMLCanvasElement;
+  private readonly context: CanvasRenderingContext2D;
+  private readonly masks = new Map<ImageSource, HTMLCanvasElement>();
+  private decor: readonly DecorInstance[] | null = null;
+  private count = 0;
+
+  constructor(
+    private readonly terrain: Terrain,
+    private readonly bank: SpriteBank,
+    /** Ce qu'il reste de la lumière à l'ombre, sur 255. */
+    private readonly tone: Rgb,
+  ) {
+    const { width, height, margin } = terrain;
+    [this.canvas, this.context] = createCanvas(width + margin * 2, height + margin * 2);
+  }
+
+  /** `strength` : 1 en plein soleil, moins quand le ciel est couvert ou qu'il fait nuit. */
+  draw(target: CanvasRenderingContext2D, { originX, originY, zoom }: Camera, decor: readonly DecorInstance[], strength: number): void {
+    if (decor !== this.decor || decor.length !== this.count) this.build(decor);
+    const { margin } = this.terrain;
+    target.globalCompositeOperation = 'multiply';
+    target.globalAlpha = strength;
+    target.drawImage(this.canvas, originX - margin * zoom, originY - margin * zoom, this.canvas.width * zoom, this.canvas.height * zoom);
+    target.globalAlpha = 1;
+    target.globalCompositeOperation = 'source-over';
+  }
+
+  private build(decor: readonly DecorInstance[]): void {
+    const { context, canvas, bank, terrain } = this;
+    this.decor = decor;
+    this.count = decor.length;
+    context.setTransform(1, 0, 0, 1, 0, 0);
+    context.globalCompositeOperation = 'source-over';
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.globalCompositeOperation = 'darken';
+    context.translate(terrain.margin, terrain.margin);
+    if (terrain.relief) this.castCliff(terrain.relief);
+    for (const item of decor) {
+      const { def, x, y } = item;
+      const foot = Math.round(y + def.offsetY * def.scale);
+      const image = bank.shadow(def);
+      if (!image) {
+        this.castOval(Math.round(x), foot, def.shadowRadius * def.scale);
+        continue;
+      }
+      const sheet = bank.item(def);
+      const mask = this.inked(image.bitmap);
+      const width = mask.width / sheet.frameCount;
+      const size = { width: width * def.scale, height: mask.height * def.scale };
+      context.drawImage(mask, width * sheet.variantOf(item), 0, width, mask.height, Math.round(x) - size.width / 2, foot - size.height / 2, size.width, size.height);
+    }
+  }
+
+  /** La paroi donne sur nous : son ombre glisse à son pied, et s'allonge à droite de chaque avancée. */
+  private castCliff(relief: Relief): void {
+    const { context, terrain } = this;
+    const [shade, edge, seam] = [this.color(1), this.color(EDGE), this.color(CONTACT)];
+    const stroke = (color: string, x: number, from: number, to: number): void => {
+      context.fillStyle = color;
+      if (to > from) context.fillRect(x, from, 1, to - from);
+    };
+    for (let x = -terrain.margin; x < terrain.width + terrain.margin; x++) {
+      const foot = relief.edgeAt(x) + CLIFF;
+      let reach = foot;
+      let lit = CLIFF;
+      for (let h = 1; h <= CLIFF; h++) {
+        const nearby = relief.edgeAt(x - h * SUN.x) + CLIFF;
+        reach = Math.max(reach, Math.round(nearby + h * SUN.y));
+        if (lit === CLIFF && nearby > foot + JUT) lit = h;
+      }
+      stroke(shade, x, foot - CLIFF + lit, foot);
+      stroke(seam, x, foot - 1, foot + SEAM);
+      stroke(shade, x, foot + SEAM, reach);
+      stroke(edge, x, reach, reach + 2);
+    }
+  }
+
+  private castOval(x: number, y: number, radius: number): void {
+    const { context } = this;
+    const [rx, ry] = [radius, radius * 0.42];
+    context.fillStyle = this.color(1);
+    for (let row = -Math.round(ry); row < Math.round(ry); row++) {
+      const half = Math.round(rx * Math.sqrt(Math.max(0, 1 - ((row + 0.5) / ry) ** 2)));
+      context.fillRect(x - half + Math.round(rx * 0.2), y + row, half * 2, 1);
+    }
+  }
+
+  /** Le masque, posé sur du blanc à la couleur de l'ombre : multiplié avec le sol, il l'assombrit d'autant. */
+  private inked(image: ImageSource): HTMLCanvasElement {
+    let mask = this.masks.get(image);
+    if (!mask) {
+      const [canvas, context] = createCanvas(image.width, image.height);
+      context.drawImage(image, 0, 0);
+      context.globalCompositeOperation = 'source-in';
+      context.fillStyle = this.color(1 / SHADE_ALPHA);
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.globalCompositeOperation = 'destination-over';
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      this.masks.set(image, (mask = canvas));
+    }
+    return mask;
+  }
+
+  /** Couleur de l'ombre, plus ou moins forte : 1 pour la pleine ombre. */
+  private color(depth: number): string {
+    return `rgb(${this.tone.map((channel) => Math.max(0, Math.round(255 - (255 - channel) * depth))).join(' ')})`;
+  }
+}

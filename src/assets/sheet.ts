@@ -124,6 +124,14 @@ export class SpriteSheet {
     return this.def.fps > 0 ? Math.floor(elapsed * this.def.fps) % this.frameCount : 0;
   }
 
+  /** Une planche sans vitesse est un choix de dessins : chaque décor a le sien selon sa place. Ceux que l'on déplace gardent le premier. */
+  variantOf({ x, y, own }: { x: number; y: number; own?: unknown }): number {
+    if (own || this.frameCount < 2 || this.def.fps > 0) return 0;
+    let h = Math.imul(Math.round(x) + 17, 374761393) ^ Math.imul(Math.round(y) + 71, 668265263);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) % this.frameCount;
+  }
+
   /** Zone source d'une frame à partir d'un numéro de ligne explicite (0..7 pour PMD). */
   frameRectAtRow(frame: number, row: number): Rect {
     const safeFrame = Math.min(Math.max(0, frame), this.frameCount - 1);

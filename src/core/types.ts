@@ -94,6 +94,10 @@ export interface ItemDef {
   hueShift: number;
   /** Image à la place de `sprite.file`, saison par saison. */
   seasonal: Record<string, string>;
+  /** Image de son ombre au sol, centrée sur son pied ; `null` : un simple ovale de rayon `shadowRadius`. */
+  shadow: string | null;
+  /** Autre ombre pour les saisons où l'image change de forme. */
+  seasonalShadow: Record<string, string>;
 }
 
 export interface FoodDef extends ItemDef {
@@ -122,6 +126,10 @@ export interface DecorDef extends ItemDef {
   grid: number;
   /** Rayon de la lueur nocturne, en pixels ; 0 = aucune. */
   glow: number;
+  /** D'où part cette lueur, depuis le pied du décor ; vide : du haut de son image. */
+  lamps: Point[];
+  /** Carreaux qui s'allument la nuit, depuis le pied du décor. */
+  windows: Rect[];
   harvest: HarvestDef | null;
   /** Types des créatures qui peuvent l'offrir en souvenir ; vide = jamais offerte. */
   giftTypes: string[];
@@ -191,6 +199,17 @@ export interface DecorPlacement extends Point {
   item: string;
 }
 
+/** Ruisseau qui descend du plateau en cascade : ses bords, et où il finit sa course. */
+export interface Fall {
+  left: number;
+  right: number;
+  bottom: number;
+}
+
+/** Ce qui pousse et de quoi est fait le sol d'une carte : ses couleurs, saison par saison, en dépendent. */
+export const LANDS = ['meadow', 'forest', 'beach'] as const;
+export type Land = (typeof LANDS)[number];
+
 /** Rangée de clôture : horizontale, ou verticale si `from` et `to` ont la même abscisse. */
 export interface DecorRow {
   item: string;
@@ -228,6 +247,8 @@ export interface ExpansionDef {
   decor: DecorPlacement[];
   scatter: DecorScatter[];
   ponds: Rect[];
+  /** Bord du plateau sur la bande ajoutée. */
+  cliff: Point[];
 }
 
 export interface Tint {
@@ -358,6 +379,10 @@ export interface RanchConfig {
   smoothEdges: boolean;
   /** Largeur de la bande de mer où l'on a pied, en pixels ; 0 : l'eau est une mare où l'on n'entre pas. */
   shallows: number;
+  land: Land;
+  /** Bord du plateau qui ferme la carte au nord, de point en point ; vide : pas de falaise. */
+  cliff: Point[];
+  falls: Fall[];
   walkableZones: Area[];
   obstacles: Area[];
   decor: DecorPlacement[];

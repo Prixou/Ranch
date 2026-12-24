@@ -5,8 +5,7 @@ import type { RanchConfig, TileKind } from '../core/types';
 import type { Terrain } from '../world/terrain';
 import type { Camera } from './camera';
 import { seabedAt, Surf } from './surf';
-import { lookOf, paintLand } from './land';
-import { highGround, streamOf } from '../world/cliffs';
+import { paintLand, type Look } from './land';
 
 /** Teintes unies placées sous les tuiles : on ne les voit que si l'une manque ou laisse passer le jour. */
 const PLAIN_COLORS: Record<TileKind, [number, number, number]> = { ground: [143, 190, 108], path: [217, 189, 134], water: [111, 179, 212] };
@@ -17,10 +16,9 @@ const DAMP = 17;
 const BACKDROP_SIZE = 192;
 
 /**
- * Sol du ranch, assemblé une seule fois à partir des trois tuiles PNG, un peu plus grand que la carte. Les contours arrondis,
- * la berge et les nuances d'herbe sont calculés en échantillonnant ces tuiles : changer un
- * fichier change donc aussi les raccords. L'eau est dessinée dessous, à travers des trous,
- * pour pouvoir onduler sans rien recalculer.
+ * Sol d'une carte, peint une seule fois, un peu plus grand qu'elle : herbe, chemins, falaise et berges.
+ * L'eau est dessinée dessous, à travers des trous, pour pouvoir onduler sans rien recalculer ;
+ * au-delà, la tuile du lieu se répète jusqu'au bord de la fenêtre.
  */
 export class GroundLayer {
   private readonly surface: HTMLCanvasElement;
@@ -38,12 +36,11 @@ export class GroundLayer {
   constructor(
     private readonly terrain: Terrain,
     bank: SpriteBank,
+    look: Look,
   ) {
     const ground = bank.tile('ground', terrain.tileFiles) ?? { width: 1, height: 1 };
     this.backdrop = tiled(bank, terrain.tileFiles, 'ground', repeated(ground.width), repeated(ground.height));
-    // Le fond répété est opaque : c'est lui qui sert de modèle d'herbe à la carte.
-    const look = lookOf(terrain.tileFiles.ground, bank.season);
-    this.surface = paintLand(terrain, look, highGround(terrain), (x, y) => this.noteWater(x, y), streamOf(terrain));
+    this.surface = paintLand(terrain, look, (x, y) => this.noteWater(x, y));
     if (terrain.shore) this.paintShore(this.surface, look.dirt);
     this.waterPeriod = bank.tile('water', terrain.tileFiles) ?? { width: 1, height: 1 };
     this.water = tiled(bank, terrain.tileFiles, 'water', Math.max(1, this.wetRight - this.wetLeft + 1) + this.waterPeriod.width, Math.max(1, this.wetBottom - this.wetTop + 1) + this.waterPeriod.height);

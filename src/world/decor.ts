@@ -5,8 +5,6 @@ import type { Diagnostics } from '../data/diagnostics';
 import { RANCH_FILE } from '../data/ranch';
 import { suggestion } from '../data/suggest';
 import { spread } from './expansion';
-import { CLIFF } from '../render/land';
-import { highGround } from './cliffs';
 import type { Terrain } from './terrain';
 import type { DecorInstance } from './things';
 
@@ -52,23 +50,18 @@ export function placeDecor(content: GameContent, bank: SpriteBank, terrain: Terr
         // Tirer les trois nombres dans tous les cas garde le semis stable quand on change la densité.
         const [dx, dy, luck] = [random(), random(), random()];
         const cell = spread(area, { x, y });
-        const point = {
+        const fallen = {
           x: Math.round(cell.x + lerp(-0.5, 0.5, dx) * area.spacing * area.jitter),
           y: Math.round(cell.y + lerp(-0.5, 0.5, dy) * area.spacing * area.jitter),
         };
-        if (luck < area.density && suits(terrain, area.on, point) && !obstacles.some((zone) => covers(zone, point))) placed.push({ def, ...point });
+        const point = terrain.relief?.settle(fallen) ?? fallen;
+        // Une fleur ou un brin d'herbe tombé sur la paroi se perd ; un arbre, lui, trouve sa place au bord.
+        const isLost = point.y !== fallen.y && !def.collider;
+        if (luck < area.density && !isLost && suits(terrain, area.on, point) && !obstacles.some((zone) => covers(zone, point))) placed.push({ def, ...point });
       }
     }
   }
-  // Rien ne pousse sur une paroi : ce qui y tomberait remonte au bord du plateau, ou descend à son pied.
-  const isHigh = highGround(terrain);
-  return placed.flatMap((thing) => {
-    const { x, y, def } = thing;
-    if (y > 420 || isHigh(x, y + 5) || !isHigh(x, y - CLIFF - 6)) return [thing];
-    let edge = y;
-    while (!isHigh(x, edge)) edge--;
-    return def.shadowRadius === 0 || def.id === 'mushrooms' ? [] : [{ ...thing, y: y - edge < CLIFF * 0.6 ? edge - 7 : edge + CLIFF + 9 }];
-  });
+  return placed;
 }
 
 /** Emprises au sol des décors, à soustraire aux zones praticables. */
@@ -81,7 +74,7 @@ export function colliders(decor: readonly DecorInstance[]): Area[] {
 /** Un semis ne pousse que sur son sol, jamais dans l'eau ni à cheval sur un bord. */
 function suits(terrain: Terrain, on: DecorScatter['on'], { x, y }: Point): boolean {
   const path = terrain.coverage('path', x, y);
-  return terrain.coverage('water', x, y) < 0.2 && (on === 'path' ? path > 0.6 : path < 0.25);
+  return terrain.coverage('water', x, y) < 0.2 && !terrain.relief?.isStream(x, y) && (on === 'path' ? path > 0.6 : path < 0.25);
 }
 
 const covers = (zone: Area, { x, y }: Point): boolean =>

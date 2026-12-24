@@ -2,6 +2,7 @@ import { MAX_LEVEL } from '../centre/reputation';
 import {
   EMOTES,
   FEATURES,
+  LANDS,
   SOUND_IDS,
   RARITIES,
   TILE_KINDS,
@@ -81,6 +82,9 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics, file = 
     },
     smoothEdges: map.flag('smoothEdges', true),
     shallows: px(map.number('shallows', 0, { min: 0, max: 20 })),
+    land: map.choice('land', LANDS, 'meadow'),
+    cliff: map.children('cliff').map((reader) => point(reader, 0, 0)),
+    falls: map.children('falls').map((reader) => ({ left: px(reader.number('fromX', 0)), right: px(reader.number('toX', 0)), bottom: px(reader.number('toY', 0)) })),
     walkableZones,
     obstacles: root.children('obstacles').map((zone) => readArea(zone, tileSize)),
     decor: root.children('decor').map((reader) => ({ item: reader.text('item', ''), ...point(reader, 0, 0) })),
@@ -157,6 +161,7 @@ function readExpansion(reader: Reader, cols: number, rows: number, tileSize: num
     decor: readPlacements(reader, 'decor', tileSize),
     scatter: readScatter(reader, cols + (axis === 'x' ? count : 0), rows + (axis === 'x' ? 0 : count), tileSize),
     ponds: reader.children('ponds').map((pond) => ({ x: px(pond, 'x'), y: px(pond, 'y'), width: pond.number('width', 4, { min: 1 }) * tileSize, height: pond.number('height', 3, { min: 1 }) * tileSize })),
+    cliff: reader.children('cliff').map((edge) => ({ x: px(edge, 'x'), y: px(edge, 'y') })),
   };
 }
 

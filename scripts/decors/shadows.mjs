@@ -3,7 +3,7 @@ import { Raster, clamp, lerp, random, valueNoise } from './kit.mjs';
 import { flowers, lilyPads, reeds, tallGrass, ferns } from './props.mjs';
 import { LEAF } from './art.mjs';
 import { DOCK, dock } from './props3.mjs';
-import { PALM_SHAPE, boardwalk, dune, frondAt, pier, seaweed, shells, starfish, tidePool, towel } from './shore.mjs';
+import { DWARF_SHAPE, PALM_SHAPE, boardwalk, dune, frondAt, pier, seaweed, shells, starfish, tidePool, towel } from './shore.mjs';
 import { EDGE, CAST, FLAT, SUN, Shade, ring, shadeSheet } from './shade.mjs';
 
 const cell = (sheet, width, index) => { const one = new Raster(width, sheet.height); for (let y = 0; y < sheet.height; y++) for (let x = 0; x < width; x++) if (sheet.opaque(x + index * width, y)) one.set(x, y, sheet.get(x + index * width, y)); return one; };
@@ -62,16 +62,15 @@ const greatTree = () => {
 };
 const bush = () => new Shade().ball(0, 13, 9, 20, 15).leafy(5, { ragged: 0.4, flecks: 0 }).soften(1).touch((t) => t.mound(0, 11, [15, 6], [14, 5], 1));
 /** Palmier : le trait du tronc, puis chaque palme, foliole après foliole. */
-const palm = (flip) => {
+const palm = (flip, { width, height, foot, heart, fronds, stout = 1 } = PALM_SHAPE) => {
   const s = new Shade();
-  const { width, height, foot, heart, fronds } = PALM_SHAPE;
   const way = flip ? -1 : 1;
   const root = height - foot[1];
   const trunk = (t) => [way * (heart[0] - foot[0]) * t ** 1.7, root, (height - heart[1] - root) * t];
-  for (let k = 0; k < 24; k++) s.bar(trunk(k / 24), trunk((k + 1) / 24), lerp(6.4, 4, k / 24));
+  for (let k = 0; k < 24; k++) s.bar(trunk(k / 24), trunk((k + 1) / 24), lerp(6.4, 4, k / 24) * stout);
   for (const frond of fronds) {
     const [a, length] = frond;
-    const at = (t) => { const [x, y] = frondAt(frond, t); const d = root - Math.sin(a) * length * Math.sin(t * 1.35) / Math.sin(1.35) * FLAT; return [way * (x - foot[0]), d, Math.max(2, height - y - d)]; };
+    const at = (t) => { const [x, y] = frondAt(frond, t, heart); const d = root - Math.sin(a) * length * Math.sin(t * 1.35) / Math.sin(1.35) * FLAT; return [way * (x - foot[0]), d, Math.max(2, height - y - d)]; };
     const count = Math.round(length / 2.1);
     for (let k = 1; k <= count; k++) {
       const t = k / count;
@@ -130,6 +129,33 @@ const jetty = () => {
   return s.soften(1).without(dock());
 };
 
+const bench = () => {
+  const s = new Shade(120).box([-23, 23], [2, 14], [7, 11]).box([-22, 22], [15, 17], [16, 25]);
+  for (const x of [-23.5, 23.5]) s.box([x - 3, x + 3], [1, 4], [0, 15]).box([x - 4, x + 4], [1, 15], [14, 17]);
+  for (const x of [-14, 14]) s.box([x - 2.5, x + 2.5], [15, 17], [0, 27]);
+  return s.soften(1).touch((t) => { for (const x of [-23.5, 23.5]) t.box([x - 3, x + 3], [0, 4], [0, 1]); });
+};
+
+// ── Souvenirs ────────────────────────────────────────────────────────────────
+
+/** Petit socle rond, et ce qu'il porte. */
+const onBase = (r, h, more) => { const s = new Shade(120).mound(0, r * 0.5, [r, r * 0.5], [r * 0.94, r * 0.46], h); more(s); return s.soften(1).touch((t) => t.mound(0, r * 0.5, [r, r * 0.5], [r, r * 0.46], 1)); };
+/** Ce qui se dresse face à nous, mince : ailes, corolle, éclair. */
+const upright = (points, d, thick) => (s) => s.solid(points.flatMap(([x, h]) => [[x, d, h], [x, d + thick, h]]));
+const keepsakes = {
+  shell: () => onBase(12, 3, (s) => s.ball(0, 6, 13, 12, 11, 0.4)),
+  brazier: () => onBase(7, 3, (s) => s.drum(0, 4, 3, 0, 14).mound(0, 5, [8, 4], [11, 5.4], 19, 12).ball(0, 5, 26, 7, 9)),
+  crystal: () => onBase(14, 4, (s) => s.mound(0, 7, [6, 3.4], [2, 1.2], 34).mound(-9, 6, [5, 3], [2, 1.2], 22).mound(10, 6, [5, 3], [2, 1.2], 22)),
+  orb: () => onBase(12, 8, (s) => s.ball(0, 6, 19, 10, 10)),
+  pinwheel: () => onBase(5, 3, (s) => { s.bar([0, 3, 0], [0, 3, 28], 1.6); upright([[-14, 18], [-15, 28], [-4, 42], [14, 40], [15, 26], [4, 14]], 3, 3)(s); }),
+  sunflower: () => onBase(3, 1, (s) => { s.bar([0, 2, 0], [0, 2, 22], 1.6); upright([[-13, 34], [-8, 23], [8, 23], [13, 34], [8, 46], [-8, 46]], 2, 3)(s); upright([[-11, 13], [0, 7], [11, 15], [0, 11]], 1, 4)(s); }),
+  hive: () => { const s = new Shade(120); for (const x of [-9, 9]) for (const d of [2, 9]) s.bar([x, d, 0], [x, d, 9], 1.6); return s.box([-12, 12], [1, 11], [8, 11]).mound(0, 6, [10, 5.4], [5, 2.8], 33, 11).soften(1); },
+  cushion: () => new Shade(120).mound(0, 9, [16, 9], [14, 8], 12).soften(1).touch((t) => t.mound(0, 8, [15, 8], [14, 7], 1)),
+  totem: () => new Shade(120).box([-10, 10], [1, 9], [0, 42]).solid([[-10, 4, 41], [-12, 4, 49], [-4, 4, 41], [10, 4, 41], [12, 4, 49], [4, 4, 41]]).soften(1).touch((t) => t.box([-10, 10], [0, 9], [0, 1])),
+  spark: () => onBase(8, 5, (s) => { s.drum(0, 4, 5, 0, 18); upright([[-8, 26], [2, 43], [9, 32], [-2, 17]], 4, 2)(s); }),
+};
+const snowman = () => new Shade(120).ball(0, 9, 10, 17, 10).ball(0, 9, 24, 9, 9).bar([-13, 9, 17], [-24, 9, 27], 1).bar([13, 9, 17], [24, 9, 26], 1).soften(1).touch((t) => t.mound(0, 8, [16, 7], [15, 6], 1));
+
 // ── Plage ────────────────────────────────────────────────────────────────────
 
 /** Parasol : le trait du mât, et la toile à huit pans. */
@@ -169,6 +195,7 @@ export const SHADOWS = {
   bush: () => bush().image(),
   palm: () => palm(false).image(),
   palm_left: () => palm(true).image(),
+  palm_dwarf: () => palm(false, DWARF_SHAPE).image(),
   flowers: () => plants(flowers(), 18, [9, 18], 3, { wide: 2 }),
   tall_grass: () => plants(tallGrass(LEAF.summer), 22, [11, 23], 7),
   reeds: () => plants(reeds(), 28, [14, 43], 8),
@@ -210,4 +237,7 @@ export const SHADOWS = {
   buoy: () => floating(9, 4.4, 9, 15).image(),
   boardwalk: () => planks().image(),
   pier: () => seaPier().image(),
+  bench: () => bench().image(),
+  snowman: () => snowman().image(),
+  ...Object.fromEntries(Object.entries(keepsakes).map(([id, draw]) => [`souvenir_${id}`, () => draw().image()])),
 };

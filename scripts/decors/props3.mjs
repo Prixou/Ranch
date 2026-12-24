@@ -167,6 +167,21 @@ export function lantern({ grass = LEAF.summer } = {}) {
 }
 /** Souche, vue presque d'en haut. */
 export function stump({ grass = LEAF.summer } = {}) { const image = new Raster(36, 32); layer(image, (one) => { cover(one, 2, 10, 34, 31, (x, y) => { const u = (x + 0.5 - 18) / (12 + Math.max(0, y - 20) * 0.32); if (Math.abs(u) > 1) return null; const low = 22 + Math.sqrt(1 - u * u) * 7; if (y > low || (y > low - 2 && Math.sin(x * 0.9) > 0.5)) return null; const n = valueNoise(x / 1.5, y / 7, 4); return BARK[clamp(Math.round(3 - u * 1.4 + n), 1, 5)]; }); one.ellipse(18, 11, 12, 8, (x, y, u, v) => { const d = Math.hypot(u, v); return d > 0.86 ? BARK[v < 0 ? 3 : 5] : d > 0.72 ? WOOD[6] : Math.floor(d * 7) % 2 ? WOOD[4] : WOOD[5]; }); }); return rooted(image, [[1, 26], [26, 26]], grass); }
+/** Banc : dossier au fond, assise et accoudoirs vus de dessus, pieds devant. */
+export function bench({ grass = LEAF.summer } = {}) {
+  const image = new Raster(56, 44);
+  const wood = (x0, y0, x1, y1, tone) => cover(image, x0, y0, x1, y1, (x, y) => (x === x0 || x === x1 - 1 || y === y0 || y === y1 - 1 ? INK : WOOD[clamp(tone(x - x0, y - y0) + (valueNoise(x / 6 + y0, y / 1.5, y0) > 0.5 ? 1 : 0), 1, 6)]));
+  for (const x of [11, 40]) square(image, x, 0, 5, 24);
+  for (const y of [2, 11]) wood(6, y, 50, y + 8, (x, k) => (k === 1 ? 5 : k > 5 ? 2 : 4) - (x > 38 ? 1 : 0));
+  for (const y of [20, 24, 28]) wood(5, y, 51, y + 5, (x, k) => (k === 3 ? 4 : 5) - (x > 40 ? 1 : 0));
+  shade(image, 6, 21, 50, 23, 0.32);
+  wood(5, 32, 51, 37, () => 2);
+  for (const x of [1, 47]) {
+    wood(x + 1, 27, x + 7, 43, (u) => (u < 3 ? 3 : 2));
+    wood(x, 13, x + 8, 29, (u, k) => (k > 12 ? 3 : u === 1 ? 6 : u > 5 ? 4 : 5));
+  }
+  return rooted(image, [[0, 38], [43, 38]], grass);
+}
 const ROPE = ramp('#5b3a2c #9a6d45 #cfa46a #ecd09a #fff0c8');
 /** Cote du ponton : il part de l'herbe et reste à sa hauteur, 16 pixels au-dessus de l'eau. */
 export const DOCK = { width: 72, height: 104, left: 13, right: 59, start: 8, front: 74, above: 16 };

@@ -1,8 +1,11 @@
 import { createCanvas } from '../assets/pixels';
 import { clamp, seededRandom, valueNoise } from '../core/math';
+import type { Land } from '../core/types';
+import { CLIFF } from '../world/relief';
 import type { Terrain } from '../world/terrain';
+import { SUN } from './shade';
 
-type Rgb = [number, number, number];
+export type Rgb = [number, number, number];
 const ramp = (text: string): Rgb[] => text.split(' ').map((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as Rgb);
 
 /** Couleurs d'un lieu : herbe et terre du contour à la lumière, puis roche des falaises et petites choses semées dans l'herbe. */
@@ -17,6 +20,8 @@ export interface Look {
   snow: boolean;
   /** Densité des touffes dessinées dans l'herbe. */
   tufts: number;
+  /** Ce qu'il reste de la lumière à l'ombre d'un décor, sur 255. */
+  shade: Rgb;
 }
 
 const GRASS = {
@@ -34,6 +39,8 @@ const SANDSTONE = ramp('#4a2c36 #7b4d46 #a87556 #cf9f6c #e9c58c #fbe6b8');
 const ROCK = ramp('#351f2c #553337 #78493d #9c6748 #bf8b59 #dcb27c');
 const BANK = ramp('#3a2230 #5d3a37 #85563f #aa764b #cb9a61 #e6c08a');
 const c = (hex: string): Rgb => ramp(hex)[0]!;
+/** À l'ombre, l'herbe tire vers le bleu, le sable vers le violet, et la neige pâlit à peine. */
+const [SHADE, SHADE_SAND, SHADE_SNOW] = ramp('#9896ba #b29cb2 #a4bce8') as [Rgb, Rgb, Rgb];
 
 const DAISY = { rows: ['.w.', 'wyw', '.w.'], colors: { w: c('#ffffff'), y: c('#f7c948') } };
 const PINK = { rows: ['.p.', 'pyp', '.p.'], colors: { p: c('#f59ac0'), y: c('#fff1b8') } };
@@ -44,8 +51,8 @@ const LEAF_GOLD = { rows: ['.g.', 'ggo', '.o.'], colors: { g: c('#f9d35a'), o: c
 const LEAF_PURPLE = { rows: ['pp.', '.pq'], colors: { p: c('#a3476a'), q: c('#6d2c50') } };
 const GLINT = { rows: ['.w.', 'www', '.w.'], colors: { w: c('#ffffff') } };
 
-export function lookOf(ground: string, season: string | null): Look {
-  const [isBeach, isForest] = [ground.includes('beach'), ground.includes('forest')];
+export function lookOf(land: Land, season: string | null): Look {
+  const [isBeach, isForest] = [land === 'beach', land === 'forest'];
   const time = (season ?? 'summer') as 'spring' | 'summer' | 'autumn' | 'winter';
   const snow = time === 'winter';
   const grass = isForest && (time === 'summer' || time === 'spring') ? (time === 'summer' ? GRASS.forest : GRASS.summer) : GRASS[time];
@@ -55,7 +62,7 @@ export function lookOf(ground: string, season: string | null): Look {
     autumn: [{ ...LEAF_RED, share: 0.13 }, { ...LEAF_GOLD, share: 0.12 }, { ...LEAF_PURPLE, share: 0.07 }],
     winter: [{ ...GLINT, share: 0.04 }],
   }[time];
-  return { grass, dirt: isBeach ? (snow ? SAND_SNOW : SAND) : snow ? EARTH_SNOW : EARTH, rock: isBeach ? SANDSTONE : ROCK, bank: BANK, specks, isSandy: isBeach, snow, tufts: snow ? 0.4 : isForest ? 0.95 : 0.8 };
+  return { grass, dirt: isBeach ? (snow ? SAND_SNOW : SAND) : snow ? EARTH_SNOW : EARTH, rock: isBeach ? SANDSTONE : ROCK, bank: BANK, specks, isSandy: isBeach, snow, tufts: snow ? 0.4 : isForest ? 0.95 : 0.8, shade: snow ? SHADE_SNOW : isBeach ? SHADE_SAND : SHADE };
 }
 
 /** Brins et touffes : le chiffre est le rang de la couleur dans la gamme de l'herbe. */
@@ -83,8 +90,7 @@ const CLODS: readonly string[][] = [
   ['2.2', '.2.'],
 ];
 
-/** Hauteur de roche d'une falaise et de terre au bord d'une mare, en pixels du monde. */
-export const CLIFF = 46;
+/** Hauteur de terre au bord d'une mare, en pixels du monde. */
 const BANK_FACE = 16;
 const RIM = 3;
 
@@ -115,9 +121,10 @@ function blocks(length: number, seed: number, from: number, to: number): Int16Ar
   return starts;
 }
 
-/** Vue du dessus d'un terrain : `isHigh` dit où il est surélevé, au-dessus d'une falaise. */
-export function paintLand(terrain: Terrain, look: Look, isHigh: (x: number, y: number) => boolean, onWater: (x: number, y: number) => void, isStream: (x: number, y: number) => boolean = () => false): HTMLCanvasElement {
-  const { margin, shore } = terrain;
+/** Peint le sol d'une carte, falaise et berges comprises, en laissant des trous là où l'on doit voir l'eau : `onWater` les note. */
+export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: number) => void): HTMLCanvasElement {
+  const { margin, shore, relief } = terrain;
+  const isStream = (x: number, y: number): boolean => relief?.isStream(x, y) ?? false;
   const [canvas, context] = createCanvas(terrain.width + margin * 2, terrain.height + margin * 2);
   const { width, height } = canvas;
   const image = context.createImageData(width, height);
@@ -139,7 +146,7 @@ export function paintLand(terrain: Terrain, look: Look, isHigh: (x: number, y: n
       const [x, y] = [column - margin + 0.5, row - margin + 0.5];
       const isTrail = terrain.coverage('path', x, y) >= 0.5;
       bare[i] = isTrail !== look.isSandy ? 1 : 0;
-      high[i] = isHigh(x, y) ? 1 : 0;
+      high[i] = relief?.isHigh(x, y) ? 1 : 0;
       // Au pied d'une cascade, l'eau file jusqu'à la mare.
       wet[i] = !shore && (terrain.coverage('water', x, y) >= 0.5 || (!high[i] && isStream(x, y))) ? 1 : 0;
     }
@@ -176,6 +183,11 @@ export function paintLand(terrain: Terrain, look: Look, isHigh: (x: number, y: n
     }
   }
   const kindAt = (column: number, row: number): Kind => at(kind, column, row);
+  /** L'eau est en contrebas : la berge, du côté du soleil, y jette son ombre. */
+  const isUnderBank = (column: number, row: number): boolean => {
+    for (let h = 1; h <= BANK_FACE; h++) if (!at(wet, column - Math.round(h * SUN.x), row - BANK_FACE - Math.round(h * SUN.y))) return true;
+    return false;
+  };
 
   // 3. Les couleurs.
   const { grass, dirt, rock, bank } = look;
@@ -208,10 +220,10 @@ export function paintLand(terrain: Terrain, look: Look, isHigh: (x: number, y: n
         // L'écume s'étale au pied d'une cascade.
         const spray = [...Array(34).keys()].find((k) => kindAt(column, row - k) === Kind.Fall);
         if (spray !== undefined && valueNoise(x / 3.4, y / 2.4) > -0.9 + spray * 0.058) { put(i, spray < 9 && valueNoise(x / 2, y / 2) > -0.2 ? [255, 255, 255] : [206, 238, 249], 255 - spray * 4); continue; }
-        // Ombre de la berge sur l'eau, puis un filet clair au ras du bord.
+        // Un filet clair au ras de la berge, son reflet sombre, puis son ombre.
         const near = depth[i]! - BANK_FACE;
         if (near <= 1) put(i, [214, 240, 250], 210);
-        else if (near <= 11 - (hash(column >> 1, 3) > 0.5 ? 2 : 0)) put(i, [16, 38, 92], 96);
+        else if (near <= 11 - (hash(column >> 1, 3) > 0.5 ? 2 : 0) || isUnderBank(column, row)) put(i, [16, 38, 92], 96);
         else {
           const cover = terrain.coverage('water', x + 0.5, y + 0.5);
           if (cover < 0.68) put(i, [150, 226, 236], 92);
@@ -222,7 +234,7 @@ export function paintLand(terrain: Terrain, look: Look, isHigh: (x: number, y: n
       if (here === Kind.Rim) {
         onWater(x, y);
         const isEdge = !at(wet, column - 1, row) || !at(wet, column + 1, row) || !at(wet, column, row + 3) || kindAt(column, row + 1) === Kind.Grass;
-        put(i, isEdge ? bank[1]! : hash(column >> 1, row >> 1) > 0.75 ? [214, 240, 250] : [126, 197, 232], isEdge ? 255 : 210);
+        put(i, isEdge ? bank[1]! : hash(column >> 1, row >> 1) > 0.75 ? [214, 240, 250] : isUnderBank(column, row) ? [74, 134, 188] : [126, 197, 232], isEdge ? 255 : 210);
         continue;
       }
       if (here === Kind.Bank) {
@@ -251,8 +263,7 @@ export function paintLand(terrain: Terrain, look: Look, isHigh: (x: number, y: n
       if (here === Kind.Dirt) {
         const above = [1, 2, 3].find((k) => kindAt(column, row - k) === Kind.Grass);
         const beside = kindAt(column - 1, row) === Kind.Grass || kindAt(column + 1, row) === Kind.Grass || kindAt(column, row + 1) === Kind.Grass;
-        const foot = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].findIndex((k) => row >= k && kind[i - k * width] === Kind.Face) + 1;
-        if (foot > 0 && foot < 9 + blade(column, 7, 5)) { put(i, dirt[foot < 3 ? 0 : 1]!); continue; }
+        if ([1, 2].some((k) => kindAt(column, row - k) === Kind.Face)) { put(i, dirt[0]!); continue; }
         // Le sable ondule en longues rides ; la terre battue a de simples plages.
         const patch = look.isSandy ? valueNoise(x / 46 + 3, y / 17) * 0.85 + valueNoise(x / 13, y / 4.5 + valueNoise(x / 31, 2) * 2) * 0.42 : valueNoise(x / 23, y / 14) + valueNoise(x / 6, y / 5) * 0.34;
         const tone = above === 1 ? 1 : above || beside ? 2 : patch > 0.44 ? 4 : patch < -0.5 ? 2 : 3;
@@ -268,8 +279,6 @@ export function paintLand(terrain: Terrain, look: Look, isHigh: (x: number, y: n
       if (isRidge) { put(i, grass[0]!); continue; }
       if (lip) { put(i, grass[1]!); continue; }
       if (near) { put(i, grass[kindAt(column, row - 2) !== Kind.Grass ? 5 : 3]!); continue; }
-      const foot = high[i] ? 0 : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].findIndex((k) => { const j = i - k * width; return j >= 0 && depth[j]! > 0 && kind[j] === Kind.Face; }) + 1;
-      if (foot > 0 && foot < 10 + blade(column, 7, 4)) { put(i, grass[foot < 4 ? 1 : 2]!); continue; }
       const patch = valueNoise(x / 78 + 9, y / 52 + 4) + valueNoise(x / 15, y / 11) * 0.3 + valueNoise(x / 4, y / 3) * 0.14;
       const shade = patch > 0.42 ? 0.5 : patch < -0.42 ? -0.45 : 0;
       put(i, shade === 0 ? grass[4]! : (grass[4]!.map((channel, k) => Math.round(channel + (grass[shade > 0 ? 5 : 3]![k]! - channel) * Math.abs(shade))) as Rgb));

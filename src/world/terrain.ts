@@ -1,6 +1,7 @@
 import { clamp, distance, lerp, valueNoise } from '../core/math';
 import type { Area, Point, RanchConfig, Rect, TileKind } from '../core/types';
 import { PathFinder } from './pathfinder';
+import { Relief } from './relief';
 import { Shore } from './shore';
 
 /** Finesse du masque de collision, en pixels du monde. */
@@ -31,6 +32,8 @@ export class Terrain {
   readonly margin: number;
   /** Bord de mer en pente douce, où l'on a pied ; `null` au bord d'une simple mare. */
   readonly shore: Shore | null;
+  /** Plateau et falaise qui ferment la carte au nord, s'il y en a. */
+  readonly relief: Relief | null;
   private readonly cols: number;
   private readonly rows: number;
   private readonly free: Uint8Array;
@@ -44,6 +47,7 @@ export class Terrain {
     this.rows = Math.ceil(this.height / CELL);
     this.free = new Uint8Array(this.cols * this.rows);
     this.shore = config.shallows > 0 ? new Shore(this.width, this.height, config.tileSize, (col, row) => this.isTile('water', col, row)) : null;
+    this.relief = config.cliff.length > 0 ? new Relief(config.cliff, config.falls) : null;
     for (const zone of config.walkableZones) this.stamp(zone, (x, y) => (this.hasFooting(x, y) ? 1 : 0));
     this.finder = new PathFinder(this.width, this.height, (x, y) => this.isWalkable(x, y));
     this.block(config.obstacles);
@@ -51,6 +55,10 @@ export class Terrain {
 
   get tileFiles(): RanchConfig['tileFiles'] {
     return this.config.tileFiles;
+  }
+
+  get land(): RanchConfig['land'] {
+    return this.config.land;
   }
 
   /** Rend infranchissables des zones supplémentaires, puis recalcule les chemins possibles. */
@@ -160,6 +168,7 @@ export class Terrain {
   }
 
   private hasFooting(x: number, y: number): boolean {
+    if (this.relief?.isBlocked(x, y)) return false;
     return this.shore ? this.shore.at(x, y) < this.config.shallows : this.coverage('water', x, y) < SHORE_LIMIT;
   }
 

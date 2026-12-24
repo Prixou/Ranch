@@ -44,14 +44,16 @@ export function readBase(reader: Reader, id: string): ItemDef {
     offsetY: reader.number('offsetY', 0, { min: -4096, max: 4096 }),
     shadowRadius: reader.number('shadowRadius', 0, { min: 0, max: 1000 }),
     hueShift: reader.number('hueShift', 0, { min: -360, max: 360 }),
-    seasonal: readSeasonal(reader),
+    seasonal: readSeasonal(reader, 'seasonal'),
+    shadow: reader.optionalText('shadow'),
+    seasonalShadow: readSeasonal(reader, 'seasonalShadow'),
   };
 }
 
 /** Table saison → fichier ; une saison absente garde l'image de toute l'année. */
-function readSeasonal(reader: Reader): Record<string, string> {
-  if (!reader.has('seasonal')) return {};
-  const files = reader.child('seasonal');
+function readSeasonal(reader: Reader, key: string): Record<string, string> {
+  if (!reader.has(key)) return {};
+  const files = reader.child(key);
   return Object.fromEntries(
     files.keys().flatMap((season): [string, string][] => {
       const file = files.optionalText(season);
@@ -87,6 +89,8 @@ function readDecor(reader: Reader, base: ItemDef): DecorDef {
     reputation: reader.number('reputation', 1, { min: 1, max: MAX_LEVEL, integer: true }),
     grid: reader.number('grid', 0, { min: 0, max: 512 }),
     glow: reader.number('glow', 0, { min: 0, max: 1000 }),
+    lamps: reader.children('lamps').map((lamp) => ({ x: lamp.number('x', 0), y: lamp.number('y', 0) })),
+    windows: reader.children('windows').map((pane) => ({ x: pane.number('x', 0), y: pane.number('y', 0), width: pane.number('width', 8), height: pane.number('height', 8) })),
     harvest: reader.has('harvest') ? readHarvest(reader.child('harvest')) : null,
     giftTypes: reader.has('giftTypes') ? reader.texts('giftTypes') : [],
     use: reader.has('use') ? readUse(reader.child('use'), collider) : null,

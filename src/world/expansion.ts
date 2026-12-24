@@ -13,7 +13,7 @@ export function newLand({ insert }: ExpansionDef, { cols, rows, tileSize }: Ranc
   return insert.axis === 'x' ? { x: middle, y: (rows * tileSize) / 2 } : { x: (cols * tileSize) / 2, y: middle };
 }
 
-function enlarge(ranch: RanchConfig, { insert, activeCreatures, tiles, decor, scatter, ponds }: ExpansionDef): RanchConfig {
+function enlarge(ranch: RanchConfig, { insert, activeCreatures, tiles, decor, scatter, ponds, cliff }: ExpansionDef): RanchConfig {
   const at = Math.min(insert.at, insert.axis === 'x' ? ranch.cols - 1 : ranch.rows - 1);
   const wider = stretch(ranch, insert.axis, at, insert.count);
   return {
@@ -21,6 +21,7 @@ function enlarge(ranch: RanchConfig, { insert, activeCreatures, tiles, decor, sc
     tiles: wider.tiles.map((kind, index) => (ponds.some((pond) => holds(pond, index, wider)) ? 'water' : (tiles && tileOfBand(tiles, insert.axis, at, insert.count, index, wider)) || kind)),
     decor: [...wider.decor, ...decor],
     scatter: [...wider.scatter, ...scatter],
+    cliff: [...wider.cliff, ...cliff].sort((a, b) => a.x - b.x),
     limits: { ...wider.limits, activeCreatures: wider.limits.activeCreatures + activeCreatures },
   };
 }
@@ -41,6 +42,8 @@ function stretch(ranch: RanchConfig, axis: Axis, at: number, count: number): Ran
     tiles: insertTiles(ranch, axis, at, count),
     walkableZones: ranch.walkableZones.map(area),
     obstacles: ranch.obstacles.map(area),
+    cliff: ranch.cliff.map(move),
+    falls: axis === 'x' ? ranch.falls.map((fall) => ({ ...fall, left: shift(fall.left), right: shift(fall.right) })) : ranch.falls,
     decor: ranch.decor.map(move),
     fences: ranch.fences.map((row) => ({ ...row, from: move(row.from), to: move(row.to) })),
     scatter: ranch.scatter.flatMap((scatter) => stretchScatter(scatter, axis, edge, extra)),
