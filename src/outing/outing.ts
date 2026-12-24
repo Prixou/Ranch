@@ -3,7 +3,7 @@ import { CHARACTER_INFO, newNature } from '../centre/nature';
 import { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { chance, createUid, distance, randomBetween } from '../core/math';
-import { CHARACTERS } from '../core/types';
+import { CHARACTERS, RARITIES } from '../core/types';
 import type { BiomeDef, BiomeSpecies, CreatureRecord, GameContent, Medal, Point, Rarity, WildGroup, WildRecord } from '../core/types';
 import { contentOf } from '../data/biomes';
 import type { Diagnostics } from '../data/diagnostics';
@@ -14,7 +14,7 @@ import { World } from '../world/world';
 import { Search } from './search';
 
 /** Part de chaque rareté parmi les Pokémon croisés. */
-const RARITY_ODDS: Record<Rarity, number> = { common: 62, uncommon: 29, rare: 9, legendary: 0 };
+const RARITY_ODDS: Record<Rarity, number> = { common: 80, uncommon: 17, rare: 3, legendary: 0 };
 /** Mini-jeux à gagner pour devenir amis. */
 export const WINS_NEEDED: Record<Rarity, number> = { common: 1, uncommon: 2, rare: 3, legendary: 5 };
 /** Difficulté du premier mini-jeu ; chaque victoire en ajoute un cran. */
@@ -26,6 +26,8 @@ export const FULL_TRUST = 100;
 const NIGHT_BOOST = 2.5;
 /** Une place libre est reprise au bout de ce temps, que l'on soit là ou non : revenir sur ses pas ne fait venir personne. */
 const ARRIVAL_SECONDS: readonly [number, number] = [14, 30];
+/** Au-delà du monde trouvé en arrivant, les suivants se font attendre, et seulement tant que l'on reste. */
+const CROWD_SECONDS: readonly [number, number] = [60, 120];
 const MINUTE = 60_000;
 /** Un Pokémon reste de 20 à 30 minutes, en temps réel, que l'on soit là ou non. */
 const STAY_MS: readonly [number, number] = [20 * MINUTE, 30 * MINUTE];
@@ -44,7 +46,9 @@ export class Outing {
   /** Partie de cache-cache en cours sur la carte. */
   search: Search | null = null;
   private readonly wild: WildRecord[] = [];
-  private nextArrival = randomBetween(...ARRIVAL_SECONDS);
+  private nextArrival: number;
+  /** Combien de Pokémon peuplent le biome à cette visite, avant que d'autres ne s'y ajoutent. */
+  private readonly crowd: number;
   private wasNight: boolean;
   /** Pokémon du tutoriel : il ne s'en va pas. */
   private guest: string | null = null;
@@ -80,7 +84,9 @@ export class Outing {
     this.renderer.camera.resize(canvas.width, canvas.height);
     this.renderer.camera.centerOn(biome.place.view);
     this.wasNight = clock.isNight;
+    this.crowd = Math.floor(randomBetween(biome.population.min, biome.population.max + 1));
     this.settle(group);
+    this.nextArrival = randomBetween(...this.pace);
   }
 
   // ── Boucle ─────────────────────────────────────────────────────────────────
@@ -104,10 +110,11 @@ export class Outing {
       this.nextArrival = Math.min(this.nextArrival, 2);
     }
     this.sendAway();
-    this.nextArrival -= dt;
+    // Une place vient de se libérer : pas la peine d'attendre autant.
+    this.nextArrival = Math.min(this.nextArrival, this.pace[1]) - dt;
     if (this.nextArrival > 0) return;
-    this.nextArrival = randomBetween(...ARRIVAL_SECONDS);
-    if (this.world.actors.length < this.capacity) this.arrive(this.draw(), { isHidden: true });
+    if (this.world.actors.length < this.biome.population.limit) this.arrive(this.draw(), { isHidden: true });
+    this.nextArrival = randomBetween(...this.pace);
   }
 
   render(): void {
@@ -177,7 +184,7 @@ export class Outing {
     const now = Date.now();
     if (!group) {
       // Ils ne sont pas tous arrivés à l'instant : leurs départs s'étalent.
-      for (let i = 0; i < this.biome.population; i++) this.arrive(this.draw(), { leavesAt: now + Math.max(GRACE_MS, Math.random() * STAY_MS[1]) });
+      for (let i = 0; i < this.crowd; i++) this.arrive(this.draw(), { leavesAt: now + Math.max(GRACE_MS, Math.random() * STAY_MS[1]) });
       return;
     }
     /** Moment où chaque place s'est libérée. */
@@ -191,10 +198,10 @@ export class Outing {
       // Celui avec qui l'on a commencé à jouer reste dans le coin, même s'il ne se montre que la nuit.
       else if (kind && (this.isAround(kind) || creature.friendship > 0)) {
         this.wild.push(encounter);
-        if (this.isAround(kind)) this.show(creature);
+        if (this.isAround(kind) && this.world.actors.length < this.biome.population.limit) this.show(creature);
       }
     }
-    const free = Math.max(0, this.capacity - this.world.actors.length);
+    const free = Math.max(0, this.crowd - this.world.actors.length);
     while (freedAt.length < free) freedAt.push(group.metAt);
     for (const since of freedAt.slice(0, free)) {
       const leavesAt = this.replay(since, now);
@@ -204,12 +211,9 @@ export class Outing {
 
   /** Ce qu'est devenue une place libre depuis `since` : heure de départ de celui qui l'occupe, ou `null` si elle est encore vide. */
   private replay(since: number, now: number): number | null {
-    let time = Math.max(since, now - MAX_CATCH_UP_MS);
-    while (time <= now) {
-      time += randomBetween(...ARRIVAL_SECONDS) * 1000;
-      if (time > now) return null;
-      time += randomBetween(...STAY_MS);
-    }
+    let time = Math.max(since, now - MAX_CATCH_UP_MS) + randomBetween(...ARRIVAL_SECONDS) * 1000;
+    if (time > now) return null;
+    while (time <= now) time += randomBetween(...STAY_MS);
     return time;
   }
 
@@ -223,26 +227,22 @@ export class Outing {
     }
   }
 
-  private get capacity(): number {
-    return this.biome.population + (this.wasNight ? 2 : 0);
+  /** Secondes d'ici à la prochaine arrivée. */
+  private get pace(): readonly [number, number] {
+    return this.world.actors.length < this.crowd ? ARRIVAL_SECONDS : CROWD_SECONDS;
   }
 
   private isAround({ isNocturnal }: BiomeSpecies): boolean {
     return !isNocturnal || this.wasNight;
   }
 
-  /** Tire une espèce : la rareté d'abord, puis l'une de celles qui sont dehors à cette heure. */
+  /** Tire une rareté, puis l'une de ses espèces dehors à cette heure : ni l'heure, ni le temps qu'il fait, ni les doublons ne changent la part des rares. */
   private draw(): BiomeSpecies | undefined {
     const around = this.biome.species.filter((kind) => this.isAround(kind) && this.content.species.has(kind.id));
-    const weights = around.map((kind) => {
-      // Le temps qu'il fait et la saison attirent certaines espèces, sans rendre les rares plus courantes.
-      const peers = around.filter(({ rarity }) => rarity === kind.rarity).reduce((sum, { id }) => sum + this.appealOf(id), 0);
-      // Déjà croisée dans le coin : on préfère varier.
-      const isHere = this.world.actors.some(({ record }) => record.speciesId === kind.id);
-      return ((RARITY_ODDS[kind.rarity] * this.appealOf(kind.id)) / peers) * (kind.isNocturnal ? NIGHT_BOOST : 1) * (isHere ? 0.25 : 1);
-    });
-    let luck = Math.random() * weights.reduce((sum, weight) => sum + weight, 0);
-    return around.find((_, i) => (luck -= weights[i]!) < 0);
+    const rarity = weighted(RARITIES.filter((name) => around.some((kind) => kind.rarity === name)), (name) => RARITY_ODDS[name]);
+    // Déjà croisée dans le coin : on préfère varier.
+    const isHere = ({ id }: BiomeSpecies): boolean => this.world.actors.some(({ record }) => record.speciesId === id);
+    return weighted(around.filter((kind) => kind.rarity === rarity), (kind) => this.appealOf(kind.id) * (kind.isNocturnal ? NIGHT_BOOST : 1) * (isHere(kind) ? 0.25 : 1));
   }
 
   private appealOf(speciesId: string): number {
@@ -305,4 +305,11 @@ export class Outing {
     }
     return fallback ?? center;
   }
+}
+
+/** Tirage au sort où chaque choix compte selon son poids. */
+function weighted<T>(choices: readonly T[], weightOf: (choice: T) => number): T | undefined {
+  const weights = choices.map(weightOf);
+  let luck = Math.random() * weights.reduce((sum, weight) => sum + weight, 0);
+  return choices.find((_, i) => (luck -= weights[i]!) < 0);
 }

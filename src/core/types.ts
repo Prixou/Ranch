@@ -393,8 +393,8 @@ export interface BiomeDef {
   name: string;
   /** Niveau de réputation demandé pour s'y rendre. */
   reputation: number;
-  /** Pokémon présents en même temps. */
-  population: number;
+  /** Pokémon que l'on trouve en arrivant, de `min` à `max`, et `limit` au plus en même temps quand on reste. */
+  population: { min: number; max: number; limit: number };
   species: BiomeSpecies[];
   /** Carte du lieu, au même format que celle du ranch. */
   place: RanchConfig;

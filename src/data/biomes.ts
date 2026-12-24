@@ -10,11 +10,14 @@ export const BIOME_FILES = ['data/biome_forest.json'] as const;
 export function readBiome(json: unknown, file: string, diagnostics: Diagnostics): BiomeDef {
   const root = new Reader(json, file, diagnostics);
   const place = readRanchConfig(root.raw('place'), diagnostics, file);
+  const population = root.child('population');
+  const min = population.number('min', 8, { min: 1, max: 30, integer: true });
+  const max = population.number('max', 12, { min, max: 30, integer: true });
   const biome: BiomeDef = {
     id: root.text('id', file),
     name: root.text('name', 'Lieu inconnu'),
     reputation: root.number('reputation', 1, { min: 1, max: 10, integer: true }),
-    population: root.number('population', 8, { min: 1, max: 30, integer: true }),
+    population: { min, max, limit: population.number('limit', 16, { min: max, max: 30, integer: true }) },
     species: root.children('species').map((reader) => ({
       id: reader.text('id', ''),
       rarity: reader.choice('rarity', RARITIES, 'common'),

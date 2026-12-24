@@ -1,9 +1,9 @@
 {
-  "_aide": "La forêt : qui y vit et sa carte. « rarity » (common, uncommon, rare, legendary) ne vaut que dans ce biome et fixe le nombre de mini-jeux à gagner ; « nightOnly » : ne se montre que la nuit. « place » s'écrit comme ranch_config.json.",
+  "_aide": "La forêt : qui y vit et sa carte. « rarity » (common, uncommon, rare, legendary) ne vaut que dans ce biome et fixe le nombre de mini-jeux à gagner ; « nightOnly » : ne se montre que la nuit. « population » : combien de Pokémon on trouve en arrivant (de min à max), et combien au plus en restant (limit). « place » s'écrit comme ranch_config.json.",
   "id": "forest",
   "name": "La forêt",
   "reputation": 1,
-  "population": 14,
+  "population": { "min": 8, "max": 12, "limit": 16 },
   "species": [
     { "id": "pokemon_0010", "rarity": "common" },
     { "id": "pokemon_0013", "rarity": "common" },
