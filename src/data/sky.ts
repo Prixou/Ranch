@@ -26,6 +26,7 @@ function identified<Item>(reader: Reader, read: (reader: Reader, id: string) => 
 function readSeason(reader: Reader, id: string): SeasonDef {
   const tiles = reader.child('tiles');
   const weather = reader.child('weather');
+  const repaint = reader.child('repaint');
   return {
     id,
     name: reader.text('name', id),
@@ -33,6 +34,7 @@ function readSeason(reader: Reader, id: string): SeasonDef {
     message: reader.optionalText('message') ?? '',
     types: reader.texts('types'),
     tileFiles: Object.fromEntries(TILE_KINDS.flatMap((kind) => (tiles.has(kind) ? [[kind, tiles.text(kind, '')]] : []))),
+    repaint: Object.fromEntries(repaint.keys().map((file) => [file, repaint.text(file, file)])),
     tints: readTints(reader),
     weather: Object.fromEntries(weather.keys().map((key) => [key, weather.number(key, 0, { min: 0 })])),
     drift: reader.has('drift') ? readParticles(reader.child('drift')) : null,

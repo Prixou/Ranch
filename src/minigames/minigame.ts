@@ -1,0 +1,88 @@
+import type { CreatureRecord, GameContent, ItemDef, Medal, MinigameId, Point, SoundId, SpeciesDef } from '../core/types';
+import type { Stage } from './stage';
+
+export interface Player {
+  record: CreatureRecord;
+  species: SpeciesDef;
+}
+
+/** Tout ce dont un mini-jeu a besoin pour démarrer. */
+export interface MinigameSetup {
+  stage: Stage;
+  content: GameContent;
+  /** Pokémon sauvage avec qui l'on joue. */
+  wild: Player;
+  /** Ami du ranch qui participe, pour les jeux qui en demandent un. */
+  friend: Player | null;
+  /** 1 = facile ; chaque cran resserre un peu le jeu. */
+  difficulty: number;
+  play: (sound: SoundId, pitch?: number, volume?: number) => void;
+}
+
+export interface Outcome {
+  /** `null` : perdu, sans gravité. */
+  medal: Medal | null;
+  summary: string;
+  /** Baies ramassées, à mettre au panier du ranch. */
+  berries?: number;
+}
+
+/** Une partie en cours. Tout se joue à la main : la souris ou un doigt, jamais un personnage. */
+export interface Minigame {
+  /** Consigne du moment, affichée en haut de l'écran. */
+  readonly hint: string;
+  /** Score du moment. */
+  readonly score: string;
+  /** Renseigné une fois la partie finie. */
+  readonly outcome: Outcome | null;
+  update(dt: number): void;
+  draw(): void;
+  /** `isTouch` : au doigt, un appui peut être le début d'un glissement. */
+  press(point: Point, isTouch?: boolean): void;
+  move?(point: Point): void;
+  /** Le doigt ou le bouton se relève. */
+  release?(): void;
+  /** Flèches et espace, pour jouer au clavier. */
+  steer?(direction: -1 | 0 | 1): void;
+}
+
+export interface MinigameInfo {
+  title: string;
+  rules: readonly string[];
+  needsFriend: boolean;
+}
+
+export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
+  race: {
+    title: 'Poursuite',
+    rules: ['Rattrapez-le avant la forêt ! Votre ami suit la souris ; au doigt, glissez à gauche ou à droite (ou ← →).', 'Les obstacles vous ralentissent, les baies vous donnent de l’élan.', 'Tout près et dans son couloir, touchez l’écran, cliquez (ou Espace) pour bondir.'],
+    needsFriend: true,
+  },
+  hide: {
+    title: 'Cache-cache',
+    rules: ['Il se cache trois fois, quelque part dans les environs.', 'Faites glisser la carte, guettez les feuilles qui bougent et ce qui dépasse, puis touchez sa cachette.', 'Raté ? « Chaud » ou « froid » vous dit si vous approchez.'],
+    needsFriend: false,
+  },
+  berries: {
+    title: 'Baie perchée',
+    rules: ['Une baie qui tremble va tomber : glissez le panier dessous.', 'Laissez tomber les pommes de pin !', 'Vos baies vont au panier du ranch, pour le décorer.'],
+    needsFriend: false,
+  },
+};
+
+/** Temps d'attente avant le signal de départ, en secondes. */
+export const READY_TIME = 1.3;
+const GO_TIME = 0.7;
+
+/** « Prêt ? », puis « Partez ! » qui s'envole quand le jeu a déjà commencé. */
+export function drawSignal(stage: Stage, elapsed: number, y: number): void {
+  if (elapsed < READY_TIME) stage.text('Prêt ?', stage.width / 2, y, { size: 36 + Math.max(0, 0.2 - elapsed) * 60 });
+  else if (elapsed < READY_TIME + GO_TIME) {
+    const age = (elapsed - READY_TIME) / GO_TIME;
+    stage.text('Partez !', stage.width / 2, y - age * 10, { size: 44 + age * 6, color: '#ffe873', alpha: 1 - age ** 3 });
+  }
+}
+
+export const MEDAL_LABEL: Record<Medal, string> = { bronze: 'Médaille de bronze', silver: 'Médaille d’argent', gold: 'Médaille d’or' };
+
+export const decorOf = ({ items }: GameContent, id: string): ItemDef | undefined => items.decorations.get(id);

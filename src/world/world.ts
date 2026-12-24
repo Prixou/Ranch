@@ -6,7 +6,7 @@ import type { SpriteBank } from '../assets/bank';
 import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { chance, clamp, damp, distance, randomBetween, TAU } from '../core/math';
-import type { CreatureRecord, DecorDef, EmoteKind, FoodDef, GameContent, ItemDef, Point, Rect, SoundId, ToyDef } from '../core/types';
+import type { CreatureRecord, DecorDef, EmoteKind, Feature, FoodDef, GameContent, ItemDef, Point, Rect, SoundId, ToyDef } from '../core/types';
 import type { Diagnostics } from '../data/diagnostics';
 import { RANCH_FILE } from '../data/ranch';
 import { unknownSpecies } from '../data/species';
@@ -29,14 +29,12 @@ const TOY_CARRY = 110;
 const MAX_FLING_SPEED = 620;
 /** Un jouet lâché hors de l'enclos rejoint la rive en suivant l'élan du geste pendant ce temps. */
 const FLING_REACH = 0.5;
-/** Une caresse trop rapprochée de la précédente compte peu : la patience paie. */
-const PET_COOLDOWN = 12;
-/** Jeux et caresses convainquent un visiteur plus vite qu'ils ne nourrissent une amitié. */
+/** Les jeux convainquent un visiteur plus vite qu'ils ne nourrissent une amitié. */
 const VISITOR_WARMTH = 2;
 /** Part de son amitié qu'une créature du ranch transmet au visiteur avec qui elle bavarde. */
 const VOUCHING = 0.12;
-/** Une créature déjà rassasiée apprécie moins le repas suivant. */
-const HEARTY_APPETITE = 0.35;
+/** La nourriture préférée fait davantage plaisir. */
+const FAVORITE_BONUS = 1.5;
 const GLOW_FADE = 1.3;
 
 export interface BellCall extends Point {
@@ -51,6 +49,8 @@ export class World {
   terrain!: Terrain;
   decor: DecorInstance[] = [];
   readonly actors: Actor[] = [];
+  /** Joueur de cache-cache : on le dessine quand il se montre, mais il ne vit plus sa vie. */
+  hider: Actor | null = null;
   foods: Food[] = [];
   toys: Toy[] = [];
   emotes: Emote[] = [];
@@ -63,12 +63,13 @@ export class World {
   readonly sky: Sky;
   /** Endroit que regarde le joueur, si on le connaît : ses meilleures amies viennent l'y rejoindre. */
   attention: Point | null = null;
+  /** Nouveautés déjà obtenues par le joueur ; les autres n'ont encore aucun effet. */
+  unlocked: ReadonlySet<Feature> = new Set();
   /** Ambiance jour/nuit activée par le joueur. */
   ambience = true;
   /** Secondes de jeu écoulées depuis le lancement. */
   time = 0;
   private readonly director = new Director();
-  private readonly lastPetAt = new Map<string, number>();
 
   constructor(
     private content: GameContent,
@@ -199,6 +200,7 @@ export class World {
     this.gifts.reset();
   }
 
+  /** Un simple geste tendre : il ne remplit aucune jauge. */
   pet(actor: Actor): void {
     if (actor.isAloft || actor.evolvesInto || actor.visit?.isLeaving) return;
     if (actor.visit && actor.record.friendship < PETTABLE_TRUST) {
@@ -208,9 +210,6 @@ export class World {
       actor.hop(110);
       return;
     }
-    const recent = this.time - (this.lastPetAt.get(actor.uid) ?? -Infinity) < PET_COOLDOWN;
-    this.lastPetAt.set(actor.uid, this.time);
-    this.befriend(actor, recent ? 0.25 : 4);
     this.emote(actor, 'heart', 4);
     // Les petites créatures ont une voix plus aiguë.
     this.playSound('pet', clamp(16 / actor.species.hitboxRadius, 0.75, 1.35));
@@ -246,6 +245,15 @@ export class World {
     if (actor.record.friendship !== before) this.events.emit('friendshipChanged', { uid: actor.uid, before });
   }
 
+  /** Soins, jeux et compagnie : ce qui prépare une créature du ranch à rejoindre une famille. */
+  nurture({ record, visit, uid }: Actor, { happiness = 0, sociability = 0 }: { happiness?: number; sociability?: number }): void {
+    if (visit) return;
+    const before = record.happiness + record.sociability;
+    record.happiness = clamp(record.happiness + happiness, 0, 100);
+    record.sociability = clamp(record.sociability + sociability, 0, 100);
+    if (record.happiness + record.sociability !== before) this.events.emit('gaugesChanged', { uid });
+  }
+
   /** Fait prendre à une créature la forme qu'elle attendait. */
   transform(actor: Actor): void {
     const { evolvesInto, species } = actor;
@@ -262,6 +270,7 @@ export class World {
 
   /** Fin d'une conversation : une créature du ranch rassure un visiteur, ou un couple trouve un œuf. */
   chatEnded(a: Actor, b: Actor): void {
+    if (this.unlocked.has('company')) for (const friend of [a, b]) this.nurture(friend, { happiness: 1, sociability: 6 });
     if (a.visit && !b.visit) this.visitors.trust(a, b.record.friendship * VOUCHING);
     else if (b.visit && !a.visit) this.visitors.trust(b, a.record.friendship * VOUCHING);
     else this.nursery.chatEnded(a, b);
@@ -273,7 +282,10 @@ export class World {
 
   /** Une créature a fini de profiter d'une décoration ; si c'est le joueur qui l'a posée, elle lui en sait gré. */
   leisureEnded(actor: Actor, { def, decor }: Leisure): void {
+    // La gamelle nourrit, rien de plus : ses repas ne remplissent aucune jauge.
+    if (def.use?.action === 'eat' || !this.unlocked.has('decor')) return;
     const own = this.decor.find((other) => other.def.id === def.id && other.x === decor.x && other.y === decor.y)?.own;
+    this.nurture(actor, { happiness: own ? 4 : 2 });
     if (!own) return;
     const isFavorite = def.use?.types.some((type) => actor.species.types.includes(type)) ?? false;
     this.befriend(actor, isFavorite ? 2 : 1);
@@ -333,6 +345,19 @@ export class World {
     this.playSound('pickup', 1.25);
   }
 
+  /** Gourmandises que cette créature peut encore recevoir aujourd'hui. */
+  treatsLeft(record: CreatureRecord): number {
+    return Math.max(0, this.content.ranch.limits.treatsPerDay - this.treatsToday(record));
+  }
+
+  canTreat({ record, visit }: Actor): boolean {
+    return visit !== null || this.treatsLeft(record) > 0;
+  }
+
+  private treatsToday({ treats }: CreatureRecord): number {
+    return treats.day === this.clock.day ? treats.count : 0;
+  }
+
   /** Prend un bout de nourriture ; renvoie `true` quand elle est terminée. */
   bite(food: Food, actor: Actor): boolean {
     if (food.bitesLeft === FOOD_BITES) this.playSound('eat');
@@ -340,11 +365,12 @@ export class World {
     if (food.bitesLeft > 0) return false;
     this.foods = this.foods.filter((other) => other !== food);
     const isFavorite = actor.species.favoriteFood === food.def.id;
-    const appetite = clamp(actor.record.hunger / HEARTY_APPETITE, 0.25, 1);
-    actor.record.hunger = Math.max(0, actor.record.hunger - food.def.nutrition);
     actor.record.energy = Math.min(1, actor.record.energy + 0.05);
     if (actor.visit) this.visitors.feed(actor, isFavorite);
-    else this.befriend(actor, food.def.friendship * (isFavorite ? 2 : 1) * appetite);
+    else {
+      actor.record.treats = { day: this.clock.day, count: this.treatsToday(actor.record) + 1 };
+      this.nurture(actor, { happiness: food.def.happiness * (isFavorite ? FAVORITE_BONUS : 1) });
+    }
     this.emote(actor, 'heart', isFavorite ? 4 : 1);
     if (isFavorite) this.emote(actor, 'music');
     return true;
@@ -398,7 +424,15 @@ export class World {
     toy.vz = randomBetween(150, 240);
     toy.idleFor = 0;
     if (chance(0.4)) this.befriend(actor, 0.5);
+    this.nurture(actor, { happiness: 0.6, sociability: 0.4 });
     this.playSound('drop', 1.6, 0.5);
+  }
+
+  /** Change ce que le joueur a obtenu ; un objet dont l'outil n'est plus là ne traîne pas dans le ranch. */
+  unlock(features: ReadonlySet<Feature>): void {
+    this.unlocked = features;
+    if (!features.has('food')) this.foods = [];
+    if (!features.has('toy')) this.toys = [];
   }
 
   findFood(id: string | null): Food | undefined {
@@ -445,6 +479,11 @@ export class World {
     if (item) this.emotes.push({ kind: 'heart', item, x, y, z: height, age: -rank * 0.07, life: 0.9, rise: 46, drift: 0, phase: 0 });
   }
 
+  /** Quelques mots qui montent d'un point du sol. */
+  say(text: string, { x, y }: Point, height: number): void {
+    this.emotes.push({ kind: 'surprise', text, x, y, z: height, age: 0, life: 1.6, rise: 14, drift: 0, phase: 0 });
+  }
+
   foodDef(id: string): FoodDef | undefined {
     return this.content.items.foods.find((food) => food.id === id);
   }
@@ -460,9 +499,14 @@ export class World {
     return { x: at.x - width / 2, y: at.y - height + def.offsetY * def.scale, width, height };
   }
 
+  /** Planche de la créature au repos. */
+  poseOf(actor: Actor): ReturnType<SpriteBank['animation']> {
+    return this.sprites.animation(actor.species, 'idle', actor.record.variant);
+  }
+
   /** Hauteur du sommet visible de la créature au-dessus de ses pieds. */
   headHeight(actor: Actor): number {
-    const { sheet } = this.sprites.animation(actor.species, 'idle', actor.record.variant);
+    const { sheet } = this.poseOf(actor);
     const offsetY = sheet.isPmd || (actor.species.autoOffsetY && !sheet.isMissing) ? sheet.bottomMargin : actor.species.offsetY;
     const scale = sheet.isPmd ? 1 : actor.species.scale;
     return (sheet.frameHeight - sheet.visibleArea.y - offsetY) * scale;
@@ -578,6 +622,7 @@ export class World {
   }
 
   private updateThings(dt: number): void {
+    for (const decor of this.decor) if (decor.rustle) decor.rustle = Math.max(0, decor.rustle - dt);
     for (const food of this.foods) {
       if (food.isResting) continue;
       if (stepBody(food, this.terrain, dt, FOOD_MATERIAL) === 'bounce') this.playSound('drop', 1.5, 0.35);

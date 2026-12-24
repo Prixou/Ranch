@@ -1,6 +1,6 @@
 # La Clairière
 
-Un ranch de petites créatures à observer, nourrir et câliner, en 2D pixel art. Jeu original, écrit avec Vite, TypeScript et Canvas 2D.
+Un centre d'adoption pour Pokémon, en 2D pixel art : explorez, devenez amis, trouvez-leur une famille. Écrit avec Vite, TypeScript et Canvas 2D.
 
 Toutes les images, tous les réglages et tous les sons vivent dans [`public/assets/`](public/assets/) : remplacez un fichier, et le ranch change. Le mode d'emploi complet est dans [README_ASSETS.md](public/assets/README_ASSETS.md).
 
@@ -23,30 +23,40 @@ Ouvrez ensuite <http://localhost:3000>.
 | `npm run dev` | Lance le jeu en développement |
 | `npm run typecheck` | Vérifie les types, sans rien produire |
 | `npm run build` | Vérifie les types puis fabrique le jeu dans `dist/` |
+| `npm run build:page` | Même chose dans `dist-page/`, pour un hébergeur qui bloque les autres sites (voir plus bas) |
 | `npm run preview` | Sert le contenu de `dist/` pour l'essayer |
 | `npm run assets` | Recrée les images et sons provisoires **absents** |
 | `npm run assets:force` | Les recrée tous, en **écrasant** les vôtres |
 
 Le dossier `dist/` se dépose tel quel sur un hébergement statique, même dans un sous-dossier.
 
+### Version sans accès aux autres sites
+
+Le jeu lit les images des Pokémon sur GitHub. Là où c'est bloqué, `npm run build:page` les cherche dans `dist-page/packs/`, à remplir avec `scripts/pack-sprites.py` à partir de clones de [SpriteCollab](https://github.com/PMDCollab/SpriteCollab) (CC BY-NC 4.0) et de [PokeAPI/sprites](https://github.com/PokeAPI/sprites).
+
 ## Jouer
 
-Des Pokémon sauvages passent au ranch, de jour ou de nuit, par la forêt ou par la mare. Lancez-leur des baies pour gagner leur confiance : au bout de leurs cinq cœurs, ouvrez leur fiche pour les **accueillir**. Rien ne presse et rien n'est perdu : un visiteur reparti trop tôt reviendra, et se souviendra de vous.
+La Clairière est un centre d'adoption pour Pokémon. Au début, le ranch est vide : ni Pokémon, ni arbres. À vous de lui donner vie.
 
-Les cœurs comptent : caresses et repas les remplissent peu à peu.
+1. **Explorer.** Partez en forêt et cliquez sur un Pokémon sauvage. Il propose un mini-jeu selon son caractère : une poursuite, un cache-cache ou une cueillette. Un Pokémon courant devient votre ami dès la première victoire ; un rare en demande trois. Après cinq amis d'une même espèce, vous la connaissez assez pour qu'**une baie** suffise, sans jouer. Certains ne sortent que la nuit. Le cache-cache se joue sur la carte du biome elle-même ; la poursuite demande un ami au ranch, et son sentier dépend du sauvage.
+2. **Préparer.** Trois jauges (bonheur, confiance, sociabilité) comptent pour les familles. Les moyens de les remplir s'obtiennent avec la réputation ; les caresses, elles, sont juste pour le plaisir.
+3. **Faire adopter.** Le tableau des adoptions montre trois familles. Plus le Pokémon leur ressemble, plus il vaut d'étoiles, et plus le don est généreux. Elles vous écrivent ensuite.
+4. **Grandir.** La réputation et les dons ouvrent de nouveaux terrains : 8 places, puis 16, 24 et 32. Le PC, lui, n'a pas de limite.
+
+Rien ne presse et rien n'est perdu : ni limite de temps au tableau, ni échec définitif. Le plan complet et la suite prévue sont dans [docs/PLAN.md](docs/PLAN.md).
+
+Une partie commencée avant l'arrivée du centre est convertie à l'ouverture : tous les Pokémon passent au PC, avec leurs surnoms et leurs cœurs.
 
 - **Évolutions.** À trois cœurs (cinq pour la seconde évolution d'une lignée), la fiche propose de **faire évoluer** le Pokémon. Rien n'est automatique, et s'il y a plusieurs formes possibles, vous choisissez.
 - **Grands amis.** À partir de quatre cœurs, ils viennent d'eux-mêmes voir ce que vous faites, là où se trouve votre curseur.
-- **Œufs.** Deux Pokémon de l'enclos à trois cœurs, avec un type en commun, trouvent parfois un œuf. Il éclot tout seul en quelques minutes, plus vite quand un ami le couve ou quand vous le caressez. Le petit est au premier stade de la lignée d'un de ses parents, avec quatre fois plus de chances d'être shiny. Les légendaires n'ont pas d'œufs.
-- **Cadeaux.** À partir de deux cœurs, un Pokémon apporte parfois un paquet là où se trouve votre curseur. Dedans, des baies ou un **souvenir** : dix décorations introuvables au catalogue, chacune liée à certains types (un brasero pour les Feu, un coquillage pour les Eau…). Un paquet attend aussi longtemps qu'il faut.
 
-Le Pokédex montre en silhouette les espèces jamais vues, avec un indice. Pour tout adopter librement, activez le **bac à sable** dans le menu Sauvegarde ; c'est le réglage des parties commencées avant l'arrivée des visiteurs.
+Le Pokédex montre en silhouette les espèces jamais vues, avec un indice. Pour tout adopter librement, activez le **bac à sable** dans le menu Sauvegarde.
 
 ### Météo et saisons
 
 Le ranch change de couleurs tous les trois jours de jeu : cerisiers en fleurs au printemps, lucioles les nuits d'été, feuilles rousses en automne, neige en hiver. Le temps, lui, tourne toutes les quelques minutes : pluie, orage, grand vent, brume ou neige.
 
-- **Les visiteurs suivent le temps.** Les Eau aiment la pluie, les Glace la neige, les Spectre la brume… Ils passent alors bien plus souvent. Le Pokédex indique ce que préfère chaque espèce.
+- **La forêt suit le même ciel.** Les Insecte aiment la pluie, les Vol le grand vent, les Spectre la brume… Par leur temps préféré, on les croise bien plus souvent. Le Pokédex indique ce que préfère chaque espèce.
 - **Au ranch aussi, on réagit.** Ceux qui adorent ce temps sautent de joie ; sous la pluie, les autres s'abritent près des arbres et de la grange, et quand il neige, le brasero attire du monde.
 - **Sous la pluie, les baies poussent deux fois plus vite.**
 
@@ -60,29 +70,35 @@ Chaque photo est aussi téléchargée ; une case au bas de l'album permet de s'e
 
 ### Récolter, décorer, agrandir
 
-Les baies grossissent sur les arbres de l'enclos ; quand elles sont mûres, **un clic les met au panier**. Nourrir les créatures reste gratuit : le panier ne sert qu'à embellir le ranch, avec l'outil **Décorer**.
+> Près de la grange, une **gamelle** toujours pleine donne la nourriture de base : chacun y passe quand il en a envie. Personne n'a jamais faim, et elle ne remplit aucune jauge. Les baies à lancer, elles, sont un bonus de bonheur, limité à trois par Pokémon et par jour du ranch.
+>
+> **Au début du jeu**, les baies à lancer, la balle, les décorations, les liens entre pensionnaires et les cadeaux ne sont pas disponibles : ils s'obtiennent avec la réputation, aux niveaux 2, 3, 4, 5 et 6 dans cet ordre (`unlocks` dans `ranch_config.json`). Le bac à sable les donne tous.
 
-- **Poser** : choisissez un objet, puis cliquez dans l'enclos. L'aperçu s'estompe là où il n'y a pas la place.
+Les premières baies se gagnent à la **baie perchée**, en forêt : tout ce que vous attrapez va au panier. À partir du niveau 4, vous pouvez planter des arbres ; ceux à baies en portent de nouvelles régulièrement, et **un clic les met au panier**. Nourrir les créatures reste gratuit : le panier sert à embellir le ranch, avec l'outil **Décorer**, et à amadouer les espèces que vous connaissez bien.
+
+- **Poser** : choisissez un objet, puis cliquez dans le ranch. L'aperçu s'estompe là où il n'y a pas la place.
 - **Déplacer** : faites glisser une décoration déjà posée.
 - **Ranger** : choisissez « Ranger », puis cliquez sur l'objet. Toutes ses baies vous reviennent.
 - **Regarder faire** : les Pokémon se servent de vos décorations. Ils dorment sur le foin ou le coussin, s'assoient sur le banc, se réchauffent au brasero le soir, dansent autour du totem, se cachent dans les buissons… Chacun a ses préférences selon ses types, et profiter d'un objet que vous avez posé renforce son amitié.
-- **Agrandir** : trois nouveaux terrains, l'un après l'autre, avec des arbres et des places de plus dans l'enclos.
+- **Agrandir**, depuis le panneau Adoptions : trois nouveaux terrains, l'un après l'autre, avec des arbres et huit places de plus chacun. Ils se paient en pièces et demandent une réputation de niveau 3, 6 et 9.
 
 Les baies poussent aussi pendant votre absence. Dans le bac à sable, tout est offert.
 
 | Geste | Effet |
 | --- | --- |
 | Clic sur une créature | La caresser |
-| Clic sur un œuf | Le réchauffer un peu |
-| Clic sur un cadeau | L'ouvrir |
+| Clic sur un Pokémon sauvage, en promenade | Jouer avec lui |
 | Clic sur un arbre à baies | Cueillir les baies mûres |
-| Glisser une créature | La soulever et la déposer ailleurs, ou sur le panneau Créatures pour l'envoyer en réserve |
+| Glisser une créature | La soulever et la déposer ailleurs, ou sur le panneau Pokémon pour l'envoyer au PC |
 | Glisser le sol, flèches ou ZQSD | Déplacer la vue |
 | Molette, `+` et `−` | Zoomer |
-| `1` à `6` | Main, Nourriture, Balle, Cloche, Photo, Décorer |
-| `2` ou `3` une seconde fois | Lancer une baie ou la balle vers le curseur, sans cliquer |
-| `C` | Panneau des créatures : enclos, réserve, Pokédex |
+| `1`, `2`, `3`… | Les outils de la barre, dans l'ordre |
+| La même touche une seconde fois | Avec la nourriture ou la balle, la lancer vers le curseur, sans cliquer |
+| `E` | Explorer |
+| `T` | Tableau des adoptions, lettres, album du centre |
 | `P` | Album photo |
+| `C` | Panneau des Pokémon : ranch, PC, Pokédex |
+| Espace, flèches | Dans un mini-jeu : bondir, changer de couloir, déplacer le panier |
 | `N` | Teinte jour et nuit |
 | `M` | Son |
 | `F2` | Inspecteur d'assets |
@@ -100,9 +116,12 @@ src/
 ├── main.ts        démarrage
 ├── game.ts        la partie : ce que l'interface et les outils peuvent demander au jeu
 ├── core/          boucle de jeu, types, événements, calculs
-├── data/          lecture et vérification des trois fichiers JSON
+├── data/          lecture et vérification des fichiers JSON
 ├── assets/        chargement par fetch(), découpe des planches, solutions de secours, sons
 ├── world/         le ranch : terrain, chemins, créatures, objets, horloge, saisons et météo
+├── centre/        adoptions : familles, réputation, lettres, caractères
+├── outing/        promenade dans un biome, ses Pokémon sauvages et le cache-cache
+├── minigames/     poursuite, baie perchée, et leur petite scène
 ├── ai/            machine à états des créatures, un fichier par comportement
 ├── render/        dessin : sol, tri en profondeur, ombres, caméra, repères de debug
 ├── input/         souris, doigt, clavier, et un fichier par outil
@@ -115,6 +134,8 @@ src/
 | --- | --- |
 | Ajouter ou remplacer une espèce, une baie, un jouet, un décor | `public/assets/data/`, sans toucher au code |
 | Ajouter un comportement | un fichier dans `src/ai/behaviours/`, à déclarer dans `src/ai/states.ts` et `src/ai/brain.ts` |
+| Ajouter un biome | un fichier `public/assets/data/biome_<nom>.json`, à déclarer dans `src/data/biomes.ts` |
+| Ajouter un mini-jeu | un fichier dans `src/minigames/`, à déclarer dans `catalogue.ts`, `minigame.ts` et `src/centre/nature.ts` |
 | Ajouter un outil | un fichier dans `src/input/tools/`, à déclarer dans `src/input/controller.ts` et `src/ui/toolbar.ts` |
 | Ajouter un champ à une fiche | `src/core/types.ts` puis le lecteur correspondant de `src/data/` |
 

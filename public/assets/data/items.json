@@ -1,9 +1,9 @@
 {
   "_aide": "Nourritures, jouets, œufs et décorations. « hueShift » fait tourner la teinte dominante : un seul PNG peut donner plusieurs objets. Une décoration avec un « cost » (en baies) se pose avec l'outil Décorer ; avec « harvest », elle porte des baies à cueillir ; avec « giftTypes », les créatures de ces types l'offrent en souvenir ; « use » dit ce que les créatures en font, et « seasonal » donne une autre image à certaines saisons.",
   "foods": [
-    { "id": "food_berry", "name": "Baie rouge", "file": "items/food_berry.png", "scale": 1, "offsetY": 0, "shadowRadius": 5, "nutrition": 0.35, "friendship": 2 },
-    { "id": "food_berry_blue", "name": "Baie bleue", "file": "items/food_berry.png", "hueShift": 230, "scale": 1, "offsetY": 0, "shadowRadius": 5, "nutrition": 0.35, "friendship": 2 },
-    { "id": "food_berry_gold", "name": "Baie dorée", "file": "items/food_berry.png", "hueShift": 55, "scale": 1, "offsetY": 0, "shadowRadius": 5, "nutrition": 0.35, "friendship": 2 }
+    { "id": "food_berry", "name": "Baie rouge", "file": "items/food_berry.png", "scale": 1, "offsetY": 0, "shadowRadius": 5, "happiness": 6 },
+    { "id": "food_berry_blue", "name": "Baie bleue", "file": "items/food_berry.png", "hueShift": 230, "scale": 1, "offsetY": 0, "shadowRadius": 5, "happiness": 6 },
+    { "id": "food_berry_gold", "name": "Baie dorée", "file": "items/food_berry.png", "hueShift": 55, "scale": 1, "offsetY": 0, "shadowRadius": 5, "happiness": 6 }
   ],
   "toys": [
     { "id": "toy_ball", "name": "Ballon", "file": "items/toy_ball.png", "scale": 1, "offsetY": 0, "shadowRadius": 6, "radius": 7, "bounce": 0.7, "friction": 0.9 }
@@ -36,13 +36,13 @@
     { "id": "hay_bale", "name": "Botte de foin", "file": "environment/hay_bale.png", "seasonal": { "winter": "environment/seasons/hay_bale_winter.png" }, "scale": 1, "offsetY": 0, "shadowRadius": 16, "collider": { "width": 32, "height": 10 }, "cost": 8,
       "use": { "action": "nap", "types": ["Normal", "Sol"], "spots": [{ "x": 0, "z": 18 }] } },
     { "id": "garden_fence", "name": "Barrière", "file": "environment/fence.png", "seasonal": { "winter": "environment/seasons/fence_winter.png" }, "scale": 1, "offsetY": 0, "shadowRadius": 0, "collider": { "width": 32, "height": 6 }, "cost": 3, "grid": 16 },
-    { "id": "berry_tree", "name": "Arbre à baies rouges", "file": "environment/tree.png", "seasonal": { "spring": "environment/seasons/tree_spring.png", "autumn": "environment/seasons/tree_autumn.png", "winter": "environment/seasons/tree_winter.png" }, "scale": 1, "offsetY": 0, "shadowRadius": 20, "collider": { "width": 18, "height": 10 }, "cost": 25,
+    { "id": "berry_tree", "name": "Arbre à baies rouges", "file": "environment/tree.png", "seasonal": { "spring": "environment/seasons/tree_spring.png", "autumn": "environment/seasons/tree_autumn.png", "winter": "environment/seasons/tree_winter.png" }, "scale": 1, "offsetY": 0, "shadowRadius": 20, "collider": { "width": 18, "height": 10 }, "cost": 25, "reputation": 2,
       "use": { "action": "sit", "appeal": 0.4, "shelter": true },
       "harvest": { "item": "food_berry", "growSeconds": 240, "spots": [{ "x": 16, "y": 33 }, { "x": 37, "y": 20 }, { "x": 57, "y": 34 }, { "x": 36, "y": 47 }] } },
-    { "id": "berry_tree_blue", "name": "Arbre à baies bleues", "file": "environment/tree.png", "seasonal": { "spring": "environment/seasons/tree_spring.png", "autumn": "environment/seasons/tree_autumn.png", "winter": "environment/seasons/tree_winter.png" }, "scale": 1, "offsetY": 0, "shadowRadius": 20, "collider": { "width": 18, "height": 10 }, "cost": 25,
+    { "id": "berry_tree_blue", "name": "Arbre à baies bleues", "file": "environment/tree.png", "seasonal": { "spring": "environment/seasons/tree_spring.png", "autumn": "environment/seasons/tree_autumn.png", "winter": "environment/seasons/tree_winter.png" }, "scale": 1, "offsetY": 0, "shadowRadius": 20, "collider": { "width": 18, "height": 10 }, "cost": 25, "reputation": 2,
       "use": { "action": "sit", "appeal": 0.4, "shelter": true },
       "harvest": { "item": "food_berry_blue", "growSeconds": 240, "spots": [{ "x": 16, "y": 33 }, { "x": 37, "y": 20 }, { "x": 57, "y": 34 }, { "x": 36, "y": 47 }] } },
-    { "id": "berry_tree_gold", "name": "Arbre à baies dorées", "file": "environment/tree.png", "seasonal": { "spring": "environment/seasons/tree_spring.png", "autumn": "environment/seasons/tree_autumn.png", "winter": "environment/seasons/tree_winter.png" }, "scale": 1, "offsetY": 0, "shadowRadius": 20, "collider": { "width": 18, "height": 10 }, "cost": 25,
+    { "id": "berry_tree_gold", "name": "Arbre à baies dorées", "file": "environment/tree.png", "seasonal": { "spring": "environment/seasons/tree_spring.png", "autumn": "environment/seasons/tree_autumn.png", "winter": "environment/seasons/tree_winter.png" }, "scale": 1, "offsetY": 0, "shadowRadius": 20, "collider": { "width": 18, "height": 10 }, "cost": 25, "reputation": 2,
       "use": { "action": "sit", "appeal": 0.4, "shelter": true },
       "harvest": { "item": "food_berry_gold", "growSeconds": 240, "spots": [{ "x": 16, "y": 33 }, { "x": 37, "y": 20 }, { "x": 57, "y": 34 }, { "x": 36, "y": 47 }] } },
     { "id": "souvenir_shell", "name": "Grand coquillage", "file": "environment/souvenir_shell.png", "scale": 1, "offsetY": 0, "shadowRadius": 12, "collider": { "width": 20, "height": 8 }, "giftTypes": ["Eau"],
@@ -65,9 +65,21 @@
       "use": { "action": "dance", "types": ["Combat", "Sol"] } },
     { "id": "souvenir_spark", "name": "Lampe-éclair", "file": "environment/souvenir_spark.png", "scale": 1, "offsetY": 0, "shadowRadius": 8, "collider": { "width": 14, "height": 8 }, "glow": 80, "giftTypes": ["Électrik", "Acier"],
       "use": { "action": "admire", "types": ["Électrik", "Acier"] } },
+    { "id": "fence_side", "name": "Clôture de côté", "file": "environment/fence_side.png", "seasonal": { "winter": "environment/seasons/fence_side_winter.png" }, "scale": 1, "offsetY": 0, "shadowRadius": 0 },
+    { "id": "fence_post", "name": "Poteau", "file": "environment/fence_post.png", "seasonal": { "winter": "environment/seasons/fence_post_winter.png" }, "scale": 1, "offsetY": 0, "shadowRadius": 0 },
+    { "id": "gate", "name": "Portail", "file": "environment/gate.png", "seasonal": { "winter": "environment/seasons/gate_winter.png" }, "scale": 1, "offsetY": 0, "shadowRadius": 0 },
+    { "id": "sign", "name": "Panneau", "file": "environment/sign.png", "seasonal": { "winter": "environment/seasons/sign_winter.png" }, "scale": 1, "offsetY": 0, "shadowRadius": 7 },
+    { "id": "woodpile", "name": "Tas de bois", "file": "environment/woodpile.png", "seasonal": { "winter": "environment/seasons/woodpile_winter.png" }, "scale": 1, "offsetY": 0, "shadowRadius": 20 },
+    { "id": "bowl", "name": "Gamelle", "file": "environment/bowl.png", "scale": 1, "offsetY": 0, "shadowRadius": 21, "collider": { "width": 40, "height": 12 },
+      "use": { "action": "eat", "spots": [{ "x": -34, "y": 0 }, { "x": 34, "y": 0 }, { "x": -18, "y": 15 }, { "x": 0, "y": 17 }, { "x": 18, "y": 15 }, { "x": -13, "y": -18 }, { "x": 13, "y": -18 }] } },
     { "id": "fence", "name": "Clôture", "file": "environment/fence.png", "seasonal": { "winter": "environment/seasons/fence_winter.png" }, "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "barn", "name": "Grange", "file": "environment/barn.png", "seasonal": { "winter": "environment/seasons/barn_winter.png" }, "scale": 1, "offsetY": 0, "shadowRadius": 0, "collider": { "width": 148, "height": 104 },
       "use": { "action": "shelter", "spots": [{ "x": -58, "y": 11 }, { "x": -34, "y": 11 }, { "x": 34, "y": 11 }, { "x": 58, "y": 11 }] } },
-    { "id": "tree", "name": "Arbre", "file": "environment/tree.png", "seasonal": { "spring": "environment/seasons/tree_spring.png", "autumn": "environment/seasons/tree_autumn.png", "winter": "environment/seasons/tree_winter.png" }, "scale": 1, "offsetY": 0, "shadowRadius": 20, "collider": { "width": 18, "height": 10 } }
+    { "id": "tree", "name": "Arbre", "file": "environment/tree.png", "seasonal": { "spring": "environment/seasons/tree_spring.png", "autumn": "environment/seasons/tree_autumn.png", "winter": "environment/seasons/tree_winter.png" }, "scale": 1, "offsetY": 0, "shadowRadius": 20, "collider": { "width": 18, "height": 10 }, "cost": 12, "reputation": 2,
+      "use": { "action": "shelter" } },
+    { "id": "pine", "name": "Sapin", "file": "environment/pine.png", "seasonal": { "winter": "environment/seasons/pine_winter.png" }, "scale": 1, "offsetY": 0, "shadowRadius": 19, "collider": { "width": 16, "height": 8 }, "cost": 12, "reputation": 2,
+      "use": { "action": "shelter" } },
+    { "id": "puddle", "name": "Flaque de boue", "file": "environment/puddle.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
+    { "id": "log", "name": "Souche couchée", "file": "environment/log.png", "seasonal": { "winter": "environment/seasons/log_winter.png" }, "scale": 1, "offsetY": 0, "shadowRadius": 16, "collider": { "width": 34, "height": 8 }, "use": { "action": "sit", "types": ["Normal", "Insecte"], "spots": [{ "x": 0, "z": 12 }] } }
   ]
 }

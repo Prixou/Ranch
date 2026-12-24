@@ -27,10 +27,17 @@ export function placeDecor(content: GameContent, bank: SpriteBank, terrain: Terr
   for (const row of ranch.fences) {
     const def = definition(row.item);
     if (!def) continue;
+    if (row.from.x === row.to.x) {
+      // En profondeur : un poteau par case environ, dont la traverse rejoint le poteau du fond.
+      const length = row.to.y - row.from.y;
+      const count = Math.max(1, Math.round(length / ranch.tileSize));
+      for (let i = 1; i <= count; i++) placed.push({ def, x: row.from.x, y: Math.round(row.from.y + (i * length) / count) });
+      continue;
+    }
     // Le pas suit la largeur réelle de l'image : une clôture remplacée se raccorde toujours.
     const step = Math.max(4, bank.item(def).frameWidth * def.scale);
-    const count = Math.max(1, Math.round((row.toX - row.fromX) / step));
-    for (let i = 0; i < count; i++) placed.push({ def, x: row.fromX + (i + 0.5) * step, y: row.y });
+    const count = Math.max(1, Math.round((row.to.x - row.from.x) / step));
+    for (let i = 0; i < count; i++) placed.push({ def, x: row.from.x + (i + 0.5) * step, y: row.from.y });
   }
 
   for (const area of ranch.scatter) {

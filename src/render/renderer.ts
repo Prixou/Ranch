@@ -23,7 +23,7 @@ const SPROUT = 0.12;
 const EMOTE_HEIGHT = 16;
 const BELL_HEIGHT = 32;
 /** Remplace une émote dont le PNG manque. */
-const EMOTE_TEXT: Record<EmoteKind, string> = { heart: '♥', zzz: 'Zzz', music: '♪', hungry: '…', surprise: '!' };
+const EMOTE_TEXT: Record<EmoteKind, string> = { heart: '♥', zzz: 'Zzz', music: '♪', surprise: '!' };
 
 /** Aperçu de l'objet que l'outil courant s'apprête à lancer. */
 export interface ToolPreview {
@@ -93,9 +93,10 @@ export class Renderer {
 
   /** Taille en pixels physiques : un pixel du canvas correspond toujours à un pixel de l'écran. */
   resize(width: number, height: number): void {
-    if (this.canvas.width === width && this.canvas.height === height) return;
-    this.canvas.width = width;
-    this.canvas.height = height;
+    // Le canvas est partagé entre le ranch et les biomes, mais chacun a sa caméra. Le retailler l'efface : jamais sans raison.
+    if (this.canvas.width !== width) this.canvas.width = width;
+    if (this.canvas.height !== height) this.canvas.height = height;
+    if (this.camera.width === width && this.camera.height === height) return;
     this.camera.resize(width, height);
   }
 
@@ -110,7 +111,8 @@ export class Renderer {
     this.ground.draw(context, camera, world.time);
     const { layers } = world.sky;
     drawSplashes(context, camera, this.bank, world.time, layers);
-    const placements = this.world.actors.map((actor) => ({ actor, sprite: placeActor(actor, this.bank, camera) }));
+    const { actors, hider } = world;
+    const placements = (hider ? [...actors, hider] : actors).map((actor) => ({ actor, sprite: placeActor(actor, this.bank, camera) }));
     this.drawShadows(view, placements);
     for (const drawable of this.sortedDrawables(placements)) drawable.draw();
     drawParticles(context, camera, this.bank, world.time, layers, false);
@@ -148,8 +150,9 @@ export class Renderer {
       drawables.push({
         depth: y,
         draw: () => {
-          this.drawItem(sheet, box, world.time);
-          this.drawFruits(decor, box);
+          const shaken = decor.rustle ? { ...box, x: box.x + Math.round(Math.sin(world.time * 46) * 1.8 * this.camera.zoom) } : box;
+          this.drawItem(sheet, shaken, world.time);
+          this.drawFruits(decor, shaken);
         },
       });
     }
@@ -287,7 +290,9 @@ export class Renderer {
       const at = camera.toScreen({ x: emote.x + Math.sin(emote.age * 5 + emote.phase) * 2, y: emote.y - emote.z });
       context.globalAlpha = Math.min(1, (emote.life - emote.age) / 0.35);
       const image = this.bank.emote(emote.kind);
-      if (emote.item) {
+      if (emote.text) {
+        this.drawEmoteText(emote.text, at);
+      } else if (emote.item) {
         const sheet = this.bank.item(emote.item);
         const [width, height] = [sheet.frameWidth, sheet.frameHeight].map((side) => Math.round(side * emote.item!.scale * camera.zoom)) as [number, number];
         this.drawItem(sheet, { x: Math.round(at.x - width / 2), y: Math.round(at.y - height / 2), width, height }, 0);
@@ -305,10 +310,10 @@ export class Renderer {
 
   private drawEmoteText(text: string, at: Point): void {
     const { context, camera } = this;
-    context.font = `700 ${12 * camera.zoom}px system-ui, sans-serif`;
+    context.font = `400 ${16 * camera.zoom}px "Jersey 10", system-ui, sans-serif`;
     context.textAlign = 'center';
     context.textBaseline = 'bottom';
-    context.lineWidth = 2 * camera.zoom;
+    context.lineWidth = 3 * camera.zoom;
     context.lineJoin = 'round';
     context.strokeStyle = '#fff6e3';
     context.strokeText(text, at.x, at.y);

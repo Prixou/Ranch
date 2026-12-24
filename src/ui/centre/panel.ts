@@ -1,0 +1,169 @@
+import { CHARACTER_INFO, GAUGE_LABEL, TEMPERAMENT_INFO } from '../../centre/nature';
+import { FEATURE_INFO, MILESTONES, progressOf } from '../../centre/reputation';
+import { plural } from '../../core/text';
+import { FEATURES, type ConfidedRecord, type RequestRecord } from '../../core/types';
+import { unknownSpecies } from '../../data/species';
+import type { Game } from '../../game';
+import { button, h, longDate, setText } from '../dom';
+import { coins } from '../coins';
+import { speciesPortrait } from '../images';
+import { expansionButton } from '../expansion';
+import { chooseCompanion, stars } from './confide';
+import { familyPortrait } from './family';
+
+type Tab = 'board' | 'letters' | 'album';
+const LETTERS_SHOWN = 20;
+
+/** Panneau du centre d'adoption : réputation, demandes des familles, courrier et album. */
+export class CentrePanel {
+  private tab: Tab = 'board';
+  private isStale = true;
+  private readonly count = h('span', { class: 'tab__count' });
+  private readonly tabs: Record<Tab, HTMLButtonElement> = {
+    board: this.tabButton('board', 'Demandes'),
+    letters: this.tabButton('letters', 'Lettres ', this.count),
+    album: this.tabButton('album', 'Album'),
+  };
+  private readonly summary = h('div', { class: 'centre__summary' });
+  private readonly list = h('ul', { class: 'centre__list' });
+  private readonly scroller = h('div', { class: 'creatures__scroll' }, this.summary, this.list);
+  readonly element: HTMLElement;
+
+  constructor(private readonly game: Game) {
+    const close = button('×', () => this.toggle(false), 'button button--close');
+    close.setAttribute('aria-label', 'Fermer le panneau');
+    this.element = h(
+      'aside',
+      { class: 'creatures centre frame', hidden: true, attrs: { 'aria-label': 'Centre d’adoption' } },
+      h('div', { class: 'creatures__tabs', attrs: { role: 'group', 'aria-label': 'Rubriques' } }, ...Object.values(this.tabs), close),
+      this.scroller,
+    );
+    for (const event of ['centreChanged', 'contentReloaded', 'densityChanged', 'settingsChanged', 'berriesChanged'] as const) game.events.on(event, () => void (this.isStale = true));
+  }
+
+  get isOpen(): boolean {
+    return !this.element.hidden;
+  }
+
+  toggle(isOpen = !this.isOpen): void {
+    this.element.hidden = !isOpen;
+    this.isStale = true;
+  }
+
+  update(): void {
+    if (!this.isOpen || !this.isStale) return;
+    this.isStale = false;
+    this.render();
+  }
+
+  private tabButton(tab: Tab, ...label: (string | HTMLElement)[]): HTMLButtonElement {
+    const open = (): void => {
+      if (this.tab !== tab) this.scroller.scrollTop = 0;
+      this.tab = tab;
+      this.isStale = true;
+    };
+    return h('button', { type: 'button', class: 'tab', on: { click: open } }, ...label);
+  }
+
+  private render(): void {
+    const { centre } = this.game;
+    for (const [name, element] of Object.entries(this.tabs)) element.setAttribute('aria-pressed', String(name === this.tab));
+    setText(this.count, centre.unread > 0 ? `(${centre.unread})` : '');
+    this.summary.hidden = this.tab !== 'board';
+    if (this.tab === 'board') {
+      this.summary.replaceChildren(...this.reputation());
+      this.list.replaceChildren(...centre.requests.map((request) => this.request(request)));
+    } else if (this.tab === 'letters') this.renderLetters();
+    else this.renderAlbum();
+  }
+
+  // ── Demandes ───────────────────────────────────────────────────────────────
+
+  private reputation(): HTMLElement[] {
+    const { game } = this;
+    const { level, gained, needed } = progressOf(game.centre.reputation);
+    const bar = h('span', { class: 'gauge__fill' });
+    bar.style.width = `${needed === null ? 100 : (gained / needed) * 100}%`;
+    const { unlocks } = game.content.ranch;
+    const features = FEATURES.map((feature) => ({ level: unlocks[feature] ?? 0, label: FEATURE_INFO[feature].label, isReady: true }));
+    const next = [...features, ...MILESTONES].filter((milestone) => milestone.level > level).sort((a, b) => a.level - b.level);
+    const upcoming = next.filter((milestone) => milestone.level === next[0]?.level);
+    const expand = expansionButton(game);
+    return [
+      h('div', { class: 'centre__head' }, h('strong', {}, `Réputation : niveau ${level}`), coins(game, game.centre.money)),
+      h('span', { class: 'gauge__bar', attrs: { role: 'img', 'aria-label': needed === null ? 'Niveau maximal' : `${gained} points sur ${needed}` } }, bar),
+      h('p', { class: 'centre__next' }, needed === null ? 'Tout le monde connaît le centre !' : `Encore ${plural(needed - gained, 'point')} avant le niveau ${level + 1}.`),
+      ...upcoming.map(({ level: at, label, isReady }) => h('p', { class: 'centre__next' }, `Niveau ${at} : ${label}${isReady ? '' : ' (bientôt dans le jeu)'}`)),
+      ...(expand ? [expand] : []),
+    ];
+  }
+
+  private request(request: RequestRecord): HTMLElement {
+    const { game } = this;
+    const { wish, temperament, gauge, family } = request;
+    const { label, characters } = TEMPERAMENT_INFO[temperament];
+    const wished = wish.kind === 'type' ? `Type ${wish.value}` : (game.content.species.get(wish.value)?.name ?? wish.value);
+    const criterion = (name: string, detail: string): HTMLElement => h('li', {}, h('strong', {}, name), detail && h('span', {}, detail));
+    return h(
+      'li',
+      { class: 'request' },
+      h('div', { class: 'request__head' }, familyPortrait(this.game, request.look, request.wealth, 96), h('div', {}, h('h3', {}, `Famille ${family}`), h('p', { class: 'request__message' }, `« ${request.message} »`))),
+      h(
+        'ul',
+        { class: 'request__wishes', attrs: { 'aria-label': 'Ce qu’elle recherche' } },
+        criterion(wished, ''),
+        criterion(`Caractère ${label}`, characters.map((character) => CHARACTER_INFO[character].label).join(', ')),
+        criterion(`${GAUGE_LABEL[gauge]} bien remplie`.replace('Bonheur bien remplie', 'Bonheur bien rempli'), ''),
+      ),
+      h(
+        'div',
+        { class: 'request__actions' },
+        button('Une autre famille', () => game.dismissRequest(request.id), 'button button--quiet button--small'),
+        button('Proposer…', () => void chooseCompanion(game, request), 'button button--primary button--small'),
+      ),
+    );
+  }
+
+  // ── Lettres et album ───────────────────────────────────────────────────────
+
+  private renderLetters(): void {
+    const { game } = this;
+    const { letters, album } = game.centre;
+    const shown = [...letters].reverse().slice(0, LETTERS_SHOWN);
+    this.list.replaceChildren(
+      ...(shown.length > 0
+        ? shown.map((letter) => {
+            const sender = album.find(({ uid }) => uid === letter.uid);
+            return h(
+              'li',
+              { class: `letter${letter.isRead ? '' : ' is-new'}` },
+              sender && h('figure', { class: `snapshot snapshot--${letter.scene % 4}` }, this.portrait(sender, 72)),
+              h('div', {}, h('p', { class: 'letter__text' }, letter.text), h('p', { class: 'centre__next' }, longDate(new Date(letter.sentAt)))),
+            );
+          })
+        : [h('li', { class: 'creatures__empty' }, 'Pas encore de courrier. Les familles écrivent peu après chaque adoption.')]),
+    );
+    game.centre.readAll();
+  }
+
+  private renderAlbum(): void {
+    const { album } = this.game.centre;
+    this.list.replaceChildren(
+      ...(album.length > 0
+        ? [...album].reverse().map((entry) =>
+            h(
+              'li',
+              { class: 'memory' },
+              this.portrait(entry, 56),
+              h('div', {}, h('strong', {}, `${entry.variant ? '✨ ' : ''}${entry.nickname}`), h('p', { class: 'centre__next' }, `Famille ${entry.family}, le ${longDate(new Date(entry.confidedAt))}`), stars(entry.stars)),
+              familyPortrait(this.game, entry.look, entry.wealth, 48),
+            ),
+          )
+        : [h('li', { class: 'creatures__empty' }, 'L’album gardera le souvenir de chaque Pokémon confié.')]),
+    );
+  }
+
+  private portrait({ speciesId, variant }: ConfidedRecord, size: number): HTMLElement {
+    return speciesPortrait(this.game, this.game.content.species.get(speciesId) ?? unknownSpecies(speciesId), variant, size);
+  }
+}

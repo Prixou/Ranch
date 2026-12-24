@@ -39,7 +39,8 @@ public/assets/
 ├── data/                     les réglages, en texte
 │   ├── creatures.json        toutes les espèces
 │   ├── items.json            nourritures, jouets, décors
-│   └── ranch_config.json     carte, zones, clôtures, jour et nuit, saisons, météo, sons
+│   ├── ranch_config.json     carte, zones, clôtures, jour et nuit, saisons, météo, sons
+│   └── biome_forest.json     la forêt : ses habitants et sa carte
 ├── creatures/
 │   └── <id_espece>/          un dossier par espèce, nommé comme son « id »
 │       ├── idle.png          obligatoire : au repos
@@ -50,9 +51,14 @@ public/assets/
 │       └── icon.png          facultatif : portrait carré pour l'interface
 ├── environment/              le sol et le décor
 │   ├── ground_tile.png       herbe
+│   ├── forest_ground_tile.png  sous-bois
+│   ├── pine, log .png        sapin et tronc couché de la forêt
 │   ├── path_tile.png         chemin (sert aussi de sable au bord de l'eau)
 │   ├── water_tile.png        eau
 │   ├── fence.png             un tronçon de clôture
+│   ├── fence_side, fence_post, gate .png   clôture vue de côté, poteau d'angle, portail
+│   ├── sign, woodpile .png   panneau, tas de bois
+│   ├── bowl.png              gamelle, où les créatures mangent seules
 │   ├── barn.png              grange
 │   ├── tree.png              arbre
 │   ├── decor_flower.png      fleurs
@@ -63,6 +69,8 @@ public/assets/
 ├── items/
 │   ├── food_berry.png        baie
 │   ├── toy_ball.png          ballon
+│   ├── basket.png            panier du mini-jeu des baies
+│   ├── pinecone.png          pomme de pin à éviter
 │   ├── egg.png               œuf
 │   ├── gift.png              paquet cadeau
 │   └── tool_bell.png         cloche (bouton de la barre d'outils)
@@ -70,8 +78,9 @@ public/assets/
 │   ├── emote_heart.png       cœur
 │   ├── emote_zzz.png         sommeil
 │   ├── emote_music.png       note de musique
-│   ├── emote_hungry.png      faim
 │   ├── emote_surprise.png    visiteur sauvage qui se fait remarquer
+│   ├── coin.png              pièce du centre
+│   ├── families_*.png        portraits des familles (modest, average, wealthy, patron) : des carrés côte à côte, autant que vous voulez
 │   ├── tool_hand.png         icône du bouton Main
 │   ├── tool_decorate.png     icône du bouton Décorer
 │   ├── tool_camera.png       icône du bouton Photo
@@ -341,7 +350,7 @@ Cinq listes, avec des champs communs :
 
 Les champs `mode`, `frameWidth`, `frameHeight`, `frameCount` et `fps` fonctionnent aussi ici : une fleur qui se balance peut être un `strip`.
 
-- **`foods`** : `nutrition` (de 0 à 1, faim apaisée ; `0.35`) et `friendship` (points d'amitié ; `2`). Chaque nourriture ajoutée apparaît comme un choix de l'outil Nourriture.
+- **`foods`** : `happiness` (points de bonheur ; `6`, moitié plus si c'est la préférée). Chaque créature en accepte `limits.treatsPerDay` par jour du ranch. Chaque nourriture ajoutée apparaît comme un choix de l'outil Nourriture.
 - **`toys`** : `radius` (taille pour les rebonds ; `7`), `bounce` (de 0 = mou à 0.95 = très rebondissant ; `0.68`) et `friction` (freinage au sol ; `0.9`).
 - **`eggs`** : les aspects possibles d'un œuf, tirés au hasard. Sans cette liste, aucun œuf n'apparaît.
 - **`gifts`** : les aspects possibles d'un paquet cadeau. Sans cette liste, aucun cadeau n'apparaît.
@@ -359,6 +368,7 @@ Les champs `mode`, `frameWidth`, `frameHeight`, `frameCount` et `fps` fonctionne
   | Champ | Rôle |
   | --- | --- |
   | `cost` | Prix en baies. L'objet apparaît alors dans l'outil Décorer ; `0` = offert. Sans ce champ, il ne se place que depuis `ranch_config.json` |
+  | `reputation` | Niveau de réputation à atteindre pour l'acheter (1 par défaut) |
   | `grid` | Aligne l'objet sur une grille, en pixels. Pratique pour des barrières jointives |
   | `glow` | Rayon de sa lueur la nuit, en pixels |
   | `harvest` | Fait pousser des baies dessus : `item` (l'`id` d'une nourriture, dont l'image est dessinée sur l'arbre), `growSeconds` (durée de la pousse) et `spots` (place de chaque baie, en pixels de votre PNG depuis son coin haut gauche) |
@@ -371,7 +381,7 @@ Les champs `mode`, `frameWidth`, `frameHeight`, `frameCount` et `fps` fonctionne
 
   | Champ de `use` | Rôle |
   | --- | --- |
-  | `action` | `nap` (dormir), `sit` (s'asseoir), `warm` (se réchauffer, surtout le soir), `dance` (danser), `admire` (admirer), `sniff` (renifler), `snack` (grignoter), `hide` (se cacher) ou `shelter` (s'abriter, seulement quand il pleut) |
+  | `action` | `nap` (dormir), `sit` (s'asseoir), `warm` (se réchauffer, surtout le soir), `dance` (danser), `admire` (admirer), `sniff` (renifler), `snack` (grignoter), `eat` (manger à la gamelle, sans gagner de jauge), `hide` (se cacher) ou `shelter` (s'abriter, seulement quand il pleut) |
   | `types` | Types de créatures qui l'apprécient le plus. Les autres viennent aussi, moins souvent |
   | `shelter` | `true` : on vient aussi s'y abriter de la pluie |
   | `appeal` | Attrait par rapport aux autres décorations (`1`) |
@@ -411,17 +421,19 @@ La carte se dessine au clavier, une lettre par case :
 | `map.tiles` | Les trois images de sol |
 | `walkableZones` | Les zones où les créatures se promènent. L'eau en est retirée automatiquement |
 | `obstacles` | Zones interdites supplémentaires, même invisibles |
-| `fences` | Rangées de clôture : `fromX`, `toX`, `y`. Le pas suit la largeur de votre image |
+| `fences` | Rangées de clôture. Horizontale : `fromX`, `toX`, `y`, au pas de la largeur de votre image. Verticale : `x`, `fromY`, `toY`, un poteau par case |
 | `decor` | Objets posés un par un : `item`, `x`, `y` |
 | `scatter` | Semis d'objets dans une zone : `spacing` (écart), `jitter` (désordre), `density` (de 0 à 1), `seed` (change la répartition) |
-| `spawn` | Où arrivent les créatures adoptées ou sorties de la réserve |
+| `spawn` | Où arrivent les créatures adoptées ou sorties du PC |
 | `view` | Le point que la caméra montre à l'ouverture ; les premiers pensionnaires s'installent autour |
-| `limits` | Nombre maximal de créatures dans l'enclos, de nourritures et de jouets au sol, de décorations posées par le joueur (`decor`) et de photos dans l'album (`photos`) |
+| `limits` | Gourmandises qu'une créature accepte par jour (`treatsPerDay`). Nombre maximal de créatures dans l'enclos, de nourritures et de jouets au sol, de décorations posées par le joueur (`decor`) et de photos dans l'album (`photos`) |
 | `expansions` | Les agrandissements à acheter, voir ci-dessous |
 | `visitors` | Les visiteurs sauvages, voir ci-dessous |
 | `evolution`, `eggs` | Les évolutions et les œufs, voir ci-dessous |
+| `unlocks` | Nouveautés absentes au début du jeu (`food`, `toy`, `decor`, `company`, `gifts`) : niveau de réputation qui les donne, ou `null` |
 | `gifts` | Les cadeaux des créatures, voir ci-dessous |
-| `starters` | Les espèces présentes au début d'une nouvelle partie |
+| `firstFriend` | L'espèce qui attend le joueur en forêt pendant le tutoriel ; elle doit vivre dans un biome |
+| `starters` | Les espèces présentes au début d'une nouvelle partie ; `[]` = aucune |
 | `nicknames` | Les surnoms donnés aux nouveaux venus |
 | `dayNight` | `enabled`, `dayLengthSeconds` (durée d'une journée), `startHour`, `night` (heures de sommeil) et `tints` (la teinte de la lumière, heure par heure ; `#ffffff` = plein jour) |
 | `seasons`, `weather` | Les saisons et le temps qu'il fait, voir ci-dessous |
@@ -433,14 +445,30 @@ Le joueur les achète dans l'ordre de la liste. Chacun insère une bande de terr
 
 | Champ d'un élément de `expansions` | Rôle |
 | --- | --- |
-| `name`, `cost` | Nom affiché, et prix en baies |
+| `name`, `cost` | Nom affiché, et prix en pièces |
+| `reputation` | Niveau de réputation demandé, de 1 à 10 |
 | `insert` | `direction` (`columns` ou `rows`), `at` (la colonne ou la ligne où insérer) et `count` (combien de cases) |
-| `activeCreatures` | Places gagnées dans l'enclos |
+| `activeCreatures` | Places gagnées au ranch |
 | `decor`, `ponds` | Objets et mares rondes du nouveau terrain. Les positions se comptent sur la carte **déjà agrandie** |
 
 Le côté de la carte reste limité à 4096 pixels, agrandissements compris.
 
+### Les biomes : biome_forest.json
+
+| Champ | Rôle |
+| --- | --- |
+| `id`, `name` | Identifiant et nom affiché |
+| `reputation` | Niveau de réputation qui ouvre le lieu |
+| `population` | Pokémon présents en même temps |
+| `species` | Ses habitants : `id`, `rarity` (`common`, `uncommon`, `rare`, `legendary`) et `nightOnly` (`true` : la nuit seulement) |
+| `place` | Sa carte, écrite comme celle du ranch : `map`, `walkableZones`, `decor`, `scatter`, `view`… |
+
+La `rarity` d'un biome décide du nombre de mini-jeux à gagner, puis du don des familles. Les sons, les émotes et l'heure sont ceux du ranch.
+
 ### Les visiteurs sauvages
+
+Ils sont coupés (`enabled: false`) depuis que l'on va soi-même à la rencontre des Pokémon. Les œufs aussi, en attendant la maison.
+
 
 | Champ de `visitors` | Rôle |
 | --- | --- |
@@ -469,6 +497,8 @@ L'amitié va de 0 à 100 ; un cœur vaut 20.
 
 ### Les cadeaux
 
+Absents tant que `unlocks.gifts` n'est pas atteint.
+
 | Champ de `gifts` | Rôle |
 | --- | --- |
 | `enabled` | `false` : plus aucun nouveau cadeau |
@@ -488,6 +518,7 @@ Chaque élément de `seasons.list` décrit une saison, dans l'ordre où elles se
 | `icon` | Petite image de l'enseigne. Par défaut `ui/season_<id>.png` |
 | `types` | Types de visiteurs deux fois plus fréquents |
 | `tiles` | Images de sol propres à la saison : `ground`, `path`, `water`. Une image absente laisse celle de toute l'année |
+| `repaint` | Même chose pour les sols des biomes : image de toute l'année → image de la saison |
 | `tints` | Lumière de la saison, heure par heure, écrite comme dans `dayNight`. Facultatif |
 | `weather` | Part relative de chaque temps ; un temps absent de la liste n'arrive jamais |
 | `drift`, `gust` | Particules (voir plus bas) qui flottent dans l'air en temps normal, puis par grand vent |

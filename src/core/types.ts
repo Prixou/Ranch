@@ -97,10 +97,8 @@ export interface ItemDef {
 }
 
 export interface FoodDef extends ItemDef {
-  /** Part de la faim rassasiée, de 0 à 1. */
-  nutrition: number;
-  /** Points d'amitié gagnés (doublés si c'est la nourriture préférée). */
-  friendship: number;
+  /** Points de bonheur gagnés, moitié plus si c'est la nourriture préférée. */
+  happiness: number;
 }
 
 export interface ToyDef extends ItemDef {
@@ -116,6 +114,8 @@ export interface DecorDef extends ItemDef {
   collider: { width: number; height: number } | null;
   /** Prix en baies ; `null` si l'objet ne se pose que depuis ranch_config.json. */
   cost: number | null;
+  /** Niveau de réputation à partir duquel on peut l'acheter. */
+  reputation: number;
   /** Pas de la grille sur laquelle l'objet s'aligne, en pixels ; 0 = placement libre. */
   grid: number;
   /** Rayon de la lueur nocturne, en pixels ; 0 = aucune. */
@@ -127,7 +127,7 @@ export interface DecorDef extends ItemDef {
   use: DecorUse | null;
 }
 
-export const LEISURE_ACTIONS = ['nap', 'sit', 'warm', 'dance', 'admire', 'sniff', 'snack', 'hide', 'shelter'] as const;
+export const LEISURE_ACTIONS = ['nap', 'sit', 'warm', 'dance', 'admire', 'sniff', 'snack', 'eat', 'hide', 'shelter'] as const;
 export type LeisureAction = (typeof LEISURE_ACTIONS)[number];
 
 export interface DecorUse {
@@ -170,13 +170,15 @@ export interface ItemCatalog {
 export const TILE_KINDS = ['ground', 'path', 'water'] as const;
 export type TileKind = (typeof TILE_KINDS)[number];
 
-export const EMOTES = ['heart', 'zzz', 'music', 'hungry', 'surprise'] as const;
+export const EMOTES = ['heart', 'zzz', 'music', 'surprise'] as const;
 export type EmoteKind = (typeof EMOTES)[number];
 
 export const SOUND_IDS = ['pet', 'pickup', 'drop', 'eat', 'bell', 'evolve', 'hatch', 'rain', 'wind', 'thunder'] as const;
 export type SoundId = (typeof SOUND_IDS)[number];
 
-export type UiIcon = 'hand' | 'bell' | 'camera' | 'decor';
+export type UiIcon = 'hand' | 'bell' | 'camera' | 'decor' | 'coin' | 'basket' | 'pinecone' | FamilySheet;
+/** Planche de portraits de familles, une par train de vie. */
+export type FamilySheet = 'familyModest' | 'familyAverage' | 'familyWealthy' | 'familyPatron';
 
 /** Zone rectangulaire ou elliptique, en pixels du monde. */
 export interface Area extends Rect {
@@ -187,12 +189,11 @@ export interface DecorPlacement extends Point {
   item: string;
 }
 
-/** Rangée de segments (clôture) posés côte à côte de `fromX` à `toX`. */
+/** Rangée de clôture : horizontale, ou verticale si `from` et `to` ont la même abscisse. */
 export interface DecorRow {
   item: string;
-  fromX: number;
-  toX: number;
-  y: number;
+  from: Point;
+  to: Point;
 }
 
 /** Semis automatique et reproductible (forêt, fleurs…) dans une zone. */
@@ -209,7 +210,10 @@ export interface DecorScatter extends Rect {
 /** Agrandissement du ranch, à acheter dans l'ordre de la liste. */
 export interface ExpansionDef {
   name: string;
+  /** Prix en pièces. */
   cost: number;
+  /** Niveau de réputation à partir duquel il est en vente. */
+  reputation: number;
   /** Colonnes (`x`) ou lignes (`y`) de cases insérées dans la carte à partir de `at`. */
   insert: { axis: 'x' | 'y'; at: number; count: number };
   /** Places gagnées dans l'enclos. */
@@ -265,6 +269,10 @@ export interface EggsConfig {
   shinyBoost: number;
 }
 
+/** Ce qui s'obtient en cours de partie. `company` : les liens entre pensionnaires remplissent leurs jauges. */
+export const FEATURES = ['food', 'toy', 'decor', 'company', 'gifts'] as const;
+export type Feature = (typeof FEATURES)[number];
+
 export interface GiftsConfig {
   enabled: boolean;
   /** Paquets présents en même temps. */
@@ -302,6 +310,8 @@ export interface SeasonDef {
   /** Types de visiteurs plus fréquents. */
   types: string[];
   tileFiles: Partial<Record<TileKind, string>>;
+  /** Sols des biomes : image de toute l'année → image de saison. */
+  repaint: Record<string, string>;
   /** Lumière de la saison, heure par heure ; vide = celle de « dayNight ». */
   tints: Tint[];
   /** Part relative de chaque temps. */
@@ -347,13 +357,17 @@ export interface RanchConfig {
   spawn: Point;
   /** Point centré par la caméra à l'ouverture du jeu ; les premiers pensionnaires s'installent autour. */
   view: Point;
-  limits: { activeCreatures: number; foods: number; toys: number; decor: number; photos: number };
+  limits: { activeCreatures: number; treatsPerDay: number; foods: number; toys: number; decor: number; photos: number };
   expansions: ExpansionDef[];
   visitors: VisitorsConfig;
   /** `friendship` : amitié demandée (sur 100) pour la première évolution d'une lignée, puis pour les suivantes. */
   evolution: { enabled: boolean; friendship: [number, number] };
   eggs: EggsConfig;
   gifts: GiftsConfig;
+  /** Niveau de réputation qui donne accès à chaque nouveauté ; `null` tant qu'aucune étape ne la donne. */
+  unlocks: Record<Feature, number | null>;
+  /** Espèce qui attend le joueur en forêt pendant le tutoriel. */
+  firstFriend: string | null;
   /** `days` : durée d'une saison, en jours du ranch. */
   seasons: { enabled: boolean; days: number; list: SeasonDef[] };
   weather: { enabled: boolean; everySeconds: [number, number]; list: WeatherDef[] };
@@ -365,10 +379,126 @@ export interface RanchConfig {
   sounds: Record<SoundId, string | null>;
 }
 
+/** Espèce que l'on croise dans un biome ; sa rareté y remplace celle de creatures.json. */
+export interface BiomeSpecies {
+  id: string;
+  rarity: Rarity;
+  /** Ne se montre que la nuit. */
+  isNocturnal: boolean;
+}
+
+/** Lieu à explorer, hors du ranch. */
+export interface BiomeDef {
+  id: string;
+  name: string;
+  /** Niveau de réputation demandé pour s'y rendre. */
+  reputation: number;
+  /** Pokémon présents en même temps. */
+  population: number;
+  species: BiomeSpecies[];
+  /** Carte du lieu, au même format que celle du ranch. */
+  place: RanchConfig;
+}
+
 export interface GameContent {
   species: Map<string, SpeciesDef>;
   items: ItemCatalog;
   ranch: RanchConfig;
+  biomes: BiomeDef[];
+}
+
+// ── Caractère, jeux et adoptions ─────────────────────────────────────────────
+
+export const CHARACTERS = ['fast', 'shy', 'greedy', 'playful', 'wary', 'cheerful', 'curious', 'clever', 'strong', 'anxious'] as const;
+/** Tempérament propre à chaque Pokémon, quelle que soit son espèce : il choisit le mini-jeu et compte pour l'adoption. */
+export type Character = (typeof CHARACTERS)[number];
+
+export const QUALITIES = ['speed', 'power', 'technique', 'stamina', 'jump'] as const;
+/** Qualités sportives, de 1 à 5. */
+export type Qualities = Record<(typeof QUALITIES)[number], number>;
+
+export const MINIGAMES = ['race', 'hide', 'berries'] as const;
+export type MinigameId = (typeof MINIGAMES)[number];
+
+export const MEDALS = ['bronze', 'silver', 'gold'] as const;
+export type Medal = (typeof MEDALS)[number];
+
+/** Les trois jauges qui préparent à l'adoption ; la confiance est l'amitié. */
+export const GAUGES = ['happiness', 'friendship', 'sociability'] as const;
+export type Gauge = (typeof GAUGES)[number];
+
+export const WEALTHS = ['modest', 'average', 'wealthy', 'patron'] as const;
+export type Wealth = (typeof WEALTHS)[number];
+
+export const TEMPERAMENTS = ['calm', 'sporty', 'lively', 'warm'] as const;
+/** Groupe de caractères qu'une famille recherche. */
+export type Temperament = (typeof TEMPERAMENTS)[number];
+
+/** Famille venue au tableau, et ce qu'elle espère. */
+export interface RequestRecord {
+  id: string;
+  family: string;
+  /** Graine du portrait. */
+  look: number;
+  wealth: Wealth;
+  /** Espèce ou type souhaité. */
+  wish: { kind: 'species' | 'type'; value: string };
+  temperament: Temperament;
+  gauge: Gauge;
+  message: string;
+}
+
+/** Pokémon confié à une famille. */
+export interface ConfidedRecord {
+  uid: string;
+  speciesId: string;
+  nickname: string;
+  variant: boolean;
+  character: Character;
+  family: string;
+  look: number;
+  wealth: Wealth;
+  stars: number;
+  donation: number;
+  confidedAt: number;
+  /** Lettres déjà envoyées, et date de la prochaine ; `null` quand la famille a tout raconté. */
+  letters: number;
+  nextLetterAt: number | null;
+}
+
+export interface LetterRecord {
+  id: string;
+  /** Pokémon confié dont elle parle. */
+  uid: string;
+  text: string;
+  /** Décor de la photo jointe. */
+  scene: number;
+  sentAt: number;
+  isRead: boolean;
+}
+
+/** Pokémon sauvage croisé dans un biome ; sa confiance est l'amitié de sa fiche. */
+export interface WildRecord {
+  creature: CreatureRecord;
+  /** Mini-jeux déjà gagnés avec lui. */
+  wins: number;
+}
+
+export interface WildGroup {
+  wild: WildRecord[];
+  metAt: number;
+  isNight: boolean;
+}
+
+/** Tout ce qui concerne le centre d'adoption, tel qu'enregistré. */
+export interface CentreRecord {
+  money: number;
+  reputation: number;
+  requests: RequestRecord[];
+  album: ConfidedRecord[];
+  letters: LetterRecord[];
+  medals: Partial<Record<MinigameId, Medal>>;
+  biomes: Record<string, WildGroup>;
 }
 
 /** Le ciel tel qu'il est sauvegardé. */
@@ -387,7 +517,7 @@ export interface SkyRecord {
 
 export type CreatureLocation = 'active' | 'reserve';
 
-/** Tout ce qui est sauvegardé à propos d'une créature, qu'elle soit au ranch ou en réserve. */
+/** Tout ce qui est sauvegardé à propos d'une créature, qu'elle soit au ranch ou au PC. */
 export interface CreatureRecord {
   uid: string;
   speciesId: string;
@@ -395,10 +525,16 @@ export interface CreatureRecord {
   variant: boolean;
   /** De 0 à 100. */
   friendship: number;
-  /** De 0 (rassasiée) à 1 (affamée). */
-  hunger: number;
+  /** Gourmandises reçues, et le jour du ranch où elles l'ont été : leur nombre par jour est limité. */
+  treats: { day: number; count: number };
   /** De 0 (épuisée) à 1 (en pleine forme). */
   energy: number;
+  /** De 0 à 100 : soins, repas et jeux. */
+  happiness: number;
+  /** De 0 à 100 : temps passé avec les autres. */
+  sociability: number;
+  character: Character;
+  qualities: Qualities;
   location: CreatureLocation;
   /** Dernière position connue au ranch ; `null` si elle n'y est jamais allée. */
   position: Point | null;

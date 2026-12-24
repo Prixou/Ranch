@@ -10,6 +10,14 @@ export interface GameEvents {
   rosterChanged: undefined;
   /** L'amitié d'une créature a changé. */
   friendshipChanged: { uid: string; before: number };
+  /** Le bonheur ou la sociabilité d'une créature a changé. */
+  gaugesChanged: { uid: string };
+  /** Argent, réputation, demandes, album ou lettres. */
+  centreChanged: undefined;
+  /** On part explorer, ou l'on rentre au ranch. */
+  sceneChanged: undefined;
+  /** Le joueur s'approche d'un Pokémon sauvage, dans un biome. */
+  wildApproached: { uid: string };
   creatureEvolved: { uid: string; from: SpeciesDef };
   /** Des baies sont mûres et le joueur n'en a encore jamais cueilli. */
   harvestReady: undefined;

@@ -1,3 +1,4 @@
+import { plural } from '../../core/text';
 import { activityOf } from '../../ai/brain';
 import type { Game } from '../../game';
 import type { CreatureRecord } from '../../core/types';
@@ -5,15 +6,15 @@ import type { Actor } from '../../world/actor';
 import { FULL_TRUST, PETTABLE_TRUST } from '../../world/visitors';
 
 /** Ce que fait la créature en ce moment : « se promène ». */
-export const describeActivity = (actor: Actor | undefined): string => (actor ? activityOf(actor) : 'se repose à la réserve');
+export const describeActivity = (actor: Actor | undefined): string => (actor ? activityOf(actor) : 'se repose au PC');
 
-/** Son besoin le plus pressant, ou sa bonne humeur. */
-export function describeNeed({ hunger, energy, location }: CreatureRecord): string {
-  if (location === 'reserve') return 'n’a besoin de rien';
-  if (hunger > 0.72) return 'a très faim';
-  if (energy < 0.25) return 'tombe de sommeil';
-  if (hunger > 0.5) return 'a un petit creux';
-  return 'en pleine forme';
+/** Sa forme du moment, ou les gourmandises qu'on peut encore lui offrir aujourd'hui. */
+export function describeNeed({ world }: Game, record: CreatureRecord): string {
+  if (record.location === 'reserve') return 'n’a besoin de rien';
+  if (record.energy < 0.25) return 'tombe de sommeil';
+  if (!world.unlocked.has('food')) return 'en pleine forme';
+  const left = world.treatsLeft(record);
+  return left > 0 ? `encore ${plural(left, 'gourmandise')} aujourd’hui` : 'assez de gourmandises pour aujourd’hui';
 }
 
 /** Où en est la confiance d'un visiteur, et ce qu'il attend du joueur. */

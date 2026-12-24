@@ -51,24 +51,24 @@ export class Director {
     this.offerLeisure(world);
   }
 
-  /** Attribue chaque nourriture libre à la créature la plus motivée : proche, affamée, gourmande. */
+  /** Attribue chaque nourriture libre à la créature la plus motivée : proche et gourmande. */
   private serveFood(world: World): void {
     for (const food of world.foods) {
       // En plein vol, elle est encore loin de l'endroit visé : on attend de savoir qui est le plus près.
       if (food.eaterUid !== null || food.soaring) continue;
       food.waiting += INTERVAL;
       const visitors = world.visitors.actors.filter(({ visit, record }) => !visit?.isLeaving && record.friendship < FULL_TRUST);
-      const honored = mostMotivated(visitors.filter((actor) => distance(actor, food) < GIFT_RADIUS), food);
+      const honored = mostMotivated(world, visitors.filter((actor) => distance(actor, food) < GIFT_RADIUS), food);
       if (honored && !isAvailable(honored) && food.waiting < GIFT_PATIENCE) continue;
       const awake = world.actors.filter(isAvailable);
-      let guest = honored && isAvailable(honored) ? honored : mostMotivated(awake, food);
+      let guest = honored && isAvailable(honored) ? honored : mostMotivated(world, awake, food);
       if (!guest && food.waiting > FOOD_WAKE_UP_DELAY) {
         // Tout le monde dort ou s'amuse : l'odeur finit par réveiller quelqu'un.
-        guest = mostMotivated(world.actors.filter((actor) => actor.mind.state === 'sleep'), food);
+        guest = mostMotivated(world, world.actors.filter((actor) => actor.mind.state === 'sleep'), food);
       }
       if (!guest) {
         // Même confortablement installée, une gourmande finit par se lever.
-        const lounger = food.waiting > FOOD_WAKE_UP_DELAY ? mostMotivated(world.actors.filter(({ mind, leisure }) => leisure !== null && mind.isSettled), food) : null;
+        const lounger = food.waiting > FOOD_WAKE_UP_DELAY ? mostMotivated(world, world.actors.filter(({ mind, leisure }) => leisure !== null && mind.isSettled), food) : null;
         if (lounger?.leisure) lounger.leisure.isOver = true;
         continue;
       }
@@ -161,14 +161,15 @@ export class Director {
 
 const canRelax = (actor: Actor): boolean => isAvailable(actor) && !actor.visit && !actor.evolvesInto && actor.species.speed > 0;
 
-function mostMotivated(actors: readonly Actor[], food: Food): Actor | null {
+function mostMotivated(world: World, actors: readonly Actor[], food: Food): Actor | null {
   let best: Actor | null = null;
   let bestScore = Infinity;
   for (const actor of actors) {
+    if (!world.canTreat(actor)) continue;
     const gap = distance(actor, food);
     // Une espèce immobile (« speed » : 0) ne mange que ce qui tombe à ses pieds.
     if (gap > (actor.species.speed > 0 ? SMELL_RADIUS : biteReach(actor))) continue;
-    const greed = 0.4 + actor.record.hunger + (actor.species.favoriteFood === food.def.id ? 0.5 : 0);
+    const greed = 0.8 + (actor.species.favoriteFood === food.def.id ? 0.5 : 0);
     const score = (gap + 30) / greed;
     if (score < bestScore) {
       bestScore = score;

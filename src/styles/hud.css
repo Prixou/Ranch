@@ -242,7 +242,7 @@
   display: grid;
   gap: 8px;
   width: 292px;
-  max-height: calc(100dvh - 92px);
+  max-height: calc(100dvh - 96px);
   padding: 14px;
   overflow-y: auto;
 }
@@ -819,7 +819,7 @@
 /* Fiche en bande au bas de l'écran : la créature que l'on vient de caresser reste visible au-dessus. */
 @media (max-width: 560px) and (orientation: portrait) {
   .ui {
-    --card-height: 330px;
+    --card-height: 400px;
   }
 
   .ui.has-profile,
@@ -854,5 +854,13 @@
   .is-inspecting .toolbar,
   .is-inspecting .zoom {
     display: none;
+  }
+}
+
+/* Téléphone tenu droit : le menu tient sur deux rangées. */
+@media (max-width: 480px) {
+  .menu .button {
+    padding-inline: 5px;
+    font-size: 17px;
   }
 }

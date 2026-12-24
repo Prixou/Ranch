@@ -40,6 +40,7 @@ export const ACTIONS: Record<LeisureAction, { label: string; duration: [number, 
   admire: { label: 'admire le décor', duration: [6, 11] },
   sniff: { label: 'renifle, l’air curieux', duration: [4, 7] },
   snack: { label: 'se régale', duration: [5, 8] },
+  eat: { label: 'mange à la gamelle', duration: [6, 9] },
   hide: { label: 'joue à cache-cache', duration: [8, 13] },
   shelter: { label: 's’abrite de la pluie', duration: [16, 30] },
 };
@@ -49,7 +50,8 @@ export function findLeisure(world: World, self: Actor, forSleep = false): Leisur
   const reach = forSleep || wantsShelter(world, self) ? BED_REACH : REACH;
   // De chaque sorte, seule la plus proche compte : un pré fleuri n'éclipse pas l'unique banc.
   const nearest = new Map<string, { leisure: Leisure; weight: number }>();
-  const byDistance = world.decor.filter((decor) => decor.def.use && distance(decor, self) < reach).sort((a, b) => distance(a, self) - distance(b, self));
+  // Ce qui pousse derrière la clôture reste hors d'atteinte.
+  const byDistance = world.decor.filter((decor) => decor.def.use && distance(decor, self) < reach && world.terrain.isLand(decor.x, decor.y)).sort((a, b) => distance(a, self) - distance(b, self));
   for (const decor of byDistance) {
     const { def } = decor;
     if (nearest.has(def.id) || (forSleep && !isBed(world, def))) continue;
@@ -127,8 +129,6 @@ function appeal(world: World, { species, record }: Actor, { use, glow }: DecorDe
       return taste * clamp(2.2 - record.energy * 2.2, 0.15, 2);
     case 'warm':
       return taste * (world.sky.isCold ? 3 : isDark ? 2.5 : 0.6);
-    case 'snack':
-      return taste * (record.hunger > 0.3 ? 1.6 : 0.3);
     case 'admire':
       return taste * (glow > 0 && isDark ? 2 : 1);
     default:

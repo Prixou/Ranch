@@ -1,5 +1,6 @@
 import type { Portrait } from '../assets/bank';
 import type { LoadedImage } from '../assets/loader';
+import { showRemoteSprite } from '../assets/remoteSprites';
 import type { SpriteSheet } from '../assets/sheet';
 import type { SpeciesDef } from '../core/types';
 import type { Game } from '../game';
@@ -37,7 +38,6 @@ export function speciesPortrait(game: Game, species: SpeciesDef, variant: boolea
     const img = h('img', {
       class: 'portrait__img',
       attrs: {
-        src: pokemonSpriteUrl(species.dex, variant, false),
         alt: '',
         loading: 'lazy',
         decoding: 'async',
@@ -45,6 +45,7 @@ export function speciesPortrait(game: Game, species: SpeciesDef, variant: boolea
         'aria-hidden': 'true',
       },
     });
+    showRemoteSprite(img, pokemonSpriteUrl(species.dex, variant, false));
     const wrap = h('span', { class: 'portrait portrait--pokemon', attrs: { 'aria-hidden': 'true' } }, img);
     wrap.style.width = `${size}px`;
     wrap.style.height = `${size}px`;

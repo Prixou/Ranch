@@ -73,8 +73,7 @@ export class PhotoBooth {
       const isKept = await this.keep(photo);
       const fileName = photoFileName(photo);
       // Une photo que l'album ne peut pas prendre n'est jamais perdue.
-      const isDownloaded = this.game.settings.downloadPhotos || !isKept;
-      if (isDownloaded) downloadBlob(image, fileName);
+      const isDownloaded = (this.game.settings.downloadPhotos || !isKept) && (await downloadBlob(image, fileName));
       this.showPrint(photo, isKept, isDownloaded ? fileName : null);
     } catch {
       this.game.toast('La photo n’a pas pu être développée par le navigateur.', 'warning');
@@ -130,7 +129,7 @@ export class PhotoBooth {
       { class: 'print', attrs: { role: 'status' } },
       close,
       h('img', { src: url, alt: 'Photo du ranch qui vient d’être prise' }),
-      h('figcaption', {}, isKept ? 'Dans l’album !' : 'Photo téléchargée', isKept ? openAlbum : h('small', {}, fileName)),
+      h('figcaption', {}, isKept ? 'Dans l’album !' : fileName ? 'Photo téléchargée' : 'Photo non gardée', isKept ? openAlbum : h('small', {}, fileName ?? 'Le téléchargement a été refusé.')),
       !photo.isPanorama && button('Photographier tout le ranch', () => void this.shootPanorama()),
     );
     this.root.append(element);

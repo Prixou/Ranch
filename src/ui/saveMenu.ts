@@ -1,7 +1,9 @@
 import type { Game, SavingStatus } from '../game';
+import { USES_PACKS } from '../assets/remoteSprites';
 import { confirmDialog, downloadBlob, fileStamp } from './dialogs';
 import { button, h, longDate, setText } from './dom';
 import { plural } from '../core/text';
+import { welcome } from './welcome';
 
 const STATUS_TEXT: Record<SavingStatus, string> = {
   automatic: 'La partie s’enregistre toute seule dans ce navigateur.',
@@ -25,13 +27,14 @@ export class SaveMenu {
     'div',
     { class: 'popup frame', id: 'save-menu', hidden: true },
     this.status,
-    button('Exporter la sauvegarde (.json)', () => this.export()),
+    button('Exporter la sauvegarde (.json)', () => void this.export()),
     button('Importer', () => this.file.click()),
     this.sandbox,
     this.sandboxHint,
     this.weather,
     this.weatherHint,
     this.skyChoices,
+    USES_PACKS && h('p', { class: 'popup__hint' }, 'Sprites animés : PMDCollab (CC BY-NC 4.0). Sprites fixes : PokeAPI. Pokémon © The Pokémon Company.'),
     button('Nouvelle partie…', () => void this.startOver(), 'button button--quiet'),
   );
   readonly element = h('div', { class: 'menu__group' }, this.trigger, this.popup, this.file);
@@ -57,10 +60,14 @@ export class SaveMenu {
     this.trigger.setAttribute('aria-expanded', String(isOpen));
   }
 
-  export(): void {
+  async export(): Promise<void> {
     const blob = new Blob([JSON.stringify(this.game.snapshot(), null, 2)], { type: 'application/json' });
-    downloadBlob(blob, `ranch-sauvegarde-${fileStamp()}.json`);
+    const isSaved = await downloadBlob(blob, `ranch-sauvegarde-${fileStamp()}.json`);
     this.toggle(false);
+    if (!isSaved) {
+      this.game.toast('La sauvegarde n’a pas été téléchargée.', 'warning');
+      return;
+    }
     this.game.toast(`Sauvegarde exportée : ${plural(this.game.roster.all.length, 'créature')}.`);
   }
 
@@ -69,7 +76,7 @@ export class SaveMenu {
     const { sandbox } = this.game.settings;
     this.sandbox.setAttribute('aria-pressed', String(sandbox));
     setText(this.sandbox, `Bac à sable : ${sandbox ? 'activé' : 'désactivé'}`);
-    setText(this.sandboxHint, sandbox ? 'Tous les Pokémon s’adoptent librement dans le Pokédex, et les décorations sont offertes.' : 'Le Pokédex se remplit en apprivoisant les visiteurs sauvages, et les baies cueillies paient les décorations.');
+    setText(this.sandboxHint, sandbox ? 'Tous les Pokémon s’adoptent librement dans le Pokédex, et tout le reste est offert et ouvert.' : 'Le Pokédex se remplit en explorant. Les dons des familles paient les terrains, et les baies, les décorations.');
   }
 
   private showSky(): void {
@@ -92,14 +99,14 @@ export class SaveMenu {
     const confirmed = await confirmDialog({
       title: 'Commencer une nouvelle partie ?',
       details: [
-        h('p', {}, `Vos ${plural(this.game.roster.all.length, 'créature')} et votre Pokédex seront remplacés par un nouveau départ, où l’on apprivoise les visiteurs sauvages.`),
+        h('p', {}, `Vos ${plural(this.game.roster.all.length, 'créature')} et votre Pokédex seront remplacés par un nouveau départ, avec un centre tout neuf.`),
         h('p', {}, 'Pensez à exporter la partie en cours avant, si vous voulez la garder. L’album photo, lui, ne bouge pas.'),
       ],
       confirmLabel: 'Recommencer',
     });
     if (!confirmed) return;
     this.game.startOver();
-    this.game.toast('Nouveau départ ! Les premiers visiteurs ne vont pas tarder.', 'rare');
+    welcome(this.game);
   }
 
   private async import(): Promise<void> {

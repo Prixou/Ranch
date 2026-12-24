@@ -15,6 +15,7 @@ import {
   type UiIcon,
 } from '../core/types';
 import type { Diagnostics } from '../data/diagnostics';
+import { fetchRemoteSprite } from './remoteSprites';
 import { pmdSpriteBaseUrl, pokemonSpriteUrl, speciesFolder } from '../data/species';
 import type { AssetLoader, LoadedImage } from './loader';
 import { coatHue, recolorVariant, shiftDominantHue, type ImageSource } from './pixels';
@@ -171,7 +172,7 @@ export class SpriteBank {
         let pending = imageCache.get(fileName);
         if (!pending) {
           const url = `${baseUrl}/${fileName}`;
-          pending = fetch(url, { mode: 'cors' })
+          pending = fetchRemoteSprite(url)
             .then(async (response) => {
               if (!response.ok) return null;
               return createImageBitmap(await response.blob());
@@ -231,7 +232,7 @@ export class SpriteBank {
 
   private async fetchPmdAnimData(url: string): Promise<PmdAnimData | null> {
     try {
-      const response = await fetch(url, { mode: 'cors' });
+      const response = await fetchRemoteSprite(url);
       if (!response.ok) return null;
       return parsePmdAnimData(await response.text());
     } catch {
@@ -248,7 +249,7 @@ export class SpriteBank {
     let pending = this.remotePending.get(key);
     if (!pending) {
       const url = pokemonSpriteUrl(dex, shiny, back);
-      pending = fetch(url, { mode: 'cors' })
+      pending = fetchRemoteSprite(url)
         .then(async (response) => {
           if (!response.ok) throw new Error(`HTTP ${response.status}`);
           const blob = await response.blob();
@@ -337,11 +338,12 @@ export class SpriteBank {
     return this.optional(path);
   }
 
-  tile(kind: TileKind): LoadedImage | null {
+  /** Tuile de sol, aux couleurs de la saison : celle du ranch, sauf pour un biome qui a les siennes. */
+  tile(kind: TileKind, files = this.content.ranch.tileFiles): LoadedImage | null {
+    const file = files[kind];
     const season = this.content.ranch.seasons.list.find(({ id }) => id === this.season);
-    const dressed = this.optional(season?.tileFiles[kind] ?? null);
-    if (dressed) return dressed;
-    return this.optional(this.content.ranch.tileFiles[kind]);
+    const dressed = season?.repaint[file] ?? (file === this.content.ranch.tileFiles[kind] ? season?.tileFiles[kind] : null);
+    return this.optional(dressed ?? null) ?? this.optional(file);
   }
 
   /** Portrait pour l'interface : icon.png, sinon la première frame de idle.png. */
@@ -463,13 +465,13 @@ export class SpriteBank {
 
   /** Liste sans doublon de tous les fichiers locaux cités par les registres. */
   private allPaths(): Set<string> {
-    const { species, ranch } = this.content;
+    const { species, ranch, biomes } = this.content;
     const paths = new Set<string>();
-    for (const kind of TILE_KINDS) paths.add(ranch.tileFiles[kind]);
+    for (const { tileFiles } of [ranch, ...biomes.map(({ place }) => place)]) for (const kind of TILE_KINDS) paths.add(tileFiles[kind]);
     for (const kind of EMOTES) if (ranch.emotes[kind]) paths.add(ranch.emotes[kind]);
     for (const path of Object.values(ranch.icons)) if (path) paths.add(path);
     for (const item of this.allItems()) for (const file of [item.sprite.file, ...Object.values(item.seasonal)]) paths.add(file);
-    for (const { icon, tileFiles } of ranch.seasons.list) for (const file of [icon, ...Object.values(tileFiles)]) if (file) paths.add(file);
+    for (const { icon, tileFiles, repaint } of ranch.seasons.list) for (const file of [icon, ...Object.values(tileFiles), ...Object.values(repaint)]) if (file) paths.add(file);
     for (const { icon, nightIcon } of ranch.weather.list) for (const file of [icon, nightIcon]) if (file) paths.add(file);
     for (const def of species.values()) {
       if (def.dex !== null) continue;

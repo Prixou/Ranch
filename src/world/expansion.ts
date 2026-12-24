@@ -40,7 +40,7 @@ function stretch(ranch: RanchConfig, axis: Axis, at: number, count: number): Ran
     walkableZones: ranch.walkableZones.map(area),
     obstacles: ranch.obstacles.map(area),
     decor: ranch.decor.map(move),
-    fences: ranch.fences.map((row) => (axis === 'x' ? { ...row, fromX: shift(row.fromX), toX: shift(row.toX) } : { ...row, y: shift(row.y) })),
+    fences: ranch.fences.map((row) => ({ ...row, from: move(row.from), to: move(row.to) })),
     scatter: ranch.scatter.flatMap((scatter) => stretchScatter(scatter, axis, edge, extra)),
     spawn: move(ranch.spawn),
     view: move(ranch.view),

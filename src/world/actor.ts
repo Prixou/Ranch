@@ -39,7 +39,6 @@ export interface Mind {
   socialCooldown: number;
   playCooldown: number;
   leisureCooldown: number;
-  hungerSignal: number;
 }
 
 /** Créature présente dans l'enclos : ses données sauvegardées plus tout ce qui est éphémère. */
@@ -102,7 +101,6 @@ export class Actor implements Body {
     socialCooldown: 4 + Math.random() * 12,
     playCooldown: 0,
     leisureCooldown: 4 + Math.random() * 20,
-    hungerSignal: 5 + Math.random() * 10,
   };
 
   constructor(

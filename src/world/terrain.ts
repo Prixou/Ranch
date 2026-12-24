@@ -44,6 +44,10 @@ export class Terrain {
     this.block(config.obstacles);
   }
 
+  get tileFiles(): RanchConfig['tileFiles'] {
+    return this.config.tileFiles;
+  }
+
   /** Rend infranchissables des zones supplémentaires, puis recalcule les chemins possibles. */
   block(areas: readonly Area[]): void {
     for (const area of areas) {
@@ -90,6 +94,12 @@ export class Terrain {
     const { walkableZones, obstacles } = this.config;
     const isInside = (area: Area): boolean => contains(area, x, y);
     return walkableZones.some(isInside) && !obstacles.some(isInside) && this.coverage('water', x, y) < SHORE_LIMIT;
+  }
+
+  /** Vrai à plus de `margin` pixels de tout bord de l'enclos. */
+  isInside({ x, y }: Point, margin: number): boolean {
+    const corners = [[-margin, -margin], [margin, -margin], [-margin, margin], [margin, margin]] as const;
+    return corners.every(([dx, dy]) => this.config.walkableZones.some((zone) => contains(zone, x + dx, y + dy)));
   }
 
   isWalkable(x: number, y: number): boolean {

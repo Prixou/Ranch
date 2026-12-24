@@ -1,5 +1,6 @@
 import type { AssetLoader } from '../assets/loader';
 import type { GameContent } from '../core/types';
+import { BIOME_FILES, readBiome } from './biomes';
 import type { Diagnostics } from './diagnostics';
 import { ITEMS_FILE, readItemCatalog } from './items';
 import { RANCH_FILE, readRanchConfig } from './ranch';
@@ -12,7 +13,7 @@ export interface ContentResult {
   failures: string[];
 }
 
-/** Charge et valide les trois registres. Un fichier illisible est remplacé par des valeurs neutres. */
+/** Charge et valide les registres. Un fichier illisible est remplacé par des valeurs neutres. */
 export async function loadContent(loader: AssetLoader, diagnostics: Diagnostics): Promise<ContentResult> {
   const failures: string[] = [];
   diagnostics.forget('data/');
@@ -30,11 +31,12 @@ export async function loadContent(loader: AssetLoader, diagnostics: Diagnostics)
     }
   };
 
-  const [creatures, items, ranch] = await Promise.all([read(CREATURES_FILE, requireSpeciesList), read(ITEMS_FILE), read(RANCH_FILE)]);
+  const [creatures, items, ranch, ...biomes] = await Promise.all([read(CREATURES_FILE, requireSpeciesList), read(ITEMS_FILE), read(RANCH_FILE), ...BIOME_FILES.map((file) => read(file))]);
   const content: GameContent = {
     species: readSpeciesRegistry(creatures, diagnostics),
     items: readItemCatalog(items, diagnostics),
     ranch: readRanchConfig(ranch, diagnostics),
+    biomes: BIOME_FILES.flatMap((file, i) => (biomes[i] === undefined ? [] : [readBiome(biomes[i], file, diagnostics)])),
   };
   // Avec un registre entier en moins, chaque identifiant semblerait inconnu.
   if (failures.length === 0) checkReferences(content, diagnostics);
@@ -42,12 +44,16 @@ export async function loadContent(loader: AssetLoader, diagnostics: Diagnostics)
 }
 
 /** Signale les identifiants cités d'un fichier à l'autre qui n'existent pas. */
-function checkReferences({ species, items, ranch }: GameContent, diagnostics: Diagnostics): void {
+function checkReferences({ species, items, ranch, biomes }: GameContent, diagnostics: Diagnostics): void {
   const foods = items.foods.map(({ id }) => id);
   for (const { id, favoriteFood } of species.values()) {
     if (favoriteFood === null || foods.includes(favoriteFood)) continue;
     diagnostics.warn(CREATURES_FILE, `${id} : « favoriteFood » cite « ${favoriteFood} », absent des « foods » de items.json${suggestion(favoriteFood, foods)}`);
   }
+  biomes.forEach((biome, i) => {
+    for (const { id } of biome.species) if (!species.has(id)) diagnostics.warn(BIOME_FILES[i]!, `species : aucune espèce « ${id} » dans creatures.json${suggestion(id, species.keys())}`);
+  });
+  if (ranch.firstFriend !== null && !species.has(ranch.firstFriend)) diagnostics.warn(RANCH_FILE, `firstFriend : aucune espèce « ${ranch.firstFriend} » dans creatures.json${suggestion(ranch.firstFriend, species.keys())}`);
   for (const id of ranch.starters) {
     if (!species.has(id)) diagnostics.warn(RANCH_FILE, `starters : aucune espèce « ${id} » dans creatures.json${suggestion(id, species.keys())}`);
   }

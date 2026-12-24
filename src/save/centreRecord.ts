@@ -1,0 +1,72 @@
+import { createUid } from '../core/math';
+import { GAUGES, MEDALS, MINIGAMES, TEMPERAMENTS, WEALTHS, CHARACTERS, type CentreRecord, type CreatureRecord, type Medal, type MinigameId } from '../core/types';
+import { isObject, type JsonObject } from '../data/reader';
+
+const MAX_AMOUNT = 1e9;
+const MAX_DATE = 8.64e15;
+
+const oneOf = <Option extends string>(options: readonly Option[], value: unknown): Option => options.find((option) => option === value) ?? options[0]!;
+const text = (value: unknown, fallback = ''): string => (typeof value === 'string' ? value.slice(0, 600) : fallback);
+const whole = (value: unknown, fallback = 0, max = MAX_AMOUNT): number => (typeof value === 'number' && Number.isFinite(value) ? Math.floor(Math.min(max, Math.max(0, value))) : fallback);
+const objects = (value: unknown): JsonObject[] => (Array.isArray(value) ? value.filter(isObject) : []);
+
+/** Relit le centre d'une sauvegarde ; `null` pour une partie d'avant son ouverture. */
+export function readCentre(value: unknown, readRecord: (entry: JsonObject) => CreatureRecord | null): CentreRecord | null {
+  if (!isObject(value)) return null;
+  const medals: Partial<Record<MinigameId, Medal>> = {};
+  if (isObject(value.medals)) for (const game of MINIGAMES) if (MEDALS.includes(value.medals[game] as Medal)) medals[game] = value.medals[game] as Medal;
+  return {
+    money: whole(value.money),
+    reputation: whole(value.reputation),
+    requests: objects(value.requests).flatMap((entry) => {
+      const wish = isObject(entry.wish) ? entry.wish : {};
+      if (typeof wish.value !== 'string' || typeof entry.family !== 'string') return [];
+      return [
+        {
+          id: text(entry.id) || createUid('f'),
+          family: text(entry.family),
+          look: whole(entry.look),
+          wealth: oneOf(WEALTHS, entry.wealth),
+          wish: { kind: wish.kind === 'species' ? ('species' as const) : ('type' as const), value: wish.value },
+          temperament: oneOf(TEMPERAMENTS, entry.temperament),
+          gauge: oneOf(GAUGES, entry.gauge),
+          message: text(entry.message),
+        },
+      ];
+    }),
+    album: objects(value.album).flatMap((entry) => {
+      if (typeof entry.uid !== 'string' || typeof entry.speciesId !== 'string') return [];
+      return [
+        {
+          uid: entry.uid,
+          speciesId: entry.speciesId,
+          nickname: text(entry.nickname, 'Pokémon'),
+          variant: entry.variant === true,
+          character: oneOf(CHARACTERS, entry.character),
+          family: text(entry.family, '?'),
+          look: whole(entry.look),
+          wealth: oneOf(WEALTHS, entry.wealth),
+          stars: whole(entry.stars, 1, 3),
+          donation: whole(entry.donation),
+          confidedAt: whole(entry.confidedAt, Date.now(), MAX_DATE),
+          letters: whole(entry.letters, 0, 100),
+          nextLetterAt: typeof entry.nextLetterAt === 'number' ? whole(entry.nextLetterAt, 0, MAX_DATE) : null,
+        },
+      ];
+    }),
+    letters: objects(value.letters).flatMap((entry) =>
+      typeof entry.uid === 'string' ? [{ id: text(entry.id) || createUid('l'), uid: entry.uid, text: text(entry.text), scene: whole(entry.scene, 0, 99), sentAt: whole(entry.sentAt, Date.now(), MAX_DATE), isRead: entry.isRead === true }] : [],
+    ),
+    medals,
+    biomes: Object.fromEntries(
+      Object.entries(isObject(value.biomes) ? value.biomes : {}).flatMap(([id, group]) => {
+        if (!isObject(group)) return [];
+        const wild = objects(group.wild).flatMap((entry) => {
+          const creature = isObject(entry.creature) ? readRecord(entry.creature) : null;
+          return creature ? [{ creature, wins: whole(entry.wins, 0, 10) }] : [];
+        });
+        return [[id, { wild, metAt: whole(group.metAt, 0, MAX_DATE), isNight: group.isNight === true }]];
+      }),
+    ),
+  };
+}

@@ -19,6 +19,10 @@ export class FoodTool implements Tool {
       this.game.toast('Aucune nourriture dans items.json.', 'warning');
       return;
     }
+    if (world.actors.length > 0 && !world.actors.some((actor) => world.canTreat(actor))) {
+      this.game.toast('Tout le monde a eu assez de gourmandises pour aujourd’hui.');
+      return;
+    }
     // Elle part de la main du joueur, juste sous le bord inférieur de la vue.
     const view = renderer.camera.visibleArea();
     world.throwFood(food, { x: view.x + view.width / 2, y: view.y + view.height + 10 }, at);

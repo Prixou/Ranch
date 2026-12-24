@@ -1,7 +1,7 @@
 import type { SpriteBank } from '../assets/bank';
 import { createCanvas, readPixels } from '../assets/pixels';
 import { valueNoise } from '../core/math';
-import type { Rect, TileKind } from '../core/types';
+import type { RanchConfig, Rect, TileKind } from '../core/types';
 import type { Terrain } from '../world/terrain';
 import type { Camera } from './camera';
 
@@ -43,12 +43,12 @@ export class GroundLayer {
     private readonly terrain: Terrain,
     bank: SpriteBank,
   ) {
-    const ground = bank.tile('ground') ?? { width: 1, height: 1 };
-    this.backdrop = tiled(bank, 'ground', repeated(ground.width), repeated(ground.height));
+    const ground = bank.tile('ground', terrain.tileFiles) ?? { width: 1, height: 1 };
+    this.backdrop = tiled(bank, terrain.tileFiles, 'ground', repeated(ground.width), repeated(ground.height));
     // Le fond répété est opaque : c'est lui qui sert de modèle d'herbe à la carte.
     this.surface = this.paintSurface(readPixels(this.backdrop, usefulPart(this.backdrop, terrain)), pathTexture(bank, terrain));
-    this.waterPeriod = bank.tile('water') ?? { width: 1, height: 1 };
-    this.water = tiled(bank, 'water', Math.max(1, this.wetRight - this.wetLeft + 1) + this.waterPeriod.width, Math.max(1, this.wetBottom - this.wetTop + 1) + this.waterPeriod.height);
+    this.waterPeriod = bank.tile('water', terrain.tileFiles) ?? { width: 1, height: 1 };
+    this.water = tiled(bank, terrain.tileFiles, 'water', Math.max(1, this.wetRight - this.wetLeft + 1) + this.waterPeriod.width, Math.max(1, this.wetBottom - this.wetTop + 1) + this.waterPeriod.height);
   }
 
   draw(context: CanvasRenderingContext2D, camera: Camera, time: number): void {
@@ -153,16 +153,16 @@ const usefulPart = ({ width, height }: { width: number; height: number }, terrai
 
 /** Pixels du chemin, transparence comprise. */
 function pathTexture(bank: SpriteBank, terrain: Terrain): Texture {
-  const tile = bank.tile('path');
+  const tile = bank.tile('path', terrain.tileFiles);
   return tile ? readPixels(tile.bitmap, usefulPart(tile, terrain)) : { width: 1, height: 1, data: new Uint8ClampedArray([...PLAIN_COLORS.path, 255]) };
 }
 
 /** Canvas opaque où une tuile se répète, posée sur sa teinte unie. */
-function tiled(bank: SpriteBank, kind: TileKind, width: number, height: number): HTMLCanvasElement {
+function tiled(bank: SpriteBank, files: RanchConfig['tileFiles'], kind: TileKind, width: number, height: number): HTMLCanvasElement {
   const [canvas, context] = createCanvas(width, height);
   context.fillStyle = `rgb(${PLAIN_COLORS[kind].join(', ')})`;
   context.fillRect(0, 0, canvas.width, canvas.height);
-  const tile = bank.tile(kind);
+  const tile = bank.tile(kind, files);
   const pattern = tile && context.createPattern(tile.bitmap, 'repeat');
   if (pattern) {
     context.fillStyle = pattern;

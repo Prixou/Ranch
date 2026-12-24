@@ -3,9 +3,9 @@ import type { ItemDef } from '../core/types';
 import type { Game, ToolId } from '../game';
 import type { InputController } from '../input/controller';
 import type { Formation } from '../world/formation';
-import { basket, berries } from './basket';
-import { confirmDialog } from './dialogs';
+import { basket } from './basket';
 import { h, setText } from './dom';
+import { expansionButton } from './expansion';
 import { imageIcon, sheetIcon } from './images';
 import type { PhotoBooth } from './photo';
 
@@ -32,6 +32,8 @@ interface Choice {
   icon?: HTMLElement;
   /** Prix en baies, affiché à la place du nom tant que l'objet n'est pas choisi. */
   price?: number;
+  /** Niveau de réputation encore à atteindre pour l'acheter. */
+  level?: number;
   /** Souvenir : nombre d'exemplaires encore à poser. */
   stock?: number;
 }
@@ -48,6 +50,7 @@ export class Toolbar {
     private readonly photo: PhotoBooth,
   ) {
     for (const event of ['toolChanged', 'settingsChanged', 'contentReloaded', 'densityChanged'] as const) game.events.on(event, () => this.render());
+    game.events.on('centreChanged', () => { if (game.tool === 'decor') this.renderOptions(); });
     game.events.on('berriesChanged', () => {
       const count = this.element.querySelector('.slot__berries');
       if (count) setText(count, String(game.world.garden.berries));
@@ -56,9 +59,14 @@ export class Toolbar {
     this.render();
   }
 
-  /** Active l'outil n° `index` de la barre (touches 1 à 6). Au clavier, l'outil déjà en main sert aussitôt, au point visé. */
+  /** Outils déjà obtenus, dans l'ordre de la barre. */
+  private get tools(): typeof TOOLS {
+    return TOOLS.filter(({ id }) => this.game.hasTool(id));
+  }
+
+  /** Active l'outil n° `index` de la barre (touches 1 et suivantes). Au clavier, l'outil déjà en main sert aussitôt, au point visé. */
   activate(index: number, byKeyboard = true): void {
-    const tool = TOOLS[index]?.id;
+    const tool = this.tools[index]?.id;
     if (!tool) return;
     if (tool === 'photo') {
       void this.photo.shoot();
@@ -71,7 +79,7 @@ export class Toolbar {
   }
 
   private render(): void {
-    this.slots.replaceChildren(...TOOLS.map((tool, index) => this.slot(tool, index)));
+    this.slots.replaceChildren(...this.tools.map((tool, index) => this.slot(tool, index)));
     this.renderOptions();
   }
 
@@ -125,47 +133,18 @@ export class Toolbar {
     const scroll = options.scrollLeft;
     // Un souvenir dont tous les exemplaires sont posés s'efface du catalogue, sauf s'il est en main.
     const available = game.decorations.filter((item) => item.cost !== null || garden.stockOf(item.id) > 0 || (!game.isTidying && item === game.decoration));
-    const choices: Choice[] = available.map((item) => ({ id: item.id, label: item.name, icon: sheetIcon(game.sprites.item(item), CHOICE_ICON_SIZE), price: game.priceOf(item), ...(garden.souvenirs.has(item.id) && { stock: garden.stockOf(item.id) }) }));
+    const choices: Choice[] = available.map((item) => ({ id: item.id, label: item.name, icon: sheetIcon(game.sprites.item(item), CHOICE_ICON_SIZE), price: game.priceOf(item), ...(!game.isOpen(item) && { level: item.reputation }), ...(garden.souvenirs.has(item.id) && { stock: garden.stockOf(item.id) }) }));
     this.fillOptions('Décorations', [{ id: TIDY, label: 'Ranger' }, ...choices], game.isTidying ? TIDY : game.decoration?.id, (decorId) => {
       game.isTidying = decorId === TIDY;
       if (game.isTidying) this.renderOptions();
       else game.changeSettings({ decorId });
     });
-    const { nextExpansion: expansion } = game;
-    if (expansion) {
-      const price = game.priceOf(expansion);
-      options.prepend(
-        h(
-          'button',
-          { type: 'button', class: 'choice choice--expand', title: `Agrandir le ranch : ${expansion.name}`, on: { click: () => void this.offerExpansion() } },
-          'Agrandir',
-          price > 0 && berries(game, price),
-        ),
-      );
-    }
+    const expand = expansionButton(game);
+    if (expand) options.prepend(expand);
     options.prepend(basket(game));
     options.hidden = false;
     options.scrollLeft = scroll;
     options.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }
-
-  private async offerExpansion(): Promise<void> {
-    const { game } = this;
-    const { nextExpansion: expansion } = game;
-    if (!expansion) return;
-    const price = game.priceOf(expansion);
-    const missing = price - game.world.garden.berries;
-    const places = expansion.activeCreatures > 0 ? ` et ${plural(expansion.activeCreatures, 'place')} de plus dans l’enclos` : '';
-    const confirmed = await confirmDialog({
-      title: `${expansion.name} ?`,
-      details: [
-        h('p', {}, `Un nouveau terrain${places}. Vos créatures et vos décorations restent où elles sont.`),
-        h('p', {}, price === 0 ? 'C’est offert.' : missing > 0 ? `Il coûte ${plural(price, 'baie')} : encore ${missing} à cueillir.` : `Il coûte ${plural(price, 'baie')}.`),
-      ],
-      confirmLabel: missing > 0 ? 'D’accord' : 'Agrandir',
-      cancelLabel: 'Plus tard',
-    });
-    if (confirmed && missing <= 0) game.expand();
   }
 
   private itemChoices(items: readonly ItemDef[]): Choice[] {
@@ -178,9 +157,9 @@ export class Toolbar {
     options.hidden = choices.length < 2;
     options.setAttribute('aria-label', title);
     options.replaceChildren(
-      ...choices.map(({ id, label, icon, price, stock }) => {
-        const isShort = stock === 0 || (price !== undefined && !stock && price > this.game.world.garden.berries);
-        const tag = stock !== undefined ? `×${stock}` : price ? String(price) : null;
+      ...choices.map(({ id, label, icon, price, stock, level }) => {
+        const isShort = stock === 0 || (level !== undefined && !stock) || (price !== undefined && !stock && price > this.game.world.garden.berries);
+        const tag = stock !== undefined ? `×${stock}` : level !== undefined ? `Niv. ${level}` : price ? String(price) : null;
         const text = price === undefined || id === current ? label : null;
         return h(
           'button',
@@ -188,7 +167,7 @@ export class Toolbar {
             type: 'button',
             class: `choice${isShort ? ' is-short' : ''}`,
             title: label,
-            attrs: { 'aria-pressed': String(id === current), 'aria-label': stock !== undefined ? `${label}, ${stock} à poser` : price ? `${label}, ${plural(price, 'baie')}` : label },
+            attrs: { 'aria-pressed': String(id === current), 'aria-label': stock !== undefined ? `${label}, ${stock} à poser` : level !== undefined ? `${label}, au niveau ${level}` : price ? `${label}, ${plural(price, 'baie')}` : label },
             on: { click: () => onChoose(id) },
           },
           icon,

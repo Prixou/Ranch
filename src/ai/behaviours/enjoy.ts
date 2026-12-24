@@ -9,7 +9,6 @@ import type { Behaviour, StateId } from '../states';
 const JUMP_TIME = 0.42;
 const JUMP_ARC = 15;
 const PATIENCE = 20;
-const SNACK_VALUE = 0.03;
 /** Une veillée au coin du feu se termine en dormant sur place. */
 const DOZE_AFTER = 7;
 
@@ -133,9 +132,15 @@ function pastime(self: Actor, leisure: Leisure, world: World, dt: number, isDue:
       next(0.9, 1.3);
       self.face(leisure.decor);
       self.jolt(3);
-      record.hunger = Math.max(0, record.hunger - SNACK_VALUE);
       world.playSound('eat', 1.2, 0.35);
       if (chance(0.4)) world.emote(self, 'heart');
+      return;
+    case 'eat':
+      if (!isDue) return;
+      next(0.6, 0.9);
+      self.face(leisure.decor);
+      self.jolt(3);
+      world.playSound('eat', 1, 0.3);
       return;
     case 'shelter':
       record.energy = Math.min(1, record.energy + dt / 120);

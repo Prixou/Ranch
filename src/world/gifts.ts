@@ -15,8 +15,6 @@ const RETRY = 5;
 const FIDGET: [number, number] = [4, 7];
 /** Chance d'un souvenir déjà reçu, quand plus aucun nouveau ne correspond aux types de la créature. */
 const DUPLICATE_CHANCE = 0.4;
-/** Plaisir d'offrir, en points d'amitié. */
-const JOY = 3;
 const MAX_FLYING_BERRIES = 8;
 
 /** Les cadeaux : qui en apporte un, ce qu'il contient, et ce qui se passe quand le joueur l'ouvre. */
@@ -70,7 +68,7 @@ export class Gifts {
   update(dt: number): void {
     for (const parcel of this.parcels) this.animate(parcel, dt);
     this.countdown -= dt;
-    if (this.countdown > 0 || !this.config.enabled || this.parcels.length >= this.config.max) return;
+    if (this.countdown > 0 || !this.config.enabled || !this.world.unlocked.has('gifts') || this.parcels.length >= this.config.max) return;
     const giver = this.chooseGiver();
     this.countdown = giver ? randomBetween(...this.config.everySeconds) : RETRY;
     if (giver) this.prepare(giver);
@@ -124,7 +122,6 @@ export class Gifts {
     world.emoteAt(parcel, 18, 'music', 2);
     world.playSound('hatch', 1.25);
     if (giver && !giver.isAloft) {
-      world.befriend(giver, JOY);
       world.emote(giver, 'heart', 3);
       if (isAvailable(giver)) switchState(giver, world, 'happy');
     }

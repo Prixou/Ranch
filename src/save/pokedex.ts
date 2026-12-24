@@ -1,7 +1,11 @@
-/** Carnet du joueur : les espèces déjà vues au ranch, et celles qu'il a accueillies au moins une fois. */
+/** Amis sauvages d'une même espèce au bout desquels on la connaît assez pour s'en passer de mini-jeu. */
+export const FAMILIAR_AFTER = 5;
+
+/** Carnet du joueur : les espèces déjà vues, celles qu'il a accueillies, et combien il en a apprivoisé dans la nature. */
 export class Pokedex {
   private seen = new Set<string>();
   private met = new Set<string>();
+  private befriended = new Map<string, number>();
 
   hasSeen(speciesId: string): boolean {
     return this.seen.has(speciesId);
@@ -19,6 +23,27 @@ export class Pokedex {
     return this.seen.size;
   }
 
+  /** Nombre de Pokémon sauvages de cette espèce devenus amis. */
+  friendsOf(speciesId: string): number {
+    return this.befriended.get(speciesId) ?? 0;
+  }
+
+  get friendCount(): number {
+    return [...this.befriended.values()].reduce((sum, count) => sum + count, 0);
+  }
+
+  /** Assez d'amis de cette espèce pour savoir comment l'approcher. */
+  isFamiliar(speciesId: string): boolean {
+    return this.friendsOf(speciesId) >= FAMILIAR_AFTER;
+  }
+
+  /** Compte un ami de plus ; renvoie `true` si l'espèce devient bien connue. */
+  befriend(speciesId: string): boolean {
+    const count = this.friendsOf(speciesId) + 1;
+    this.befriended.set(speciesId, count);
+    return count === FAMILIAR_AFTER;
+  }
+
   see(speciesId: string): void {
     this.seen.add(speciesId);
   }
@@ -31,17 +56,20 @@ export class Pokedex {
     return isNew;
   }
 
-  replaceAll({ seen, met }: PokedexRecord): void {
+  replaceAll({ seen, met, befriended }: PokedexRecord): void {
     this.met = new Set(met);
     this.seen = new Set([...seen, ...met]);
+    this.befriended = new Map(Object.entries(befriended ?? {}));
   }
 
   snapshot(): PokedexRecord {
-    return { seen: [...this.seen], met: [...this.met] };
+    return { seen: [...this.seen], met: [...this.met], befriended: Object.fromEntries(this.befriended) };
   }
 }
 
 export interface PokedexRecord {
   seen: string[];
   met: string[];
+  /** Amis sauvages par espèce ; `null` dans une sauvegarde d'avant ce décompte. */
+  befriended: Record<string, number> | null;
 }

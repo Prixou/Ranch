@@ -1,5 +1,6 @@
 import {
   EMOTES,
+  FEATURES,
   SOUND_IDS,
   RARITIES,
   TILE_KINDS,
@@ -25,14 +26,26 @@ export const RANCH_FILE = 'data/ranch_config.json';
 /** Côté maximal de la carte en pixels : au-delà, certains navigateurs refusent de créer l'image du sol. */
 const MAX_MAP_SIDE = 4096;
 const DEFAULT_LEGEND: Record<string, TileKind> = { '.': 'ground', '=': 'path', '~': 'water' };
-const UI_ICONS: Record<UiIcon, string> = { hand: 'ui/tool_hand.png', bell: 'items/tool_bell.png', camera: 'ui/tool_camera.png', decor: 'ui/tool_decorate.png' };
+const UI_ICONS: Record<UiIcon, string> = {
+  hand: 'ui/tool_hand.png',
+  bell: 'items/tool_bell.png',
+  camera: 'ui/tool_camera.png',
+  decor: 'ui/tool_decorate.png',
+  coin: 'ui/coin.png',
+  basket: 'items/basket.png',
+  pinecone: 'items/pinecone.png',
+  familyModest: 'ui/families_modest.png',
+  familyAverage: 'ui/families_average.png',
+  familyWealthy: 'ui/families_wealthy.png',
+  familyPatron: 'ui/families_patron.png',
+};
 
 /**
  * Lit ranch_config.json. Dans le fichier, toutes les positions sont exprimées en cases (tuiles) ;
  * elles sont converties ici, une fois pour toutes, en pixels du monde.
  */
-export function readRanchConfig(json: unknown, diagnostics: Diagnostics): RanchConfig {
-  const root = new Reader(json, RANCH_FILE, diagnostics);
+export function readRanchConfig(json: unknown, diagnostics: Diagnostics, file = RANCH_FILE): RanchConfig {
+  const root = new Reader(json, file, diagnostics);
   const map = root.child('map');
   const tileSize = map.number('tileSize', 32, { min: 4, max: 512, integer: true });
   const mapSize = { min: 4, max: Math.max(4, Math.floor(MAX_MAP_SIDE / tileSize)), integer: true };
@@ -67,12 +80,14 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics): RanchC
     walkableZones,
     obstacles: root.children('obstacles').map((zone) => readArea(zone, tileSize)),
     decor: root.children('decor').map((reader) => ({ item: reader.text('item', ''), ...point(reader, 0, 0) })),
-    fences: root.children('fences').map((reader) => ({
-      item: reader.text('item', 'fence'),
-      fromX: px(reader.number('fromX', 0, across)),
-      toX: px(reader.number('toX', cols, across)),
-      y: px(reader.number('y', 0, down)),
-    })),
+    fences: root.children('fences').map((reader) => {
+      const isColumn = reader.has('x');
+      const x = isColumn ? reader.number('x', 0, across) : 0;
+      const y = isColumn ? 0 : reader.number('y', 0, down);
+      const from = isColumn ? { x, y: reader.number('fromY', 0, down) } : { x: reader.number('fromX', 0, across), y };
+      const to = isColumn ? { x, y: reader.number('toY', rows, down) } : { x: reader.number('toX', cols, across), y };
+      return { item: reader.text('item', isColumn ? 'fence_side' : 'fence'), from: { x: px(from.x), y: px(from.y) }, to: { x: px(to.x), y: px(to.y) } };
+    }),
     scatter: root.children('scatter').map((reader, index) => ({
       item: reader.text('item', ''),
       x: px(reader.number('x', 0, across)),
@@ -90,6 +105,7 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics): RanchC
     limits: {
       activeCreatures: limits.number('activeCreatures', 24, { min: 1, max: 200, integer: true }),
       foods: limits.number('foods', 24, { min: 1, max: 200, integer: true }),
+      treatsPerDay: limits.number('treatsPerDay', 3, { min: 0, max: 100, integer: true }),
       toys: limits.number('toys', 3, { min: 1, max: 30, integer: true }),
       decor: limits.number('decor', 120, { min: 0, max: 1000, integer: true }),
       photos: limits.number('photos', 100, { min: 0, max: 1000, integer: true }),
@@ -99,13 +115,15 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics): RanchC
     evolution: readEvolution(root.child('evolution')),
     eggs: readEggs(root.child('eggs')),
     gifts: readGifts(root.child('gifts')),
+    unlocks: readUnlocks(root.child('unlocks')),
+    firstFriend: root.optionalText('firstFriend'),
     seasons: readSeasons(root.child('seasons')),
     weather: readWeather(root.child('weather'), (reader) => readSpan(reader, [90, 210])),
     starters: root.texts('starters'),
     nicknames: root.texts('nicknames'),
     dayNight: readDayNight(root.child('dayNight')),
     emotes: readPaths<EmoteKind>(root.child('emotes'), EMOTES, (kind) => `ui/emote_${kind}.png`),
-    icons: readPaths<UiIcon>(root.child('icons'), ['hand', 'bell', 'camera', 'decor'], (icon) => UI_ICONS[icon]),
+    icons: readPaths<UiIcon>(root.child('icons'), Object.keys(UI_ICONS) as UiIcon[], (icon) => UI_ICONS[icon]),
     sounds: readPaths<SoundId>(root.child('sounds'), SOUND_IDS, (sound) => `audio/${sound}.wav`),
   };
   root.reportUnknownKeys();
@@ -134,7 +152,8 @@ function readExpansion(reader: Reader, tileSize: number): ExpansionDef {
   const px = (from: Reader, key: string): number => from.number(key, 0) * tileSize;
   return {
     name: reader.text('name', 'Nouveau terrain'),
-    cost: reader.number('cost', 50, { min: 0, max: 1e6, integer: true }),
+    cost: reader.number('cost', 1500, { min: 0, max: 1e6, integer: true }),
+    reputation: reader.number('reputation', 1, { min: 1, max: 10, integer: true }),
     insert: {
       axis: insert.choice('direction', ['columns', 'rows'], 'columns') === 'columns' ? 'x' : 'y',
       at: insert.number('at', 0, { min: 0, max: 1000, integer: true }),
@@ -233,6 +252,10 @@ function readGifts(reader: Reader): GiftsConfig {
     berries: readSpan(reader.child('berries'), [4, 9]),
     souvenirChance: reader.number('souvenirChance', 0.4, { min: 0, max: 1 }),
   };
+}
+
+function readUnlocks(reader: Reader): RanchConfig['unlocks'] {
+  return Object.fromEntries(FEATURES.map((feature) => [feature, reader.optionalNumber(feature, { min: 1, max: 10, integer: true })])) as RanchConfig['unlocks'];
 }
 
 function readVisitors(reader: Reader): VisitorsConfig {

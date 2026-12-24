@@ -47,28 +47,45 @@
   "fences": [
     { "item": "fence", "fromX": 2.5, "toX": 37.5, "y": 5.7 },
     { "item": "fence", "fromX": 2.5, "toX": 16.5, "y": 23.3 },
-    { "item": "fence", "fromX": 19.5, "toX": 37.5, "y": 23.3 }
+    { "item": "fence", "fromX": 19.5, "toX": 37.5, "y": 23.3 },
+    { "item": "gate", "fromX": 16.5, "toX": 19.5, "y": 23.32 },
+    { "item": "fence_side", "x": 2.5, "fromY": 5.7, "toY": 23.33 },
+    { "item": "fence_side", "x": 37.5, "fromY": 5.7, "toY": 23.33 }
   ],
   "decor": [
     { "item": "barn", "x": 9.3, "y": 9.6 },
-    { "item": "berry_tree", "x": 18.4, "y": 9.2 },
-    { "item": "berry_tree_blue", "x": 34.6, "y": 17.6 },
-    { "item": "berry_tree", "x": 13.4, "y": 20.4 },
-    { "item": "berry_tree_gold", "x": 25.8, "y": 20.8 },
-    { "item": "berry_tree_blue", "x": 5.2, "y": 16.4 }
+    { "item": "bowl", "x": 14, "y": 9.3 },
+    { "item": "fence_post", "x": 2.5, "y": 5.71 },
+    { "item": "fence_post", "x": 37.5, "y": 5.71 },
+    { "item": "sign", "x": 20.4, "y": 24.6 },
+    { "item": "woodpile", "x": 14.2, "y": 4.9 },
+    { "item": "hay_bale", "x": 16.4, "y": 4.6 },
+    { "item": "hay_bale", "x": 17.5, "y": 5.0 },
+    { "item": "log", "x": 25.5, "y": 4.7 },
+    { "item": "log", "x": 12.4, "y": 24.7 },
+    { "item": "stone", "x": 38.9, "y": 14.4 }
   ],
   "scatter": [
-    { "item": "tree", "x": 0, "y": 1.2, "width": 40, "height": 4, "spacing": 2.05, "jitter": 0.5, "density": 0.94, "seed": 4 },
-    { "item": "tree", "x": -0.4, "y": 5.2, "width": 2.6, "height": 20, "spacing": 1.75, "jitter": 0.4, "density": 1, "seed": 9 },
-    { "item": "tree", "x": 37.8, "y": 5.2, "width": 2.6, "height": 20, "spacing": 1.75, "jitter": 0.4, "density": 1, "seed": 12 },
-    { "item": "decor_flower", "x": 3.4, "y": 6.6, "width": 33, "height": 16, "spacing": 2.3, "jitter": 0.95, "density": 0.4, "seed": 21 }
+    { "item": "decor_flower", "x": 3.4, "y": 6.6, "width": 33, "height": 16, "spacing": 2.3, "jitter": 0.95, "density": 0.4, "seed": 21 },
+    { "item": "pine", "x": -0.5, "y": 1.2, "width": 41, "height": 1.7, "spacing": 1.9, "jitter": 0.5, "density": 0.92, "seed": 71 },
+    { "item": "tree", "x": 0, "y": 2.6, "width": 40, "height": 1.9, "spacing": 3.1, "jitter": 0.8, "density": 0.5, "seed": 72 },
+    { "item": "tree", "x": -0.2, "y": 5.6, "width": 1.9, "height": 17, "spacing": 2.6, "jitter": 0.35, "density": 0.8, "seed": 73 },
+    { "item": "pine", "x": 38.1, "y": 5.6, "width": 1.9, "height": 17, "spacing": 2.4, "jitter": 0.35, "density": 1, "seed": 74 },
+    { "item": "bush", "x": 0, "y": 3.4, "width": 40, "height": 1.9, "spacing": 2.2, "jitter": 0.8, "density": 0.35, "seed": 75 },
+    { "item": "bush", "x": 0, "y": 23.7, "width": 40, "height": 1.4, "spacing": 1.6, "jitter": 0.7, "density": 0.3, "seed": 76 },
+    { "item": "stone", "x": 0, "y": 23.8, "width": 40, "height": 1.2, "spacing": 1.5, "jitter": 0.8, "density": 0.1, "seed": 77 },
+    { "item": "mushrooms", "x": 0, "y": 3, "width": 40, "height": 2.2, "spacing": 2.4, "jitter": 0.9, "density": 0.25, "seed": 78 },
+    { "item": "decor_flower", "x": 0, "y": 2.4, "width": 40, "height": 2.4, "spacing": 1.8, "jitter": 0.95, "density": 0.4, "seed": 79 },
+    { "item": "decor_flower", "x": 0, "y": 23.7, "width": 40, "height": 1.2, "spacing": 1.4, "jitter": 0.9, "density": 0.5, "seed": 80 },
+    { "item": "decor_flower", "x": 0, "y": 5.7, "width": 2.2, "height": 17.4, "spacing": 1.7, "jitter": 0.9, "density": 0.4, "seed": 81 },
+    { "item": "decor_flower", "x": 37.9, "y": 5.7, "width": 2.1, "height": 17.4, "spacing": 1.7, "jitter": 0.9, "density": 0.4, "seed": 82 }
   ],
   "spawn": { "x": 9.4, "y": 10.4 },
   "view": { "x": 15.4, "y": 10.9 },
-  "limits": { "activeCreatures": 24, "foods": 24, "toys": 3, "decor": 120, "photos": 100 },
+  "limits": { "activeCreatures": 8, "treatsPerDay": 3, "foods": 24, "toys": 3, "decor": 120, "photos": 100 },
   "visitors": {
-    "_aide": "Passages de créatures sauvages. Les types s'écrivent comme dans creatures.json ; « chance » est une part relative, « trustPerMeal » la confiance gagnée par baie (sur 100, doublée pour la préférée).",
-    "enabled": true,
+    "_aide": "Passages de créatures sauvages. Les types s'écrivent comme dans creatures.json ; « chance » est une part relative, « trustPerMeal » la confiance gagnée par baie (sur 100, doublée pour la préférée). Coupés : les Pokémon se rencontrent maintenant dans les biomes.",
+    "enabled": false,
     "max": 2,
     "everySeconds": { "min": 60, "max": 150 },
     "staySeconds": { "min": 180, "max": 300 },
@@ -83,11 +100,11 @@
     }
   },
   "expansions": [
-    { "name": "Le pré de l’Est", "cost": 60, "insert": { "direction": "columns", "at": 36, "count": 10 }, "activeCreatures": 8,
+    { "name": "Le pré de l’Est", "cost": 1500, "reputation": 3, "insert": { "direction": "columns", "at": 36, "count": 10 }, "activeCreatures": 8,
       "decor": [{ "item": "berry_tree_gold", "x": 40.6, "y": 10.4 }, { "item": "berry_tree", "x": 43.2, "y": 19.6 }] },
-    { "name": "Le verger du Sud", "cost": 120, "insert": { "direction": "rows", "at": 22, "count": 7 }, "activeCreatures": 8,
+    { "name": "Le verger du Sud", "cost": 6000, "reputation": 6, "insert": { "direction": "rows", "at": 22, "count": 7 }, "activeCreatures": 8,
       "decor": [{ "item": "berry_tree", "x": 7.2, "y": 26.4 }, { "item": "berry_tree_blue", "x": 12.4, "y": 28.2 }, { "item": "berry_tree_gold", "x": 24.6, "y": 27.2 }, { "item": "berry_tree", "x": 31.2, "y": 25.8 }] },
-    { "name": "L’étang de l’Est", "cost": 200, "insert": { "direction": "columns", "at": 46, "count": 11 }, "activeCreatures": 10,
+    { "name": "L’étang de l’Est", "cost": 15000, "reputation": 9, "insert": { "direction": "columns", "at": 46, "count": 11 }, "activeCreatures": 8,
       "decor": [{ "item": "berry_tree_blue", "x": 48.8, "y": 25.4 }], "ponds": [{ "x": 47.5, "y": 11, "width": 7, "height": 7 }] }
   ],
   "evolution": {
@@ -97,13 +114,21 @@
     "nextFriendship": 100
   },
   "eggs": {
-    "_aide": "Deux créatures à l'amitié suffisante et partageant un type trouvent parfois un œuf. Couvé, il éclot deux fois plus vite que « hatchSeconds ».",
-    "enabled": true,
+    "_aide": "Deux créatures à l'amitié suffisante et partageant un type trouvent parfois un œuf. Couvé, il éclot deux fois plus vite que « hatchSeconds ». Coupés en attendant la maison ; ceux déjà trouvés écloront.",
+    "enabled": false,
     "max": 2,
     "friendship": 60,
     "everySeconds": { "min": 150, "max": 360 },
     "hatchSeconds": 300,
     "shinyBoost": 4
+  },
+  "unlocks": {
+    "_aide": "Nouveautés absentes au début du jeu : niveau de réputation (1 à 10) qui les donne, ou null tant qu'aucune étape ne les donne. « company » : la compagnie des autres remplit les jauges. Le bac à sable donne tout.",
+    "food": 2,
+    "toy": 3,
+    "decor": 4,
+    "company": 5,
+    "gifts": 6
   },
   "gifts": {
     "_aide": "Une créature à l'amitié suffisante apporte parfois un paquet : des baies, ou un souvenir assorti à ses types (« giftTypes » dans items.json).",
@@ -114,7 +139,8 @@
     "berries": { "min": 4, "max": 9 },
     "souvenirChance": 0.4
   },
-  "starters": ["pokemon_0001", "pokemon_0004", "pokemon_0007", "pokemon_0025", "pokemon_0133", "pokemon_0039"],
+  "firstFriend": "pokemon_0010",
+  "starters": [],
   "nicknames": [],
   "dayNight": {
     "enabled": true,
@@ -135,7 +161,7 @@
     ]
   },
   "seasons": {
-    "_aide": "« days » : durée d'une saison en jours du ranch. « weather » : part relative de chaque temps. « drift » flotte dans l'air en temps normal, « gust » quand le vent se lève.",
+    "_aide": "« days » : durée d'une saison en jours du ranch. « tiles » : le sol du ranch ; « repaint » : image à remplacer → image de saison, pour les biomes. « weather » : part relative de chaque temps. « drift » flotte dans l'air en temps normal, « gust » quand le vent se lève.",
     "enabled": true,
     "days": 3,
     "list": [
@@ -149,12 +175,12 @@
         "drift": { "file": "weather/firefly.png", "mode": "strip", "frameWidth": 9, "frameHeight": 9, "fps": 3, "count": 16, "fall": 2, "drift": 3, "sway": 26, "when": "night", "glows": true },
         "gust": { "file": "weather/green_leaf.png", "mode": "strip", "frameWidth": 8, "frameHeight": 8, "fps": 7, "count": 26, "fall": 36, "drift": -140, "sway": 18 } },
       { "id": "autumn", "name": "Automne", "message": "Les feuilles roussissent et s’envolent.", "types": ["Spectre", "Sol"],
-        "tiles": { "ground": "environment/seasons/ground_tile_autumn.png" },
+        "tiles": { "ground": "environment/seasons/ground_tile_autumn.png" }, "repaint": { "environment/forest_ground_tile.png": "environment/seasons/forest_ground_autumn.png" },
         "weather": { "clear": 32, "rain": 26, "wind": 26, "fog": 16 },
         "drift": { "file": "weather/leaf.png", "mode": "strip", "frameWidth": 8, "frameHeight": 8, "fps": 4, "count": 7, "fall": 22, "drift": -14, "sway": 16 },
         "gust": { "file": "weather/leaf.png", "mode": "strip", "frameWidth": 8, "frameHeight": 8, "fps": 7, "count": 48, "fall": 40, "drift": -140, "sway": 18 } },
       { "id": "winter", "name": "Hiver", "message": "La neige recouvre le ranch.", "types": ["Glace", "Acier"],
-        "tiles": { "ground": "environment/seasons/ground_tile_winter.png", "path": "environment/seasons/path_tile_winter.png", "water": "environment/seasons/water_tile_winter.png" },
+        "tiles": { "ground": "environment/seasons/ground_tile_winter.png", "path": "environment/seasons/path_tile_winter.png", "water": "environment/seasons/water_tile_winter.png" }, "repaint": { "environment/forest_ground_tile.png": "environment/seasons/forest_ground_winter.png" },
         "tints": [{ "hour": 0, "color": "#a6b2e6" }, { "hour": 5, "color": "#acb3e3" }, { "hour": 7, "color": "#f3d9e4" }, { "hour": 9, "color": "#ffffff" }, { "hour": 15.5, "color": "#ffffff" }, { "hour": 17.5, "color": "#fde6ea" }, { "hour": 19, "color": "#eecbdd" }, { "hour": 20.5, "color": "#bab4df" }, { "hour": 22, "color": "#a6b2e6" }],
         "weather": { "clear": 40, "snow": 46, "fog": 14 },
         "gust": { "file": "weather/snowflake.png", "mode": "strip", "frameWidth": 7, "frameHeight": 7, "fps": 0, "count": 80, "fall": 50, "drift": -120, "sway": 10 } }
@@ -182,13 +208,15 @@
     "hand": "ui/tool_hand.png",
     "bell": "items/tool_bell.png",
     "camera": "ui/tool_camera.png",
-    "decor": "ui/tool_decorate.png"
+    "decor": "ui/tool_decorate.png",
+    "coin": "ui/coin.png",
+    "basket": "items/basket.png",
+    "pinecone": "items/pinecone.png"
   },
   "emotes": {
     "heart": "ui/emote_heart.png",
     "zzz": "ui/emote_zzz.png",
     "music": "ui/emote_music.png",
-    "hungry": "ui/emote_hungry.png",
     "surprise": "ui/emote_surprise.png"
   },
   "sounds": {
