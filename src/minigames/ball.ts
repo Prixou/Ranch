@@ -43,7 +43,6 @@ const COACHED = 3;
 const SWING_TIME = 0.2;
 
 const SPARKS = ['#ffe873', '#fffdf5', '#ffba52'];
-const DUST = ['#c9b98a', '#a9cf8a', '#8fbf7a'];
 
 interface Shot {
   label: string;
@@ -326,7 +325,7 @@ export class BallRally implements Minigame {
       ball.y += fall.vy * dt;
       ball.z += fall.vz * dt;
       if (ball.z < 0) {
-        if (fall.vz < -60) this.burst(DUST, ball, 5, 50);
+        if (fall.vz < -60) this.burst(this.setup.scenery.dust, ball, 5, 50);
         ball.z = 0;
         fall.vz *= -0.55;
       }

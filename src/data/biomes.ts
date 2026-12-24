@@ -1,12 +1,12 @@
 import { MAX_LEVEL } from '../centre/reputation';
-import { MINIGAMES, RARITIES, type BiomeDef, type BiomeLevel, type GameContent, type Habitat } from '../core/types';
+import { MINIGAMES, RARITIES, TRAILS, type BiomeDef, type BiomeLevel, type GameContent, type Habitat, type RanchConfig, type Scenery, type TrailId } from '../core/types';
 import { expandRanch } from '../world/expansion';
 import type { Diagnostics } from './diagnostics';
 import { readRanchConfig } from './ranch';
 import { Reader } from './reader';
 
 /** Un fichier par biome, dans l'ordre où ils se débloquent. */
-export const BIOME_FILES = ['data/biome_forest.json'] as const;
+export const BIOME_FILES = ['data/biome_forest.json', 'data/biome_beach.json'] as const;
 
 /** Lit la fiche d'un biome : qui l'habite, et sa carte (« place ») au format de ranch_config.json. */
 export function readBiome(json: unknown, file: string, diagnostics: Diagnostics): BiomeDef {
@@ -33,11 +33,28 @@ export function readBiome(json: unknown, file: string, diagnostics: Diagnostics)
       x: reader.number('x', 0) * place.tileSize,
       y: reader.number('y', 0) * place.tileSize,
     })),
+    scenery: readScenery(root.child('scenery'), place),
     // Rien n'y arrive tout seul : ni visiteurs, ni œufs, ni cadeaux.
     place: { ...place, visitors: { ...place.visitors, enabled: false }, eggs: { ...place.eggs, enabled: false }, gifts: { ...place.gifts, enabled: false } },
   };
   root.reportUnknownKeys();
   return biome;
+}
+
+/** Noms des sentiers de la forêt, repris là où le lieu n'en donne pas. */
+const TRAIL_NAMES: Record<TrailId, string> = { wet: 'Le sentier boueux', rocky: 'Le sentier des rochers', wild: 'Le sentier des sous-bois', plain: 'Le grand sentier' };
+
+function readScenery(reader: Reader, { tileFiles, shallows }: RanchConfig): Scenery {
+  const [swap, trails] = [reader.child('swap'), reader.child('trails')];
+  const dust = reader.texts('dust');
+  return {
+    swap: Object.fromEntries(swap.keys().map((id) => [id, swap.text(id, id)])),
+    refuge: reader.text('refuge', 'la forêt'),
+    trails: Object.fromEntries(TRAILS.map((id) => [id, trails.text(id, TRAIL_NAMES[id])])) as Record<TrailId, string>,
+    dust: dust.length > 0 ? dust : ['#c9b98a', '#a9cf8a', '#8fbf7a'],
+    tileFiles: { ...tileFiles, path: reader.text('track', tileFiles.path) },
+    isSeaside: shallows > 0,
+  };
 }
 
 function readLevel(reader: Reader): BiomeLevel {
@@ -52,13 +69,24 @@ function readLevel(reader: Reader): BiomeLevel {
 }
 
 /** Le lieu à ce niveau : chaque niveau après le premier agrandit la carte et amène du monde. */
-export function habitatOf({ id, name, levels, species, attractions, place }: BiomeDef, level: number): Habitat {
+export function habitatOf({ id, name, levels, species, attractions, scenery, place }: BiomeDef, level: number): Habitat {
   const isThere = (item: { level: number }): boolean => item.level <= level;
-  return { id, name, level, population: levels[level - 1]!.population, species: species.filter(isThere), attractions: attractions.filter(isThere), place: expandRanch(place, level - 1) };
+  return { id, name, level, population: levels[level - 1]!.population, species: species.filter(isThere), attractions: attractions.filter(isThere), scenery, place: expandRanch(place, level - 1) };
 }
 
 /** Contenu tel que le verra le monde d'un biome : sa carte, avec le ciel, les sons et les images communes du ranch. */
 export function contentOf(content: GameContent, { place }: Habitat): GameContent {
   const { dayNight, emotes, icons, sounds, nicknames } = content.ranch;
   return { ...content, ranch: { ...place, dayNight, emotes, icons, sounds, nicknames } };
+}
+
+/** Contenu tel que le verra un mini-jeu : le décor du lieu y joue le rôle de celui de la forêt. */
+export function dressed(content: GameContent, { swap }: Scenery): GameContent {
+  const { items } = content;
+  const decorations = new Map(items.decorations);
+  for (const [id, other] of Object.entries(swap)) {
+    const def = items.decorations.get(other);
+    if (def) decorations.set(id, def);
+  }
+  return { ...content, items: { ...items, decorations } };
 }

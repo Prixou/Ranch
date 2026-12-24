@@ -81,6 +81,7 @@ function readDecor(reader: Reader, base: ItemDef): DecorDef {
   const collider = reader.has('collider') ? { width: size.number('width', 16, { min: 0, max: 4096 }), height: size.number('height', 8, { min: 0, max: 4096 }) } : null;
   return {
     ...base,
+    isFlat: reader.flag('flat', false),
     collider,
     cost: reader.optionalNumber('cost', { min: 0, max: 1e6, integer: true }),
     reputation: reader.number('reputation', 1, { min: 1, max: MAX_LEVEL, integer: true }),

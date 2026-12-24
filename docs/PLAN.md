@@ -9,7 +9,7 @@ Le joueur est un humain que l'on ne voit jamais : tout se joue à la main, à la
 | Version | Contenu | État |
 | --- | --- | --- |
 | 1 | Forêt, trois mini-jeux, adoptions, jauges, dons, réputation, lettres, PC, ranch de 8 à 32 places | **faite** |
-| 2 | Niveaux 2 et 3 : forêt 2, plage, balle, trésor, liane | en cours (forêt 2, liane, balle et maison **faites**) |
+| 2 | Niveaux 2 et 3 : forêt 2, plage, balle, trésor, liane | **faite** (les 16 places restent de côté) |
 | 3 | Niveau 4 : fête foraine, plage 2, danse | à venir |
 | 4 | Niveaux 5 et 6 : montagne, grotte, forêt 3, plage 3 | à venir |
 | 5 | Niveaux 7 et 8 : neige, volcan, concours de beauté | à venir |
@@ -58,7 +58,7 @@ Le **caractère** appartient à chaque Pokémon, pas à son espèce. Il choisit 
 | Fort | Bras de fer | Poursuite |
 | Timide | Cache-cache | Cache-cache |
 | Craintif | Approche | Cache-cache |
-| Curieux | Trésor | Cache-cache |
+| Curieux | Trésor | Trésor dès le niveau 3, cache-cache avant |
 | Malin | Mémoire | Cache-cache |
 | Gourmand | Baie perchée | Baie perchée |
 | Joyeux | Danse | Baie perchée |
@@ -108,13 +108,13 @@ Chaque étoile vaut 1 point, ×2 pour un Pokémon peu courant, ×4 pour un rare.
 
 ## Les dix niveaux
 
-**Pour l'instant, seules la forêt 2 (avec la liane), la balle et la maison dépendent du niveau** ; le reste sera ouvert ligne par ligne. Règle : **au moins un nouveau lieu, ou un lieu qui grandit, à chaque niveau**. « ✔ » : déjà programmé, à rouvrir.
+**Pour l'instant, seules la forêt 2 (avec la liane), la balle, la plage, la pelle et la maison dépendent du niveau** ; le reste sera ouvert ligne par ligne. Règle : **au moins un nouveau lieu, ou un lieu qui grandit, à chaque niveau**. « ✔ » : déjà programmé, à rouvrir.
 
 | Niveau | Points | Lieux | Nouveautés | Mini-jeux |
 | --- | --- | --- | --- | --- |
 | 1 | 0 | **Forêt 1** | Auberge, 8 places | Poursuite, cache-cache, baie perchée (faits) |
 | 2 | 10 | **Forêt 2** (faite) | Balle au ranch, un petit coup de pouce aux trois jauges (faite) | Liane, Balle (faites) |
-| 3 | 40 | **Plage 1** | **Maison et PC** (3 000 pièces, faits), 16 places ✔ (1 500) | Trésor |
+| 3 | 40 | **Plage 1** (faite) | **Maison et PC** (3 000 pièces, faits), 16 places ✔ (1 500) | Trésor (fait) |
 | 4 | 110 | **Fête foraine**, plage 2 | Décorations et arbres ✔, tickets, premier Charme Chroma possible | Danse, Anneaux, stands |
 | 5 | 250 | **Montagne 1**, forêt 3 | Œufs dans la maison, liens et cloche ✔ | Bras de fer |
 | 6 | 480 | **Grotte 1**, plage 3 | 24 places ✔ (6 000), cadeaux ✔, visites surprises (encens) | Approche |
@@ -138,7 +138,7 @@ Les raretés ne changent pas (80 / 17 / 3) : plus de monde fait simplement crois
 | Lieu | 1 | 2 | 3 |
 | --- | --- | --- | --- |
 | Forêt | Clairière et mare (fait) | Le grand arbre et ses lianes (fait) | Le bois ancien, dans la brume |
-| Plage | Le sable et les rochers | Le ponton et les îlots | Le récif, à marée basse |
+| Plage | Le sable et les rochers (fait) | Le ponton et les îlots | Le récif, à marée basse |
 | Montagne | Les alpages | Le col et l'éboulis | Le sommet |
 | Grotte | L'entrée | Le lac souterrain | La salle des cristaux |
 | Neige | La sapinière | La piste | Le lac gelé |
@@ -154,7 +154,7 @@ Deux familles, comme dans PokéPark : ceux qui servent à **devenir amis**, choi
 | Cache-cache (fait) | Timide | Suivre, débusquer, attraper | Fausses traces, deux fuyards à la fois |
 | Baie perchée (fait) | Gourmand | Attraper les fruits | Fruits dorés, vent, rafales |
 | Balle (faite) | Joueur | Se renvoyer la balle au bon moment | Deux balles à la fois, coups propres à chaque type, public qui encourage |
-| Trésor | Curieux | Creuser en suivant son flair, « tu chauffes » | Fausses pistes, trésor en plusieurs morceaux |
+| Trésor (fait) | Curieux | Creuser en suivant son flair, « tu chauffes » | Fausses pistes, trésor en plusieurs morceaux |
 | Danse | Joyeux | Reproduire ses pas en rythme | Pas doubles, morceaux plus rapides |
 | Bras de fer | Fort | Pousser au bon moment, garder son souffle | Feintes, adversaires plus lourds |
 | Approche | Craintif | Avancer quand il ne regarde pas | Brindilles qui craquent, courants d'air |
@@ -182,6 +182,19 @@ Deux familles, comme dans PokéPark : ceux qui servent à **devenir amis**, choi
 L'**étoile** marque le milieu du bon moment ; elle n'apparaît que si le passage laisse le temps de réussir. Lâcher à 5 centièmes près, c'est « Parfait ! » ; trois de suite, un **grand élan** qui saute deux lianes. **Papilusion**, attrapé en vol, en saute deux aussi. Une **toile** colle une seconde. **Saquedeneu** rattrape la première chute ; les autres coûtent un peu plus d'une seconde. Gardé pour plus tard : pouvoirs selon le type de l'ami (avec la fête foraine), deux chemins, haut et bas.
 
 L'attraction se rejoue sans limite, ne donne ni pièces ni réputation, mais du **bonheur** : 3, puis 6, 9 et 12 selon la médaille. Réglages : `src/minigames/vine.ts`, `vineCourse.ts` (lianes et lieux), `JOY` dans `src/game.ts`.
+
+**Trésor** : six trésors à déterrer en 16 coups de pelle (un de moins, environ, par cran de difficulté), sans chronomètre. Chaque trou plante un **fanion** : froid, tiède (moins de 132 pixels), « tu chauffes » (82), « tu brûles » (43). Le sauvage vient flairer le trou et fait quelques pas vers le trésor ; ses **traces** se trompent d'autant moins que l'on est près. Trouvé en deux coups, un trésor en rend un.
+
+| Parcelle | Ce qui change |
+| --- | --- |
+| 1 | Un trésor, une petite parcelle |
+| 2 et 3, dans un ordre tiré au sort | Des rochers où l'on ne peut pas creuser ; une **vague** (dans un bois, un coup de vent) qui efface fanions et traces toutes les 8 secondes |
+| 4 | Deux trésors à la fois : le fanion répond pour le plus proche |
+| 5 | Le grand coffre, à ouvrir en cinq coups |
+
+Médailles : 2, 4 et 6 trésors. Réglé avec un joueur simulé : au hasard rien, débutant argent, bon or ; à la difficulté la plus haute, même un bon joueur vise surtout l'argent. Réglages : `src/minigames/treasure.ts`.
+
+**Un même mini-jeu, un décor par lieu** : la poursuite, la baie perchée, la balle et le trésor prennent les couleurs du lieu où l'on joue (cocotiers, promenade en planches, noix de coco…). C'est la ligne `scenery` du fichier du biome, sans une ligne de code. Le cache-cache, lui, se joue sur la carte même.
 
 **Balle au ranch** : une partie dure une dizaine de secondes et ajoute 1 point à chacune des trois jauges, au plus trois fois par Pokémon et par jour du ranch (10 minutes) : un petit coup de pouce, l'essentiel doit venir des mini-jeux. La fiche dit s'il a encore envie d'y jouer. Réglages : `playsPerDay` dans `ranch_config.json`, `playEnded` dans `src/world/world.ts`.
 

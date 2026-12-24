@@ -1,5 +1,5 @@
 import { MEDALS } from '../core/types';
-import type { CreatureRecord, GameContent, ItemDef, Medal, MinigameId, Point, Qualities, SoundId, SpeciesDef } from '../core/types';
+import type { CreatureRecord, GameContent, ItemDef, Medal, MinigameId, Point, Qualities, Scenery, SoundId, SpeciesDef } from '../core/types';
 import type { Stage } from './stage';
 
 export interface Player {
@@ -10,7 +10,9 @@ export interface Player {
 /** Tout ce dont un mini-jeu a besoin pour démarrer. */
 export interface MinigameSetup {
   stage: Stage;
+  /** Le décor y est déjà celui du lieu (voir dressed). */
   content: GameContent;
+  scenery: Scenery;
   /** Pokémon sauvage avec qui l'on joue. */
   wild: Player;
   /** Ami du ranch qui participe, pour les jeux qui en demandent un. */
@@ -58,6 +60,8 @@ export interface MinigameInfo {
   rules: readonly string[];
   /** Pour les jeux qui demandent un ami du ranch : à qui l'on fait appel, et les qualités qui l'aident. */
   friend: { question: string; missing: string; qualities: readonly (keyof Qualities)[] } | null;
+  /** Lieu (biome) où l'essayer d'abord ; sinon, le premier. */
+  home?: string;
   /** Espèces croisées pendant la partie, dont il faut les images. */
   cast?: readonly string[];
   /** Pour une attraction : ce dont un Pokémon a envie (« veut … »), ce que l'on compte, et combien il en faut pour chaque médaille. */
@@ -67,7 +71,7 @@ export interface MinigameInfo {
 export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
   race: {
     title: 'Poursuite',
-    goal: 'Rattrapez-le avant qu’il n’atteigne la forêt.',
+    goal: 'Rattrapez-le avant qu’il ne soit à l’abri.',
     rules: ['Changez de couloir : votre ami suit la souris, ou glissez le doigt à gauche et à droite (ou les flèches).', 'Évitez les obstacles et ramassez les baies pour accélérer.', 'Juste derrière lui, touchez l’écran ou cliquez (ou Espace) pour bondir et l’attraper.'],
     friend: { question: 'Qui courra pour vous ?', missing: 'Il faut un ami au ranch pour courir. Jouez d’abord avec un Pokémon d’un autre caractère.', qualities: ['speed', 'jump'] },
   },
@@ -80,7 +84,7 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
   berries: {
     title: 'Baie perchée',
     goal: 'Attrapez un maximum de baies dans le panier.',
-    rules: ['Une baie qui tremble va tomber : glissez le panier dessous.', 'Laissez tomber les pommes de pin !', 'Vos baies vont au panier du ranch, pour le décorer.'],
+    rules: ['Une baie qui tremble va tomber : glissez le panier dessous.', 'Laissez tomber les pommes de pin et les noix de coco !', 'Vos baies vont au panier du ranch, pour le décorer.'],
     friend: null,
   },
   ball: {
@@ -88,6 +92,13 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
     goal: 'Tenez 30 échanges avec lui.',
     rules: ['Un cercle se referme là où la balle arrive. Dès qu’il se referme sur elle, touchez-la (ou cliquez, ou appuyez sur Espace) : votre main la renvoie.', 'Pile au bon moment, c’est « Parfait ! », et l’échange compte double.', 'Il a plus d’un tour dans son sac : balles hautes, rapides ou tournantes. Vous pouvez en perdre deux ; à la troisième, c’est fini.'],
     friend: null,
+  },
+  treasure: {
+    title: 'Trésor',
+    goal: 'Déterrez les six trésors avant d’avoir usé tous vos coups de pelle.',
+    rules: ['Touchez le sol (ou cliquez) pour creuser. Le fanion répond : bleu, c’est froid ; jaune, tiède ; orange, vous chauffez ; rouge, vous brûlez !', 'Il vient flairer le trou, puis fait quelques pas vers le trésor. Suivez ses traces : plus vous êtes près, plus elles sont sûres.', 'Trouvé en deux coups, un trésor rend un coup de pelle. Gare aux vagues et au vent, qui effacent tout !'],
+    friend: null,
+    home: 'beach',
   },
   vine: {
     title: 'Liane',

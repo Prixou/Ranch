@@ -18,7 +18,7 @@ export const CHARACTER_INFO: Record<Character, CharacterInfo> = {
   playful: { label: 'joueur', game: 'ball', gift: 'jump', waits: { feature: 'toy', game: 'race' } },
   wary: { label: 'craintif', game: 'hide', gift: 'speed' },
   cheerful: { label: 'joyeux', game: 'berries', gift: 'jump' },
-  curious: { label: 'curieux', game: 'hide', gift: 'technique' },
+  curious: { label: 'curieux', game: 'treasure', gift: 'technique', waits: { feature: 'shovel', game: 'hide' } },
   clever: { label: 'malin', game: 'hide', gift: 'technique' },
   strong: { label: 'fort', game: 'race', gift: 'power' },
   anxious: { label: 'inquiet', game: 'berries', gift: 'stamina' },

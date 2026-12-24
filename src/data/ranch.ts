@@ -36,7 +36,6 @@ const UI_ICONS: Record<UiIcon, string> = {
   decor: 'ui/tool_decorate.png',
   coin: 'ui/coin.png',
   basket: 'items/basket.png',
-  pinecone: 'items/pinecone.png',
   familyModest: 'ui/families_modest.png',
   familyAverage: 'ui/families_average.png',
   familyWealthy: 'ui/families_wealthy.png',
@@ -81,6 +80,7 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics, file = 
       water: files.text('water', 'environment/water_tile.png'),
     },
     smoothEdges: map.flag('smoothEdges', true),
+    shallows: px(map.number('shallows', 0, { min: 0, max: 20 })),
     walkableZones,
     obstacles: root.children('obstacles').map((zone) => readArea(zone, tileSize)),
     decor: root.children('decor').map((reader) => ({ item: reader.text('item', ''), ...point(reader, 0, 0) })),
@@ -174,6 +174,7 @@ function readScatter(root: Reader, cols: number, rows: number, tileSize: number)
     jitter: reader.number('jitter', 0.35, { min: 0, max: 1 }),
     density: reader.number('density', 1, { min: 0, max: 1 }),
     seed: reader.number('seed', index + 1, { integer: true }),
+    on: reader.choice('on', ['ground', 'path'], 'ground'),
     gaps: [],
   }));
 }

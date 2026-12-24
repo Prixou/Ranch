@@ -38,6 +38,21 @@ const VOUCHING = 0.12;
 /** La nourriture préférée fait davantage plaisir. */
 const FAVORITE_BONUS = 1.5;
 const GLOW_FADE = 1.3;
+/** Dans le sable : une trace tous les tant de pixels, de part et d'autre du chemin, qui tient ce nombre de secondes. */
+const TRACK_STRIDE = 9;
+const TRACK_SPREAD = 2.5;
+const TRACK_LIFE = 14;
+/** Chance que l'on s'éloigne quand même de son élément : au sec pour un type Eau, dans l'eau pour les autres. */
+const ASHORE = 0.4;
+const PADDLING = 0.1;
+/** Volume du ressac, de 0 à 1. */
+const SURF_VOLUME = 0.75;
+
+/** Trace de pas dans le sable. */
+export interface Track extends Point {
+  /** Instant où elle a fini de s'effacer. */
+  fadesAt: number;
+}
 
 export interface BellCall extends Point {
   startedAt: number;
@@ -59,6 +74,8 @@ export class World {
   isHunted = false;
   /** Traces qu'il laisse au sol. */
   prints: readonly Print[] = [];
+  /** Traces de tous ceux qui marchent sur le sable, les plus anciennes d'abord. */
+  readonly tracks: Track[] = [];
   foods: Food[] = [];
   toys: Toy[] = [];
   emotes: Emote[] = [];
@@ -150,8 +167,10 @@ export class World {
     }
     this.keepApart(dt);
     for (const actor of this.actors) {
+      const walked = actor.stride;
       this.move(actor, dt);
       actor.trackProgress(dt);
+      if (this.terrain.shore) this.leaveTrack(actor, walked);
       if (actor.mind.state !== 'evolve' || !actor.evolvesInto) actor.glow = Math.max(0, actor.glow - dt * GLOW_FADE);
     }
     this.updateThings(dt);
@@ -163,6 +182,29 @@ export class World {
     this.wishes.update(dt);
     for (const host of this.hosts) host.animate(dt, 0);
     if (this.bellCall && this.time > this.bellCall.endsAt + 3) this.bellCall = null;
+  }
+
+  /** Dans le sable, chaque pas laisse une trace, à gauche puis à droite ; ni l'eau ni l'herbe n'en gardent. */
+  private leaveTrack({ x, y, vx, vy, stride, isGrounded, perch }: Actor, walked: number): void {
+    while (this.tracks[0] && this.tracks[0].fadesAt < this.time) this.tracks.shift();
+    const step = Math.floor(stride / TRACK_STRIDE);
+    if (step === Math.floor(walked / TRACK_STRIDE) || !isGrounded || perch !== null) return;
+    if (this.terrain.depthAt(x, y) > 0 || this.terrain.coverage('path', x, y) > 0.4) return;
+    const side = (step % 2 === 0 ? TRACK_SPREAD : -TRACK_SPREAD) / Math.max(1, Math.hypot(vx, vy));
+    this.tracks.push({ x: x - vy * side, y: y + vx * side * 0.6, fadesAt: this.time + TRACK_LIFE });
+  }
+
+  /** Au bord de la mer, les types Eau restent volontiers dans les vagues et les autres au sec. */
+  isAtEase({ types }: SpeciesDef, { x, y }: Point): boolean {
+    if (!this.terrain.shore) return true;
+    const isInWater = this.terrain.depthAt(x, y) > 0;
+    return isInWater === types.includes('Eau') || chance(isInWater ? PADDLING : ASHORE);
+  }
+
+  /** Son de fond : celui du temps qu'il fait ou, quand il est calme, le ressac. */
+  get sound(): Sky['sound'] {
+    const { sound } = this.sky;
+    return sound.id === null && this.terrain.shore ? { id: 'waves', volume: SURF_VOLUME } : sound;
   }
 
   // ── Créatures ──────────────────────────────────────────────────────────────

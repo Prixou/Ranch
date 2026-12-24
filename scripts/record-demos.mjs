@@ -1,6 +1,6 @@
 /**
  * Filme une partie de chaque mini-jeu pour l'écran « Comment jouer » :
- *   npm run dev -- --port 4310   puis   node scripts/record-demos.mjs [hide|race|berries|ball|vine]
+ *   npm run dev -- --port 4310   puis   node scripts/record-demos.mjs [hide|race|berries|ball|treasure|vine]
  * À relancer quand un mini-jeu change d'allure. Demande Playwright et ffmpeg.
  * Là où GitHub est bloqué : RANCH_PACKS=dossier des paquets de scripts/pack-sprites.py, et `--mode page` pour Vite.
  */
@@ -16,10 +16,10 @@ const [WIDTH, HEIGHT] = [220, 230];
 const ZOOM = 2;
 const FPS = 12.5;
 const MAX_SECONDS = 18;
-const GAMES = process.argv[2] ? [process.argv[2]] : ['hide', 'race', 'berries', 'ball', 'vine'];
+const GAMES = process.argv[2] ? [process.argv[2]] : ['hide', 'race', 'berries', 'ball', 'treasure', 'vine'];
 
 /** Qui joue : le sauvage, et l'ami qui court pour la poursuite. */
-const WILD = { hide: 'pokemon_0133', race: 'pokemon_0133', berries: 'pokemon_0010', ball: 'pokemon_0133', vine: 'pokemon_0010' };
+const WILD = { hide: 'pokemon_0133', race: 'pokemon_0133', berries: 'pokemon_0010', ball: 'pokemon_0133', treasure: 'pokemon_0054', vine: 'pokemon_0010' };
 const FRIEND = 'pokemon_0025';
 
 /** Dans la page : le temps n'avance qu'à la demande, pour un film régulier. */
@@ -40,20 +40,20 @@ function holdTime() {
 /** Dans la page : prépare la partie. */
 async function prepare({ id, friend }) {
   const { ranch } = window;
-  ranch.changeSettings({ learnedGames: ['hide', 'race', 'berries', 'ball', 'vine'], sandbox: true });
+  ranch.changeSettings({ learnedGames: ['hide', 'race', 'berries', 'ball', 'treasure', 'vine'], sandbox: true });
   ranch.adopt(friend, false);
   ranch.changeSettings({ sandbox: false });
-  // Le niveau 2 apporte la balle, le grand arbre et ses lianes.
-  if (id === 'vine' || id === 'ball') ranch.centre.reputation = 12;
-  ranch.explore(ranch.content.biomes[0]);
+  // Le niveau 2 apporte la balle, le grand arbre et ses lianes ; le niveau 3, la plage et la pelle.
+  ranch.centre.reputation = { vine: 12, ball: 12, treasure: 40 }[id] ?? 0;
+  ranch.explore(ranch.content.biomes[id === 'treasure' ? 1 : 0]);
   const { outing } = ranch;
   const encounter = outing.wild[0];
   for (const { creature } of outing.wild.slice(1)) outing.leave(creature.uid);
-  Object.assign(encounter.creature, { character: { race: 'fast', hide: 'shy', berries: 'greedy', ball: 'playful', vine: 'playful' }[id], variant: false });
-  const file = { race: 'chase', berries: 'berries', ball: 'ball', vine: 'vine' }[id];
+  Object.assign(encounter.creature, { character: { race: 'fast', hide: 'shy', berries: 'greedy', ball: 'playful', treasure: 'curious', vine: 'playful' }[id], variant: false });
+  const file = { race: 'chase', berries: 'berries', ball: 'ball', treasure: 'treasure', vine: 'vine' }[id];
   if (file) {
     const module = await import(`/src/minigames/${file}.ts`);
-    const { prototype } = module.Chase ?? module.BerryCatch ?? module.BallRally ?? module.VineSwing;
+    const { prototype } = module.Chase ?? module.BerryCatch ?? module.BallRally ?? module.TreasureHunt ?? module.VineSwing;
     const { update } = prototype;
     prototype.update = function (dt) {
       window.minigame = this;
@@ -170,6 +170,33 @@ function film({ id, width, height, zoom, milliseconds }) {
         game.press({ x, y });
       }
       isDone = state.time > 14 && game.phase === 'going' && game.phaseTime > 0.3;
+    } else if (id === 'treasure') {
+      // Un premier trou au hasard, puis de plus en plus près ; la deuxième parcelle est réussie en deux coups.
+      const { plot, left } = game;
+      const corner = game.cornerOf(plot);
+      const goal = plot.treasures[0];
+      const wanted = [[150, 96, 56, 3], [58, 3]][game.rank]?.[plot.holes.length] ?? 3;
+      const last = plot.holes.at(-1) ?? { x: 0, y: plot.height / 2 };
+      if (state.hole !== `${game.rank}-${plot.holes.length}`) {
+        state.hole = `${game.rank}-${plot.holes.length}`;
+        let best = Infinity;
+        for (let x = 16; x < plot.width - 16; x += 4) for (let y = 14; y < plot.height - 10; y += 4) {
+          const isFree = plot.rocks.every((rock) => Math.hypot(rock.x - x, rock.y - y) > 26) && plot.holes.every((hole) => Math.hypot(hole.x - x, hole.y - y) > 26);
+          const cost = Math.abs(Math.hypot(goal.x - x, goal.y - y) - wanted) + Math.hypot(last.x - x, last.y - y) * 0.15;
+          if (wanted > 5 && !isFree) continue;
+          if (cost < best) [best, state.dig] = [cost, { x, y }];
+        }
+        state.wait = plot.holes.length === 0 ? 0.9 : 1.55;
+      }
+      const at = { x: corner.x + state.dig.x - left, y: corner.y + state.dig.y };
+      if (game.phase === 'digging' && state.wait < 0.7) glide(at.x, at.y, 0.34);
+      game.move({ x: state.x, y: state.y });
+      if (game.phase === 'digging' && state.wait <= 0) {
+        Object.assign(state, at);
+        touch();
+        game.press(at);
+      }
+      isDone = game.rank === 2 && game.phaseTime > 1.1;
     } else if (id === 'berries') {
       const next = game.fruits.filter(({ berry, state: at, delay }) => berry && at !== 'gone' && at !== 'bouncing' && delay <= 0).sort((a, b) => b.y - a.y)[0];
       const cone = game.fruits.find(({ berry, state: at, delay, y }) => !berry && at !== 'gone' && delay <= 0 && y > 90);
@@ -240,9 +267,9 @@ await Promise.all(GAMES.map(async (id) => {
   const page = await browser.newPage({ viewport: { width: WIDTH * ZOOM, height: HEIGHT * ZOOM } });
   page.on('pageerror', (error) => console.log(id, error.message));
   await page.addInitScript(holdTime);
-  await page.addInitScript(`{ let seed = ${{ hide: 11, race: 5, berries: 3, ball: 4, vine: 8 }[id]}; Math.random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }`);
+  await page.addInitScript(`{ let seed = ${{ hide: 11, race: 5, berries: 3, ball: 4, treasure: 6, vine: 8 }[id]}; Math.random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }`);
   if (process.env.RANCH_PACKS) await page.route('**/packs/*.json*', (route) => route.fulfill({ path: join(process.env.RANCH_PACKS, basename(new URL(route.request().url()).pathname)), contentType: 'application/json' }));
-  await page.route('**/data/biome_forest.json*', async (route) => {
+  await page.route('**/data/biome_*.json*', async (route) => {
     const json = await (await route.fetch()).json();
     json.species = [{ id: WILD[id], rarity: 'common' }];
     await route.fulfill({ json });

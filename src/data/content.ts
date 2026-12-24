@@ -51,6 +51,7 @@ function checkReferences({ species, items, ranch, biomes }: GameContent, diagnos
     diagnostics.warn(CREATURES_FILE, `${id} : « favoriteFood » cite « ${favoriteFood} », absent des « foods » de items.json${suggestion(favoriteFood, foods)}`);
   }
   biomes.forEach((biome, i) => {
+    for (const id of Object.values(biome.scenery.swap)) if (!items.decorations.has(id)) diagnostics.warn(BIOME_FILES[i]!, `scenery : aucune décoration « ${id} » dans items.json${suggestion(id, items.decorations.keys())}`);
     for (const id of [...biome.species.map((kind) => kind.id), ...biome.attractions.map(({ host }) => host)]) if (!species.has(id)) diagnostics.warn(BIOME_FILES[i]!, `aucune espèce « ${id} » dans creatures.json${suggestion(id, species.keys())}`);
   });
   if (ranch.firstFriend !== null && !species.has(ranch.firstFriend)) diagnostics.warn(RANCH_FILE, `firstFriend : aucune espèce « ${ranch.firstFriend} » dans creatures.json${suggestion(ranch.firstFriend, species.keys())}`);

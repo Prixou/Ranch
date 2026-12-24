@@ -13,6 +13,7 @@ const FADE_HEIGHT = 80;
 export class ShadowPainter {
   private readonly shadows = new Map<number, HTMLCanvasElement>();
   private readonly rings = new Map<number, HTMLCanvasElement>();
+  private readonly ripples = new Map<number, HTMLCanvasElement>();
 
   /** `height` : altitude de l'objet. L'ombre, elle, reste au sol en (x, y). */
   draw(context: CanvasRenderingContext2D, camera: Camera, x: number, y: number, radius: number, height = 0): void {
@@ -28,6 +29,14 @@ export class ShadowPainter {
   drawRing(context: CanvasRenderingContext2D, camera: Camera, x: number, y: number, radius: number): void {
     const size = Math.max(4, Math.round(radius));
     this.stamp(context, camera, x, y, size, cached(this.rings, size, () => ellipse(size, true)));
+  }
+
+  /** Ronds dans l'eau autour d'un corps ; `age` : de 0 (naissance) à 1 (effacé). */
+  drawRipple(context: CanvasRenderingContext2D, camera: Camera, x: number, y: number, radius: number, age: number): void {
+    const size = Math.max(4, Math.round(radius + age * 7));
+    context.globalAlpha = (1 - age) * 0.75;
+    this.stamp(context, camera, x, y, size, cached(this.ripples, size, () => ellipse(size, true, '#ffffff')));
+    context.globalAlpha = 1;
   }
 
   private stamp(context: CanvasRenderingContext2D, camera: Camera, x: number, y: number, radius: number, image: HTMLCanvasElement): void {
@@ -47,7 +56,7 @@ function cached(store: Map<number, HTMLCanvasElement>, key: number, create: () =
   return image;
 }
 
-function ellipse(radius: number, hollow: boolean): HTMLCanvasElement {
+function ellipse(radius: number, hollow: boolean, color = hollow ? '#fff6d8' : COLOR): HTMLCanvasElement {
   const width = radius * 2;
   const height = Math.max(2, Math.round(width * FLATTENING));
   const [canvas, context] = createCanvas(width, height);
@@ -57,7 +66,7 @@ function ellipse(radius: number, hollow: boolean): HTMLCanvasElement {
     const v = (row + 0.5 - height / 2) / ry;
     return ry > 0 && Math.abs(v) < 1 ? Math.round(rx * Math.sqrt(1 - v * v)) : 0;
   };
-  context.fillStyle = hollow ? '#fff6d8' : COLOR;
+  context.fillStyle = color;
   for (let row = 0; row < height; row++) {
     const half = span(0, row);
     context.fillRect(radius - half, row, half * 2, 1);

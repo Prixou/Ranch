@@ -84,6 +84,9 @@ export class Actor implements Body {
   /** Distance parcourue : cadence le rebond de marche procédural. */
   stride = 0;
 
+  /** Décalage de ses petits rythmes, de 0 à 1 : tout le monde ne bouge pas en cadence. */
+  readonly phase = Math.random();
+
   /** Écrasement (> 0) ou étirement (< 0) élastique. */
   squash = 0;
   private squashSpeed = 0;

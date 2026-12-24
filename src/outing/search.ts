@@ -1,6 +1,6 @@
 import { chance, clamp, distance, pick, randomBetween } from '../core/math';
 import { plural } from '../core/text';
-import type { CreatureRecord, Medal, Point, SoundId, SpeciesDef } from '../core/types';
+import type { CreatureRecord, DecorDef, Medal, Point, SoundId, SpeciesDef } from '../core/types';
 import type { Outcome } from '../minigames/minigame';
 import { FACING } from '../minigames/stage';
 import type { Camera } from '../render/camera';
@@ -18,14 +18,19 @@ const JOY = 0.7;
 const REVEAL = 1.6;
 /** Largeur d'ombre à partir de laquelle un décor peut cacher quelqu'un. */
 const MIN_SHADOW = 13;
-/** Au-dessus de cette hauteur, on se cache dans le feuillage et non derrière le pied. */
+/** Au-dessus de cette hauteur, on se cache dans le feuillage et non derrière le pied : à cette part de l'image. */
 const TALL = 60;
+const PERCH = 0.27;
+/** Part de l'image qui doit être pleine là où il se tient : le tronc d'un cocotier ou le pied d'un parasol ne cachent personne. */
+const MIN_COVER = 0.55;
+/** Taille du corps qui sert à le mesurer, en pixels. */
+const BODY = 24;
 /** Ce qui dépasse de la cachette, en pixels. */
 const PEEK = 10;
 const FINGER = 6;
 /** Part d'un décor qui doit rester visible pour que l'on s'y cache : derrière un sapin, un buisson serait introuvable. */
 const MIN_VISIBLE = 0.4;
-/** Finesse de cette mesure, en pixels. */
+/** Finesse de ces mesures, en pixels. */
 const GRAIN = 4;
 /** Le rideau d'arbres qui ferme la carte, en pixels : rien à y fouiller. */
 const BORDER = 48;
@@ -96,9 +101,11 @@ export class Search {
     this.hider = new Actor(record, species);
     const start = world.findActor(record.uid);
     if (start) Object.assign(this.hider, { x: start.x, y: start.y });
-    this.spots = world.decor.filter((decor) => decor.def.shadowRadius >= MIN_SHADOW && this.isReachable(decor)).sort((a, b) => b.y - a.y);
+    const screens = world.decor.filter((decor) => decor.def.shadowRadius >= MIN_SHADOW && this.isReachable(decor)).sort((a, b) => b.y - a.y);
+    const kinds = [...new Set(screens.map(({ def }) => def))].filter((def) => this.canHide(def));
+    this.spots = screens.filter(({ def }) => kinds.includes(def));
     const height = world.headHeight(this.hider);
-    const inner = this.spots.filter((spot) => world.terrain.isInside(spot, HIDEOUT_BORDER) && this.visibleShare(spot) >= MIN_VISIBLE);
+    const inner = this.spots.filter((spot) => world.terrain.isInside(spot, HIDEOUT_BORDER) && this.visibleShare(spot, screens) >= MIN_VISIBLE);
     const fitting = inner.filter((spot) => {
       const bounds = this.boundsOf(spot);
       return bounds.height > TALL || height <= bounds.height + 2;
@@ -477,7 +484,7 @@ export class Search {
     Object.assign(this.hider, {
       x: hideout.x + peek.side * reach,
       y: hideout.y - 1,
-      z: bounds.height > TALL ? bounds.height * 0.27 : 0,
+      z: perchOf(bounds.height),
       facing: peek.side,
       direction: peek.side > 0 ? 'right' : 'left',
       direction8: peek.side > 0 ? FACING.right : FACING.left,
@@ -525,11 +532,25 @@ export class Search {
     return this.spots.find((spot) => this.world.isDrawnAt(spot.def, spot, point)) ?? null;
   }
 
-  /** Part de son image, de 0 à 1, que les décors placés devant ne recouvrent pas. */
-  private visibleShare(spot: DecorInstance): number {
+  /** L'image est-elle assez pleine, à l'endroit où il se tiendrait, pour le masquer ? */
+  private canHide(def: DecorDef): boolean {
+    const { world } = this;
+    const { height } = world.boundsOf(def, { x: 0, y: 0 });
+    let [points, drawn] = [0, 0];
+    for (let dx = (GRAIN - BODY) / 2; dx < BODY / 2; dx += GRAIN) {
+      for (let dy = GRAIN / 2; dy < Math.min(BODY, height); dy += GRAIN) {
+        points++;
+        if (world.isDrawnAt(def, { x: 0, y: 0 }, { x: dx, y: -perchOf(height) - dy })) drawn++;
+      }
+    }
+    return drawn >= points * MIN_COVER;
+  }
+
+  /** Part de son image, de 0 à 1, que les décors placés devant ne recouvrent pas. `screens` : tous ces décors, du premier plan vers le fond. */
+  private visibleShare(spot: DecorInstance, screens: readonly DecorInstance[]): number {
     const { world } = this;
     const { x, y, width, height } = this.boundsOf(spot);
-    const covers = this.spots.slice(0, this.spots.indexOf(spot)).filter((other) => {
+    const covers = screens.slice(0, screens.indexOf(spot)).filter((other) => {
       const box = this.boundsOf(other);
       return box.x < x + width && box.x + box.width > x && box.y < y + height && box.y + box.height > y;
     });
@@ -546,6 +567,9 @@ export class Search {
     return visible / Math.max(1, drawn);
   }
 }
+
+/** Hauteur où l'on se cache dans un décor de cette taille. */
+const perchOf = (height: number): number => (height > TALL ? height * PERCH : 0);
 
 const headingTo = (from: Point, to: Point): string => COMPASS[(Math.round(Math.atan2(to.y - from.y, to.x - from.x) / (Math.PI / 4)) + 8) % 8]!;
 

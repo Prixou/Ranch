@@ -137,7 +137,7 @@ export class Game {
 
   update(dt: number): void {
     this.centre.update(dt);
-    const { id, volume } = this.scene.world.sky.sound;
+    const { id, volume } = this.scene.world.sound;
     this.audio.ambience(id, volume);
     if (this.outing) {
       this.outing.update(dt);

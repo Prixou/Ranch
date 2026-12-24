@@ -1,6 +1,7 @@
 import { clamp, distance, lerp, valueNoise } from '../core/math';
 import type { Area, Point, RanchConfig, Rect, TileKind } from '../core/types';
 import { PathFinder } from './pathfinder';
+import { Shore } from './shore';
 
 /** Finesse du masque de collision, en pixels du monde. */
 const CELL = 4;
@@ -14,6 +15,9 @@ const OVERFLOW = 2;
 /** Irrégularité des berges et des bords de chemin. */
 const EDGE_NOISE = 0.11;
 const EDGE_NOISE_SIZE = 11;
+/** Près de la mer, l'herbe des dunes gagne et recule sur le sable : son bord ondule davantage. */
+const DUNE_NOISE = 0.34;
+const DUNE_NOISE_SIZE = 37;
 
 /**
  * Le sol du ranch : nature de chaque point (herbe, chemin, eau), zones praticables et chemins.
@@ -25,6 +29,8 @@ export class Terrain {
   readonly height: number;
   /** Largeur de la bande hors carte où peuvent encore se voir de l'eau ou un chemin. */
   readonly margin: number;
+  /** Bord de mer en pente douce, où l'on a pied ; `null` au bord d'une simple mare. */
+  readonly shore: Shore | null;
   private readonly cols: number;
   private readonly rows: number;
   private readonly free: Uint8Array;
@@ -37,9 +43,8 @@ export class Terrain {
     this.cols = Math.ceil(this.width / CELL);
     this.rows = Math.ceil(this.height / CELL);
     this.free = new Uint8Array(this.cols * this.rows);
-    for (const zone of config.walkableZones) {
-      this.stamp(zone, (x, y) => (this.coverage('water', x, y) < SHORE_LIMIT ? 1 : 0));
-    }
+    this.shore = config.shallows > 0 ? new Shore(this.width, this.height, config.tileSize, (col, row) => this.isTile('water', col, row)) : null;
+    for (const zone of config.walkableZones) this.stamp(zone, (x, y) => (this.hasFooting(x, y) ? 1 : 0));
     this.finder = new PathFinder(this.width, this.height, (x, y) => this.isWalkable(x, y));
     this.block(config.obstacles);
   }
@@ -75,6 +80,7 @@ export class Terrain {
    */
   coverage(kind: Exclude<TileKind, 'ground'>, x: number, y: number): number {
     const { tileSize, smoothEdges } = this.config;
+    if (kind === 'water' && this.shore) return clamp(0.5 + this.shore.at(x, y) / tileSize, 0, 1);
     if (!smoothEdges) return this.isTile(kind, Math.floor(x / tileSize), Math.floor(y / tileSize));
     const u = x / tileSize - 0.5;
     const v = y / tileSize - 0.5;
@@ -86,14 +92,20 @@ export class Terrain {
     const bottomRight = this.isTile(kind, col + 1, row + 1);
     if (topLeft === topRight && topLeft === bottomLeft && topLeft === bottomRight) return topLeft;
     const blend = lerp(lerp(topLeft, topRight, u - col), lerp(bottomLeft, bottomRight, u - col), v - row);
-    return clamp(blend + valueNoise(x / EDGE_NOISE_SIZE, y / EDGE_NOISE_SIZE) * EDGE_NOISE, 0, 1);
+    const wave = this.shore ? valueNoise(x / DUNE_NOISE_SIZE, y / DUNE_NOISE_SIZE) * DUNE_NOISE : 0;
+    return clamp(blend + valueNoise(x / EDGE_NOISE_SIZE, y / EDGE_NOISE_SIZE) * EDGE_NOISE + wave, 0, 1);
   }
 
-  /** Vrai sur la terre ferme de l'enclos, qu'un décor s'y trouve ou non. */
+  /** Vrai là où l'on tient debout dans l'enclos, qu'un décor s'y trouve ou non. */
   isLand(x: number, y: number): boolean {
     const { walkableZones, obstacles } = this.config;
     const isInside = (area: Area): boolean => contains(area, x, y);
-    return walkableZones.some(isInside) && !obstacles.some(isInside) && this.coverage('water', x, y) < SHORE_LIMIT;
+    return walkableZones.some(isInside) && !obstacles.some(isInside) && this.hasFooting(x, y);
+  }
+
+  /** Profondeur de l'eau là où l'on a pied : 0 au sec, 1 à la limite. */
+  depthAt(x: number, y: number): number {
+    return this.shore ? clamp(this.shore.at(x, y) / this.config.shallows, 0, 1) : 0;
   }
 
   /** Vrai à plus de `margin` pixels de tout bord de l'enclos. */
@@ -145,6 +157,10 @@ export class Terrain {
   /** Suite de points à rejoindre en ligne droite, ou `null` si la cible est hors d'atteinte. */
   findPath(from: Point, to: Point): Point[] | null {
     return this.finder.find(from, to);
+  }
+
+  private hasFooting(x: number, y: number): boolean {
+    return this.shore ? this.shore.at(x, y) < this.config.shallows : this.coverage('water', x, y) < SHORE_LIMIT;
   }
 
   private isTile(kind: TileKind, col: number, row: number): 0 | 1 {

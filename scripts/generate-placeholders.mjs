@@ -1209,6 +1209,582 @@ function forestGroundTile(ground = ['#6ea26a', '#73a76d', '#78ac71'], [light, da
   return image;
 }
 
+// ── 3.13 bis La plage ───────────────────────────────────────────────────────
+
+const SABLE = rampe('#c89b6c #dfbd86 #f1dba9 #f9ebc6 #fffae6');
+const TRONC = rampe('#6e4a48 #97705a #bf9672 #dfbf93 #f6e2bb');
+const PALME = rampe('#1f6e5c #369163 #63b563 #a0d673 #dcf2a0');
+const ROCHE = rampe('#5d5a78 #837f97 #aca6ae #d0c8c0 #f0e8d8');
+const OYAT = rampe('#5f7d54 #87a35f #b2c374 #d5db94 #f2efbd');
+const FLOTTE = rampe('#77675f #a5917f #cbb8a0 #e6d8c1 #fbf3e2'); // bois flotté, blanchi par le sel
+const LAGON = rampe('#23749b #379cba #63c4ce #a8e6df #effff8');
+const CORAIL = rampe('#a63d4a #dd5f58 #fb8c72 #ffb896 #ffe2c8');
+
+/** Sable clair, à peine ridé par le vent, semé d'éclats de coquillages. */
+function sandTile(tones = ['#efd9a6', '#f2deae', '#f5e4b7'], [light, dark, shard] = ['#fdf3d3', '#dfc48f', '#f3b9a4']) {
+  const image = patchwork(tones, 5, 83);
+  const ripples = [['.dddd..', 'd....dd'], ['dd...', '..ddd'], ['.ddd.'], ['..dddd', 'dd....']];
+  scatter(13, 14, 19).forEach(([x, y], i) => wrapStamp(image, x, y, ripples[i % ripples.length], { d: dark }));
+  scatter(40, 6, 37).forEach(([x, y], i) => wrapStamp(image, x, y, [['l'], ['d'], ['ll'], ['l']][i % 4], { d: dark, l: light }));
+  scatter(4, 24, 53).forEach(([x, y], i) => wrapStamp(image, x, y, [['s'], ['.s', 'ss'], ['w'], ['ww']][i % 4], { s: shard, w: '#ffffff' }));
+  return image;
+}
+
+/** Dune : une herbe sèche et pâle, où le sable affleure. */
+function duneTile(tones = ['#b3c179', '#bbc881', '#c4cf8a'], [light, dark, sand] = ['#dbe2a4', '#93a866', '#e9d8a4']) {
+  const image = patchwork(tones, 6, 91);
+  scatter(9, 17, 29).forEach(([x, y], i) => wrapStamp(image, x, y, [['.sss.', 'sssss', '.ss..'], ['ss.', 'sss']][i % 2], { s: sand }));
+  const blades = [['l..', 'dl.', '.d.'], ['..l', '.ld', '.d.'], ['l.l', 'dld', '.d.'], ['.l..l', 'd.ld.', '.d.d.'], ['.l', '.l', 'd.']];
+  scatter(58, 5, 43).forEach(([x, y], i) => wrapStamp(image, x, y, blades[i % blades.length], { l: light, d: dark }));
+  return image;
+}
+
+/** Pleine mer : un bleu franc, de courtes vagues et des reflets. */
+function seaTile(tones = ['#3a9ccb', '#40a4d1', '#47acd7'], [light, dark, glint] = ['#74cbe6', '#2f8cbd', '#c2eef5']) {
+  const image = patchwork(tones, 5, 59);
+  const waves = [['..lll....', 'll...ll..', '.......ll'], ['.llll..', 'l....ll'], ['...lll', 'lll...'], ['lllll']];
+  scatter(13, 15, 13).forEach(([x, y], i) => wrapStamp(image, x, y, waves[i % 4], { l: light }));
+  scatter(12, 13, 87).forEach(([x, y], i) => wrapStamp(image, x, y, [['dddddd', '.ddd..'], ['.dddd']][i % 2], { d: dark }));
+  scatter(5, 24, 39).forEach(([x, y], i) => wrapStamp(image, x, y, [['gg.g'], ['ggg']][i % 2], { g: glint }));
+  return image;
+}
+
+/** Une palme : la nervure suit une courbe, les folioles retombent de part et d'autre, plus claires du côté du soleil. */
+function frond(image, [x0, y0], [cx, cy], [x1, y1], breadth, ramp) {
+  const part = new Raster(image.width, image.height);
+  const steps = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 1.5);
+  const at = (t) => [(1 - t) ** 2 * x0 + 2 * (1 - t) * t * cx + t * t * x1, (1 - t) ** 2 * y0 + 2 * (1 - t) * t * cy + t * t * y1];
+  for (const side of [1, -1]) {
+    for (let i = 2; i <= steps; i++) {
+      const t = i / steps;
+      const [x, y] = at(t);
+      const [nx, ny] = at(Math.min(1, t + 0.02));
+      const heading = Math.atan2(ny - y, nx - x) || 0;
+      // Les folioles s'inclinent vers la pointe, et leur bout cède au poids.
+      const angle = heading + side * lerp(1.15, 0.5, t);
+      const length = breadth * Math.sin(Math.PI * Math.min(1, 0.16 + t * 0.86)) ** 0.7 * (i % 3 === 0 ? 0.72 : 1);
+      const isLit = Math.sin(angle) < 0.25;
+      for (let r = 0; r <= length; r += 0.5) {
+        const share = r / Math.max(1, length);
+        const tone = isLit ? (share > 0.72 ? 3 : i % 4 === 0 ? 1 : 2) : share > 0.78 ? 2 : i % 4 === 0 ? 0 : 1;
+        part.set(Math.round(x + Math.cos(angle) * r), Math.round(y + Math.sin(angle) * r + share * share * breadth * 0.22), ramp[tone]);
+      }
+    }
+  }
+  for (let i = 0; i <= steps; i++) {
+    const [x, y] = at(i / steps);
+    part.set(Math.round(x), Math.round(y), ramp[i / steps < 0.75 ? 4 : 3]);
+  }
+  return image.blit(contour(part));
+}
+
+/** Cocotier : un tronc annelé qui penche vers la mer, une couronne de palmes et quelques noix. Le pied est au milieu de l'image. */
+function palm({ leaf = PALME, nuts = true, flip = false } = {}) {
+  const [WIDTH, HEIGHT] = [116, 112];
+  const image = new Raster(WIDTH, HEIGHT);
+  const back = [leaf[0], ...leaf.slice(0, 4)];
+  const [foot, bend, top] = [[58, 107], [56, 74], [74, 40]];
+  const trunk = new Raster(WIDTH, HEIGHT);
+  plush(trunk, [limb(foot, bend, top, [6.4, 4.4, 3.6, 3.4]), limb([58, 104], [52, 108], [48, 109], [4, 2.6, 1]), limb([59, 104], [66, 108], [69, 109], [4, 2.6, 1])], TRONC, { round: 5 });
+  for (let i = 1; i < 13; i++) {
+    const t = i / 13;
+    const [x, y] = [0, 1].map((axis) => (1 - t) ** 2 * foot[axis] + 2 * (1 - t) * t * bend[axis] + t * t * top[axis]);
+    for (let dx = -7; dx <= 7; dx++) {
+      const [px, py] = [Math.round(x + dx), Math.round(y + Math.abs(dx) * 0.22 - dx * 0.12)];
+      if (trunk.opaque(px, py)) trunk.set(px, py, TRONC[dx > 1 ? 0 : 1]);
+      if (trunk.opaque(px, py + 1) && dx < 2) trunk.set(px, py + 1, TRONC[3]);
+    }
+  }
+  const [x, y] = top;
+  const fronds = (list, breadth, ramp) => list.forEach(([cx, cy, tx, ty]) => frond(image, top, [x + cx, y + cy], [x + tx, y + ty], breadth, ramp));
+  fronds([[19, -26, 32, -19], [-20, -28, -37, -23], [2, -26, 6, -35]], 9, back);
+  image.blit(contour(trunk));
+  fronds([[22, -14, 35, 12], [-26, -16, -50, 7]], 10, leaf);
+  fronds([[-1, -14, -9, 21]], 8, back);
+  if (nuts) for (const [dx, dy] of [[-6, 3], [5, 4], [0, 8]]) image.blit(contour(plush(new Raster(WIDTH, HEIGHT), [ball(x + dx, y + dy, 4.6)], CACAO, { round: 4 })));
+  fronds([[13, -13, 25, 24], [-15, -14, -32, 25]], 9, leaf);
+  return flip ? new Raster(WIDTH, HEIGHT).blit(image, 0, 0, { flipX: true }) : image;
+}
+
+/** Palmier nain : un tronc court et ventru sous une large couronne, à portée de panier. */
+function dwarfPalm(leaf = PALME) {
+  const [WIDTH, HEIGHT] = [92, 80];
+  const image = new Raster(WIDTH, HEIGHT);
+  const [x, y] = [46, 38];
+  const back = [leaf[0], ...leaf.slice(0, 4)];
+  const crown = (list, breadth, ramp) => list.forEach(([cx, cy, tx, ty]) => frond(image, [x, y], [x + cx, y + cy], [x + tx, y + ty], breadth, ramp));
+  crown([[-14, -26, -26, -22], [14, -26, 26, -22], [0, -26, 2, -33], [-24, -16, -42, -4], [24, -16, 42, -4]], 10, back);
+  const trunk = new Raster(WIDTH, HEIGHT);
+  plush(trunk, [limb([46, 75], [46, 58], [46, 40], [9, 8.4, 6.4]), limb([44, 74], [36, 76], [32, 77], [5, 3, 1]), limb([48, 74], [56, 76], [60, 77], [5, 3, 1])], TRONC, { round: 7 });
+  for (let row = 46; row < 74; row += 5) for (let dx = -10; dx <= 10; dx++) {
+    const py = Math.round(row + Math.abs(dx) * 0.3);
+    if (trunk.opaque(46 + dx, py)) trunk.set(46 + dx, py, TRONC[dx > 2 ? 0 : 1]);
+    if (trunk.opaque(46 + dx, py + 1) && dx < 3) trunk.set(46 + dx, py + 1, TRONC[3]);
+  }
+  image.blit(contour(trunk));
+  crown([[-20, -12, -39, 15], [20, -12, 39, 15]], 11, leaf);
+  crown([[-9, -12, -21, 23], [9, -12, 21, 23]], 9, back);
+  for (const [dx, dy] of [[-6, 3], [6, 3], [0, 7]]) image.blit(contour(plush(new Raster(WIDTH, HEIGHT), [ball(x + dx, y + dy, 4.8)], CACAO, { round: 4 })));
+  crown([[-8, -20, -30, -8], [8, -20, 30, -8], [1, -16, 1, -25]], 9, leaf);
+  return image;
+}
+
+/** Noix de coco tombée de l'arbre : trois points, et un toupet de fibres. */
+function coconut() {
+  const image = new Raster(16, 18);
+  image.line(8, 3, 6, 0, CACAO[2]).line(8, 3, 8, 0, CACAO[3]).line(8, 3, 11, 1, CACAO[2]);
+  plush(image, [ball(8, 10, 6.6, 6.6)], CACAO, { round: 5 });
+  for (const [x, y, w] of [[4, 8, 2], [9, 5, 3], [5, 13, 3], [11, 11, 2]]) image.rect(x, y, w, 1, CACAO[1]);
+  for (const [x, y] of [[6, 10], [10, 10], [8, 13]]) image.set(x, y, CACAO[0]);
+  return contour(image);
+}
+
+/** Promenade en planches, vue de dessus. */
+function plankTile() {
+  const image = new Raster(64, 64);
+  const noise = random(41);
+  for (let row = 0; row < 8; row++) {
+    const [seam, tone] = [Math.floor(noise() * 64), noise() < 0.4 ? '#ddcdb4' : FLOTTE[3]];
+    image.rect(0, row * 8, 64, 8, (x, y) => (y % 8 === 7 || x === seam ? FLOTTE[1] : y % 8 === 0 ? FLOTTE[4] : tone));
+    // Quelques veines dans le fil du bois, puis les clous de part et d'autre du joint.
+    for (let i = 0; i < 4; i++) {
+      const [from, length, line] = [Math.floor(noise() * 64), 5 + Math.floor(noise() * 9), 2 + Math.floor(noise() * 4)];
+      for (let x = from; x < from + length; x++) if (x % 64 !== seam) image.set(x % 64, row * 8 + line, FLOTTE[2]);
+    }
+    for (const x of [seam - 3, seam + 3]) image.set((x + 64) % 64, row * 8 + 3, FLOTTE[0]);
+  }
+  return image;
+}
+
+// Le jeu du trésor : pelle, trous, fanions et trouvailles.
+
+const FER = rampe('#5b6786 #8593b3 #b6c3da #dde6f1 #ffffff');
+
+/** Pelle de plage, la lame en bas. */
+function digShovel() {
+  const image = new Raster(26, 52);
+  image.blit(contour(plush(new Raster(26, 52), [limb([13, 9], [13, 20], [13, 34], [1.9, 1.9, 2.1])], BOIS, { round: 3 })));
+  const grip = plush(new Raster(26, 52), [limb([7.5, 3.4], [13, 2.8], [18.5, 3.4], [2, 2, 2]), limb([7.5, 3.4], [8, 8], [13, 10.4], [1.7, 1.6, 1.7]), limb([18.5, 3.4], [18, 8], [13, 10.4], [1.7, 1.6, 1.7])], FRAMBOISE, { round: 3 });
+  image.blit(contour(grip));
+  const blade = new Raster(26, 52);
+  blade.polygon([[6, 32], [20, 32], [20.6, 42], [13, 51], [5.4, 42]], (x, y) => FER[x < 8 ? 3 : x < 13 ? 2 : x < 18 ? 2 : 1]);
+  blade.line(12, 34, 12, 45, FER[1]).line(13, 34, 13, 46, FER[3]).rect(6, 32, 14, 2, FER[3]);
+  image.blit(contour(blade));
+  return image;
+}
+
+/** Trou creusé : le sable remué fait un bourrelet autour. */
+function digHole() {
+  const image = new Raster(36, 22);
+  const rim = new Raster(36, 22);
+  plush(rim, [ball(9, 12, 7, 5), ball(18, 8.6, 9, 5), ball(27, 12, 7, 5), ball(13, 16.4, 8, 4), ball(23.4, 16.6, 8, 4)], [SABLE[0], SABLE[1], SABLE[2], SABLE[3], SABLE[4]], { round: 5 });
+  image.blit(rim);
+  image.ellipse(18, 12, 10.6, 5.2, '#a9774c').ellipse(18, 12.8, 9.4, 4.2, '#875a41').ellipse(18, 13.6, 7.4, 2.8, '#6b4338');
+  return image;
+}
+
+/** Quatre fanions, du froid au brûlant : un flocon, un nuage de chaleur, une flamme, un brasier. */
+function digFlags() {
+  const colors = [CIEL, SOLEIL, ROUX, ['#8f1f3a', '#c42f45', '#e8484f', '#ff8379', '#ffd5cb']];
+  const signs = [
+    ['.w.w.', 'w.w.w', '.www.', 'w.w.w', '.w.w.'],
+    ['.w..w', 'w..w.', '.w..w', 'w..w.', '.....'],
+    ['..w..', '.ww..', '.www.', 'wwww.', '.ww..'],
+    ['w.w.w', 'www.w', 'wwwww', 'wwwww', '.www.'],
+  ];
+  return sheet(22, 30, 4, 1, (image, column) => {
+    const ramp = colors[column];
+    const part = new Raster(22, 30);
+    part.rect(4, 2, 2, 27, (x) => FLOTTE[x === 4 ? 4 : 1]).ellipse(5, 2, 1.6, 1.6, ramp[1]);
+    part.fill(6, 3, 21, 17, (x, y) => x < 20 && y > 3.6 + Math.sin(x * 0.5) * 0.9 && y < 14.6 + Math.sin(x * 0.5) * 0.9 && !(x > 16 && Math.abs(y - 9 - Math.sin(x * 0.5) * 0.9) < (x - 16) * 1.1), (x, y) => ramp[x < 8 ? 1 : y < 6 ? 3 : 2]);
+    stamp(part, 8, 7, signs[column], { w: column === 1 ? ramp[0] : '#ffffff' });
+    image.blit(contour(part));
+  });
+}
+
+/** Piquet qui tient la corde de la parcelle. */
+function digPeg() {
+  const image = new Raster(9, 17);
+  image.rect(2, 3, 5, 13, (x) => BOIS[[4, 3, 3, 2, 1][x - 2]]).rect(2, 7, 5, 2, (x) => CREME[x > 4 ? 1 : 3]).ellipse(4.5, 3, 2.6, 1.6, BOIS[4]);
+  return contour(image);
+}
+
+/** Petites trouvailles, dans l'ordre des noms que le jeu leur donne. */
+const FINDS = [
+  // Coquillage nacré
+  (image) => {
+    plush(image, [(x, y) => Math.max(ball(12, 12.6, 9, 8.4)(x, y), y - 18.4 + Math.abs(x - 12) * 0.35)], LILAS, { round: 8 });
+    for (const spread of [-0.8, -0.4, 0, 0.4, 0.8]) image.line(12, 19, 12 + spread * 9, 5.4 + Math.abs(spread) * 3, LILAS[1]);
+    image.rect(9, 18, 6, 2, LILAS[1]);
+  },
+  // Étoile dorée
+  (image) => {
+    const arms = Array.from({ length: 5 }, (_, i) => -Math.PI / 2 + (i / 5) * TAU).map((angle) => limb([12, 12.6], [12 + Math.cos(angle) * 5, 12.6 + Math.sin(angle) * 5], [12 + Math.cos(angle) * 9, 12.6 + Math.sin(angle) * 8.6], [4.4, 3, 1.2]));
+    plush(image, arms, SOLEIL, { round: 5 });
+    for (const [x, y] of [[12, 7], [16, 11], [8, 11], [10, 16], [14, 16]]) image.set(x, y, SOLEIL[4]);
+  },
+  // Perle dans son huître
+  (image) => {
+    plush(image, [ball(12, 8.6, 9.4, 5.6)], PIERRE, { round: 7 });
+    image.ellipse(12, 9.6, 7.4, 3.6, LILAS[3]);
+    plush(image, [(x, y) => Math.max(ball(12, 15.6, 9.6, 6)(x, y), 13.4 - y)], PIERRE, { round: 7 });
+    image.rect(4, 13, 16, 1, PIERRE[4]);
+    plush(image, [ball(12, 11.4, 3.8, 3.8)], ['#b9a8cf', '#e2d8ee', '#fbf6ff', '#ffffff', '#ffffff'], { round: 4 });
+  },
+  // Bague
+  (image) => {
+    image.ellipse(12, 15.4, 6.6, 6, MIEL[1]).ellipse(12, 15, 6.2, 5.6, MIEL[3]);
+    const hole = new Raster(24, 24).ellipse(12, 15.6, 4, 3.7, '#ffffff');
+    for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) if (hole.opaque(x, y)) image.data[(y * 24 + x) * 4 + 3] = 0;
+    image.polygon([[7, 5], [10, 2], [14, 2], [17, 5], [12, 11]], (x, y) => TURQUOISE[y < 5 ? (x < 11 ? 4 : 3) : x < 12 ? 2 : 1]);
+  },
+  // Pièce ancienne
+  (image) => {
+    image.ellipse(12, 12.6, 9, 9, MIEL[1]).ellipse(11.4, 12, 7.8, 7.8, MIEL[2]).ellipse(12, 12.6, 6, 6, MIEL[3]);
+    stamp(image, 8, 9, ['..o..o..', '.oooooo.', 'oo.oo.oo', '.oooooo.', '..o..o..', '..oooo..'], { o: MIEL[0] });
+  },
+  // Bouteille à la mer
+  (image) => {
+    plush(image, [limb([7, 17], [11, 13], [14.6, 9.4], [5, 5, 3.4]), limb([14.6, 9.4], [17, 7], [19, 5], [2.4, 2, 2])], TURQUOISE, { round: 6 });
+    image.polygon([[5, 16], [10, 10.6], [13.4, 13.6], [8, 19]], CREME[2]).line(7, 16, 11, 12, CREME[0]).line(8, 17, 12, 13, CREME[1]);
+    image.rect(18, 2, 4, 4, (x, y) => BOIS[x + y < 23 ? 3 : 1]);
+  },
+  // Boussole
+  (image) => {
+    image.rect(10, 1, 4, 3, MIEL[2]);
+    image.ellipse(12, 13, 9, 9, MIEL[1]).ellipse(11.6, 12.6, 8, 8, MIEL[3]).ellipse(12, 13, 6.2, 6.2, CREME[4]);
+    image.polygon([[15.6, 8.4], [13.4, 14.4], [10.6, 11.6]], FRAMBOISE[2]).polygon([[8.4, 17.6], [13.4, 14.4], [10.6, 11.6]], FER[1]);
+    image.set(12, 13, MIEL[0]);
+  },
+  // Clé
+  (image) => {
+    image.ellipse(8, 8, 5.6, 5.6, MIEL[2]).ellipse(7.6, 7.6, 4.6, 4.6, MIEL[3]);
+    const hole = new Raster(24, 24).ellipse(8, 8, 2.4, 2.4, '#ffffff');
+    for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) if (hole.opaque(x, y)) image.data[(y * 24 + x) * 4 + 3] = 0;
+    image.stroke([11.6, 11.6], [15, 15], [20, 20], 1.6, 1.6, MIEL[2]).line(12, 11, 20, 19, MIEL[4]);
+    image.stroke([17, 18], [16, 19], [14.6, 20.4], 1.3, 1.3, MIEL[1]).stroke([20, 20.4], [19, 21.4], [17.6, 22.4], 1.3, 1.3, MIEL[1]);
+  },
+  // Couronne
+  (image) => {
+    image.polygon([[3, 7], [7.6, 12], [12, 3.6], [16.4, 12], [21, 7], [19, 20], [5, 20]], (x, y) => MIEL[y > 17 ? 1 : x < 9 ? 4 : x < 15 ? 3 : 2]);
+    image.rect(5, 17, 14, 1, MIEL[4]);
+    for (const [x, y, ramp] of [[3, 6, FRAMBOISE], [12, 3, TURQUOISE], [21, 6, FRAMBOISE]]) image.ellipse(x, y, 1.8, 1.8, ramp[2]).set(x - 1, y - 1, ramp[4]);
+    image.ellipse(12, 15, 2, 2, FRAMBOISE[2]).set(11, 14, FRAMBOISE[4]);
+  },
+  // Rubis
+  (image) => {
+    image.polygon([[3, 9], [7.4, 4], [16.6, 4], [21, 9], [12, 21]], (x, y) => FRAMBOISE[y < 9 ? (x < 8 ? 3 : x < 16 ? 4 : 2) : x < 8.6 ? 3 : x < 15 ? 2 : 1]);
+    image.line(3, 9, 20, 9, FRAMBOISE[1]).line(8, 9, 12, 20, FRAMBOISE[1]).line(15, 9, 12, 20, FRAMBOISE[0]).line(8, 9, 10, 4, FRAMBOISE[2]).line(15, 9, 13, 4, FRAMBOISE[2]);
+  },
+];
+const digFinds = () => sheet(24, 24, FINDS.length, 1, (image, column) => {
+  const part = new Raster(24, 24);
+  FINDS[column](part);
+  image.blit(contour(part));
+});
+
+/** Coffre fermé, puis entrouvert, puis béant sur son or. */
+const digChest = () => sheet(56, 52, 3, 1, (image, column) => {
+  const lift = [0, 5, 14][column];
+  const wood = (x, y) => (y % 5 === 4 ? BOIS[1] : BOIS[x < 16 ? 3 : 2]);
+  const iron = (x) => MIEL[x % 4 === 0 ? 3 : 2];
+  const box = new Raster(56, 52);
+  box.rect(8, 32, 40, 17, wood).rect(8, 47, 40, 2, BOIS[0]);
+  for (const x of [8, 25, 43]) box.rect(x, 32, x === 25 ? 6 : 5, 17, (px) => iron(px - x));
+  box.rect(8, 31, 40, 2, MIEL[3]);
+  // Le couvercle bombé pivote vers l'arrière ; dessous, l'obscurité ou l'or.
+  if (column > 0) {
+    const inside = new Raster(56, 52);
+    inside.rect(9, 32 - lift, 38, lift, BOIS[0]);
+    if (column === 2) {
+      plush(inside, [ball(18, 31, 8, 6), ball(29, 28.6, 9, 7), ball(39, 31, 7, 5)], MIEL, { round: 5 });
+      for (const [x, y] of [[14, 28], [22, 26], [28, 24], [34, 26], [40, 28], [19, 30], [31, 29]]) inside.ellipse(x, y, 2.4, 1.8, MIEL[3]).set(x - 1, y - 1, MIEL[4]);
+      inside.polygon([[24, 25], [27, 22], [30, 25], [27, 29]], TURQUOISE[2]).set(26, 24, TURQUOISE[4]).ellipse(37, 25.4, 2.4, 2.4, '#fbf6ff');
+    }
+    image.blit(contour(inside));
+  }
+  image.blit(contour(box));
+  const lid = new Raster(56, 52);
+  const top = 32 - lift;
+  const height = column === 2 ? 9 : 14;
+  lid.fill(6, top - height, 50, top + 1, (x, y) => ((x - 28) / 22) ** 4 + ((y - top) / height) ** 2 <= 1 && y <= top, (x, y) => ((x > 7 && x < 13) || (x > 24 && x < 31) || (x > 42 && x < 48) ? MIEL[y < top - height * 0.55 ? 4 : 2] : BOIS[y < top - height * 0.6 ? 4 : y < top - height * 0.25 ? 3 : 2]));
+  lid.rect(6, top - 2, 44, 2, MIEL[3]);
+  image.blit(contour(lid));
+  if (column < 2) image.blit(contour(new Raster(56, 52).rect(24, 30 - Math.min(lift, 3), 8, 8, (x, y) => MIEL[y < 32 ? 4 : 2]).rect(27, 33, 2, 3, CACAO[0])));
+});
+
+/** Rocher de bord de mer : des bosses usées, des fissures, des algues au pied et, dans l'eau, un liseré d'écume. */
+function reef(width, height, lumps, { cracks = [], weeds = [], crust = [], foam = false, ramp = ROCHE } = {}) {
+  const image = new Raster(width, height);
+  const floor = (x, y) => y - (height - (foam ? 7 : 3)) - Math.sin(x * 0.7) * 0.8;
+  const cut = (part) => (x, y) => Math.max(part(x, y), floor(x, y));
+  plush(image, lumps.map(([x, y, rx, ry]) => cut(ball(x, y, rx, ry))), ramp, { round: 9, melt: 2 });
+  for (const [x, y, dx, dy] of cracks) image.line(x, y, x + dx, y + dy, ramp[1]).line(x + 1, y, x + dx + 1, y + dy, ramp[3]);
+  for (const [x, y] of crust) stamp(image, x, y, ['.w.', 'wdw', '.w.'], { w: ramp[4], d: ramp[1] });
+  for (const [x, y, length] of weeds) {
+    for (let i = 0; i < length; i++) {
+      const sway = Math.round(Math.sin(i * 0.9 + x) * 1.2);
+      if (image.opaque(x + sway, y + i)) image.set(x + sway, y + i, HERBE[i % 3 ? 1 : 2]).set(x + sway + 1, y + i, HERBE[0]);
+    }
+    stamp(image, x - 1, y - 1, ['hhh', 'hHh'], { h: HERBE[2], H: HERBE[3] });
+  }
+  contour(image);
+  if (!foam) return image;
+  // L'écume borde le pied du rocher.
+  for (let x = 0; x < width; x++) {
+    let bottom = height - 1;
+    while (bottom > 0 && !image.opaque(x, bottom)) bottom--;
+    if (bottom <= 0) continue;
+    const rise = Math.round(Math.abs(Math.sin(x * 0.45)) * 2);
+    for (let y = bottom - rise; y <= bottom + 1; y++) image.set(x, y, y > bottom - 1 ? '#ffffff' : '#d7f3f5');
+  }
+  return image;
+}
+
+const bigRock = (foam) => reef(66, foam ? 56 : 52, [[24, 30, 19, 21], [44, 36, 18, 17], [33, 22, 13, 15], [11, 40, 9, 9]], {
+  foam, cracks: [[26, 14, 3, 9], [29, 23, -4, 8], [46, 24, 4, 10], [15, 32, 2, 8]], weeds: [[8, 37, 9], [21, 40, 8], [38, 42, 8], [54, 36, 11]], crust: [[33, 31], [37, 34], [19, 24], [49, 38]],
+});
+const flatRock = (foam) => reef(52, foam ? 36 : 32, [[18, 19, 15, 11], [35, 21, 14, 9], [27, 14, 10, 8]], { foam, cracks: [[22, 12, 3, 7], [37, 16, 3, 6]], weeds: [[9, 21, 7], [30, 23, 6], [44, 20, 7]], crust: [[17, 17], [32, 18]] });
+const smallRock = (foam) => reef(30, foam ? 26 : 22, [[12, 13, 10, 8.4], [20, 15, 7.6, 6]], { foam, cracks: [[13, 8, 2, 6]], weeds: [[7, 14, 5], [22, 14, 5]], crust: [[15, 13]] });
+
+/** Tronc rejeté par la mer, lisse et blanchi, ses branches cassées en l'air. */
+function driftwood() {
+  const image = new Raster(60, 30);
+  plush(image, [limb([5, 23], [26, 20], [53, 23], [3.4, 6, 5.2, 4]), limb([17, 20], [15, 12], [9, 7], [3, 2.2, 1.4]), limb([36, 19], [41, 11], [50, 7], [3.4, 2.4, 1.3]), limb([43, 13], [44, 8], [42, 4], [1.8, 1.4, 1])], FLOTTE, { round: 6, melt: 3 });
+  for (const [x, y, length] of [[14, 20, 12], [22, 24, 14], [32, 20, 11], [40, 25, 8], [10, 24, 7]]) image.line(x, y, x + length, y, FLOTTE[1]);
+  image.ellipse(53, 23, 2.6, 3.4, FLOTTE[4]).ellipse(53, 23, 1.2, 1.8, FLOTTE[2]);
+  return contour(image);
+}
+
+/** Touffe d'oyats : des lames fines et souples, quelques épis. */
+function oyat(ramp = OYAT) {
+  const image = new Raster(38, 34);
+  const blades = [[-17, 14, 0], [-14, 6, 1], [16, 10, 0], [13, 3, 1], [-9, 1, 1], [8, 0, 2], [-16, 19, 2], [17, 17, 1], [-5, 3, 2], [4, -1, 3], [-12, 11, 3], [11, 8, 2], [-1, 4, 2], [-7, 9, 4], [7, 7, 3], [2, 9, 4]];
+  for (const [dx, y, tone] of blades) image.stroke([19 + dx * 0.24, 32], [19 + dx * 0.3, 15 + y * 0.2], [19 + dx, Math.max(1, y + 3)], 1.05, 0.5, ramp[tone]);
+  for (const [x, y] of [[10, 3], [22, 1], [31, 6]]) image.stroke([x, y + 6], [x, y + 3], [x + 0.6, y], 1.3, 0.8, SABLE[1]);
+  return contour(image);
+}
+
+/** Mare laissée par la marée : un œil d'eau claire cerné de pierres, une étoile de mer au fond. */
+function tidePool() {
+  const image = new Raster(68, 40);
+  image.ellipse(34, 21, 31, 16, SABLE[1]).ellipse(34, 21.4, 28, 13.6, LAGON[1]).ellipse(35, 23, 25, 11, LAGON[2]).ellipse(37, 25, 18, 7, LAGON[3]);
+  for (const [x, y, w] of [[16, 17, 9], [34, 14, 12], [44, 20, 7], [22, 26, 8]]) image.rect(x, y, w, 1, LAGON[4]);
+  image.blit(starfish(), 33, 21);
+  for (const [x, y] of [[21, 22], [48, 27]]) stamp(image, x, y, ['.g.g', 'gg.g', '.ggg', '..g.'], { g: HERBE[1] });
+  for (const [x, y, rx, ry] of [[6, 16, 6, 5], [13, 8, 6, 4.4], [25, 5.4, 5, 3.6], [45, 5.6, 6, 4], [57, 11, 6.4, 5], [62, 21, 5.4, 4.6], [56, 32, 6.6, 5], [41, 36, 5.4, 3.6], [21, 35.4, 6.4, 4], [8, 28, 6, 5]]) image.blit(contour(plush(new Raster(68, 40), [ball(x, y, rx, ry)], ROCHE, { round: 5 })));
+  return image;
+}
+
+function starfish(ramp = CORAIL) {
+  const image = new Raster(17, 16);
+  const arms = Array.from({ length: 5 }, (_, i) => -Math.PI / 2 + (i / 5) * TAU).map((angle) => limb([8.5, 8.4], [8.5 + Math.cos(angle) * 4, 8.4 + Math.sin(angle) * 4], [8.5 + Math.cos(angle) * 7, 8.4 + Math.sin(angle) * 6.6], [3, 2.2, 1]));
+  plush(image, arms, ramp, { round: 4 });
+  for (const [x, y] of [[8, 7], [8, 3], [12, 7], [5, 7], [6, 12], [11, 12]]) image.set(x, y, ramp[4]);
+  return contour(image);
+}
+
+/** Deux coquillages posés sur le sable. */
+function seashells() {
+  const image = new Raster(24, 15);
+  const fan = (cx, cy, r, ramp) => {
+    const part = new Raster(24, 15);
+    plush(part, [(x, y) => Math.max(ball(cx, cy, r, r * 0.9)(x, y), y - cy - r * 0.72 + Math.abs(x - cx) * 0.3)], ramp, { round: r });
+    for (const spread of [-0.7, -0.25, 0.25, 0.7]) part.line(cx, cy + r * 0.6, cx + spread * r * 1.05, cy - r * 0.6, ramp[1]);
+    image.blit(contour(part));
+  };
+  fan(8, 7.6, 5.6, BONBON);
+  fan(18, 9.6, 4, CREME);
+  return image;
+}
+
+/** Algues échouées. */
+function seaweed() {
+  const image = new Raster(26, 12);
+  for (const [x0, y0, cx, cy, x1, y1, tone] of [[2, 8, 8, 1, 14, 7, 0], [6, 10, 14, 4, 23, 8, 1], [4, 5, 10, 11, 18, 4, 1], [12, 9, 18, 3, 24, 4, 0], [9, 7, 12, 10, 20, 10, 2]]) image.stroke([x0, y0], [cx, cy], [x1, y1], 1.2, 0.7, SAPIN[tone]);
+  for (const [x, y] of [[6, 5], [12, 7], [18, 7], [15, 4]]) image.set(x, y, SAPIN[4]);
+  return image;
+}
+
+/** Serviette étalée, à larges rayures et à franges. */
+function towel(ramp = CORAIL) {
+  const image = new Raster(34, 48);
+  image.rect(3, 4, 28, 40, (x, y) => {
+    const fold = (x === 12 || x === 22) && y % 5 ? -1 : 0;
+    const band = Math.floor((y - 4) / 5) % 2;
+    return band ? ramp[clamp(2 + fold, 0, 4)] : CREME[clamp(3 + fold, 0, 4)];
+  });
+  for (let x = 4; x < 31; x += 2) image.set(x, 2, CREME[2]).set(x, 3, CREME[3]).set(x, 44, CREME[2]).set(x, 45, CREME[1]);
+  image.rect(3, 43, 28, 1, ramp[1]).rect(30, 5, 1, 38, ramp[1]);
+  return image;
+}
+
+/** Parasol planté dans le sable ; son ombre est celle du jeu. */
+function parasol(ramp = CORAIL) {
+  const image = new Raster(68, 70);
+  const pole = new Raster(68, 70).rect(33, 24, 3, 45, (x) => FLOTTE[[3, 2, 1][x - 33]]);
+  image.blit(contour(pole)).ellipse(34.5, 68, 5, 1.8, SABLE[1]);
+  const dome = new Raster(68, 70);
+  const inside = (x, y) => ((x - 34) / 31) ** 2 + ((y - 33) / 28) ** 2 <= 1 && y < 33 + Math.sin(((x - 34) / 31) * Math.PI * 3.5 + Math.PI / 2) * 2.6 - 1.4;
+  dome.fill(2, 4, 66, 37, inside, (x, y) => {
+    // Six quartiers : leur largeur suit la courbure de la toile.
+    const height = clamp((33 - y) / 28, 0, 1);
+    const spread = (x - 34) / (31 * Math.sqrt(Math.max(0.02, 1 - height * height)));
+    const slice = Math.floor(clamp((Math.asin(clamp(spread, -1, 1)) / Math.PI + 0.5) * 6, 0, 5.99));
+    const shade = (x - 34) / 31 * 0.9 + (y - 18) / 22;
+    const tone = clamp(Math.round(2.7 - shade * 1.3), 1, 4);
+    return slice % 2 ? CREME[tone] : ramp[tone];
+  });
+  dome.ellipse(34, 4.6, 2, 2, ramp[3]);
+  return image.blit(contour(dome));
+}
+
+/** Château de sable : trois tours crénelées, une porte et un petit drapeau. */
+function sandcastle() {
+  const image = new Raster(50, 44);
+  image.ellipse(25, 39, 23, 4, SABLE[1]).ellipse(25, 38, 20, 3, SABLE[2]);
+  const grain = (x, y) => (x * 7 + y * 11) % 13;
+  const tower = (x, y, width, height) => {
+    const part = new Raster(50, 44);
+    part.rect(x, y + 3, width, height - 3, (px, py) => SABLE[grain(px, py) === 0 ? 0 : px < x + width * 0.3 ? 3 : px > x + width * 0.74 ? 1 : 2]);
+    for (let i = 0; i < width; i += 4) part.rect(x + i, y, Math.min(3, width - i), 3, (px, py) => SABLE[py === y ? 4 : 3]);
+    part.rect(x - 1, y + 4, width + 2, 1, SABLE[1]);
+    image.blit(contour(part));
+  };
+  tower(18, 8, 15, 30);
+  tower(5, 20, 13, 18);
+  tower(33, 18, 12, 20);
+  tower(11, 27, 28, 12);
+  image.ellipse(25, 35, 3.6, 5, CACAO[1]).rect(21, 36, 8, 3, CACAO[1]);
+  for (const [x, y] of [[24, 17], [10, 27], [38, 25]]) image.rect(x, y, 2, 4, SABLE[0]);
+  image.rect(25, 0, 1, 9, FLOTTE[0]);
+  image.polygon([[26, 0], [34, 2.6], [26, 5.4]], (x, y) => CORAIL[y < 2 ? 3 : 2]);
+  return image;
+}
+
+/** L'hiver, il n'y a plus que de la neige pour bâtir : un bonhomme en bouée. */
+function snowman() {
+  const image = new Raster(50, 44);
+  image.ellipse(25, 40, 17, 3.4, NEIGE[2]);
+  image.stroke([13, 24], [9, 19], [6, 15], 1.3, 0.8, BOIS[1]).stroke([37, 24], [41, 20], [45, 18], 1.3, 0.8, BOIS[1]);
+  image.blit(contour(plush(new Raster(50, 44), [ball(25, 31, 12.6, 10.4), ball(25, 14.6, 8.8, 8.4)], ['#9db4cf', NEIGE[2], NEIGE[1], NEIGE[0], '#ffffff'], { round: 8, melt: 1 })));
+  // Bouée autour du ventre.
+  const ring = new Raster(50, 44);
+  ring.fill(10, 22, 40, 36, (x, y) => ((x - 25) / 14) ** 2 + ((y - 28) / 5) ** 2 <= 1 && !(((x - 25) / 11) ** 2 + ((y - 25.4) / 3) ** 2 <= 1), (x, y) => (Math.floor(x / 4) % 2 ? CORAIL[y > 29 ? 1 : 2] : CREME[y > 29 ? 2 : 4]));
+  image.blit(contour(ring));
+  for (const x of [22, 27]) image.rect(x, 12, 2, 2, CACAO[0]);
+  image.polygon([[25, 15], [33, 16.6], [25, 18]], (x, y) => CORAIL[y < 17 ? 2 : 1]);
+  return image;
+}
+
+/** Cabine de plage à rayures, juchée sur ses pilotis. */
+function cabin(ramp = CORAIL) {
+  const image = new Raster(56, 74);
+  for (const x of [9, 26, 43]) image.rect(x, 64, 4, 9, (px) => FLOTTE[px === x ? 2 : 1]);
+  image.rect(6, 27, 44, 39, (x, y) => {
+    const stripe = Math.floor((x - 6) / 4) % 2;
+    const shade = x > 44 || y < 31 ? -1 : 0;
+    return (x - 6) % 4 === 3 ? (stripe ? ramp[1] : CREME[1]) : stripe ? ramp[2 + shade] : CREME[3 + shade];
+  });
+  image.polygon([[6, 28], [28, 7], [50, 28]], (x, y) => ((x - 6) % 4 === 3 ? CREME[1] : Math.floor((x - 6) / 4) % 2 ? ramp[2] : CREME[3]));
+  // Porte à claire-voie et son hublot.
+  image.rect(20, 38, 16, 28, (x, y) => (x === 20 || x === 35 || y === 38 ? ramp[0] : y > 52 && y % 3 === 0 ? ramp[1] : ramp[3]));
+  image.ellipse(28, 46, 3.6, 3.6, CREME[4]).ellipse(28, 46, 2.4, 2.4, LAGON[1]).set(27, 45, LAGON[4]).rect(32, 54, 2, 2, SOLEIL[2]);
+  image.rect(4, 64, 48, 3, (x, y) => FLOTTE[[3, 2, 1][y - 64]]);
+  // Toit à deux pans et sa planche de rive.
+  for (const side of [-1, 1]) image.polygon([[28, 1], [28 + side * 27, 27], [28 + side * 23, 31], [28, 8]], (x, y) => (side < 0 ? ramp[y - Math.abs(x - 28) * 0.95 < 4 ? 4 : 3] : ramp[1]));
+  image.ellipse(28, 20, 3.2, 3.2, ramp[1]).ellipse(28, 20, 2, 2, CREME[4]);
+  return contour(image);
+}
+
+/** Barque tirée au sec, ses rames en travers. */
+function rowboat() {
+  const image = new Raster(92, 46);
+  const hull = (x) => 13 - Math.abs((x - 46) / 44) ** 2.4 * 10;
+  image.fill(3, 0, 89, 42, (x, y) => y > hull(x) + 5 && y < 41 - Math.abs((x - 46) / 44) ** 3 * 26, (x, y) => {
+    const row = Math.floor((y - hull(x)) / 6);
+    const edge = Math.floor(y - hull(x)) % 6 === 5;
+    const lean = x + (y - 20) * 0.8;
+    const tone = lean < 32 ? 3 : lean > 72 ? 1 : 2;
+    return row === 1 ? CREME[edge ? 1 : tone + 1] : edge ? CIEL[0] : CIEL[clamp(tone - 1, 0, 4)];
+  });
+  image.fill(4, 0, 88, 26, (x, y) => ((x - 46) / 41) ** 2 + ((y - hull(x) - 4) / 6.4) ** 2 <= 1, (x, y, u) => BOIS[u > 0.5 ? 0 : 1]);
+  for (const x of [26, 46, 64]) image.rect(x, 9, 7, 9, (px, py) => BOIS[py < 11 ? 4 : px === x + 6 ? 1 : 3]);
+  // Plat-bord : le liseré clair qui fait le tour.
+  for (let x = 3; x < 89; x++) for (const [dy, tone] of [[4, 4], [5, 3], [6, 1]]) image.set(x, Math.round(hull(x) + dy + 5 * Math.sqrt(Math.max(0, 1 - ((x - 46) / 43) ** 2))), CREME[tone]);
+  image.stroke([12, 4], [40, 12], [78, 16], 1.4, 1.4, BOIS[3]).ellipse(80, 16.6, 5.4, 2.4, BOIS[4]);
+  image.stroke([20, 15], [44, 12], [72, 3], 1.4, 1.4, BOIS[2]).ellipse(74, 2.8, 5, 2.2, BOIS[3]);
+  return new Raster(92, 46).ellipse(46, 41, 38, 4, SABLE[1]).blit(contour(image));
+}
+
+/** Chaise haute du maître nageur, sa bouée accrochée à l'échelle. */
+function lifeguardChair() {
+  const image = new Raster(48, 82);
+  const beam = (x0, y0, x1, y1, tone) => image.stroke([x0, y0], [(x0 + x1) / 2, (y0 + y1) / 2], [x1, y1], 1.8, 1.8, CREME[tone]);
+  beam(15, 34, 9, 78, 1);
+  beam(33, 34, 39, 78, 1);
+  image.rect(13, 12, 22, 24, (x, y) => (y % 6 === 5 ? CREME[1] : CREME[x > 30 ? 2 : 3]));
+  image.polygon([[8, 2], [40, 2], [44, 10], [4, 10]], (x, y) => (Math.floor((x - 4) / 6) % 2 ? CORAIL[y < 5 ? 3 : 2] : CREME[y < 5 ? 4 : 3]));
+  image.rect(7, 34, 34, 6, (x, y) => CREME[[4, 3, 3, 2, 1, 1][y - 34]]);
+  beam(11, 38, 5, 80, 3);
+  beam(37, 38, 43, 80, 3);
+  for (const [y, half] of [[50, 15], [60, 16.5], [70, 18]]) image.rect(24 - half, y, half * 2, 3, (x, py) => CREME[[4, 3, 1][py - y]]);
+  image.ellipse(24, 55, 8.6, 8.6, (x, y) => (Math.floor((Math.atan2(y - 54.5, x - 23.5) / TAU + 1) * 8) % 2 ? CORAIL[2] : CREME[4]));
+  const hole = new Raster(48, 82).ellipse(24, 55, 4.2, 4.2, '#ffffff');
+  for (let y = 48; y < 62; y++) for (let x = 16; x < 32; x++) if (hole.opaque(x, y)) image.data[(y * 48 + x) * 4 + 3] = 0;
+  return contour(image);
+}
+
+/** Balise flottante, un rond d'écume autour. */
+function buoy() {
+  const image = new Raster(26, 34);
+  image.ellipse(13, 29, 12, 3.6, '#ffffffaa').ellipse(13, 29.4, 9.6, 2.4, LAGON[1]);
+  const part = new Raster(26, 34);
+  plush(part, [(x, y) => Math.max(ball(13, 22, 8.4, 9)(x, y), y - 29)], dye(CORAIL, [(x, y) => Math.abs(y - 21.5) - 2.6, CREME]), { round: 8 });
+  part.rect(12, 6, 3, 8, (x) => FLOTTE[x === 12 ? 3 : 1]).polygon([[14, 2], [23, 5.4], [14, 9]], (x, y) => SOLEIL[y < 5 ? 3 : 2]);
+  return image.blit(contour(part));
+}
+
+/** Bouée gonflable : on s'y laisse flotter. */
+function swimRing(ramp = CORAIL) {
+  const image = new Raster(50, 28);
+  image.ellipse(25, 17, 24, 9.6, '#ffffff99').ellipse(25, 17, 22, 8.4, LAGON[1]);
+  const part = new Raster(50, 28);
+  part.fill(3, 3, 47, 24, (x, y) => ((x - 25) / 21) ** 2 + ((y - 13) / 9.4) ** 2 <= 1 && ((x - 25) / 10.4) ** 2 + ((y - 11.4) / 3.4) ** 2 > 1, (x, y, u, v) => {
+    const slice = Math.floor((Math.atan2(v, u) / TAU + 1) * 8) % 2;
+    const tone = clamp(Math.round(2.6 - v * 1.1 - u * 0.4), 1, 4);
+    return slice ? ramp[tone] : CREME[tone];
+  });
+  return image.blit(contour(part));
+}
+
+/** Seau et pelle oubliés. */
+function bucket(ramp = CIEL) {
+  const image = new Raster(28, 26);
+  image.polygon([[4, 9], [19, 9], [17, 24], [6, 24]], (x, y) => ramp[y < 12 ? 4 : x < 9 ? 3 : x > 15 ? 1 : 2]);
+  image.ellipse(11.5, 9, 7.6, 2.6, ramp[1]).ellipse(11.5, 8, 6, 2.4, SABLE[2]).ellipse(10, 7.4, 3, 1.2, SABLE[4]);
+  image.stroke([4, 9], [11.5, -4], [19, 9], 0.7, 0.7, CREME[3]);
+  image.stroke([25, 5], [23, 13], [22, 18], 1, 1, FLOTTE[2]);
+  image.ellipse(21.4, 20.6, 3, 4, (x, y) => SOLEIL[x < 21 ? 3 : 1]).rect(23, 3, 5, 2, SOLEIL[2]);
+  return contour(image);
+}
+
+/** Travée de caillebotis : des planches blanchies, ensablées sur les bords. */
+function boardwalk() {
+  const image = new Raster(52, 32);
+  for (let i = 0; i < 4; i++) {
+    const [left, right] = [[2, 50], [4, 49], [2, 48], [3, 50]][i];
+    image.rect(left, i * 8, right - left, 7, (x, y) => {
+      const row = y - i * 8;
+      return FLOTTE[row === 0 ? 4 : row === 6 ? 1 : (x * 5 + i * 17 + row * 3) % 23 === 0 ? 1 : (x + i * 9) % 31 < 9 && row === 3 ? 2 : 3];
+    });
+    image.rect(left, i * 8 + 7, right - left, 1, FLOTTE[0]);
+    for (const x of [9, 42]) image.rect(x, i * 8 + 3, 2, 2, FLOTTE[0]);
+  }
+  for (const [x, y, rx, ry] of [[3, 9, 5, 3], [49, 21, 6, 3], [47, 4, 4, 2.4], [5, 27, 4, 2.6]]) image.ellipse(x, y, rx, ry, SABLE[2]);
+  return image;
+}
+
 /** Sapin : quatre jupes de branches superposées, de la plus large à la pointe. */
 function pine() {
   const image = new Raster(64, 92);
@@ -2151,10 +2727,10 @@ const familySheet = (list) => sheet(48, 48, list.length, 1, (frame, column) => f
 // ── 3.13 Pistes de course ───────────────────────────────────────────────────
 
 /** Flaque de boue, longue : il faut sauter franchement. */
-function puddle() {
+function puddle(ramp = CACAO) {
   const image = new Raster(48, 14);
-  image.ellipse(24, 7.5, 22.5, 5.6, CACAO[1]).ellipse(24, 8, 20.5, 4.6, CACAO[2]);
-  [[12, 6, 8], [27, 9, 10], [22, 5, 5]].forEach(([x, y, width]) => image.rect(x, y, width, 1, CACAO[4]));
+  image.ellipse(24, 7.5, 22.5, 5.6, ramp[1]).ellipse(24, 8, 20.5, 4.6, ramp[2]);
+  [[12, 6, 8], [27, 9, 10], [22, 5, 5]].forEach(([x, y, width]) => image.rect(x, y, width, 1, ramp[4]));
   return contour(image);
 }
 
@@ -2590,6 +3166,35 @@ const IMAGES = {
   'environment/tree.png': [72, 88, tree],
   'environment/forest_ground_tile.png': [64, 64, forestGroundTile],
   'environment/pine.png': [64, 92, pine],
+  'environment/beach_sand_tile.png': [64, 64, sandTile],
+  'environment/beach_dune_tile.png': [64, 64, duneTile],
+  'environment/beach_sea_tile.png': [64, 64, seaTile],
+  'environment/palm.png': [116, 112, () => palm()],
+  'environment/palm_left.png': [116, 112, () => palm({ flip: true })],
+  'environment/beach_rock_big.png': [66, 52, () => bigRock(false)],
+  'environment/beach_rock_flat.png': [52, 32, () => flatRock(false)],
+  'environment/beach_rock_small.png': [30, 22, () => smallRock(false)],
+  'environment/sea_rock_big.png': [66, 56, () => bigRock(true)],
+  'environment/sea_rock_flat.png': [52, 36, () => flatRock(true)],
+  'environment/sea_rock_small.png': [30, 26, () => smallRock(true)],
+  'environment/driftwood.png': [60, 30, driftwood],
+  'environment/oyat.png': [38, 34, () => oyat()],
+  'environment/palm_dwarf.png': [92, 80, () => dwarfPalm()],
+  'environment/beach_track_tile.png': [64, 64, plankTile],
+  'environment/tide_pool.png': [68, 40, tidePool],
+  'environment/starfish.png': [17, 16, () => starfish()],
+  'environment/seashells.png': [24, 15, seashells],
+  'environment/seaweed.png': [26, 12, seaweed],
+  'environment/towel.png': [34, 48, () => towel()],
+  'environment/parasol.png': [68, 70, () => parasol()],
+  'environment/sandcastle.png': [50, 44, sandcastle],
+  'environment/beach_cabin.png': [56, 74, () => cabin()],
+  'environment/rowboat.png': [92, 46, rowboat],
+  'environment/lifeguard_chair.png': [48, 82, lifeguardChair],
+  'environment/buoy.png': [26, 34, buoy],
+  'environment/swim_ring.png': [50, 28, () => swimRing()],
+  'environment/bucket.png': [28, 26, () => bucket()],
+  'environment/boardwalk.png': [52, 32, boardwalk],
   'environment/log.png': [44, 24, log],
   'environment/great_tree.png': [208, 224, greatTree],
   'environment/vine_canopy.png': [136, 60, vineCanopy],
@@ -2600,7 +3205,8 @@ const IMAGES = {
   'environment/vine_web.png': [48, 48, vineWeb],
   'environment/vine_flower.png': [15, 15, vineFlower],
   'environment/vine_star.png': [21, 21, vineStar],
-  'environment/puddle.png': [48, 14, puddle],
+  'environment/puddle.png': [48, 14, () => puddle()],
+  'environment/beach_puddle.png': [48, 14, () => puddle(LAGON)],
   'environment/decor_flower.png': [16, 16, () => flowerPatch(OBJETS.flower)],
   'environment/bench.png': [40, 28, bench],
   'environment/lantern.png': [24, 44, lantern],
@@ -2668,6 +3274,27 @@ const IMAGES = {
     return image;
   }],
   'environment/seasons/forest_ground_winter.png': [64, 64, () => forestGroundTile(['#c2d1e2', '#cad7e6', '#d1ddea'], ['#e6eef6', '#a9bbd2', '#b4c3d6', '#a4b4ca'])],
+  'environment/seasons/beach_dune_autumn.png': [64, 64, () => duneTile(['#c2b06a', '#cbb873', '#d3c17e'], ['#eadb9c', '#a08c50', '#efddab'])],
+  'environment/seasons/beach_sand_winter.png': [64, 64, () => sandTile(['#e6dfd0', '#ede8dc', '#f4f1e9'], ['#ffffff', '#cfc6b6', '#e3cfc4'])],
+  'environment/seasons/beach_dune_winter.png': [64, 64, () => duneTile(['#cfdcd3', '#dbe6dd', '#e8f0ea'], ['#ffffff', '#a9bfb2', '#efe9dc'])],
+  'environment/seasons/beach_sea_winter.png': [64, 64, () => seaTile(['#3f86ad', '#468db4', '#4e95ba'], ['#83bcd4', '#33749a', '#cfe6ee'])],
+  'environment/seasons/palm_winter.png': [116, 112, () => snowed(palm(), 2)],
+  'environment/seasons/palm_left_winter.png': [116, 112, () => snowed(palm({ flip: true }), 2)],
+  'environment/seasons/palm_dwarf_winter.png': [92, 80, () => snowed(dwarfPalm(), 2)],
+  'environment/seasons/oyat_autumn.png': [38, 34, () => oyat(rampe('#8a7245 #b59650 #d8b968 #edd68f #faeec0'))],
+  'environment/seasons/oyat_winter.png': [38, 34, () => oyat(rampe('#7d9590 #a3b8b0 #c6d6cd #e4eee8 #ffffff'))],
+  'environment/seasons/beach_rock_big_winter.png': [66, 52, () => snowed(bigRock(false), 5)],
+  'environment/seasons/beach_rock_flat_winter.png': [52, 32, () => snowed(flatRock(false), 4)],
+  'environment/seasons/beach_rock_small_winter.png': [30, 22, () => snowed(smallRock(false), 3)],
+  'environment/seasons/sea_rock_big_winter.png': [66, 56, () => snowed(bigRock(true), 4)],
+  'environment/seasons/sea_rock_flat_winter.png': [52, 36, () => snowed(flatRock(true), 3)],
+  'environment/seasons/sea_rock_small_winter.png': [30, 26, () => snowed(smallRock(true), 2)],
+  'environment/seasons/driftwood_winter.png': [60, 30, () => snowed(driftwood(), 2)],
+  'environment/seasons/beach_cabin_winter.png': [56, 74, () => snowed(cabin(), 4)],
+  'environment/seasons/rowboat_winter.png': [92, 46, () => snowed(rowboat(), 2)],
+  'environment/seasons/lifeguard_chair_winter.png': [48, 82, () => snowed(lifeguardChair(), 2)],
+  'environment/seasons/parasol_winter.png': [68, 70, () => snowed(parasol(), 3)],
+  'environment/seasons/snowman.png': [50, 44, snowman],
   'environment/seasons/hay_bale_winter.png': [36, 28, () => snowed(hayBale(), 3)],
   'environment/seasons/planter_winter.png': [28, 30, () => snowed(planter(), 2)],
   'weather/raindrop.png': [4, 12, raindrop],
@@ -2684,6 +3311,13 @@ const IMAGES = {
   'items/food_berry.png': [16, 16, () => drawn(OBJETS.berry)],
   'items/basket.png': [40, 26, basket],
   'items/pinecone.png': [16, 18, pinecone],
+  'items/coconut.png': [16, 18, coconut],
+  'items/dig_shovel.png': [26, 52, digShovel],
+  'items/dig_hole.png': [36, 22, digHole],
+  'items/dig_flags.png': [88, 30, digFlags],
+  'items/dig_peg.png': [9, 17, digPeg],
+  'items/dig_finds.png': [24 * FINDS.length, 24, digFinds],
+  'items/dig_chest.png': [168, 52, digChest],
   'items/toy_ball.png': [16, 16, () => beachBall()],
   'items/play_ball.png': [560, 40, growingBall],
   'items/play_hand.png': [44, 52, playHand],
@@ -2840,6 +3474,23 @@ const SOUNDS = {
       low += (noise() * 2 - 1 - low) * (0.045 + 0.02 * Math.sin((TAU * t) / 5));
       soft += (low - soft) * 0.2;
       return soft * (1.5 + 0.9 * Math.sin((TAU * t) / 2.5));
+    });
+  },
+  // Ressac, en boucle : deux vagues gonflent, se brisent puis se retirent en pétillant.
+  'audio/waves.wav': () => {
+    const SECONDS = 8.4;
+    const noise = random(74);
+    let [low, soft, fizz] = [0, 0, 0];
+    return seamless(SECONDS, 0.8, (t) => {
+      const white = noise() * 2 - 1;
+      const [swell, foam] = [[1.5, 1], [5.9, 0.72]].reduce(([rise, fall], [breaks, force]) => {
+        const since = (((t - breaks) % SECONDS) + SECONDS) % SECONDS;
+        return [rise + force * (since > SECONDS - 2 ? Math.exp((since - SECONDS) / 0.6) : Math.exp(-since / 0.9)), fall + force * Math.min(1, since / 0.35) * Math.exp(-since / 1.7)];
+      }, [0, 0]);
+      low += (white - low) * (0.04 + 0.12 * swell);
+      soft += (low - soft) * 0.02;
+      fizz += (white - fizz) * 0.5;
+      return (low - soft) * (0.22 + 0.75 * swell) + (white - fizz) * 0.11 * foam;
     });
   },
   // Grondement lointain, sans claquement.

@@ -101,7 +101,8 @@ export class CentrePanel {
     bar.style.width = `${needed === null ? 100 : (gained / needed) * 100}%`;
     const { unlocks } = game.content.ranch;
     const features = FEATURES.map((feature) => ({ level: unlocks[feature] ?? 0, label: FEATURE_INFO[feature].label, isReady: true }));
-    const next = [...features, ...MILESTONES].filter((milestone) => milestone.level > level).sort((a, b) => a.level - b.level);
+    const places = game.content.biomes.flatMap(({ name, levels }) => levels.map(({ reputation }, i) => ({ level: reputation, label: i === 0 ? name : `${name} s’agrandit`, isReady: true })));
+    const next = [...places, ...features, ...MILESTONES].filter((milestone) => milestone.level > level).sort((a, b) => a.level - b.level);
     const upcoming = next.filter((milestone) => milestone.level === next[0]?.level);
     const goal = hasHouse ? expansionButton(game) : houseGoal(game, () => this.toggle(false));
     return [

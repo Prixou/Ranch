@@ -110,6 +110,8 @@ export interface ToyDef extends ItemDef {
 }
 
 export interface DecorDef extends ItemDef {
+  /** Étalé au sol (serviette, étoile de mer) : on marche dessus, et rien ne passe jamais derrière. */
+  isFlat: boolean;
   /** Emprise au sol infranchissable, mesurée depuis le pied du décor. */
   collider: { width: number; height: number } | null;
   /** Prix en baies ; `null` si l'objet ne se pose que depuis ranch_config.json. */
@@ -173,10 +175,10 @@ export type TileKind = (typeof TILE_KINDS)[number];
 export const EMOTES = ['heart', 'zzz', 'music', 'surprise'] as const;
 export type EmoteKind = (typeof EMOTES)[number];
 
-export const SOUND_IDS = ['pet', 'pickup', 'drop', 'eat', 'bell', 'evolve', 'hatch', 'rain', 'wind', 'thunder'] as const;
+export const SOUND_IDS = ['pet', 'pickup', 'drop', 'eat', 'bell', 'evolve', 'hatch', 'rain', 'wind', 'thunder', 'waves'] as const;
 export type SoundId = (typeof SOUND_IDS)[number];
 
-export type UiIcon = 'hand' | 'bell' | 'camera' | 'decor' | 'coin' | 'basket' | 'pinecone' | FamilySheet;
+export type UiIcon = 'hand' | 'bell' | 'camera' | 'decor' | 'coin' | 'basket' | FamilySheet;
 /** Planche de portraits de familles, une par train de vie. */
 export type FamilySheet = 'familyModest' | 'familyAverage' | 'familyWealthy' | 'familyPatron';
 
@@ -199,6 +201,8 @@ export interface DecorRow {
 /** Semis automatique et reproductible (forêt, fleurs…) dans une zone. */
 export interface DecorScatter extends Rect {
   item: string;
+  /** Sol où il pousse. */
+  on: 'ground' | 'path';
   spacing: number;
   jitter: number;
   density: number;
@@ -273,7 +277,7 @@ export interface EggsConfig {
 }
 
 /** Ce qui s'obtient en cours de partie. `company` : les liens entre pensionnaires remplissent leurs jauges ; `charm` : un Charme Chroma. */
-export const FEATURES = ['food', 'toy', 'decor', 'company', 'gifts', 'charm', 'pc'] as const;
+export const FEATURES = ['food', 'toy', 'shovel', 'decor', 'company', 'gifts', 'charm', 'pc'] as const;
 export type Feature = (typeof FEATURES)[number];
 
 export interface GiftsConfig {
@@ -352,6 +356,8 @@ export interface RanchConfig {
   tiles: TileKind[];
   tileFiles: Record<TileKind, string>;
   smoothEdges: boolean;
+  /** Largeur de la bande de mer où l'on a pied, en pixels ; 0 : l'eau est une mare où l'on n'entre pas. */
+  shallows: number;
   walkableZones: Area[];
   obstacles: Area[];
   decor: DecorPlacement[];
@@ -417,6 +423,25 @@ export interface BiomeLevel {
 }
 
 /** Lieu à explorer, hors du ranch. */
+/** Sentiers de la poursuite : chacun son nom selon le lieu. */
+export const TRAILS = ['wet', 'rocky', 'wild', 'plain'] as const;
+export type TrailId = (typeof TRAILS)[number];
+
+/** Décor des mini-jeux dans un lieu. */
+export interface Scenery {
+  /** Les mini-jeux sont dessinés pour la forêt : ici, tel décor y tient le rôle de tel autre (« pine » → « palm »). */
+  swap: Record<string, string>;
+  /** Où le sauvage que l'on poursuit se met à l'abri. */
+  refuge: string;
+  trails: Record<TrailId, string>;
+  /** Couleurs de la poussière que l'on soulève. */
+  dust: string[];
+  /** Les sols du lieu, avec sa piste de course. */
+  tileFiles: RanchConfig['tileFiles'];
+  /** Il y a la mer. */
+  isSeaside: boolean;
+}
+
 export interface BiomeDef {
   id: string;
   name: string;
@@ -424,12 +449,13 @@ export interface BiomeDef {
   levels: BiomeLevel[];
   species: BiomeSpecies[];
   attractions: AttractionDef[];
+  scenery: Scenery;
   /** Carte du lieu, au même format que celle du ranch. */
   place: RanchConfig;
 }
 
 /** Un lieu tel qu'il est à son niveau du moment : sa carte agrandie, et ceux qui y vivent déjà. */
-export interface Habitat extends Pick<BiomeDef, 'id' | 'name' | 'species' | 'attractions' | 'place'>, Pick<BiomeLevel, 'population'> {
+export interface Habitat extends Pick<BiomeDef, 'id' | 'name' | 'species' | 'attractions' | 'scenery' | 'place'>, Pick<BiomeLevel, 'population'> {
   level: number;
 }
 
@@ -450,7 +476,7 @@ export const QUALITIES = ['speed', 'power', 'technique', 'stamina', 'jump'] as c
 /** Qualités sportives, de 1 à 5. */
 export type Qualities = Record<(typeof QUALITIES)[number], number>;
 
-export const MINIGAMES = ['race', 'hide', 'berries', 'ball', 'vine'] as const;
+export const MINIGAMES = ['race', 'hide', 'berries', 'ball', 'treasure', 'vine'] as const;
 export type MinigameId = (typeof MINIGAMES)[number];
 
 export const MEDALS = ['bronze', 'silver', 'gold'] as const;

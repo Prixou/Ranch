@@ -1,9 +1,9 @@
 import { chance, clamp, pick, randomBetween } from '../core/math';
-import type { Character, FoodDef, ItemDef, Point, SpeciesDef } from '../core/types';
+import type { Character, FoodDef, ItemDef, Point, Scenery, SpeciesDef, TrailId } from '../core/types';
 import { decorOf, drawSignal, READY_TIME, type Minigame, type MinigameSetup, type Outcome } from './minigame';
 import { FACING } from './stage';
 
-/** Chemin à parcourir par le sauvage avant d'atteindre la forêt, où il s'échappe. */
+/** Chemin à parcourir par le sauvage avant d'être à l'abri (dans la forêt, par exemple). */
 const TRACK_LENGTH = 3900;
 const START_GAP = 150;
 const LANES = [0, 1, 2] as const;
@@ -45,19 +45,19 @@ const OBSTACLES = ['stone', 'log', 'bush', 'hay_bale', 'puddle'] as const;
 type ObstacleKind = (typeof OBSTACLES)[number];
 
 interface Trail {
+  id: TrailId;
   types: readonly string[];
-  label: string;
   /** Part de chaque obstacle, dans l'ordre d'OBSTACLES. */
   mix: readonly number[];
 }
 
 /** Le sauvage choisit un sentier à son goût. */
 const TRAILS: readonly Trail[] = [
-  { types: ['Eau', 'Poison', 'Glace'], label: 'Le sentier boueux', mix: [2, 2, 1, 0, 6] },
-  { types: ['Roche', 'Sol', 'Acier', 'Combat'], label: 'Le sentier des rochers', mix: [7, 1, 1, 0, 1] },
-  { types: ['Plante', 'Insecte', 'Fée'], label: 'Le sentier des sous-bois', mix: [1, 4, 5, 0, 1] },
+  { id: 'wet', types: ['Eau', 'Poison', 'Glace'], mix: [2, 2, 1, 0, 6] },
+  { id: 'rocky', types: ['Roche', 'Sol', 'Acier', 'Combat'], mix: [7, 1, 1, 0, 1] },
+  { id: 'wild', types: ['Plante', 'Insecte', 'Fée'], mix: [1, 4, 5, 0, 1] },
 ];
-const PLAIN_TRAIL: Trail = { types: [], label: 'Le grand sentier', mix: [2, 3, 1, 4, 2] };
+const PLAIN_TRAIL: Trail = { id: 'plain', types: [], mix: [2, 3, 1, 4, 2] };
 
 interface Style {
   label: string;
@@ -81,7 +81,7 @@ const STEADY: Style = { label: 'il garde une allure régulière', pace: () => 1,
 const trailOf = ({ types }: SpeciesDef): Trail => TRAILS.find((trail) => types.some((type) => trail.types.includes(type))) ?? PLAIN_TRAIL;
 
 /** Ce que ce sauvage-là réserve à son poursuivant. */
-export const describeChase = (species: SpeciesDef, character: Character): string => `${trailOf(species).label} : ${(STYLES[character] ?? STEADY).label}.`;
+export const describeChase = (species: SpeciesDef, character: Character, { trails }: Scenery): string => `${trails[trailOf(species).id]} : ${(STYLES[character] ?? STEADY).label}.`;
 
 interface Obstacle {
   kind: ObstacleKind;
@@ -183,7 +183,9 @@ export class Chase implements Minigame {
   }
 
   get score(): string {
-    return `Forêt à ${Math.max(0, Math.ceil((TRACK_LENGTH - this.wild.d) / 32))} m`;
+    // « la forêt » → « Forêt à 120 m »
+    const name = this.setup.scenery.refuge.split(' ').at(-1)!;
+    return `${name.charAt(0).toLocaleUpperCase('fr')}${name.slice(1)} à ${Math.max(0, Math.ceil((TRACK_LENGTH - this.wild.d) / 32))} m`;
   }
 
   private get gap(): number {
@@ -370,7 +372,7 @@ export class Chase implements Minigame {
   private finish(): void {
     const share = this.wild.d / TRACK_LENGTH;
     if (!this.leap?.isCatch) {
-      this.outcome = { medal: null, summary: 'Il a filé dans la forêt avant vous.' };
+      this.outcome = { medal: null, summary: `Il a atteint ${this.setup.scenery.refuge} avant vous.` };
       return;
     }
     const seconds = Math.round(this.endedAt! - READY_TIME);
@@ -395,7 +397,7 @@ export class Chase implements Minigame {
     // Tout ce qui tient debout se dessine du fond vers l'avant.
     const layers: { y: number; paint: () => void }[] = [];
     const stand = (y: number, paint: () => void): void => void layers.push({ y, paint });
-    this.plantForest(stand, camera, toY, middle);
+    this.plantTrees(stand, camera, toY, middle);
     for (const { def, lane, d } of this.treats) if (isVisible(d)) stand(toY(d), () => {
       stage.shadow(middle + laneX(lane), toY(d), 6);
       stage.item(def, middle + laneX(lane), toY(d) - 2 - Math.abs(Math.sin(this.time * 4 + d)) * 4);
@@ -419,7 +421,7 @@ export class Chase implements Minigame {
     this.drawProgress(decorOf(content, 'pine'));
   }
 
-  private plantForest(stand: (y: number, paint: () => void) => void, camera: number, toY: (d: number) => number, middle: number): void {
+  private plantTrees(stand: (y: number, paint: () => void) => void, camera: number, toY: (d: number) => number, middle: number): void {
     const { stage, content } = this.setup;
     const [tree, pine, bush] = ['tree', 'pine', 'bush'].map((id) => decorOf(content, id));
     const put = (def: ItemDef | undefined, x: number, d: number, radius: number): void => {
@@ -432,11 +434,16 @@ export class Chase implements Minigame {
     for (let i = first; toY(i * 48) > -10; i++) {
       for (const side of [-1, 1]) {
         const seed = Math.abs((i * 73 + side * 31) % 97);
-        for (let column = 0; column * 58 < middle; column++) put((seed + column) % 3 === 0 ? tree : pine, middle + side * (ROAD_WIDTH / 2 + 42 + column * 58 + ((seed * 7 + column * 13) % 18)), i * 48 + ((seed * 5 + column * 23) % 30), 18);
+        for (let column = 0; column * 58 < middle; column++) {
+          const def = (seed + column) % 3 === 0 ? tree : pine;
+          // Un arbre très large recule d'autant, pour ne pas couvrir le sentier.
+          const reach = 42 + Math.max(0, stage.widthOf(def) / 2 - 46);
+          put(def, middle + side * (ROAD_WIDTH / 2 + reach + column * 58 + ((seed * 7 + column * 13) % 18)), i * 48 + ((seed * 5 + column * 23) % 30), 18);
+        }
         if (seed % 4 === 0) put(bush, middle + side * (ROAD_WIDTH / 2 + 12), i * 48 + 20, 13);
       }
     }
-    // L'orée de la forêt : au-delà, le sauvage est à l'abri.
+    // Au bout du sentier, les arbres se resserrent : au-delà, le sauvage est à l'abri.
     for (let row = 0; row < 4; row++) for (let k = -2; k <= 2; k++) put((row + k) % 2 === 0 ? pine : tree, middle + k * 38 + (row % 2) * 19, TRACK_LENGTH + 46 + row * 34, 18);
   }
 
@@ -476,7 +483,7 @@ export class Chase implements Minigame {
     });
   }
 
-  /** En bas de l'écran : ce qui sépare encore le sauvage de la forêt, et vous de lui. */
+  /** En bas de l'écran : ce qui sépare encore le sauvage de son abri, et vous de lui. */
   private drawProgress(goal: ItemDef | undefined): void {
     const { stage } = this.setup;
     const [left, span, y] = [20, stage.width - 48, stage.height - 14];

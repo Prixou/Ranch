@@ -1,7 +1,7 @@
 import type { SpriteBank } from '../assets/bank';
 import type { LoadedImage } from '../assets/loader';
 import type { SpriteSheet } from '../assets/sheet';
-import type { AnimState, Direction, EmoteKind, ItemDef, RanchConfig, Rect, SpeciesDef } from '../core/types';
+import type { AnimState, Direction, EmoteKind, ItemDef, RanchConfig, Rect, SpeciesDef, TileKind } from '../core/types';
 import { proceduralLift } from './pose';
 
 /** Place minimale à montrer, en pixels de jeu : le zoom entier le plus grand qui la respecte est retenu. */
@@ -50,7 +50,7 @@ export class Stage {
   height = MIN_HEIGHT;
   private zoom = 1;
   private readonly context: CanvasRenderingContext2D;
-  private pattern: CanvasPattern | null = null;
+  private readonly patterns = new Map<TileKind, CanvasPattern>();
 
   constructor(
     readonly canvas: HTMLCanvasElement,
@@ -93,36 +93,54 @@ export class Stage {
   /** Herbe sur toute la scène, décalée de `left` pixels vers la gauche et de `down` vers le bas. */
   ground(left = 0, down = 0): void {
     const { context, width, height } = this;
-    const tile = this.sprites.tile('ground', this.tiles);
-    this.pattern ??= tile && context.createPattern(tile.bitmap, 'repeat');
-    const side = tile?.width ?? 1;
+    const { pattern, side } = this.tiling('ground');
     const shift = this.snap(((left % side) + side) % side);
-    const drop = this.snap(down % (tile?.height ?? 1));
+    const drop = this.snap(down % side);
     context.save();
     context.translate(-shift, drop);
-    context.fillStyle = this.pattern ?? '#73a76d';
+    context.fillStyle = pattern ?? '#73a76d';
     context.fillRect(0, -drop, width + shift + 1, height + 1);
     context.restore();
   }
 
+  /** Un autre sol, découpé selon une forme donnée à sa place à l'écran, et décalé de `left` pixels vers la gauche. */
+  carpet(kind: TileKind, shape: Path2D, left = 0): void {
+    const { context } = this;
+    const { pattern, side } = this.tiling(kind);
+    pattern?.setTransform(new DOMMatrix().translate(-this.snap(((left % side) + side) % side), 0));
+    context.fillStyle = pattern ?? '#3a9ccb';
+    context.fill(shape);
+    pattern?.setTransform(new DOMMatrix());
+  }
+
+  private tiling(kind: TileKind): { pattern: CanvasPattern | undefined; side: number } {
+    const tile = this.sprites.tile(kind, this.tiles);
+    let pattern = this.patterns.get(kind);
+    if (!pattern && tile) {
+      pattern = this.context.createPattern(tile.bitmap, 'repeat') ?? undefined;
+      if (pattern) this.patterns.set(kind, pattern);
+    }
+    return { pattern, side: tile?.width ?? 1 };
+  }
+
   /** Sentier de terre battue, de haut en bas de la scène, centré en `x`, qui défile vers le bas. */
   road(x: number, width: number, scroll: number): void {
-    const tile = this.sprites.tile('path', this.tiles);
-    if (!tile) return;
+    const { pattern, side } = this.tiling('path');
     const { context } = this;
-    const drop = this.snap(scroll % tile.height);
+    const drop = this.snap(scroll % side);
     context.save();
     context.translate(this.snap(x - width / 2), drop);
-    context.fillStyle = context.createPattern(tile.bitmap, 'repeat') ?? '#e6cb9d';
+    context.fillStyle = pattern ?? '#e6cb9d';
     context.fillRect(0, -drop, width, this.height + 1);
     context.fillStyle = 'rgb(90 60 50 / 28%)';
     for (const edge of [0, width - 2]) context.fillRect(edge, -drop, 2, this.height + 1);
     context.restore();
   }
 
-  fill(color: string, rect: Rect = { x: 0, y: 0, width: this.width + 1, height: this.height + 1 }): void {
+  fill(color: string, shape: Rect | Path2D = { x: 0, y: 0, width: this.width + 1, height: this.height + 1 }): void {
     this.context.fillStyle = color;
-    this.context.fillRect(rect.x, rect.y, rect.width, rect.height);
+    if (shape instanceof Path2D) this.context.fill(shape);
+    else this.context.fillRect(shape.x, shape.y, shape.width, shape.height);
   }
 
   shadow(x: number, y: number, radius: number): void {
@@ -180,6 +198,10 @@ export class Stage {
     const sheet = this.sprites.item(def);
     const frame = sheet.frameRect(cell, 'down');
     return this.stamp(sheet.image, { ...frame, height: Math.max(1, frame.height - Math.round(sink)) }, x, y, { ...placement, scale: def.scale * (placement.scale ?? 1) });
+  }
+
+  widthOf(def: ItemDef | undefined): number {
+    return def ? this.sprites.item(def).frameWidth * def.scale : 0;
   }
 
   image(image: LoadedImage | null, x: number, y: number, placement: Placement = {}): Rect {

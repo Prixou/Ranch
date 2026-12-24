@@ -1,5 +1,6 @@
 import { chance, clamp, lerp, pick, randomBetween } from '../core/math';
-import type { FoodDef, Point } from '../core/types';
+import type { FoodDef, ItemDef, Point } from '../core/types';
+import { plural } from '../core/text';
 import { decorOf, drawSignal, READY_TIME, type Minigame, type MinigameSetup, type Outcome } from './minigame';
 import { FACING, type Placement } from './stage';
 
@@ -27,10 +28,9 @@ const BOUNCE_GRAVITY = 420;
 const REST_TIME = 1;
 const LEAVES = ['#2f7d68', '#4a9f72', '#7cc484', '#b9e59f'];
 const SPARKLES = ['#ffe873', '#fffdf5', '#ffba52'];
-const DUST = ['#c9b98a', '#a9cf8a', '#8fbf7a'];
 
 interface Fruit {
-  /** `null` pour une pomme de pin. */
+  /** `null` pour une pomme de pin, ou ce qui en tient lieu ici. */
   berry: FoodDef | null;
   /** Écart avec le tronc du milieu. */
   x: number;
@@ -92,7 +92,12 @@ export class BerryCatch implements Minigame {
   private cones = 0;
   private cheer = 0;
 
-  constructor(private readonly setup: MinigameSetup) {}
+  /** Ce qu'il ne faut pas attraper : une pomme de pin, une noix de coco. */
+  private readonly cone: ItemDef | undefined;
+
+  constructor(private readonly setup: MinigameSetup) {
+    this.cone = decorOf(setup.content, 'pinecone');
+  }
 
   get hint(): string {
     return this.outcome ? '' : `Manche ${this.wave} sur ${WAVES}`;
@@ -145,6 +150,12 @@ export class BerryCatch implements Minigame {
     for (let i = 0; i < 16; i++) this.shed(randomBetween(-SPREAD, SPREAD), this.foot - randomBetween(60, 110));
   }
 
+  private describeCones(): string {
+    const name = (this.cone?.name ?? 'pomme de pin').toLocaleLowerCase('fr');
+    // « pommes de pin », mais « noix de coco »
+    return plural(this.cones, name, name.replace(/^\S*[^\sxsz](?=\s|$)/, '$&s'));
+  }
+
   private endWave(): void {
     this.isRaining = false;
     this.fruits = [];
@@ -155,7 +166,7 @@ export class BerryCatch implements Minigame {
     }
     const share = (this.caught - this.cones) / Math.max(1, this.berries);
     const medal = share >= 0.9 && this.cones === 0 ? 'gold' : share >= 0.75 ? 'silver' : share >= 0.55 ? 'bronze' : null;
-    this.outcome = { medal, berries: this.caught, summary: `${this.caught} baies sur ${this.berries}${this.cones > 0 ? ` · ${this.cones} pomme${this.cones > 1 ? 's' : ''} de pin` : ''}` };
+    this.outcome = { medal, berries: this.caught, summary: `${this.caught} baies sur ${this.berries}${this.cones > 0 ? ` · ${this.describeCones()}` : ''}` };
   }
 
   // ── Mouvement ──────────────────────────────────────────────────────────────
@@ -247,7 +258,7 @@ export class BerryCatch implements Minigame {
       fruit.state = 'bouncing';
       fruit.age = 0;
       if (fruit.vx === 0) fruit.vx = Math.sign(fruit.spin) * 16;
-      this.burst(DUST, fruit.x, this.groundY, 5);
+      this.burst(this.setup.scenery.dust, fruit.x, this.groundY, 5);
       this.setup.play('drop', 1.1, 0.3);
     }
     fruit.bounces++;
@@ -368,7 +379,7 @@ export class BerryCatch implements Minigame {
   private paint({ berry, x }: Fruit, y: number, placement: Placement): void {
     const { stage } = this.setup;
     if (berry) stage.item(berry, this.middle + x, y, placement);
-    else stage.image(stage.sprites.icon('pinecone'), this.middle + x, y, placement);
+    else stage.item(this.cone, this.middle + x, y, placement);
   }
 
   /** Fond du panier, baies ramassées, fruits qui tombent, puis l'osier de devant : tout entre dedans. */

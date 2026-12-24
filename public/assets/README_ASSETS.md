@@ -40,7 +40,7 @@ public/assets/
 │   ├── creatures.json        toutes les espèces
 │   ├── items.json            nourritures, jouets, décors
 │   ├── ranch_config.json     carte, zones, clôtures, jour et nuit, saisons, météo, sons
-│   └── biome_forest.json     la forêt : ses habitants et sa carte
+│   └── biome_forest, biome_beach .json   la forêt et la plage : leurs habitants et leur carte
 ├── creatures/
 │   └── <id_espece>/          un dossier par espèce, nommé comme son « id »
 │       ├── idle.png          obligatoire : au repos
@@ -53,6 +53,8 @@ public/assets/
 │   ├── ground_tile.png       herbe
 │   ├── forest_ground_tile.png  sous-bois
 │   ├── pine, log .png        sapin et tronc couché de la forêt
+│   ├── beach_*.png           plage : sable, dune, mer, planches, rochers, cabines
+│   ├── palm, parasol, towel, sandcastle… .png   et tout ce que l'on y trouve
 │   ├── path_tile.png         chemin (sert aussi de sable au bord de l'eau)
 │   ├── water_tile.png        eau
 │   ├── fence.png             un tronçon de clôture
@@ -71,7 +73,8 @@ public/assets/
 │   ├── food_berry.png        baie
 │   ├── toy_ball.png          ballon
 │   ├── basket.png            panier du mini-jeu des baies
-│   ├── pinecone.png          pomme de pin à éviter
+│   ├── pinecone, coconut .png   pomme de pin et noix de coco à éviter
+│   ├── dig_*.png             mini-jeu du trésor : pelle, trou, piquet, fanions (4 côte à côte), trouvailles (10), coffre (3)
 │   ├── egg.png               œuf
 │   ├── gift.png              paquet cadeau
 │   └── tool_bell.png         cloche (bouton de la barre d'outils)
@@ -94,7 +97,7 @@ public/assets/
     ├── bell.wav              cloche
     ├── evolve.wav            évolution
     ├── hatch.wav             éclosion d'un œuf
-    ├── rain.wav, wind.wav    sons de fond, joués en boucle
+    ├── rain, wind, waves .wav   sons de fond, joués en boucle : pluie, vent, mer
     └── thunder.wav           tonnerre
 ```
 
@@ -368,6 +371,7 @@ Les champs `mode`, `frameWidth`, `frameHeight`, `frameCount` et `fps` fonctionne
 
   | Champ | Rôle |
   | --- | --- |
+  | `flat` | `true` : posé à plat sur le sol (serviette, étoile de mer). Les créatures marchent dessus |
   | `cost` | Prix en baies. L'objet apparaît alors dans l'outil Décorer ; `0` = offert. Sans ce champ, il ne se place que depuis `ranch_config.json` |
   | `reputation` | Niveau de réputation à atteindre pour l'acheter (1 par défaut) |
   | `grid` | Aligne l'objet sur une grille, en pixels. Pratique pour des barrières jointives |
@@ -419,19 +423,20 @@ La carte se dessine au clavier, une lettre par case :
 | `map.cols`, `map.rows`, `map.tileSize` | Dimensions en cases, et taille d'une case en pixels (`32`). La carte ne dépasse pas 4096 pixels de côté |
 | `map.layout`, `map.legend` | Le plan, et la signification de chaque caractère |
 | `map.smoothEdges` | `true` : berges et chemins arrondis. `false` : cases bien carrées |
+| `map.shallows` | Bord de mer : largeur, en cases, où l'on a pied. L'eau devient une mer, avec sa pente douce et ses vagues. Absent, c'est une mare |
 | `map.tiles` | Les trois images de sol |
 | `walkableZones` | Les zones où les créatures se promènent. L'eau en est retirée automatiquement |
 | `obstacles` | Zones interdites supplémentaires, même invisibles |
 | `fences` | Rangées de clôture. Horizontale : `fromX`, `toX`, `y`, au pas de la largeur de votre image. Verticale : `x`, `fromY`, `toY`, un poteau par case |
 | `decor` | Objets posés un par un : `item`, `x`, `y` |
-| `scatter` | Semis d'objets dans une zone : `spacing` (écart), `jitter` (désordre), `density` (de 0 à 1), `seed` (change la répartition) |
+| `scatter` | Semis d'objets dans une zone : `spacing` (écart), `jitter` (désordre), `density` (de 0 à 1), `seed` (change la répartition), `on` (`ground` ou `path` : sur ce sol seulement) |
 | `spawn` | Où arrivent les créatures adoptées ou sorties du PC |
 | `view` | Le point que la caméra montre à l'ouverture ; les premiers pensionnaires s'installent autour |
 | `limits` | Gourmandises qu'une créature accepte par jour (`treatsPerDay`). Nombre maximal de créatures dans l'enclos, de nourritures et de jouets au sol, de décorations posées par le joueur (`decor`) et de photos dans l'album (`photos`) |
 | `expansions` | Les agrandissements à acheter, voir ci-dessous |
 | `visitors` | Les visiteurs sauvages, voir ci-dessous |
 | `evolution`, `eggs` | Les évolutions et les œufs, voir ci-dessous |
-| `unlocks` | Nouveautés absentes au début du jeu (`food`, `toy`, `decor`, `company`, `gifts`, `charm`) : niveau de réputation qui les donne, ou `null` |
+| `unlocks` | Nouveautés absentes au début du jeu (`food`, `toy`, `shovel`, `decor`, `company`, `gifts`, `charm`, `pc`) : niveau de réputation qui les donne, ou `null` |
 | `gifts` | Les cadeaux des créatures, voir ci-dessous |
 | `firstFriend` | L'espèce qui attend le joueur en forêt pendant le tutoriel ; elle doit vivre dans un biome |
 | `starters` | Les espèces présentes au début d'une nouvelle partie ; `[]` = aucune |
@@ -454,15 +459,26 @@ Le joueur les achète dans l'ordre de la liste. Chacun insère une bande de terr
 
 Le côté de la carte reste limité à 4096 pixels, agrandissements compris.
 
-### Les biomes : biome_forest.json
+### Les biomes : biome_forest.json, biome_beach.json
 
 | Champ | Rôle |
 | --- | --- |
 | `id`, `name` | Identifiant et nom affiché |
-| `reputation` | Niveau de réputation qui ouvre le lieu |
-| `population` | Pokémon présents en même temps |
-| `species` | Ses habitants : `id`, `rarity` (`common`, `uncommon`, `rare`, `legendary`) et `nightOnly` (`true` : la nuit seulement) |
+| `levels` | Les niveaux du lieu, du premier au dernier : `reputation` (niveau de réputation qui l'ouvre), `population` (Pokémon présents : `min` et `max` en arrivant, `limit` au plus) et `news` (l'annonce) |
+| `species` | Ses habitants : `id`, `rarity` (`common`, `uncommon`, `rare`, `legendary`), `nightOnly` (`true` : la nuit seulement) et `level` (niveau du lieu où il arrive) |
+| `attractions` | Les attractions : `game`, `host` (le Pokémon qui la tient), `level`, `x`, `y` |
+| `scenery` | Le décor des mini-jeux dans ce lieu, voir ci-dessous |
 | `place` | Sa carte, écrite comme celle du ranch : `map`, `walkableZones`, `decor`, `scatter`, `view`… |
+
+Les mini-jeux ont été dessinés pour la forêt ; `scenery` les habille autrement ailleurs. Tout y est facultatif :
+
+| Champ de `scenery` | Rôle |
+| --- | --- |
+| `swap` | Décorations à remplacer, par leur `id` : `"pine": "palm"` met des cocotiers à la place des sapins |
+| `track` | Image du sentier de la poursuite |
+| `refuge` | L'endroit où le Pokémon poursuivi se met à l'abri (« la palmeraie ») |
+| `trails` | Noms des quatre sentiers : `wet`, `rocky`, `wild`, `plain` |
+| `dust` | Couleurs de la poussière soulevée |
 
 La `rarity` d'un biome décide du nombre de mini-jeux à gagner, puis du don des familles. Les sons, les émotes et l'heure sont ceux du ranch.
 

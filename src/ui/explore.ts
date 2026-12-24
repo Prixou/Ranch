@@ -5,7 +5,7 @@ import { MINIGAME_INFO } from '../minigames/minigame';
 import { h } from './dom';
 
 /** Lieux annoncés, qui n'existent pas encore dans cette version. */
-const TO_COME = ['La plage', 'La montagne', 'La grotte et le Pokéathlon', 'La neige et les concours de beauté', 'Le volcan et les quêtes légendaires'];
+const TO_COME = ['La montagne', 'La grotte et le Pokéathlon', 'La neige et les concours de beauté', 'Le volcan et les quêtes légendaires'];
 
 /** Choix du biome où aller se promener. */
 export function chooseOuting(game: Game): void {

@@ -132,9 +132,10 @@
     "shinyBoost": 4
   },
   "unlocks": {
-    "_aide": "Nouveautés absentes au début du jeu : niveau de réputation (1 à 10) qui les donne, ou null pour les mettre de côté (c'est encore le cas de la plupart, comme des agrandissements ; niveaux prévus dans docs/PLAN.md). « toy » : la balle au ranch, et le jeu de la balle en forêt. « company » : la compagnie des autres remplit les jauges, et la cloche les réunit ; « charm » : un Charme Chroma, qui double les chances de shiny ; « pc » : le PC, prévu avec la maison (sans lui, un ranch plein n'accueille plus personne). Le bac à sable donne tout.",
+    "_aide": "Nouveautés absentes au début du jeu : niveau de réputation (1 à 10) qui les donne, ou null pour les mettre de côté (c'est encore le cas de la plupart, comme des agrandissements ; niveaux prévus dans docs/PLAN.md). « toy » : la balle au ranch, et le jeu de la balle avec les Pokémon joueurs. « shovel » : la pelle, et le jeu du trésor avec les curieux. « company » : la compagnie des autres remplit les jauges, et la cloche les réunit ; « charm » : un Charme Chroma, qui double les chances de shiny ; « pc » : le PC, prévu avec la maison (sans lui, un ranch plein n'accueille plus personne). Le bac à sable donne tout.",
     "food": null,
     "toy": 2,
+    "shovel": 3,
     "decor": null,
     "company": null,
     "gifts": null,
@@ -186,12 +187,12 @@
         "drift": { "file": "weather/firefly.png", "mode": "strip", "frameWidth": 9, "frameHeight": 9, "fps": 3, "count": 16, "fall": 2, "drift": 3, "sway": 26, "when": "night", "glows": true },
         "gust": { "file": "weather/green_leaf.png", "mode": "strip", "frameWidth": 8, "frameHeight": 8, "fps": 7, "count": 26, "fall": 36, "drift": -140, "sway": 18 } },
       { "id": "autumn", "name": "Automne", "message": "Les feuilles roussissent et s’envolent.", "types": ["Spectre", "Sol"],
-        "tiles": { "ground": "environment/seasons/ground_tile_autumn.png" }, "repaint": { "environment/forest_ground_tile.png": "environment/seasons/forest_ground_autumn.png" },
+        "tiles": { "ground": "environment/seasons/ground_tile_autumn.png" }, "repaint": { "environment/forest_ground_tile.png": "environment/seasons/forest_ground_autumn.png", "environment/beach_dune_tile.png": "environment/seasons/beach_dune_autumn.png" },
         "weather": { "clear": 32, "rain": 26, "wind": 26, "fog": 16 },
         "drift": { "file": "weather/leaf.png", "mode": "strip", "frameWidth": 8, "frameHeight": 8, "fps": 4, "count": 7, "fall": 22, "drift": -14, "sway": 16 },
         "gust": { "file": "weather/leaf.png", "mode": "strip", "frameWidth": 8, "frameHeight": 8, "fps": 7, "count": 48, "fall": 40, "drift": -140, "sway": 18 } },
       { "id": "winter", "name": "Hiver", "message": "La neige recouvre le ranch.", "types": ["Glace", "Acier"],
-        "tiles": { "ground": "environment/seasons/ground_tile_winter.png", "path": "environment/seasons/path_tile_winter.png", "water": "environment/seasons/water_tile_winter.png" }, "repaint": { "environment/forest_ground_tile.png": "environment/seasons/forest_ground_winter.png" },
+        "tiles": { "ground": "environment/seasons/ground_tile_winter.png", "path": "environment/seasons/path_tile_winter.png", "water": "environment/seasons/water_tile_winter.png" }, "repaint": { "environment/forest_ground_tile.png": "environment/seasons/forest_ground_winter.png", "environment/beach_sand_tile.png": "environment/seasons/beach_sand_winter.png", "environment/beach_dune_tile.png": "environment/seasons/beach_dune_winter.png", "environment/beach_sea_tile.png": "environment/seasons/beach_sea_winter.png" },
         "tints": [{ "hour": 0, "color": "#a6b2e6" }, { "hour": 5, "color": "#acb3e3" }, { "hour": 7, "color": "#f3d9e4" }, { "hour": 9, "color": "#ffffff" }, { "hour": 15.5, "color": "#ffffff" }, { "hour": 17.5, "color": "#fde6ea" }, { "hour": 19, "color": "#eecbdd" }, { "hour": 20.5, "color": "#bab4df" }, { "hour": 22, "color": "#a6b2e6" }],
         "weather": { "clear": 40, "snow": 46, "fog": 14 },
         "gust": { "file": "weather/snowflake.png", "mode": "strip", "frameWidth": 7, "frameHeight": 7, "fps": 0, "count": 80, "fall": 50, "drift": -120, "sway": 10 } }
@@ -221,8 +222,7 @@
     "camera": "ui/tool_camera.png",
     "decor": "ui/tool_decorate.png",
     "coin": "ui/coin.png",
-    "basket": "items/basket.png",
-    "pinecone": "items/pinecone.png"
+    "basket": "items/basket.png"
   },
   "emotes": {
     "heart": "ui/emote_heart.png",
@@ -240,6 +240,7 @@
     "hatch": "audio/hatch.wav",
     "rain": "audio/rain.wav",
     "wind": "audio/wind.wav",
-    "thunder": "audio/thunder.wav"
+    "thunder": "audio/thunder.wav",
+    "waves": "audio/waves.wav"
   }
 }

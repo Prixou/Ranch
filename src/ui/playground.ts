@@ -1,5 +1,6 @@
 import { CHARACTER_INFO, GAUGE_LABEL, newNature, QUALITY_LABEL, READY_LEVEL } from '../centre/nature';
-import type { Character, CreatureRecord, Medal, MinigameId, Rarity, SpeciesDef, WildRecord } from '../core/types';
+import type { BiomeDef, Character, CreatureRecord, Medal, MinigameId, Rarity, SpeciesDef, WildRecord } from '../core/types';
+import { dressed } from '../data/biomes';
 import { LURE_PRICE, type Game } from '../game';
 import { pick } from '../core/math';
 import { plural } from '../core/text';
@@ -46,7 +47,7 @@ export class Playground {
   /** Celui qui tient l'attraction où l'on se trouve ; `null` pendant une rencontre. */
   private host: Actor | null = null;
   /** Essai lancé depuis l'inspecteur : des Pokémon de passage, et rien ne compte. */
-  private trial: { wild: Player; friend: Player } | null = null;
+  private trial: { biome: BiomeDef; wild: Player; friend: Player } | null = null;
   private minigame: Minigame | null = null;
   private stage: Stage | null = null;
   /** Flèches tenues, la dernière en premier. */
@@ -188,7 +189,7 @@ export class Playground {
       h('div', { class: 'play__head' }, speciesPortrait(game, species, creature.variant, 96), h('div', {}, h('h2', {}, `${creature.variant ? '✨ ' : ''}${species.name}`), h('p', {}, `${capital(CHARACTER_INFO[creature.character].label)}, ${RARITY_LABEL[rarity]}`), hearts(creature.friendship), h('p', { class: 'play__small' }, needed === 1 ? 'Une victoire suffit pour devenir amis.' : `${needed} victoires pour devenir amis.`))),
       h('h3', {}, `Il propose : ${title.toLocaleLowerCase('fr')}`),
       h('p', {}, `${goal} `, this.helpButton(() => this.showIntro())),
-      friend && h('p', { class: 'play__small' }, describeChase(species, creature.character)),
+      friend && h('p', { class: 'play__small' }, describeChase(species, creature.character, game.outing.biome.scenery)),
       friend && this.friendPicker(),
       gameId !== this.favoriteOf(creature.character) && h('p', { class: 'play__small' }, 'Il aurait aimé être poursuivi : revenez avec un ami au ranch.'),
       best && h('p', { class: 'play__small' }, `Votre record : ${MEDAL_LABEL[best].toLocaleLowerCase('fr')}`),
@@ -267,16 +268,24 @@ export class Playground {
     if (this.game.outing || this.dialog.open) return;
     this.gameId = id;
     this.difficulty = 1;
-    this.trial = { wild: this.passerBy(), friend: this.passerBy() };
-    this.showTrial();
+    const { biomes } = this.game.content;
+    const biome = biomes.find((place) => place.id === MINIGAME_INFO[id].home) ?? biomes[0];
+    if (!biome) return;
+    this.settle(biome);
     this.dialog.showModal();
     this.focusMain();
   }
 
-  /** Un Pokémon de la forêt, le temps d'un essai. */
-  private passerBy(): Player {
-    const { biomes, species: all } = this.game.content;
-    const species = pick((biomes[0]?.species ?? []).flatMap(({ id }) => all.get(id) ?? [])) ?? [...all.values()][0]!;
+  /** L'essai se passe dans ce lieu, avec ceux qui y vivent. */
+  private settle(biome: BiomeDef): void {
+    this.trial = { biome, wild: this.passerBy(biome), friend: this.passerBy(biome) };
+    this.showTrial();
+  }
+
+  /** Un Pokémon de ce lieu, le temps d'un essai. */
+  private passerBy(biome: BiomeDef): Player {
+    const { species: all } = this.game.content;
+    const species = pick(biome.species.flatMap(({ id }) => all.get(id) ?? [])) ?? [...all.values()][0]!;
     return { species, record: { uid: 'essai', speciesId: species.id, nickname: species.name, variant: false, friendship: 0, treats: { day: 0, count: 0 }, energy: 1, ...newNature(), location: 'active', position: null, adoptedAt: 0 } };
   }
 
@@ -284,12 +293,14 @@ export class Playground {
     const { game, trial, gameId } = this;
     if (!trial) return;
     const { title, goal } = MINIGAME_INFO[gameId];
-    const levels = Object.entries(TRIAL_LEVELS).map(([label, level]) =>
-      h('button', { type: 'button', class: 'choice', attrs: { 'aria-pressed': String(level === this.difficulty) }, on: { click: () => { this.difficulty = level; this.showTrial(); } } }, label),
-    );
+    const choice = (label: string, isChosen: boolean, choose: () => void): HTMLElement => h('button', { type: 'button', class: 'choice', attrs: { 'aria-pressed': String(isChosen) }, on: { click: choose } }, label);
+    const levels = Object.entries(TRIAL_LEVELS).map(([label, level]) => choice(label, level === this.difficulty, () => { this.difficulty = level; this.showTrial(); }));
+    const places = game.content.biomes.map((biome) => choice(biome.name, biome === trial.biome, () => this.settle(biome)));
     this.showCard(
       h('div', { class: 'play__head' }, speciesPortrait(game, trial.wild.species, false, 96), h('div', {}, h('h2', {}, title), h('p', {}, `Un essai avec ${trial.wild.species.name}.`), h('p', { class: 'play__small' }, 'Rien ne compte : votre partie ne change pas.'))),
       h('p', {}, `${goal} `, this.helpButton(() => this.showTrial())),
+      // Une attraction ne se joue que chez elle.
+      !MINIGAME_INFO[gameId].attraction && h('div', { class: 'choices', attrs: { role: 'group', 'aria-label': 'Lieu' } }, ...places),
       h('div', { class: 'choices', attrs: { role: 'group', 'aria-label': 'Difficulté' } }, ...levels),
       h('div', { class: 'dialog__actions' }, button('Fermer', () => this.dialog.close()), this.playButton()),
     );
@@ -439,8 +450,8 @@ export class Playground {
   private async start(): Promise<void> {
     const { game, encounter, host, trial } = this;
     const creature = trial?.wild.record ?? encounter?.creature ?? host?.record;
-    const place = game.outing?.biome.place ?? (trial && game.content.biomes[0]?.place);
-    if (!creature || !place) return;
+    const scenery = (trial?.biome ?? game.outing?.biome)?.scenery;
+    if (!creature || !scenery) return;
     const wild: Player = { record: creature, species: game.speciesOf(creature) };
     const runner = MINIGAME_INFO[this.gameId].friend ? (trial?.friend.record ?? game.roster.find(this.friendUid)) : undefined;
     const friend: Player | null = runner ? { record: runner, species: game.speciesOf(runner) } : null;
@@ -459,9 +470,9 @@ export class Playground {
     this.steering = [];
     this.card.hidden = true;
     this.bar.hidden = this.canvas.hidden = false;
-    this.stage = new Stage(this.canvas, game.sprites, place.tileFiles);
+    this.stage = new Stage(this.canvas, game.sprites, scenery.tileFiles);
     this.stage.fit();
-    this.minigame = startMinigame(this.gameId, { stage: this.stage, content: game.content, wild, friend, difficulty: this.difficulty, play: (id, pitch = 1, volume = 1) => game.audio.play(id, { pitch, volume }) });
+    this.minigame = startMinigame(this.gameId, { stage: this.stage, content: dressed(game.content, scenery), scenery, wild, friend, difficulty: this.difficulty, play: (id, pitch = 1, volume = 1) => game.audio.play(id, { pitch, volume }) });
     // Le clavier doit répondre tout de suite, sans bouton sous la barre d'espace.
     this.canvas.focus();
   }

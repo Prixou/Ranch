@@ -9,9 +9,9 @@ export const wander: Behaviour = {
   enter(self, world) {
     self.mood = 'idle';
     self.mind.duration = randomBetween(0.85, 1.2);
-    for (let attempt = 0; attempt < 4; attempt++) {
+    for (let attempt = 0; attempt < 6; attempt++) {
       const target = world.terrain.randomWalkable(self, 50, 240);
-      if (target && setCourse(self, world, target)) return;
+      if (target && (attempt === 5 || world.isAtEase(self.species, target)) && setCourse(self, world, target)) return;
     }
   },
   update(self, _world, dt) {

@@ -1,6 +1,6 @@
 import type { SpriteBank } from '../assets/bank';
 import { lerp, seededRandom } from '../core/math';
-import type { Area, DecorDef, GameContent, Point } from '../core/types';
+import type { Area, DecorDef, DecorScatter, GameContent, Point } from '../core/types';
 import type { Diagnostics } from '../data/diagnostics';
 import { RANCH_FILE } from '../data/ranch';
 import { suggestion } from '../data/suggest';
@@ -54,7 +54,7 @@ export function placeDecor(content: GameContent, bank: SpriteBank, terrain: Terr
           x: Math.round(cell.x + lerp(-0.5, 0.5, dx) * area.spacing * area.jitter),
           y: Math.round(cell.y + lerp(-0.5, 0.5, dy) * area.spacing * area.jitter),
         };
-        if (luck < area.density && isMeadow(terrain, point) && !obstacles.some((zone) => covers(zone, point))) placed.push({ def, ...point });
+        if (luck < area.density && suits(terrain, area.on, point) && !obstacles.some((zone) => covers(zone, point))) placed.push({ def, ...point });
       }
     }
   }
@@ -68,7 +68,11 @@ export function colliders(decor: readonly DecorInstance[]): Area[] {
   );
 }
 
-const isMeadow = (terrain: Terrain, { x, y }: Point): boolean => terrain.coverage('water', x, y) < 0.2 && terrain.coverage('path', x, y) < 0.25;
+/** Un semis ne pousse que sur son sol, jamais dans l'eau ni à cheval sur un bord. */
+function suits(terrain: Terrain, on: DecorScatter['on'], { x, y }: Point): boolean {
+  const path = terrain.coverage('path', x, y);
+  return terrain.coverage('water', x, y) < 0.2 && (on === 'path' ? path > 0.6 : path < 0.25);
+}
 
 const covers = (zone: Area, { x, y }: Point): boolean =>
   x > zone.x - 6 && x < zone.x + zone.width + 6 && y > zone.y - 4 && y < zone.y + zone.height + 10;

@@ -1,4 +1,5 @@
 import type { SpriteBank } from '../assets/bank';
+import { clamp } from '../core/math';
 import type { SpriteSheet } from '../assets/sheet';
 import type { Point, Rect } from '../core/types';
 import type { Actor } from '../world/actor';
@@ -17,9 +18,20 @@ export interface PlacedSprite {
   box: Rect;
   flip: boolean;
   deformation: Deformation;
+  /** Ce qui trempe dans l'eau, en pixels à l'écran ; 0 au sec. */
+  sunk: number;
 }
 
-export function placeActor(actor: Actor, bank: SpriteBank, camera: Camera): PlacedSprite {
+/** Part du corps sous l'eau, là où l'on perd presque pied. */
+const MAX_SUNK = 0.42;
+/** Ce que l'on devine du corps sous la surface. */
+const UNDERWATER = 0.3;
+/** Creux de la ligne d'eau devant le corps, et largeur des bandes qui la dessinent, en pixels de l'image. */
+const WATERLINE_BULGE = 3;
+const STRIP = 2;
+
+/** `depth` : profondeur de l'eau à ses pieds, de 0 à 1 (voir Terrain.depthAt). */
+export function placeActor(actor: Actor, bank: SpriteBank, camera: Camera, depth = 0): PlacedSprite {
   const { species } = actor;
   const { sheet, motion, fallback } = bank.animation(species, actor.pose, actor.record.variant, actor.direction);
   const frame = sheet.frameAt(actor.poseTime);
@@ -33,6 +45,8 @@ export function placeActor(actor: Actor, bank: SpriteBank, camera: Camera): Plac
   const ground = camera.toScreen({ x: actor.x, y: actor.y - actor.z - deformation.lift });
   const foot = { x: Math.round(ground.x), y: Math.round(ground.y) };
   const offsetY = isPmd || (species.autoOffsetY && !sheet.isMissing) ? sheet.bottomMargin : species.offsetY;
+  const body = sheet.visibleArea.height * (isPmd ? 1 : species.scale);
+  const sunk = depth === 0 || actor.perch !== null ? 0 : Math.max(0, Math.round(depth * MAX_SUNK * body - actor.z - deformation.lift)) * camera.zoom;
   const isBackSprite = !isPmd && species.dex !== null && actor.direction === 'up' && !fallback;
   return {
     sheet,
@@ -45,6 +59,7 @@ export function placeActor(actor: Actor, bank: SpriteBank, camera: Camera): Plac
     // Les planches PMD (8 dir) et grid_4dir ont déjà chaque direction dessinée : jamais de miroir horizontal.
     flip: !isPmd && !isBackSprite && sheet.mode !== 'grid_4dir' && !sheet.isMissing && (actor.facing === 1) !== (species.facing === 'right'),
     deformation,
+    sunk,
   };
 }
 
@@ -64,7 +79,8 @@ export function drawActor(context: CanvasRenderingContext2D, actor: Actor, sprit
   }
   if (deformation.lean !== 0) context.rotate(deformation.lean * actor.facing);
   context.scale(flip ? -scaleX : scaleX, scaleY);
-  context.drawImage(sheet.image, source.x, source.y, source.width, source.height, box.x - foot.x, box.y - foot.y, box.width, box.height);
+  if (sprite.sunk > 0) drawWading(context, sprite);
+  else context.drawImage(sheet.image, source.x, source.y, source.width, source.height, box.x - foot.x, box.y - foot.y, box.width, box.height);
   if (actor.glow > 0 && !sheet.isMissing) {
     context.globalAlpha = actor.glow;
     context.drawImage(silhouette(sprite), 0, 0, source.width, source.height, box.x - foot.x, box.y - foot.y, box.width, box.height);
@@ -75,6 +91,28 @@ export function drawActor(context: CanvasRenderingContext2D, actor: Actor, sprit
     drawShinySparkles(context, actor, sprite, time);
   }
   if (sheet.isMissing) drawMissingLabel(context, sheet.path, box);
+}
+
+/** Dans l'eau : le bas du corps se devine sous la surface, qui épouse sa rondeur. L'origine du contexte est au point de contact. */
+function drawWading(context: CanvasRenderingContext2D, { sheet, source, foot, box, sunk }: PlacedSprite): void {
+  const scale = box.height / source.height;
+  const [left, top] = [box.x - foot.x, box.y - foot.y + sunk];
+  const { x, width } = sheet.visibleArea;
+  for (let column = x; column < x + width; column += STRIP) {
+    const u = (column + STRIP / 2 - x - width / 2) / (width / 2);
+    // Ligne de l'image où affleure la surface.
+    const line = clamp(Math.round(-top / scale + WATERLINE_BULGE * Math.sqrt(Math.max(0, 1 - u * u)) - 1), 0, source.height);
+    const piece = (from: number, to: number): void => {
+      if (to > from) context.drawImage(sheet.image, source.x + column, source.y + from, STRIP, to - from, left + column * scale, top + from * scale, STRIP * scale, (to - from) * scale);
+    };
+    piece(0, line);
+    context.globalAlpha = UNDERWATER;
+    piece(line, source.height);
+    context.globalAlpha = 0.8;
+    context.fillStyle = '#ffffff';
+    if (Math.abs(u) < 0.9) context.fillRect(left + column * scale, top + line * scale, STRIP * scale, Math.max(1, Math.round(scale)));
+    context.globalAlpha = 1;
+  }
 }
 
 const GLOW_COLOR = '#fffbe8';

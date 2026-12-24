@@ -468,7 +468,7 @@ export class SpriteBank {
   private allPaths(): Set<string> {
     const { species, ranch, biomes } = this.content;
     const paths = new Set<string>();
-    for (const { tileFiles } of [ranch, ...biomes.map(({ place }) => place)]) for (const kind of TILE_KINDS) paths.add(tileFiles[kind]);
+    for (const { tileFiles } of [ranch, ...biomes.flatMap(({ place, scenery }) => [place, scenery])]) for (const kind of TILE_KINDS) paths.add(tileFiles[kind]);
     for (const kind of EMOTES) if (ranch.emotes[kind]) paths.add(ranch.emotes[kind]);
     for (const path of Object.values(ranch.icons)) if (path) paths.add(path);
     for (const item of this.allItems()) for (const file of [item.sprite.file, ...Object.values(item.seasonal)]) paths.add(file);

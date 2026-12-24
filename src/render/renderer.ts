@@ -6,7 +6,7 @@ import { FOOD_BITES, type DecorInstance } from '../world/things';
 import type { World } from '../world/world';
 import { drawActor, drawMissingLabel, placeActor } from './actorSprite';
 import { Camera } from './camera';
-import { drawPrints } from './prints';
+import { drawPrints, drawTracks } from './prints';
 import { drawTarget } from './target';
 import { DebugOverlay, type InspectorView } from './debugOverlay';
 import { GroundLayer } from './ground';
@@ -113,10 +113,13 @@ export class Renderer {
 
     this.ground.draw(context, camera, world.time);
     const { layers } = world.sky;
+    this.drawFlatDecor();
     drawSplashes(context, camera, this.bank, world.time, layers);
-    drawPrints(context, camera, world.prints);
+    // Pendant un cache-cache, seules comptent les empreintes de celui que l'on cherche.
+    if (world.prints.length > 0) drawPrints(context, camera, world.prints, world.terrain);
+    else drawTracks(context, camera, world.tracks, world.time);
     const { hider } = world;
-    const placements = [...world.actors, ...world.hosts, ...(hider ? [hider] : [])].map((actor) => ({ actor, sprite: placeActor(actor, this.bank, camera) }));
+    const placements = [...world.actors, ...world.hosts, ...(hider ? [hider] : [])].map((actor) => ({ actor, sprite: placeActor(actor, this.bank, camera, world.terrain.depthAt(actor.x, actor.y)) }));
     this.drawShadows(view, placements);
     for (const drawable of this.sortedDrawables(placements)) drawable.draw();
     drawParticles(context, camera, this.bank, world.time, layers, false);
@@ -133,6 +136,16 @@ export class Renderer {
     if (view.inspector) this.overlay.draw(context, camera, world, this.bank, view.inspector);
   }
 
+  /** Ce qui est étalé sur le sol, sous les ombres et sous les pas. */
+  private drawFlatDecor(): void {
+    for (const { def, x, y } of this.world.decor) {
+      if (!def.isFlat) continue;
+      const sheet = this.bank.item(def);
+      const box = this.itemBox(sheet, def, x, y);
+      if (this.isOnScreen(box)) this.drawItem(sheet, box, this.world.time);
+    }
+  }
+
   private drawShadows(view: ViewState, placements: readonly { actor: World['actors'][number]; sprite: ReturnType<typeof placeActor> }[]): void {
     const { context, camera, shadows, world } = this;
     for (const { def, x, y } of world.decor) shadows.draw(context, camera, x, y, def.shadowRadius * def.scale);
@@ -140,6 +153,12 @@ export class Renderer {
     for (const { actor, sprite } of placements) {
       const shadowRadius = sprite.sheet.isPmd ? Math.max(8, Math.round(sprite.sheet.visibleArea.width * 0.44)) : actor.species.shadowRadius;
       if (actor.uid === view.selectedUid) shadows.drawRing(context, camera, actor.x, actor.y, shadowRadius + 5);
+      if (sprite.sunk > 0) {
+        // En mouvement, les ronds se succèdent plus vite.
+        const pace = actor.speed > 5 ? 1.5 : 0.6;
+        for (const delay of [0, 0.5]) shadows.drawRipple(context, camera, actor.x, actor.y + 1, shadowRadius, (world.time * pace + actor.phase + delay) % 1);
+        continue;
+      }
       shadows.draw(context, camera, actor.x, actor.y, shadowRadius, actor.z + sprite.deformation.lift);
     }
   }
@@ -151,6 +170,7 @@ export class Renderer {
 
     for (const decor of world.decor) {
       const { def, x, y } = decor;
+      if (def.isFlat) continue;
       const sheet = bank.item(def);
       const box = this.itemBox(sheet, def, x, y);
       if (!this.isOnScreen(box)) continue;

@@ -4,7 +4,7 @@ import { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { chance, createUid, distance, randomBetween } from '../core/math';
 import { CHARACTERS, RARITIES } from '../core/types';
-import type { AttractionDef, BiomeSpecies, CreatureRecord, GameContent, Habitat, Medal, MinigameId, Point, Rarity, WildGroup, WildRecord } from '../core/types';
+import type { AttractionDef, BiomeSpecies, CreatureRecord, GameContent, Habitat, Medal, MinigameId, Point, Rarity, SpeciesDef, WildGroup, WildRecord } from '../core/types';
 import { contentOf } from '../data/biomes';
 import type { Diagnostics } from '../data/diagnostics';
 import { CLEAN_VIEW, Renderer } from '../render/renderer';
@@ -291,7 +291,7 @@ export class Outing {
       energy: randomBetween(0.5, 1),
       ...newNature(),
       location: 'active',
-      position: this.freeSpot(isHidden),
+      position: this.freeSpot(species, isHidden),
       adoptedAt: Date.now(),
       ...traits,
     };
@@ -303,7 +303,7 @@ export class Outing {
   private show(creature: CreatureRecord): void {
     const species = this.content.species.get(creature.speciesId);
     if (species) void this.sprites.whenReady(species, creature.variant);
-    creature.position ??= this.freeSpot(false);
+    if (species) creature.position ??= this.freeSpot(species, false);
     this.world.addActor(creature);
   }
 
@@ -318,14 +318,14 @@ export class Outing {
   }
 
   /** Endroit libre, à l'écart des autres ; `isHidden` : hors de la vue du joueur, pour ne pas surgir sous ses yeux. */
-  private freeSpot(isHidden: boolean): Point {
+  private freeSpot(species: SpeciesDef, isHidden: boolean): Point {
     const { terrain, actors } = this.world;
     const center = { x: terrain.width / 2, y: terrain.height / 2 };
     const view = this.renderer.camera.visibleArea();
     let fallback: Point | null = null;
     for (let attempt = 0; attempt < 60; attempt++) {
       const point = terrain.randomWalkable(center, 0, Math.max(terrain.width, terrain.height) / 2);
-      if (!point) continue;
+      if (!point || !this.world.isAtEase(species, point)) continue;
       fallback ??= point;
       if (actors.some((actor) => distance(actor, point) < ELBOW_ROOM)) continue;
       const isInView = point.x > view.x && point.x < view.x + view.width && point.y > view.y && point.y < view.y + view.height + 40;
