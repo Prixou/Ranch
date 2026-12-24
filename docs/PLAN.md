@@ -31,6 +31,8 @@ Le ranch est **familial**, et le joueur le reprend. Un **tutoriel** l'emmène au
 
 Le bronze suffit. L'or rapporte quelques pièces. Une défaite rapproche quand même un peu.
 
+**Espèces bien connues** : le Pokédex compte les amis sauvages de chaque espèce. Après 5 amis de la même espèce, le joueur peut tendre **une baie** au lieu de jouer, quelle que soit sa rareté (sauf légendaire). Jouer reste possible, pour les médailles et les baies. Réglages : `FAMILIAR_AFTER` et `LURE_PRICE`.
+
 Le **caractère** appartient à chaque Pokémon, pas à son espèce. Il choisit le mini-jeu et compte pour l'adoption.
 
 | Caractère | Mini-jeu prévu | En version 1 |

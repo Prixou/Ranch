@@ -145,7 +145,9 @@ function readRecord(entry: JsonObject): CreatureRecord | null {
 
 function readPokedex(value: unknown): PokedexRecord {
   const ids = (list: unknown): string[] => (Array.isArray(list) ? list.filter((id): id is string => typeof id === 'string') : []);
-  return isObject(value) ? { seen: ids(value.seen), met: ids(value.met) } : { seen: [], met: [] };
+  if (!isObject(value)) return { seen: [], met: [], befriended: null };
+  const befriended = isObject(value.befriended) ? Object.fromEntries(Object.entries(value.befriended).map(([id, count]) => [id, Math.floor(number(count, 0, 0, 1e6))])) : null;
+  return { seen: ids(value.seen), met: ids(value.met), befriended };
 }
 
 /** Les visiteurs ne font que passer : une fiche abîmée est simplement oubliée. */

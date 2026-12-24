@@ -26,6 +26,8 @@ import type { Egg } from './world/things';
 import { World } from './world/world';
 
 const AUTOSAVE_INTERVAL_MS = 10_000;
+/** Baies à tendre à un sauvage d'une espèce bien connue pour qu'il vienne sans jouer. */
+export const LURE_PRICE = 1;
 /** Un visiteur apprivoisé commence sa vie au ranch avec un cœur. */
 const WELCOME_FRIENDSHIP = 20;
 /** Un petit né au ranch connaît déjà tout le monde. */
@@ -224,10 +226,23 @@ export class Game {
     if (this.tutorial === 'play') this.tutorial = 'home';
     if (hasRoom) this.world.addActor(record);
     const news = this.noteMeeting(record.speciesId);
+    const isNowFamiliar = this.pokedex.befriend(record.speciesId);
     this.events.emit('rosterChanged', undefined);
     this.toast(`${record.variant ? '✨ ' : ''}${record.nickname} ${hasRoom ? 'rejoint le ranch' : 'vous attend au PC (ranch complet)'} !${news}`, 'rare');
+    if (isNowFamiliar) this.toast(`Vous connaissez bien ${this.speciesOf(record).name} : la prochaine fois, une baie suffira.`, 'rare');
     this.save();
     return record;
+  }
+
+  /** Un sauvage d'une espèce bien connue suit celui qui lui tend une baie, sans jouer. */
+  canLure({ creature }: WildRecord): boolean {
+    return this.pokedex.isFamiliar(creature.speciesId) && this.outing?.rarityOf(creature.speciesId) !== 'legendary';
+  }
+
+  /** Tend une baie à un sauvage ; `null` si l'espèce est encore mal connue ou le panier vide. */
+  lureWild(encounter: WildRecord): CreatureRecord | null {
+    if (!this.canLure(encounter) || !this.spend(LURE_PRICE, 'Une baie à tendre')) return null;
+    return this.befriendWild(encounter);
   }
 
   // ── Centre d'adoption ──────────────────────────────────────────────────────
@@ -706,7 +721,9 @@ export class Game {
       this.world.clock.day = 1;
       this.roster.replaceAll(this.createStarters());
     }
-    this.pokedex.replaceAll(save?.pokedex ?? { seen: [], met: [] });
+    this.pokedex.replaceAll(save?.pokedex ?? { seen: [], met: [], befriended: {} });
+    // Une partie d'avant le décompte : ceux que l'on a encore, ou que l'on a confiés, en tiennent lieu.
+    if (save?.pokedex.befriended === null) for (const { speciesId } of [...this.roster.all, ...(save.centre?.album ?? [])]) this.pokedex.befriend(speciesId);
     for (const { speciesId } of this.roster.all) this.pokedex.meet(speciesId);
     // Une limite abaissée depuis (ou un fichier importé) ne doit pas surcharger l'enclos. Mais si un registre
     // est illisible, la limite n'est qu'une valeur par défaut : personne ne déménage à cause d'une faute de frappe.

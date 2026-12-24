@@ -1,15 +1,17 @@
 import { CHARACTER_INFO, QUALITY_LABEL } from '../centre/nature';
-import type { CreatureRecord, Medal, MinigameId, Rarity, WildRecord } from '../core/types';
-import type { Game } from '../game';
+import type { CreatureRecord, Medal, MinigameId, Rarity, SpeciesDef, WildRecord } from '../core/types';
+import { LURE_PRICE, type Game } from '../game';
 import { plural } from '../core/text';
 import { startMinigame } from '../minigames/catalogue';
 import { MEDAL_LABEL, MINIGAME_INFO, type Minigame, type Outcome } from '../minigames/minigame';
 import { describeChase } from '../minigames/chase';
 import { Stage } from '../minigames/stage';
 import { FULL_TRUST, WINS_NEEDED } from '../outing/outing';
+import { FAMILIAR_AFTER } from '../save/pokedex';
+import { berries } from './basket';
 import { button, h, setText } from './dom';
 import { hearts } from './hearts';
-import { speciesPortrait } from './images';
+import { sheetIcon, speciesPortrait } from './images';
 
 const RARITY_LABEL: Record<Rarity, string> = { common: 'courant', uncommon: 'peu courant', rare: 'rare', legendary: 'légendaire' };
 /** Évite qu'une image lente ne fasse traverser un obstacle. */
@@ -152,8 +154,58 @@ export class Playground {
       needsFriend && this.friendPicker(runners),
       gameId !== CHARACTER_INFO[creature.character].game && h('p', { class: 'play__small' }, 'Il aurait aimé être poursuivi : revenez avec un ami au ranch.'),
       best && h('p', { class: 'play__small' }, `Votre record : ${MEDAL_LABEL[best].toLocaleLowerCase('fr')}`),
-      h('div', { class: 'dialog__actions' }, button('Plus tard', () => this.dialog.close()), play),
+      this.acquaintance(species),
+      h('div', { class: 'dialog__actions' }, button('Plus tard', () => this.dialog.close()), game.canLure(encounter) && this.lureButton(encounter), play),
     );
+  }
+
+  /** Ce que l'on sait de l'espèce : autant de points que d'amis, jusqu'à la connaître assez pour ne plus jouer. */
+  private acquaintance({ id, name }: SpeciesDef): HTMLElement {
+    const { pokedex, world } = this.game;
+    const count = pokedex.friendsOf(id);
+    const left = FAMILIAR_AFTER - count;
+    const news =
+      left > 0
+        ? `Encore ${plural(left, 'ami')} de cette espèce, et une baie suffira pour les suivants.`
+        : world.garden.berries < LURE_PRICE
+          ? `Vous connaissez bien ${name} : une baie suffirait, mais votre panier est vide.`
+          : `Vous connaissez bien ${name} : une baie suffit, sans jouer.`;
+    return h(
+      'div',
+      { class: `acquaintance${left > 0 ? '' : ' is-familiar'}` },
+      h('span', { class: 'acquaintance__pips', attrs: { role: 'img', 'aria-label': `${plural(count, 'ami')} de cette espèce` } }, ...Array.from({ length: FAMILIAR_AFTER }, (_, i) => h('span', { class: i < count ? 'is-on' : '' }))),
+      h('p', {}, news),
+    );
+  }
+
+  private lureButton(encounter: WildRecord): HTMLElement {
+    const { game } = this;
+    const lure = button('Tendre une baie', () => this.lure(encounter), 'button button--berry');
+    lure.prepend(berries(game, LURE_PRICE));
+    lure.disabled = game.world.garden.berries < LURE_PRICE;
+    return lure;
+  }
+
+  private lure(encounter: WildRecord): void {
+    const { game } = this;
+    const { creature } = encounter;
+    const species = game.speciesOf(creature);
+    const record = game.lureWild(encounter);
+    if (!record) return;
+    this.encounter = null;
+    game.audio.play('eat', { volume: 0.8 });
+    const [food] = game.content.items.foods;
+    this.showCard(
+      h('h2', {}, 'Il vous fait confiance'),
+      h('div', { class: 'lure' }, food && h('span', { class: 'lure__berry', attrs: { 'aria-hidden': 'true' } }, sheetIcon(game.sprites.item(food), 48)), speciesPortrait(game, species, creature.variant, 120)),
+      ...this.welcome(species, record),
+      h('div', { class: 'dialog__actions' }, button('Super !', () => this.dialog.close(), 'button button--primary')),
+    );
+  }
+
+  /** C'est un ami : où il vous attend. */
+  private welcome({ name }: SpeciesDef, { location }: CreatureRecord): HTMLElement[] {
+    return [h('h3', {}, `${name} est votre ami !`), h('p', {}, location === 'active' ? 'Il file au ranch, où il vous attendra.' : 'Le ranch est complet : il vous attend au PC.')];
   }
 
   /** Choix de l'ami du ranch qui courra. */
@@ -218,7 +270,7 @@ export class Playground {
 
   // ── Après ──────────────────────────────────────────────────────────────────
 
-  private finish({ medal, summary, berries = 0 }: Outcome): void {
+  private finish({ medal, summary, berries: picked = 0 }: Outcome): void {
     const { game, encounter } = this;
     this.minigame = null;
     if (!encounter || !game.outing) return;
@@ -226,8 +278,8 @@ export class Playground {
     const species = game.speciesOf(creature);
     game.outing.reward(encounter, medal);
     const reward = medal ? game.centre.award(this.gameId, medal, this.difficulty) : 0;
-    if (berries > 0) game.world.garden.receiveBerries(berries);
-    const loot = berries > 0 && h('p', { class: 'play__small' }, `+${plural(berries, 'baie')} au panier du ranch`);
+    if (picked > 0) game.world.garden.receiveBerries(picked);
+    const loot = picked > 0 && h('p', { class: 'play__small' }, `+${plural(picked, 'baie')} au panier du ranch`);
     const isFriend = creature.friendship >= FULL_TRUST;
     game.audio.play(medal ? 'evolve' : 'pet', { volume: 0.7 });
     if (isFriend) {
@@ -238,8 +290,7 @@ export class Playground {
         this.medal(medal),
         h('p', {}, summary),
         speciesPortrait(game, species, creature.variant, 120),
-        h('h3', {}, `${species.name} est votre ami !`),
-        h('p', {}, record.location === 'active' ? 'Il file au ranch, où il vous attendra.' : 'Le ranch est complet : il vous attend au PC.'),
+        ...this.welcome(species, record),
         loot,
         reward > 0 && h('p', { class: 'play__small' }, `+${reward} pièces pour la médaille d’or`),
         h('div', { class: 'dialog__actions' }, button(game.tutorial === 'home' ? 'Rentrer au ranch' : 'Super !', () => this.dialog.close(), 'button button--primary')),

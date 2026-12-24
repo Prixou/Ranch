@@ -25,7 +25,7 @@ export function chooseOuting(game: Game): void {
             'button',
             { type: 'button', class: 'biome', disabled: !game.isOpen(biome), on: { click: () => (dialog.close(), game.explore(biome)) } },
             h('strong', {}, biome.name),
-            h('span', {}, game.isOpen(biome) ? `${met(biome.species)} espèces accueillies sur ${biome.species.length}` : `Réputation de niveau ${biome.reputation}`),
+            h('span', {}, game.isOpen(biome) ? `${met(biome.species)} espèces accueillies sur ${biome.species.length}, ${biome.species.filter(({ id }) => game.pokedex.isFamiliar(id)).length} bien connues` : `Réputation de niveau ${biome.reputation}`),
           ),
         ),
       ),

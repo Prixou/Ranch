@@ -1,5 +1,7 @@
 import type { Rarity, SpeciesDef } from '../../core/types';
+import { plural } from '../../core/text';
 import type { Game } from '../../game';
+import { FAMILIAR_AFTER } from '../../save/pokedex';
 import type { Moment } from '../../world/visitors';
 import { button, h, setText } from '../dom';
 import { speciesPortrait } from '../images';
@@ -31,6 +33,7 @@ export class PokedexAdoption {
     { class: 'field pokedex__select', attrs: { 'aria-label': 'Filtrer par rencontre' } },
     h('option', { value: '' }, 'Tous'),
     h('option', { value: 'met' }, 'Accueillis'),
+    h('option', { value: 'familiar' }, 'Bien connus'),
     h('option', { value: 'seen' }, 'Vus'),
     h('option', { value: 'unknown' }, 'À découvrir'),
   );
@@ -116,7 +119,7 @@ export class PokedexAdoption {
     const totalDex = game.content.species.size;
     setText(
       this.summary,
-      `${filtered.length} résultat${filtered.length > 1 ? 's' : ''} · accueillis : ${game.pokedex.metCount}/${totalDex} · vus : ${game.pokedex.seenCount} · ✨ ${totalShinyOwned}`,
+      `${filtered.length} résultat${filtered.length > 1 ? 's' : ''} · accueillis : ${game.pokedex.metCount}/${totalDex} · vus : ${game.pokedex.seenCount} · amis sauvages : ${game.pokedex.friendCount} · ✨ ${totalShinyOwned}`,
     );
 
     const remaining = filtered.length - shown.length;
@@ -141,6 +144,7 @@ export class PokedexAdoption {
       if (type && !species.types.includes(type) && species.category !== type) continue;
       const { pokedex, settings } = this.game;
       if (status === 'met' && !pokedex.hasMet(species.id)) continue;
+      if (status === 'familiar' && !pokedex.isFamiliar(species.id)) continue;
       if (status === 'seen' && (pokedex.hasMet(species.id) || !pokedex.hasSeen(species.id))) continue;
       if (status === 'unknown' && pokedex.hasSeen(species.id)) continue;
       if (query) {
@@ -187,7 +191,10 @@ export class PokedexAdoption {
     if (!isKnown) return 'Pas encore rencontré';
     const shinyText = shiny > 0 ? ` · ✨ ${shiny}` : '';
     const presence = total > 0 ? `${total} au ranch${shinyText}` : isMet ? 'Déjà accueilli' : sandbox ? 'Nouveau' : 'Vu, pas encore accueilli';
-    return `${presence} · ${rarity(species.variantChance)}`;
+    const { pokedex } = this.game;
+    const count = pokedex.friendsOf(species.id);
+    const bond = count === 0 ? '' : pokedex.isFamiliar(species.id) ? ` · Bien connu (${plural(count, 'ami')})` : ` · Amis : ${count}/${FAMILIAR_AFTER}`;
+    return `${presence}${bond} · ${rarity(species.variantChance)}`;
   }
 
   /** Où et quand guetter l'espèce. */
