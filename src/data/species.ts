@@ -5,7 +5,7 @@ import { readSprite } from './sprites';
 import { suggestion } from './suggest';
 
 export const CREATURES_FILE = 'data/creatures.json';
-export const DEFAULT_SHINY_CHANCE = 1 / 128;
+export const DEFAULT_SHINY_CHANCE = 1 / 8192;
 
 const POKE_SPRITE_BASE = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon';
 const PMD_SPRITE_BASE = 'https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master/sprite';

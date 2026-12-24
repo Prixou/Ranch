@@ -73,7 +73,7 @@ Le tableau montre trois demandes, sans limite de temps, chacune remplaçable. Un
 | Aisée | 10 % | 22 % | 250 à 450 |
 | Mécène | 2 % | 8 % | 600 à 1 000 |
 
-Le don est multiplié par 1, 1,5 ou 2 selon les étoiles, et par 1, 2 ou 5 selon la rareté. Un shiny (1 chance sur 128) multiplie encore le don par 8 ; la réputation, elle, ne change pas. Le portrait et le message laissent deviner la famille, jamais le montant.
+Le don est multiplié par 1, 1,5 ou 2 selon les étoiles, et par 1, 2 ou 5 selon la rareté. Un shiny (1 chance sur 8192, que des objets amélioreront plus tard) multiplie encore le don par 8 ; la réputation, elle, ne change pas. Le portrait et le message laissent deviner la famille, jamais le montant.
 
 ### Réputation
 
