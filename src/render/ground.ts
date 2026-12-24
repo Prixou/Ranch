@@ -1,29 +1,20 @@
 import type { SpriteBank } from '../assets/bank';
-import { createCanvas, readPixels } from '../assets/pixels';
+import { createCanvas } from '../assets/pixels';
 import { lerp, valueNoise } from '../core/math';
-import type { RanchConfig, Rect, TileKind } from '../core/types';
+import type { RanchConfig, TileKind } from '../core/types';
 import type { Terrain } from '../world/terrain';
 import type { Camera } from './camera';
 import { seabedAt, Surf } from './surf';
+import { lookOf, paintLand } from './land';
+import { highGround, streamOf } from '../world/cliffs';
 
 /** Teintes unies placées sous les tuiles : on ne les voit que si l'une manque ou laisse passer le jour. */
 const PLAIN_COLORS: Record<TileKind, [number, number, number]> = { ground: [143, 190, 108], path: [217, 189, 134], water: [111, 179, 212] };
 
-/** Le sable de la berge (texture du chemin) commence à cette couverture d'eau. */
-const SAND_FROM = 0.36;
-/** Hauteur visible du talus qui borde le haut de la mare, en pixels du monde. */
-const BANK_HEIGHT = 5;
-const BANK_SHADOW = 3;
 /** Au bord de la mer, le sable reste humide jusqu'à cette distance de l'eau, en pixels. */
 const DAMP = 17;
 /** Côté minimal du fond répété autour de la carte : même une tuile minuscule se pose en peu de fois. */
 const BACKDROP_SIZE = 192;
-
-interface Texture {
-  width: number;
-  height: number;
-  data: Uint8ClampedArray;
-}
 
 /**
  * Sol du ranch, assemblé une seule fois à partir des trois tuiles PNG, un peu plus grand que la carte. Les contours arrondis,
@@ -51,7 +42,9 @@ export class GroundLayer {
     const ground = bank.tile('ground', terrain.tileFiles) ?? { width: 1, height: 1 };
     this.backdrop = tiled(bank, terrain.tileFiles, 'ground', repeated(ground.width), repeated(ground.height));
     // Le fond répété est opaque : c'est lui qui sert de modèle d'herbe à la carte.
-    this.surface = this.paintSurface(readPixels(this.backdrop, usefulPart(this.backdrop, terrain)), pathTexture(bank, terrain), clearWater(bank, terrain));
+    const look = lookOf(terrain.tileFiles.ground, bank.season);
+    this.surface = paintLand(terrain, look, highGround(terrain), (x, y) => this.noteWater(x, y), streamOf(terrain));
+    if (terrain.shore) this.paintShore(this.surface, look.dirt);
     this.waterPeriod = bank.tile('water', terrain.tileFiles) ?? { width: 1, height: 1 };
     this.water = tiled(bank, terrain.tileFiles, 'water', Math.max(1, this.wetRight - this.wetLeft + 1) + this.waterPeriod.width, Math.max(1, this.wetBottom - this.wetTop + 1) + this.waterPeriod.height);
     this.surf = terrain.shore && new Surf(terrain, terrain.shore);
@@ -86,68 +79,34 @@ export class GroundLayer {
     }
   }
 
-  /** `clear` : couleur de l'eau peu profonde, au bord de la mer. */
-  private paintSurface(ground: Texture, path: Texture, clear: readonly number[]): HTMLCanvasElement {
-    const { terrain } = this;
-    const { margin, shore } = terrain;
-    const [canvas, context] = createCanvas(terrain.width + margin * 2, terrain.height + margin * 2);
-    const image = context.createImageData(canvas.width, canvas.height);
-    const { data, width, height } = image;
-
-    const put = (index: number, texture: Texture, x: number, y: number, shade: number): void => {
-      const source = (wrap(y, texture.height) * texture.width + wrap(x, texture.width)) * 4;
-      const cover = texture.data[source + 3]! / 255;
-      for (let channel = 0; channel < 3; channel++) {
-        const below = data[index + channel]!;
-        data[index + channel] = below + (texture.data[source + channel]! * shade - below) * cover;
-      }
-      data[index + 3] = 255;
-    };
-    // Entre des dalles dessinées sur fond transparent, l'herbe reste visible.
-    const putPath = (index: number, x: number, y: number, shade: number): void => {
-      put(index, ground, x, y, shade);
-      put(index, path, x, y, shade);
-    };
-
-    for (let row = 0; row < height; row++) {
-      for (let column = 0; column < width; column++) {
-        const index = (row * width + column) * 4;
-        const x = column - margin;
-        const y = row - margin;
-        const offshore = shore?.at(x + 0.5, y + 0.5) ?? -Infinity;
+  /** Le bord de mer, par-dessus le sable : la frange humide, puis le fond qui s'éloigne sous l'eau claire. */
+  private paintShore(canvas: HTMLCanvasElement, sand: readonly (readonly [number, number, number])[]): void {
+    const { margin, shore } = this.terrain;
+    const context = canvas.getContext('2d')!;
+    const image = context.getImageData(0, 0, canvas.width, canvas.height);
+    const { data } = image;
+    const clear = [96, 204, 214] as const;
+    const damp = sand[2]!.map((channel, k) => Math.round(channel * [0.93, 0.9, 0.98][k]!));
+    for (let row = 0, index = 0; row < canvas.height; row++) {
+      for (let column = 0; column < canvas.width; column++, index += 4) {
+        const [x, y] = [column - margin, row - margin];
+        const offshore = shore!.at(x + 0.5, y + 0.5);
         if (offshore >= 0) {
           this.noteWater(x, y);
           const seabed = seabedAt(offshore, x, y);
-          if (!seabed) continue;
-          put(index, ground, x, y, 0.96);
-          for (let channel = 0; channel < 3; channel++) data[index + channel] = lerp(data[index + channel]!, clear[channel]!, seabed.tint);
+          if (!seabed) { data[index + 3] = 0; continue; }
+          const ripple = valueNoise(x / 11, y / 3.2) > 0.42 ? 4 : 3;
+          for (let channel = 0; channel < 3; channel++) data[index + channel] = lerp(sand[ripple]![channel]!, clear[channel]!, seabed.tint);
           data[index + 3] = seabed.alpha * 255;
           continue;
         }
-        if (offshore > valueNoise(x / 21, y / 13) * 4 - DAMP) {
-          put(index, ground, x, y, 0.93);
-          continue;
-        }
-        const wet = shore ? 0 : terrain.coverage('water', x + 0.5, y + 0.5);
-        if (wet >= 0.5) {
-          this.noteWater(x, y);
-          if (terrain.coverage('water', x + 0.5, y + 0.5 - BANK_HEIGHT) < 0.5) putPath(index, x, y, 0.6);
-          else if (terrain.coverage('water', x + 0.5, y + 0.5 - BANK_HEIGHT - BANK_SHADOW) < 0.5) data.set([20, 40, 90, 70], index);
-          continue;
-        }
-        if (wet >= SAND_FROM) {
-          putPath(index, x, y, wet > 0.46 ? 0.86 : 1);
-          continue;
-        }
-        const trail = terrain.coverage('path', x + 0.5, y + 0.5);
-        if (trail >= 0.5) putPath(index, x, y, trail < 0.55 ? 0.9 : 1);
-        else if (trail > 0.43 || wet > SAND_FROM - 0.06) put(index, ground, x, y, 0.88);
-        // Hors de la carte, le reste demeure transparent : le fond répété y montre son herbe.
-        else if (x >= 0 && y >= 0 && x < terrain.width && y < terrain.height) put(index, ground, x, y, meadowShade(x, y));
+        const limit = valueNoise(x / 21, y / 13) * 4 + valueNoise(x / 6, 3) * 1.6 - DAMP;
+        if (offshore <= limit) continue;
+        const color = offshore < limit + 1.2 ? sand[1]! : valueNoise(x / 9, y / 3) > 0.5 ? sand[2]! : damp;
+        for (let channel = 0; channel < 3; channel++) data[index + channel] = color[channel]!;
       }
     }
     context.putImageData(image, 0, 0);
-    return canvas;
   }
 
   private noteWater(x: number, y: number): void {
@@ -158,38 +117,8 @@ export class GroundLayer {
   }
 }
 
-/** Grandes plages d'herbe à peine plus claires ou plus sombres, qui cassent la répétition de la tuile. */
-function meadowShade(x: number, y: number): number {
-  const patch = valueNoise(x / 95 + 40, y / 70 + 40) + valueNoise(x / 7, y / 7) * 0.12;
-  return patch > 0.3 ? 1.035 : patch < -0.3 ? 0.965 : 1;
-}
-
-/** Reste toujours positif : le motif d'une tuile continue sans rupture à gauche et au-dessus de l'origine. */
-const wrap = (value: number, size: number): number => ((value % size) + size) % size;
-
 /** Plus petit multiple de la taille d'une tuile qui atteint BACKDROP_SIZE. */
 const repeated = (size: number): number => Math.ceil(BACKDROP_SIZE / size) * size;
-
-/** D'une image plus grande que la carte, seul le coin que la carte montre est utile. */
-const usefulPart = ({ width, height }: { width: number; height: number }, terrain: Terrain): Rect => ({ x: 0, y: 0, width: Math.min(width, terrain.width), height: Math.min(height, terrain.height) });
-
-/** Pixels du chemin, transparence comprise. */
-function pathTexture(bank: SpriteBank, terrain: Terrain): Texture {
-  const tile = bank.tile('path', terrain.tileFiles);
-  return tile ? readPixels(tile.bitmap, usefulPart(tile, terrain)) : { width: 1, height: 1, data: new Uint8ClampedArray([...PLAIN_COLORS.path, 255]) };
-}
-
-/** Teinte moyenne de la tuile d'eau, éclaircie : celle de la mer quand on en voit le fond. */
-function clearWater(bank: SpriteBank, terrain: Terrain): number[] {
-  const tile = bank.tile('water', terrain.tileFiles);
-  if (!tile) return PLAIN_COLORS.water;
-  const { data } = readPixels(tile.bitmap, usefulPart(tile, terrain));
-  return [0, 1, 2].map((channel) => {
-    let sum = 0;
-    for (let index = channel; index < data.length; index += 4) sum += data[index]!;
-    return lerp(sum / (data.length / 4), 255, 0.36);
-  });
-}
 
 /** Canvas opaque où une tuile se répète, posée sur sa teinte unie. */
 function tiled(bank: SpriteBank, files: RanchConfig['tileFiles'], kind: TileKind, width: number, height: number): HTMLCanvasElement {

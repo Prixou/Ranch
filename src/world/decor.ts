@@ -5,6 +5,8 @@ import type { Diagnostics } from '../data/diagnostics';
 import { RANCH_FILE } from '../data/ranch';
 import { suggestion } from '../data/suggest';
 import { spread } from './expansion';
+import { CLIFF } from '../render/land';
+import { highGround } from './cliffs';
 import type { Terrain } from './terrain';
 import type { DecorInstance } from './things';
 
@@ -58,7 +60,15 @@ export function placeDecor(content: GameContent, bank: SpriteBank, terrain: Terr
       }
     }
   }
-  return placed;
+  // Rien ne pousse sur une paroi : ce qui y tomberait remonte au bord du plateau, ou descend à son pied.
+  const isHigh = highGround(terrain);
+  return placed.flatMap((thing) => {
+    const { x, y, def } = thing;
+    if (y > 420 || isHigh(x, y + 5) || !isHigh(x, y - CLIFF - 6)) return [thing];
+    let edge = y;
+    while (!isHigh(x, edge)) edge--;
+    return def.shadowRadius === 0 || def.id === 'mushrooms' ? [] : [{ ...thing, y: y - edge < CLIFF * 0.6 ? edge - 7 : edge + CLIFF + 9 }];
+  });
 }
 
 /** Emprises au sol des décors, à soustraire aux zones praticables. */
