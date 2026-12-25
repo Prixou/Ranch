@@ -17,7 +17,7 @@ const RARITY_BONUS: Record<Rarity, { donation: number; reputation: number }> = {
   rare: { donation: 5, reputation: 4 },
   legendary: { donation: 5, reputation: 4 },
 };
-/** Un shiny ne se croise qu'une fois sur cent environ : sa famille donne en conséquence. */
+/** Un shiny est rarissime : sa famille donne en conséquence. */
 export const SHINY_BONUS = 8;
 /** Et tout le monde parle de cette adoption-là : une seule en vaut dix en réputation. */
 export const SHINY_RENOWN = 10;
