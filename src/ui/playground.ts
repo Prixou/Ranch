@@ -259,7 +259,7 @@ export class Playground {
     const { game, host, gameId } = this;
     const { title, goal, attraction } = MINIGAME_INFO[gameId];
     if (!host || !attraction) return;
-    const { medalAt, unit } = attraction;
+    const { medalAt, unit, isRanked } = attraction;
     const record = game.centre.records[gameId];
     const medal = game.centre.medals[gameId];
     const play = this.playButton(() => this.showBooth());
@@ -268,7 +268,7 @@ export class Playground {
       h('div', { class: 'play__head' }, speciesPortrait(game, host.species, false, 96), h('div', {}, h('h2', {}, title), h('p', {}, `${host.species.name} vous attend.`), h('p', { class: 'play__small' }, 'L’ami qui joue en ressort plus heureux.'))),
       h('p', {}, `${goal} `, this.helpButton(() => this.showBooth())),
       this.friendPicker(),
-      h('p', { class: 'play__small' }, `Bronze : ${plural(medalAt.bronze, unit)} · Argent : ${medalAt.silver} · Or : ${medalAt.gold}`),
+      h('p', { class: 'play__small' }, isRanked ? 'Or : 1re place · Argent : 2e · Bronze : 3e' : `Bronze : ${plural(medalAt.bronze, unit)} · Argent : ${medalAt.silver} · Or : ${medalAt.gold}`),
       record !== undefined && h('p', { class: 'play__small' }, `Votre record : ${plural(record, unit)}${medal ? `, ${MEDAL_LABEL[medal].toLocaleLowerCase('fr')}` : ''}`),
       h('div', { class: 'dialog__actions' }, button('Plus tard', () => this.dialog.close()), play),
     );

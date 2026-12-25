@@ -1,5 +1,5 @@
 import { plural } from '../../core/text';
-import type { ItemDef, Point, Rect } from '../../core/types';
+import type { ItemDef, Medal, Point, Rect } from '../../core/types';
 import { Effects } from '../effects';
 import { decorOf, drawSignal, judge, medalFor, READY_TIME, type Minigame, type MinigameSetup, MINIGAME_INFO, type Outcome, type Player } from '../minigame';
 import { type CreaturePose, FACING, type Placement, type Prop, type Stage } from '../stage';
@@ -87,7 +87,11 @@ export abstract class Stand implements Minigame {
     if (this.endedAt !== null) return;
     this.endedAt = this.time;
     this.left = Math.max(0, this.left);
-    this.play(medalFor(this.id, this.points) ? 'evolve' : 'pet', 1, 0.8);
+    this.play(this.medal ? 'evolve' : 'pet', 1, 0.8);
+  }
+
+  protected get medal(): Medal | null {
+    return medalFor(this.id, this.points);
   }
 
   /** Ce que dit la carte de fin ; un stand peut raconter autre chose. */
@@ -98,7 +102,7 @@ export abstract class Stand implements Minigame {
   }
 
   private finish(): void {
-    this.outcome = { medal: medalFor(this.id, this.points), points: this.points, summary: this.summary };
+    this.outcome = { medal: this.medal, points: this.points, summary: this.summary };
   }
 
   /** Gagne ou perd des points, et le dit là où ça se passe. */

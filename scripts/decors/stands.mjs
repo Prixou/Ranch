@@ -146,6 +146,12 @@ const cars = (front) => () =>
         if (!front || isBefore) image.set(x, y, whole.get(x, y));
       }
   });
+/** Couronne de qui mène la course. */
+const crown = () => {
+  const image = new Raster(18, 13);
+  layer(image, (one) => cover(one, 2, 1, 16, 11, (x, y) => (y >= 7 || Math.abs(((x + 0.5 - 2) % 4.67) - 2.33) < (y - 1) * 0.42 ? (y === 9 && x % 4 === 0 ? coral[3] : tone(gold, 4.8 - (x - 2) * 0.16 - (y > 8 ? 1 : 0))) : null)));
+  return image;
+};
 const bolt = () => {
   const image = new Raster(26, 28);
   layer(image, (one) => one.ellipse(13, 14, 11, 12, ball(teal, 3, 1.4)));
@@ -711,7 +717,7 @@ export const STANDS = {
   play_sign: sign,
   play_claw: claw, play_chute: chute, play_ribbon: ribbon,
   play_burrow: burrow(false), play_lip: burrow(true), play_canopy: canopy(108, 9), play_canopy_wide: canopy(168, 13), play_mallet: mallet,
-  play_car: cars(false), play_car_front: cars(true), play_bolt: bolt,
+  play_car: cars(false), play_car_front: cars(true), play_bolt: bolt, play_crown: crown,
   play_can: cans, play_sling: sling, play_pouch: pouch, play_crate: crate, play_shelf: shelf, play_beam: beam, play_post: post, play_rope: rope, play_pennant: pennants, play_softball: softball,
   play_balloon: balloons, play_dart: darts, play_plank: plank, play_sheet: sheetCloth, play_slab: slab, play_bull: bull,
   play_tower: tower, play_belfry: belfry, play_bell: bell, play_pad: pad, play_target: target, play_puck: puck, play_hammer: hammer,

@@ -9,14 +9,14 @@ type Notice = Omit<MinigameInfo, 'friend' | 'attraction' | 'tiers'> & {
   qualities: NonNullable<MinigameInfo['friend']>['qualities'];
   wish: string;
   unit?: string;
-  /** Points pour le bronze, l'argent et l'or. */
-  medals: readonly [number, number, number];
+  /** Points pour le bronze, l'argent et l'or ; absents, les médailles vont aux trois premiers. */
+  medals?: readonly [number, number, number];
 };
 
-const stand = ({ question, qualities, wish, unit = 'point', medals: [bronze, silver, gold], ...info }: Notice): MinigameInfo => ({
+const stand = ({ question, qualities, wish, unit = 'point', medals, ...info }: Notice): MinigameInfo => ({
   ...info,
   friend: { question, missing: 'Il faut un ami au ranch pour jouer : venez avec lui !', qualities },
-  attraction: { wish, unit, medalAt: { bronze, silver, gold } },
+  attraction: { wish, unit, medalAt: { bronze: medals?.[0] ?? 3, silver: medals?.[1] ?? 2, gold: medals?.[2] ?? 1 }, isRanked: !medals },
 });
 
 /** Celui qui tient chaque stand : il se montre aussi dans le jeu. */
@@ -86,17 +86,18 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
   }),
   bumper: stand({
     title: 'Autos tamponneuses',
-    goal: 'Percutez les autres autos, sans vous faire percuter.',
+    goal: 'Finissez premier des six pilotes, en percutant les autres par-derrière.',
     rules: [
       ['Guidez-le', 'Son auto fonce vers votre doigt ou la souris. Au clavier, les flèches tournent.'],
-      ['Percutez !', 'Prenez de l’élan : plus le choc est fort, plus il rapporte, jusqu’à 3 points. L’auto dorée en vaut 5.'],
-      ['Attention derrière', 'Celui qui vous rentre dedans vous fait tourner comme une toupie et perdre 1 point.'],
-      ['Le turbo', 'Ramassez l’éclair : pendant trois secondes, vous filez et vos chocs comptent double.'],
+      ['Visez le dos', 'Percuter une auto dans le dos rapporte 3 points, sur le côté 1 point. Le dossier du siège est à l’arrière.'],
+      ['De face, rien', 'Quand deux autos se cognent de face, personne ne gagne et personne ne perd.'],
+      ['Gardez vos arrières', 'Les autres vous visent aussi : 3 points perdus si l’on vous percute dans le dos, 1 sur le côté.'],
+      ['Le classement', 'En haut, les six pilotes dans l’ordre. Les trois premiers à la fin gagnent une médaille.'],
+      ['Le turbo', 'L’éclair fait filer trois secondes celui qui le ramasse. Soyez plus rapide que les autres !'],
     ],
     question: 'Qui conduira ?',
     qualities: ['speed', 'power'],
     wish: 'conduire une auto tamponneuse',
-    medals: [35, 75, 125],
     cast: [HOSTS.bumper, ...DRIVERS],
   }),
   cans: stand({

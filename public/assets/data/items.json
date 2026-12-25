@@ -198,6 +198,7 @@
     { "id": "play_mallet", "name": "Maillet", "file": "items/play_mallet.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "play_car", "name": "Auto", "file": "items/play_car.png", "mode": "strip", "frameWidth": 52, "frameHeight": 46, "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "play_car_front", "name": "Avant d’auto", "file": "items/play_car_front.png", "mode": "strip", "frameWidth": 52, "frameHeight": 46, "scale": 1, "offsetY": 0, "shadowRadius": 0 },
+    { "id": "play_crown", "name": "Couronne", "file": "items/play_crown.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "play_bolt", "name": "Turbo", "file": "items/play_bolt.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "play_can", "name": "Boîte", "file": "items/play_can.png", "mode": "strip", "frameWidth": 26, "frameHeight": 30, "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "play_crate", "name": "Petite caisse", "file": "items/play_crate.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },

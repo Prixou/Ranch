@@ -461,19 +461,32 @@ function play({ id, width, height, zoom }) {
 
     bumper() {
       const { me, cars } = game;
-      const isWaiting = [0, 1, 2].every((page) => state.taken.includes(page)) && !state.taken.includes(3);
+      const isTaken = (page) => state.taken.includes(page);
+      const isWaiting = isTaken(2) && isTaken(3) && !isTaken(4);
+      const isFronting = isTaken(2) && !isTaken(3);
       const near = cars.slice(1).filter(({ mercy }) => mercy <= 0).sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y));
-      const goal = game.bolt && !isWaiting ? game.bolt : (near[1] ?? me);
+      const prey = near[0] ?? me;
+      const [ahead, across] = [Math.cos(prey.angle), Math.sin(prey.angle)];
+      const [dx, dy] = [me.x - prey.x, me.y - prey.y];
+      const facing = (dx * ahead + dy * across) / (Math.hypot(dx, dy) || 1);
+      const side = dy * ahead - dx * across > 0 ? 1 : -1;
+      const around = isFronting ? prey : facing < 0.1 ? prey : { x: prey.x - across * side * 60 - ahead * 40, y: prey.y + ahead * side * 60 - across * 40 };
+      // Les autres le ramassent souvent avant : on en pose un devant lui.
+      if (state.taken.length > 4 && me.turbo <= 0 && !isTaken(6)) game.bolt = { x: me.x + (me.x < middle ? 28 : -28), y: me.y };
+      const goal = game.bolt && !isWaiting && !isFronting ? game.bolt : around;
       // Une fois à l'arrêt, les autres finissent par lui rentrer dedans.
-      if (isWaiting) cars.slice(1).forEach((car) => Object.assign(car, { goal: { x: me.x, y: me.y }, patience: 1 }));
-      glide(isWaiting ? me.x : goal.x, isWaiting ? me.y : goal.y, 0.35);
+      if (isWaiting) cars.slice(1).forEach((car) => Object.assign(car, { prey: me, patience: 1 }));
+      glide(isWaiting ? me.x : goal.x, isWaiting ? me.y : goal.y, 0.12);
       game.press({ x: state.x, y: state.y });
+      const says = (text) => game.effects.shouts.some((shout) => shout.text.startsWith(text)) && game.effects.shouts.length === 1;
       return () => [
         game.time > 5 && game.shake > 0,
         game.time > 2 && Math.hypot(me.vx, me.vy) > 90 && Math.hypot(state.x - me.x, state.y - me.y) > 50 && { x: state.x, y: state.y, isPressed: true },
-        game.shake > 0.02 && game.effects.shouts.length < 3 && game.effects.shouts.some(({ text }) => text.startsWith('Vlan')),
-        me.spin > 0.2 && me.spin < 0.5 && game.effects.shouts.length === 1,
-        game.turbo > 0 && game.turbo < 2.7 && Math.hypot(me.vx, me.vy) > 90,
+        game.shake > 0.02 && says('Dans le dos !'),
+        says('De face'),
+        me.spin > 0.2 && me.spin < 0.6 && says('Dans le dos…'),
+        game.time > 12 && me.points > 4 && game.effects.shouts.length === 0,
+        me.turbo > 0 && me.turbo < 2.7 && Math.hypot(me.vx, me.vy) > 90,
       ];
     },
 

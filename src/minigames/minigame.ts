@@ -73,7 +73,7 @@ export interface MinigameInfo {
   /** Espèces croisées pendant la partie, dont il faut les images. */
   cast?: readonly string[];
   /** Pour une attraction : ce dont un Pokémon a envie (« veut … »), ce que l'on compte, et combien il en faut pour chaque médaille. */
-  attraction?: { wish: string; unit: string; medalAt: Record<Medal, number> };
+  attraction?: { wish: string; unit: string; medalAt: Record<Medal, number>; /** Les médailles vont aux trois premiers, quel que soit leur score. */ isRanked?: boolean };
 }
 
 export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
