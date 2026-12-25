@@ -8,6 +8,17 @@ import { spread } from './expansion';
 import type { Terrain } from './terrain';
 import type { DecorInstance } from './things';
 
+/** Hauteur d'image, en pixels, à partir de laquelle un décor en cache d'autres. */
+const TALL = 60;
+
+/** Le feuillage d'un arbre, ou le haut d'un bâtiment : ce qui pousse derrière ne se voit pas. */
+interface Screen {
+  x: number;
+  reach: number;
+  top: number;
+  bottom: number;
+}
+
 /** Installe le décor décrit par ranch_config.json : objets placés un à un, clôtures, puis semis. */
 export function placeDecor(content: GameContent, bank: SpriteBank, terrain: Terrain, diagnostics: Diagnostics): DecorInstance[] {
   const { ranch, items } = content;
@@ -45,6 +56,9 @@ export function placeDecor(content: GameContent, bank: SpriteBank, terrain: Terr
     if (!def) continue;
     const random = seededRandom(area.seed * 7919);
     const obstacles = colliders(placed);
+    const { frameWidth, frameHeight } = bank.item(def);
+    const screens = frameHeight * def.scale < TALL ? placed.flatMap((decor) => screenOf(decor, bank)) : [];
+    const isFree = (point: Point): boolean => suits(terrain, area.on, point) && !obstacles.some((zone) => covers(zone, point));
     for (let y = area.y + area.spacing / 2; y < area.y + area.height; y += area.spacing) {
       for (let x = area.x + area.spacing / 2; x < area.x + area.width; x += area.spacing) {
         // Tirer les trois nombres dans tous les cas garde le semis stable quand on change la densité.
@@ -57,7 +71,9 @@ export function placeDecor(content: GameContent, bank: SpriteBank, terrain: Terr
         const point = terrain.relief?.settle(fallen) ?? fallen;
         // Une fleur ou un brin d'herbe tombé sur la paroi se perd ; un arbre, lui, trouve sa place au bord.
         const isLost = point.y !== fallen.y && !def.collider;
-        if (luck < area.density && !isLost && suits(terrain, area.on, point) && !obstacles.some((zone) => covers(zone, point))) placed.push({ def, ...point });
+        if (luck >= area.density || isLost || !isFree(point)) continue;
+        const spot = inSight(point, frameWidth * def.scale, screens);
+        if (spot === point || (isFree(spot) && inSight(spot, 0, screens) === spot)) placed.push({ def, ...spot });
       }
     }
   }
@@ -69,6 +85,22 @@ export function colliders(decor: readonly DecorInstance[]): Area[] {
   return decor.flatMap(({ def, x, y }) =>
     def.collider ? [{ shape: 'rect' as const, x: x - def.collider.width / 2, y: y - def.collider.height, ...def.collider }] : [],
   );
+}
+
+function screenOf({ def, x, y }: DecorInstance, bank: SpriteBank): Screen[] {
+  const { frameWidth, frameHeight } = bank.item(def);
+  const height = frameHeight * def.scale;
+  return height < TALL ? [] : [{ x, reach: frameWidth * def.scale * 0.36, top: y - height * 0.8, bottom: y - height * 0.12 }];
+}
+
+/** Caché derrière un arbre, un buisson pousse plutôt à côté de lui. */
+function inSight(point: Point, width: number, screens: readonly Screen[]): Point {
+  const screen = screens.find(({ x, reach, top, bottom }) => Math.abs(point.x - x) < reach && point.y > top && point.y < bottom);
+  if (!screen) return point;
+  const offset = point.x - screen.x;
+  // Du milieu, il s'écarte davantage que du bord : rien ne s'aligne.
+  const away = screen.reach * 1.5 - Math.abs(offset) / 2 + width / 2;
+  return { x: Math.round(screen.x + (offset < 0 ? -away : away)), y: point.y };
 }
 
 /** Un semis ne pousse que sur son sol, jamais dans l'eau ni à cheval sur un bord. */
