@@ -1854,7 +1854,7 @@ const IMAGES = {
   'items/fish_float.png': [13, 19, fishFloat],
   'items/toy_ball.png': [16, 16, () => beachBall()],
   'items/play_ball.png': [560, 40, growingBall],
-  'items/play_hand.png': [50, 54, playHand],
+  'items/play_hand.png': [48, 50, playHand],
   'items/play_net.png': [212, 40, playNet],
   'items/egg.png': [18, 22, egg],
   'items/tool_bell.png': [16, 16, () => drawn(OBJETS.bell)],
