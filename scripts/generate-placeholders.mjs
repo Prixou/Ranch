@@ -17,7 +17,7 @@ import fs from 'node:fs';
 import { DECORS } from './decors/index.mjs';
 import { Raster, TAU, clamp, encodePng, lerp, lit, mix, random, rgba, sheet } from './decors/kit.mjs';
 import { surfBoard, surfClouds, surfIsland } from './decors/surf.mjs';
-import { playGlove, toolGlove } from './decors/glove.mjs';
+import { playHand, toolHand } from './decors/hand.mjs';
 import { digChest, digFinds, FIND_COUNT, FIND_SIZE } from './decors/treasures.mjs';
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -1854,7 +1854,7 @@ const IMAGES = {
   'items/fish_float.png': [13, 19, fishFloat],
   'items/toy_ball.png': [16, 16, () => beachBall()],
   'items/play_ball.png': [560, 40, growingBall],
-  'items/play_hand.png': [48, 54, playGlove],
+  'items/play_hand.png': [50, 54, playHand],
   'items/play_net.png': [212, 40, playNet],
   'items/egg.png': [18, 22, egg],
   'items/tool_bell.png': [16, 16, () => drawn(OBJETS.bell)],
@@ -1887,7 +1887,7 @@ const IMAGES = {
   'photos/guirlande.png': [128, 20, guirlande],
   'photos/coussin.png': [46, 16, coussin],
   'ui/coin.png': [16, 16, coin],
-  'ui/tool_hand.png': [16, 16, toolGlove],
+  'ui/tool_hand.png': [16, 16, toolHand],
   'ui/tool_decorate.png': [16, 16, pottedFlower],
   'ui/tool_camera.png': [16, 16, () => drawn(OBJETS.camera)],
 };
