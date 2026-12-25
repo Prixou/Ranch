@@ -116,6 +116,8 @@ Trois charmes, à obtenir dans n'importe quel ordre. Chacun double les chances d
 
 Chaque étoile vaut 1 point, ×2 pour un Pokémon peu courant, ×4 pour un rare. Un shiny multiplie ces points par 10 (`SHINY_RENOWN`). Une famille modeste ajoute 1 point. La réputation ne baisse jamais, et **seules les adoptions en rapportent**, dès l'auberge. Le Pokédex aura ses propres récompenses. Le dernier niveau demande 900 à 1 150 adoptions, soit une vingtaine d'heures pour un rythme moyen (simulation : 12 h en allant vite, 50 h en flânant).
 
+Elle se voit partout : l'écriteau sous le nom du ranch montre le niveau et les points qui manquent, il fête chaque gain, et l'ouvrir déroule le chemin des dix niveaux.
+
 ## Les dix niveaux
 
 **Pour l'instant, seules la forêt 2 (avec la liane), la balle, la plage, la pelle et la maison dépendent du niveau** ; le reste sera ouvert ligne par ligne. Règle : **au moins un nouveau lieu, ou un lieu qui grandit, à chaque niveau**. « ✔ » : déjà programmé, à rouvrir.

@@ -1,4 +1,4 @@
-import { clamp, distance } from '../core/math';
+import { clamp, distance, weighted } from '../core/math';
 import type { DecorDef, LeisureAction, Point, UseSpot } from '../core/types';
 import type { Actor } from '../world/actor';
 import type { DecorInstance } from '../world/things';
@@ -58,9 +58,7 @@ export function findLeisure(world: World, self: Actor, forSleep = false): Leisur
     const leisure = reserve(world, self, decor);
     if (leisure) nearest.set(def.id, { leisure, weight: (leisure.action === 'shelter' ? SHELTER_APPEAL : appeal(world, self, def)) / (1 + distance(decor, self) / 200) });
   }
-  const options = [...nearest.values()];
-  let draw = Math.random() * options.reduce((sum, { weight }) => sum + weight, 0);
-  return options.find(({ weight }) => (draw -= weight) <= 0)?.leisure ?? null;
+  return weighted([...nearest.values()], ({ weight }) => weight)?.leisure ?? null;
 }
 
 /** Il pleut, et elle n'est pas de celles qui adorent ça. */

@@ -1,7 +1,7 @@
 import { isAvailable, switchState } from '../ai/brain';
 import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
-import { chance, distance, pick, randomBetween } from '../core/math';
+import { chance, distance, pick, randomBetween, weighted } from '../core/math';
 import type { DecorDef, GameContent, GiftRecord, Point } from '../core/types';
 import type { Actor } from './actor';
 import { stepBody, type Material } from './physics';
@@ -145,8 +145,7 @@ export class Gifts {
     );
     const others = friends.filter(({ uid }) => uid !== this.lastGiver);
     const candidates = others.length > 0 ? others : friends;
-    let draw = Math.random() * candidates.reduce((sum, { record }) => sum + record.friendship, 0);
-    return candidates.find(({ record }) => (draw -= record.friendship) <= 0) ?? candidates[0];
+    return weighted(candidates, ({ record }) => record.friendship) ?? candidates[0];
   }
 
   /** Souvenir assorti aux types de la créature : d'abord ceux que le joueur n'a pas encore. */

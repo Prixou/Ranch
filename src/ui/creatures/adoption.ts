@@ -70,22 +70,12 @@ export class PokedexAdoption {
     private readonly game: Game,
     private readonly onChange: () => void,
   ) {
-    this.search.addEventListener('input', () => {
+    const restart = (): void => {
       this.limit = PAGE_SIZE;
       onChange();
-    });
-    this.genSelect.addEventListener('change', () => {
-      this.limit = PAGE_SIZE;
-      onChange();
-    });
-    this.typeSelect.addEventListener('change', () => {
-      this.limit = PAGE_SIZE;
-      onChange();
-    });
-    this.statusSelect.addEventListener('change', () => {
-      this.limit = PAGE_SIZE;
-      onChange();
-    });
+    };
+    this.search.addEventListener('input', restart);
+    for (const select of [this.genSelect, this.typeSelect, this.statusSelect]) select.addEventListener('change', restart);
     this.shinyToggle.addEventListener('click', () => {
       this.previewShiny = !this.previewShiny;
       this.shinyToggle.setAttribute('aria-pressed', String(this.previewShiny));
@@ -121,7 +111,7 @@ export class PokedexAdoption {
     const totalDex = game.content.species.size;
     setText(
       this.summary,
-      `${filtered.length} résultat${filtered.length > 1 ? 's' : ''} · accueillis : ${game.pokedex.metCount}/${totalDex} · vus : ${game.pokedex.seenCount} · amis sauvages : ${game.pokedex.friendCount}${game.charms > 0 ? ` · Charme Chroma : ${game.charms}/${MAX_CHARMS}` : ''} · ✨ ${totalShinyOwned}`,
+      `${plural(filtered.length, 'résultat')} · accueillis : ${game.pokedex.metCount}/${totalDex} · vus : ${game.pokedex.seenCount} · amis sauvages : ${game.pokedex.friendCount}${game.charms > 0 ? ` · Charme Chroma : ${game.charms}/${MAX_CHARMS}` : ''} · ✨ ${totalShinyOwned}`,
     );
 
     const remaining = filtered.length - shown.length;

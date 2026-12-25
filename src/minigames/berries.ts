@@ -107,7 +107,7 @@ export class BerryCatch implements Minigame {
   }
 
   get score(): string {
-    return `${this.caught} baie${this.caught > 1 ? 's' : ''}`;
+    return plural(this.caught, 'baie');
   }
 
   press({ x }: Point): void {

@@ -257,7 +257,7 @@ export class TreasureHunt implements Minigame {
   }
 
   get score(): string {
-    return `Trésors ${this.found.length} / ${GOAL}\n${this.strokes} coup${this.strokes > 1 ? 's' : ''}`;
+    return `Trésors ${this.found.length} / ${GOAL}\n${plural(this.strokes, 'coup')}`;
   }
 
   // ── Gestes ─────────────────────────────────────────────────────────────────

@@ -1,4 +1,4 @@
-import { clamp, createUid, lerp, pick, randomBetween } from '../core/math';
+import { clamp, createUid, lerp, pick, randomBetween, weighted } from '../core/math';
 import { GAUGES, TEMPERAMENTS, WEALTHS, type CreatureRecord, type Gauge, type Rarity, type RequestRecord, type SpeciesDef, type Wealth } from '../core/types';
 import { READY_LEVEL, TEMPERAMENT_INFO } from './nature';
 import { MAX_LEVEL } from './reputation';
@@ -44,9 +44,7 @@ const OLD_NEEDS = ['Le reste, nous l’apprendrons ensemble.', 'Nous prendrons l
 /** Tire le milieu d'une famille ; les plus généreuses entendent parler du centre à mesure qu'il se fait connaître. */
 function drawWealth(level: number): Wealth {
   const progress = clamp((level - 1) / (MAX_LEVEL - 1), 0, 1);
-  const chances = WEALTHS.map((wealth) => lerp(...MEANS[wealth].chance, progress));
-  let luck = Math.random() * chances.reduce((sum, value) => sum + value, 0);
-  return WEALTHS.find((_, i) => (luck -= chances[i]!) < 0) ?? 'modest';
+  return weighted(WEALTHS, (wealth) => lerp(...MEANS[wealth].chance, progress)) ?? 'modest';
 }
 
 /** Compose une demande autour d'une espèce que l'on peut réellement trouver. La jauge peut être hors de portée au début : c'est la troisième étoile, à gagner plus tard. */

@@ -1,4 +1,5 @@
-import { chance, clamp, pick, randomBetween } from '../core/math';
+import { chance, clamp, pick, randomBetween, weighted } from '../core/math';
+import { plural } from '../core/text';
 import type { Character, FoodDef, ItemDef, Point, Scenery, SpeciesDef, TrailId } from '../core/types';
 import { decorOf, drawSignal, READY_TIME, tierOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
 import { FACING, type Prop } from './stage';
@@ -169,8 +170,7 @@ export class Chase implements Minigame {
   }
 
   private drawKind(mix: readonly number[]): ObstacleKind {
-    let luck = Math.random() * mix.reduce((sum, weight) => sum + weight, 0);
-    return OBSTACLES.find((_, i) => (luck -= mix[i] ?? 0) < 0) ?? 'stone';
+    return weighted(OBSTACLES, (kind) => mix[OBSTACLES.indexOf(kind)] ?? 0) ?? 'stone';
   }
 
   private obstacle(kind: ObstacleKind, lane: number, d: number, isRolling = false): Obstacle {
@@ -379,7 +379,7 @@ export class Chase implements Minigame {
       return;
     }
     const seconds = Math.round(this.endedAt! - READY_TIME);
-    const care = this.hits === 0 ? 'sans rien heurter' : `${this.hits} obstacle${this.hits > 1 ? 's' : ''} heurté${this.hits > 1 ? 's' : ''}`;
+    const care = this.hits === 0 ? 'sans rien heurter' : plural(this.hits, 'obstacle heurté', 'obstacles heurtés');
     this.outcome = { medal: share < GOLD_SHARE ? 'gold' : share < SILVER_SHARE ? 'silver' : 'bronze', summary: `Attrapé en ${seconds} secondes, ${care}` };
   }
 

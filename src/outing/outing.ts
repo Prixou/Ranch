@@ -2,7 +2,7 @@ import type { SpriteBank } from '../assets/bank';
 import { newCreature, newNature } from '../centre/nature';
 import { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
-import { chance, createUid, distance, randomBetween } from '../core/math';
+import { chance, createUid, distance, randomBetween, weighted } from '../core/math';
 import { RARITIES } from '../core/types';
 import type { AttractionDef, BiomeSpecies, CreatureRecord, GameContent, Habitat, Medal, MinigameId, Point, Rarity, SpeciesDef, WildGroup, WildRecord } from '../core/types';
 import { contentOf } from '../data/biomes';
@@ -11,6 +11,7 @@ import { CLEAN_VIEW, Renderer } from '../render/renderer';
 import { Actor } from '../world/actor';
 import type { DayClock } from '../world/clock';
 import type { Sky } from '../world/sky';
+import { FULL_TRUST } from '../world/visitors';
 import { World } from '../world/world';
 import { Search } from './search';
 
@@ -22,7 +23,6 @@ export const WINS_NEEDED: Record<Rarity, number> = { common: 1, uncommon: 2, rar
 const FIRST_DIFFICULTY: Record<Rarity, number> = { common: 1, uncommon: 2, rare: 3, legendary: 4 };
 /** Perdre rapproche quand même un peu. */
 const CONSOLATION = 10;
-export const FULL_TRUST = 100;
 /** Les espèces de la nuit se montrent volontiers, le peu de temps qu'elles sont là. */
 const NIGHT_BOOST = 2.5;
 /** Une place libre est reprise au bout de ce temps, que l'on soit là ou non : revenir sur ses pas ne fait venir personne. */
@@ -326,11 +326,4 @@ export class Outing {
     }
     return fallback ?? center;
   }
-}
-
-/** Tirage au sort où chaque choix compte selon son poids. */
-function weighted<T>(choices: readonly T[], weightOf: (choice: T) => number): T | undefined {
-  const weights = choices.map(weightOf);
-  let luck = Math.random() * weights.reduce((sum, weight) => sum + weight, 0);
-  return choices.find((_, i) => (luck -= weights[i]!) < 0);
 }

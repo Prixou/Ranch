@@ -142,10 +142,10 @@ export class VineSwing implements Minigame {
 
   press(): void {
     if (this.phase !== 'swinging' || this.time < READY_TIME) return;
-    const { swing, spot, hand } = this;
+    const { swing, hand } = this;
     const vine = this.vines[this.held]!;
     const isGood = this.isGoodTime;
-    const isPerfect = isGood && spot !== null && Math.abs(swing.angle - spot.angle) <= swing.spin * PERFECT;
+    const isPerfect = isGood && this.isPerfectTime;
     this.velocity = this.launch(swing);
     Object.assign(vine, { angle: swing.angle, spin: swing.spin * 0.4 });
     this.combo = isPerfect ? this.combo + 1 : 0;

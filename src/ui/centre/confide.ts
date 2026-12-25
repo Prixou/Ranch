@@ -13,7 +13,7 @@ import { milestonesOf, renownBar } from '../renown';
 import { familyPortrait } from './family';
 
 export const stars = (count: number, total: number): HTMLElement =>
-  h('span', { class: 'stars', attrs: { role: 'img', 'aria-label': `${count} étoile${count > 1 ? 's' : ''} sur ${total}` } }, '★'.repeat(count), h('span', { class: 'stars__empty' }, '★'.repeat(total - count)));
+  h('span', { class: 'stars', attrs: { role: 'img', 'aria-label': `${plural(count, 'étoile')} sur ${total}` } }, '★'.repeat(count), h('span', { class: 'stars__empty' }, '★'.repeat(total - count)));
 
 /** Tous les pensionnaires, les mieux assortis d'abord ; la famille repart avec celui qu'on lui confie. */
 export function chooseCompanion(game: Game, request: RequestRecord): Promise<void> {
