@@ -1,4 +1,3 @@
-import fs from 'node:fs';
 import zlib from 'node:zlib';
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -92,11 +91,13 @@ const mix = (a, b, t) => {
  * Peintre « volume » : éclaire une forme comme une bille, lumière en haut à gauche.
  * `ramp` va du plus sombre au plus clair. À passer comme couleur à ellipse(), polygon()…
  */
-const lit = (ramp, { light = [-0.5, -0.75], depth = 0.55, offset = 0 } = {}) => (x, y, u, v) => {
-  const nz = Math.sqrt(Math.max(0, 1 - u * u - v * v));
-  const intensity = (u * light[0] + v * light[1] + nz * depth + 1) / 2 + offset;
-  return ramp[Math.floor(clamp(intensity, 0, 0.9999) * ramp.length)];
-};
+const lit =
+  (ramp, { light = [-0.5, -0.75], depth = 0.55, offset = 0 } = {}) =>
+  (x, y, u, v) => {
+    const nz = Math.sqrt(Math.max(0, 1 - u * u - v * v));
+    const intensity = (u * light[0] + v * light[1] + nz * depth + 1) / 2 + offset;
+    return ramp[Math.floor(clamp(intensity, 0, 0.9999) * ramp.length)];
+  };
 
 /**
  * Petite image RGBA avec des primitives sans anticrénelage.
@@ -222,7 +223,12 @@ class Raster {
     for (let y = 0; y < this.height; y++) {
       for (let x = 0; x < this.width; x++) {
         if (this.opaque(x, y)) continue;
-        const from = [[0, -1], [-1, 0], [1, 0], [0, 1]].find(([ox, oy]) => this.opaque(x + ox, y + oy));
+        const from = [
+          [0, -1],
+          [-1, 0],
+          [1, 0],
+          [0, 1],
+        ].find(([ox, oy]) => this.opaque(x + ox, y + oy));
         if (from) added.push([x, y, typeof color === 'function' ? color(this.get(x + from[0], y + from[1])) : color]);
       }
     }
@@ -244,14 +250,31 @@ function sheet(frameWidth, frameHeight, columns, rows, draw) {
   return result;
 }
 
-// ═════════════════════════════════════════════════════════════════════════════
-// 3. Dessins
+/** Encre des contours. */
+const INK = '#3a1d26';
 
-export { fs, zlib, encodePng, clamp, lerp, TAU, random, rgba, mix, lit, Raster, sheet };
-export const save = (path, image) => { fs.mkdirSync(path.slice(0, path.lastIndexOf('/')), { recursive: true }); fs.writeFileSync(path, encodePng(image)); };
+/** Peint pixel par pixel : `paint(x, y)` rend une couleur, ou rien. */
+function cover(image, x0, y0, x1, y1, paint) {
+  for (let y = Math.floor(y0); y < y1; y++) {
+    for (let x = Math.floor(x0); x < x1; x++) {
+      const color = paint(x, y);
+      if (color) image.set(x, y, color);
+    }
+  }
+  return image;
+}
+
+export { encodePng, clamp, lerp, TAU, random, rgba, mix, lit, Raster, sheet, cover, INK };
+
 /** Bruit de valeur lissé, de -1 à 1. */
 export function valueNoise(x, y, seed = 0) {
-  const hash = (i, j) => { let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(seed + 11, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-  const [i, j] = [Math.floor(x), Math.floor(y)]; const ease = (t) => t * t * (3 - 2 * t); const [u, v] = [ease(x - i), ease(y - j)];
+  const hash = (i, j) => {
+    let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(seed + 11, 2147483647);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  };
+  const [i, j] = [Math.floor(x), Math.floor(y)];
+  const ease = (t) => t * t * (3 - 2 * t);
+  const [u, v] = [ease(x - i), ease(y - j)];
   return lerp(lerp(hash(i, j), hash(i + 1, j), u), lerp(hash(i, j + 1), hash(i + 1, j + 1), u), v) * 2 - 1;
 }

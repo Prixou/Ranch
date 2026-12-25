@@ -3,12 +3,12 @@ import { LEAF, NEEDLE, ramp } from './art.mjs';
 import { BRICK, SLATE, THATCH } from './build.mjs';
 import { FLOOR, MUD, planks, puddle, SEASONED_FLOOR, SEAWATER } from './ground.mjs';
 import { heartSign, lodge, moonSign, roundWindow } from './lodge.mjs';
-import * as P from './props3.mjs';
-import { ferns, flowers, lilyPads, reeds, snowOn, tallGrass } from './props.mjs';
+import * as P from './objects.mjs';
+import { ferns, flowers, lilyPads, reeds, snowOn, tallGrass } from './plants.mjs';
 import { PHOTOS, PHOTO_SHADOWS } from './photos.mjs';
 import { SHADOWS } from './shadows.mjs';
 import * as B from './shore.mjs';
-import * as T from './trees3.mjs';
+import * as T from './trees.mjs';
 import { water } from './water.mjs';
 
 const { blue, green, violet, yellow } = B.TINTS;
@@ -17,10 +17,26 @@ const DRY = ramp('#5a2f2c #84502c #a56d2f #bd8b37 #d0a344 #e2bb58 #f7dc7f');
 const SNOW = ramp('#6f8dbd #a3bfe0 #c4d7ee #dce9f6 #eef5fc #ffffff #ffffff');
 const ROSE = { rows: ['.a.', 'abc', '.c.'], colors: { a: '#ffc1d6', b: '#ffe58a', c: '#f0729c' } };
 
-const woods = (oak, maple, blossom = null) => T.treeSheet([T.oak3(oak, { extra: blossom }), T.maple3(maple), T.oak3(oak, { seed: 21, extra: blossom }), T.maple3(maple, { seed: 15 })]);
+const woods = (oak, maple, blossom = null) => T.treeSheet([T.oak(oak, { extra: blossom }), T.maple(maple), T.oak(oak, { seed: 21, extra: blossom }), T.maple(maple, { seed: 15 })]);
 const lodges = { inn: { roof: SLATE, emblem: moonSign }, centre: { roof: BRICK, emblem: heartSign }, house: { roof: THATCH, emblem: roundWindow, big: false } };
 /** Objets de bois et de pierre, une touffe d'herbe à leur pied : elle jaunit en automne, et l'hiver les couvre de neige (pixels). */
-const props = { fence: [P.fence, 3], fence_post: [P.fencePost, 3], fence_side: [P.fenceSide, 0], gate: [P.gate, 3], sign: [P.sign, 3], woodpile: [P.woodpile, 3], hay_bale: [P.hayBale, 3], log: [P.log, 3], stone: [P.stone, 3], mushrooms: [P.mushrooms, 3], planter: [P.planter, 3], lantern: [P.lantern, 1], stump: [P.stump, 3], bench: [P.bench, 2] };
+const props = {
+  fence: [P.fence, 3],
+  fence_post: [P.fencePost, 3],
+  fence_side: [P.fenceSide, 0],
+  gate: [P.gate, 3],
+  sign: [P.sign, 3],
+  woodpile: [P.woodpile, 3],
+  hay_bale: [P.hayBale, 3],
+  log: [P.log, 3],
+  stone: [P.stone, 3],
+  mushrooms: [P.mushrooms, 3],
+  planter: [P.planter, 3],
+  lantern: [P.lantern, 1],
+  stump: [P.stump, 3],
+  bench: [P.bench, 2],
+};
+
 /** Décors de plage que l'hiver couvre de neige. */
 const beach = {
   deckchair: [() => B.deckchair(), 2],
@@ -32,21 +48,27 @@ const beach = {
   rowboat: [() => B.rowboat(), 2],
   lifeguard_chair: [() => B.chair(), 3],
 };
+
 const rocks = ['big', 'flat', 'small'];
 
 const year = {
   ...Object.fromEntries(Object.entries(lodges).map(([id, options]) => [id, () => lodge(options)])),
   ...Object.fromEntries(Object.entries(props).map(([id, [draw]]) => [id, () => draw()])),
   ...Object.fromEntries(Object.entries(beach).map(([id, [draw]]) => [id, () => draw(false)])),
-  ...Object.fromEntries(rocks.flatMap((kind) => [[`beach_rock_${kind}`, () => B.beachRock(kind)], [`sea_rock_${kind}`, () => B.beachRock(kind, { foam: true })]])),
+  ...Object.fromEntries(
+    rocks.flatMap((kind) => [
+      [`beach_rock_${kind}`, () => B.beachRock(kind)],
+      [`sea_rock_${kind}`, () => B.beachRock(kind, { foam: true })],
+    ]),
+  ),
   bowl: P.bowl,
   dock: () => P.dock(),
   lily_pad: () => lilyPads(),
   reeds: () => reeds(),
   bush: () => P.bush(LEAF.summer, { berries: ROSE }),
   tree: () => woods(LEAF.summer, LEAF.summer),
-  pine: () => T.pine3(NEEDLE.summer),
-  great_tree: () => T.greatTree3(LEAF.summer),
+  pine: () => T.pine(NEEDLE.summer),
+  great_tree: () => T.greatTree(LEAF.summer),
   decor_flower: () => flowers(),
   tall_grass: () => tallGrass(LEAF.summer),
   fern: () => ferns(LEAF.summer),
@@ -80,17 +102,32 @@ const year = {
 };
 
 const seasons = {
-  ...Object.fromEntries(Object.entries(lodges).flatMap(([id, options]) => [
-    [`${id}_autumn`, () => lodge({ ...options, leaf: LEAF.autumn, bloom: '#ffe58a' })],
-    [`${id}_winter`, () => snowOn(lodge({ ...options, roof: SNOW, leaf: LEAF.snow, bloom: '#ffffff' }), 3)],
-  ])),
-  ...Object.fromEntries(Object.entries(props).flatMap(([id, [draw, snow]]) => [
-    [`${id}_autumn`, () => draw({ grass: DRY })],
-    [`${id}_winter`, () => snowOn(draw({ grass: LEAF.snow, moss: null }), snow)],
-  ])),
+  ...Object.fromEntries(
+    Object.entries(lodges).flatMap(([id, options]) => [
+      [`${id}_autumn`, () => lodge({ ...options, leaf: LEAF.autumn, bloom: '#ffe58a' })],
+      [`${id}_winter`, () => snowOn(lodge({ ...options, roof: SNOW, leaf: LEAF.snow, bloom: '#ffffff' }), 3)],
+    ]),
+  ),
+  ...Object.fromEntries(
+    Object.entries(props).flatMap(([id, [draw, snow]]) => [
+      [`${id}_autumn`, () => draw({ grass: DRY })],
+      [`${id}_winter`, () => snowOn(draw({ grass: LEAF.snow, moss: null }), snow)],
+    ]),
+  ),
   ...Object.fromEntries(Object.entries(beach).map(([id, [draw, snow]]) => [`${id}_winter`, () => (snow ? snowOn(draw(true), snow) : draw(true))])),
-  ...Object.fromEntries(rocks.flatMap((kind) => [[`beach_rock_${kind}_winter`, () => B.beachRock(kind, { snow: true })], [`sea_rock_${kind}_winter`, () => B.beachRock(kind, { foam: true, snow: true })]])),
-  ...Object.fromEntries([['beach_cabin', undefined], ['beach_cabin_blue', blue], ['beach_cabin_green', green]].map(([id, tint]) => [`${id}_winter`, () => snowOn(B.cabin(tint, { snow: true }), 2)])),
+  ...Object.fromEntries(
+    rocks.flatMap((kind) => [
+      [`beach_rock_${kind}_winter`, () => B.beachRock(kind, { snow: true })],
+      [`sea_rock_${kind}_winter`, () => B.beachRock(kind, { foam: true, snow: true })],
+    ]),
+  ),
+  ...Object.fromEntries(
+    [
+      ['beach_cabin', undefined],
+      ['beach_cabin_blue', blue],
+      ['beach_cabin_green', green],
+    ].map(([id, tint]) => [`${id}_winter`, () => snowOn(B.cabin(tint, { snow: true }), 2)]),
+  ),
   lily_pad_autumn: () => lilyPads(ramp('#40221f #734020 #a96420 #d38d26 #ebb236 #f8d254'), false),
   lily_pad_winter: () => lilyPads(ramp('#6f9cc8 #9cc4e2 #bfdcf0 #d9ecf8 #eef7fd #ffffff'), false),
   reeds_autumn: () => reeds(ramp('#40221f #6d4426 #94652f #b98a3d #d9ad53 #efcd76 #fff0a8')),
@@ -100,9 +137,9 @@ const seasons = {
   tree_spring: () => woods(LEAF.spring, LEAF.blossom, T.BLOSSOM),
   tree_autumn: () => woods(LEAF.autumn, LEAF.gold),
   tree_winter: () => woods(LEAF.snow, LEAF.snow),
-  pine_winter: () => T.pine3(NEEDLE.snow, { snow: true }),
-  great_tree_autumn: () => T.greatTree3(LEAF.autumn, LEAF.gold),
-  great_tree_winter: () => T.greatTree3(LEAF.snow, LEAF.snow, { snow: true }),
+  pine_winter: () => T.pine(NEEDLE.snow, { snow: true }),
+  great_tree_autumn: () => T.greatTree(LEAF.autumn, LEAF.gold),
+  great_tree_winter: () => T.greatTree(LEAF.snow, LEAF.snow, { snow: true }),
   flower_autumn: () => flowers({ dry: true }),
   flower_winter: () => tallGrass(ramp('#7391bf #8fa9cf #a99a93 #bfb0a4 #d8cdc2 #efe9e2 #ffffff'), { frames: 5, width: 18, height: 19 }),
   tall_grass_spring: () => tallGrass(LEAF.spring),
