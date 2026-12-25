@@ -31,8 +31,12 @@ export interface CreaturePose {
   alpha?: number;
   /** Inclinaison autour du sommet de la tête, en radians : il pend à quelque chose. */
   angle?: number;
-  /** Ne montre que ce qui dépasse de ce cadre. */
+  /** Ne montre que ce qui tient dans ce cadre. */
   clip?: Rect;
+  /** Agrandissement, en nombre entier pour rester net. */
+  scale?: number;
+  /** Rien que sa silhouette, de cette couleur. */
+  tint?: string;
 }
 
 /** Façon de poser une image. */
@@ -86,14 +90,17 @@ export class Stage {
   private gathered: { shadows: readonly Shadow[]; area: Rect } | null = null;
   private verges: readonly HTMLCanvasElement[] | null = null;
   private blades: HTMLCanvasElement | null = null;
+  /** Décors immobiles, déjà peints à cette taille. */
+  private readonly stills = new Map<string, HTMLCanvasElement>();
+  private readonly silhouettes = new WeakMap<object, Map<string, HTMLCanvasElement>>();
 
   /** `season` : celle dont le lieu porte les couleurs. */
   constructor(
     readonly canvas: HTMLCanvasElement,
     readonly sprites: SpriteBank,
     private readonly tiles: RanchConfig['tileFiles'],
-    land: Land,
-    season = sprites.season,
+    private readonly land: Land,
+    private readonly season = sprites.season,
   ) {
     this.look = lookOf(land, season);
     this.ink = new ShadeInk(this.look.shade);
@@ -122,10 +129,25 @@ export class Stage {
       this.height = height / zoom;
       this.gathered = null;
       this.sheets.clear();
+      this.stills.clear();
     }
     this.context.setTransform(this.zoom, 0, 0, this.zoom, 0, 0);
     this.context.imageSmoothingEnabled = false;
     this.context.globalAlpha = 1;
+  }
+
+  /** Un décor qui ne bouge pas : `paint` le dessine une fois, puis il se recopie d'un seul geste à chaque image. */
+  still(key: string, paint: (stage: Stage) => void): void {
+    let made = this.stills.get(key);
+    if (!made) {
+      const { width, height } = this.canvas;
+      made = createCanvas(width, height)[0];
+      const scene = new Stage(made, this.sprites, this.tiles, this.land, this.season);
+      scene.resize(width, height, this.zoom);
+      paint(scene);
+      this.stills.set(key, made);
+    }
+    this.context.drawImage(made, 0, 0, this.width, this.height);
   }
 
   /** Point du jeu sous une position de la page. */
@@ -276,17 +298,17 @@ export class Stage {
     return { width: sheet.visibleArea.width * scale, height: sheet.visibleArea.height * scale };
   }
 
-  creature({ species, variant, x, y, z = 0, state = 'idle', facing = FACING.down, time, alpha = 1, angle = 0, clip }: CreaturePose): void {
+  creature({ species, variant, x, y, z = 0, state = 'idle', facing = FACING.down, time, alpha = 1, angle = 0, clip, scale: size = 1, tint }: CreaturePose): void {
     const { context } = this;
     const direction = DIRECTIONS[facing] ?? 'down';
     const { sheet, motion } = this.sprites.animation(species, state, variant, direction);
     const frame = sheet.frameAt(time);
     const source = sheet.isPmd ? sheet.frameRectAtRow(frame, facing) : sheet.frameRect(frame, direction);
-    const scale = this.scaleOf(sheet, species);
+    const scale = this.scaleOf(sheet, species) * size;
     const width = source.width * scale;
     const height = source.height * scale;
     const left = this.snap(x - width / 2);
-    const top = this.snap(y - z - proceduralLift(motion, time) - height + sheet.bottomMargin * scale);
+    const top = this.snap(y - z - proceduralLift(motion, time) * size - height + sheet.bottomMargin * scale);
     // Un sprite sans planche de directions regarde toujours du même côté : on le retourne au besoin.
     const isFlipped = !sheet.isPmd && sheet.mode !== 'grid_4dir' && !sheet.isMissing && direction !== 'up' && direction !== 'down' && (direction === 'right') !== (species.facing === 'right');
     context.save();
@@ -306,8 +328,24 @@ export class Stage {
       context.translate(left * 2 + width, 0);
       context.scale(-1, 1);
     }
-    context.drawImage(sheet.image, source.x, source.y, source.width, source.height, left, top, width, height);
+    context.drawImage(tint ? this.silhouetteOf(sheet, tint) : sheet.image, source.x, source.y, source.width, source.height, left, top, width, height);
     context.restore();
+  }
+
+  /** Sa planche, repeinte d'une seule couleur. */
+  private silhouetteOf({ image }: SpriteSheet, tint: string): HTMLCanvasElement {
+    let made = this.silhouettes.get(image);
+    if (!made) this.silhouettes.set(image, (made = new Map()));
+    let shape = made.get(tint);
+    if (!shape) {
+      const [canvas, context] = createCanvas(image.width, image.height);
+      context.drawImage(image, 0, 0);
+      context.globalCompositeOperation = 'source-in';
+      context.fillStyle = tint;
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      made.set(tint, (shape = canvas));
+    }
+    return shape;
   }
 
   /** Décor ou objet posé en (x, y), au milieu de sa base. `sink` : pixels du bas de l'image enfoncés dans le sol ; `cell` : case de sa planche. */

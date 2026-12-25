@@ -21,13 +21,13 @@ export class ApproachTool implements Tool {
       search.tap(world);
       return;
     }
-    const actor = this.game.scene.world.actorAt(world, REACH);
+    const actor = this.game.outing?.actorAt(world, REACH);
     if (actor) this.game.events.emit('wildApproached', { uid: actor.uid });
   }
 
   cursor(point: PointerPoint | null): string {
     const search = this.game.outing?.search;
     if (search) return point && search.canCheck(point.world) ? 'pointer' : 'grab';
-    return point && this.game.scene.world.actorAt(point.world, REACH) ? 'pointer' : 'grab';
+    return point && this.game.outing?.actorAt(point.world, REACH) ? 'pointer' : 'grab';
   }
 }

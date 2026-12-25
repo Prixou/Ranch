@@ -64,7 +64,8 @@ export class Playground {
     game.events.on('wildApproached', ({ uid }) => {
       const attraction = game.outing?.attractionOf(uid);
       if (attraction) this.visit(attraction);
-      else this.meet(uid);
+      else if (game.outing?.find(uid)) this.meet(uid);
+      else game.outing?.greet(uid);
     });
     game.events.on('attractionChosen', ({ game: id, friendUid }) => {
       const host = game.outing?.hostOf(id);
@@ -302,7 +303,7 @@ export class Playground {
   /** Un Pokémon de ce lieu, le temps d'un essai. */
   private passerBy(biome: BiomeDef): Player {
     const { species: all } = this.game.content;
-    const species = pick(biome.species.flatMap(({ id }) => all.get(id) ?? [])) ?? [...all.values()][0]!;
+    const species = pick([...biome.species.map(({ id }) => id), ...biome.guests].flatMap((id) => all.get(id) ?? [])) ?? [...all.values()][0]!;
     return { species, record: newCreature({ uid: 'essai', speciesId: species.id, nickname: species.name }) };
   }
 

@@ -432,6 +432,8 @@ export interface AttractionDef {
   host: string;
   /** Niveau du lieu à partir duquel elle ouvre. */
   level: number;
+  /** Décoration où elle se joue : la toucher vaut toucher celui qui la tient. */
+  stand: string | null;
   /** Où il se tient, sur la carte agrandie jusqu'à ce niveau. */
   x: number;
   y: number;
@@ -474,6 +476,8 @@ export interface BiomeDef {
   levels: BiomeLevel[];
   species: BiomeSpecies[];
   attractions: AttractionDef[];
+  /** Espèces qui s'y promènent pour le plaisir, sans qu'on puisse les emmener ; vide presque partout. */
+  guests: string[];
   /** Les trois jeux propres au lieu : pour les fonceurs, les discrets, puis les gourmands (voir gameOf). */
   games: MinigameId[];
   /** Jeux que l'on trouve dans plusieurs lieux. */
@@ -484,7 +488,7 @@ export interface BiomeDef {
 }
 
 /** Un lieu tel qu'il est à son niveau du moment : sa carte agrandie, et ceux qui y vivent déjà. */
-export interface Habitat extends Pick<BiomeDef, 'id' | 'name' | 'species' | 'attractions' | 'games' | 'extras' | 'scenery' | 'place'>, Pick<BiomeLevel, 'population'> {
+export interface Habitat extends Pick<BiomeDef, 'id' | 'name' | 'species' | 'attractions' | 'guests' | 'games' | 'extras' | 'scenery' | 'place'>, Pick<BiomeLevel, 'population'> {
   level: number;
 }
 

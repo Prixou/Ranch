@@ -2,7 +2,7 @@ import type { SpriteBank } from '../assets/bank';
 import { newCreature, newNature } from '../centre/nature';
 import { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
-import { chance, createUid, distance, randomBetween, weighted } from '../core/math';
+import { chance, createUid, distance, pick, randomBetween, weighted } from '../core/math';
 import { RARITIES } from '../core/types';
 import type { AttractionDef, BiomeSpecies, CreatureRecord, GameContent, Habitat, Medal, MinigameId, Point, Rarity, SpeciesDef, WildGroup, WildRecord } from '../core/types';
 import { contentOf } from '../data/biomes';
@@ -90,6 +90,7 @@ export class Outing {
     this.crowd = Math.floor(randomBetween(biome.population.min, biome.population.max + 1));
     for (const attraction of biome.attractions) this.installHost(attraction);
     this.settle(group);
+    this.invite();
     this.nextArrival = randomBetween(...this.pace);
   }
 
@@ -134,6 +135,27 @@ export class Outing {
   /** Celui qui tient cette attraction. */
   hostOf(game: MinigameId): Actor | undefined {
     return this.world.hosts.find(({ wish }) => wish === game);
+  }
+
+  /** Celui que l'on touche en ce point ; toucher un stand vaut toucher son hôte. */
+  actorAt(point: Point, tolerance: number): Actor | null {
+    const { world, sprites, biome } = this;
+    const actor = world.actorAt(point, tolerance);
+    if (actor) return actor;
+    const stand = world.decor.filter(({ def, x, y }) => {
+      const { frameWidth, frameHeight } = sprites.item(def);
+      return biome.attractions.some((attraction) => attraction.stand === def.id) && Math.abs(point.x - x) < (frameWidth * def.scale) / 2 && point.y < y && point.y > y - frameHeight * def.scale;
+    }).sort((a, b) => b.y - a.y)[0];
+    const game = biome.attractions.find((attraction) => stand?.def.id === attraction.stand)?.game;
+    return (game && this.hostOf(game)) ?? null;
+  }
+
+  /** Un promeneur que l'on salue : rien à gagner, juste le plaisir. */
+  greet(uid: string): void {
+    const actor = this.world.findActor(uid);
+    if (!actor) return;
+    this.world.emote(actor, chance(0.6) ? 'heart' : 'music', 3);
+    this.world.playSound('pet');
   }
 
   /** Attraction que tient ce Pokémon ; `null` si c'est un simple habitant. */
@@ -224,6 +246,17 @@ export class Outing {
     for (const since of freedAt.slice(0, free)) {
       const leavesAt = this.replay(since, now);
       if (leavesAt !== null) this.arrive(this.draw(), { leavesAt: Math.max(leavesAt, now + GRACE_MS) });
+    }
+  }
+
+  /** Les promeneurs d'un lieu où personne n'est à apprivoiser : d'autres à chaque visite. */
+  private invite(): void {
+    const names = [...this.biome.guests];
+    for (let i = 0; i < this.crowd && names.length > 0; i++) {
+      const id = pick(names)!;
+      names.splice(names.indexOf(id), 1);
+      const species = this.content.species.get(id);
+      if (species) this.show(newCreature({ uid: createUid('g'), speciesId: id, nickname: species.name, energy: randomBetween(0.6, 1), position: this.freeSpot(species, false) }));
     }
   }
 

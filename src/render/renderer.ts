@@ -162,7 +162,7 @@ export class Renderer {
       if (!def.isFlat) continue;
       const sheet = this.bank.item(def);
       const box = this.itemBox(sheet, def, x, y);
-      if (this.isOnScreen(box)) this.drawFrame(sheet, box, sheet.variantOf(decor));
+      if (this.isOnScreen(box)) this.drawFrame(sheet, box, this.frameOf(sheet, decor));
     }
   }
 
@@ -199,7 +199,7 @@ export class Renderer {
         depth: y,
         draw: () => {
           const shaken = decor.rustle ? { ...box, x: box.x + Math.round(Math.sin(world.time * 46) * 1.8 * this.camera.zoom) } : box;
-          this.drawFrame(sheet, shaken, sheet.variantOf(decor));
+          this.drawFrame(sheet, shaken, this.frameOf(sheet, decor));
           this.drawFruits(decor, shaken);
         },
       });
@@ -246,6 +246,11 @@ export class Renderer {
     const height = Math.max(1, Math.round(sheet.frameHeight * scale));
     const foot = this.camera.toScreen({ x, y });
     return { x: Math.round(foot.x - width / 2), y: Math.round(foot.y) - height + Math.round(item.offsetY * scale), width, height };
+  }
+
+  /** Un décor animé (grande roue, manège) tourne ; les autres gardent leur dessin. */
+  private frameOf(sheet: SpriteSheet, decor: DecorInstance): number {
+    return sheet.def.fps > 0 && !this.calm.matches ? sheet.frameAt(this.world.time) : sheet.variantOf(decor);
   }
 
   private drawItem(sheet: SpriteSheet, box: Rect, time: number, angle = 0): void {
@@ -349,6 +354,7 @@ export class Renderer {
     const { context, camera } = this;
     const { x, y } = camera.toScreen(center);
     const radius = reach * camera.zoom;
+    if (!this.isOnScreen({ x: x - radius, y: y - radius, width: radius * 2, height: radius * 2 })) return;
     const halo = context.createRadialGradient(x, y, 0, x, y, radius);
     halo.addColorStop(0, `rgb(255 206 120 / ${85 * strength}%)`);
     halo.addColorStop(0.3, `rgb(255 176 84 / ${36 * strength}%)`);

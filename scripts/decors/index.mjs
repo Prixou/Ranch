@@ -1,6 +1,7 @@
 // Toutes les images de décor : fichier → dessin. Lancé par scripts/generate-placeholders.mjs.
 import { LEAF, NEEDLE, ramp } from './art.mjs';
 import { BRICK, SLATE, THATCH } from './build.mjs';
+import { FAIR, FAIR_SHADOWS, FAIR_SNOW } from './fair.mjs';
 import { FLOOR, MUD, planks, puddle, SEASONED_FLOOR, SEAWATER } from './ground.mjs';
 import { heartSign, lodge, moonSign, roundWindow } from './lodge.mjs';
 import * as P from './objects.mjs';
@@ -162,9 +163,9 @@ const within = (folder, drawings) => Object.fromEntries(Object.entries(drawings)
 
 /** Chemin dans public/assets/ → dessin. */
 export const DECORS = {
-  ...within('environment/', year),
-  ...within('environment/seasons/', seasons),
-  ...within('environment/shadows/', SHADOWS),
+  ...within('environment/', { ...year, ...FAIR }),
+  ...within('environment/seasons/', { ...seasons, ...FAIR_SNOW }),
+  ...within('environment/shadows/', { ...SHADOWS, ...FAIR_SHADOWS }),
   ...within('photos/', PHOTOS),
   ...within('photos/ombres/', PHOTO_SHADOWS),
 };

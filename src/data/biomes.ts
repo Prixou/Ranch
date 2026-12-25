@@ -29,10 +29,12 @@ export function readBiome(json: unknown, file: string, diagnostics: Diagnostics)
     attractions: root.children('attractions').map((reader) => ({
       game: reader.choice('game', MINIGAMES, 'vine'),
       host: reader.text('host', ''),
+      stand: reader.optionalText('stand'),
       level: level(reader),
       x: reader.number('x', 0) * place.tileSize,
       y: reader.number('y', 0) * place.tileSize,
     })),
+    guests: root.texts('guests'),
     games: readGames(root, 'games'),
     extras: readGames(root, 'extras'),
     scenery: readScenery(root.child('scenery'), place),
@@ -46,8 +48,10 @@ export function readBiome(json: unknown, file: string, diagnostics: Diagnostics)
 function readGames(root: Reader, key: 'games' | 'extras'): MinigameId[] {
   const games = root.texts(key).filter((id): id is MinigameId => MINIGAMES.some((game) => game === id));
   if (games.length < root.texts(key).length) root.warn(`« ${key} » : jeu inconnu (jeux possibles : ${MINIGAMES.join(', ')})`);
-  if (key === 'games' && games.length === 0) root.warn('aucun jeu propre à ce lieu (games)');
-  return games.length > 0 || key === 'extras' ? games : ['berries'];
+  // Là où personne n'est à apprivoiser, il n'y a que des attractions.
+  if (key === 'extras' || games.length > 0 || root.children('species').length === 0) return games;
+  root.warn('aucun jeu propre à ce lieu (games)');
+  return ['berries'];
 }
 
 /** Noms des sentiers de la forêt, repris là où le lieu n'en donne pas. */
@@ -78,9 +82,9 @@ function readLevel(reader: Reader): BiomeLevel {
 }
 
 /** Le lieu à ce niveau : chaque niveau après le premier agrandit la carte et amène du monde. */
-export function habitatOf({ id, name, levels, species, attractions, games, extras, scenery, place }: BiomeDef, level: number): Habitat {
+export function habitatOf({ id, name, levels, species, attractions, guests, games, extras, scenery, place }: BiomeDef, level: number): Habitat {
   const isThere = (item: { level: number }): boolean => item.level <= level;
-  return { id, name, level, population: levels[level - 1]!.population, species: species.filter(isThere), attractions: attractions.filter(isThere), games, extras, scenery, place: expandRanch(place, level - 1) };
+  return { id, name, level, population: levels[level - 1]!.population, species: species.filter(isThere), attractions: attractions.filter(isThere), guests, games, extras, scenery, place: expandRanch(place, level - 1) };
 }
 
 /** Contenu tel que le verra le monde d'un biome : sa carte, avec le ciel, les sons et les images communes du ranch. */
