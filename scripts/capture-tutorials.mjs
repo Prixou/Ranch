@@ -552,8 +552,15 @@ function play({ id, width, height, zoom }) {
 
     pinball() {
       const { ball } = game;
-      const isDone = [0, 1, 2, 3].every((page) => state.taken.includes(page));
-      if (isDone) game.saver = 0;
+      const isDone = [0, 1, 2, 3, 4, 5].every((page) => state.taken.includes(page));
+      if (isDone) Object.assign(game, { saver: 0, guard: null });
+      // Trois coups bien placés, pour montrer la rampe, la tanière, puis le gardien.
+      const staged = [3, 4, 5].find((page) => !state.taken.includes(page));
+      if (ball && [0, 1, 2].every((page) => state.taken.includes(page)) && staged && state.staged !== staged && ball.climb === null && game.den.age === null) {
+        state.staged = staged;
+        if (staged === 5) game.guard = 'left';
+        Object.assign(ball, [{ x: 172, y: 240, vx: 0, vy: -260 }, { x: 60, y: 200, vx: -150, vy: -60 }, { x: 18, y: 300, vx: 0, vy: 60 }][staged - 3]);
+      }
       const side = ball && ball.x < 107 ? 0 : 1;
       const isNear = ball && ball.vy > 0 && ball.y > 322 && ball.y < 380;
       if (isNear && !isDone && state.wait <= 0) {
@@ -566,7 +573,9 @@ function play({ id, width, height, zoom }) {
           now && now.y > 150 && now.y < 200 && game.points > 3,
           now && now.vy < -60 && now.y > 290 && now.y < 352 && (game.held.left || game.held.right) && { x: state.x, y: state.y, isPressed: true },
           game.rollers.some(({ away }) => away > 2.05),
-          now && now.y < 150 && game.lit.filter(Boolean).length > 1,
+          now && now.climb > 0.45,
+          game.den.age > 0.95,
+          game.leap > 0.35 && game.leap < 0.55,
           isDone && (now ? now.y > 392 : game.wait > 0.5),
         ];
       };

@@ -1,4 +1,4 @@
-import { clamp, damp, pick, randomBetween } from '../../core/math';
+import { clamp, damp, lerp, pick, randomBetween } from '../../core/math';
 import { plural } from '../../core/text';
 import type { Point } from '../../core/types';
 import type { MinigameSetup } from '../minigame';
@@ -26,6 +26,17 @@ const LANE_Y = 62;
 const BUMPERS = [{ x: 62, y: 122 }, { x: 152, y: 122 }, { x: 107, y: 164 }] as const;
 const BUMPER_RADIUS = 17;
 const KICK = 205;
+/** La tanière : son entrée, le temps qu'elle garde la bille, puis celui où elle reste fermée. */
+const DEN = { x: 25, y: 190, reach: 12, hold: 1.5, rest: 5 };
+const DEN_POINTS = 15;
+/** Une surprise sur trois est dorée : elle vaut double. */
+const GOLD_EVERY = 3;
+/** La rampe de rondins : son pied, son virage et son bout ; l'élan qu'il faut, et le temps de la monter. */
+const RAMP = { from: { x: 174, y: 214 }, bend: { x: 196, y: 176 }, to: { x: 192, y: 90 }, mouth: 14, speed: 110, time: 0.6 };
+const RAMP_POINTS = 5;
+const TOP_BONUS = 5;
+/** Là où veille l'ami, dans un couloir du bord, et l'élan qu'il rend à la bille. */
+const GUARD = { y: 338, push: 450 };
 const SPARKS = ['#ffe873', '#fffdf5', '#5bd6c4'];
 
 /** Glissières des bords : leur abscisse et leur haut, puis le dos des rebonds. */
@@ -46,6 +57,8 @@ const SLINGS: readonly (readonly [number, number, number, number])[] = [[SLING +
 interface Ball extends Point {
   vx: number;
   vy: number;
+  /** Sur la rampe : de 0 au pied à 1 en haut. */
+  climb: number | null;
 }
 
 interface Roller extends Point {
@@ -77,6 +90,13 @@ export class PinballTable extends Stand {
   private stuck = 0;
   /** Depuis quand la bille dort sur un batteur levé, et ce qu'il reste de la secousse qui les fait retomber. */
   private asleep = 0;
+  /** La tanière : temps écoulé depuis que la bille y est, et avant de pouvoir y rentrer ; ce qui en sort. */
+  private readonly den = { age: null as number | null, rest: 0, count: 0, species: '', isGold: false };
+  /** Couloir que garde l'ami ; `null` une fois la bille sauvée. */
+  private leapSide: 'left' | 'right' = 'left';
+  private guard: 'left' | 'right' | null = null;
+  /** Le temps que dure encore son bond. */
+  private leap = 0;
   private shaken = 0;
   private spin = 0;
 
@@ -88,9 +108,10 @@ export class PinballTable extends Stand {
 
   protected get advice(): string {
     if (!this.ball) return this.spare > 0 ? 'Attention, elle arrive !' : 'C’était la dernière…';
+    if (this.den.age !== null) return 'Il y a quelqu’un dans la tanière…';
     if (this.isDoomed) return this.saver > 0 ? 'Le couloir ! Heureusement, elle est protégée' : 'Aïe, le couloir du bord…';
     if (this.saver > 0) return 'Gauche ou droite : touchez de chaque côté pour frapper';
-    return this.bonus > 1 ? `Points ×${this.bonus} ! Visez les Pokémon` : 'Visez les Pokémon et les étoiles du haut';
+    return this.bonus > 1 ? `Points ×${this.bonus} ! Visez la rampe et la tanière` : 'Visez la rampe, la tanière et les Pokémon';
   }
 
   override get score(): string {
@@ -134,6 +155,9 @@ export class PinballTable extends Stand {
     this.bumps.forEach((age, i) => (this.bumps[i] = Math.max(0, age - dt)));
     this.slaps.forEach((age, i) => (this.slaps[i] = Math.max(0, age - dt)));
     this.saver = Math.max(0, this.saver - dt);
+    this.leap = Math.max(0, this.leap - dt);
+    this.den.rest = Math.max(0, this.den.rest - dt);
+    this.digOut(dt);
     for (const roller of this.rollers) this.stroll(roller, dt);
     for (let left = dt; left > 0.0001; left -= STEP) this.advance(Math.min(left, STEP), isOn);
     this.camera = damp(this.camera, this.viewOf(this.ball ? this.ball.y + clamp(this.ball.vy * 0.25, -20, 70) : 80), 6, dt);
@@ -144,7 +168,8 @@ export class PinballTable extends Stand {
   }
 
   private serve(): void {
-    this.ball = { x: WIDE / 2 + randomBetween(-50, 50), y: 46, vx: randomBetween(-80, 80), vy: 40 };
+    this.ball = { x: WIDE / 2 + randomBetween(-50, 50), y: 46, vx: randomBetween(-80, 80), vy: 40, climb: null };
+    if (!this.isSecondChance) this.guard = pick(['left', 'right'] as const)!;
     this.saver = this.isSecondChance ? 0 : SAVER;
     this.play('pickup', 1, 0.6);
   }
@@ -169,7 +194,8 @@ export class PinballTable extends Stand {
       this.spins[side] = (this.angles[side] - before) / dt;
     }
     const { ball } = this;
-    if (!ball) return;
+    if (!ball || this.den.age !== null) return;
+    if (ball.climb !== null) return this.ride(ball, dt);
     ball.vy += GRAVITY * dt;
     const speed = Math.hypot(ball.vx, ball.vy);
     if (speed > MAX_SPEED) {
@@ -189,6 +215,9 @@ export class PinballTable extends Stand {
     this.hitBumpers(ball);
     this.hitRollers(ball);
     this.crossLanes(ball);
+    this.enterDen(ball);
+    this.enterRamp(ball);
+    this.rescue(ball);
     for (const side of ['left', 'right'] as const) this.hitFlipper(ball, side);
     // Coincée quelque part : une pichenette.
     this.stuck = speed < 14 && ball.y < FLIPPER.y - 40 ? this.stuck + dt : 0;
@@ -255,6 +284,81 @@ export class PinballTable extends Stand {
     }
   }
 
+  // ── Tanière, rampe et sauvetage ────────────────────────────────────────────
+
+  private enterDen(ball: Ball): void {
+    const { den } = this;
+    if (den.rest > 0 || Math.hypot(ball.x - DEN.x, ball.y - DEN.y) > DEN.reach) return;
+    den.count++;
+    Object.assign(den, { age: 0, species: pick(ROLLERS)!, isGold: den.count % GOLD_EVERY === 0 });
+    Object.assign(ball, { x: DEN.x, y: DEN.y, vx: 0, vy: 0 });
+    this.play('drop', 0.7, 0.6);
+  }
+
+  /** La bille disparaît, la terre tremble, un Pokémon surgit et la relance ; il réveille aussi le gardien. */
+  private digOut(dt: number): void {
+    const { den, ball } = this;
+    if (den.age === null || !ball) return;
+    const before = den.age;
+    den.age += dt;
+    const at = { x: DEN.x + 6, y: DEN.y - 14 };
+    if (before < 0.6 && den.age >= 0.6) {
+      this.caught++;
+      this.earn(DEN_POINTS * (den.isGold ? 2 : 1), { x: at.x + 26, y: at.y - 22 }, den.isGold ? 'Surprise dorée !' : 'Surprise !');
+      this.effects.burst(GOLD, this.onStage(at), den.isGold ? 36 : 20, 160);
+      this.play('evolve', den.isGold ? 1.7 : 1.4, 0.6);
+      if (!this.guard) {
+        this.guard = pick(['left', 'right'] as const)!;
+        this.effects.say('Le gardien revient !', '#c4f0b0', 16, this.onStage({ x: WIDE / 2, y: DEN.y + 40 }));
+      }
+    }
+    if (den.age < DEN.hold) return;
+    den.age = null;
+    den.rest = DEN.rest;
+    Object.assign(ball, { x: DEN.x + 8, vx: randomBetween(150, 210), vy: -randomBetween(130, 190) });
+    this.play('pickup', 1.3, 0.5);
+  }
+
+  private enterRamp(ball: Ball): void {
+    if (ball.vy > -RAMP.speed || Math.abs(ball.y - RAMP.from.y) > 5 || Math.abs(ball.x - RAMP.from.x) > RAMP.mouth) return;
+    ball.climb = 0;
+    this.play('pickup', 0.8, 0.5);
+  }
+
+  /** Elle monte entre les rondins, puis saute vers les étoiles. */
+  private ride(ball: Ball, dt: number): void {
+    const t = Math.min(1, (ball.climb ?? 0) + dt / RAMP.time);
+    const { from, bend, to } = RAMP;
+    Object.assign(ball, { climb: t, x: lerp(lerp(from.x, bend.x, t), lerp(bend.x, to.x, t), t), y: lerp(lerp(from.y, bend.y, t), lerp(bend.y, to.y, t), t) });
+    this.spin += dt * 9;
+    if (t < 1) return;
+    Object.assign(ball, { climb: null, vx: -randomBetween(50, 110), vy: -randomBetween(170, 210) });
+    this.earn(RAMP_POINTS, to, 'La rampe !');
+    this.effects.burst(SPARKS, this.onStage(to), 18, 130);
+    this.raise();
+  }
+
+  /** L'ami renvoie une fois la bille qui file dans son couloir. */
+  private rescue(ball: Ball): void {
+    const { guard } = this;
+    if (!guard || ball.vy < 0 || ball.y < GUARD.y - 12 || ball.y > GUARD.y + 40 || !this.isDoomed || (ball.x < WIDE / 2 ? 'left' : 'right') !== guard) return;
+    this.guard = null;
+    this.leap = 0.7;
+    this.leapSide = guard;
+    Object.assign(ball, { vx: 0, vy: -GUARD.push });
+    const at = this.onStage({ x: ball.x, y: ball.y - 20 });
+    this.effects.say('Sauvée !', '#c4f0b0', 26, this.onStage({ x: WIDE / 2, y: 300 }));
+    this.effects.burst(GOLD, at, 22, 150);
+    this.play('evolve', 1.6, 0.6);
+  }
+
+  /** Un cran de plus au multiplicateur. */
+  private raise(): void {
+    if (this.bonus < TOP_BONUS) this.bonus++;
+    this.effects.say(`Points ×${this.bonus} !`, '#c4f0b0', 26, this.onStage({ x: WIDE / 2, y: 100 }));
+    this.play('evolve', 1.2, 0.6);
+  }
+
   private crossLanes(ball: Ball): void {
     LANES.forEach((x, i) => {
       const isUnder = Math.hypot(ball.x - x, ball.y - LANE_Y) < 14;
@@ -267,9 +371,7 @@ export class PinballTable extends Stand {
     });
     if (!this.lit.every(Boolean)) return;
     this.lit.fill(false);
-    this.bonus = Math.min(3, this.bonus + 1);
-    this.effects.say(`Points ×${this.bonus} !`, '#c4f0b0', 26, this.onStage({ x: WIDE / 2, y: 100 }));
-    this.play('evolve', 1.2, 0.6);
+    this.raise();
   }
 
   private hitFlipper(ball: Ball, side: 'left' | 'right'): void {
@@ -332,19 +434,23 @@ export class PinballTable extends Stand {
     });
     if (left > 50) {
       this.watch(this.host, left / 2, height - 40, this.rollers.some(({ away }) => away > 1.4));
-      this.watch(this.friend, width - left / 2, height - 40, this.rollers.some(({ away }) => away > 1.4));
+      if (!this.guard && this.leap <= 0) this.watch(this.friend, width - left / 2, height - 40, this.rollers.some(({ away }) => away > 1.4));
     }
     stage.still('table', (still) => this.drawTable(still, 4), { x: left - 4, y: top, width: WIDE + 8, height: TALL });
     this.drawLights(left, top);
     for (const [i, x] of LANES.entries()) this.drawLane(x, this.lit[i]!);
     BUMPERS.forEach((bumper, i) => this.drawBumper(bumper, this.bumps[i]!, i));
     for (const roller of this.rollers) this.drawRoller(roller);
+    this.drawDen();
+    const isRiding = this.ball?.climb != null;
+    if (!isRiding) this.drawBall();
+    // La rampe enjambe le plateau : la bille passe dessous, ou dessus quand elle la monte.
+    const ramp = this.onStage({ x: 180, y: 226 });
+    this.prop('ramp', ramp.x, ramp.y);
+    if (isRiding) this.drawBall();
+    else this.drawBall(0.45);
+    this.drawGuard();
     for (const side of ['left', 'right'] as const) this.drawFlipper(side);
-    if (this.ball) {
-      const { x, y } = this.onStage(this.ball);
-      stage.shadow(x + 2, y + 5, 7);
-      this.prop('steel', x, y + 8, { angle: this.spin, pivot: 0.5 });
-    }
     if (this.saver > 0 && this.ball) stage.text('Balle protégée', width / 2, this.onStage({ x: 0, y: TALL - 18 }).y, { size: 15, color: '#c4f0b0', alpha: this.saver < 2 ? 0.5 + Math.sin(this.time * 14) * 0.4 : 0.9 });
   }
 
@@ -382,7 +488,7 @@ export class PinballTable extends Stand {
       }
     }
     const plants = [
-      this.decor('bush', left + 22, 118), this.decor('fern', left + WIDE - 22, 112), this.decor('decor_flower', left + 26, 214, 1), this.decor('decor_flower', left + WIDE - 24, 206, 3), this.decor('decor_flower', left + 38, 240, 0), this.decor('decor_flower', left + WIDE - 40, 236, 4),
+      this.decor('bush', left + 22, 118), this.decor('decor_flower', left + 24, 226, 1), this.decor('decor_flower', left + WIDE - 24, 206, 3), this.decor('decor_flower', left + 38, 240, 0), this.decor('decor_flower', left + WIDE - 40, 236, 4),
       this.decor('decor_flower', middle - 6, 332, 2), this.decor('decor_flower', middle + 22, 318, 1),
     ];
     for (const { def, x, y, cell } of plants) {
@@ -417,6 +523,43 @@ export class PinballTable extends Stand {
   private drawLights(x: number, y: number): void {
     for (const side of [0, 1]) if (this.slaps[side]! > 0) this.prop('kicker', x + (side ? WIDE - 56 : 56), y + 314, { cell: side * 2 + 1 });
     this.bulbs([110, 180, 250].flatMap((at) => [{ x: x + 2, y: y + at }, { x: x + WIDE - 2, y: y + at }]));
+  }
+
+  /** À demi effacée, elle se devine sous la rampe. */
+  private drawBall(alpha = 1): void {
+    const { ball } = this;
+    if (!ball || this.den.age !== null || (alpha < 1 && (ball.x < 152 || ball.y < 76 || ball.y > 226))) return;
+    const { x, y } = this.onStage(ball);
+    const lift = ball.climb === null ? 0 : 3 + ball.climb * 7;
+    if (lift === 0 && alpha === 1) this.stage.shadow(x + 2, y + 5, 7);
+    this.prop('steel', x, y + 8 - lift, { angle: this.spin, pivot: 0.5, alpha });
+  }
+
+  private drawDen(): void {
+    const { stage, den, time } = this;
+    const { x, y } = this.onStage(DEN);
+    const age = den.age ?? -1;
+    const shake = age >= 0 && age < 0.6 ? Math.round(Math.sin(age * 60) * 1.5) : 0;
+    // Une lueur l'annonce quand elle est ouverte.
+    this.prop('den', x + 4 + shake, y + 16, { cell: den.rest > 0 ? 1 : 0 });
+    const species = this.species(den.species);
+    if (age < 0.6 || !species) return;
+    const size = stage.sizeOf(species, false).height * 2;
+    const out = Math.sin(clamp((age - 0.6) / (DEN.hold - 0.6), 0, 1) * Math.PI) ** 0.5;
+    const pose = { species, variant: false, x: x + 6, y: y + 8 + (1 - out) * size, time, scale: 2, clip: { x: x - 34, y: y - 84, width: 90, height: 92 } };
+    stage.creature(pose);
+    if (den.isGold) stage.creature({ ...pose, tint: '#ffd94a', alpha: 0.5 });
+  }
+
+  /** L'ami, prêt à bondir dans son couloir. */
+  private drawGuard(): void {
+    const side = this.guard ?? (this.leap > 0 ? this.leapSide : null);
+    if (!side) return;
+    const { species, record } = this.friend;
+    const at = this.onStage({ x: side === 'left' ? 19 : WIDE - 19, y: GUARD.y + 30 });
+    const z = this.leap > 0 ? Math.sin((1 - this.leap / 0.7) * Math.PI) * 34 : Math.abs(Math.sin(this.time * 4)) * 3;
+    this.stage.shadow(at.x, at.y, 11);
+    this.stage.creature({ species, variant: record.variant, x: at.x, y: at.y + 2, z, time: this.time, scale: 1, facing: side === 'left' ? 1 : 7, alpha: this.leap > 0 ? Math.min(1, this.leap * 4) : 1 });
   }
 
   private drawLane(x: number, isLit: boolean): void {

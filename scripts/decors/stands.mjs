@@ -537,6 +537,38 @@ const peg = each(14, 30, [0, 1], (image, tall) => {
     one.ellipse(7, top, 4, 2.6, (x, y, u, v) => (Math.hypot(u, v) < 0.5 ? '#dcb27c' : '#f6dca4'));
   });
 });
+/** Tanière au bord du plateau : un tertre moussu, des pierres autour du trou ; deux yeux y brillent quand elle est ouverte. */
+const den = each(62, 50, [0, 1], (image, shut) => {
+  const earth = ramp('#4a2a26 #6b3f2e #8f5a3a #b57a4b #d39c62 #ecc18a');
+  layer(image, (one) => one.ellipse(29, 28, 27, 20, (x, y, u, v) => (y > 46 ? null : v < -0.1 + valueNoise(x / 4, y / 4, 3) * 0.3 - Math.abs(u) * 0.2 ? tone(ramp('#1f5a34 #2f7a3c #4c9a43 #74bd4c #a4dc66'), 2.4 - u - v * 1.1 + valueNoise(x / 2, y / 2) * 0.7) : tone(earth, 2.8 - u * 1.2 - v + valueNoise(x / 4, y / 3, 6) * 0.8))));
+  for (const [x, y, w, h] of [[13, 33, 6, 6], [15, 23, 6, 6], [23, 16, 7, 5.4], [35, 16, 7, 5.4], [43, 23, 6, 6], [45, 33, 6, 6]]) layer(image, (one) => one.ellipse(x, y, w, h, (px, py, u, v) => tone(IRON, 3 - u * 0.8 - v * 1.4)));
+  image.ellipse(29, 32, 13, 13, (x, y) => (y > 42 ? null : y < 22 ? '#0d0710' : '#1b0e18'));
+  image.ellipse(29, 42, 14, 3.6, (x, y, u, v) => (v < 0 ? '#3a2128' : earth[3]));
+  if (!shut) for (const x of [23, 32]) image.rect(x, 29, 4, 4, '#ffe48d').set(x, 29, '#ffffff').set(x + 2, 31, '#5f3a1c');
+});
+/** La rampe : des planches entre deux rondins, sur pilotis, qui montent le long du bord. */
+const climb = () => {
+  const image = new Raster(76, 160);
+  // Du plateau à l'image : le pied est en (174, 214), le bout en (192, 90).
+  const at = (t) => {
+    const [a, b] = [[lerp(174, 196, t), lerp(214, 176, t)], [lerp(196, 192, t), lerp(176, 90, t)]];
+    return [lerp(a[0], b[0], t) - 142, lerp(a[1], b[1], t) - 66 - t * 7];
+  };
+  const dots = Array.from({ length: 141 }, (_, i) => at(i / 140));
+  for (const [x, y] of dots) image.fill(x - 9, y + 6, x + 17, y + 13, () => true, (px, py) => (image.opaque(px, py) ? null : '#1d143346'));
+  for (const [i, h] of [[60, 14], [100, 18], [138, 20]]) for (const side of [-10, 8]) layer(image, (one) => cover(one, dots[i][0] + side - 2, dots[i][1], dots[i][0] + side + 4, dots[i][1] + h, (x) => tone(WOOD, 4 - (x - dots[i][0] - side) * 0.5)));
+  layer(image, (one) => {
+    dots.forEach(([x, y], i) => cover(one, Math.round(x) - 10, Math.round(y), Math.round(x) + 11, Math.round(y) + 2, (px) => (i % 9 < 1 ? WOOD[1] : tone(WOOD, 4.7 - (i % 9) * 0.12 + (hash(Math.floor(i / 9), 3) - 0.5) * 1.4 - (px - x > 5 ? 0.8 : 0)))));
+  });
+  // Des flèches peintes montrent le chemin.
+  for (const i of [22, 52, 82, 112]) {
+    const [x, y] = dots[i].map(Math.round);
+    pixels(image, x - 5, y - 3, ['.....a.....', '....aaa....', '...aaaaa...', '..aaa.aaa..', '.aaa...aaa.'], { a: yellow[4] });
+  }
+  for (const side of [-11, 11]) layer(image, (one) => dots.forEach(([x, y], i) => i % 2 || cover(one, Math.round(x + side) - 3, Math.round(y) - 3, Math.round(x + side) + 3, Math.round(y) + 3, (px, py) => tone(WOOD, 5.4 - (px - x - side + 3) * 0.55 + (valueNoise(px / 1.6, py / 6, 4) > 0.42 ? -1 : 0)))));
+  for (const [i, tint] of [[0, coral], [140, gold]]) for (const side of [-11, 11]) layer(image, (one) => one.ellipse(dots[i][0] + side, dots[i][1], 4.4, 4.4, ball(tint, 3)));
+  return image;
+};
 /** Étoile des couloirs du haut : gravée dans une rondelle de bois, puis dorée. */
 const token = each(28, 28, [0, 1], (image, lit) => {
   layer(image, (one) => one.ellipse(14, 14, 12, 11, (x, y, u, v) => (Math.hypot(u, v) > 0.84 ? tone(lit ? gold : BARK, 3 - u - v) : tone(lit ? gold : WOOD, (lit ? 1.6 : 3.8) - u * 0.3 - v * 0.5))));
@@ -675,7 +707,7 @@ export const STANDS = {
   play_balloon: balloons, play_dart: darts, play_plank: plank, play_sheet: sheetCloth, play_slab: slab, play_bull: bull,
   play_tower: tower, play_belfry: belfry, play_bell: bell, play_pad: pad, play_target: target, play_puck: puck, play_hammer: hammer,
   play_cup: cup, play_berry: berry,
-  play_mushroom: mushroom, play_flipper: flipper, play_kicker: kicker, play_peg: peg, play_token: token, play_steel: steel,
+  play_mushroom: mushroom, play_flipper: flipper, play_kicker: kicker, play_peg: peg, play_token: token, play_den: den, play_ramp: climb, play_steel: steel,
   play_coin: coins, play_spout: spout, play_nugget: nugget,
   play_board: board, play_footing: footing, play_rim: rim, play_mesh: net, play_basketball: basketball,
 };

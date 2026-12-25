@@ -163,13 +163,15 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
     rules: [
       ['Les batteurs', 'Touchez la moitié gauche ou droite de l’écran. Au clavier, les flèches, ou Espace pour les deux.'],
       ['Attrapez-les !', 'Un Pokémon touché rentre dans la Poké Ball : 10 points, et un autre arrive.'],
-      ['Les bonus', 'Chaque Voltorbe vaut 1 point. Allumez les quatre étoiles du haut pour doubler vos points.'],
+      ['La rampe', 'Lancez la bille dedans : elle remonte vers les étoiles, et vos points augmentent. Les quatre étoiles allumées font de même.'],
+      ['La tanière', 'Faites-y entrer la bille : un Pokémon surprise en sort, pour 15 points. Doré, il en vaut 30.'],
+      ['Le gardien', 'Votre ami veille sur un couloir du bord et renvoie la bille une fois. Une visite à la tanière le fait revenir.'],
       ['Trois balles', 'Entre les batteurs ou dans un couloir fléché de rouge, la Poké Ball est perdue. À la troisième, c’est fini.'],
     ],
     question: 'Qui jouera avec vous ?',
     qualities: ['technique', 'speed'],
     wish: 'jouer au flipper',
-    medals: [60, 130, 220],
+    medals: [80, 160, 280],
     cast: [HOSTS.pinball, ...ROLLERS, 'pokemon_0100'],
   }),
   pusher: stand({

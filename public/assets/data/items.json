@@ -226,6 +226,8 @@
     { "id": "play_cup", "name": "Gobelet", "file": "items/play_cup.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "play_kicker", "name": "Rebond", "file": "items/play_kicker.png", "mode": "strip", "frameWidth": 34, "frameHeight": 62, "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "play_peg", "name": "Piquet", "file": "items/play_peg.png", "mode": "strip", "frameWidth": 14, "frameHeight": 30, "scale": 1, "offsetY": 0, "shadowRadius": 0 },
+    { "id": "play_den", "name": "Tanière", "file": "items/play_den.png", "mode": "strip", "frameWidth": 62, "frameHeight": 50, "scale": 1, "offsetY": 0, "shadowRadius": 0 },
+    { "id": "play_ramp", "name": "Rampe", "file": "items/play_ramp.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "play_token", "name": "Étoile gravée", "file": "items/play_token.png", "mode": "strip", "frameWidth": 28, "frameHeight": 28, "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "play_mushroom", "name": "Champignon", "file": "items/play_mushroom.png", "mode": "strip", "frameWidth": 52, "frameHeight": 46, "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "play_flipper", "name": "Batteur", "file": "items/play_flipper.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
