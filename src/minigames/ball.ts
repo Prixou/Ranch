@@ -1,6 +1,7 @@
 import { chance, clamp, damp, lerp, pick, randomBetween } from '../core/math';
 import { plural } from '../core/text';
 import type { Medal, Point } from '../core/types';
+import { Effects } from './effects';
 import { decorOf, drawSignal, READY_TIME, tierOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
 import { FACING, type Placement, type Prop } from './stage';
 
@@ -70,14 +71,6 @@ interface Ball extends Point {
   z: number;
 }
 
-interface Speck extends Point {
-  color: string;
-  vx: number;
-  vy: number;
-  age: number;
-  life: number;
-}
-
 /** Échange de balles : il frappe, un cercle se referme là où elle arrive, et l'on touche la balle au bon moment. */
 export class BallRally implements Minigame {
   outcome: Outcome | null = null;
@@ -108,11 +101,11 @@ export class BallRally implements Minigame {
   private isTouch = false;
   private swing = 9;
   private rest = 0;
-  private specks: Speck[] = [];
-  private shouts: { text: string; color: string; size: number; x: number; y: number; age: number }[] = [];
+  private readonly effects: Effects;
   private readonly size: { width: number; height: number };
 
   constructor(private readonly setup: MinigameSetup) {
+    this.effects = new Effects(setup.stage, { gravity: 240, lift: 30, life: [0.25, 0.5], last: 0.7, above: 20, rise: 26 });
     this.size = setup.stage.sizeOf(setup.wild.species, setup.wild.record.variant);
     this.moveBall(0);
   }
@@ -191,7 +184,7 @@ export class BallRally implements Minigame {
     const isNear = Math.hypot(point.x - contact.x, point.y - contact.y) < REACH;
     if (gap < -EARLY * this.leniency || !isNear) {
       this.rest = RECOVERY;
-      this.say(isNear ? 'Trop tôt !' : 'À côté !', '#ffd0c4', 20, point);
+      this.effects.say(isNear ? 'Trop tôt !' : 'À côté !', '#ffd0c4', 20, point);
       this.setup.play('pickup', 0.7, 0.4);
       return;
     }
@@ -218,8 +211,8 @@ export class BallRally implements Minigame {
     this.streak++;
     this.points += isPerfect ? 2 : 1;
     const { contact } = this;
-    this.say(isPerfect ? 'Parfait ! +2' : '+1', isPerfect ? '#ffe873' : '#fffdf5', isPerfect ? 26 : 20, contact);
-    this.burst(SPARKS, contact, isPerfect ? 16 : 6, isPerfect ? 130 : 80);
+    this.effects.say(isPerfect ? 'Parfait ! +2' : '+1', isPerfect ? '#ffe873' : '#fffdf5', isPerfect ? 26 : 20, contact);
+    this.effects.burst(SPARKS, contact, isPerfect ? 16 : 6, isPerfect ? 130 : 80);
     this.setup.play('drop', isPerfect ? 1.7 : 1.4, 0.8);
     this.setup.play('pickup', 0.9 + Math.min(this.streak, 16) * 0.04, isPerfect ? 0.8 : 0.4);
     this.wildFrom = this.wildTo;
@@ -252,7 +245,7 @@ export class BallRally implements Minigame {
   }
 
   private announce(): void {
-    if (this.shot.label) this.say(this.shot.label, '#ffe873', 18, { x: this.wildX, y: this.farY - this.size.height - 22 });
+    if (this.shot.label) this.effects.say(this.shot.label, '#ffe873', 18, { x: this.wildX, y: this.farY - this.size.height - 22 });
   }
 
   private launch(): void {
@@ -271,7 +264,7 @@ export class BallRally implements Minigame {
     this.streak = Math.floor(this.streak * COOL_DOWN);
     this.enter('lost');
     this.fall = { vx: randomBetween(-26, 26), vy: 90, vz: -120 };
-    this.say(this.balls > 0 ? 'Oups !' : 'Perdue !', '#ffd0c4', 26, { x: this.ball.x, y: this.ball.y - this.ball.z - 14 });
+    this.effects.say(this.balls > 0 ? 'Oups !' : 'Perdue !', '#ffd0c4', 26, { x: this.ball.x, y: this.ball.y - this.ball.z - 14 });
     this.setup.play('pet', 0.6, 0.6);
   }
 
@@ -289,7 +282,7 @@ export class BallRally implements Minigame {
     this.swing += dt;
     this.rest = Math.max(0, this.rest - dt);
     this.spin += dt * (this.phase === 'holding' || this.phase === 'ready' ? 0 : this.phase === 'going' ? -7 : 5);
-    this.moveEffects(dt);
+    this.effects.update(dt);
 
     if (this.phase === 'ready' && this.time >= READY_TIME) this.holdBall();
     else if (this.phase === 'holding' && this.phaseTime >= this.holdTime) this.launch();
@@ -314,7 +307,7 @@ export class BallRally implements Minigame {
       ball.x = lerp(this.place(this.wildTo, 0), this.place(this.target, 1), depth) + this.bend * Math.sin(across * Math.PI);
       ball.y = lerp(farY, nearY, depth);
       ball.z = Math.max(0, lerp(TOSS_HEIGHT, CONTACT_HEIGHT, depth) + 4 * shot.height * depth * (1 - depth));
-      if (shot.trail && chance(0.8)) this.specks.push({ color: shot.trail, x: ball.x + randomBetween(-4, 4), y: ball.y - ball.z + randomBetween(-4, 4), vx: 0, vy: 0, age: 0, life: 0.28 });
+      if (shot.trail && chance(0.8)) this.effects.add({ color: shot.trail, x: ball.x + randomBetween(-4, 4), y: ball.y - ball.z + randomBetween(-4, 4), vx: 0, vy: 0, life: 0.28 });
     } else if (this.phase === 'going') {
       ball.x = lerp(this.place(this.struckAt, 1), this.place(this.wildTo, 0), depth);
       ball.y = lerp(nearY, farY, depth);
@@ -326,7 +319,7 @@ export class BallRally implements Minigame {
       ball.y += fall.vy * dt;
       ball.z += fall.vz * dt;
       if (ball.z < 0) {
-        if (fall.vz < -60) this.burst(this.setup.scenery.dust, ball, 5, 50);
+        if (fall.vz < -60) this.effects.burst(this.setup.scenery.dust, ball, 5, 50);
         ball.z = 0;
         fall.vz *= -0.55;
       }
@@ -357,37 +350,11 @@ export class BallRally implements Minigame {
     this.hand = { x: damp(from.x, goal.x, speed, dt), y: damp(from.y, goal.y, speed, dt) };
   }
 
-  private moveEffects(dt: number): void {
-    for (const speck of this.specks) {
-      speck.age += dt;
-      if (speck.vy !== 0) speck.vy += 240 * dt;
-      speck.x += speck.vx * dt;
-      speck.y += speck.vy * dt;
-    }
-    this.specks = this.specks.filter(({ age, life }) => age < life);
-    for (const shout of this.shouts) shout.age += dt;
-    this.shouts = this.shouts.filter(({ age }) => age < 0.7);
-  }
-
-  private burst(colors: readonly string[], { x, y }: Point, count: number, force: number): void {
-    for (let i = 0; i < count; i++) {
-      const angle = randomBetween(0, Math.PI * 2);
-      const speed = randomBetween(0.4, 1) * force;
-      this.specks.push({ color: pick(colors)!, x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 30, age: 0, life: randomBetween(0.25, 0.5) });
-    }
-  }
-
-  private say(text: string, color: string, size: number, { x, y }: Point): void {
-    // Jamais coupé par le bord : la police fait environ 0,4 fois sa taille en largeur.
-    const half = (text.length * size * 0.42) / 2 + 6;
-    this.shouts.push({ text, color, size, x: clamp(x, half, this.setup.stage.width - half), y, age: 0 });
-  }
-
   // ── Fin ────────────────────────────────────────────────────────────────────
 
   private celebrate(): void {
     this.enter('over');
-    this.burst(SPARKS, { x: this.wildX, y: this.farY - 20 }, 24, 150);
+    this.effects.burst(SPARKS, { x: this.wildX, y: this.farY - 20 }, 24, 150);
     this.setup.play('evolve', 1, 0.7);
   }
 
@@ -414,8 +381,8 @@ export class BallRally implements Minigame {
     if (this.phase === 'coming') this.drawRing();
     this.drawHand();
     if (isInPlay && ball.y >= net) this.drawBall();
-    for (const { color, x, y, age, life } of this.specks) stage.speck(color, x, y, age > life * 0.6 ? 2 : 3);
-    for (const { text, color, size, x, y, age } of this.shouts) stage.text(text, x, y - 20 - age * 26, { size: size + Math.max(0, 0.12 - age) * 60, color, alpha: 1 - (age / 0.7) ** 3 });
+    this.effects.drawSpecks();
+    this.effects.drawShouts();
     if (this.phase === 'coming' && this.returns < COACHED && this.balls === BALLS && Math.abs(this.phaseTime - this.flight) < 0.12) stage.text('Touchez !', this.contact.x, this.contact.y - 34, { size: 26, color: '#ffe873' });
     drawSignal(stage, this.time, net + 34);
     if (this.phase === 'over') stage.text(this.balls > 0 ? 'Gagné !' : 'Terminé !', stage.width / 2, net + 40, { size: 40, color: '#ffe873' });

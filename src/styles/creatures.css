@@ -553,10 +553,6 @@ strong.profile__name:hover {
     padding-inline: 4px;
   }
 
-  .tab__extra {
-    display: none;
-  }
-
   .filters {
     grid-template-columns: minmax(0, 1fr) auto;
   }

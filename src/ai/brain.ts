@@ -21,7 +21,7 @@ import { ACTIONS } from './leisure';
 import { updateNeeds } from './needs';
 import type { Behaviour, StateId } from './states';
 
-export const BEHAVIOURS: Record<StateId, Behaviour> = { idle, wander, sleep, eat, play, socialize, gather, happy, held, falling, depart, evolve, brood, follow, bring, enjoy };
+const BEHAVIOURS: Record<StateId, Behaviour> = { idle, wander, sleep, eat, play, socialize, gather, happy, held, falling, depart, evolve, brood, follow, bring, enjoy };
 
 export interface Intent {
   targetId?: string;

@@ -1,11 +1,14 @@
 import { DIRECTIONS, SPRITE_MODES, type Direction, type SpriteDef } from '../core/types';
 import type { Reader } from './reader';
 
-export const DEFAULT_FPS = 6;
+const DEFAULT_FPS = 6;
 export const DEFAULT_ROW_ORDER: readonly Direction[] = ['down', 'left', 'right', 'up'];
 
+/** Une image fixe, montrée en entier. */
+export const wholeImage = (file: string): SpriteDef => ({ file, mode: 'single_png', frameWidth: null, frameHeight: null, frameCount: 1, fps: 0, rowOrder: [...DEFAULT_ROW_ORDER] });
+
 /** Un ordre de lignes valide cite une et une seule fois chacune des quatre directions. */
-export function isRowOrder(value: unknown): value is Direction[] {
+function isRowOrder(value: unknown): value is Direction[] {
   return Array.isArray(value) && value.length === 4 && DIRECTIONS.every((direction) => value.includes(direction));
 }
 

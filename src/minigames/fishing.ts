@@ -1,15 +1,15 @@
 import { chance, clamp, damp, distance, lerp, pick, randomBetween, weighted } from '../core/math';
 import { plural } from '../core/text';
 import type { Medal, Point, SpeciesDef } from '../core/types';
+import { Effects } from './effects';
 import { FishingScene } from './fishingScene';
-import { decorOf, drawSignal, READY_TIME, tierOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
+import { decorOf, drawSignal, judge, READY_TIME, tierOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
 import { FACING } from './stage';
 
 /** Durée de la pêche, en secondes ; la prise en cours peut toujours être finie. */
 const PLAY_TIME = 60;
 /** Points pour chaque médaille. */
 const MEDAL_AT: readonly [Medal, number][] = [['gold', 12], ['silver', 7], ['bronze', 3]];
-const MEDAL_NAME: Record<Medal, string> = { bronze: 'le bronze', silver: 'l’argent', gold: 'l’or' };
 const MEDAL_COLOR: Record<Medal, readonly [string, string]> = { bronze: ['#c97b45', '#f0b07c'], silver: ['#a9b4c9', '#f1f5fb'], gold: ['#f0b32c', '#ffeb9a'] };
 /** Temps qu'il faut tenir pour ramener une prise moyenne, d'où qu'elle vienne, et vitesse à laquelle la ligne repart quand on la laisse filer. */
 const REEL_TIME = 2.6;
@@ -101,14 +101,14 @@ export class Fishing implements Minigame {
   private calm = 0;
   private isFighting = false;
   private rings: (Point & { age: number; size: number })[] = [];
-  private specks: { x: number; y: number; vx: number; vy: number; age: number; life: number; color: string }[] = [];
-  private shouts: { text: string; color: string; size: number; x: number; y: number; age: number }[] = [];
+  private readonly effects: Effects;
   private readonly tier: (typeof TIERS)[number];
   private readonly scene: FishingScene;
   private readonly size: { width: number; height: number };
   private readonly species: Map<string, SpeciesDef>;
 
   constructor(private readonly setup: MinigameSetup) {
+    this.effects = new Effects(setup.stage, { gravity: 260, lift: 50, tall: 0.7, life: [0.3, 0.6], last: 1.1, above: 16, rise: 16, ceiling: 70 });
     this.tier = TIERS[tierOf(setup.difficulty)];
     this.scene = new FishingScene(setup);
     this.size = setup.stage.sizeOf(setup.wild.species, setup.wild.record.variant);
@@ -136,8 +136,8 @@ export class Fishing implements Minigame {
 
   /** Le prochain but, en clair. */
   private get goalText(): string {
-    const goal = [...MEDAL_AT].reverse().find(([, needed]) => this.points < needed);
-    return goal ? `But : ${goal[1]} points pour ${MEDAL_NAME[goal[0]]}` : 'L’or est à vous !';
+    const { goal } = judge(MEDAL_AT, this.points);
+    return goal ? `But : ${goal}` : 'L’or est à vous !';
   }
 
   private get isRestless(): boolean {
@@ -231,7 +231,7 @@ export class Fishing implements Minigame {
     const fish = this.hooked;
     if (fish) {
       this.scare(fish);
-      this.say('Trop tôt !', '#ffd0c4', 22, this.float);
+      this.effects.say('Trop tôt !', '#ffd0c4', 22, this.float);
     }
     this.splash(this.float, 6);
     this.rewind();
@@ -327,7 +327,7 @@ export class Fishing implements Minigame {
 
   private missBite(): void {
     if (this.hooked) this.scare(this.hooked);
-    this.say('Il est parti…', '#ffd0c4', 22, this.float);
+    this.effects.say('Il est parti…', '#ffd0c4', 22, this.float);
     this.rewind();
   }
 
@@ -357,14 +357,14 @@ export class Fishing implements Minigame {
     fish.y = Math.max(top, fish.y + (uy * pace + ux * sway) * dt);
     fish.heading = Math.atan2(-uy, -ux) + Math.sin(this.time * (this.isFighting ? 22 : 9)) * (this.isFighting ? 0.7 : 0.25);
     this.float = { x: fish.x, y: fish.y };
-    if (this.isFighting && chance(0.4)) this.specks.push(dropAt(fish, 70));
+    if (this.isFighting && chance(0.4)) this.effects.add(dropAt(fish, 70));
     if (chance(0.12)) this.ring(fish, 12);
     if (this.tension >= 1) return this.snap();
     if (gap < 12) this.land();
   }
 
   private snap(): void {
-    this.say('La ligne a cassé !', '#ffd0c4', 24, this.float);
+    this.effects.say('La ligne a cassé !', '#ffd0c4', 24, this.float);
     this.splash(this.float, 16);
     this.setup.play('pet', 0.6, 0.6);
     this.scare(this.hooked!);
@@ -376,11 +376,11 @@ export class Fishing implements Minigame {
     this.points += kind.points;
     this.caught.push(kind);
     this.fishes = this.fishes.filter((fish) => fish !== this.hooked);
-    this.shouts = [];
+    this.effects.hush();
     this.splash(this.float, 24);
     this.enter('shown');
-    this.say(`${kind.name} ! +${kind.points}`, '#ffe873', kind.points > 2 ? 30 : 26, { x: this.seat.x, y: this.scene.shore - 112 });
-    this.burst(SPARKS, { x: this.seat.x, y: this.scene.shore - 105 }, 14, 120);
+    this.effects.say(`${kind.name} ! +${kind.points}`, '#ffe873', kind.points > 2 ? 30 : 26, { x: this.seat.x, y: this.scene.shore - 112 });
+    this.effects.burst(SPARKS, { x: this.seat.x, y: this.scene.shore - 105 }, 14, 120);
     this.setup.play('pickup', 1.2 + kind.points * 0.1, 0.8);
   }
 
@@ -441,15 +441,8 @@ export class Fishing implements Minigame {
   // ── Effets ─────────────────────────────────────────────────────────────────
 
   private moveEffects(dt: number): void {
-    for (const speck of this.specks) {
-      speck.age += dt;
-      speck.vy += 260 * dt;
-      speck.x += speck.vx * dt;
-      speck.y += speck.vy * dt;
-    }
-    this.specks = this.specks.filter(({ age, life }) => age < life);
-    for (const item of [...this.shouts, ...this.rings]) item.age += dt;
-    this.shouts = this.shouts.filter(({ age }) => age < 1.1);
+    this.effects.update(dt);
+    for (const ring of this.rings) ring.age += dt;
     this.rings = this.rings.filter(({ age }) => age < 0.9);
   }
 
@@ -459,30 +452,15 @@ export class Fishing implements Minigame {
 
   private splash(at: Point, count: number): void {
     this.ring(at, 10 + count);
-    this.burst(DROPS, at, count, 60 + count * 3);
-  }
-
-  private burst(colors: readonly string[], { x, y }: Point, count: number, force: number): void {
-    for (let i = 0; i < count; i++) {
-      const angle = randomBetween(0, Math.PI * 2);
-      const speed = randomBetween(0.4, 1) * force;
-      this.specks.push({ color: pick(colors)!, x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed * 0.7 - 50, age: 0, life: randomBetween(0.3, 0.6) });
-    }
-  }
-
-  private say(text: string, color: string, size: number, { x, y }: Point): void {
-    const half = (text.length * size * 0.42) / 2 + 6;
-    this.shouts.push({ text, color, size, x: clamp(x, half, this.setup.stage.width - half), y: Math.max(70, y - 16), age: 0 });
+    this.effects.burst(DROPS, at, count, 60 + count * 3);
   }
 
   // ── Fin ────────────────────────────────────────────────────────────────────
 
   private finish(): void {
     const count = this.caught.length;
-    const medal = MEDAL_AT.find(([, needed]) => this.points >= needed)?.[0] ?? null;
-    const goal = [...MEDAL_AT].reverse().find(([, needed]) => this.points < needed);
-    const next = goal ? ` Il en faut ${goal[1]} pour ${MEDAL_NAME[goal[0]]}.` : '';
-    this.outcome = { medal, summary: `${count === 0 ? 'Aucune prise' : plural(count, 'prise')} : ${plural(this.points, 'point')}.${next}` };
+    const { medal, advice } = judge(MEDAL_AT, this.points);
+    this.outcome = { medal, summary: `${count === 0 ? 'Aucune prise' : plural(count, 'prise')} : ${plural(this.points, 'point')}.${advice}` };
   }
 
   // ── Dessin ─────────────────────────────────────────────────────────────────
@@ -498,10 +476,10 @@ export class Fishing implements Minigame {
     this.drawAngler();
     if (this.phase === 'reeling') this.drawStruggle();
     if (this.phase === 'shown') this.drawCatch();
-    for (const { color, x, y, age, life } of this.specks) stage.speck(color, x, y, age > life * 0.6 ? 2 : 3);
+    this.effects.drawSpecks();
     if (this.phase === 'bite') stage.emote('surprise', this.float.x, this.float.y - 18 - Math.abs(Math.sin(time * 14)) * 4);
     this.drawGoal();
-    for (const { text, color, size, x, y, age } of this.shouts) stage.text(text, x, y - age * 16, { size: size + Math.max(0, 0.12 - age) * 60, color, alpha: 1 - (age / 1.1) ** 3 });
+    this.effects.drawShouts();
     drawSignal(stage, time, stage.height * 0.42);
     if (this.phase === 'over') {
       stage.emote('heart', seat.x, seat.y - this.size.height - 14);
@@ -620,4 +598,4 @@ function turn(from: number, to: number, step: number): number {
   return from + clamp(gap, -step, step);
 }
 
-const dropAt = ({ x, y }: Point, force: number) => ({ color: pick(DROPS)!, x, y, vx: randomBetween(-force, force), vy: randomBetween(-110, -40), age: 0, life: randomBetween(0.3, 0.55) });
+const dropAt = ({ x, y }: Point, force: number) => ({ color: pick(DROPS)!, x, y, vx: randomBetween(-force, force), vy: randomBetween(-110, -40), life: randomBetween(0.3, 0.55) });

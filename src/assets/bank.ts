@@ -17,6 +17,7 @@ import {
 import type { Diagnostics } from '../data/diagnostics';
 import { fetchRemoteSprite } from './remoteSprites';
 import { pmdSpriteBaseUrl, pokemonSpriteUrl, speciesFolder } from '../data/species';
+import { wholeImage } from '../data/sprites';
 import { PHOTO_IMAGES, PHOTO_SHADOWS, photoFile, photoShadowFile } from '../data/photos';
 import type { AssetLoader, LoadedImage } from './loader';
 import { coatHue, recolorVariant, shiftDominantHue, type ImageSource } from './pixels';
@@ -114,7 +115,7 @@ export class SpriteBank {
         onProgress(++done, total);
       }),
       ...startersToWarm.map(async (species) => {
-        await bank.preloadPokemon(species.dex!, false, false);
+        await bank.preloadPokemon(species.dex!, false);
         onProgress(++done, total);
       }),
     ]);
@@ -132,10 +133,10 @@ export class SpriteBank {
   }
 
   /** Précharge les planches animées PMDCollab d'un Pokémon (normal ou shiny), avec repli PokeAPI. */
-  preloadPokemon(dex: number, shiny: boolean, _back = false): Promise<SpriteSheet | null> {
+  preloadPokemon(dex: number, shiny: boolean): Promise<SpriteSheet | null> {
     return this.loadPmdBundle(dex, shiny).then((bundle) => {
       if (bundle.status === 'ready') return bundle.sheets.idle ?? bundle.sheets.walk ?? null;
-      return this.loadPokeApiSprite(dex, shiny, _back);
+      return this.loadPokeApiSprite(dex, shiny, false);
     });
   }
 
@@ -255,8 +256,7 @@ export class SpriteBank {
           if (!response.ok) throw new Error(`HTTP ${response.status}`);
           const blob = await response.blob();
           const bitmap = await createImageBitmap(blob);
-          const def: SpriteDef = { file: url, mode: 'single_png', frameWidth: null, frameHeight: null, frameCount: 1, fps: 0, rowOrder: ['down', 'left', 'right', 'up'] };
-          const sheet = new SpriteSheet(url, bitmap, def, false);
+          const sheet = new SpriteSheet(url, bitmap, wholeImage(url), false);
           this.remoteSheets.set(key, sheet);
           return sheet;
         })

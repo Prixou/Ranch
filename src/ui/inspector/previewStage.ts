@@ -1,4 +1,4 @@
-import { newNature } from '../../centre/nature';
+import { newCreature } from '../../centre/nature';
 import type { AnimState, Direction, SpeciesDef } from '../../core/types';
 import type { Game } from '../../game';
 import { drawActor, placeActor, type PlacedSprite } from '../../render/actorSprite';
@@ -27,10 +27,7 @@ export class PreviewStage {
 
   show(species: SpeciesDef, variant: boolean): void {
     if (this.actor?.species !== species) this.initialScale = species.scale;
-    this.actor = new Actor(
-      { uid: 'apercu', speciesId: species.id, nickname: '', variant, friendship: 0, treats: { day: 0, count: 0 }, energy: 1, location: 'active', position: null, ...newNature(), adoptedAt: 0 },
-      species,
-    );
+    this.actor = new Actor(newCreature({ uid: 'apercu', speciesId: species.id, nickname: '', variant }), species);
   }
 
   /** Avance l'animation et redessine ; renvoie ce qui est affiché. */

@@ -1,5 +1,5 @@
 /** Erreur de syntaxe JSON localisée et expliquée en français. */
-export class JsonSyntaxError extends Error {
+class JsonSyntaxError extends Error {
   constructor(
     message: string,
     readonly line: number,

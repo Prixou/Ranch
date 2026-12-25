@@ -105,6 +105,7 @@ export class Centre {
       nextLetterAt: nextLetterAt(0, now),
     });
     this.dismiss(request.id);
+    this.events.emit('renownEarned', { points: reputation });
     return { request, stars, donation, reputation, newLevel: this.level > level ? this.level : null };
   }
 

@@ -1,4 +1,4 @@
-import { CHARACTER_INFO, GAUGE_LABEL, gameOf, newNature, QUALITY_LABEL, READY_LEVEL } from '../centre/nature';
+import { CHARACTER_INFO, GAUGE_LABEL, gameOf, newCreature, QUALITY_LABEL, READY_LEVEL } from '../centre/nature';
 import type { BiomeDef, Character, CreatureRecord, Medal, MinigameId, Rarity, SpeciesDef, WildRecord } from '../core/types';
 import { dressed } from '../data/biomes';
 import { LURE_PRICE, type Game } from '../game';
@@ -299,7 +299,7 @@ export class Playground {
   private passerBy(biome: BiomeDef): Player {
     const { species: all } = this.game.content;
     const species = pick(biome.species.flatMap(({ id }) => all.get(id) ?? [])) ?? [...all.values()][0]!;
-    return { species, record: { uid: 'essai', speciesId: species.id, nickname: species.name, variant: false, friendship: 0, treats: { day: 0, count: 0 }, energy: 1, ...newNature(), location: 'active', position: null, adoptedAt: 0 } };
+    return { species, record: newCreature({ uid: 'essai', speciesId: species.id, nickname: species.name }) };
   }
 
   private showTrial(): void {

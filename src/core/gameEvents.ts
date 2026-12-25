@@ -14,6 +14,8 @@ export interface GameEvents {
   gaugesChanged: { uid: string };
   /** Argent, réputation, demandes, album ou lettres. */
   centreChanged: undefined;
+  /** Une adoption vient de faire parler du centre. */
+  renownEarned: { points: number };
   /** On part explorer, ou l'on rentre au ranch. */
   sceneChanged: undefined;
   /** Le joueur s'approche d'un Pokémon sauvage, dans un biome. */

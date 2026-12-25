@@ -1,4 +1,4 @@
-import { newNature } from '../centre/nature';
+import { newCreature } from '../centre/nature';
 import { isAvailable, switchState } from '../ai/brain';
 import type { SpriteBank } from '../assets/bank';
 import type { EventBus } from '../core/events';
@@ -95,19 +95,7 @@ export class Visitors {
     await this.sprites.whenReady(species, isShiny);
     if (season !== this.season) return null;
     this.expected--;
-    const record: CreatureRecord = {
-      uid: createUid('v'),
-      speciesId: species.id,
-      nickname: species.name,
-      variant: isShiny,
-      friendship: friend?.trust ?? 0,
-      treats: { day: 0, count: 0 },
-      energy: 0.9,
-      ...newNature(),
-      location: 'active',
-      position: null,
-      adoptedAt: Date.now(),
-    };
+    const record = newCreature({ uid: createUid('v'), speciesId: species.id, nickname: species.name, variant: isShiny, friendship: friend?.trust ?? 0, energy: 0.9 });
     const shore = this.comesByWater(species) ? this.shoreGate() : null;
     const { entrance, landing } = shore ?? this.woodsGate();
     const actor = this.world.addActor(record);

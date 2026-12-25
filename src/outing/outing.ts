@@ -1,5 +1,5 @@
 import type { SpriteBank } from '../assets/bank';
-import { newNature } from '../centre/nature';
+import { newCreature, newNature } from '../centre/nature';
 import { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { chance, createUid, distance, randomBetween } from '../core/math';
@@ -268,7 +268,7 @@ export class Outing {
     const species = this.content.species.get(host);
     if (!species) return;
     void this.sprites.whenReady(species, false);
-    const record: CreatureRecord = { uid: createUid('h'), speciesId: host, nickname: species.name, variant: false, friendship: 0, treats: { day: 0, count: 0 }, energy: 1, ...newNature(), location: 'active', position: { x, y }, adoptedAt: 0 };
+    const record = newCreature({ uid: createUid('h'), speciesId: host, nickname: species.name, position: { x, y } });
     this.world.hosts.push(Object.assign(new Actor(record, species), { x, y, wish: game }));
   }
 
@@ -279,21 +279,15 @@ export class Outing {
   private arrive(kind: BiomeSpecies | undefined, { isHidden = false, leavesAt = Date.now() + randomBetween(...STAY_MS) }: { isHidden?: boolean; leavesAt?: number } = {}, traits: Partial<CreatureRecord> = {}): CreatureRecord | null {
     const species = kind && this.content.species.get(kind.id);
     if (!species) return null;
-    const variant = chance(this.shinyOdds(species));
-    const creature: CreatureRecord = {
+    const creature = newCreature({
       uid: createUid('w'),
       speciesId: species.id,
       nickname: species.name,
-      variant,
-      friendship: 0,
-      treats: { day: 0, count: 0 },
+      variant: chance(this.shinyOdds(species)),
       energy: randomBetween(0.5, 1),
-      ...newNature(),
-      location: 'active',
       position: this.freeSpot(species, isHidden),
-      adoptedAt: Date.now(),
       ...traits,
-    };
+    });
     this.wild.push({ creature, wins: 0, leavesAt });
     this.show(creature);
     return creature;

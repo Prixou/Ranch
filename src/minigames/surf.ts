@@ -1,7 +1,8 @@
 import { chance, clamp, damp, lerp, pick, randomBetween } from '../core/math';
 import { plural } from '../core/text';
 import type { Medal, Point, SpeciesDef } from '../core/types';
-import { decorOf, drawSignal, READY_TIME, tierOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
+import { Effects } from './effects';
+import { decorOf, drawSignal, judge, READY_TIME, tierOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
 import { FACING } from './stage';
 import { SurfScene, type Ripple } from './surfScene';
 
@@ -91,8 +92,7 @@ export class SurfRide implements Minigame {
   private banner = 9;
   private nextAt = 260;
   private things: Thing[] = [];
-  private specks: { x: number; y: number; vx: number; vy: number; age: number; life: number; color: string }[] = [];
-  private shouts: { text: string; color: string; size: number; x: number; y: number; age: number }[] = [];
+  private readonly effects: Effects;
   /** Sillage, du plus ancien au plus récent. */
   private wake: Ripple[] = [];
   private readonly scene: SurfScene;
@@ -100,6 +100,7 @@ export class SurfRide implements Minigame {
   private readonly leaper: SpeciesDef | undefined;
 
   constructor(private readonly setup: MinigameSetup) {
+    this.effects = new Effects(setup.stage, { gravity: 220, lift: 40, life: [0.3, 0.65], last: 0.9, above: 10, rise: 22, ceiling: 56 });
     this.tier = TIERS[tierOf(setup.difficulty)];
     this.scene = new SurfScene(setup.stage, setup.content);
     this.size = setup.stage.sizeOf(setup.wild.species, setup.wild.record.variant);
@@ -215,14 +216,14 @@ export class SurfRide implements Minigame {
       this.vy = 0;
     }
     this.angle = damp(this.angle, clamp(this.vy / 260, -0.75, 0.6), 12, dt);
-    if (chance(0.7)) this.specks.push({ color: pick(FOAM)!, x: this.x - 12, y: this.y + 2, vx: -this.speed * randomBetween(0.6, 1), vy: randomBetween(-34, -4), age: 0, life: randomBetween(0.25, 0.5) });
+    if (chance(0.7)) this.effects.add({ color: pick(FOAM)!, x: this.x - 12, y: this.y + 2, vx: -this.speed * randomBetween(0.6, 1), vy: randomBetween(-34, -4), life: randomBetween(0.25, 0.5) });
   }
 
   private takeOff(): void {
     this.vy = Math.max(-235, this.vy * LIFT);
     this.spun = 0;
     this.enter('flying');
-    this.burst(FOAM, { x: this.x, y: this.y }, 9, 80);
+    this.effects.burst(FOAM, { x: this.x, y: this.y }, 9, 80);
     this.setup.play('drop', 1.2, 0.6);
   }
 
@@ -250,21 +251,21 @@ export class SurfRide implements Minigame {
     // Un court répit : on ne retombe pas sur un récif sans l'avoir vu.
     this.safe = Math.max(this.safe, LANDING_TIME);
     this.enter('riding');
-    this.burst(FOAM, { x: this.x, y: this.y }, 10, 90);
+    this.effects.burst(FOAM, { x: this.x, y: this.y }, 10, 90);
     this.setup.play('drop', 0.9, 0.7);
     if (turns < 1) return;
     this.turns += turns;
     this.points += turns * TURN_POINTS;
-    this.say(turns > 1 ? `Double vrille ! +${turns * TURN_POINTS}` : `Vrille ! +${TURN_POINTS}`, '#ffe873', turns > 1 ? 28 : 24, { x: this.x + 20, y: this.y - this.size.height - 16 });
-    this.burst(SPARKS, { x: this.x, y: this.y - 16 }, 14, 130);
+    this.effects.say(turns > 1 ? `Double vrille ! +${turns * TURN_POINTS}` : `Vrille ! +${TURN_POINTS}`, '#ffe873', turns > 1 ? 28 : 24, { x: this.x + 20, y: this.y - this.size.height - 16 });
+    this.effects.burst(SPARKS, { x: this.x, y: this.y - 16 }, 14, 130);
     this.setup.play('pickup', 1.3 + turns * 0.2, 0.8);
   }
 
   private fall(text: string): void {
     this.enter('fallen');
     this.vy = 0;
-    this.say(`${text} −${this.tier.penalty} s`, '#ffd0c4', 26, { x: this.x + 14, y: this.y - 34 });
-    this.burst(FOAM, { x: this.x, y: this.y }, 26, 150);
+    this.effects.say(`${text} −${this.tier.penalty} s`, '#ffd0c4', 26, { x: this.x + 14, y: this.y - 34 });
+    this.effects.burst(FOAM, { x: this.x, y: this.y }, 26, 150);
     this.setup.play('pet', 0.6, 0.6);
   }
 
@@ -275,7 +276,7 @@ export class SurfRide implements Minigame {
 
   private arrive(): void {
     this.enter('over');
-    this.burst(SPARKS, { x: this.x, y: this.y - 20 }, 26, 160);
+    this.effects.burst(SPARKS, { x: this.x, y: this.y - 20 }, 26, 160);
     this.setup.play('evolve', 1, 0.7);
   }
 
@@ -336,7 +337,7 @@ export class SurfRide implements Minigame {
         if (thing.leap === null && x < this.x + this.speed * 1.25) thing.leap = 0;
         else if (thing.leap !== null) {
           if (thing.leap < 0.5 && thing.leap + dt >= 0.5) {
-            this.burst(FOAM, { x, y: this.scene.trough }, 8, 90);
+            this.effects.burst(FOAM, { x, y: this.scene.trough }, 8, 90);
             this.setup.play('drop', 1.5, 0.4);
           }
           thing.leap += dt;
@@ -350,7 +351,7 @@ export class SurfRide implements Minigame {
         if (Math.hypot(at.x - body.x, at.y - body.y) > STAR_REACH + this.size.height * 0.2) continue;
         thing.isGone = true;
         this.points++;
-        this.burst(SPARKS, at, 6, 80);
+        this.effects.burst(SPARKS, at, 6, 80);
         this.setup.play('pickup', 1.1 + (this.points % 6) * 0.07, 0.5);
       } else if (this.safe === 0) {
         // Un récif se saute ; un Magicarpe, lui, vole aussi.
@@ -383,28 +384,7 @@ export class SurfRide implements Minigame {
       this.wake.push({ d: this.distance - 14, level: clamp((this.y + 3 - crest) / (this.scene.trough - crest), 0, 1.05) });
     }
     this.wake = this.wake.filter(({ d }) => d > this.distance - this.x - 14);
-    for (const speck of this.specks) {
-      speck.age += dt;
-      speck.vy += 220 * dt;
-      speck.x += speck.vx * dt;
-      speck.y += speck.vy * dt;
-    }
-    this.specks = this.specks.filter(({ age, life }) => age < life);
-    for (const shout of this.shouts) shout.age += dt;
-    this.shouts = this.shouts.filter(({ age }) => age < 0.9);
-  }
-
-  private burst(colors: readonly string[], { x, y }: Point, count: number, force: number): void {
-    for (let i = 0; i < count; i++) {
-      const angle = randomBetween(0, Math.PI * 2);
-      const speed = randomBetween(0.4, 1) * force;
-      this.specks.push({ color: pick(colors)!, x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 40, age: 0, life: randomBetween(0.3, 0.65) });
-    }
-  }
-
-  private say(text: string, color: string, size: number, { x, y }: Point): void {
-    const half = (text.length * size * 0.42) / 2 + 6;
-    this.shouts.push({ text, color, size, x: clamp(x, half, this.setup.stage.width - half), y: Math.max(66, y), age: 0 });
+    this.effects.update(dt);
   }
 
   // ── Fin ────────────────────────────────────────────────────────────────────
@@ -412,10 +392,8 @@ export class SurfRide implements Minigame {
   private finish(): void {
     const { name } = this.setup.wild.species;
     const score = `${plural(this.points, 'point')}${this.turns > 0 ? ` et ${plural(this.turns, 'vrille')}` : ''}`;
-    const medal = MEDAL_AT.find(([, needed]) => this.points >= needed)?.[0] ?? null;
-    const goal = [...MEDAL_AT].reverse().find(([, needed]) => this.points < needed);
-    const next = goal ? ` Il en faut ${goal[1]} pour ${{ bronze: 'le bronze', silver: 'l’argent', gold: 'l’or' }[goal[0]]}.` : '';
-    this.outcome = { medal, summary: `${name} arrive à la plage avec ${score}.${next}` };
+    const { medal, advice } = judge(MEDAL_AT, this.points);
+    this.outcome = { medal, summary: `${name} arrive à la plage avec ${score}.${advice}` };
   }
 
   // ── Dessin ─────────────────────────────────────────────────────────────────
@@ -432,8 +410,8 @@ export class SurfRide implements Minigame {
     if (this.phase !== 'fallen') this.drawRider();
     else this.drawSwimmer();
     this.scene.drawFoam(this.distance, this.swell, this.time);
-    for (const { color, x, y, age, life } of this.specks) stage.speck(color, x, y, age > life * 0.6 ? 2 : 3);
-    for (const { text, color, size, x, y, age } of this.shouts) stage.text(text, x, y - 10 - age * 22, { size: size + Math.max(0, 0.12 - age) * 60, color, alpha: 1 - (age / 0.9) ** 3 });
+    this.effects.drawSpecks();
+    this.effects.drawShouts();
     drawSignal(stage, this.time, stage.height * 0.52);
     const name = LEGS[this.leg]!.name;
     if (this.banner < 2 && name) stage.text(name, stage.width / 2, stage.height * 0.9, { size: 28, color: '#ffe873', alpha: Math.min(1, this.banner * 5, (2 - this.banner) * 3) });

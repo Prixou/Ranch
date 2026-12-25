@@ -1,11 +1,11 @@
 import { ANIM_KEYS, RARITIES, type AnimKey, type SpeciesDef, type SpriteDef } from '../core/types';
 import type { Diagnostics } from './diagnostics';
 import { Reader, isObject, type JsonObject } from './reader';
-import { readSprite } from './sprites';
+import { readSprite, wholeImage } from './sprites';
 import { suggestion } from './suggest';
 
 export const CREATURES_FILE = 'data/creatures.json';
-export const DEFAULT_SHINY_CHANCE = 1 / 8192;
+const DEFAULT_SHINY_CHANCE = 1 / 8192;
 
 const POKE_SPRITE_BASE = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon';
 const PMD_SPRITE_BASE = 'https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master/sprite';
@@ -89,8 +89,8 @@ export function readSpecies(raw: JsonObject, diagnostics: Diagnostics): SpeciesD
     icon: reader.optionalText('icon'),
     animations: isPokemon
       ? {
-          idle: { file: 'idle.png', mode: 'single_png', frameWidth: null, frameHeight: null, frameCount: 1, fps: 0, rowOrder: ['down', 'left', 'right', 'up'] },
-          variant: { file: 'variant.png', mode: 'single_png', frameWidth: null, frameHeight: null, frameCount: 1, fps: 0, rowOrder: ['down', 'left', 'right', 'up'] },
+          idle: wholeImage('idle.png'),
+          variant: wholeImage('variant.png'),
         }
       : readAnimations(reader, diagnostics),
     raw,
@@ -135,7 +135,7 @@ export function unknownSpecies(id: string): SpeciesDef {
     shadowRadius: 14,
     facing: 'right',
     icon: null,
-    animations: { idle: { file: 'idle.png', mode: 'single_png', frameWidth: null, frameHeight: null, frameCount: 1, fps: 0, rowOrder: ['down', 'left', 'right', 'up'] } },
+    animations: { idle: wholeImage('idle.png') },
     raw: { id },
   };
 }

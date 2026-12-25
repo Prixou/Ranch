@@ -153,6 +153,18 @@ export function medalFor(game: MinigameId, points: number): Medal | null {
   return (needed && [...MEDALS].reverse().find((medal) => points >= needed[medal])) ?? null;
 }
 
+const MEDAL_NAME: Record<Medal, string> = { bronze: 'le bronze', silver: 'l’argent', gold: 'l’or' };
+
+/** Ce que vaut un score selon un barème allant de l'or au bronze : la médaille, le prochain but, et de quoi le rappeler. */
+export function judge(scale: readonly (readonly [Medal, number])[], points: number): { medal: Medal | null; goal: string | null; advice: string } {
+  const next = [...scale].reverse().find(([, needed]) => points < needed);
+  return {
+    medal: scale.find(([, needed]) => points >= needed)?.[0] ?? null,
+    goal: next ? `${next[1]} points pour ${MEDAL_NAME[next[0]]}` : null,
+    advice: next ? ` Il en faut ${next[1]} pour ${MEDAL_NAME[next[0]]}.` : '',
+  };
+}
+
 export const MEDAL_LABEL: Record<Medal, string> = { bronze: 'Médaille de bronze', silver: 'Médaille d’argent', gold: 'Médaille d’or' };
 
 export const decorOf = ({ items }: GameContent, id: string): ItemDef | undefined => items.decorations.get(id);

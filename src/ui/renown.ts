@@ -47,31 +47,28 @@ export class RenownBadge {
     h('span', { class: 'gauge__bar' }, this.fill),
     this.gain,
   );
-  /** Points déjà montrés : ils rattrapent les vrais une fois les fenêtres refermées. */
-  private shown: number;
+  /** Points gagnés que la barre ne montre pas encore : elle les rattrape une fois les fenêtres refermées. */
+  private due = 0;
   private pace = 0;
 
   constructor(private readonly game: Game) {
-    this.shown = game.centre.reputation;
-    // Une autre partie vient d'être chargée : rien à fêter.
-    game.events.on('contentReloaded', () => (this.shown = game.centre.reputation));
+    game.events.on('renownEarned', ({ points }) => (this.due += points));
   }
 
   update(dt: number): void {
-    const { reputation } = this.game.centre;
-    if (this.shown > reputation) this.shown = reputation;
-    if (this.shown < reputation && !document.querySelector('dialog[open]')) {
+    if (this.due === 0) this.pace = 0;
+    else if (!document.querySelector('dialog[open]')) {
       if (this.pace === 0) {
         // Le gain se lit d'abord, puis la barre se remplit en une seconde et demie.
-        this.pace = Math.max(3, (reputation - this.shown) / 1.5);
-        this.gain.textContent = `+${Math.round(reputation - this.shown)}`;
+        this.pace = Math.max(3, this.due / 1.5);
+        this.gain.textContent = `+${this.due}`;
         this.element.classList.remove('is-growing');
         void this.element.offsetWidth;
         this.element.classList.add('is-growing');
       }
-      this.shown = Math.min(reputation, this.shown + this.pace * dt);
-    } else if (this.shown === reputation) this.pace = 0;
-    const { level, gained, needed } = progressOf(this.shown);
+      this.due = Math.max(0, this.due - this.pace * dt);
+    }
+    const { level, gained, needed } = progressOf(Math.max(0, this.game.centre.reputation - this.due));
     setText(this.level, `Niveau ${level}`);
     setText(this.count, needed === null ? 'Maximum' : `${Math.floor(gained)} / ${needed}`);
     const width = `${needed === null ? 100 : (gained / needed) * 100}%`;

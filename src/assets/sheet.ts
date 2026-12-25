@@ -1,4 +1,5 @@
 import type { Direction, Rect, SpriteDef, SpriteMode } from '../core/types';
+import { wholeImage } from '../data/sprites';
 import { createCanvas, opaqueBounds, readPixels, type ImageSource } from './pixels';
 
 import { pmdDirectionFromCardinal } from './pmd';
@@ -52,8 +53,7 @@ export class SpriteSheet {
         context.fillRect(x, y, CHECKER, CHECKER);
       }
     }
-    const def: SpriteDef = { file: path, mode: 'single_png', frameWidth: null, frameHeight: null, frameCount: 1, fps: 0, rowOrder: ['down', 'left', 'right', 'up'] };
-    return new SpriteSheet(path, canvas, def, true);
+    return new SpriteSheet(path, canvas, wholeImage(path), true);
   }
 
   /** Petite Poké Ball dessinée en attendant qu'un sprite Pokémon finisse de charger. */
@@ -84,8 +84,7 @@ export class SpriteSheet {
     ctx.beginPath();
     ctx.arc(cx, cy, 2.2, 0, Math.PI * 2);
     ctx.fill();
-    const def: SpriteDef = { file: path, mode: 'single_png', frameWidth: null, frameHeight: null, frameCount: 1, fps: 0, rowOrder: ['down', 'left', 'right', 'up'] };
-    return new SpriteSheet(path, canvas, def, false);
+    return new SpriteSheet(path, canvas, wholeImage(path), false);
   }
 
   /** Vrai si la première frame de face a un pixel visible en (x, y), et non du vide autour du dessin. */

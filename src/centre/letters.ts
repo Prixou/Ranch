@@ -16,7 +16,7 @@ const DAY = 1440 * MINUTE;
 const DELAYS: readonly (readonly [number, number])[] = [[2, 5], [2880, 5760], [10080, 20160], [30240, 40320]];
 /** Passé ce délai, « le premier soir à la maison » n’est plus une nouvelle. */
 const FIRST_NEWS = 3 * DAY;
-export const LETTERS_PER_FAMILY = DELAYS.length;
+const LETTERS_PER_FAMILY = DELAYS.length;
 
 export const nextLetterAt = (sent: number, now: number): number | null => (DELAYS[sent] ? now + randomBetween(...DELAYS[sent]) * MINUTE : null);
 

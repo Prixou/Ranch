@@ -124,10 +124,6 @@ export class Nursery {
     return this.world.actors.filter(({ mind }) => mind.state === 'brood' && mind.targetId === egg.id);
   }
 
-  canPair(a: Actor, b: Actor): boolean {
-    return this.isReady(a) && this.isReady(b) && this.areCompatible(a.species, b.species);
-  }
-
   private get config() {
     return this.content.ranch.eggs;
   }

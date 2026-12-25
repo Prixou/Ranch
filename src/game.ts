@@ -1,5 +1,5 @@
 import { Centre, type Adoption } from './centre/centre';
-import { GAUGE_SOURCES, newNature } from './centre/nature';
+import { GAUGE_SOURCES, newCreature } from './centre/nature';
 import { AudioManager } from './assets/audio';
 import { SpriteBank } from './assets/bank';
 import { AssetLoader } from './assets/loader';
@@ -410,20 +410,16 @@ export class Game {
     const species = this.content.species.get(speciesId);
     if (!species) return null;
     const isShiny = variant ?? chance(this.shinyOdds(species));
-    if (species.dex !== null) void this.sprites.preloadPokemon(species.dex, isShiny, false);
-    const record: CreatureRecord = {
+    if (species.dex !== null) void this.sprites.preloadPokemon(species.dex, isShiny);
+    const record = newCreature({
       uid: createUid('c'),
       speciesId,
       nickname: this.freshNickname(species),
       variant: isShiny,
       friendship: WELCOME_FRIENDSHIP,
-      treats: { day: 0, count: 0 },
       energy: 0.6 + Math.random() * 0.4,
-      ...newNature(),
       location: this.freePlaces > 0 ? 'active' : 'reserve',
-      position: null,
-      adoptedAt: Date.now(),
-    };
+    });
     this.roster.add(record);
     this.pokedex.meet(speciesId);
     if (record.location === 'active') this.world.addActor(record);
@@ -970,19 +966,7 @@ export class Game {
   private welcomeNewborn({ speciesId, variant, x, y }: Egg): void {
     const species = this.content.species.get(speciesId) ?? unknownSpecies(speciesId);
     const hasRoom = this.freePlaces > 0;
-    const record: CreatureRecord = {
-      uid: createUid('c'),
-      speciesId,
-      nickname: this.freshNickname(species),
-      variant,
-      friendship: NEWBORN_FRIENDSHIP,
-      treats: { day: 0, count: 0 },
-      energy: 1,
-      ...newNature(),
-      location: hasRoom ? 'active' : 'reserve',
-      position: { x, y },
-      adoptedAt: Date.now(),
-    };
+    const record = newCreature({ uid: createUid('c'), speciesId, nickname: this.freshNickname(species), variant, friendship: NEWBORN_FRIENDSHIP, location: hasRoom ? 'active' : 'reserve', position: { x, y } });
     this.roster.add(record);
     if (hasRoom) this.world.celebrateBirth(record);
     this.world.playSound('hatch');
@@ -1010,8 +994,8 @@ export class Game {
       const position = this.starterPlace(places);
       places.push(position);
       const isShiny = chance(this.shinyOdds(def));
-      if (def.dex !== null && isShiny) void this.sprites.preloadPokemon(def.dex, true, false);
-      return { uid: createUid('c'), speciesId, nickname, variant: isShiny, friendship: WELCOME_FRIENDSHIP, treats: { day: 0, count: 0 }, energy: 0.6 + Math.random() * 0.4, ...newNature(), location: 'active', position, adoptedAt: Date.now() };
+      if (def.dex !== null && isShiny) void this.sprites.preloadPokemon(def.dex, true);
+      return newCreature({ uid: createUid('c'), speciesId, nickname, variant: isShiny, friendship: WELCOME_FRIENDSHIP, energy: 0.6 + Math.random() * 0.4, position });
     });
   }
 

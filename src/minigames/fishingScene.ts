@@ -107,7 +107,6 @@ export class FishingScene {
       { def: decorOf(content, 'palm'), x: middle + 205, y: shore + 52 },
       { def: decorOf(content, 'barrel'), x: middle - 210, y: shore + 46 },
     ];
-    stage.cast(props);
     stage.dress(props);
     // Sur un petit écran, le grand récif prendrait la place des poissons.
     const reefs = [[28, 86, 'sea_rock_small'], [stage.width - 34, 128, 'sea_rock_flat']] as const;

@@ -58,6 +58,12 @@ export interface Prop extends Placement {
   mask?: LoadedImage | null;
 }
 
+/** Ombre d'un décor : le morceau d'image où elle se trouve, et la place qu'elle prend dans la scène. */
+interface Shadow extends Rect {
+  shape: HTMLCanvasElement;
+  from: Rect;
+}
+
 /** Scène d'un mini-jeu : un petit écran en pixels entiers, dessiné avec les images du ranch. */
 export class Stage {
   /** Taille visible, en pixels de jeu. */
@@ -71,6 +77,8 @@ export class Stage {
   private readonly ink: ShadeInk;
   /** Les ombres portées s'y réunissent avant d'assombrir la scène d'un seul coup. */
   private readonly shade: CanvasRenderingContext2D;
+  /** Celles qui y sont, et les cadres où l'on en trouve, sans recouvrement et en pixels d'écran. */
+  private gathered: { shadows: readonly Shadow[]; tiles: readonly Rect[] } | null = null;
   private verges: readonly HTMLCanvasElement[] | null = null;
   private blades: HTMLCanvasElement | null = null;
 
@@ -101,6 +109,7 @@ export class Stage {
   /** Impose la taille de l'image, en pixels d'écran, et le zoom. */
   resize(width: number, height: number, zoom: number): void {
     const { canvas } = this;
+    if (canvas.width !== width || canvas.height !== height || this.zoom !== zoom) this.gathered = null;
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
     this.zoom = zoom;
@@ -205,35 +214,52 @@ export class Stage {
 
   /** Ombres portées d'un ensemble de décors, à poser après le sol et avant eux. Deux ombres qui se couvrent ne s'additionnent pas. */
   cast(props: readonly Prop[]): void {
-    const { canvas, context, shade, sprites, ink, zoom } = this;
-    const shapes = props.flatMap(({ def, mask, x, y, cell = 0, scale = 1 }) => {
-      const image = mask ?? (def && sprites.shadow(def));
-      if (!image) return [];
-      const shape = ink.mask(image.bitmap);
-      const width = shape.width / (def ? sprites.item(def).frameCount : 1);
-      const size = (def?.scale ?? 1) * scale;
-      return [{ shape, from: width * cell, width, left: this.snap(x - (width * size) / 2), top: this.snap(y - (shape.height * size) / 2), wide: width * size, tall: shape.height * size }];
-    });
-    // Seule la zone où tombent les ombres est travaillée, en pixels d'écran.
-    const edge = (value: number, limit: number): number => Math.min(limit, Math.max(0, value));
-    const x0 = edge(Math.floor(Math.min(...shapes.map(({ left }) => left)) * zoom), canvas.width);
-    const y0 = edge(Math.floor(Math.min(...shapes.map(({ top }) => top)) * zoom), canvas.height);
-    const wide = edge(Math.ceil(Math.max(...shapes.map((one) => one.left + one.wide)) * zoom), canvas.width) - x0;
-    const tall = edge(Math.ceil(Math.max(...shapes.map((one) => one.top + one.tall)) * zoom), canvas.height) - y0;
-    if (shapes.length === 0 || wide <= 0 || tall <= 0) return;
+    const { context, shade, zoom } = this;
+    const shadows = props.flatMap((prop) => this.shadowOf(prop) ?? []);
+    // Dans un décor immobile, elles sont encore réunies depuis la dernière image.
+    if (this.gathered?.shadows.length !== shadows.length || !shadows.every((shadow, i) => isSame(shadow, this.gathered!.shadows[i]!))) this.gather(shadows);
+    // Seul le sol à l'ombre est assombri, et une seule fois.
+    context.globalCompositeOperation = 'multiply';
+    for (const { x, y, width, height } of this.gathered!.tiles) context.drawImage(shade.canvas, x, y, width, height, x / zoom, y / zoom, width / zoom, height / zoom);
+    context.globalCompositeOperation = 'source-over';
+  }
+
+  /** Réunit des ombres sur du blanc : là où elles se couvrent, la plus sombre l'emporte. */
+  private gather(shadows: readonly Shadow[]): void {
+    const { canvas, shade, zoom } = this;
+    const tiles = tile(shadows.map((shadow) => this.screenBox(shadow)));
+    this.gathered = { shadows, tiles };
     if (shade.canvas.width !== canvas.width) shade.canvas.width = canvas.width;
     if (shade.canvas.height !== canvas.height) shade.canvas.height = canvas.height;
     shade.setTransform(1, 0, 0, 1, 0, 0);
     shade.globalCompositeOperation = 'source-over';
     shade.fillStyle = '#fff';
-    shade.fillRect(x0, y0, wide, tall);
+    shade.fillRect(0, 0, canvas.width, canvas.height);
     shade.globalCompositeOperation = 'darken';
     shade.setTransform(zoom, 0, 0, zoom, 0, 0);
     shade.imageSmoothingEnabled = false;
-    for (const one of shapes) shade.drawImage(one.shape, one.from, 0, one.width, one.shape.height, one.left, one.top, one.wide, one.tall);
-    context.globalCompositeOperation = 'multiply';
-    context.drawImage(shade.canvas, x0, y0, wide, tall, x0 / zoom, y0 / zoom, wide / zoom, tall / zoom);
-    context.globalCompositeOperation = 'source-over';
+    for (const { shape, from, x, y, width, height } of shadows) shade.drawImage(shape, from.x, from.y, from.width, from.height, x, y, width, height);
+  }
+
+  /** Ce que l'on voit d'un cadre, en pixels d'écran. */
+  private screenBox({ x, y, width, height }: Rect): Rect {
+    const { canvas, zoom } = this;
+    const [left, top] = [Math.max(0, Math.floor(x * zoom)), Math.max(0, Math.floor(y * zoom))];
+    return { x: left, y: top, width: Math.min(canvas.width, Math.ceil((x + width) * zoom)) - left, height: Math.min(canvas.height, Math.ceil((y + height) * zoom)) - top };
+  }
+
+  private shadowOf({ def, mask, x, y, cell = 0, scale = 1 }: Prop): Shadow | null {
+    const { sprites, ink, zoom } = this;
+    const image = mask ?? (def && sprites.shadow(def));
+    if (!image) return null;
+    const shape = ink.mask(image.bitmap);
+    const frames = def ? sprites.item(def).frameCount : 1;
+    const width = shape.width / frames;
+    const size = (def?.scale ?? 1) * scale;
+    // Rien à assombrir autour de l'ombre. Agrandie d'une fraction de pixel, elle garde ses bords.
+    const spot = Number.isInteger(size * zoom) ? ink.spot(image.bitmap, frames, cell) : { x: 0, y: 0, width, height: shape.height };
+    const [left, top] = [this.snap(x - (width * size) / 2), this.snap(y - (shape.height * size) / 2)];
+    return { shape, from: { ...spot, x: width * cell + spot.x }, x: left + spot.x * size, y: top + spot.y * size, width: spot.width * size, height: spot.height * size };
   }
 
   /** Un ensemble de décors : toutes leurs ombres d'abord, puis eux, dans l'ordre donné. */
@@ -359,4 +385,32 @@ export class Stage {
   private snap(value: number): number {
     return Math.round(value * this.zoom) / this.zoom;
   }
+}
+
+const isSame = (a: Shadow, b: Shadow): boolean => a.shape === b.shape && a.from.x === b.from.x && a.x === b.x && a.y === b.y && a.width === b.width;
+
+/** Le même terrain, en cadres qui ne se recouvrent pas. */
+function tile(frames: readonly Rect[]): Rect[] {
+  const tiles: Rect[] = [];
+  for (const frame of frames) {
+    // Hors de l'écran, il n'y a rien à montrer.
+    let rest = frame.width > 0 && frame.height > 0 ? [frame] : [];
+    for (const other of tiles) rest = rest.flatMap((piece) => around(piece, other));
+    tiles.push(...rest);
+  }
+  return tiles;
+}
+
+/** Ce qui reste d'un cadre autour d'un trou. */
+function around(frame: Rect, hole: Rect): Rect[] {
+  const { x, y, width, height } = frame;
+  const [left, top] = [Math.max(x, hole.x), Math.max(y, hole.y)];
+  const [right, bottom] = [Math.min(x + width, hole.x + hole.width), Math.min(y + height, hole.y + hole.height)];
+  if (left >= right || top >= bottom) return [frame];
+  return [
+    { x, y, width, height: top - y },
+    { x, y: top, width: left - x, height: bottom - top },
+    { x: right, y: top, width: x + width - right, height: bottom - top },
+    { x, y: bottom, width, height: y + height - bottom },
+  ].filter((piece) => piece.width > 0 && piece.height > 0);
 }
