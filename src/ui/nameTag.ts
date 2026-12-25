@@ -32,10 +32,11 @@ export class NameTag {
     const isWild = actor.visit !== null || outing !== null;
     // Celui qui tient une attraction n'est pas à apprivoiser.
     const attraction = outing?.attractionOf(actor.uid) ?? null;
+    const isGuest = outing !== null && !attraction && !outing.find(actor.uid);
     this.element.classList.toggle('is-rare', actor.record.variant);
-    setText(this.name, `${actor.record.variant ? '✨ ' : ''}${actor.record.nickname}${isWild && !attraction ? ' sauvage' : ''}`);
-    setText(this.activity, attraction ? `attraction : ${MINIGAME_INFO[attraction].title.toLocaleLowerCase('fr')}` : outing ? `${CHARACTER_INFO[actor.record.character].label}, ${describeActivity(actor)}` : actor.wish ? describeWish(actor.wish) : describeActivity(actor));
-    this.gauge.hidden = attraction !== null;
+    setText(this.name, `${actor.record.variant ? '✨ ' : ''}${actor.record.nickname}${isWild && !attraction && !isGuest ? ' sauvage' : ''}`);
+    setText(this.activity, attraction ? `attraction : ${MINIGAME_INFO[attraction].title.toLocaleLowerCase('fr')}` : isGuest ? 'se promène à la fête' : outing ? `${CHARACTER_INFO[actor.record.character].label}, ${describeActivity(actor)}` : actor.wish ? describeWish(actor.wish) : describeActivity(actor));
+    this.gauge.hidden = attraction !== null || isGuest;
     updateHearts(this.gauge, actor.record.friendship, isWild ? 'Confiance' : undefined);
 
     const { camera, canvas } = renderer;

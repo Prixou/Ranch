@@ -1,0 +1,325 @@
+import { clamp, distance, lerp, pick, randomBetween } from '../../core/math';
+import { plural } from '../../core/text';
+import type { Point } from '../../core/types';
+import type { MinigameSetup } from '../minigame';
+import { FACING } from '../stage';
+import { GOLD, Stand, TOP } from './stand';
+
+const BALLS = 12;
+const CLEARED = 3;
+const FLIGHT = 0.42;
+/** Tirage le plus long, et de combien la balle monte et s'écarte pour chaque pixel tiré. */
+const PULL = 74;
+const RISE = 1;
+/** Rayon où la balle bouscule les boîtes, et celui d'un Voltorbe qui explose. */
+const HIT = 17;
+const BLAST = 62;
+const CAN = { width: 24, height: 25 };
+const [GOLDEN, TRAP] = [4, 6];
+const SPARKS = ['#f1f3f6', '#cdd2da', '#ffe873'];
+
+/** Piles, de haut en bas : « . » vide, « c » une boîte, « d » dorée, « v » un Voltorbe. */
+const PILES = [
+  ['.c.', 'ccc'],
+  ['..d..', '.c.c.', 'c.c.c'],
+  ['.d.', 'ccc', 'cvc'],
+  ['cc..cc', 'cc..cc'],
+  ['..d..', '.c.c.', 'cvc.c'],
+  ['.c...c.', 'ccc.ccc'],
+  ['d.d', 'ccc', 'cvc', 'ccc'],
+  ['...d...', '..c.c..', '.c.v.c.', 'c.c.c.c'],
+] as const;
+
+interface Can extends Point {
+  kind: number;
+  /** Sa place dans la pile, en demi-boîtes, et son étage. */
+  column: number;
+  row: number;
+  vx: number;
+  vy: number;
+  angle: number;
+  spin: number;
+  isFalling: boolean;
+  wait: number;
+}
+
+/** L'étagère de Capidextre : on tire, on lâche, tout dégringole. */
+export class CanKnock extends Stand {
+  private balls = BALLS;
+  private shelf = 0;
+  private cans: Can[] = [];
+  /** Doigt posé, et là où il tire. */
+  private grip: { from: Point; to: Point } | null = null;
+  private shot: { from: Point; to: Point; age: number; felled: number } | null = null;
+  private fresh = 0;
+  private strikes = 0;
+
+  constructor(setup: MinigameSetup) {
+    super(setup, 'cans');
+    this.stack();
+  }
+
+  protected get advice(): string {
+    if (this.shot || this.fresh > 0) return 'Et boum !';
+    if (this.grip) return 'Lâchez !';
+    return this.shelf === 0 ? 'Tirez la balle vers le bas, visez, puis lâchez' : 'Visez en bas : ce qui n’a plus d’appui tombe';
+  }
+
+  override get score(): string {
+    return `${plural(this.points, 'point')}\n${plural(this.balls, 'balle')}`;
+  }
+
+  // ── Piles ──────────────────────────────────────────────────────────────────
+
+  private stack(): void {
+    const plan = this.shelf < PILES.length ? PILES[this.shelf]! : pick(PILES.slice(3))!;
+    const isStaggered = plan.some((line) => line.length > 1 && /\w\.\w/.test(line)) && plan.length > 1 && !plan.some((line) => /\w\w/.test(line) && !line.includes('.v') && !line.includes('v'));
+    this.cans = plan.flatMap((line, i) => [...line].flatMap((mark, column) => (mark === '.' ? [] : [this.can(mark, isStaggered ? column : column * 2, plan.length - 1 - i, isStaggered ? plan[0].length - 1 : (plan[0].length - 1) * 2)])));
+  }
+
+  private can(mark: string, column: number, row: number, span: number): Can {
+    const kind = mark === 'd' ? GOLDEN : mark === 'v' ? TRAP : Math.floor(Math.random() * 4);
+    return { kind, column: column - span / 2, row, x: 0, y: 0, vx: 0, vy: 0, angle: 0, spin: 0, isFalling: false, wait: 0 };
+  }
+
+  /** Hauteur de l'étagère. */
+  private get ledge(): number {
+    const { height } = this.stage;
+    return Math.round(clamp(height * 0.5, TOP + 108, height - 92));
+  }
+
+  /** L'étagère glisse, une fois les premières piles tombées. */
+  private get slide(): number {
+    const room = Math.max(0, this.stage.width / 2 - 100);
+    return this.shelf > 3 ? Math.sin(this.time * (0.9 + this.shelf * 0.04)) * Math.min(46, room + 14) : 0;
+  }
+
+  private standing(can: Can): Point {
+    return { x: this.stage.width / 2 + (can.column * CAN.width) / 2 + this.slide, y: this.ledge - can.row * CAN.height };
+  }
+
+  // ── Tir ────────────────────────────────────────────────────────────────────
+
+  private get rest(): Point {
+    return { x: this.stage.width / 2, y: this.stage.height - 58 };
+  }
+
+  press(point: Point): void {
+    if (!this.isOn || this.shot || this.fresh > 0 || this.balls === 0) return;
+    this.grip = { from: point, to: point };
+  }
+
+  move(point: Point): void {
+    if (this.grip) this.grip.to = point;
+  }
+
+  /** Vecteur tiré, borné par l'élastique. */
+  private get pull(): Point {
+    if (!this.grip) return { x: 0, y: 0 };
+    const { from, to } = this.grip;
+    const [x, y] = [from.x - to.x, to.y - from.y];
+    const length = Math.hypot(x, y);
+    const share = length > PULL ? PULL / length : 1;
+    return { x: x * share, y: Math.max(0, y * share) };
+  }
+
+  /** Où arrivera la balle : plus on tire, plus elle va haut. */
+  private get aim(): Point {
+    const { pull, rest, stage } = this;
+    const reach = (rest.y - TOP - 10) / PULL;
+    return { x: clamp(rest.x + pull.x * (stage.width / 2 / 52), 8, stage.width - 8), y: rest.y - pull.y * reach * RISE };
+  }
+
+  release(): void {
+    if (!this.grip) return;
+    const { pull, aim, rest } = this;
+    this.grip = null;
+    if (pull.y < 8) return;
+    this.throwAt({ x: rest.x - pull.x * 0.7, y: rest.y + pull.y * 0.5 }, aim);
+  }
+
+  /** Au clavier, on vise le milieu de la pile. */
+  strike(): void {
+    if (!this.isOn || this.shot || this.fresh > 0 || this.balls === 0) return;
+    this.throwAt(this.rest, { x: this.stage.width / 2 + this.slide + randomBetween(-26, 26), y: this.ledge - 14 });
+  }
+
+  private throwAt(from: Point, to: Point): void {
+    this.balls--;
+    this.shot = { from, to, age: 0, felled: 0 };
+    this.play('pickup', 0.8, 0.6);
+  }
+
+  protected tick(dt: number, isOn: boolean): void {
+    this.fall(dt);
+    const { shot } = this;
+    if (shot) {
+      const before = shot.age;
+      shot.age += dt;
+      if (before < FLIGHT && shot.age >= FLIGHT) this.land(shot.to);
+      if (shot.age > FLIGHT + 0.55 && !this.cans.some((can) => can.isFalling)) this.settle(shot.felled);
+    }
+    if (this.fresh > 0 && (this.fresh -= dt) <= 0) {
+      this.shelf++;
+      this.stack();
+    }
+    if (isOn && !this.shot && this.fresh <= 0 && this.balls === 0) this.end();
+  }
+
+  private land(at: Point): void {
+    // Le jet compte un peu plus large quand l'ami est puissant.
+    const reach = HIT + (this.friend.record.qualities.power - 3) * 1.2;
+    let isHit = false;
+    for (const can of this.cans) {
+      const { x, y } = this.standing(can);
+      const middle = { x, y: y - CAN.height / 2 };
+      const gap = Math.hypot(Math.max(0, Math.abs(at.x - middle.x) - 8), Math.max(0, Math.abs(at.y - middle.y) - 8));
+      if (can.isFalling || gap > reach - 8) continue;
+      isHit = true;
+      if (can.kind === TRAP) this.explode(middle);
+      this.topple(can, (middle.x - at.x) * 9 + randomBetween(-30, 30), -randomBetween(120, 210));
+    }
+    this.play(isHit ? 'drop' : 'pet', isHit ? 1.6 : 0.7, 0.8);
+    this.effects.burst(SPARKS, at, isHit ? 14 : 6, 120);
+    this.crumble();
+  }
+
+  private explode(at: Point): void {
+    this.effects.burst(['#ffe873', '#ff9a4a', '#ec6b5e', '#fffdf5'], at, 40, 220);
+    this.effects.say('BOUM !', '#ffb35c', 28, at);
+    this.play('thunder', 1.4, 0.5);
+    for (const can of this.cans) {
+      const { x, y } = this.standing(can);
+      if (!can.isFalling && distance({ x, y: y - CAN.height / 2 }, at) < BLAST) this.topple(can, (x - at.x) * 6, -randomBetween(180, 300));
+    }
+  }
+
+  private topple(can: Can, vx: number, vy: number, wait = 0): void {
+    if (can.isFalling) return;
+    Object.assign(can, this.standing(can), { isFalling: true, vx, vy, spin: vx * 0.05 + randomBetween(-3, 3), wait });
+    if (this.shot) this.shot.felled++;
+    if (can.kind === GOLDEN) {
+      this.win(CLEARED, { x: can.x, y: can.y - 20 }, 'Dorée !');
+      this.effects.burst(GOLD, { x: can.x, y: can.y - 12 }, 16, 130);
+    } else this.points++;
+  }
+
+  /** Une boîte qui perd un appui bascule de ce côté. */
+  private crumble(): void {
+    for (let row = 1; row < 5; row++)
+      for (const can of this.cans.filter((one) => one.row === row && !one.isFalling)) {
+        const below = this.cans.filter((one) => one.row === row - 1 && !one.isFalling && Math.abs(one.column - can.column) < 2);
+        const isStacked = below.some((one) => one.column === can.column);
+        const sides = [-1, 1].filter((side) => below.some((one) => Math.sign(one.column - can.column) === side));
+        if (isStacked || sides.length === 2) continue;
+        this.topple(can, sides.length === 1 ? -sides[0]! * 60 : randomBetween(-30, 30), -20, row * 0.06);
+      }
+  }
+
+  private fall(dt: number): void {
+    const { height } = this.stage;
+    for (const can of this.cans) {
+      if (!can.isFalling || (can.wait -= dt) > 0) continue;
+      can.vy += 620 * dt;
+      can.x += can.vx * dt;
+      can.y += can.vy * dt;
+      can.angle += can.spin * dt;
+    }
+    this.cans = this.cans.filter(({ y }) => y < height + 40);
+  }
+
+  private settle(felled: number): void {
+    this.shot = null;
+    if (this.cans.length > 0) {
+      this.strikes = 0;
+      return;
+    }
+    const at = { x: this.stage.width / 2, y: this.ledge - 40 };
+    const isStrike = felled > 0 && this.isWhole(felled);
+    this.win(CLEARED, at, isStrike ? 'Strike !' : 'Tout est tombé !');
+    if (isStrike) {
+      this.strikes++;
+      this.balls++;
+      this.effects.say('+1 balle', '#c4f0b0', 18, { x: at.x, y: at.y + 34 });
+    }
+    this.play('evolve', 1.3, 0.6);
+    this.fresh = 0.7;
+  }
+
+  /** Toute la pile est tombée de ce seul jet. */
+  private isWhole(felled: number): boolean {
+    return this.shelf < PILES.length && felled >= PILES[this.shelf]!.join('').replace(/\./g, '').length;
+  }
+
+  // ── Dessin ─────────────────────────────────────────────────────────────────
+
+  protected paint(): void {
+    const { stage, ledge, rest, shot } = this;
+    const { width, height } = stage;
+    const counter = height - 46;
+    stage.still('booth', (still) => {
+      this.cloth(still, 'drape', 'teal', { x: 0, y: 0, width, height: counter });
+      still.fill('rgb(10 40 60 / 28%)', { x: 0, y: 0, width, height: counter });
+      this.cloth(still, 'awning', 'coral', { x: (width % 40) / 2 - 40, y: TOP - 12, width: width + 80, height: 40 });
+      still.fill('rgb(10 30 50 / 25%)', { x: 0, y: TOP + 20, width, height: 14 });
+      still.fill('#a83a44', { x: 0, y: 0, width, height: TOP - 12 });
+      this.cloth(still, 'counter', 'coral', { x: 0, y: counter, width, height: 56 });
+    });
+    this.garland(12, width - 12, TOP + 36, 30);
+    // Étagère sur ses équerres.
+    const x = width / 2 + this.slide;
+    const half = Math.min(98, width / 2 - 8);
+    stage.fill('rgb(10 30 50 / 35%)', { x: x - half + 8, y: ledge + 9, width: half * 2, height: 9 });
+    stage.fill('#3a1d26', { x: x - half - 1, y: ledge - 1, width: half * 2 + 2, height: 11 });
+    stage.fill('#f3cf94', { x: x - half, y: ledge, width: half * 2, height: 4 });
+    stage.fill('#b98046', { x: x - half, y: ledge + 4, width: half * 2, height: 5 });
+    const side = clamp(width / 2 - 92, 24, 130);
+    this.watch(this.host, side, counter + 8, shot !== null && shot.felled > 2, { facing: FACING.right });
+    this.watch(this.friend, width - side, counter + 8, shot !== null && shot.felled > 2, { facing: 5 });
+    if (this.fresh <= 0) for (const can of [...this.cans].sort((a, b) => a.row - b.row)) this.drawCan(can);
+    this.drawSling(rest);
+    if (this.grip && this.pull.y > 4) this.drawAim();
+    if (shot && shot.age < FLIGHT + 0.25) this.drawShot(shot);
+  }
+
+  private drawCan(can: Can): void {
+    const { stage } = this;
+    const { x, y } = can.isFalling && can.wait <= 0 ? can : this.standing(can);
+    if (can.kind === TRAP) {
+      const species = this.species('pokemon_0100');
+      if (species) stage.creature({ species, variant: false, x, y: y + 1, time: this.time + can.column, scale: 1 });
+      return;
+    }
+    this.prop('can', x, y + 3, { cell: can.kind, angle: can.angle, pivot: 0.5 });
+    if (can.kind === GOLDEN) this.glitter({ x: x - 11, y: y - 25, width: 22, height: 24 }, can.row);
+  }
+
+  private drawSling(rest: Point): void {
+    const { stage, pull } = this;
+    const at = { x: rest.x - pull.x * 0.7, y: rest.y + pull.y * 0.5 };
+    this.prop('sling', rest.x, rest.y + 54);
+    if (this.balls === 0 || this.shot) return;
+    for (const dx of [-26, 26]) for (let i = 0; i <= 12; i++) stage.speck('#b8405e', lerp(rest.x + dx, at.x, i / 12), lerp(rest.y, at.y + 2, i / 12), 4);
+    this.prop('softball', at.x, at.y + 12);
+  }
+
+  private drawAim(): void {
+    const { stage, aim, rest, pull } = this;
+    const from = { x: rest.x - pull.x * 0.7, y: rest.y + pull.y * 0.5 };
+    for (let i = 1; i <= 9; i++) {
+      const at = this.pathOf(from, aim, (i / 9) * (this.shelf < 2 ? 1 : 0.72));
+      stage.speck('#3b2742', at.x, at.y, 6 - i * 0.3);
+      stage.speck('#fff6cd', at.x, at.y, 4 - i * 0.2);
+    }
+  }
+
+  private pathOf(from: Point, to: Point, t: number): Point {
+    return { x: lerp(from.x, to.x, t), y: lerp(from.y, to.y, t) - Math.sin(t * Math.PI) * 26 };
+  }
+
+  private drawShot({ from, to, age }: NonNullable<CanKnock['shot']>): void {
+    const t = age / FLIGHT;
+    const at = t <= 1 ? this.pathOf(from, to, t) : { x: to.x, y: to.y + (age - FLIGHT) * 260 };
+    this.prop('softball', at.x, at.y + 10, { scale: lerp(1, 0.62, Math.min(1, t)), angle: age * 14, pivot: 0.5, alpha: t <= 1 ? 1 : Math.max(0, 1 - (age - FLIGHT) * 4) });
+  }
+}

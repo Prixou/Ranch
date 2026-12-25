@@ -2,6 +2,7 @@
 import { LEAF, NEEDLE, ramp } from './art.mjs';
 import { BRICK, SLATE, THATCH } from './build.mjs';
 import { FAIR, FAIR_SHADOWS, FAIR_SNOW } from './fair.mjs';
+import { STANDS } from './stands.mjs';
 import { FLOOR, MUD, planks, puddle, SEASONED_FLOOR, SEAWATER } from './ground.mjs';
 import { heartSign, lodge, moonSign, roundWindow } from './lodge.mjs';
 import * as P from './objects.mjs';
@@ -166,6 +167,7 @@ export const DECORS = {
   ...within('environment/', { ...year, ...FAIR }),
   ...within('environment/seasons/', { ...seasons, ...FAIR_SNOW }),
   ...within('environment/shadows/', { ...SHADOWS, ...FAIR_SHADOWS }),
+  ...within('items/', STANDS),
   ...within('photos/', PHOTOS),
   ...within('photos/ombres/', PHOTO_SHADOWS),
 };

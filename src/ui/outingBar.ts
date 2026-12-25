@@ -1,7 +1,12 @@
 import type { MinigameId } from '../core/types';
+import { plural } from '../core/text';
 import type { Game } from '../game';
 import { MINIGAME_INFO } from '../minigames/minigame';
 import { button, h, setText } from './dom';
+import { speciesPortrait } from './images';
+
+/** Au-delà, les attractions tiennent dans une liste plutôt qu'en autant de boutons. */
+const FEW = 3;
 
 /** Pendant une promenade : où l'on est, l'heure qu'il est, et le chemin du retour. */
 export class OutingBar {
@@ -21,8 +26,9 @@ export class OutingBar {
     );
     game.events.on('sceneChanged', () => {
       this.element.hidden = game.outing === null;
-      this.attractions.replaceChildren(...(game.outing?.biome.attractions ?? []).map(({ game: id }) => button(MINIGAME_INFO[id].title, () => this.goTo(id))));
-      if (game.outing) game.toast(`${game.outing.biome.name} : touchez un Pokémon pour jouer avec lui.`);
+      const { attractions = [], species = [], name = '' } = game.outing?.biome ?? {};
+      this.attractions.replaceChildren(...(attractions.length > FEW ? [button('Les stands', () => this.chooseStand())] : attractions.map(({ game: id }) => button(MINIGAME_INFO[id].title, () => this.goTo(id)))));
+      if (game.outing) game.toast(species.length > 0 ? `${name} : touchez un Pokémon pour jouer avec lui.` : `${name} : touchez un stand pour y jouer.`);
     });
   }
 
@@ -36,6 +42,34 @@ export class OutingBar {
     else outing.renderer.camera.glideTo(host);
   }
 
+  /** La liste des stands ouverts : en choisir un y mène, prêt à jouer. */
+  private chooseStand(): void {
+    const { game } = this;
+    const { outing } = game;
+    if (!outing || document.querySelector('dialog[open]')) return;
+    const go = (id: MinigameId): void => {
+      const host = outing.hostOf(id);
+      dialog.close();
+      if (!host) return;
+      outing.renderer.camera.centerOn(host);
+      game.events.emit('wildApproached', { uid: host.uid });
+    };
+    const dialog = h(
+      'dialog',
+      { class: 'dialog', attrs: { 'aria-labelledby': 'stands-title' } },
+      h('h2', { id: 'stands-title' }, 'À quel stand jouer ?'),
+      h('ul', { class: 'biomes' }, ...outing.biome.attractions.map(({ game: id }) => {
+        const { title, attraction } = MINIGAME_INFO[id];
+        const record = game.centre.records[id];
+        return h('li', {}, h('button', { type: 'button', class: 'biome stand', on: { click: () => go(id) } }, speciesPortrait(game, outing.hostOf(id)!.species, false, 40), h('strong', {}, title), h('span', {}, record === undefined ? 'Pas encore essayé' : `Record : ${plural(record, attraction!.unit)}`)));
+      })),
+      h('form', { method: 'dialog', class: 'dialog__actions' }, h('button', { class: 'button' }, 'Retour')),
+    );
+    dialog.addEventListener('close', () => dialog.remove());
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+
   update(): void {
     const { outing } = this.game;
     // Pendant un cache-cache, le haut de l'écran est au jeu.
@@ -44,7 +78,7 @@ export class OutingBar {
     const { clock, actors, sky } = outing.world;
     const { weather } = sky;
     // Le beau temps va sans dire ; tout autre temps prend la place du reste, pour tenir sur un téléphone.
-    const rest = weather && (weather.particles || weather.isWindy) ? weather.name.toLocaleLowerCase('fr') : `${clock.isNight ? 'nuit' : 'jour'} · ${actors.length} Pokémon`;
+    const rest = weather && (weather.particles || weather.isWindy) ? weather.name.toLocaleLowerCase('fr') : `${clock.isNight ? 'nuit' : 'jour'} · ${outing.biome.species.length > 0 ? `${actors.length} Pokémon` : plural(outing.biome.attractions.length, 'stand')}`;
     setText(this.place, outing.biome.name);
     setText(this.time, `${clock.label} · ${rest}`);
   }

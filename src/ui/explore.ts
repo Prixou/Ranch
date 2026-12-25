@@ -14,6 +14,7 @@ export function chooseOuting(game: Game): void {
   const describe = (biome: BiomeDef): string => {
     const level = game.levelOf(biome);
     if (level === 0) return `Réputation de niveau ${biome.levels[0]!.reputation}`;
+    if (biome.species.length === 0) return `${biome.attractions.filter((place) => place.level <= level).length} jeux ouverts sur ${biome.attractions.length}`;
     const around = biome.species.filter((kind) => kind.level <= level);
     return `${around.filter(({ id }) => game.pokedex.hasMet(id)).length} espèces accueillies sur ${around.length}, ${around.filter(({ id }) => game.pokedex.isFamiliar(id)).length} bien connues`;
   };
@@ -34,7 +35,7 @@ export function chooseOuting(game: Game): void {
             { type: 'button', class: 'biome', disabled: game.levelOf(biome) === 0, on: { click: () => (dialog.close(), game.explore(biome)) } },
             h('strong', {}, `${biome.name}${biome.levels.length > 1 && game.levelOf(biome) > 0 ? ` · niveau ${game.levelOf(biome)}` : ''}`),
             h('span', {}, describe(biome)),
-            games(biome) !== '' && h('span', {}, `Attraction : ${games(biome)}`),
+            games(biome) !== '' && biome.species.length > 0 && h('span', {}, `Attraction : ${games(biome)}`),
           ),
         ),
       ),

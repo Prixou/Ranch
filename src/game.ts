@@ -358,7 +358,7 @@ export class Game {
   /** Ce que le joueur a déjà pour remplir une jauge, en quelques mots. */
   sourcesOf(gauge: Gauge): string[] {
     const features = GAUGE_SOURCES[gauge].filter((feature) => this.has(feature)).map((feature) => FEATURE_INFO[feature].short);
-    const games = gauge === 'happiness' ? this.attractions.map(({ attraction }) => MINIGAME_INFO[attraction.game].title.toLocaleLowerCase('fr')) : [];
+    const games = gauge === 'happiness' ? [...new Set(this.attractions.map(({ biome, attraction }) => (biome.species.length > 0 ? MINIGAME_INFO[attraction.game].title : biome.name).toLocaleLowerCase('fr')))] : [];
     return [...features, ...games];
   }
 

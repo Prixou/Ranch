@@ -356,6 +356,19 @@ export class Stage {
     return this.stamp(sheet.image, { ...frame, height: Math.max(1, frame.height - Math.round(sink)) }, x, y, { ...placement, scale: def.scale * (placement.scale ?? 1) });
   }
 
+  /** Répète une image sur un rectangle, coupée net à ses bords. */
+  pave(def: ItemDef | undefined, area: Rect, cell = 0): void {
+    if (!def) return;
+    const sheet = this.sprites.item(def);
+    const { x, y, width, height } = sheet.frameRect(cell, 'down');
+    const [right, bottom] = [area.x + area.width, area.y + area.height];
+    for (let top = area.y; top < bottom; top += height)
+      for (let left = area.x; left < right; left += width) {
+        const [w, h] = [Math.min(width, right - left), Math.min(height, bottom - top)];
+        this.context.drawImage(sheet.image, x, y, w, h, this.snap(left), this.snap(top), w, h);
+      }
+  }
+
   widthOf(def: ItemDef | undefined): number {
     return def ? this.sprites.item(def).frameWidth * def.scale : 0;
   }

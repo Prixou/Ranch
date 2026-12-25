@@ -2,6 +2,17 @@ import type { MinigameId } from '../core/types';
 import { BallRally } from './ball';
 import { BerryCatch } from './berries';
 import { Chase } from './chase';
+import { BalloonPop } from './fair/balloons';
+import { BumperCars } from './fair/bumper';
+import { CanKnock } from './fair/cans';
+import { PlushClaw } from './fair/claw';
+import { CupShuffle } from './fair/cups';
+import { GuessWho } from './fair/guess';
+import { HoopShots } from './fair/hoops';
+import { PinballTable } from './fair/pinball';
+import { CoinPusher } from './fair/pusher';
+import { HighStriker } from './fair/striker';
+import { WhackMole } from './fair/whack';
 import { Fishing } from './fishing';
 import type { Minigame, MinigameSetup } from './minigame';
 import { SurfRide } from './surf';
@@ -11,7 +22,26 @@ import { VineSwing } from './vine';
 /** Le cache-cache n'est pas ici : il se joue sur la carte du biome (voir outing/search.ts). */
 export type StageGameId = Exclude<MinigameId, 'hide'>;
 
-const GAMES: Record<StageGameId, new (setup: MinigameSetup) => Minigame> = { race: Chase, berries: BerryCatch, ball: BallRally, treasure: TreasureHunt, surf: SurfRide, fishing: Fishing, vine: VineSwing };
+const GAMES: Record<StageGameId, new (setup: MinigameSetup) => Minigame> = {
+  race: Chase,
+  berries: BerryCatch,
+  ball: BallRally,
+  treasure: TreasureHunt,
+  surf: SurfRide,
+  fishing: Fishing,
+  vine: VineSwing,
+  guess: GuessWho,
+  claw: PlushClaw,
+  whack: WhackMole,
+  bumper: BumperCars,
+  cans: CanKnock,
+  balloons: BalloonPop,
+  striker: HighStriker,
+  cups: CupShuffle,
+  pinball: PinballTable,
+  pusher: CoinPusher,
+  hoops: HoopShots,
+};
 
 export const STAGE_GAMES = Object.keys(GAMES) as StageGameId[];
 

@@ -1,5 +1,6 @@
 import { MEDALS } from '../core/types';
 import type { CreatureRecord, GameContent, ItemDef, Medal, MinigameId, Point, Qualities, Scenery, SoundId, SpeciesDef } from '../core/types';
+import { FAIR_INFO } from './fair/info';
 import type { Stage } from './stage';
 
 export interface Player {
@@ -50,7 +51,7 @@ export interface Minigame {
   press(point: Point, isTouch?: boolean): void;
   move?(point: Point, isTouch?: boolean): void;
   /** Le doigt ou le bouton se relève. */
-  release?(): void;
+  release?(point?: Point): void;
   /** Flèches, pour jouer au clavier. */
   steer?(direction: -1 | 0 | 1): void;
   /** Espace, dans un jeu où l'on vise ; sinon, il vaut un appui au milieu de l'écran. */
@@ -167,7 +168,7 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
     friend: { question: 'Qui se balancera ?', missing: 'Il faut un ami au ranch pour se balancer.', qualities: ['jump', 'technique'] },
     attraction: { wish: 'faire de la liane', unit: 'liane', medalAt: { bronze: 8, silver: 18, gold: 32 } },
     cast: ['pokemon_0012', 'pokemon_0114', 'pokemon_0167'],
-  },
+  },  ...FAIR_INFO,
 };
 
 /** Temps d'attente avant le signal de départ, en secondes. */

@@ -88,7 +88,7 @@ export class Playground {
     this.canvas.addEventListener('pointermove', (event) => {
       if (this.stage) this.minigame?.move?.(this.stage.locate(event.clientX, event.clientY), event.pointerType === 'touch');
     });
-    for (const type of ['pointerup', 'pointercancel'] as const) this.canvas.addEventListener(type, () => this.minigame?.release?.());
+    for (const type of ['pointerup', 'pointercancel'] as const) this.canvas.addEventListener(type, (event) => this.minigame?.release?.(this.stage?.locate(event.clientX, event.clientY)));
     const steer = (event: KeyboardEvent, isDown: boolean): void => {
       const direction = event.code === 'ArrowLeft' ? -1 : event.code === 'ArrowRight' ? 1 : 0;
       if (direction !== 0 && this.minigame) {

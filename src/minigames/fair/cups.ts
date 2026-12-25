@@ -1,0 +1,215 @@
+import { chance, clamp, lerp, pick, randomBetween } from '../../core/math';
+import { plural } from '../../core/text';
+import type { Point } from '../../core/types';
+import type { MinigameSetup } from '../minigame';
+import { GOLD, Stand, TOP } from './stand';
+
+const LIVES = 3;
+/** Temps pour cacher la baie, puis avant de mélanger. */
+const HIDE_TIME = 1.5;
+const SHOW_TIME = 1.5;
+/** Durée d'un échange, à la première manche puis au plus vite. */
+const SWAP = [0.52, 0.17] as const;
+/** Manche à laquelle on atteint la pleine vitesse, et celles où un gobelet s'ajoute. */
+const FULL_SPEED = 13;
+const EXTRA = [6, 11] as const;
+const CUP = { width: 56, height: 62 };
+
+type Phase = 'hiding' | 'mixing' | 'asking' | 'showing';
+interface Swap {
+  a: number;
+  b: number;
+  time: number;
+  /** Il fait semblant : les gobelets reviennent à leur place. */
+  isFeint: boolean;
+}
+
+/** La table de M. Mime : trois gobelets, une baie, et l'on ne cligne pas des yeux. */
+export class CupShuffle extends Stand {
+  private round = 1;
+  private lives = LIVES;
+  private phase: Phase = 'hiding';
+  private age = -0.8;
+  /** Place de chaque gobelet, de gauche à droite. */
+  private places = [0, 1, 2];
+  /** Gobelet qui cache la baie. */
+  private berry = 1;
+  private swaps: Swap[] = [];
+  private picked: number | null = null;
+
+  constructor(setup: MinigameSetup) {
+    super(setup, 'cups');
+  }
+
+  protected get advice(): string {
+    if (this.phase === 'hiding') return 'Il cache la baie : retenez le gobelet';
+    if (this.phase === 'mixing') return 'Suivez-le des yeux…';
+    if (this.phase === 'asking') return 'Où est la baie ? Touchez le gobelet';
+    return this.picked === this.berry ? 'Oui, la voilà !' : 'Raté… elle était là';
+  }
+
+  override get score(): string {
+    return `Manche ${this.round}\n${'♥'.repeat(this.lives)}${'♡'.repeat(LIVES - this.lives)}`;
+  }
+
+  protected override get summary(): string {
+    return this.points > 0 ? `Vous avez suivi la baie pendant ${plural(this.points, 'manche')}.` : 'M. Mime est trop fort… cette fois !';
+  }
+
+  // ── Manches ────────────────────────────────────────────────────────────────
+
+  protected tick(dt: number, isOn: boolean): void {
+    if (!isOn) return;
+    this.age += dt;
+    if (this.phase === 'hiding' && this.age > HIDE_TIME) this.mix();
+    else if (this.phase === 'mixing') this.shuffle();
+    else if (this.phase === 'showing' && this.age > SHOW_TIME) this.next();
+  }
+
+  private mix(): void {
+    const speed = Math.min(1, (this.round - 1) / (FULL_SPEED - 1));
+    const count = this.places.length;
+    const total = Math.round(3 + this.round * 0.8);
+    this.swaps = Array.from({ length: Math.min(total, 14) }, () => {
+      const a = Math.floor(Math.random() * count);
+      const b = (a + 1 + Math.floor(Math.random() * (count - 1))) % count;
+      return { a, b, time: lerp(SWAP[0], SWAP[1], speed) * randomBetween(0.85, 1.15), isFeint: this.round > 3 && chance(0.16) };
+    });
+    this.enter('mixing');
+  }
+
+  private shuffle(): void {
+    const swap = this.swaps[0];
+    if (!swap) {
+      this.enter('asking');
+      this.play('bell', 1.4, 0.35);
+      return;
+    }
+    if (this.age < swap.time) return;
+    this.age -= swap.time;
+    if (!swap.isFeint) for (const [cup, place] of this.places.entries()) this.places[cup] = place === swap.a ? swap.b : place === swap.b ? swap.a : place;
+    this.swaps.shift();
+    this.play('drop', 1.9 + Math.random() * 0.2, 0.25);
+  }
+
+  private next(): void {
+    if (this.lives === 0) return this.end();
+    if (this.picked === this.berry) {
+      this.round++;
+      const size = 3 + EXTRA.filter((round) => this.round >= round).length;
+      if (size > this.places.length) this.effects.say('Un gobelet de plus !', '#ffc4df', 22, { x: this.stage.width / 2, y: this.table - 40 });
+      while (this.places.length < size) this.places.push(this.places.length);
+    }
+    this.berry = pick(this.places.map((_, cup) => cup))!;
+    this.picked = null;
+    this.enter('hiding');
+  }
+
+  press(point: Point): void {
+    if (!this.isOn || this.phase !== 'asking') return;
+    const cup = this.places.findIndex((_, i) => {
+      const at = this.cupAt(i);
+      return Math.abs(point.x - at.x) < Math.min(CUP.width, this.step) / 2 + 3 && point.y < at.y + 14 && point.y > at.y - CUP.height - 14;
+    });
+    if (cup < 0) return;
+    this.picked = cup;
+    this.enter('showing');
+    const at = this.cupAt(this.berry);
+    if (cup === this.berry) {
+      this.points++;
+      this.effects.say(pick(['Bravo !', 'Bien vu !', 'Quel œil !'])!, '#ffe873', 24, { x: at.x, y: at.y - 74 });
+      this.effects.burst(GOLD, { x: at.x, y: at.y - 20 }, 22, 130);
+      this.play('pickup', 1.2 + this.points * 0.04, 0.8);
+    } else {
+      this.lives--;
+      this.effects.say('Raté !', '#ffb3a6', 22, { x: this.cupAt(cup).x, y: at.y - 74 });
+      this.play('drop', 0.6, 0.8);
+    }
+  }
+
+  strike(): void {}
+
+  private enter(phase: Phase): void {
+    this.phase = phase;
+    this.age = 0;
+  }
+
+  // ── Dessin ─────────────────────────────────────────────────────────────────
+
+  private get table(): number {
+    const { height } = this.stage;
+    return Math.round(Math.max(TOP + 112, height * 0.6));
+  }
+
+  /** Écart entre deux gobelets. */
+  private get step(): number {
+    return Math.min(92, (this.stage.width - 16) / this.places.length);
+  }
+
+  private spot(place: number): number {
+    return this.stage.width / 2 + (place - (this.places.length - 1) / 2) * this.step;
+  }
+
+  /** Où est un gobelet, au milieu d'un échange s'il y en a un : l'un passe devant, l'autre derrière. */
+  private cupAt(cup: number): Point {
+    const place = this.places[cup]!;
+    const at = { x: this.spot(place), y: this.table + 46 };
+    const swap = this.phase === 'mixing' ? this.swaps[0] : undefined;
+    if (!swap || (place !== swap.a && place !== swap.b)) return at;
+    const t = clamp(this.age / swap.time, 0, 1);
+    const ease = swap.isFeint ? Math.sin(t * Math.PI) * 0.42 : t * t * (3 - 2 * t);
+    const other = this.spot(place === swap.a ? swap.b : swap.a);
+    return { x: lerp(at.x, other, ease), y: at.y + Math.sin(t * Math.PI) * (place === swap.a ? 13 : -13) };
+  }
+
+  /** De combien un gobelet se soulève. */
+  private lift(cup: number): number {
+    const { phase, age } = this;
+    if (phase === 'hiding' && cup === this.berry) return 40 * clamp(Math.min((age + 0.5) * 4, (HIDE_TIME - 0.35 - age) * 5), 0, 1);
+    if (phase === 'showing' && (cup === this.berry || cup === this.picked)) return 40 * clamp(cup === this.picked ? age * 6 : (age - 0.35) * 6, 0, 1);
+    return 0;
+  }
+
+  protected paint(): void {
+    const { stage, table, time } = this;
+    const { width, height } = stage;
+    stage.still('table', (still) => {
+      this.cloth(still, 'drape', 'navy', { x: 0, y: 0, width, height: table });
+      this.cloth(still, 'drape', 'violet', { x: 0, y: 0, width: Math.max(20, width * 0.14), height: table });
+      this.cloth(still, 'drape', 'violet', { x: width - Math.max(20, width * 0.14), y: 0, width: 200, height: table });
+      this.cloth(still, 'swag', 'violet', { x: (width % 60) / 2 - 60, y: TOP - 14, width: width + 120, height: 40 });
+      still.fill('#3a2458', { x: 0, y: 0, width, height: TOP - 14 });
+      // Nappe de velours, bordée d'or, qui retombe devant.
+      still.fill('#5b3a94', { x: 0, y: table, width, height: height - table });
+      still.fill('#6f4bab', { x: 0, y: table + 3, width, height: 62 });
+      still.fill('#8a64c8', { x: 0, y: table, width, height: 3 });
+      still.fill('#f7c955', { x: 0, y: table + 65, width, height: 3 });
+      still.fill('#a5692a', { x: 0, y: table + 68, width, height: 1 });
+      this.cloth(still, 'drape', 'violet', { x: 0, y: table + 69, width, height: height - table - 69 });
+    });
+    for (let i = 0; i < 16; i++) {
+      const [x, y] = [(i * 0.618) % 1, (i * i * 0.271 + i * 0.37) % 1];
+      const shine = Math.sin(time * 2 + i * 1.7);
+      if (shine > -0.2) stage.speck(shine > 0.6 ? '#fff6cd' : '#8496d8', width * (0.16 + x * 0.68), TOP + 26 + y * (table - TOP - 60), shine > 0.6 ? 3 : 2);
+    }
+    const isGlad = this.phase === 'showing';
+    this.creature(this.host, width / 2, table + 12, { scale: table - TOP > 110 ? 4 : 3, state: isGlad && this.picked !== this.berry ? 'happy' : 'idle', facing: this.phase === 'mixing' ? [1, 0, 7][Math.floor(this.age * 9) % 3]! : 0 });
+    stage.fill('#6f4bab', { x: 0, y: table + 3, width, height: 24 });
+    stage.fill('#8a64c8', { x: 0, y: table, width, height: 3 });
+    const order = this.places.map((_, cup) => cup).sort((a, b) => this.cupAt(a).y - this.cupAt(b).y);
+    for (const cup of order) this.drawCup(cup);
+    if (height - table > 130) this.watch(this.friend, width / 2, height - 14, isGlad && this.picked === this.berry, { facing: isGlad ? 0 : 4 });
+    this.garland(10, width - 10, table + 76, 30);
+  }
+
+  private drawCup(cup: number): void {
+    const { stage } = this;
+    const { x, y } = this.cupAt(cup);
+    const lift = this.lift(cup);
+    stage.shadow(x, y, 25);
+    const [food] = this.setup.content.items.foods;
+    if (cup === this.berry && lift > 2) stage.item(food, x, y + 2, { scale: 2 });
+    const isWaiting = this.phase === 'asking' ? Math.max(0, Math.sin(this.time * 5 + cup)) * 1.5 : 0;
+    this.prop('cup', x, y + 5 - lift - isWaiting, { angle: lift * 0.006 });
+  }
+}

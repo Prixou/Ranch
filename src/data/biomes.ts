@@ -6,7 +6,7 @@ import { readRanchConfig } from './ranch';
 import { Reader } from './reader';
 
 /** Un fichier par biome, dans l'ordre où ils se débloquent. */
-export const BIOME_FILES = ['data/biome_forest.json', 'data/biome_beach.json'] as const;
+export const BIOME_FILES = ['data/biome_forest.json', 'data/biome_beach.json', 'data/biome_fair.json'] as const;
 
 /** Lit la fiche d'un biome : qui l'habite, et sa carte (« place ») au format de ranch_config.json. */
 export function readBiome(json: unknown, file: string, diagnostics: Diagnostics): BiomeDef {

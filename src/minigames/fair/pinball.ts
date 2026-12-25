@@ -1,0 +1,401 @@
+import { clamp, damp, pick, randomBetween } from '../../core/math';
+import { plural } from '../../core/text';
+import type { Point } from '../../core/types';
+import type { MinigameSetup } from '../minigame';
+import { ROLLERS } from './info';
+import { GOLD, Stand, TOP } from './stand';
+
+const BALLS = 3;
+/** Taille du plateau, et rayon de la bille. */
+const [WIDE, TALL] = [214, 430];
+const RADIUS = 7;
+const GRAVITY = 300;
+const MAX_SPEED = 620;
+/** Calculs par seconde. */
+const STEP = 1 / 300;
+/** Une bille perdue trop tôt revient. */
+const SAVER = 7;
+const FLIPPER = { y: 366, left: 56, right: WIDE - 56, length: 40, radius: 6, rest: 0.46, up: -0.52, rise: 19, fall: 11 };
+const ROLLER_POINTS = 10;
+const ROLLER_AWAY = 2.2;
+const LANES = [46, 86, 128, 168] as const;
+const LANE_Y = 62;
+const BUMPERS = [{ x: 62, y: 122 }, { x: 152, y: 122 }, { x: 107, y: 164 }] as const;
+const BUMPER_RADIUS = 17;
+const KICK = 235;
+const SPARKS = ['#ffe873', '#fffdf5', '#5bd6c4'];
+
+/** Murs : le tour du plateau, avec ses coins coupés, puis les pentes qui mènent aux batteurs. */
+const WALLS: readonly (readonly [number, number, number, number])[] = [
+  [8, 330, 8, 66], [8, 66, 24, 38], [24, 38, 52, 28], [52, 28, WIDE - 52, 28], [WIDE - 52, 28, WIDE - 24, 38], [WIDE - 24, 38, WIDE - 8, 66], [WIDE - 8, 66, WIDE - 8, 330],
+  [8, 330, FLIPPER.left, FLIPPER.y - 4], [WIDE - 8, 330, FLIPPER.right, FLIPPER.y - 4],
+];
+/** Rebonds élastiques, au-dessus des batteurs. */
+const SLINGS: readonly (readonly [number, number, number, number])[] = [[34, 266, 58, 310], [WIDE - 34, 266, WIDE - 58, 310]];
+
+interface Ball extends Point {
+  vx: number;
+  vy: number;
+}
+
+interface Roller extends Point {
+  species: string;
+  vx: number;
+  away: number;
+}
+
+/** Le plateau d'Électrode : deux batteurs, trois Voltorbe, et des Pokémon qui se promènent. */
+export class PinballTable extends Stand {
+  private ball: Ball | null = null;
+  private spare = BALLS;
+  private wait = 0.4;
+  private saver = 0;
+  private readonly held = { left: false, right: false };
+  /** Au clavier, une flèche tenue s'ajoute aux doigts. */
+  private arrow = 0;
+  private readonly angles = { left: FLIPPER.rest, right: FLIPPER.rest };
+  private readonly spins = { left: 0, right: 0 };
+  private readonly rollers: Roller[];
+  private readonly lit = LANES.map(() => false);
+  private wasUnder = LANES.map(() => false);
+  private bonus = 1;
+  private readonly bumps = BUMPERS.map(() => 0);
+  private readonly slaps = SLINGS.map(() => 0);
+  private camera = 0;
+  private caught = 0;
+  private stuck = 0;
+  private spin = 0;
+
+  constructor(setup: MinigameSetup) {
+    super(setup, 'pinball');
+    this.rollers = [218, 268].map((y, i) => ({ species: ROLLERS[i]!, x: 60 + i * 90, y, vx: i ? -26 : 26, away: 0 }));
+    this.camera = this.viewOf(80);
+  }
+
+  protected get advice(): string {
+    if (!this.ball) return this.spare > 0 ? 'Attention, elle arrive !' : 'C’était la dernière…';
+    if (this.saver > 0) return 'Gauche ou droite : touchez de chaque côté pour frapper';
+    return this.bonus > 1 ? `Points ×${this.bonus} ! Visez les Pokémon` : 'Visez les Pokémon et les étoiles du haut';
+  }
+
+  override get score(): string {
+    return `${plural(this.points, 'point')}\n${plural(this.spare + (this.ball ? 1 : 0), 'balle')}`;
+  }
+
+  protected override get summary(): string {
+    return this.caught > 0 ? `${plural(this.points, 'point')}, et ${this.caught} Pokémon attrapés !` : super.summary;
+  }
+
+  // ── Batteurs ───────────────────────────────────────────────────────────────
+
+  press({ x }: Point): void {
+    this.flip(x < this.stage.width / 2 ? 'left' : 'right');
+  }
+
+  /** Doigt levé : son côté retombe ; sans endroit (clavier), les deux. */
+  release(point?: Point): void {
+    if (!point) this.held.left = this.held.right = false;
+    else this.held[point.x < this.stage.width / 2 ? 'left' : 'right'] = false;
+  }
+
+  steer(direction: -1 | 0 | 1): void {
+    if (direction !== 0 && direction !== this.arrow) this.play('drop', 1.6, 0.25);
+    this.arrow = direction;
+  }
+
+  strike(): void {
+    this.flip('left');
+    this.flip('right');
+  }
+
+  private flip(side: 'left' | 'right'): void {
+    this.held[side] = true;
+    this.play('drop', 1.6, 0.25);
+  }
+
+  // ── Physique ───────────────────────────────────────────────────────────────
+
+  protected tick(dt: number, isOn: boolean): void {
+    this.bumps.forEach((age, i) => (this.bumps[i] = Math.max(0, age - dt)));
+    this.slaps.forEach((age, i) => (this.slaps[i] = Math.max(0, age - dt)));
+    this.saver = Math.max(0, this.saver - dt);
+    for (const roller of this.rollers) this.stroll(roller, dt);
+    for (let left = dt; left > 0.0001; left -= STEP) this.advance(Math.min(left, STEP), isOn);
+    this.camera = damp(this.camera, this.viewOf(this.ball ? this.ball.y + clamp(this.ball.vy * 0.25, -20, 70) : 80), 6, dt);
+    if (this.ball || !isOn || (this.wait -= dt) > 0) return;
+    if (this.spare === 0) return this.end();
+    this.spare--;
+    this.serve();
+  }
+
+  private serve(): void {
+    this.ball = { x: WIDE / 2 + randomBetween(-50, 50), y: 46, vx: randomBetween(-80, 80), vy: 40 };
+    this.saver = SAVER;
+    this.play('pickup', 1, 0.6);
+  }
+
+  private stroll(roller: Roller, dt: number): void {
+    if (roller.away > 0) {
+      roller.away -= dt;
+      if (roller.away <= 0) Object.assign(roller, { species: pick(ROLLERS)!, x: randomBetween(60, WIDE - 60) });
+      return;
+    }
+    roller.x += roller.vx * dt;
+    if (roller.x < 56 || roller.x > WIDE - 56) roller.vx = -Math.sign(roller.x - WIDE / 2) * Math.abs(roller.vx);
+  }
+
+  private advance(dt: number, isOn: boolean): void {
+    for (const side of ['left', 'right'] as const) {
+      const isUp = isOn && (this.held[side] || this.arrow === (side === 'left' ? -1 : 1));
+      const before = this.angles[side];
+      const goal = isUp ? FLIPPER.up : FLIPPER.rest;
+      const step = (isUp ? FLIPPER.rise : FLIPPER.fall) * dt;
+      this.angles[side] = before + clamp(goal - before, -step, step);
+      this.spins[side] = (this.angles[side] - before) / dt;
+    }
+    const { ball } = this;
+    if (!ball) return;
+    ball.vy += GRAVITY * dt;
+    const speed = Math.hypot(ball.vx, ball.vy);
+    if (speed > MAX_SPEED) {
+      ball.vx *= MAX_SPEED / speed;
+      ball.vy *= MAX_SPEED / speed;
+    }
+    ball.x += ball.vx * dt;
+    ball.y += ball.vy * dt;
+    this.spin += ball.vx * dt * 0.05;
+    for (const wall of WALLS) this.bounceOff(ball, wall, 0.45);
+    SLINGS.forEach((sling, i) => {
+      if (this.bounceOff(ball, sling, 0.5, 190)) {
+        this.slaps[i] = 0.15;
+        this.earn(1, ball);
+      }
+    });
+    this.hitBumpers(ball);
+    this.hitRollers(ball);
+    this.crossLanes(ball);
+    for (const side of ['left', 'right'] as const) this.hitFlipper(ball, side);
+    // Coincée quelque part : une pichenette.
+    this.stuck = speed < 14 && ball.y < FLIPPER.y - 40 ? this.stuck + dt : 0;
+    if (this.stuck > 1) Object.assign(ball, { vx: randomBetween(-160, 160), vy: -160 });
+    if (ball.y > TALL + 20) this.lose();
+  }
+
+  /** Rebond sur un segment ; `kick` : élan qu'il rend en plus. Vrai s'il a été touché avec un peu de force. */
+  private bounceOff(ball: Ball, [x0, y0, x1, y1]: readonly [number, number, number, number], spring: number, kick = 0): boolean {
+    const [dx, dy] = [x1 - x0, y1 - y0];
+    const t = clamp(((ball.x - x0) * dx + (ball.y - y0) * dy) / (dx * dx + dy * dy), 0, 1);
+    return this.repel(ball, { x: x0 + dx * t, y: y0 + dy * t }, RADIUS, spring, kick);
+  }
+
+  private repel(ball: Ball, from: Point, reach: number, spring: number, kick = 0, vx = 0, vy = 0): boolean {
+    const [dx, dy] = [ball.x - from.x, ball.y - from.y];
+    const gap = Math.hypot(dx, dy);
+    if (gap >= reach || gap === 0) return false;
+    const [nx, ny] = [dx / gap, dy / gap];
+    ball.x = from.x + nx * reach;
+    ball.y = from.y + ny * reach;
+    const into = (ball.vx - vx) * nx + (ball.vy - vy) * ny;
+    if (into >= 0) return false;
+    const push = -into * (1 + spring) + (kick > 0 && into < -30 ? kick : 0);
+    ball.vx += nx * push;
+    ball.vy += ny * push;
+    return into < -30;
+  }
+
+  private hitBumpers(ball: Ball): void {
+    BUMPERS.forEach((bumper, i) => {
+      const [dx, dy] = [ball.x - bumper.x, ball.y - bumper.y];
+      if (Math.hypot(dx, dy) >= BUMPER_RADIUS + RADIUS) return;
+      this.repel(ball, bumper, BUMPER_RADIUS + RADIUS, 0.2);
+      const gap = Math.hypot(dx, dy) || 1;
+      ball.vx += (dx / gap) * KICK * 0.8 + randomBetween(-20, 20);
+      ball.vy += (dy / gap) * KICK * 0.8;
+      this.bumps[i] = 0.18;
+      this.earn(1, bumper);
+      this.effects.burst(SPARKS, this.onStage(ball), 6, 90);
+      this.play('pickup', 1.6 + i * 0.12, 0.4);
+    });
+  }
+
+  private hitRollers(ball: Ball): void {
+    for (const roller of this.rollers) {
+      if (roller.away > 0 || Math.hypot(ball.x - roller.x, ball.y - roller.y + 16) > RADIUS + 17) continue;
+      roller.away = ROLLER_AWAY;
+      this.caught++;
+      this.earn(ROLLER_POINTS, roller, 'Attrapé !');
+      this.effects.burst(GOLD, this.onStage({ x: roller.x, y: roller.y - 12 }), 24, 150);
+      this.play('evolve', 1.6, 0.5);
+      ball.vy = -Math.abs(ball.vy) * 0.5 - 60;
+    }
+  }
+
+  private crossLanes(ball: Ball): void {
+    LANES.forEach((x, i) => {
+      const isUnder = Math.hypot(ball.x - x, ball.y - LANE_Y) < 14;
+      if (isUnder && !this.wasUnder[i] && !this.lit[i]) {
+        this.lit[i] = true;
+        this.earn(1, { x, y: LANE_Y });
+        this.play('pickup', 1.8, 0.5);
+      }
+      this.wasUnder[i] = isUnder;
+    });
+    if (!this.lit.every(Boolean)) return;
+    this.lit.fill(false);
+    this.bonus = Math.min(3, this.bonus + 1);
+    this.effects.say(`Points ×${this.bonus} !`, '#c4f0b0', 26, this.onStage({ x: WIDE / 2, y: 100 }));
+    this.play('evolve', 1.2, 0.6);
+  }
+
+  private hitFlipper(ball: Ball, side: 'left' | 'right'): void {
+    const sign = side === 'left' ? 1 : -1;
+    const [px, angle] = [FLIPPER[side], this.angles[side]];
+    const [ux, uy] = [Math.cos(angle) * sign, Math.sin(angle)];
+    const along = clamp((ball.x - px) * ux + (ball.y - FLIPPER.y) * uy, 0, FLIPPER.length);
+    // Vitesse du batteur là où il touche : elle s'ajoute à celle de la bille.
+    const surface = along * this.spins[side] * 0.72;
+    this.repel(ball, { x: px + ux * along, y: FLIPPER.y + uy * along }, RADIUS + FLIPPER.radius, 0.25, 0, -Math.sin(angle) * surface * sign, Math.cos(angle) * surface);
+  }
+
+  private lose(): void {
+    this.ball = null;
+    this.wait = 0.9;
+    if (this.saver > 0) {
+      this.spare++;
+      this.effects.say('Elle revient !', '#c4f0b0', 22, this.onStage({ x: WIDE / 2, y: 330 }));
+      return;
+    }
+    this.bonus = 1;
+    this.effects.say(this.spare > 0 ? 'Perdue !' : 'La dernière !', '#ffb3a6', 24, this.onStage({ x: WIDE / 2, y: 330 }));
+    this.play('pet', 0.55, 0.8);
+  }
+
+  private earn(points: number, at: Point, label = ''): void {
+    if (this.isOn) this.win(points * this.bonus, this.onStage(at), label);
+  }
+
+  // ── Dessin ─────────────────────────────────────────────────────────────────
+
+  /** Haut de l'écran sur le plateau, quand la bille est à cette hauteur. */
+  private viewOf(y: number): number {
+    const { height } = this.stage;
+    if (TALL + TOP <= height) return -(height + TOP - TALL) / 2;
+    return clamp(y - (height + TOP) / 2, -TOP, TALL - height);
+  }
+
+  private onStage({ x, y }: Point): Point {
+    return { x: x + (this.stage.width - WIDE) / 2, y: y - Math.round(this.camera) };
+  }
+
+  protected paint(): void {
+    const { stage } = this;
+    const { width, height } = stage;
+    const left = (width - WIDE) / 2;
+    const top = -Math.round(this.camera);
+    stage.still('hall', (still) => {
+      this.cloth(still, 'drape', 'blue', { x: 0, y: 0, width, height });
+      still.fill('rgb(20 16 60 / 50%)');
+    });
+    if (left > 50) {
+      this.watch(this.host, left / 2, height - 40, this.rollers.some(({ away }) => away > 1.4));
+      this.watch(this.friend, width - left / 2, height - 40, this.rollers.some(({ away }) => away > 1.4));
+    }
+    this.drawTable(left, top);
+    for (const [i, x] of LANES.entries()) this.drawLane(x, this.lit[i]!);
+    BUMPERS.forEach((bumper, i) => this.drawBumper(bumper, this.bumps[i]!, i));
+    for (const roller of this.rollers) this.drawRoller(roller);
+    for (const side of ['left', 'right'] as const) this.drawFlipper(side);
+    if (this.ball) {
+      const { x, y } = this.onStage(this.ball);
+      stage.shadow(x + 2, y + 5, 7);
+      this.prop('steel', x, y + 8, { angle: this.spin, pivot: 0.5 });
+    }
+    if (this.saver > 0 && this.ball) stage.text('Balle protégée', width / 2, this.onStage({ x: 0, y: TALL - 18 }).y, { size: 15, color: '#c4f0b0', alpha: this.saver < 2 ? 0.5 + Math.sin(this.time * 14) * 0.4 : 0.9 });
+  }
+
+  private drawTable(left: number, top: number): void {
+    const { stage } = this;
+    const outline = (inset: number): Path2D => {
+      const path = new Path2D();
+      const points: readonly Point[] = [
+        { x: inset, y: TALL }, { x: inset, y: 62 }, { x: 18 + inset * 0.7, y: 32 }, { x: 48, y: 20 + inset }, { x: WIDE - 48, y: 20 + inset }, { x: WIDE - 18 - inset * 0.7, y: 32 }, { x: WIDE - inset, y: 62 }, { x: WIDE - inset, y: TALL },
+      ];
+      points.forEach(({ x, y }, i) => (i ? path.lineTo(left + x, top + y) : path.moveTo(left + x, top + y)));
+      path.closePath();
+      return path;
+    };
+    stage.fill('#2a1a36', outline(-3));
+    stage.fill('#ec6b5e', outline(-1));
+    stage.fill('#ffa08c', outline(2));
+    stage.fill('#2a1a36', outline(5));
+    stage.fill('#2f8f8a', outline(8));
+    const { x, y } = { x: left, y: top };
+    // Une grande Poké Ball peinte au milieu du plateau.
+    const ring = (radius: number, from: number, to: number): Path2D => {
+      const path = new Path2D();
+      path.arc(x + WIDE / 2, y + 214, radius, from, to);
+      path.closePath();
+      return path;
+    };
+    stage.fill('#287c7c', ring(74, 0, Math.PI * 2));
+    stage.fill('#43a89c', ring(68, Math.PI, Math.PI * 2));
+    stage.fill('#6cc4b4', ring(68, 0, Math.PI));
+    stage.fill('#287c7c', { x: x + WIDE / 2 - 72, y: y + 210, width: 144, height: 8 });
+    stage.fill('#287c7c', ring(20, 0, Math.PI * 2));
+    stage.fill('#8fdccb', ring(13, 0, Math.PI * 2));
+    // Pentes vers les batteurs, puis les rebonds.
+    for (const side of [0, 1]) {
+      const at = (px: number): number => x + (side ? WIDE - px : px);
+      const slope = new Path2D();
+      for (const [px, py] of [[6, 326], [FLIPPER.left - 2, FLIPPER.y - 1], [FLIPPER.left - 8, FLIPPER.y + 14], [6, TALL]] as const) slope.lineTo(at(px), y + py);
+      slope.closePath();
+      stage.fill('#2a1a36', slope);
+      const face = new Path2D();
+      for (const [px, py] of [[8, 330], [FLIPPER.left - 4, FLIPPER.y + 1], [FLIPPER.left - 10, FLIPPER.y + 12], [8, TALL]] as const) face.lineTo(at(px), y + py);
+      face.closePath();
+      stage.fill('#7d63c9', face);
+      const sling = new Path2D();
+      for (const [px, py] of [[32, 262], [59, 312], [32, 292]] as const) sling.lineTo(at(px), y + py);
+      sling.closePath();
+      stage.fill('#2a1a36', sling);
+      const pad = new Path2D();
+      for (const [px, py] of [[34, 270], [54, 307], [34, 290]] as const) pad.lineTo(at(px), y + py);
+      pad.closePath();
+      stage.fill(this.slaps[side]! > 0 ? '#fffdf5' : '#f7c955', pad);
+    }
+    this.bulbs([{ x: x + 16, y: y + 46 }, { x: x + WIDE - 16, y: y + 46 }, { x: x + 4, y: y + 110 }, { x: x + WIDE - 4, y: y + 110 }, { x: x + 4, y: y + 180 }, { x: x + WIDE - 4, y: y + 180 }, { x: x + 4, y: y + 250 }, { x: x + WIDE - 4, y: y + 250 }]);
+  }
+
+  private drawLane(x: number, isLit: boolean): void {
+    const at = this.onStage({ x, y: LANE_Y });
+    this.stage.text('★', at.x, at.y, { size: isLit ? 26 : 22, color: isLit ? '#ffe873' : '#5f8f92' });
+  }
+
+  private drawBumper(at: Point, bump: number, index: number): void {
+    const { stage, time } = this;
+    const { x, y } = this.onStage(at);
+    stage.shadow(x, y + 12, 20);
+    this.prop('mushroom', x, y + 21, { cell: bump > 0 ? 1 : 0, squash: bump });
+    const species = this.species('pokemon_0100');
+    if (species) stage.creature({ species, variant: false, x, y: y + 6 - bump * 16, time: time + index * 0.7, scale: 1 });
+  }
+
+  private drawRoller({ species: id, x, y, vx, away }: Roller): void {
+    const species = this.species(id);
+    if (!species || away > 0) return;
+    const at = this.onStage({ x, y });
+    this.stage.shadow(at.x, at.y, 15);
+    this.stage.creature({ species, variant: false, x: at.x, y: at.y + 2, time: this.time, state: 'walk', facing: vx > 0 ? 2 : 6, scale: 2 });
+  }
+
+  private drawFlipper(side: 'left' | 'right'): void {
+    const def = this.def('flipper');
+    if (!def) return;
+    const { x, y } = this.onStage({ x: FLIPPER[side], y: FLIPPER.y });
+    const angle = this.angles[side];
+    const isLeft = side === 'left';
+    // L'image pivote sur son milieu : on la pose à mi-longueur du batteur.
+    const turn = isLeft ? angle : Math.PI - angle;
+    this.prop('flipper', x + Math.cos(turn) * 18, y + Math.sin(turn) * 18 + 9, { angle: turn, pivot: 0.5 });
+  }
+}

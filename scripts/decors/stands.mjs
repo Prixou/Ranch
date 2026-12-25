@@ -54,7 +54,7 @@ const counter = each(48, 56, CLOTHS, (image, tint) => {
   layer(image, (one) => cover(one, 14, 27, 34, 47, (x, y) => (star(x - 23.5, y - 37.5, 9) ? tone(CREAM, 4.6 - (y - 30) * 0.1) : null)), tint[1]);
 });
 
-const floor = () => cover(new Raster(80, 40), 0, 0, 80, 40, boards(WOOD, { board: 10, top: 0, seed: 9, base: 4.4 }));
+const floor = () => cover(new Raster(80, 40), 0, 0, 80, 40, boards(WOOD, { board: 10, top: 0, seed: 9, base: 4 }));
 const bulb = each(11, 11, [1, 0], (image, on) => {
   if (on) image.ellipse(5.5, 5.5, 5.5, 5.5, '#ffd45c55');
   image.ellipse(5.5, 5.5, 3.2, 3.2, (x, y, u, v) => (u + v < -0.5 ? '#ffffff' : on ? (u + v > 0.7 ? '#f0a63c' : '#ffe88f') : u + v > 0.7 ? '#8a4a2c' : '#c98545'));
@@ -76,7 +76,7 @@ const pow = () => {
 
 /** Pancarte : au repos, juste, fausse, écartée. */
 const sign = each(108, 34, [CREAM, ramp('#1f5a3a #2f8a4c #5cba62 #a5e08c #cdf2ae #ecffd6'), ramp('#5c1f2a #9c3540 #d9605c #f4a08f #fbc6b6 #ffe6dc'), ramp('#6b5d63 #8d8086 #a89ca0 #bfb4b5 #cfc6c5 #dcd5d3')], (image, paper) => {
-  layer(image, (one) => cover(one, 1, 2, 107, 32, (x, y) => ((x === 1 || x === 106) && (y === 2 || y === 31) ? null : y > 28 ? WOOD[2] : boards(WOOD, { board: 7, top: 2, seed: 3, base: 4.6 })(x, y))));
+  layer(image, (one) => cover(one, 1, 2, 107, 32, (x, y) => ((x === 1 || x === 106) && (y === 2 || y === 31) ? null : y > 28 ? WOOD[2] : boards(WOOD, { board: 7, top: 2, seed: 3, base: 5 })(x, y))));
   cover(image, 6, 6, 102, 26, (x, y) => (y === 6 || x === 6 ? paper[5] : y === 25 || x === 101 ? paper[2] : paper[4]));
   for (const x of [4, 103]) image.set(x, 16, IRON[4]).set(x, 17, IRON[1]);
 });
@@ -333,8 +333,8 @@ const coins = each(24, 20, [ramp('#4a2a1c #8a4b2a #c17a3f #e0a05a #f3c98a #ffe9c
   layer(image, (one) => {
     for (let k = 3; k >= 0; k--) one.ellipse(12, 8 + k, 10, 7, (x, y, u, v) => (k ? tone(tint, 1.8 - u) : Math.hypot(u, v) > 0.76 ? tone(tint, 4.2 - u * 0.8 - v) : tone(tint, 3 + u * 0.5 + v * 0.6)));
   }, tint[0]);
-  const marks = [['.aa.', 'a..a', '.aa.'], ['..aa..', 'aaaaaa', '.aaaa.', '.a..a.'], ['..aa..', 'aaaaaa', '.aaaa.', '.a..a.'], ['.a..aa', 'aaa.a.', '.a..aa']][i];
-  pixels(image, 12 - (marks[0].length >> 1), 6, marks, { a: tint[5] });
+  const marks = [['.aa.', 'a..a', '.aa.'], ['..aa..', 'aaaaaa', '.aaaa.', '.a..a.'], ['..aa..', 'aaaaaa', '.aaaa.', '.a..a.'], ['..a..', '..a..', 'aaaaa', '..a..', '..a..']][i];
+  pixels(image, 12 - (marks[0].length >> 1), marks.length > 4 ? 5 : 6, marks, { a: tint[5] });
 });
 const nugget = () => {
   const image = new Raster(44, 40);
@@ -365,9 +365,9 @@ const net = each(64, 44, [0, 1], (image, swish) => {
       const half = lerp(27, 16, Math.sqrt(y / 42)) + (swish ? Math.sin((y / 42) * Math.PI) * 5 : 0);
       const u = (x + 0.5 - 32) / half;
       if (Math.abs(u) > 1) continue;
-      const k = Math.asin(u) * 5;
-      const [a, b] = [(((k + y / 6) % 1) + 1) % 1, (((k - y / 6) % 1) + 1) % 1];
-      if (a < 0.17 || b < 0.17) image.set(x, y, CREAM[u < 0 ? 5 : 3]);
+      const k = u * 3;
+      const [a, b] = [(((k + y / 11) % 1) + 1) % 1, (((k - y / 11) % 1) + 1) % 1];
+      if (a < 0.2 || b < 0.2) image.set(x, y, CREAM[u < 0 ? 5 : 3]);
     }
 });
 const basketball = () => {
@@ -389,5 +389,5 @@ export const STANDS = {
   play_cup: cup,
   play_mushroom: mushroom, play_flipper: flipper, play_steel: steel,
   play_coin: coins, play_nugget: nugget,
-  play_board: board, play_rim: rim, play_net: net, play_basketball: basketball,
+  play_board: board, play_rim: rim, play_mesh: net, play_basketball: basketball,
 };

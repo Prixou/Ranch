@@ -1,0 +1,204 @@
+import type { MinigameInfo } from '../minigame';
+
+/** Les jeux de la fête foraine. */
+export type StandId = 'guess' | 'claw' | 'whack' | 'bumper' | 'cans' | 'balloons' | 'striker' | 'cups' | 'pinball' | 'pusher' | 'hoops';
+
+/** Ce que chaque stand a de particulier. */
+type Notice = Omit<MinigameInfo, 'friend' | 'attraction' | 'tiers'> & {
+  question: string;
+  qualities: NonNullable<MinigameInfo['friend']>['qualities'];
+  wish: string;
+  unit?: string;
+  /** Points pour le bronze, l'argent et l'or. */
+  medals: readonly [number, number, number];
+};
+
+const stand = ({ question, qualities, wish, unit = 'point', medals: [bronze, silver, gold], ...info }: Notice): MinigameInfo => ({
+  ...info,
+  friend: { question, missing: 'Il faut un ami au ranch pour jouer : venez avec lui !', qualities },
+  attraction: { wish, unit, medalAt: { bronze, silver, gold } },
+});
+
+/** Celui qui tient chaque stand : il se montre aussi dans le jeu. */
+export const HOSTS: Record<StandId, string> = {
+  guess: 'pokemon_0132',
+  claw: 'pokemon_0099',
+  whack: 'pokemon_0957',
+  bumper: 'pokemon_0965',
+  cans: 'pokemon_0424',
+  balloons: 'pokemon_0426',
+  striker: 'pokemon_0067',
+  cups: 'pokemon_0122',
+  pinball: 'pokemon_0101',
+  pusher: 'pokemon_0052',
+  hoops: 'pokemon_0766',
+};
+
+/** Peluches de la machine à pinces, pilotes des autos, et Pokémon qui se promènent sur le flipper. */
+export const PLUSHES = ['pokemon_0025', 'pokemon_0133', 'pokemon_0039', 'pokemon_0175', 'pokemon_0054', 'pokemon_0183', 'pokemon_0216', 'pokemon_0151'] as const;
+export const DRIVERS = ['pokemon_0052', 'pokemon_0056', 'pokemon_0104', 'pokemon_0447', 'pokemon_0509'] as const;
+export const ROLLERS = ['pokemon_0025', 'pokemon_0172', 'pokemon_0417', 'pokemon_0311'] as const;
+
+export const FAIR_INFO: Record<StandId, MinigameInfo> = {
+  guess: stand({
+    title: 'Quel est ce Pokémon ?',
+    goal: 'Reconnaissez un maximum de Pokémon cachés derrière le drap.',
+    rules: [
+      ['Choisissez son nom', 'Regardez bien l’ombre, puis touchez la bonne pancarte. Vite répondu, c’est 2 points au lieu de 1.'],
+      ['Des surprises', 'Parfois il défile, tourne sur lui-même, ou ne se montre qu’à la lueur d’une lampe ou de tout près.'],
+      ['Un doute ?', 'Touchez votre ami : il retire deux mauvais noms, deux fois par partie. Une erreur coûte 3 secondes.'],
+    ],
+    question: 'Qui vous soufflera les réponses ?',
+    qualities: ['technique'],
+    wish: 'jouer aux devinettes',
+    medals: [10, 24, 40],
+    cast: [HOSTS.guess],
+  }),
+  claw: stand({
+    title: 'Machine à pinces',
+    goal: 'Attrapez un maximum de peluches en une minute.',
+    rules: [
+      ['Visez, lâchez', 'La pince suit votre doigt ou la souris. Relâchez, cliquez ou appuyez sur Espace pour la faire descendre.'],
+      ['Bien au milieu', 'Attendez qu’elle ne se balance plus : mal centrée, la peluche glisse en route.'],
+      ['La demande de Krabboss', 'La peluche qu’il montre dans sa bulle vaut triple, et les dorées 5 points.'],
+      ['Gare au Voltorbe', 'Si vous l’attrapez, il explose et vous perdez 2 points.'],
+    ],
+    question: 'Qui vous encouragera ?',
+    qualities: ['technique'],
+    wish: 'essayer la machine à pinces',
+    medals: [20, 45, 70],
+    cast: [HOSTS.claw, ...PLUSHES, 'pokemon_0100'],
+  }),
+  whack: stand({
+    title: 'Tape-Taupiqueur',
+    goal: 'Tapez sur les Taupiqueur dès qu’ils sortent de leur trou.',
+    rules: [
+      ['Tapez !', 'Touchez ou cliquez sur chaque Taupiqueur avant qu’il ne rentre. Un doré vaut 3 points.'],
+      ['Trois coups', 'Un Triopikeur est coriace : il faut le taper trois fois, pour 5 points.'],
+      ['Pas Évoli !', 'Il passe juste la tête pour regarder. Le toucher vous coûte 3 points.'],
+      ['Sans rater', 'Cinq coups réussis de suite doublent vos points, douze les triplent. Un coup dans le vide, et tout est à refaire.'],
+    ],
+    question: 'Qui tiendra le maillet avec vous ?',
+    qualities: ['speed', 'technique'],
+    wish: 'taper des Taupiqueur',
+    medals: [60, 130, 210],
+    cast: [HOSTS.whack, 'pokemon_0050', 'pokemon_0051', 'pokemon_0133'],
+  }),
+  bumper: stand({
+    title: 'Autos tamponneuses',
+    goal: 'Percutez les autres autos, sans vous faire percuter.',
+    rules: [
+      ['Guidez-le', 'Son auto fonce vers votre doigt ou la souris. Au clavier, les flèches tournent.'],
+      ['Percutez !', 'Prenez de l’élan : plus le choc est fort, plus il rapporte, jusqu’à 3 points. L’auto dorée en vaut 5.'],
+      ['Attention derrière', 'Celui qui vous rentre dedans vous fait tourner comme une toupie et perdre 1 point.'],
+      ['Le turbo', 'Ramassez l’éclair : pendant trois secondes, vous filez et vos chocs comptent double.'],
+    ],
+    question: 'Qui conduira ?',
+    qualities: ['speed', 'power'],
+    wish: 'conduire une auto tamponneuse',
+    medals: [60, 120, 180],
+    cast: [HOSTS.bumper, ...DRIVERS],
+  }),
+  cans: stand({
+    title: 'Chamboule-tout',
+    goal: 'Faites tomber un maximum de boîtes avec douze balles.',
+    rules: [
+      ['Tirez, lâchez', 'Tirez la balle en arrière comme avec un lance-pierre : les points montrent où elle va. Puis lâchez.'],
+      ['Visez le bas', 'Une boîte sans appui tombe toute seule. Une étagère vidée rapporte 3 points de plus.'],
+      ['Strike !', 'Tout faire tomber d’un seul coup vous rend votre balle.'],
+      ['Boum !', 'Un Voltorbe se cache parfois parmi les boîtes : touchez-le, il fait tout sauter autour de lui.'],
+    ],
+    question: 'Qui lancera avec vous ?',
+    qualities: ['power', 'technique'],
+    wish: 'jouer au chamboule-tout',
+    medals: [25, 42, 58],
+    cast: [HOSTS.cans, 'pokemon_0100'],
+  }),
+  balloons: stand({
+    title: 'Tir aux ballons',
+    goal: 'Éclatez les ballons avant qu’ils ne s’envolent.',
+    rules: [
+      ['Touchez un ballon', 'Il éclate, avec tous ceux de sa couleur qui se touchent : 1 point, puis 3, 6, 10… Attendez les gros bouquets !'],
+      ['Les plus précieux', 'Un ballon doré vaut 5 points. L’arc-en-ciel fait éclater tout ce qui l’entoure.'],
+      ['Pas Baudrive !', 'Il flotte parmi les ballons : le toucher vous coûte 5 points.'],
+    ],
+    question: 'Qui tirera avec vous ?',
+    qualities: ['technique', 'speed'],
+    wish: 'éclater des ballons',
+    medals: [90, 180, 280],
+    cast: [HOSTS.balloons, 'pokemon_0425'],
+  }),
+  striker: stand({
+    title: 'Cloche de force',
+    goal: 'Frappez huit fois le plus fort possible, jusqu’à la cloche.',
+    rules: [
+      ['Au bon moment', 'Touchez, cliquez ou appuyez sur Espace quand la jauge est au plus haut.'],
+      ['La cloche !', 'Plus il frappe juste, plus le curseur monte : jusqu’à 10 points, et 5 de plus si la cloche sonne.'],
+      ['Sa Puissance', 'Un ami puissant fait sonner la cloche même si vous n’êtes pas parfait.'],
+    ],
+    question: 'Qui frappera ?',
+    qualities: ['power'],
+    wish: 'faire sonner la cloche',
+    medals: [45, 70, 95],
+    cast: [HOSTS.striker],
+  }),
+  cups: stand({
+    title: 'Les trois gobelets',
+    goal: 'Suivez des yeux le gobelet qui cache la baie.',
+    rules: [
+      ['Regardez bien', 'M. Mime cache une baie sous un gobelet, puis les mélange de plus en plus vite.'],
+      ['Où est-elle ?', 'Quand tout s’arrête, touchez le bon gobelet.'],
+      ['Trois essais', 'Vous pouvez vous tromper deux fois. À la troisième, c’est fini. Méfiez-vous de ses feintes !'],
+    ],
+    question: 'Qui gardera l’œil ouvert avec vous ?',
+    qualities: ['technique'],
+    wish: 'jouer aux gobelets',
+    unit: 'manche',
+    medals: [4, 8, 12],
+    cast: [HOSTS.cups],
+  }),
+  pinball: stand({
+    title: 'Flipper',
+    goal: 'Gardez la Poké Ball en jeu et envoyez-la sur les Pokémon.',
+    rules: [
+      ['Les batteurs', 'Touchez la moitié gauche ou droite de l’écran. Au clavier, les flèches, ou Espace pour les deux.'],
+      ['Attrapez-les !', 'Un Pokémon touché rentre dans la Poké Ball : 10 points, et un autre arrive.'],
+      ['Les bonus', 'Chaque Voltorbe vaut 1 point. Allumez les quatre étoiles du haut pour doubler vos points.'],
+      ['Trois balles', 'Si la Poké Ball tombe entre les batteurs, elle est perdue. À la troisième, c’est fini.'],
+    ],
+    question: 'Qui jouera avec vous ?',
+    qualities: ['technique', 'speed'],
+    wish: 'jouer au flipper',
+    medals: [100, 300, 700],
+    cast: [HOSTS.pinball, ...ROLLERS, 'pokemon_0100'],
+  }),
+  pusher: stand({
+    title: 'Machine à pièces',
+    goal: 'Faites tomber le plus de pièces possible avec vos 25 pièces.',
+    rules: [
+      ['Lâchez une pièce', 'Choisissez l’endroit, puis touchez, cliquez ou appuyez sur Espace. Le plateau la poussera.'],
+      ['Jusqu’au bord', 'Chaque pièce qui tombe devant rapporte 1 point, une dorée 3. Celles qui filent sur les côtés sont perdues.'],
+      ['Les bonus', 'La grande étoile vaut 15 points. Un jeton vert vous rend 5 pièces.'],
+    ],
+    question: 'Qui vous portera chance ?',
+    qualities: ['technique'],
+    wish: 'jouer à la machine à pièces',
+    medals: [18, 28, 42],
+    cast: [HOSTS.pusher],
+  }),
+  hoops: stand({
+    title: 'Basket',
+    goal: 'Marquez un maximum de paniers en 45 secondes.',
+    rules: [
+      ['Lancez', 'Posez le doigt sur le ballon et glissez vers le panier, d’un geste vif. À la souris, pareil.'],
+      ['Rien que le filet', 'Un tir parfait, sans toucher l’arceau, vaut 3 points au lieu de 2.'],
+      ['En feu !', 'Trois paniers de suite enflamment le ballon : chaque panier compte double jusqu’au prochain raté.'],
+      ['Il bouge !', 'Après quelques paniers, le panneau se met à glisser : visez là où il sera.'],
+    ],
+    question: 'Qui jouera avec vous ?',
+    qualities: ['technique', 'jump'],
+    wish: 'jouer au basket',
+    medals: [40, 100, 180],
+    cast: [HOSTS.hoops],
+  }),
+};

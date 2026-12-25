@@ -387,6 +387,15 @@
   margin-left: auto;
 }
 
+.stand {
+  grid-template-columns: 40px minmax(0, 1fr);
+  column-gap: 10px;
+}
+
+.stand .portrait {
+  grid-row: span 2;
+}
+
 .outing__place {
   font: 400 30px/1 var(--font-title);
 }
