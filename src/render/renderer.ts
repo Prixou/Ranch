@@ -63,8 +63,11 @@ interface Drawable {
   draw(): void;
 }
 
+/** Hauteur d'une petite plante que l'on piétine, et ce dont elle recule alors derrière les créatures, en pixels du monde. */
+const LOW = 20;
+const UNDERFOOT = 12;
 /** Rayon de l'ombre d'une créature, d'après ce qu'on voit d'elle. */
-const shadowRadiusOf = ({ species }: World['actors'][number], { sheet }: ReturnType<typeof placeActor>): number => (sheet.isPmd ? Math.max(8, Math.round(sheet.visibleArea.width * 0.44)) : species.shadowRadius);
+const shadowRadiusOf = ({ species }: World['actors'][number], { sheet }: ReturnType<typeof placeActor>): number => (sheet.isPmd ? Math.max(8, Math.round(sheet.visibleArea.width * species.size * 0.44)) : species.shadowRadius * species.size);
 
 /** Dessine le ranch dans son canvas. Aucune forme de décor ici : seulement des PNG, des ombres et des repères. */
 export class Renderer {
@@ -196,7 +199,8 @@ export class Renderer {
       const box = this.itemBox(sheet, def, x, y);
       if (!this.isOnScreen(box)) continue;
       drawables.push({
-        depth: y,
+        // Une fleur au ras du sol ne cache jamais les pieds de qui se tient dessus.
+        depth: !def.collider && sheet.frameHeight * def.scale < LOW ? y - UNDERFOOT : y,
         draw: () => {
           const shaken = decor.rustle ? { ...box, x: box.x + Math.round(Math.sin(world.time * 46) * 1.8 * this.camera.zoom) } : box;
           this.drawFrame(sheet, shaken, this.frameOf(sheet, decor));

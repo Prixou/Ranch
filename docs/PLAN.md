@@ -137,6 +137,8 @@ Elle se voit partout : l'écriteau sous le nom du ranch montre le niveau et les 
 
 À partir du niveau 6, les paliers sont longs : prévoir une petite récompense à mi-chemin (décoration exclusive, baies, papier à lettres).
 
+**Carrure sur la carte** : `size` dans `creatures.json` (0,8, 1, 1,2 ou 1,4), d'après la taille et le poids officiels ; les mini-jeux n'en tiennent pas compte.
+
 ### Trois niveaux par lieu
 
 | | La carte | Pokémon en arrivant | Au plus | Espèces | Ce qui s'ajoute |

@@ -1,6 +1,6 @@
 import type { SpriteBank } from '../assets/bank';
 import { clamp } from '../core/math';
-import type { SpriteSheet } from '../assets/sheet';
+import { mapScale, type SpriteSheet } from '../assets/sheet';
 import type { Point, Rect } from '../core/types';
 import type { Actor } from '../world/actor';
 import type { Camera } from './camera';
@@ -38,14 +38,13 @@ export function placeActor(actor: Actor, bank: SpriteBank, camera: Camera, depth
   const isPmd = sheet.isPmd;
   const source = isPmd ? sheet.frameRectAtRow(frame, actor.direction8) : sheet.frameRect(frame, actor.direction);
   const deformation = proceduralDeformation(motion, actor);
-  // Les sprites PMDCollab sont déjà en pixel-art natif (24–48 px) : échelle 1 pour rester 1:1 avec le décor.
-  const scale = (isPmd ? 1 : species.scale) * camera.zoom;
+  const scale = mapScale(species, sheet) * camera.zoom;
   const width = Math.max(1, Math.round(source.width * scale));
   const height = Math.max(1, Math.round(source.height * scale));
   const ground = camera.toScreen({ x: actor.x, y: actor.y - actor.z - deformation.lift });
   const foot = { x: Math.round(ground.x), y: Math.round(ground.y) };
   const offsetY = isPmd || (species.autoOffsetY && !sheet.isMissing) ? sheet.bottomMargin : species.offsetY;
-  const body = sheet.visibleArea.height * (isPmd ? 1 : species.scale);
+  const body = sheet.visibleArea.height * mapScale(species, sheet);
   const sunk = depth === 0 || actor.perch !== null ? 0 : Math.max(0, Math.round(depth * MAX_SUNK * body - actor.z - deformation.lift)) * camera.zoom;
   const isBackSprite = !isPmd && species.dex !== null && actor.direction === 'up' && !fallback;
   return {
@@ -103,14 +102,17 @@ function drawWading(context: CanvasRenderingContext2D, { sheet, source, foot, bo
     // Ligne de l'image où affleure la surface.
     const line = clamp(Math.round(-top / scale + WATERLINE_BULGE * Math.sqrt(Math.max(0, 1 - u * u)) - 1), 0, source.height);
     const piece = (from: number, to: number): void => {
-      if (to > from) context.drawImage(sheet.image, source.x + column, source.y + from, STRIP, to - from, left + column * scale, top + from * scale, STRIP * scale, (to - from) * scale);
+      // Des bords entiers : à une échelle à virgule, les bandes laisseraient voir leurs raccords.
+      const [x0, x1] = [Math.round(left + column * scale), Math.round(left + (column + STRIP) * scale)];
+      const [y0, y1] = [Math.round(top + from * scale), Math.round(top + to * scale)];
+      if (to > from) context.drawImage(sheet.image, source.x + column, source.y + from, STRIP, to - from, x0, y0, x1 - x0, y1 - y0);
     };
     piece(0, line);
     context.globalAlpha = UNDERWATER;
     piece(line, source.height);
     context.globalAlpha = 0.8;
     context.fillStyle = '#ffffff';
-    if (Math.abs(u) < 0.9) context.fillRect(left + column * scale, top + line * scale, STRIP * scale, Math.max(1, Math.round(scale)));
+    if (Math.abs(u) < 0.9) context.fillRect(Math.round(left + column * scale), Math.round(top + line * scale), Math.ceil(STRIP * scale), Math.max(1, Math.round(scale)));
     context.globalAlpha = 1;
   }
 }

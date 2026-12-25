@@ -1,4 +1,4 @@
-import type { Direction, Rect, SpriteDef, SpriteMode } from '../core/types';
+import type { Direction, Rect, SpriteDef, SpriteMode, SpeciesDef } from '../core/types';
 import { wholeImage } from '../data/sprites';
 import { createCanvas, opaqueBounds, readPixels, type ImageSource } from './pixels';
 
@@ -210,3 +210,6 @@ function usage({ mode }: SpriteDef, frameWidth: number, frameHeight: number, fra
   const advice = height === frameHeight * 4 ? '. Ces quatre lignes sont peut-être quatre directions : essayez « grid_4dir »' : '';
   return `${frameCount} ${frameCount > 1 ? 'frames' : 'frame'} de ${frame} n’en ${frameCount > 1 ? 'couvrent' : 'couvre'} que ${frameWidth * frameCount}×${frameHeight}${advice}`;
 }
+
+/** Échelle d'une créature sur la carte. Les sprites PMDCollab sont déjà en pixel-art natif (24–48 px) : seule compte alors la carrure de l'espèce. */
+export const mapScale = ({ scale, size }: SpeciesDef, { isPmd }: SpriteSheet): number => (isPmd ? 1 : scale) * size;

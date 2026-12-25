@@ -3,6 +3,7 @@ import { REUNION_DURATION } from '../ai/behaviours/gather';
 import { switchState, think } from '../ai/brain';
 import { isStanding, type Leisure } from '../ai/leisure';
 import type { SpriteBank } from '../assets/bank';
+import { mapScale } from '../assets/sheet';
 import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { chance, clamp, damp, distance, randomBetween, TAU } from '../core/math';
@@ -587,8 +588,7 @@ export class World {
   headHeight(actor: Actor): number {
     const { sheet } = this.poseOf(actor);
     const offsetY = sheet.isPmd || (actor.species.autoOffsetY && !sheet.isMissing) ? sheet.bottomMargin : actor.species.offsetY;
-    const scale = sheet.isPmd ? 1 : actor.species.scale;
-    return (sheet.frameHeight - sheet.visibleArea.y - offsetY) * scale;
+    return (sheet.frameHeight - sheet.visibleArea.y - offsetY) * mapScale(actor.species, sheet);
   }
 
   /** Le temps vient de changer : chacun peut avoir envie de bouger. */

@@ -1,3 +1,4 @@
+import { mapScale } from '../assets/sheet';
 import { chance, clamp, distance, pick, randomBetween } from '../core/math';
 import { plural } from '../core/text';
 import type { CreatureRecord, DecorDef, Medal, Point, SoundId, SpeciesDef } from '../core/types';
@@ -479,7 +480,7 @@ export class Search {
     }
     const bounds = this.boundsOf(hideout);
     const { sheet } = this.world.poseOf(this.hider);
-    const width = sheet.visibleArea.width * (sheet.isPmd ? 1 : this.species.scale);
+    const width = sheet.visibleArea.width * mapScale(this.species, sheet);
     const reach = Math.max(4, bounds.width / 2 - width / 2) + Math.sin((peek.age / this.peekLength) * Math.PI) * PEEK - 2;
     Object.assign(this.hider, {
       x: hideout.x + peek.side * reach,

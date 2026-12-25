@@ -67,6 +67,8 @@ export interface SpeciesDef {
   /** Probabilité (0 à 1) qu'une nouvelle créature soit shiny (variante rare). */
   variantChance: number;
   scale: number;
+  /** Sa carrure sur la carte, d'après sa vraie taille : 0,8, 1, 1,2 ou 1,4. */
+  size: number;
   /** Pixels vides sous les pieds dans l'image source : le sprite est descendu d'autant. */
   offsetY: number;
   /** Calcule automatiquement `offsetY` depuis la marge transparente basse du sprite. */
