@@ -108,7 +108,7 @@ export class PinballTable extends Stand {
 
   protected get advice(): string {
     if (!this.ball) return this.spare > 0 ? 'Attention, elle arrive !' : 'C’était la dernière…';
-    if (this.den.age !== null) return 'Il y a quelqu’un dans la tanière…';
+    if (this.den.age !== null) return 'La tanière tremble…';
     if (this.isDoomed) return this.saver > 0 ? 'Le couloir ! Heureusement, elle est protégée' : 'Aïe, le couloir du bord…';
     if (this.saver > 0) return 'Gauche ou droite : touchez de chaque côté pour frapper';
     return this.bonus > 1 ? `Points ×${this.bonus} ! Visez la rampe et la tanière` : 'Visez la rampe, la tanière et les Pokémon';
@@ -540,7 +540,7 @@ export class PinballTable extends Stand {
     const { x, y } = this.onStage(DEN);
     const age = den.age ?? -1;
     const shake = age >= 0 && age < 0.6 ? Math.round(Math.sin(age * 60) * 1.5) : 0;
-    // Une lueur l'annonce quand elle est ouverte.
+    // Une pierre la bouche tant qu'elle est fermée.
     this.prop('den', x + 4 + shake, y + 16, { cell: den.rest > 0 ? 1 : 0 });
     const species = this.species(den.species);
     if (age < 0.6 || !species) return;
