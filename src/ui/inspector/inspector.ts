@@ -148,7 +148,7 @@ export class Inspector {
   }
 
   update(dt: number): void {
-    if (!this.isOpen) return;
+    if (!this.isOpen || this.game.isCovered) return;
     if (this.areDiagnosticsStale) this.renderDiagnostics();
     const sprite = this.stage.update(dt);
     if (!sprite) return;

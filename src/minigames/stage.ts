@@ -1,7 +1,8 @@
 import type { SpriteBank } from '../assets/bank';
 import type { LoadedImage } from '../assets/loader';
-import { createCanvas } from '../assets/pixels';
+import { createCanvas, repeatTile } from '../assets/pixels';
 import type { SpriteSheet } from '../assets/sheet';
+import { clamp } from '../core/math';
 import type { AnimState, Direction, EmoteKind, ItemDef, Land, RanchConfig, Rect, SpeciesDef, TileKind } from '../core/types';
 import { FRINGE, lookOf, paintClearing, paintFringe, paintVerge, VERGE, type Look } from '../render/land';
 import { ShadeInk } from '../render/shade';
@@ -10,6 +11,8 @@ import { proceduralLift } from './pose';
 /** Place minimale à montrer, en pixels de jeu : le zoom entier le plus grand qui la respecte est retenu. */
 const MIN_WIDTH = 220;
 const MIN_HEIGHT = 230;
+/** Couleur d'un sol dont l'image manque. */
+const PLAIN: Record<TileKind, string> = { ground: '#73a76d', path: '#e6cb9d', water: '#3a9ccb' };
 const DIRECTIONS: readonly Direction[] = ['down', 'right', 'right', 'right', 'up', 'left', 'left', 'left'];
 
 /** Sens des planches PMD : 0 = bas, 2 = droite, 4 = haut, 6 = gauche. */
@@ -58,10 +61,11 @@ export interface Prop extends Placement {
   mask?: LoadedImage | null;
 }
 
-/** Ombre d'un décor : le morceau d'image où elle se trouve, et la place qu'elle prend dans la scène. */
+/** Ombre d'un décor : son image, où y commence sa case et de quelle largeur, et la place qu'elle prend dans la scène. */
 interface Shadow extends Rect {
   shape: HTMLCanvasElement;
-  from: Rect;
+  from: number;
+  span: number;
 }
 
 /** Scène d'un mini-jeu : un petit écran en pixels entiers, dessiné avec les images du ranch. */
@@ -71,14 +75,15 @@ export class Stage {
   height = MIN_HEIGHT;
   private zoom = 1;
   private readonly context: CanvasRenderingContext2D;
-  private readonly patterns = new Map<TileKind, CanvasPattern>();
+  /** Chaque sol, étalé une fois pour toutes sur une nappe un peu plus grande que la scène. */
+  private readonly sheets = new Map<TileKind, { sheet: HTMLCanvasElement; side: number }>();
   /** Couleurs du lieu, à la saison du moment. */
   private readonly look: Look;
   private readonly ink: ShadeInk;
   /** Les ombres portées s'y réunissent avant d'assombrir la scène d'un seul coup. */
   private readonly shade: CanvasRenderingContext2D;
-  /** Celles qui y sont, et les cadres où l'on en trouve, sans recouvrement et en pixels d'écran. */
-  private gathered: { shadows: readonly Shadow[]; tiles: readonly Rect[] } | null = null;
+  /** Celles qui y sont, et la zone où elles tombent, en pixels d'écran. */
+  private gathered: { shadows: readonly Shadow[]; area: Rect } | null = null;
   private verges: readonly HTMLCanvasElement[] | null = null;
   private blades: HTMLCanvasElement | null = null;
 
@@ -109,12 +114,15 @@ export class Stage {
   /** Impose la taille de l'image, en pixels d'écran, et le zoom. */
   resize(width: number, height: number, zoom: number): void {
     const { canvas } = this;
-    if (canvas.width !== width || canvas.height !== height || this.zoom !== zoom) this.gathered = null;
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
-    this.zoom = zoom;
-    this.width = width / this.zoom;
-    this.height = height / this.zoom;
+    if (this.zoom !== zoom || this.width !== width / zoom || this.height !== height / zoom) {
+      this.zoom = zoom;
+      this.width = width / zoom;
+      this.height = height / zoom;
+      this.gathered = null;
+      this.sheets.clear();
+    }
     this.context.setTransform(this.zoom, 0, 0, this.zoom, 0, 0);
     this.context.imageSmoothingEnabled = false;
     this.context.globalAlpha = 1;
@@ -129,46 +137,45 @@ export class Stage {
 
   /** Herbe sur toute la scène, décalée de `left` pixels vers la gauche et de `down` vers le bas. */
   ground(left = 0, down = 0): void {
-    const { context, width, height } = this;
-    const { pattern, side } = this.tiling('ground');
-    const shift = this.snap(((left % side) + side) % side);
-    const drop = this.snap(down % side);
-    context.save();
-    context.translate(-shift, drop);
-    context.fillStyle = pattern ?? '#73a76d';
-    context.fillRect(0, -drop, width + shift + 1, height + 1);
-    context.restore();
+    const { sheet, side } = this.sheetOf('ground');
+    this.context.drawImage(sheet, -this.phase(left, side), this.phase(down, side) - side);
   }
 
-  /** Un autre sol, découpé selon une forme donnée à sa place à l'écran, et décalé de `left` pixels vers la gauche. */
-  carpet(kind: TileKind, shape: Path2D, left = 0): void {
-    const { context } = this;
-    const { pattern, side } = this.tiling(kind);
-    pattern?.setTransform(new DOMMatrix().translate(-this.snap(((left % side) + side) % side), 0));
-    context.fillStyle = pattern ?? '#3a9ccb';
-    context.fill(shape);
-    pattern?.setTransform(new DOMMatrix());
+  /** Un autre sol, sur les rectangles donnés à leur place à l'écran, et décalé de `left` pixels vers la gauche. */
+  carpet(kind: TileKind, areas: readonly Rect[], left = 0): void {
+    const { sheet, side } = this.sheetOf(kind);
+    const shift = this.phase(left, side);
+    for (const { x, y, width, height } of areas) this.context.drawImage(sheet, x + shift, y, width, height, x, y, width, height);
   }
 
-  private tiling(kind: TileKind): { pattern: CanvasPattern | undefined; side: number } {
-    const tile = this.sprites.tile(kind, this.tiles);
-    let pattern = this.patterns.get(kind);
-    if (!pattern && tile) {
-      pattern = this.context.createPattern(tile.bitmap, 'repeat') ?? undefined;
-      if (pattern) this.patterns.set(kind, pattern);
+  /** Un sol prêt à poser. */
+  private sheetOf(kind: TileKind): { sheet: HTMLCanvasElement; side: number } {
+    let made = this.sheets.get(kind);
+    if (!made) {
+      const tile = this.sprites.tile(kind, this.tiles);
+      const side = tile?.width ?? 1;
+      const [sheet, context] = createCanvas(Math.ceil(this.width) + side + 1, Math.ceil(this.height) + side + 1);
+      context.fillStyle = PLAIN[kind];
+      if (tile) repeatTile(context, tile.bitmap, { x: 0, y: 0, width: sheet.width, height: sheet.height });
+      else context.fillRect(0, 0, sheet.width, sheet.height);
+      this.sheets.set(kind, (made = { sheet, side }));
     }
-    return { pattern, side: tile?.width ?? 1 };
+    return made;
+  }
+
+  /** Décalage d'un sol qui se répète tous les `side` pixels. */
+  private phase(shift: number, side: number): number {
+    return this.snap(((shift % side) + side) % side);
   }
 
   /** Sentier de haut en bas de la scène, centré en `x`, qui défile vers le bas : l'herbe mord sur la terre, une promenade en planches a le bord net. */
   road(x: number, width: number, scroll: number): void {
-    const { pattern, side } = this.tiling('path');
+    const { sheet, side } = this.sheetOf('path');
     const { context, look } = this;
-    const drop = this.snap(scroll % side);
+    const drop = this.phase(scroll, side);
     context.save();
     context.translate(this.snap(x - width / 2), drop);
-    context.fillStyle = pattern ?? '#e6cb9d';
-    context.fillRect(0, -drop, width, this.height + 1);
+    context.drawImage(sheet, 0, 0, width, sheet.height, 0, -side, width, sheet.height);
     if (look.isSandy) {
       context.fillStyle = 'rgb(90 60 50 / 28%)';
       for (const edge of [0, width - 2]) context.fillRect(edge, -drop, 2, this.height + 1);
@@ -184,9 +191,9 @@ export class Stage {
 
   /** Brins d'herbe dressés le long d'une ligne : ils cachent le pied de ce qui se trouve derrière la pelouse. */
   fringe(y: number, left = 0): void {
-    const { side } = this.tiling('ground');
+    const { side } = this.sheetOf('ground');
     const blades = (this.blades ??= paintFringe(this.look, side));
-    for (let x = -this.snap(((left % side) + side) % side); x < this.width; x += side) this.context.drawImage(blades, x, this.snap(y) - FRINGE + 1);
+    for (let x = -this.phase(left, side); x < this.width; x += side) this.context.drawImage(blades, x, this.snap(y) - FRINGE + 1);
   }
 
   /** Clairière de terre bordée d'herbe, à poser avec `image`. */
@@ -218,48 +225,42 @@ export class Stage {
     const shadows = props.flatMap((prop) => this.shadowOf(prop) ?? []);
     // Dans un décor immobile, elles sont encore réunies depuis la dernière image.
     if (this.gathered?.shadows.length !== shadows.length || !shadows.every((shadow, i) => isSame(shadow, this.gathered!.shadows[i]!))) this.gather(shadows);
-    // Seul le sol à l'ombre est assombri, et une seule fois.
+    const { x, y, width, height } = this.gathered!.area;
+    if (width <= 0 || height <= 0) return;
+    // D'un seul geste : une scène privée de carte graphique relirait toute l'image des ombres à chaque morceau posé.
     context.globalCompositeOperation = 'multiply';
-    for (const { x, y, width, height } of this.gathered!.tiles) context.drawImage(shade.canvas, x, y, width, height, x / zoom, y / zoom, width / zoom, height / zoom);
+    context.drawImage(shade.canvas, x, y, width, height, x / zoom, y / zoom, width / zoom, height / zoom);
     context.globalCompositeOperation = 'source-over';
   }
 
   /** Réunit des ombres sur du blanc : là où elles se couvrent, la plus sombre l'emporte. */
   private gather(shadows: readonly Shadow[]): void {
     const { canvas, shade, zoom } = this;
-    const tiles = tile(shadows.map((shadow) => this.screenBox(shadow)));
-    this.gathered = { shadows, tiles };
+    const [left, right] = [Math.min(...shadows.map(({ x }) => x)), Math.max(...shadows.map(({ x, width }) => x + width))].map((at) => clamp(at * zoom, 0, canvas.width)) as [number, number];
+    const [top, bottom] = [Math.min(...shadows.map(({ y }) => y)), Math.max(...shadows.map(({ y, height }) => y + height))].map((at) => clamp(at * zoom, 0, canvas.height)) as [number, number];
+    const area = { x: Math.floor(left), y: Math.floor(top), width: Math.ceil(right) - Math.floor(left), height: Math.ceil(bottom) - Math.floor(top) };
+    this.gathered = { shadows, area };
     if (shade.canvas.width !== canvas.width) shade.canvas.width = canvas.width;
     if (shade.canvas.height !== canvas.height) shade.canvas.height = canvas.height;
     shade.setTransform(1, 0, 0, 1, 0, 0);
     shade.globalCompositeOperation = 'source-over';
     shade.fillStyle = '#fff';
-    shade.fillRect(0, 0, canvas.width, canvas.height);
+    shade.fillRect(area.x, area.y, area.width, area.height);
     shade.globalCompositeOperation = 'darken';
     shade.setTransform(zoom, 0, 0, zoom, 0, 0);
     shade.imageSmoothingEnabled = false;
-    for (const { shape, from, x, y, width, height } of shadows) shade.drawImage(shape, from.x, from.y, from.width, from.height, x, y, width, height);
-  }
-
-  /** Ce que l'on voit d'un cadre, en pixels d'écran. */
-  private screenBox({ x, y, width, height }: Rect): Rect {
-    const { canvas, zoom } = this;
-    const [left, top] = [Math.max(0, Math.floor(x * zoom)), Math.max(0, Math.floor(y * zoom))];
-    return { x: left, y: top, width: Math.min(canvas.width, Math.ceil((x + width) * zoom)) - left, height: Math.min(canvas.height, Math.ceil((y + height) * zoom)) - top };
+    for (const { shape, from, span, x, y, width, height } of shadows) shade.drawImage(shape, from, 0, span, shape.height, x, y, width, height);
   }
 
   private shadowOf({ def, mask, x, y, cell = 0, scale = 1 }: Prop): Shadow | null {
-    const { sprites, ink, zoom } = this;
+    const { sprites } = this;
     const image = mask ?? (def && sprites.shadow(def));
     if (!image) return null;
-    const shape = ink.mask(image.bitmap);
-    const frames = def ? sprites.item(def).frameCount : 1;
-    const width = shape.width / frames;
+    const shape = this.ink.mask(image.bitmap);
+    const span = shape.width / (def ? sprites.item(def).frameCount : 1);
     const size = (def?.scale ?? 1) * scale;
-    // Rien à assombrir autour de l'ombre. Agrandie d'une fraction de pixel, elle garde ses bords.
-    const spot = Number.isInteger(size * zoom) ? ink.spot(image.bitmap, frames, cell) : { x: 0, y: 0, width, height: shape.height };
-    const [left, top] = [this.snap(x - (width * size) / 2), this.snap(y - (shape.height * size) / 2)];
-    return { shape, from: { ...spot, x: width * cell + spot.x }, x: left + spot.x * size, y: top + spot.y * size, width: spot.width * size, height: spot.height * size };
+    const [width, height] = [span * size, shape.height * size];
+    return { shape, from: span * cell, span, x: this.snap(x - width / 2), y: this.snap(y - height / 2), width, height };
   }
 
   /** Un ensemble de décors : toutes leurs ombres d'abord, puis eux, dans l'ordre donné. */
@@ -387,30 +388,4 @@ export class Stage {
   }
 }
 
-const isSame = (a: Shadow, b: Shadow): boolean => a.shape === b.shape && a.from.x === b.from.x && a.x === b.x && a.y === b.y && a.width === b.width;
-
-/** Le même terrain, en cadres qui ne se recouvrent pas. */
-function tile(frames: readonly Rect[]): Rect[] {
-  const tiles: Rect[] = [];
-  for (const frame of frames) {
-    // Hors de l'écran, il n'y a rien à montrer.
-    let rest = frame.width > 0 && frame.height > 0 ? [frame] : [];
-    for (const other of tiles) rest = rest.flatMap((piece) => around(piece, other));
-    tiles.push(...rest);
-  }
-  return tiles;
-}
-
-/** Ce qui reste d'un cadre autour d'un trou. */
-function around(frame: Rect, hole: Rect): Rect[] {
-  const { x, y, width, height } = frame;
-  const [left, top] = [Math.max(x, hole.x), Math.max(y, hole.y)];
-  const [right, bottom] = [Math.min(x + width, hole.x + hole.width), Math.min(y + height, hole.y + hole.height)];
-  if (left >= right || top >= bottom) return [frame];
-  return [
-    { x, y, width, height: top - y },
-    { x, y: top, width: left - x, height: bottom - top },
-    { x: right, y: top, width: x + width - right, height: bottom - top },
-    { x, y: bottom, width, height: y + height - bottom },
-  ].filter((piece) => piece.width > 0 && piece.height > 0);
-}
+const isSame = (a: Shadow, b: Shadow): boolean => a.shape === b.shape && a.from === b.from && a.x === b.x && a.y === b.y && a.width === b.width;

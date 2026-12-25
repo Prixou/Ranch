@@ -23,9 +23,7 @@ export class FishingScene {
 
   drawSea(time: number): void {
     const { stage } = this.setup;
-    const sea = new Path2D();
-    sea.rect(0, 0, stage.width + 1, stage.height + 1);
-    stage.carpet('water', sea, 0);
+    stage.carpet('water', [{ x: 0, y: 0, width: stage.width + 1, height: stage.height + 1 }]);
     // Le large est plus sombre ; près du bord, on devine le sable.
     for (let i = 0; i < 3; i++) {
       const deep = new Path2D();
@@ -80,18 +78,13 @@ export class FishingScene {
     const { stage, content } = this.setup;
     const { shore } = this;
     const tide = Math.sin(time * 1.1) * 3;
-    const land = new Path2D();
     const edges: number[] = [];
-    for (let x = 0; x < stage.width; x += COLUMN) {
-      const edge = Math.round(shore + tide + Math.sin(x * 0.034 + time * 0.7) * 3 + valueNoise(x / 13, 2.5) * 4);
-      edges.push(edge);
-      land.rect(x, edge, COLUMN, stage.height - edge + 1);
-    }
+    for (let x = 0; x < stage.width; x += COLUMN) edges.push(Math.round(shore + tide + Math.sin(x * 0.034 + time * 0.7) * 3 + valueNoise(x / 13, 2.5) * 4));
     edges.forEach((edge, i) => {
       const x = i * COLUMN;
       stage.fill('rgb(150 226 232 / 38%)', { x, y: edge - 24 - Math.round(valueNoise(x / 19, 6) * 6), width: COLUMN, height: 26 + Math.round(valueNoise(x / 19, 6) * 6) });
     });
-    stage.carpet('ground', land, 0);
+    stage.carpet('ground', edges.map((y, i) => ({ x: i * COLUMN, y, width: COLUMN, height: stage.height - y + 1 })));
     edges.forEach((edge, i) => {
       const x = i * COLUMN;
       stage.fill('rgb(176 122 72 / 34%)', { x, y: edge, width: COLUMN, height: Math.round(9 - tide) });

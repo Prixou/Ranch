@@ -152,9 +152,7 @@ export class PostcardPainter {
 
   /** La pelouse à partir de cette ligne, décalée de `left` pixels vers la gauche. */
   private lawn(top: number, left = 0): void {
-    const shape = new Path2D();
-    shape.rect(0, top, PHOTO_WIDTH, PHOTO_HEIGHT - top);
-    this.stage.carpet('ground', shape, left);
+    this.stage.carpet('ground', [{ x: 0, y: top, width: PHOTO_WIDTH, height: PHOTO_HEIGHT - top }], left);
     this.stage.fringe(top, left);
   }
 

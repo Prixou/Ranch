@@ -15,6 +15,15 @@ export function createCanvas(width: number, height: number, willReadFrequently =
   return [canvas, context];
 }
 
+/**
+ * Couvre une zone d'une tuile répétée, à partir de son coin. Jamais avec `createPattern` : dans Chrome, remplir un canvas,
+ * ne serait-ce qu'une fois, d'un motif tiré d'une image lui retire pour de bon la carte graphique. Chaque canvas qu'on y
+ * pose ensuite est relu depuis celle-ci, et le jeu peut se figer.
+ */
+export function repeatTile(context: CanvasRenderingContext2D, tile: ImageBitmap, { x, y, width, height }: Rect): void {
+  for (let top = y; top < y + height; top += tile.height) for (let left = x; left < x + width; left += tile.width) context.drawImage(tile, left, top);
+}
+
 export function readPixels(source: ImageSource, area: Rect = { x: 0, y: 0, width: source.width, height: source.height }): ImageData {
   const [, context] = createCanvas(area.width, area.height, true);
   context.drawImage(source, area.x, area.y, area.width, area.height, 0, 0, area.width, area.height);

@@ -1,6 +1,6 @@
 import type { SpriteBank } from '../assets/bank';
 import type { LoadedImage } from '../assets/loader';
-import { createCanvas } from '../assets/pixels';
+import { createCanvas, repeatTile } from '../assets/pixels';
 import { lerp, valueNoise } from '../core/math';
 import type { Terrain } from '../world/terrain';
 import type { Camera } from './camera';
@@ -130,10 +130,6 @@ function sheetOfWater(tile: LoadedImage | null, width: number, height: number): 
   const [canvas, context] = createCanvas(width, height);
   context.fillStyle = PLAIN_WATER;
   context.fillRect(0, 0, canvas.width, canvas.height);
-  const pattern = tile && context.createPattern(tile.bitmap, 'repeat');
-  if (pattern) {
-    context.fillStyle = pattern;
-    context.fillRect(0, 0, canvas.width, canvas.height);
-  }
+  if (tile) repeatTile(context, tile.bitmap, { x: 0, y: 0, width: canvas.width, height: canvas.height });
   return canvas;
 }

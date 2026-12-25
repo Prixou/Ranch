@@ -1,3 +1,4 @@
+import { repeatTile } from '../../assets/pixels';
 import { newCreature } from '../../centre/nature';
 import type { AnimState, Direction, SpeciesDef } from '../../core/types';
 import type { Game } from '../../game';
@@ -74,9 +75,15 @@ export class PreviewStage {
   private drawGround(context: CanvasRenderingContext2D, width: number, height: number): void {
     const { camera, game } = this;
     const tile = game.sprites.tile('ground');
-    const pattern = tile && context.createPattern(tile.bitmap, 'repeat');
-    pattern?.setTransform(new DOMMatrix([camera.zoom, 0, 0, camera.zoom, camera.originX, camera.originY]));
-    context.fillStyle = pattern ?? '#8fbf6a';
-    context.fillRect(0, 0, width, height);
+    if (!tile) {
+      context.fillStyle = '#8fbf6a';
+      context.fillRect(0, 0, width, height);
+      return;
+    }
+    const { x, y, width: wide, height: tall } = camera.visibleArea();
+    const [left, top] = [Math.floor(x / tile.width) * tile.width, Math.floor(y / tile.height) * tile.height];
+    context.setTransform(camera.zoom, 0, 0, camera.zoom, camera.originX, camera.originY);
+    repeatTile(context, tile.bitmap, { x: left, y: top, width: x + wide - left, height: y + tall - top });
+    context.setTransform(1, 0, 0, 1, 0, 0);
   }
 }

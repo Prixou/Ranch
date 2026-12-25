@@ -1,4 +1,4 @@
-import { createCanvas } from '../assets/pixels';
+import { createCanvas, repeatTile } from '../assets/pixels';
 import { addNoise, clamp, seededRandom, valueNoise } from '../core/math';
 import type { Land } from '../core/types';
 import { CLIFF } from '../world/relief';
@@ -158,10 +158,11 @@ export function paintFringe({ grass }: Look, width: number): HTMLCanvasElement {
 }
 
 /** Clairière de terre : l'herbe mord sur ses quatre côtés, et ses coins s'arrondissent. `soil` : le carreau de terre. */
-export function paintClearing({ grass, dirt }: Look, soil: CanvasImageSource | null, width: number, height: number): HTMLCanvasElement {
+export function paintClearing({ grass, dirt }: Look, soil: ImageBitmap | null, width: number, height: number): HTMLCanvasElement {
   const [canvas, context] = createCanvas(width, height);
-  context.fillStyle = (soil && context.createPattern(soil, 'repeat')) ?? css(dirt[3]!);
-  context.fillRect(0, 0, width, height);
+  context.fillStyle = css(dirt[3]!);
+  if (soil) repeatTile(context, soil, { x: 0, y: 0, width, height });
+  else context.fillRect(0, 0, width, height);
   const [top, bottom] = [teeth(width, 21, 5), teeth(width, 22, 4)];
   const [left, right] = [teeth(height, 23, 4), teeth(height, 24, 4)];
   const isSoil = (x: number, y: number): boolean => x >= left[y]! && x < width - right[y]! && y >= top[x]! && y < height - bottom[x]! && Math.min(x, width - 1 - x) + Math.min(y, height - 1 - y) > 13;

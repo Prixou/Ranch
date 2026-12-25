@@ -64,16 +64,13 @@ export class TreasureScene {
   drawSea(left: number, front: number, time: number): void {
     const { stage } = this.setup;
     const swell = Math.sin(time * 1.1) * 4;
-    const sea = new Path2D();
     const edges: number[] = [];
     for (let x = 0; x < stage.width; x += COLUMN) {
       const along = Math.floor(left) + x;
       const ripple = Math.sin(along * 0.036 + time * 0.8) * 3 + valueNoise(along / 13, 2.5) * 2.4;
-      const edge = Math.round(front + swell + ripple);
-      sea.rect(x, 0, COLUMN, edge);
-      edges.push(edge);
+      edges.push(Math.round(front + swell + ripple));
     }
-    stage.carpet('water', sea, left);
+    stage.carpet('water', edges.map((height, i) => ({ x: i * COLUMN, y: 0, width: COLUMN, height })), left);
     edges.forEach((edge, column) => {
       const x = column * COLUMN;
       const along = Math.floor(left) + x;

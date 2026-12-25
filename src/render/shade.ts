@@ -1,6 +1,5 @@
 import type { SpriteBank } from '../assets/bank';
-import { createCanvas, opaqueBounds, type ImageSource } from '../assets/pixels';
-import type { Rect } from '../core/types';
+import { createCanvas, type ImageSource } from '../assets/pixels';
 import type { DecorInstance } from '../world/things';
 import { CLIFF, type Relief } from '../world/relief';
 import type { Terrain } from '../world/terrain';
@@ -25,7 +24,6 @@ const JUT = 3;
 /** Teinte des ombres d'un lieu. Tout y est posé sur du blanc : multiplié avec le sol, il l'assombrit d'autant. */
 export class ShadeInk {
   private readonly masks = new Map<ImageSource, HTMLCanvasElement>();
-  private readonly spots = new Map<ImageSource, Rect[]>();
 
   /** `tone` : ce qu'il reste de la lumière à l'ombre, sur 255. */
   constructor(private readonly tone: Rgb) {}
@@ -50,16 +48,6 @@ export class ShadeInk {
       this.masks.set(image, (mask = canvas));
     }
     return mask;
-  }
-
-  /** La place de l'ombre dans une case de son image, sans le vide autour. */
-  spot(image: ImageSource, cells: number, cell: number): Rect {
-    let spots = this.spots.get(image);
-    if (!spots) {
-      const [width, height] = [image.width / cells, image.height];
-      this.spots.set(image, (spots = Array.from({ length: cells }, (_, i) => opaqueBounds(image, { x: width * i, y: 0, width, height }))));
-    }
-    return spots[cell]!;
   }
 }
 
