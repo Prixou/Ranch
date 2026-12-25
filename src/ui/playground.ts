@@ -83,7 +83,7 @@ export class Playground {
       if (this.stage) this.minigame?.press(this.stage.locate(event.clientX, event.clientY), event.pointerType === 'touch');
     });
     this.canvas.addEventListener('pointermove', (event) => {
-      if (this.stage) this.minigame?.move?.(this.stage.locate(event.clientX, event.clientY));
+      if (this.stage) this.minigame?.move?.(this.stage.locate(event.clientX, event.clientY), event.pointerType === 'touch');
     });
     for (const type of ['pointerup', 'pointercancel'] as const) this.canvas.addEventListener(type, () => this.minigame?.release?.());
     const steer = (event: KeyboardEvent, isDown: boolean): void => {

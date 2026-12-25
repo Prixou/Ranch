@@ -48,7 +48,7 @@ export interface Minigame {
   draw(): void;
   /** `isTouch` : au doigt, un appui peut être le début d'un glissement. */
   press(point: Point, isTouch?: boolean): void;
-  move?(point: Point): void;
+  move?(point: Point, isTouch?: boolean): void;
   /** Le doigt ou le bouton se relève. */
   release?(): void;
   /** Flèches, pour jouer au clavier. */

@@ -96,9 +96,10 @@ export class BallRally implements Minigame {
   private fall = { vx: 0, vy: 0, vz: 0 };
   private spin = 0;
   private hand: Point | null = null;
-  /** Où la souris ou le doigt veut la main ; `null` : elle attend d'elle-même au bon endroit. */
+  /** Où la souris veut la main ; `null` : elle attend d'elle-même au bon endroit. */
   private aim: Point | null = null;
-  private isTouch = false;
+  /** Au doigt, pas de main : c'est le doigt qui touche la balle. */
+  private isTouch = matchMedia('(pointer: coarse)').matches;
   private swing = 9;
   private rest = 0;
   private readonly effects: Effects;
@@ -153,23 +154,18 @@ export class BallRally implements Minigame {
   // ── Commandes ──────────────────────────────────────────────────────────────
 
   press(point: Point, isTouch = false): void {
-    this.isTouch = isTouch;
-    this.aim = point;
+    this.move(point, isTouch);
     this.hand = { ...point };
     this.hit(point);
   }
 
-  move(point: Point): void {
-    // Le doigt posé n'emmène la main que le temps du geste.
-    if (!this.isTouch || this.aim) this.aim = point;
-  }
-
-  release(): void {
-    if (this.isTouch) this.aim = null;
-    this.isTouch = false;
+  move(point: Point, isTouch = false): void {
+    this.isTouch = isTouch;
+    this.aim = isTouch ? null : point;
   }
 
   strike(): void {
+    this.isTouch = false;
     this.aim = null;
     this.hand = { ...this.contact };
     this.hit(this.contact);
@@ -466,7 +462,7 @@ export class BallRally implements Minigame {
 
   /** Votre main : elle attend juste sous la balle, et monte d'un coup quand on touche. */
   private drawHand(): void {
-    if (!this.hand) return;
+    if (!this.hand || this.isTouch) return;
     const { stage, content } = this.setup;
     const swing = this.swing < SWING_TIME ? Math.sin((this.swing / SWING_TIME) * Math.PI) : 0;
     const lean = clamp((this.hand.x - stage.width / 2) / 260, -0.35, 0.35);

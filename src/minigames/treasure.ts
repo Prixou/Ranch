@@ -151,7 +151,6 @@ export class TreasureHunt implements Minigame {
   private pops: { text: string; color: string; x: number; y: number; age: number; size: number; row: number }[] = [];
   /** La souris, où flotte la pelle ; `null` au doigt. */
   private aim: Point | null = null;
-  private isTouch = false;
   private banner = 0;
   private hintText = 'Touchez le sol pour creuser';
   private readonly scene: TreasureScene;
@@ -263,8 +262,7 @@ export class TreasureHunt implements Minigame {
   // ── Gestes ─────────────────────────────────────────────────────────────────
 
   press(point: Point, isTouch = false): void {
-    this.isTouch = isTouch;
-    this.aim = isTouch ? null : point;
+    this.move(point, isTouch);
     if (this.phase === 'opening') return this.pry();
     if (this.phase !== 'digging') return;
     const corner = this.cornerOf(this.plot);
@@ -280,12 +278,8 @@ export class TreasureHunt implements Minigame {
     this.enter('striking');
   }
 
-  move(point: Point): void {
-    if (!this.isTouch) this.aim = point;
-  }
-
-  release(): void {
-    this.isTouch = false;
+  move(point: Point, isTouch = false): void {
+    this.aim = isTouch ? null : point;
   }
 
   strike(): void {
