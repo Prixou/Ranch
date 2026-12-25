@@ -1,5 +1,5 @@
 import { createCanvas } from '../assets/pixels';
-import { clamp, seededRandom, valueNoise } from '../core/math';
+import { addNoise, clamp, seededRandom, valueNoise } from '../core/math';
 import type { Land } from '../core/types';
 import { CLIFF } from '../world/relief';
 import type { Terrain } from '../world/terrain';
@@ -93,6 +93,12 @@ const CLODS: readonly string[][] = [
 /** Hauteur de terre au bord d'une mare, en pixels du monde. */
 const BANK_FACE = 16;
 const RIM = 3;
+/** Jusqu'où l'écume s'étale sous une cascade. */
+const SPRAY = 34;
+
+/** Une couleur telle que la range l'image : quatre octets d'un seul tenant. */
+const pack = ([r, g, b]: Rgb, alpha = 255): number => ((alpha << 24) | (b << 16) | (g << 8) | r) >>> 0;
+const blend = (from: Rgb, to: Rgb, share: number): Rgb => from.map((channel, k) => Math.round(channel + (to[k]! - channel) * share)) as Rgb;
 
 const enum Kind { Grass, Dirt, Water, Bank, Face, Rim, Stream, Fall }
 
@@ -192,43 +198,52 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
   const [canvas, context] = createCanvas(terrain.width + margin * 2, terrain.height + margin * 2);
   const { width, height } = canvas;
   const image = context.createImageData(width, height);
-  const { data } = image;
+  const pixels = new Uint32Array(image.data.buffer);
   const size = width * height;
-  const put = (index: number, [r, g, b]: Rgb, alpha = 255): void => {
-    data[index * 4] = r;
-    data[index * 4 + 1] = g;
-    data[index * 4 + 2] = b;
-    data[index * 4 + 3] = alpha;
+  const put = (index: number, color: Rgb, alpha = 255): void => {
+    pixels[index] = pack(color, alpha);
   };
 
   // 1. La nature de chaque point, avant les brins qui dépassent.
-  const bare = new Uint8Array(size);
-  const wet = new Uint8Array(size);
+  const trail = terrain.mask('path');
+  const bare = look.isSandy ? trail.map((isTrail) => 1 - isTrail) : trail;
+  const wet = shore ? new Uint8Array(size) : terrain.mask('water');
   const high = new Uint8Array(size);
-  for (let row = 0, i = 0; row < height; row++) {
-    for (let column = 0; column < width; column++, i++) {
-      const [x, y] = [column - margin + 0.5, row - margin + 0.5];
-      const isTrail = terrain.coverage('path', x, y) >= 0.5;
-      bare[i] = isTrail !== look.isSandy ? 1 : 0;
-      high[i] = relief?.isHigh(x, y) ? 1 : 0;
-      // Au pied d'une cascade, l'eau file jusqu'à la mare.
-      wet[i] = !shore && (terrain.coverage('water', x, y) >= 0.5 || (!high[i] && isStream(x, y))) ? 1 : 0;
-    }
+  const hasStream = new Uint8Array(width);
+  for (let column = 0; relief && column < width; column++) {
+    const edge = clamp(relief.edgeAt(column - margin) + margin, 0, height);
+    for (let row = 0; row < edge; row++) high[row * width + column] = 1;
+    if (!relief.isNearStream(column - margin)) continue;
+    hasStream[column] = 1;
+    // Au pied d'une cascade, l'eau file jusqu'à la mare.
+    for (let row = edge; !shore && row < height; row++) if (isStream(column - margin + 0.5, row - margin + 0.5)) wet[row * width + column] = 1;
   }
   const at = (mask: Uint8Array, column: number, row: number): number => mask[clamp(row, 0, height - 1) * width + clamp(column, 0, width - 1)]!;
 
   // 2. Profondeur sous le bord : parois des falaises et des mares.
   const kind = new Uint8Array(size);
   const depth = new Uint8Array(size);
+  /** Longueur d'eau d'un seul tenant à gauche de chaque point, 255 au plus. */
+  const run = new Uint8Array(size);
+  const [lefts, rights] = [new Uint8Array(height), new Uint8Array(height)];
   for (let column = 0; column < width; column++) {
-    let [fall, bank] = [255, 255];
+    let [fall, bank, hang, stand] = [255, 255, 0, 0];
+    if (column % 32 === 0) {
+      for (let row = 0; row < height; row++) {
+        lefts[row] = blade(row, (column >> 5) + 17, 4);
+        rights[row] = blade(row + 5, (column >> 5) + 43, 4);
+      }
+    }
     for (let row = 0; row < height; row++) {
       const i = row * width + column;
+      if (row % 32 === 0) {
+        hang = blade(column, row >> 5, 5);
+        stand = blade(column + 7, (row >> 5) + 91, 6);
+      }
       fall = high[i] ? 0 : Math.min(255, fall + 1);
       bank = !wet[i] ? 0 : Math.min(255, bank + 1);
-      const hang = blade(column, row >> 5, 5);
-      const stand = blade(column + 7, (row >> 5) + 91, 6);
-      const flows = (high[i] || fall <= CLIFF) && isStream(column - margin, row - margin);
+      run[i] = !wet[i] ? 0 : column === 0 ? 255 : Math.min(255, run[i - 1]! + 1);
+      const flows = hasStream[column] === 1 && (high[i] || fall <= CLIFF) && isStream(column - margin, row - margin);
       if (flows && high[i]) kind[i] = Kind.Stream;
       else if (flows) { kind[i] = Kind.Fall; depth[i] = fall; }
       else if (!high[i] && fall <= CLIFF) {
@@ -240,32 +255,66 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
         depth[i] = bank;
         if (kind[i] === Kind.Water && (!at(wet, column - RIM, row) || !at(wet, column + RIM, row) || !at(wet, column, row + RIM + 2))) kind[i] = Kind.Rim;
       } else if (bare[i] && !high[i]) {
-        const [left, right] = [blade(row, (column >> 5) + 17, 4), blade(row + 5, (column >> 5) + 43, 4)];
-        const isOpen = at(bare, column, row - hang) && at(bare, column, row + stand) && at(bare, column - left, row) && at(bare, column + right, row);
+        const isOpen = at(bare, column, row - hang) && at(bare, column, row + stand) && at(bare, column - lefts[row]!, row) && at(bare, column + rights[row]!, row);
         kind[i] = isOpen ? Kind.Dirt : Kind.Grass;
       }
     }
   }
   const kindAt = (column: number, row: number): Kind => at(kind, column, row);
-  /** L'eau est en contrebas : la berge, du côté du soleil, y jette son ombre. */
-  const isUnderBank = (column: number, row: number): boolean => {
-    for (let h = 1; h <= BANK_FACE; h++) if (!at(wet, column - Math.round(h * SUN.x), row - BANK_FACE - Math.round(h * SUN.y))) return true;
-    return false;
-  };
+  /** L'eau est en contrebas : la berge, du côté du soleil, y jette son ombre. `reaches` : la terre à chercher, ligne par ligne au-dessus du point. */
+  const reaches: { up: number; from: number; to: number }[] = [];
+  for (let h = 1; h <= BANK_FACE; h++) {
+    const [across, up] = [Math.round(h * SUN.x), BANK_FACE + Math.round(h * SUN.y)];
+    if (reaches.at(-1)?.up === up) reaches.at(-1)!.to = across;
+    else reaches.push({ up, from: across, to: across });
+  }
+  const isUnderBank = (column: number, row: number): boolean => reaches.some(({ up, from, to }) => at(run, column - from, row - up) <= to - from);
 
   // 3. Les couleurs.
   const { grass, dirt, rock, bank } = look;
+  const [turf, lush, dull] = [pack(grass[4]!), pack(blend(grass[4]!, grass[5]!, 0.5)), pack(blend(grass[4]!, grass[3]!, 0.45))];
+  const [soil, bright, dark] = [pack(dirt[3]!), pack(blend(dirt[3]!, dirt[4]!, 0.55)), pack(blend(dirt[3]!, dirt[2]!, 0.45))];
   const rowsOfRock = [blocks(width, 11, 9, 19), blocks(width, 12, 12, 24), blocks(width, 13, 10, 20)];
   const tiers = [0, 13, 30, CLIFF + 1];
+  const [meadow, ground] = [new Float64Array(width), new Float64Array(width)];
+  /** Les rides du sable ondulent : leur décalage, colonne par colonne. */
+  const drift = Float64Array.from({ length: width }, (_, column) => valueNoise((column - margin) / 31, 2) * 2);
   for (let row = 0, i = 0; row < height; row++) {
+    const y = row - margin;
+    // Vers les lignes voisines, sans sortir de l'image.
+    const [up, up2, up3] = [1, 2, 3].map((k) => Math.min(k, row) * width) as Rgb;
+    const [down, down2] = [1, 2].map((k) => Math.min(k, height - 1 - row) * width) as [number, number];
+    addNoise(addNoise(addNoise(meadow.fill(0), -margin, 78, y / 52 + 4, 1, 9), -margin, 15, y / 11, 0.3), -margin, 4, y / 3, 0.14);
+    // Le sable ondule en longues rides ; la terre battue a de simples plages.
+    if (look.isSandy) addNoise(ground.fill(0), -margin, 46, y / 17, 0.85, 3);
+    else addNoise(addNoise(ground.fill(0), -margin, 23, y / 14), -margin, 6, y / 5, 0.34);
     for (let column = 0; column < width; column++, i++) {
-      const [x, y] = [column - margin, row - margin];
+      const x = column - margin;
+      const [left, right] = [column > 0 ? 1 : 0, column < width - 1 ? 1 : 0];
       const here = kind[i] as Kind;
+      if (here === Kind.Grass) {
+        // Base unie, grandes plages, et un liseré sombre là où elle surplombe autre chose. L'herbe vaut 0 : la somme dit si tout en est.
+        const isHigh = high[i]!;
+        const isRidge = isHigh !== high[i - left]! || (isHigh ? !high[i + right] : high[i + down]);
+        if (isRidge) put(i, grass[0]!);
+        else if (kind[i + down]! + kind[i - left]! + kind[i + right]! + kind[i - up]! > 0) put(i, grass[1]!);
+        else if (kind[i + down2]! + kind[i - Math.min(2, column)]! + kind[i + Math.min(2, width - 1 - column)]! + kind[i - up2]! > 0) put(i, grass[kind[i - up2] !== Kind.Grass ? 5 : 3]!);
+        else pixels[i] = meadow[column]! > 0.42 ? lush : meadow[column]! < -0.42 ? dull : turf;
+        continue;
+      }
+      if (here === Kind.Dirt) {
+        if (kind[i - up] === Kind.Face || kind[i - up2] === Kind.Face) { put(i, dirt[0]!); continue; }
+        if (kind[i - up] === Kind.Grass) { put(i, dirt[1]!); continue; }
+        if (kind[i - up2] === Kind.Grass || kind[i - up3] === Kind.Grass || kind[i - left] === Kind.Grass || kind[i + right] === Kind.Grass || kind[i + down] === Kind.Grass) { put(i, dirt[2]!); continue; }
+        const patch = look.isSandy ? ground[column]! + valueNoise(x / 13, y / 4.5 + drift[column]!) * 0.42 : ground[column]!;
+        pixels[i] = patch > 0.44 ? bright : patch < -0.5 ? dark : soil;
+        continue;
+      }
       if (here === Kind.Stream) {
         onWater(x, y);
-        const left = kindAt(column - 2, row) !== Kind.Stream || kindAt(column + 2, row) !== Kind.Stream;
+        const isEdge = kindAt(column - 2, row) !== Kind.Stream || kindAt(column + 2, row) !== Kind.Stream;
         const crest = kindAt(column, row + 4) === Kind.Fall;
-        if (left) put(i, bank[kindAt(column - 1, row) !== Kind.Stream || kindAt(column + 1, row) !== Kind.Stream ? 0 : 2]!);
+        if (isEdge) put(i, bank[kind[i - left] !== Kind.Stream || kind[i + right] !== Kind.Stream ? 0 : 2]!);
         else if (crest || valueNoise(x / 2, y / 9) > 0.62) put(i, crest ? [236, 249, 253] : [150, 214, 240]);
         else if (kindAt(column - 5, row) !== Kind.Stream) put(i, [16, 38, 92], 80);
         continue;
@@ -273,7 +322,7 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
       if (here === Kind.Fall) {
         // Rideau d'eau : des filets verticaux qui se resserrent, un bord plus sombre, l'écume au pied.
         const below = depth[i]!;
-        const isEdge = [-1, 1].some((side) => { const beside = kindAt(column + side, row); return beside !== Kind.Fall && beside !== Kind.Water && beside !== Kind.Stream && beside !== Kind.Rim; });
+        const isEdge = [-left, right].some((side) => { const beside = kind[i + side]; return beside !== Kind.Fall && beside !== Kind.Water && beside !== Kind.Stream && beside !== Kind.Rim; });
         const strand = valueNoise(x / 1.7, y / 17) + valueNoise(x / 4.5, y / 30 + 3) * 0.6;
         const foam = below > CLIFF - 9 + valueNoise(x / 3, 4) * 4;
         put(i, isEdge ? [38, 92, 158] : foam ? (valueNoise(x / 2, y / 2) > -0.3 ? [255, 255, 255] : [190, 230, 246]) : strand > 0.5 ? [240, 251, 255] : strand > 0.12 ? [168, 221, 244] : strand > -0.4 ? [104, 178, 226] : [66, 142, 206]);
@@ -282,8 +331,9 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
       if (here === Kind.Water) {
         onWater(x, y);
         // L'écume s'étale au pied d'une cascade.
-        const spray = [...Array(34).keys()].find((k) => kindAt(column, row - k) === Kind.Fall);
-        if (spray !== undefined && valueNoise(x / 3.4, y / 2.4) > -0.9 + spray * 0.058) { put(i, spray < 9 && valueNoise(x / 2, y / 2) > -0.2 ? [255, 255, 255] : [206, 238, 249], 255 - spray * 4); continue; }
+        let spray = hasStream[column] ? 0 : SPRAY;
+        while (spray < SPRAY && kindAt(column, row - spray) !== Kind.Fall) spray++;
+        if (spray < SPRAY && valueNoise(x / 3.4, y / 2.4) > -0.9 + spray * 0.058) { put(i, spray < 9 && valueNoise(x / 2, y / 2) > -0.2 ? [255, 255, 255] : [206, 238, 249], 255 - spray * 4); continue; }
         // Un filet clair au ras de la berge, son reflet sombre, puis son ombre.
         const near = depth[i]! - BANK_FACE;
         if (near <= 1) put(i, [214, 240, 250], 210);
@@ -297,7 +347,7 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
       }
       if (here === Kind.Rim) {
         onWater(x, y);
-        const isEdge = !at(wet, column - 1, row) || !at(wet, column + 1, row) || !at(wet, column, row + 3) || kindAt(column, row + 1) === Kind.Grass;
+        const isEdge = !wet[i - left] || !wet[i + right] || !at(wet, column, row + 3) || kind[i + down] === Kind.Grass;
         put(i, isEdge ? bank[1]! : hash(column >> 1, row >> 1) > 0.75 ? [214, 240, 250] : isUnderBank(column, row) ? [74, 134, 188] : [126, 197, 232], isEdge ? 255 : 210);
         continue;
       }
@@ -305,49 +355,25 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
         const v = depth[i]! / BANK_FACE;
         const seam = hash(Math.floor((column + Math.round(valueNoise(column / 9, 2) * 3)) / 7), 5) > 0.42 && column % 7 === 0;
         // Là où elle s'interrompt, elle montre son angle.
-        const isCorner = [-1, 1].some((side) => { const beside = kindAt(column + side, row); return beside === Kind.Water || beside === Kind.Rim || beside === Kind.Fall; });
+        const isCorner = [-left, right].some((side) => { const beside = kind[i + side]; return beside === Kind.Water || beside === Kind.Rim || beside === Kind.Fall; });
         const tone = isCorner || depth[i]! >= BANK_FACE - 1 ? 0 : seam ? 1 : clamp(Math.round(4.2 - v * 3 + valueNoise(x / 5, y / 3) * 1.1), 1, 4);
         put(i, bank[tone]!);
         continue;
       }
-      if (here === Kind.Face) {
-        const below = depth[i]!;
-        const tier = below < tiers[1]! ? 0 : below < tiers[2]! ? 1 : 2;
-        const starts = rowsOfRock[tier]!;
-        const start = starts[column]!;
-        let end = column;
-        while (end < width && starts[end] === start) end++;
-        const u = ((column - start + 0.5) / (end - start)) * 2 - 1;
-        const v = ((below - tiers[tier]! + 0.5) / (tiers[tier + 1]! - tiers[tier]!)) * 2 - 1;
-        const round = Math.abs(u) ** 3.4 + Math.abs(v) ** 3.4;
-        const light = 0.62 - v * 0.34 - u * 0.2 + valueNoise(x / 4.5 + tier * 9, y / 3.4) * 0.16 - tier * 0.05 + (hash(start, tier) - 0.5) * 0.16;
-        let tone = round > 1 || below >= CLIFF - 1 ? 0 : round > 0.78 && (u > 0.2 || v > 0.2) ? 1 : clamp(Math.round(light * 5), 1, 5);
-        if (below <= 6 + (hash(column >> 1, 8) > 0.5 ? 1 : 0)) tone = Math.max(0, tone - 2);
-        put(i, rock[tone]!);
-        continue;
-      }
-      if (here === Kind.Dirt) {
-        const above = [1, 2, 3].find((k) => kindAt(column, row - k) === Kind.Grass);
-        const beside = kindAt(column - 1, row) === Kind.Grass || kindAt(column + 1, row) === Kind.Grass || kindAt(column, row + 1) === Kind.Grass;
-        if ([1, 2].some((k) => kindAt(column, row - k) === Kind.Face)) { put(i, dirt[0]!); continue; }
-        // Le sable ondule en longues rides ; la terre battue a de simples plages.
-        const patch = look.isSandy ? valueNoise(x / 46 + 3, y / 17) * 0.85 + valueNoise(x / 13, y / 4.5 + valueNoise(x / 31, 2) * 2) * 0.42 : valueNoise(x / 23, y / 14) + valueNoise(x / 6, y / 5) * 0.34;
-        const tone = above === 1 ? 1 : above || beside ? 2 : patch > 0.44 ? 4 : patch < -0.5 ? 2 : 3;
-        const blend = tone === 2 && !above && !beside ? 0.45 : tone === 4 ? 0.55 : 1;
-        put(i, blend === 1 ? dirt[tone]! : (dirt[3]!.map((channel, k) => Math.round(channel + (dirt[tone]![k]! - channel) * blend)) as Rgb));
-        continue;
-      }
-      // Herbe : base unie, grandes plages, et un liseré sombre là où elle surplombe autre chose.
-      const lip = [[0, 1], [-1, 0], [1, 0], [0, -1]].some(([dx, dy]) => kindAt(column + dx!, row + dy!) !== Kind.Grass);
-      const near = !lip && [[0, 2], [-2, 0], [2, 0], [0, -2]].some(([dx, dy]) => kindAt(column + dx!, row + dy!) !== Kind.Grass);
-      // Le bord d'un plateau, vu de côté ou de dos.
-      const isRidge = high[i] !== at(high, column - 1, row) || (high[i] === 1 && !at(high, column + 1, row)) || (high[i] === 0 && at(high, column, row + 1) === 1);
-      if (isRidge) { put(i, grass[0]!); continue; }
-      if (lip) { put(i, grass[1]!); continue; }
-      if (near) { put(i, grass[kindAt(column, row - 2) !== Kind.Grass ? 5 : 3]!); continue; }
-      const patch = valueNoise(x / 78 + 9, y / 52 + 4) + valueNoise(x / 15, y / 11) * 0.3 + valueNoise(x / 4, y / 3) * 0.14;
-      const shade = patch > 0.42 ? 0.5 : patch < -0.42 ? -0.45 : 0;
-      put(i, shade === 0 ? grass[4]! : (grass[4]!.map((channel, k) => Math.round(channel + (grass[shade > 0 ? 5 : 3]![k]! - channel) * Math.abs(shade))) as Rgb));
+      // La roche : des blocs arrondis, en trois rangées.
+      const below = depth[i]!;
+      const tier = below < tiers[1]! ? 0 : below < tiers[2]! ? 1 : 2;
+      const starts = rowsOfRock[tier]!;
+      const start = starts[column]!;
+      let end = column;
+      while (end < width && starts[end] === start) end++;
+      const u = ((column - start + 0.5) / (end - start)) * 2 - 1;
+      const v = ((below - tiers[tier]! + 0.5) / (tiers[tier + 1]! - tiers[tier]!)) * 2 - 1;
+      const round = Math.abs(u) ** 3.4 + Math.abs(v) ** 3.4;
+      const light = 0.62 - v * 0.34 - u * 0.2 + valueNoise(x / 4.5 + tier * 9, y / 3.4) * 0.16 - tier * 0.05 + (hash(start, tier) - 0.5) * 0.16;
+      let tone = round > 1 || below >= CLIFF - 1 ? 0 : round > 0.78 && (u > 0.2 || v > 0.2) ? 1 : clamp(Math.round(light * 5), 1, 5);
+      if (below <= 6 + (hash(column >> 1, 8) > 0.5 ? 1 : 0)) tone = Math.max(0, tone - 2);
+      put(i, rock[tone]!);
     }
   }
 

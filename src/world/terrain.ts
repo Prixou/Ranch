@@ -104,6 +104,28 @@ export class Terrain {
     return clamp(blend + valueNoise(x / EDGE_NOISE_SIZE, y / EDGE_NOISE_SIZE) * EDGE_NOISE + wave, 0, 1);
   }
 
+  /** Relevé, pixel par pixel et marge comprise, de ce qui est couvert d'une mare ou d'un chemin. */
+  mask(kind: Exclude<TileKind, 'ground'>): Uint8Array {
+    const { margin } = this;
+    const { tileSize } = this.config;
+    const [width, height] = [this.width + margin * 2, this.height + margin * 2];
+    const mask = new Uint8Array(width * height);
+    // Par carrés à cheval sur quatre cases : quand elles sont pareilles, tout le carré l'est aussi.
+    const start = (tile: number, limit: number): number => clamp(Math.ceil((tile + 0.5) * tileSize + margin - 0.5), 0, limit);
+    for (let row = -MARGIN - 1; start(row, height) < height; row++) {
+      for (let col = -MARGIN - 1; start(col, width) < width; col++) {
+        const corners = this.isTile(kind, col, row) + this.isTile(kind, col + 1, row) + this.isTile(kind, col, row + 1) + this.isTile(kind, col + 1, row + 1);
+        if (corners === 0) continue;
+        const [left, right] = [start(col, width), start(col + 1, width)];
+        for (let y = start(row, height); y < start(row + 1, height); y++) {
+          if (corners === 4) mask.fill(1, y * width + left, y * width + right);
+          else for (let x = left; x < right; x++) mask[y * width + x] = this.coverage(kind, x - margin + 0.5, y - margin + 0.5) >= 0.5 ? 1 : 0;
+        }
+      }
+    }
+    return mask;
+  }
+
   /** Vrai là où l'on tient debout dans l'enclos, qu'un décor s'y trouve ou non. */
   isLand(x: number, y: number): boolean {
     const { walkableZones, obstacles } = this.config;

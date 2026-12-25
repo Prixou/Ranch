@@ -13,6 +13,9 @@ const PLAIN_WATER = 'rgb(111 179 212)';
 
 /** Au bord de la mer, le sable reste humide jusqu'à cette distance de l'eau, en pixels. */
 const DAMP = 17;
+/** Plus loin que cela du bord, d'un côté comme de l'autre, il n'y a plus rien à peindre. */
+const DRY = 24;
+const OPEN_SEA = 145;
 
 /**
  * Sol d'une carte, peint une seule fois, un peu plus grand qu'elle : herbe, chemins, falaise et berges.
@@ -84,6 +87,18 @@ export class GroundLayer {
       for (let column = 0; column < canvas.width; column++, index += 4) {
         const [x, y] = [column - margin, row - margin];
         const offshore = shore!.at(x + 0.5, y + 0.5);
+        // La distance au bord varie à peine d'un pixel à l'autre : au sec comme au large, on avance par bonds.
+        const leap = Math.min(canvas.width - column, Math.floor(Math.max(-offshore - DRY, offshore - OPEN_SEA) / 1.5));
+        if (leap > 1) {
+          if (offshore > 0) {
+            this.noteWater(x, y);
+            this.noteWater(x + leap - 1, y);
+            data.fill(0, index, index + leap * 4);
+          }
+          column += leap - 1;
+          index += (leap - 1) * 4;
+          continue;
+        }
         if (offshore >= 0) {
           this.noteWater(x, y);
           const seabed = seabedAt(offshore, x, y);

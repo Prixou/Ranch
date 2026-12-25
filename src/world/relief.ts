@@ -53,6 +53,11 @@ export class Relief {
     return { x, y: below < CLIFF * 0.6 ? edge - 7 : edge + CLIFF + 9 };
   }
 
+  /** Faux dans les colonnes où ne passe aucun ruisseau. */
+  isNearStream(x: number): boolean {
+    return this.falls.some(({ left, right }) => x > left - BEND - 2 && x < right + BEND + 2);
+  }
+
   /** Vrai dans le courant d'un ruisseau, du plateau jusqu'à la mare où il se jette. */
   isStream(x: number, y: number): boolean {
     return this.falls.some(({ left, right, bottom }) => {
