@@ -3,10 +3,10 @@ import { outline } from './art.mjs';
 
 const TONES = { l: '#fff2e0', s: '#ffe2c6', d: '#f7b294', p: '#ffc2cc', h: '#f56a8d', r: '#d9476f', u: '#74dccf', t: '#37bbb4' };
 
-/** La petite main au cœur, le seul dessin de main du jeu : doigts de longueurs différentes, pouce qui part du poignet, contour ajouté ensuite. */
+/** La petite main au cœur, le seul dessin de main du jeu : index levé, trois doigts repliés en escalier, pouce en biais ; le contour s'ajoute ensuite. */
 const HAND = [
-  '.....ll....', '..ll.ls.ll.', '..ls.ls.ls.', '..ls.ls.lsl', '..ls.ls.lss', 'l.lsslsslsd', 'l.lsssssssd',
-  'lslsshshssd', 'lsssphhhrsd', '.lssshhrsd.', '..lsssrsdd.', '...uuuuuu..', '...tttttt..',
+  '...ll......', '...ls......', '...ls......', '...ls......', '...ls.ll...', '...ls.ls.l.', 'll.ls.ls.sl',
+  'llslsssdsdd', '.lsshshsssd', '.lsphhhrssd', '..lshhrssd.', '..dssrssdd.', '...uuuuuu..', '...tttttt..',
 ];
 
 /** Dans la barre d'outils ; agrandie deux fois (items.json), elle renvoie aussi la balle. */
