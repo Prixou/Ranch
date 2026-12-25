@@ -175,6 +175,8 @@
     { "id": "dig_finds", "name": "Trouvailles", "file": "items/dig_finds.png", "mode": "strip", "frameWidth": 32, "frameHeight": 32, "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "dig_chest", "name": "Coffre", "file": "items/dig_chest.png", "mode": "strip", "frameWidth": 68, "frameHeight": 64, "scale": 1, "offsetY": 0, "shadowRadius": 0, "shadow": "environment/shadows/dig_chest.png" },
     { "id": "surf_board", "name": "Planche de surf", "file": "items/surf_board.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
+    { "id": "surf_clouds", "name": "Nuages au large", "file": "items/surf_clouds.png", "mode": "strip", "frameWidth": 112, "frameHeight": 44, "scale": 1, "offsetY": 0, "shadowRadius": 0 },
+    { "id": "surf_island", "name": "Île au large", "file": "items/surf_island.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "fish_float", "name": "Bouchon", "file": "items/fish_float.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 }
   ]
 }

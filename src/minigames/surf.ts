@@ -3,7 +3,7 @@ import { plural } from '../core/text';
 import type { Medal, Point, SpeciesDef } from '../core/types';
 import { decorOf, drawSignal, READY_TIME, tierOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
 import { FACING } from './stage';
-import { SurfScene } from './surfScene';
+import { SurfScene, type Ripple } from './surfScene';
 
 /** Durée du trajet jusqu'à la plage, en secondes, et chutes permises : la suivante met fin à la partie. */
 const RIDE_TIME = 45;
@@ -93,6 +93,8 @@ export class SurfRide implements Minigame {
   private things: Thing[] = [];
   private specks: { x: number; y: number; vx: number; vy: number; age: number; life: number; color: string }[] = [];
   private shouts: { text: string; color: string; size: number; x: number; y: number; age: number }[] = [];
+  /** Sillage, du plus ancien au plus récent. */
+  private wake: Ripple[] = [];
   private readonly scene: SurfScene;
   private readonly size: { width: number; height: number };
   private readonly leaper: SpeciesDef | undefined;
@@ -100,7 +102,7 @@ export class SurfRide implements Minigame {
   constructor(private readonly setup: MinigameSetup) {
     this.tier = TIERS[tierOf(setup.difficulty)];
     this.lives = this.tier.lives;
-    this.scene = new SurfScene(setup.stage);
+    this.scene = new SurfScene(setup.stage, setup.content);
     this.size = setup.stage.sizeOf(setup.wild.species, setup.wild.record.variant);
     this.leaper = setup.content.species.get(LEAPER);
     this.y = this.faceY(0.55);
@@ -373,6 +375,12 @@ export class SurfRide implements Minigame {
   // ── Effets ─────────────────────────────────────────────────────────────────
 
   private moveEffects(dt: number): void {
+    const last = this.wake.at(-1);
+    if ((this.phase === 'riding' || this.phase === 'ready' || this.phase === 'over') && (!last || this.distance - last.d > 5)) {
+      const crest = this.crestAt(this.x) + 8;
+      this.wake.push({ d: this.distance - 14, level: clamp((this.y + 3 - crest) / (this.scene.trough - crest), 0, 1.05) });
+    }
+    this.wake = this.wake.filter(({ d }) => d > this.distance - this.x - 14);
     for (const speck of this.specks) {
       speck.age += dt;
       speck.vy += 220 * dt;
@@ -415,12 +423,16 @@ export class SurfRide implements Minigame {
 
   draw(): void {
     const { stage } = this.setup;
-    this.scene.drawBack(this.distance, this.swell, this.time);
+    this.scene.drawBack(this.distance, clamp(this.ride / RIDE_TIME, 0, 1), this.time);
     this.scene.drawFace(this.distance, this.swell, this.time);
+    this.scene.drawWake(this.wake, ({ d, level }) => {
+      const x = this.screenX(d);
+      return { x, y: this.faceY(level, x) };
+    });
     this.drawThings();
     if (this.phase !== 'fallen' && !(this.phase === 'over' && this.lives <= 0)) this.drawRider();
     else this.drawSwimmer();
-    this.scene.drawFoam(this.distance, this.time);
+    this.scene.drawFoam(this.distance, this.swell, this.time);
     for (const { color, x, y, age, life } of this.specks) stage.speck(color, x, y, age > life * 0.6 ? 2 : 3);
     for (const { text, color, size, x, y, age } of this.shouts) stage.text(text, x, y - 10 - age * 22, { size: size + Math.max(0, 0.12 - age) * 60, color, alpha: 1 - (age / 0.9) ** 3 });
     this.drawLives();
@@ -440,7 +452,13 @@ export class SurfRide implements Minigame {
         continue;
       }
       if (thing.kind === 'star') stage.item(star, at.x, at.y + 11 + Math.round(Math.sin(this.time * 5 + thing.d) * 2));
-      else if (thing.kind === 'rock') stage.item(decorOf(content, thing.item!), at.x, at.y + 8 + (thing.item === 'buoy' ? Math.round(Math.sin(this.time * 3 + thing.d) * 2) : 0));
+      else if (thing.kind === 'rock') {
+        // Avalé par le rouleau.
+        if (at.x < 18) continue;
+        const rock = decorOf(content, thing.item!);
+        stage.item(rock, at.x, at.y + 8 + (thing.item === 'buoy' ? Math.round(Math.sin(this.time * 3 + thing.d) * 2) : 0));
+        this.scene.drawSplash(at.x, at.y + 5, stage.widthOf(rock), this.time);
+      }
       else if (this.leaper) {
         const t = (thing.leap! - 0.5) / LEAP_TIME;
         const lean = lerp(-0.9, 0.9, t);
@@ -465,7 +483,7 @@ export class SurfRide implements Minigame {
     const half = this.size.height / 2;
     const centre = { x, y: y - half - 2 };
     if (this.phase === 'flying') stage.shadow(x, this.crestAt(x) + 10, clamp(16 - (this.crestAt(x) - y) * 0.1, 6, 16));
-    stage.item(decorOf(content, 'surf_board'), centre.x - Math.sin(angle) * half, centre.y + Math.cos(angle) * half + 8, { angle, pivot: 0.5 });
+    stage.item(decorOf(content, 'surf_board'), centre.x - Math.sin(angle) * half, centre.y + Math.cos(angle) * half + 10, { angle, pivot: 0.5 });
     const head = { x: centre.x + Math.sin(angle) * half, y: centre.y - Math.cos(angle) * half };
     const isHappy = this.phase === 'over' || (this.phase === 'flying' && this.spun > 3);
     stage.creature({ species: wild.species, variant: wild.record.variant, x: head.x, y: head.y + this.size.height, state: isHappy ? 'happy' : 'idle', facing: FACING.right, time: this.time, angle });

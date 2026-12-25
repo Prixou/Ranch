@@ -175,6 +175,8 @@ Les deux lieux ouverts n'ont plus que la balle en commun. En attendant leur anne
 
 **Surf** : 45 secondes sur la vague. Tenir fait monter, lâcher fait descendre ; avec de l'élan, on décolle de la crête, et tenir en l'air fait vriller (3 points par tour, il faut se rétablir avant de retomber). Étoiles à ramasser, récifs à éviter ou à sauter, Magicarpes bondissants au deuxième tiers, vague plus haute au dernier. Trois chutes et c'est fini. Médailles : arriver, 35 et 65 points. Réglages : `src/minigames/surf.ts`.
 
+**Décor du surf** : la scène se voit de face. Ciel qui dore à mesure du trajet, île qui monte sur l'horizon (c'est la plage où l'on arrive), Goélise, mer en perspective, puis la vague : des filets d'eau animés du creux à la lèvre, un tube et sa mousse derrière, un sillage. L'eau est peinte par `src/minigames/waveArt.ts`, la planche, les nuages et l'île par `scripts/decors/surf.mjs`.
+
 **Pêche** : une minute. On **vise** (la mire suit la souris ou le doigt, et l'on relâche pour lancer) : il faut un poisson dans le cercle, sans lui tomber dessus ; sa valeur s'affiche alors (1, 2 ou 4 points). On attend la vraie touche après zéro à trois fausses, puis on tient pour ramener (ombre bleue, flèches vertes) et on lâche quand la prise se débat (ombre rouge, flèches rouges) ; un anneau autour d'elle dit l'effort de la ligne, qui casse s'il se remplit. Une barre en bas montre les trois médailles à atteindre. Cinq espèces, relâchées aussitôt. Médailles : 3, 7 et 12 points. Réglages : `src/minigames/fishing.ts`.
 
 Pour les étoffer : tube à traverser, course contre un autre surfeur ; trésors et bottes au bout de la ligne, pêche de nuit, un très gros poisson rare.

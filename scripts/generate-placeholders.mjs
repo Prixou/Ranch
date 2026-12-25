@@ -16,6 +16,7 @@
 import fs from 'node:fs';
 import { DECORS } from './decors/index.mjs';
 import { Raster, TAU, clamp, encodePng, lerp, lit, mix, random, rgba, sheet } from './decors/kit.mjs';
+import { surfBoard, surfClouds, surfIsland } from './decors/surf.mjs';
 import { digChest, digFinds, FIND_COUNT, FIND_SIZE } from './decors/treasures.mjs';
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -810,25 +811,6 @@ function digShovel() {
   blade.line(12, 34, 12, 45, FER[1]).line(13, 34, 13, 46, FER[3]).rect(6, 32, 14, 2, FER[3]);
   image.blit(contour(blade));
   return image;
-}
-
-/** Planche de surf vue de trois quarts : le nez pointu et relevé, une bande, la tranche, et l'aileron à l'arrière. */
-function surfBoard() {
-  const image = new Raster(58, 17);
-  const rise = (x) => (x > 34 ? ((x - 34) / 21) ** 2 * 4 : x < 12 ? ((12 - x) / 12) ** 2 : 0);
-  image.polygon([[9, 11], [15, 11], [10, 16], [7, 16]], '#7c2340');
-  for (let x = 2; x < 56; x++) {
-    const h = x < 12 ? 1.4 + Math.sqrt((x - 2) / 10) * 1.8 : x < 34 ? 3.2 : 3.2 * (1 - ((x - 34) / 22) ** 2) ** 0.8;
-    const top = Math.round(9 - rise(x) - h);
-    const bottom = Math.round(9 - rise(x) + h * 0.7);
-    for (let y = top; y <= bottom; y++) {
-      const isBand = (x > 13 && x < 17) || (x > 38 && x < 42);
-      const isStripe = y === Math.round(9 - rise(x) - 0.4) && x > 5 && x < 52;
-      image.set(x, y, isBand ? '#ffce5c' : isStripe ? '#fff4dc' : y === top ? '#ff9c86' : '#f06a5c');
-    }
-    image.set(x, bottom + 1, '#a03048');
-  }
-  return image.outline();
 }
 
 /** Bouchon de pêche : rouge dessus, crème dessous, une antenne. */
@@ -1881,7 +1863,9 @@ const IMAGES = {
   'items/dig_peg.png': [9, 17, digPeg],
   'items/dig_finds.png': [FIND_SIZE * FIND_COUNT, FIND_SIZE, digFinds],
   'items/dig_chest.png': [204, 64, digChest],
-  'items/surf_board.png': [58, 17, surfBoard],
+  'items/surf_board.png': [66, 24, surfBoard],
+  'items/surf_clouds.png': [336, 44, surfClouds],
+  'items/surf_island.png': [220, 86, surfIsland],
   'items/fish_float.png': [13, 19, fishFloat],
   'items/toy_ball.png': [16, 16, () => beachBall()],
   'items/play_ball.png': [560, 40, growingBall],

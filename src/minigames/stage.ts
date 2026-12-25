@@ -292,6 +292,11 @@ export class Stage {
     return this.stamp('bitmap' in image ? image.bitmap : image, { x: 0, y: 0, width: image.width, height: image.height }, x, y, placement);
   }
 
+  /** Morceau d'image posé par son coin haut gauche, sans mise à l'échelle. */
+  slice(image: HTMLCanvasElement, source: Rect, x: number, y: number): void {
+    this.context.drawImage(image, source.x, source.y, source.width, source.height, x, y, source.width, source.height);
+  }
+
   /** Petit carré de couleur : feuille, éclat, poussière. */
   speck(color: string, x: number, y: number, size: number): void {
     this.context.fillStyle = color;
