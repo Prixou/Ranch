@@ -1,28 +1,25 @@
 import type { SpriteBank } from '../assets/bank';
+import type { LoadedImage } from '../assets/loader';
 import { createCanvas } from '../assets/pixels';
 import { lerp, valueNoise } from '../core/math';
-import type { RanchConfig, TileKind } from '../core/types';
 import type { Terrain } from '../world/terrain';
 import type { Camera } from './camera';
-import { seabedAt, Surf } from './surf';
 import { paintLand, type Look } from './land';
+import { drawMirrored } from './mirror';
+import { seabedAt, Surf } from './surf';
 
-/** Teintes unies placées sous les tuiles : on ne les voit que si l'une manque ou laisse passer le jour. */
-const PLAIN_COLORS: Record<TileKind, [number, number, number]> = { ground: [143, 190, 108], path: [217, 189, 134], water: [111, 179, 212] };
+/** Teinte unie sous la tuile d'eau : on ne la voit que si elle manque ou laisse passer le jour. */
+const PLAIN_WATER = 'rgb(111 179 212)';
 
 /** Au bord de la mer, le sable reste humide jusqu'à cette distance de l'eau, en pixels. */
 const DAMP = 17;
-/** Côté minimal du fond répété autour de la carte : même une tuile minuscule se pose en peu de fois. */
-const BACKDROP_SIZE = 192;
 
 /**
  * Sol d'une carte, peint une seule fois, un peu plus grand qu'elle : herbe, chemins, falaise et berges.
- * L'eau est dessinée dessous, à travers des trous, pour pouvoir onduler sans rien recalculer ;
- * au-delà, la tuile du lieu se répète jusqu'au bord de la fenêtre.
+ * L'eau est dessinée dessous, à travers des trous, pour pouvoir onduler sans rien recalculer.
  */
 export class GroundLayer {
   private readonly surface: HTMLCanvasElement;
-  private readonly backdrop: HTMLCanvasElement;
   private readonly water: HTMLCanvasElement;
   /** Vagues du bord de mer ; une mare n'en a pas. */
   private readonly surf: Surf | null;
@@ -38,40 +35,39 @@ export class GroundLayer {
     bank: SpriteBank,
     look: Look,
   ) {
-    const ground = bank.tile('ground', terrain.tileFiles) ?? { width: 1, height: 1 };
-    this.backdrop = tiled(bank, terrain.tileFiles, 'ground', repeated(ground.width), repeated(ground.height));
     this.surface = paintLand(terrain, look, (x, y) => this.noteWater(x, y));
     if (terrain.shore) this.paintShore(this.surface, look.dirt);
     this.waterPeriod = bank.tile('water', terrain.tileFiles) ?? { width: 1, height: 1 };
-    this.water = tiled(bank, terrain.tileFiles, 'water', Math.max(1, this.wetRight - this.wetLeft + 1) + this.waterPeriod.width, Math.max(1, this.wetBottom - this.wetTop + 1) + this.waterPeriod.height);
+    this.water = sheetOfWater(bank.tile('water', terrain.tileFiles), Math.max(1, this.wetRight - this.wetLeft + 1) + this.waterPeriod.width, Math.max(1, this.wetBottom - this.wetTop + 1) + this.waterPeriod.height);
     this.surf = terrain.shore && new Surf(terrain, terrain.shore);
   }
 
   draw(context: CanvasRenderingContext2D, camera: Camera, time: number): void {
-    const { zoom, originX, originY } = camera;
-    this.drawBackdrop(context, camera);
-    if (this.wetRight >= this.wetLeft) {
-      // Dérive lente, par pixels entiers, d'un bout de texture plus grand que la mare.
-      const driftX = Math.floor(time * 5) % this.waterPeriod.width;
-      const driftY = Math.floor((Math.sin(time * 0.6) + 1) * 2) % this.waterPeriod.height;
-      const width = this.wetRight - this.wetLeft + 1;
-      const height = this.wetBottom - this.wetTop + 1;
-      context.drawImage(this.water, driftX, driftY, width, height, originX + this.wetLeft * zoom, originY + this.wetTop * zoom, width * zoom, height * zoom);
-    }
     const { margin } = this.terrain;
-    context.drawImage(this.surface, originX - margin * zoom, originY - margin * zoom, this.surface.width * zoom, this.surface.height * zoom);
+    if (this.wetRight >= this.wetLeft) this.drawWater(context, camera, time);
+    drawMirrored(context, camera, this.surface, -margin, -margin);
     this.surf?.draw(context, camera, time);
   }
 
-  /** Prolonge l'herbe autour de la carte quand la fenêtre est plus grande qu'elle. */
-  private drawBackdrop(context: CanvasRenderingContext2D, camera: Camera): void {
+  /** L'eau dérive lentement, par pixels entiers ; celle qui atteint le bord de la carte continue au-delà. */
+  private drawWater(context: CanvasRenderingContext2D, camera: Camera, time: number): void {
+    const { terrain, waterPeriod, water } = this;
+    const { zoom, originX, originY } = camera;
+    const { margin } = terrain;
     const view = camera.visibleArea();
-    const isCovered = view.x >= 0 && view.y >= 0 && view.x + view.width <= this.terrain.width && view.y + view.height <= this.terrain.height;
-    if (isCovered) return;
-    const { width, height } = this.backdrop;
-    for (let y = Math.floor(view.y / height) * height; y < view.y + view.height; y += height) {
-      for (let x = Math.floor(view.x / width) * width; x < view.x + view.width; x += width) {
-        context.drawImage(this.backdrop, camera.originX + x * camera.zoom, camera.originY + y * camera.zoom, width * camera.zoom, height * camera.zoom);
+    const [driftX, driftY] = [Math.floor(time * 5) % waterPeriod.width, Math.floor((Math.sin(time * 0.6) + 1) * 2) % waterPeriod.height];
+    const [width, height] = [water.width - waterPeriod.width, water.height - waterPeriod.height];
+    // Un pas entier de motif : d'un morceau à l'autre, on ne voit pas de couture.
+    const reach = (from: number, to: number, size: number, period: number, start: number, end: number, limit: number): number[] => {
+      const step = Math.max(period, Math.floor(size / period) * period);
+      const places = [from];
+      if (from <= -margin) for (let at = from - step; at + step > start; at -= step) places.push(at);
+      if (to >= limit + margin - 1) for (let at = from + step; at < end; at += step) places.push(at);
+      return places;
+    };
+    for (const y of reach(this.wetTop, this.wetBottom, height, waterPeriod.height, view.y, view.y + view.height, terrain.height)) {
+      for (const x of reach(this.wetLeft, this.wetRight, width, waterPeriod.width, view.x, view.x + view.width, terrain.width)) {
+        context.drawImage(water, driftX, driftY, width, height, originX + x * zoom, originY + y * zoom, width * zoom, height * zoom);
       }
     }
   }
@@ -114,15 +110,11 @@ export class GroundLayer {
   }
 }
 
-/** Plus petit multiple de la taille d'une tuile qui atteint BACKDROP_SIZE. */
-const repeated = (size: number): number => Math.ceil(BACKDROP_SIZE / size) * size;
-
-/** Canvas opaque où une tuile se répète, posée sur sa teinte unie. */
-function tiled(bank: SpriteBank, files: RanchConfig['tileFiles'], kind: TileKind, width: number, height: number): HTMLCanvasElement {
+/** Nappe opaque où la tuile d'eau se répète. */
+function sheetOfWater(tile: LoadedImage | null, width: number, height: number): HTMLCanvasElement {
   const [canvas, context] = createCanvas(width, height);
-  context.fillStyle = `rgb(${PLAIN_COLORS[kind].join(', ')})`;
+  context.fillStyle = PLAIN_WATER;
   context.fillRect(0, 0, canvas.width, canvas.height);
-  const tile = bank.tile(kind, files);
   const pattern = tile && context.createPattern(tile.bitmap, 'repeat');
   if (pattern) {
     context.fillStyle = pattern;

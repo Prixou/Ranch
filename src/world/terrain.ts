@@ -11,8 +11,8 @@ const CLEARANCE_X = 8;
 const CLEARANCE_Y = 5;
 /** Couverture d'eau à partir de laquelle on ne marche plus (la rive visible commence à 0,5). */
 const SHORE_LIMIT = 0.32;
-/** Cases dont le plan se prolonge hors de la carte : un chemin qui mène au bord ne s'y arrête pas net. */
-const OVERFLOW = 2;
+/** Cases peintes tout autour de la carte. */
+const MARGIN = 3;
 /** Irrégularité des berges et des bords de chemin. */
 const EDGE_NOISE = 0.11;
 const EDGE_NOISE_SIZE = 11;
@@ -28,7 +28,7 @@ const DUNE_NOISE_SIZE = 37;
 export class Terrain {
   readonly width: number;
   readonly height: number;
-  /** Largeur de la bande hors carte où peuvent encore se voir de l'eau ou un chemin. */
+  /** Largeur de la bande peinte hors de la carte ; au-delà, le sol se répète en miroir. */
   readonly margin: number;
   /** Bord de mer en pente douce, où l'on a pied ; `null` au bord d'une simple mare. */
   readonly shore: Shore | null;
@@ -42,7 +42,7 @@ export class Terrain {
   constructor(private readonly config: RanchConfig) {
     this.width = config.cols * config.tileSize;
     this.height = config.rows * config.tileSize;
-    this.margin = (OVERFLOW + 1) * config.tileSize;
+    this.margin = MARGIN * config.tileSize;
     this.cols = Math.ceil(this.width / CELL);
     this.rows = Math.ceil(this.height / CELL);
     this.free = new Uint8Array(this.cols * this.rows);
@@ -172,12 +172,10 @@ export class Terrain {
     return this.shore ? this.shore.at(x, y) < this.config.shallows : this.coverage('water', x, y) < SHORE_LIMIT;
   }
 
+  /** Hors de la carte, le plan se prolonge : un chemin qui mène au bord ne s'y arrête pas net. */
   private isTile(kind: TileKind, col: number, row: number): 0 | 1 {
     const { cols, rows, tiles } = this.config;
-    const nearestCol = clamp(col, 0, cols - 1);
-    const nearestRow = clamp(row, 0, rows - 1);
-    if (Math.max(Math.abs(col - nearestCol), Math.abs(row - nearestRow)) > OVERFLOW) return 0;
-    return tiles[nearestRow * cols + nearestCol] === kind ? 1 : 0;
+    return tiles[clamp(row, 0, rows - 1) * cols + clamp(col, 0, cols - 1)] === kind ? 1 : 0;
   }
 
   /** Ferme les recoins sans issue (îlot, fente derrière un bâtiment), où l'on entrerait sans pouvoir ressortir. */

@@ -3,6 +3,7 @@ import { clamp, lerp, seededRandom, TAU, valueNoise } from '../core/math';
 import type { Shore } from '../world/shore';
 import type { Terrain } from '../world/terrain';
 import type { Camera } from './camera';
+import { drawMirrored } from './mirror';
 
 /** Images par seconde du ressac : assez pour qu'il coule, pas plus. */
 const RATE = 14;
@@ -38,6 +39,7 @@ export function seabedAt(distance: number, x: number, y: number): (typeof SEABED
 export class Surf {
   /** Distance au bord de l'eau de chaque pixel, entre les lignes `top` et `bottom` où elle compte. */
   private readonly distances: Int8Array;
+  private readonly left: number;
   private readonly top: number;
   private readonly bottom: number;
   private readonly width: number;
@@ -51,31 +53,35 @@ export class Surf {
   private drawn = '';
 
   constructor(terrain: Terrain, private readonly shore: Shore) {
-    this.width = terrain.width;
+    this.left = -terrain.margin;
+    this.width = terrain.width + terrain.margin * 2;
     const isNear = (x: number, y: number): boolean => {
       const distance = shore.at(x, y);
       return distance > -DRY_SIDE - 8 && distance < WET_SIDE + 8;
     };
     const rows = Array.from({ length: Math.ceil(terrain.height / 8) }, (_, row) => row * 8).filter((y) => {
-      for (let x = 0; x < terrain.width; x += 8) if (isNear(x, y)) return true;
+      for (let x = 0; x < this.width; x += 8) if (isNear(this.left + x, y)) return true;
       return false;
     });
     this.top = Math.max(0, (rows[0] ?? 0) - 8);
     this.bottom = Math.min(terrain.height, (rows.at(-1) ?? 0) + 16);
     this.distances = new Int8Array(this.width * (this.bottom - this.top));
     for (let y = this.top, index = 0; y < this.bottom; y++) {
-      for (let x = 0; x < this.width; x++, index++) this.distances[index] = Math.round(clamp(shore.at(x + 0.5, y + 0.5), -127, 127));
+      for (let x = 0; x < this.width; x++, index++) this.distances[index] = Math.round(clamp(shore.at(this.left + x + 0.5, y + 0.5), -127, 127));
     }
-    this.lag = Float32Array.from({ length: this.width }, (_, x) => valueNoise(x / 230, 3.1) * 0.3 + valueNoise(x / 52, 9.4) * 0.07);
+    this.lag = Float32Array.from({ length: this.width }, (_, column) => {
+      const x = this.left + column;
+      return valueNoise(x / 230, 3.1) * 0.3 + valueNoise(x / 52, 9.4) * 0.07;
+    });
     this.lace = laceTexture();
     [this.canvas, this.context] = createCanvas(1, 1);
   }
 
   draw(context: CanvasRenderingContext2D, camera: Camera, time: number): void {
     const view = camera.visibleArea();
-    const left = Math.max(0, Math.floor(view.x));
+    const left = Math.max(this.left, Math.floor(view.x));
     const top = Math.max(this.top, Math.floor(view.y));
-    const width = Math.min(this.width, Math.ceil(view.x + view.width) + 1) - left;
+    const width = Math.min(this.left + this.width, Math.ceil(view.x + view.width) + 1) - left;
     const height = Math.min(this.bottom, Math.ceil(view.y + view.height) + 1) - top;
     this.drawGlints(context, camera, time);
     if (width <= 0 || height <= 0) return;
@@ -83,8 +89,7 @@ export class Surf {
     const drawn = [left, top, width, height, tick].join();
     if (drawn !== this.drawn) this.paint(left, top, width, height, tick / RATE);
     this.drawn = drawn;
-    const { zoom, originX, originY } = camera;
-    context.drawImage(this.canvas, 0, 0, width, height, originX + left * zoom, originY + top * zoom, width * zoom, height * zoom);
+    drawMirrored(context, camera, this.canvas, left, top, { isWide: true });
   }
 
   private paint(left: number, top: number, width: number, height: number, time: number): void {
@@ -104,13 +109,13 @@ export class Surf {
     };
     for (let row = 0; row < height; row++) {
       const y = top + row;
-      const line = (y - this.top) * this.width + left;
+      const line = (y - this.top) * this.width + left - this.left;
       for (let column = 0; column < width; column++) {
         const distance = this.distances[line + column]!;
         if (distance < -DRY_SIDE || distance > WET_SIDE) continue;
         const wave = waves[column]!;
         const index = (row * width + column) * 4;
-        const lace = this.lace[(y % LACE) * LACE + ((left + column) % LACE)]!;
+        const lace = this.lace[(y % LACE) * LACE + ((left + column - this.left) % LACE)]!;
         if (distance < wave.front) {
           const wet = Math.max(wetness(distance, wave.reach, wave.age), wetness(distance, wave.lastReach, wave.age + 1));
           if (wet > 0) put(index, 146, 104, 74, wet * 78);
@@ -141,7 +146,7 @@ export class Surf {
 
   /** Où en est la vague en cette colonne de la plage, et celles qui arrivent derrière. */
   private waveAt(x: number, time: number): { front: number; foam: number; age: number; reach: number; lastReach: number; crests: { at: number; strength: number }[] } {
-    const turn = time / PERIOD + this.lag[x]! + 8;
+    const turn = time / PERIOD + this.lag[x - this.left]! + 8;
     const count = Math.floor(turn);
     const age = turn - count;
     const [reach, lastReach] = [reachOf(x, count), reachOf(x, count - 1)];

@@ -5,6 +5,7 @@ import { CLIFF, type Relief } from '../world/relief';
 import type { Terrain } from '../world/terrain';
 import type { Camera } from './camera';
 import type { Rgb } from './land';
+import { drawMirrored } from './mirror';
 
 /**
  * Le soleil du jeu, en haut à gauche : de combien l'ombre s'écarte vers la droite et vers nous, pour chaque pixel de hauteur.
@@ -58,6 +59,8 @@ export class ShadeLayer {
   private readonly canvas: HTMLCanvasElement;
   private readonly context: CanvasRenderingContext2D;
   private readonly ink: ShadeInk;
+  /** L'ombre de la falaise, seule : au-delà de la carte, il n'y a plus de décor. */
+  private outside: HTMLCanvasElement | null = null;
   private decor: readonly DecorInstance[] | null = null;
   private count = 0;
 
@@ -72,12 +75,15 @@ export class ShadeLayer {
   }
 
   /** `strength` : 1 en plein soleil, moins quand le ciel est couvert ou qu'il fait nuit. */
-  draw(target: CanvasRenderingContext2D, { originX, originY, zoom }: Camera, decor: readonly DecorInstance[], strength: number): void {
+  draw(target: CanvasRenderingContext2D, camera: Camera, decor: readonly DecorInstance[], strength: number): void {
     if (decor !== this.decor || decor.length !== this.count) this.build(decor);
-    const { margin } = this.terrain;
+    const { originX, originY, zoom } = camera;
+    const { margin, relief, width } = this.terrain;
     target.globalCompositeOperation = 'multiply';
     target.globalAlpha = strength;
     target.drawImage(this.canvas, originX - margin * zoom, originY - margin * zoom, this.canvas.width * zoom, this.canvas.height * zoom);
+    const view = camera.visibleArea();
+    if (relief && (view.x < -margin || view.x + view.width > width + margin)) drawMirrored(target, camera, (this.outside ??= this.cliffAlone(relief)), -margin, -margin, { isWide: true, isOutside: true });
     target.globalAlpha = 1;
     target.globalCompositeOperation = 'source-over';
   }
@@ -92,7 +98,7 @@ export class ShadeLayer {
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.globalCompositeOperation = 'darken';
     context.translate(terrain.margin, terrain.margin);
-    if (terrain.relief) this.castCliff(terrain.relief);
+    if (terrain.relief) this.castCliff(context, terrain.relief);
     for (const item of decor) {
       const { def, x, y } = item;
       const foot = Math.round(y + def.offsetY * def.scale);
@@ -109,9 +115,19 @@ export class ShadeLayer {
     }
   }
 
+  private cliffAlone(relief: Relief): HTMLCanvasElement {
+    const { margin } = this.terrain;
+    const [canvas, context] = createCanvas(this.canvas.width, this.canvas.height);
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.translate(margin, margin);
+    this.castCliff(context, relief);
+    return canvas;
+  }
+
   /** La paroi donne sur nous : son ombre glisse à son pied, et s'allonge à droite de chaque avancée. */
-  private castCliff(relief: Relief): void {
-    const { context, terrain, ink } = this;
+  private castCliff(context: CanvasRenderingContext2D, relief: Relief): void {
+    const { terrain, ink } = this;
     const [shade, edge, seam] = [ink.color(1), ink.color(EDGE), ink.color(CONTACT)];
     const stroke = (color: string, x: number, from: number, to: number): void => {
       context.fillStyle = color;
@@ -119,6 +135,8 @@ export class ShadeLayer {
     };
     for (let x = -terrain.margin; x < terrain.width + terrain.margin; x++) {
       const foot = relief.edgeAt(x) + CLIFF;
+      // Au pied d'une cascade, il n'y a que de l'écume.
+      if (relief.isStream(x, foot)) continue;
       let reach = foot;
       let lit = CLIFF;
       for (let h = 1; h <= CLIFF; h++) {

@@ -304,7 +304,9 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
       if (here === Kind.Bank) {
         const v = depth[i]! / BANK_FACE;
         const seam = hash(Math.floor((column + Math.round(valueNoise(column / 9, 2) * 3)) / 7), 5) > 0.42 && column % 7 === 0;
-        const tone = depth[i]! >= BANK_FACE - 1 ? 0 : seam ? 1 : clamp(Math.round(4.2 - v * 3 + valueNoise(x / 5, y / 3) * 1.1), 1, 4);
+        // Là où elle s'interrompt, elle montre son angle.
+        const isCorner = [-1, 1].some((side) => { const beside = kindAt(column + side, row); return beside === Kind.Water || beside === Kind.Rim || beside === Kind.Fall; });
+        const tone = isCorner || depth[i]! >= BANK_FACE - 1 ? 0 : seam ? 1 : clamp(Math.round(4.2 - v * 3 + valueNoise(x / 5, y / 3) * 1.1), 1, 4);
         put(i, bank[tone]!);
         continue;
       }

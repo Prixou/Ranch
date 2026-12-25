@@ -286,13 +286,30 @@ export function seaweed() {
       };
       stem([45, 24], [33, 27], [20, 24], 3, 3); stem([43, 23], [27, 8], [7, 9], 9, 5); stem([36, 20], [22, 20], [6, 26], 4, 3);
     } else if (column === 1) {
-      // Lanières bien séparées, qui ondulent en s'éloignant du pied.
-      const strap = (a, length, phase, wide, from = [8, 17]) => layer(image, (one) => { for (let k = 0; k <= length * 6; k++) { const t = k / (length * 6); const turn = t * length * 0.42 + phase; const s = Math.sin(turn) * 2.5 * Math.min(1, t * 4); const [x, y] = [from[0] + Math.cos(a) * length * t - Math.sin(a) * s, from[1] + (Math.sin(a) * length * t + Math.cos(a) * s) * 0.85]; const half = wide * (t < 0.12 ? 0.55 + t * 3.7 : t > 0.7 ? Math.sqrt(Math.max(0.04, 1 - ((t - 0.7) / 0.3) ** 2)) : 1); for (let w = -half; w <= half; w += 0.3) one.set(x - Math.sin(a) * w, y + Math.cos(a) * w * 0.95, DEEP[clamp(Math.round(3 + Math.cos(turn) * 1.15 - w * 0.5), 1, 5)]); } }, DEEP[0]);
-      strap(-0.92, 21, 0.3, 1.5); strap(0.95, 18, 2.8, 1.5); strap(-0.42, 35, 2.4, 1.6); strap(0.4, 34, 0.6, 1.6); strap(-0.02, 41, 4, 1.7);
-      layer(image, (one) => one.ellipse(7, 16, 3.4, 3, (px, py, u, v) => DEEP[clamp(Math.round(2.6 - u - v * 1.6), 1, 4)]), DEEP[0]);
+      // Longues feuilles couchées par la vague : leurs bords ondulent, une nervure claire les partage.
+      const frond = (a, b, c, wide, seed) => layer(image, (one) => {
+        const steps = 260;
+        for (let k = 0; k <= steps; k++) {
+          const t = k / steps;
+          const [[x, y], [px, py]] = [curve(a, b, c, t), curve(a, b, c, Math.max(0, t - 0.02) + (t === 0 ? -0.02 : 0))];
+          const way = Math.atan2(y - py, x - px);
+          const fold = Math.sin(t * 25 + seed);
+          const half = wide * Math.min(1, 0.3 + t * 3.2) * Math.min(1, (1 - t) * 3.4) + fold * 0.85 * Math.min(1, t * 4, (1 - t) * 4);
+          for (let s = -half; s <= half; s += 0.25) {
+            const u = s / Math.max(0.6, half);
+            const lit = -Math.cos(way) * u;
+            const tone = Math.abs(s) < 0.45 && t < 0.86 ? 5 : clamp(Math.round(3 + lit * 0.9 + fold * 0.55), 2, 4);
+            one.set(x - Math.sin(way) * s, y + Math.cos(way) * s * 0.8, DEEP[tone]);
+          }
+        }
+      }, DEEP[1]);
+      frond([7, 17], [16, 1], [31, 3.4], 2.1, 1); frond([7, 18], [14, 32], [28, 28.6], 2.1, 4);
+      frond([7, 17], [25, 6], [45, 10], 2.5, 2.4); frond([7, 18], [23, 28], [43, 24.6], 2.5, 0.4);
+      frond([6, 17.5], [25, 14], [47, 17.6], 2.7, 3.3);
+      layer(image, (one) => one.ellipse(6, 17.5, 3, 2.7, (px, py, u, v) => DEEP[clamp(Math.round(2.6 - u - v * 1.6), 1, 4)]), DEEP[0]);
     } else {
       const own = new Raster(50, 32);
-      const paint = (px, py, a, length, r, depth) => { const [ex, ey] = [px + Math.cos(a) * length, py + Math.sin(a) * length * 0.72]; own.stroke([px, py], [(px + ex) / 2 + Math.sin(a) * 1.2, (py + ey) / 2 - 0.8], [ex, ey], r, r * 0.86, (qx, qy) => RED[clamp(Math.round(2.2 + (2 - depth) * 0.85 + (((qx + qy) & 3) === 0 ? 0.6 : 0)), 1, 5)]); if (depth > 0) { paint(ex, ey, a - 0.62, length * 0.72, r * 0.84, depth - 1); paint(ex, ey, a + 0.52, length * 0.7, r * 0.84, depth - 1); } };
+      const paint = (px, py, a, length, r, depth) => { const [ex, ey] = [px + Math.cos(a) * length, py + Math.sin(a) * length * 0.72]; own.stroke([px, py], [(px + ex) / 2 + Math.sin(a) * 1.2, (py + ey) / 2 - 0.8], [ex, ey], r, r * 0.86, (qx, qy) => RED[clamp(Math.round(2.3 + (2 - depth) * 0.8 + valueNoise(qx / 2.4, qy / 2, 6) * 0.8), 1, 5)]); if (depth > 0) { paint(ex, ey, a - 0.62, length * 0.72, r * 0.84, depth - 1); paint(ex, ey, a + 0.52, length * 0.7, r * 0.84, depth - 1); } };
       for (const a of [-2.75, -2.05, -1.35, -0.7, -0.1]) paint(24, 25, a, 9.8, 1.4, 2);
       outline(own, RED[0]); image.blit(own);
     }
