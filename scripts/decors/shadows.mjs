@@ -167,7 +167,7 @@ const greatTree = () => {
     [128, 92, 6],
     [140, 60, 4],
   ].flatMap(([y, half, count]) => Array.from({ length: count }, (_, i) => [150 + lerp(-half, half, i / (count - 1)) + (next() - 0.5) * 8, y + (next() - 0.5) * 7, 21, 17]));
-  const s = crowned(272, 238, puffs, [150, 88], 24, 17, true);
+  const s = crowned(260, 238, puffs, [150, 88], 24, 17, true);
   for (const [side, reach, drop] of [
     [-1, 78, 4],
     [1, 80, 2],
@@ -176,7 +176,7 @@ const greatTree = () => {
     [-1, 18, 30],
     [1, 22, 29],
   ])
-    s.bar([side * 14, 58, 7], [side * reach, 46 - drop, 0], 8, 2);
+    s.bar([side * 14, 46, 7], [side * reach, 34 - drop, 0], 8, 2);
   return s.soften(1).touch((t) => {
     for (const [side, reach, drop] of [
       [-1, 78, 4],
@@ -186,7 +186,7 @@ const greatTree = () => {
       [-1, 18, 30],
       [1, 22, 29],
     ])
-      t.bar([side * 14, 56, 1], [side * reach, 46 - drop, 0], 7, 2);
+      t.bar([side * 14, 44, 1], [side * reach, 34 - drop, 0], 7, 2);
   });
 };
 
@@ -346,13 +346,13 @@ const planter = () => {
 /** Lampadaire : socle, poteau, potence, chaînette, et la lanterne au bout. */
 const lantern = () =>
   new Shade(160)
-    .mound(-9.5, 11, [10, 5.6], [10, 5.6], 4)
-    .box([-13, -6], [9, 14], [4, 57])
-    .box([-6, 14], [11, 13.4], [48, 52])
-    .mound(11.5, 12, [5.4, 3], [6.8, 3.6], 37, 20)
-    .mound(11.5, 12, [9, 4.8], [2, 1], 43, 36)
+    .mound(0.5, 11, [10, 5.6], [10, 5.6], 4)
+    .box([-3, 4], [9, 14], [4, 57])
+    .box([4, 24], [11, 13.4], [48, 52])
+    .mound(21.5, 12, [5.4, 3], [6.8, 3.6], 37, 20)
+    .mound(21.5, 12, [9, 4.8], [2, 1], 43, 36)
     .soften(1)
-    .touch((t) => t.mound(-9.5, 10.4, [10.4, 5.8], [10, 5.4], 1));
+    .touch((t) => t.mound(0.5, 10.4, [10.4, 5.8], [10, 5.4], 1));
 const stump = () =>
   new Shade(120)
     .mound(0, 10, [15, 8], [12, 7.4], 11)
@@ -669,11 +669,11 @@ const seaPier = () => {
   const s = new Shade(300);
   return s
     .polygon([
-      [-62, -240],
-      [43, -240],
-      [51, -30],
-      [51, -9],
-      [-54, -9],
+      [-52, -240],
+      [53, -240],
+      [61, -30],
+      [61, -9],
+      [-44, -9],
     ])
     .soften(1)
     .without(image);

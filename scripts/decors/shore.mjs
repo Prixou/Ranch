@@ -860,7 +860,7 @@ export function boardwalk() {
 
 /** Jetée : large plancher, garde-corps bas, pieux dans la mer. */
 export function pier(length = 214, width = 104) {
-  const image = new Raster(width + 44, length + 30);
+  const image = new Raster(width + 24, length + 30);
   const [x0, x1] = [12, 12 + width];
   const water = length + 21;
   cover(image, x0 + 3, length, x1 - 3, length + 14, (x, y) => (y > length + 11 ? INK : BLEACH[y < length + 9 ? 1 : 0]));

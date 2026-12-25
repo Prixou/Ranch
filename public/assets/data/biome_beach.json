@@ -130,7 +130,7 @@
       { "item": "seaweed", "x": 44.9, "y": 28.8 }, { "item": "starfish", "x": 48.2, "y": 31.3 }, { "item": "seashells", "x": 49.1, "y": 32.4 }, { "item": "seashells", "x": 51.0, "y": 33.0 },
       { "item": "seaweed", "x": 54.0, "y": 33.4 }, { "item": "seaweed", "x": 50, "y": 31 }, { "item": "starfish", "x": 58.2, "y": 32.8 }, { "item": "seashells", "x": 59.9, "y": 32.0 },
       { "item": "seashells", "x": 31, "y": 15.6 }, { "item": "starfish", "x": 19, "y": 13.6 }, { "item": "seashells", "x": 40.6, "y": 22.4 }, { "item": "starfish", "x": 8, "y": 27 },
-      { "item": "seashells", "x": 27.6, "y": 19.4 }, { "item": "starfish_violet", "x": 46.4, "y": 12.8 }, { "item": "pier", "x": 39.3, "y": 33.4 }
+      { "item": "seashells", "x": 27.6, "y": 19.4 }, { "item": "starfish_violet", "x": 46.4, "y": 12.8 }, { "item": "pier", "x": 38.99, "y": 33.4 }
     ],
     "fences": [
       { "item": "boardwalk", "x": 31.5, "fromY": 0, "toY": 13 }

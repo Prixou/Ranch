@@ -314,7 +314,7 @@ const SHOTS: Record<PhotoPlace, (photo: PostcardPainter) => void> = {
   },
   evening(p) {
     p.garden('evening');
-    p.set(['maison', 42, 78], ['lantern', 108, 76]);
+    p.set(['maison', 42, 78], ['lantern', 98, 76]);
     p.pokemon({ x: 80, y: 85, facing: p.loop(6) < 0.5 ? FACING.left : FACING.right });
     p.light('evening');
   },

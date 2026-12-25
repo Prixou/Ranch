@@ -76,9 +76,9 @@
     { "item": "reeds", "x": 29.8, "y": 13.6 },
     { "item": "reeds", "x": 34.1, "y": 9.6 },
     { "item": "reeds", "x": 26.2, "y": 8.3 },
-    { "item": "lantern", "x": 12.6, "y": 11.2 },
-    { "item": "lantern", "x": 16.4, "y": 15 },
-    { "item": "lantern", "x": 21.2, "y": 20.4 },
+    { "item": "lantern", "x": 12.29, "y": 11.2 },
+    { "item": "lantern", "x": 16.09, "y": 15 },
+    { "item": "lantern", "x": 20.89, "y": 20.4 },
     { "item": "planter", "x": 5.4, "y": 10.4 }
   ],
   "scatter": [

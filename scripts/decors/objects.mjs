@@ -406,8 +406,9 @@ export function planter({ grass = LEAF.summer } = {}) {
 /** Lampadaire : socle de pierre, poteau équarri, et une lanterne de fer pendue à sa potence, dont on voit le chapeau d'en haut. */
 export function lantern({ grass = LEAF.summer } = {}) {
   const IRON = ramp('#1f1a2b #3a3349 #5b526e #8a8099 #bdb5c9 #e6e1ec');
-  const image = new Raster(46, 76);
-  const cx = 13;
+  const image = new Raster(66, 76);
+  // Le poteau est au milieu de l'image : c'est lui qui tient au sol, pas la lanterne.
+  const cx = 33;
   // Socle : une dalle ronde, son dessus clair et son chant.
   layer(
     image,
@@ -490,8 +491,8 @@ export function lantern({ grass = LEAF.summer } = {}) {
   return rooted(
     image,
     [
-      [0, 66],
-      [18, 67],
+      [20, 66],
+      [38, 67],
     ],
     grass,
   );

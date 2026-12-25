@@ -232,7 +232,7 @@ export const treeSheet = (list) => {
 
 /** Le grand arbre : un géant aux racines étalées, d'où pendent des lianes. */
 export function greatTree(colors, vine = LEAF.summer, { snow = false } = {}) {
-  const image = new Raster(300, 272);
+  const image = new Raster(300, 260);
   const cx = 150;
   const next = random(9);
   const limbPaint = (x, y, u, v) => BARK[clamp(Math.round(3 - u * 1.3 - v * 1.1 + valueNoise(x / 2, y / 8, 3) * 0.9), 1, 5)];
