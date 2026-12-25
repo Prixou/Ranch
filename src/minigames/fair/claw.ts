@@ -283,7 +283,9 @@ export class PlushClaw extends Stand {
     const clip = glass;
     for (const slot of order) {
       const { x, y } = this.placeOf(slot);
-      this.drawPlush(this.pile[slot]!, x, y - this.pile[slot]!.fall, clip);
+      const plush = this.pile[slot]!;
+      // Posée, elle tient dans la vitre : rien à découper.
+      this.drawPlush(plush, x, y - plush.fall, plush.fall > 0 ? clip : undefined);
     }
     if (this.fallen) this.drawPlush(this.fallen, this.fallen.x, this.fallen.y, clip);
     if (this.phase === 'aim' && this.isOn) {
@@ -292,16 +294,19 @@ export class PlushClaw extends Stand {
     }
     this.drawClaw();
     // Reflets de la vitre.
-    const shine = new Path2D();
-    for (const [from, size] of [[0.62, 14], [0.72, 5]] as const) {
-      const x = glass.x + glass.width * from;
-      shine.moveTo(x, glass.y);
-      shine.lineTo(x + size, glass.y);
-      shine.lineTo(x + size - glass.height * 0.4, glass.y + glass.height);
-      shine.lineTo(x - glass.height * 0.4, glass.y + glass.height);
-      shine.closePath();
-    }
-    stage.fill('rgb(255 255 255 / 9%)', shine);
+    const lean = glass.height * 0.4;
+    const from = glass.width * 0.62 - lean;
+    stage.still('shine', (still) => {
+      const shine = new Path2D();
+      for (const [x, size] of [[lean, 14], [lean + glass.width * 0.1, 5]] as const) {
+        shine.moveTo(x, 0);
+        shine.lineTo(x + size, 0);
+        shine.lineTo(x + size - lean, glass.height);
+        shine.lineTo(x - lean, glass.height);
+        shine.closePath();
+      }
+      still.fill('rgb(255 255 255 / 9%)', shine);
+    }, { x: glass.x + from, y: glass.y, width: lean + glass.width * 0.1 + 5, height: glass.height });
     this.drawOrder();
   }
 
@@ -341,18 +346,20 @@ export class PlushClaw extends Stand {
     const y = height - 26;
     this.watch(this.host, side, y, this.news > 0);
     this.watch(this.friend, width - side + 4, y, this.phase === 'drop');
-    const at = { x: side + 62, y: y - 14 };
-    const grow = 1 + this.news * 0.3;
-    const bubble = (size: number): Path2D => {
-      const path = new Path2D();
-      path.ellipse(at.x, at.y, 25 * grow + size, 19 * grow + size, 0, 0, Math.PI * 2);
-      path.moveTo(at.x - 18, at.y + 8 + size);
-      path.lineTo(at.x - 36 - size, at.y + 3);
-      path.lineTo(at.x - 20, at.y - 6 - size);
-      return path;
-    };
-    stage.fill('#3b2742', bubble(2));
-    stage.fill('#fffdf5', bubble(0));
+    // Elle sautille quand la demande change.
+    const at = { x: side + 62, y: y - 14 - Math.round(Math.abs(Math.sin(this.news * 9)) * 7) };
+    stage.still('bubble', (still) => {
+      const bubble = (size: number): Path2D => {
+        const path = new Path2D();
+        path.ellipse(40, 23, 25 + size, 19 + size, 0, 0, Math.PI * 2);
+        path.moveTo(22, 31 + size);
+        path.lineTo(4 - size, 26);
+        path.lineTo(20, 17 - size);
+        return path;
+      };
+      still.fill('#3b2742', bubble(2));
+      still.fill('#fffdf5', bubble(0));
+    }, { x: at.x - 40, y: at.y - 23, width: 70, height: 46 });
     const species = this.species(this.wanted);
     if (species) stage.creature({ species, variant: false, x: at.x, y: at.y + 13, time: 0, scale: 1 });
     stage.text(`×${ASKED}`, at.x + 30, at.y + 12, { size: 17, color: '#ffe873' });

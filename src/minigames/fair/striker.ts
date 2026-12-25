@@ -1,4 +1,5 @@
 import { clamp, lerp, TAU } from '../../core/math';
+import { plural } from '../../core/text';
 import type { MinigameSetup } from '../minigame';
 import { FACING } from '../stage';
 import { GOLD, Stand, TOP } from './stand';
@@ -45,7 +46,7 @@ export class HighStriker extends Stand {
   }
 
   override get score(): string {
-    return `${this.points} points\nCoup ${Math.min(BLOWS, this.blow + 1)} sur ${BLOWS}`;
+    return `${plural(this.points, 'point')}\nCoup ${Math.min(BLOWS, this.blow + 1)} sur ${BLOWS}`;
   }
 
   protected override get summary(): string {

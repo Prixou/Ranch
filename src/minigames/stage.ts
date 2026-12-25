@@ -136,18 +136,18 @@ export class Stage {
     this.context.globalAlpha = 1;
   }
 
-  /** Un décor qui ne bouge pas : `paint` le dessine une fois, puis il se recopie d'un seul geste à chaque image. */
-  still(key: string, paint: (stage: Stage) => void): void {
+  /** Un décor qui ne change pas : `paint` le dessine une fois, puis il se recopie d'un seul geste à chaque image ; sur toute la scène, ou à la taille et à la place de `area`. */
+  still(key: string, paint: (stage: Stage) => void, area: Rect = { x: 0, y: 0, width: this.width, height: this.height }): void {
     let made = this.stills.get(key);
     if (!made) {
-      const { width, height } = this.canvas;
+      const [width, height] = [Math.round(area.width * this.zoom), Math.round(area.height * this.zoom)];
       made = createCanvas(width, height)[0];
       const scene = new Stage(made, this.sprites, this.tiles, this.land, this.season);
       scene.resize(width, height, this.zoom);
       paint(scene);
       this.stills.set(key, made);
     }
-    this.context.drawImage(made, 0, 0, this.width, this.height);
+    this.context.drawImage(made, area.x, area.y, made.width / this.zoom, made.height / this.zoom);
   }
 
   /** Point du jeu sous une position de la page. */

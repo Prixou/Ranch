@@ -2,6 +2,7 @@ import { clamp, damp, pick, randomBetween } from '../../core/math';
 import { plural } from '../../core/text';
 import type { Point } from '../../core/types';
 import type { MinigameSetup } from '../minigame';
+import type { Stage } from '../stage';
 import { ROLLERS } from './info';
 import { GOLD, Stand, TOP } from './stand';
 
@@ -300,7 +301,8 @@ export class PinballTable extends Stand {
       this.watch(this.host, left / 2, height - 40, this.rollers.some(({ away }) => away > 1.4));
       this.watch(this.friend, width - left / 2, height - 40, this.rollers.some(({ away }) => away > 1.4));
     }
-    this.drawTable(left, top);
+    stage.still('table', (still) => this.drawTable(still, 4), { x: left - 4, y: top, width: WIDE + 8, height: TALL });
+    this.drawLights(left, top);
     for (const [i, x] of LANES.entries()) this.drawLane(x, this.lit[i]!);
     BUMPERS.forEach((bumper, i) => this.drawBumper(bumper, this.bumps[i]!, i));
     for (const roller of this.rollers) this.drawRoller(roller);
@@ -313,14 +315,14 @@ export class PinballTable extends Stand {
     if (this.saver > 0 && this.ball) stage.text('Balle protégée', width / 2, this.onStage({ x: 0, y: TALL - 18 }).y, { size: 15, color: '#c4f0b0', alpha: this.saver < 2 ? 0.5 + Math.sin(this.time * 14) * 0.4 : 0.9 });
   }
 
-  private drawTable(left: number, top: number): void {
-    const { stage } = this;
+  /** Le plateau peint : il glisse d'un bloc avec la caméra. */
+  private drawTable(stage: Stage, left: number): void {
     const outline = (inset: number): Path2D => {
       const path = new Path2D();
       const points: readonly Point[] = [
         { x: inset, y: TALL }, { x: inset, y: 62 }, { x: 18 + inset * 0.7, y: 32 }, { x: 48, y: 20 + inset }, { x: WIDE - 48, y: 20 + inset }, { x: WIDE - 18 - inset * 0.7, y: 32 }, { x: WIDE - inset, y: 62 }, { x: WIDE - inset, y: TALL },
       ];
-      points.forEach(({ x, y }, i) => (i ? path.lineTo(left + x, top + y) : path.moveTo(left + x, top + y)));
+      points.forEach(({ x, y }, i) => (i ? path.lineTo(left + x, y) : path.moveTo(left + x, y)));
       path.closePath();
       return path;
     };
@@ -329,40 +331,48 @@ export class PinballTable extends Stand {
     stage.fill('#ffa08c', outline(2));
     stage.fill('#2a1a36', outline(5));
     stage.fill('#2f8f8a', outline(8));
-    const { x, y } = { x: left, y: top };
     // Une grande Poké Ball peinte au milieu du plateau.
     const ring = (radius: number, from: number, to: number): Path2D => {
       const path = new Path2D();
-      path.arc(x + WIDE / 2, y + 214, radius, from, to);
+      path.arc(left + WIDE / 2, 214, radius, from, to);
       path.closePath();
       return path;
     };
     stage.fill('#287c7c', ring(74, 0, Math.PI * 2));
     stage.fill('#43a89c', ring(68, Math.PI, Math.PI * 2));
     stage.fill('#6cc4b4', ring(68, 0, Math.PI));
-    stage.fill('#287c7c', { x: x + WIDE / 2 - 72, y: y + 210, width: 144, height: 8 });
+    stage.fill('#287c7c', { x: left + WIDE / 2 - 72, y: 210, width: 144, height: 8 });
     stage.fill('#287c7c', ring(20, 0, Math.PI * 2));
     stage.fill('#8fdccb', ring(13, 0, Math.PI * 2));
     // Pentes vers les batteurs, puis les rebonds.
     for (const side of [0, 1]) {
-      const at = (px: number): number => x + (side ? WIDE - px : px);
+      const at = (px: number): number => left + (side ? WIDE - px : px);
       const slope = new Path2D();
-      for (const [px, py] of [[6, 326], [FLIPPER.left - 2, FLIPPER.y - 1], [FLIPPER.left - 8, FLIPPER.y + 14], [6, TALL]] as const) slope.lineTo(at(px), y + py);
+      for (const [px, py] of [[6, 326], [FLIPPER.left - 2, FLIPPER.y - 1], [FLIPPER.left - 8, FLIPPER.y + 14], [6, TALL]] as const) slope.lineTo(at(px), py);
       slope.closePath();
       stage.fill('#2a1a36', slope);
       const face = new Path2D();
-      for (const [px, py] of [[8, 330], [FLIPPER.left - 4, FLIPPER.y + 1], [FLIPPER.left - 10, FLIPPER.y + 12], [8, TALL]] as const) face.lineTo(at(px), y + py);
+      for (const [px, py] of [[8, 330], [FLIPPER.left - 4, FLIPPER.y + 1], [FLIPPER.left - 10, FLIPPER.y + 12], [8, TALL]] as const) face.lineTo(at(px), py);
       face.closePath();
       stage.fill('#7d63c9', face);
       const sling = new Path2D();
-      for (const [px, py] of [[32, 262], [59, 312], [32, 292]] as const) sling.lineTo(at(px), y + py);
+      for (const [px, py] of [[32, 262], [59, 312], [32, 292]] as const) sling.lineTo(at(px), py);
       sling.closePath();
       stage.fill('#2a1a36', sling);
-      const pad = new Path2D();
-      for (const [px, py] of [[34, 270], [54, 307], [34, 290]] as const) pad.lineTo(at(px), y + py);
-      pad.closePath();
-      stage.fill(this.slaps[side]! > 0 ? '#fffdf5' : '#f7c955', pad);
+      stage.fill('#f7c955', this.padAt(side, left, 0));
     }
+  }
+
+  private padAt(side: number, left: number, top: number): Path2D {
+    const pad = new Path2D();
+    for (const [x, y] of [[34, 270], [54, 307], [34, 290]] as const) pad.lineTo(left + (side ? WIDE - x : x), top + y);
+    pad.closePath();
+    return pad;
+  }
+
+  /** Ce qui s'allume : les rebonds touchés et les ampoules. */
+  private drawLights(x: number, y: number): void {
+    for (const side of [0, 1]) if (this.slaps[side]! > 0) this.stage.fill('#fffdf5', this.padAt(side, x, y));
     this.bulbs([{ x: x + 16, y: y + 46 }, { x: x + WIDE - 16, y: y + 46 }, { x: x + 4, y: y + 110 }, { x: x + WIDE - 4, y: y + 110 }, { x: x + 4, y: y + 180 }, { x: x + WIDE - 4, y: y + 180 }, { x: x + 4, y: y + 250 }, { x: x + WIDE - 4, y: y + 250 }]);
   }
 
