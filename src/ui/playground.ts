@@ -113,9 +113,9 @@ export class Playground {
   update(dt: number): void {
     this.followSearch();
     const { minigame, stage } = this;
-    // Pendant le jeu, c'est le Pokémon ou le panier qui tient lieu de pointeur.
+    // Souvent, c'est le Pokémon ou le panier qui tient lieu de pointeur.
     this.game.isCovered = minigame !== null && stage !== null && !this.canvas.hidden;
-    this.canvas.classList.toggle('is-playing', minigame !== null && !minigame.outcome);
+    this.canvas.classList.toggle('hides-cursor', minigame !== null && !minigame.outcome && !minigame.showsCursor);
     if (!minigame || !stage) return;
     stage.fit();
     for (let left = Math.min(dt, 0.1); left > 0 && !minigame.outcome; left -= MAX_STEP) minigame.update(Math.min(left, MAX_STEP));

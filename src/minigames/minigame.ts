@@ -45,6 +45,8 @@ export interface Minigame {
   readonly score: string;
   /** Renseigné une fois la partie finie. */
   readonly outcome: Outcome | null;
+  /** Le curseur de la souris reste visible : rien dans le jeu n'en tient lieu. */
+  readonly showsCursor?: boolean;
   update(dt: number): void;
   draw(): void;
   /** `isTouch` : au doigt, un appui peut être le début d'un glissement. */

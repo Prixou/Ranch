@@ -37,6 +37,8 @@ export class GuessWho extends Stand {
   private readonly removed = new Set<string>();
   private hints = HINTS;
   private friendAt: Rect = { x: 0, y: 0, width: 0, height: 0 };
+  /** Où se trouve la souris ; rien au doigt. */
+  private pointer: Point | null = null;
 
   constructor(setup: MinigameSetup) {
     super(setup, 'guess', PLAY_TIME);
@@ -113,6 +115,11 @@ export class GuessWho extends Stand {
       this.play('drop', 0.7, 0.7);
     }
     this.age = 0;
+  }
+
+  /** La pancarte sous la souris se soulève. */
+  move(point: Point, isTouch = false): void {
+    this.pointer = isTouch ? null : point;
   }
 
   strike(): void {}
@@ -205,7 +212,8 @@ export class GuessWho extends Stand {
     const { x, y } = this.signAt(index);
     const isAnswer = name === species.name;
     const cell = this.chosen !== null ? (isAnswer ? 1 : name === this.chosen ? 2 : 3) : this.removed.has(name) ? 3 : 0;
-    const lift = cell === 1 ? Math.max(0, Math.sin(this.age * 12)) * 3 : 0;
+    const isAimed = cell === 0 && this.pointer !== null && isIn(this.pointer, this.signAt(index), 2);
+    const lift = cell === 1 ? Math.max(0, Math.sin(this.age * 12)) * 3 : isAimed ? 3 : 0;
     this.prop('sign', x + SIGN.width / 2, y + SIGN.height - lift, { cell });
     this.stage.text(name, x + SIGN.width / 2, y + 17 - lift, { size: name.length > 11 ? 16 : 19, alpha: cell === 3 ? 0.45 : 1 });
   }

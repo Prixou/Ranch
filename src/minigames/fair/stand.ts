@@ -20,6 +20,7 @@ type Pose = Partial<Omit<CreaturePose, 'species' | 'variant' | 'x' | 'y' | 'time
 
 /** Ce que partagent les stands de la fête foraine : le départ, le temps qui reste, les points, le salut final, et de quoi tendre un stand. */
 export abstract class Stand implements Minigame {
+  readonly showsCursor = true;
   outcome: Outcome | null = null;
   points = 0;
   protected time = 0;

@@ -439,7 +439,7 @@
   outline: none;
 }
 
-.play__canvas.is-playing {
+.play__canvas.hides-cursor {
   cursor: none;
 }
 
