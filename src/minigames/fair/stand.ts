@@ -2,7 +2,7 @@ import { plural } from '../../core/text';
 import type { ItemDef, Point, Rect } from '../../core/types';
 import { Effects } from '../effects';
 import { decorOf, drawSignal, judge, medalFor, READY_TIME, type Minigame, type MinigameSetup, MINIGAME_INFO, type Outcome, type Player } from '../minigame';
-import { type CreaturePose, FACING, type Placement, type Stage } from '../stage';
+import { type CreaturePose, FACING, type Placement, type Prop, type Stage } from '../stage';
 import { HOSTS, type StandId } from './info';
 
 /** Durée du salut final. */
@@ -154,6 +154,20 @@ export abstract class Stand implements Minigame {
     stage.item(decorations.get('fair_merry'), width * 0.2, ground + 6);
     stage.item(decorations.get('fair_wheel'), width * 0.82, ground + 8);
     stage.fill(haze, { x: 0, y: 0, width, height: ground });
+  }
+
+  /** Un décor de la carte, prêt à poser. */
+  protected decor(id: string, x: number, y: number, cell = 0): Prop {
+    return { def: this.setup.content.items.decorations.get(id), x, y, cell };
+  }
+
+  /** Le bois qui borde la fête : des rangées d'arbres jusqu'à `edge`, puis des buissons au pied. */
+  protected grove(edge: number): Prop[] {
+    const { width } = this.stage;
+    const props: Prop[] = [];
+    for (let y = ((edge - 20) % 30) - 30; y <= edge - 20; y += 30) for (let i = -1; i * 58 < width + 58; i++) props.push(this.decor((i + Math.round(y / 30)) % 3 === 0 ? 'pine' : 'tree', i * 58 + ((i * 29 + y * 7) % 17) + (Math.round(y / 30) % 2) * 29, y + ((i * 13) % 7), Math.abs(i) % 4));
+    for (let i = 0; i * 38 < width + 38; i++) props.push(this.decor('bush', i * 38 + ((i * 17) % 11), edge - 6 + ((i * 5) % 7)));
+    return props;
   }
 
   protected cloth(stage: Stage, id: 'awning' | 'drape' | 'swag' | 'counter', tint: Tint, area: Rect): void {

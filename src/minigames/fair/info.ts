@@ -81,7 +81,7 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
     question: 'Qui tiendra le maillet avec vous ?',
     qualities: ['speed', 'technique'],
     wish: 'taper des Taupiqueur',
-    medals: [60, 130, 210],
+    medals: [45, 100, 160],
     cast: [HOSTS.whack, 'pokemon_0050', 'pokemon_0051', 'pokemon_0133'],
   }),
   bumper: stand({

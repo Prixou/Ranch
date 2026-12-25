@@ -450,7 +450,7 @@ function play({ id, width, height, zoom }) {
         const guest = out.find(({ kind }) => kind === 'friend');
         const hit = game.blow?.isHit && game.blow.age > 0.05 && game.blow.age < 0.15;
         return [
-          out.length > 2 && hit,
+          out.length > 1 && hit,
           game.combo > 0 && game.combo < 4 && hit && { x: state.x, y: state.y, isPressed: true },
           hit && out.some(({ kind, hits }) => kind === 'trio' && hits === 1),
           guest && !game.blow && { crosses: [[spot(guest).x, spot(guest).y - 32]] },

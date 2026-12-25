@@ -1,7 +1,7 @@
 // L'intérieur des stands de la fête foraine : tentures à répéter, et tout ce que l'on touche, tire ou lance.
-import { Raster, clamp, cover, INK, lerp, mix, sheet, TAU } from './kit.mjs';
+import { Raster, clamp, cover, INK, lerp, mix, sheet, TAU, valueNoise } from './kit.mjs';
 import { WOOD, pixels, ramp } from './art.mjs';
-import { boards } from './build.mjs';
+import { boards, hash } from './build.mjs';
 import { layer } from './objects.mjs';
 import { ball, bulbs, CREAM, PAINT } from './fair.mjs';
 
@@ -115,26 +115,70 @@ const ribbon = () => pixels(new Raster(15, 11), 1, 1, ['aa.....aa....', 'abba.ab
 
 // ── Tape-Taupiqueur ──────────────────────────────────────────────────────────
 
-const burrow = () => {
-  const image = new Raster(68, 26);
-  image.ellipse(34, 14, 33, 12, (x, y, u, v) => tone(ramp('#5a3524 #7d4c30 #a0663f #bf8451 #d8a56b #eac48c'), 2.6 - v * 2 - u * 0.6));
-  image.ellipse(34, 13, 26, 8.6, (x, y, u, v) => (v < -0.2 ? '#1e1116' : '#33201d'));
+const EARTH = ramp('#4a2a22 #6e4229 #93592f #b87b45 #d6a262 #eccb8e');
+/** Une taupinière bosselée ; `front` : seulement le bourrelet qui passe devant celui qui sort. */
+const burrow = (front) => () => {
+  const image = new Raster(70, 40);
+  const [cx, cy] = [35, 19];
+  // Le contour fait des mottes ; le trou, lui, reste bien rond.
+  const lumps = (a) => 1 + 0.05 * Math.sin(a * 7 + 1) + 0.04 * Math.sin(a * 11 + 4);
+  const inHole = (x, y) => ((x + 0.5 - cx) / 21) ** 2 + ((y + 0.5 - cy) / 7.5) ** 2 < 1;
+  const whole = new Raster(70, 40);
+  layer(whole, (one) =>
+    cover(one, 0, 0, 70, 40, (x, y) => {
+      const [dx, dy] = [(x + 0.5 - cx) / 31, (y + 0.5 - cy - 3) / (y > cy + 3 ? 14.5 : 12)];
+      const edge = lumps(Math.atan2(dy, dx));
+      const d = Math.hypot(dx, dy) / edge;
+      if (d > 1) return null;
+      const clod = Math.sin(x * 0.9 + Math.sin(y * 0.8) * 2) * Math.sin(y * 1.1 + x * 0.25) > 0.55 ? 0.9 : 0;
+      return tone(EARTH, 4.7 - d * 2.3 - dy * 0.7 - dx * 0.5 + clod);
+    }),
+  );
+  cover(whole, 0, 0, 70, 40, (x, y) => {
+    if (!inHole(x, y)) return null;
+    // La paroi du fond prend encore un peu de jour.
+    return inHole(x, y + 4) ? (y < cy ? '#2a1520' : '#1b0d17') : y < cy ? '#5a3226' : '#1b0d17';
+  });
+  for (const [x, y, w] of [[9, 24, 3], [57, 27, 3], [24, 32, 4], [47, 31, 2]]) cover(whole, x, y, x + w, y + 2, (_, py) => EARTH[py === y ? 5 : 2]);
+  for (let y = 0; y < 40; y++) for (let x = 0; x < 70; x++) if (whole.opaque(x, y) && (!front || (y > cy && !inHole(x, y)))) image.set(x, y, whole.get(x, y));
   return image;
 };
-/** Le bord de la taupinière, devant celui qui sort. */
-const lip = () => {
-  const image = new Raster(68, 26);
-  image.fill(0, 0, 68, 26, (x, y) => ((x - 33.5) / 33) ** 2 + ((y - 13.5) / 12) ** 2 < 1 && y >= 13 && ((x - 33.5) / 26) ** 2 + ((y - 12.5) / 8.6) ** 2 >= 1, (x, y, u, v) => tone(ramp('#5a3524 #7d4c30 #a0663f #bf8451 #d8a56b #eac48c'), 3.6 - v * 1.8 - u * 0.6));
-  return image;
+/** Talus de pierre, à répéter en largeur : trois rangées de blocs ronds, comme les falaises de la carte. */
+const ROCK = ramp('#351f2c #553337 #78493d #9c6748 #bf8b59 #dcb27c');
+const bank = () => {
+  const width = 192;
+  const rows = [0, 1, 2].map((r) => {
+    const starts = [0];
+    while (width - starts.at(-1) > 24) starts.push(starts.at(-1) + 12 + Math.floor(hash(r, starts.length, 6) * 9));
+    return starts;
+  });
+  return cover(new Raster(width, 42), 0, 0, width, 42, (x, y) => {
+    const r = Math.floor(y / 14);
+    const along = (x + r * 7) % width;
+    const n = rows[r].findLastIndex((start) => start <= along);
+    const [a, b] = [rows[r][n], rows[r][n + 1] ?? width];
+    const [u, v] = [((along - a + 0.5) / (b - a)) * 2 - 1, (((y % 14) + 0.5) / 14) * 2 - 1];
+    const round = Math.abs(u) ** 3.4 + Math.abs(v) ** 3.4;
+    if (round > 1) return ROCK[0];
+    if (round > 0.78 && (u > 0.2 || v > 0.2)) return ROCK[1];
+    const light = 0.62 - v * 0.34 - u * 0.2 + valueNoise(along / 4.5 + r * 9, y / 3.4, 2) * 0.16 + (hash(a, r) - 0.5) * 0.16;
+    return ROCK[clamp(Math.round(light * 5) - (y < 6 ? 2 : 0), 0, 5)];
+  });
 };
+/** Maillet de bois : une bûche cerclée, un manche enrubanné. */
 const mallet = () => {
-  const image = new Raster(60, 66);
+  const image = new Raster(64, 72);
   layer(image, (one) => {
-    cover(one, 27, 24, 33, 64, (x, y) => (y > 48 ? (Math.floor((y - x) / 3) % 2 ? coral[3] : CREAM[4]) : tone(WOOD, x < 29 ? 6 : x > 31 ? 3 : 5)));
+    cover(one, 28, 28, 36, 70, (x, y) => tone(y > 54 && y < 66 ? (Math.floor((y + x * 0.6) / 4) % 2 ? coral : CREAM) : WOOD, 5 - (x - 28) * 0.42));
   });
   layer(image, (one) => {
-    cover(one, 6, 4, 54, 30, (x, y) => (x < 13 || x > 46 ? tone(CREAM, 4.8 - (y - 4) * 0.1) : tone(yellow, 4.4 - (y - 4) * 0.11 - ((x - 13) % 11 === 0 ? 1 : 0))));
-    for (const x of [6, 53]) for (const y of [4, 29]) one.data[(y * one.width + x) * 4 + 3] = 0;
+    cover(one, 5, 5, 59, 33, (x, y) => {
+      const curve = Math.sin(((y - 5) / 28) * Math.PI);
+      const hoop = [13, 47].some((at) => x >= at && x < at + 5);
+      const grain = valueNoise(x / 9, y / 2.2, 5) > 0.42 ? -1 : 0;
+      return hoop ? tone(gold, 1.6 + curve * 2.6 - (y - 5) * 0.05) : tone(WOOD, 2 + curve * 2.7 - (y - 5) * 0.06 + grain);
+    });
+    for (const x of [5, 58]) for (const y of [5, 32]) one.data[(y * one.width + x) * 4 + 3] = 0;
   });
   return image;
 };
@@ -209,6 +253,30 @@ const sling = () => {
   for (const x of [10, 62]) layer(image, (one) => cover(one, x - 6, 6, x + 6, 14, (px, y) => tone(coral, 3.4 - (y - 6) * 0.2)));
   return image;
 };
+/** L'étagère, ses deux cordes nouées aux bouts. */
+const shelf = () => {
+  const image = new Raster(204, 24);
+  layer(image, (one) => {
+    cover(one, 2, 5, 202, 12, (x, y) => boards(WOOD, { board: 8, top: 5, seed: 12, base: 5 })(x, y));
+    cover(one, 2, 12, 202, 18, (x, y) => tone(WOOD, 2.8 - (y - 12) * 0.2 + (valueNoise(x / 8, y / 2, 3) > 0.4 ? -1 : 0)));
+  });
+  for (const x of [14, 184]) layer(image, (one) => cover(one, x, 0, x + 6, 22, (px, y) => tone(ROPE, 3.4 - (px - x) * 0.35 - ((y + px) % 4 === 0 ? 1.4 : 0))));
+  return image;
+};
+const ROPE = ramp('#7a5236 #a67747 #cda066 #e8c78c #f8e4b4');
+const rope = () => cover(new Raster(6, 8), 0, 0, 6, 8, (x, y) => (x === 0 || x === 5 ? INK : tone(ROPE, 3.2 - x * 0.3 - ((y + x) % 4 === 0 ? 1.4 : 0))));
+/** Portique : la poutre et ses poteaux, à répéter. */
+const beam = () => cover(new Raster(76, 14), 0, 0, 76, 14, (x, y) => (y === 0 || y === 13 ? INK : y === 1 ? WOOD[6] : tone(WOOD, 5 - y * 0.24 + (valueNoise(((x % 76) / 76) * 9, y / 1.8, 8) > 0.4 && x > 2 && x < 73 ? -1 : 0))));
+const post = () => cover(new Raster(16, 40), 0, 0, 16, 40, (x, y) => (x === 0 || x === 15 ? INK : tone(WOOD, 5.4 - x * 0.24 + (valueNoise(x / 1.8, y / 9, 4) > 0.42 && y > 3 && y < 36 ? -1 : 0))));
+/** Fanions de la fête sur leur ficelle. */
+const pennants = () =>
+  cover(new Raster(120, 18), 0, 0, 120, 18, (x, y) => {
+    const tint = [coral, yellow, teal, blue, orange][Math.floor(x / 24)];
+    const k = (x % 24) + 0.5 - 12;
+    const reach = (17 - y) * 0.56;
+    if (y < 2) return ROPE[y ? 0 : 2];
+    return Math.abs(k) > reach ? null : Math.abs(k) > reach - 1.2 ? INK : tone(tint, 3.8 - (y - 2) * 0.06 - (k > 0 ? 0.8 : 0));
+  });
 const softball = () => {
   const image = new Raster(24, 24);
   layer(image, (one) => one.ellipse(12, 12, 10, 10, (x, y, u, v) => (Math.abs(Math.abs(u) - 0.72 + v * v * 0.5) < 0.1 ? coral[3] : tone(CREAM, 4 - u * 0.8 - v * 1.2))));
@@ -381,9 +449,9 @@ export const STANDS = {
   play_awning: awning, play_drape: drape, play_swag: swag, play_counter: counter, play_floor: floor, play_bulb: bulb, play_pow: pow,
   play_sign: sign,
   play_claw: claw, play_chute: chute, play_ribbon: ribbon,
-  play_burrow: burrow, play_lip: lip, play_mallet: mallet,
+  play_burrow: burrow(false), play_lip: burrow(true), play_bank: bank, play_mallet: mallet,
   play_car: cars(false), play_car_front: cars(true), play_rail: rail, play_bolt: bolt,
-  play_can: cans, play_sling: sling, play_softball: softball,
+  play_can: cans, play_sling: sling, play_shelf: shelf, play_beam: beam, play_post: post, play_rope: rope, play_pennant: pennants, play_softball: softball,
   play_balloon: balloons, play_cloud: cloud,
   play_tower: tower, play_bell: bell, play_pad: pad, play_target: target, play_puck: puck, play_hammer: hammer,
   play_cup: cup,

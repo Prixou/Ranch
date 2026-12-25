@@ -2,7 +2,7 @@ import { clamp, distance, lerp, pick, randomBetween } from '../../core/math';
 import { plural } from '../../core/text';
 import type { Point } from '../../core/types';
 import type { MinigameSetup } from '../minigame';
-import { FACING } from '../stage';
+import { FACING, type Stage } from '../stage';
 import { GOLD, Stand, TOP } from './stand';
 
 const BALLS = 12;
@@ -14,6 +14,8 @@ const RISE = 1;
 /** Rayon où la balle bouscule les boîtes, et celui d'un Voltorbe qui explose. */
 const HIT = 17;
 const BLAST = 62;
+/** Temps qu'une boîte reste dans l'herbe. */
+const LYING = 0.42;
 const CAN = { width: 24, height: 25 };
 const [GOLDEN, TRAP] = [4, 6];
 const SPARKS = ['#f1f3f6', '#cdd2da', '#ffe873'];
@@ -41,9 +43,11 @@ interface Can extends Point {
   spin: number;
   isFalling: boolean;
   wait: number;
+  /** Depuis combien de temps elle a touché l'herbe. */
+  landed: number;
 }
 
-/** L'étagère de Capidextre : on tire, on lâche, tout dégringole. */
+/** L'étagère suspendue de Capidextre : on tire, on lâche, tout dégringole. */
 export class CanKnock extends Stand {
   private balls = BALLS;
   private shelf = 0;
@@ -79,7 +83,7 @@ export class CanKnock extends Stand {
 
   private can(mark: string, column: number, row: number, span: number): Can {
     const kind = mark === 'd' ? GOLDEN : mark === 'v' ? TRAP : Math.floor(Math.random() * 4);
-    return { kind, column: column - span / 2, row, x: 0, y: 0, vx: 0, vy: 0, angle: 0, spin: 0, isFalling: false, wait: 0 };
+    return { kind, column: column - span / 2, row, x: 0, y: 0, vx: 0, vy: 0, angle: 0, spin: 0, isFalling: false, wait: 0, landed: 0 };
   }
 
   /** Hauteur de l'étagère. */
@@ -217,15 +221,18 @@ export class CanKnock extends Stand {
   }
 
   private fall(dt: number): void {
-    const { height } = this.stage;
+    const { yard } = this;
     for (const can of this.cans) {
       if (!can.isFalling || (can.wait -= dt) > 0) continue;
       can.vy += 620 * dt;
       can.x += can.vx * dt;
       can.y += can.vy * dt;
       can.angle += can.spin * dt;
+      // Elle rebondit une fois dans l'herbe, puis s'efface.
+      if (can.landed > 0) can.landed += dt;
+      else if (can.vy > 0 && can.y > yard + (can.column % 3) * 5) Object.assign(can, { landed: dt, vy: -can.vy * 0.32, vx: can.vx * 0.5, spin: can.spin * 0.5 });
     }
-    this.cans = this.cans.filter(({ y }) => y < height + 40);
+    this.cans = this.cans.filter(({ landed }) => landed < LYING);
   }
 
   private settle(felled: number): void {
@@ -255,31 +262,57 @@ export class CanKnock extends Stand {
 
   protected paint(): void {
     const { stage, ledge, rest, shot } = this;
-    const { width, height } = stage;
-    const counter = height - 46;
-    stage.still('booth', (still) => {
-      this.cloth(still, 'drape', 'teal', { x: 0, y: 0, width, height: counter });
-      still.fill('rgb(10 40 60 / 28%)', { x: 0, y: 0, width, height: counter });
-      this.cloth(still, 'awning', 'coral', { x: (width % 40) / 2 - 40, y: TOP - 12, width: width + 80, height: 40 });
-      still.fill('rgb(10 30 50 / 25%)', { x: 0, y: TOP + 20, width, height: 14 });
-      still.fill('#a83a44', { x: 0, y: 0, width, height: TOP - 12 });
-      this.cloth(still, 'counter', 'coral', { x: 0, y: counter, width, height: 56 });
-    });
-    this.garland(12, width - 12, TOP + 36, 30);
-    // Étagère sur ses équerres.
-    const x = width / 2 + this.slide;
-    const half = Math.min(98, width / 2 - 8);
-    stage.fill('rgb(10 30 50 / 35%)', { x: x - half + 8, y: ledge + 9, width: half * 2, height: 9 });
-    stage.fill('#3a1d26', { x: x - half - 1, y: ledge - 1, width: half * 2 + 2, height: 11 });
-    stage.fill('#f3cf94', { x: x - half, y: ledge, width: half * 2, height: 4 });
-    stage.fill('#b98046', { x: x - half, y: ledge + 4, width: half * 2, height: 5 });
-    const side = clamp(width / 2 - 92, 24, 130);
-    this.watch(this.host, side, counter + 8, shot !== null && shot.felled > 2, { facing: FACING.right });
-    this.watch(this.friend, width - side, counter + 8, shot !== null && shot.felled > 2, { facing: 5 });
+    const { width } = stage;
+    stage.still('clearing', (still) => this.setClearing(still));
+    const x = Math.round(width / 2 + this.slide);
+    // L'ombre de l'étagère au sol, puis l'étagère pendue à la poutre.
+    stage.fill('rgb(29 20 51 / 22%)', { x: x - 88, y: this.yard - 3, width: 190, height: 7 });
+    for (const dx of [-85, 85]) stage.pave(this.def('rope'), { x: x + dx - 3, y: this.beam + 13, width: 6, height: ledge - this.beam - 13 });
+    this.prop('shelf', x, ledge + 19);
+    const side = clamp(width / 2 - 88, 26, 130);
+    this.watch(this.host, side, rest.y + 22, shot !== null && shot.felled > 2, { facing: FACING.right });
+    this.watch(this.friend, width - side, rest.y + 22, shot !== null && shot.felled > 2, { facing: 5 });
     if (this.fresh <= 0) for (const can of [...this.cans].sort((a, b) => a.row - b.row)) this.drawCan(can);
     this.drawSling(rest);
     if (this.grip && this.pull.y > 4) this.drawAim();
     if (shot && shot.age < FLIGHT + 0.25) this.drawShot(shot);
+  }
+
+  /** Haut de la poutre, et là où ce qui tombe touche l'herbe. */
+  private get beam(): number {
+    return Math.max(TOP - 4, this.ledge - 168);
+  }
+
+  private get yard(): number {
+    return Math.min(this.ledge + 84, this.rest.y - 6);
+  }
+
+  /** Un coin de pré à la lisière du bois : un portique de rondins, et la terre battue d'où l'on tire. */
+  private setClearing(still: Stage): void {
+    const { beam, yard, rest } = this;
+    const { width, height } = still;
+    const half = Math.min(width / 2 - 12, 150);
+    still.ground();
+    const edge = Math.min(beam + 62, yard - 46);
+    const props = this.grove(edge - 10);
+    for (let x = (width % 32) / 2; x < width + 32; x += 32) props.push(this.decor('fence', x, edge));
+    still.dress(props);
+    const dirt = still.clearing(width + 40, height - rest.y + 34);
+    still.image(dirt, width / 2, height + 26);
+    const feet = yard - 8;
+    still.dress([
+      this.decor('hay_bale', width / 2 - half + 34, feet - 6), this.decor('planter', width / 2 + half - 32, feet - 4),
+      this.decor('decor_flower', width / 2 - 34, feet - 12, 1), this.decor('decor_flower', width / 2 + 28, feet - 4, 3), this.decor('decor_flower', width / 2 + 66, edge + 22, 0),
+      ...(width > 380 ? [this.decor('lantern', 46, feet + 4), this.decor('bush', 22, feet + 34), this.decor('stone', width - 52, feet), this.decor('bush', width - 20, feet + 30)] : []),
+    ]);
+    for (const side of [-1, 1]) {
+      const x = Math.round(width / 2 + side * half);
+      still.shadow(x + 6, feet, 13);
+      still.pave(this.def('post'), { x: x - 8, y: beam + 6, width: 16, height: feet - beam - 6 });
+      still.fill('#3a1f28', { x: x - 8, y: feet, width: 16, height: 1 });
+    }
+    still.pave(this.def('beam'), { x: Math.round(width / 2 - half - 16), y: beam, width: half * 2 + 32, height: 14 });
+    still.pave(this.def('pennant'), { x: Math.round(width / 2 - half + 8), y: beam + 13, width: Math.floor((half * 2 - 16) / 24) * 24, height: 18 });
   }
 
   private drawCan(can: Can): void {
@@ -287,10 +320,10 @@ export class CanKnock extends Stand {
     const { x, y } = can.isFalling && can.wait <= 0 ? can : this.standing(can);
     if (can.kind === TRAP) {
       const species = this.species('pokemon_0100');
-      if (species) stage.creature({ species, variant: false, x, y: y + 1, time: this.time + can.column, scale: 1 });
+      if (species) stage.creature({ species, variant: false, x, y: y + 1, time: this.time + can.column, scale: 1, alpha: Math.min(1, (LYING - can.landed) * 5) });
       return;
     }
-    this.prop('can', x, y + 3, { cell: can.kind, angle: can.angle, pivot: 0.5 });
+    this.prop('can', x, y + 3, { cell: can.kind, angle: can.angle, pivot: 0.5, alpha: Math.min(1, (LYING - can.landed) * 5) });
     if (can.kind === GOLDEN) this.glitter({ x: x - 11, y: y - 25, width: 22, height: 24 }, can.row);
   }
 

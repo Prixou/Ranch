@@ -252,7 +252,7 @@ Médailles : 2, 4 et 6 trésors. Réglé avec un joueur simulé : au hasard rien
 | 2 | Machine à pinces, machine à pièces, autos tamponneuses |
 | 3 | Cloche de force, flipper |
 
-Le stand de chaque jeu dépend d'une ligne de `biome_fair.json` (`attractions`, `level`). Lots, tickets et Charme Chroma : à décider plus tard. Non retenus : feu d'artifice, marchand de glaces, grand gâteau, piste de danse, funambule, attrape-pompon.
+Le stand de chaque jeu dépend d'une ligne de `biome_fair.json` (`attractions`, `level`). Lots, tickets et Charme Chroma : à décider plus tard. **À revoir : la machine à pinces**, pas assez amusante. Non retenus : feu d'artifice, marchand de glaces, grand gâteau, piste de danse, funambule, attrape-pompon.
 
 **Pokéathlon** : haies et course de relais (Absol's Hurdle Bounce, Bulbasaur's Daring Dash).
 
