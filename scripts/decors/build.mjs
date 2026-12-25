@@ -1,7 +1,7 @@
 import { clamp, mix, random, valueNoise, cover, INK } from './kit.mjs';
 import { LEAF, WOOD, foliage, pixels, ramp } from './art.mjs';
 
-const hash = (a, b = 0, c = 0) => {
+export const hash = (a, b = 0, c = 0) => {
   let h = Math.imul(a + 101, 374761393) ^ Math.imul(b + 57, 668265263) ^ Math.imul(c + 13, 1442695041);
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;

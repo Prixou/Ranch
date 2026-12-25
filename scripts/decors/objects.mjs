@@ -15,7 +15,7 @@ export const layer = (image, draw, ink = INK) => {
 };
 
 /** Rondin posé sur le sol, vu de bout : le corps fuit vers l'arrière, la coupe nous fait face. */
-export function rondin(image, cx, cy, r, length, [dx, dy], seed = 1, squash = 1) {
+function rondin(image, cx, cy, r, length, [dx, dy], seed = 1, squash = 1) {
   return layer(image, (one) => {
     for (let k = length; k >= 0; k--)
       one.ellipse(cx + dx * k, cy + dy * k, r * squash, r, (x, y, u, v) => {

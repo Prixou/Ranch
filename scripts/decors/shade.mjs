@@ -6,9 +6,9 @@ export const SUN = { x: 0.45, y: 0.14 };
 /** Un cercle posé au sol, vu d'en haut et de biais. */
 export const FLAT = 0.52;
 /** Pénombre du bord, ombre, et contact : là où l'objet touche le sol. */
-export const EDGE = 1;
-export const CAST = 2;
-export const TOUCH = 3;
+const EDGE = 1;
+const CAST = 2;
+const TOUCH = 3;
 const INK = [29, 20, 51];
 const DENSITY = [0, 112, 190, 232];
 
@@ -203,11 +203,6 @@ export class Shade {
     const own = new Shade(this.reach);
     draw(own);
     for (let k = 0; k < own.tone.length; k++) if (own.tone[k]) this.tone[k] = Math.max(this.tone[k], TOUCH);
-    return this;
-  }
-
-  merge(other) {
-    for (let k = 0; k < this.tone.length; k++) if (other.tone[k] > this.tone[k]) this.tone[k] = other.tone[k];
     return this;
   }
 

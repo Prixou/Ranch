@@ -5,8 +5,8 @@ const TONES = { l: '#fff2e0', s: '#ffe2c6', d: '#f7b294', p: '#ffc2cc', h: '#f56
 
 /** La petite main au cœur, de 16 × 16 pixels : le seul dessin de main du jeu. */
 const HAND = [
-  '................', '......ll.ll.....', '...ll.ls.ls.....', '...ls.ls.ls.ll..', '...ls.ls.ls.ls..', '...lsslsslsssd..', '...lsssssssssd..', 'll.lsshhshhssd..',
-  'lsllshphhhhrsd..', 'lssssshhhhrssd..', '.lsssssshrssdd..', '..dssssssssdd...', '....uuuuuuuu....', '....tttttttt....', '................', '................',
+  '................', '......ll.ll.....', '...ll.ls.ls.....', '...ls.ls.ls.l...', '...ls.ls.ls.s...', '...lsslsslssd...', '...lssssssssd...', '.l.lshhshhssd...',
+  '.lsshphhhhrsd...', '.lssshhhhrssd...', '..lsssshrssdd...', '...dssssssdd....', '....uuuuuuu.....', '....ttttttt.....', '................', '................',
 ];
 
 /** Dans la barre d'outils ; agrandie deux fois (items.json), elle renvoie aussi la balle. */

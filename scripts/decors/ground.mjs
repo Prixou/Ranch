@@ -4,7 +4,7 @@ import { clamp, random, Raster, mix } from './kit.mjs';
 import { ramp } from './art.mjs';
 
 const SIDE = 128;
-export const GRASS = {
+const GRASS = {
   spring: ramp('#1d5038 #2c7336 #41903a #5aa639 #74ba3d #8ecb47 #b9e263'),
   summer: ramp('#173f3b #205d3c #2e7a3a #41933a #57a93e #74bf48 #a0da5c'),
   autumn: ramp('#5a2f2c #84502c #a56d2f #bd8b37 #d0a344 #e2bb58 #f7dc7f'),
@@ -12,8 +12,8 @@ export const GRASS = {
   forest: ramp('#143a39 #1d553b #296f3a #398537 #4c9a3c #67b046 #93ce57'),
 };
 
-export const EARTH = { summer: ramp('#6f3f2f #9b613a #c1874d #dca667 #e9bd80 #f8daa3'), winter: ramp('#6d5b72 #907d8d #b3a0a6 #cdbcb9 #dfd3ce #f3ece6') };
-export const SAND = { summer: ramp('#a9753f #cc9d5f #e6c17d #f5da98 #fbe8b4 #fff6d6'), winter: ramp('#7d86a8 #a5aec8 #c6cfe0 #dfe7f1 #eef3f9 #ffffff') };
+const EARTH = { summer: ramp('#6f3f2f #9b613a #c1874d #dca667 #e9bd80 #f8daa3'), winter: ramp('#6d5b72 #907d8d #b3a0a6 #cdbcb9 #dfd3ce #f3ece6') };
+const SAND = { summer: ramp('#a9753f #cc9d5f #e6c17d #f5da98 #fbe8b4 #fff6d6'), winter: ramp('#7d86a8 #a5aec8 #c6cfe0 #dfe7f1 #eef3f9 #ffffff') };
 
 const TUFTS = [
   ['3.3', '.3.'],
@@ -70,7 +70,7 @@ function strewn(step, seed) {
   return points;
 }
 
-export function meadow(colors, flowers = FLOWERS.summer, { seed = 5, lush = 0.72, bloom = 0.1 } = {}) {
+function meadow(colors, flowers = FLOWERS.summer, { seed = 5, lush = 0.72, bloom = 0.1 } = {}) {
   const image = new Raster(SIDE, SIDE);
   const [broad, fine, grain] = [loop(2, 3, seed), loop(8, 11, seed + 1), loop(32, 42, seed + 2)];
   image.fill(
@@ -94,7 +94,7 @@ export function meadow(colors, flowers = FLOWERS.summer, { seed = 5, lush = 0.72
 }
 
 /** Terre battue, ou sable ridé par le vent. */
-export function soil(colors, { rippled = false, seed = 9 } = {}) {
+function soil(colors, { rippled = false, seed = 9 } = {}) {
   const image = new Raster(SIDE, SIDE);
   const [broad, fine] = rippled ? [loop(3, 8, seed), loop(10, 28, seed + 1)] : [loop(5, 9, seed), loop(21, 26, seed + 1)];
   image.fill(

@@ -3,7 +3,8 @@ import { Raster, lerp, random } from './kit.mjs';
 import { flowers, lilyPads, reeds, tallGrass, ferns } from './plants.mjs';
 import { LEAF } from './art.mjs';
 import { DOCK, dock } from './objects.mjs';
-import { DWARF_SHAPE, PALM_SHAPE, boardwalk, dune, frondAt, pier, seaweed, shells, starfish, tidePool, towel } from './shore.mjs';
+import { DWARF_SHAPE, PALM_SHAPE, boardwalk, dune, frondAt, pier, seaweed, shells, starfish, TIDE_ROCKS, tidePool, towel } from './shore.mjs';
+import { BRANCHES, MAPLE, OAK, SKIRTS } from './trees.mjs';
 import { FLAT, SUN, Shade, ring, shadeSheet } from './shade.mjs';
 
 const cell = (sheet, width, index) => {
@@ -92,61 +93,20 @@ const crowned = (height, foot, puffs, [cx, cy], trunk, seed, bare = false) => {
   return bare ? s : s.soften(1).touch((t) => t.mound(0, root, [trunk * 1.7, trunk * 0.8], [trunk, trunk * 0.5], 2));
 };
 
-const OAK = [
-  [46, 20, 15, 12],
-  [29, 25, 14, 12],
-  [63, 25, 14, 12],
-  [46, 34, 17, 13],
-  [17, 39, 12, 11],
-  [75, 39, 12, 11],
-  [31, 45, 14, 12],
-  [61, 45, 14, 12],
-  [46, 50, 14, 11],
-  [14, 53, 10, 9],
-  [78, 53, 10, 9],
-  [27, 61, 12, 9],
-  [65, 61, 12, 9],
-  [46, 65, 13, 9],
-].map(([x, y, rx, ry]) => [x, y + 10, rx, ry]);
-const MAPLE = [
-  [46, 16, 12, 11],
-  [34, 27, 13, 11],
-  [58, 27, 13, 11],
-  [46, 35, 14, 11],
-  [24, 41, 12, 10],
-  [68, 41, 12, 10],
-  [39, 48, 13, 11],
-  [56, 49, 13, 11],
-  [15, 56, 11, 9],
-  [77, 56, 11, 9],
-  [30, 60, 13, 10],
-  [62, 60, 13, 10],
-  [46, 64, 14, 10],
-  [19, 70, 11, 8],
-  [73, 70, 11, 8],
-  [35, 74, 12, 8],
-  [57, 74, 12, 8],
-];
+/** Le chêne est moins haut que l'érable : dans la planche, il est posé dix pixels plus bas. */
+const oak = OAK.map(([x, y, rx, ry]) => [x, y + 10, rx, ry]);
 const tree = () =>
   shadeSheet(
     [
-      [OAK, [46, 52], 3],
+      [oak, [46, 52], 3],
       [MAPLE, [46, 48], 8],
-      [OAK, [46, 52], 21],
+      [oak, [46, 52], 21],
       [MAPLE, [46, 48], 15],
     ].map(([puffs, heart, seed]) => crowned(122, 116, puffs, heart, 7, seed)),
   );
 const pine = () => {
   const s = new Shade();
-  for (const [base, half, height] of [
-    [94, 36, 25],
-    [79, 32, 24],
-    [64, 27, 22],
-    [50, 22, 20],
-    [37, 17, 17],
-    [26, 11.5, 14],
-    [17, 6.5, 11],
-  ])
+  for (const [base, half, height] of SKIRTS)
     s.drum(0, 7, half, 117 - base, 117 - base + height, 1.5);
   return s
     .leafy(4, { ragged: 0.62, flecks: 0.05 })
@@ -155,37 +115,16 @@ const pine = () => {
     .touch((t) => t.mound(0, 7, [11, 5], [6, 3], 2));
 };
 
+/** Ses racines : côté, longueur, et où elles s'arrêtent. */
+const ROOTS = [[-1, 78, 4], [1, 80, 2], [-1, 52, 22], [1, 50, 24], [-1, 18, 30], [1, 22, 29]];
 const greatTree = () => {
   const next = random(9);
-  const puffs = [
-    [24, 34, 3],
-    [40, 62, 5],
-    [58, 86, 6],
-    [76, 104, 7],
-    [94, 114, 8],
-    [112, 110, 7],
-    [128, 92, 6],
-    [140, 60, 4],
-  ].flatMap(([y, half, count]) => Array.from({ length: count }, (_, i) => [150 + lerp(-half, half, i / (count - 1)) + (next() - 0.5) * 8, y + (next() - 0.5) * 7, 21, 17]));
+  const puffs = BRANCHES.flatMap(([y, half, count]) => Array.from({ length: count }, (_, i) => [150 + lerp(-half, half, i / (count - 1)) + (next() - 0.5) * 8, y + (next() - 0.5) * 7, 21, 17]));
   const s = crowned(260, 238, puffs, [150, 88], 24, 17, true);
-  for (const [side, reach, drop] of [
-    [-1, 78, 4],
-    [1, 80, 2],
-    [-1, 52, 22],
-    [1, 50, 24],
-    [-1, 18, 30],
-    [1, 22, 29],
-  ])
+  for (const [side, reach, drop] of ROOTS)
     s.bar([side * 14, 46, 7], [side * reach, 34 - drop, 0], 8, 2);
   return s.soften(1).touch((t) => {
-    for (const [side, reach, drop] of [
-      [-1, 78, 4],
-      [1, 80, 2],
-      [-1, 52, 22],
-      [1, 50, 24],
-      [-1, 18, 30],
-      [1, 22, 29],
-    ])
+    for (const [side, reach, drop] of ROOTS)
       t.bar([side * 14, 44, 1], [side * reach, 34 - drop, 0], 7, 2);
   });
 };
@@ -636,15 +575,7 @@ const bucket = () =>
     .touch((t) => t.mound(-5, 9, [7.6, 4], [7, 3.6], 1));
 const tideRocks = () => {
   const s = new Shade(160);
-  for (const [x, y, rx, ry, tall] of [
-    [10, 22, 8, 5, 4],
-    [22, 11, 8, 5, 5],
-    [62, 12, 9, 5.4, 5],
-    [72, 26, 7, 4.6, 4],
-    [64, 41, 9, 5.6, 6],
-    [40, 46, 8, 4.4, 3],
-    [16, 39, 9, 5.4, 5],
-  ])
+  for (const [x, y, rx, ry, tall] of TIDE_ROCKS)
     s.mound(x - 40, 52 - y, [rx, ry], [rx * 0.86, ry * 0.86], tall + 2);
   return s.soften(1).without(tidePool({ rocksOnly: true }));
 };

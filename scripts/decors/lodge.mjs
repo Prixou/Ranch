@@ -1,15 +1,9 @@
 // Bâtiments en vue plongeante : le toit se voit d'en haut, l'aile avance vers nous, la terrasse montre son plancher.
 import { Raster, clamp, lerp, valueNoise, cover, INK } from './kit.mjs';
 import { LEAF, WOOD, foliage, outline, pixels, sprinkle } from './art.mjs';
-import { BLOOMS, PLANK, PLASTER, SLATE, STONE, archDoor, beam, boards, shade, stones, wallLamp, windowPane } from './build.mjs';
+import { BLOOMS, PLANK, PLASTER, SLATE, STONE, archDoor, beam, boards, hash, shade, stones, wallLamp, windowPane } from './build.mjs';
 
-const hash = (a, b = 0, c = 0) => {
-  let h = Math.imul(a + 101, 374761393) ^ Math.imul(b + 57, 668265263) ^ Math.imul(c + 13, 1442695041);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-};
-
-export const inside = (points) => (x, y) => {
+const inside = (points) => (x, y) => {
   let hit = false;
   const [px, py] = [x + 0.5, y + 0.5];
   for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
@@ -23,7 +17,7 @@ export const inside = (points) => (x, y) => {
 const box = (points) => [Math.min(...points.map((p) => p[0])), Math.min(...points.map((p) => p[1])), Math.max(...points.map((p) => p[0])), Math.max(...points.map((p) => p[1]))];
 
 /** Un bardeau : `s` descend la pente, `t` suit le rang. */
-export function tile(colors, s, t, { row = 7, wide = 9, seed = 1, base: wanted = 3 } = {}) {
+function tile(colors, s, t, { row = 7, wide = 9, seed = 1, base: wanted = 3 } = {}) {
   const base = Math.round(wanted + hash(Math.floor(s / row), Math.floor(t / 23), 6) * 0.4 - 0.2);
   const r = Math.floor(s / row);
   const k = s - r * row;
@@ -70,7 +64,7 @@ export function ledge(image, [x0, y0], [x1, y1], thick, colors, { ink = INK, lig
 }
 
 /** Plancher vu d'en haut, puis son chant : la terrasse a une épaisseur. */
-export function deck(image, x0, y0, x1, y1, drop = 7) {
+function deck(image, x0, y0, x1, y1, drop = 7) {
   cover(image, x0, y0, x1, y1, (x, y) => {
     const n = Math.floor((x - x0) / 7);
     const u = (x - x0) % 7;
@@ -98,7 +92,7 @@ export function deck(image, x0, y0, x1, y1, drop = 7) {
 }
 
 /** Marches : dessus clair, contremarche sombre. */
-export function stairs(image, cx, y, half, count = 3, colors = WOOD) {
+function stairs(image, cx, y, half, count = 3, colors = WOOD) {
   for (let i = 0; i < count; i++) {
     const top = y + i * 6;
     cover(image, cx - half, top, cx + half, top + 6, (x) => null);
@@ -125,7 +119,7 @@ export function square(image, x, y, w, h, colors = WOOD) {
   return image;
 }
 
-export function railing(image, x0, x1, y, { height = 15, every = 22 } = {}) {
+function railing(image, x0, x1, y, { height = 15, every = 22 } = {}) {
   const count = Math.max(1, Math.round((x1 - x0) / every));
   for (const dy of [height - 5, height - 11])
     cover(image, x0, y - dy - 1, x1, y - dy + 4, (x, py) => {
@@ -164,7 +158,7 @@ export function barrel(image, cx, y, { rx = 8, h = 18, fill = null } = {}) {
 }
 
 /** Aile dont le faîtage vient vers nous : deux pans, l'un au soleil, l'autre à l'ombre. */
-export function wingRoof(image, { cx, half, apex, eave, back, reach, colors, seed = 3 }) {
+function wingRoof(image, { cx, half, apex, eave, back, reach, colors, seed = 3 }) {
   const slope = (eave - apex) / half;
   const front = (x) => apex + Math.abs(x + 0.5 - cx) * slope;
   const left = [

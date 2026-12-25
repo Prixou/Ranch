@@ -5,7 +5,7 @@ import { shade } from './build.mjs';
 import { ledge, plane, square } from './lodge.mjs';
 import { layer, ROCKS, pile, rock } from './objects.mjs';
 
-export const PALM = ramp('#123a3c #1c5c42 #2b7f42 #45a345 #72c24d #a8da5e #dcf28c');
+const PALM = ramp('#123a3c #1c5c42 #2b7f42 #45a345 #72c24d #a8da5e #dcf28c');
 export const PALM_SNOW = ramp('#24466a #3d6e86 #6f9fb8 #a9cbe0 #d5e7f3 #f1f8fd #ffffff');
 const TRUNK = ramp('#3b2229 #6a4132 #93633f #b98a55 #d6ad72 #efd29b');
 const NUT = ramp('#2c1720 #56302a #7d4a32 #a56a3f #c99257');
@@ -596,6 +596,8 @@ export function bucket(tint = TINTS.blue, { snow = false } = {}) {
   return image;
 }
 
+/** Rochers autour de la mare : place, taille et hauteur. */
+export const TIDE_ROCKS = [[10, 22, 8, 5, 4], [22, 11, 8, 5, 5], [62, 12, 9, 5.4, 5], [72, 26, 7, 4.6, 4], [64, 41, 9, 5.6, 6], [40, 46, 8, 4.4, 3], [16, 39, 9, 5.4, 5]];
 export function tidePool({ rocksOnly = false } = {}) {
   const image = new Raster(80, 52);
   if (!rocksOnly)
@@ -622,15 +624,7 @@ export function tidePool({ rocksOnly = false } = {}) {
       [32, 30],
     ])
       pixels(image, x, y, ['..aaaa..', 'aa....aa'], { a: '#d9f4f7' });
-  for (const [x, y, rx, ry, t] of [
-    [10, 22, 8, 5, 4],
-    [22, 11, 8, 5, 5],
-    [62, 12, 9, 5.4, 5],
-    [72, 26, 7, 4.6, 4],
-    [64, 41, 9, 5.6, 6],
-    [40, 46, 8, 4.4, 3],
-    [16, 39, 9, 5.4, 5],
-  ])
+  for (const [x, y, rx, ry, t] of TIDE_ROCKS)
     rock(image, [x, y, rx, ry, t], ROCKS, x);
   star(image, 47, 33, 5, TINTS.coral);
   return image;

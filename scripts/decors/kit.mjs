@@ -26,23 +26,40 @@ function pngChunk(type, data) {
 }
 
 function encodePng({ width, height, data }) {
+  const pixels = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  const colorAt = (i) => pixels.getUint32(i * 4);
+  // Une palette de 256 couleurs au plus suffit à presque tous nos dessins ; les transparentes d'abord, seules à occuper le bloc tRNS.
+  const colors = [...new Set(Array.from({ length: width * height }, (_, i) => colorAt(i)))].sort((a, b) => (a & 255) - (b & 255) || a - b);
+  const hasPalette = colors.length <= 256;
+  const bits = !hasPalette || colors.length > 16 ? 8 : colors.length > 4 ? 4 : colors.length > 2 ? 2 : 1;
+  const rank = new Map(colors.map((color, k) => [color, k]));
+
   const header = Buffer.alloc(13);
   header.writeUInt32BE(width, 0);
   header.writeUInt32BE(height, 4);
-  header[8] = 8; // bits par canal
-  header[9] = 6; // couleur + transparence (RGBA)
+  header[8] = bits;
+  header[9] = hasPalette ? 3 : 6; // palette, ou couleur + transparence (RGBA)
 
   // Chaque ligne est précédée d'un octet de filtre (0 = aucun).
-  const stride = width * 4;
+  const stride = hasPalette ? Math.ceil((width * bits) / 8) : width * 4;
   const raw = Buffer.alloc((stride + 1) * height);
-  for (let y = 0; y < height; y++) {
-    Buffer.from(data.buffer, data.byteOffset + y * stride, stride).copy(raw, y * (stride + 1) + 1);
-  }
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const [color, row] = [colorAt(y * width + x), y * (stride + 1) + 1];
+      if (hasPalette) raw[row + ((x * bits) >> 3)] |= rank.get(color) << (8 - bits - ((x * bits) & 7));
+      else raw.writeUInt32BE(color, row + x * 4);
+    }
 
+  const chunks = [pngChunk('IHDR', header)];
+  if (hasPalette) {
+    chunks.push(pngChunk('PLTE', Buffer.from(colors.flatMap((color) => [color >>> 24, (color >>> 16) & 255, (color >>> 8) & 255]))));
+    const alphas = colors.map((color) => color & 255).filter((alpha) => alpha < 255);
+    if (alphas.length) chunks.push(pngChunk('tRNS', Buffer.from(alphas)));
+  }
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    pngChunk('IHDR', header),
-    pngChunk('IDAT', zlib.deflateSync(raw, { level: 9 })),
+    ...chunks,
+    pngChunk('IDAT', zlib.deflateSync(raw, { level: 9, memLevel: 9 })),
     pngChunk('IEND', Buffer.alloc(0)),
   ]);
 }

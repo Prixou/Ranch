@@ -18,6 +18,8 @@
 
   /* Un « pixel » d'interface : bordures, crans et reliefs en sont des multiples. */
   --px: 3px;
+  /* Bord de bois à angles crantés, à mettre dans un box-shadow. */
+  --wood-frame: 0 calc(var(--px) * -1) 0 0 var(--wood-dark), 0 var(--px) 0 0 var(--wood-dark), calc(var(--px) * -1) 0 0 0 var(--wood-dark), var(--px) 0 0 0 var(--wood-dark);
   --gap: 16px;
 
   /* Police pixel : nette uniquement aux multiples de 10 px. */

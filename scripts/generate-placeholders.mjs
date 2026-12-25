@@ -934,22 +934,22 @@ const EMOTES = atlas(['heart', 'zzz', 'music', 'surprise'], `
 .......RR....... .VVVVVVV........ ................ .......OO.......
 `);
 
-const OBJETS = atlas(['berry', 'bell', 'hand', 'camera', 'flower'], `
-................ ................ ................ ................ ................
-......GG..G..... ...rrr.....rrr.. ........hhh..... ................ .....rrr........
-...GG.gGGgG.GG.. ..rpprRrprRrrpr. ....hhh.hss.hhh. .....cccccC..... ....rprrr..ccc..
-...GggggggggG... ..rrrRRrrRRrrrR. ....hssShssShsS. .rr..ctuutC.yyy. ....rryrR.cwccc.
-..rpGggGGgGrpr.. ...RR.YyyyO.RR.. ....hssShssShsS. .cccccccccccccC. ....rrrrR.ccycC.
-.rwprRrwprRrwpr. .....YYyyyyo.... ....hssShssShsS. .cwcccTTTTccccC. .....RRR..ccccC.
-.rprrDrprrDrprR. ....YwYyyyyyo... ....hssShssShsS. .ccccTtuutTcccC. ......G....CCC..
-.RrrRrrrRrrrrRR. ....YwYyyyyyo... .hh.hssShssShsS. .rrrTuwwuttTrrR. .vvv..G.....G...
-..RrwprRrwprRr.. ....YwYyyyyyo... .hsshsssssssssS. .rrrTuwwuttTrrR. .lvvV.Gg....G.g.
-..rDrprrDrprrD.. ....YwYyyyyyo... .hssssrrsrrssSS. .rrrTuuutttTrrR. .vyvV.Gg.g.GG.g.
-..RrrrRrrrrRRR.. ...YYYyyyyyyoo.. .ShsssprrrrssSS. .rrrTtttttTTrrR. ..VV..Gg.g.G.gg.
-...RrwprRrwpR... ..YYYyyyyyyyyoo. ..SssssrrrssssS. .ccccTtttTTcccC. ...G..GG.ggG.g..
-...DRrprrRrrD... ..OoooooooooooO. ...SssssrssssS.. .cccccTTTTccccC. .g.GG.gG.gGGgG..
-....DRrrRRRD.... .......oyO...... ....SssssssssS.. .CCCCCCCCCCCCCC. .gg.GGgGggGgG...
-.....DDRRDD..... ........O....... .....uuuuuuuut.. ................ ..gGgGgGgGgGg...
+const OBJETS = atlas(['berry', 'bell', 'camera'], `
+................ ................ ................
+......GG..G..... ...rrr.....rrr.. ................
+...GG.gGGgG.GG.. ..rpprRrprRrrpr. .....cccccC.....
+...GggggggggG... ..rrrRRrrRRrrrR. .rr..ctuutC.yyy.
+..rpGggGGgGrpr.. ...RR.YyyyO.RR.. .cccccccccccccC.
+.rwprRrwprRrwpr. .....YYyyyyo.... .cwcccTTTTccccC.
+.rprrDrprrDrprR. ....YwYyyyyyo... .ccccTtuutTcccC.
+.RrrRrrrRrrrrRR. ....YwYyyyyyo... .rrrTuwwuttTrrR.
+..RrwprRrwprRr.. ....YwYyyyyyo... .rrrTuwwuttTrrR.
+..rDrprrDrprrD.. ....YwYyyyyyo... .rrrTuuutttTrrR.
+..RrrrRrrrrRRR.. ...YYYyyyyyyoo.. .rrrTtttttTTrrR.
+...RrwprRrwpR... ..YYYyyyyyyyyoo. .ccccTtttTTcccC.
+...DRrprrRrrD... ..OoooooooooooO. .cccccTTTTccccC.
+....DRrrRRRD.... .......oyO...... .CCCCCCCCCCCCCC.
+.....DDRRDD..... ........O....... ................
 `);
 
 const drawn = (rows) => contour(stamp(new Raster(16, 16), 0, 0, rows, TEINTES));

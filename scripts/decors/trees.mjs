@@ -2,6 +2,48 @@
 import { Raster, clamp, lerp, random, sheet, valueNoise } from './kit.mjs';
 import { BARK, LEAF, outline, pixels } from './art.mjs';
 
+// Les formes, partagées avec leurs ombres (shadows.mjs).
+/** Bouquets de feuilles du chêne et de l'érable : milieu, largeur et hauteur. */
+export const OAK = [
+  [46, 20, 15, 12],
+  [29, 25, 14, 12],
+  [63, 25, 14, 12],
+  [46, 34, 17, 13],
+  [17, 39, 12, 11],
+  [75, 39, 12, 11],
+  [31, 45, 14, 12],
+  [61, 45, 14, 12],
+  [46, 50, 14, 11],
+  [14, 53, 10, 9],
+  [78, 53, 10, 9],
+  [27, 61, 12, 9],
+  [65, 61, 12, 9],
+  [46, 65, 13, 9],
+];
+export const MAPLE = [
+  [46, 16, 12, 11],
+  [34, 27, 13, 11],
+  [58, 27, 13, 11],
+  [46, 35, 14, 11],
+  [24, 41, 12, 10],
+  [68, 41, 12, 10],
+  [39, 48, 13, 11],
+  [56, 49, 13, 11],
+  [15, 56, 11, 9],
+  [77, 56, 11, 9],
+  [30, 60, 13, 10],
+  [62, 60, 13, 10],
+  [46, 64, 14, 10],
+  [19, 70, 11, 8],
+  [73, 70, 11, 8],
+  [35, 74, 12, 8],
+  [57, 74, 12, 8],
+];
+/** Jupes du sapin : bas, demi-largeur et hauteur. */
+export const SKIRTS = [[94, 36, 25], [79, 32, 24], [64, 27, 22], [50, 22, 20], [37, 17, 17], [26, 11.5, 14], [17, 6.5, 11]];
+/** Étages du grand arbre : hauteur, demi-largeur et nombre de bouquets. */
+export const BRANCHES = [[24, 34, 3], [40, 62, 5], [58, 86, 6], [76, 104, 7], [94, 114, 8], [112, 110, 7], [128, 92, 6], [140, 60, 4]];
+
 const LEAVES = [
   ['..hh..', '.hbbb.', 'hbbbbd', '.bbbd.', '..dd..'],
   ['.hhh.', 'hbbbb', 'bbbbd', '.ddd.'],
@@ -9,7 +51,7 @@ const LEAVES = [
   ['.hh..', 'hbbb.', 'bbbbd', '.bdd.'],
 ];
 /** Feuillage : des bouquets ronds ; chacun a son dessus clair, son dessous sombre, et fait de l'ombre à celui d'en dessous. */
-export function crown(image, puffs, colors, seed, { gap = 3.6, top = null, under = 0.5, gain = 1 } = {}) {
+function crown(image, puffs, colors, seed, { gap = 3.6, top = null, under = 0.5, gain = 1 } = {}) {
   const next = random(seed);
   const [x0, x1] = [Math.min(...puffs.map((c) => c[0] - c[2])), Math.max(...puffs.map((c) => c[0] + c[2]))];
   const [y0, y1] = [Math.min(...puffs.map((c) => c[1] - c[3])), Math.max(...puffs.map((c) => c[1] + c[3]))];
@@ -57,7 +99,7 @@ export function crown(image, puffs, colors, seed, { gap = 3.6, top = null, under
 }
 
 /** Tronc court, racines en éventail autour du pied. */
-export function bole(image, cx, top, base, width, seed = 5) {
+function bole(image, cx, top, base, width, seed = 5) {
   const next = random(seed);
   const grain = Array.from({ length: 80 }, () => next());
   const roots = [
@@ -118,22 +160,7 @@ export function oak(colors, { seed = 3, extra = null, top = null } = {}) {
   bole(image, 46, 66, 105, 15, seed);
   crown(
     image,
-    [
-      [46, 20, 15, 12],
-      [29, 25, 14, 12],
-      [63, 25, 14, 12],
-      [46, 34, 17, 13],
-      [17, 39, 12, 11],
-      [75, 39, 12, 11],
-      [31, 45, 14, 12],
-      [61, 45, 14, 12],
-      [46, 50, 14, 11],
-      [14, 53, 10, 9],
-      [78, 53, 10, 9],
-      [27, 61, 12, 9],
-      [65, 61, 12, 9],
-      [46, 65, 13, 9],
-    ],
+    OAK,
     colors,
     seed,
     { top },
@@ -148,25 +175,7 @@ export function maple(colors, { seed = 8, extra = null, top = null } = {}) {
   bole(image, 46, 74, 115, 14, seed);
   crown(
     image,
-    [
-      [46, 16, 12, 11],
-      [34, 27, 13, 11],
-      [58, 27, 13, 11],
-      [46, 35, 14, 11],
-      [24, 41, 12, 10],
-      [68, 41, 12, 10],
-      [39, 48, 13, 11],
-      [56, 49, 13, 11],
-      [15, 56, 11, 9],
-      [77, 56, 11, 9],
-      [30, 60, 13, 10],
-      [62, 60, 13, 10],
-      [46, 64, 14, 10],
-      [19, 70, 11, 8],
-      [73, 70, 11, 8],
-      [35, 74, 12, 8],
-      [57, 74, 12, 8],
-    ],
+    MAPLE,
     colors,
     seed,
     { top },
@@ -180,16 +189,7 @@ export function pine(colors, { seed = 4, snow = false } = {}) {
   const image = new Raster(80, 124);
   const next = random(seed);
   bole(image, 40, 92, 118, 12, seed);
-  const skirts = [
-    [94, 36, 25],
-    [79, 32, 24],
-    [64, 27, 22],
-    [50, 22, 20],
-    [37, 17, 17],
-    [26, 11.5, 14],
-    [17, 6.5, 11],
-  ];
-  skirts.forEach(([base, half, height], rank) => {
+  SKIRTS.forEach(([base, half, height], rank) => {
     const arms = Math.round(half / 2.1);
     const bottomAt = (u) => {
       const a = Math.abs(((((u + 1) / 2) * arms) % 1) - 0.5) * 2;
@@ -287,16 +287,7 @@ export function greatTree(colors, vine = LEAF.summer, { snow = false } = {}) {
   hang(cx - 62, 128, 66, 3);
   hang(cx + 60, 128, 60, -3);
   const puffs = [];
-  for (const [y, half, count] of [
-    [24, 34, 3],
-    [40, 62, 5],
-    [58, 86, 6],
-    [76, 104, 7],
-    [94, 114, 8],
-    [112, 110, 7],
-    [128, 92, 6],
-    [140, 60, 4],
-  ])
+  for (const [y, half, count] of BRANCHES)
     for (let i = 0; i < count; i++)
       puffs.push([cx + lerp(-half, half, count === 1 ? 0.5 : i / (count - 1)) + (next() - 0.5) * 8, y + (next() - 0.5) * 7, 19 + next() * 5, 15 + next() * 4]);
   crown(image, puffs, colors, 17, { gap: 3.8, under: 0.7 });
