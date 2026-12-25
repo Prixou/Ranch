@@ -10,7 +10,7 @@ Le joueur est un humain que l'on ne voit jamais : tout se joue à la main, à la
 | --- | --- | --- |
 | 1 | Forêt, trois mini-jeux, adoptions, jauges, dons, réputation, lettres, PC, ranch de 8 à 32 places | **faite** |
 | 2 | Niveaux 2 et 3 : forêt 2, plage, balle, trésor, liane | **faite** (les 16 places restent de côté) |
-| 3 | Niveau 4 : fête foraine, plage 2, danse | à venir |
+| 3 | Niveau 4 : fête foraine (faite), plage 2, danse | en cours |
 | 4 | Niveaux 5 et 6 : montagne, grotte, forêt 3, plage 3 | à venir |
 | 5 | Niveaux 7 et 8 : neige, volcan, concours de beauté | à venir |
 | 6 | Niveaux 9 et 10 : Pokéathlon, derniers lieux, quêtes légendaires | à venir |
@@ -120,18 +120,18 @@ Elle se voit partout : l'écriteau sous le nom du ranch montre le niveau et les 
 
 ## Les dix niveaux
 
-**Pour l'instant, seules la forêt 2 (avec la liane), la balle, la plage, la pelle et la maison dépendent du niveau** ; le reste sera ouvert ligne par ligne. Règle : **au moins un nouveau lieu, ou un lieu qui grandit, à chaque niveau**. « ✔ » : déjà programmé, à rouvrir.
+**Pour l'instant, seules la forêt 2 (avec la liane), la balle, la plage, la pelle, la maison et la fête foraine (trois niveaux) dépendent du niveau** ; le reste sera ouvert ligne par ligne. Règle : **au moins un nouveau lieu, ou un lieu qui grandit, à chaque niveau**. « ✔ » : déjà programmé, à rouvrir.
 
 | Niveau | Points | Lieux | Nouveautés | Mini-jeux |
 | --- | --- | --- | --- | --- |
 | 1 | 0 | **Forêt 1** | Auberge, 8 places | Poursuite, cache-cache, baie perchée (faits) |
 | 2 | 10 | **Forêt 2** (faite) | Balle au ranch, un petit coup de pouce aux trois jauges (faite) | Liane, Balle (faites) |
 | 3 | 40 | **Plage 1** (faite) | **Maison et PC** (3 000 pièces, faits), 16 places ✔ (1 500) | Trésor (fait) |
-| 4 | 110 | **Fête foraine**, plage 2 | Décorations et arbres ✔, tickets, premier Charme Chroma possible | Danse, Anneaux, stands |
+| 4 | 110 | **Fête foraine 1** (faite), plage 2 | Décorations et arbres ✔ | Six stands (faits), Danse, Anneaux |
 | 5 | 250 | **Montagne 1**, forêt 3 | Œufs dans la maison, liens et cloche ✔ | Bras de fer |
-| 6 | 480 | **Grotte 1**, plage 3 | 24 places ✔ (6 000), cadeaux ✔, visites surprises (encens) | Approche |
+| 6 | 480 | **Grotte 1**, plage 3, **fête foraine 2** (faite) | 24 places ✔ (6 000), cadeaux ✔, visites surprises (encens) | Trois stands de plus (faits), Approche |
 | 7 | 820 | **Neige 1**, montagne 2 | Nourritures spéciales | Coup de main, Casse-rochers |
-| 8 | 1 270 | **Volcan 1**, grotte 2 | **Concours de beauté** | Mémoire, Casse-briques |
+| 8 | 1 270 | **Volcan 1**, grotte 2, **fête foraine 3** (faite) | **Concours de beauté** | Deux stands de plus (faits), Mémoire, Casse-briques |
 | 9 | 1 830 | Neige 2, volcan 2, montagne 3 | **Pokéathlon**, 32 places ✔ (15 000) | Glissade, Ring |
 | 10 | 2 500 | Grotte 3, neige 3, volcan 3 | **Quêtes légendaires**, Charme Chroma de la réputation ✔ | Une épreuve par légendaire |
 
@@ -155,6 +155,9 @@ Les raretés ne changent pas (80 / 17 / 3) : plus de monde fait simplement crois
 | Grotte | L'entrée | Le lac souterrain | La salle des cristaux |
 | Neige | La sapinière | La piste | Le lac gelé |
 | Volcan | Les pentes de cendre | Les sources chaudes | Le cratère |
+| Fête foraine (niveaux 4, 6 et 8) | La grande roue et le manège : 6 stands (fait) | L'allée des machines : 9 stands (fait) | L'allée des champions : 11 stands (fait) |
+
+À la fête, on ne se lie d'amitié avec personne : les Pokémon que l'on y croise sont des promeneurs.
 
 ### Les mini-jeux
 
@@ -239,7 +242,17 @@ Médailles : 2, 4 et 6 trésors. Réglé avec un joueur simulé : au hasard rien
 
 **Envies** : au ranch, un pensionnaire à la fois porte un point d'exclamation, « X veut faire de la liane ! ». Seules les attractions débloquées comptent, et toute nouvelle attraction s'y ajoute d'elle-même. Une envie toutes les 1 à 2 minutes et demie, qui passe au bout de 5 ; y répondre double le bonheur gagné. Réglages : `src/world/wishes.ts`.
 
-**Stands de la fête foraine** : tir aux ballons (Rayquaza's Balloon Panic, Rotom's Spooky Shoot-'em-Up), grand gâteau (Cake Contraption, PokéPark 2), piste de danse (Dance Inferno, PokéPark 2). Les tickets s'achètent en pièces : l'argent aura enfin un usage après la maison. **Pokéathlon** : haies et course de relais (Absol's Hurdle Bounce, Bulbasaur's Daring Dash).
+**Stands de la fête foraine** (faits, `src/minigames/fair/`). Entrée libre, aucun lot pour l'instant : une partie rend l'ami qui joue plus heureux, comme la liane, et garde le record.
+
+| Fête | Stands |
+| --- | --- |
+| 1 | Quel est ce Pokémon ?, Tape-Taupiqueur, chamboule-tout, tir aux ballons, les trois gobelets, basket |
+| 2 | Machine à pinces, machine à pièces, autos tamponneuses |
+| 3 | Cloche de force, flipper |
+
+Le stand de chaque jeu dépend d'une ligne de `biome_fair.json` (`attractions`, `level`). Lots, tickets et Charme Chroma : à décider plus tard. Non retenus : feu d'artifice, marchand de glaces, grand gâteau, piste de danse, funambule, attrape-pompon.
+
+**Pokéathlon** : haies et course de relais (Absol's Hurdle Bounce, Bulbasaur's Daring Dash).
 
 Ces attractions servent d'inspiration pour le principe ; les règles, les images et les niveaux sont les nôtres.
 
@@ -247,6 +260,6 @@ Ces attractions servent d'inspiration pour le principe ; les règles, les images
 
 - **Graphismes** : portraits, biomes et animations de mini-jeux seront embellis au fil des versions. Tout est en fichiers PNG, remplaçables sans toucher au code ; la taille d'un biome se règle dans son fichier.
 - **Maison** (achat et PC : **faits**) : la collection personnelle du joueur, avec les 1025 espèces pour but. 6 pensionnaires, puis 9 et 12. Les œufs y sont réservés. **Le PC se débloque avec elle** : avant, un ranch plein (8 places) n'accueille plus personne, il faut d'abord confier un Pokémon. Ceux qui étaient déjà au PC restent visibles et peuvent en sortir.
-- **Fête foraine** : des tickets, des objets à prix fixe, jamais de tirage au sort ni d'argent réel. Un encens y fait venir des visiteurs au ranch.
+- **Fête foraine** (lots remis à plus tard) : des tickets, des objets à prix fixe, jamais de tirage au sort ni d'argent réel. Un encens y fait venir des visiteurs au ranch.
 - **Pokéathlon** : équipes de trois, trois épreuves, sur la Vitesse, la Puissance, la Technique, l'Endurance et le Saut. Ces qualités sont déjà enregistrées pour chaque Pokémon.
 - **Concours de beauté** : Sang-froid, Beauté, Grâce, Intelligence, Robustesse ; trois manches, quatre rangs, des rubans.

@@ -27,7 +27,7 @@ export class OutingBar {
     game.events.on('sceneChanged', () => {
       this.element.hidden = game.outing === null;
       const { attractions = [], species = [], name = '' } = game.outing?.biome ?? {};
-      this.attractions.replaceChildren(...(attractions.length > FEW ? [button('Les stands', () => this.chooseStand())] : attractions.map(({ game: id }) => button(MINIGAME_INFO[id].title, () => this.goTo(id)))));
+      this.attractions.replaceChildren(...(attractions.length > FEW ? [button('Stands', () => this.chooseStand())] : attractions.map(({ game: id }) => button(MINIGAME_INFO[id].title, () => this.goTo(id)))));
       if (game.outing) game.toast(species.length > 0 ? `${name} : touchez un Pokémon pour jouer avec lui.` : `${name} : touchez un stand pour y jouer.`);
     });
   }

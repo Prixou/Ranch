@@ -193,7 +193,7 @@ export class CupShuffle extends Stand {
       if (shine > -0.2) stage.speck(shine > 0.6 ? '#fff6cd' : '#8496d8', width * (0.16 + x * 0.68), TOP + 26 + y * (table - TOP - 60), shine > 0.6 ? 3 : 2);
     }
     const isGlad = this.phase === 'showing';
-    this.creature(this.host, width / 2, table + 12, { scale: table - TOP > 110 ? 4 : 3, state: isGlad && this.picked !== this.berry ? 'happy' : 'idle', facing: this.phase === 'mixing' ? [1, 0, 7][Math.floor(this.age * 9) % 3]! : 0 });
+    this.creature(this.host, width / 2, table + 12, { scale: table - TOP > 110 ? 4 : 3, z: isGlad && this.picked !== this.berry ? Math.abs(Math.sin(time * 8)) * 12 : 0, facing: this.phase === 'mixing' ? [1, 0, 7][Math.floor(this.age * 9) % 3]! : 0 });
     stage.fill('#6f4bab', { x: 0, y: table + 3, width, height: 24 });
     stage.fill('#8a64c8', { x: 0, y: table, width, height: 3 });
     const order = this.places.map((_, cup) => cup).sort((a, b) => this.cupAt(a).y - this.cupAt(b).y);

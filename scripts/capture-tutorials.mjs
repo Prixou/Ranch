@@ -1,6 +1,6 @@
 /**
  * Prend les images du tutoriel des mini-jeux, une par page, pendant une vraie partie jouée toute seule :
- *   npm run dev -- --port 4310   puis   node scripts/capture-tutorials.mjs [hide|race|berries|ball|treasure|surf|fishing|vine]
+ *   npm run dev -- --port 4310   puis   node scripts/capture-tutorials.mjs [un jeu : hide, race, guess…]
  * À relancer quand un mini-jeu change d'allure, ou quand ses pages changent (`rules`, dans src/minigames/minigame.ts). Demande Playwright et ffmpeg.
  * Là où GitHub est bloqué : RANCH_PACKS=dossier des paquets de scripts/pack-sprites.py, et `--mode page` pour Vite.
  */
@@ -26,7 +26,10 @@ const GAMES = {
   surf: { code: 'surf/SurfRide', wild: 'pokemon_0393', character: 'fast', biome: 'beach', reputation: 40, seed: 5 },
   treasure: { code: 'treasure/TreasureHunt', wild: 'pokemon_0054', character: 'curious', biome: 'beach', reputation: 40, seed: 6, extra: 8 },
   fishing: { code: 'fishing/Fishing', wild: 'pokemon_0054', character: 'greedy', biome: 'beach', reputation: 40, seed: 21 },
+  ...Object.fromEntries(Object.entries({ guess: ['GuessWho', 12], claw: ['PlushClaw', 3], whack: ['WhackMole', 5], bumper: ['BumperCars', 8], cans: ['CanKnock', 2], balloons: ['BalloonPop', 7], striker: ['HighStriker', 1], cups: ['CupShuffle', 4], pinball: ['PinballTable', 9], pusher: ['CoinPusher', 6], hoops: ['HoopShots', 3] }).map(([id, [name, seed]]) => [id, { code: `fair/${id}/${name}`, biome: 'fair', reputation: 1270, seed, isWide: true }])),
 };
+/** Un stand de la fête a besoin de place : on le voit de plus loin, en 800 × 720 lui aussi. */
+const STAND = { width: 268, height: 270, zoom: 3 };
 /** L'ami du ranch, pour la poursuite et la liane. */
 const FRIEND = 'pokemon_0025';
 
@@ -62,16 +65,18 @@ async function prepare({ id, code, character, biome, reputation, at, seed, frien
   ranch.centre.reputation = reputation;
   ranch.explore(ranch.content.biomes.find((other) => other.id === biome));
   const { outing } = ranch;
-  const [{ creature }, ...others] = outing.wild;
+  const [first, ...others] = outing.wild;
   for (const other of others) outing.leave(other.creature.uid);
-  Object.assign(creature, { character, variant: false });
-  Object.assign(outing.world.findActor(creature.uid), at);
+  if (first) {
+    Object.assign(first.creature, { character, variant: false });
+    Object.assign(outing.world.findActor(first.creature.uid), at);
+  }
   if (code) {
     const { Stage } = await import('/src/minigames/stage.ts');
     Stage.prototype.fit = function () {
       this.resize(innerWidth * devicePixelRatio, innerHeight * devicePixelRatio, zoom);
     };
-    const [file, name] = code.split('/');
+    const [, file, name] = code.match(/(.+)\/(.+)/);
     const { prototype } = (await import(`/src/minigames/${file}.ts`))[name];
     const { update } = prototype;
     prototype.update = function (dt) {
@@ -79,8 +84,8 @@ async function prepare({ id, code, character, biome, reputation, at, seed, frien
       return update.call(this, dt);
     };
   }
-  if (id === 'vine') ranch.events.emit('attractionChosen', { game: id, friendUid: ranch.roster.all[0].uid });
-  else ranch.events.emit('wildApproached', { uid: creature.uid });
+  if (id === 'vine' || !first) ranch.events.emit('attractionChosen', { game: id, friendUid: ranch.roster.all[0].uid });
+  else ranch.events.emit('wildApproached', { uid: first.creature.uid });
 }
 
 /** Dans la page : la petite main du jeu, par-dessus tout, cerclée quand elle appuie ; des flèches là où l'on glisse, et une croix sur ce que l'on évite. */
@@ -381,6 +386,236 @@ function play({ id, width, height, zoom }) {
         ];
       };
     },
+
+    guess() {
+      const { riddle } = game;
+      const at = (name) => {
+        const { x, y } = game.signAt(riddle.names.indexOf(name));
+        return { x: x + 80, y: y + 22, isPressed: true };
+      };
+      const friend = { x: game.friendAt.x + game.friendAt.width / 2, y: game.friendAt.y + 26 };
+      if (riddle && game.chosen === null) {
+        riddle.way = ['shadow', 'shadow', 'lamp'][game.asked] ?? 'shadow';
+        if (game.asked === 3 && game.age > 0.5 && game.removed.size === 0) game.press(friend);
+        else if (game.age > (game.asked === 2 ? 2.4 : 1.5)) game.press(at(riddle.species.name));
+      }
+      return () => {
+        const isAsking = game.riddle && game.chosen === null;
+        return [
+          game.asked === 1 && game.chosen !== null && game.age > 0.3,
+          isAsking && game.asked === 0 && game.age > 1 && at(game.riddle.species.name),
+          isAsking && game.asked === 2 && game.age > 1.1,
+          game.removed.size > 0 && game.chosen === null && { ...friend, isPressed: true },
+        ];
+      };
+    },
+
+    claw() {
+      const { glass, pile } = game;
+      if (!state.isSet) Object.assign(pile[2], { kind: 'trap' });
+      state.isSet = true;
+      const slot = [3, 4, 1, 3][state.turn ?? 0] ?? 0;
+      if (game.phase === 'aim') {
+        glide(game.placeOf(slot).x, glass.y + 110, 0.3);
+        game.move({ x: state.x, y: state.y });
+        if (state.wait <= 0 && state.time > 2 && Math.abs(game.target - game.placeOf(slot).x) < 1 && Math.abs(game.swing) < 0.03) {
+          game.release();
+          Object.assign(state, { turn: (state.turn ?? 0) + 1, wait: 1 });
+        }
+      }
+      // La deuxième glisse en route.
+      if (state.turn === 2 && game.phase === 'up' && game.held && game.slipsAt === Infinity) game.slipsAt = 0.2;
+      return () => {
+        const isAiming = game.phase === 'aim' && state.time > 1.6;
+        const trap = game.placeOf(2);
+        return [
+          game.phase === 'carry' && game.held && game.age > 0.2,
+          isAiming && Math.abs(game.speed) > 40 && { x: state.x, y: state.y, isPressed: true, arrows: [[state.x - 26, state.y, -1, 0], [state.x + 26, state.y, 1, 0]] },
+          game.fallen && game.fallen.y > glass.y + 60,
+          isAiming && state.turn > 1 && { arrows: [[width / 2 - 26, height - 72, 0, 1]] },
+          isAiming && pile[2].kind === 'trap' && { crosses: [[trap.x, trap.y - 44]] },
+        ];
+      };
+    },
+
+    whack() {
+      const spot = (mole) => ({ x: game.holeAt(mole.hole).x, y: game.holeAt(mole.hole).y - 18 });
+      const ready = game.moles.find(({ kind, leftAt, age }) => kind !== 'friend' && leftAt === null && age > 0.4);
+      if (ready && state.wait <= 0) {
+        Object.assign(state, spot(ready), { wait: ready.kind === 'trio' ? 0.4 : 0.24 });
+        game.press(spot(ready));
+      }
+      return () => {
+        const out = game.moles.filter(({ leftAt, age }) => leftAt === null && age > 0.2);
+        const guest = out.find(({ kind }) => kind === 'friend');
+        const hit = game.blow?.isHit && game.blow.age > 0.05 && game.blow.age < 0.15;
+        return [
+          out.length > 2 && hit,
+          game.combo > 0 && game.combo < 4 && hit && { x: state.x, y: state.y, isPressed: true },
+          hit && out.some(({ kind, hits }) => kind === 'trio' && hits === 1),
+          guest && !game.blow && { crosses: [[spot(guest).x, spot(guest).y - 32]] },
+          game.combo === 5 && hit,
+        ];
+      };
+    },
+
+    bumper() {
+      const { me, cars } = game;
+      const isWaiting = [0, 1, 2].every((page) => state.taken.includes(page)) && !state.taken.includes(3);
+      const near = cars.slice(1).filter(({ mercy }) => mercy <= 0).sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y));
+      const goal = game.bolt && !isWaiting ? game.bolt : (near[1] ?? me);
+      // Une fois à l'arrêt, les autres finissent par lui rentrer dedans.
+      if (isWaiting) cars.slice(1).forEach((car) => Object.assign(car, { goal: { x: me.x, y: me.y }, patience: 1 }));
+      glide(isWaiting ? me.x : goal.x, isWaiting ? me.y : goal.y, 0.35);
+      game.press({ x: state.x, y: state.y });
+      return () => [
+        game.time > 5 && game.shake > 0,
+        game.time > 2 && Math.hypot(me.vx, me.vy) > 90 && Math.hypot(state.x - me.x, state.y - me.y) > 50 && { x: state.x, y: state.y, isPressed: true },
+        game.shake > 0.05 && game.effects.shouts.length === 1 && game.effects.shouts[0].text.startsWith('Vlan'),
+        me.spin > 0.2 && me.spin < 0.5 && game.effects.shouts.length === 1,
+        game.turbo > 0 && game.turbo < 2.7 && Math.hypot(me.vx, me.vy) > 90,
+      ];
+    },
+
+    cans() {
+      const low = game.cans.filter(({ row, isFalling }) => row === 0 && !isFalling);
+      const can = low.find(({ kind }) => kind === 6) ?? low.sort((a, b) => Math.abs(a.column) - Math.abs(b.column))[0];
+      const { rest } = game;
+      if (can && game.isOn && !game.shot && game.fresh <= 0) {
+        if (!game.grip) {
+          Object.assign(state, { x: rest.x, y: rest.y, held: 0 });
+          game.press(rest);
+        }
+        const at = game.standing(can);
+        const reach = (rest.y - 48) / 74;
+        glide(rest.x - (at.x - rest.x) / (game.stage.width / 2 / 52), rest.y + (rest.y - at.y + 12) / reach, 0.35);
+        game.move({ x: state.x, y: state.y });
+        state.held += SECONDS;
+        if (state.held > 1) game.release();
+      }
+      return () => {
+        const isAiming = game.grip && state.held > 0.7;
+        return [
+          game.shot?.felled > 2 && game.shot.age > 0.5 && game.shot.age < 0.62,
+          isAiming && game.shelf === 0 && { x: state.x, y: state.y, isPressed: true, arrows: [[state.x + 24, state.y - 8, 0, 1]] },
+          isAiming && game.shelf === 1 && { x: state.x, y: state.y, isPressed: true },
+          game.fresh > 0.2 && game.fresh < 0.55 && game.strikes > 0,
+          game.shelf >= 2 && game.shot?.felled > 3 && game.shot.age > 0.5 && game.shot.age < 0.66,
+        ];
+      };
+    },
+
+    balloons() {
+      const lots = game.balloons.filter(({ kind, y }) => kind >= 0 && kind < 5 && y > 50 && y < height - 40).map((one) => ({ one, count: game.balloons.filter((other) => other.kind === one.kind && Math.hypot(other.x - one.x, other.y - one.y) < 36).length })).sort((a, b) => b.count - a.count);
+      if (lots[0]?.count > 2 && state.wait <= 0) {
+        Object.assign(state, { x: lots[0].one.x, y: lots[0].one.y, wait: 1 });
+        game.press({ x: state.x, y: state.y });
+      }
+      return () => {
+        const seen = (test) => game.balloons.find(({ kind, x, y }) => test(kind) && y > 80 && y < height - 90 && x > 30 && x < width - 30);
+        const [prize, trap] = [seen((kind) => kind > 4), seen((kind) => kind < 0)];
+        return [
+          game.time > 6 && game.balloons.length > 10 && !game.chain,
+          game.chain?.count > 1 && { x: state.x, y: state.y, isPressed: true },
+          prize && { arrows: [[prize.x, prize.y - 32, 0, 1]] },
+          trap && { crosses: [[trap.x, trap.y - 32]] },
+        ];
+      };
+    },
+
+    striker() {
+      game.friend.record.qualities.power = 5;
+      if (game.phase === 'gauge' && game.age > 1.2 && game.gauge > 0.975) game.press();
+      return () => [
+        game.rung > 0.8 && game.rung < 1.1,
+        game.phase === 'gauge' && game.gauge > 0.94 && { x: width - 60, y: height * 0.6, isPressed: true },
+        game.phase === 'rise' && game.mark > 0.5 && game.mark < 0.9,
+        game.phase === 'swing' && game.blow > 0,
+      ];
+    },
+
+    cups() {
+      const isWrong = game.round === 2 && game.lives === 3;
+      const cup = isWrong ? (game.berry + 1) % 3 : game.berry;
+      const at = game.cupAt(cup);
+      if (game.phase === 'asking') {
+        glide(at.x + 6, at.y - 18, 0.4);
+        if (game.age > 1.1) game.press({ x: at.x, y: at.y - 20 });
+      }
+      return () => [
+        game.phase === 'showing' && game.picked === game.berry && game.age > 0.35,
+        game.phase === 'hiding' && game.age > 0.3 && game.lift(game.berry) > 36,
+        game.phase === 'asking' && game.age > 0.9 && { x: state.x, y: state.y, isPressed: true },
+        game.phase === 'showing' && game.picked !== game.berry && game.age > 0.6,
+      ];
+    },
+
+    pinball() {
+      const { ball } = game;
+      const isDone = [0, 1, 2, 3].every((page) => state.taken.includes(page));
+      if (isDone) game.saver = 0;
+      const side = ball && ball.x < 107 ? 0 : 1;
+      const isNear = ball && ball.vy > 0 && ball.y > 322 && ball.y < 380;
+      if (isNear && !isDone && state.wait <= 0) {
+        Object.assign(state, { x: side ? width - 40 : 40, y: height - 60, wait: 0.35 });
+        game.press({ x: state.x, y: state.y });
+      } else if (state.wait <= 0.1) game.release();
+      return () => {
+        const now = game.ball;
+        return [
+          now && now.y > 150 && now.y < 200 && game.points > 3,
+          now && now.vy < -60 && now.y > 290 && now.y < 352 && (game.held.left || game.held.right) && { x: state.x, y: state.y, isPressed: true },
+          game.rollers.some(({ away }) => away > 2.05),
+          now && now.y < 150 && game.lit.filter(Boolean).length > 1,
+          isDone && (now ? now.y > 392 : game.wait > 0.5),
+        ];
+      };
+    },
+
+    pusher() {
+      const { table } = game;
+      const star = game.coins.find(({ kind }) => kind === 4);
+      if (state.wait <= 0 && game.isOn) {
+        Object.assign(state, { goal: (star?.x ?? middle) + Math.sin(game.dropped * 2) * 34, wait: 0.8 });
+        game.press({ x: state.goal, y: table.y + 40 });
+      }
+      if (state.goal) glide(state.goal, table.y + 46, 0.6);
+      return () => [
+        game.combo.count > 1 && game.combo.age < 0.15,
+        game.dropped > 1 && game.coins.some(({ drop }) => drop > 0.12) && Math.abs(state.x - state.goal) < 3 && { x: state.x, y: state.y, isPressed: true },
+        game.falling.some(({ age, y }) => age < 0.12 && y > table.y + table.height),
+        star && star.y > table.y + 60 && { arrows: [[star.x, star.y - 40, 0, 1]] },
+      ];
+    },
+
+    hoops() {
+      const { ball } = game;
+      if (game.isOn && game.wait <= 0 && !game.grip && state.wait <= 0) {
+        Object.assign(state, { x: ball.x, y: ball.y, held: 0 });
+        game.press({ ...ball });
+      } else if (game.grip) {
+        state.held += 1;
+        const hoop = game.hoopAt(game.time + 0.78);
+        const lean = (hoop.x - ball.x + (game.made === 0 ? 26 : 0)) / (ball.y - hoop.y);
+        Object.assign(state, { x: ball.x + lean * state.held * 24, y: ball.y - state.held * 24 });
+        game.move({ x: state.x, y: state.y });
+        if (state.held > 2) {
+          game.release();
+          state.wait = 0.75;
+        }
+      }
+      return () => {
+        const isIn = game.shots.some(({ age, result }) => result && result !== 'out' && age < 1);
+        const hoop = game.hoopAt(game.time);
+        return [
+          isIn && game.made === 1,
+          game.grip && state.held === 2 && { x: state.x, y: state.y, isPressed: true, arrows: [[state.x, state.y - 26, 0, -1]] },
+          isIn && game.made === 2 && game.shots.some(({ age, result }) => result === 'swish' && age < 1),
+          game.isOnFire && game.shots.some(({ age }) => age > 0.3 && age < 0.5),
+          game.made > 6 && Math.abs(hoop.x - middle) > 24 && { arrows: [[hoop.x - 44, hoop.y + 34, -1, 0], [hoop.x + 44, hoop.y + 34, 1, 0]] },
+        ];
+      };
+    },
   };
 
   state.time += SECONDS;
@@ -388,7 +623,9 @@ function play({ id, width, height, zoom }) {
   const moments = players[id]();
   for (let i = 0; i < 2; i++) window.step(SECONDS * 500);
   const pages = moments();
-  const page = pages.findIndex((moment, i) => moment && !state.taken.includes(i));
+  // À la fête, jamais pendant le « Partez ! ».
+  const isEarly = game.isOn !== undefined && game.time < 2.2;
+  const page = isEarly ? -1 : pages.findIndex((moment, i) => moment && !state.taken.includes(i));
   if (page >= 0) {
     state.taken.push(page);
     window.point(pages[page]);
@@ -398,16 +635,16 @@ function play({ id, width, height, zoom }) {
 
 const browser = await chromium.launch();
 await Promise.all((process.argv[2] ? [process.argv[2]] : Object.keys(GAMES)).map(async (id) => {
-  const { wild, extra = 0, ...game } = GAMES[id];
-  const size = { width: WIDTH + extra, height: BAR + HEIGHT };
-  const scale = ZOOM / DENSITY;
+  const { wild, extra = 0, isWide = false, ...game } = GAMES[id];
+  const { zoom, ...size } = isWide ? STAND : { zoom: ZOOM, width: WIDTH + extra, height: BAR + HEIGHT };
+  const scale = zoom / DENSITY;
   const page = await browser.newPage({ viewport: { width: size.width * scale, height: size.height * scale }, deviceScaleFactor: DENSITY });
   page.on('pageerror', (error) => console.log(id, error.message));
   await page.addInitScript(holdTime);
   if (process.env.RANCH_PACKS) await page.route('**/packs/*.json*', (route) => route.fulfill({ path: join(process.env.RANCH_PACKS, basename(new URL(route.request().url()).pathname)), contentType: 'application/json' }));
   await page.route('**/data/biome_*.json*', async (route) => {
     const json = await (await route.fetch()).json();
-    json.species = [{ id: wild, rarity: 'common' }];
+    if (wild) json.species = [{ id: wild, rarity: 'common' }];
     await route.fulfill({ json });
   });
   await page.goto(URL_PAGE);
@@ -415,7 +652,7 @@ await Promise.all((process.argv[2] ? [process.argv[2]] : Object.keys(GAMES)).map
   await page.getByText('Passer le tuto').click();
   await page.waitForTimeout(1200);
   await page.evaluate(addHand, size);
-  await page.evaluate(prepare, { id, friend: FRIEND, zoom: ZOOM, ...game });
+  await page.evaluate(prepare, { id, friend: FRIEND, zoom, ...game });
   await page.addStyleTag({ content: '.toasts, .play__bar, .zoom { display: none !important; } .play__shout { animation: none !important; }' });
   await page.getByRole('button', { name: 'Jouer', exact: true }).click();
   await page.waitForTimeout(800);
@@ -424,10 +661,10 @@ await Promise.all((process.argv[2] ? [process.argv[2]] : Object.keys(GAMES)).map
       console.log(id, `: il manque ${left} image(s)`);
       break;
     }
-    const shot = await page.evaluate(play, { id, zoom: ZOOM, ...size });
+    const shot = await page.evaluate(play, { id, zoom, ...size });
     left = shot.left;
     if (!shot.page) continue;
-    const input = await page.screenshot({ clip: { x: 0, y: BAR * scale, width: WIDTH * scale, height: HEIGHT * scale } });
+    const input = await page.screenshot({ clip: { x: 0, y: BAR * scale, width: (WIDTH * ZOOM) / DENSITY, height: (HEIGHT * ZOOM) / DENSITY } });
     const output = `public/assets/ui/tuto_${id}_${shot.page}.webp`;
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', 'pipe:0', '-c:v', 'libwebp', '-lossless', '1', '-quality', '100', '-compression_level', '6', output], { input });
     console.log(output);

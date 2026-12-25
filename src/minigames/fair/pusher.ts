@@ -223,7 +223,7 @@ export class CoinPusher extends Stand {
     this.combo = { count: this.combo.count + 1, age: 0 };
     const at = { x, y: y + 4 };
     const { count } = this.combo;
-    this.win(POINTS[kind]!, at, kind === STAR ? 'L’étoile !' : count >= 5 ? 'Avalanche !' : '');
+    this.win(POINTS[kind]!, at, kind === STAR ? 'L’étoile !' : count === 5 ? 'Avalanche !' : '');
     this.play('pickup', 1.2 + Math.min(8, count) * 0.08, 0.6);
     if (kind === STAR) {
       this.effects.burst(GOLD, at, 40, 200);

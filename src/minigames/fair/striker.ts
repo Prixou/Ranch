@@ -60,7 +60,7 @@ export class HighStriker extends Stand {
     if (!this.isOn || this.phase !== 'gauge') return;
     this.strength = this.gauge;
     const { power } = this.friend.record.qualities;
-    this.reach = clamp(this.strength ** 1.5 * (0.88 + power * 0.045), 0.06, 1);
+    this.reach = clamp(this.strength ** 1.5 * (0.95 + power * 0.03), 0.06, 1);
     this.enter('swing');
     this.play('pet', 0.8, 0.5);
   }
