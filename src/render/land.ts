@@ -40,7 +40,7 @@ const ROCK = ramp('#351f2c #553337 #78493d #9c6748 #bf8b59 #dcb27c');
 const BANK = ramp('#3a2230 #5d3a37 #85563f #aa764b #cb9a61 #e6c08a');
 const c = (hex: string): Rgb => ramp(hex)[0]!;
 /** À l'ombre, l'herbe tire vers le bleu, le sable vers le violet, et la neige pâlit à peine. */
-const [SHADE, SHADE_SAND, SHADE_SNOW] = ramp('#9896ba #b29cb2 #a4bce8') as [Rgb, Rgb, Rgb];
+const [SHADE, SHADE_SAND, SHADE_SNOW] = ramp('#9896ba #bba7bd #a4bce8') as [Rgb, Rgb, Rgb];
 
 const DAISY = { rows: ['.w.', 'wyw', '.w.'], colors: { w: c('#ffffff'), y: c('#f7c948') } };
 const PINK = { rows: ['.p.', 'pyp', '.p.'], colors: { p: c('#f59ac0'), y: c('#fff1b8') } };

@@ -63,6 +63,9 @@ interface Drawable {
   draw(): void;
 }
 
+/** Rayon de l'ombre d'une créature, d'après ce qu'on voit d'elle. */
+const shadowRadiusOf = ({ species }: World['actors'][number], { sheet }: ReturnType<typeof placeActor>): number => (sheet.isPmd ? Math.max(8, Math.round(sheet.visibleArea.width * 0.44)) : species.shadowRadius);
+
 /** Dessine le ranch dans son canvas. Aucune forme de décor ici : seulement des PNG, des ombres et des repères. */
 export class Renderer {
   readonly camera = new Camera();
@@ -169,7 +172,7 @@ export class Renderer {
     this.shade.draw(context, camera, world.decor, lerp(NIGHT_SHADE, 1, clamp((brightness - FULL_SUN) / (1 - FULL_SUN), 0, 1)));
     for (const { def, x, y, z } of [...world.foods, ...world.toys, ...world.nursery.eggs, ...world.gifts.parcels.filter(({ carrierUid }) => !carrierUid)]) shadows.draw(context, camera, x, y, def.shadowRadius * def.scale, z);
     for (const { actor, sprite } of placements) {
-      const shadowRadius = sprite.sheet.isPmd ? Math.max(8, Math.round(sprite.sheet.visibleArea.width * 0.44)) : actor.species.shadowRadius;
+      const shadowRadius = shadowRadiusOf(actor, sprite);
       if (actor.uid === view.selectedUid) shadows.drawRing(context, camera, actor.x, actor.y, shadowRadius + 5);
       if (sprite.sunk > 0) {
         // En mouvement, les ronds se succèdent plus vite.
@@ -177,13 +180,13 @@ export class Renderer {
         for (const delay of [0, 0.5]) shadows.drawRipple(context, camera, actor.x, actor.y + 1, shadowRadius, (world.time * pace + actor.phase + delay) % 1);
         continue;
       }
-      shadows.draw(context, camera, actor.x, actor.y, shadowRadius, actor.z + sprite.deformation.lift);
+      if (!actor.perch) shadows.draw(context, camera, actor.x, actor.y, shadowRadius, actor.z + sprite.deformation.lift);
     }
   }
 
   /** Tout ce qui se dresse sur le sol, trié du fond vers l'avant selon la position des pieds. */
   private sortedDrawables(placements: readonly { actor: World['actors'][number]; sprite: ReturnType<typeof placeActor> }[]): Drawable[] {
-    const { context, world, bank } = this;
+    const { context, camera, shadows, world, bank } = this;
     const drawables: Drawable[] = [];
 
     for (const decor of world.decor) {
@@ -223,7 +226,16 @@ export class Renderer {
       // Porté sur la tête, il passe juste devant sa créature.
       drawables.push({ depth: carrierUid ? y + 0.5 : y, draw: () => this.drawItem(sheet, box, world.time) });
     }
-    for (const { actor, sprite } of placements) drawables.push({ depth: actor.depth, draw: () => drawActor(context, actor, sprite, world.time) });
+    for (const { actor, sprite } of placements) {
+      drawables.push({
+        depth: actor.depth,
+        draw: () => {
+          // Perchée, son ombre tombe sur ce qui la porte.
+          if (actor.perch) shadows.draw(context, camera, actor.x, actor.y - actor.perch, shadowRadiusOf(actor, sprite) * 0.9, actor.z - actor.perch + sprite.deformation.lift);
+          drawActor(context, actor, sprite, world.time);
+        },
+      });
+    }
     return drawables.sort((a, b) => a.depth - b.depth);
   }
 
