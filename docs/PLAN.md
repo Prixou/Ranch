@@ -156,6 +156,23 @@ Les raretés ne changent pas (80 / 17 / 3) : plus de monde fait simplement crois
 
 ### Les mini-jeux
 
+#### Des jeux propres à chaque lieu (décidé, à programmer)
+
+Cette répartition remplace, au fur et à mesure, les tableaux de caractères et d'attractions plus bas. Chaque lieu a **au moins trois jeux d'amitié qu'on ne trouve que chez lui**, plus des **jeux annexes** partagés entre plusieurs lieux.
+
+| Lieu | Rapide, fort | Timide, curieux | Gourmand, inquiet | Annexes (proposition) |
+| --- | --- | --- | --- | --- |
+| Forêt | Poursuite (faite) | Cache-cache (fait) | Baie perchée (faite) | Balle, 1, 2, 3 soleil |
+| Plage | Surf | Trésor (fait) | Pêche | Balle, Danse |
+| Montagne | Casse-rochers | Escalade | Vol plané | 1, 2, 3 soleil, Mémoire |
+| Grotte | Wagonnet | Lampe | Écho des cristaux | 1, 2, 3 soleil, Danse |
+| Neige | Glissade | Bataille de boules de neige | Patinage | Balle, Mémoire |
+| Volcan | Bras de fer | Le sol est en lave | Casse-briques | Danse, Mémoire |
+
+Annexes : Joueur → Balle, Joyeux → Danse, Malin → Mémoire, Craintif → 1, 2, 3 soleil (l'ancienne « Approche »). Si le lieu n'a pas l'annexe d'un caractère, ce Pokémon propose l'un des trois jeux du lieu. Casse-rochers, Casse-briques et Glissade devenant des jeux d'amitié, leurs lieux auront une autre attraction, à trouver.
+
+Ordre : Surf et Pêche d'abord ; la plage ne perd les jeux de la forêt qu'une fois les deux prêts.
+
 Deux familles, comme dans PokéPark : ceux qui servent à **devenir amis**, choisis par le caractère du Pokémon, et les **attractions**, une par lieu, tenues par un Pokémon hôte, où l'on vise un score et une médaille avec un ami du ranch. Chaque jeu sort dans une version simple, puis **s'étoffe** quand son lieu grandit. Tout se joue d'un doigt ou à la souris.
 
 | Pour devenir amis | Caractère | Principe | Pour l'étoffer |
