@@ -61,7 +61,8 @@ export interface MinigameInfo {
   title: string;
   /** Le but, en une phrase. */
   goal: string;
-  rules: readonly string[];
+  /** Les pages du tutoriel qui suivent le but : un titre, un texte, et l'image du même rang (voir scripts/capture-tutorials.mjs). */
+  rules: readonly (readonly [title: string, text: string])[];
   /** Ce que chaque palier de difficulté change, dit au joueur ; une attraction n'en a pas. */
   tiers?: readonly [string, string, string];
   /** Pour les jeux qui demandent un ami du ranch : à qui l'on fait appel, et les qualités qui l'aident. */
@@ -76,42 +77,68 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
   race: {
     title: 'Poursuite',
     goal: 'Rattrapez-le avant qu’il ne soit à l’abri.',
-    rules: ['Changez de couloir : votre ami suit la souris, ou glissez le doigt à gauche et à droite (ou les flèches).', 'Évitez les obstacles et ramassez les baies pour accélérer.', 'Juste derrière lui, touchez l’écran ou cliquez (ou Espace) pour bondir et l’attraper.'],
+    rules: [
+      ['Changez de couloir', 'Votre ami suit la souris. Au doigt, glissez à gauche ou à droite ; au clavier, prenez les flèches.'],
+      ['Évitez, ramassez', 'Un obstacle vous ralentit, une baie vous fait accélérer.'],
+      ['Bondissez !', 'Juste derrière lui, touchez l’écran, cliquez ou appuyez sur Espace pour l’attraper.'],
+    ],
     tiers: ['Il court à votre portée, un obstacle à la fois.', 'Il va plus vite, et les obstacles barrent souvent deux couloirs.', 'Il file, les obstacles se resserrent, et il en fait rouler vers vous.'],
     friend: { question: 'Qui courra pour vous ?', missing: 'Il faut un ami au ranch pour courir. Jouez d’abord avec un Pokémon d’un autre caractère.', qualities: ['speed', 'jump'] },
   },
   hide: {
     title: 'Cache-cache',
     goal: 'Attrapez-le jusqu’à trois fois avant la fin du temps.',
-    rules: ['Suivez ses traces en faisant glisser la carte, puis touchez la cachette où ça bouge.', 'Il s’enfuit : touchez-le pendant qu’il court !', 'Trop tard ? Touchez la cachette où il vient d’entrer, et il repart. Une prise suffit pour gagner.'],
+    rules: [
+      ['Suivez ses traces', 'Faites glisser la carte : ses pas mènent à sa cachette.'],
+      ['Touchez la cachette où ça bouge', 'Une cachette vide vous fait perdre trois secondes.'],
+      ['Il s’enfuit !', 'Touchez-le pendant qu’il court.'],
+      ['Trop tard ?', 'Touchez la cachette où il vient d’entrer, et il repart. Une seule prise suffit pour gagner.'],
+    ],
     tiers: ['Il court doucement et se montre souvent.', 'Il court plus vite et se montre moins.', 'Il file comme une flèche, et ne se montre qu’un instant.'],
     friend: null,
   },
   berries: {
     title: 'Baie perchée',
     goal: 'Attrapez un maximum de baies dans le panier.',
-    rules: ['Une baie qui tremble va tomber : glissez le panier dessous.', 'Laissez tomber les pommes de pin et les noix de coco !', 'Vos baies vont au panier du ranch, pour le décorer.'],
+    rules: [
+      ['Glissez le panier', 'Une baie qui tremble va tomber : placez-vous dessous.'],
+      ['Évitez les pièges', 'Laissez tomber les pommes de pin et les noix de coco. Vos baies iront au panier du ranch.'],
+    ],
     tiers: ['Les fruits tombent doucement.', 'Ils tombent plus vite, avec plus de pièges.', 'Une vraie averse, et le vent dévie les fruits !'],
     friend: null,
   },
   ball: {
     title: 'Jeu de balle',
     goal: 'Tenez 30 échanges avec lui.',
-    rules: ['Un cercle se referme là où la balle arrive. Dès qu’il se referme sur elle, touchez-la (ou cliquez, ou appuyez sur Espace) : votre main la renvoie.', 'Pile au bon moment, c’est « Parfait ! », et l’échange compte double.', 'Il a plus d’un tour dans son sac : balles hautes, rapides ou tournantes. Vous pouvez en perdre deux ; à la troisième, c’est fini.'],
+    rules: [
+      ['Touchez la balle', 'Un cercle se referme là où elle arrive. Dès qu’il se referme sur elle, touchez, cliquez ou appuyez sur Espace.'],
+      ['Parfait !', 'Pile au bon moment, l’échange compte double.'],
+      ['Ses coups', 'Balles hautes, rapides ou tournantes : il essaie de vous surprendre.'],
+      ['Trois balles', 'Vous pouvez en perdre deux. À la troisième, c’est fini.'],
+    ],
     tiers: ['Des balles tranquilles, puis hautes ou rapides.', 'Balles tournantes, et un rythme plus soutenu.', 'Feintes, balles rapides et tournantes dès le début.'],
     friend: null,
   },
   treasure: {
     title: 'Trésor',
     goal: 'Déterrez les six trésors avant d’avoir usé tous vos coups de pelle.',
-    rules: ['Touchez le sol (ou cliquez) pour creuser. Le fanion répond : bleu, c’est froid ; jaune, tiède ; orange, vous chauffez ; rouge, vous brûlez !', 'Il vient flairer le trou, puis fait quelques pas vers le trésor. Suivez ses traces : plus vous êtes près, plus elles sont sûres.', 'Trouvé en deux coups, un trésor rend un coup de pelle. Gare aux vagues et au vent, qui effacent tout !'],
+    rules: [
+      ['Creusez', 'Touchez le sol, et le fanion répond : bleu, c’est froid ; jaune, tiède ; orange, vous chauffez ; rouge, vous brûlez !'],
+      ['Suivez ses traces', 'Il flaire le trou, puis fait quelques pas vers le trésor. Plus vous êtes près, plus ils sont sûrs.'],
+      ['Quel flair !', 'Trouvé en deux coups, un trésor vous rend un coup de pelle.'],
+      ['Gare aux vagues', 'La mer et le vent effacent tout sur leur passage : retenez où étaient les fanions.'],
+    ],
     tiers: ['17 coups de pelle, et une seule parcelle balayée par la mer ou le vent.', '14 coups, plus de rochers, et des fanions balayés dans deux parcelles.', '12 coups, des rochers partout, et des fanions vite balayés dans presque toutes les parcelles.'],
     friend: null,
   },
   surf: {
     title: 'Surf',
     goal: 'Menez-le sur sa vague jusqu’à la plage, en ramassant des étoiles : 12 points pour le bronze, 35 pour l’argent, 65 pour l’or.',
-    rules: ['Tenez le doigt ou le bouton (ou Espace) : il monte la vague. Lâchez : il redescend.', 'Prenez de l’élan depuis le creux jusqu’à la crête pour sauter. En l’air, tenez pour une vrille, puis lâchez pour se rétablir : 3 points par tour.', 'Évitez ou sautez les rochers, et gare aux bulles : un Magicarpe va bondir ! Une chute fait perdre du temps.'],
+    rules: [
+      ['Tenez, lâchez', 'Tenez le doigt, le bouton ou Espace : il monte la vague. Lâchez : il redescend.'],
+      ['Sautez !', 'Prenez de l’élan depuis le creux jusqu’à la crête. En l’air, tenez pour une vrille, puis lâchez pour vous rétablir : 3 points par tour.'],
+      ['Gare aux obstacles', 'Évitez ou sautez les rochers. Là où il y a des bulles, un Magicarpe va bondir ! Une chute fait perdre du temps.'],
+    ],
     tiers: ['Une vague tranquille, un obstacle à la fois.', 'La vague accélère, les Magicarpes sautent plus tôt et les rochers vont par deux.', 'Une vague lancée à toute allure, des obstacles dès le départ, et chaque chute coûte 5 secondes au lieu de 3.'],
     friend: null,
     cast: ['pokemon_0129'],
@@ -119,7 +146,12 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
   fishing: {
     title: 'Pêche',
     goal: 'Attrapez des poissons pour gagner des points : 3 pour le bronze, 7 pour l’argent, 12 pour l’or, en une minute.',
-    rules: ['Visez avec le doigt ou la souris, et relâchez pour lancer là. Il faut un poisson dans le cercle, sans tomber sur lui. Les petits valent 1 point, les gros 2 ou 4.', 'Attendez que le bouchon plonge et que le « ! » apparaisse, puis touchez vite (ou Espace). Trop tôt, il s’enfuit.', 'Ombre bleue, flèches vertes : tenez, il vient. Ombre rouge, flèches rouges : lâchez ! Si l’anneau se remplit, la ligne casse.'],
+    rules: [
+      ['Visez', 'Relâchez avec un poisson dans le cercle, mais pas sur lui. Les petits valent 1 point, les gros 2 ou 4.'],
+      ['Ça mord !', 'Attendez le « ! », puis touchez vite, ou appuyez sur Espace. Trop tôt, il s’enfuit.'],
+      ['Il est calme : tenez', 'Gardez le doigt ou le bouton appuyé, et il vient vers vous.'],
+      ['Il se débat : lâchez !', 'Relâchez aussitôt. Si l’anneau se remplit, la ligne casse.'],
+    ],
     tiers: ['Les poissons mordent franchement et se débattent peu.', 'Il faut ferrer plus vite, et ils tirent plus longtemps.', 'Une demi-seconde pour ferrer, de longues secousses, et des poissons méfiants.'],
     friend: null,
     cast: ['pokemon_0129', 'pokemon_0370', 'pokemon_0223', 'pokemon_0211', 'pokemon_0320'],
@@ -127,7 +159,11 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
   vine: {
     title: 'Liane',
     goal: 'Volez de liane en liane, le plus loin possible.',
-    rules: ['Touchez l’écran, cliquez ou appuyez sur Espace quand votre ami passe dans l’étoile : il s’envole vers la liane suivante.', 'Pile dans l’étoile, c’est « Parfait ! ». Trois de suite donnent un grand élan.', 'Une liane usée casse vite. S’il tombe, il remonte, mais le temps passe.'],
+    rules: [
+      ['Lâchez dans l’étoile', 'Touchez l’écran, cliquez ou appuyez sur Espace quand votre ami y passe : il s’envole vers la liane suivante.'],
+      ['Parfait !', 'Pile dans l’étoile, le lâcher est parfait. Trois de suite donnent un grand élan.'],
+      ['Les pièges', 'Une toile colle, une liane usée casse vite. S’il tombe, il remonte, mais le temps passe.'],
+    ],
     friend: { question: 'Qui se balancera ?', missing: 'Il faut un ami au ranch pour se balancer.', qualities: ['jump', 'technique'] },
     attraction: { wish: 'faire de la liane', unit: 'liane', medalAt: { bronze: 8, silver: 18, gold: 32 } },
     cast: ['pokemon_0012', 'pokemon_0114', 'pokemon_0167'],

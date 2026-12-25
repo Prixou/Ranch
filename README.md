@@ -133,7 +133,7 @@ La partie s'enregistre toute seule dans le navigateur. Le bouton **Sauvegarde** 
 ```
 scripts/generate-placeholders.mjs   dessine les PNG et sons provisoires (fs et zlib uniquement)
 scripts/decors/                     les décors et leurs ombres : un fichier par famille, liste dans index.mjs
-scripts/record-demos.mjs            filme les démos « Comment jouer » des mini-jeux (Playwright et ffmpeg)
+scripts/capture-tutorials.mjs       prend les images du tutoriel des mini-jeux (Playwright et ffmpeg)
 src/
 ├── main.ts        démarrage
 ├── game.ts        la partie : ce que l'interface et les outils peuvent demander au jeu
@@ -167,4 +167,4 @@ src/
 
 ## Crédits
 
-Les dessins et les sons fournis sont originaux et produits par le script du projet. Seule exception : les six vidéos `public/assets/ui/demo_*.webp` montrent des parties où l'on voit des Pokémon, d'après [SpriteCollab](https://github.com/PMDCollab/SpriteCollab) (CC BY-NC 4.0). Les deux polices, [Jersey 10](https://github.com/scfried/soft-type-jersey) et [Nunito](https://github.com/googlefonts/nunito), sont distribuées sous licence SIL Open Font License 1.1.
+Les dessins et les sons fournis sont originaux et produits par le script du projet. Seule exception : les images du tutoriel, `public/assets/ui/tuto_*.webp`, montrent des parties où l'on voit des Pokémon, d'après [SpriteCollab](https://github.com/PMDCollab/SpriteCollab) (CC BY-NC 4.0). Les deux polices, [Jersey 10](https://github.com/scfried/soft-type-jersey) et [Nunito](https://github.com/googlefonts/nunito), sont distribuées sous licence SIL Open Font License 1.1.

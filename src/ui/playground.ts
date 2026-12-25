@@ -2,7 +2,7 @@ import { CHARACTER_INFO, GAUGE_LABEL, gameOf, newCreature, QUALITY_LABEL, READY_
 import type { BiomeDef, Character, CreatureRecord, Medal, MinigameId, Rarity, SpeciesDef, WildRecord } from '../core/types';
 import { dressed } from '../data/biomes';
 import { LURE_PRICE, type Game } from '../game';
-import { pick } from '../core/math';
+import { clamp, pick } from '../core/math';
 import { plural } from '../core/text';
 import { startMinigame, type StageGameId } from '../minigames/catalogue';
 import { MEDAL_LABEL, MINIGAME_INFO, TIER_LABEL, tierOf, type Minigame, type Outcome } from '../minigames/minigame';
@@ -23,6 +23,8 @@ const RARITY_LABEL: Record<Rarity, string> = { common: 'courant', uncommon: 'peu
 const MAX_STEP = 1 / 60;
 /** Difficultés proposées à l'essai : d'un Pokémon courant à un légendaire. */
 const TRIAL_LEVELS = [1, 3, 5] as const;
+/** De combien glisser le doigt pour tourner une page, en pixels. */
+const SWIPE = 40;
 
 interface Player {
   record: CreatureRecord;
@@ -190,7 +192,7 @@ export class Playground {
     const needed = WINS_NEEDED[rarity];
     const canPlay = !friend || this.proposeFriend();
     const best = game.centre.medals[gameId];
-    const play = this.playButton();
+    const play = this.playButton(() => this.showIntro());
     const isFull = !game.canWelcome;
     play.disabled = !canPlay || isFull;
     this.showCard(
@@ -225,8 +227,9 @@ export class Playground {
     return this.game.world.findActor(uid)?.wish === this.gameId;
   }
 
-  private playButton(label = 'Jouer'): HTMLButtonElement {
-    return button(label, () => (this.game.settings.learnedGames.includes(this.gameId) ? void this.start() : this.explain(() => void this.start())), 'button button--primary');
+  private playButton(back: () => void): HTMLButtonElement {
+    const start = (): void => void this.start();
+    return button('Jouer', () => (this.game.settings.learnedGames.includes(this.gameId) ? start() : this.explain(back, start)), 'button button--primary');
   }
 
   private helpButton(back: () => void): HTMLButtonElement {
@@ -258,7 +261,7 @@ export class Playground {
     const { medalAt, unit } = attraction;
     const record = game.centre.records[gameId];
     const medal = game.centre.medals[gameId];
-    const play = this.playButton();
+    const play = this.playButton(() => this.showBooth());
     play.disabled = !this.proposeFriend();
     this.showCard(
       h('div', { class: 'play__head' }, speciesPortrait(game, host.species, false, 96), h('div', {}, h('h2', {}, title), h('p', {}, `${host.species.name} vous attend.`), h('p', { class: 'play__small' }, 'L’ami qui joue en ressort plus heureux.'))),
@@ -316,7 +319,7 @@ export class Playground {
       places.length > 1 && h('div', { class: 'choices', attrs: { role: 'group', 'aria-label': 'Lieu' } }, ...places),
       tiers && h('div', { class: 'choices', attrs: { role: 'group', 'aria-label': 'Difficulté' } }, ...levels),
       tiers && h('p', { class: 'play__small' }, tiers[tierOf(this.difficulty)]),
-      h('div', { class: 'dialog__actions' }, button('Fermer', () => this.dialog.close()), this.playButton()),
+      h('div', { class: 'dialog__actions' }, button('Fermer', () => this.dialog.close()), this.playButton(() => this.showTrial())),
     );
   }
 
@@ -349,24 +352,46 @@ export class Playground {
     );
   }
 
-  /** Explication d'un mini-jeu, avec une partie filmée ; elle s'impose avant la toute première. */
-  private explain(next: () => void): void {
+  /** Le tutoriel d'un mini-jeu, une image par page ; il s'impose avant la toute première partie. */
+  private explain(back: () => void, next = back): void {
     const { game, gameId } = this;
     const { title, goal, rules } = MINIGAME_INFO[gameId];
+    const pages = [['Le but', goal] as const, ...rules].map(([name, text], i) => {
+      const image = h('img', { src: new URL(`${import.meta.env.BASE_URL}assets/ui/tuto_${gameId}_${i + 1}.webp`, document.baseURI).href, alt: '', draggable: false });
+      // Sans l'image, le texte suffit.
+      image.addEventListener('error', () => image.remove());
+      // Un « ! » ne commence jamais une ligne.
+      return h('section', { class: 'guide__page' }, image, h('h3', {}, name), h('p', {}, text.replace(/ (?=[!?:;»])/g, '\u00a0')));
+    });
+    const pips = pages.map(() => h('span'));
+    const last = pages.length - 1;
+    let current = 0;
+    const show = (page: number): void => {
+      current = clamp(page, 0, last);
+      pages.forEach(({ classList }, i) => {
+        classList.toggle('is-before', i < current);
+        classList.toggle('is-after', i > current);
+        pips[i]!.classList.toggle('is-on', i === current);
+      });
+      setText(onward, current === last ? 'Compris !' : 'Suivant');
+    };
     const understood = (): void => {
       const { learnedGames } = game.settings;
       if (!learnedGames.includes(gameId)) game.changeSettings({ learnedGames: [...learnedGames, gameId] });
       next();
     };
-    const film = h('img', { class: 'play__film', src: new URL(`${import.meta.env.BASE_URL}assets/ui/demo_${gameId}.webp`, document.baseURI).href, alt: `Exemple d’une partie de ${title.toLocaleLowerCase('fr')}` });
-    // Sans le film, le texte suffit.
-    film.addEventListener('error', () => film.remove());
+    const onward = button('Suivant', () => (current === last ? understood() : show(current + 1)), 'button button--primary');
+    show(0);
+    // Au doigt, les pages se tournent aussi en glissant.
+    let from = NaN;
+    const turn = {
+      pointerdown: ({ clientX, pointerType }: PointerEvent) => void (from = pointerType === 'touch' ? clientX : NaN),
+      pointerup: ({ clientX }: PointerEvent) => void (Math.abs(clientX - from) > SWIPE && show(current + Math.sign(from - clientX))),
+    };
     this.showCard(
-      h('h2', {}, `${title} : comment jouer`),
-      h('p', {}, h('strong', {}, goal)),
-      h('ol', { class: 'play__rules' }, ...rules.map((rule) => h('li', {}, rule))),
-      film,
-      h('div', { class: 'dialog__actions' }, button('Compris !', understood, 'button button--primary')),
+      h('h2', { class: 'guide__title' }, title),
+      h('div', { class: 'guide', attrs: { 'aria-live': 'polite' }, on: turn }, ...pages),
+      h('div', { class: 'dialog__actions guide__nav' }, button('Retour', () => (current === 0 ? back() : show(current - 1))), h('div', { class: 'pips' }, ...pips), onward),
     );
   }
 
@@ -384,7 +409,7 @@ export class Playground {
     return h(
       'div',
       { class: `acquaintance${left > 0 ? '' : ' is-familiar'}` },
-      h('span', { class: 'acquaintance__pips', attrs: { role: 'img', 'aria-label': `${plural(count, 'ami')} de cette espèce` } }, ...Array.from({ length: FAMILIAR_AFTER }, (_, i) => h('span', { class: i < count ? 'is-on' : '' }))),
+      h('span', { class: 'pips', attrs: { role: 'img', 'aria-label': `${plural(count, 'ami')} de cette espèce` } }, ...Array.from({ length: FAMILIAR_AFTER }, (_, i) => h('span', { class: i < count ? 'is-on' : '' }))),
       h('p', {}, news),
     );
   }
