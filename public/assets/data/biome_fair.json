@@ -4,8 +4,8 @@
   "name": "La fête foraine",
   "levels": [
     { "reputation": 4, "population": { "min": 10, "max": 12, "limit": 12 }, "news": "La fête foraine ouvre ses portes ! Six stands vous attendent, et chaque partie rend l’ami qui vous accompagne plus heureux." },
-    { "reputation": 6, "population": { "min": 12, "max": 14, "limit": 14 }, "news": "La fête foraine s’agrandit ! Trois nouveaux jeux : la machine à pinces, la machine à pièces et les autos tamponneuses." },
-    { "reputation": 8, "population": { "min": 14, "max": 17, "limit": 17 }, "news": "La fête foraine est au complet ! La cloche de force et le flipper viennent d’ouvrir." }
+    { "reputation": 6, "population": { "min": 12, "max": 14, "limit": 14 }, "news": "La fête foraine s’agrandit ! Trois nouveaux jeux : les autos tamponneuses, la cloche de force et le flipper." },
+    { "reputation": 8, "population": { "min": 14, "max": 17, "limit": 17 }, "news": "La fête foraine est au complet ! La machine à pinces et la machine à pièces viennent d’ouvrir." }
   ],
   "guests": ["pokemon_0025", "pokemon_0175", "pokemon_0039", "pokemon_0183", "pokemon_0311", "pokemon_0312", "pokemon_0417", "pokemon_0506", "pokemon_0572", "pokemon_0684", "pokemon_0685", "pokemon_0172", "pokemon_0173", "pokemon_0827", "pokemon_0831", "pokemon_0835", "pokemon_0921", "pokemon_0926", "pokemon_0133", "pokemon_0035", "pokemon_0300", "pokemon_0403", "pokemon_0053", "pokemon_0216"],
   "attractions": [
@@ -15,11 +15,11 @@
     { "game": "cans", "host": "pokemon_0424", "stand": "fair_cans", "x": 16.8, "y": 21.50 },
     { "game": "balloons", "host": "pokemon_0426", "stand": "fair_balloons", "x": 34.3, "y": 21.50 },
     { "game": "cups", "host": "pokemon_0122", "stand": "fair_cups", "x": 40.9, "y": 21.50 },
-    { "game": "claw", "host": "pokemon_0099", "stand": "fair_claw", "level": 2, "x": 10.5, "y": 31.70 },
-    { "game": "pusher", "host": "pokemon_0052", "stand": "fair_pusher", "level": 2, "x": 16.5, "y": 31.70 },
+    { "game": "claw", "host": "pokemon_0099", "stand": "fair_claw", "level": 3, "x": 14.4, "y": 39.90 },
+    { "game": "pusher", "host": "pokemon_0052", "stand": "fair_pusher", "level": 3, "x": 31.8, "y": 39.90 },
     { "game": "bumper", "host": "pokemon_0965", "stand": "fair_bumper", "level": 2, "x": 29.2, "y": 31.90 },
-    { "game": "striker", "host": "pokemon_0067", "stand": "fair_striker", "level": 3, "x": 32.0, "y": 40.30 },
-    { "game": "pinball", "host": "pokemon_0101", "stand": "fair_pinball", "level": 3, "x": 14.2, "y": 39.90 }
+    { "game": "striker", "host": "pokemon_0067", "stand": "fair_striker", "level": 2, "x": 17.4, "y": 31.90 },
+    { "game": "pinball", "host": "pokemon_0101", "stand": "fair_pinball", "level": 2, "x": 10.6, "y": 31.70 }
   ],
   "place": {
     "name": "Fête foraine",
@@ -138,7 +138,7 @@
     ],
     "expansions": [
       {
-        "name": "l’allée des machines",
+        "name": "l’allée des champions",
         "insert": { "direction": "rows", "at": 26, "count": 8 },
         "layout": [
           ".....................====.....................",
@@ -151,8 +151,8 @@
           ".....====================================....."
         ],
         "decor": [
-          { "item": "fair_claw", "x": 8.6, "y": 31 },
-          { "item": "fair_pusher", "x": 14.6, "y": 31 },
+          { "item": "fair_pinball", "x": 8.8, "y": 31 },
+          { "item": "fair_striker", "x": 15.4, "y": 31.2 },
           { "item": "fair_bumper", "x": 33.6, "y": 31.2 },
           { "item": "fair_garland", "x": 23, "y": 27.8 },
           { "item": "fair_garland", "x": 11.6, "y": 27.2 },
@@ -171,7 +171,7 @@
         "scatter": []
       },
       {
-        "name": "l’allée des champions",
+        "name": "l’allée des machines",
         "insert": { "direction": "rows", "at": 34, "count": 8 },
         "layout": [
           ".....................====.....................",
@@ -184,8 +184,8 @@
           "........==============================........"
         ],
         "decor": [
-          { "item": "fair_striker", "x": 34, "y": 39.6 },
-          { "item": "fair_pinball", "x": 12.4, "y": 39.2 },
+          { "item": "fair_pusher", "x": 34, "y": 39.2 },
+          { "item": "fair_claw", "x": 12.4, "y": 39.2 },
           { "item": "fair_garland", "x": 23, "y": 37 },
           { "item": "fair_cart", "x": 28.4, "y": 39.2 },
           { "item": "fair_bunch", "x": 17.6, "y": 39.2 },
