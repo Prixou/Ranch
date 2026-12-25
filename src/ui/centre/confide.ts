@@ -1,12 +1,15 @@
 import type { Adoption } from '../../centre/centre';
-import { matchOf, MAX_STARS, SHINY_BONUS, SHINY_RENOWN } from '../../centre/families';
+import { matchOf, MAX_STARS, reputationFor, SHINY_BONUS, SHINY_RENOWN } from '../../centre/families';
 import { CHARACTER_INFO, GAUGE_LABEL, READY_LEVEL } from '../../centre/nature';
+import { progressOf } from '../../centre/reputation';
+import { plural } from '../../core/text';
 import type { CreatureRecord, RequestRecord } from '../../core/types';
 import type { Game } from '../../game';
 import { amount } from '../coins';
 import { confirmDialog } from '../dialogs';
 import { h } from '../dom';
 import { speciesPortrait } from '../images';
+import { milestonesOf, renownBar } from '../renown';
 import { familyPortrait } from './family';
 
 export const stars = (count: number, total: number): HTMLElement =>
@@ -43,7 +46,7 @@ export function chooseCompanion(game: Game, request: RequestRecord): Promise<voi
                 h('strong', {}, `${record.variant ? '✨ ' : ''}${record.nickname}`),
                 h('span', { class: 'companion__ticks' }, tick(match.wish, species.types.join(' / ')), tick(match.character, CHARACTER_INFO[record.character].label), tick(match.gauge, `${GAUGE_LABEL[request.gauge]} ${Math.round(record[request.gauge])}/${READY_LEVEL}`)),
               ),
-              stars(match.stars, MAX_STARS),
+              h('span', { class: 'companion__worth' }, stars(match.stars, MAX_STARS), match.stars > 0 && h('span', {}, `Réputation +${reputationFor(request.wealth, match.stars, game.rarityOf(species), record.variant)}`)),
             ),
           ),
         ),
@@ -79,6 +82,9 @@ async function confirm(game: Game, request: RequestRecord, record: CreatureRecor
 }
 
 function celebrate(game: Game, record: CreatureRecord, { request, stars: count, donation, reputation, newLevel }: Adoption): void {
+  const points = game.centre.reputation;
+  const { level, gained, needed } = progressOf(points);
+  const brought = newLevel ? milestonesOf(game).filter((milestone) => milestone.level === newLevel && milestone.isReady).map(({ label }) => label) : [];
   const dialog = h(
     'dialog',
     { class: 'dialog farewell', attrs: { 'aria-labelledby': 'farewell-title' } },
@@ -87,7 +93,13 @@ function celebrate(game: Game, record: CreatureRecord, { request, stars: count, 
     stars(count, MAX_STARS),
     h('p', {}, `La famille ${request.family} donne ${amount(donation)} pièces ${game.centre.hasHouse ? 'au centre' : 'à l’auberge'}.`),
     record.variant && h('p', { class: 'farewell__shiny' }, `✨ Don de shiny : ${SHINY_BONUS} fois plus !`),
-    reputation > 0 && h('p', { class: 'farewell__reputation' }, `Réputation : +${reputation}${newLevel ? ` · ${game.centre.hasHouse ? 'Le centre' : 'L’auberge'} passe au niveau ${newLevel} !` : ''}`),
+...(reputation > 0
+      ? [
+          h('p', { class: 'farewell__reputation' }, `Réputation : +${plural(reputation, 'point')}`),
+          h('div', { class: 'farewell__renown' }, h('strong', {}, `Niveau ${level}`), renownBar(points, points - reputation), h('span', {}, needed === null ? 'Maximum' : `${gained} / ${needed}`)),
+        ]
+      : []),
+    newLevel !== null && h('p', { class: 'farewell__level' }, `${game.centre.hasHouse ? 'Le centre' : 'L’auberge'} passe au niveau ${newLevel} !${brought.length > 0 ? ` ${brought.join(' · ')}` : ''}`),
     h('form', { method: 'dialog', class: 'dialog__actions' }, h('button', { class: 'button button--primary' }, `Au revoir, ${record.nickname} !`)),
   );
   dialog.addEventListener('close', () => dialog.remove());

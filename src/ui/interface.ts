@@ -17,6 +17,7 @@ import { OutingBar } from './outingBar';
 import { PhotoBooth } from './photo';
 import { Playground } from './playground';
 import { keepProfileClear } from './profileFraming';
+import { RenownBadge } from './renown';
 import { SaveMenu } from './saveMenu';
 import { bindShortcuts } from './shortcuts';
 import { Toasts } from './toasts';
@@ -55,6 +56,7 @@ export class Interface {
     const reload = (): Promise<void> => (lastReload = lastReload.then(readAgain));
 
     const nameplate = new Nameplate(game);
+    const renown = new RenownBadge(game);
     const visitors = new VisitorList(game);
     const profile = new ProfileCard(game);
     const creatures = new CreaturePanel(game, input);
@@ -88,12 +90,12 @@ export class Interface {
     root.append(
       nameTag.element,
       outingBar.element,
-      h('div', { class: 'column column--left' }, nameplate.element, registryNotice.element, savingNotice.element, lostNotice.element, visitors.element, profile.element),
+      h('div', { class: 'column column--left' }, nameplate.element, renown.element, registryNotice.element, savingNotice.element, lostNotice.element, visitors.element, profile.element),
       inspector.element,
       h('div', { class: 'column column--right' }, menu.element, creatures.element, centre.element),
       h('div', { class: 'dock' }, new Toasts(game).element, zoom.element, toolbar.element),
     );
-    this.parts = [nameplate, visitors, nameTag, menu, profile, creatures, centre, outingBar, playground, inspector, zoom, new FocusKeeper(root)];
+    this.parts = [nameplate, renown, visitors, nameTag, menu, profile, creatures, centre, outingBar, playground, inspector, zoom, new FocusKeeper(root)];
     this.arrange = () => {
       root.classList.toggle('is-inspecting', inspector.isOpen);
       root.classList.toggle('has-profile', profile.isOpen && !inspector.isOpen);

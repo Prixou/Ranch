@@ -4,16 +4,15 @@ import { coins } from './coins';
 import { h, setText } from './dom';
 import { imageIcon } from './images';
 
-/** Enseigne du ranch : son nom, le jour, l'heure, le niveau du centre, son argent, et le panier de baies une fois qu'elles servent. */
+/** Enseigne du ranch : son nom, le jour, l'heure, son argent, et le panier de baies une fois qu'elles servent. */
 export class Nameplate {
   private readonly name = h('strong', { class: 'nameplate__name' });
   private readonly time = h('span');
   private readonly basket = h('span', { class: 'nameplate__purse' });
-  private readonly level = h('span');
   private readonly sky = h('div', { class: 'nameplate__sky' });
   /** Ce que montre la ligne du ciel, pour ne la redessiner que quand elle change. */
   private shown = '';
-  readonly element = h('header', { class: 'nameplate' }, this.name, h('div', { class: 'nameplate__time' }, this.time, this.level), this.sky, h('div', { class: 'nameplate__time' }, this.basket));
+  readonly element = h('header', { class: 'nameplate' }, this.name, h('div', { class: 'nameplate__time' }, this.time), this.sky, h('div', { class: 'nameplate__time' }, this.basket));
 
   constructor(private readonly game: Game) {
     for (const event of ['berriesChanged', 'settingsChanged', 'contentReloaded', 'densityChanged', 'centreChanged', 'rosterChanged'] as const)
@@ -25,8 +24,7 @@ export class Nameplate {
   }
 
   update(): void {
-    const { content, world, centre } = this.game;
-    setText(this.level, `Niveau ${centre.level}`);
+    const { content, world } = this.game;
     setText(this.name, content.ranch.name);
     setText(this.time, `Jour ${world.clock.day} · ${world.ambience ? world.clock.label : 'plein jour'}`);
     this.renderSky();

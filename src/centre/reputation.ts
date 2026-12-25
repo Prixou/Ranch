@@ -4,6 +4,9 @@ import type { Feature } from '../core/types';
 const THRESHOLDS = [0, 10, 40, 110, 250, 480, 820, 1270, 1830, 2500] as const;
 export const MAX_LEVEL = THRESHOLDS.length;
 
+/** Points qu'il faut pour atteindre ce niveau. */
+export const thresholdOf = (level: number): number | undefined => THRESHOLDS[level - 1];
+
 export const levelOf = (points: number): number => THRESHOLDS.filter((needed) => points >= needed).length;
 
 /** Chemin parcouru dans le niveau en cours ; `needed` vaut `null` au dernier. */

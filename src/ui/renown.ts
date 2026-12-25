@@ -1,0 +1,119 @@
+import { FEATURE_INFO, MAX_LEVEL, MILESTONES, progressOf, thresholdOf } from '../centre/reputation';
+import { plural } from '../core/text';
+import { FEATURES } from '../core/types';
+import type { Game } from '../game';
+import { amount } from './coins';
+import { button, h, setText } from './dom';
+
+export interface Milestone {
+  level: number;
+  label: string;
+  isReady: boolean;
+  /** La maison a déjà sa propre ligne dans le panneau des adoptions. */
+  isHouse?: boolean;
+}
+
+/** Tout ce que la réputation apporte, du premier niveau au dernier. */
+export function milestonesOf(game: Game): Milestone[] {
+  const { unlocks, house } = game.content.ranch;
+  const features = FEATURES.map((feature) => ({ level: unlocks[feature] ?? 0, label: FEATURE_INFO[feature].label, isReady: true }));
+  const places = game.content.biomes.flatMap(({ name, levels }) => levels.map(({ reputation }, i) => ({ level: reputation, label: i === 0 ? name : `${name} s’agrandit`, isReady: true })));
+  const home = { level: house.reputation ?? 0, label: `La maison, à acheter ${amount(game.priceOf(house))} pièces`, isReady: true, isHouse: true };
+  return [...places, ...features, home, ...MILESTONES].filter(({ level }) => level > 0).sort((a, b) => a.level - b.level);
+}
+
+/** Barre du niveau en cours. `from` : points d'où elle part pour se remplir sous les yeux du joueur. */
+export function renownBar(points: number, from = points): HTMLElement {
+  const { level, gained, needed } = progressOf(points);
+  const share = (value: number): string => `${needed === null ? 100 : Math.max(0, Math.min(1, (value - (thresholdOf(level) ?? 0)) / needed)) * 100}%`;
+  const fill = h('span', { class: `gauge__fill${from < points ? ' is-growing' : ''}` });
+  fill.style.width = share(points);
+  fill.style.setProperty('--from', share(from));
+  return h('span', { class: 'gauge__bar', attrs: { role: 'img', 'aria-label': needed === null ? 'Niveau maximal' : `${gained} points sur ${needed}` } }, fill);
+}
+
+/** Écriteau toujours en vue : le niveau, et la barre qui se remplit après chaque adoption. Un clic montre tout le chemin. */
+export class RenownBadge {
+  private readonly level = h('strong');
+  private readonly count = h('span', { class: 'renown__count' });
+  private readonly fill = h('span', { class: 'gauge__fill' });
+  private readonly gain = h('span', { class: 'renown__gain', attrs: { 'aria-hidden': 'true' } });
+  readonly element = h(
+    'button',
+    { type: 'button', class: 'renown', title: 'Votre réputation : ce qu’elle vous a déjà apporté, et la suite', on: { click: () => showRenown(this.game) } },
+    h('span', { class: 'renown__star', attrs: { 'aria-hidden': 'true' } }, '★'),
+    this.level,
+    this.count,
+    h('span', { class: 'gauge__bar' }, this.fill),
+    this.gain,
+  );
+  /** Points déjà montrés : ils rattrapent les vrais une fois les fenêtres refermées. */
+  private shown: number;
+  private pace = 0;
+
+  constructor(private readonly game: Game) {
+    this.shown = game.centre.reputation;
+    // Une autre partie vient d'être chargée : rien à fêter.
+    game.events.on('contentReloaded', () => (this.shown = game.centre.reputation));
+  }
+
+  update(dt: number): void {
+    const { reputation } = this.game.centre;
+    if (this.shown > reputation) this.shown = reputation;
+    if (this.shown < reputation && !document.querySelector('dialog[open]')) {
+      if (this.pace === 0) {
+        // Le gain se lit d'abord, puis la barre se remplit en une seconde et demie.
+        this.pace = Math.max(3, (reputation - this.shown) / 1.5);
+        this.gain.textContent = `+${Math.round(reputation - this.shown)}`;
+        this.element.classList.remove('is-growing');
+        void this.element.offsetWidth;
+        this.element.classList.add('is-growing');
+      }
+      this.shown = Math.min(reputation, this.shown + this.pace * dt);
+    } else if (this.shown === reputation) this.pace = 0;
+    const { level, gained, needed } = progressOf(this.shown);
+    setText(this.level, `Niveau ${level}`);
+    setText(this.count, needed === null ? 'Maximum' : `${Math.floor(gained)} / ${needed}`);
+    const width = `${needed === null ? 100 : (gained / needed) * 100}%`;
+    if (this.fill.style.width !== width) this.fill.style.width = width;
+  }
+}
+
+/** Le chemin complet : les dix niveaux, ce qu'ils apportent, et comment avancer. */
+export function showRenown(game: Game): void {
+  if (document.querySelector('dialog[open]')) return;
+  const { reputation } = game.centre;
+  const { level: current, gained, needed } = progressOf(reputation);
+  const milestones = milestonesOf(game);
+  const step = (level: number): HTMLElement => {
+    const state = level < current ? 'is-done' : level === current ? 'is-current' : 'is-ahead';
+    const brought = milestones.filter((milestone) => milestone.level === level).map(({ label, isReady }) => (isReady ? label : `${label} (bientôt)`));
+    return h(
+      'li',
+      { class: `renown-step ${state}`, ...(level === current && { attrs: { 'aria-current': 'step' } }) },
+      h('span', { class: 'renown-step__mark' }, level < current ? '✓' : String(level)),
+      h(
+        'div',
+        {},
+        h('strong', {}, `Niveau ${level}`),
+        h('span', { class: 'renown-step__points' }, level === 1 ? 'Le départ' : `${amount(thresholdOf(level)!)} points`),
+        ...(brought.length > 0 ? brought.map((label) => h('p', {}, label)) : [h('p', { class: 'renown-step__soon' }, 'À venir')]),
+        level === current && renownBar(reputation),
+      ),
+    );
+  };
+  const list = h('ol', { class: 'renown-steps' }, ...Array.from({ length: MAX_LEVEL }, (_, i) => step(i + 1)));
+  const dialog = h(
+    'dialog',
+    { class: 'dialog renown-dialog', attrs: { 'aria-labelledby': 'renown-title' } },
+    h('h2', { id: 'renown-title' }, `Réputation : niveau ${current}`),
+    h('p', {}, needed === null ? 'Tout le monde vous connaît !' : `Encore ${plural(needed - gained, 'point')} avant le niveau ${current + 1}.`),
+    h('p', { class: 'renown-dialog__help' }, 'Chaque adoption en rapporte : plus la famille met d’étoiles et plus le Pokémon est rare, plus elle en parle autour d’elle.'),
+    list,
+    h('div', { class: 'dialog__actions' }, button('Fermer', () => dialog.close(), 'button button--primary')),
+  );
+  dialog.addEventListener('close', () => dialog.remove());
+  document.body.append(dialog);
+  dialog.showModal();
+  list.querySelector('.is-current')?.scrollIntoView({ block: 'center' });
+}

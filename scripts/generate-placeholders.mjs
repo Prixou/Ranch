@@ -17,6 +17,7 @@ import fs from 'node:fs';
 import { DECORS } from './decors/index.mjs';
 import { Raster, TAU, clamp, encodePng, lerp, lit, mix, random, rgba, sheet } from './decors/kit.mjs';
 import { surfBoard, surfClouds, surfIsland } from './decors/surf.mjs';
+import { playGlove, toolGlove } from './decors/glove.mjs';
 import { digChest, digFinds, FIND_COUNT, FIND_SIZE } from './decors/treasures.mjs';
 
 // ═════════════════════════════════════════════════════════════════════════════
@@ -973,22 +974,6 @@ function beachBall(image = new Raster(16, 16), center = 8, radius = 6.9) {
 /** Le même, dessiné à chaque taille : dans le jeu de la balle, il grossit en venant vers nous. */
 const growingBall = () => sheet(40, 40, 14, 1, (image, i) => beachBall(image, 20, 5 + i));
 
-/** Votre main vue de dos, prête à renvoyer la balle. */
-function playHand() {
-  const image = new Raster(44, 52);
-  const cuff = (x, y) => y - 43;
-  const fingers = [[13.5, 13], [20, 8.5], [26.6, 9.5], [32.6, 14.5]].map(([x, y], i) => limb([16 + i * 5, 30], [15 + i * 5.6, 20], [x, y], [4, 3.7, 3.2]));
-  const thumb = limb([14, 36], [7, 32], [5.6, 24.6], [4.8, 3.9, 3.2]);
-  plush(image, [thumb], PAUME, { round: 4 });
-  [...fingers].reverse().forEach((finger) => plush(image, [finger], PAUME, { round: 4, hem: true }));
-  plush(image, [ball(23.4, 33.4, 11.6, 10), limb([23, 34], [23.4, 40], [23.6, 45], [9, 8, 8])], PAUME, { round: 8 });
-  plush(image, [limb([14, 47.4], [23.6, 48.6], [33.4, 47.4], [3.6, 3.8, 3.6])], dye(TURQUOISE, [cuff, TURQUOISE]), { round: 4 });
-  // Les plis des doigts, et le petit cœur de l'outil Main.
-  [[17.6, 25], [23, 23.6], [28.4, 24.6]].forEach(([x, y]) => image.line(x, y, x, y + 3, PAUME[1]));
-  stamp(image, 20, 32, ['rr.rr', 'rprrR', 'rrrrR', '.rrR.', '..R..'], { r: FRAMBOISE[2], p: FRAMBOISE[4], R: FRAMBOISE[1] });
-  return contour(image);
-}
-
 /** Filet du jeu de la balle : deux piquets, des mailles de ficelle et des fanions. */
 function playNet() {
   const [WIDTH, HEIGHT] = [212, 40];
@@ -1869,7 +1854,7 @@ const IMAGES = {
   'items/fish_float.png': [13, 19, fishFloat],
   'items/toy_ball.png': [16, 16, () => beachBall()],
   'items/play_ball.png': [560, 40, growingBall],
-  'items/play_hand.png': [44, 52, playHand],
+  'items/play_hand.png': [48, 54, playGlove],
   'items/play_net.png': [212, 40, playNet],
   'items/egg.png': [18, 22, egg],
   'items/tool_bell.png': [16, 16, () => drawn(OBJETS.bell)],
@@ -1902,7 +1887,7 @@ const IMAGES = {
   'photos/guirlande.png': [128, 20, guirlande],
   'photos/coussin.png': [46, 16, coussin],
   'ui/coin.png': [16, 16, coin],
-  'ui/tool_hand.png': [16, 16, () => drawn(OBJETS.hand)],
+  'ui/tool_hand.png': [16, 16, toolGlove],
   'ui/tool_decorate.png': [16, 16, pottedFlower],
   'ui/tool_camera.png': [16, 16, () => drawn(OBJETS.camera)],
 };

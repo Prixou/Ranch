@@ -770,3 +770,191 @@
   justify-content: space-between;
   gap: 10px;
 }
+
+/* ── Réputation ────────────────────────────────────────────────────────────── */
+
+.renown {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  gap: 2px 6px;
+  width: 238px;
+  margin: 0 var(--px);
+  padding: 6px 12px 9px;
+  border: 0;
+  background: var(--wood);
+  color: var(--paper-light);
+  font: 800 14px/1.2 var(--font-text);
+  text-align: left;
+  text-shadow: 0 2px 0 var(--wood-dark);
+  cursor: pointer;
+  box-shadow:
+    inset 0 3px 0 0 var(--wood-light),
+    0 calc(var(--px) * -1) 0 0 var(--wood-dark),
+    0 var(--px) 0 0 var(--wood-dark),
+    calc(var(--px) * -1) 0 0 0 var(--wood-dark),
+    var(--px) 0 0 0 var(--wood-dark);
+}
+
+.renown:hover {
+  background: var(--wood-light);
+}
+
+.renown strong {
+  font: 400 21px/1 var(--font-title);
+}
+
+.renown__star {
+  color: #ffd84d;
+  font-size: 19px;
+  line-height: 1;
+}
+
+.renown__count {
+  justify-self: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.renown .gauge__bar {
+  grid-column: 1 / -1;
+}
+
+.renown__gain {
+  position: absolute;
+  top: 2px;
+  left: calc(100% + 10px);
+  color: #ffe873;
+  font: 400 30px/1 var(--font-title);
+  text-shadow: 2px 0 #3b2742, -2px 0 #3b2742, 0 2px #3b2742, 0 -2px #3b2742;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.renown.is-growing .renown__gain {
+  animation: renown-gain 2.6s steps(26) forwards;
+}
+
+.renown.is-growing .renown__star {
+  animation: renown-star 0.5s steps(5) 3;
+}
+
+@keyframes renown-gain {
+  0% { opacity: 0; transform: translateY(14px); }
+  12%, 75% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-10px); }
+}
+
+@keyframes renown-star {
+  50% { transform: scale(1.5); }
+}
+
+.gauge__fill.is-growing {
+  animation: renown-fill 1.4s 0.35s ease-out backwards;
+}
+
+@keyframes renown-fill {
+  from { width: var(--from); }
+}
+
+.renown-dialog__help {
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.renown-steps {
+  display: grid;
+  gap: 6px;
+  max-height: 46vh;
+  margin: 12px 0 18px;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.renown-step {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: 12px;
+  padding: 9px 12px;
+  border: var(--px) solid var(--paper-line);
+  background: var(--paper-light);
+}
+
+.renown-step.is-current {
+  border-color: var(--honey);
+}
+
+.renown-step.is-ahead {
+  background: var(--paper-shade);
+}
+
+.renown-step__mark {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: var(--px) solid var(--wood-dark);
+  background: var(--paper-light);
+  font: 400 22px/1 var(--font-title);
+}
+
+.renown-step.is-done .renown-step__mark {
+  background: #6fae5c;
+  color: var(--paper-light);
+}
+
+.renown-step.is-current .renown-step__mark {
+  background: var(--honey);
+}
+
+.renown-step strong {
+  font: 400 20px/1.15 var(--font-title);
+}
+
+.renown-step__points {
+  float: right;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.renown-step p {
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.renown-step .renown-step__soon {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+.renown-step .gauge__bar {
+  margin-top: 6px;
+}
+
+.farewell__renown {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+}
+
+.farewell__level {
+  color: var(--berry);
+  font: 400 22px/1.2 var(--font-title);
+}
+
+.companion__worth {
+  display: grid;
+  justify-items: end;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .renown.is-growing .renown__star,
+  .gauge__fill.is-growing {
+    animation: none;
+  }
+}

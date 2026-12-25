@@ -1,12 +1,13 @@
 import { CHARACTER_INFO, GAUGE_LABEL, TEMPERAMENT_INFO } from '../../centre/nature';
-import { FEATURE_INFO, MILESTONES, progressOf } from '../../centre/reputation';
+import { progressOf } from '../../centre/reputation';
 import { plural } from '../../core/text';
-import { FEATURES, type RequestRecord } from '../../core/types';
+import type { RequestRecord } from '../../core/types';
 import type { Game } from '../../game';
 import { button, h, longDate, setText } from '../dom';
 import { coins } from '../coins';
 import { expansionButton } from '../expansion';
 import { houseGoal } from '../house';
+import { milestonesOf, renownBar, showRenown } from '../renown';
 import { chooseCompanion, stars } from './confide';
 import { familyPortrait } from './family';
 import { Postcards } from './postcard';
@@ -97,20 +98,16 @@ export class CentrePanel {
     const { game } = this;
     const { hasHouse, money } = game.centre;
     const { level, gained, needed } = progressOf(game.centre.reputation);
-    const bar = h('span', { class: 'gauge__fill' });
-    bar.style.width = `${needed === null ? 100 : (gained / needed) * 100}%`;
-    const { unlocks } = game.content.ranch;
-    const features = FEATURES.map((feature) => ({ level: unlocks[feature] ?? 0, label: FEATURE_INFO[feature].label, isReady: true }));
-    const places = game.content.biomes.flatMap(({ name, levels }) => levels.map(({ reputation }, i) => ({ level: reputation, label: i === 0 ? name : `${name} s’agrandit`, isReady: true })));
-    const next = [...places, ...features, ...MILESTONES].filter((milestone) => milestone.level > level).sort((a, b) => a.level - b.level);
+    const next = milestonesOf(game).filter((milestone) => milestone.level > level && !milestone.isHouse);
     const upcoming = next.filter((milestone) => milestone.level === next[0]?.level);
     const goal = hasHouse ? expansionButton(game) : houseGoal(game, () => this.toggle(false));
     return [
       h('div', { class: 'centre__head' }, h('strong', {}, `${hasHouse ? 'Réputation' : 'L’auberge'} : niveau ${level}`), coins(game, money)),
-      h('span', { class: 'gauge__bar', attrs: { role: 'img', 'aria-label': needed === null ? 'Niveau maximal' : `${gained} points sur ${needed}` } }, bar),
+      renownBar(game.centre.reputation),
       h('p', { class: 'centre__next' }, needed === null ? `Tout le monde connaît ${hasHouse ? 'le centre' : 'l’auberge'} !` : `Encore ${plural(needed - gained, 'point')} avant le niveau ${level + 1}.`),
       ...upcoming.map(({ level: at, label, isReady }) => h('p', { class: 'centre__next' }, `Niveau ${at} : ${label}${isReady ? '' : ' (bientôt dans le jeu)'}`)),
       ...(goal ? [goal] : []),
+      button('Voir tous les niveaux', () => showRenown(game), 'button button--quiet button--small'),
     ];
   }
 
