@@ -22,6 +22,10 @@ export interface MinigameSetup {
   play: (sound: SoundId, pitch?: number, volume?: number) => void;
 }
 
+/** Palier de difficulté : 0 facile, 1 moyen, 2 difficile. Chacun change vraiment le jeu, et pas seulement ses réglages. */
+export const tierOf = (difficulty: number): 0 | 1 | 2 => (difficulty <= 1 ? 0 : difficulty <= 3 ? 1 : 2);
+export const TIER_LABEL = ['Facile', 'Moyen', 'Difficile'] as const;
+
 export interface Outcome {
   /** `null` : perdu, sans gravité. */
   medal: Medal | null;
@@ -58,6 +62,8 @@ export interface MinigameInfo {
   /** Le but, en une phrase. */
   goal: string;
   rules: readonly string[];
+  /** Ce que chaque palier de difficulté change, dit au joueur ; une attraction n'en a pas. */
+  tiers?: readonly [string, string, string];
   /** Pour les jeux qui demandent un ami du ranch : à qui l'on fait appel, et les qualités qui l'aident. */
   friend: { question: string; missing: string; qualities: readonly (keyof Qualities)[] } | null;
   /** Espèces croisées pendant la partie, dont il faut les images. */
@@ -71,43 +77,50 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
     title: 'Poursuite',
     goal: 'Rattrapez-le avant qu’il ne soit à l’abri.',
     rules: ['Changez de couloir : votre ami suit la souris, ou glissez le doigt à gauche et à droite (ou les flèches).', 'Évitez les obstacles et ramassez les baies pour accélérer.', 'Juste derrière lui, touchez l’écran ou cliquez (ou Espace) pour bondir et l’attraper.'],
+    tiers: ['Il court à votre portée, un obstacle à la fois.', 'Il va plus vite, et les obstacles barrent souvent deux couloirs.', 'Il file, les obstacles se resserrent, et il en fait rouler vers vous.'],
     friend: { question: 'Qui courra pour vous ?', missing: 'Il faut un ami au ranch pour courir. Jouez d’abord avec un Pokémon d’un autre caractère.', qualities: ['speed', 'jump'] },
   },
   hide: {
     title: 'Cache-cache',
     goal: 'Attrapez-le jusqu’à trois fois avant la fin du temps.',
     rules: ['Suivez ses traces en faisant glisser la carte, puis touchez la cachette où ça bouge.', 'Il s’enfuit : touchez-le pendant qu’il court !', 'Trop tard ? Touchez la cachette où il vient d’entrer, et il repart. Une prise suffit pour gagner.'],
+    tiers: ['Il court doucement et se montre souvent.', 'Il court plus vite et se montre moins.', 'Il file comme une flèche, et ne se montre qu’un instant.'],
     friend: null,
   },
   berries: {
     title: 'Baie perchée',
     goal: 'Attrapez un maximum de baies dans le panier.',
     rules: ['Une baie qui tremble va tomber : glissez le panier dessous.', 'Laissez tomber les pommes de pin et les noix de coco !', 'Vos baies vont au panier du ranch, pour le décorer.'],
+    tiers: ['Les fruits tombent doucement.', 'Ils tombent plus vite, avec plus de pièges.', 'Une vraie averse, et le vent dévie les fruits !'],
     friend: null,
   },
   ball: {
     title: 'Jeu de balle',
     goal: 'Tenez 30 échanges avec lui.',
     rules: ['Un cercle se referme là où la balle arrive. Dès qu’il se referme sur elle, touchez-la (ou cliquez, ou appuyez sur Espace) : votre main la renvoie.', 'Pile au bon moment, c’est « Parfait ! », et l’échange compte double.', 'Il a plus d’un tour dans son sac : balles hautes, rapides ou tournantes. Vous pouvez en perdre deux ; à la troisième, c’est fini.'],
+    tiers: ['Des balles tranquilles, puis hautes ou rapides.', 'Balles tournantes, et un rythme plus soutenu.', 'Feintes, balles rapides et tournantes dès le début.'],
     friend: null,
   },
   treasure: {
     title: 'Trésor',
     goal: 'Déterrez les six trésors avant d’avoir usé tous vos coups de pelle.',
     rules: ['Touchez le sol (ou cliquez) pour creuser. Le fanion répond : bleu, c’est froid ; jaune, tiède ; orange, vous chauffez ; rouge, vous brûlez !', 'Il vient flairer le trou, puis fait quelques pas vers le trésor. Suivez ses traces : plus vous êtes près, plus elles sont sûres.', 'Trouvé en deux coups, un trésor rend un coup de pelle. Gare aux vagues et au vent, qui effacent tout !'],
+    tiers: ['17 coups de pelle, et une seule parcelle balayée par la mer ou le vent.', '14 coups, plus de rochers, et des fanions balayés dans deux parcelles.', '12 coups, des rochers partout, et des fanions vite balayés dans presque toutes les parcelles.'],
     friend: null,
   },
   surf: {
     title: 'Surf',
     goal: 'Menez-le sur sa vague jusqu’à la plage, en ramassant des étoiles.',
     rules: ['Tenez le doigt ou le bouton (ou Espace) : il monte la vague. Lâchez : il redescend.', 'Prenez de l’élan depuis le creux jusqu’à la crête pour sauter. En l’air, tenez pour une vrille, puis lâchez pour se rétablir : 3 points par tour.', 'Évitez ou sautez les rochers, et gare aux bulles : un Magicarpe va bondir ! À la troisième chute, c’est fini.'],
+    tiers: ['Une vague tranquille, un obstacle à la fois.', 'La vague accélère, les Magicarpes sautent plus tôt et les rochers vont par deux.', 'Une vague lancée à toute allure, des obstacles dès le départ, et deux essais au lieu de trois.'],
     friend: null,
     cast: ['pokemon_0129'],
   },
   fishing: {
     title: 'Pêche',
-    goal: 'Attrapez le plus de poissons possible en une minute.',
-    rules: ['Touchez l’eau tout près d’une ombre, puis patientez. Plus l’ombre est grosse, plus elle rapporte.', 'Quand le bouchon plonge et que le « ! » apparaît, touchez vite (ou Espace). Trop tôt, il s’enfuit.', 'Tenez pour ramener la ligne, et lâchez dès qu’il se débat : si la jauge se remplit, la ligne casse.'],
+    goal: 'Attrapez des poissons pour gagner des points : 3 pour le bronze, 7 pour l’argent, 12 pour l’or, en une minute.',
+    rules: ['Visez avec le doigt ou la souris, et relâchez pour lancer là. Il faut un poisson dans le cercle, sans tomber sur lui. Les petits valent 1 point, les gros 2 ou 4.', 'Attendez que le bouchon plonge et que le « ! » apparaisse, puis touchez vite (ou Espace). Trop tôt, il s’enfuit.', 'Ombre bleue, flèches vertes : tenez, il vient. Ombre rouge, flèches rouges : lâchez ! Si l’anneau se remplit, la ligne casse.'],
+    tiers: ['Les poissons mordent franchement et se débattent peu.', 'Il faut ferrer plus vite, et ils tirent plus longtemps.', 'Une demi-seconde pour ferrer, de longues secousses, et des poissons méfiants.'],
     friend: null,
     cast: ['pokemon_0129', 'pokemon_0370', 'pokemon_0223', 'pokemon_0211', 'pokemon_0320'],
   },

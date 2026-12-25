@@ -6,7 +6,7 @@ import type { Prop } from './stage';
 /** Largeur des colonnes dont le bord de l'eau est fait. */
 const COLUMN = 3;
 const LACE = '#e9fbfd';
-const SHADE = '#123f6e';
+const SHADES = { calm: '#123f6e', restless: '#7a3b4a', wild: '#b3202c' } as const;
 
 /** La crique vue de haut : la mer et ses ombres, puis le sable et le ponton. */
 export class FishingScene {
@@ -43,10 +43,11 @@ export class FishingScene {
   }
 
   /** Ombre d'un poisson : un corps en fuseau et une queue qui bat. */
-  drawShade({ x, y }: Point, size: number, heading: number, time: number, alpha: number, isWild: boolean): void {
+  drawShade({ x, y }: Point, size: number, heading: number, time: number, alpha: number, mood: keyof typeof SHADES): void {
     const { stage } = this.setup;
     const [cos, sin] = [Math.cos(heading), Math.sin(heading) * 0.75];
-    const beat = Math.sin(time * (isWild ? 24 : 6) + size) * size * (isWild ? 0.4 : 0.2);
+    const isWild = mood === 'wild';
+    const beat = Math.sin(time * (isWild ? 24 : mood === 'restless' ? 15 : 6) + size) * size * (isWild ? 0.4 : 0.2);
     const paint = (along: number, aside: number, radius: number): void => {
       const [cx, cy] = [x + cos * along - sin * aside, y + sin * along + cos * aside];
       const r = Math.max(1, Math.round(radius));
@@ -62,7 +63,7 @@ export class FishingScene {
       paint(lerp(size, -size * 0.75, t), t > 0.5 ? beat * (t - 0.5) : 0, size * 0.42 * Math.sin(Math.PI * lerp(0.22, 0.92, t)) + 1);
     }
     for (const side of [-1, 1]) for (const step of [0, 1]) paint(-size * (0.95 + step * 0.22), beat * 0.8 + side * size * (0.1 + step * 0.16), size * 0.15);
-    stage.fill(`${SHADE}${Math.round(alpha * 185).toString(16).padStart(2, '0')}`, body);
+    stage.fill(`${SHADES[mood]}${Math.round(alpha * (isWild ? 215 : 185)).toString(16).padStart(2, '0')}`, body);
   }
 
   /** Rond dans l'eau, en pointillé quand il s'efface. */
@@ -123,13 +124,64 @@ export class FishingScene {
     for (let i = 0; i <= steps; i++) stage.speck(i < 7 ? '#d8574f' : i % 6 === 0 ? '#fff4dc' : '#d39a4d', at(i / steps).x, at(i / steps).y, i < 8 ? 3 : i < 17 ? 2 : 1);
   }
 
-  /** Fil qui pend un peu entre la canne et le bouchon ; rouge quand il va casser. */
-  drawLine(from: Point, to: Point, hang: number, isHot = false): void {
+  /** Le viseur : un cercle en tirets qui tourne, et une mire au milieu. */
+  drawTarget({ x, y }: Point, radius: number, color: string, time: number): void {
+    const { stage } = this.setup;
+    const steps = Math.round(radius * 2.4);
+    for (let i = 0; i < steps; i++) {
+      if (i % 9 > 5) continue;
+      const angle = (i / steps) * Math.PI * 2 + time * 0.25;
+      stage.speck('rgb(18 63 110 / 45%)', x + Math.cos(angle) * radius, y + Math.sin(angle) * radius + 2, 2);
+      stage.speck(color, x + Math.cos(angle) * radius, y + Math.sin(angle) * radius, 2);
+    }
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) {
+      const gap = 6 + Math.sin(time * 5) * 1.5;
+      for (const [tint, size] of [['#123f6e', 5], [color, 3]] as const) for (let k = 0; k < 3; k++) stage.speck(tint, x + dx * (gap + k * 3), y + dy * (gap + k * 3), size);
+    }
+    stage.speck(color, x, y, 3);
+  }
+
+  /** Le vol du bouchon, en pointillé, de la canne à la mire. */
+  drawThrow(from: Point, to: Point, color: string, time: number): void {
+    const { stage } = this.setup;
+    const steps = Math.max(6, Math.round(Math.hypot(to.x - from.x, to.y - from.y) / 11));
+    for (let i = 0; i < steps; i++) {
+      const t = (i + ((time * 2) % 1)) / steps;
+      stage.speck(color, lerp(from.x, to.x, t), lerp(from.y, to.y, t) - Math.sin(t * Math.PI) * 38, 2);
+    }
+  }
+
+  /** Chevrons le long de la ligne : vers le ponton quand on peut tirer, vers le large quand il faut lâcher. */
+  drawPull(fish: Point, tip: Point, isAway: boolean, time: number): void {
+    const { stage } = this.setup;
+    const length = Math.hypot(tip.x - fish.x, tip.y - fish.y);
+    const [ux, uy] = [(tip.x - fish.x) / Math.max(1, length), (tip.y - fish.y) / Math.max(1, length)];
+    const way = isAway ? -1 : 1;
+    for (let d = 34 + ((((time * 46 * way) % 20) + 20) % 20); d < length - 8; d += 20) {
+      const [x, y] = [fish.x + ux * d, fish.y + uy * d];
+      for (const [color, size] of [['#3b2742', 5], [isAway ? '#ff7a6e' : '#b9f7a4', 3]] as const) for (let k = 0; k < 4; k++) for (const side of [-1, 1]) stage.speck(color, x - ux * k * 1.8 * way - uy * side * k * 2, y - uy * k * 1.8 * way + ux * side * k * 2, size);
+    }
+  }
+
+  /** L'effort de la ligne, en anneau autour de la prise : plein, elle casse. */
+  drawTension({ x, y }: Point, radius: number, tension: number, color: string): void {
+    const { stage } = this.setup;
+    const steps = Math.round(radius * 3.4);
+    const dot = (i: number, tint: string, size: number): void => {
+      const angle = (i / steps) * Math.PI * 2 - Math.PI / 2;
+      stage.speck(tint, x + Math.cos(angle) * radius, y + Math.sin(angle) * radius, size);
+    };
+    for (let i = 0; i < steps; i++) dot(i, '#3b2742', 7);
+    for (let i = 0; i < steps; i++) dot(i, i / steps < tension ? color : '#6f8fb0', 4);
+  }
+
+  /** Fil qui pend un peu entre la canne et le bouchon ; plus épais, il a une prise au bout. */
+  drawLine(from: Point, to: Point, hang: number, color?: string): void {
     const { stage } = this.setup;
     const steps = Math.max(8, Math.round(Math.hypot(to.x - from.x, to.y - from.y) / 2));
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
-      stage.speck(isHot ? '#ffb3a6' : '#fffdf5', lerp(from.x, to.x, t), lerp(from.y, to.y, t) + Math.sin(t * Math.PI) * hang, 1);
+      stage.speck(color ?? '#fffdf5', lerp(from.x, to.x, t), lerp(from.y, to.y, t) + Math.sin(t * Math.PI) * hang, color ? 2 : 1);
     }
   }
 }

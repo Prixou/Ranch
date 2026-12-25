@@ -1,7 +1,7 @@
 import { chance, clamp, damp, lerp, pick, randomBetween } from '../core/math';
 import { plural } from '../core/text';
 import type { Medal, Point } from '../core/types';
-import { decorOf, drawSignal, READY_TIME, type Minigame, type MinigameSetup, type Outcome } from './minigame';
+import { decorOf, drawSignal, READY_TIME, tierOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
 import { FACING, type Placement, type Prop } from './stage';
 
 /** Échanges à tenir, et balles en jeu : perdre la dernière met fin à la partie. */
@@ -10,7 +10,7 @@ const BALLS = 3;
 /** Écart toléré avec l'instant idéal, en secondes : avant, après, et pour un coup parfait. Il se resserre à chaque cran de difficulté. */
 const EARLY = 0.27;
 const LATE = 0.24;
-const STRICTNESS = 0.09;
+const LENIENCY = [1, 0.8, 0.64] as const;
 const PERFECT = 0.065;
 /** Un doigt touche toujours un rien trop tard : l'instant idéal est décalé d'autant. */
 const LAG = 0.015;
@@ -24,8 +24,8 @@ const GOING = [0.85, 0.52] as const;
 /** Coups renvoyés d'affilée pour atteindre la pleine allure, et part de l'élan gardée après une balle perdue. */
 const WARM_UP = 16;
 const COOL_DOWN = 0.35;
-/** Ce que chaque cran de difficulté ajoute à l'allure. */
-const HASTE = 0.07;
+/** Allure de la balle, par palier de difficulté. */
+const HASTE = [1, 1.16, 1.34] as const;
 const SERVE_TIME = 0.6;
 const LOST_TIME = 1.15;
 const PARTY_TIME = 1.6;
@@ -206,11 +206,11 @@ export class BallRally implements Minigame {
   }
 
   private get leniency(): number {
-    return 1 - Math.min(4, this.setup.difficulty - 1) * STRICTNESS;
+    return LENIENCY[tierOf(this.setup.difficulty)];
   }
 
   private get haste(): number {
-    return 1 + (this.setup.difficulty - 1) * HASTE;
+    return HASTE[tierOf(this.setup.difficulty)];
   }
 
   private sendBack(isPerfect: boolean): void {
@@ -245,9 +245,10 @@ export class BallRally implements Minigame {
   }
 
   private chooseShot(): Shot {
-    const { difficulty } = this.setup;
-    const known = [this.returns >= 3 && HIGH, this.returns >= 6 && FAST, (this.returns >= 11 || difficulty > 1) && CURVED, difficulty > 2 && FEINT].filter((shot): shot is Shot => shot !== false);
-    return known.length > 0 && chance(0.34 + Math.min(difficulty, 5) * 0.06) ? pick(known)! : PLAIN;
+    const tier = tierOf(this.setup.difficulty);
+    // Facile : les coups se dévoilent un à un ; difficile : tous dès le premier retour.
+    const known = [this.returns >= [3, 2, 0][tier]! && HIGH, this.returns >= [6, 4, 0][tier]! && FAST, this.returns >= [11, 3, 0][tier]! && CURVED, this.returns >= [Infinity, 14, 1][tier]! && FEINT].filter((shot): shot is Shot => shot !== false);
+    return known.length > 0 && chance([0.4, 0.55, 0.78][tier]!) ? pick(known)! : PLAIN;
   }
 
   private announce(): void {

@@ -1,7 +1,7 @@
 import { chance, clamp, lerp, pick, randomBetween } from '../core/math';
 import type { FoodDef, ItemDef, Point } from '../core/types';
 import { plural } from '../core/text';
-import { decorOf, drawSignal, READY_TIME, type Minigame, type MinigameSetup, type Outcome } from './minigame';
+import { decorOf, drawSignal, READY_TIME, tierOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
 import { FACING, type Placement, type Prop } from './stage';
 
 const WAVES = 3;
@@ -24,6 +24,8 @@ const LOOSEN_TIME = 0.55;
 const RIPEN_TIME = 0.35;
 const GRAVITY = 200;
 const BOUNCE_GRAVITY = 420;
+/** Force du vent, en pixels par seconde. */
+const WIND = [26, 44] as const;
 /** Temps qu'un fruit manqué reste au sol avant de disparaître. */
 const REST_TIME = 1;
 const LEAVES = ['#2f7d68', '#4a9f72', '#7cc484', '#b9e59f'];
@@ -73,6 +75,7 @@ export class BerryCatch implements Minigame {
   outcome: Outcome | null = null;
   private time = 0;
   private wave = 1;
+  private wind = 0;
   /** Temps écoulé depuis le « Prêt ? » de la manche. */
   private signal = 0;
   private wobble = 0;
@@ -100,7 +103,7 @@ export class BerryCatch implements Minigame {
   }
 
   get hint(): string {
-    return this.outcome ? '' : `Manche ${this.wave} sur ${WAVES}`;
+    return this.outcome ? '' : `Manche ${this.wave} sur ${WAVES}${this.wind === 0 ? '' : this.wind > 0 ? ' · le vent souffle vers la droite' : ' · le vent souffle vers la gauche'}`;
   }
 
   get score(): string {
@@ -125,10 +128,13 @@ export class BerryCatch implements Minigame {
   /** Les fruits de la manche mûrissent pendant le « Prêt ? » : on voit d'avance ce qui va tomber. */
   private ripen(): void {
     const { difficulty, content, stage } = this.setup;
-    const count = 9 + this.wave + Math.min(difficulty, 5);
-    const coneShare = 0.18 + Math.min(difficulty, 5) * 0.05;
+    const tier = tierOf(difficulty);
+    const count = [10, 13, 16][tier]! + this.wave;
+    const coneShare = [0.2, 0.32, 0.42][tier]!;
     const length = 7.5 + this.wave * 0.5;
     const spread = Math.min(stage.width / 2 - 24, SPREAD);
+    // Difficile : un vent, différent à chaque manche, dévie tout ce qui tombe.
+    this.wind = tier === 2 ? randomBetween(WIND[0], WIND[1]) * (chance(0.5) ? 1 : -1) : 0;
     let last = 0;
     const taken: Point[] = [];
     this.fruits = Array.from({ length: count }, (_, i) => {
@@ -213,7 +219,7 @@ export class BerryCatch implements Minigame {
       return;
     }
     const { difficulty } = this.setup;
-    fruit.vy += (fruit.state === 'falling' ? GRAVITY * (0.85 + difficulty * 0.13 + this.wave * 0.07) : BOUNCE_GRAVITY) * dt;
+    fruit.vy += (fruit.state === 'falling' ? GRAVITY * ([0.95, 1.25, 1.55][tierOf(difficulty)]! + this.wave * 0.07) : BOUNCE_GRAVITY) * dt;
     fruit.x += fruit.vx * dt;
     fruit.y += fruit.vy * dt;
     fruit.angle += fruit.spin * dt;
@@ -227,7 +233,7 @@ export class BerryCatch implements Minigame {
   }
 
   private drop(fruit: Fruit): void {
-    Object.assign(fruit, { state: 'falling', age: 0, spin: randomBetween(1.5, 3.5) * (chance(0.5) ? 1 : -1) });
+    Object.assign(fruit, { state: 'falling', age: 0, vx: this.wind, spin: randomBetween(1.5, 3.5) * (chance(0.5) ? 1 : -1) });
     this.setup.play('drop', 1.8, 0.25);
     for (let i = 0; i < 3; i++) this.shed(fruit.x + randomBetween(-6, 6), fruit.y - 14);
   }
@@ -272,7 +278,7 @@ export class BerryCatch implements Minigame {
   // ── Feuilles et éclats ─────────────────────────────────────────────────────
 
   private shed(x: number, y: number): void {
-    this.specks.push({ color: pick(LEAVES)!, x, y, vx: randomBetween(-10, 10), vy: randomBetween(16, 34), isLeaf: true, size: chance(0.5) ? 3 : 2, age: randomBetween(0, 0.3), life: randomBetween(1.4, 2.4) });
+    this.specks.push({ color: pick(LEAVES)!, x, y, vx: randomBetween(-10, 10) + this.wind * 1.6, vy: randomBetween(16, 34), isLeaf: true, size: chance(0.5) ? 3 : 2, age: randomBetween(0, 0.3), life: randomBetween(1.4, 2.4) });
   }
 
   private burst(colors: readonly string[], x: number, y: number, count: number): void {

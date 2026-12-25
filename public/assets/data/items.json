@@ -172,8 +172,8 @@
     { "id": "dig_hole", "name": "Trou", "file": "items/dig_hole.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "dig_flags", "name": "Fanions", "file": "items/dig_flags.png", "mode": "strip", "frameWidth": 22, "frameHeight": 30, "scale": 1, "offsetY": 0, "shadowRadius": 0, "shadow": "environment/shadows/dig_flags.png" },
     { "id": "dig_peg", "name": "Piquet", "file": "items/dig_peg.png", "scale": 1, "offsetY": 0, "shadowRadius": 0, "shadow": "environment/shadows/dig_peg.png" },
-    { "id": "dig_finds", "name": "Trouvailles", "file": "items/dig_finds.png", "mode": "strip", "frameWidth": 24, "frameHeight": 24, "scale": 1, "offsetY": 0, "shadowRadius": 0 },
-    { "id": "dig_chest", "name": "Coffre", "file": "items/dig_chest.png", "mode": "strip", "frameWidth": 56, "frameHeight": 52, "scale": 1, "offsetY": 0, "shadowRadius": 0, "shadow": "environment/shadows/dig_chest.png" },
+    { "id": "dig_finds", "name": "Trouvailles", "file": "items/dig_finds.png", "mode": "strip", "frameWidth": 32, "frameHeight": 32, "scale": 1, "offsetY": 0, "shadowRadius": 0 },
+    { "id": "dig_chest", "name": "Coffre", "file": "items/dig_chest.png", "mode": "strip", "frameWidth": 68, "frameHeight": 64, "scale": 1, "offsetY": 0, "shadowRadius": 0, "shadow": "environment/shadows/dig_chest.png" },
     { "id": "surf_board", "name": "Planche de surf", "file": "items/surf_board.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "fish_float", "name": "Bouchon", "file": "items/fish_float.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 }
   ]

@@ -1,18 +1,23 @@
 import { chance, clamp, damp, lerp, pick, randomBetween } from '../core/math';
 import { plural } from '../core/text';
 import type { Medal, Point, SpeciesDef } from '../core/types';
-import { decorOf, drawSignal, READY_TIME, type Minigame, type MinigameSetup, type Outcome } from './minigame';
+import { decorOf, drawSignal, READY_TIME, tierOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
 import { FACING } from './stage';
 import { SurfScene } from './surfScene';
 
 /** Durée du trajet jusqu'à la plage, en secondes, et chutes permises : la suivante met fin à la partie. */
 const RIDE_TIME = 45;
 const LIVES = 3;
+/** Par palier : essais, allure, premier tiers où sautent les Magicarpes, premier tiers et part des rochers par deux. */
+const TIERS = [
+  { lives: LIVES, haste: 1, leapers: 1, pairs: 2, pairShare: 0.35 },
+  { lives: LIVES, haste: 1.18, leapers: 0, pairs: 1, pairShare: 0.45 },
+  { lives: 2, haste: 1.36, leapers: 0, pairs: 0, pairShare: 0.6 },
+] as const;
 /** Points pour l'argent et l'or ; arriver suffit pour le bronze. */
 const MEDAL_AT: readonly [Medal, number][] = [['gold', 65], ['silver', 35], ['bronze', 0]];
-/** Allure des vagues au départ et à l'arrivée, en pixels par seconde, et ce qu'ajoute chaque cran de difficulté. */
+/** Allure des vagues au départ et à l'arrivée, en pixels par seconde. */
 const SPEED = [118, 178] as const;
-const HASTE = 0.06;
 /** Tenir fait monter, lâcher laisse descendre (pixels par seconde²) ; l'eau freine. */
 const CLIMB = 560;
 const DIVE = 470;
@@ -71,7 +76,8 @@ export class SurfRide implements Minigame {
   /** Temps passé sur la vague, et chemin parcouru. */
   private ride = 0;
   private distance = 0;
-  private lives = LIVES;
+  private readonly tier: (typeof TIERS)[number];
+  private lives: number;
   private points = 0;
   private turns = 0;
   private isHeld = false;
@@ -92,6 +98,8 @@ export class SurfRide implements Minigame {
   private readonly leaper: SpeciesDef | undefined;
 
   constructor(private readonly setup: MinigameSetup) {
+    this.tier = TIERS[tierOf(setup.difficulty)];
+    this.lives = this.tier.lives;
     this.scene = new SurfScene(setup.stage);
     this.size = setup.stage.sizeOf(setup.wild.species, setup.wild.record.variant);
     this.leaper = setup.content.species.get(LEAPER);
@@ -132,7 +140,7 @@ export class SurfRide implements Minigame {
   }
 
   private get speed(): number {
-    return lerp(SPEED[0], SPEED[1], this.ride / RIDE_TIME) * (1 + (this.setup.difficulty - 1) * HASTE);
+    return lerp(SPEED[0], SPEED[1], this.ride / RIDE_TIME) * this.tier.haste;
   }
 
   private screenX(d: number): number {
@@ -289,7 +297,7 @@ export class SurfRide implements Minigame {
       const d = this.nextAt;
       const isEnd = this.ride > RIDE_TIME - 3;
       if (!isEnd) this.addGroup(d);
-      this.nextAt += randomBetween(...GAP) * lerp(1, 1.18, this.ride / RIDE_TIME) * (1 - Math.min(4, this.setup.difficulty - 1) * 0.05);
+      this.nextAt += randomBetween(...GAP) * lerp(1, 1.18, this.ride / RIDE_TIME) * Math.sqrt(this.tier.haste);
     }
     this.things = this.things.filter(({ d, isGone }) => !isGone && d > this.distance - this.x - 60);
   }
@@ -304,7 +312,7 @@ export class SurfRide implements Minigame {
     } else if (luck < 0.44) {
       // Un arc au-dessus de la crête : il faut sauter.
       for (let i = 0; i < 3; i++) add('star', i * 34, i === 1 ? -0.75 : -0.45);
-    } else if (this.leg === 1 && this.leaper && luck < 0.82) {
+    } else if (this.leaper && this.leg >= this.tier.leapers && luck < (this.leg === 1 ? 0.82 : this.leg < 1 || this.tier.haste > 1.3 ? 0.6 : 0)) {
       add('leaper', 40, 1);
       add('star', 90, randomBetween(0.3, 0.7));
     } else {
@@ -312,7 +320,7 @@ export class SurfRide implements Minigame {
       const isHigh = chance(0.45);
       add('rock', 0, isHigh ? randomBetween(0.2, 0.36) : randomBetween(0.68, 0.94), pick(['sea_rock_small', 'sea_rock_flat', 'buoy'])!);
       add('star', 8, isHigh ? 0.88 : 0.18);
-      if (this.leg === 2 && chance(0.35)) add('rock', 130, isHigh ? 0.85 : 0.25, 'sea_rock_small');
+      if (this.leg >= this.tier.pairs && chance(this.tier.pairShare)) add('rock', 130 * this.tier.haste, isHigh ? 0.85 : 0.25, 'sea_rock_small');
     }
   }
 
@@ -482,7 +490,7 @@ export class SurfRide implements Minigame {
   private drawLives(): void {
     const { stage, content } = this.setup;
     const board = decorOf(content, 'surf_board');
-    for (let i = 0; i < LIVES; i++) stage.item(board, 26 + i * 34, stage.height - 12, { scale: 0.5, alpha: i < this.lives ? 1 : 0.3 });
+    for (let i = 0; i < this.tier.lives; i++) stage.item(board, 26 + i * 34, stage.height - 12, { scale: 0.5, alpha: i < this.lives ? 1 : 0.3 });
   }
 }
 

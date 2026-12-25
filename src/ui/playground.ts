@@ -5,7 +5,7 @@ import { LURE_PRICE, type Game } from '../game';
 import { pick } from '../core/math';
 import { plural } from '../core/text';
 import { startMinigame, type StageGameId } from '../minigames/catalogue';
-import { MEDAL_LABEL, MINIGAME_INFO, type Minigame, type Outcome } from '../minigames/minigame';
+import { MEDAL_LABEL, MINIGAME_INFO, TIER_LABEL, tierOf, type Minigame, type Outcome } from '../minigames/minigame';
 import { describeChase } from '../minigames/chase';
 import { Stage } from '../minigames/stage';
 import { FULL_TRUST, WINS_NEEDED } from '../outing/outing';
@@ -21,7 +21,7 @@ const RARITY_LABEL: Record<Rarity, string> = { common: 'courant', uncommon: 'peu
 /** Évite qu'une image lente ne fasse traverser un obstacle. */
 const MAX_STEP = 1 / 60;
 /** Difficultés proposées à l'essai : d'un Pokémon courant à un légendaire. */
-const TRIAL_LEVELS = { Facile: 1, Moyen: 3, Difficile: 5 };
+const TRIAL_LEVELS = [1, 3, 5] as const;
 
 interface Player {
   record: CreatureRecord;
@@ -182,7 +182,8 @@ export class Playground {
     if (!encounter || !game.outing) return;
     const { creature } = encounter;
     const species = game.speciesOf(creature);
-    const { title, goal, friend } = MINIGAME_INFO[gameId];
+    const { title, goal, friend, tiers } = MINIGAME_INFO[gameId];
+    const tier = tierOf(this.difficulty);
     const rarity = game.outing.rarityOf(creature.speciesId);
     const needed = WINS_NEEDED[rarity];
     const canPlay = !friend || this.proposeFriend();
@@ -194,6 +195,7 @@ export class Playground {
       h('div', { class: 'play__head' }, speciesPortrait(game, species, creature.variant, 96), h('div', {}, h('h2', {}, `${creature.variant ? '✨ ' : ''}${species.name}`), h('p', {}, `${capital(CHARACTER_INFO[creature.character].label)}, ${RARITY_LABEL[rarity]}`), hearts(creature.friendship), h('p', { class: 'play__small' }, needed === 1 ? 'Une victoire suffit pour devenir amis.' : `${needed} victoires pour devenir amis.`))),
       h('h3', {}, `Il propose : ${title.toLocaleLowerCase('fr')}`),
       h('p', {}, `${goal} `, this.helpButton(() => this.showIntro())),
+      tiers && h('p', { class: 'play__small' }, h('strong', {}, TIER_LABEL[tier]), ` : ${tiers[tier]}`),
       friend && h('p', { class: 'play__small' }, describeChase(species, creature.character, game.outing.biome.scenery)),
       friend && this.friendPicker(),
       gameId !== this.favoriteOf(creature.character) && h('p', { class: 'play__small' }, 'Il aurait aimé être poursuivi : revenez avec un ami au ranch.'),
@@ -302,15 +304,16 @@ export class Playground {
   private showTrial(): void {
     const { game, trial, gameId } = this;
     if (!trial) return;
-    const { title, goal } = MINIGAME_INFO[gameId];
+    const { title, goal, tiers } = MINIGAME_INFO[gameId];
     const choice = (label: string, isChosen: boolean, choose: () => void): HTMLElement => h('button', { type: 'button', class: 'choice', attrs: { 'aria-pressed': String(isChosen) }, on: { click: choose } }, label);
-    const levels = Object.entries(TRIAL_LEVELS).map(([label, level]) => choice(label, level === this.difficulty, () => { this.difficulty = level; this.showTrial(); }));
+    const levels = TIER_LABEL.map((label, i) => choice(label, i === tierOf(this.difficulty), () => { this.difficulty = TRIAL_LEVELS[i]!; this.showTrial(); }));
     const places = this.homesOf(gameId).map((biome) => choice(biome.name, biome === trial.biome, () => this.settle(biome)));
     this.showCard(
       h('div', { class: 'play__head' }, speciesPortrait(game, trial.wild.species, false, 96), h('div', {}, h('h2', {}, title), h('p', {}, `Un essai avec ${trial.wild.species.name}.`), h('p', { class: 'play__small' }, 'Rien ne compte : votre partie ne change pas.'))),
       h('p', {}, `${goal} `, this.helpButton(() => this.showTrial())),
       places.length > 1 && h('div', { class: 'choices', attrs: { role: 'group', 'aria-label': 'Lieu' } }, ...places),
-      h('div', { class: 'choices', attrs: { role: 'group', 'aria-label': 'Difficulté' } }, ...levels),
+      tiers && h('div', { class: 'choices', attrs: { role: 'group', 'aria-label': 'Difficulté' } }, ...levels),
+      tiers && h('p', { class: 'play__small' }, tiers[tierOf(this.difficulty)]),
       h('div', { class: 'dialog__actions' }, button('Fermer', () => this.dialog.close()), this.playButton()),
     );
   }

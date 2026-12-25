@@ -16,6 +16,7 @@
 import fs from 'node:fs';
 import { DECORS } from './decors/index.mjs';
 import { Raster, TAU, clamp, encodePng, lerp, lit, mix, random, rgba, sheet } from './decors/kit.mjs';
+import { digChest, digFinds, FIND_COUNT, FIND_SIZE } from './decors/treasures.mjs';
 
 // ═════════════════════════════════════════════════════════════════════════════
 // 1. Dessins
@@ -873,110 +874,6 @@ function digPeg() {
   image.rect(2, 3, 5, 13, (x) => BOIS[[4, 3, 3, 2, 1][x - 2]]).rect(2, 7, 5, 2, (x) => CREME[x > 4 ? 1 : 3]).ellipse(4.5, 3, 2.6, 1.6, BOIS[4]);
   return contour(image);
 }
-
-/** Petites trouvailles, dans l'ordre des noms que le jeu leur donne. */
-const FINDS = [
-  // Coquillage nacré
-  (image) => {
-    plush(image, [(x, y) => Math.max(ball(12, 12.6, 9, 8.4)(x, y), y - 18.4 + Math.abs(x - 12) * 0.35)], LILAS, { round: 8 });
-    for (const spread of [-0.8, -0.4, 0, 0.4, 0.8]) image.line(12, 19, 12 + spread * 9, 5.4 + Math.abs(spread) * 3, LILAS[1]);
-    image.rect(9, 18, 6, 2, LILAS[1]);
-  },
-  // Étoile dorée
-  (image) => {
-    const arms = Array.from({ length: 5 }, (_, i) => -Math.PI / 2 + (i / 5) * TAU).map((angle) => limb([12, 12.6], [12 + Math.cos(angle) * 5, 12.6 + Math.sin(angle) * 5], [12 + Math.cos(angle) * 9, 12.6 + Math.sin(angle) * 8.6], [4.4, 3, 1.2]));
-    plush(image, arms, SOLEIL, { round: 5 });
-    for (const [x, y] of [[12, 7], [16, 11], [8, 11], [10, 16], [14, 16]]) image.set(x, y, SOLEIL[4]);
-  },
-  // Perle dans son huître
-  (image) => {
-    plush(image, [ball(12, 8.6, 9.4, 5.6)], PIERRE, { round: 7 });
-    image.ellipse(12, 9.6, 7.4, 3.6, LILAS[3]);
-    plush(image, [(x, y) => Math.max(ball(12, 15.6, 9.6, 6)(x, y), 13.4 - y)], PIERRE, { round: 7 });
-    image.rect(4, 13, 16, 1, PIERRE[4]);
-    plush(image, [ball(12, 11.4, 3.8, 3.8)], ['#b9a8cf', '#e2d8ee', '#fbf6ff', '#ffffff', '#ffffff'], { round: 4 });
-  },
-  // Bague
-  (image) => {
-    image.ellipse(12, 15.4, 6.6, 6, MIEL[1]).ellipse(12, 15, 6.2, 5.6, MIEL[3]);
-    const hole = new Raster(24, 24).ellipse(12, 15.6, 4, 3.7, '#ffffff');
-    for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) if (hole.opaque(x, y)) image.data[(y * 24 + x) * 4 + 3] = 0;
-    image.polygon([[7, 5], [10, 2], [14, 2], [17, 5], [12, 11]], (x, y) => TURQUOISE[y < 5 ? (x < 11 ? 4 : 3) : x < 12 ? 2 : 1]);
-  },
-  // Pièce ancienne
-  (image) => {
-    image.ellipse(12, 12.6, 9, 9, MIEL[1]).ellipse(11.4, 12, 7.8, 7.8, MIEL[2]).ellipse(12, 12.6, 6, 6, MIEL[3]);
-    stamp(image, 8, 9, ['..o..o..', '.oooooo.', 'oo.oo.oo', '.oooooo.', '..o..o..', '..oooo..'], { o: MIEL[0] });
-  },
-  // Bouteille à la mer
-  (image) => {
-    plush(image, [limb([7, 17], [11, 13], [14.6, 9.4], [5, 5, 3.4]), limb([14.6, 9.4], [17, 7], [19, 5], [2.4, 2, 2])], TURQUOISE, { round: 6 });
-    image.polygon([[5, 16], [10, 10.6], [13.4, 13.6], [8, 19]], CREME[2]).line(7, 16, 11, 12, CREME[0]).line(8, 17, 12, 13, CREME[1]);
-    image.rect(18, 2, 4, 4, (x, y) => BOIS[x + y < 23 ? 3 : 1]);
-  },
-  // Boussole
-  (image) => {
-    image.rect(10, 1, 4, 3, MIEL[2]);
-    image.ellipse(12, 13, 9, 9, MIEL[1]).ellipse(11.6, 12.6, 8, 8, MIEL[3]).ellipse(12, 13, 6.2, 6.2, CREME[4]);
-    image.polygon([[15.6, 8.4], [13.4, 14.4], [10.6, 11.6]], FRAMBOISE[2]).polygon([[8.4, 17.6], [13.4, 14.4], [10.6, 11.6]], FER[1]);
-    image.set(12, 13, MIEL[0]);
-  },
-  // Clé
-  (image) => {
-    image.ellipse(8, 8, 5.6, 5.6, MIEL[2]).ellipse(7.6, 7.6, 4.6, 4.6, MIEL[3]);
-    const hole = new Raster(24, 24).ellipse(8, 8, 2.4, 2.4, '#ffffff');
-    for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) if (hole.opaque(x, y)) image.data[(y * 24 + x) * 4 + 3] = 0;
-    image.stroke([11.6, 11.6], [15, 15], [20, 20], 1.6, 1.6, MIEL[2]).line(12, 11, 20, 19, MIEL[4]);
-    image.stroke([17, 18], [16, 19], [14.6, 20.4], 1.3, 1.3, MIEL[1]).stroke([20, 20.4], [19, 21.4], [17.6, 22.4], 1.3, 1.3, MIEL[1]);
-  },
-  // Couronne
-  (image) => {
-    image.polygon([[3, 7], [7.6, 12], [12, 3.6], [16.4, 12], [21, 7], [19, 20], [5, 20]], (x, y) => MIEL[y > 17 ? 1 : x < 9 ? 4 : x < 15 ? 3 : 2]);
-    image.rect(5, 17, 14, 1, MIEL[4]);
-    for (const [x, y, ramp] of [[3, 6, FRAMBOISE], [12, 3, TURQUOISE], [21, 6, FRAMBOISE]]) image.ellipse(x, y, 1.8, 1.8, ramp[2]).set(x - 1, y - 1, ramp[4]);
-    image.ellipse(12, 15, 2, 2, FRAMBOISE[2]).set(11, 14, FRAMBOISE[4]);
-  },
-  // Rubis
-  (image) => {
-    image.polygon([[3, 9], [7.4, 4], [16.6, 4], [21, 9], [12, 21]], (x, y) => FRAMBOISE[y < 9 ? (x < 8 ? 3 : x < 16 ? 4 : 2) : x < 8.6 ? 3 : x < 15 ? 2 : 1]);
-    image.line(3, 9, 20, 9, FRAMBOISE[1]).line(8, 9, 12, 20, FRAMBOISE[1]).line(15, 9, 12, 20, FRAMBOISE[0]).line(8, 9, 10, 4, FRAMBOISE[2]).line(15, 9, 13, 4, FRAMBOISE[2]);
-  },
-];
-const digFinds = () => sheet(24, 24, FINDS.length, 1, (image, column) => {
-  const part = new Raster(24, 24);
-  FINDS[column](part);
-  image.blit(contour(part));
-});
-
-/** Coffre fermé, puis entrouvert, puis béant sur son or. */
-const digChest = () => sheet(56, 52, 3, 1, (image, column) => {
-  const lift = [0, 5, 14][column];
-  const wood = (x, y) => (y % 5 === 4 ? BOIS[1] : BOIS[x < 16 ? 3 : 2]);
-  const iron = (x) => MIEL[x % 4 === 0 ? 3 : 2];
-  const box = new Raster(56, 52);
-  box.rect(8, 32, 40, 17, wood).rect(8, 47, 40, 2, BOIS[0]);
-  for (const x of [8, 25, 43]) box.rect(x, 32, x === 25 ? 6 : 5, 17, (px) => iron(px - x));
-  box.rect(8, 31, 40, 2, MIEL[3]);
-  // Le couvercle bombé pivote vers l'arrière ; dessous, l'obscurité ou l'or.
-  if (column > 0) {
-    const inside = new Raster(56, 52);
-    inside.rect(9, 32 - lift, 38, lift, BOIS[0]);
-    if (column === 2) {
-      plush(inside, [ball(18, 31, 8, 6), ball(29, 28.6, 9, 7), ball(39, 31, 7, 5)], MIEL, { round: 5 });
-      for (const [x, y] of [[14, 28], [22, 26], [28, 24], [34, 26], [40, 28], [19, 30], [31, 29]]) inside.ellipse(x, y, 2.4, 1.8, MIEL[3]).set(x - 1, y - 1, MIEL[4]);
-      inside.polygon([[24, 25], [27, 22], [30, 25], [27, 29]], TURQUOISE[2]).set(26, 24, TURQUOISE[4]).ellipse(37, 25.4, 2.4, 2.4, '#fbf6ff');
-    }
-    image.blit(contour(inside));
-  }
-  image.blit(contour(box));
-  const lid = new Raster(56, 52);
-  const top = 32 - lift;
-  const height = column === 2 ? 9 : 14;
-  lid.fill(6, top - height, 50, top + 1, (x, y) => ((x - 28) / 22) ** 4 + ((y - top) / height) ** 2 <= 1 && y <= top, (x, y) => ((x > 7 && x < 13) || (x > 24 && x < 31) || (x > 42 && x < 48) ? MIEL[y < top - height * 0.55 ? 4 : 2] : BOIS[y < top - height * 0.6 ? 4 : y < top - height * 0.25 ? 3 : 2]));
-  lid.rect(6, top - 2, 44, 2, MIEL[3]);
-  image.blit(contour(lid));
-  if (column < 2) image.blit(contour(new Raster(56, 52).rect(24, 30 - Math.min(lift, 3), 8, 8, (x, y) => MIEL[y < 32 ? 4 : 2]).rect(27, 33, 2, 3, CACAO[0])));
-});
 
 /** L'hiver, il n'y a plus que de la neige pour bâtir : un bonhomme en bouée. */
 function snowman() {
@@ -1982,8 +1879,8 @@ const IMAGES = {
   'items/dig_hole.png': [36, 22, digHole],
   'items/dig_flags.png': [88, 30, digFlags],
   'items/dig_peg.png': [9, 17, digPeg],
-  'items/dig_finds.png': [24 * FINDS.length, 24, digFinds],
-  'items/dig_chest.png': [168, 52, digChest],
+  'items/dig_finds.png': [FIND_SIZE * FIND_COUNT, FIND_SIZE, digFinds],
+  'items/dig_chest.png': [204, 64, digChest],
   'items/surf_board.png': [58, 17, surfBoard],
   'items/fish_float.png': [13, 19, fishFloat],
   'items/toy_ball.png': [16, 16, () => beachBall()],

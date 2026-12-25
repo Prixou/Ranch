@@ -1,6 +1,6 @@
 import { chance, clamp, pick, randomBetween } from '../core/math';
 import type { Character, FoodDef, ItemDef, Point, Scenery, SpeciesDef, TrailId } from '../core/types';
-import { decorOf, drawSignal, READY_TIME, type Minigame, type MinigameSetup, type Outcome } from './minigame';
+import { decorOf, drawSignal, READY_TIME, tierOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
 import { FACING, type Prop } from './stage';
 
 /** Chemin à parcourir par le sauvage avant d'être à l'abri (dans la forêt, par exemple). */
@@ -13,8 +13,9 @@ const BASE_SPEED = 128;
 /** Allure gagnée par point de Vitesse de l'ami au-dessus de 3. */
 const SPEED_GIFT = 1.6;
 const WILD_SPEED = 117;
-/** Ce que chaque cran de difficulté ajoute à l'allure du sauvage. */
-const WILD_GAIN = 1.6;
+/** Ce que chaque palier de difficulté ajoute à l'allure du sauvage ; au dernier, tous font rouler des obstacles. */
+const WILD_GAIN = [0, 5, 9] as const;
+const HARD_ROLLS = 4.6;
 /** Temps pour rejoindre l'essentiel d'un nouveau couloir, en secondes. */
 const LANE_TIME = 0.065;
 const SAME_LANE = 20;
@@ -143,9 +144,10 @@ export class Chase implements Minigame {
     const { friend, wild } = setup;
     const difficulty = clamp(setup.difficulty, 1, 6);
     const { speed, jump } = friend?.record.qualities ?? { speed: 3, jump: 3 };
-    this.style = STYLES[wild.record.character] ?? STEADY;
+    const style = STYLES[wild.record.character] ?? STEADY;
+    this.style = { ...style, rolls: style.rolls ?? (tierOf(difficulty) === 2 ? HARD_ROLLS : null) };
     this.friendSpeed = BASE_SPEED + (speed - 3) * SPEED_GIFT;
-    this.wildSpeed = WILD_SPEED + difficulty * WILD_GAIN;
+    this.wildSpeed = WILD_SPEED + WILD_GAIN[tierOf(difficulty)]!;
     this.reach = REACH + (jump - 3) * REACH_GIFT;
     this.nerve = Math.max(0.27, 0.5 - difficulty * 0.045) * this.style.nerve;
     this.rollIn = this.style.rolls ?? Infinity;
@@ -155,11 +157,12 @@ export class Chase implements Minigame {
 
   /** Rangées d'obstacles : il reste toujours au moins un couloir libre, et le temps de le rejoindre. */
   private layOut(mix: readonly number[], difficulty: number): void {
-    const spacing = 172 - difficulty * 7;
+    const tier = tierOf(difficulty);
+    const spacing = [168, 148, 130][tier]!;
     const { foods } = this.setup.content.items;
     for (let d = 330; d < TRACK_LENGTH - 60; d += spacing + randomBetween(-16, 26)) {
       const lanes = [...LANES].sort(() => Math.random() - 0.5);
-      const count = chance(0.1 + difficulty * 0.09) ? 2 : 1;
+      const count = chance([0.15, 0.42, 0.66][tier]!) ? 2 : 1;
       for (const lane of lanes.slice(0, count)) this.obstacles.push(this.obstacle(this.drawKind(mix), lane, d));
       if (chance(0.45)) this.treats.push({ def: pick(foods), lane: pick(LANES) ?? 1, d: d + spacing / 2 });
     }

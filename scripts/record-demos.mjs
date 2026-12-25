@@ -204,8 +204,9 @@ function film({ id, width, height, zoom, milliseconds }) {
         const fish = game.fishes.filter((one) => one.mode === 'roam' && one.x > 40 && one.x < width - 60 && one.y > 66).sort((a, b) => b.kind.points - a.kind.points)[0];
         if (fish) {
           const spot = { x: fish.x + Math.cos(fish.heading) * 30, y: fish.y + Math.sin(fish.heading) * 30 };
-          glide(spot.x, spot.y, 0.3);
-          if (game.phaseTime > 0.8 && Math.hypot(spot.x - state.x, spot.y - state.y) < 12) {
+          glide(spot.x, spot.y, 0.22);
+          game.move({ x: state.x, y: state.y });
+          if (game.phaseTime > 1.4 && Math.hypot(spot.x - state.x, spot.y - state.y) < 12) {
             hold(true);
             hold(false);
           }
@@ -214,6 +215,11 @@ function film({ id, width, height, zoom, milliseconds }) {
         if (game.phaseTime > 0.3) hold(true);
       } else if (game.phase === 'reeling') {
         glide(middle + 64, height - 60, 0.15);
+        // Chaque prise se débat au moins une fois : c'est le geste à montrer.
+        if (state.prize !== game.caught.length) {
+          state.prize = game.caught.length;
+          game.calm = 0.9;
+        }
         hold(!game.isFighting && game.tension < (state.isHolding ? 0.72 : 0.4));
       } else hold(false);
       isDone = game.caught.length === 2 && game.phase === 'shown' && game.phaseTime > 1.1;

@@ -175,7 +175,7 @@ Les deux lieux ouverts n'ont plus que la balle en commun. En attendant leur anne
 
 **Surf** : 45 secondes sur la vague. Tenir fait monter, lâcher fait descendre ; avec de l'élan, on décolle de la crête, et tenir en l'air fait vriller (3 points par tour, il faut se rétablir avant de retomber). Étoiles à ramasser, récifs à éviter ou à sauter, Magicarpes bondissants au deuxième tiers, vague plus haute au dernier. Trois chutes et c'est fini. Médailles : arriver, 35 et 65 points. Réglages : `src/minigames/surf.ts`.
 
-**Pêche** : une minute. On lance près d'une ombre (plus elle est grosse, plus elle rapporte : 1, 2 ou 4 points), on attend la vraie touche après zéro à trois fausses, puis on tient pour ramener et on lâche quand la prise se débat, sinon la ligne casse. Cinq espèces, relâchées aussitôt. Médailles : 3, 7 et 12 points. Réglages : `src/minigames/fishing.ts`.
+**Pêche** : une minute. On **vise** (la mire suit la souris ou le doigt, et l'on relâche pour lancer) : il faut un poisson dans le cercle, sans lui tomber dessus ; sa valeur s'affiche alors (1, 2 ou 4 points). On attend la vraie touche après zéro à trois fausses, puis on tient pour ramener (ombre bleue, flèches vertes) et on lâche quand la prise se débat (ombre rouge, flèches rouges) ; un anneau autour d'elle dit l'effort de la ligne, qui casse s'il se remplit. Une barre en bas montre les trois médailles à atteindre. Cinq espèces, relâchées aussitôt. Médailles : 3, 7 et 12 points. Réglages : `src/minigames/fishing.ts`.
 
 Pour les étoffer : tube à traverser, course contre un autre surfeur ; trésors et bottes au bout de la ligne, pêche de nuit, un très gros poisson rare.
 
@@ -216,7 +216,9 @@ L'**étoile** marque le milieu du bon moment ; elle n'apparaît que si le passag
 
 L'attraction se rejoue sans limite, ne donne ni pièces ni réputation, mais du **bonheur** : 3, puis 6, 9 et 12 selon la médaille. Réglages : `src/minigames/vine.ts`, `vineCourse.ts` (lianes et lieux), `JOY` dans `src/game.ts`.
 
-**Trésor** : six trésors à déterrer en 16 coups de pelle (un de moins, environ, par cran de difficulté), sans chronomètre. Chaque trou plante un **fanion** : froid, tiède (moins de 132 pixels), « tu chauffes » (82), « tu brûles » (43). Le sauvage vient flairer le trou et fait quelques pas vers le trésor ; ses **traces** se trompent d'autant moins que l'on est près. Trouvé en deux coups, un trésor en rend un.
+**Trois paliers de difficulté** (`tierOf`) : facile (Pokémon courant), moyen (peu commun ou rare), difficile (légendaire, ou après plusieurs victoires avec le même). Chaque palier change le jeu lui-même, pas seulement ses chiffres, et l'écran d'avant-partie dit en une phrase ce qui change (`tiers` dans `minigame.ts`) : trésors entre plus de rochers et fanions balayés presque partout, vent sur les baies, feintes à la balle, obstacles roulants à la poursuite, deux essais au surf, touches très brèves à la pêche.
+
+**Trésor** : six trésors à déterrer en 17, 14 ou 12 coups de pelle selon le palier, sans chronomètre. Chaque trou plante un **fanion** : froid, tiède (moins de 132 pixels), « tu chauffes » (82), « tu brûles » (43). Le sauvage vient flairer le trou et fait quelques pas vers le trésor ; ses **traces** se trompent d'autant moins que l'on est près. Trouvé en deux coups, un trésor en rend un.
 
 | Parcelle | Ce qui change |
 | --- | --- |

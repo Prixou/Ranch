@@ -2,7 +2,7 @@ import { pmdDirectionFromVector } from '../assets/pmd';
 import { chance, clamp, distance, lerp, pick, randomBetween, TAU } from '../core/math';
 import { enumerate, plural } from '../core/text';
 import type { ItemDef, Point, Rect } from '../core/types';
-import { decorOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
+import { decorOf, tierOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
 import { FACING, type Prop } from './stage';
 import { TreasureScene, type Stand } from './treasureScene';
 
@@ -10,9 +10,21 @@ import { TreasureScene, type Stand } from './treasureScene';
 const GOAL = 6;
 const SILVER = 4;
 const BRONZE = 2;
-/** Coups de pelle au départ, et ce que chaque cran de difficulté en retire. */
-const STROKES = 17;
-const TOLL = 0.8;
+/** Ce que change chaque palier : coups de pelle, parcelles balayées, rochers en plus, taille des parcelles, portée et fiabilité du flair, temps entre deux vagues. */
+interface Tier {
+  strokes: number;
+  swept: readonly PlotKind[];
+  rocks: number;
+  area: number;
+  nose: number;
+  error: number;
+  calm: number;
+}
+const TIERS: readonly [Tier, Tier, Tier] = [
+  { strokes: 17, swept: ['sweep'], rocks: 0, area: 1, nose: 1, error: 1, calm: 7.6 },
+  { strokes: 14, swept: ['sweep', 'pair'], rocks: 3, area: 1.12, nose: 0.9, error: 1.4, calm: 6.6 },
+  { strokes: 12, swept: ['rocks', 'sweep', 'pair', 'chest'], rocks: 5, area: 1.2, nose: 0.82, error: 1.8, calm: 5.4 },
+];
 /** Un trésor trouvé en si peu de coups en rend un. */
 const KEEN = 2;
 /** Creuser à cette distance d'un trésor suffit, en pixels ; le coffre est plus gros. */
@@ -53,8 +65,8 @@ const MARGIN = 15;
 /** Il attend à l'entrée de la parcelle, à gauche de la corde. */
 const DOORSTEP = -26;
 
-/** Une vague (ou un coup de vent) efface tout, toutes les `every` secondes. */
-const SWEEP = { every: 7.6, warning: 1.4, rise: 0.75, hold: 0.12, fall: 1.15 };
+/** Une vague (ou un coup de vent) efface tout, de temps en temps (voir `calm`). */
+const SWEEP = { warning: 1.4, rise: 0.75, hold: 0.12, fall: 1.15 };
 
 const STRIKE_TIME = 0.24;
 const PRIZE_TIME = 1.35;
@@ -143,12 +155,14 @@ export class TreasureHunt implements Minigame {
   private banner = 0;
   private hintText = 'Touchez le sol pour creuser';
   private readonly scene: TreasureScene;
+  private readonly tier: Tier;
   private readonly art: Record<'shovel' | 'hole' | 'flags' | 'peg' | 'finds' | 'chest' | 'rock', ItemDef | undefined>;
 
   constructor(private readonly setup: MinigameSetup) {
-    const { content, difficulty } = setup;
+    const { content } = setup;
+    this.tier = TIERS[tierOf(setup.difficulty)];
     this.scene = new TreasureScene(setup);
-    this.strokes = STROKES - Math.round(clamp(difficulty, 1, 6) * TOLL);
+    this.strokes = this.tier.strokes;
     const finds = FINDS.map((_, i) => i).sort(() => Math.random() - 0.5);
     const kinds: PlotKind[] = ['plain', ...(chance(0.5) ? (['rocks', 'sweep'] as const) : (['sweep', 'rocks'] as const)), 'pair', 'chest'];
     this.plots = kinds.map((kind, rank) => this.layOut(kind, rank, finds));
@@ -168,7 +182,7 @@ export class TreasureHunt implements Minigame {
 
   private layOut(kind: PlotKind, rank: number, finds: number[]): Plot {
     const { room } = this;
-    const area = AREA[kind] * (0.94 + clamp(this.setup.difficulty, 1, 6) * 0.06);
+    const area = AREA[kind] * this.tier.area;
     const width = Math.min(room.width, Math.max(Math.sqrt(area * 1.3), area / room.height));
     const height = Math.min(room.height, area / width);
     const plot: Plot = { kind, rank, width, height, treasures: [], rocks: [], holes: [], strokes: 0 };
@@ -184,7 +198,7 @@ export class TreasureHunt implements Minigame {
       // Deux trésors d'une même parcelle ne se mélangent pas.
       plot.treasures.push({ ...spot((point) => plot.treasures.every((other) => distance(other, point) > 85)), find: kind === 'chest' ? CHEST : (finds.pop() ?? 0), isFound: false });
     }
-    for (let i = 0; i < ROCKS[kind]; i++) plot.rocks.push(spot((point) => plot.treasures.every((other) => distance(other, point) > 30) && plot.rocks.every((other) => distance(other, point) > 40)));
+    for (let i = 0; i < ROCKS[kind] + (kind === 'plain' ? 0 : this.tier.rocks); i++) plot.rocks.push(spot((point) => plot.treasures.every((other) => distance(other, point) > 30) && plot.rocks.every((other) => distance(other, point) > 40)));
     return plot;
   }
 
@@ -299,7 +313,7 @@ export class TreasureHunt implements Minigame {
     if (!target) return;
     const away = distance(target, spot);
     if (away < (target.find === CHEST ? CHEST_FOUND : FOUND)) return this.unearth(target);
-    const clue = CLUES.filter(({ within }) => away < within).length - 1;
+    const clue = CLUES.filter(({ within }) => away < within * this.tier.nose).length - 1;
     const { label, color, hint } = CLUES[clue]!;
     const hole: Hole = { ...spot, clue, age: 0, prints: [] };
     plot.holes.push(hole);
@@ -315,7 +329,7 @@ export class TreasureHunt implements Minigame {
     const { plot } = this;
     const { steps, error } = CLUES[hole.clue]!;
     const isLost = steps === 0;
-    const heading = isLost ? randomBetween(0, TAU) : Math.atan2(target.y - hole.y, target.x - hole.x) + randomBetween(-error, error);
+    const heading = isLost ? randomBetween(0, TAU) : Math.atan2(target.y - hole.y, target.x - hole.x) + randomBetween(-error, error) * this.tier.error;
     const along = (length: number): Point => ({ x: clamp(hole.x + Math.cos(heading) * length, -10, plot.width + 10), y: clamp(hole.y + Math.sin(heading) * length, -4, plot.height + 10) });
     this.sniffer.errands = [
       { to: along(-15), speed: RUN },
@@ -397,14 +411,18 @@ export class TreasureHunt implements Minigame {
 
   // ── La vague, ou le vent ───────────────────────────────────────────────────
 
+  private get isSwept(): boolean {
+    return this.tier.swept.includes(this.plot.kind);
+  }
+
   private get isSweepNear(): boolean {
-    return this.plot.kind === 'sweep' && this.sweepClock > SWEEP.every - SWEEP.warning;
+    return this.isSwept && this.sweepClock > this.tier.calm - SWEEP.warning;
   }
 
   /** De 0, au repos, à 1 : la vague a tout recouvert. Le vent, lui, ne fait que passer. */
   private get flood(): number {
-    if (this.plot.kind !== 'sweep') return 0;
-    const age = this.sweepClock - SWEEP.every;
+    if (!this.isSwept) return 0;
+    const age = this.sweepClock - this.tier.calm;
     if (age <= 0) return 0;
     if (age < SWEEP.rise) return Math.sin((age / SWEEP.rise) * (Math.PI / 2));
     if (!this.setup.scenery.isSeaside) return 1;
@@ -424,12 +442,12 @@ export class TreasureHunt implements Minigame {
 
   private runSweep(dt: number): void {
     const { plot, setup } = this;
-    if (plot.kind !== 'sweep') return;
+    if (!this.isSwept) return;
     const before = this.sweepClock;
     this.sweepClock += dt;
-    if (before <= SWEEP.every && this.sweepClock > SWEEP.every) setup.play('drop', 0.45, 0.8);
+    if (before <= this.tier.calm && this.sweepClock > this.tier.calm) setup.play('drop', 0.45, 0.8);
     const { flood } = this;
-    if (flood > 0 && this.sweepClock < SWEEP.every + SWEEP.rise + 0.05) {
+    if (flood > 0 && this.sweepClock < this.tier.calm + SWEEP.rise + 0.05) {
       const corner = this.cornerOf(plot);
       const isSwept = ({ x, y }: Point): boolean => (setup.scenery.isSeaside ? corner.y + y < this.waterline : x < lerp(-20, plot.width + 20, flood));
       const blown = setup.scenery.isSeaside ? undefined : plot.holes.find(isSwept);
@@ -437,7 +455,7 @@ export class TreasureHunt implements Minigame {
       plot.holes = plot.holes.filter((hole) => !isSwept(hole));
       for (const hole of plot.holes) hole.prints = hole.prints.filter((print) => !isSwept(print));
     }
-    if (this.sweepClock > SWEEP.every + SWEEP.rise + SWEEP.hold + SWEEP.fall) this.sweepClock = 0;
+    if (this.sweepClock > this.tier.calm + SWEEP.rise + SWEEP.hold + SWEEP.fall) this.sweepClock = 0;
   }
 
   // ── Mouvement ──────────────────────────────────────────────────────────────
@@ -680,8 +698,8 @@ export class TreasureHunt implements Minigame {
 
   /** Feuilles emportées par le vent. */
   private drawGust(): void {
-    const age = this.sweepClock - SWEEP.every;
-    if (this.plot.kind !== 'sweep' || age < -0.35 || age > SWEEP.rise + 0.35) return;
+    const age = this.sweepClock - this.tier.calm;
+    if (!this.isSwept || age < -0.35 || age > SWEEP.rise + 0.35) return;
     const { stage } = this.setup;
     const front = lerp(-60, stage.width + 60, clamp((age + 0.2) / (SWEEP.rise + 0.3), 0, 1));
     for (let i = 0; i < 46; i++) {
@@ -713,8 +731,8 @@ export class TreasureHunt implements Minigame {
   }
 
   private drawFind(find: number, x: number, y: number, scale: number): void {
-    if (find === CHEST) this.setup.stage.item(this.art.chest, x, y, { cell: 2, scale: scale * 0.42 });
-    else this.setup.stage.item(this.art.finds, x, y, { cell: find, scale });
+    if (find === CHEST) this.setup.stage.item(this.art.chest, x, y, { cell: 2, scale: scale * 0.35 });
+    else this.setup.stage.item(this.art.finds, x, y, { cell: find, scale: scale * 0.75 });
   }
 
   /** Le trésor sort du trou, se laisse admirer, puis file dans sa case. */
