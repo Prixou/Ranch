@@ -4,7 +4,7 @@ import { flowers, lilyPads, reeds, tallGrass, ferns } from './plants.mjs';
 import { LEAF } from './art.mjs';
 import { DOCK, dock } from './objects.mjs';
 import { DWARF_SHAPE, PALM_SHAPE, boardwalk, dune, frondAt, pier, seaweed, shells, starfish, TIDE_ROCKS, tidePool, towel } from './shore.mjs';
-import { BRANCHES, MAPLE, OAK, SKIRTS } from './trees.mjs';
+import { CANOPY, clumps, MAPLE, OAK, SKIRTS } from './trees.mjs';
 import { FLAT, SUN, Shade, ring, shadeSheet } from './shade.mjs';
 
 const cell = (sheet, width, index) => {
@@ -116,10 +116,10 @@ const pine = () => {
 };
 
 /** Ses racines : côté, longueur, et où elles s'arrêtent. */
-const ROOTS = [[-1, 78, 4], [1, 80, 2], [-1, 52, 22], [1, 50, 24], [-1, 18, 30], [1, 22, 29]];
+const ROOTS = [[-1, 84, 6], [1, 88, 2], [-1, 66, 24], [1, 72, 22], [-1, 28, 32], [1, 36, 31]];
 const greatTree = () => {
   const next = random(9);
-  const puffs = BRANCHES.flatMap(([y, half, count]) => Array.from({ length: count }, (_, i) => [150 + lerp(-half, half, i / (count - 1)) + (next() - 0.5) * 8, y + (next() - 0.5) * 7, 21, 17]));
+  const puffs = CANOPY.flatMap((mass) => clumps(mass, next));
   const s = crowned(260, 238, puffs, [150, 88], 24, 17, true);
   for (const [side, reach, drop] of ROOTS)
     s.bar([side * 14, 46, 7], [side * reach, 34 - drop, 0], 8, 2);

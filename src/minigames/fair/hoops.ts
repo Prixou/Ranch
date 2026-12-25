@@ -1,4 +1,4 @@
-import { clamp, lerp, randomBetween } from '../../core/math';
+import { clamp, damp, lerp, randomBetween } from '../../core/math';
 import type { Point } from '../../core/types';
 import type { MinigameSetup } from '../minigame';
 import { GOLD, Stand, TOP } from './stand';
@@ -37,6 +37,8 @@ export class HoopShots extends Stand {
   private grip: { points: { x: number; y: number; time: number }[] } | null = null;
   private wait = 0;
   private ripple = 0;
+  /** Où en est le panneau de son va-et-vient : allure et ampleur ne changent que peu à peu. */
+  private drift = { angle: 0, pace: 0.75, slide: 0, float: 0 };
 
   constructor(setup: MinigameSetup) {
     super(setup, 'hoops', PLAY_TIME);
@@ -55,10 +57,8 @@ export class HoopShots extends Stand {
   private hoopAt(time: number): Point {
     const { width, height } = this.stage;
     const room = Math.min(110, width / 2 - 60);
-    const pace = 0.8 + Math.min(0.9, this.made * 0.035);
-    const slide = clamp((this.made - SLIDES + 1) / 3, 0, 1);
-    const float = clamp((this.made - FLOATS + 1) / 4, 0, 1);
-    return { x: width / 2 + Math.sin(time * pace) * room * slide, y: TOP + clamp(height * 0.17, 66, 120) + Math.sin(time * 1.7) * 10 * float };
+    const { angle, pace, slide, float } = this.drift;
+    return { x: width / 2 + Math.sin(angle + (time - this.time) * pace) * room * slide, y: TOP + clamp(height * 0.17, 74, 120) + Math.sin(time * 1.7) * 10 * float };
   }
 
   private get ball(): Point {
@@ -109,6 +109,12 @@ export class HoopShots extends Stand {
   protected tick(dt: number): void {
     this.wait = Math.max(0, this.wait - dt);
     this.ripple = Math.max(0, this.ripple - dt);
+    const { drift, made } = this;
+    // Il part du milieu, en douceur, et accélère à peine d'un panier à l'autre.
+    if (made >= SLIDES) drift.angle += drift.pace * dt;
+    drift.pace = damp(drift.pace, 0.75 + Math.min(0.6, made * 0.025), 0.8, dt);
+    drift.slide = damp(drift.slide, clamp((made - SLIDES + 1) / 4, 0, 1), 0.9, dt);
+    drift.float = damp(drift.float, clamp((made - FLOATS + 1) / 4, 0, 1), 0.9, dt);
     for (const shot of this.shots) {
       shot.age += dt;
       if (shot.isOnFire && shot.age < FLIGHT) {
@@ -180,13 +186,14 @@ export class HoopShots extends Stand {
     this.watch(this.host, side, floor + 26, this.ripple > 0);
     this.watch(this.friend, width - side, floor + 26, this.ripple > 0);
     // Mât, panneau, arceau du fond, ballons qui tombent, puis le devant.
-    stage.shadow(hoop.x + 6, floor + 12, 16);
-    stage.pave(this.def('post'), { x: Math.round(hoop.x) - 8, y: hoop.y + 10, width: 16, height: floor + 2 - hoop.y });
-    this.prop('board', hoop.x, hoop.y + 22);
+    stage.shadow(hoop.x + 6, floor + 12, 24);
+    stage.pave(this.def('post'), { x: Math.round(hoop.x) - 8, y: hoop.y + 10, width: 16, height: floor - 2 - hoop.y });
+    this.prop('footing', hoop.x, floor + 16);
+    this.prop('board', hoop.x, hoop.y + 24);
     this.prop('rim', hoop.x, hoop.y + 11, { cell: 0 });
     const isBehind = ({ age, result }: Shot): boolean => age >= FLIGHT * 0.86 && result !== 'out';
     for (const shot of this.shots) if (isBehind(shot)) this.drawBall(this.positionOf(shot), shot.age);
-    this.prop('mesh', hoop.x, hoop.y + 46, { cell: this.ripple > 0 ? 1 : 0, squash: this.ripple > 0.2 ? -0.12 : 0 });
+    this.prop('mesh', hoop.x, hoop.y + 48, { cell: this.ripple > 0 ? 1 : 0, squash: this.ripple > 0.2 ? -0.12 : 0 });
     this.prop('rim', hoop.x, hoop.y + 11, { cell: 1 });
     for (const shot of this.shots) if (!isBehind(shot)) this.drawBall(this.positionOf(shot), shot.age);
     if (this.wait > 0.12) return;

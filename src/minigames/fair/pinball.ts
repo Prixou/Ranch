@@ -14,25 +14,34 @@ const GRAVITY = 300;
 const MAX_SPEED = 620;
 /** Calculs par seconde. */
 const STEP = 1 / 300;
-/** Une bille perdue trop tôt revient. */
+/** Une bille perdue trop tôt revient, une seule fois. */
 const SAVER = 7;
-const FLIPPER = { y: 366, left: 56, right: WIDE - 56, length: 40, radius: 6, rest: 0.46, up: -0.52, rise: 19, fall: 11 };
+const FLIPPER = { y: 366, left: 54, right: WIDE - 54, length: 39, radius: 6, rest: 0.46, up: -0.52, rise: 19, fall: 11 };
+/** Une bille immobile sur un batteur levé n'y reste pas plus longtemps. */
+const ASLEEP = 3;
 const ROLLER_POINTS = 10;
 const ROLLER_AWAY = 2.2;
 const LANES = [46, 86, 128, 168] as const;
 const LANE_Y = 62;
 const BUMPERS = [{ x: 62, y: 122 }, { x: 152, y: 122 }, { x: 107, y: 164 }] as const;
 const BUMPER_RADIUS = 17;
-const KICK = 235;
+const KICK = 205;
 const SPARKS = ['#ffe873', '#fffdf5', '#5bd6c4'];
 
+/** Glissières des bords : leur abscisse et leur haut, puis le dos des rebonds. */
+const [RAIL, RAIL_TOP, SLING] = [29, 288, 46];
 /** Murs : le tour du plateau, avec ses coins coupés, puis les pentes qui mènent aux batteurs. */
 const WALLS: readonly (readonly [number, number, number, number])[] = [
   [8, 330, 8, 66], [8, 66, 24, 38], [24, 38, 52, 28], [52, 28, WIDE - 52, 28], [WIDE - 52, 28, WIDE - 24, 38], [WIDE - 24, 38, WIDE - 8, 66], [WIDE - 8, 66, WIDE - 8, 330],
-  [8, 330, FLIPPER.left, FLIPPER.y - 4], [WIDE - 8, 330, FLIPPER.right, FLIPPER.y - 4],
+  // Les murs descendent jusqu'en bas : entre eux et les glissières, deux couloirs où la bille est perdue.
+  [8, 330, 8, TALL + 30], [WIDE - 8, 330, WIDE - 8, TALL + 30],
+  [RAIL, RAIL_TOP, RAIL, 334], [WIDE - RAIL, RAIL_TOP, WIDE - RAIL, 334], [RAIL, 334, FLIPPER.left - 2, FLIPPER.y - 5], [WIDE - RAIL, 334, FLIPPER.right + 2, FLIPPER.y - 5],
+  // Le dos des rebonds, et les piquets qui séparent les étoiles.
+  [SLING, 262, SLING, 292], [WIDE - SLING, 262, WIDE - SLING, 292], [SLING, 292, 66, 306], [WIDE - SLING, 292, WIDE - 66, 306],
+  ...[66, 107, 148].map((x) => [x, 54, x, 70] as const),
 ];
 /** Rebonds élastiques, au-dessus des batteurs. */
-const SLINGS: readonly (readonly [number, number, number, number])[] = [[34, 266, 58, 310], [WIDE - 34, 266, WIDE - 58, 310]];
+const SLINGS: readonly (readonly [number, number, number, number])[] = [[SLING + 1, 260, 67, 304], [WIDE - SLING - 1, 260, WIDE - 67, 304]];
 
 interface Ball extends Point {
   vx: number;
@@ -51,6 +60,7 @@ export class PinballTable extends Stand {
   private spare = BALLS;
   private wait = 0.4;
   private saver = 0;
+  private isSecondChance = false;
   private readonly held = { left: false, right: false };
   /** Au clavier, une flèche tenue s'ajoute aux doigts. */
   private arrow = 0;
@@ -65,6 +75,9 @@ export class PinballTable extends Stand {
   private camera = 0;
   private caught = 0;
   private stuck = 0;
+  /** Depuis quand la bille dort sur un batteur levé, et ce qu'il reste de la secousse qui les fait retomber. */
+  private asleep = 0;
+  private shaken = 0;
   private spin = 0;
 
   constructor(setup: MinigameSetup) {
@@ -75,6 +88,7 @@ export class PinballTable extends Stand {
 
   protected get advice(): string {
     if (!this.ball) return this.spare > 0 ? 'Attention, elle arrive !' : 'C’était la dernière…';
+    if (this.isDoomed) return this.saver > 0 ? 'Le couloir ! Heureusement, elle est protégée' : 'Aïe, le couloir du bord…';
     if (this.saver > 0) return 'Gauche ou droite : touchez de chaque côté pour frapper';
     return this.bonus > 1 ? `Points ×${this.bonus} ! Visez les Pokémon` : 'Visez les Pokémon et les étoiles du haut';
   }
@@ -131,7 +145,7 @@ export class PinballTable extends Stand {
 
   private serve(): void {
     this.ball = { x: WIDE / 2 + randomBetween(-50, 50), y: 46, vx: randomBetween(-80, 80), vy: 40 };
-    this.saver = SAVER;
+    this.saver = this.isSecondChance ? 0 : SAVER;
     this.play('pickup', 1, 0.6);
   }
 
@@ -147,7 +161,7 @@ export class PinballTable extends Stand {
 
   private advance(dt: number, isOn: boolean): void {
     for (const side of ['left', 'right'] as const) {
-      const isUp = isOn && (this.held[side] || this.arrow === (side === 'left' ? -1 : 1));
+      const isUp = isOn && this.shaken <= 0 && (this.held[side] || this.arrow === (side === 'left' ? -1 : 1));
       const before = this.angles[side];
       const goal = isUp ? FLIPPER.up : FLIPPER.rest;
       const step = (isUp ? FLIPPER.rise : FLIPPER.fall) * dt;
@@ -167,7 +181,7 @@ export class PinballTable extends Stand {
     this.spin += ball.vx * dt * 0.05;
     for (const wall of WALLS) this.bounceOff(ball, wall, 0.45);
     SLINGS.forEach((sling, i) => {
-      if (this.bounceOff(ball, sling, 0.5, 190)) {
+      if (this.bounceOff(ball, sling, 0.4, 120)) {
         this.slaps[i] = 0.15;
         this.earn(1, ball);
       }
@@ -178,6 +192,14 @@ export class PinballTable extends Stand {
     for (const side of ['left', 'right'] as const) this.hitFlipper(ball, side);
     // Coincée quelque part : une pichenette.
     this.stuck = speed < 14 && ball.y < FLIPPER.y - 40 ? this.stuck + dt : 0;
+    // Calée sur un batteur levé : Électrode secoue la table, elle repart.
+    this.shaken -= dt;
+    this.asleep = speed < 26 && ball.y >= FLIPPER.y - 40 && this.shaken <= 0 ? this.asleep + dt : 0;
+    if (this.asleep > ASLEEP) {
+      Object.assign(this, { asleep: 0, shaken: 0.5 });
+      this.effects.say('On ne dort pas !', '#ffb35c', 20, this.onStage({ x: WIDE / 2, y: 330 }));
+      this.play('drop', 0.5, 0.7);
+    }
     if (this.stuck > 1) Object.assign(ball, { vx: randomBetween(-160, 160), vy: -160 });
     if (ball.y > TALL + 20) this.lose();
   }
@@ -227,7 +249,9 @@ export class PinballTable extends Stand {
       this.earn(ROLLER_POINTS, roller, 'Attrapé !');
       this.effects.burst(GOLD, this.onStage({ x: roller.x, y: roller.y - 12 }), 24, 150);
       this.play('evolve', 1.6, 0.5);
-      ball.vy = -Math.abs(ball.vy) * 0.5 - 60;
+      // Il l'arrête presque : à vous de la rattraper.
+      ball.vx *= 0.5;
+      ball.vy *= 0.35;
     }
   }
 
@@ -258,14 +282,22 @@ export class PinballTable extends Stand {
     this.repel(ball, { x: px + ux * along, y: FLIPPER.y + uy * along }, RADIUS + FLIPPER.radius, 0.25, 0, -Math.sin(angle) * surface * sign, Math.cos(angle) * surface);
   }
 
+  /** Tombée dans un couloir du bord : plus rien ne la rattrape. */
+  private get isDoomed(): boolean {
+    const { ball } = this;
+    return ball !== null && ball.y > RAIL_TOP + 20 && Math.abs(ball.x - WIDE / 2) > WIDE / 2 - RAIL;
+  }
+
   private lose(): void {
     this.ball = null;
     this.wait = 0.9;
     if (this.saver > 0) {
       this.spare++;
+      this.isSecondChance = true;
       this.effects.say('Elle revient !', '#c4f0b0', 22, this.onStage({ x: WIDE / 2, y: 330 }));
       return;
     }
+    this.isSecondChance = false;
     this.bonus = 1;
     this.effects.say(this.spare > 0 ? 'Perdue !' : 'La dernière !', '#ffb3a6', 24, this.onStage({ x: WIDE / 2, y: 330 }));
     this.play('pet', 0.55, 0.8);
@@ -318,72 +350,79 @@ export class PinballTable extends Stand {
 
   /** Le plateau peint : il glisse d'un bloc avec la caméra. */
   private drawTable(stage: Stage, left: number): void {
-    // Un cadre de rondins autour d'un carré de prairie.
+    const middle = left + WIDE / 2;
+    const at = (side: number, px: number): number => (side ? left + WIDE - px : left + px);
+    // Un carré de prairie, sa clairière sous les Voltorbe, un sentier devant les batteurs.
     stage.carpet('ground', [{ x: left + 6, y: 24, width: WIDE - 12, height: TALL - 24 }]);
-    stage.fill('rgb(29 20 51 / 27%)', { x: left + 8, y: 34, width: WIDE - 16, height: 7 });
-    stage.fill('rgb(29 20 51 / 27%)', { x: left + 8, y: 34, width: 5, height: TALL });
+    stage.image(stage.clearing(166, 104), middle, 194);
+    stage.image(stage.clearing(116, 62), middle, TALL - 6);
+    // Une grande Poké Ball tracée à la craie, là où passent les Pokémon.
+    const chalk = 'rgb(255 253 245 / 62%)';
+    for (const radius of [40, 12]) {
+      const ring = new Path2D();
+      ring.arc(middle, 246, radius, 0, Math.PI * 2);
+      ring.arc(middle, 246, radius - 3, 0, Math.PI * 2, true);
+      stage.fill(chalk, ring);
+    }
+    for (const x of [middle - 38, middle + 12]) stage.fill(chalk, { x, y: 245, width: 26, height: 3 });
+    // Les couloirs de perte : une ravine de terre sombre, qui file vers le bas.
     for (const side of [0, 1]) {
-      const corner = new Path2D();
-      for (const [px, py] of [[4, 24], [50, 24], [50, 30], [22, 40], [8, 66], [4, 66]] as const) corner.lineTo(left + (side ? WIDE - px : px), py);
-      corner.closePath();
-      stage.fill('#3a1f28', corner);
-      const face = new Path2D();
-      for (const [px, py] of [[4, 24], [46, 24], [46, 28], [20, 37], [6, 62], [4, 62]] as const) face.lineTo(left + (side ? WIDE - px : px), py);
-      face.closePath();
-      stage.fill('#b4753a', face);
+      const x = side ? left + WIDE - RAIL : left + 8;
+      stage.carpet('path', [{ x, y: RAIL_TOP + 6, width: RAIL - 8, height: TALL - RAIL_TOP - 6 }]);
+      for (let k = 0; k < 6; k++) stage.fill('rgb(42 16 34 / 13%)', { x, y: RAIL_TOP + 6 + k * 22, width: RAIL - 8, height: TALL });
+      for (let k = 0; k < 4; k++) for (let i = 0; i < 5; i++) stage.fill('#d9545c', { x: x + 6 + i * 2, y: RAIL_TOP + 26 + k * 28 + (i < 3 ? i : 4 - i) * 2, width: 2, height: 4 });
+      // Sous la glissière, un talus d'herbe jusqu'aux batteurs.
+      const low = FLIPPER.left - 6;
+      for (let px = RAIL; px < low; px++) {
+        const share = (px - RAIL) / (low - RAIL);
+        const crest = Math.round(334 + (FLIPPER.y - 334) * share);
+        const col = side ? at(1, px) - 1 : at(0, px);
+        stage.carpet('path', [{ x: col, y: crest, width: 1, height: Math.round(TALL - 20 - 44 * share) - crest }]);
+        stage.fill('#3a1f28', { x: col, y: Math.round(TALL - 20 - 44 * share), width: 1, height: 2 });
+      }
+    }
+    const plants = [
+      this.decor('bush', left + 22, 118), this.decor('fern', left + WIDE - 22, 112), this.decor('decor_flower', left + 26, 214, 1), this.decor('decor_flower', left + WIDE - 24, 206, 3), this.decor('decor_flower', left + 38, 240, 0), this.decor('decor_flower', left + WIDE - 40, 236, 4),
+      this.decor('decor_flower', middle - 6, 332, 2), this.decor('decor_flower', middle + 22, 318, 1),
+    ];
+    for (const { def, x, y, cell } of plants) {
+      stage.shadow(x + 3, y - 3, def?.id === 'decor_flower' ? 8 : 15);
+      stage.item(def, x, y, { cell });
+    }
+    // Ombres du cadre, puis le cadre de rondins, plus haut que le plateau.
+    stage.fill('rgb(29 20 51 / 27%)', { x: left + 8, y: 34, width: WIDE - 16, height: 9 });
+    stage.fill('rgb(29 20 51 / 27%)', { x: left + 8, y: 43, width: 6, height: TALL });
+    for (const side of [0, 1]) {
+      // Les angles, comblés de pierres.
+      for (const [px, py] of [[13, 56], [22, 47], [35, 41], [49, 38], [12, 68]] as const) stage.item(this.decor('stone', 0, 0).def, at(side, px), py + 4, { scale: 0.5 });
     }
     stage.pave(this.def('beam'), { x: left - 4, y: 20, width: WIDE + 8, height: 14 });
     for (const x of [left - 3, left + WIDE - 7]) stage.pave(this.def('post'), { x, y: 24, width: 10, height: TALL - 24 });
-    // Une grande Poké Ball tracée à la craie au milieu du pré.
-    const chalk = 'rgb(255 253 245 / 60%)';
-    const middle = left + WIDE / 2;
-    for (const radius of [72, 20]) {
-      const ring = new Path2D();
-      ring.arc(middle, 214, radius, 0, Math.PI * 2);
-      ring.arc(middle, 214, radius - 3, 0, Math.PI * 2, true);
-      stage.fill(chalk, ring);
-    }
-    for (const x of [middle - 69, middle + 20]) stage.fill(chalk, { x, y: 212, width: 49, height: 3 });
-    // Pentes vers les batteurs, puis les rebonds.
+    // Glissières, piquets et rebonds.
     for (const side of [0, 1]) {
-      const at = (px: number): number => left + (side ? WIDE - px : px);
-      const slope = new Path2D();
-      for (const [px, py] of [[6, 326], [FLIPPER.left - 2, FLIPPER.y - 1], [FLIPPER.left - 8, FLIPPER.y + 14], [6, TALL]] as const) slope.lineTo(at(px), py);
-      slope.closePath();
-      stage.fill('#351f2c', slope);
-      // Un talus de terre, colonne par colonne, sa crête à la lumière.
-      const [low, tip] = [FLIPPER.left - 10, FLIPPER.y + 1];
-      for (let px = 8; px < low; px++) {
-        const share = (px - 8) / (low - 8);
-        const crest = Math.round(330 + (tip - 330) * share);
-        const x = side ? at(px) - 1 : at(px);
-        stage.carpet('path', [{ x, y: crest, width: 1, height: Math.round(TALL + (FLIPPER.y + 12 - TALL) * share) - crest }]);
-        stage.fill('#f8daa3', { x, y: crest, width: 1, height: 3 });
-      }
-      const sling = new Path2D();
-      for (const [px, py] of [[32, 262], [59, 312], [32, 292]] as const) sling.lineTo(at(px), py);
-      sling.closePath();
-      stage.fill('#3a1f28', sling);
-      stage.fill('#d39a4d', this.padAt(side, left, 0));
+      const x = side ? left + WIDE - RAIL - 3 : left + RAIL - 3;
+      stage.fill('rgb(29 20 51 / 27%)', { x: x + 6, y: RAIL_TOP + 2, width: 5, height: 50 });
+      stage.pave(this.def('rope'), { x, y: RAIL_TOP, width: 6, height: 52 });
+      for (const y of [RAIL_TOP + 4, 344]) this.prop('peg', x + 3, y + 6, {}, stage);
+      stage.shadow(at(side, 54) + 3, 304, 15);
+      this.prop('kicker', at(side, 56), 314, { cell: side * 2 }, stage);
     }
-  }
-
-  private padAt(side: number, left: number, top: number): Path2D {
-    const pad = new Path2D();
-    for (const [x, y] of [[34, 270], [54, 307], [34, 290]] as const) pad.lineTo(left + (side ? WIDE - x : x), top + y);
-    pad.closePath();
-    return pad;
+    for (const px of [66, 107, 148]) {
+      stage.shadow(left + px + 3, 74, 7);
+      this.prop('peg', left + px, 78, { cell: 1 }, stage);
+    }
   }
 
   /** Ce qui s'allume : les rebonds touchés et les ampoules. */
   private drawLights(x: number, y: number): void {
-    for (const side of [0, 1]) if (this.slaps[side]! > 0) this.stage.fill('#fffdf5', this.padAt(side, x, y));
-    this.bulbs([{ x: x + 16, y: y + 46 }, { x: x + WIDE - 16, y: y + 46 }, { x: x + 4, y: y + 110 }, { x: x + WIDE - 4, y: y + 110 }, { x: x + 4, y: y + 180 }, { x: x + WIDE - 4, y: y + 180 }, { x: x + 4, y: y + 250 }, { x: x + WIDE - 4, y: y + 250 }]);
+    for (const side of [0, 1]) if (this.slaps[side]! > 0) this.prop('kicker', x + (side ? WIDE - 56 : 56), y + 314, { cell: side * 2 + 1 });
+    this.bulbs([110, 180, 250].flatMap((at) => [{ x: x + 2, y: y + at }, { x: x + WIDE - 2, y: y + at }]));
   }
 
   private drawLane(x: number, isLit: boolean): void {
     const at = this.onStage({ x, y: LANE_Y });
-    this.stage.text('★', at.x, at.y, { size: isLit ? 26 : 22, color: isLit ? '#ffe873' : '#5f8f92' });
+    this.prop('token', at.x, at.y + 12, { cell: isLit ? 1 : 0 });
+    if (isLit) this.glitter({ x: at.x - 12, y: at.y - 12, width: 24, height: 24 }, x);
   }
 
   private drawBumper(at: Point, bump: number, index: number): void {

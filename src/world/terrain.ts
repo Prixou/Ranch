@@ -57,6 +57,10 @@ export class Terrain {
     return this.config.tileFiles;
   }
 
+  get falls(): RanchConfig['falls'] {
+    return this.config.falls;
+  }
+
   get land(): RanchConfig['land'] {
     return this.config.land;
   }

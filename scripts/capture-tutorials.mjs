@@ -575,14 +575,15 @@ function play({ id, width, height, zoom }) {
     pusher() {
       const { table } = game;
       const star = game.coins.find(({ kind }) => kind === 4);
-      if (state.wait <= 0 && game.isOn) {
-        Object.assign(state, { goal: (star?.x ?? middle) + Math.sin(game.dropped * 2) * 34, wait: 0.8 });
-        game.press({ x: state.goal, y: table.y + 40 });
+      if (state.wait <= 0 && game.isOn && state.goal === undefined) state.goal = (star?.x ?? middle) + Math.sin(game.dropped * 2) * 34;
+      if (state.goal !== undefined && Math.abs(game.aim - state.goal) < 5) {
+        game.press();
+        Object.assign(state, { goal: undefined, wait: 0.5, tapped: game.time });
       }
-      if (state.goal) glide(state.goal, table.y + 46, 0.6);
+      glide(middle + 40, table.y + table.height - 24, 0.6);
       return () => [
         game.combo.count > 1 && game.combo.age < 0.15,
-        game.dropped > 1 && game.coins.some(({ drop }) => drop > 0.12) && Math.abs(state.x - state.goal) < 3 && { x: state.x, y: state.y, isPressed: true },
+        game.dropped > 1 && game.time - state.tapped < 0.12 && { x: state.x, y: state.y, isPressed: true },
         game.falling.some(({ age, y }) => age < 0.12 && y > table.y + table.height),
         star && star.y > table.y + 60 && { arrows: [[star.x, star.y - 40, 0, 1]] },
       ];

@@ -41,8 +41,18 @@ export const MAPLE = [
 ];
 /** Jupes du sapin : bas, demi-largeur et hauteur. */
 export const SKIRTS = [[94, 36, 25], [79, 32, 24], [64, 27, 22], [50, 22, 20], [37, 17, 17], [26, 11.5, 14], [17, 6.5, 11]];
-/** Étages du grand arbre : hauteur, demi-largeur et nombre de bouquets. */
-export const BRANCHES = [[24, 34, 3], [40, 62, 5], [58, 86, 6], [76, 104, 7], [94, 114, 8], [112, 110, 7], [128, 92, 6], [140, 60, 4]];
+/** Masses de feuillage du grand arbre, du fond vers l'avant : milieu, demi-largeur et demi-hauteur. */
+export const CANOPY = [[150, 50, 58, 40], [84, 72, 50, 36], [218, 68, 52, 37], [150, 84, 60, 36], [46, 112, 41, 29], [256, 108, 40, 30], [106, 120, 42, 26], [196, 118, 44, 27]];
+/** Les bouquets d'une masse : un cœur, puis une couronne de bouquets inégaux. */
+export const clumps = ([cx, cy, rx, ry], next) => {
+  const count = Math.round(rx / 5.6);
+  const ring = Array.from({ length: count }, (_, i) => {
+    const turn = ((i + next() * 0.6) / count) * Math.PI * 2;
+    const r = 11 + next() * 8;
+    return [cx + Math.cos(turn) * (rx - r * 0.8), cy + Math.sin(turn) * (ry - r * 0.62), r, r * 0.82];
+  });
+  return [...ring, [cx - rx * 0.24, cy - ry * 0.12, rx * 0.44, ry * 0.52], [cx + rx * 0.28, cy + ry * 0.1, rx * 0.42, ry * 0.5]];
+};
 
 const LEAVES = [
   ['..hh..', '.hbbb.', 'hbbbbd', '.bbbd.', '..dd..'],
@@ -230,72 +240,98 @@ export const treeSheet = (list) => {
   return sheet(w, h, list.length, 1, (image, column) => image.blit(list[column], Math.floor((w - list[column].width) / 2), h - list[column].height));
 };
 
-/** Le grand arbre : un géant aux racines étalées, d'où pendent des lianes. */
+/** Le grand arbre : un géant noueux et moussu, creusé d'une tanière, d'où pendent des lianes fleuries. */
 export function greatTree(colors, vine = LEAF.summer, { snow = false } = {}) {
   const image = new Raster(300, 260);
   const cx = 150;
   const next = random(9);
-  const limbPaint = (x, y, u, v) => BARK[clamp(Math.round(3 - u * 1.3 - v * 1.1 + valueNoise(x / 2, y / 8, 3) * 0.9), 1, 5)];
-  // Racines : elles courent sur le sol, vers nous et de côté.
-  for (const [side, reach, drop, r] of [
-    [-1, 78, 4, 13],
-    [1, 80, 2, 13],
-    [-1, 52, 22, 13],
-    [1, 50, 24, 13],
-    [-1, 18, 30, 12],
-    [1, 22, 29, 12],
-  ])
-    for (let i = 0; i <= 40; i++) {
-      const t = i / 40;
-      const x = cx + side * (14 + t * (reach - 14));
-      const y = 226 + drop * t + Math.sin(t * 5 + reach) * 2.4 - (1 - t) * 12;
-      const w = lerp(r, 2, t ** 0.8);
-      image.ellipse(x, y, w, w * 0.72, (px, py, u, v) => BARK[clamp(Math.round(2.8 - v * 1.9 - side * 0.5 + valueNoise(px / 6, py / 2, 5) * 0.6), 1, 5)]);
-    }
-  for (let y = 120; y < 236; y++) {
-    const t = (y - 120) / 116;
-    const half = lerp(27, 24, Math.sin(t * 3.1)) + Math.max(0, t - 0.68) ** 2 * 210;
-    for (let x = Math.floor(cx - half); x < cx + half; x++) {
-      const u = (x + 0.5 - cx) / half;
-      if (Math.abs(u) > 1) continue;
-      const groove = Math.sin((x - cx) * 0.62 + Math.sin(y * 0.06) * 3) * 0.16 + valueNoise(x / 2.4, y / 12, 4) * 0.2;
-      image.set(x, y, BARK[clamp(Math.round((0.6 - u * 0.46 - (1 - t) * 0.42 + groove) * 5), 1, 5)]);
+  const bark = (light) => BARK[clamp(Math.round(light), 1, 5)];
+  /** Écorce d'une branche ou d'une racine : des côtes qui filent dans sa longueur. */
+  const limb = (seed) => (x, y, u, v) => bark(3 - u * 1.5 - v * 0.5 + valueNoise(x / 2.2 + seed, y / 7, 3) * 1.1);
+  const root = (from, bend, to, r, seed) => {
+    image.stroke([from[0] + 2, from[1] + 4], [bend[0] + 2, bend[1] + 4], [to[0] + 2, to[1] + 3], r, 1.6, BARK[0]);
+    image.stroke(from, bend, to, r, 1.4, (x, y, u, v) => bark(3.2 - v * 1.4 - u * 0.8 + valueNoise(x / 7 + seed, y / 2.2, 5) * 1));
+  };
+  // Les racines du fond, le tronc torsadé, puis celles qui viennent vers nous.
+  root([134, 208], [104, 224], [64, 222], 11, 1);
+  root([128, 216], [110, 236], [72, 240], 9, 7);
+  root([168, 208], [196, 224], [240, 218], 11, 2);
+  root([174, 216], [196, 238], [234, 236], 9, 8);
+  image.stroke([118, 150], [92, 134], [70, 108], 11, 6, limb(4));
+  image.stroke([182, 150], [212, 134], [232, 104], 11, 6, limb(5));
+  image.stroke([150, 150], [156, 120], [150, 84], 15, 9, limb(6));
+  for (let y = 128; y < 238; y++) {
+    const t = (y - 128) / 110;
+    const lean = Math.sin(t * 2.6 + 0.4) * 5 - 2;
+    const half = 33 - Math.sin(t * Math.PI) * 6 + Math.max(0, 0.22 - t) * 60 + Math.max(0, t - 0.62) ** 2 * 170;
+    for (let x = Math.floor(cx + lean - half); x < cx + lean + half; x++) {
+      const u = (x + 0.5 - cx - lean) / half;
+      if (Math.abs(u) > 1 || (t > 0.9 && Math.abs(u) > 1 - (t - 0.9) * 3)) continue;
+      // Des côtes qui tournent autour du tronc, chacune éclairée d'un côté.
+      const turn = Math.asin(u) * 2.6 + t * 1.5 + Math.sin(y * 0.05) * 0.3;
+      const rib = turn - Math.floor(turn);
+      const light = 2.9 - u * 1.7 - Math.max(0, 0.3 - t) * 5 + (rib < 0.16 ? -1.5 : rib < 0.36 ? 0.9 : 0) + valueNoise(x / 2, y / 9, 4) * 0.8;
+      image.set(x, y, bark(light));
     }
   }
-  image.stroke([cx - 12, 156], [cx - 46, 146], [cx - 76, 116], 12, 7, limbPaint);
-  image.stroke([cx + 12, 156], [cx + 46, 146], [cx + 76, 116], 12, 7, limbPaint);
-  image.ellipse(cx + 3, 196, 8.5, 11, BARK[1]);
-  image.ellipse(cx + 3.6, 197, 6.4, 8.6, '#1d1018');
-  image.ellipse(cx, 191, 6, 3, BARK[2]);
+  root([128, 224], [118, 246], [92, 252], 11, 3);
+  root([174, 224], [182, 248], [212, 251], 11, 4);
+  root([144, 230], [146, 248], [128, 257], 9, 5);
+  root([162, 230], [160, 246], [172, 257], 9, 6);
+  // La tanière, son bourrelet d'écorce et une lueur au fond.
+  image.ellipse(cx - 1, 198, 15.5, 20, (x, y, u, v) => bark(3.6 - u * 1.2 - v * 1.6));
+  image.ellipse(cx, 200, 11.5, 16, (x, y, u, v) => (Math.hypot(u, v) > 0.84 ? BARK[0] : v > 0.35 ? '#3a1f2c' : '#1a0e18'));
+  for (const x of [145, 152]) image.rect(x, 196, 3, 3, '#ffe48d').set(x, 196, '#fffbe0');
+  // Mousse sur les racines et les côtes, champignons au pied.
+  const moss = snow ? LEAF.snow : vine;
+  for (let y = 140; y < 258; y++)
+    for (let x = 60; x < 244; x++) {
+      const thick = valueNoise(x / 11, y / 6, 21) + valueNoise(x / 3, y / 3, 8) * 0.35 - (y > 210 ? 0.3 : 0.62);
+      if (thick < 0 || !image.opaque(x, y) || !image.opaque(x, y + 2) || Math.hypot((x - 150) / 17, (y - 199) / 22) < 1) continue;
+      image.set(x, y, moss[clamp(Math.round((snow ? 5 : 2.4) + thick * 4), 2, 6)]);
+    }
   if (!snow)
-    for (let i = 0; i < 70; i++) {
-      const [x, y] = [Math.round(cx + (next() - 0.5) * 130), Math.round(216 + next() * 40)];
-      if (image.opaque(x, y) && image.opaque(x + 2, y + 2)) pixels(image, x, y, ['.aa.', 'abbc', '.cc.'], { a: vine[5], b: vine[4], c: vine[3] });
+    for (const [x, y, w] of [[112, 206, 7], [118, 214, 5], [190, 196, 6], [186, 205, 5]]) {
+      image.ellipse(x, y + 2, w, 2.6, '#8a2c32');
+      image.ellipse(x, y, w, 3, (px, py, u, v) => (Math.abs(u + 0.3) < 0.18 && v < 0.3 ? '#fff3e0' : v < -0.2 ? '#f0665a' : '#cf3f47'));
     }
-  const hang = (x, y, length, bow) => {
+  /** Une liane souple, plus fine vers le bas, feuillue des deux côtés, parfois fleurie. */
+  const hang = (x, y, length, bow, petal = null) => {
+    const path = (i) => x + Math.sin((i / length) * 2.6) * bow + Math.sin(i / 9 + x) * 0.8;
     for (let i = 0; i < length; i++) {
-      const at = Math.round(x + Math.sin((i / length) * Math.PI) * bow);
-      image.set(at - 1, y + i, vine[1]);
-      image.set(at, y + i, vine[i % 6 < 3 ? 4 : 3]);
-      image.set(at + 1, y + i, vine[2]);
-      image.set(at + 2, y + i, vine[1]);
-      if (i % 8 === 4)
-        pixels(image, at + (i % 16 === 4 ? 2 : -5), y + i - 1, i % 16 === 4 ? ['.ab.', 'abbc', '.cc.'] : ['.ba.', 'cbba', '.cc.'], { a: vine[5], b: vine[4], c: vine[2] });
+      const at = Math.round(path(i));
+      if (i < length * 0.7) image.set(at - 1, y + i, vine[1]).set(at + 1, y + i, vine[2]);
+      image.set(at, y + i, vine[i % 7 < 3 ? 4 : 3]);
     }
-    pixels(image, Math.round(x) - 2, y + length - 2, ['.ab.', 'abbc', 'bbcc', '.cc.'], { a: vine[5], b: vine[4], c: vine[2] });
+    for (let i = 5; i < length; i += 5 + Math.floor(next() * 4)) {
+      const isLeft = next() < 0.5;
+      const at = Math.round(path(i));
+      const leaf = i < length * 0.6 ? ['.aab.', 'abbbc', '.bcc.'] : ['.ab', 'abc'];
+      pixels(image, isLeft ? at - leaf[0].length : at + 1, y + i - 1, leaf, { a: vine[5], b: vine[4], c: vine[2] }, isLeft);
+    }
+    // Elle sort d'une touffe, pas du vide.
+    pixels(image, Math.round(path(0)) - 4, y - 3, ['..ab.ab..', '.abbabbc.', 'abbcbbbcc', '.bccbcc..', '...cc....'], { a: colors[5], b: colors[3], c: colors[2] });
+    const [bx, by] = [Math.round(path(length)), y + length];
+    if (petal && !snow) pixels(image, bx - 3, by - 2, ['..pp...', '.pPPp..', 'pPyyPp.', 'pPyyPd.', '.dPPd..', '..dd...'], { p: petal[1], P: petal[2], y: '#ffe48d', d: petal[0] });
+    else pixels(image, bx - 1, by - 1, ['.a.', 'abc', '.c.'], { a: vine[5], b: vine[4], c: vine[2] });
   };
-  hang(cx - 62, 128, 66, 3);
-  hang(cx + 60, 128, 60, -3);
-  const puffs = [];
-  for (const [y, half, count] of BRANCHES)
-    for (let i = 0; i < count; i++)
-      puffs.push([cx + lerp(-half, half, count === 1 ? 0.5 : i / (count - 1)) + (next() - 0.5) * 8, y + (next() - 0.5) * 7, 19 + next() * 5, 15 + next() * 4]);
-  crown(image, puffs, colors, 17, { gap: 3.8, under: 0.7 });
-  hang(cx - 98, 118, 84, -3);
-  hang(cx - 34, 144, 40, 2);
-  hang(cx + 36, 146, 48, -2);
-  hang(cx + 100, 116, 92, 3);
-  hang(cx - 78, 132, 48, 2);
-  hang(cx + 80, 132, 56, -2);
+  const pink = ['#a8407a', '#ef7fb6', '#ffc4df'];
+  const gold = ['#b86a22', '#f7a83c', '#ffd987'];
+  hang(78, 116, 70, 4);
+  hang(224, 112, 78, -4, pink);
+  hang(118, 128, 40, 3);
+  hang(184, 130, 36, -3);
+  // Le feuillage, masse après masse : chacune fait de l'ombre à celles de derrière.
+  CANOPY.forEach((mass, i) => {
+    const [mx, my, rx, ry] = mass;
+    image.fill(mx - rx - 4, my - ry, mx + rx + 4, my + ry + 8, (x, y) => image.opaque(x, y) && ((x - mx) / (rx - 3)) ** 2 + ((y - my - 4) / (ry + 3)) ** 2 < 1, () => colors[1]);
+    crown(image, clumps(mass, next), colors, 17 + i * 3, { gap: 3.4, under: 0.55, gain: 1.15 });
+  });
+  hang(26, 128, 62, 3, gold);
+  hang(52, 134, 88, -4);
+  hang(96, 140, 46, 3, pink);
+  hang(204, 138, 52, -3, gold);
+  hang(246, 132, 84, 4);
+  hang(274, 126, 58, -3, pink);
   return outline(image, colors[0]);
 }

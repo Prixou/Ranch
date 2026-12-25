@@ -1,8 +1,9 @@
-import { clamp, pick, randomBetween } from '../../core/math';
+import { clamp, lerp, pick, randomBetween } from '../../core/math';
 import { plural } from '../../core/text';
 import type { Point, Rect } from '../../core/types';
 import type { MinigameSetup } from '../minigame';
 import type { Stage } from '../stage';
+import { drawPlate, paintCabinet, seen } from './pusherArt';
 import { GOLD, Stand, TOP } from './stand';
 
 const COINS = 25;
@@ -17,6 +18,10 @@ const POINTS: Readonly<Record<number, number>> = { [PLAIN]: 1, [GOLDEN]: 3, [GIF
 /** De temps en temps, Miaouss glisse un petit bonus sur le plateau. */
 const TREAT = 5;
 const FALL = 0.35;
+/** Aller-retour du bec qui lâche les pièces, en secondes. */
+const SWEEP = 5.2;
+/** Tailles dessinées d'une pièce, du fond vers le bord. */
+const SIZES = 4;
 /** Position moyenne du bord du plateau, et sa course, en part de la tablette. Plus en arrière, le fond retient les pièces : elles finissent par en tomber. */
 const [MIDDLE, STROKE] = [0.22, 0.12];
 /** Une fois la dernière pièce lâchée, le plateau fait encore quelques allers-retours. */
@@ -44,20 +49,17 @@ export class CoinPusher extends Stand {
   private purse = COINS;
   private dropped = 0;
   private wait = 0;
-  private aim: number;
-  private isAimed = false;
   private rest = LAST_PUSHES;
   private combo = { count: 0, age: 0 };
 
   constructor(setup: MinigameSetup) {
     super(setup, 'pusher');
-    this.aim = this.stage.width / 2;
     this.fill();
   }
 
   protected get advice(): string {
     if (this.purse === 0) return 'Encore un petit effort, plateau…';
-    return this.dropped === 0 ? 'Touchez l’endroit où lâcher une pièce' : 'Visez là où les pièces sont près du bord';
+    return this.dropped === 0 ? 'Le bec va et vient : touchez pour lâcher une pièce' : 'Lâchez quand le bec passe au bon endroit';
   }
 
   override get score(): string {
@@ -69,7 +71,7 @@ export class CoinPusher extends Stand {
   /** La tablette, vue de biais : le fond en haut, le bord devant. */
   private get table(): Rect {
     const { width, height } = this.stage;
-    const size = Math.min(width - 28, 260);
+    const size = Math.min(width - 48, 260);
     const top = Math.round(Math.max(TOP + 34, Math.min(TOP + 150, height * 0.37)));
     return { x: Math.round((width - size) / 2), y: top, width: size, height: Math.round(Math.min(height - top - 66, 196)) };
   }
@@ -101,23 +103,19 @@ export class CoinPusher extends Stand {
     for (let i = 0; i < 160; i++) this.jostle(true, y + height * (MIDDLE + STROKE));
   }
 
-  press(point: Point): void {
-    this.move(point);
-    this.insert();
+  /** Où est le bec : il balaie toute la largeur, à allure presque égale. */
+  private get aim(): number {
+    const { x, width } = this.table;
+    const turn = Math.abs((((this.time / SWEEP) % 1) * 2) - 1);
+    return lerp(x + 14, x + width - 14, lerp(turn, turn * turn * (3 - 2 * turn), 0.4));
   }
 
-  move({ x }: Point): void {
-    this.isAimed = true;
-    this.aim = this.clampAim(x);
+  press(): void {
+    this.insert();
   }
 
   strike(): void {
     this.insert();
-  }
-
-  private clampAim(x: number): number {
-    const { table } = this;
-    return clamp(x, table.x + 14, table.x + table.width - 14);
   }
 
   private insert(): void {
@@ -126,7 +124,7 @@ export class CoinPusher extends Stand {
     this.dropped++;
     this.wait = PAUSE;
     const { y, height } = this.table;
-    this.coins.push(this.coin(PLAIN, this.aim + randomBetween(-1, 1), y + height * 0.05, true, FALL));
+    this.coins.push(this.coin(PLAIN, this.aim, y + height * 0.05, true, FALL));
     this.play('pickup', 0.9, 0.4);
     if (this.dropped % TREAT !== 0) return;
     const hasStar = this.coins.some(({ kind }) => kind === STAR);
@@ -138,8 +136,6 @@ export class CoinPusher extends Stand {
   protected tick(dt: number, isOn: boolean): void {
     this.wait = Math.max(0, this.wait - dt);
     if ((this.combo.age += dt) > 0.8) this.combo.count = 0;
-    // Sans souris ni doigt, la fente va et vient toute seule.
-    if (!this.isAimed) this.aim = this.stage.width / 2 + Math.sin(this.time * 1.3) * (this.table.width / 2 - 16);
     const before = this.plate;
     // `time` a déjà avancé : le plateau d'avant se retrouve par sa course.
     const { height } = this.table;
@@ -158,7 +154,7 @@ export class CoinPusher extends Stand {
       one.x += one.vx * dt;
       one.y += one.vy * dt;
     }
-    this.falling = this.falling.filter(({ age }) => age < 0.5);
+    this.falling = this.falling.filter(({ age }) => age < 0.26);
     if (isOn && this.purse === 0 && (this.rest -= dt) <= 0) this.end();
     else if (this.purse > 0) this.rest = LAST_PUSHES;
   }
@@ -222,7 +218,7 @@ export class CoinPusher extends Stand {
 
   private collect({ kind, x, y }: Coin): void {
     this.combo = { count: this.combo.count + 1, age: 0 };
-    const at = { x, y: y + 4 };
+    const at = { x, y: y - 8 };
     const { count } = this.combo;
     this.win(POINTS[kind]!, at, kind === STAR ? 'L’étoile !' : count === 5 ? 'Avalanche !' : '');
     this.play('pickup', 1.2 + Math.min(8, count) * 0.08, 0.6);
@@ -240,71 +236,64 @@ export class CoinPusher extends Stand {
   protected paint(): void {
     const { stage, table, plate } = this;
     const { width, height } = stage;
-    stage.still('machine', (still) => this.setMachine(still));
+    const edge = table.y + table.height;
+    const foot = Math.min(height - 14, edge + 58);
+    stage.still('machine', (still) => this.setMachine(still, foot));
     const sorted = [...this.coins].sort((a, b) => a.y - b.y);
     for (const coin of sorted) if (!coin.isUp) this.drawCoin(coin);
-    // Le plateau, par-dessus ce qu'il pousse.
-    const deep = Math.round(plate - table.y);
-    stage.pave(this.def('floor'), { x: table.x, y: table.y, width: table.width, height: deep - 7 });
-    stage.fill('#fbe2a2', { x: table.x, y: table.y + deep - 10, width: table.width, height: 3 });
-    stage.fill('#8d522d', { x: table.x, y: table.y + deep - 7, width: table.width, height: 7 });
-    stage.fill('rgb(20 10 50 / 35%)', { x: table.x, y: table.y + deep, width: table.width, height: 4 });
-    stage.fill('rgb(20 10 50 / 30%)', { x: table.x, y: table.y, width: table.width, height: 5 });
+    // Le poussoir, par-dessus ce qu'il pousse.
+    drawPlate(stage, table, seen(table, 0, plate).y);
     for (const coin of sorted) if (coin.isUp) this.drawCoin(coin);
     for (const one of this.falling) this.drawCoin(one);
-    this.drawSlot();
-    const side = clamp(width / 2 - 86, 28, 200);
-    this.watch(this.host, side, height - 8, this.combo.count > 2);
-    this.watch(this.friend, width - side, height - 8, this.combo.count > 2);
+    this.drawSpout();
+    const span = table.width / 2 + 20;
+    this.bulbs([-1, 1].flatMap((side) => Array.from({ length: 5 }, (_, n) => ({ x: width / 2 + side * (span - 6), y: lerp(TOP + 24, foot - 20, n / 4) }))));
+    // À côté de la machine s'il y a la place, sinon devant.
+    const isWide = width / 2 - span > 44;
+    const side = isWide ? (width / 2 - span) / 2 : clamp(width / 2 - 86, 28, 200);
+    const ground = isWide ? foot - 14 : height - 8;
+    this.watch(this.host, side, ground, this.combo.count > 2);
+    this.watch(this.friend, width - side, ground, this.combo.count > 2);
   }
 
-  /** Une grosse caisse de bois au fond de pierre, posée dans le pré. */
-  private setMachine(still: Stage): void {
+  /** La machine laquée de Miaouss, posée dans le pré. */
+  private setMachine(still: Stage, foot: number): void {
     const { table } = this;
-    const { width, height } = still;
-    const { x, width: size } = table;
-    const right = x + size;
-    const edge = table.y + table.height;
-    const foot = Math.min(height - 16, edge + 62);
-    this.meadow(still, TOP + 56, width > size + 100 ? [this.decor('lantern', x - 50, 176), this.decor('planter', x - 46, foot - 10), this.decor('hay_bale', right + 52, foot - 14), this.decor('bush', right + 56, 170), this.decor('stone', right + 54, 216)] : []);
-    still.fill('rgb(29 20 51 / 27%)', { x: x + 6, y: foot - 5, width: size + 20, height: 12 });
-    still.pave(this.def('plank'), { x, y: TOP, width: size, height: table.y - TOP });
-    still.fill('rgb(29 20 51 / 30%)', { x, y: TOP, width: size, height: 18 });
-    still.pave(this.def('slab'), table);
-    // Le bac où tombent les pièces, puis la façade.
-    still.fill('#2a1520', { x, y: edge + 8, width: size, height: 22 });
-    still.fill('#3a1f28', { x, y: edge + 8, width: size, height: 5 });
-    still.pave(this.def('floor'), { x, y: edge + 30, width: size, height: foot - edge - 30 });
-    for (const side of [x - 5, right + 5]) still.pave(this.def('post'), { x: Math.round(side) - 8, y: TOP - 4, width: 16, height: foot - TOP + 4 });
-    // Gouttières ouvertes sur les côtés.
-    for (const side of [x - 9, right - 1]) still.fill('#1b0d17', { x: side, y: this.gutter, width: 10, height: edge - this.gutter });
-    still.pave(this.def('beam'), { x: x - 14, y: TOP - 10, width: size + 28, height: 14 });
-    still.fill('#fbe2a2', { x: x - 10, y: edge, width: size + 20, height: 3 });
-    still.fill('#8d522d', { x: x - 10, y: edge + 3, width: size + 20, height: 5 });
-    still.fill('#3a1f28', { x: x - 13, y: foot, width: size + 26, height: 1 });
+    const { width } = still;
+    const [left, right] = [table.x - 20, table.x + table.width + 20];
+    this.meadow(still, TOP + 56, left > 60 ? [this.decor('lantern', left / 2, 172), this.decor('planter', width - left / 2, 168), this.decor('decor_flower', left / 2 + 26, foot - 60, 1), this.decor('decor_flower', width - left / 2 - 20, foot - 66, 3)] : []);
+    still.fill('rgb(29 20 51 / 27%)', { x: left + 8, y: foot - 5, width: right - left + 4, height: 13 });
+    paintCabinet(still, table, TOP - 10, foot, this.gutter);
   }
 
   private drawCoin({ kind, x, y, drop, isUp }: Coin): void {
-    const lift = drop > 0 ? Math.min(1, drop / FALL) ** 2 * (this.table.y - TOP) : 0;
     if (drop > FALL) return;
+    const { table } = this;
+    const at = seen(table, x, y);
+    const share = Math.max(0, drop / FALL);
+    const lift = share ** 2 * (table.y - TOP - 26);
+    // En tombant, elle ricoche à peine d'un clou à l'autre.
+    const sway = Math.sin(share * 14) * 3 * share;
     const rise = isUp ? 9 : 0;
     if (kind === STAR) {
-      this.stage.shadow(x, y + 4 - rise, 17);
-      this.prop('nugget', x, y + 12 - lift - rise);
-      return this.glitter({ x: x - 18, y: y - 24 - rise, width: 36, height: 32 }, 5);
+      this.stage.shadow(at.x, at.y + 4 - rise, 17);
+      this.prop('nugget', at.x, at.y + 12 - lift - rise);
+      return this.glitter({ x: at.x - 18, y: at.y - 24 - rise, width: 36, height: 32 }, 5);
     }
-    this.prop('coin', x, y + 10 - lift - rise, { cell: kind });
+    const size = clamp(Math.floor(((at.scale - 0.78) / 0.22) * SIZES), 0, SIZES - 1);
+    this.prop('coin', at.x + sway, at.y + 10 - lift - rise, { cell: kind * SIZES + size });
   }
 
-  private drawSlot(): void {
-    if (this.purse === 0) return;
-    const { stage, aim, table } = this;
-    const y = TOP + 12;
-    stage.fill('#3a1d26', { x: aim - 15, y, width: 30, height: 14 });
-    stage.fill('#b4753a', { x: aim - 14, y: y + 1, width: 28, height: 12 });
-    stage.fill('#ebc172', { x: aim - 14, y: y + 1, width: 28, height: 3 });
-    stage.fill('#3a1d26', { x: aim - 9, y: y + 9, width: 18, height: 3 });
-    if (this.wait <= 0.1) this.prop('coin', aim, y + 24, { cell: PLAIN });
-    for (let dot = y + 32; dot < table.y + 10; dot += 8) stage.speck('#fff6cd', aim, dot, 2);
+  /** Le rail et son bec d'or, qui ne s'arrête jamais. */
+  private drawSpout(): void {
+    const { stage, table } = this;
+    const { x } = seen(table, this.aim, table.y);
+    const y = TOP + 8;
+    const half = (table.width / 2) * 0.78;
+    stage.fill('#5d6699', { x: stage.width / 2 - half, y: y + 4, width: half * 2, height: 3 });
+    stage.fill('#c2cdf0', { x: stage.width / 2 - half, y: y + 4, width: half * 2, height: 1 });
+    if (this.purse > 0) for (let dot = y + 34; dot < table.y - 2; dot += 9) stage.speck('#fff6cd', x, dot, 2);
+    if (this.purse > 0 && this.wait <= 0.1) this.prop('coin', x, y + 34, { cell: 0 });
+    this.prop('spout', x, y + 24, { squash: this.wait > PAUSE - 0.12 ? 0.14 : 0 });
   }
 }

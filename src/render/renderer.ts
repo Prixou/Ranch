@@ -9,6 +9,7 @@ import { drawActor, drawMissingLabel, placeActor } from './actorSprite';
 import { Camera } from './camera';
 import { drawPrints, drawTracks } from './prints';
 import { drawTarget } from './target';
+import { FallsLayer } from './falls';
 import { DebugOverlay, type InspectorView } from './debugOverlay';
 import { GroundLayer } from './ground';
 import { lookOf } from './land';
@@ -77,6 +78,7 @@ export class Renderer {
   private readonly overlay = new DebugOverlay();
   private ground!: GroundLayer;
   private shade!: ShadeLayer;
+  private falls!: FallsLayer;
   /** Dernière image de la saison passée, qui s'efface peu à peu. */
   private veil: { image: HTMLCanvasElement; since: number } | null = null;
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -114,6 +116,7 @@ export class Renderer {
     const look = lookOf(world.terrain.land, bank.season);
     this.ground = new GroundLayer(world.terrain, bank, look);
     this.shade = new ShadeLayer(world.terrain, bank, look.shade);
+    this.falls = new FallsLayer(world.terrain);
   }
 
   /** Taille en pixels physiques : un pixel du canvas correspond toujours à un pixel de l'écran. */
@@ -134,6 +137,7 @@ export class Renderer {
     context.imageSmoothingEnabled = false;
 
     this.ground.draw(context, camera, world.time);
+    this.falls.draw(context, camera, this.calm.matches ? 0 : world.time);
     const { layers } = world.sky;
     this.drawFlatDecor();
     drawSplashes(context, camera, this.bank, world.time, layers);

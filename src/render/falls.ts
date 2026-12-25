@@ -1,0 +1,77 @@
+import { createCanvas } from '../assets/pixels';
+import { clamp, lerp, valueNoise } from '../core/math';
+import type { Fall } from '../core/types';
+import type { Terrain } from '../world/terrain';
+import { CLIFF } from '../world/relief';
+import type { Camera } from './camera';
+
+/** Images de la boucle, leur cadence, et de combien l'eau descend de l'une à l'autre. */
+const FRAMES = 10;
+const FPS = 14;
+const DROP = 4;
+const LOOP = FRAMES * DROP;
+/** Ce qui bouge au-delà du rideau : l'écume et la brume, à son pied et sur ses côtés. */
+const [SPRAY, MIST] = [26, 8];
+
+/** Un bruit qui se répète tous les `LOOP` pixels de haut : la chute boucle sans à-coup. */
+function looped(x: number, y: number, tall: number): number {
+  const v = ((y % LOOP) + LOOP) % LOOP;
+  return lerp(valueNoise(x, v / tall), valueNoise(x, (v - LOOP) / tall), v / LOOP);
+}
+
+/** L'eau des cascades : quelques images peintes une fois pour toutes, une seule posée par chute et par rafraîchissement. */
+export class FallsLayer {
+  private readonly sheets: { fall: Fall; top: number; width: number; height: number; image: HTMLCanvasElement }[];
+
+  constructor(terrain: Terrain) {
+    this.sheets = terrain.falls.map((fall) => this.paint(terrain, fall));
+  }
+
+  private paint(terrain: Terrain, fall: Fall): FallsLayer['sheets'][number] {
+    const relief = terrain.relief!;
+    const top = relief.edgeAt((fall.left + fall.right) / 2) - 6;
+    const width = Math.round(fall.right - fall.left) + MIST * 2;
+    const height = CLIFF + SPRAY + 12;
+    const [image, context] = createCanvas(width * FRAMES, height);
+    const data = context.createImageData(width * FRAMES, height);
+    for (let frame = 0; frame < FRAMES; frame++)
+      for (let column = 0; column < width; column++) {
+        const x = Math.round(fall.left) - MIST + column;
+        const edge = relief.edgeAt(x);
+        for (let row = 0; row < height; row++) {
+          const y = top + row;
+          const below = y - edge;
+          const down = y - frame * DROP;
+          let color: readonly number[] | null = null;
+          if (below >= 0 && below < CLIFF) {
+            if (!relief.isStream(x - 2, y) || !relief.isStream(x + 3, y)) continue;
+            // Les filets d'eau glissent vers le bas ; ils blanchissent en approchant du pied.
+            const strand = looped(x / 1.7, down, 13) + looped(x / 4.5 + 9, down, 20) * 0.6;
+            const foam = below > CLIFF - 11 + valueNoise(x / 3, frame) * 4;
+            color = foam ? (looped(x / 2, down, 3) > -0.25 ? [255, 255, 255, 255] : [190, 230, 246, 255]) : strand > 0.46 ? [240, 251, 255, 255] : strand > 0.1 ? [168, 221, 244, 255] : strand > -0.4 ? [104, 178, 226, 255] : [66, 142, 206, 255];
+          } else if (below >= CLIFF) {
+            // L'écume bouillonne et s'éloigne, puis la brume s'éclaircit sur les côtés.
+            const far = (below - CLIFF) / SPRAY;
+            const side = Math.max(0, fall.left - x, x - fall.right) / MIST;
+            if (far >= 1 || !(terrain.coverage('water', x, y) > 0.6 || relief.isStream(x, y))) continue;
+            const churn = lerp(looped(x / 3.2, down, 2.6), valueNoise(x / 3.2, y / 2.4 + Math.sin((frame / FRAMES) * Math.PI * 2) * 0.9), 0.55);
+            if (churn > -0.55 + far * 1.1 + side) color = [255, 255, 255, Math.round(235 * (1 - far) * (1 - side * 0.7))];
+          }
+          if (!color) continue;
+          const i = (row * width * FRAMES + frame * width + column) * 4;
+          for (let channel = 0; channel < 4; channel++) data.data[i + channel] = clamp(color[channel]!, 0, 255);
+        }
+      }
+    context.putImageData(data, 0, 0);
+    return { fall, top, width, height, image };
+  }
+
+  draw(context: CanvasRenderingContext2D, camera: Camera, time: number): void {
+    const frame = Math.floor(time * FPS) % FRAMES;
+    for (const { fall, top, width, height, image } of this.sheets) {
+      const at = camera.toScreen({ x: Math.round(fall.left) - MIST, y: top });
+      const [x, y, w, h] = [Math.round(at.x), Math.round(at.y), Math.round(width * camera.zoom), Math.round(height * camera.zoom)];
+      if (x < camera.width && y < camera.height && x + w > 0 && y + h > 0) context.drawImage(image, frame * width, 0, width, height, x, y, w, h);
+    }
+  }
+}
