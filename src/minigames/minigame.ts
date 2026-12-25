@@ -117,7 +117,7 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
       ['Touchez la balle', 'Un cercle se referme là où elle arrive. Dès qu’il se referme sur elle, touchez, cliquez ou appuyez sur Espace.'],
       ['Parfait !', 'Pile au bon moment, l’échange compte double.'],
       ['Ses coups', 'Balles hautes, rapides ou tournantes : il essaie de vous surprendre.'],
-      ['Trois balles', 'Vous pouvez en perdre deux. À la troisième, c’est fini.'],
+      ['Trois balles', 'Vous pouvez en perdre deux. À la troisième, c’est fini, mais quinze échanges vous valent déjà le bronze.'],
     ],
     tiers: ['Des balles tranquilles, puis hautes ou rapides.', 'Balles tournantes, et un rythme plus soutenu.', 'Feintes, balles rapides et tournantes dès le début.'],
     friend: null,
@@ -136,7 +136,7 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
   },
   surf: {
     title: 'Surf',
-    goal: 'Menez-le sur sa vague jusqu’à la plage, en ramassant des étoiles : 12 points pour le bronze, 35 pour l’argent, 65 pour l’or.',
+    goal: 'Menez-le sur sa vague jusqu’à la plage, en ramassant des étoiles : 8 points pour le bronze, 22 pour l’argent, 45 pour l’or.',
     rules: [
       ['Tenez, lâchez', 'Tenez le doigt, le bouton ou Espace : il monte la vague. Lâchez : il redescend.'],
       ['Sautez !', 'Prenez de l’élan depuis le creux jusqu’à la crête. En l’air, tenez pour une vrille, puis lâchez pour vous rétablir : 3 points par tour.'],
@@ -148,7 +148,7 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
   },
   fishing: {
     title: 'Pêche',
-    goal: 'Attrapez des poissons pour gagner des points : 3 pour le bronze, 7 pour l’argent, 12 pour l’or, en une minute.',
+    goal: 'Attrapez des poissons pour gagner des points : 2 pour le bronze, 5 pour l’argent, 9 pour l’or, en une minute.',
     rules: [
       ['Visez', 'Relâchez avec un poisson dans le cercle, mais pas sur lui. Les petits valent 1 point, les gros 2 ou 4.'],
       ['Ça mord !', 'Attendez le « ! », puis touchez vite, ou appuyez sur Espace. Trop tôt, il s’enfuit.'],
@@ -168,7 +168,7 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
       ['Les pièges', 'Une toile colle, une liane usée casse vite. S’il tombe, il remonte, mais le temps passe.'],
     ],
     friend: { question: 'Qui se balancera ?', missing: 'Il faut un ami au ranch pour se balancer.', qualities: ['jump', 'technique'] },
-    attraction: { wish: 'faire de la liane', unit: 'liane', medalAt: { bronze: 8, silver: 18, gold: 32 } },
+    attraction: { wish: 'faire de la liane', unit: 'liane', medalAt: { bronze: 5, silver: 12, gold: 22 } },
     cast: ['pokemon_0012', 'pokemon_0114', 'pokemon_0167'],
   },  ...FAIR_INFO,
 };

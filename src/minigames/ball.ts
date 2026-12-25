@@ -357,8 +357,9 @@ export class BallRally implements Minigame {
   private finish(): void {
     const { name } = this.setup.wild.species;
     const lost = BALLS - this.balls;
-    const medal: Medal | null = (['gold', 'silver', 'bronze'] as const)[lost] ?? null;
-    const summary = medal ? `${GOAL} échanges avec ${name}, ${lost === 0 ? 'sans perdre une seule balle\u00a0!' : `pour ${plural(lost, 'balle')} perdue${lost > 1 ? 's' : ''}.`}` : `Vous avez tenu ${plural(this.points, 'échange')} sur ${GOAL}.`;
+    // Une balle perdue ne coûte rien ; aller à mi-chemin suffit pour le bronze.
+    const medal: Medal | null = lost < BALLS - 1 ? 'gold' : lost < BALLS ? 'silver' : this.points >= GOAL / 2 ? 'bronze' : null;
+    const summary = lost < BALLS ? `${GOAL} échanges avec ${name}, ${lost === 0 ? 'sans perdre une seule balle\u00a0!' : `pour ${plural(lost, 'balle')} perdue${lost > 1 ? 's' : ''}.`}` : `Vous avez tenu ${plural(this.points, 'échange')} sur ${GOAL}.`;
     this.outcome = { medal, summary };
   }
 

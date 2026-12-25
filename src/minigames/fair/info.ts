@@ -51,7 +51,7 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
     question: 'Qui vous soufflera les réponses ?',
     qualities: ['technique'],
     wish: 'jouer aux devinettes',
-    medals: [10, 24, 40],
+    medals: [5, 14, 26],
     cast: [HOSTS.guess],
   }),
   claw: stand({
@@ -66,7 +66,7 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
     question: 'Qui vous encouragera ?',
     qualities: ['technique'],
     wish: 'essayer la machine à pinces',
-    medals: [20, 45, 70],
+    medals: [12, 28, 48],
     cast: [HOSTS.claw, ...PLUSHES, 'pokemon_0100'],
   }),
   whack: stand({
@@ -81,7 +81,7 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
     question: 'Qui tiendra le maillet avec vous ?',
     qualities: ['speed', 'technique'],
     wish: 'taper des Taupiqueur',
-    medals: [45, 100, 160],
+    medals: [30, 70, 120],
     cast: [HOSTS.whack, 'pokemon_0050', 'pokemon_0051', 'pokemon_0133'],
   }),
   bumper: stand({
@@ -96,7 +96,7 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
     question: 'Qui conduira ?',
     qualities: ['speed', 'power'],
     wish: 'conduire une auto tamponneuse',
-    medals: [60, 120, 180],
+    medals: [35, 75, 125],
     cast: [HOSTS.bumper, ...DRIVERS],
   }),
   cans: stand({
@@ -111,21 +111,21 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
     question: 'Qui lancera avec vous ?',
     qualities: ['power', 'technique'],
     wish: 'jouer au chamboule-tout',
-    medals: [25, 42, 58],
+    medals: [12, 26, 42],
     cast: [HOSTS.cans, 'pokemon_0100'],
   }),
   balloons: stand({
     title: 'Tir aux ballons',
-    goal: 'Éclatez les ballons avant qu’ils ne s’envolent.',
+    goal: 'Éclatez les ballons à coups de fléchettes, avant qu’ils ne s’envolent.',
     rules: [
-      ['Touchez un ballon', 'Il éclate, avec tous ceux de sa couleur qui se touchent : 1 point, puis 3, 6, 10… Attendez les gros bouquets !'],
+      ['Lancez une fléchette', 'Touchez ou cliquez sur un ballon : la fléchette y file, et il éclate avec tous ceux de sa couleur qui se touchent : 1 point, puis 3, 6, 10… Attendez les gros bouquets !'],
       ['Les plus précieux', 'Un ballon doré vaut 5 points. L’arc-en-ciel fait éclater tout ce qui l’entoure.'],
-      ['Pas Baudrive !', 'Il flotte parmi les ballons : le toucher vous coûte 5 points.'],
+      ['Pas Baudrive !', 'Il flotte parmi les ballons : le viser vous coûte 5 points.'],
     ],
     question: 'Qui tirera avec vous ?',
     qualities: ['technique', 'speed'],
     wish: 'éclater des ballons',
-    medals: [90, 180, 280],
+    medals: [45, 100, 170],
     cast: [HOSTS.balloons, 'pokemon_0425'],
   }),
   striker: stand({
@@ -139,7 +139,7 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
     question: 'Qui frappera ?',
     qualities: ['power'],
     wish: 'faire sonner la cloche',
-    medals: [45, 70, 95],
+    medals: [30, 50, 72],
     cast: [HOSTS.striker],
   }),
   cups: stand({
@@ -154,7 +154,7 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
     qualities: ['technique'],
     wish: 'jouer aux gobelets',
     unit: 'manche',
-    medals: [4, 8, 12],
+    medals: [2, 5, 8],
     cast: [HOSTS.cups],
   }),
   pinball: stand({
@@ -169,7 +169,7 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
     question: 'Qui jouera avec vous ?',
     qualities: ['technique', 'speed'],
     wish: 'jouer au flipper',
-    medals: [100, 300, 700],
+    medals: [60, 180, 400],
     cast: [HOSTS.pinball, ...ROLLERS, 'pokemon_0100'],
   }),
   pusher: stand({
@@ -183,7 +183,7 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
     question: 'Qui vous portera chance ?',
     qualities: ['technique'],
     wish: 'jouer à la machine à pièces',
-    medals: [18, 28, 42],
+    medals: [10, 18, 28],
     cast: [HOSTS.pusher],
   }),
   hoops: stand({
@@ -198,7 +198,7 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
     question: 'Qui jouera avec vous ?',
     qualities: ['technique', 'jump'],
     wish: 'jouer au basket',
-    medals: [40, 100, 180],
+    medals: [20, 55, 110],
     cast: [HOSTS.hoops],
   }),
 };

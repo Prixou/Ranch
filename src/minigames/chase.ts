@@ -38,8 +38,8 @@ const LEAP_HEIGHT = 20;
 const ROAM = LANE_WIDTH + 6;
 const PARTY_TIME = 1.5;
 /** Part du chemin parcourue par le sauvage quand on l'attrape. */
-const GOLD_SHARE = 0.37;
-const SILVER_SHARE = 0.65;
+const GOLD_SHARE = 0.46;
+const SILVER_SHARE = 0.75;
 /** Glissement du doigt qui fait changer de couloir, en pixels de jeu. */
 const SWIPE = 16;
 

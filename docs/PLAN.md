@@ -4,6 +4,8 @@ Le ranch est une **auberge** qui devient un **centre d'adoption**. On explore un
 
 Le joueur est un humain que l'on ne voit jamais : tout se joue à la main, à la souris ou au doigt. L'ambiance est **tranquille, avec des défis** : pas de punition ni d'échec définitif, mais des mini-jeux de plus en plus corsés et des médailles à décrocher.
 
+**Direction artistique, pour tout ce qui se fait désormais** : pixel art façon Stardew Valley, en vue de trois-quarts, avec les matières de la carte (herbe, terre, bois, pierre brune, arbres, clôtures), des volumes et de vraies ombres portées. Pas de scène à plat : ni rideau, ni aplat de couleur, ni décor vu strictement de face. Un mini-jeu doit donner l'impression de se passer sur la carte. À refaire dans ce style : les stands de la fête encore en ancienne version (Quel est ce Pokémon ?, pinces, autos, cloche, gobelets, flipper, pièces, basket).
+
 ## Où en est-on
 
 | Version | Contenu | État |
@@ -180,11 +182,11 @@ Annexes : Joueur → Balle, Joyeux → Danse, Malin → Mémoire, Craintif → 1
 
 Les deux lieux ouverts n'ont plus que la balle en commun. En attendant leur annexe, les malins, les joyeux et les craintifs suivent la colonne de leur lieu.
 
-**Surf** : 45 secondes sur la vague. Tenir fait monter, lâcher fait descendre ; avec de l'élan, on décolle de la crête, et tenir en l'air fait vriller (3 points par tour, il faut se rétablir avant de retomber). Étoiles à ramasser, récifs à éviter ou à sauter, Magicarpes bondissants au deuxième tiers, vague plus haute au dernier. Une chute coûte 3, 4 ou 5 secondes selon le palier, jamais la partie. Médailles : 12, 35 et 65 points. Réglages : `src/minigames/surf.ts`.
+**Surf** : 45 secondes sur la vague. Tenir fait monter, lâcher fait descendre ; avec de l'élan, on décolle de la crête, et tenir en l'air fait vriller (3 points par tour, il faut se rétablir avant de retomber). Étoiles à ramasser, récifs à éviter ou à sauter, Magicarpes bondissants au deuxième tiers, vague plus haute au dernier. Une chute coûte 3, 4 ou 5 secondes selon le palier, jamais la partie. Médailles : 8, 22 et 45 points. Réglages : `src/minigames/surf.ts`.
 
 **Décor du surf** : la scène se voit de face. Ciel qui dore à mesure du trajet, île qui monte sur l'horizon (c'est la plage où l'on arrive), Goélise, mer en perspective, puis la vague : des filets d'eau animés du creux à la lèvre, un tube et sa mousse derrière, un sillage. L'eau est peinte par `src/minigames/waveArt.ts`, la planche, les nuages et l'île par `scripts/decors/surf.mjs`.
 
-**Pêche** : une minute. On **vise** (la mire suit la souris ou le doigt, et l'on relâche pour lancer) : il faut un poisson dans le cercle, sans lui tomber dessus ; sa valeur s'affiche alors (1, 2 ou 4 points). On attend la vraie touche après zéro à trois fausses, puis on tient pour ramener (ombre bleue, flèches vertes) et on lâche quand la prise se débat (ombre rouge, flèches rouges) ; un anneau autour d'elle dit l'effort de la ligne, qui casse s'il se remplit. Une barre en bas montre les trois médailles à atteindre. Cinq espèces, relâchées aussitôt. Médailles : 3, 7 et 12 points. Réglages : `src/minigames/fishing.ts`.
+**Pêche** : une minute. On **vise** (la mire suit la souris ou le doigt, et l'on relâche pour lancer) : il faut un poisson dans le cercle, sans lui tomber dessus ; sa valeur s'affiche alors (1, 2 ou 4 points). On attend la vraie touche après zéro à trois fausses, puis on tient pour ramener (ombre bleue, flèches vertes) et on lâche quand la prise se débat (ombre rouge, flèches rouges) ; un anneau autour d'elle dit l'effort de la ligne, qui casse s'il se remplit. Une barre en bas montre les trois médailles à atteindre. Cinq espèces, relâchées aussitôt. Médailles : 2, 5 et 9 points. Réglages : `src/minigames/fishing.ts`.
 
 Pour les étoffer : tube à traverser, course contre un autre surfeur ; trésors et bottes au bout de la ligne, pêche de nuit, un très gros poisson rare.
 
@@ -236,7 +238,7 @@ L'attraction se rejoue sans limite, ne donne ni pièces ni réputation, mais du 
 | 4 | Deux trésors à la fois : le fanion répond pour le plus proche |
 | 5 | Le grand coffre, à ouvrir en cinq coups |
 
-Médailles : 2, 4 et 6 trésors. Réglé avec un joueur simulé : au hasard rien, débutant argent, bon or ; à la difficulté la plus haute, même un bon joueur vise surtout l'argent. Réglages : `src/minigames/treasure.ts`.
+Médailles : 1, 3 et 5 trésors. Réglé avec un joueur simulé : au hasard rien, débutant argent, bon or ; à la difficulté la plus haute, même un bon joueur vise surtout l'argent. Réglages : `src/minigames/treasure.ts`.
 
 **Un même mini-jeu, un décor par lieu** : la poursuite, la baie perchée, la balle et le trésor prennent les couleurs du lieu où l'on joue (cocotiers, promenade en planches, noix de coco…). C'est la ligne `scenery` du fichier du biome, sans une ligne de code. Le cache-cache, lui, se joue sur la carte même.
 
@@ -252,7 +254,7 @@ Médailles : 2, 4 et 6 trésors. Réglé avec un joueur simulé : au hasard rien
 | 2 | Machine à pinces, machine à pièces, autos tamponneuses |
 | 3 | Cloche de force, flipper |
 
-Le stand de chaque jeu dépend d'une ligne de `biome_fair.json` (`attractions`, `level`). Lots, tickets et Charme Chroma : à décider plus tard. **À revoir : la machine à pinces**, pas assez amusante. Non retenus : feu d'artifice, marchand de glaces, grand gâteau, piste de danse, funambule, attrape-pompon.
+Le stand de chaque jeu dépend d'une ligne de `biome_fair.json` (`attractions`, `level`). **Médailles volontairement généreuses** : un premier essai doit pouvoir donner le bronze, une bonne partie l'argent, et l'or rester accessible sans être parfait. **Décors** : Tape-Taupiqueur, chamboule-tout et tir aux ballons (aux fléchettes) se jouent en plein air, avec les matières de la carte ; les autres stands pourront suivre. Lots, tickets et Charme Chroma : à décider plus tard. **À revoir : la machine à pinces**, pas assez amusante. Non retenus : feu d'artifice, marchand de glaces, grand gâteau, piste de danse, funambule, attrape-pompon.
 
 **Pokéathlon** : haies et course de relais (Absol's Hurdle Bounce, Bulbasaur's Daring Dash).
 

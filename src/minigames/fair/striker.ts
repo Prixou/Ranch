@@ -13,16 +13,22 @@ const BELL_BONUS = 5;
 /** Le premier coup attend que l'on ait compris la jauge. */
 const COACHED = 2;
 
-/** Façons dont la jauge monte : elle respire, s'emballe, retombe d'un coup, ou fait de fausses pointes. */
+/** Monte en `rise` secondes, puis redescend vite, en `fall` secondes. */
+const sawtooth = (rise: number, fall: number) => (time: number): number => {
+  const t = time % (rise + fall);
+  return t < rise ? (t / rise) ** 1.4 : 1 - (t - rise) / fall;
+};
+
+/** Façons dont la jauge monte : elle respire, s'emballe, retombe vite, ou fait de fausses pointes. */
 const GAUGES: readonly ((time: number) => number)[] = [
   (t) => (1 - Math.cos((t / 1.7) * TAU)) / 2,
   (t) => (1 - Math.cos((t / 1.25) * TAU)) / 2,
-  (t) => ((t / 1.2) % 1) ** 1.4,
+  sawtooth(1.2, 0.5),
   (t) => (1 - Math.cos((t / 0.95) * TAU)) / 2,
   (t) => ((1 - Math.cos((t / 0.8) * TAU)) / 2) * (Math.floor(t / 0.8) % 3 === 2 ? 1 : 0.68),
-  (t) => ((t / 0.85) % 1) ** 1.6,
+  sawtooth(0.9, 0.4),
   (t) => (1 - Math.cos((t + Math.sin(t * 2.1) * 0.22) * 6.6)) / 2,
-  (t) => ((1 - Math.cos((t / 0.62) * TAU)) / 2) * (Math.floor(t / 0.62) % 2 ? 1 : 0.74),
+  (t) => ((1 - Math.cos((t / 0.75) * TAU)) / 2) * (Math.floor(t / 0.75) % 2 ? 1 : 0.74),
 ];
 
 /** La tour de Machopeur : un gros marteau, une jauge, une cloche tout en haut. */

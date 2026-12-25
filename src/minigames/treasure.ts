@@ -6,10 +6,11 @@ import { decorOf, tierOf, type Minigame, type MinigameSetup, type Outcome } from
 import { FACING, type Prop } from './stage';
 import { TreasureScene, type Stand } from './treasureScene';
 
-/** Trésors à déterrer, et ce qu'il en faut pour l'argent et le bronze. */
+/** Trésors à déterrer, et ce qu'il en faut pour chaque médaille. */
 const GOAL = 6;
-const SILVER = 4;
-const BRONZE = 2;
+const GOLD = 5;
+const SILVER = 3;
+const BRONZE = 1;
 /** Ce que change chaque palier : coups de pelle, parcelles balayées, rochers en plus, taille des parcelles, portée et fiabilité du flair, temps entre deux vagues. */
 interface Tier {
   strokes: number;
@@ -535,7 +536,7 @@ export class TreasureHunt implements Minigame {
 
   private finish(): void {
     const { found } = this;
-    const medal = found.length >= GOAL ? 'gold' : found.length >= SILVER ? 'silver' : found.length >= BRONZE ? 'bronze' : null;
+    const medal = found.length >= GOLD ? 'gold' : found.length >= SILVER ? 'silver' : found.length >= BRONZE ? 'bronze' : null;
     this.outcome = { medal, summary: found.length === 0 ? 'Aucun trésor cette fois : fiez-vous davantage à ses pas.' : `${plural(found.length, 'trésor')} sur ${GOAL} : ${enumerate(found.map(nameOf))}.` };
   }
 

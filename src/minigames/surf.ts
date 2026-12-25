@@ -15,7 +15,7 @@ const TIERS = [
   { penalty: 5, haste: 1.36, leapers: 0, pairs: 0, pairShare: 0.6 },
 ] as const;
 /** Points pour chaque médaille. */
-const MEDAL_AT: readonly [Medal, number][] = [['gold', 65], ['silver', 35], ['bronze', 12]];
+const MEDAL_AT: readonly [Medal, number][] = [['gold', 45], ['silver', 22], ['bronze', 8]];
 /** Allure des vagues au départ et à l'arrivée, en pixels par seconde. */
 const SPEED = [118, 178] as const;
 /** Tenir fait monter, lâcher laisse descendre (pixels par seconde²) ; l'eau freine. */

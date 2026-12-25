@@ -171,7 +171,7 @@ export class BerryCatch implements Minigame {
       return;
     }
     const share = (this.caught - this.cones) / Math.max(1, this.berries);
-    const medal = share >= 0.9 && this.cones === 0 ? 'gold' : share >= 0.75 ? 'silver' : share >= 0.55 ? 'bronze' : null;
+    const medal = share >= 0.82 ? 'gold' : share >= 0.62 ? 'silver' : share >= 0.4 ? 'bronze' : null;
     this.outcome = { medal, berries: this.caught, summary: `${this.caught} baies sur ${this.berries}${this.cones > 0 ? ` · ${this.describeCones()}` : ''}` };
   }
 

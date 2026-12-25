@@ -506,17 +506,17 @@ function play({ id, width, height, zoom }) {
     },
 
     balloons() {
-      const lots = game.balloons.filter(({ kind, y }) => kind >= 0 && kind < 5 && y > 50 && y < height - 40).map((one) => ({ one, count: game.balloons.filter((other) => other.kind === one.kind && Math.hypot(other.x - one.x, other.y - one.y) < 36).length })).sort((a, b) => b.count - a.count);
+      const lots = game.balloons.filter(({ kind, y }) => kind >= 0 && kind < 5 && y > 50 && y < game.lawn - 20).map((one) => ({ one, count: game.balloons.filter((other) => other.kind === one.kind && Math.hypot(other.x - one.x, other.y - one.y) < 36).length })).sort((a, b) => b.count - a.count);
       if (lots[0]?.count > 2 && state.wait <= 0) {
         Object.assign(state, { x: lots[0].one.x, y: lots[0].one.y, wait: 1 });
         game.press({ x: state.x, y: state.y });
       }
       return () => {
-        const seen = (test) => game.balloons.find(({ kind, x, y }) => test(kind) && y > 80 && y < height - 90 && x > 30 && x < width - 30);
+        const seen = (test) => game.balloons.find(({ kind, x, y }) => test(kind) && y > 70 && y < game.lawn - 24 && x > 30 && x < width - 30);
         const [prize, trap] = [seen((kind) => kind > 4), seen((kind) => kind < 0)];
         return [
-          game.time > 6 && game.balloons.length > 10 && !game.chain,
-          game.chain?.count > 1 && { x: state.x, y: state.y, isPressed: true },
+          game.time > 6 && game.balloons.length > 10 && game.darts.length > 0,
+          game.chains[0]?.count > 1 && { x: state.x, y: state.y, isPressed: true },
           prize && { arrows: [[prize.x, prize.y - 32, 0, 1]] },
           trap && { crosses: [[trap.x, trap.y - 32]] },
         ];

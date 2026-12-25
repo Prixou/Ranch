@@ -9,7 +9,7 @@ import { FACING } from './stage';
 /** Durée de la pêche, en secondes ; la prise en cours peut toujours être finie. */
 const PLAY_TIME = 60;
 /** Points pour chaque médaille. */
-const MEDAL_AT: readonly [Medal, number][] = [['gold', 12], ['silver', 7], ['bronze', 3]];
+const MEDAL_AT: readonly [Medal, number][] = [['gold', 9], ['silver', 5], ['bronze', 2]];
 const MEDAL_COLOR: Record<Medal, readonly [string, string]> = { bronze: ['#c97b45', '#f0b07c'], silver: ['#a9b4c9', '#f1f5fb'], gold: ['#f0b32c', '#ffeb9a'] };
 /** Temps qu'il faut tenir pour ramener une prise moyenne, d'où qu'elle vienne, et vitesse à laquelle la ligne repart quand on la laisse filer. */
 const REEL_TIME = 2.6;

@@ -296,13 +296,35 @@ const balloons = each(34, 56, [coral, blue, green, yellow, pink, gold, null], (i
   image.set(9, 19, '#ffffffcc');
   if (tint === gold) layer(image, (one) => cover(one, 8, 12, 28, 32, (x, y) => (star(x - 17.5, y - 22, 8) ? CREAM[5] : null)), gold[2]);
 });
-const cloud = () => {
-  const image = new Raster(96, 40);
-  const puffs = [[24, 26, 18, 11], [46, 18, 22, 16], [70, 25, 20, 12]];
-  const isIn = (x, y) => y < 34 && puffs.some(([cx, cy, rx, ry]) => ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 < 1);
-  image.fill(0, 0, 96, 40, isIn, (x, y) => (!isIn(x, y - 3) ? '#ffffff' : y > 28 ? '#cfe3f7' : y > 23 && (x + y) % 2 ? '#e2effb' : '#f3f9ff'));
-  return image;
-};
+/** Fléchette, pointe en haut : l'acier, le fût de laiton, l'empennage de couleur. */
+const darts = each(18, 34, [coral, blue, green, yellow], (image, tint) => {
+  layer(image, (one) => {
+    cover(one, 8, 1, 10, 10, (x) => IRON[x === 8 ? 5 : 3]);
+    cover(one, 6, 9, 12, 20, (x, y) => tone(gold, 4.6 - (x - 6) * 0.5 - (y % 3 === 0 ? 1.4 : 0)));
+    cover(one, 8, 20, 10, 32, (x) => WOOD[x === 8 ? 5 : 3]);
+    cover(one, 2, 20, 16, 33, (x, y) => (Math.abs(x + 0.5 - 9) > Math.min((y - 19) * 1.2, 6.6 - Math.max(0, y - 30)) || (y > 30 && Math.abs(x + 0.5 - 9) < 2) ? null : x === 8 || x === 9 ? CREAM[4] : tone(tint, (x < 9 ? 4 : 2.6) - ((y + x) % 5 === 0 ? 0.8 : 0))));
+  });
+});
+/** Planches debout, un peu passées, à répéter dans les deux sens. */
+const plank = () =>
+  cover(new Raster(96, 96), 0, 0, 96, 96, (x, y) => {
+    const n = Math.floor(x / 16);
+    const k = x % 16;
+    const cut = Math.floor(hash(n, 3) * 96);
+    if (k === 15 || y === cut) return BOARD[0];
+    if ((k === 4 || k === 11) && (y - cut + 192) % 96 === 5) return BOARD[0];
+    const grain = Math.sin((y / 96) * TAU * 2 + n * 2) * 0.5 + valueNoise(k / 1.6 + n * 11, Math.abs(y - 48) / 11, 7);
+    return tone(BOARD, 2.6 + (k === 0 ? 1 : 0) + (hash(n, 9) - 0.5) * 0.9 + (grain > 0.75 ? 0.9 : grain < -0.75 ? -0.9 : 0));
+  });
+const BOARD = ramp('#5b3a35 #7b5142 #916450 #a67759 #ba8c69');
+/** Cible peinte à même les planches, usée par les fêtes. */
+const bull = () =>
+  cover(new Raster(180, 180), 0, 0, 180, 180, (x, y) => {
+    const d = Math.hypot(x - 89.5, y - 89.5);
+    if (d > 88 || x % 16 === 9 || valueNoise(x / 2.4, y / 7, 12) > 0.62) return null;
+    const ring = Math.floor(d / 17.7);
+    return ring % 2 ? '#e2cbaad8' : ring === 0 ? '#c9534bd8' : '#b9564fd8';
+  });
 
 // ── La cloche de force ───────────────────────────────────────────────────────
 
@@ -452,7 +474,7 @@ export const STANDS = {
   play_burrow: burrow(false), play_lip: burrow(true), play_bank: bank, play_mallet: mallet,
   play_car: cars(false), play_car_front: cars(true), play_rail: rail, play_bolt: bolt,
   play_can: cans, play_sling: sling, play_shelf: shelf, play_beam: beam, play_post: post, play_rope: rope, play_pennant: pennants, play_softball: softball,
-  play_balloon: balloons, play_cloud: cloud,
+  play_balloon: balloons, play_dart: darts, play_plank: plank, play_bull: bull,
   play_tower: tower, play_bell: bell, play_pad: pad, play_target: target, play_puck: puck, play_hammer: hammer,
   play_cup: cup,
   play_mushroom: mushroom, play_flipper: flipper, play_steel: steel,
