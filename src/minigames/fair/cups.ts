@@ -1,7 +1,8 @@
 import { chance, clamp, lerp, pick, randomBetween } from '../../core/math';
 import { plural } from '../../core/text';
-import type { Point } from '../../core/types';
+import type { Point, Rect } from '../../core/types';
 import type { MinigameSetup } from '../minigame';
+import type { Stage } from '../stage';
 import { GOLD, Stand, TOP } from './stand';
 
 const LIVES = 3;
@@ -173,33 +174,39 @@ export class CupShuffle extends Stand {
   protected paint(): void {
     const { stage, table, time } = this;
     const { width, height } = stage;
-    stage.still('table', (still) => {
-      this.cloth(still, 'drape', 'navy', { x: 0, y: 0, width, height: table });
-      this.cloth(still, 'drape', 'violet', { x: 0, y: 0, width: Math.max(20, width * 0.14), height: table });
-      this.cloth(still, 'drape', 'violet', { x: width - Math.max(20, width * 0.14), y: 0, width: 200, height: table });
-      this.cloth(still, 'swag', 'violet', { x: (width % 60) / 2 - 60, y: TOP - 14, width: width + 120, height: 40 });
-      still.fill('#3a2458', { x: 0, y: 0, width, height: TOP - 14 });
-      // Nappe de velours, bordée d'or, qui retombe devant.
-      still.fill('#5b3a94', { x: 0, y: table, width, height: height - table });
-      still.fill('#6f4bab', { x: 0, y: table + 3, width, height: 62 });
-      still.fill('#8a64c8', { x: 0, y: table, width, height: 3 });
-      still.fill('#f7c955', { x: 0, y: table + 65, width, height: 3 });
-      still.fill('#a5692a', { x: 0, y: table + 68, width, height: 1 });
-      this.cloth(still, 'drape', 'violet', { x: 0, y: table + 69, width, height: height - table - 69 });
-    });
-    for (let i = 0; i < 16; i++) {
-      const [x, y] = [(i * 0.618) % 1, (i * i * 0.271 + i * 0.37) % 1];
-      const shine = Math.sin(time * 2 + i * 1.7);
-      if (shine > -0.2) stage.speck(shine > 0.6 ? '#fff6cd' : '#8496d8', width * (0.16 + x * 0.68), TOP + 26 + y * (table - TOP - 60), shine > 0.6 ? 3 : 2);
-    }
+    stage.still('table', (still) => this.setTable(still));
     const isGlad = this.phase === 'showing';
     this.creature(this.host, width / 2, table + 12, { scale: table - TOP > 110 ? 4 : 3, z: isGlad && this.picked !== this.berry ? Math.abs(Math.sin(time * 8)) * 12 : 0, facing: this.phase === 'mixing' ? [1, 0, 7][Math.floor(this.age * 9) % 3]! : 0 });
-    stage.fill('#6f4bab', { x: 0, y: table + 3, width, height: 24 });
-    stage.fill('#8a64c8', { x: 0, y: table, width, height: 3 });
+    // Le plateau repasse devant les pieds de l'hôte.
+    stage.pave(this.def('floor'), { ...this.top, height: 24 });
+    stage.fill('#fbe2a2', { ...this.top, height: 2 });
     const order = this.places.map((_, cup) => cup).sort((a, b) => this.cupAt(a).y - this.cupAt(b).y);
     for (const cup of order) this.drawCup(cup);
     if (height - table > 130) this.watch(this.friend, width / 2, height - 14, isGlad && this.picked === this.berry, { facing: isGlad ? 0 : 4 });
-    this.garland(10, width - 10, table + 76, 30);
+  }
+
+  /** Le plateau de la table. */
+  private get top(): Rect {
+    const { width } = this.stage;
+    const size = Math.min(width - 12, 476);
+    return { x: Math.round((width - size) / 2), y: this.table, width: size, height: 62 };
+  }
+
+  /** Une table de planches dressée dans le pré. */
+  private setTable(still: Stage): void {
+    const { table, top } = this;
+    const { width, height } = still;
+    const edge = Math.min(table - 34, 220);
+    this.meadow(still, edge, [this.decor('hay_bale', width * 0.13, edge + 44), this.decor('planter', width * 0.88, edge + 40), this.decor('decor_flower', width * 0.28, table - 10, 1), this.decor('decor_flower', width * 0.74, table - 8, 4)]);
+    const right = top.x + top.width;
+    const foot = Math.min(height - 12, table + 128);
+    still.fill('rgb(29 20 51 / 27%)', { x: top.x + 8, y: table + 76, width: top.width + 4, height: foot - table - 70 });
+    for (const x of [top.x + 14, right - 14]) still.pave(this.def('post'), { x: x - 8, y: table + 70, width: 16, height: foot - table - 70 });
+    still.fill('#3a1f28', { x: top.x - 1, y: table - 1, width: top.width + 2, height: 78 });
+    still.pave(this.def('floor'), top);
+    still.fill('#fbe2a2', { ...top, height: 2 });
+    still.pave(this.def('beam'), { x: top.x - 1, y: table + 62, width: top.width + 2, height: 14 });
+    if (height - foot > 24) still.dress([this.decor('decor_flower', width * 0.16, height - 14, 0), this.decor('decor_flower', width * 0.84, height - 20, 2)]);
   }
 
   private drawCup(cup: number): void {

@@ -2,6 +2,7 @@ import { chance, clamp, damp, distance, pick, randomBetween, TAU } from '../../c
 import type { Point, Rect } from '../../core/types';
 import type { MinigameSetup, Player } from '../minigame';
 import { DRIVERS } from './info';
+import type { Stage } from '../stage';
 import { GOLD, Stand, TOP } from './stand';
 
 const PLAY_TIME = 50;
@@ -239,32 +240,8 @@ export class BumperCars extends Stand {
 
   protected paint(): void {
     const { stage, arena } = this;
-    const { width, height } = stage;
-    stage.still('track', (still) => {
-      this.cloth(still, 'drape', 'navy', { x: 0, y: 0, width, height });
-      still.fill('rgb(20 14 50 / 45%)');
-      const { x, y } = arena;
-      still.fill('#241f33', { x: x - 5, y: y - 5, width: arena.width + 10, height: arena.height + 12 });
-      for (let row = 0; row * 28 < arena.height; row++)
-        for (let col = 0; col * 28 < arena.width; col++) {
-          const [left, top] = [x + col * 28, y + row * 28];
-          const box = { x: left, y: top, width: Math.min(28, x + arena.width - left), height: Math.min(28, y + arena.height - top) };
-          still.fill((row + col) % 2 ? '#5a6fae' : '#6c82c2', box);
-          still.fill('rgb(255 255 255 / 10%)', { ...box, height: 1 });
-        }
-      const star = new Path2D();
-      star.ellipse(x + arena.width / 2, y + arena.height / 2, 54, 42, 0, 0, TAU);
-      star.ellipse(x + arena.width / 2, y + arena.height / 2, 48, 37, 0, 0, TAU, true);
-      still.fill('rgb(255 232 115 / 55%)', star);
-      still.pave(this.def('rail'), { x: x - 4, y: y - 14, width: arena.width + 8, height: 20 });
-      still.fill('#3a1d26', { x: x - 5, y: y + 5, width: arena.width + 10, height: 2 });
-      still.fill('rgb(20 14 50 / 30%)', { x, y: y + 7, width: arena.width, height: 7 });
-      for (const side of [x - 6, x + arena.width]) {
-        still.fill('#3a1d26', { x: side, y: y - 14, width: 6, height: arena.height + 20 });
-        still.fill('#f7c955', { x: side + 1, y: y - 13, width: 4, height: arena.height + 18 });
-      }
-    });
-    this.garland(arena.x + 8, arena.x + arena.width - 8, arena.y - 9, 30);
+    const { width } = stage;
+    stage.still('track', (still) => this.setTrack(still));
     if (arena.x > 60) {
       this.watch(this.host, arena.x / 2, arena.y + arena.height / 2, this.shake > 0);
     } else if (arena.y - TOP > 46) this.watch(this.host, width / 2, arena.y - 12, this.shake > 0);
@@ -278,7 +255,25 @@ export class BumperCars extends Stand {
     }
     for (const car of this.cars) stage.shadow(car.x, car.y + 4, 21);
     for (const car of [...this.cars].sort((a, b) => a.y - b.y)) this.drawCar(car);
-    stage.pave(this.def('rail'), { x: arena.x - 4, y: arena.y + arena.height - 6, width: arena.width + 8, height: 20 });
+    stage.pave(this.def('beam'), { x: Math.round(arena.x) - 6, y: arena.y + arena.height - 5, width: arena.width + 12, height: 14 });
+  }
+
+  /** Une piste de terre battue au milieu du pré, fermée par des barrières. */
+  private setTrack(still: Stage): void {
+    const { x, y, width: size, height: tall } = this.arena;
+    this.meadow(still, y - 4);
+    still.image(still.clearing(size + 20, tall + 22), x + size / 2, y + tall + 12);
+    // Les traces des autos, et le rond central à la craie.
+    for (let i = 0; i < 34; i++) {
+      const [px, py] = [((i * 97) % (size - 60)) + 20, ((i * 61) % (tall - 40)) + 20];
+      still.fill('rgb(155 97 58 / 40%)', { x: x + px, y: y + py, width: 14 + (i % 4) * 5, height: 2 });
+      still.fill('rgb(155 97 58 / 40%)', { x: x + px + 3, y: y + py + 7, width: 14 + (i % 4) * 5, height: 2 });
+    }
+    const ring = new Path2D();
+    ring.ellipse(x + size / 2, y + tall / 2, 54, 42, 0, 0, TAU);
+    ring.ellipse(x + size / 2, y + tall / 2, 51, 39, 0, 0, TAU, true);
+    still.fill('rgb(255 253 245 / 62%)', ring);
+    for (const side of [x - 2, x + size + 2]) still.pave(this.def('post'), { x: Math.round(side) - 5, y: y - 14, width: 10, height: tall + 20 });
   }
 
   private drawCar(car: Car): void {

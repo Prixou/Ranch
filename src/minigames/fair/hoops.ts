@@ -166,24 +166,22 @@ export class HoopShots extends Stand {
     const { width, height } = stage;
     const floor = Math.round(height - Math.min(104, height * 0.3));
     stage.still('court', (still) => {
-      this.cloth(still, 'drape', 'navy', { x: 0, y: 0, width, height: floor });
-      this.cloth(still, 'awning', 'orange', { x: (width % 40) / 2 - 40, y: TOP - 24, width: width + 80, height: 40 });
-      still.fill('#b8541f', { x: 0, y: 0, width, height: TOP - 24 });
-      still.pave(this.def('floor'), { x: 0, y: floor, width, height: height - floor });
-      still.fill('rgb(40 20 60 / 45%)', { x: 0, y: floor, width, height: 5 });
+      const edge = Math.min(floor - 44, 214);
+      this.meadow(still, edge, [this.decor('hay_bale', width * 0.1, edge + 40), this.decor('planter', width * 0.92, edge + 36), this.decor('decor_flower', width * 0.3, floor - 14, 0), this.decor('decor_flower', width * 0.72, floor - 10, 3)]);
+      // Un terrain de terre battue, sa raquette à la craie.
+      still.image(still.clearing(width + 40, height - floor + 34), width / 2, height + 26);
       const line = new Path2D();
       line.ellipse(width / 2, height + 6, Math.min(130, width * 0.46), 74, 0, Math.PI, 0);
-      line.ellipse(width / 2, height + 6, Math.min(130, width * 0.46) - 4, 70, 0, 0, Math.PI, true);
-      still.fill('rgb(255 253 245 / 75%)', line);
+      line.ellipse(width / 2, height + 6, Math.min(130, width * 0.46) - 3, 71, 0, 0, Math.PI, true);
+      still.fill('rgb(255 253 245 / 70%)', line);
     });
     const hoop = this.hoopAt(this.time);
     const side = clamp(width / 2 - 98, 26, 140);
     this.watch(this.host, side, floor + 26, this.ripple > 0);
     this.watch(this.friend, width - side, floor + 26, this.ripple > 0);
-    this.garland(12, width - 12, TOP + 22, 30);
     // Mât, panneau, arceau du fond, ballons qui tombent, puis le devant.
-    stage.fill('#241f33', { x: hoop.x - 4, y: hoop.y + 10, width: 8, height: floor + 12 - hoop.y - 10 });
-    stage.fill('#6d6c88', { x: hoop.x - 3, y: hoop.y + 10, width: 3, height: floor + 11 - hoop.y - 10 });
+    stage.shadow(hoop.x + 6, floor + 12, 16);
+    stage.pave(this.def('post'), { x: Math.round(hoop.x) - 8, y: hoop.y + 10, width: 16, height: floor + 2 - hoop.y });
     this.prop('board', hoop.x, hoop.y + 22);
     this.prop('rim', hoop.x, hoop.y + 11, { cell: 0 });
     const isBehind = ({ age, result }: Shot): boolean => age >= FLIGHT * 0.86 && result !== 'out';

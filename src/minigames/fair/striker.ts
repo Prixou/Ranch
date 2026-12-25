@@ -150,9 +150,9 @@ export class HighStriker extends Stand {
     const { stage, floor, tower, top, phase, age } = this;
     const { width, height } = stage;
     stage.still('dusk', (still) => {
-      still.ground();
-      this.fairground(still, floor - 18, ['#4a3f86', '#7a4f9c', '#b3629f', '#e58391', '#f6a988', '#fbd0a0'], 'rgb(232 150 150 / 46%)');
-      still.fringe(floor - 17);
+      const edge = Math.min(floor - 62, 236);
+      this.meadow(still, edge, [this.decor('hay_bale', 34, edge + 40), this.decor('planter', width - 30, edge + 34), this.decor('decor_flower', width * 0.24, floor - 16, 1), this.decor('decor_flower', width * 0.9, floor - 22, 3), ...(width > 380 ? [this.decor('lantern', 60, floor + 6), this.decor('stone', width - 70, floor - 4), this.decor('bush', 24, floor + 18)] : [])]);
+      still.shadow(tower + 14, floor + 10, 52);
       const rows = Math.ceil((floor - 12 - top) / 32);
       for (let i = 0; i < rows; i++) this.prop('tower', tower, floor - 12 - i * 32, { cell: Math.min(5, Math.floor((i / rows) * 6)), crop: Math.max(0, 32 - (floor - 12 - top - i * 32)) }, still);
       this.prop('pad', tower - 22, floor + 14, {}, still);
@@ -185,9 +185,13 @@ export class HighStriker extends Stand {
     const size = clamp(floor - TOP - 90, 80, 170);
     const x = clamp(this.pad - 130, 12, 400);
     const y = Math.round(TOP + 22 + Math.max(0, (floor - TOP - size) * 0.3));
-    stage.fill('#3b2742', { x: x - 3, y: y - 3, width: 24, height: size + 6 });
-    stage.fill('#fff6e0', { x: x - 1, y: y - 1, width: 20, height: size + 2 });
-    stage.fill('#54426a', { x, y, width: 18, height: size });
+    // Un cadre de bois planté dans l'herbe.
+    stage.fill('#3a1f28', { x: x - 6, y: y - 6, width: 30, height: size + 12 });
+    stage.fill('#d39a4d', { x: x - 5, y: y - 5, width: 28, height: size + 10 });
+    stage.fill('#fbe2a2', { x: x - 5, y: y - 5, width: 28, height: 1 });
+    stage.fill('#8d522d', { x: x + 21, y: y - 4, width: 2, height: size + 9 });
+    stage.fill('#3a1f28', { x: x - 1, y: y - 1, width: 20, height: size + 2 });
+    stage.fill('#63352a', { x, y, width: 18, height: size });
     const level = Math.round(size * gauge);
     const colors = ['#5cba62', '#a5d94f', '#f7c943', '#f98d3c', '#ec5a4e'];
     colors.forEach((color, i) => {

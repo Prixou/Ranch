@@ -2,6 +2,7 @@ import { clamp, damp, lerp, pick, randomBetween, weighted } from '../../core/mat
 import type { Point, Rect } from '../../core/types';
 import type { MinigameSetup } from '../minigame';
 import { PLUSHES } from './info';
+import type { Stage } from '../stage';
 import { GOLD, Stand, TOP } from './stand';
 
 const PLAY_TIME = 60;
@@ -261,24 +262,8 @@ export class PlushClaw extends Stand {
   // ── Dessin ─────────────────────────────────────────────────────────────────
 
   protected paint(): void {
-    const { stage, glass, trap } = this;
-    const { width, height } = stage;
-    stage.still('cabinet', (still) => {
-      this.cloth(still, 'drape', 'pink', { x: 0, y: 0, width, height });
-      still.fill('rgb(60 20 70 / 40%)');
-      const { x, y } = glass;
-      still.fill('#3a1d26', { x: x - 8, y: y - 13, width: glass.width + 16, height: height });
-      still.fill('#ec6b5e', { x: x - 7, y: y - 12, width: glass.width + 14, height: height });
-      still.fill('#ffa08c', { x: x - 7, y: y - 12, width: glass.width + 14, height: 3 });
-      still.fill('#3a1d26', { x: x - 1, y: y - 1, width: glass.width + 2, height: glass.height + 2 });
-      this.cloth(still, 'drape', 'navy', glass);
-      still.fill('#241f33', { x, y: y + 5, width: glass.width, height: 6 });
-      still.fill('#9b9cb8', { x, y: y + 6, width: glass.width, height: 2 });
-      this.prop('chute', trap.x, trap.y, {}, still);
-      still.fill('#3b4a8c', { x: x + 64, y: y + glass.height - 26, width: glass.width - 64, height: 26 });
-      this.cloth(still, 'counter', 'coral', { x: 0, y: height - 54, width, height: 56 });
-    });
-    this.garland(glass.x, glass.x + glass.width, glass.y - 7, 24);
+    const { stage, glass } = this;
+    stage.still('cabinet', (still) => this.setCabinet(still));
     const order = this.pile.map((_, slot) => slot).sort((a, b) => this.placeOf(a).y - this.placeOf(b).y);
     const clip = glass;
     for (const slot of order) {
@@ -310,6 +295,29 @@ export class PlushClaw extends Stand {
     this.drawOrder();
   }
 
+  /** Une grande caisse de bois vitrée, posée dans le pré. */
+  private setCabinet(still: Stage): void {
+    const { glass, trap } = this;
+    const { x, y, width: size, height: tall } = glass;
+    const { width, height } = still;
+    const foot = height - 34;
+    const right = x + size;
+    this.meadow(still, Math.max(y + 28, TOP + 50), width > size + 80 ? [this.decor('planter', x - 40, foot - 20), this.decor('hay_bale', right + 42, foot - 24), this.decor('lantern', x - 36, foot - 110), this.decor('bush', right + 40, foot - 90)] : []);
+    still.fill('rgb(29 20 51 / 27%)', { x: x + 6, y: foot - 4, width: size + 18, height: 12 });
+    still.pave(this.def('plank'), glass);
+    still.fill('rgb(29 20 51 / 30%)', { x, y, width: size, height: 20 });
+    still.fill('#241f33', { x, y: y + 5, width: size, height: 6 });
+    still.fill('#9b9cb8', { x, y: y + 6, width: size, height: 2 });
+    // De la terre au fond, où reposent les peluches.
+    still.carpet('path', [{ x: Math.round(x), y: y + tall - 30, width: size, height: 30 }]);
+    still.fill('rgb(29 20 51 / 30%)', { x, y: y + tall - 30, width: size, height: 5 });
+    this.prop('chute', trap.x, trap.y, {}, still);
+    still.pave(this.def('floor'), { x: x - 6, y: y + tall + 12, width: size + 12, height: foot - y - tall - 12 });
+    still.fill('#3a1f28', { x: x - 6, y: foot - 1, width: size + 12, height: 2 });
+    for (const side of [x - 4, right + 4]) still.pave(this.def('post'), { x: Math.round(side) - 8, y: y - 8, width: 16, height: foot - y + 8 });
+    for (const top of [y - 14, y + tall]) still.pave(this.def('beam'), { x: Math.round(x) - 14, y: top, width: size + 28, height: 14 });
+  }
+
   private drawPlush({ species: id, kind, tilt }: Plush, x: number, y: number, clip?: Rect): void {
     const species = this.species(kind === 'trap' ? 'pokemon_0100' : id);
     if (!species) return;
@@ -331,8 +339,8 @@ export class PlushClaw extends Stand {
     const steps = Math.ceil((gy - 44 - top) / 3);
     for (let i = 0; i <= steps; i++) stage.speck(i % 2 ? '#cdd2da' : '#6d6c88', lerp(x, gx, (i / Math.max(1, steps)) * 0.6), top + i * 3, 3);
     stage.fill('#241f33', { x: Math.round(x) - 13, y: glass.y + 2, width: 26, height: 12 });
-    stage.fill('#f7c955', { x: Math.round(x) - 12, y: glass.y + 3, width: 24, height: 10 });
-    stage.fill('#fff0a0', { x: Math.round(x) - 12, y: glass.y + 3, width: 24, height: 3 });
+    stage.fill('#b4753a', { x: Math.round(x) - 12, y: glass.y + 3, width: 24, height: 10 });
+    stage.fill('#ebc172', { x: Math.round(x) - 12, y: glass.y + 3, width: 24, height: 3 });
     if (this.held) this.drawPlush({ ...this.held, tilt: -swing }, gx, gy + 34, glass);
     const cell = this.held ? 1 : phase === 'grab' ? (age < 0.1 ? 1 : 2) : phase === 'up' ? 2 : 0;
     this.prop('claw', gx, gy + 6, { cell, angle: -swing, pivot: 1 });

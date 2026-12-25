@@ -471,7 +471,7 @@ function play({ id, width, height, zoom }) {
       return () => [
         game.time > 5 && game.shake > 0,
         game.time > 2 && Math.hypot(me.vx, me.vy) > 90 && Math.hypot(state.x - me.x, state.y - me.y) > 50 && { x: state.x, y: state.y, isPressed: true },
-        game.shake > 0.05 && game.effects.shouts.length === 1 && game.effects.shouts[0].text.startsWith('Vlan'),
+        game.shake > 0.02 && game.effects.shouts.length < 3 && game.effects.shouts.some(({ text }) => text.startsWith('Vlan')),
         me.spin > 0.2 && me.spin < 0.5 && game.effects.shouts.length === 1,
         game.turbo > 0 && game.turbo < 2.7 && Math.hypot(me.vx, me.vy) > 90,
       ];

@@ -293,9 +293,10 @@ export class PinballTable extends Stand {
     const { width, height } = stage;
     const left = (width - WIDE) / 2;
     const top = -Math.round(this.camera);
-    stage.still('hall', (still) => {
-      this.cloth(still, 'drape', 'blue', { x: 0, y: 0, width, height });
-      still.fill('rgb(20 16 60 / 50%)');
+    stage.still('field', (still) => {
+      still.ground();
+      if (left > 50) still.dress([...this.grove(66), this.decor('lantern', left - 40, 150), this.decor('hay_bale', left / 2 - 12, 190), this.decor('bush', 22, height - 14), this.decor('planter', width - left / 2 + 6, 150), this.decor('stone', width - left / 2 - 14, 200), this.decor('bush', width - 20, height - 10)]);
+      still.fill('rgb(29 20 51 / 27%)', { x: left + WIDE + 4, y: 0, width: 12, height });
     });
     if (left > 50) {
       this.watch(this.host, left / 2, height - 40, this.rollers.some(({ away }) => away > 1.4));
@@ -317,49 +318,53 @@ export class PinballTable extends Stand {
 
   /** Le plateau peint : il glisse d'un bloc avec la caméra. */
   private drawTable(stage: Stage, left: number): void {
-    const outline = (inset: number): Path2D => {
-      const path = new Path2D();
-      const points: readonly Point[] = [
-        { x: inset, y: TALL }, { x: inset, y: 62 }, { x: 18 + inset * 0.7, y: 32 }, { x: 48, y: 20 + inset }, { x: WIDE - 48, y: 20 + inset }, { x: WIDE - 18 - inset * 0.7, y: 32 }, { x: WIDE - inset, y: 62 }, { x: WIDE - inset, y: TALL },
-      ];
-      points.forEach(({ x, y }, i) => (i ? path.lineTo(left + x, y) : path.moveTo(left + x, y)));
-      path.closePath();
-      return path;
-    };
-    stage.fill('#2a1a36', outline(-3));
-    stage.fill('#ec6b5e', outline(-1));
-    stage.fill('#ffa08c', outline(2));
-    stage.fill('#2a1a36', outline(5));
-    stage.fill('#2f8f8a', outline(8));
-    // Une grande Poké Ball peinte au milieu du plateau.
-    const ring = (radius: number, from: number, to: number): Path2D => {
-      const path = new Path2D();
-      path.arc(left + WIDE / 2, 214, radius, from, to);
-      path.closePath();
-      return path;
-    };
-    stage.fill('#287c7c', ring(74, 0, Math.PI * 2));
-    stage.fill('#43a89c', ring(68, Math.PI, Math.PI * 2));
-    stage.fill('#6cc4b4', ring(68, 0, Math.PI));
-    stage.fill('#287c7c', { x: left + WIDE / 2 - 72, y: 210, width: 144, height: 8 });
-    stage.fill('#287c7c', ring(20, 0, Math.PI * 2));
-    stage.fill('#8fdccb', ring(13, 0, Math.PI * 2));
+    // Un cadre de rondins autour d'un carré de prairie.
+    stage.carpet('ground', [{ x: left + 6, y: 24, width: WIDE - 12, height: TALL - 24 }]);
+    stage.fill('rgb(29 20 51 / 27%)', { x: left + 8, y: 34, width: WIDE - 16, height: 7 });
+    stage.fill('rgb(29 20 51 / 27%)', { x: left + 8, y: 34, width: 5, height: TALL });
+    for (const side of [0, 1]) {
+      const corner = new Path2D();
+      for (const [px, py] of [[4, 24], [50, 24], [50, 30], [22, 40], [8, 66], [4, 66]] as const) corner.lineTo(left + (side ? WIDE - px : px), py);
+      corner.closePath();
+      stage.fill('#3a1f28', corner);
+      const face = new Path2D();
+      for (const [px, py] of [[4, 24], [46, 24], [46, 28], [20, 37], [6, 62], [4, 62]] as const) face.lineTo(left + (side ? WIDE - px : px), py);
+      face.closePath();
+      stage.fill('#b4753a', face);
+    }
+    stage.pave(this.def('beam'), { x: left - 4, y: 20, width: WIDE + 8, height: 14 });
+    for (const x of [left - 3, left + WIDE - 7]) stage.pave(this.def('post'), { x, y: 24, width: 10, height: TALL - 24 });
+    // Une grande Poké Ball tracée à la craie au milieu du pré.
+    const chalk = 'rgb(255 253 245 / 60%)';
+    const middle = left + WIDE / 2;
+    for (const radius of [72, 20]) {
+      const ring = new Path2D();
+      ring.arc(middle, 214, radius, 0, Math.PI * 2);
+      ring.arc(middle, 214, radius - 3, 0, Math.PI * 2, true);
+      stage.fill(chalk, ring);
+    }
+    for (const x of [middle - 69, middle + 20]) stage.fill(chalk, { x, y: 212, width: 49, height: 3 });
     // Pentes vers les batteurs, puis les rebonds.
     for (const side of [0, 1]) {
       const at = (px: number): number => left + (side ? WIDE - px : px);
       const slope = new Path2D();
       for (const [px, py] of [[6, 326], [FLIPPER.left - 2, FLIPPER.y - 1], [FLIPPER.left - 8, FLIPPER.y + 14], [6, TALL]] as const) slope.lineTo(at(px), py);
       slope.closePath();
-      stage.fill('#2a1a36', slope);
-      const face = new Path2D();
-      for (const [px, py] of [[8, 330], [FLIPPER.left - 4, FLIPPER.y + 1], [FLIPPER.left - 10, FLIPPER.y + 12], [8, TALL]] as const) face.lineTo(at(px), py);
-      face.closePath();
-      stage.fill('#7d63c9', face);
+      stage.fill('#351f2c', slope);
+      // Un talus de terre, colonne par colonne, sa crête à la lumière.
+      const [low, tip] = [FLIPPER.left - 10, FLIPPER.y + 1];
+      for (let px = 8; px < low; px++) {
+        const share = (px - 8) / (low - 8);
+        const crest = Math.round(330 + (tip - 330) * share);
+        const x = side ? at(px) - 1 : at(px);
+        stage.carpet('path', [{ x, y: crest, width: 1, height: Math.round(TALL + (FLIPPER.y + 12 - TALL) * share) - crest }]);
+        stage.fill('#f8daa3', { x, y: crest, width: 1, height: 3 });
+      }
       const sling = new Path2D();
       for (const [px, py] of [[32, 262], [59, 312], [32, 292]] as const) sling.lineTo(at(px), py);
       sling.closePath();
-      stage.fill('#2a1a36', sling);
-      stage.fill('#f7c955', this.padAt(side, left, 0));
+      stage.fill('#3a1f28', sling);
+      stage.fill('#d39a4d', this.padAt(side, left, 0));
     }
   }
 

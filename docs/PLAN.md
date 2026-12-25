@@ -4,7 +4,7 @@ Le ranch est une **auberge** qui devient un **centre d'adoption**. On explore un
 
 Le joueur est un humain que l'on ne voit jamais : tout se joue à la main, à la souris ou au doigt. L'ambiance est **tranquille, avec des défis** : pas de punition ni d'échec définitif, mais des mini-jeux de plus en plus corsés et des médailles à décrocher.
 
-**Direction artistique, pour tout ce qui se fait désormais** : pixel art façon Stardew Valley, en vue de trois-quarts, avec les matières de la carte (herbe, terre, bois, pierre brune, arbres, clôtures), des volumes et de vraies ombres portées. Pas de scène à plat : ni rideau, ni aplat de couleur, ni décor vu strictement de face. Un mini-jeu doit donner l'impression de se passer sur la carte. À refaire dans ce style : les stands de la fête encore en ancienne version (Quel est ce Pokémon ?, pinces, autos, cloche, gobelets, flipper, pièces, basket).
+**Direction artistique, pour tout ce qui se fait désormais** : pixel art façon Stardew Valley, en vue de trois-quarts, avec les matières de la carte (herbe, terre, bois, pierre brune, arbres, clôtures), des volumes et de vraies ombres portées. Pas de scène à plat : ni rideau, ni aplat de couleur, ni décor vu strictement de face. Un mini-jeu doit donner l'impression de se passer sur la carte. Les onze stands de la fête sont faits ainsi : pré, lisière du bois et clôture au fond (`meadow`, `gantry` et `pennants` dans `src/minigames/fair/stand.ts`).
 
 ## Où en est-on
 
@@ -254,7 +254,7 @@ Médailles : 1, 3 et 5 trésors. Réglé avec un joueur simulé : au hasard rien
 | 2 | Machine à pinces, machine à pièces, autos tamponneuses |
 | 3 | Cloche de force, flipper |
 
-Le stand de chaque jeu dépend d'une ligne de `biome_fair.json` (`attractions`, `level`). **Médailles volontairement généreuses** : un premier essai doit pouvoir donner le bronze, une bonne partie l'argent, et l'or rester accessible sans être parfait. **Décors** : Tape-Taupiqueur, chamboule-tout et tir aux ballons (aux fléchettes) se jouent en plein air, avec les matières de la carte ; les autres stands pourront suivre. Lots, tickets et Charme Chroma : à décider plus tard. **À revoir : la machine à pinces**, pas assez amusante. Non retenus : feu d'artifice, marchand de glaces, grand gâteau, piste de danse, funambule, attrape-pompon.
+Le stand de chaque jeu dépend d'une ligne de `biome_fair.json` (`attractions`, `level`). **Médailles volontairement généreuses** : un premier essai doit pouvoir donner le bronze, une bonne partie l'argent, et l'or rester accessible sans être parfait. Le tir aux ballons se joue aux fléchettes. Lots, tickets et Charme Chroma : à décider plus tard. **À revoir : la machine à pinces**, pas assez amusante. Non retenus : feu d'artifice, marchand de glaces, grand gâteau, piste de danse, funambule, attrape-pompon.
 
 **Pokéathlon** : haies et course de relais (Absol's Hurdle Bounce, Bulbasaur's Daring Dash).
 

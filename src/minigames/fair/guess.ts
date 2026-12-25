@@ -1,7 +1,7 @@
 import { chance, clamp, pick, TAU } from '../../core/math';
 import type { Point, Rect, SpeciesDef } from '../../core/types';
 import type { MinigameSetup } from '../minigame';
-import type { CreaturePose } from '../stage';
+import type { CreaturePose, Stage } from '../stage';
 import { GOLD, isIn, Stand, TOP } from './stand';
 
 const PLAY_TIME = 40;
@@ -180,25 +180,9 @@ export class GuessWho extends Stand {
   protected paint(): void {
     const { stage, riddle, sheet, floor } = this;
     const { width } = stage;
-    stage.still('theatre', (still) => {
-      this.cloth(still, 'drape', 'coral', { x: 0, y: 0, width, height: floor });
-      still.fill('rgb(50 10 40 / 35%)', { x: 0, y: 0, width, height: floor });
-      still.pave(this.def('floor'), { x: 0, y: floor - 12, width, height: still.height - floor + 12 });
-      still.fill('rgb(60 20 40 / 45%)', { x: 0, y: floor - 12, width, height: 4 });
-      still.fill('rgb(50 20 50 / 30%)', { x: 0, y: floor + 8, width, height: still.height });
-      const { x, y } = sheet;
-      still.fill('#3a1d26', { x: x - 3, y: y - 3, width: sheet.width + 6, height: sheet.height + 6 });
-      still.fill('#e6d0b4', sheet);
-      still.fill('#f7e9cf', { x: x + 2, y: y + 2, width: sheet.width - 6, height: sheet.height - 5 });
-      const glow = new Path2D();
-      glow.ellipse(x + sheet.width / 2, y + sheet.height / 2, sheet.width * 0.42, sheet.height * 0.47, 0, 0, TAU);
-      still.fill('#fffdf5', glow);
-      this.cloth(still, 'swag', 'coral', { x: (width % 60) / 2 - 60, y: TOP - 14, width: width + 120, height: 40 });
-      still.fill('#5e1f36', { x: 0, y: 0, width, height: TOP - 14 });
-    });
+    stage.still('screen', (still) => this.setScreen(still));
     if (riddle) this.present(riddle);
     else stage.text('…', width / 2, sheet.y + sheet.height / 2, { size: 30 });
-    this.garland(sheet.x, sheet.x + sheet.width, floor - 4, 30);
     const side = Math.max(26, sheet.x - 22);
     this.watch(this.host, side, floor + 6, this.chosen !== null);
     const { width: w, height: h } = stage.sizeOf(this.friend.species, this.friend.record.variant);
@@ -208,12 +192,30 @@ export class GuessWho extends Stand {
     riddle?.names.forEach((name, i) => this.signpost(name, i, riddle));
   }
 
+  /** Un drap tendu entre deux poteaux, au bout du pré : une séance en plein air. */
+  private setScreen(still: Stage): void {
+    const { sheet, floor } = this;
+    const { x, y, width: size, height: tall } = sheet;
+    const { width } = still;
+    const [left, right] = [x - 10, x + size + 10];
+    const aside = width > 440 ? [this.decor('lantern', left - 62, floor - 34), this.decor('hay_bale', right + 60, floor - 30), this.decor('bush', left - 98, floor - 8), this.decor('planter', right + 98, floor - 6)] : [];
+    this.meadow(still, Math.min(y + 70, floor - 70), [...aside, this.decor('decor_flower', left - 14, floor - 26, 1), this.decor('decor_flower', right + 18, floor - 24, 4)]);
+    still.fill('rgb(29 20 51 / 27%)', { x: left + 8, y: floor - 3, width: size + 22, height: 9 });
+    this.gantry(still, left, right, y - 20, floor);
+    for (let at = x + 14; at < x + size; at += 26) still.pave(this.def('rope'), { x: at, y: y - 8, width: 6, height: 10 });
+    still.fill('#3a1d26', { x: x - 1, y: y - 1, width: size + 2, height: tall + 2 });
+    still.pave(this.def('sheet'), sheet);
+    still.fill('#fffdf5', { x, y, width: size, height: 3 });
+    still.fill('#c5a691', { x, y: y + tall - 3, width: size, height: 3 });
+  }
+
   private signpost(name: string, index: number, { species }: Riddle): void {
     const { x, y } = this.signAt(index);
     const isAnswer = name === species.name;
     const cell = this.chosen !== null ? (isAnswer ? 1 : name === this.chosen ? 2 : 3) : this.removed.has(name) ? 3 : 0;
     const isAimed = cell === 0 && this.pointer !== null && isIn(this.pointer, this.signAt(index), 2);
     const lift = cell === 1 ? Math.max(0, Math.sin(this.age * 12)) * 3 : isAimed ? 3 : 0;
+    this.stage.fill('rgb(29 20 51 / 27%)', { x: x + 4, y: y + 6, width: SIGN.width + 2, height: SIGN.height });
     this.prop('sign', x + SIGN.width / 2, y + SIGN.height - lift, { cell });
     this.stage.text(name, x + SIGN.width / 2, y + 17 - lift, { size: name.length > 11 ? 16 : 19, alpha: cell === 3 ? 0.45 : 1 });
   }

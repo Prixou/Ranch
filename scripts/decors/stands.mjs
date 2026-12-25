@@ -1,4 +1,4 @@
-// L'intérieur des stands de la fête foraine : tentures à répéter, et tout ce que l'on touche, tire ou lance.
+// L'intérieur des stands de la fête foraine : le bois, la pierre et la toile à répéter, et tout ce que l'on touche, tire ou lance.
 import { Raster, clamp, cover, INK, lerp, mix, sheet, TAU, valueNoise } from './kit.mjs';
 import { WOOD, pixels, ramp } from './art.mjs';
 import { boards, hash } from './build.mjs';
@@ -8,51 +8,9 @@ import { ball, bulbs, CREAM, PAINT } from './fair.mjs';
 const { coral, blue, green, yellow, violet, pink, teal, orange, navy, gold } = PAINT;
 const IRON = ramp('#241f33 #45425c #6d6c88 #9d9fb4 #cdd2da #f1f3f6');
 const tone = (colors, value) => colors[clamp(Math.round(value), 0, colors.length - 1)];
-/** Ordre des couleurs dans les tentures : voir TINT dans src/minigames/booth.ts. */
-const CLOTHS = [coral, teal, violet, orange, green, pink, blue, yellow, navy];
 /** Étoile à cinq branches : la distance au centre qu'elle atteint dans cette direction. */
 const star = (dx, dy, r) => Math.hypot(dx, dy) < r * (0.42 + Math.abs(((((Math.atan2(dx, -dy) / TAU) * 5 + 5.5) % 1) + 1) % 1 - 0.5) * 1.16);
 const each = (w, h, list, draw) => () => sheet(w, h, list.length, 1, (image, i) => draw(image, list[i], i));
-
-// ── Tentures et boiseries, à répéter ─────────────────────────────────────────
-
-/** Auvent vu de face : une rayure de couleur, une rayure crème. */
-const awning = each(40, 40, CLOTHS, (image, tint) =>
-  cover(image, 0, 0, 40, 40, (x, y) => {
-    const colors = x < 20 ? tint : CREAM;
-    const k = x % 20;
-    if (y < 26) return y === 25 ? colors[1] : tone(colors, 4.4 - y * 0.07 + (k === 0 ? 0.8 : k > 17 ? -0.9 : 0));
-    const low = 30 + 8 * Math.sqrt(1 - ((k + 0.5) / 10 - 1) ** 2);
-    return y > low ? null : y > low - 1.5 ? INK : tone(colors, y < 28 ? 1.6 : 2.7);
-  }),
-);
-
-/** Rideau plissé, à répéter dans les deux sens. */
-const drape = each(40, 40, CLOTHS, (image, tint) => cover(image, 0, 0, 40, 40, (x) => tone(tint, 2 + Math.sin((x / 20) * TAU) * 1 + Math.sin((x / 40) * TAU + 1) * 0.6)));
-
-/** Lambrequin : un drapé qui retombe entre deux embrasses, frangé d'or. */
-const swag = each(60, 40, CLOTHS, (image, tint) =>
-  cover(image, 0, 0, 60, 40, (x, y) => {
-    const u = (x + 0.5) / 30 - 1;
-    const low = 13 + 18 * Math.sqrt(1 - u * u);
-    if (y > low + 6) return null;
-    if (y > low + 5) return INK;
-    if (y > low) return y < low + 2 ? gold[4] : (x + y) % 2 ? gold[3] : gold[2];
-    if (y < 5) return y < 2 ? gold[5] : y < 4 ? gold[3] : gold[1];
-    return tone(tint, 2.3 + Math.sin((y - 5) / (low - 4) * 9 + u * u * 3) * 1.1 - Math.abs(u) * 0.5);
-  }),
-);
-
-/** Comptoir : le plateau vu d'en haut, puis la façade à panneaux. */
-const counter = each(48, 56, CLOTHS, (image, tint) => {
-  cover(image, 0, 0, 48, 16, (x, y) => (y === 0 ? WOOD[6] : y > 13 ? WOOD[2] : boards(WOOD, { board: 5, top: 0, seed: 5, base: 5 })(x, y)));
-  cover(image, 0, 16, 48, 56, (x, y) => {
-    const inside = x > 6 && x < 42 && y > 24 && y < 50;
-    const edge = inside && (x === 7 || y === 25);
-    return y < 20 ? tint[1] : edge ? tint[1] : inside && (x === 41 || y === 49) ? tint[4] : tone(tint, inside ? 2.6 : 3.2);
-  });
-  layer(image, (one) => cover(one, 14, 27, 34, 47, (x, y) => (star(x - 23.5, y - 37.5, 9) ? tone(CREAM, 4.6 - (y - 30) * 0.1) : null)), tint[1]);
-});
 
 const floor = () => cover(new Raster(80, 40), 0, 0, 80, 40, boards(WOOD, { board: 10, top: 0, seed: 9, base: 4 }));
 const bulb = each(11, 11, [1, 0], (image, on) => {
@@ -100,13 +58,11 @@ const claw = each(56, 48, [1, 0.62, 0.3], (image, open) => {
     cover(one, c - 11, 16, c + 11, 19, (x) => tone(gold, 3.8 - (x - c) * 0.1));
   });
 });
-/** Trappe de sortie. */
+/** Trappe de sortie : une caisse ouverte. */
 const chute = () => {
   const image = new Raster(64, 64);
   layer(image, (one) => {
-    one.fill(0, 6, 64, 64, (x, y) => (x < 4 || x > 59) && y > 6, (x) => tone(gold, x < 32 ? 4 : 2.5));
-    cover(one, 0, 6, 64, 14, (x, y) => tone(gold, 4.6 - (y - 6) * 0.4));
-    cover(one, 4, 14, 60, 64, (x, y) => mix('#160a1c', violet[1], (y - 14) / 80));
+    cover(one, 0, 6, 64, 64, (x, y) => (x < 5 || x > 58 ? tone(WOOD, x < 32 ? 5 - x * 0.4 : 3.4 - (x - 59) * 0.4) : y < 14 ? tone(WOOD, 5.6 - (y - 6) * 0.4) : mix('#1b0d17', '#4a2a22', (y - 14) / 90)));
   });
   pixels(image, 26, 24, ['....aaaa....', '....aaaa....', '....aaaa....', 'aaaaaaaaaaaa', '.aaaaaaaaaa.', '..aaaaaaaa..', '...aaaaaa...', '....aaaa....', '.....aa.....'], { a: gold[4] });
   return image;
@@ -218,8 +174,6 @@ const cars = (front) => () =>
         if (!front || isBefore) image.set(x, y, whole.get(x, y));
       }
   });
-/** Garde-fou de la piste, à répéter. */
-const rail = () => cover(new Raster(32, 20), 0, 0, 32, 20, (x, y) => (y === 0 || y === 19 ? INK : y < 3 ? CREAM[y === 1 ? 5 : 3] : (Math.floor((x + y) / 8) % 2 ? yellow : navy)[y > 15 ? 2 : 3]));
 const bolt = () => {
   const image = new Raster(26, 28);
   layer(image, (one) => one.ellipse(13, 14, 11, 12, ball(teal, 3, 1.4)));
@@ -316,6 +270,22 @@ const plank = () =>
     const grain = Math.sin((y / 96) * TAU * 2 + n * 2) * 0.5 + valueNoise(k / 1.6 + n * 11, Math.abs(y - 48) / 11, 7);
     return tone(BOARD, 2.6 + (k === 0 ? 1 : 0) + (hash(n, 9) - 0.5) * 0.9 + (grain > 0.75 ? 0.9 : grain < -0.75 ? -0.9 : 0));
   });
+/** Drap blanc : des plis à peine marqués, à répéter en largeur comme en hauteur. */
+const sheetCloth = () => cover(new Raster(80, 80), 0, 0, 80, 80, (x, y) => {
+  const fold = Math.sin((x / 80) * TAU * 2 + Math.sin((y / 80) * TAU) * 0.5) + Math.sin((x / 80) * TAU * 5 + 1) * 0.4;
+  return fold < -1.1 ? '#f2e8d4' : fold < -0.6 ? '#f8f0e0' : '#fdf8ec';
+});
+/** Dalles de pierre grise, à répéter. */
+const slab = () => cover(new Raster(80, 64), 0, 0, 80, 64, (x, y) => {
+  const row = Math.floor(y / 16);
+  const along = (x + row * 13) % 80;
+  const cuts = [[0, 22, 50, 80], [0, 30, 54, 80], [0, 18, 46, 80], [0, 26, 58, 80]][row];
+  const n = cuts.findLastIndex((cut) => cut <= along);
+  const [k, wide, v] = [along - cuts[n], cuts[n + 1] - cuts[n], y % 16];
+  if (k === wide - 1 || v === 15 || ((k === 0 || k === wide - 2) && (v === 0 || v === 14))) return SLAB[0];
+  return tone(SLAB, 2.2 + (k === 0 || v === 0 ? 1 : 0) - (v === 14 || k === wide - 2 ? 0.9 : 0) + (hash(row, n, 4) - 0.5) * 1.2 + valueNoise(x / 5, y / 3, 6) * 0.5);
+});
+const SLAB = ramp('#3a3a4c #4c4d60 #5b5d70 #6c6f80 #80838f');
 const BOARD = ramp('#5b3a35 #7b5142 #916450 #a67759 #ba8c69');
 /** Cible peinte à même les planches, usée par les fêtes. */
 const bull = () =>
@@ -468,13 +438,13 @@ const basketball = () => {
 
 /** Identifiant → dessin, dans items/. */
 export const STANDS = {
-  play_awning: awning, play_drape: drape, play_swag: swag, play_counter: counter, play_floor: floor, play_bulb: bulb, play_pow: pow,
+  play_floor: floor, play_bulb: bulb, play_pow: pow,
   play_sign: sign,
   play_claw: claw, play_chute: chute, play_ribbon: ribbon,
   play_burrow: burrow(false), play_lip: burrow(true), play_bank: bank, play_mallet: mallet,
-  play_car: cars(false), play_car_front: cars(true), play_rail: rail, play_bolt: bolt,
+  play_car: cars(false), play_car_front: cars(true), play_bolt: bolt,
   play_can: cans, play_sling: sling, play_shelf: shelf, play_beam: beam, play_post: post, play_rope: rope, play_pennant: pennants, play_softball: softball,
-  play_balloon: balloons, play_dart: darts, play_plank: plank, play_bull: bull,
+  play_balloon: balloons, play_dart: darts, play_plank: plank, play_sheet: sheetCloth, play_slab: slab, play_bull: bull,
   play_tower: tower, play_bell: bell, play_pad: pad, play_target: target, play_puck: puck, play_hammer: hammer,
   play_cup: cup,
   play_mushroom: mushroom, play_flipper: flipper, play_steel: steel,

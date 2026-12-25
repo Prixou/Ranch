@@ -2,6 +2,7 @@ import { clamp, pick, randomBetween } from '../../core/math';
 import { plural } from '../../core/text';
 import type { Point, Rect } from '../../core/types';
 import type { MinigameSetup } from '../minigame';
+import type { Stage } from '../stage';
 import { GOLD, Stand, TOP } from './stand';
 
 const COINS = 25;
@@ -239,33 +240,14 @@ export class CoinPusher extends Stand {
   protected paint(): void {
     const { stage, table, plate } = this;
     const { width, height } = stage;
-    const edge = table.y + table.height;
-    stage.still('machine', (still) => {
-      this.cloth(still, 'drape', 'violet', { x: 0, y: 0, width, height });
-      still.fill('rgb(40 16 80 / 40%)');
-      const { x } = table;
-      still.fill('#3a1d26', { x: x - 11, y: TOP - 8, width: table.width + 22, height: height });
-      still.fill('#f7c955', { x: x - 10, y: TOP - 7, width: table.width + 20, height: height });
-      still.fill('#fff0a0', { x: x - 10, y: TOP - 7, width: 3, height: height });
-      this.cloth(still, 'drape', 'navy', { x, y: TOP, width: table.width, height: table.y - TOP });
-      still.fill('#4a3a86', { x, y: table.y, width: table.width, height: table.height });
-      for (let line = 0; line < table.width; line += 26) still.fill('rgb(255 255 255 / 5%)', { x: x + line, y: table.y, width: 13, height: table.height });
-      // Gouttières ouvertes sur les côtés.
-      for (const side of [x - 9, x + table.width - 1]) still.fill('#1c1430', { x: side, y: this.gutter, width: 10, height: edge - this.gutter });
-      still.fill('#fff0a0', { x: x - 10, y: edge, width: table.width + 20, height: 3 });
-      still.fill('#a5692a', { x: x - 10, y: edge + 3, width: table.width + 20, height: 5 });
-      still.fill('#1c1430', { x: x - 2, y: edge + 8, width: table.width + 4, height: 26 });
-      still.fill('#3a2a66', { x: x - 2, y: edge + 26, width: table.width + 4, height: 8 });
-      this.cloth(still, 'counter', 'violet', { x: 0, y: Math.max(edge + 34, height - 34), width, height: 56 });
-    });
-    this.garland(table.x + 4, table.x + table.width - 4, TOP + 4, 24);
+    stage.still('machine', (still) => this.setMachine(still));
     const sorted = [...this.coins].sort((a, b) => a.y - b.y);
     for (const coin of sorted) if (!coin.isUp) this.drawCoin(coin);
     // Le plateau, par-dessus ce qu'il pousse.
     const deep = Math.round(plate - table.y);
-    stage.fill('#7d63c9', { x: table.x, y: table.y, width: table.width, height: deep - 7 });
-    stage.fill('#a78bea', { x: table.x, y: table.y + deep - 10, width: table.width, height: 3 });
-    stage.fill('#54409a', { x: table.x, y: table.y + deep - 7, width: table.width, height: 7 });
+    stage.pave(this.def('floor'), { x: table.x, y: table.y, width: table.width, height: deep - 7 });
+    stage.fill('#fbe2a2', { x: table.x, y: table.y + deep - 10, width: table.width, height: 3 });
+    stage.fill('#8d522d', { x: table.x, y: table.y + deep - 7, width: table.width, height: 7 });
     stage.fill('rgb(20 10 50 / 35%)', { x: table.x, y: table.y + deep, width: table.width, height: 4 });
     stage.fill('rgb(20 10 50 / 30%)', { x: table.x, y: table.y, width: table.width, height: 5 });
     for (const coin of sorted) if (coin.isUp) this.drawCoin(coin);
@@ -274,6 +256,32 @@ export class CoinPusher extends Stand {
     const side = clamp(width / 2 - 86, 28, 200);
     this.watch(this.host, side, height - 8, this.combo.count > 2);
     this.watch(this.friend, width - side, height - 8, this.combo.count > 2);
+  }
+
+  /** Une grosse caisse de bois au fond de pierre, posée dans le pré. */
+  private setMachine(still: Stage): void {
+    const { table } = this;
+    const { width, height } = still;
+    const { x, width: size } = table;
+    const right = x + size;
+    const edge = table.y + table.height;
+    const foot = Math.min(height - 16, edge + 62);
+    this.meadow(still, TOP + 56, width > size + 100 ? [this.decor('lantern', x - 50, 176), this.decor('planter', x - 46, foot - 10), this.decor('hay_bale', right + 52, foot - 14), this.decor('bush', right + 56, 170), this.decor('stone', right + 54, 216)] : []);
+    still.fill('rgb(29 20 51 / 27%)', { x: x + 6, y: foot - 5, width: size + 20, height: 12 });
+    still.pave(this.def('plank'), { x, y: TOP, width: size, height: table.y - TOP });
+    still.fill('rgb(29 20 51 / 30%)', { x, y: TOP, width: size, height: 18 });
+    still.pave(this.def('slab'), table);
+    // Le bac où tombent les pièces, puis la façade.
+    still.fill('#2a1520', { x, y: edge + 8, width: size, height: 22 });
+    still.fill('#3a1f28', { x, y: edge + 8, width: size, height: 5 });
+    still.pave(this.def('floor'), { x, y: edge + 30, width: size, height: foot - edge - 30 });
+    for (const side of [x - 5, right + 5]) still.pave(this.def('post'), { x: Math.round(side) - 8, y: TOP - 4, width: 16, height: foot - TOP + 4 });
+    // Gouttières ouvertes sur les côtés.
+    for (const side of [x - 9, right - 1]) still.fill('#1b0d17', { x: side, y: this.gutter, width: 10, height: edge - this.gutter });
+    still.pave(this.def('beam'), { x: x - 14, y: TOP - 10, width: size + 28, height: 14 });
+    still.fill('#fbe2a2', { x: x - 10, y: edge, width: size + 20, height: 3 });
+    still.fill('#8d522d', { x: x - 10, y: edge + 3, width: size + 20, height: 5 });
+    still.fill('#3a1f28', { x: x - 13, y: foot, width: size + 26, height: 1 });
   }
 
   private drawCoin({ kind, x, y, drop, isUp }: Coin): void {
@@ -293,8 +301,8 @@ export class CoinPusher extends Stand {
     const { stage, aim, table } = this;
     const y = TOP + 12;
     stage.fill('#3a1d26', { x: aim - 15, y, width: 30, height: 14 });
-    stage.fill('#ec6b5e', { x: aim - 14, y: y + 1, width: 28, height: 12 });
-    stage.fill('#ffa08c', { x: aim - 14, y: y + 1, width: 28, height: 3 });
+    stage.fill('#b4753a', { x: aim - 14, y: y + 1, width: 28, height: 12 });
+    stage.fill('#ebc172', { x: aim - 14, y: y + 1, width: 28, height: 3 });
     stage.fill('#3a1d26', { x: aim - 9, y: y + 9, width: 18, height: 3 });
     if (this.wait <= 0.1) this.prop('coin', aim, y + 24, { cell: PLAIN });
     for (let dot = y + 32; dot < table.y + 10; dot += 8) stage.speck('#fff6cd', aim, dot, 2);

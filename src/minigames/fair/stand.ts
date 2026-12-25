@@ -12,13 +12,9 @@ export const TOP = 38;
 export const GOLD = ['#ffe873', '#fffdf5', '#ffba52'] as const;
 const SPARKLE = 0.16;
 
-/** Couleurs des tentures : leur case dans play_awning, play_drape, play_swag et play_counter. */
-export const TINT = { coral: 0, teal: 1, violet: 2, orange: 3, green: 4, pink: 5, blue: 6, yellow: 7, navy: 8 } as const;
-type Tint = keyof typeof TINT;
-
 type Pose = Partial<Omit<CreaturePose, 'species' | 'variant' | 'x' | 'y' | 'time'>>;
 
-/** Ce que partagent les stands de la fête foraine : le départ, le temps qui reste, les points, le salut final, et de quoi tendre un stand. */
+/** Ce que partagent les stands de la fête foraine : le départ, le temps qui reste, les points, le salut final, et de quoi planter le décor. */
 export abstract class Stand implements Minigame {
   readonly showsCursor = true;
   outcome: Outcome | null = null;
@@ -141,21 +137,6 @@ export abstract class Stand implements Minigame {
     this.creature(player, x, y, { state, ...pose });
   }
 
-  /** La fête au loin : ciel en dégradé, collines, manège et grande roue voilés par la distance. */
-  protected fairground(stage: Stage, ground: number, sky: readonly string[], haze: string): void {
-    const { width } = stage;
-    sky.forEach((color, i) => stage.fill(color, { x: 0, y: (ground * i) / sky.length, width, height: ground / sky.length + 1 }));
-    for (const [color, rise, step, shift] of [['#8fc7c4', 46, 120, 0], ['#79bb8e', 26, 90, 50]] as const) {
-      const hills = new Path2D();
-      for (let x = shift - step; x < width + step; x += step) hills.ellipse(x, ground + 4, step * 0.72, rise, 0, Math.PI, 0);
-      stage.fill(color, hills);
-    }
-    const { decorations } = this.setup.content.items;
-    stage.item(decorations.get('fair_merry'), width * 0.2, ground + 6);
-    stage.item(decorations.get('fair_wheel'), width * 0.82, ground + 8);
-    stage.fill(haze, { x: 0, y: 0, width, height: ground });
-  }
-
   /** Un décor de la carte, prêt à poser. */
   protected decor(id: string, x: number, y: number, cell = 0): Prop {
     return { def: this.setup.content.items.decorations.get(id), x, y, cell };
@@ -170,20 +151,34 @@ export abstract class Stand implements Minigame {
     return props;
   }
 
-  protected cloth(stage: Stage, id: 'awning' | 'drape' | 'swag' | 'counter', tint: Tint, area: Rect): void {
-    stage.pave(this.def(id), area, TINT[tint]);
+  /** Un pré à la lisière du bois, fermé par une clôture à hauteur de `edge`. */
+  protected meadow(still: Stage, edge: number, extras: readonly Prop[] = []): void {
+    const props = this.grove(edge - 10);
+    for (let x = (still.width % 32) / 2; x < still.width + 32; x += 32) props.push(this.decor('fence', x, edge));
+    still.ground();
+    still.dress([...props, ...extras]);
+  }
+
+  /** Portique de rondins : deux poteaux plantés à `foot`, une poutre à `top`. */
+  protected gantry(still: Stage, left: number, right: number, top: number, foot: number): void {
+    for (const x of [left, right]) {
+      still.shadow(x + 6, foot, 13);
+      still.pave(this.def('post'), { x: Math.round(x) - 8, y: top + 6, width: 16, height: foot - top - 6 });
+      still.fill('#3a1f28', { x: Math.round(x) - 8, y: foot, width: 16, height: 1 });
+    }
+    still.pave(this.def('beam'), { x: Math.round(left) - 16, y: top, width: Math.round(right - left) + 32, height: 14 });
+  }
+
+  /** Fanions pendus à une poutre, entre deux abscisses. */
+  protected pennants(still: Stage, left: number, right: number, y: number): void {
+    const width = Math.floor((right - left) / 24) * 24;
+    still.pave(this.def('pennant'), { x: Math.round((left + right - width) / 2), y, width, height: 18 });
   }
 
   /** Ampoules qui clignotent une sur deux. */
   protected bulbs(points: readonly Point[]): void {
     const beat = Math.floor(this.time * 2.4);
     points.forEach(({ x, y }, i) => this.prop('bulb', x, y + 5, { cell: (i + beat) % 2 }));
-  }
-
-  /** Rangée d'ampoules bien réparties. */
-  protected garland(x0: number, x1: number, y: number, step = 26): void {
-    const count = Math.max(2, Math.round((x1 - x0) / step));
-    this.bulbs(Array.from({ length: count + 1 }, (_, i) => ({ x: x0 + ((x1 - x0) * i) / count, y })));
   }
 
   /** Reflets qui scintillent sur ce qui est doré. */

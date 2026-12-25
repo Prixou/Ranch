@@ -292,11 +292,8 @@ export class CanKnock extends Stand {
     const { beam, yard, rest } = this;
     const { width, height } = still;
     const half = Math.min(width / 2 - 12, 150);
-    still.ground();
     const edge = Math.min(beam + 62, yard - 46);
-    const props = this.grove(edge - 10);
-    for (let x = (width % 32) / 2; x < width + 32; x += 32) props.push(this.decor('fence', x, edge));
-    still.dress(props);
+    this.meadow(still, edge);
     const dirt = still.clearing(width + 40, height - rest.y + 34);
     still.image(dirt, width / 2, height + 26);
     const feet = yard - 8;
@@ -305,14 +302,8 @@ export class CanKnock extends Stand {
       this.decor('decor_flower', width / 2 - 34, feet - 12, 1), this.decor('decor_flower', width / 2 + 28, feet - 4, 3), this.decor('decor_flower', width / 2 + 66, edge + 22, 0),
       ...(width > 380 ? [this.decor('lantern', 46, feet + 4), this.decor('bush', 22, feet + 34), this.decor('stone', width - 52, feet), this.decor('bush', width - 20, feet + 30)] : []),
     ]);
-    for (const side of [-1, 1]) {
-      const x = Math.round(width / 2 + side * half);
-      still.shadow(x + 6, feet, 13);
-      still.pave(this.def('post'), { x: x - 8, y: beam + 6, width: 16, height: feet - beam - 6 });
-      still.fill('#3a1f28', { x: x - 8, y: feet, width: 16, height: 1 });
-    }
-    still.pave(this.def('beam'), { x: Math.round(width / 2 - half - 16), y: beam, width: half * 2 + 32, height: 14 });
-    still.pave(this.def('pennant'), { x: Math.round(width / 2 - half + 8), y: beam + 13, width: Math.floor((half * 2 - 16) / 24) * 24, height: 18 });
+    this.gantry(still, width / 2 - half, width / 2 + half, beam, feet);
+    this.pennants(still, width / 2 - half + 8, width / 2 + half - 8, beam + 13);
   }
 
   private drawCan(can: Can): void {
