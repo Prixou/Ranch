@@ -1,4 +1,4 @@
-import { clamp, damp, lerp, randomBetween } from '../../core/math';
+import { clamp, damp, lerp, pick, randomBetween } from '../../core/math';
 import type { Point } from '../../core/types';
 import type { MinigameSetup } from '../minigame';
 import { GOLD, Stand, TOP } from './stand';
@@ -14,6 +14,13 @@ const RIM = 32;
 /** Paniers marqués avant que le panneau ne se mette à glisser, puis à monter et descendre. */
 const SLIDES = 4;
 const FLOATS = 12;
+/** Paniers marqués avant les feintes. Elles s'annoncent plus longtemps qu'un ballon ne vole : jamais un tir n'est trahi en l'air. */
+const TRICKS = 7;
+const WARNING = 0.85;
+/** Arrêt net, demi-tour ou crochet : le temps que chacune dure. */
+const LASTS = { stop: 1.1, turn: 0.4, dodge: 0.9 } as const;
+const DODGE = 46;
+const TRICK_BONUS = 2;
 /** Élan qu'il faut au moins, en pixels. */
 const FLICK = 24;
 const FIRE = ['#ffe873', '#ff9a4a', '#ec6b5e'];
@@ -29,6 +36,15 @@ interface Shot {
   isOnFire: boolean;
 }
 
+interface Feint {
+  kind: keyof typeof LASTS;
+  start: number;
+  /** Côté du crochet. */
+  side: number;
+}
+
+const smooth = (t: number): number => clamp(t, 0, 1) ** 2 * (3 - 2 * clamp(t, 0, 1));
+
 /** Le panier de Quartermac : on lance le ballon d'un geste, vers là où le panneau sera. */
 export class HoopShots extends Stand {
   private shots: Shot[] = [];
@@ -38,7 +54,10 @@ export class HoopShots extends Stand {
   private wait = 0;
   private ripple = 0;
   /** Où en est le panneau de son va-et-vient : allure et ampleur ne changent que peu à peu. */
-  private drift = { angle: 0, pace: 0.75, slide: 0, float: 0 };
+  private drift = { angle: 0, way: 1, pace: 0.75, slide: 0, float: 0 };
+
+  private feint: Feint | null = null;
+  private nextFeint = 0;
 
   constructor(setup: MinigameSetup) {
     super(setup, 'hoops', PLAY_TIME);
@@ -49,16 +68,33 @@ export class HoopShots extends Stand {
   }
 
   protected get advice(): string {
+    if (this.feint && this.time < this.feint.start) return 'Quartermac prépare une feinte…';
     if (this.isOnFire) return 'En feu ! Chaque panier compte double';
     return this.made < SLIDES ? 'Glissez le ballon vers le panier, d’un geste vif' : 'Le panneau bouge : visez là où il sera';
+  }
+
+  /** Allure du va-et-vient à cet instant, feinte comprise : 1 dans un sens, −1 dans l'autre. */
+  private wayAt(time: number): number {
+    const { feint } = this;
+    const { way } = this.drift;
+    if (!feint || time < feint.start || feint.kind === 'dodge') return way;
+    const since = time - feint.start;
+    if (feint.kind === 'turn') return way * (1 - 2 * smooth(since / LASTS.turn));
+    return way * (1 - smooth(since / 0.15) + smooth((since - LASTS.stop + 0.3) / 0.3));
   }
 
   /** Milieu de l'arceau, à cet instant de la partie. */
   private hoopAt(time: number): Point {
     const { width, height } = this.stage;
     const room = Math.min(110, width / 2 - 60);
-    const { angle, pace, slide, float } = this.drift;
-    return { x: width / 2 + Math.sin(angle + (time - this.time) * pace) * room * slide, y: TOP + clamp(height * 0.17, 74, 120) + Math.sin(time * 1.7) * 10 * float };
+    const { pace, slide, float } = this.drift;
+    const { feint } = this;
+    let { angle } = this.drift;
+    const steps = Math.ceil(Math.abs(time - this.time) / 0.05);
+    const step = steps ? (time - this.time) / steps : 0;
+    for (let n = 0; n < steps; n++) angle += this.wayAt(this.time + (n + 0.5) * step) * pace * step;
+    const dodge = feint?.kind === 'dodge' ? Math.sin(clamp((time - feint.start) / LASTS.dodge, 0, 1) * Math.PI) ** 2 * DODGE * feint.side : 0;
+    return { x: width / 2 + Math.sin(angle) * room * slide + dodge, y: TOP + clamp(height * 0.17, 74, 120) + Math.sin(time * 1.7) * 10 * float };
   }
 
   private get ball(): Point {
@@ -111,7 +147,8 @@ export class HoopShots extends Stand {
     this.ripple = Math.max(0, this.ripple - dt);
     const { drift, made } = this;
     // Il part du milieu, en douceur, et accélère à peine d'un panier à l'autre.
-    if (made >= SLIDES) drift.angle += drift.pace * dt;
+    if (made >= SLIDES) drift.angle += this.wayAt(this.time) * drift.pace * dt;
+    this.trick();
     drift.pace = damp(drift.pace, 0.75 + Math.min(0.6, made * 0.025), 0.8, dt);
     drift.slide = damp(drift.slide, clamp((made - SLIDES + 1) / 4, 0, 1), 0.9, dt);
     drift.float = damp(drift.float, clamp((made - FLOATS + 1) / 4, 0, 1), 0.9, dt);
@@ -126,6 +163,25 @@ export class HoopShots extends Stand {
     this.shots = this.shots.filter(({ age }) => age < FLIGHT + 0.8);
   }
 
+  /** Quartermac tire sur le panneau : il tremble d'abord, puis change d'avis. */
+  private trick(): void {
+    const { feint, drift, time } = this;
+    if (feint) {
+      if (time < feint.start + LASTS[feint.kind]) return;
+      if (feint.kind === 'turn') drift.way *= -1;
+      this.feint = null;
+      this.nextFeint = time + randomBetween(2.6, 4.4);
+      return;
+    }
+    if (this.made < TRICKS || time < this.nextFeint || !this.isOn) return;
+    const there = Math.sin(drift.angle + drift.way * drift.pace * WARNING);
+    // Au bout de sa course, faire demi-tour ne se verrait pas.
+    this.feint = { kind: Math.abs(there) > 0.7 ? 'dodge' : pick(['stop', 'turn', 'dodge'] as const)!, start: time + WARNING, side: there > 0 ? -1 : 1 };
+    const at = this.hoopAt(time);
+    this.effects.say('!', '#ffe873', 30, { x: at.x, y: at.y - 58 });
+    this.play('drop', 1.6, 0.6);
+  }
+
   private arrive(shot: Shot): void {
     const off = Math.abs(shot.miss);
     const hoop = this.hoopAt(this.time);
@@ -138,9 +194,11 @@ export class HoopShots extends Stand {
     }
     this.made++;
     this.streak++;
-    this.ripple = 0.35;
+    this.ripple = 0.4;
     const isPerfect = shot.result === 'swish';
-    this.win((isPerfect ? 3 : 2) * (shot.isOnFire ? 2 : 1), hoop, isPerfect ? 'Parfait !' : '');
+    const { feint } = this;
+    const isRead = feint !== null && this.time > feint.start;
+    this.win((isPerfect ? 3 : 2) * (shot.isOnFire ? 2 : 1) + (isRead ? TRICK_BONUS : 0), hoop, isRead ? 'Feinte déjouée !' : isPerfect ? 'Parfait !' : '');
     this.effects.burst(shot.isOnFire ? FIRE : GOLD, { x: hoop.x, y: hoop.y + 20 }, isPerfect ? 18 : 9, 120);
     this.play('pickup', isPerfect ? 1.5 : 1.2, 0.7);
     if (this.streak === STREAK) {
@@ -182,8 +240,10 @@ export class HoopShots extends Stand {
       still.fill('rgb(255 253 245 / 70%)', line);
     });
     const hoop = this.hoopAt(this.time);
+    const isWarning = this.feint !== null && this.time < this.feint.start;
+    if (isWarning) hoop.x += Math.round(Math.sin(this.time * 55) * 1.6);
     const side = clamp(width / 2 - 98, 26, 140);
-    this.watch(this.host, side, floor + 26, this.ripple > 0);
+    this.watch(this.host, side, floor + 26, this.ripple > 0 || isWarning);
     this.watch(this.friend, width - side, floor + 26, this.ripple > 0);
     // Mât, panneau, arceau du fond, ballons qui tombent, puis le devant.
     stage.shadow(hoop.x + 6, floor + 12, 24);
@@ -191,9 +251,11 @@ export class HoopShots extends Stand {
     this.prop('footing', hoop.x, floor + 16);
     this.prop('board', hoop.x, hoop.y + 24);
     this.prop('rim', hoop.x, hoop.y + 11, { cell: 0 });
+    const billow = this.ripple > 0.22 ? 1 : this.ripple > 0 ? 2 : 0;
+    this.prop('mesh', hoop.x, hoop.y + 49, { cell: billow });
     const isBehind = ({ age, result }: Shot): boolean => age >= FLIGHT * 0.86 && result !== 'out';
     for (const shot of this.shots) if (isBehind(shot)) this.drawBall(this.positionOf(shot), shot.age);
-    this.prop('mesh', hoop.x, hoop.y + 48, { cell: this.ripple > 0 ? 1 : 0, squash: this.ripple > 0.2 ? -0.12 : 0 });
+    this.prop('mesh', hoop.x, hoop.y + 49, { cell: 3 + billow });
     this.prop('rim', hoop.x, hoop.y + 11, { cell: 1 });
     for (const shot of this.shots) if (!isBehind(shot)) this.drawBall(this.positionOf(shot), shot.age);
     if (this.wait > 0.12) return;

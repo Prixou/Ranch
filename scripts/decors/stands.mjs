@@ -585,20 +585,20 @@ const steel = () => {
 /** Pièce couchée : ordinaire, dorée, étoile, « +5 ». */
 /** Chaque pièce en quatre tailles, du fond de la machine vers le bord : elles restent nettes. */
 const SIZES = [0.8, 0.87, 0.94, 1];
-const coins = each(26, 22, [ramp('#2d3048 #565b78 #8c93ab #b9c0cf #dde2ea #ffffff'), gold, violet, green].flatMap((tint, kind) => SIZES.map((size) => [tint, kind, size])), (image, [tint, kind, size]) => {
-  const [w, h] = [10.6 * size, 7.6 * size];
-  const cy = 18 - h;
+const coins = each(16, 14, [ramp('#2d3048 #565b78 #8c93ab #b9c0cf #dde2ea #ffffff'), gold, violet, green].flatMap((tint, kind) => SIZES.map((size) => [tint, kind, size])), (image, [tint, kind, size]) => {
+  const [w, h] = [5.4 * size, 4 * size];
+  const cy = 11 - h;
   layer(image, (one) => {
-    for (let k = 3; k >= 0; k--)
-      one.ellipse(13, cy + k, w, h, (x, y, u, v) => {
+    for (let k = 2; k >= 0; k--)
+      one.ellipse(8, cy + k, w, h, (x, y, u, v) => {
         // La tranche est striée ; dessus, un cordon, un creux, le motif.
         if (k) return tone(tint, (x % 2 ? 2.2 : 1.2) - u);
         const r = Math.hypot(u, v);
-        return r > 0.82 ? tone(tint, 4.4 - u * 0.8 - v) : r > 0.66 ? tone(tint, 1.8 + u * 0.7 + v) : tone(tint, 3.1 - u * 0.5 - v * 0.6);
+        return r > 0.72 ? tone(tint, 4.2 - u * 0.8 - v) : tone(tint, 2.7 - u * 0.5 - v * 0.6);
       });
   }, tint[0]);
-  const marks = [['.aa.', 'a..a', 'a..a', '.aa.'], ['..aa..', 'aaaaaa', '.aaaa.', '.a..a.'], ['..aa..', 'aaaaaa', '.aaaa.', '.a..a.'], ['..a..', '..a..', 'aaaaa', '..a..', '..a..']][kind];
-  pixels(image, 13 - (marks[0].length >> 1), Math.round(cy - marks.length / 2), marks, { a: tint[kind ? 5 : 1] });
+  const marks = [['aa'], ['.aa.', 'aaaa', '.aa.'], ['.aa.', 'aaaa', '.aa.'], ['.aa.', 'aaaa', '.aa.']][kind];
+  pixels(image, 8 - (marks[0].length >> 1), Math.round(cy - marks.length / 2), marks, { a: tint[kind ? 5 : 1] });
 });
 /** Le bec d'or qui lâche les pièces. */
 const spout = () => {
@@ -610,9 +610,9 @@ const spout = () => {
   return image;
 };
 const nugget = () => {
-  const image = new Raster(44, 40);
-  layer(image, (one) => cover(one, 0, 0, 44, 40, (x, y) => (star(x - 21.5, y - 20, 20) ? tone(yellow, 4.4 - (x + y - 40) * 0.07) : null)));
-  for (const x of [17, 25]) image.rect(x, 16, 2, 6, INK);
+  const image = new Raster(34, 31);
+  layer(image, (one) => cover(one, 0, 0, 34, 31, (x, y) => (star(x - 16.5, y - 15.5, 15) ? tone(yellow, 4.4 - (x + y - 31) * 0.09) : null)));
+  for (const x of [13, 19]) image.rect(x, 13, 2, 4, INK);
   return image;
 };
 
@@ -660,22 +660,31 @@ const rim = each(64, 24, [0, 1], (image, front) =>
     return tone(orange, 3.4 - (x - 20) * 0.03 + (front ? (r < 0.98 ? 1.3 : -0.7) : r > 1 ? 0.8 : -0.4));
   }), orange[0]),
 );
-/** Filet de corde nouée, au repos puis gonflé par la balle. */
-const net = each(64, 48, [0, 1], (image, swish) => {
-  const half = (y) => lerp(26, 14, Math.sqrt(y / 46)) + (swish ? Math.sin((y / 46) * Math.PI) * 6 : 0);
-  layer(image, (one) => {
-    for (const isFront of [false, true])
-      for (let y = 0; y < 45; y++)
-        for (let x = 0; x < 64; x++) {
-          const u = (x + 0.5 - 32) / half(y);
-          if (Math.abs(u) > 1) continue;
-          // Les mailles suivent la rondeur du filet.
-          const k = Math.asin(u) * 2.1 + (isFront ? 0 : 0.5);
-          const [a, b] = [(((k + y / 13) % 1) + 1) % 1, (((k - y / 13) % 1) + 1) % 1];
-          const isKnot = a < 0.26 && b < 0.26;
-          if (a < 0.19 || b < 0.19 || isKnot) one.set(x, y, isFront ? CREAM[isKnot ? 5 : u < 0 ? 4 : 3] : CREAM[1]);
+/** Filet de corde, noué tout autour de l'arceau : la moitié du fond puis celle de devant, au repos, gonflée en haut, puis en bas. */
+const net = each(64, 62, [0, 1, 2, 3, 4, 5], (image, cell) => {
+  const isFront = cell > 2;
+  const pose = cell % 3;
+  const long = [40, 42, 45][pose];
+  const half = (h) => lerp(27.5, 14.5, Math.min(1, h / long) ** 0.6) + (pose === 1 ? 5 * Math.exp(-(((h - 15) / 9) ** 2)) : pose === 2 ? 5 * Math.exp(-(((h - 33) / 9) ** 2)) : 0);
+  const paint = (one) => {
+    for (let x = 0; x < 64; x++)
+      for (let y = 0; y < 62; y++) {
+        // Le milieu de l'arceau est à la hauteur 11 : chaque maille suit le même cercle, vu de biais.
+        let h = y - 11;
+        for (let k = 0; k < 8; k++) {
+          const u = Math.min(1, Math.abs(x + 0.5 - 32) / half(Math.max(0, h)));
+          h = y - 11 - (isFront ? 1 : -1) * Math.sqrt(1 - u * u) * half(Math.max(0, h)) * 0.27;
         }
-  }, '#7a5b58');
+        const u = (x + 0.5 - 32) / half(Math.max(0, h));
+        if (h < 0 || h > long || Math.abs(u) > 1) continue;
+        const turn = Math.asin(u) * 1.6 + (isFront ? 0 : 0.25);
+        const [a, b] = [(((turn + h / 14) % 1) + 1) % 1, (((turn - h / 14) % 1) + 1) % 1];
+        const isLoop = h < 3 && Math.min(a, b) < 0.3;
+        if (a < 0.17 || b < 0.17 || isLoop) one.set(x, y, isFront ? CREAM[a < 0.2 && b < 0.2 ? 5 : u < 0.2 ? 4 : 3] : '#a98f86');
+      }
+  };
+  if (isFront) layer(image, paint, '#7a5b58');
+  else paint(image);
 });
 /** Ballon de cuir : ses coutures, son grain, un reflet en haut à gauche. */
 const basketball = () => {

@@ -176,16 +176,16 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
   }),
   pusher: stand({
     title: 'Machine à pièces',
-    goal: 'Faites tomber le plus de pièces possible avec vos 25 pièces.',
+    goal: 'Faites tomber le plus de pièces possible avec vos 50 pièces.',
     rules: [
-      ['Lâchez une pièce', 'Le bec doré va et vient tout seul. Touchez, cliquez ou appuyez sur Espace quand il passe au bon endroit.'],
+      ['Lâchez une pièce', 'Le bec doré va et vient tout seul. Touchez, cliquez ou appuyez sur Espace quand il passe au bon endroit. Maintenez pour en verser plusieurs.'],
       ['Jusqu’au bord', 'Le poussoir fait avancer les pièces. Devant, chacune rapporte 1 point, une dorée 3. Sur les côtés, elles sont perdues.'],
       ['Les bonus', 'La grande étoile vaut 15 points. Un jeton vert vous rend 5 pièces.'],
     ],
     question: 'Qui vous portera chance ?',
     qualities: ['technique'],
     wish: 'jouer à la machine à pièces',
-    medals: [10, 18, 28],
+    medals: [14, 24, 36],
     cast: [HOSTS.pusher],
   }),
   hoops: stand({
@@ -196,6 +196,7 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
       ['Rien que le filet', 'Un tir parfait, sans toucher l’arceau, vaut 3 points au lieu de 2.'],
       ['En feu !', 'Trois paniers de suite enflamment le ballon : chaque panier compte double jusqu’au prochain raté.'],
       ['Il bouge !', 'Après quelques paniers, le panneau se met à glisser : visez là où il sera.'],
+      ['Les feintes', 'Le panneau tremble ? Il va s’arrêter net, faire demi-tour ou un crochet. Marquez pendant la feinte : 2 points de plus.'],
     ],
     question: 'Qui jouera avec vous ?',
     qualities: ['technique', 'jump'],

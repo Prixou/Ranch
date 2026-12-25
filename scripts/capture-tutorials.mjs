@@ -587,6 +587,7 @@ function play({ id, width, height, zoom }) {
       if (state.wait <= 0 && game.isOn && state.goal === undefined) state.goal = (star?.x ?? middle) + Math.sin(game.dropped * 2) * 34;
       if (state.goal !== undefined && Math.abs(game.aim - state.goal) < 5) {
         game.press();
+        game.release();
         Object.assign(state, { goal: undefined, wait: 0.5, tapped: game.time });
       }
       glide(middle + 40, table.y + table.height - 24, 0.6);
@@ -622,7 +623,8 @@ function play({ id, width, height, zoom }) {
           game.grip && state.held === 2 && { x: state.x, y: state.y, isPressed: true, arrows: [[state.x, state.y - 26, 0, -1]] },
           isIn && game.made === 2 && game.shots.some(({ age, result }) => result === 'swish' && age < 1),
           game.isOnFire && game.shots.some(({ age }) => age > 0.3 && age < 0.5),
-          game.made > 6 && Math.abs(hoop.x - middle) > 24 && { arrows: [[hoop.x - 44, hoop.y + 34, -1, 0], [hoop.x + 44, hoop.y + 34, 1, 0]] },
+          game.made > 4 && !game.feint && Math.abs(hoop.x - middle) > 24 && { arrows: [[hoop.x - 44, hoop.y + 34, -1, 0], [hoop.x + 44, hoop.y + 34, 1, 0]] },
+          game.feint && game.time < game.feint.start - 0.45 && game.time > game.feint.start - 0.7,
         ];
       };
     },

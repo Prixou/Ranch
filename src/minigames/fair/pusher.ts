@@ -6,17 +6,20 @@ import type { Stage } from '../stage';
 import { drawPlate, paintCabinet, seen } from './pusherArt';
 import { GOLD, Stand, TOP } from './stand';
 
-const COINS = 25;
-const PAUSE = 0.42;
-const PERIOD = 2.5;
+const COINS = 50;
+const PAUSE = 0.24;
+const PERIOD = 2;
 /** Une pièce vue de biais : sa profondeur vaut cette part de sa largeur. */
 const FLAT = 0.74;
-const RADIUS = 11.5;
+const RADIUS = 6;
+const STAR_RADIUS = 14;
+/** Place que prend une pièce sur la tablette, et écart de profondeur au-delà duquel deux pièces ne se touchent pas. */
+const [ROOM, FAR] = [79, 20];
 const [PLAIN, GOLDEN, GIFT, STAR] = [0, 1, 3, 4];
 const GIFT_COINS = 5;
 const POINTS: Readonly<Record<number, number>> = { [PLAIN]: 1, [GOLDEN]: 3, [GIFT]: 1, [STAR]: 15 };
 /** De temps en temps, Miaouss glisse un petit bonus sur le plateau. */
-const TREAT = 5;
+const TREAT = 7;
 const FALL = 0.35;
 /** Aller-retour du bec qui lâche les pièces, en secondes. */
 const SWEEP = 5.2;
@@ -49,6 +52,8 @@ export class CoinPusher extends Stand {
   private purse = COINS;
   private dropped = 0;
   private wait = 0;
+  /** Doigt posé : elles se versent l'une après l'autre. */
+  private isPouring = false;
   private rest = LAST_PUSHES;
   private combo = { count: 0, age: 0 };
 
@@ -59,7 +64,7 @@ export class CoinPusher extends Stand {
 
   protected get advice(): string {
     if (this.purse === 0) return 'Encore un petit effort, plateau…';
-    return this.dropped === 0 ? 'Le bec va et vient : touchez pour lâcher une pièce' : 'Lâchez quand le bec passe au bon endroit';
+    return this.dropped === 0 ? 'Le bec va et vient : touchez pour lâcher, maintenez pour verser' : 'Lâchez quand le bec passe au bon endroit';
   }
 
   override get score(): string {
@@ -89,17 +94,17 @@ export class CoinPusher extends Stand {
   }
 
   private coin(kind: number, x: number, y: number, isUp = false, drop = 0): Coin {
-    return { kind, x, y, isUp, drop, radius: kind === STAR ? 19 : RADIUS };
+    return { kind, x, y, isUp, drop, radius: kind === STAR ? STAR_RADIUS : RADIUS };
   }
 
   /** Au départ, la tablette est déjà bien garnie. */
   private fill(): void {
     const { x, y, width, height } = this.table;
     const room = height * (1 - MIDDLE - STROKE);
-    const count = Math.round((width * room) / 318);
-    const spot = (): [number, number] => [randomBetween(x + 14, x + width - 14), y + height - randomBetween(12, room)];
+    const count = Math.round((width * room) / ROOM);
+    const spot = (): [number, number] => [randomBetween(x + 8, x + width - 8), y + height - randomBetween(6, room)];
     this.coins.push(this.coin(STAR, x + width * randomBetween(0.35, 0.65), y + height * 0.68));
-    for (let i = 0; i < count; i++) this.coins.push(this.coin(i < 4 ? GOLDEN : i < 6 ? GIFT : PLAIN, ...spot()));
+    for (let i = 0; i < count; i++) this.coins.push(this.coin(i % 14 === 0 ? GOLDEN : i % 45 === 1 ? GIFT : PLAIN, ...spot()));
     for (let i = 0; i < 160; i++) this.jostle(true, y + height * (MIDDLE + STROKE));
   }
 
@@ -111,7 +116,12 @@ export class CoinPusher extends Stand {
   }
 
   press(): void {
+    this.isPouring = true;
     this.insert();
+  }
+
+  release(): void {
+    this.isPouring = false;
   }
 
   strike(): void {
@@ -135,6 +145,7 @@ export class CoinPusher extends Stand {
 
   protected tick(dt: number, isOn: boolean): void {
     this.wait = Math.max(0, this.wait - dt);
+    if (this.isPouring) this.insert();
     if ((this.combo.age += dt) > 0.8) this.combo.count = 0;
     const before = this.plate;
     // `time` a déjà avancé : le plateau d'avant se retrouve par sa course.
@@ -162,16 +173,18 @@ export class CoinPusher extends Stand {
   /** Les pièces se poussent les unes les autres, sans élan : seul le plateau les fait avancer. */
   private jostle(isSetup: boolean, plate = this.plate): void {
     const { table, gutter } = this;
-    const { coins } = this;
-    for (let pass = 0; pass < 6; pass++) {
+    // Rangées du fond vers le bord : chacune ne regarde que ses proches.
+    const coins = this.coins.sort((a, b) => a.y - b.y);
+    for (let pass = 0; pass < 8; pass++) {
       for (let i = 0; i < coins.length; i++) {
         const a = coins[i]!;
         if (a.drop > 0) continue;
         for (let j = i + 1; j < coins.length; j++) {
           const b = coins[j]!;
+          if (b.y - a.y > FAR) break;
           if (b.drop > 0 || a.isUp !== b.isUp) continue;
           const [dx, dy] = [b.x - a.x, (b.y - a.y) / FLAT];
-          const reach = a.radius + b.radius - 1.5;
+          const reach = a.radius + b.radius - 1;
           const square = dx * dx + dy * dy;
           if (square >= reach * reach || square === 0) continue;
           const gap = Math.sqrt(square);
@@ -194,7 +207,7 @@ export class CoinPusher extends Stand {
             coin.y = plate + depth;
           }
         } else coin.y = Math.max(coin.y, plate + depth);
-        if (isSetup) coin.y = Math.min(coin.y, table.y + table.height - depth);
+        if (isSetup) coin.y = Math.min(coin.y, table.y + table.height - 0.5);
         if (coin.isUp || isSetup || coin.y < gutter) coin.x = clamp(coin.x, table.x + coin.radius, table.x + table.width - coin.radius);
       }
     }
@@ -276,12 +289,12 @@ export class CoinPusher extends Stand {
     const sway = Math.sin(share * 14) * 3 * share;
     const rise = isUp ? 9 : 0;
     if (kind === STAR) {
-      this.stage.shadow(at.x, at.y + 4 - rise, 17);
-      this.prop('nugget', at.x, at.y + 12 - lift - rise);
-      return this.glitter({ x: at.x - 18, y: at.y - 24 - rise, width: 36, height: 32 }, 5);
+      this.stage.shadow(at.x, at.y + 3 - rise, 12);
+      this.prop('nugget', at.x, at.y + 9 - lift - rise);
+      return this.glitter({ x: at.x - 14, y: at.y - 18 - rise, width: 28, height: 25 }, 5);
     }
     const size = clamp(Math.floor(((at.scale - 0.78) / 0.22) * SIZES), 0, SIZES - 1);
-    this.prop('coin', at.x + sway, at.y + 10 - lift - rise, { cell: kind * SIZES + size });
+    this.prop('coin', at.x + sway, at.y + 6 - lift - rise, { cell: kind * SIZES + size });
   }
 
   /** Le rail et son bec d'or, qui ne s'arrête jamais. */
@@ -293,7 +306,7 @@ export class CoinPusher extends Stand {
     stage.fill('#5d6699', { x: stage.width / 2 - half, y: y + 4, width: half * 2, height: 3 });
     stage.fill('#c2cdf0', { x: stage.width / 2 - half, y: y + 4, width: half * 2, height: 1 });
     if (this.purse > 0) for (let dot = y + 34; dot < table.y - 2; dot += 9) stage.speck('#fff6cd', x, dot, 2);
-    if (this.purse > 0 && this.wait <= 0.1) this.prop('coin', x, y + 34, { cell: 0 });
+    if (this.purse > 0 && this.wait <= 0.1) this.prop('coin', x, y + 30, { cell: SIZES - 1 });
     this.prop('spout', x, y + 24, { squash: this.wait > PAUSE - 0.12 ? 0.14 : 0 });
   }
 }
