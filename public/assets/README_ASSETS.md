@@ -1,6 +1,6 @@
 # Guide des assets du ranch
 
-Tout ce que vous voyez et entendez dans le jeu vient de ce dossier. Aucune image n'est cachée dans le code : remplacez un fichier, et le ranch change.
+Les créatures, les décors, les objets et les sons viennent tous de ce dossier : remplacez un fichier, et le ranch change. Seul le relief des cartes (herbe, chemins, falaises, berges) est peint par le jeu, d'après le plan que vous dessinez.
 
 **Sommaire**
 
@@ -49,25 +49,20 @@ public/assets/
 │       ├── happy.png         facultatif : content, caressé
 │       ├── variant.png       facultatif : variante rare
 │       └── icon.png          facultatif : portrait carré pour l'interface
-├── environment/              le sol et le décor
-│   ├── ground_tile.png       herbe
-│   ├── forest_ground_tile.png  sous-bois
-│   ├── pine, log .png        sapin et tronc couché de la forêt
-│   ├── beach_*.png           plage : sable, dune, mer, planches, rochers, cabines
-│   ├── palm, parasol, towel, sandcastle… .png   et tout ce que l'on y trouve
-│   ├── path_tile.png         chemin (sert aussi de sable au bord de l'eau)
-│   ├── water_tile.png        eau
-│   ├── fence.png             un tronçon de clôture
-│   ├── fence_side, fence_post, gate .png   clôture vue de côté, poteau d'angle, portail
-│   ├── sign, woodpile .png   panneau, tas de bois
-│   ├── bowl.png              gamelle, où les créatures mangent seules
-│   ├── barn.png              grange
-│   ├── tree.png              arbre
-│   ├── decor_flower.png      fleurs
-│   ├── bench, bush, hay_bale, lantern, mushrooms, planter, stone .png   décorations à poser
+├── environment/              le décor
+│   ├── tree, pine, great_tree, bush .png   arbres et buissons
+│   ├── decor_flower, tall_grass, fern, reeds, lily_pad .png   plantes : plusieurs dessins côte à côte, tirés au hasard
+│   ├── fence, fence_side, fence_post, gate .png   clôture de face, de côté, poteau d'angle, portail
+│   ├── inn, centre, house .png   auberge, centre d'adoption, maison
+│   ├── bowl, sign, woodpile, dock, stump, log .png   gamelle, panneau, tas de bois, ponton, souche, tronc couché
+│   ├── bench, hay_bale, lantern, mushrooms, planter, stone .png   décorations à poser
+│   ├── palm, parasol, towel, deckchair, sandcastle… .png   tout ce que l'on trouve à la plage
 │   ├── souvenir_<nom>.png     décorations offertes par les créatures
-│   └── seasons/              les mêmes, aux couleurs d'une saison : tree_autumn.png, barn_winter.png…
-├── photos/                   photos envoyées par les familles : salon, couloir, cuisine, chambre, train (128 × 90, vitres transparentes) et leurs meubles
+│   ├── vine_*.png            mini-jeu de la liane : fonds, feuillage, toile, fleur, étoile
+│   ├── *_tile.png            tuiles : l'eau des cartes, et le sol des mini-jeux
+│   ├── shadows/              l'ombre de chaque décor, voir le chapitre 10
+│   └── seasons/              les mêmes, aux couleurs d'une saison : tree_autumn.png, house_winter.png…
+├── photos/                   photos envoyées par les familles : salon, couloir, cuisine, chambre, train (128 × 90, vitres transparentes), leurs meubles, les maisons, et leurs ombres dans ombres/
 ├── weather/                  pluie, neige, feuilles, pétales, lucioles, brume
 ├── items/
 │   ├── food_berry.png        baie
@@ -105,7 +100,7 @@ public/assets/
 
 ## 3. Les règles communes à tous les PNG
 
-- **Fond transparent**, sauf pour les trois tuiles de sol, qui remplissent toute leur surface.
+- **Fond transparent**, sauf pour les tuiles, qui remplissent toute leur surface.
 - **Taille d'origine.** Exportez votre pixel art sans l'agrandir : un pixel dessiné = un pixel du fichier. Le jeu l'agrandit lui-même, sans flou. Pour changer la taille à l'écran, utilisez `scale`.
 - **Les pieds en bas, au centre.** Chaque image est posée au sol par le milieu de son bord inférieur, quelle que soit sa taille :
 
@@ -349,10 +344,11 @@ Cinq listes, avec des champs communs :
 | `name` | Nom affiché | l'`id` |
 | `file` | Chemin de l'image **depuis `public/assets/`** | `items/<id>.png` |
 | `scale`, `offsetY` | Comme pour les créatures | `1`, `0` |
-| `shadowRadius` | Demi-largeur de l'ombre, multipliée par `scale` | `0` |
+| `shadowRadius` | Demi-largeur de l'ombre ronde, multipliée par `scale` | `0` |
+| `shadow` | Image de l'ombre, pour remplacer l'ombre ronde : voir « Les ombres » ci-dessous | aucune |
 | `hueShift` | Fait tourner la couleur dominante, en degrés. Les trois baies viennent ainsi d'un seul PNG | `0` |
 
-Les champs `mode`, `frameWidth`, `frameHeight`, `frameCount` et `fps` fonctionnent aussi ici : une fleur qui se balance peut être un `strip`.
+Les champs `mode`, `frameWidth`, `frameHeight`, `frameCount` et `fps` fonctionnent aussi ici : une fleur qui se balance peut être un `strip`. Avec `"fps": 0`, un décor semé sur la carte garde un seul dessin de la planche, tiré au hasard : de quoi varier une forêt. Posé par le joueur, il prend le premier.
 
 - **`foods`** : `happiness` (points de bonheur ; `6`, moitié plus si c'est la préférée). Chaque créature en accepte `limits.treatsPerDay` par jour du ranch. Chaque nourriture ajoutée apparaît comme un choix de l'outil Nourriture.
 - **`toys`** : `radius` (taille pour les rebonds ; `7`), `bounce` (de 0 = mou à 0.95 = très rebondissant ; `0.68`) et `friction` (freinage au sol ; `0.9`).
@@ -376,6 +372,8 @@ Les champs `mode`, `frameWidth`, `frameHeight`, `frameCount` et `fps` fonctionne
   | `reputation` | Niveau de réputation à atteindre pour l'acheter (1 par défaut) |
   | `grid` | Aligne l'objet sur une grille, en pixels. Pratique pour des barrières jointives |
   | `glow` | Rayon de sa lueur la nuit, en pixels |
+  | `lamps` | Places des lumières, `x` et `y` en pixels depuis le pied. Sans ce champ, une seule, au milieu de l'image |
+  | `windows` | Fenêtres éclairées la nuit : `x`, `y`, `width`, `height`, en pixels depuis le pied |
   | `harvest` | Fait pousser des baies dessus : `item` (l'`id` d'une nourriture, dont l'image est dessinée sur l'arbre), `growSeconds` (durée de la pousse) et `spots` (place de chaque baie, en pixels de votre PNG depuis son coin haut gauche) |
 
   Avec `use`, les créatures se servent de la décoration :
@@ -399,6 +397,17 @@ Les champs `mode`, `frameWidth`, `frameHeight`, `frameCount` et `fps` fonctionne
   ```json
   { "id": "fountain", "name": "Fontaine", "file": "environment/fountain.png", "shadowRadius": 20, "collider": { "width": 40, "height": 14 }, "cost": 30 }
   ```
+
+### Les ombres
+
+La lumière vient d'en haut à gauche. L'ombre d'un décor est un petit PNG, désigné par `shadow` :
+
+- Une seule couleur, `#1d1433`, sur fond transparent. Seule la transparence compte : `112` au bord, `190` dans l'ombre portée, `232` au contact du sol.
+- **Le pied du décor est au centre exact de l'image**, et non en bas : l'ombre s'étend librement vers la droite.
+- Pour une planche (`strip`), autant de cases que le décor.
+- `seasonalShadow` donne une autre ombre à une saison, si la forme change : `{ "winter": "environment/shadows/snowman.png" }`.
+
+Le jeu réunit toutes les ombres avant de les poser : deux ombres qui se croisent ne se foncent pas. Elles pâlissent la nuit et sous les nuages. Sans `shadow`, le décor garde une ombre ronde, de la taille de `shadowRadius`.
 
 ---
 
@@ -424,7 +433,10 @@ La carte se dessine au clavier, une lettre par case :
 | `map.layout`, `map.legend` | Le plan, et la signification de chaque caractère |
 | `map.smoothEdges` | `true` : berges et chemins arrondis. `false` : cases bien carrées |
 | `map.shallows` | Bord de mer : largeur, en cases, où l'on a pied. L'eau devient une mer, avec sa pente douce et ses vagues. Absent, c'est une mare |
-| `map.tiles` | Les trois images de sol |
+| `map.land` | L'allure du terrain, peint par le jeu : `meadow` (pré), `forest` (sous-bois) ou `beach` (sable et dunes) |
+| `map.cliff` | La falaise qui ferme la carte au nord : le **bord du plateau**, point par point (`x`, `y`), de gauche à droite. La paroi descend de 46 pixels sous ce bord, et l'on ne marche ni dessus ni derrière. Sans ce champ, pas de falaise |
+| `map.falls` | Les chutes d'eau de cette falaise : `fromX`, `toX`, et `toY`, où l'eau touche le sol |
+| `map.tiles` | Trois tuiles : l'eau de la carte, puis l'herbe et le chemin des mini-jeux |
 | `walkableZones` | Les zones où les créatures se promènent. L'eau en est retirée automatiquement |
 | `obstacles` | Zones interdites supplémentaires, même invisibles |
 | `fences` | Rangées de clôture. Horizontale : `fromX`, `toX`, `y`, au pas de la largeur de votre image. Verticale : `x`, `fromY`, `toY`, un poteau par case |
@@ -456,6 +468,7 @@ Le joueur les achète dans l'ordre de la liste. Chacun insère une bande de terr
 | `insert` | `direction` (`columns` ou `rows`), `at` (la colonne ou la ligne où insérer) et `count` (combien de cases) |
 | `activeCreatures` | Places gagnées au ranch |
 | `decor`, `ponds` | Objets et mares rondes du nouveau terrain. Les positions se comptent sur la carte **déjà agrandie** |
+| `cliff` | La suite de la falaise au-dessus du nouveau terrain. Sans ce champ, elle s'allonge toute droite |
 
 Le côté de la carte reste limité à 4096 pixels, agrandissements compris.
 
@@ -534,8 +547,8 @@ Chaque élément de `seasons.list` décrit une saison, dans l'ordre où elles se
 | `id`, `name`, `message` | Identifiant (`spring`, `winter`…), nom affiché, et phrase d'annonce |
 | `icon` | Petite image de l'enseigne. Par défaut `ui/season_<id>.png` |
 | `types` | Types de visiteurs deux fois plus fréquents |
-| `tiles` | Images de sol propres à la saison : `ground`, `path`, `water`. Une image absente laisse celle de toute l'année |
-| `repaint` | Même chose pour les sols des biomes : image de toute l'année → image de la saison |
+| `tiles` | Tuiles propres à la saison : `ground`, `path`, `water`. Une image absente laisse celle de toute l'année. Les couleurs des cartes, elles, suivent la saison toutes seules |
+| `repaint` | Même chose pour les tuiles des biomes : image de toute l'année → image de la saison |
 | `tints` | Lumière de la saison, heure par heure, écrite comme dans `dayNight`. Facultatif |
 | `weather` | Part relative de chaque temps ; un temps absent de la liste n'arrive jamais |
 | `drift`, `gust` | Particules (voir plus bas) qui flottent dans l'air en temps normal, puis par grand vent |
@@ -573,11 +586,11 @@ Avec `"fps": 0`, chaque particule garde une seule frame de la planche : pratique
 
 Les zones (`walkableZones`, `obstacles`) s'écrivent `{ "x", "y", "width", "height" }`, avec `"shape": "ellipse"` si vous les voulez rondes.
 
-**Bords de carte :** une mare ou un chemin qui touche le bord du plan se prolonge un peu au-delà, pour ne pas s'arrêter net sur un grand écran.
+**Bords de carte :** le paysage se prolonge en miroir jusqu'au bord de la fenêtre. Falaise, chemins et mer ne s'arrêtent donc jamais net, même sur un très grand écran.
 
 **Recoins :** un endroit d'où les créatures ne pourraient pas ressortir (îlot, fente derrière un bâtiment) est fermé automatiquement.
 
-**Tuiles de sol :** elles se répètent bord à bord, à leur taille réelle. Leur bord droit doit donc prolonger leur bord gauche, et leur bas prolonger leur haut. 32 × 32 et 64 × 64 conviennent bien. Des dalles sur fond transparent sont possibles pour le chemin : l'herbe apparaît entre elles.
+**Tuiles :** elles se répètent bord à bord, à leur taille réelle. Leur bord droit doit donc prolonger leur bord gauche, et leur bas prolonger leur haut. 32 × 32 et 64 × 64 conviennent bien.
 
 ---
 
@@ -604,6 +617,12 @@ npm run assets:force
 ```
 
 Celle-ci **écrase tout**, y compris vos propres dessins et vos sons. Gardez-en une copie avant.
+
+Les décors et leurs ombres sont dessinés dans `scripts/decors/`, tout le reste dans `scripts/generate-placeholders.mjs`. Pour n'en refaire que quelques-uns, par exemple les cocotiers :
+
+```bash
+npm run assets:force -- --only=palm
+```
 
 ---
 

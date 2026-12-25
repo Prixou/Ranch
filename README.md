@@ -132,6 +132,7 @@ La partie s'enregistre toute seule dans le navigateur. Le bouton **Sauvegarde** 
 
 ```
 scripts/generate-placeholders.mjs   dessine les PNG et sons provisoires (fs et zlib uniquement)
+scripts/decors/                     les décors et leurs ombres : un fichier par famille, liste dans index.mjs
 scripts/record-demos.mjs            filme les démos « Comment jouer » des mini-jeux (Playwright et ffmpeg)
 src/
 ├── main.ts        démarrage
@@ -144,7 +145,7 @@ src/
 ├── outing/        promenade dans un biome, ses Pokémon sauvages et le cache-cache
 ├── minigames/     poursuite, baie perchée, jeu de balle, trésor, liane, et leur petite scène
 ├── ai/            machine à états des créatures, un fichier par comportement
-├── render/        dessin : sol, tri en profondeur, ombres, caméra, repères de debug
+├── render/        dessin : terrain peint (land.ts), tri en profondeur, ombres, caméra, repères de debug
 ├── input/         souris, doigt, clavier, et un fichier par outil
 ├── save/          effectif, sauvegarde automatique, export et import
 ├── ui/            barre d'outils, panneau des créatures, inspecteur, photos et album
@@ -154,6 +155,7 @@ src/
 | Pour… | Commencer par |
 | --- | --- |
 | Ajouter ou remplacer une espèce, une baie, un jouet, un décor | `public/assets/data/`, sans toucher au code |
+| Changer les couleurs de l'herbe, des chemins ou des falaises | les palettes de `src/render/land.ts`, une par saison |
 | Ajouter un comportement | un fichier dans `src/ai/behaviours/`, à déclarer dans `src/ai/states.ts` et `src/ai/brain.ts` |
 | Ajouter un biome | un fichier `public/assets/data/biome_<nom>.json`, à déclarer dans `src/data/biomes.ts` ; sa ligne `scenery` habille aussi les mini-jeux |
 | Agrandir un biome | dans son fichier : un niveau de plus dans `levels` (réputation, nombre de Pokémon, annonce), un agrandissement dans `place.expansions` (bande ajoutée, `layout`, décors), et `"level": 2` sur les nouvelles espèces |

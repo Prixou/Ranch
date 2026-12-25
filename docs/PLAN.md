@@ -22,6 +22,16 @@ Le joueur est un humain que l'on ne voit jamais : tout se joue à la main, à la
 
 Prix et bâtiments : `house` dans `ranch_config.json`. Des pensionnaires payants pourront s'ajouter à l'auberge plus tard.
 
+## Le style graphique
+
+Des dessins originaux **dans l'esprit de Stardew Valley**, pour les cartes, les mini-jeux et les photos. Les Pokémon et l'interface gardent leur allure. Pour tout nouveau décor :
+
+- **Vue plongeante** : on voit le dessus, la face et un flanc de chaque objet, jamais une façade à plat.
+- **Lumière en haut à gauche**, contours colorés plutôt que noirs, couleurs franches dont l'ombre tire vers une autre teinte.
+- **Une ombre à sa forme** : elle part du pied, file vers la droite et montre ce qui la porte (barreaux, feuillage, toile), plus sombre au contact du sol.
+- **Quatre saisons** : l'herbe jaunit au pied des objets en automne, la neige se pose sur ce qui voit le ciel.
+- Une **falaise** ferme chaque carte au nord, et le paysage se prolonge jusqu'au bord de la fenêtre.
+
 ## Le début de la partie
 
 Le ranch ouvre **vide** : ni Pokémon, ni arbres, ni visiteurs. Tout se débloque avec la réputation (voir « Les dix niveaux »).
