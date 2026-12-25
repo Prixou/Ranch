@@ -132,7 +132,7 @@ export class HighStriker extends Stand {
   }
 
   private get top(): number {
-    return Math.max(TOP + 34, this.floor - 330);
+    return Math.max(TOP + 48, this.floor - 330);
   }
 
   private markAt(height: number): number {
@@ -153,14 +153,15 @@ export class HighStriker extends Stand {
       const edge = Math.min(floor - 62, 236);
       this.meadow(still, edge, [this.decor('hay_bale', 34, edge + 40), this.decor('planter', width - 30, edge + 34), this.decor('decor_flower', width * 0.24, floor - 16, 1), this.decor('decor_flower', width * 0.9, floor - 22, 3), ...(width > 380 ? [this.decor('lantern', 60, floor + 6), this.decor('stone', width - 70, floor - 4), this.decor('bush', 24, floor + 18)] : [])]);
       still.shadow(tower + 14, floor + 10, 52);
+      this.prop('pad', tower - 22, floor + 14, {}, still);
       const rows = Math.ceil((floor - 12 - top) / 32);
       for (let i = 0; i < rows; i++) this.prop('tower', tower, floor - 12 - i * 32, { cell: Math.min(5, Math.floor((i / rows) * 6)), crop: Math.max(0, 32 - (floor - 12 - top - i * 32)) }, still);
-      this.prop('pad', tower - 22, floor + 14, {}, still);
+      this.prop('belfry', tower, top + 8, {}, still);
     });
     for (const [i, x] of [tower - 32, tower + 32].entries()) this.bulbs(Array.from({ length: Math.floor((floor - top - 20) / 24) }, (_, n) => ({ x, y: top + 10 + n * 24 + i * 0 })));
     this.prop('target', this.pad, floor + 1, { squash: phase === 'rise' && age < 0.12 ? 0.3 : 0 });
     this.prop('puck', tower, this.markAt(this.mark) + 8);
-    this.prop('bell', tower, top + 6, { angle: this.rung > 0 ? Math.sin(this.rung * 26) * this.rung * 0.28 : 0, pivot: 1 });
+    this.prop('bell', tower, top + 4, { angle: this.rung > 0 ? Math.sin(this.rung * 26) * this.rung * 0.28 : 0, pivot: 1 });
     this.drawFriend();
     this.drawGauge();
     const side = tower + 62 < width - 14 ? Math.min(width - 24, tower + 78) : width - 20;
@@ -199,6 +200,8 @@ export class HighStriker extends Stand {
       if (level > from) stage.fill(color, { x, y: y + size - Math.min(level, to), width: 18, height: Math.min(level, to) - from });
     });
     stage.fill('rgb(255 255 255 / 30%)', { x: x + 2, y: y + size - level, width: 4, height: level });
+    stage.fill('rgb(42 21 32 / 26%)', { x: x + 13, y: y + size - level, width: 5, height: level });
+    for (let i = 1; i < 5; i++) stage.fill('rgb(42 21 32 / 45%)', { x, y: Math.round(y + (size * i) / 5), width: 18, height: 1 });
     const isTop = gauge > 0.93;
     stage.fill(isTop ? '#fffdf5' : '#ffe873', { x: x - 5, y: y + size * 0.05, width: 28, height: 2 });
     stage.text('★', x + 9, y - 13, { size: isTop ? 24 : 18, color: '#ffe873' });

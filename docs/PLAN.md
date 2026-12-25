@@ -254,7 +254,7 @@ Médailles : 1, 3 et 5 trésors. Réglé avec un joueur simulé : au hasard rien
 | 2 | Machine à pinces, machine à pièces, autos tamponneuses |
 | 3 | Cloche de force, flipper |
 
-Le stand de chaque jeu dépend d'une ligne de `biome_fair.json` (`attractions`, `level`). **Médailles volontairement généreuses** : un premier essai doit pouvoir donner le bronze, une bonne partie l'argent, et l'or rester accessible sans être parfait. Le tir aux ballons se joue aux fléchettes. Lots, tickets et Charme Chroma : à décider plus tard. **À revoir : la machine à pinces**, pas assez amusante. Non retenus : feu d'artifice, marchand de glaces, grand gâteau, piste de danse, funambule, attrape-pompon.
+Le stand de chaque jeu dépend d'une ligne de `biome_fair.json` (`attractions`, `level`). **Médailles volontairement généreuses** : un premier essai doit pouvoir donner le bronze, une bonne partie l'argent, et l'or rester accessible sans être parfait. Le tir aux ballons se joue aux fléchettes. Le Tape-Taupiqueur est un vrai stand de bois à neuf trous, avec son auvent. Au chamboule-tout, les piles sont tirées au sort (27 formes, trois difficultés), avec boîtes dorées et Voltorbe placés au hasard ; une forme ne revient qu'une fois toutes celles de sa difficulté vues. Lots, tickets et Charme Chroma : à décider plus tard. **À revoir : la machine à pinces**, pas assez amusante. Non retenus : feu d'artifice, marchand de glaces, grand gâteau, piste de danse, funambule, attrape-pompon.
 
 **Pokéathlon** : haies et course de relais (Absol's Hurdle Bounce, Bulbasaur's Daring Dash).
 

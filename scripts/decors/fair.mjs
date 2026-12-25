@@ -51,7 +51,7 @@ export function awning(image, cx, top, half, depth, tint, { stripes = 9, drop = 
 }
 
 /** Médaillon doré, cerclé d'ampoules, avec le dessin du stand en son milieu. */
-function medallion(image, cx, cy, tint, draw, r = 14) {
+export function medallion(image, cx, cy, tint, draw, r = 14) {
   layer(image, (one) => one.ellipse(cx, cy, r, r, (x, y, u, v) => tone(gold, 2.9 - (u * 0.6 + v * 0.8) * 1.5)));
   image.ellipse(cx, cy, r - 3, r - 3, (x, y, u, v) => (Math.hypot(u, v) > 0.86 ? tint[0] : tone(tint, 2.6 + u * 0.5 + v * 0.8)));
   bulbs(
@@ -64,7 +64,7 @@ function medallion(image, cx, cy, tint, draw, r = 14) {
 }
 
 /** Les dessins des médaillons, centrés sur (cx, cy). */
-const SIGNS = {
+export const SIGNS = {
   mole: (one, cx, cy) => {
     one.fill(cx - 6, cy - 6, cx + 6, cy + 6, (x, y) => Math.hypot((x - cx) / 5.5, (Math.min(y, cy) - cy) / 6.4) < 1 && y < cy + 5, (x, y, u) => tone(ramp('#5a2c1d #8a4a28 #b56a35 #d68f4f'), 2.4 - u));
     pixels(one, cx - 3, cy - 2, ['k....k', 'k.pp.k', '..pp..'], { k: '#2a1520', p: '#f58f9c' });

@@ -111,7 +111,7 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
     question: 'Qui lancera avec vous ?',
     qualities: ['power', 'technique'],
     wish: 'jouer au chamboule-tout',
-    medals: [12, 26, 42],
+    medals: [8, 24, 40],
     cast: [HOSTS.cans, 'pokemon_0100'],
   }),
   balloons: stand({

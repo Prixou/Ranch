@@ -20,17 +20,44 @@ const CAN = { width: 24, height: 25 };
 const [GOLDEN, TRAP] = [4, 6];
 const SPARKS = ['#f1f3f6', '#cdd2da', '#ffe873'];
 
-/** Piles, de haut en bas : « . » vide, « c » une boîte, « d » dorée, « v » un Voltorbe. */
-const PILES = [
-  ['.c.', 'ccc'],
-  ['..d..', '.c.c.', 'c.c.c'],
-  ['.d.', 'ccc', 'cvc'],
-  ['cc..cc', 'cc..cc'],
-  ['..d..', '.c.c.', 'cvc.c'],
-  ['.c...c.', 'ccc.ccc'],
-  ['d.d', 'ccc', 'cvc', 'ccc'],
-  ['...d...', '..c.c..', '.c.v.c.', 'c.c.c.c'],
+/** Formes de piles, de haut en bas, de la plus simple à la plus haute ; un caractère vaut une demi-boîte. */
+const SHAPES = [
+  [
+    ['.c.', 'c.c'],
+    ['c.c', 'c.c'],
+    ['..c..', 'c.c.c'],
+    ['c...c', 'c...c'],
+    ['c', 'c', 'c'],
+    ['c.....c', 'c..c..c'],
+    ['.c.c.', 'c.c.c'],
+  ],
+  [
+    ['..c..', '.c.c.', 'c.c.c'],
+    ['..c..', 'c.c.c', 'c.c.c'],
+    ['c.c...c.c', 'c.c...c.c'],
+    ['.c...c.', 'c.c.c.c'],
+    ['c...c', 'c...c', 'c.c.c'],
+    ['...c...', 'c.c.c.c'],
+    ['.c.....c.', 'c.c...c.c'],
+    ['c.c', 'c.c', 'c.c'],
+    ['c...c...c', 'c...c...c'],
+    ['.c.c.c.', 'c.c.c.c'],
+  ],
+  [
+    ['...c...', '..c.c..', '.c.c.c.', 'c.c.c.c'],
+    ['.c...c.', 'c.c.c.c', 'c.c.c.c'],
+    ['..c.....c..', '.c.c...c.c.', 'c.c.c.c.c.c'],
+    ['c.c', 'c.c', 'c.c', 'c.c'],
+    ['..c..', '.c.c.', 'c.c.c', 'c.c.c'],
+    ['c.......c', 'c...c...c', 'c.c.c.c.c'],
+    ['c.c.....c.c', 'c.c.....c.c', 'c.c..c..c.c'],
+    ['...c...', 'c..c..c', 'c..c..c', 'c..c..c'],
+    ['.c.....c.', 'c.c...c.c', 'c.c...c.c'],
+    ['c...c...c', 'c...c...c', 'c...c...c'],
+  ],
 ] as const;
+/** Ce qui reste à tirer de chaque lot : une forme ne revient qu'une fois toutes les autres vues, même d'une partie à l'autre. */
+const decks: (readonly string[])[][] = SHAPES.map(() => []);
 
 interface Can extends Point {
   kind: number;
@@ -51,6 +78,8 @@ interface Can extends Point {
 export class CanKnock extends Stand {
   private balls = BALLS;
   private shelf = 0;
+  /** Combien de boîtes comptait la pile. */
+  private pile = 0;
   private cans: Can[] = [];
   /** Doigt posé, et là où il tire. */
   private grip: { from: Point; to: Point } | null = null;
@@ -75,15 +104,25 @@ export class CanKnock extends Stand {
 
   // ── Piles ──────────────────────────────────────────────────────────────────
 
+  /** Une pile au hasard, de plus en plus haute ; dorées et Voltorbe n'y sont jamais à la même place. */
   private stack(): void {
-    const plan = this.shelf < PILES.length ? PILES[this.shelf]! : pick(PILES.slice(3))!;
-    const isStaggered = plan.some((line) => line.length > 1 && /\w\.\w/.test(line)) && plan.length > 1 && !plan.some((line) => /\w\w/.test(line) && !line.includes('.v') && !line.includes('v'));
-    this.cans = plan.flatMap((line, i) => [...line].flatMap((mark, column) => (mark === '.' ? [] : [this.can(mark, isStaggered ? column : column * 2, plan.length - 1 - i, isStaggered ? plan[0].length - 1 : (plan[0].length - 1) * 2)])));
+    const { shelf } = this;
+    const level = shelf < 2 ? 0 : shelf < 5 ? 1 : 2;
+    const deck = decks[level]!;
+    if (deck.length === 0) deck.push(...SHAPES[level]!);
+    const [shape] = deck.splice(Math.floor(Math.random() * deck.length), 1);
+    const middle = (shape![0]!.length - 1) / 2;
+    this.cans = shape!.flatMap((line, i) => [...line].flatMap((mark, at) => (mark === '.' ? [] : [this.can(at - middle, shape!.length - 1 - i)])));
+    this.pile = this.cans.length;
+    const high = this.cans.filter(({ row }) => row > 0);
+    if (shelf > 0 && Math.random() < 0.75) pick(high)!.kind = GOLDEN;
+    if (shelf > 4 && Math.random() < 0.6) pick(high)!.kind = GOLDEN;
+    // Le premier Voltorbe attend toujours sur la troisième étagère.
+    if (shelf === 2 || (shelf > 2 && Math.random() < 0.6)) pick(this.cans.filter(({ row, kind }) => row < 2 && kind !== GOLDEN))!.kind = TRAP;
   }
 
-  private can(mark: string, column: number, row: number, span: number): Can {
-    const kind = mark === 'd' ? GOLDEN : mark === 'v' ? TRAP : Math.floor(Math.random() * 4);
-    return { kind, column: column - span / 2, row, x: 0, y: 0, vx: 0, vy: 0, angle: 0, spin: 0, isFalling: false, wait: 0, landed: 0 };
+  private can(column: number, row: number): Can {
+    return { kind: Math.floor(Math.random() * 4), column, row, x: 0, y: 0, vx: 0, vy: 0, angle: 0, spin: 0, isFalling: false, wait: 0, landed: 0 };
   }
 
   /** Hauteur de l'étagère. */
@@ -242,7 +281,7 @@ export class CanKnock extends Stand {
       return;
     }
     const at = { x: this.stage.width / 2, y: this.ledge - 40 };
-    const isStrike = felled > 0 && this.isWhole(felled);
+    const isStrike = felled >= this.pile;
     this.win(CLEARED, at, isStrike ? 'Strike !' : 'Tout est tombé !');
     if (isStrike) {
       this.strikes++;
@@ -251,11 +290,6 @@ export class CanKnock extends Stand {
     }
     this.play('evolve', 1.3, 0.6);
     this.fresh = 0.7;
-  }
-
-  /** Toute la pile est tombée de ce seul jet. */
-  private isWhole(felled: number): boolean {
-    return this.shelf < PILES.length && felled >= PILES[this.shelf]!.join('').replace(/\./g, '').length;
   }
 
   // ── Dessin ─────────────────────────────────────────────────────────────────
@@ -311,7 +345,8 @@ export class CanKnock extends Stand {
     const { x, y } = can.isFalling && can.wait <= 0 ? can : this.standing(can);
     if (can.kind === TRAP) {
       const species = this.species('pokemon_0100');
-      if (species) stage.creature({ species, variant: false, x, y: y + 1, time: this.time + can.column, scale: 1, alpha: Math.min(1, (LYING - can.landed) * 5) });
+      this.prop('crate', x, y + 3, { angle: can.angle, pivot: 0.5, alpha: Math.min(1, (LYING - can.landed) * 5) });
+      if (species && !can.isFalling) stage.creature({ species, variant: false, x, y: y - 2, time: this.time + can.column, scale: 1 });
       return;
     }
     this.prop('can', x, y + 3, { cell: can.kind, angle: can.angle, pivot: 0.5, alpha: Math.min(1, (LYING - can.landed) * 5) });
@@ -323,8 +358,13 @@ export class CanKnock extends Stand {
     const at = { x: rest.x - pull.x * 0.7, y: rest.y + pull.y * 0.5 };
     this.prop('sling', rest.x, rest.y + 54);
     if (this.balls === 0 || this.shot) return;
-    for (const dx of [-26, 26]) for (let i = 0; i <= 12; i++) stage.speck('#b8405e', lerp(rest.x + dx, at.x, i / 12), lerp(rest.y, at.y + 2, i / 12), 4);
+    // Deux lanières qui s'affinent en se tendant, puis la poche et la balle.
+    const girth = pull.y > 40 ? 3 : 4;
+    for (const [color, extra] of [['#4a1a30', 2], ['#d9545c', 0]] as const)
+      for (const dx of [-26, 26])
+        for (let i = 0; i <= 24; i++) stage.speck(color, lerp(rest.x + dx, at.x + Math.sign(dx) * 9, i / 24), lerp(rest.y + 7, at.y + 5, i / 24), girth + extra);
     this.prop('softball', at.x, at.y + 12);
+    this.prop('pouch', at.x, at.y + 17);
   }
 
   private drawAim(): void {
