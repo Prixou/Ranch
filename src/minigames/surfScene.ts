@@ -42,7 +42,7 @@ export class SurfScene {
   crestAt(x: number, distance: number, swell: number): number {
     const along = x + distance;
     const roll = Math.sin(along / 74) * 5 + Math.sin(along / 31) * 2;
-    return Math.round(this.stage.height * lerp(0.46, 0.4, swell) + roll);
+    return this.stage.height * lerp(0.46, 0.4, swell) + roll;
   }
 
   /** Les motifs de l'eau, repeints seulement quand la fenêtre change de taille. */
@@ -65,7 +65,7 @@ export class SurfScene {
 
   /** Répète un motif sur toute la largeur, décalé de `left` pixels ; `from` et `tall` n'en prennent que quelques lignes. */
   private scroll(image: HTMLCanvasElement, left: number, y: number, from = 0, tall = image.height): void {
-    for (let x = -Math.floor(((left % TILE) + TILE) % TILE); x < this.stage.width; x += TILE) this.stage.slice(image, { x: 0, y: from, width: TILE, height: tall }, x, y);
+    for (let x = -(((left % TILE) + TILE) % TILE); x < this.stage.width; x += TILE) this.stage.slice(image, { x: 0, y: from, width: TILE, height: tall }, x, y);
   }
 
   /** Le ciel, l'île dont on approche (`progress`, de 0 à 1), et la mer. */
@@ -109,14 +109,17 @@ export class SurfScene {
     const { faces, front } = this.water;
     const image = faces[Math.floor(time * FLOW) % FRAMES]!;
     const shift = Math.floor(distance);
+    // Entre deux pixels du jeu, la vague glisse au pixel d'écran.
+    const slip = distance - shift;
+    const crestOf = (x: number): number => Math.round(this.crestAt(x, shift, swell));
     const { width } = stage;
     // Des colonnes de même hauteur se posent d'un bloc.
-    for (let x = 0; x < width; ) {
-      const crest = this.crestAt(x, shift, swell);
+    for (let x = 0; x < width + 1; ) {
+      const crest = crestOf(x);
       const from = (((x + shift) % TILE) + TILE) % TILE;
       let end = x + 1;
-      while (end < width && end - x < TILE - from && this.crestAt(end, shift, swell) === crest) end++;
-      stage.slice(image, { x: from, y: 0, width: end - x, height: image.height }, x, crest - HEADROOM);
+      while (end < width + 1 && end - x < TILE - from && crestOf(end) === crest) end++;
+      stage.slice(image, { x: from, y: 0, width: end - x, height: image.height }, x - slip, crest - HEADROOM);
       x = end;
     }
     // Embruns arrachés à la crête par le vent.

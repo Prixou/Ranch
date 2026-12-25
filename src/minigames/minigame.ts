@@ -110,9 +110,9 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
   },
   surf: {
     title: 'Surf',
-    goal: 'Menez-le sur sa vague jusqu’à la plage, en ramassant des étoiles.',
-    rules: ['Tenez le doigt ou le bouton (ou Espace) : il monte la vague. Lâchez : il redescend.', 'Prenez de l’élan depuis le creux jusqu’à la crête pour sauter. En l’air, tenez pour une vrille, puis lâchez pour se rétablir : 3 points par tour.', 'Évitez ou sautez les rochers, et gare aux bulles : un Magicarpe va bondir ! À la troisième chute, c’est fini.'],
-    tiers: ['Une vague tranquille, un obstacle à la fois.', 'La vague accélère, les Magicarpes sautent plus tôt et les rochers vont par deux.', 'Une vague lancée à toute allure, des obstacles dès le départ, et deux essais au lieu de trois.'],
+    goal: 'Menez-le sur sa vague jusqu’à la plage, en ramassant des étoiles : 12 points pour le bronze, 35 pour l’argent, 65 pour l’or.',
+    rules: ['Tenez le doigt ou le bouton (ou Espace) : il monte la vague. Lâchez : il redescend.', 'Prenez de l’élan depuis le creux jusqu’à la crête pour sauter. En l’air, tenez pour une vrille, puis lâchez pour se rétablir : 3 points par tour.', 'Évitez ou sautez les rochers, et gare aux bulles : un Magicarpe va bondir ! Une chute fait perdre du temps.'],
+    tiers: ['Une vague tranquille, un obstacle à la fois.', 'La vague accélère, les Magicarpes sautent plus tôt et les rochers vont par deux.', 'Une vague lancée à toute allure, des obstacles dès le départ, et chaque chute coûte 5 secondes au lieu de 3.'],
     friend: null,
     cast: ['pokemon_0129'],
   },

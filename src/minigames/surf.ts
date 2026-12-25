@@ -5,17 +5,16 @@ import { decorOf, drawSignal, READY_TIME, tierOf, type Minigame, type MinigameSe
 import { FACING } from './stage';
 import { SurfScene, type Ripple } from './surfScene';
 
-/** Durée du trajet jusqu'à la plage, en secondes, et chutes permises : la suivante met fin à la partie. */
+/** Durée du trajet jusqu'à la plage, en secondes. */
 const RIDE_TIME = 45;
-const LIVES = 3;
-/** Par palier : essais, allure, premier tiers où sautent les Magicarpes, premier tiers et part des rochers par deux. */
+/** Par palier : secondes perdues à chaque chute, allure, premier tiers où sautent les Magicarpes, premier tiers et part des rochers par deux. */
 const TIERS = [
-  { lives: LIVES, haste: 1, leapers: 1, pairs: 2, pairShare: 0.35 },
-  { lives: LIVES, haste: 1.18, leapers: 0, pairs: 1, pairShare: 0.45 },
-  { lives: 2, haste: 1.36, leapers: 0, pairs: 0, pairShare: 0.6 },
+  { penalty: 3, haste: 1, leapers: 1, pairs: 2, pairShare: 0.35 },
+  { penalty: 4, haste: 1.18, leapers: 0, pairs: 1, pairShare: 0.45 },
+  { penalty: 5, haste: 1.36, leapers: 0, pairs: 0, pairShare: 0.6 },
 ] as const;
-/** Points pour l'argent et l'or ; arriver suffit pour le bronze. */
-const MEDAL_AT: readonly [Medal, number][] = [['gold', 65], ['silver', 35], ['bronze', 0]];
+/** Points pour chaque médaille. */
+const MEDAL_AT: readonly [Medal, number][] = [['gold', 65], ['silver', 35], ['bronze', 12]];
 /** Allure des vagues au départ et à l'arrivée, en pixels par seconde. */
 const SPEED = [118, 178] as const;
 /** Tenir fait monter, lâcher laisse descendre (pixels par seconde²) ; l'eau freine. */
@@ -77,12 +76,13 @@ export class SurfRide implements Minigame {
   private ride = 0;
   private distance = 0;
   private readonly tier: (typeof TIERS)[number];
-  private lives: number;
   private points = 0;
   private turns = 0;
   private isHeld = false;
   private y: number;
   private vy = 0;
+  /** Hauteur de la crête à l'instant d'avant. */
+  private crest = 0;
   private angle = 0;
   /** Angle total de la vrille en cours. */
   private spun = 0;
@@ -101,7 +101,6 @@ export class SurfRide implements Minigame {
 
   constructor(private readonly setup: MinigameSetup) {
     this.tier = TIERS[tierOf(setup.difficulty)];
-    this.lives = this.tier.lives;
     this.scene = new SurfScene(setup.stage, setup.content);
     this.size = setup.stage.sizeOf(setup.wild.species, setup.wild.record.variant);
     this.leaper = setup.content.species.get(LEAPER);
@@ -109,14 +108,14 @@ export class SurfRide implements Minigame {
   }
 
   get hint(): string {
-    if (this.phase === 'over') return this.lives > 0 ? 'Terre !' : 'Terminé !';
-    if (this.phase === 'fallen') return this.lives > 0 ? `Plouf ! Encore ${plural(this.lives, 'essai')}` : 'Plouf !';
+    if (this.phase === 'over') return 'Terre !';
+    if (this.phase === 'fallen') return `Plouf ! ${this.tier.penalty} secondes de perdues`;
     if (this.phase === 'flying') return 'Tenez pour vriller, lâchez pour se rétablir';
     return this.ride < 9 ? 'Tenez pour monter, lâchez pour descendre' : 'Prenez de l’élan du creux jusqu’à la crête';
   }
 
   get score(): string {
-    return `${plural(this.points, 'point')}\n${this.phase === 'over' ? 'Arrivé' : `Plage dans ${Math.max(0, Math.ceil(RIDE_TIME - this.ride))} s`}`;
+    return `${plural(this.points, 'point')}\n${this.phase === 'over' ? 'Arrivé' : `Reste ${Math.max(0, Math.ceil(RIDE_TIME - this.ride))} s`}`;
   }
 
   // ── La vague ───────────────────────────────────────────────────────────────
@@ -185,8 +184,8 @@ export class SurfRide implements Minigame {
       if (this.phaseTime > PARTY_TIME) this.finish();
       return;
     }
-    this.ride += dt;
-    // Une chute ralentit la vague, sans arrêter le temps.
+    // Une chute ralentit la vague, et le temps file.
+    this.ride += dt * (this.phase === 'fallen' ? this.tier.penalty / FALL_TIME : 1);
     this.distance += this.speed * dt * (this.phase === 'fallen' ? 0.4 : 1);
     this.changeLeg();
     this.populate();
@@ -198,6 +197,10 @@ export class SurfRide implements Minigame {
   }
 
   private climb(dt: number): void {
+    // La houle le porte : près de la crête il monte et descend avec elle, dans le creux presque pas.
+    const crestNow = this.crestAt(this.x);
+    this.y += (crestNow - this.crest) * clamp((this.scene.trough - this.y) / (this.scene.trough - crestNow), 0, 1);
+    this.crest = crestNow;
     this.vy += (this.isHeld ? -CLIMB : DIVE) * dt;
     this.vy *= Math.exp(-DRAG * dt);
     this.y += this.vy * dt;
@@ -258,16 +261,14 @@ export class SurfRide implements Minigame {
   }
 
   private fall(text: string): void {
-    this.lives--;
     this.enter('fallen');
     this.vy = 0;
-    this.say(text, '#ffd0c4', 26, { x: this.x + 14, y: this.y - 34 });
+    this.say(`${text} −${this.tier.penalty} s`, '#ffd0c4', 26, { x: this.x + 14, y: this.y - 34 });
     this.burst(FOAM, { x: this.x, y: this.y }, 26, 150);
     this.setup.play('pet', 0.6, 0.6);
   }
 
   private getUp(): void {
-    if (this.lives <= 0) return this.enter('over');
     Object.assign(this, { y: this.faceY(0.6), vy: 0, angle: 0, safe: SAFE_TIME });
     this.enter('riding');
   }
@@ -280,6 +281,7 @@ export class SurfRide implements Minigame {
 
   private enter(phase: Phase): void {
     this.phase = phase;
+    this.crest = this.crestAt(this.x);
     this.phaseTime = 0;
   }
 
@@ -410,12 +412,9 @@ export class SurfRide implements Minigame {
   private finish(): void {
     const { name } = this.setup.wild.species;
     const score = `${plural(this.points, 'point')}${this.turns > 0 ? ` et ${plural(this.turns, 'vrille')}` : ''}`;
-    if (this.lives <= 0) {
-      this.outcome = { medal: null, summary: `${name} a bu la tasse à ${plural(Math.max(1, Math.ceil(RIDE_TIME - this.ride)), 'seconde')} de la plage.` };
-      return;
-    }
-    const [medal] = MEDAL_AT.find(([, needed]) => this.points >= needed)!;
-    const next = medal === 'gold' ? '' : ` Il en faut ${medal === 'bronze' ? `${MEDAL_AT[1]![1]} pour l’argent` : `${MEDAL_AT[0]![1]} pour l’or`}.`;
+    const medal = MEDAL_AT.find(([, needed]) => this.points >= needed)?.[0] ?? null;
+    const goal = [...MEDAL_AT].reverse().find(([, needed]) => this.points < needed);
+    const next = goal ? ` Il en faut ${goal[1]} pour ${{ bronze: 'le bronze', silver: 'l’argent', gold: 'l’or' }[goal[0]]}.` : '';
     this.outcome = { medal, summary: `${name} arrive à la plage avec ${score}.${next}` };
   }
 
@@ -430,16 +429,15 @@ export class SurfRide implements Minigame {
       return { x, y: this.faceY(level, x) };
     });
     this.drawThings();
-    if (this.phase !== 'fallen' && !(this.phase === 'over' && this.lives <= 0)) this.drawRider();
+    if (this.phase !== 'fallen') this.drawRider();
     else this.drawSwimmer();
     this.scene.drawFoam(this.distance, this.swell, this.time);
     for (const { color, x, y, age, life } of this.specks) stage.speck(color, x, y, age > life * 0.6 ? 2 : 3);
     for (const { text, color, size, x, y, age } of this.shouts) stage.text(text, x, y - 10 - age * 22, { size: size + Math.max(0, 0.12 - age) * 60, color, alpha: 1 - (age / 0.9) ** 3 });
-    this.drawLives();
     drawSignal(stage, this.time, stage.height * 0.52);
     const name = LEGS[this.leg]!.name;
     if (this.banner < 2 && name) stage.text(name, stage.width / 2, stage.height * 0.9, { size: 28, color: '#ffe873', alpha: Math.min(1, this.banner * 5, (2 - this.banner) * 3) });
-    if (this.phase === 'over') stage.text(this.lives > 0 ? 'Arrivé !' : 'Terminé !', stage.width / 2, stage.height * 0.52, { size: 42, color: '#ffe873' });
+    if (this.phase === 'over') stage.text('Arrivé !', stage.width / 2, stage.height * 0.52, { size: 42, color: '#ffe873' });
   }
 
   private drawThings(): void {
@@ -502,13 +500,6 @@ export class SurfRide implements Minigame {
     const waterline = Math.round(y + bob);
     stage.creature({ species: wild.species, variant: wild.record.variant, x: x - 8, y: y + this.size.height * (1.1 - rise * 0.7), state: 'idle', facing: FACING.right, time: this.time, clip: { x: 0, y: 0, width: stage.width, height: waterline } });
     stage.fill('#ffffff', { x: Math.round(x - 8 - this.size.width / 2), y: waterline - 1, width: Math.round(this.size.width), height: 2 });
-  }
-
-  /** Une planche par essai restant. */
-  private drawLives(): void {
-    const { stage, content } = this.setup;
-    const board = decorOf(content, 'surf_board');
-    for (let i = 0; i < this.tier.lives; i++) stage.item(board, 26 + i * 34, stage.height - 12, { scale: 0.5, alpha: i < this.lives ? 1 : 0.3 });
   }
 }
 

@@ -147,7 +147,11 @@ export class Game {
     this.renderer.camera.update(dt);
   }
 
+  /** Un mini-jeu occupe tout l'écran : inutile de dessiner le monde caché derrière. */
+  isCovered = false;
+
   render(): void {
+    if (this.isCovered) return;
     if (this.outing) this.outing.render();
     else this.renderer.draw(this.view);
   }

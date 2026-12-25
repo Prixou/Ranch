@@ -206,25 +206,33 @@ export class Stage {
   /** Ombres portées d'un ensemble de décors, à poser après le sol et avant eux. Deux ombres qui se couvrent ne s'additionnent pas. */
   cast(props: readonly Prop[]): void {
     const { canvas, context, shade, sprites, ink, zoom } = this;
+    const shapes = props.flatMap(({ def, mask, x, y, cell = 0, scale = 1 }) => {
+      const image = mask ?? (def && sprites.shadow(def));
+      if (!image) return [];
+      const shape = ink.mask(image.bitmap);
+      const width = shape.width / (def ? sprites.item(def).frameCount : 1);
+      const size = (def?.scale ?? 1) * scale;
+      return [{ shape, from: width * cell, width, left: this.snap(x - (width * size) / 2), top: this.snap(y - (shape.height * size) / 2), wide: width * size, tall: shape.height * size }];
+    });
+    // Seule la zone où tombent les ombres est travaillée, en pixels d'écran.
+    const edge = (value: number, limit: number): number => Math.min(limit, Math.max(0, value));
+    const x0 = edge(Math.floor(Math.min(...shapes.map(({ left }) => left)) * zoom), canvas.width);
+    const y0 = edge(Math.floor(Math.min(...shapes.map(({ top }) => top)) * zoom), canvas.height);
+    const wide = edge(Math.ceil(Math.max(...shapes.map((one) => one.left + one.wide)) * zoom), canvas.width) - x0;
+    const tall = edge(Math.ceil(Math.max(...shapes.map((one) => one.top + one.tall)) * zoom), canvas.height) - y0;
+    if (shapes.length === 0 || wide <= 0 || tall <= 0) return;
     if (shade.canvas.width !== canvas.width) shade.canvas.width = canvas.width;
     if (shade.canvas.height !== canvas.height) shade.canvas.height = canvas.height;
     shade.setTransform(1, 0, 0, 1, 0, 0);
     shade.globalCompositeOperation = 'source-over';
     shade.fillStyle = '#fff';
-    shade.fillRect(0, 0, canvas.width, canvas.height);
+    shade.fillRect(x0, y0, wide, tall);
     shade.globalCompositeOperation = 'darken';
     shade.setTransform(zoom, 0, 0, zoom, 0, 0);
     shade.imageSmoothingEnabled = false;
-    for (const { def, mask, x, y, cell = 0, scale = 1 } of props) {
-      const image = mask ?? (def && sprites.shadow(def));
-      if (!image) continue;
-      const shape = ink.mask(image.bitmap);
-      const width = shape.width / (def ? sprites.item(def).frameCount : 1);
-      const size = (def?.scale ?? 1) * scale;
-      shade.drawImage(shape, width * cell, 0, width, shape.height, this.snap(x - (width * size) / 2), this.snap(y - (shape.height * size) / 2), width * size, shape.height * size);
-    }
+    for (const one of shapes) shade.drawImage(one.shape, one.from, 0, one.width, one.shape.height, one.left, one.top, one.wide, one.tall);
     context.globalCompositeOperation = 'multiply';
-    context.drawImage(shade.canvas, 0, 0, this.width, this.height);
+    context.drawImage(shade.canvas, x0, y0, wide, tall, x0 / zoom, y0 / zoom, wide / zoom, tall / zoom);
     context.globalCompositeOperation = 'source-over';
   }
 
@@ -294,7 +302,7 @@ export class Stage {
 
   /** Morceau d'image posé par son coin haut gauche, sans mise à l'échelle. */
   slice(image: HTMLCanvasElement, source: Rect, x: number, y: number): void {
-    this.context.drawImage(image, source.x, source.y, source.width, source.height, x, y, source.width, source.height);
+    this.context.drawImage(image, source.x, source.y, source.width, source.height, this.snap(x), this.snap(y), source.width, source.height);
   }
 
   /** Petit carré de couleur : feuille, éclat, poussière. */

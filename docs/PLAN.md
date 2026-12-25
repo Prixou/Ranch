@@ -173,7 +173,7 @@ Annexes : Joueur → Balle, Joyeux → Danse, Malin → Mémoire, Craintif → 1
 
 Les deux lieux ouverts n'ont plus que la balle en commun. En attendant leur annexe, les malins, les joyeux et les craintifs suivent la colonne de leur lieu.
 
-**Surf** : 45 secondes sur la vague. Tenir fait monter, lâcher fait descendre ; avec de l'élan, on décolle de la crête, et tenir en l'air fait vriller (3 points par tour, il faut se rétablir avant de retomber). Étoiles à ramasser, récifs à éviter ou à sauter, Magicarpes bondissants au deuxième tiers, vague plus haute au dernier. Trois chutes et c'est fini. Médailles : arriver, 35 et 65 points. Réglages : `src/minigames/surf.ts`.
+**Surf** : 45 secondes sur la vague. Tenir fait monter, lâcher fait descendre ; avec de l'élan, on décolle de la crête, et tenir en l'air fait vriller (3 points par tour, il faut se rétablir avant de retomber). Étoiles à ramasser, récifs à éviter ou à sauter, Magicarpes bondissants au deuxième tiers, vague plus haute au dernier. Une chute coûte 3, 4 ou 5 secondes selon le palier, jamais la partie. Médailles : 12, 35 et 65 points. Réglages : `src/minigames/surf.ts`.
 
 **Décor du surf** : la scène se voit de face. Ciel qui dore à mesure du trajet, île qui monte sur l'horizon (c'est la plage où l'on arrive), Goélise, mer en perspective, puis la vague : des filets d'eau animés du creux à la lèvre, un tube et sa mousse derrière, un sillage. L'eau est peinte par `src/minigames/waveArt.ts`, la planche, les nuages et l'île par `scripts/decors/surf.mjs`.
 
@@ -218,7 +218,7 @@ L'**étoile** marque le milieu du bon moment ; elle n'apparaît que si le passag
 
 L'attraction se rejoue sans limite, ne donne ni pièces ni réputation, mais du **bonheur** : 3, puis 6, 9 et 12 selon la médaille. Réglages : `src/minigames/vine.ts`, `vineCourse.ts` (lianes et lieux), `JOY` dans `src/game.ts`.
 
-**Trois paliers de difficulté** (`tierOf`) : facile (Pokémon courant), moyen (peu commun ou rare), difficile (légendaire, ou après plusieurs victoires avec le même). Chaque palier change le jeu lui-même, pas seulement ses chiffres, et l'écran d'avant-partie dit en une phrase ce qui change (`tiers` dans `minigame.ts`) : trésors entre plus de rochers et fanions balayés presque partout, vent sur les baies, feintes à la balle, obstacles roulants à la poursuite, deux essais au surf, touches très brèves à la pêche.
+**Trois paliers de difficulté** (`tierOf`) : facile (Pokémon courant), moyen (peu commun ou rare), difficile (légendaire, ou après plusieurs victoires avec le même). Chaque palier change le jeu lui-même, pas seulement ses chiffres, et l'écran d'avant-partie dit en une phrase ce qui change (`tiers` dans `minigame.ts`) : trésors entre plus de rochers et fanions balayés presque partout, vent sur les baies, feintes à la balle, obstacles roulants à la poursuite, chutes plus coûteuses au surf, touches très brèves à la pêche.
 
 **Trésor** : six trésors à déterrer en 17, 14 ou 12 coups de pelle selon le palier, sans chronomètre. Chaque trou plante un **fanion** : froid, tiède (moins de 132 pixels), « tu chauffes » (82), « tu brûles » (43). Le sauvage vient flairer le trou et fait quelques pas vers le trésor ; ses **traces** se trompent d'autant moins que l'on est près. Trouvé en deux coups, un trésor en rend un.
 
