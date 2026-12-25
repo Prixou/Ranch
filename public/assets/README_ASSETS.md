@@ -479,6 +479,7 @@ Le côté de la carte reste limité à 4096 pixels, agrandissements compris.
 | `id`, `name` | Identifiant et nom affiché |
 | `levels` | Les niveaux du lieu, du premier au dernier : `reputation` (niveau de réputation qui l'ouvre), `population` (Pokémon présents : `min` et `max` en arrivant, `limit` au plus) et `news` (l'annonce) |
 | `species` | Ses habitants : `id`, `rarity` (`common`, `uncommon`, `rare`, `legendary`), `nightOnly` (`true` : la nuit seulement) et `level` (niveau du lieu où il arrive) |
+| `games`, `extras` | Les mini-jeux d’amitié : les trois propres au lieu (pour les fonceurs, les discrets, les gourmands), puis ceux qu’il partage avec d’autres |
 | `attractions` | Les attractions : `game`, `host` (le Pokémon qui la tient), `level`, `x`, `y` |
 | `scenery` | Le décor des mini-jeux dans ce lieu, voir ci-dessous |
 | `place` | Sa carte, écrite comme celle du ranch : `map`, `walkableZones`, `decor`, `scatter`, `view`… |

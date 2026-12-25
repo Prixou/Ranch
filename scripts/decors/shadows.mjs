@@ -692,7 +692,7 @@ export const SHADOWS = {
   palm_dwarf: () => palm(false, DWARF_SHAPE).image(),
   flowers: () => plants(flowers(), 18, [9, 18], 3, { wide: 2 }),
   tall_grass: () => plants(tallGrass(LEAF.summer), 22, [11, 23], 7),
-  reeds: () => plants(reeds(), 28, [14, 43], 8),
+  reeds: () => plants(reeds(), 40, [20, 44], 9),
   oyat: () => plants(dune(), 40, [20, 37], 9),
   fern,
   fence: () => fence().image(),

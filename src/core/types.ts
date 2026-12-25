@@ -474,13 +474,17 @@ export interface BiomeDef {
   levels: BiomeLevel[];
   species: BiomeSpecies[];
   attractions: AttractionDef[];
+  /** Les trois jeux propres au lieu : pour les fonceurs, les discrets, puis les gourmands (voir gameOf). */
+  games: MinigameId[];
+  /** Jeux que l'on trouve dans plusieurs lieux. */
+  extras: MinigameId[];
   scenery: Scenery;
   /** Carte du lieu, au même format que celle du ranch. */
   place: RanchConfig;
 }
 
 /** Un lieu tel qu'il est à son niveau du moment : sa carte agrandie, et ceux qui y vivent déjà. */
-export interface Habitat extends Pick<BiomeDef, 'id' | 'name' | 'species' | 'attractions' | 'scenery' | 'place'>, Pick<BiomeLevel, 'population'> {
+export interface Habitat extends Pick<BiomeDef, 'id' | 'name' | 'species' | 'attractions' | 'games' | 'extras' | 'scenery' | 'place'>, Pick<BiomeLevel, 'population'> {
   level: number;
 }
 
@@ -501,7 +505,7 @@ export const QUALITIES = ['speed', 'power', 'technique', 'stamina', 'jump'] as c
 /** Qualités sportives, de 1 à 5. */
 export type Qualities = Record<(typeof QUALITIES)[number], number>;
 
-export const MINIGAMES = ['race', 'hide', 'berries', 'ball', 'treasure', 'vine'] as const;
+export const MINIGAMES = ['race', 'hide', 'berries', 'ball', 'treasure', 'surf', 'fishing', 'vine'] as const;
 export type MinigameId = (typeof MINIGAMES)[number];
 
 export const MEDALS = ['bronze', 'silver', 'gold'] as const;

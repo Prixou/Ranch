@@ -1,5 +1,5 @@
 import { MAX_LEVEL } from '../centre/reputation';
-import { MINIGAMES, RARITIES, TRAILS, type BiomeDef, type BiomeLevel, type GameContent, type Habitat, type RanchConfig, type Scenery, type TrailId } from '../core/types';
+import { MINIGAMES, RARITIES, TRAILS, type BiomeDef, type BiomeLevel, type GameContent, type Habitat, type MinigameId, type RanchConfig, type Scenery, type TrailId } from '../core/types';
 import { expandRanch } from '../world/expansion';
 import type { Diagnostics } from './diagnostics';
 import { readRanchConfig } from './ranch';
@@ -33,12 +33,21 @@ export function readBiome(json: unknown, file: string, diagnostics: Diagnostics)
       x: reader.number('x', 0) * place.tileSize,
       y: reader.number('y', 0) * place.tileSize,
     })),
+    games: readGames(root, 'games'),
+    extras: readGames(root, 'extras'),
     scenery: readScenery(root.child('scenery'), place),
     // Rien n'y arrive tout seul : ni visiteurs, ni œufs, ni cadeaux.
     place: { ...place, visitors: { ...place.visitors, enabled: false }, eggs: { ...place.eggs, enabled: false }, gifts: { ...place.gifts, enabled: false } },
   };
   root.reportUnknownKeys();
   return biome;
+}
+
+function readGames(root: Reader, key: 'games' | 'extras'): MinigameId[] {
+  const games = root.texts(key).filter((id): id is MinigameId => MINIGAMES.some((game) => game === id));
+  if (games.length < root.texts(key).length) root.warn(`« ${key} » : jeu inconnu (jeux possibles : ${MINIGAMES.join(', ')})`);
+  if (key === 'games' && games.length === 0) root.warn('aucun jeu propre à ce lieu (games)');
+  return games.length > 0 || key === 'extras' ? games : ['berries'];
 }
 
 /** Noms des sentiers de la forêt, repris là où le lieu n'en donne pas. */
@@ -69,9 +78,9 @@ function readLevel(reader: Reader): BiomeLevel {
 }
 
 /** Le lieu à ce niveau : chaque niveau après le premier agrandit la carte et amène du monde. */
-export function habitatOf({ id, name, levels, species, attractions, scenery, place }: BiomeDef, level: number): Habitat {
+export function habitatOf({ id, name, levels, species, attractions, games, extras, scenery, place }: BiomeDef, level: number): Habitat {
   const isThere = (item: { level: number }): boolean => item.level <= level;
-  return { id, name, level, population: levels[level - 1]!.population, species: species.filter(isThere), attractions: attractions.filter(isThere), scenery, place: expandRanch(place, level - 1) };
+  return { id, name, level, population: levels[level - 1]!.population, species: species.filter(isThere), attractions: attractions.filter(isThere), games, extras, scenery, place: expandRanch(place, level - 1) };
 }
 
 /** Contenu tel que le verra le monde d'un biome : sa carte, avec le ciel, les sons et les images communes du ranch. */

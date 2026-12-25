@@ -1,6 +1,6 @@
 /**
  * Filme une partie de chaque mini-jeu pour l'écran « Comment jouer » :
- *   npm run dev -- --port 4310   puis   node scripts/record-demos.mjs [hide|race|berries|ball|treasure|vine]
+ *   npm run dev -- --port 4310   puis   node scripts/record-demos.mjs [hide|race|berries|ball|treasure|surf|fishing|vine]
  * À relancer quand un mini-jeu change d'allure. Demande Playwright et ffmpeg.
  * Là où GitHub est bloqué : RANCH_PACKS=dossier des paquets de scripts/pack-sprites.py, et `--mode page` pour Vite.
  */
@@ -16,10 +16,10 @@ const [WIDTH, HEIGHT] = [220, 230];
 const ZOOM = 2;
 const FPS = 12.5;
 const MAX_SECONDS = 18;
-const GAMES = process.argv[2] ? [process.argv[2]] : ['hide', 'race', 'berries', 'ball', 'treasure', 'vine'];
+const GAMES = process.argv[2] ? [process.argv[2]] : ['hide', 'race', 'berries', 'ball', 'treasure', 'surf', 'fishing', 'vine'];
 
 /** Qui joue : le sauvage, et l'ami qui court pour la poursuite. */
-const WILD = { hide: 'pokemon_0133', race: 'pokemon_0133', berries: 'pokemon_0010', ball: 'pokemon_0133', treasure: 'pokemon_0054', vine: 'pokemon_0010' };
+const WILD = { hide: 'pokemon_0133', race: 'pokemon_0133', berries: 'pokemon_0010', ball: 'pokemon_0133', treasure: 'pokemon_0054', surf: 'pokemon_0393', fishing: 'pokemon_0054', vine: 'pokemon_0010' };
 const FRIEND = 'pokemon_0025';
 
 /** Dans la page : le temps n'avance qu'à la demande, pour un film régulier. */
@@ -40,20 +40,20 @@ function holdTime() {
 /** Dans la page : prépare la partie. */
 async function prepare({ id, friend }) {
   const { ranch } = window;
-  ranch.changeSettings({ learnedGames: ['hide', 'race', 'berries', 'ball', 'treasure', 'vine'], sandbox: true });
+  ranch.changeSettings({ learnedGames: ['hide', 'race', 'berries', 'ball', 'treasure', 'surf', 'fishing', 'vine'], sandbox: true });
   ranch.adopt(friend, false);
   ranch.changeSettings({ sandbox: false });
   // Le niveau 2 apporte la balle, le grand arbre et ses lianes ; le niveau 3, la plage et la pelle.
-  ranch.centre.reputation = { vine: 12, ball: 12, treasure: 40 }[id] ?? 0;
-  ranch.explore(ranch.content.biomes[id === 'treasure' ? 1 : 0]);
+  ranch.centre.reputation = { vine: 12, ball: 12, treasure: 40, surf: 40, fishing: 40 }[id] ?? 0;
+  ranch.explore(ranch.content.biomes[['treasure', 'surf', 'fishing'].includes(id) ? 1 : 0]);
   const { outing } = ranch;
   const encounter = outing.wild[0];
   for (const { creature } of outing.wild.slice(1)) outing.leave(creature.uid);
-  Object.assign(encounter.creature, { character: { race: 'fast', hide: 'shy', berries: 'greedy', ball: 'playful', treasure: 'curious', vine: 'playful' }[id], variant: false });
-  const file = { race: 'chase', berries: 'berries', ball: 'ball', treasure: 'treasure', vine: 'vine' }[id];
+  Object.assign(encounter.creature, { character: { race: 'fast', hide: 'shy', berries: 'greedy', ball: 'playful', treasure: 'curious', surf: 'fast', fishing: 'greedy', vine: 'playful' }[id], variant: false });
+  const file = { race: 'chase', berries: 'berries', ball: 'ball', treasure: 'treasure', surf: 'surf', fishing: 'fishing', vine: 'vine' }[id];
   if (file) {
     const module = await import(`/src/minigames/${file}.ts`);
-    const { prototype } = module.Chase ?? module.BerryCatch ?? module.BallRally ?? module.TreasureHunt ?? module.VineSwing;
+    const { prototype } = module.Chase ?? module.BerryCatch ?? module.BallRally ?? module.TreasureHunt ?? module.SurfRide ?? module.Fishing ?? module.VineSwing;
     const { update } = prototype;
     prototype.update = function (dt) {
       window.minigame = this;
@@ -170,6 +170,53 @@ function film({ id, width, height, zoom, milliseconds }) {
         game.press({ x, y });
       }
       isDone = state.time > 14 && game.phase === 'going' && game.phaseTime > 0.3;
+    } else if (id === 'surf') {
+      glide(middle + 30, height - 30, 0.2);
+      const hold = (isHeld) => {
+        if (isHeld === state.isHolding) return;
+        state.isHolding = isHeld;
+        if (isHeld) touch();
+        if (isHeld) game.press();
+        else game.release();
+      };
+      if (game.phase === 'flying') {
+        // Une vrille quand il reste assez de temps en l'air.
+        const left = (-game.vy + Math.sqrt(Math.max(0, game.vy ** 2 + 660 * (game.crestAt(game.x) - game.y)))) / 330;
+        const tilt = ((game.angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        hold(game.spun < 0.3 ? left > 0.75 : tilt > 0.9 && tilt / 11 < left);
+      } else if (game.phase === 'riding') {
+        const ahead = game.things.filter(({ d }) => game.screenX(d) > game.x - 8 && game.screenX(d) < game.x + 170).sort((a, b) => a.d - b.d);
+        const rock = ahead.find(({ kind }) => kind === 'rock');
+        const star = ahead.find(({ kind }) => kind === 'star');
+        const level = rock && (!star || star.d > rock.d - 30) ? (rock.level > 0.5 ? 0.15 : 0.9) : (star?.level ?? 0.55);
+        hold(game.y + game.vy * 0.2 > (level < 0 ? -999 : game.faceY(level)));
+      } else hold(false);
+      isDone = state.time > 15 && game.phase === 'riding';
+    } else if (id === 'fishing') {
+      const hold = (isHeld) => {
+        if (isHeld && !state.isHolding) {
+          touch();
+          game.press({ x: state.x, y: state.y });
+        } else if (!isHeld) game.release();
+        state.isHolding = isHeld;
+      };
+      if (game.phase === 'idle') {
+        const fish = game.fishes.filter((one) => one.mode === 'roam' && one.x > 40 && one.x < width - 60 && one.y > 66).sort((a, b) => b.kind.points - a.kind.points)[0];
+        if (fish) {
+          const spot = { x: fish.x + Math.cos(fish.heading) * 30, y: fish.y + Math.sin(fish.heading) * 30 };
+          glide(spot.x, spot.y, 0.3);
+          if (game.phaseTime > 0.8 && Math.hypot(spot.x - state.x, spot.y - state.y) < 12) {
+            hold(true);
+            hold(false);
+          }
+        }
+      } else if (game.phase === 'bite') {
+        if (game.phaseTime > 0.3) hold(true);
+      } else if (game.phase === 'reeling') {
+        glide(middle + 64, height - 60, 0.15);
+        hold(!game.isFighting && game.tension < (state.isHolding ? 0.72 : 0.4));
+      } else hold(false);
+      isDone = game.caught.length === 2 && game.phase === 'shown' && game.phaseTime > 1.1;
     } else if (id === 'treasure') {
       // Un premier trou au hasard, puis de plus en plus près ; la deuxième parcelle est réussie en deux coups.
       const { plot, left } = game;
@@ -267,7 +314,7 @@ await Promise.all(GAMES.map(async (id) => {
   const page = await browser.newPage({ viewport: { width: WIDTH * ZOOM, height: HEIGHT * ZOOM } });
   page.on('pageerror', (error) => console.log(id, error.message));
   await page.addInitScript(holdTime);
-  await page.addInitScript(`{ let seed = ${{ hide: 11, race: 5, berries: 3, ball: 4, treasure: 6, vine: 8 }[id]}; Math.random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }`);
+  await page.addInitScript(`{ let seed = ${{ hide: 11, race: 5, berries: 3, ball: 4, treasure: 6, surf: 5, fishing: 21, vine: 8 }[id]}; Math.random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; }`);
   if (process.env.RANCH_PACKS) await page.route('**/packs/*.json*', (route) => route.fulfill({ path: join(process.env.RANCH_PACKS, basename(new URL(route.request().url()).pathname)), contentType: 'application/json' }));
   await page.route('**/data/biome_*.json*', async (route) => {
     const json = await (await route.fetch()).json();

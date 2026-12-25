@@ -1,5 +1,5 @@
 {
-  "_aide": "La plage : même format que biome_forest.json. « shallows », dans « map » : largeur de mer où l'on a pied, en cases ; elle donne aussi au rivage sa pente douce et ses vagues. « scenery » : le décor des mini-jeux, pensés pour la forêt ; « swap » y remplace une décoration par une autre, « track » est le sol de la poursuite, « refuge » l'endroit où le Pokémon poursuivi se met à l'abri.",
+  "_aide": "La plage : même format que biome_forest.json. « shallows », dans « map » : largeur de mer où l'on a pied, en cases ; elle donne aussi au rivage sa pente douce et ses vagues. « games » : les trois jeux propres au lieu (pour les fonceurs, les discrets, les gourmands) ; « extras » : ceux que l’on trouve aussi ailleurs. « scenery » : le décor des mini-jeux, pensés pour la forêt ; « swap » y remplace une décoration par une autre, « track » est le sol de la poursuite, « refuge » l'endroit où le Pokémon poursuivi se met à l'abri.",
   "id": "beach",
   "name": "La plage",
   "levels": [
@@ -27,6 +27,8 @@
     { "id": "pokemon_0147", "rarity": "rare" },
     { "id": "pokemon_0134", "rarity": "rare" }
   ],
+  "games": ["surf", "treasure", "fishing"],
+  "extras": ["ball"],
   "scenery": {
     "refuge": "la palmeraie",
     "track": "environment/beach_track_tile.png",

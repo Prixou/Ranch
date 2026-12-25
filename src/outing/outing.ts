@@ -1,9 +1,9 @@
 import type { SpriteBank } from '../assets/bank';
-import { CHARACTER_INFO, newNature } from '../centre/nature';
+import { newNature } from '../centre/nature';
 import { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { chance, createUid, distance, randomBetween } from '../core/math';
-import { CHARACTERS, RARITIES } from '../core/types';
+import { RARITIES } from '../core/types';
 import type { AttractionDef, BiomeSpecies, CreatureRecord, GameContent, Habitat, Medal, MinigameId, Point, Rarity, SpeciesDef, WildGroup, WildRecord } from '../core/types';
 import { contentOf } from '../data/biomes';
 import type { Diagnostics } from '../data/diagnostics';
@@ -173,8 +173,7 @@ export class Outing {
   /** Tutoriel : un Pokémon attend au centre de la vue, d'humeur à cueillir des baies. */
   awaitPlayer(kind: BiomeSpecies): string | null {
     const position = this.world.terrain.randomWalkable(this.biome.place.view, 20, 90);
-    const character = CHARACTERS.find((name) => CHARACTER_INFO[name].game === 'berries');
-    const creature = this.arrive(kind, {}, { variant: false, ...(position && { position }), ...newNature(character) });
+    const creature = this.arrive(kind, {}, { variant: false, ...(position && { position }), ...newNature('greedy') });
     this.guest = creature?.uid ?? null;
     return this.guest;
   }

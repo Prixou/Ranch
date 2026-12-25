@@ -1,5 +1,6 @@
 import { clamp, lerp, mix, random, sheet, valueNoise, cover } from './kit.mjs';
 import { LEAF, outline, pixels, ramp } from './art.mjs';
+import { layer } from './objects.mjs';
 
 /** Herbe qui repousse au pied d'un objet. */
 export function tuft(image, x, y, colors = LEAF.summer) {
@@ -101,24 +102,57 @@ export function tallGrass(colors, { frames = 4, width = 22, height = 24, seed = 
   });
 }
 
+/** Massette : de larges feuilles qui s'arquent depuis une même souche, et quelques épis bruns bien dodus. */
 export function reeds(G = LEAF.summer) {
-  return sheet(28, 44, 2, 1, (image, column) => {
-    const next = random(12 + column);
-    for (let i = 0; i < 9; i++) {
-      const x = 5 + i * 2.2 + next() * 1.6;
-      const h = 20 + next() * 16;
-      const lean = (i - 4) * 0.8 + (next() - 0.5) * 3;
-      for (let k = 0; k < h; k++) {
-        const t = k / h;
-        image.set(x + lean * t * t, 42 - k, G[clamp(Math.round(2.6 + t * 3 + (i % 2) * 0.6), 2, 6)]);
-        if (t < 0.6) image.set(x + 1 + lean * t * t, 42 - k, G[3]);
-      }
-      if (i % 3 === 1)
-        cover(image, Math.round(x + lean) - 1, Math.round(42 - h) - 3, Math.round(x + lean) + 2, Math.round(42 - h) + 6, (px, py) =>
-          px === Math.round(x + lean) - 1 ? '#a8683a' : '#7a4428',
-        );
-    }
-    outline(image, G[0]);
+  const [width, height] = [40, 48];
+  const [cx, foot] = [width / 2, height - 4];
+  // Pour chaque feuille : départ, pointe, hauteur, et de combien elle retombe.
+  const leaves = [
+    [
+      [-4, -16, 25, 5], [4, 17, 22, 6], [-3, -11, 34, 2], [4, 12, 32, 3], [-1, -7, 36, 1], [2, 8, 29, 2], [-5, -13, 14, 4], [5, 12, 13, 4], [0, 2, 19, 0],
+    ],
+    [
+      [-4, -17, 20, 6], [4, 16, 27, 4], [-3, -12, 30, 3], [3, 10, 36, 1], [-1, -6, 31, 1], [2, 7, 24, 2], [-5, -12, 12, 4], [5, 13, 15, 5],
+    ],
+  ];
+  const spikes = [
+    [[-2, -5, 37], [1, 2, 43], [3, 9, 32]],
+    [[-1, -3, 42], [2, 5, 34]],
+  ];
+  return sheet(width, height, 2, 1, (image, column) => {
+    const leaf = ([from, to, tall, droop], tone) =>
+      layer(image, (one) => {
+        const steps = tall * 3;
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const x = cx + lerp(from, to, t ** 1.7);
+          const y = foot - tall * Math.sin((t * Math.PI) / 2) ** 0.9 + droop * Math.max(0, t - 0.72) * 5;
+          const half = t > 0.72 ? 0.4 : 1.4 - t;
+          for (let dx = -Math.round(half); dx <= (t < 0.5 ? 1 : 0); dx++) one.set(Math.round(x) + dx, Math.round(y), G[clamp(Math.round(tone + t * 1.7 - (dx > 0 ? 1 : 0) + (dx < 0 ? 0.6 : 0)), 1, 6)]);
+        }
+      }, G[0]);
+    const spike = ([from, to, tall]) => {
+      const x = Math.round(cx + to);
+      layer(image, (one) => {
+        for (let k = 0; k < tall - 11; k++) one.set(Math.round(cx + lerp(from, to, (k / (tall - 11)) ** 1.4)), foot - k, G[4]).set(Math.round(cx + lerp(from, to, (k / (tall - 11)) ** 1.4)) + 1, foot - k, G[2]);
+      }, G[0]);
+      layer(image, (one) => {
+        const top = foot - tall;
+        one.rect(x, top - 1, 1, 4, '#d9b45c');
+        cover(one, x - 2, top + 2, x + 3, top + 12, (px, py) => {
+          const isTip = py === top + 2 || py === top + 11;
+          if (isTip && Math.abs(px - x) > 1) return null;
+          return px === x - 2 ? '#a5623a' : px === x - 1 ? '#c98450' : px === x ? '#a5623a' : px === x + 1 ? '#804427' : '#66311f';
+        });
+      });
+    };
+    const [back, front] = [leaves[column].slice(0, 4), leaves[column].slice(4)];
+    back.forEach((one, i) => leaf(one, 2 + (i % 2) * 0.5));
+    spikes[column].forEach(spike);
+    front.forEach((one, i) => leaf(one, 2.7 + (i % 3) * 0.4));
+    // La souche, tassée, avec quelques brins courts.
+    tuft(image, cx - 9, foot - 3, G);
+    tuft(image, cx + 2, foot - 2, G);
   });
 }
 

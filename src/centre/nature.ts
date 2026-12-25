@@ -1,28 +1,40 @@
 import { clamp, pick, randomBetween } from '../core/math';
-import { CHARACTERS, QUALITIES, type Character, type CreatureRecord, type Feature, type Gauge, type MinigameId, type Qualities, type Temperament } from '../core/types';
+import { CHARACTERS, QUALITIES, type BiomeDef, type Character, type CreatureRecord, type Feature, type Gauge, type MinigameId, type Qualities, type Temperament } from '../core/types';
 
 interface CharacterInfo {
   label: string;
-  /** Mini-jeu que ce caractère propose. Ceux qui auront un jour leur propre jeu en empruntent un en attendant. */
-  game: MinigameId;
+  /** Rang, parmi les trois jeux propres à chaque lieu, de celui qu'il préfère : 0 pour les fonceurs, 1 pour les discrets, 2 pour les gourmands. */
+  taste: 0 | 1 | 2;
+  /** Jeu qu'il propose partout où on le trouve. */
+  extra?: MinigameId;
   /** Qualité où il excelle. */
   gift: keyof Qualities;
-  /** Tant que cette nouveauté n'est pas débloquée, il propose un autre jeu. */
-  waits?: { feature: Feature; game: MinigameId };
 }
 
 export const CHARACTER_INFO: Record<Character, CharacterInfo> = {
-  fast: { label: 'rapide', game: 'race', gift: 'speed' },
-  shy: { label: 'timide', game: 'hide', gift: 'technique' },
-  greedy: { label: 'gourmand', game: 'berries', gift: 'stamina' },
-  playful: { label: 'joueur', game: 'ball', gift: 'jump', waits: { feature: 'toy', game: 'race' } },
-  wary: { label: 'craintif', game: 'hide', gift: 'speed' },
-  cheerful: { label: 'joyeux', game: 'berries', gift: 'jump' },
-  curious: { label: 'curieux', game: 'treasure', gift: 'technique', waits: { feature: 'shovel', game: 'hide' } },
-  clever: { label: 'malin', game: 'hide', gift: 'technique' },
-  strong: { label: 'fort', game: 'race', gift: 'power' },
-  anxious: { label: 'inquiet', game: 'berries', gift: 'stamina' },
+  fast: { label: 'rapide', taste: 0, gift: 'speed' },
+  shy: { label: 'timide', taste: 1, gift: 'technique' },
+  greedy: { label: 'gourmand', taste: 2, gift: 'stamina' },
+  playful: { label: 'joueur', taste: 0, extra: 'ball', gift: 'jump' },
+  wary: { label: 'craintif', taste: 1, gift: 'speed' },
+  cheerful: { label: 'joyeux', taste: 2, gift: 'jump' },
+  curious: { label: 'curieux', taste: 1, gift: 'technique' },
+  clever: { label: 'malin', taste: 0, gift: 'technique' },
+  strong: { label: 'fort', taste: 0, gift: 'power' },
+  anxious: { label: 'inquiet', taste: 2, gift: 'stamina' },
 };
+
+/** Jeux qui demandent une nouveauté du ranch. */
+const NEEDS: Partial<Record<MinigameId, Feature>> = { ball: 'toy', treasure: 'shovel' };
+
+/** Ce que ce caractère propose dans un lieu ; `can` écarte les jeux impossibles pour l'instant. */
+export function gameOf(character: Character, { games, extras }: Pick<BiomeDef, 'games' | 'extras'>, has: (feature: Feature) => boolean, can: (game: MinigameId) => boolean = () => true): MinigameId {
+  const isOpen = (game: MinigameId): boolean => can(game) && (!NEEDS[game] || has(NEEDS[game]));
+  const { taste, extra } = CHARACTER_INFO[character];
+  if (extra && extras.includes(extra) && isOpen(extra)) return extra;
+  const wished = games[taste % games.length]!;
+  return isOpen(wished) ? wished : (games.find(isOpen) ?? wished);
+}
 
 export const TEMPERAMENT_INFO: Record<Temperament, { label: string; characters: readonly Character[] }> = {
   calm: { label: 'tranquille', characters: ['shy', 'wary', 'anxious'] },

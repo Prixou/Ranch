@@ -156,14 +156,14 @@ Les raretés ne changent pas (80 / 17 / 3) : plus de monde fait simplement crois
 
 ### Les mini-jeux
 
-#### Des jeux propres à chaque lieu (décidé, à programmer)
+#### Des jeux propres à chaque lieu (forêt et plage faites)
 
-Cette répartition remplace, au fur et à mesure, les tableaux de caractères et d'attractions plus bas. Chaque lieu a **au moins trois jeux d'amitié qu'on ne trouve que chez lui**, plus des **jeux annexes** partagés entre plusieurs lieux.
+Dans chaque fiche de lieu, `games` donne ses trois jeux et `extras` ses annexes ; `src/centre/nature.ts` dit lequel plaît à quel caractère. Cette répartition remplace, au fur et à mesure, les tableaux de caractères et d'attractions plus bas. Chaque lieu a **au moins trois jeux d'amitié qu'on ne trouve que chez lui**, plus des **jeux annexes** partagés entre plusieurs lieux.
 
-| Lieu | Rapide, fort | Timide, curieux | Gourmand, inquiet | Annexes (proposition) |
+| Lieu | Rapide, fort, malin | Timide, curieux, craintif | Gourmand, inquiet, joyeux | Annexes (proposition) |
 | --- | --- | --- | --- | --- |
 | Forêt | Poursuite (faite) | Cache-cache (fait) | Baie perchée (faite) | Balle, 1, 2, 3 soleil |
-| Plage | Surf | Trésor (fait) | Pêche | Balle, Danse |
+| Plage | Surf (fait) | Trésor (fait) | Pêche (faite) | Balle, Danse |
 | Montagne | Casse-rochers | Escalade | Vol plané | 1, 2, 3 soleil, Mémoire |
 | Grotte | Wagonnet | Lampe | Écho des cristaux | 1, 2, 3 soleil, Danse |
 | Neige | Glissade | Bataille de boules de neige | Patinage | Balle, Mémoire |
@@ -171,7 +171,13 @@ Cette répartition remplace, au fur et à mesure, les tableaux de caractères et
 
 Annexes : Joueur → Balle, Joyeux → Danse, Malin → Mémoire, Craintif → 1, 2, 3 soleil (l'ancienne « Approche »). Si le lieu n'a pas l'annexe d'un caractère, ce Pokémon propose l'un des trois jeux du lieu. Casse-rochers, Casse-briques et Glissade devenant des jeux d'amitié, leurs lieux auront une autre attraction, à trouver.
 
-Ordre : Surf et Pêche d'abord ; la plage ne perd les jeux de la forêt qu'une fois les deux prêts.
+Les deux lieux ouverts n'ont plus que la balle en commun. En attendant leur annexe, les malins, les joyeux et les craintifs suivent la colonne de leur lieu.
+
+**Surf** : 45 secondes sur la vague. Tenir fait monter, lâcher fait descendre ; avec de l'élan, on décolle de la crête, et tenir en l'air fait vriller (3 points par tour, il faut se rétablir avant de retomber). Étoiles à ramasser, récifs à éviter ou à sauter, Magicarpes bondissants au deuxième tiers, vague plus haute au dernier. Trois chutes et c'est fini. Médailles : arriver, 35 et 65 points. Réglages : `src/minigames/surf.ts`.
+
+**Pêche** : une minute. On lance près d'une ombre (plus elle est grosse, plus elle rapporte : 1, 2 ou 4 points), on attend la vraie touche après zéro à trois fausses, puis on tient pour ramener et on lâche quand la prise se débat, sinon la ligne casse. Cinq espèces, relâchées aussitôt. Médailles : 3, 7 et 12 points. Réglages : `src/minigames/fishing.ts`.
+
+Pour les étoffer : tube à traverser, course contre un autre surfeur ; trésors et bottes au bout de la ligne, pêche de nuit, un très gros poisson rare.
 
 Deux familles, comme dans PokéPark : ceux qui servent à **devenir amis**, choisis par le caractère du Pokémon, et les **attractions**, une par lieu, tenues par un Pokémon hôte, où l'on vise un score et une médaille avec un ami du ranch. Chaque jeu sort dans une version simple, puis **s'étoffe** quand son lieu grandit. Tout se joue d'un doigt ou à la souris.
 

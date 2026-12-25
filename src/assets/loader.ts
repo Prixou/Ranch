@@ -1,4 +1,5 @@
 import { parseJson } from '../data/json';
+import { packedImage } from './remoteSprites';
 
 export interface LoadedImage {
   path: string;
@@ -63,7 +64,7 @@ export class AssetLoader {
   }
 
   private async loadImage(path: string): Promise<LoadedImage | null> {
-    const blob = await this.download(path, (response) => response.blob());
+    const blob = (await packedImage(path)) ?? (await this.download(path, (response) => response.blob()));
     if (!blob) return null;
     try {
       const bitmap = await createImageBitmap(blob);

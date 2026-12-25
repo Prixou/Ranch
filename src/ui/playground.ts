@@ -1,4 +1,4 @@
-import { CHARACTER_INFO, GAUGE_LABEL, newNature, QUALITY_LABEL, READY_LEVEL } from '../centre/nature';
+import { CHARACTER_INFO, GAUGE_LABEL, gameOf, newNature, QUALITY_LABEL, READY_LEVEL } from '../centre/nature';
 import type { BiomeDef, Character, CreatureRecord, Medal, MinigameId, Rarity, SpeciesDef, WildRecord } from '../core/types';
 import { dressed } from '../data/biomes';
 import { LURE_PRICE, type Game } from '../game';
@@ -96,6 +96,8 @@ export class Playground {
         if (this.minigame.strike) this.minigame.strike();
         else this.minigame.press({ x: this.stage.width / 2, y: this.stage.height / 2 });
       }
+      // Certains jeux se tiennent appuyés : relever la touche vaut lever le doigt.
+      else if (!isDown && ['Space', 'ArrowUp'].includes(event.code) && this.minigame) this.minigame.release?.();
       else return;
       event.preventDefault();
     };
@@ -159,17 +161,20 @@ export class Playground {
     this.focusMain();
   }
 
-  /** Sans ami au ranch, impossible de courir : le sauvage propose autre chose, toujours la même chose. */
+  /** Sans ami au ranch, impossible de courir : les fonceurs proposent autre chose, toujours la même chose. */
   private gameFor({ character, uid }: CreatureRecord): MinigameId {
-    const game = this.favoriteOf(character);
-    if (!MINIGAME_INFO[game].friend || this.game.roster.in('active').length > 0) return game;
-    return uid.charCodeAt(uid.length - 1) % 2 === 0 ? 'hide' : 'berries';
+    const { game } = this;
+    const { games, extras } = game.outing!.biome;
+    const has = game.has.bind(game);
+    if (game.roster.in('active').length > 0) return gameOf(character, { games, extras }, has);
+    // Un uid pair ou impair partage les fonceurs entre les deux autres jeux.
+    const rest = uid.charCodeAt(uid.length - 1) % 2 === 0 ? games : [...games].reverse();
+    return gameOf(character, { games: MINIGAME_INFO[gameOf(character, { games, extras }, has)].friend ? rest : games, extras }, has, (id) => !MINIGAME_INFO[id].friend);
   }
 
-  /** Le jeu de son caractère, ou celui qu'il propose en attendant que le sien soit débloqué. */
+  /** Le jeu qu'il proposerait avec un ami au ranch. */
   private favoriteOf(character: Character): MinigameId {
-    const { game, waits } = CHARACTER_INFO[character];
-    return waits && !this.game.has(waits.feature) ? waits.game : game;
+    return gameOf(character, this.game.outing!.biome, this.game.has.bind(this.game));
   }
 
   private showIntro(): void {
@@ -269,11 +274,16 @@ export class Playground {
     this.gameId = id;
     this.difficulty = 1;
     const { biomes } = this.game.content;
-    const biome = biomes.find((place) => place.id === MINIGAME_INFO[id].home) ?? biomes[0];
+    const biome = this.homesOf(id)[0] ?? biomes[0];
     if (!biome) return;
     this.settle(biome);
     this.dialog.showModal();
     this.focusMain();
+  }
+
+  /** Les lieux où l'on joue à ce jeu. */
+  private homesOf(id: MinigameId): BiomeDef[] {
+    return this.game.content.biomes.filter(({ games, extras, attractions }) => [...games, ...extras, ...attractions.map(({ game }) => game)].includes(id));
   }
 
   /** L'essai se passe dans ce lieu, avec ceux qui y vivent. */
@@ -295,12 +305,11 @@ export class Playground {
     const { title, goal } = MINIGAME_INFO[gameId];
     const choice = (label: string, isChosen: boolean, choose: () => void): HTMLElement => h('button', { type: 'button', class: 'choice', attrs: { 'aria-pressed': String(isChosen) }, on: { click: choose } }, label);
     const levels = Object.entries(TRIAL_LEVELS).map(([label, level]) => choice(label, level === this.difficulty, () => { this.difficulty = level; this.showTrial(); }));
-    const places = game.content.biomes.map((biome) => choice(biome.name, biome === trial.biome, () => this.settle(biome)));
+    const places = this.homesOf(gameId).map((biome) => choice(biome.name, biome === trial.biome, () => this.settle(biome)));
     this.showCard(
       h('div', { class: 'play__head' }, speciesPortrait(game, trial.wild.species, false, 96), h('div', {}, h('h2', {}, title), h('p', {}, `Un essai avec ${trial.wild.species.name}.`), h('p', { class: 'play__small' }, 'Rien ne compte : votre partie ne change pas.'))),
       h('p', {}, `${goal} `, this.helpButton(() => this.showTrial())),
-      // Une attraction ne se joue que chez elle.
-      !MINIGAME_INFO[gameId].attraction && h('div', { class: 'choices', attrs: { role: 'group', 'aria-label': 'Lieu' } }, ...places),
+      places.length > 1 && h('div', { class: 'choices', attrs: { role: 'group', 'aria-label': 'Lieu' } }, ...places),
       h('div', { class: 'choices', attrs: { role: 'group', 'aria-label': 'Difficulté' } }, ...levels),
       h('div', { class: 'dialog__actions' }, button('Fermer', () => this.dialog.close()), this.playButton()),
     );

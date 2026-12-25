@@ -1,5 +1,5 @@
 {
-  "_aide": "La forêt : qui y vit et sa carte. « rarity » (common, uncommon, rare, legendary) ne vaut que dans ce biome et fixe le nombre de mini-jeux à gagner ; « nightOnly » : ne se montre que la nuit. « levels » : ce que le lieu devient quand la réputation grandit ; « population » : combien de Pokémon on trouve en arrivant (de min à max), et combien au plus en restant (limit). Une espèce ou une attraction qui a un « level » n'arrive qu'à ce niveau du lieu. « place » s'écrit comme ranch_config.json : chaque niveau après le premier y ajoute l'agrandissement (expansions) de même rang, et les attractions se placent sur la carte agrandie.",
+  "_aide": "La forêt : qui y vit et sa carte. « rarity » (common, uncommon, rare, legendary) ne vaut que dans ce biome et fixe le nombre de mini-jeux à gagner ; « nightOnly » : ne se montre que la nuit. « levels » : ce que le lieu devient quand la réputation grandit ; « population » : combien de Pokémon on trouve en arrivant (de min à max), et combien au plus en restant (limit). Une espèce ou une attraction qui a un « level » n'arrive qu'à ce niveau du lieu. « games » : les trois jeux propres au lieu (pour les fonceurs, les discrets, les gourmands) ; « extras » : ceux que l’on trouve aussi ailleurs. « place » s'écrit comme ranch_config.json : chaque niveau après le premier y ajoute l'agrandissement (expansions) de même rang, et les attractions se placent sur la carte agrandie.",
   "id": "forest",
   "name": "La forêt",
   "levels": [
@@ -36,6 +36,8 @@
     { "id": "pokemon_0152", "rarity": "uncommon", "level": 2 },
     { "id": "pokemon_0214", "rarity": "rare", "level": 2 }
   ],
+  "games": ["race", "hide", "berries"],
+  "extras": ["ball"],
   "attractions": [{ "game": "vine", "host": "pokemon_0114", "level": 2, "x": 76.2, "y": 19.4 }],
   "place": {
     "name": "Forêt",

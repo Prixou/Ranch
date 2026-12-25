@@ -39,8 +39,16 @@ export async function fetchRemoteSprite(url: string): Promise<Response> {
   const content = place && (await loadPack(place.pack))[place.key];
   if (!content) return new Response(null, { status: 404 });
   if (url.endsWith('.xml')) return new Response(content);
-  const bytes = Uint8Array.from(atob(content), (char) => char.charCodeAt(0));
-  return new Response(bytes, { headers: { 'Content-Type': 'image/webp' } });
+  return new Response(bytesOf(content), { headers: { 'Content-Type': 'image/webp' } });
+}
+
+const bytesOf = (content: string): Uint8Array<ArrayBuffer> => Uint8Array.from(atob(content), (char) => char.charCodeAt(0));
+
+/** Décor de public/assets/, que la version « page » réunit en un seul paquet (voir scripts/pack-decor.mjs) ; `null` s'il faut lire son fichier. */
+export async function packedImage(path: string): Promise<Blob | null> {
+  if (!USES_PACKS || import.meta.env.DEV) return null;
+  const content = (await loadPack('decor').catch(() => null))?.[path];
+  return content ? new Blob([bytesOf(content)], { type: 'image/png' }) : null;
 }
 
 const objectUrls = new Map<string, Promise<string>>();
