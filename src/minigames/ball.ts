@@ -503,6 +503,6 @@ export class BallRally implements Minigame {
     const { stage, content } = this.setup;
     const swing = this.swing < SWING_TIME ? Math.sin((this.swing / SWING_TIME) * Math.PI) : 0;
     const lean = clamp((this.hand.x - stage.width / 2) / 260, -0.35, 0.35);
-    stage.item(decorOf(content, 'play_hand'), this.hand.x, this.hand.y + 62 - swing * 30, { angle: lean - swing * 0.12, pivot: 0, scale: 1 });
+    stage.item(decorOf(content, 'play_hand'), this.hand.x, this.hand.y + 50 - swing * 26, { angle: lean - swing * 0.12, pivot: 0, scale: 1 });
   }
 }
