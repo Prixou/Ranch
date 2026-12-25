@@ -3,7 +3,7 @@ import { chance, clamp, distance, lerp, pick, randomBetween, TAU } from '../core
 import { enumerate, plural } from '../core/text';
 import type { ItemDef, Point, Rect } from '../core/types';
 import { decorOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
-import { FACING } from './stage';
+import { FACING, type Prop } from './stage';
 import { TreasureScene, type Stand } from './treasureScene';
 
 /** Trésors à déterrer, et ce qu'il en faut pour l'argent et le bronze. */
@@ -534,13 +534,20 @@ export class TreasureHunt implements Minigame {
     const { left, gap } = this;
     const near = this.plots.filter(({ rank }) => Math.abs(rank * gap - left) < gap);
     const frames = near.map((plot) => ({ plot, x: this.cornerOf(plot).x - left, y: this.cornerOf(plot).y, width: plot.width, height: plot.height }));
-    this.scene.drawGround(left, frames.map(({ plot, ...frame }) => ({ ...frame, rank: plot.rank })));
+    this.scene.drawGround(left, frames);
+    // Les ombres d'abord, toutes ensemble ; puis ce qui est à plat, la mer, et enfin ce qui se dresse, du fond vers l'avant.
+    const strewn = frames.flatMap(({ plot, ...frame }) => this.scene.strewn({ ...frame, rank: plot.rank }));
+    const props = this.scene.around(left, gap, near);
+    for (const { plot, x, y } of frames) for (const rock of plot.rocks) props.push({ def: this.art.rock, x: x + rock.x, y: y + rock.y + 7 });
+    const flags = frames.flatMap(({ plot, x, y }) => plot.holes.map((hole) => ({ def: this.art.flags, x: x + hole.x + 6, y: y + hole.y + 3, cell: hole.clue })));
+    stage.cast([...strewn, ...props, ...flags, ...frames.flatMap((frame) => this.pegsOf(frame))]);
+    for (const { def, x, y } of strewn) stage.item(def, x, y);
     for (const { plot, x, y } of frames) this.drawMarks(plot, x, y);
     if (scenery.isSeaside) this.scene.drawSea(left, this.waterline, this.time);
 
     const layers: { y: number; paint: () => void }[] = [];
     const stand: Stand = (y, paint) => void layers.push({ y, paint });
-    this.scene.drawAround(stand, left, gap, near);
+    for (const { def, x, y } of props) stand(y, () => void stage.item(def, x, y));
     for (const frame of frames) {
       this.drawRope(stand, frame);
       this.drawPlot(stand, frame.plot, frame.x, frame.y);
@@ -572,12 +579,24 @@ export class TreasureHunt implements Minigame {
     for (const treasure of treasures) if (treasure.isFound || (this.phase === 'lost' && this.phaseTime > 1.1)) stage.item(this.art.hole, x + treasure.x, y + treasure.y + 11);
   }
 
-  /** Piquets et corde tout autour ; ceux du bas passent devant. */
-  private drawRope(stand: Stand, { x, y, width, height }: Rect): void {
-    const { stage } = this.setup;
+  /** Où se plantent les piquets d'une parcelle, par colonne et par rangée. */
+  private fence({ x, y, width, height }: Rect): { cols: number; rows: number; at: (col: number, row: number) => Point } {
     const [cols, rows] = [Math.max(2, Math.round(width / 44)), Math.max(2, Math.round(height / 44))];
     const [stepX, stepY] = [(width + 16) / cols, (height + 16) / rows];
-    const at = (col: number, row: number): Point => ({ x: Math.round(x - 8 + col * stepX), y: Math.round(y - 4 + row * stepY) });
+    return { cols, rows, at: (col, row) => ({ x: Math.round(x - 8 + col * stepX), y: Math.round(y - 4 + row * stepY) }) };
+  }
+
+  private pegsOf(frame: Rect): Prop[] {
+    const { cols, rows, at } = this.fence(frame);
+    const pegs: Prop[] = [];
+    for (let col = 0; col <= cols; col++) for (let row = 0; row <= rows; row++) if (col === 0 || col === cols || row === 0 || row === rows) pegs.push({ def: this.art.peg, x: at(col, row).x, y: at(col, row).y + 3 });
+    return pegs;
+  }
+
+  /** Piquets et corde tout autour ; ceux du bas passent devant. */
+  private drawRope(stand: Stand, frame: Rect): void {
+    const { stage } = this.setup;
+    const { cols, rows, at } = this.fence(frame);
     const peg = ({ x: px, y: py }: Point): void => void stage.item(this.art.peg, px, py + 3);
     const strand = (from: Point, to: Point): void => {
       const count = Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / 2);
@@ -600,10 +619,6 @@ export class TreasureHunt implements Minigame {
 
   private drawPlot(stand: Stand, plot: Plot, x: number, y: number): void {
     const { stage } = this.setup;
-    for (const rock of plot.rocks) stand(y + rock.y + 6, () => {
-      stage.shadow(x + rock.x, y + rock.y + 4, 14);
-      stage.item(this.art.rock, x + rock.x, y + rock.y + 7);
-    });
     for (const hole of plot.holes) stand(y + hole.y, () => {
       // Le fanion se plante d'un coup, puis frémit.
       const settle = clamp(hole.age / 0.22, 0, 1);
@@ -713,8 +728,9 @@ export class TreasureHunt implements Minigame {
       const cell = phase === 'over' ? 2 : this.pries >= 3 ? 1 : 0;
       const jolt = Math.sin(this.time * 60) * this.shake * 12;
       const rise = clamp(phase === 'over' ? 1 : phaseTime / 0.25, 0, 1);
-      stage.shadow(x, y + 3, 26);
-      stage.item(this.art.chest, x + jolt, y + 6 - Math.sin(rise * Math.PI) * 14, { cell, scale: lerp(0.5, 1, rise), squash: this.shake * 0.5 });
+      const scale = lerp(0.5, 1, rise);
+      stage.cast([{ def: this.art.chest, x, y: y + 6, cell, scale }]);
+      stage.item(this.art.chest, x + jolt, y + 6 - Math.sin(rise * Math.PI) * 14, { cell, scale, squash: this.shake * 0.5 });
       if (phase === 'opening') stage.text(`${this.pries} / ${PRIES}`, x, y + 18, { size: 16, color: '#ffe873' });
       return;
     }

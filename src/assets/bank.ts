@@ -17,7 +17,7 @@ import {
 import type { Diagnostics } from '../data/diagnostics';
 import { fetchRemoteSprite } from './remoteSprites';
 import { pmdSpriteBaseUrl, pokemonSpriteUrl, speciesFolder } from '../data/species';
-import { PHOTO_IMAGES, photoFile } from '../data/photos';
+import { PHOTO_IMAGES, PHOTO_SHADOWS, photoFile, photoShadowFile } from '../data/photos';
 import type { AssetLoader, LoadedImage } from './loader';
 import { coatHue, recolorVariant, shiftDominantHue, type ImageSource } from './pixels';
 import { parsePmdAnimData, type PmdAnimData } from './pmd';
@@ -486,6 +486,7 @@ export class SpriteBank {
       for (const animation of Object.values(def.animations)) paths.add(folder + animation.file);
     }
     for (const name of PHOTO_IMAGES) paths.add(photoFile(name));
+    for (const name of PHOTO_SHADOWS) paths.add(photoShadowFile(name));
     return paths;
   }
 }

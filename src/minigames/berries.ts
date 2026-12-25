@@ -2,12 +2,12 @@ import { chance, clamp, lerp, pick, randomBetween } from '../core/math';
 import type { FoodDef, ItemDef, Point } from '../core/types';
 import { plural } from '../core/text';
 import { decorOf, drawSignal, READY_TIME, type Minigame, type MinigameSetup, type Outcome } from './minigame';
-import { FACING, type Placement } from './stage';
+import { FACING, type Placement, type Prop } from './stage';
 
 const WAVES = 3;
-const TREE_SCALE = 2;
-/** Écart entre l'arbre du milieu et ses voisins, qui portent aussi des fruits. */
-const TREE_GAP = 112;
+/** Le verger, du fond vers l'avant : combien d'arbres par rangée, et de combien elle recule. Serrés ainsi, tout fruit pend devant du feuillage. */
+const ROWS = [{ count: 4, back: 15 }, { count: 5, back: 0 }];
+const TREE_GAP = 74;
 /** Demi-largeur de feuillage d'où tombent les fruits. */
 const SPREAD = 104;
 /** Demi-ouverture du panier, large pour une baie, étroite pour une pomme de pin : le doute profite au joueur. */
@@ -333,15 +333,15 @@ export class BerryCatch implements Minigame {
     const { middle, foot } = this;
     stage.ground();
     const [tree, pine, bush] = ['berry_tree', 'pine', 'bush'].map((id) => decorOf(content, id));
-    for (let i = 0; i * 44 < stage.width + 44; i++) stage.item(pine, i * 44 + ((i * 29) % 15), foot - 62 + ((i * 17) % 11));
+    const props: Prop[] = [];
+    // Le bois, derrière, monte jusqu'en haut de l'écran.
+    const woods = Math.ceil((foot - 62) / 30);
+    for (let row = woods; row >= 0; row--) for (let i = 0; i * 44 < stage.width + 66; i++) props.push({ def: pine, x: i * 44 - (row % 2) * 22 + ((i * 29 + row * 7) % 15), y: foot - 62 - row * 30 + ((i * 17 + row * 5) % 11) });
     // Un ébrouement qui s'amortit, chaque arbre à son rythme.
     const sway = (phase: number): number => Math.sin(this.time * 26 + phase) * 0.028 * (this.wobble / 0.7) ** 2;
-    for (const [side, y] of [[-1, foot - 9], [1, foot - 9], [0, foot]] as const) {
-      stage.shadow(middle + side * TREE_GAP, y, 42);
-      stage.item(tree, middle + side * TREE_GAP, y, { scale: TREE_SCALE, angle: sway(side) });
-    }
-    stage.item(bush, stage.width * 0.06, foot + 10);
-    stage.item(bush, stage.width * 0.95, foot + 16);
+    for (const { count, back } of ROWS) for (let i = 0; i < count; i++) props.push({ def: tree, x: middle + (i - (count - 1) / 2) * TREE_GAP, y: foot - back, angle: sway(i * 2 + back) });
+    for (const [x, y] of [[0.06, 10], [0.95, 16]] as const) props.push({ def: bush, x: stage.width * x, y: foot + y });
+    stage.dress(props);
   }
 
   /** Il court secouer l'arbre au signal, puis revient regarder la récolte. */

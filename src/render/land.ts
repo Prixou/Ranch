@@ -109,6 +109,70 @@ function blade(along: number, band: number, reach: number): number {
   return Math.round((0.35 + hash(slot, band) * 0.65) * reach * (1 - Math.abs(inside * 2 - 1) * 0.85));
 }
 
+// ── Lisières des mini-jeux, à répéter ou à poser telles quelles ───────────────
+
+/** Largeur de la lisière d'un sentier droit, et hauteur de celle d'une pelouse. */
+export const VERGE = 10;
+export const FRINGE = 8;
+
+/** Longueur des brins le long d'une lisière droite dont le motif se répète tous les `length` pixels. */
+function teeth(length: number, band: number, reach: number): number[] {
+  const slots = Math.max(1, Math.round(length / 3.4));
+  return Array.from({ length }, (_, i) => {
+    const at = (i * slots) / length;
+    return 2 + Math.round((0.25 + hash(Math.floor(at), band) * 0.75) * reach * (1 - Math.abs((at % 1) * 2 - 1) * 0.85));
+  });
+}
+
+const css = ([r, g, b]: Rgb): string => `rgb(${r} ${g} ${b})`;
+
+/** Bord d'un sentier : à gauche (`side` : -1), où l'herbe jette un peu d'ombre sur la terre, ou à droite (1). */
+export function paintVerge({ grass, dirt }: Look, side: -1 | 1, height: number): HTMLCanvasElement {
+  const [canvas, context] = createCanvas(VERGE, height);
+  teeth(height, side + 3, 5).forEach((reach, row) => {
+    const shades = [...Array.from({ length: reach }, (_, k) => grass[k === reach - 1 ? 1 : k === reach - 2 ? 3 : 4]!), ...(side < 0 ? [dirt[1]!, dirt[2]!] : [dirt[2]!])];
+    shades.forEach((color, k) => {
+      context.fillStyle = css(color);
+      context.fillRect(side < 0 ? k : VERGE - 1 - k, row, 1, 1);
+    });
+  });
+  return canvas;
+}
+
+/** Haut d'une pelouse vue de côté : des brins dressés, cernés de sombre. */
+export function paintFringe({ grass }: Look, width: number): HTMLCanvasElement {
+  const [canvas, context] = createCanvas(width, FRINGE);
+  teeth(width, 9, FRINGE - 2).forEach((reach, x) => {
+    for (let k = 0; k < reach; k++) {
+      context.fillStyle = css(grass[k === reach - 1 ? 1 : k === reach - 2 ? 5 : 4]!);
+      context.fillRect(x, FRINGE - 1 - k, 1, 1);
+    }
+  });
+  return canvas;
+}
+
+/** Clairière de terre : l'herbe mord sur ses quatre côtés, et ses coins s'arrondissent. `soil` : le carreau de terre. */
+export function paintClearing({ grass, dirt }: Look, soil: CanvasImageSource | null, width: number, height: number): HTMLCanvasElement {
+  const [canvas, context] = createCanvas(width, height);
+  context.fillStyle = (soil && context.createPattern(soil, 'repeat')) ?? css(dirt[3]!);
+  context.fillRect(0, 0, width, height);
+  const [top, bottom] = [teeth(width, 21, 5), teeth(width, 22, 4)];
+  const [left, right] = [teeth(height, 23, 4), teeth(height, 24, 4)];
+  const isSoil = (x: number, y: number): boolean => x >= left[y]! && x < width - right[y]! && y >= top[x]! && y < height - bottom[x]! && Math.min(x, width - 1 - x) + Math.min(y, height - 1 - y) > 13;
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    if (Math.min(x, width - 1 - x, y, height - 1 - y) > 14) continue;
+    if (!isSoil(x, y)) {
+      context.clearRect(x, y, 1, 1);
+      const isEdge = isSoil(x + 1, y) || isSoil(x - 1, y) || isSoil(x, y + 1) || isSoil(x, y - 1);
+      if (isEdge) { context.fillStyle = css(grass[1]!); context.fillRect(x, y, 1, 1); }
+    } else {
+      const depth = [1, 2, 3].find((k) => !isSoil(x, y - k)) ?? (isSoil(x - 1, y) ? 4 : 3);
+      if (depth < 4) { context.fillStyle = css(dirt[depth === 1 ? 1 : 2]!); context.fillRect(x, y, 1, 1); }
+    }
+  }
+  return canvas;
+}
+
 /** Rangées de blocs arrondis d'une paroi : où commence chaque bloc, par rangée. */
 function blocks(length: number, seed: number, from: number, to: number): Int16Array {
   const random = seededRandom(seed);

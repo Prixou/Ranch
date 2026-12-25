@@ -20,6 +20,36 @@ const SEAM = 3;
 /** Une avancée de la falaise ne porte ombre sur la paroi voisine que si elle dépasse d'autant de pixels. */
 const JUT = 3;
 
+/** Teinte des ombres d'un lieu. Tout y est posé sur du blanc : multiplié avec le sol, il l'assombrit d'autant. */
+export class ShadeInk {
+  private readonly masks = new Map<ImageSource, HTMLCanvasElement>();
+
+  /** `tone` : ce qu'il reste de la lumière à l'ombre, sur 255. */
+  constructor(private readonly tone: Rgb) {}
+
+  /** Couleur de l'ombre, plus ou moins forte : 1 pour la pleine ombre. */
+  color(depth: number): string {
+    return `rgb(${this.tone.map((channel) => Math.max(0, Math.round(255 - (255 - channel) * depth))).join(' ')})`;
+  }
+
+  /** L'image d'une ombre, à cette teinte. */
+  mask(image: ImageSource): HTMLCanvasElement {
+    let mask = this.masks.get(image);
+    if (!mask) {
+      const [canvas, context] = createCanvas(image.width, image.height);
+      context.drawImage(image, 0, 0);
+      context.globalCompositeOperation = 'source-in';
+      context.fillStyle = this.color(1 / SHADE_ALPHA);
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.globalCompositeOperation = 'destination-over';
+      context.fillStyle = '#fff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      this.masks.set(image, (mask = canvas));
+    }
+    return mask;
+  }
+}
+
 /**
  * Ombres portées du décor et des falaises, réunies sur une seule image de la taille du sol. Deux ombres qui se
  * couvrent ne s'additionnent pas : la plus sombre l'emporte. L'image n'est refaite que si le décor change.
@@ -27,17 +57,17 @@ const JUT = 3;
 export class ShadeLayer {
   private readonly canvas: HTMLCanvasElement;
   private readonly context: CanvasRenderingContext2D;
-  private readonly masks = new Map<ImageSource, HTMLCanvasElement>();
+  private readonly ink: ShadeInk;
   private decor: readonly DecorInstance[] | null = null;
   private count = 0;
 
   constructor(
     private readonly terrain: Terrain,
     private readonly bank: SpriteBank,
-    /** Ce qu'il reste de la lumière à l'ombre, sur 255. */
-    private readonly tone: Rgb,
+    tone: Rgb,
   ) {
     const { width, height, margin } = terrain;
+    this.ink = new ShadeInk(tone);
     [this.canvas, this.context] = createCanvas(width + margin * 2, height + margin * 2);
   }
 
@@ -72,7 +102,7 @@ export class ShadeLayer {
         continue;
       }
       const sheet = bank.item(def);
-      const mask = this.inked(image.bitmap);
+      const mask = this.ink.mask(image.bitmap);
       const width = mask.width / sheet.frameCount;
       const size = { width: width * def.scale, height: mask.height * def.scale };
       context.drawImage(mask, width * sheet.variantOf(item), 0, width, mask.height, Math.round(x) - size.width / 2, foot - size.height / 2, size.width, size.height);
@@ -81,8 +111,8 @@ export class ShadeLayer {
 
   /** La paroi donne sur nous : son ombre glisse à son pied, et s'allonge à droite de chaque avancée. */
   private castCliff(relief: Relief): void {
-    const { context, terrain } = this;
-    const [shade, edge, seam] = [this.color(1), this.color(EDGE), this.color(CONTACT)];
+    const { context, terrain, ink } = this;
+    const [shade, edge, seam] = [ink.color(1), ink.color(EDGE), ink.color(CONTACT)];
     const stroke = (color: string, x: number, from: number, to: number): void => {
       context.fillStyle = color;
       if (to > from) context.fillRect(x, from, 1, to - from);
@@ -106,32 +136,10 @@ export class ShadeLayer {
   private castOval(x: number, y: number, radius: number): void {
     const { context } = this;
     const [rx, ry] = [radius, radius * 0.42];
-    context.fillStyle = this.color(1);
+    context.fillStyle = this.ink.color(1);
     for (let row = -Math.round(ry); row < Math.round(ry); row++) {
       const half = Math.round(rx * Math.sqrt(Math.max(0, 1 - ((row + 0.5) / ry) ** 2)));
       context.fillRect(x - half + Math.round(rx * 0.2), y + row, half * 2, 1);
     }
-  }
-
-  /** Le masque, posé sur du blanc à la couleur de l'ombre : multiplié avec le sol, il l'assombrit d'autant. */
-  private inked(image: ImageSource): HTMLCanvasElement {
-    let mask = this.masks.get(image);
-    if (!mask) {
-      const [canvas, context] = createCanvas(image.width, image.height);
-      context.drawImage(image, 0, 0);
-      context.globalCompositeOperation = 'source-in';
-      context.fillStyle = this.color(1 / SHADE_ALPHA);
-      context.fillRect(0, 0, canvas.width, canvas.height);
-      context.globalCompositeOperation = 'destination-over';
-      context.fillStyle = '#fff';
-      context.fillRect(0, 0, canvas.width, canvas.height);
-      this.masks.set(image, (mask = canvas));
-    }
-    return mask;
-  }
-
-  /** Couleur de l'ombre, plus ou moins forte : 1 pour la pleine ombre. */
-  private color(depth: number): string {
-    return `rgb(${this.tone.map((channel) => Math.max(0, Math.round(255 - (255 - channel) * depth))).join(' ')})`;
   }
 }

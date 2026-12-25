@@ -156,6 +156,19 @@ const keepsakes = {
 };
 const snowman = () => new Shade(120).ball(0, 9, 10, 17, 10).ball(0, 9, 24, 9, 9).bar([-13, 9, 17], [-24, 9, 27], 1).bar([13, 9, 17], [24, 9, 26], 1).soften(1).touch((t) => t.mound(0, 8, [16, 7], [15, 6], 1));
 
+// ── Mini-jeux ────────────────────────────────────────────────────────────────
+
+/** Filet du jeu de balle : deux poteaux, le ruban, la corde du bas, et des mailles qui laissent passer un point sur deux. */
+const net = () => {
+  const s = new Shade(200).box([-97, 97], [2, 3], [8, 27]).only((x, y) => (x + y) % 2 === 0);
+  for (const x of [-101.5, 100]) s.box([x - 4, x + 4], [1, 5], [0, 30]).ball(x, 3, 35, 4, 4);
+  return s.box([-97, 97], [2, 3.4], [26, 30]).box([-97, 97], [2, 3], [5, 7]).soften(1).touch((t) => { for (const x of [-101.5, 100]) t.box([x - 4, x + 4], [0, 4], [0, 1]); });
+};
+const flag = () => new Shade(60).bar([-8, 1, 0], [-8, 1, 28], 1.4).box([-7, 7], [1, 2], [15, 26]).soften(1);
+const peg = () => new Shade(60).bar([0, 2, 0], [0, 2, 13], 2.8).soften(1);
+/** Coffre au trésor : fermé, entrouvert, ouvert. */
+const chest = () => shadeSheet([28, 32, 37].map((top) => new Shade(100).box([-20, 20], [1, 16], [0, 17]).solid([[-22, 0, 15], [22, 0, 15], [-22, 17, 15], [22, 17, 15], [-19, 4, top], [19, 4, top], [-19, 13, top], [19, 13, top]]).soften(1).touch((t) => t.box([-20, 20], [0, 16], [0, 1]))));
+
 // ── Plage ────────────────────────────────────────────────────────────────────
 
 /** Parasol : le trait du mât, et la toile à huit pans. */
@@ -237,6 +250,10 @@ export const SHADOWS = {
   buoy: () => floating(9, 4.4, 9, 15).image(),
   boardwalk: () => planks().image(),
   pier: () => seaPier().image(),
+  play_net: () => net().image(),
+  dig_flags: () => shadeSheet(Array.from({ length: 4 }, flag)),
+  dig_peg: () => peg().image(),
+  dig_chest: chest,
   bench: () => bench().image(),
   snowman: () => snowman().image(),
   ...Object.fromEntries(Object.entries(keepsakes).map(([id, draw]) => [`souvenir_${id}`, () => draw().image()])),

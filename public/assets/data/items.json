@@ -85,7 +85,7 @@
     { "id": "great_tree", "name": "Grand arbre", "file": "environment/great_tree.png", "seasonal": { "autumn": "environment/seasons/great_tree_autumn.png", "winter": "environment/seasons/great_tree_winter.png" }, "scale": 1, "offsetY": 0, "shadowRadius": 46, "shadow": "environment/shadows/great_tree.png", "collider": { "width": 84, "height": 20 } },
     { "id": "play_ball", "name": "Balle du jeu", "file": "items/play_ball.png", "mode": "strip", "frameWidth": 40, "frameHeight": 40, "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "play_hand", "name": "Main du jeu", "file": "items/play_hand.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
-    { "id": "play_net", "name": "Filet du jeu", "file": "items/play_net.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
+    { "id": "play_net", "name": "Filet du jeu", "file": "items/play_net.png", "scale": 1, "offsetY": 0, "shadowRadius": 0, "shadow": "environment/shadows/play_net.png" },
     { "id": "vine_backdrop", "name": "Fond de forêt", "file": "environment/vine_backdrop.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "vine_underwood", "name": "Fond de sous-bois", "file": "environment/vine_underwood.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "vine_falls", "name": "Fond de cascade", "file": "environment/vine_falls.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
@@ -170,9 +170,9 @@
     { "id": "coconut", "name": "Noix de coco", "file": "items/coconut.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "dig_shovel", "name": "Pelle", "file": "items/dig_shovel.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "dig_hole", "name": "Trou", "file": "items/dig_hole.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
-    { "id": "dig_flags", "name": "Fanions", "file": "items/dig_flags.png", "mode": "strip", "frameWidth": 22, "frameHeight": 30, "scale": 1, "offsetY": 0, "shadowRadius": 0 },
-    { "id": "dig_peg", "name": "Piquet", "file": "items/dig_peg.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
+    { "id": "dig_flags", "name": "Fanions", "file": "items/dig_flags.png", "mode": "strip", "frameWidth": 22, "frameHeight": 30, "scale": 1, "offsetY": 0, "shadowRadius": 0, "shadow": "environment/shadows/dig_flags.png" },
+    { "id": "dig_peg", "name": "Piquet", "file": "items/dig_peg.png", "scale": 1, "offsetY": 0, "shadowRadius": 0, "shadow": "environment/shadows/dig_peg.png" },
     { "id": "dig_finds", "name": "Trouvailles", "file": "items/dig_finds.png", "mode": "strip", "frameWidth": 24, "frameHeight": 24, "scale": 1, "offsetY": 0, "shadowRadius": 0 },
-    { "id": "dig_chest", "name": "Coffre", "file": "items/dig_chest.png", "mode": "strip", "frameWidth": 56, "frameHeight": 52, "scale": 1, "offsetY": 0, "shadowRadius": 0 }
+    { "id": "dig_chest", "name": "Coffre", "file": "items/dig_chest.png", "mode": "strip", "frameWidth": 56, "frameHeight": 52, "scale": 1, "offsetY": 0, "shadowRadius": 0, "shadow": "environment/shadows/dig_chest.png" }
   ]
 }

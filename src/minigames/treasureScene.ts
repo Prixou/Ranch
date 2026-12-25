@@ -1,6 +1,7 @@
 import { clamp, valueNoise } from '../core/math';
 import type { ItemDef, Rect } from '../core/types';
 import { decorOf, type MinigameSetup } from './minigame';
+import type { Prop } from './stage';
 
 /** Largeur des colonnes dont l'eau est faite, en pixels. */
 const COLUMN = 2;
@@ -19,6 +20,8 @@ export type Stand = (y: number, paint: () => void) => void;
 
 /** Le lieu où l'on creuse : la mer et ses vagues, ou la lisière d'un bois. */
 export class TreasureScene {
+  private readonly clearings = new Map<string, HTMLCanvasElement>();
+
   constructor(private readonly setup: MinigameSetup) {}
 
   /** Le sol commence ici, en pixels depuis le haut : au-dessus, c'est la mer ou les arbres. */
@@ -27,32 +30,34 @@ export class TreasureScene {
   }
 
   /** `left` : chemin parcouru le long de la plage. */
-  drawGround(left: number, plots: readonly (Rect & { rank: number })[]): void {
+  drawGround(left: number, plots: readonly Rect[]): void {
     const { stage, scenery } = this.setup;
     stage.ground(left);
-    for (const plot of plots) this.strew(plot);
     if (scenery.isSeaside) return;
     // Dans un bois, on creuse dans une clairière de terre.
     for (const { x, y, width, height } of plots) {
-      const [edge, soil] = [new Path2D(), new Path2D()];
-      for (const [shape, grow] of [[edge, 12], [soil, 10]] as const) shape.roundRect(x - grow, y - grow - 4, width + grow * 2, height + grow * 2 + 4, 16);
-      stage.fill('rgb(90 60 50 / 32%)', edge);
-      stage.carpet('path', soil, left - x);
+      const size = [Math.round(width) + 32, Math.round(height) + 36] as const;
+      const key = size.join('x');
+      let clearing = this.clearings.get(key);
+      if (!clearing) this.clearings.set(key, (clearing = stage.clearing(...size)));
+      stage.image(clearing, x + width / 2, y + height + 16);
     }
   }
 
   /** Menues choses au-dessus et au-dessous d'une parcelle : coquillages, étoiles de mer, fleurs… */
-  private strew({ rank, x, y, width, height }: Rect & { rank: number }): void {
+  strewn({ rank, x, y, width, height }: Rect & { rank: number }): Prop[] {
     const { stage, content } = this.setup;
     const kinds = ['decor_flower', 'mushrooms', 'decor_flower'].map((id) => decorOf(content, id));
+    const props: Prop[] = [];
     const strips = [[this.horizon + 26, y - 14], [y + height + 26, stage.height - 48]] as const;
     strips.forEach(([top, bottom], strip) => {
       // Il faut un peu de place entre la corde et le bord.
       for (let i = 0; i < 5 && bottom - top > 8; i++) {
         const seed = Math.abs((rank * 53 + strip * 31 + i * 47) % 97);
-        stage.item(kinds[seed % kinds.length], x + ((i + 0.2 + (seed % 60) / 100) / 5) * width, top + ((seed * 7) % 90) / 90 * (bottom - top));
+        props.push({ def: kinds[seed % kinds.length], x: x + ((i + 0.2 + (seed % 60) / 100) / 5) * width, y: top + (((seed * 7) % 90) / 90) * (bottom - top) });
       }
     });
+    return props;
   }
 
   /** `front` : jusqu'où descend l'eau en ce moment. */
@@ -88,18 +93,16 @@ export class TreasureScene {
   }
 
   /** Les arbres du fond, puis ce qui sépare les parcelles. `gap` : place entre le milieu d'une parcelle et celui de la suivante. */
-  drawAround(stand: Stand, left: number, gap: number, plots: readonly { rank: number; width: number }[]): void {
+  around(left: number, gap: number, plots: readonly { rank: number; width: number }[]): Prop[] {
     const { stage, content, scenery } = this.setup;
-    const put = (def: ItemDef | undefined, x: number, y: number, radius: number): void => {
-      if (x > -60 && x < stage.width + 60) stand(y, () => {
-        stage.shadow(x, y - 2, radius);
-        stage.item(def, x, y);
-      });
+    const props: Prop[] = [];
+    const put = (def: ItemDef | undefined, x: number, y: number): void => {
+      if (x > -90 && x < stage.width + 90) props.push({ def, x, y });
     };
     const [pine, ...kinds] = ['pine', ...AROUND].map((id) => decorOf(content, id));
     if (!scenery.isSeaside) {
       for (let row = 0; row < 2; row++) for (let i = Math.floor(left / TREE_GAP) - 1; i * TREE_GAP < left + stage.width + TREE_GAP; i++) {
-        put(pine, i * TREE_GAP + row * 23 + (Math.abs(i * 29) % 13) - left, this.horizon - 26 + row * 14 + (Math.abs(i * 17) % 7), 18);
+        put(pine, i * TREE_GAP + row * 23 + (Math.abs(i * 29) % 13) - left, this.horizon - 26 + row * 14 + (Math.abs(i * 17) % 7));
       }
     }
     for (const { rank, width } of plots) {
@@ -110,8 +113,9 @@ export class TreasureScene {
         if (reach > gap / 2 + 8) continue;
         const def = kinds[(seed + i) % kinds.length];
         const y = this.horizon + 44 + ((seed * 37 + i * 61) % Math.max(1, Math.round(stage.height - this.horizon - 100)));
-        put(def, rank * gap + stage.width / 2 + side * reach - left, y, 14);
+        put(def, rank * gap + stage.width / 2 + side * reach - left, y);
       }
     }
+    return props;
   }
 }

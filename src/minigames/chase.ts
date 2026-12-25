@@ -1,7 +1,7 @@
 import { chance, clamp, pick, randomBetween } from '../core/math';
 import type { Character, FoodDef, ItemDef, Point, Scenery, SpeciesDef, TrailId } from '../core/types';
 import { decorOf, drawSignal, READY_TIME, type Minigame, type MinigameSetup, type Outcome } from './minigame';
-import { FACING } from './stage';
+import { FACING, type Prop } from './stage';
 
 /** Chemin à parcourir par le sauvage avant d'être à l'abri (dans la forêt, par exemple). */
 const TRACK_LENGTH = 3900;
@@ -394,10 +394,10 @@ export class Chase implements Minigame {
     stage.road(middle, ROAD_WIDTH, camera);
     for (const side of [-0.5, 0.5]) for (let d = Math.floor((camera - 80) / 26) * 26; toY(d) > 0; d += 26) stage.fill('rgb(120 82 60 / 22%)', { x: Math.round(middle + side * LANE_WIDTH) - 1, y: toY(d), width: 2, height: 11 });
 
-    // Tout ce qui tient debout se dessine du fond vers l'avant.
+    // Tout ce qui tient debout se dessine du fond vers l'avant, une fois les ombres posées.
     const layers: { y: number; paint: () => void }[] = [];
     const stand = (y: number, paint: () => void): void => void layers.push({ y, paint });
-    this.plantTrees(stand, camera, toY, middle);
+    const props = this.plantTrees(camera, toY, middle);
     for (const { def, lane, d } of this.treats) if (isVisible(d)) stand(toY(d), () => {
       stage.shadow(middle + laneX(lane), toY(d), 6);
       stage.item(def, middle + laneX(lane), toY(d) - 2 - Math.abs(Math.sin(this.time * 4 + d)) * 4);
@@ -406,11 +406,10 @@ export class Chase implements Minigame {
       const [x, y] = [middle + laneX(lane), toY(d) + 5];
       // Une flaque reste à plat, sous les pattes.
       if (kind === 'puddle') stage.item(def, x, y + 3, { scale: 0.92 });
-      else stand(y, () => {
-        stage.shadow(x, y - 2, 16);
-        stage.item(def, x, y, { angle: isRolling ? Math.sin(this.time * 14) * 0.35 : isHit ? 0.22 : 0 });
-      });
+      else props.push({ def, x, y, angle: isRolling ? Math.sin(this.time * 14) * 0.35 : isHit ? 0.22 : 0 });
     }
+    stage.cast(props);
+    for (const { def, x, y, angle } of props) stand(y, () => stage.item(def, x, y, { angle }));
     this.drawWild(stand, toY, middle, wild);
     if (friend) this.drawFriend(stand, toY, middle, friend);
     layers.sort((a, b) => a.y - b.y).forEach(({ paint }) => paint());
@@ -421,14 +420,12 @@ export class Chase implements Minigame {
     this.drawProgress(decorOf(content, 'pine'));
   }
 
-  private plantTrees(stand: (y: number, paint: () => void) => void, camera: number, toY: (d: number) => number, middle: number): void {
+  private plantTrees(camera: number, toY: (d: number) => number, middle: number): Prop[] {
     const { stage, content } = this.setup;
     const [tree, pine, bush] = ['tree', 'pine', 'bush'].map((id) => decorOf(content, id));
-    const put = (def: ItemDef | undefined, x: number, d: number, radius: number): void => {
-      if (x > -50 && x < stage.width + 50) stand(toY(d), () => {
-        stage.shadow(x, toY(d) - 2, radius);
-        stage.item(def, x, toY(d));
-      });
+    const props: Prop[] = [];
+    const put = (def: ItemDef | undefined, x: number, d: number): void => {
+      if (x > -90 && x < stage.width + 60) props.push({ def, x, y: toY(d) });
     };
     const first = Math.floor((camera - 190) / 48);
     for (let i = first; toY(i * 48) > -10; i++) {
@@ -438,13 +435,14 @@ export class Chase implements Minigame {
           const def = (seed + column) % 3 === 0 ? tree : pine;
           // Un arbre très large recule d'autant, pour ne pas couvrir le sentier.
           const reach = 42 + Math.max(0, stage.widthOf(def) / 2 - 46);
-          put(def, middle + side * (ROAD_WIDTH / 2 + reach + column * 58 + ((seed * 7 + column * 13) % 18)), i * 48 + ((seed * 5 + column * 23) % 30), 18);
+          put(def, middle + side * (ROAD_WIDTH / 2 + reach + column * 58 + ((seed * 7 + column * 13) % 18)), i * 48 + ((seed * 5 + column * 23) % 30));
         }
-        if (seed % 4 === 0) put(bush, middle + side * (ROAD_WIDTH / 2 + 12), i * 48 + 20, 13);
+        if (seed % 4 === 0) put(bush, middle + side * (ROAD_WIDTH / 2 + 12), i * 48 + 20);
       }
     }
     // Au bout du sentier, les arbres se resserrent : au-delà, le sauvage est à l'abri.
-    for (let row = 0; row < 4; row++) for (let k = -2; k <= 2; k++) put((row + k) % 2 === 0 ? pine : tree, middle + k * 38 + (row % 2) * 19, TRACK_LENGTH + 46 + row * 34, 18);
+    for (let row = 0; row < 4; row++) for (let k = -2; k <= 2; k++) put((row + k) % 2 === 0 ? pine : tree, middle + k * 38 + (row % 2) * 19, TRACK_LENGTH + 46 + row * 34);
+    return props;
   }
 
   private drawWild(stand: (y: number, paint: () => void) => void, toY: (d: number) => number, middle: number, { species, record }: MinigameSetup['wild']): void {

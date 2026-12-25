@@ -5,6 +5,7 @@ import { FLOOR, MUD, planks, puddle, SEASONED_FLOOR, SEAWATER } from './ground.m
 import { heartSign, lodge, moonSign, roundWindow } from './lodge.mjs';
 import * as P from './props3.mjs';
 import { ferns, flowers, lilyPads, reeds, snowOn, tallGrass } from './props.mjs';
+import { PHOTOS, PHOTO_SHADOWS } from './photos.mjs';
 import { SHADOWS } from './shadows.mjs';
 import * as B from './shore.mjs';
 import * as T from './trees3.mjs';
@@ -120,7 +121,13 @@ const seasons = {
   beach_sea_winter: () => water(ramp('#3b7bab #4a8cba #609fc9 #93c3df #e2f2f9')),
 };
 
-const within = (folder, drawings) => Object.fromEntries(Object.entries(drawings).map(([id, draw]) => [`environment/${folder}${id}.png`, draw]));
+const within = (folder, drawings) => Object.fromEntries(Object.entries(drawings).map(([id, draw]) => [`${folder}${id}.png`, draw]));
 
 /** Chemin dans public/assets/ → dessin. */
-export const DECORS = { ...within('', year), ...within('seasons/', seasons), ...within('shadows/', SHADOWS) };
+export const DECORS = {
+  ...within('environment/', year),
+  ...within('environment/seasons/', seasons),
+  ...within('environment/shadows/', SHADOWS),
+  ...within('photos/', PHOTOS),
+  ...within('photos/ombres/', PHOTO_SHADOWS),
+};

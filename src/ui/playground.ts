@@ -450,8 +450,9 @@ export class Playground {
   private async start(): Promise<void> {
     const { game, encounter, host, trial } = this;
     const creature = trial?.wild.record ?? encounter?.creature ?? host?.record;
-    const scenery = (trial?.biome ?? game.outing?.biome)?.scenery;
-    if (!creature || !scenery) return;
+    const biome = trial?.biome ?? game.outing?.biome;
+    if (!creature || !biome) return;
+    const { scenery, place } = biome;
     const wild: Player = { record: creature, species: game.speciesOf(creature) };
     const runner = MINIGAME_INFO[this.gameId].friend ? (trial?.friend.record ?? game.roster.find(this.friendUid)) : undefined;
     const friend: Player | null = runner ? { record: runner, species: game.speciesOf(runner) } : null;
@@ -470,7 +471,7 @@ export class Playground {
     this.steering = [];
     this.card.hidden = true;
     this.bar.hidden = this.canvas.hidden = false;
-    this.stage = new Stage(this.canvas, game.sprites, scenery.tileFiles);
+    this.stage = new Stage(this.canvas, game.sprites, scenery.tileFiles, place.land);
     this.stage.fit();
     this.minigame = startMinigame(this.gameId, { stage: this.stage, content: dressed(game.content, scenery), scenery, wild, friend, difficulty: this.difficulty, play: (id, pitch = 1, volume = 1) => game.audio.play(id, { pitch, volume }) });
     // Le clavier doit répondre tout de suite, sans bouton sous la barre d'espace.

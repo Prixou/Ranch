@@ -1,6 +1,6 @@
 import type { ItemDef, Point } from '../core/types';
 import { decorOf, type MinigameSetup } from './minigame';
-import type { Stage } from './stage';
+import type { Prop, Stage } from './stage';
 import { ZONES, type VineKind, type Zone } from './vineCourse';
 
 /** Durée du fondu d'un lieu à l'autre. */
@@ -53,12 +53,16 @@ export class VineScene {
   /** Tout ce qui se trouve derrière les lianes. `canopyFrom` : à partir de là, le sol n'est plus que cimes. */
   drawBack(left: number, top: number, floor: number, time: number, canopyFrom: number): void {
     const { stage } = this;
+    const props = this.floorProps(left, floor, canopyFrom);
     stage.ground(left);
+    stage.cast(props);
     stage.fill('#a0d1a8', { x: 0, y: 0, width: stage.width + 1, height: floor });
     // Le fond défile plus lentement que les lianes.
     for (const { zone, alpha } of this.layers) this.repeat(zone.backdrop, zone.loop, left * 0.3, floor, alpha);
     if (this.fade > FADE_TIME / 2) this.drawAmbience(left, top, floor, time);
-    this.drawFloor(left, floor, canopyFrom);
+    stage.fringe(floor, left);
+    for (const { def, x, y } of props) stage.item(def, x, y);
+    this.drawTreetops(left, floor, canopyFrom);
   }
 
   /** Teinte du lieu, posée sur toute la scène. */
@@ -98,19 +102,26 @@ export class VineScene {
     }
   }
 
-  /** Buissons au pied des troncs ; dans la canopée, on ne voit plus que des cimes, jusqu'en bas. */
-  private drawFloor(left: number, floor: number, canopyFrom: number): void {
+  /** Buissons au pied des troncs, du fond vers l'avant. */
+  private floorProps(left: number, floor: number, canopyFrom: number): Prop[] {
     const { stage, setup } = this;
     const [bush, mushrooms, log, stone, flower] = ['bush', 'mushrooms', 'log', 'stone', 'decor_flower'].map((id) => decorOf(setup.content, id));
     const kinds = [bush, this.zone === 2 ? stone : mushrooms, bush, this.zone === 1 ? mushrooms : log];
     // Sur un écran haut, le pré continue devant, plus clairsemé.
     const meadow = [flower, this.zone === 1 ? mushrooms : this.zone === 2 ? stone : flower, stone, flower, bush];
     const pick = <Item>(list: readonly Item[], i: number): Item => list[((i % list.length) + list.length) % list.length]!;
+    const props: Prop[] = [];
     for (let i = Math.floor(left / BUSH) - 1; i * BUSH < Math.min(canopyFrom, left + stage.width + BUSH); i++) {
       const x = i * BUSH - left;
-      stage.item(pick(kinds, i * 7), x + ((i * 13) % 11), floor + 9);
-      for (let row = 1; floor + row * 34 < stage.height + 30; row++) if ((i * 5 + row * 3) % 2 === 0) stage.item(pick(meadow, i * 3 + row * 2), x + ((i * 17 + row * 23) % 24), floor + 12 + row * 34);
+      props.push({ def: pick(kinds, i * 7), x: x + ((i * 13) % 11), y: floor + 9 });
+      for (let row = 1; floor + row * 34 < stage.height + 50; row++) if ((i * 5 + row * 3) % 2 === 0) props.push({ def: pick(meadow, i * 3 + row * 2), x: x + ((i * 17 + row * 23) % 24), y: floor + 12 + row * 34 });
     }
+    return props.sort((a, b) => a.y - b.y);
+  }
+
+  /** Dans la canopée, on ne voit plus que des cimes, jusqu'en bas. */
+  private drawTreetops(left: number, floor: number, canopyFrom: number): void {
+    const { stage, setup } = this;
     if (canopyFrom > left + stage.width + TUFT) return;
     const tuft = decorOf(setup.content, 'vine_canopy');
     for (let row = 0; floor + row * 24 < stage.height + 40; row++) {

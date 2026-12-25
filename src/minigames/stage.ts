@@ -1,7 +1,10 @@
 import type { SpriteBank } from '../assets/bank';
 import type { LoadedImage } from '../assets/loader';
+import { createCanvas } from '../assets/pixels';
 import type { SpriteSheet } from '../assets/sheet';
-import type { AnimState, Direction, EmoteKind, ItemDef, RanchConfig, Rect, SpeciesDef, TileKind } from '../core/types';
+import type { AnimState, Direction, EmoteKind, ItemDef, Land, RanchConfig, Rect, SpeciesDef, TileKind } from '../core/types';
+import { FRINGE, lookOf, paintClearing, paintFringe, paintVerge, VERGE, type Look } from '../render/land';
+import { ShadeInk } from '../render/shade';
 import { proceduralLift } from './pose';
 
 /** Place minimale à montrer, en pixels de jeu : le zoom entier le plus grand qui la respecte est retenu. */
@@ -43,6 +46,18 @@ export interface Placement {
   alpha?: number;
 }
 
+/** Un décor à sa place dans la scène. */
+export interface Prop extends Placement {
+  def: ItemDef | undefined;
+  /** Milieu de sa base. */
+  x: number;
+  y: number;
+  /** Case de sa planche. */
+  cell?: number;
+  /** Son ombre, si ce n'est pas un objet du jeu. */
+  mask?: LoadedImage | null;
+}
+
 /** Scène d'un mini-jeu : un petit écran en pixels entiers, dessiné avec les images du ranch. */
 export class Stage {
   /** Taille visible, en pixels de jeu. */
@@ -51,12 +66,25 @@ export class Stage {
   private zoom = 1;
   private readonly context: CanvasRenderingContext2D;
   private readonly patterns = new Map<TileKind, CanvasPattern>();
+  /** Couleurs du lieu, à la saison du moment. */
+  private readonly look: Look;
+  private readonly ink: ShadeInk;
+  /** Les ombres portées s'y réunissent avant d'assombrir la scène d'un seul coup. */
+  private readonly shade: CanvasRenderingContext2D;
+  private verges: readonly HTMLCanvasElement[] | null = null;
+  private blades: HTMLCanvasElement | null = null;
 
+  /** `season` : celle dont le lieu porte les couleurs. */
   constructor(
     readonly canvas: HTMLCanvasElement,
     readonly sprites: SpriteBank,
     private readonly tiles: RanchConfig['tileFiles'],
+    land: Land,
+    season = sprites.season,
   ) {
+    this.look = lookOf(land, season);
+    this.ink = new ShadeInk(this.look.shade);
+    this.shade = createCanvas(1, 1)[1];
     const context = canvas.getContext('2d', { alpha: false });
     if (!context) throw new Error('Canvas 2D indisponible dans ce navigateur');
     this.context = context;
@@ -123,18 +151,38 @@ export class Stage {
     return { pattern, side: tile?.width ?? 1 };
   }
 
-  /** Sentier de terre battue, de haut en bas de la scène, centré en `x`, qui défile vers le bas. */
+  /** Sentier de haut en bas de la scène, centré en `x`, qui défile vers le bas : l'herbe mord sur la terre, une promenade en planches a le bord net. */
   road(x: number, width: number, scroll: number): void {
     const { pattern, side } = this.tiling('path');
-    const { context } = this;
+    const { context, look } = this;
     const drop = this.snap(scroll % side);
     context.save();
     context.translate(this.snap(x - width / 2), drop);
     context.fillStyle = pattern ?? '#e6cb9d';
     context.fillRect(0, -drop, width, this.height + 1);
-    context.fillStyle = 'rgb(90 60 50 / 28%)';
-    for (const edge of [0, width - 2]) context.fillRect(edge, -drop, 2, this.height + 1);
+    if (look.isSandy) {
+      context.fillStyle = 'rgb(90 60 50 / 28%)';
+      for (const edge of [0, width - 2]) context.fillRect(edge, -drop, 2, this.height + 1);
+    } else {
+      const [left, right] = (this.verges ??= [paintVerge(look, -1, side), paintVerge(look, 1, side)]);
+      for (let y = -side; y < this.height; y += side) {
+        context.drawImage(left!, 0, y);
+        context.drawImage(right!, width - VERGE, y);
+      }
+    }
     context.restore();
+  }
+
+  /** Brins d'herbe dressés le long d'une ligne : ils cachent le pied de ce qui se trouve derrière la pelouse. */
+  fringe(y: number, left = 0): void {
+    const { side } = this.tiling('ground');
+    const blades = (this.blades ??= paintFringe(this.look, side));
+    for (let x = -this.snap(((left % side) + side) % side); x < this.width; x += side) this.context.drawImage(blades, x, this.snap(y) - FRINGE + 1);
+  }
+
+  /** Clairière de terre bordée d'herbe, à poser avec `image`. */
+  clearing(width: number, height: number): HTMLCanvasElement {
+    return paintClearing(this.look, this.sprites.tile('path', this.tiles)?.bitmap ?? null, width, height);
   }
 
   fill(color: string, shape: Rect | Path2D = { x: 0, y: 0, width: this.width + 1, height: this.height + 1 }): void {
@@ -143,12 +191,47 @@ export class Stage {
     else this.context.fillRect(shape.x, shape.y, shape.width, shape.height);
   }
 
+  /** Ombre ovale de ce qui bouge ou flotte, comme au ranch : un peu décalée du côté opposé au soleil. */
   shadow(x: number, y: number, radius: number): void {
     const { context } = this;
-    context.fillStyle = 'rgb(40 35 60 / 24%)';
-    context.beginPath();
-    context.ellipse(this.snap(x), this.snap(y), radius, radius * 0.42, 0, 0, Math.PI * 2);
-    context.fill();
+    const tall = Math.max(1, Math.round(radius * 0.42));
+    const [left, top] = [this.snap(x + radius * 0.2), this.snap(y)];
+    context.fillStyle = 'rgb(29 20 51 / 27%)';
+    for (let row = -tall; row < tall; row++) {
+      const half = Math.round(radius * Math.sqrt(1 - ((row + 0.5) / tall) ** 2));
+      context.fillRect(left - half, top + row, half * 2, 1);
+    }
+  }
+
+  /** Ombres portées d'un ensemble de décors, à poser après le sol et avant eux. Deux ombres qui se couvrent ne s'additionnent pas. */
+  cast(props: readonly Prop[]): void {
+    const { canvas, context, shade, sprites, ink, zoom } = this;
+    if (shade.canvas.width !== canvas.width) shade.canvas.width = canvas.width;
+    if (shade.canvas.height !== canvas.height) shade.canvas.height = canvas.height;
+    shade.setTransform(1, 0, 0, 1, 0, 0);
+    shade.globalCompositeOperation = 'source-over';
+    shade.fillStyle = '#fff';
+    shade.fillRect(0, 0, canvas.width, canvas.height);
+    shade.globalCompositeOperation = 'darken';
+    shade.setTransform(zoom, 0, 0, zoom, 0, 0);
+    shade.imageSmoothingEnabled = false;
+    for (const { def, mask, x, y, cell = 0, scale = 1 } of props) {
+      const image = mask ?? (def && sprites.shadow(def));
+      if (!image) continue;
+      const shape = ink.mask(image.bitmap);
+      const width = shape.width / (def ? sprites.item(def).frameCount : 1);
+      const size = (def?.scale ?? 1) * scale;
+      shade.drawImage(shape, width * cell, 0, width, shape.height, this.snap(x - (width * size) / 2), this.snap(y - (shape.height * size) / 2), width * size, shape.height * size);
+    }
+    context.globalCompositeOperation = 'multiply';
+    context.drawImage(shade.canvas, 0, 0, this.width, this.height);
+    context.globalCompositeOperation = 'source-over';
+  }
+
+  /** Un ensemble de décors : toutes leurs ombres d'abord, puis eux, dans l'ordre donné. */
+  dress(props: readonly Prop[]): void {
+    this.cast(props);
+    for (const { def, x, y, ...placement } of props) this.item(def, x, y, placement);
   }
 
   /** Taille visible d'un Pokémon à l'arrêt, en pixels de jeu. */
@@ -204,9 +287,9 @@ export class Stage {
     return def ? this.sprites.item(def).frameWidth * def.scale : 0;
   }
 
-  image(image: LoadedImage | null, x: number, y: number, placement: Placement = {}): Rect {
+  image(image: LoadedImage | HTMLCanvasElement | null, x: number, y: number, placement: Placement = {}): Rect {
     if (!image) return { x, y, width: 0, height: 0 };
-    return this.stamp(image.bitmap, { x: 0, y: 0, width: image.width, height: image.height }, x, y, placement);
+    return this.stamp('bitmap' in image ? image.bitmap : image, { x: 0, y: 0, width: image.width, height: image.height }, x, y, placement);
   }
 
   /** Petit carré de couleur : feuille, éclat, poussière. */

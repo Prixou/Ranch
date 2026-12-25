@@ -2,7 +2,7 @@ import { chance, clamp, damp, lerp, pick, randomBetween } from '../core/math';
 import { plural } from '../core/text';
 import type { Medal, Point } from '../core/types';
 import { decorOf, drawSignal, READY_TIME, type Minigame, type MinigameSetup, type Outcome } from './minigame';
-import { FACING, type Placement } from './stage';
+import { FACING, type Placement, type Prop } from './stage';
 
 /** Échanges à tenir, et balles en jeu : perdre la dernière met fin à la partie. */
 const GOAL = 30;
@@ -404,7 +404,7 @@ export class BallRally implements Minigame {
     const { stage } = this.setup;
     const { farY, nearY, ball } = this;
     const net = Math.round(lerp(farY, nearY, 0.46));
-    this.drawField(farY, nearY);
+    this.drawField(farY, nearY, net + 6);
     this.drawWild();
     const isInPlay = this.phase !== 'over' || this.balls === 0;
     if (isInPlay) stage.shadow(ball.x, ball.y, 4 + this.depthOf(ball) * 6);
@@ -425,21 +425,28 @@ export class BallRally implements Minigame {
   }
 
   /** Une pelouse tracée à la craie au milieu des arbres. */
-  private drawField(farY: number, nearY: number): void {
+  private drawField(farY: number, nearY: number, net: number): void {
     const { stage, content } = this.setup;
     const { width } = stage;
     const [pine, tree, bush, flowers, log] = ['pine', 'tree', 'bush', 'mushrooms', 'log'].map((id) => decorOf(content, id));
     stage.ground();
-    for (let y = ((farY - 40) % 26) - 26; y <= farY - 40; y += 26) for (let i = -1; i * 46 < width + 46; i++) stage.item(pine, i * 46 + ((i * 29 + y * 7) % 17) + (Math.round(y / 26) % 2) * 23, y + ((i * 13) % 7));
-    for (let i = 0; i * 34 < width + 34; i++) stage.item(bush, i * 34 + ((i * 17) % 9), farY - 30 + ((i * 5) % 6));
+    const back: Prop[] = [];
+    for (let y = ((farY - 40) % 26) - 26; y <= farY - 40; y += 26) for (let i = -1; i * 46 < width + 46; i++) back.push({ def: pine, x: i * 46 + ((i * 29 + y * 7) % 17) + (Math.round(y / 26) % 2) * 23, y: y + ((i * 13) % 7) });
+    for (let i = 0; i * 34 < width + 34; i++) back.push({ def: bush, x: i * 34 + ((i * 17) % 9), y: farY - 30 + ((i * 5) % 6) });
     this.drawChalk(farY - 8, nearY + 12);
     // De chaque côté, sur les écrans larges, le bois continue.
     const edge = SPREAD + 44;
+    const sides: Prop[] = [];
     for (const side of [-1, 1]) for (let i = 0; edge + i * 58 < width / 2 + 40; i++) {
-      stage.item(i % 2 === 0 ? tree : pine, width / 2 + side * (edge + 22 + i * 58), farY + 22 + ((i * 31) % 40));
-      stage.item(i % 2 === 0 ? bush : log, width / 2 + side * (edge + i * 62), farY + 66 + ((i * 23) % 30));
-      stage.item(i % 2 === 0 ? flowers : tree, width / 2 + side * (edge + 34 + i * 60), nearY - 6 + ((i * 19) % 26));
+      sides.push(
+        { def: i % 2 === 0 ? tree : pine, x: width / 2 + side * (edge + 22 + i * 58), y: farY + 22 + ((i * 31) % 40) },
+        { def: i % 2 === 0 ? bush : log, x: width / 2 + side * (edge + i * 62), y: farY + 66 + ((i * 23) % 30) },
+        { def: i % 2 === 0 ? flowers : tree, x: width / 2 + side * (edge + 34 + i * 60), y: nearY - 6 + ((i * 19) % 26) },
+      );
     }
+    const props = [...back, ...sides.sort((a, b) => a.y - b.y)];
+    stage.cast([...props, { def: decorOf(content, 'play_net'), x: width / 2, y: net }]);
+    for (const { def, x, y } of props) stage.item(def, x, y);
   }
 
   private drawChalk(top: number, bottom: number): void {
