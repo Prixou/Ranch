@@ -2,7 +2,7 @@ import type { SpriteBank } from '../assets/bank';
 import { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { shuffled } from '../core/math';
-import type { CreatureRecord, DecorDef, Feature, GameContent, HomeRecord, Point, RanchConfig, Rect } from '../core/types';
+import type { CreatureRecord, DecorDef, DecorRecord, Feature, GameContent, HomeRecord, Point, RanchConfig, Room } from '../core/types';
 import type { Diagnostics } from '../data/diagnostics';
 import { Renderer, type ViewState } from '../render/renderer';
 import { RoomLayer } from '../render/room';
@@ -17,6 +17,10 @@ const DOORWAY = 30;
 const FRAME = 24;
 /** On ne marche pas le nez contre les murs. */
 const MARGIN = 8;
+/** Les pièces d'avant que les sauvegardes ne notent leur plan. */
+const FIRST_PLAN: readonly Room[] = ([['main', 0, 0, 14, 13], ['bedroom', 15, 0, 12, 10], ['kitchen', 15, 11, 12, 9], ['veranda', 28, 0, 11, 10], ['guest', 28, 11, 11, 9]] as const).map(([id, x, y, cols, rows]) => ({ id, x: x * 32, y: y * 32, width: cols * 32, height: rows * 32 }));
+/** Où pousser un meuble gêné : de demi-case en demi-case, au plus près d'abord. */
+const ASIDE = Array.from({ length: 17 * 17 }, (_, i) => [((i % 17) - 8) * 16, (Math.floor(i / 17) - 8) * 16] as const).sort(([a, b], [c, d]) => Math.hypot(a, b) - Math.hypot(c, d));
 /** De quoi amener le mur du fond et la porte loin des boutons. */
 const OVERSCROLL = 70;
 
@@ -52,8 +56,10 @@ export class House {
     this.world.sky.enabled = false;
     this.world.clock.hour = clock.hour;
     this.world.clock.day = clock.day;
-    this.settle(stock);
+    this.followRooms();
+    const crowded = this.settle(stock);
     this.world.garden.arrange(home.decor);
+    this.makeRoom(crowded);
     this.world.rebuild();
     this.renderer = new Renderer(canvas, this.world, sprites, (bank) => this.paintRoom(bank));
     const { camera } = this.renderer;
@@ -63,7 +69,7 @@ export class House {
     camera.overscroll = OVERSCROLL;
     // La pièce des débuts tient à peu près à l'écran ; ce que l'on ajoute ensuite se parcourt, à la même échelle.
     camera.zoomTo(Math.max(camera.zoom - 1, Math.round(Math.min(canvas.width / (width + FRAME), canvas.height / (height + FRAME)))));
-    camera.centerOn({ x: main!.width / 2, y: main!.height / 2 });
+    camera.centerOn({ x: main!.x + main!.width / 2, y: main!.y + main!.height / 2 });
     this.invite(residents);
   }
 
@@ -106,14 +112,40 @@ export class House {
     this.home.decor = this.world.garden.snapshot().decor.map((piece) => ({ ...piece }));
   }
 
-  /** Un meuble qui n'a plus sa place dans la pièce retourne en réserve. */
-  private settle(stock: Map<string, number>): void {
+  /** Le plan a changé : chaque meuble suit sa pièce ; celui dont la pièce n'existe pas (encore) se retrouve dehors. */
+  private followRooms(): void {
+    const { home } = this;
+    const { rooms } = levelOf(this.content, home.level);
+    const before = home.rooms ?? FIRST_PLAN;
+    home.decor = home.decor.map((piece) => {
+      const from = before.find(({ x, y, width, height }) => piece.x >= x && piece.x <= x + width && piece.y >= y && piece.y <= y + height);
+      const to = rooms.find(({ id }) => id === from?.id);
+      return from && to ? { ...piece, x: piece.x + to.x - from.x, y: piece.y + to.y - from.y } : { ...piece, x: -1, y: -1 };
+    });
+    home.rooms = rooms.map((room) => ({ ...room }));
+  }
+
+  /** Met en réserve les meubles qui n'ont plus leur place là où ils sont, et dit lesquels. */
+  private settle(stock: Map<string, number>): DecorRecord[] {
+    const crowded: DecorRecord[] = [];
     this.home.decor = this.home.decor.filter((piece) => {
       const def = this.world.defOf(piece);
       if (!def || this.world.garden.fitsRoom(def, piece)) return true;
       stock.set(piece.item, (stock.get(piece.item) ?? 0) + 1);
+      if (piece.x >= 0) crowded.push(piece);
       return false;
     });
+    return crowded;
+  }
+
+  /** Une ouverture percée là où était un meuble ? Il se décale un peu, s'il y a de la place. */
+  private makeRoom(crowded: readonly DecorRecord[]): void {
+    const { garden } = this.world;
+    for (const piece of crowded) {
+      const def = this.world.defOf(piece);
+      const spot = def && ASIDE.map(([dx, dy]) => garden.align(def, { x: piece.x + dx, y: piece.y + dy })).find((at) => garden.canPlace(def, at));
+      if (spot) garden.place({ ...piece, ...spot });
+    }
   }
 
   private invite(residents: readonly CreatureRecord[]): void {
@@ -150,7 +182,8 @@ export const levelOf = ({ home }: GameContent, level: number) => home.levels[Mat
 function roomOf({ ranch, home }: GameContent, level: number): RanchConfig {
   const { rooms, passages, decor } = levelOf({ home } as GameContent, level);
   const { tileSize, wall, pc, door } = home;
-  const [main] = rooms as [Rect];
+  const [main] = rooms as [Room];
+  const [middle, foot] = [main.x + main.width / 2, main.y + main.height];
   const [cols, rows] = [Math.max(...rooms.map(({ x, width }) => x + width)) / tileSize, Math.max(...rooms.map(({ y, height }) => y + height)) / tileSize];
   return {
     ...ranch,
@@ -173,9 +206,9 @@ function roomOf({ ranch, home }: GameContent, level: number): RanchConfig {
       ...passages.map(({ x, y, width, height }) => ({ shape: 'rect' as const, x: x - MARGIN, y: y - MARGIN / 2, width: width + MARGIN * 2, height: height + MARGIN })),
     ],
     obstacles: [],
-    decor: [...(pc ? [pc] : []), { item: door, x: main.width / 2, y: main.height }],
-    spawn: { x: main.width / 2, y: main.height - tileSize },
-    view: { x: main.width / 2, y: main.height / 2 },
+    decor: [...(pc ? [{ ...pc, x: main.x + pc.x, y: main.y + pc.y }] : []), { item: door, x: middle, y: foot }],
+    spawn: { x: middle, y: foot - tileSize },
+    view: { x: middle, y: main.y + main.height / 2 },
     limits: { ...ranch.limits, decor },
     visitors: { ...ranch.visitors, enabled: false },
     eggs: { ...ranch.eggs, enabled: false },

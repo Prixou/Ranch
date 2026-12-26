@@ -740,6 +740,11 @@ export interface FairRecord {
 
 /** La maison, à l'intérieur. */
 /** L'intérieur de la maison ; positions en pixels depuis le coin en haut à gauche. */
+/** Une pièce de la maison ; son nom la suit d'un plan à l'autre. */
+export interface Room extends Rect {
+  id: string;
+}
+
 export interface HomeLevel {
   name: string;
   /** Ce que les travaux changent, dit avant de payer. */
@@ -749,7 +754,7 @@ export interface HomeLevel {
   residents: number;
   decor: number;
   /** Les pièces, mur du fond compris, en pixels ; la première est la principale, où donne la porte. */
-  rooms: Rect[];
+  rooms: Room[];
   /** Ouvertures d'une pièce à l'autre. */
   passages: Rect[];
 }
@@ -774,6 +779,8 @@ export interface HomeRecord {
   /** Papier peint et sol en place ; `null` : ceux d'origine. */
   wall: string | null;
   floor: string | null;
+  /** Le plan sur lequel `decor` a été posé : si les pièces bougent, les meubles suivent la leur. */
+  rooms?: Room[];
   decor: DecorRecord[];
 }
 

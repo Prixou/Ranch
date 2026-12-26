@@ -302,22 +302,24 @@ Le stand de chaque jeu dépend d'une ligne de `biome_fair.json` (`attractions`, 
 
 **Décorer le ranch** : l'outil « Décorer » ouvre le mode Modification (`src/ui/editor.ts`). Le jeu est en pause, les menus s'effacent, et l'inventaire s'ouvre en bas, rangé par rayons ; on y pose, déplace, range, coupe et sème. Certaines décorations servent aux Pokémon (trampoline, banc, lit…) : +1 de bonheur, quatre fois par Pokémon et par jour au plus (`comfortsPerDay` dans `ranch_config.json`), et jamais au-delà de 40. L'essentiel vient toujours des mini-jeux.
 
+**251 décorations** à obtenir (235 à la boutique ou aux machines, 8 cadeaux de familles, 8 peluches) ; **400 visées à terme**. Les nouvelles sont sculptées dans `scripts/decors/garden.mjs` (jardin) et `home.mjs` (maison), une ligne par objet ; `workshop.mjs` en tire les quatre côtés, la neige et l'ombre. `shelf` (`items.json`) donne leur rayon, commun à la boutique et à l'inventaire (`src/ui/shelves.ts`). Le succès « Le meilleur client » demande 60 achats différents.
+
 **Tourner les décorations** : seuls les objets où cela change quelque chose se tournent (canapé, lit, fauteuil, Ponyta à bascule, banc, balancelle, charrette ; la clôture n'a que deux sens). Un appui sur l'objet posé, le bouton « Tourner » ou la touche `R`. Dans `items.json`, `turns` liste les autres côtés dans l'ordre (`right`, `back`, `left`), chacun avec son emprise et ses places ; les images suivent le nom du fichier (`home_sofa_right.png`, ombre et saisons comprises), sculptées dans `scripts/decors/turns.mjs`. La fiche enregistre `turn` (0 à 3). De dos, un Pokémon assis est dessiné derrière le dossier (`y` négatif).
 
 **Tout le décor d'origine se personnalise** : lanternes, souches, rondins, rochers, arbres, fleurs… se rangent (« Ranger ») et reviennent dans la barre, prêts à être reposés ; les objets isolés se déplacent aussi en les glissant. « Couper l'herbe » et « Semer l'herbe » agissent en glissant. « Décor d'origine » remet tout comme au premier jour, sans toucher aux achats. Seuls restent les bâtiments, les barrières, le ponton et la gamelle (`fixed` dans `items.json`). Jusqu'à 300 décorations au ranch. **Les arbres à baies** ne viennent plus avec les agrandissements : ils s'achètent à la boutique de la fête (rouges 40, bleues 50, dorées 70).
 
-**Intérieur de la maison** (`home.json`, `src/house/`) : un lieu à part, sans vue extérieure ; on y entre par « Explorer » (affichage à revoir). Meubles au sol, cadres et guirlandes au mur, papiers peints et sols. Quelques Pokémon du ranch y viennent, le PC ouvre la réserve. **Huit niveaux**, en pièces du ranch : les trois premiers agrandissent la pièce principale, les suivants ajoutent des pièces, reliées par des ouvertures que l'on ne peut pas barrer. Un même papier peint et un même sol partout, pour l'instant. Idées à venir : ce que chaque niveau pourrait apporter de plus.
+**Intérieur de la maison** (`home.json`, `src/house/`) : un lieu à part, sans vue extérieure ; on y entre par « Explorer » (affichage à revoir). Meubles au sol, cadres et guirlandes au mur, papiers peints et sols. Quelques Pokémon du ranch y viennent, le PC ouvre la réserve. **Huit niveaux**, en pièces du ranch : les trois premiers agrandissent la pièce principale, les suivants ajoutent des pièces de tailles différentes, chacune à sa place : la porte donne sur le salon, un couloir dessert les chambres, la cuisine touche le salon et la salle de bain la chambre. Les ouvertures ne peuvent pas être barrées. Chaque pièce a un `id` : si elle bouge d'un niveau à l'autre, ses meubles la suivent (`HomeRecord.rooms` note le plan) ; un meuble gêné par une ouverture se décale, ou retourne en réserve. Un même papier peint et un même sol partout, pour l'instant.
 
 | Niveau | Nouveauté | Prix | Pokémon | Meubles |
 | --- | --- | --- | --- | --- |
 | 1. La petite maison | une pièce, 10 × 11 | avec la maison | 3 | 60 |
 | 2. La maison douillette | 12 × 12 | 2 000 | 4 | 70 |
 | 3. Le grand salon | 14 × 13 | 4 000 | 5 | 80 |
-| 4. La chambre | deuxième pièce, 9 × 10 | 7 000 | 7 | 100 |
-| 5. La grande chambre | elle passe à 12 × 10 | 10 000 | 8 | 115 |
-| 6. L'atelier | troisième pièce, 12 × 9 | 14 000 | 10 | 135 |
-| 7. La véranda | quatrième pièce, 11 × 10 | 18 000 | 12 | 155 |
-| 8. La grande maison | cinquième pièce, 11 × 9 | 25 000 | 14 | 180 |
+| 4. Le couloir et la chambre | 11 × 6 et 11 × 10, au fond du salon | 7 000 | 7 | 100 |
+| 5. La cuisine | 9 × 12, à gauche du salon | 10 000 | 8 | 115 |
+| 6. La salle de bain | 7 × 7, à côté de la chambre | 14 000 | 10 | 135 |
+| 7. La chambre d'amis | 8 × 9, au bout du couloir (20 × 6) | 18 000 | 12 | 155 |
+| 8. La grande maison | une véranda de 12 × 9, à droite du salon | 25 000 | 14 | 180 |
 
 **Pokéathlon** : haies et course de relais (Absol's Hurdle Bounce, Bulbasaur's Daring Dash).
 

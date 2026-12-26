@@ -99,7 +99,8 @@ function readFair(value: unknown): FairRecord | null {
 
 function readHome(value: unknown): HomeRecord | null {
   if (!isObject(value)) return null;
-  return { level: whole(value.level, 1, 10) || 1, wall: text(value.wall) || null, floor: text(value.floor) || null, decor: readDecor(value.decor) };
+  const rooms = objects(value.rooms).map((room) => ({ id: text(room.id), x: whole(room.x), y: whole(room.y), width: whole(room.width), height: whole(room.height) }));
+  return { level: whole(value.level, 1, 10) || 1, wall: text(value.wall) || null, floor: text(value.floor) || null, ...(rooms.length > 0 && { rooms }), decor: readDecor(value.decor) };
 }
 
 /** Décorations posées par le joueur, au ranch ou dans la maison. */

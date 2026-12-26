@@ -7,6 +7,8 @@ const EDGE = 10;
 const PLINTH = 9;
 /** Au-delà, ce qui sépare deux pièces n'est plus un mur. */
 const THICKEST = 40;
+/** De quoi rejoindre le mur de la pièce d'après, une case plus loin. */
+const JOINT = 30;
 /** Hauteur de mur visible au-dessus d'une ouverture de côté. */
 const JAMB = 34;
 const OUTSIDE = '#1b1220';
@@ -61,12 +63,12 @@ export class RoomLayer {
   /** Entre deux pièces voisines, le mur est plein. */
   private fillWalls(rooms: readonly Rect[]): void {
     // Un mur s'arrête au bord de la maison, ou rejoint celui de la pièce d'après.
-    const reach = (x: number, y: number): number => (rooms.some((room) => x > room.x - THICKEST && x < room.x + room.width + THICKEST && y > room.y && y < room.y + room.height) ? THICKEST / 2 - 2 : EDGE - 2);
+    const reach = (sides: readonly Rect[], x: number, y: number): number => (rooms.some((room) => !sides.includes(room) && x > room.x - THICKEST && x < room.x + room.width + THICKEST && y > room.y && y < room.y + room.height) ? JOINT : EDGE - 2);
     for (const a of rooms) {
       for (const b of rooms) {
         const [left, right] = [a.x + a.width + 2, b.x - 2];
         const [high, low] = [Math.max(a.y, b.y), Math.min(a.y + a.height, b.y + b.height)];
-        const [top, bottom] = [high - reach(left, high - THICKEST), low + reach(left, low + THICKEST)];
+        const [top, bottom] = [high - reach([a, b], left, high - THICKEST), low + reach([a, b], left, low + THICKEST)];
         if (right > left && right - left <= THICKEST && bottom > top) this.paintWallTop(left, top, right - left, bottom - top);
         const [head, foot] = [a.y + a.height + 2, b.y - 2];
         const [from, to] = [Math.max(a.x, b.x) - EDGE + 2, Math.min(a.x + a.width, b.x + b.width) + EDGE - 2];
