@@ -17,7 +17,7 @@ export function newLand({ insert }: ExpansionDef, { cols, rows, tileSize }: Ranc
 export const carry = (point: Point, expansions: readonly ExpansionDef[], tileSize: number): Point =>
   expansions.reduce(({ x, y }, { insert: { axis, at, count } }) => ({ x: x + (axis === 'x' && x >= at * tileSize ? count * tileSize : 0), y: y + (axis === 'y' && y >= at * tileSize ? count * tileSize : 0) }), point);
 
-function enlarge(ranch: RanchConfig, { insert, activeCreatures, tiles, decor, scatter, mist, decks, ponds, cliff }: ExpansionDef): RanchConfig {
+function enlarge(ranch: RanchConfig, { insert, activeCreatures, tiles, decor, scatter, mist, decks, ponds, cliff, terraces }: ExpansionDef): RanchConfig {
   const at = Math.min(insert.at, insert.axis === 'x' ? ranch.cols - 1 : ranch.rows - 1);
   const wider = stretch(ranch, insert.axis, at, insert.count);
   return {
@@ -28,6 +28,7 @@ function enlarge(ranch: RanchConfig, { insert, activeCreatures, tiles, decor, sc
     mist: [...wider.mist, ...mist],
     decks: [...wider.decks, ...decks],
     cliff: [...wider.cliff, ...cliff].sort((a, b) => a.x - b.x),
+    terraces: wider.terraces.map(({ ridge, stairs }, i) => ({ ridge: [...ridge, ...(terraces[i]?.ridge ?? [])].sort((a, b) => a.x - b.x), stairs: [...stairs, ...(terraces[i]?.stairs ?? [])] })),
     limits: { ...wider.limits, activeCreatures: wider.limits.activeCreatures + activeCreatures },
   };
 }

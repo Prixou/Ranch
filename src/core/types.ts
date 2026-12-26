@@ -281,6 +281,8 @@ export interface ExpansionDef {
   ponds: Rect[];
   /** Bord du plateau sur la bande ajoutée. */
   cliff: Point[];
+  /** Ce que la bande ajoute à chaque ressaut, dans leur ordre : de nouveaux points de son bord, et des escaliers. */
+  terraces: Terrace[];
 }
 
 export interface Tint {
@@ -637,7 +639,7 @@ export const QUALITIES = ['speed', 'power', 'technique', 'stamina', 'jump'] as c
 /** Qualités sportives, de 1 à 5. */
 export type Qualities = Record<(typeof QUALITIES)[number], number>;
 
-export const MINIGAMES = ['race', 'hide', 'berries', 'ball', 'treasure', 'surf', 'fishing', 'vine', 'rings', 'dance', 'smash', 'climb', 'bridge', 'guess', 'claw', 'whack', 'bumper', 'cans', 'balloons', 'striker', 'cups', 'pinball', 'pusher', 'hoops'] as const;
+export const MINIGAMES = ['race', 'hide', 'berries', 'ball', 'treasure', 'surf', 'fishing', 'vine', 'rings', 'dance', 'smash', 'climb', 'bridge', 'herd', 'guess', 'claw', 'whack', 'bumper', 'cans', 'balloons', 'striker', 'cups', 'pinball', 'pusher', 'hoops'] as const;
 export type MinigameId = (typeof MINIGAMES)[number];
 
 export const MEDALS = ['bronze', 'silver', 'gold'] as const;

@@ -28,6 +28,7 @@ const GAMES = {
   smash: { code: 'smash/RockSmash', wild: 'pokemon_0074', character: 'fast', biome: 'mountain', reputation: 260, seed: 3 },
   climb: { code: 'climb/WallClimb', wild: 'pokemon_0231', character: 'shy', biome: 'mountain', reputation: 260, seed: 5 },
   bridge: { code: 'bridge/RopeBridge', wild: 'pokemon_0231', character: 'greedy', biome: 'mountain', reputation: 260, seed: 7 },
+  herd: { code: 'herd/FlockDrive', wild: 'pokemon_0179', character: 'cheerful', biome: 'mountain', reputation: 900, seed: 9 },
   surf: { code: 'surf/SurfRide', wild: 'pokemon_0393', character: 'fast', biome: 'beach', reputation: 40, seed: 5 },
   treasure: { code: 'treasure/TreasureHunt', wild: 'pokemon_0054', character: 'curious', biome: 'beach', reputation: 40, seed: 6, extra: 8 },
   fishing: { code: 'fishing/Fishing', wild: 'pokemon_0054', character: 'greedy', biome: 'beach', reputation: 40, seed: 21 },
@@ -91,7 +92,7 @@ async function prepare({ id, code, character, biome, reputation, at, seed, frien
       return update.call(this, dt);
     };
   }
-  if (['vine', 'rings'].includes(id) || !first) ranch.events.emit('attractionChosen', { game: id, friendUid: ranch.roster.all[0].uid });
+  if (['vine', 'rings', 'herd'].includes(id) || !first) ranch.events.emit('attractionChosen', { game: id, friendUid: ranch.roster.all[0].uid });
   else ranch.events.emit('wildApproached', { uid: first.creature.uid });
 }
 
@@ -401,6 +402,35 @@ function play({ id, width, height, zoom }) {
           isQuiet && !game.gust && near && near.d < game.distance + 60 && near.d > game.distance + 30 && { crosses: [[middle + game.swing(near.d) + near.gap * 22, game.screenY(near.d + 14)]], arrows: [[x - near.gap * 4, y - 40, -near.gap, 0]] },
           game.gust && game.gust.age > -0.5 && game.gust.age < -0.1 && !game.cling && {},
           game.distance > game.startOf(1) - 62 && game.distance < game.startOf(1) - 40 && {},
+        ];
+      };
+    },
+
+    herd() {
+      // Toujours derrière le plus éloigné de l'enclos ; un dormeur et Rocabot attendent leur page.
+      const { fence, shepherd } = game;
+      const out = game.flock.filter(({ state: at }) => at === 'out');
+      const awake = out.filter(({ isAsleep }) => !isAsleep).sort((a, b) => Math.hypot(b.x, b.y - fence) - Math.hypot(a.x, a.y - fence));
+      if (state.taken.length === 3 && !game.puppy) game.nextPuppy = 0;
+      if (state.taken.length === 2 && awake.length === 0 && out.length > 0) state.nap = (state.nap ?? 0) + 1;
+      const target = awake[0] ?? out[0];
+      if (target) {
+        const far = Math.hypot(target.x, target.y - fence) || 1;
+        const goal = target.isAsleep ? { x: target.x + 12, y: target.y + 10 } : { x: target.x + (target.x / far) * 38, y: target.y + ((target.y - fence) / far) * 38 };
+        if (!target.isAsleep && shepherd.y < target.y) goal.x = target.x + (shepherd.x < target.x ? -58 : 58);
+        glide(middle + goal.x, goal.y, 0.35);
+        game.lead({ x: state.x - middle, y: state.y });
+      }
+      return () => {
+        const quiet = game.time > 2.2 && game.pause <= 0;
+        const lead = awake.find(({ x, y }) => Math.hypot(x - shepherd.x, y - shepherd.y) < 58);
+        const sleeper = out.find(({ isAsleep }) => isAsleep);
+        return [
+          quiet && awake.length >= 3 && shepherd.y > awake[0].y && {},
+          quiet && lead && shepherd.y > lead.y + 16 && lead.y > fence + 40 && { arrows: [[middle + lead.x, lead.y - 34, (-lead.x / Math.hypot(lead.x, lead.y - fence)) , -(lead.y - fence) / Math.hypot(lead.x, lead.y - fence)]] },
+          game.group >= 3 && game.time - game.lastIn > 0.15 && game.time - game.lastIn < 0.6 && {},
+          quiet && sleeper && Math.hypot(sleeper.x - shepherd.x, sleeper.y - shepherd.y) < 60 && {},
+          game.puppy && game.puppy.wait < 0.6 && game.puppy.wait > 0 && {},
         ];
       };
     },

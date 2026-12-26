@@ -74,7 +74,9 @@ Vous recevez en même temps une **pelle**, et les Pokémon curieux proposent des
 
 ### La montagne
 
-Au niveau 5, on grimpe aux **alpages** : trois terrasses fleuries reliées par des escaliers de pierre, une cascade, un chalet, du foin et vingt espèces. Trois jeux n'existent que là : le **Casse-rochers** des costauds, l'**Escalade** des curieux et le **Vol plané** des gourmands.
+Au niveau 5, on grimpe aux **alpages** : trois terrasses fleuries reliées par des escaliers de pierre, une cascade, un chalet, du foin et vingt espèces. Trois jeux n'existent que là : le **Casse-rochers** des costauds, l'**Escalade** des curieux et le **Pont de corde** des gourmands.
+
+**Au niveau 7, la montagne s'agrandit** : un col avec ses drapeaux et son arche, une bergerie et son enclos, un éboulis plein de cristaux, et huit espèces de plus. Pharamp y propose une attraction, le **Troupeau de Wattouat** : votre ami devient berger et pousse les Wattouat jusque dans l'enclos.
 
 ### Météo et saisons
 

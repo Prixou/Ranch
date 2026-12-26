@@ -18,6 +18,7 @@ import {
   type ExpansionDef,
   type MenuIcon,
   type Point,
+  type Terrace,
   type RanchConfig,
   type Rect,
   type SoundId,
@@ -91,7 +92,7 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics, file = 
     land: map.choice('land', LANDS, 'meadow'),
     cliff: map.children('cliff').map((reader) => point(reader, 0, 0)),
     falls: map.children('falls').map((reader) => ({ left: px(reader.number('fromX', 0)), right: px(reader.number('toX', 0)), bottom: px(reader.number('toY', 0)) })),
-    terraces: map.children('terraces').map((reader) => ({ ridge: reader.children('ridge').map((edge) => point(edge, 0, 0)), stairs: reader.children('stairs').map((stair) => ({ left: px(stair.number('fromX', 0)), right: px(stair.number('toX', 0)) })) })),
+    terraces: readTerraces(map, tileSize),
     walkableZones,
     obstacles: root.children('obstacles').map((zone) => readArea(zone, tileSize)),
     decor: root.children('decor').map((reader) => ({ item: reader.text('item', ''), ...point(reader, 0, 0) })),
@@ -177,8 +178,15 @@ function readExpansion(reader: Reader, cols: number, rows: number, tileSize: num
     scatter: readScatter(reader, cols + (axis === 'x' ? count : 0), rows + (axis === 'x' ? 0 : count), tileSize),
     ponds: reader.children('ponds').map((pond) => ({ x: px(pond, 'x'), y: px(pond, 'y'), width: pond.number('width', 4, { min: 1 }) * tileSize, height: pond.number('height', 3, { min: 1 }) * tileSize })),
     cliff: reader.children('cliff').map((edge) => ({ x: px(edge, 'x'), y: px(edge, 'y') })),
+    terraces: readTerraces(reader, tileSize),
   };
 }
+
+const readTerraces = (root: Reader, tileSize: number): Terrace[] =>
+  root.children('terraces').map((reader) => ({
+    ridge: reader.children('ridge').map((edge) => ({ x: edge.number('x', 0) * tileSize, y: edge.number('y', 0) * tileSize })),
+    stairs: reader.children('stairs').map((stair) => ({ left: stair.number('fromX', 0) * tileSize, right: stair.number('toX', 0) * tileSize })),
+  }));
 
 function readScatter(root: Reader, cols: number, rows: number, tileSize: number): DecorScatter[] {
   // Large débord permis autour de la carte, mais une faute de frappe ne doit pas semer des millions d'objets.

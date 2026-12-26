@@ -557,8 +557,9 @@ export class Playground {
     const runner = MINIGAME_INFO[this.gameId].friend ? (trial?.friend.record ?? game.roster.find(this.friendUid)) : undefined;
     const friend: Player | null = runner ? { record: runner, species: game.speciesOf(runner) } : null;
     this.showCard(h('p', {}, 'On se prépare…'));
-    const cast = (MINIGAME_INFO[this.gameId].cast ?? []).flatMap((id) => game.content.species.get(id) ?? []);
-    await Promise.all([...[wild, friend].map((player) => player && game.sprites.whenReady(player.species, player.record.variant)), ...cast.map((species) => game.sprites.whenReady(species, false))]);
+    const { cast = [], shinyCast = [] } = MINIGAME_INFO[this.gameId];
+    const extras = [cast, shinyCast].flatMap((ids, i) => ids.flatMap((id) => game.content.species.get(id) ?? []).map((species) => game.sprites.whenReady(species, i === 1)));
+    await Promise.all([...[wild, friend].map((player) => player && game.sprites.whenReady(player.species, player.record.variant)), ...extras]);
     // La fenêtre a pu être fermée entre-temps.
     if (this.encounter !== encounter || this.host !== host || this.trial !== trial || !this.dialog.open) return;
     if (this.gameId === 'hide') {

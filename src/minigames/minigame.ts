@@ -85,6 +85,8 @@ export interface MinigameInfo {
   friend: { question: string; missing: string; qualities: readonly (keyof Qualities)[] } | null;
   /** Espèces croisées pendant la partie, dont il faut les images. */
   cast?: readonly string[];
+  /** Celles que l'on croise aussi en chromatique. */
+  shinyCast?: readonly string[];
   /** Pour une attraction : ce dont un Pokémon a envie (« veut … »), ce que l'on compte, et combien il en faut pour chaque médaille ; `null` pour une machine, qui donne des lots. */
   attraction?: { wish: string; /** Ce que change le mode difficile, une fois le lieu au complet, et ses médailles. */ hard?: string; hardMedalAt?: Record<Medal, number>; unit: string; medalAt: Record<Medal, number> | null; /** Les médailles vont aux trois premiers, quel que soit leur score. */ isRanked?: boolean };
 }
@@ -195,6 +197,20 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
     friend: { question: 'Qui montera sur Bekipan ?', missing: 'Il faut un ami au ranch pour s’envoler.', qualities: ['speed', 'technique'] },
     attraction: { wish: 'voler avec Bekipan', hard: 'Bekipan file plus vite, le vent pousse plus fort, et tous les pièges sont là dès le départ.', unit: 'point', medalAt: { bronze: 20, silver: 65, gold: 125 }, hardMedalAt: { bronze: 40, silver: 110, gold: 190 } },
     cast: ['pokemon_0279', 'pokemon_0278'],
+  },
+  herd: {
+    title: 'Troupeau de Wattouat',
+    goal: 'Ramenez un maximum de Wattouat dans l’enclos avant la fin du temps.',
+    rules: [
+      ['Guidez votre berger', 'Votre ami suit la souris, ou le doigt. Au clavier, prenez les flèches. Les Wattouat s’écartent de lui : passez derrière eux et poussez-les vers l’entrée.'],
+      ['Par trois, c’est mieux', 'Chaque Wattouat vaut 1 point, le rose 3. Quand trois entrent à la suite, vous gagnez un point de plus.'],
+      ['Le dormeur', 'Rien ne le fait bouger de loin : venez tout près pour le réveiller.'],
+      ['Rocabot veut jouer', 'Un « ! » annonce d’où il surgit. Foncez vers lui, ou il disperse le troupeau.'],
+    ],
+    friend: { question: 'Qui sera votre berger ?', missing: 'Il faut un ami au ranch pour garder le troupeau.', qualities: ['speed', 'technique'] },
+    attraction: { wish: 'garder les Wattouat', hard: 'L’orage gronde : le tonnerre disperse le troupeau, Rocabot vient plus souvent, et les Wattouat courent plus vite.', unit: 'point', medalAt: { bronze: 8, silver: 16, gold: 24 }, hardMedalAt: { bronze: 9, silver: 17, gold: 25 } },
+    cast: ['pokemon_0179', 'pokemon_0744', 'pokemon_0181'],
+    shinyCast: ['pokemon_0179'],
   },
   dance: {
     title: 'Danse',

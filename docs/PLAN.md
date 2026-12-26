@@ -17,7 +17,7 @@ Espèces sans planche de marche (elles sautillent, image fixe) : ces 50 espèces
 | 1 | Forêt, trois mini-jeux, adoptions, jauges, dons, réputation, lettres, PC, ranch de 8 à 32 places | **faite** |
 | 2 | Niveaux 2 et 3 : forêt 2, plage, balle, trésor, liane | **faite** |
 | 3 | Niveau 4 : fête foraine, sa monnaie et sa boutique, décoration du ranch, intérieur de la maison, plage 2, Anneaux et Danse | **faite** |
-| 4 | Niveaux 5 et 6 : forêt 3, plage 3 et montagne 1 (faites), grotte | en cours |
+| 4 | Niveaux 5 et 6 : forêt 3, plage 3 et montagne 1 (faites), grotte ; niveau 7 : montagne 2 (faite) | en cours |
 | 5 | Niveaux 7 et 8 : neige, volcan, concours de beauté | à venir |
 | 6 | Niveaux 9 et 10 : Pokéathlon, derniers lieux, quêtes légendaires | à venir |
 
@@ -158,7 +158,7 @@ Elle se voit partout : l'écriteau sous le nom du ranch montre le niveau et les 
 | 4 | 110 | **Fête foraine 1**, **plage 2** (faites) | Décorations et arbres ✔ | Six stands, Danse, Anneaux (faits) |
 | 5 | 250 | **Montagne 1**, forêt 3 (faites) | Œufs dans la maison, liens et cloche (faits) | Liane en difficile (faite), Casse-rochers, Escalade, Pont de corde (faits) |
 | 6 | 480 | **Grotte 1**, plage 3 (faite), **fête foraine 2** (faite) | 24 places (6 000) (faites), visites surprises (encens) | Trois stands de plus, Anneaux en difficile (faits), Approche |
-| 7 | 820 | **Neige 1**, montagne 2 | Nourritures spéciales | Coup de main, attraction de la montagne |
+| 7 | 820 | **Neige 1**, montagne 2 (faite) | Nourritures spéciales | Coup de main, Troupeau de Wattouat (fait) |
 | 8 | 1 270 | **Volcan 1**, grotte 2, **fête foraine 3** (faite) | **Concours de beauté** | Deux stands de plus (faits), Mémoire, Casse-briques |
 | 9 | 1 830 | Neige 2, volcan 2, montagne 3 | **Pokéathlon**, 32 places (15 000, faites) | Glissade, Ring |
 | 10 | 2 500 | Grotte 3, neige 3, volcan 3 | **Quêtes légendaires**, Charme Chroma de la réputation (fait) | Une épreuve par légendaire |
@@ -183,7 +183,7 @@ Les raretés ne changent pas (80 / 17 / 3) : plus de monde fait simplement crois
 | --- | --- | --- | --- |
 | Forêt | Clairière et mare (fait) | Le grand arbre et ses lianes (fait) | Le bois ancien, dans la brume (fait) |
 | Plage | Le sable et les rochers (fait) | Le ponton et les îlots (fait) | Le récif, à marée basse (fait) |
-| Montagne | Les alpages (faits) | Le col et l'éboulis | Le sommet |
+| Montagne | Les alpages (faits) | Le col et l'éboulis (faits) | Le sommet |
 | Grotte | L'entrée | Le lac souterrain | La salle des cristaux |
 | Neige | La sapinière | La piste | Le lac gelé |
 | Volcan | Les pentes de cendre | Les sources chaudes | Le cratère |
@@ -226,7 +226,9 @@ Les deux lieux ouverts n'ont plus que la balle en commun. En attendant leur anne
 
 **Pont de corde** : trois tronçons de pont au-dessus de la vallée, séparés par deux pitons où l'on souffle. Le Pokémon avance seul et penche de plus en plus s'il n'est pas au milieu : on pousse de l'autre côté. Il manque des planches d'un côté ou de l'autre, certaines cèdent à son approche, et le vent prévient avant de souffler. Un faux pas ne fait perdre qu'un peu de temps ; au septième, il fait demi-tour. Or à 1 faux pas (2 en difficile), argent à 3 (4), bronze à l'arrivée. Les trois jeux sont réglés avec un joueur simulé, 30 parties par niveau. (Il remplace le Vol plané, trop proche des Anneaux.)
 
-**La montagne** : son relief est fait de terrasses (`terraces` dans la fiche du lieu, `src/world/relief.ts`), reliées par des escaliers de pierre. Un Pokémon ne change de terrasse que par eux.
+**La montagne** : son relief est fait de terrasses (`terraces` dans la fiche du lieu, `src/world/relief.ts`), reliées par des escaliers de pierre. Un Pokémon ne change de terrasse que par eux. Un agrandissement donne à son tour, pour chaque ressaut, les points de bord et les escaliers de la bande ajoutée.
+
+**Troupeau de Wattouat** (Pharamp, à l'enclos du col) : 75 secondes dans un pré fermé par un muret. L'ami du ranch suit le doigt ou la souris, les Wattouat s'écartent de lui et l'entrée les attire un peu : personne ne reste coincé dans un coin. Un point par Wattouat, trois pour le rose, un de plus quand trois entrent à la suite. Les troupeaux passent de 3 à 8 têtes ; à partir du deuxième, un dormeur qu'il faut approcher, puis Rocabot, qui prévient avant de disperser tout le monde et qu'on chasse en allant vers lui. En difficile, l'orage : le tonnerre gronde, puis les éparpille. Bronze à 8, argent à 16, or à 24 (9, 17 et 25 en difficile).
 
 Pour les étoffer : tube à traverser, course contre un autre surfeur ; trésors et bottes au bout de la ligne, pêche de nuit, un très gros poisson rare.
 
@@ -249,7 +251,7 @@ Deux familles, comme dans PokéPark : ceux qui servent à **devenir amis**, choi
 | --- | --- | --- | --- |
 | Liane (faite) | Forêt 2 | Prendre de l'élan, lâcher au bon moment, aller loin | Venusaur's Vine Swing, Tangrowth's Swing-Along |
 | Anneaux (faits) | Plage 2 | Voler dans des anneaux qui valent plus ou moins de points | Pelipper's Circle Circuit |
-| À choisir | Montagne 2 | | |
+| Troupeau de Wattouat (fait) | Montagne 2 | Pousser les Wattouat dans l'enclos avec un ami berger | |
 | Casse-briques | Grotte 2 | Renvoyer la balle pour briser les panneaux | Bastiodon's Panel Crush |
 | Glissade | Neige 2 | Descendre la piste au plus vite | Empoleon's Snow Slide |
 | Ring | Volcan 2 | Pousser les autres hors du cercle | Rhyperior's Bumper Burn |
