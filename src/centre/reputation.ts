@@ -4,6 +4,10 @@ import type { Feature } from '../core/types';
 const THRESHOLDS = [0, 10, 40, 110, 250, 480, 820, 1270, 1830, 2500] as const;
 export const MAX_LEVEL = THRESHOLDS.length;
 
+/** Bonheur que peut atteindre un Pokémon à chaque niveau : le centre apprend peu à peu à combler ses pensionnaires. */
+const HAPPINESS_LIMITS = [50, 55, 60, 70, 80, 90, 95, 100, 100, 100] as const;
+export const happinessLimitOf = (level: number): number => HAPPINESS_LIMITS[level - 1] ?? 100;
+
 /** De quoi être tout de suite au dernier niveau. */
 export const TOP_REPUTATION = THRESHOLDS[MAX_LEVEL - 1]!;
 

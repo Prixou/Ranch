@@ -1,9 +1,9 @@
 import type { Adoption } from '../../centre/centre';
 import { matchOf, MAX_STARS, reputationFor, SHINY_BONUS, SHINY_RENOWN } from '../../centre/families';
-import { CHARACTER_INFO, GAUGE_LABEL, READY_LEVEL } from '../../centre/nature';
+import { CHARACTER_INFO, GAUGE_LABEL } from '../../centre/nature';
 import { progressOf } from '../../centre/reputation';
 import { plural } from '../../core/text';
-import type { CreatureRecord, RequestRecord } from '../../core/types';
+import type { CreatureRecord, RequestRecord, SpeciesDef } from '../../core/types';
 import type { Game } from '../../game';
 import { amount } from '../coins';
 import { confirmDialog } from '../dialogs';
@@ -16,7 +16,17 @@ export const stars = (count: number, total: number): HTMLElement =>
   h('span', { class: 'stars', attrs: { role: 'img', 'aria-label': `${plural(count, 'étoile')} sur ${total}` } }, '★'.repeat(count), h('span', { class: 'stars__empty' }, '★'.repeat(total - count)));
 
 /** Ce que la famille veut à tout prix, en clair. */
-export const wishOf = (game: Game, { wish }: RequestRecord): string => (wish.kind === 'type' ? `Le type ${wish.value}` : (game.content.species.get(wish.value)?.name ?? wish.value));
+export function wishOf(game: Game, { wish: { kind, value } }: RequestRecord): string {
+  if (kind === 'shiny') return 'Un shiny, n’importe lequel';
+  if (kind === 'trait') return `Un Pokémon ${value}`;
+  return kind === 'type' ? `Le type ${value}` : (game.content.species.get(value)?.name ?? value);
+}
+
+/** Ce que ce Pokémon répond à cette envie, en un ou deux mots. */
+function answerTo({ wish: { kind, value } }: RequestRecord, species: SpeciesDef): string {
+  if (kind === 'trait' || kind === 'shiny') return value;
+  return kind === 'type' ? species.types.join(' / ') : species.name;
+}
 
 /** Tous les pensionnaires, les mieux assortis d'abord ; la famille repart avec celui qu'on lui confie. */
 export function chooseCompanion(game: Game, request: RequestRecord): Promise<void> {
@@ -47,7 +57,7 @@ export function chooseCompanion(game: Game, request: RequestRecord): Promise<voi
                 'span',
                 { class: 'companion__text' },
                 h('strong', {}, `${record.variant ? '✨ ' : ''}${record.nickname}`),
-                h('span', { class: 'companion__ticks' }, tick(match.wish, species.types.join(' / ')), tick(match.character, CHARACTER_INFO[record.character].label), tick(match.gauge, `${GAUGE_LABEL[request.gauge]} ${Math.round(record[request.gauge])}/${READY_LEVEL}`)),
+                h('span', { class: 'companion__ticks' }, tick(match.wish, answerTo(request, species)), tick(match.character, CHARACTER_INFO[record.character].label), tick(match.gauge, `${GAUGE_LABEL[request.gauge]} ${Math.round(record[request.gauge])}/${request.target}`)),
               ),
               h('span', { class: 'companion__worth' }, stars(match.stars, MAX_STARS), match.isAccepted && h('span', {}, `Réputation +${reputationFor(request.wealth, match.stars, game.rarityOf(species), record.variant)}`)),
             ),

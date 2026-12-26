@@ -1,3 +1,4 @@
+import { isPicky } from '../../centre/families';
 import { CHARACTER_INFO, GAUGE_LABEL, TEMPERAMENT_INFO } from '../../centre/nature';
 import { progressOf } from '../../centre/reputation';
 import { plural } from '../../core/text';
@@ -11,7 +12,7 @@ import { panelHead } from '../panelHead';
 import { expansionButton } from '../expansion';
 import { houseGoal } from '../house';
 import { milestonesOf, renownBar, showRenown } from '../renown';
-import { chooseCompanion, stars } from './confide';
+import { chooseCompanion, stars, wishOf } from './confide';
 import { familyPortrait } from './family';
 import { Postcards } from './postcard';
 
@@ -138,22 +139,25 @@ export class CentrePanel {
 
   private request(request: RequestRecord): HTMLElement {
     const { game } = this;
-    const { wish, temperament, gauge, family, demands } = request;
+    const { wish, temperament, gauge, target, family, demands, wealth } = request;
     const { label, characters } = TEMPERAMENT_INFO[temperament];
-    const wished = wish.kind === 'type' ? `Type ${wish.value}` : (game.content.species.get(wish.value)?.name ?? wish.value);
+    const isRare = isPicky(wealth);
+    // Un trait se comprend mieux avec quelques têtes connues.
+    const examples = wish.kind === 'trait' ? game.examplesOf(wish) : [];
     const sources = game.sourcesOf(gauge);
     const criterion = (name: string, detail: string, isLocked = false): HTMLElement => h('li', { class: isLocked ? 'is-locked' : '' }, h('strong', {}, name), detail && h('span', {}, detail));
     return h(
       'li',
-      { class: 'request' },
+      { class: `request${isRare ? ' is-rare' : ''}` },
+      isRare && h('p', { class: 'request__rare' }, 'Visite rare : très exigeante, très généreuse'),
       h('div', { class: 'request__head' }, familyPortrait(this.game, request.look, request.wealth, 112), h('div', {}, h('h3', {}, game.centre.hasHouse ? `Famille ${family}` : `Famille ${family}, en voyage`), h('p', { class: 'request__message' }, `« ${request.message} »`))),
       h(
         'ul',
         { class: 'request__wishes', attrs: { 'aria-label': 'Ce qu’elle recherche' } },
-        criterion(wished, 'indispensable'),
+        criterion(wishOf(game, request), examples.length > 0 ? `indispensable, comme ${examples.join(', ')}` : 'indispensable'),
         criterion(`Caractère ${label}`, characters.map((character) => CHARACTER_INFO[character].label).join(', ')),
         // La troisième étoile se montre dès le début, même avant d'avoir de quoi la gagner.
-        criterion(gauge === 'happiness' ? 'Bonheur bien rempli' : `${GAUGE_LABEL[gauge]} bien remplie`, sources.join(', ') || 'pas encore possible', sources.length === 0),
+        criterion(`${GAUGE_LABEL[gauge]} : ${target} sur 100`, sources.join(', ') || 'pas encore possible', sources.length === 0),
       ),
       h('p', { class: 'request__demand' }, stars(demands, demands), demands > 1 ? `Il lui faut au moins ${demands} étoiles.` : 'Une étoile lui suffit.'),
       h(

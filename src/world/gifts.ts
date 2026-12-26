@@ -147,11 +147,11 @@ export class Gifts {
   private chooseGiver(): Actor | undefined {
     if (this.content.items.gifts.length === 0) return undefined;
     const friends = this.world.actors.filter(
-      (actor) => isAvailable(actor) && !actor.visit && !actor.evolvesInto && !actor.isAloft && actor.mind.state !== 'sleep' && actor.species.speed > 0 && actor.record.friendship >= this.config.friendship,
+      (actor) => isAvailable(actor) && !actor.visit && !actor.evolvesInto && !actor.isAloft && actor.mind.state !== 'sleep' && actor.species.speed > 0 && actor.record.happiness >= this.config.happiness,
     );
     const others = friends.filter(({ uid }) => uid !== this.lastGiver);
     const candidates = others.length > 0 ? others : friends;
-    return weighted(candidates, ({ record }) => record.friendship) ?? candidates[0];
+    return weighted(candidates, ({ record }) => record.happiness) ?? candidates[0];
   }
 
   /** Souvenir assorti aux types de la créature : d'abord ceux que le joueur n'a pas encore. */

@@ -15,6 +15,9 @@ export class Nameplate {
   private shown = '';
   readonly element = h('header', { class: 'nameplate' }, this.name, h('div', { class: 'nameplate__time' }, this.time, this.sky), this.basket);
 
+  /** Pièces reçues qui volent encore vers le porte-monnaie. */
+  private due = 0;
+
   constructor(private readonly game: Game) {
     for (const event of ['berriesChanged', 'settingsChanged', 'contentReloaded', 'densityChanged', 'centreChanged', 'rosterChanged', 'fairChanged'] as const)
       game.events.on(event, () => {
@@ -47,8 +50,25 @@ export class Nameplate {
     this.sky.replaceChildren(...parts.map(({ name, icon }) => h('span', { title: name, attrs: { role: 'img', 'aria-label': name } }, imageIcon(sprites.picture(icon), 16))));
   }
 
+  hold(amount: number): void {
+    this.due += amount;
+    this.renderBasket();
+  }
+
+  /** Une pièce, ou les dernières, tombe dans le porte-monnaie. */
+  receive(amount: number): void {
+    this.due = Math.max(0, this.due - amount);
+    this.renderBasket();
+    this.target?.classList.add('is-paid');
+  }
+
+  /** Le porte-monnaie, où s'envolent les pièces. */
+  get target(): Element | null {
+    return this.basket.firstElementChild;
+  }
+
   private renderBasket(): void {
     const { game } = this;
-    this.basket.replaceChildren(coins(game, game.centre.money), ...(game.hasFair ? [bills(game, game.fair.money)] : []), ...(game.usesBerries ? [basket(game)] : []));
+    this.basket.replaceChildren(coins(game, Math.max(0, game.centre.money - this.due)), ...(game.hasFair ? [bills(game, game.fair.money)] : []), ...(game.usesBerries ? [basket(game)] : []));
   }
 }

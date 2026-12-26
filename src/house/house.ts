@@ -38,7 +38,7 @@ export class House {
     stock: Map<string, number>,
     /** Pokémon du ranch, parmi lesquels quelques-uns entrent se reposer. */
     residents: readonly CreatureRecord[],
-    { ambience, unlocked }: { ambience: boolean; unlocked: ReadonlySet<Feature> },
+    { ambience, unlocked, happinessLimit }: { ambience: boolean; unlocked: ReadonlySet<Feature>; happinessLimit: number },
   ) {
     const bus = new EventBus<GameEvents>();
     bus.on('sound', (sound) => events.emit('sound', sound));
@@ -48,6 +48,7 @@ export class House {
     this.world = new World({ ...content, ranch: roomOf(content, home.level) }, sprites, bus, diagnostics, stock);
     this.world.ambience = ambience;
     this.world.unlocked = unlocked;
+    this.world.happinessLimit = happinessLimit;
     this.world.sky.enabled = false;
     this.world.clock.hour = clock.hour;
     this.world.clock.day = clock.day;

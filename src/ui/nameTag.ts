@@ -10,7 +10,7 @@ import { hearts, updateHearts } from './hearts';
 /** Écart avec le bord de l'écran, en pixels CSS. */
 const MARGIN = 6;
 
-/** Étiquette qui suit la créature survolée, sous ses pieds pour ne pas cacher ses émotes : surnom, amitié et activité. */
+/** Étiquette qui suit la créature survolée, sous ses pieds pour ne pas cacher ses émotes : surnom, bonheur ou confiance, et activité. */
 export class NameTag {
   private readonly name = h('strong', { class: 'name-tag__name' });
   private readonly gauge = hearts(0);
@@ -37,7 +37,8 @@ export class NameTag {
     setText(this.name, `${actor.record.variant ? '✨ ' : ''}${actor.record.nickname}${isWild && !attraction && !isGuest ? ' sauvage' : ''}`);
     setText(this.activity, attraction ? `attraction : ${MINIGAME_INFO[attraction].title.toLocaleLowerCase('fr')}` : isGuest ? 'se promène à la fête' : outing ? `${CHARACTER_INFO[actor.record.character].label}, ${describeActivity(actor)}` : actor.wish ? describeWish(actor.wish) : describeActivity(actor));
     this.gauge.hidden = attraction !== null || isGuest;
-    updateHearts(this.gauge, actor.record.friendship, isWild ? 'Confiance' : undefined);
+    if (isWild) updateHearts(this.gauge, actor.record.friendship, 'Confiance');
+    else updateHearts(this.gauge, actor.record.happiness);
 
     const { camera, canvas } = renderer;
     const { offsetWidth: width, offsetHeight: height } = this.element;

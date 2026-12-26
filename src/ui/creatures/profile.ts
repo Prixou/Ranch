@@ -1,4 +1,5 @@
 import { CHARACTER_INFO, GAUGE_LABEL, QUALITY_LABEL, READY_LEVEL } from '../../centre/nature';
+import { enumerate } from '../../core/text';
 import { GAUGES, QUALITIES, type CreatureRecord, type Gauge as GaugeId } from '../../core/types';
 import { Gauge } from '../coins';
 import type { Game } from '../../game';
@@ -9,14 +10,14 @@ import { button, h, longDate, setText } from '../dom';
 import { hearts, updateHearts } from '../hearts';
 import { sheetIcon, speciesPortrait } from '../images';
 import { chooseEvolution } from './evolution';
-import { describeActivity, describeEvolution, describeNeed, describeTrust, describeWish } from './mood';
+import { describeActivity, describeEvolution, describeLimit, describeNeed, describeTrust, describeWish } from './mood';
 
 const PORTRAIT_SIZE = 80;
 const FOOD_ICON_SIZE = 32;
 /** Au-delà, le surnom s'écrit plus petit pour rester entier dans la fiche. */
 const LONG_NICKNAME = 18;
 
-/** Fiche de la créature sélectionnée : surnom, amitié, goûts et actions. */
+/** Fiche de la créature sélectionnée : surnom, jauges, goûts et actions. */
 export class ProfileCard {
   private readonly portrait = h('div', { class: 'profile__portrait' });
   private readonly wild = h('strong', { class: 'profile__name' });
@@ -32,7 +33,7 @@ export class ProfileCard {
   private readonly species = h('p', { class: 'profile__species' });
   private readonly rare = h('span', { class: 'badge badge--rare' }, '✨ Shiny');
   private readonly gauge = hearts(0);
-  /** Visiteur : comment gagner sa confiance ; pensionnaire : quand il évoluera. À côté de la photo, pour rester visible sur un téléphone. */
+  /** Visiteur : comment gagner sa confiance ; pensionnaire : quand il évoluera, ou pourquoi son bonheur ne monte plus. À côté de la photo, pour rester visible sur un téléphone. */
   private readonly advice = h('p', { class: 'profile__advice' });
   private readonly activity = h('strong');
   private readonly need = h('span');
@@ -40,7 +41,7 @@ export class ProfileCard {
   /** Attraction dont il a envie, et comment y aller. */
   private readonly wishText = h('strong');
   private readonly wish = h('div', { class: 'profile__wish', hidden: true }, this.wishText, button('Allons-y !', () => this.grantWish(), 'button button--primary button--small'));
-  private readonly gauges: Record<GaugeId, Gauge> = { happiness: new Gauge(), friendship: new Gauge(), sociability: new Gauge() };
+  private readonly gauges: Record<GaugeId, Gauge> = { happiness: new Gauge(), sociability: new Gauge() };
   private readonly readiness = h('div', { class: 'profile__gauges' }, ...GAUGES.map((name) => this.gauges[name].element));
   private readonly nature = h('p', { class: 'profile__nature' });
   private readonly description = h('p', { class: 'profile__description' });
@@ -88,7 +89,7 @@ export class ProfileCard {
       if (this.record?.uid === uid) this.renderTrust();
     });
     events.on('gaugesChanged', ({ uid }) => {
-      if (this.record?.uid === uid) this.renderGauges();
+      if (this.record?.uid === uid) this.renderTrust();
     });
   }
 
@@ -142,7 +143,7 @@ export class ProfileCard {
     setText(this.description, species.description);
     this.description.hidden = isWild || species.description === '';
     this.mood.hidden = this.since.hidden = this.readiness.hidden = this.nature.hidden = isWild;
-    setText(this.nature, `Caractère ${CHARACTER_INFO[record.character].label} · ${QUALITIES.map((name) => `${QUALITY_LABEL[name]} ${record.qualities[name]}`).join(', ')}`);
+    setText(this.nature, `Caractère ${CHARACTER_INFO[record.character].label} · ${species.traits.length > 0 ? `${enumerate(species.traits)} · ` : ''}${QUALITIES.map((name) => `${QUALITY_LABEL[name]} ${record.qualities[name]}`).join(', ')}`);
     this.renderPortrait();
     this.renderFavorite(species.favoriteFood);
     setText(this.since, `Au ranch depuis le ${longDate(new Date(record.adoptedAt))}`);
@@ -154,23 +155,26 @@ export class ProfileCard {
     setText(this.moveButton, record.location === 'active' ? 'Envoyer au PC' : 'Faire venir au ranch');
   }
 
-  /** Ce qui rassure les familles : soins, confiance et vie en groupe. */
+  /** Ce qui rassure les familles : soins, jeux et vie en groupe. */
   private renderGauges(): void {
     const { record } = this;
     if (!record) return;
-    for (const name of GAUGES) this.gauges[name].set(GAUGE_LABEL[name], record[name], record[name] >= READY_LEVEL);
+    for (const name of GAUGES) this.gauges[name].set(`${GAUGE_LABEL[name]} ${Math.round(record[name])}`, record[name], record[name] >= READY_LEVEL);
   }
 
   private renderTrust(): void {
     const { record, isWild } = this;
     if (!record) return;
     this.renderGauges();
-    updateHearts(this.gauge, record.friendship, isWild ? 'Confiance' : undefined);
+    // Au ranch, le bonheur a déjà sa jauge.
+    this.gauge.hidden = !isWild;
+    if (isWild) updateHearts(this.gauge, record.friendship, 'Confiance');
     this.petButton.hidden = record.location !== 'active' || (isWild && record.friendship < PETTABLE_TRUST);
     const evolution = isWild ? '' : describeEvolution(this.game, record);
-    if (!isWild) setText(this.advice, evolution);
-    this.advice.hidden = !isWild && evolution === '';
-    this.evolveButton.hidden = evolution === '' || record.location !== 'active' || record.friendship < this.game.evolutionFriendship(record.speciesId);
+    const advice = evolution || describeLimit(this.game, record);
+    if (!isWild) setText(this.advice, advice);
+    this.advice.hidden = !isWild && advice === '';
+    this.evolveButton.hidden = evolution === '' || record.location !== 'active' || record.happiness < this.game.evolutionHappiness(record.speciesId);
   }
 
   private renderPortrait(): void {

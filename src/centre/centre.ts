@@ -16,8 +16,8 @@ const ROAD_CHECK = 5;
 
 interface Surroundings {
   rules: () => Pick<RanchConfig, 'families' | 'mail'>;
-  /** Tire une espèce que le joueur peut trouver. */
-  drawSpecies: () => SpeciesDef | undefined;
+  /** Tire une espèce que le joueur peut trouver ; peu courante si `isPicky`. */
+  drawSpecies: (isPicky: boolean) => SpeciesDef | undefined;
   /** Vrai si l'on a de quoi remplir cette jauge. */
   canFill: (gauge: Gauge) => boolean;
 }
@@ -110,9 +110,9 @@ export class Centre {
     let request: RequestRecord | null = null;
     // Trois familles, trois envies différentes : on ne se résigne à un doublon qu'après beaucoup d'essais.
     for (let attempt = 0; attempt < 30; attempt++) {
-      const species = this.around.drawSpecies();
-      if (!species) break;
-      request = composeRequest(species, this.level, this.requests, this.around.canFill);
+      const next = composeRequest(this.around, this.level, this.requests);
+      if (!next) break;
+      request = next;
       if (!this.requests.some(({ wish }) => wish.value === request!.wish.value)) break;
     }
     return request;
@@ -152,7 +152,7 @@ export class Centre {
       nextLetterAt: nextLetterAt(0, now),
     });
     this.dismiss(request.id);
-    this.events.emit('renownEarned', { points: reputation });
+    this.events.emit('renownEarned', { points: reputation, donation });
     return { request, stars, donation, reputation, newLevel: this.level > level ? this.level : null };
   }
 

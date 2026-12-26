@@ -14,6 +14,7 @@ import { FULL_TRUST } from '../world/visitors';
 import { FAMILIAR_AFTER } from '../save/pokedex';
 import type { Actor } from '../world/actor';
 import { berries } from './basket';
+import { describeLimit } from './creatures/mood';
 import { coins, Gauge } from './coins';
 import { button, h, setText } from './dom';
 import { bills, featList, openShop, prizeCard } from './fair';
@@ -384,7 +385,7 @@ export class Playground {
     const { happiness, hadWish, isRecord, takings } = game.enjoyAttraction(gameId, friend.uid, outcome, this.difficulty > 1);
     const hasWon = medal !== null || (takings?.prizes.length ?? 0) > 0;
     const gauge = new Gauge();
-    gauge.set(GAUGE_LABEL.happiness, friend.happiness, friend.happiness >= READY_LEVEL);
+    gauge.set(`${GAUGE_LABEL.happiness} ${Math.round(friend.happiness)}`, friend.happiness, friend.happiness >= READY_LEVEL);
     game.audio.play(hasWon ? 'evolve' : 'pet', { volume: 0.7 });
     this.showCard(
       medal === null && hasWon ? h('h2', {}, 'Gagné !') : this.medal(medal),
@@ -392,7 +393,7 @@ export class Playground {
       isRecord && h('p', {}, h('strong', {}, 'Nouveau record !')),
       takings && this.takings(takings),
       speciesPortrait(game, game.speciesOf(friend), friend.variant, takings ? 72 : 120),
-      h('p', {}, happiness > 0 ? `${friend.nickname} est plus heureux : +${happiness}${hadWish ? ', deux fois plus car il en avait envie !' : '.'}` : `${friend.nickname} est déjà comblé.`),
+      h('p', {}, happiness > 0 ? `${friend.nickname} est plus heureux : +${happiness}${hadWish ? ', deux fois plus car il en avait envie !' : '.'}` : describeLimit(game, friend) || `${friend.nickname} est déjà comblé.`),
       h('div', { class: 'profile__gauges' }, gauge.element),
       h('div', { class: 'dialog__actions' }, button('Terminé', () => this.dialog.close()), button('Rejouer', () => this.showBooth(), 'button button--primary')),
     );

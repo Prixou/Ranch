@@ -20,7 +20,7 @@ const TOY_BOREDOM = 5;
 const MEETING_GAP = 14;
 /** Chance, à chaque passage, qu'une créature aille s'occuper d'un œuf laissé seul. */
 const BROOD_CHANCE = 0.05;
-const BROOD_FRIENDSHIP = 40;
+const BROOD_HAPPINESS = 40;
 /** Chance, à chaque passage, qu'une créature disponible aille profiter d'une décoration. */
 const LEISURE_CHANCE = 0.06;
 /** Quand il pleut, on se décide vite ; et par son temps préféré, on saute de joie de temps en temps. */
@@ -109,7 +109,7 @@ export class Director {
     for (const egg of world.nursery.eggs) {
       if (egg.isHatching || !chance(BROOD_CHANCE) || world.nursery.broodersOf(egg).length > 0) continue;
       const free = world.actors.filter((actor) => isAvailable(actor) && !actor.visit && actor.species.speed > 0);
-      const keeper = free.find(({ uid }) => egg.parents.includes(uid)) ?? free.find(({ record }) => record.friendship >= BROOD_FRIENDSHIP);
+      const keeper = free.find(({ uid }) => egg.parents.includes(uid)) ?? free.find(({ record }) => record.happiness >= BROOD_HAPPINESS);
       if (keeper) switchState(keeper, world, 'brood', { targetId: egg.id });
     }
   }

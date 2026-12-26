@@ -5,6 +5,8 @@ import { button, h, longDate, setText } from './dom';
 import { iconButton, menuIcon } from './iconButton';
 import { panelHead } from './panelHead';
 import { plural } from '../core/text';
+import { STAGE_GAMES, type StageGameId } from '../minigames/catalogue';
+import { MINIGAME_INFO } from '../minigames/minigame';
 import { welcome } from './welcome';
 
 const STATUS_TEXT: Record<SavingStatus, string> = {
@@ -24,6 +26,7 @@ export class SaveMenu {
   private readonly sandboxHint = h('p', { class: 'popup__hint' });
   private readonly test = h('button', { type: 'button', class: 'switch', on: { click: () => void this.switchTest() } }, 'Partie de test');
   private readonly testHint = h('p', { class: 'popup__hint' });
+  private readonly trials = button('Essayer les mini-jeux', () => this.chooseTrial());
   private readonly weather = h('button', { type: 'button', class: 'switch', on: { click: () => this.game.changeSettings({ weather: !this.game.settings.weather }) } }, 'Météo et saisons');
   private readonly nextSeason = h('button', { type: 'button', class: 'choice', on: { click: () => this.game.world.sky.skipSeason() } }, 'Autre saison');
   private readonly nextWeather = h('button', { type: 'button', class: 'choice', on: { click: () => this.game.world.sky.skipWeather() } }, 'Autre temps');
@@ -32,7 +35,7 @@ export class SaveMenu {
   private readonly popup: HTMLElement;
   readonly element: HTMLElement;
 
-  constructor(private readonly game: Game, private readonly inspect: () => void) {
+  constructor(private readonly game: Game, private readonly inspect: () => void, private readonly tryGame: (id: StageGameId) => void) {
     this.popup = h(
       'div',
       { class: 'popup frame', id: 'save-menu', hidden: true },
@@ -46,6 +49,8 @@ export class SaveMenu {
       this.status,
       button('Exporter la sauvegarde (.json)', () => void this.export()),
       button('Importer', () => this.file.click()),
+      this.trials,
+      h('p', { class: 'popup__hint' }, 'Tous sauf Cache-cache, qui se joue dans la forêt. Rien ne compte.'),
       this.test,
       this.testHint,
       this.sandbox,
@@ -89,6 +94,31 @@ export class SaveMenu {
     this.game.toast(`Sauvegarde exportée : ${plural(this.game.roster.all.length, 'créature')}.`);
   }
 
+  /** Tous les mini-jeux, rangés par lieu. */
+  private chooseTrial(): void {
+    this.toggle(false);
+    const left = new Set<StageGameId>(STAGE_GAMES);
+    const groups = this.game.content.biomes.map(({ name, games, extras, attractions }) => {
+      const played = new Set([...games, ...[...extras, ...attractions].map(({ game }) => game)]);
+      const own = [...left].filter((id) => played.has(id));
+      for (const id of own) left.delete(id);
+      return { name, own };
+    });
+    const dialog = h(
+      'dialog',
+      { class: 'dialog trials', attrs: { 'aria-labelledby': 'trials-title' } },
+      h('h2', { id: 'trials-title' }, 'Essayer les mini-jeux'),
+      h('p', {}, 'Rien ne compte ici : ni pièces, ni médailles, ni bonheur.'),
+      ...[...groups, { name: 'Ailleurs', own: [...left] }]
+        .filter(({ own }) => own.length > 0)
+        .map(({ name, own }) => h('section', { class: 'trials__place' }, h('h3', {}, name), h('div', { class: 'trials__games' }, ...own.map((id) => button(MINIGAME_INFO[id].title, () => (dialog.close(), this.tryGame(id)), 'button button--small'))))),
+      h('div', { class: 'dialog__actions' }, button('Fermer', () => dialog.close(), 'button button--primary')),
+    );
+    dialog.addEventListener('close', () => dialog.remove());
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+
   private async switchTest(): Promise<void> {
     const { game } = this;
     this.toggle(false);
@@ -107,6 +137,7 @@ export class SaveMenu {
 
   private showMode(): void {
     this.showSky();
+    this.trials.disabled = this.game.outing !== null;
     const { isTesting } = this.game;
     this.test.setAttribute('aria-pressed', String(isTesting));
     setText(this.testHint, isTesting ? 'Rien de ce que vous faites ici ne touche à votre vraie partie.' : 'Une copie de votre partie, au niveau 10 et avec de l’argent à volonté.');

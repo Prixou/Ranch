@@ -41,15 +41,15 @@ La Clairière est un centre d'adoption pour Pokémon. Au début, le ranch est vi
 Au début, vous tenez une **auberge** et vous y logez : des voyageurs adoptent les Pokémon de passage, et leurs dons paient votre **maison** (3 000 pièces, à partir du niveau 3 de réputation, `house` dans `ranch_config.json`). Une fois achetée, elle apporte le PC, et l'auberge devient un vrai **centre d'adoption**, avec des lettres et des photos.
 
 1. **Explorer.** Partez en forêt, puis à la plage dès le niveau 3, et cliquez sur un Pokémon sauvage. Il propose un mini-jeu selon son caractère : une poursuite, un cache-cache, une cueillette en forêt ; du surf, une chasse au trésor ou une partie de pêche à la plage ; des échanges à la balle (niveau 2) dans les deux. Un Pokémon courant devient votre ami dès la première victoire ; un rare en demande trois. Après cinq amis d'une même espèce, vous la connaissez assez pour qu'**une baie** suffise, sans jouer. Certains ne sortent que la nuit. Le cache-cache se joue sur la carte du biome elle-même : on suit ses traces, on le débusque, puis il court d'une cachette à l'autre jusqu'à la fin du temps, et on l'attrape en pleine fuite ; la poursuite demande un ami au ranch, et son sentier dépend du sauvage.
-2. **Préparer.** Trois jauges (bonheur, confiance, sociabilité) comptent pour les familles. Les moyens de les remplir s'obtiennent avec la réputation : dès le niveau 2, la balle les fait toutes monter très doucement, et la liane donne du bonheur. Les caresses, elles, sont juste pour le plaisir.
-3. **Faire adopter.** Le tableau des adoptions montre trois familles. Plus le Pokémon leur ressemble, plus il vaut d'étoiles, et plus le don est généreux. La troisième étoile demande une jauge bien remplie : au niveau 1, vous n'avez pas encore de quoi l'obtenir. Elles vous écrivent ensuite.
+2. **Préparer.** Deux jauges (bonheur et sociabilité) comptent pour les familles. Jouer avec un Pokémon le rend plus heureux, de moins en moins vite, et jusqu'à une limite qui grandit avec votre réputation : 50 au niveau 1, 100 au niveau 8. Les caresses, elles, sont juste pour le plaisir.
+3. **Faire adopter.** Le tableau des adoptions montre trois familles. Plus le Pokémon leur ressemble, plus il vaut d'étoiles, et plus le don est généreux. Les familles cherchent surtout une allure (mignon, grand, bleu…) ou un type. La troisième étoile demande une jauge bien remplie. À partir du niveau 6, de rares familles veulent un Pokémon comblé, une espèce précise ou même un shiny, et récompensent bien mieux. Elles vous écrivent ensuite.
 4. **Grandir.** La réputation et les dons ouvrent de nouveaux terrains : 8 places, puis 16, 24 et 32. Le PC, sans limite de place, viendra avec la maison ; d'ici là, un ranch plein n'accueille plus personne tant qu'aucun Pokémon n'est confié.
 
 Rien ne presse et rien n'est perdu : ni limite de temps au tableau, ni échec définitif. Le plan complet et la suite prévue sont dans [docs/PLAN.md](docs/PLAN.md).
 
 Une partie commencée avant l'arrivée du centre est convertie à l'ouverture : tous les Pokémon passent au PC, avec leurs surnoms et leurs cœurs.
 
-- **Évolutions.** À trois cœurs (cinq pour la seconde évolution d'une lignée), la fiche propose de **faire évoluer** le Pokémon. Rien n'est automatique, et s'il y a plusieurs formes possibles, vous choisissez.
+- **Évolutions.** Mises de côté pour l'instant (`evolution.enabled` dans `ranch_config.json`).
 - **Grands amis.** À partir de quatre cœurs, ils viennent d'eux-mêmes voir ce que vous faites, là où se trouve votre curseur.
 
 Le Pokédex montre en silhouette les espèces jamais vues, avec un indice. Pour tout adopter librement, activez le **bac à sable** dans le menu Sauvegarde.
@@ -100,7 +100,7 @@ Les premières baies se gagnent à la **baie perchée**, en forêt : tout ce que
 - **Déplacer** : faites glisser une décoration déjà posée.
 - **Tourner** : touchez un siège, un lit, le Ponyta à bascule, une balancelle, une charrette ou une clôture déjà posés, et ils font un quart de tour. Le bouton « Tourner » fait pivoter l'objet en main avant de le poser.
 - **Ranger** : choisissez « Ranger », puis cliquez sur l'objet. Toutes ses baies vous reviennent.
-- **Regarder faire** : les Pokémon se servent de vos décorations. Ils dorment sur le foin ou le coussin, s'assoient sur le banc, se réchauffent au brasero le soir, dansent autour du totem, se cachent dans les buissons… Chacun a ses préférences selon ses types, et profiter d'un objet que vous avez posé renforce son amitié.
+- **Regarder faire** : les Pokémon se servent de vos décorations. Ils dorment sur le foin ou le coussin, s'assoient sur le banc, se réchauffent au brasero le soir, dansent autour du totem, se cachent dans les buissons… Chacun a ses préférences selon ses types, et profiter d'un objet que vous avez posé le rend un peu plus heureux.
 - **Agrandir**, depuis le panneau Adoptions : trois nouveaux terrains, l'un après l'autre, avec huit places de plus chacun. Ils se paient en pièces et demandent une réputation de niveau 3, 6 et 9.
 
 Les baies poussent aussi pendant votre absence. Dans le bac à sable, tout est offert.
@@ -124,7 +124,7 @@ Les baies poussent aussi pendant votre absence. Dans le bac à sable, tout est o
 | Espace, flèches | Dans un mini-jeu : bondir, changer de couloir, déplacer le panier |
 | `N` | Teinte jour et nuit |
 | `M` | Son |
-| `F2` | Inspecteur d'assets, et essai des mini-jeux sans toucher à la partie |
+| `F2` | Inspecteur d'assets, et essai des mini-jeux sans toucher à la partie (aussi dans Réglages, « Essayer les mini-jeux ») |
 | `Échap` | Ranger l'outil, fermer |
 
 Au doigt, pincez pour zoomer ; un appui prolongé soulève une créature sans la faire glisser.

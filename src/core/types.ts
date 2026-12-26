@@ -60,6 +60,8 @@ export interface SpeciesDef {
   evolvesFrom: string | null;
   /** Types Pokémon (en français). */
   types: string[];
+  /** Ce qui saute aux yeux, au masculin singulier : « mignon », « grand », « bleu »… Les familles s'en servent. */
+  traits: string[];
   name: string;
   category: string;
   description: string;
@@ -307,8 +309,8 @@ export interface EggsConfig {
   enabled: boolean;
   /** Œufs au sol en même temps. */
   max: number;
-  /** Amitié demandée à chacun des deux parents. */
-  friendship: number;
+  /** Bonheur demandé à chacun des deux parents. */
+  happiness: number;
   everySeconds: [number, number];
   /** Durée d'incubation d'un œuf laissé seul ; couvé, il éclot deux fois plus vite. */
   hatchSeconds: number;
@@ -324,8 +326,8 @@ export interface GiftsConfig {
   enabled: boolean;
   /** Paquets présents en même temps. */
   max: number;
-  /** Amitié à partir de laquelle une créature offre des cadeaux. */
-  friendship: number;
+  /** Bonheur à partir duquel une créature offre des cadeaux. */
+  happiness: number;
   everySeconds: [number, number];
   /** Baies dans un paquet qui n'a pas de souvenir. */
   berries: [number, number];
@@ -443,8 +445,8 @@ export interface RanchConfig {
   families: { board: number; minutes: [number, number] };
   mail: MailConfig;
   visitors: VisitorsConfig;
-  /** `friendship` : amitié demandée (sur 100) pour la première évolution d'une lignée, puis pour les suivantes. */
-  evolution: { enabled: boolean; friendship: [number, number] };
+  /** `happiness` : bonheur demandé (sur 100) pour la première évolution d'une lignée, puis pour les suivantes. */
+  evolution: { enabled: boolean; happiness: [number, number] };
   eggs: EggsConfig;
   gifts: GiftsConfig;
   /** Niveau de réputation qui donne accès à chaque nouveauté ; `null` tant qu'aucune étape ne la donne. */
@@ -628,8 +630,8 @@ export type MinigameId = (typeof MINIGAMES)[number];
 export const MEDALS = ['bronze', 'silver', 'gold'] as const;
 export type Medal = (typeof MEDALS)[number];
 
-/** Les trois jauges qui préparent à l'adoption ; la confiance est l'amitié. */
-export const GAUGES = ['happiness', 'friendship', 'sociability'] as const;
+/** Les jauges qui préparent à l'adoption. La confiance, elle, ne concerne que les Pokémon sauvages. */
+export const GAUGES = ['happiness', 'sociability'] as const;
 export type Gauge = (typeof GAUGES)[number];
 
 export const WEALTHS = ['modest', 'average', 'wealthy', 'patron'] as const;
@@ -639,6 +641,13 @@ export const TEMPERAMENTS = ['calm', 'sporty', 'lively', 'warm'] as const;
 /** Groupe de caractères qu'une famille recherche. */
 export type Temperament = (typeof TEMPERAMENTS)[number];
 
+/** Une espèce, un type, un trait commun à plusieurs espèces (« mignon »), ou n'importe quel shiny. */
+export const WISHES = ['species', 'type', 'trait', 'shiny'] as const;
+export interface Wish {
+  kind: (typeof WISHES)[number];
+  value: string;
+}
+
 /** Famille venue au tableau, et ce qu'elle espère. */
 export interface RequestRecord {
   id: string;
@@ -646,11 +655,12 @@ export interface RequestRecord {
   /** Graine du portrait. */
   look: number;
   wealth: Wealth;
-  /** Espèce ou type souhaité. */
-  wish: { kind: 'species' | 'type'; value: string };
+  wish: Wish;
   temperament: Temperament;
   /** Jauge qui compte pour elle : la troisième étoile, même si l'on n'a encore rien pour la remplir. */
   gauge: Gauge;
+  /** Ce que cette jauge doit atteindre, sur 100. */
+  target: number;
   message: string;
   /** Étoiles qu'il lui faut pour accepter ; l'envie est toujours obligatoire. */
   demands: number;

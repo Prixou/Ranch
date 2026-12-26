@@ -267,15 +267,15 @@ function readSpan(range: Reader, [min, max]: readonly [number, number]): [number
 
 function readEvolution(reader: Reader): RanchConfig['evolution'] {
   const points = { min: 0, max: 100 };
-  const first = reader.number('firstFriendship', 60, points);
-  return { enabled: reader.flag('enabled', true), friendship: [first, reader.number('nextFriendship', Math.max(first, 100), points)] };
+  const first = reader.number('firstHappiness', 60, points);
+  return { enabled: reader.flag('enabled', true), happiness: [first, reader.number('nextHappiness', Math.max(first, 100), points)] };
 }
 
 function readEggs(reader: Reader): EggsConfig {
   return {
     enabled: reader.flag('enabled', true),
     max: reader.number('max', 2, { min: 1, max: 10, integer: true }),
-    friendship: reader.number('friendship', 60, { min: 0, max: 100 }),
+    happiness: reader.number('happiness', 60, { min: 0, max: 100 }),
     everySeconds: readSpan(reader.child('everySeconds'), [150, 360]),
     hatchSeconds: reader.number('hatchSeconds', 300, { min: 5, max: 86400 }),
     shinyBoost: reader.number('shinyBoost', 4, { min: 0, max: 1000 }),
@@ -286,7 +286,7 @@ function readGifts(reader: Reader): GiftsConfig {
   return {
     enabled: reader.flag('enabled', true),
     max: reader.number('max', 3, { min: 1, max: 20, integer: true }),
-    friendship: reader.number('friendship', 40, { min: 0, max: 100 }),
+    happiness: reader.number('happiness', 40, { min: 0, max: 100 }),
     everySeconds: readSpan(reader.child('everySeconds'), [100, 220]),
     berries: readSpan(reader.child('berries'), [4, 9]),
     souvenirChance: reader.number('souvenirChance', 0.4, { min: 0, max: 1 }),

@@ -23,10 +23,10 @@
   background: #6d5273;
 }
 
-/* Le repère marque le niveau qui rassure une famille. */
+/* Le repère marque le niveau qui rassure presque toutes les familles. */
 .gauge .gauge__bar::after {
   position: absolute;
-  inset: 0 auto 0 60%;
+  inset: 0 auto 0 80%;
   width: 2px;
   background: var(--wood-dark);
   content: '';
@@ -1455,5 +1455,59 @@
 
 .finishes {
   display: grid;
+  gap: 6px;
+}
+
+/* ── Récompenses d'une adoption ────────────────────────────────────────────── */
+
+.reward {
+  position: fixed;
+  z-index: 100;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.reward__coin > * {
+  animation: coin-spin 0.5s linear infinite;
+}
+
+/* Une pièce vue de face, de biais, puis par la tranche : quatre poses franches, comme un sprite. */
+@keyframes coin-spin {
+  0%, 24% { transform: scaleX(1); }
+  25%, 49% { transform: scaleX(0.6); }
+  50%, 74% { transform: scaleX(0.15); }
+  75%, 100% { transform: scaleX(0.6); }
+}
+
+.is-paid {
+  animation: purse-paid 0.18s steps(3);
+}
+
+@keyframes purse-paid {
+  50% { filter: brightness(1.35); transform: translateY(-3px); }
+}
+
+/* ── Familles rares ────────────────────────────────────────────────────────── */
+
+.request__rare {
+  color: var(--berry);
+  font: 400 20px/1.1 var(--font-title);
+}
+
+/* ── Essais des mini-jeux ──────────────────────────────────────────────────── */
+
+.trials__place {
+  display: grid;
+  gap: 6px;
+}
+
+.trials__place h3 {
+  font: 400 22px/1.1 var(--font-title);
+}
+
+.trials__games {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 6px;
 }

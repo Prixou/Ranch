@@ -32,9 +32,9 @@ const TOY_CARRY = 110;
 const MAX_FLING_SPEED = 620;
 /** Un jouet lâché hors de l'enclos rejoint la rive en suivant l'élan du geste pendant ce temps. */
 const FLING_REACH = 0.5;
-/** Les jeux convainquent un visiteur plus vite qu'ils ne nourrissent une amitié. */
+/** Confiance que gagne un visiteur à chaque partie de balle. */
 const VISITOR_WARMTH = 2;
-/** Part de son amitié qu'une créature du ranch transmet au visiteur avec qui elle bavarde. */
+/** Part de son bonheur qu'une créature du ranch transmet au visiteur avec qui elle bavarde. */
 const VOUCHING = 0.12;
 /** La nourriture préférée fait davantage plaisir. */
 const FAVORITE_BONUS = 1.5;
@@ -62,8 +62,8 @@ export interface BellCall extends Point {
   places: ReadonlyMap<Actor, Point>;
 }
 
-/** Bonheur que donne un aménagement du joueur. */
-const COMFORT = 2;
+/** Les aménagements et la compagnie remplissent un peu les jauges, jusque-là seulement : ensuite, il faut jouer avec lui. */
+const COSY = 40;
 
 /** L'enclos vivant : créatures présentes, objets au sol, décor et ambiance. */
 export class World {
@@ -99,6 +99,8 @@ export class World {
   attention: Point | null = null;
   /** Nouveautés déjà obtenues par le joueur ; les autres n'ont encore aucun effet. */
   unlocked: ReadonlySet<Feature> = new Set();
+  /** Bonheur qu'un Pokémon peut atteindre pour l'instant : il grandit avec la réputation. */
+  happinessLimit = 100;
   /** Chances qu'un nouveau venu soit shiny, Charmes Chroma compris. */
   shinyOdds: (species: SpeciesDef) => number = ({ variantChance }) => variantChance;
   /** Espèces du lieu qui vivent dans l'eau et n'en sortent pas. */
@@ -319,23 +321,13 @@ export class World {
     switchState(actor, this, 'falling', { slot: this.terrain.nearestWalkable(actor, this.canSwim(actor.species)) });
   }
 
-  befriend(actor: Actor, points: number): void {
-    if (actor.visit) {
-      this.visitors.trust(actor, points * VISITOR_WARMTH);
-      return;
-    }
-    const before = actor.record.friendship;
-    actor.record.friendship = clamp(before + points, 0, 100);
-    if (actor.record.friendship !== before) this.events.emit('friendshipChanged', { uid: actor.uid, before });
-  }
-
-  /** Soins, jeux et compagnie : ce qui prépare une créature du ranch à rejoindre une famille. */
+  /** Soins, jeux et compagnie : ce qui prépare une créature du ranch à rejoindre une famille. Une jauge déjà au-dessus de sa limite ne redescend pas. */
   nurture({ record, visit, uid }: Actor, { happiness = 0, sociability = 0 }: { happiness?: number; sociability?: number }): void {
     if (visit) return;
-    const before = record.happiness + record.sociability;
-    record.happiness = clamp(record.happiness + happiness, 0, 100);
-    record.sociability = clamp(record.sociability + sociability, 0, 100);
-    if (record.happiness + record.sociability !== before) this.events.emit('gaugesChanged', { uid });
+    const before = { happiness: record.happiness, sociability: record.sociability };
+    record.happiness = Math.max(before.happiness, Math.min(this.happinessLimit, before.happiness + happiness));
+    record.sociability = Math.min(100, before.sociability + sociability);
+    if (record.happiness !== before.happiness || record.sociability !== before.sociability) this.events.emit('gaugesChanged', { uid, before: before.happiness });
   }
 
   /** Fait prendre à une créature la forme qu'elle attendait. */
@@ -354,9 +346,9 @@ export class World {
 
   /** Fin d'une conversation : une créature du ranch rassure un visiteur, ou un couple trouve un œuf. */
   chatEnded(a: Actor, b: Actor): void {
-    if (this.unlocked.has('company')) for (const friend of [a, b]) this.nurture(friend, { happiness: 1, sociability: 6 });
-    if (a.visit && !b.visit) this.visitors.trust(a, b.record.friendship * VOUCHING);
-    else if (b.visit && !a.visit) this.visitors.trust(b, a.record.friendship * VOUCHING);
+    if (this.unlocked.has('company')) for (const friend of [a, b]) if (friend.record.sociability < COSY) this.nurture(friend, { sociability: 1 });
+    if (a.visit && !b.visit) this.visitors.trust(a, b.record.happiness * VOUCHING);
+    else if (b.visit && !a.visit) this.visitors.trust(b, a.record.happiness * VOUCHING);
     else this.nursery.chatEnded(a, b);
   }
 
@@ -376,9 +368,8 @@ export class World {
     const count = record.comforts?.day === day ? record.comforts.count : 0;
     if (count >= this.content.ranch.limits.comfortsPerDay) return;
     record.comforts = { day, count: count + 1 };
-    this.nurture(actor, { happiness: COMFORT });
+    if (record.happiness < COSY) this.nurture(actor, { happiness: 1 });
     const isFavorite = def.use?.types.some((type) => actor.species.types.includes(type)) ?? false;
-    this.befriend(actor, isFavorite ? 2 : 1);
     if (isFavorite) this.emote(actor, 'heart', 3);
   }
 
@@ -521,17 +512,15 @@ export class World {
     return Math.max(0, this.content.ranch.limits.playsPerDay - (plays?.day === this.clock.day ? plays.count : 0));
   }
 
-  /** Fin d'une partie de balle : les premières de la journée remplissent les trois jauges, ensuite on joue pour le plaisir. */
+  /** Fin d'une partie de balle : les premières de la journée remplissent un peu les jauges, ensuite on joue pour le plaisir. */
   playEnded(actor: Actor): void {
     const { record, visit } = actor;
     const left = this.playsLeft(record);
     this.emote(actor, 'heart', !visit && left > 0 ? 3 : 1);
-    if (visit) this.befriend(actor, 1);
+    if (visit) this.visitors.trust(actor, VISITOR_WARMTH);
     else if (left > 0) {
       record.plays = { day: this.clock.day, count: this.content.ranch.limits.playsPerDay - left + 1 };
-      // Un petit coup de pouce : l'essentiel vient des mini-jeux.
-      this.befriend(actor, 1);
-      this.nurture(actor, { happiness: 1, sociability: 1 });
+      this.nurture(actor, { happiness: 1, sociability: 2 });
     }
   }
 

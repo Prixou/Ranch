@@ -33,10 +33,15 @@ export function describeTrust({ record, visit }: Actor): string {
 }
 
 /** Où en est une créature du ranch sur le chemin de sa prochaine forme ; vide si elle n'évolue plus. */
-export function describeEvolution(game: Game, { speciesId, friendship, location }: CreatureRecord): string {
+export function describeEvolution(game: Game, { speciesId, happiness, location }: CreatureRecord): string {
   if (game.evolutionsOf(speciesId).length === 0) return '';
-  const needed = game.evolutionFriendship(speciesId);
-  if (friendship >= needed) return location === 'active' ? 'Prêt à évoluer !' : 'Prêt à évoluer, une fois au ranch.';
-  const hearts = (needed / 20).toLocaleString('fr-FR', { maximumFractionDigits: 1 });
-  return `Évolue à partir de ${hearts} cœur${needed >= 40 ? 's' : ''}.`;
+  const needed = game.evolutionHappiness(speciesId);
+  if (happiness >= needed) return location === 'active' ? 'Prêt à évoluer !' : 'Prêt à évoluer, une fois au ranch.';
+  return `Évolue à partir de ${needed} de bonheur.`;
+}
+
+/** Dit pourquoi son bonheur ne monte plus ; vide tant qu'il peut encore grandir. */
+export function describeLimit({ world, centre }: Game, { happiness }: CreatureRecord): string {
+  const limit = world.happinessLimit;
+  return limit < 100 && happiness >= limit ? `Aussi heureux que possible pour l’instant. Il le sera davantage au niveau ${centre.level + 1}.` : '';
 }

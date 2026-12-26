@@ -8,10 +8,10 @@ export interface GameEvents {
   sound: { id: SoundId; pitch: number; volume: number };
   /** Une créature a été ajoutée, déplacée, renommée ou relâchée. */
   rosterChanged: undefined;
-  /** L'amitié d'une créature a changé. */
+  /** La confiance d'un visiteur a changé. */
   friendshipChanged: { uid: string; before: number };
   /** Le bonheur ou la sociabilité d'une créature a changé. */
-  gaugesChanged: { uid: string };
+  gaugesChanged: { uid: string; before: number };
   /** Argent, réputation, demandes, album ou lettres. */
   centreChanged: undefined;
   /** Festidollars, tickets, succès ou objets de la fête. */
@@ -25,7 +25,7 @@ export interface GameEvents {
   /** Des images que l'on attendait viennent d'arriver. */
   spritesReady: undefined;
   /** Une adoption vient de faire parler du centre. */
-  renownEarned: { points: number };
+  renownEarned: { points: number; donation: number };
   /** On part explorer, ou l'on rentre au ranch. */
   sceneChanged: undefined;
   /** Le joueur s'approche d'un Pokémon sauvage, dans un biome. */

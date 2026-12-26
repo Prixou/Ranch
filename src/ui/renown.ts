@@ -1,4 +1,4 @@
-import { FEATURE_INFO, MAX_LEVEL, MILESTONES, progressOf, thresholdOf } from '../centre/reputation';
+import { FEATURE_INFO, happinessLimitOf, MAX_LEVEL, MILESTONES, progressOf, thresholdOf } from '../centre/reputation';
 import { plural } from '../core/text';
 import { FEATURES } from '../core/types';
 import type { Game } from '../game';
@@ -23,7 +23,10 @@ export function milestonesOf(game: Game): Milestone[] {
   // Le ranch affiché compte déjà les terrains achetés : on repart de ses places du début.
   let seats = expansions.slice(0, game.world.garden.expansions).reduce((count, { activeCreatures }) => count - activeCreatures, limits.activeCreatures);
   const grounds = expansions.map((ground) => ({ level: ground.reputation ?? 0, label: `${ground.name}, pour ${(seats += ground.activeCreatures)} places au ranch (${amount(game.priceOf(ground))} pièces)`, isReady: true }));
-  return [...places, ...features, home, ...grounds, ...MILESTONES].filter(({ level }) => level > 0).sort((a, b) => a.level - b.level);
+  const joys = Array.from({ length: MAX_LEVEL }, (_, i) => i + 1)
+    .filter((level) => level > 1 && happinessLimitOf(level) > happinessLimitOf(level - 1))
+    .map((level) => ({ level, label: `Vos Pokémon peuvent atteindre ${happinessLimitOf(level)} de bonheur`, isReady: true }));
+  return [...places, ...features, home, ...grounds, ...joys, ...MILESTONES].filter(({ level }) => level > 0).sort((a, b) => a.level - b.level);
 }
 
 /** Barre du niveau en cours. `from` : points d'où elle part pour se remplir sous les yeux du joueur. */
@@ -52,20 +55,35 @@ export class RenownBadge {
     h('span', { class: 'gauge__bar' }, this.fill),
     this.gain,
   );
-  /** Points gagnés que la barre ne montre pas encore : elle les rattrape une fois les fenêtres refermées. */
+  /** Points gagnés que la barre ne montre pas encore : elle les rattrape quand les étoiles l'atteignent. */
   private due = 0;
+  private isHeld = false;
   private pace = 0;
 
   constructor(private readonly game: Game) {
     const draw = (): void => this.star.replaceChildren(menuIcon(game, 'level', 56), this.level);
     for (const event of ['contentReloaded', 'densityChanged'] as const) game.events.on(event, draw);
     draw();
-    game.events.on('renownEarned', ({ points }) => (this.due += points));
+  }
+
+  /** Met des points de côté, jusqu'à ce qu'on les voie arriver. */
+  hold(points: number): void {
+    this.due += points;
+    this.isHeld = true;
+  }
+
+  receive(): void {
+    this.isHeld = false;
+  }
+
+  /** Là où s'envolent les étoiles gagnées. */
+  get target(): HTMLElement {
+    return this.star;
   }
 
   update(dt: number): void {
     if (this.due === 0) this.pace = 0;
-    else if (!document.querySelector('dialog[open]')) {
+    else if (!this.isHeld) {
       if (this.pace === 0) {
         // Le gain se lit d'abord, puis la barre se remplit en une seconde et demie.
         this.pace = Math.max(3, this.due / 1.5);
@@ -113,7 +131,7 @@ export function showRenown(game: Game): void {
     { class: 'dialog renown-dialog', attrs: { 'aria-labelledby': 'renown-title' } },
     h('h2', { id: 'renown-title' }, `Réputation : niveau ${current}`),
     h('p', {}, needed === null ? 'Tout le monde vous connaît !' : `Encore ${plural(needed - gained, 'point')} avant le niveau ${current + 1}.`),
-    h('p', { class: 'renown-dialog__help' }, 'Chaque adoption en rapporte : plus la famille met d’étoiles et plus le Pokémon est rare, plus elle en parle autour d’elle.'),
+    h('p', { class: 'renown-dialog__help' }, 'Chaque adoption en rapporte : plus la famille met d’étoiles et plus le Pokémon est rare, plus elle en parle autour d’elle. À partir du niveau 6, de rares familles très exigeantes récompensent bien mieux que les autres.'),
     list,
     h('div', { class: 'dialog__actions' }, button('Fermer', () => dialog.close(), 'button button--primary')),
   );

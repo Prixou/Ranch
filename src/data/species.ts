@@ -59,10 +59,12 @@ export function readSpecies(raw: JsonObject, diagnostics: Diagnostics): SpeciesD
   const dex = typeof raw.dex === 'number' && Number.isInteger(raw.dex) && raw.dex > 0 ? raw.dex : null;
   const gen = typeof raw.gen === 'number' && Number.isInteger(raw.gen) && raw.gen > 0 ? raw.gen : null;
   const types = Array.isArray(raw.types) ? raw.types.filter((t): t is string => typeof t === 'string') : [];
+  const traits = Array.isArray(raw.traits) ? raw.traits.filter((t): t is string => typeof t === 'string') : [];
   // Déclare ces clés comme reconnues pour ne pas spammer les diagnostics de l'inspecteur.
   if (reader.has('dex')) reader.raw('dex');
   if (reader.has('gen')) reader.raw('gen');
   if (reader.has('types')) reader.raw('types');
+  if (reader.has('traits')) reader.raw('traits');
   if (reader.has('autoOffsetY')) reader.raw('autoOffsetY');
 
   const isPokemon = dex !== null;
@@ -71,6 +73,7 @@ export function readSpecies(raw: JsonObject, diagnostics: Diagnostics): SpeciesD
     dex,
     gen,
     types,
+    traits,
     rarity: reader.choice('rarity', RARITIES, 'common'),
     isShelved: reader.flag('shelved', false),
     evolvesFrom: reader.optionalText('evolvesFrom'),
@@ -125,6 +128,7 @@ export function unknownSpecies(id: string): SpeciesDef {
     isShelved: false,
     evolvesFrom: null,
     types: [],
+    traits: [],
     name: id,
     category: 'Espèce absente',
     description: `« ${id} » n'existe plus dans creatures.json. Rétablissez son bloc pour la retrouver intacte.`,

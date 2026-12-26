@@ -3,20 +3,20 @@ import { h } from './dom';
 
 const HEARTS = 5;
 
-/** Jauge d'amitié : cinq cœurs (ui/emote_heart.png) remplis en proportion. */
-export function hearts(friendship: number): HTMLElement {
+/** Jauge de bonheur, ou de confiance pour un sauvage : cinq cœurs (ui/emote_heart.png) remplis en proportion. */
+export function hearts(points: number): HTMLElement {
   const gauge = h('span', { class: 'hearts', attrs: { role: 'img' } });
-  updateHearts(gauge, friendship);
+  updateHearts(gauge, points);
   return gauge;
 }
 
-export function updateHearts(gauge: HTMLElement, friendship: number, label = 'Amitié'): void {
-  gauge.style.setProperty('--fill', `${friendship}%`);
-  const count = (friendship / 100) * HEARTS;
+export function updateHearts(gauge: HTMLElement, points: number, label = 'Bonheur'): void {
+  gauge.style.setProperty('--fill', `${points}%`);
+  const count = (points / 100) * HEARTS;
   gauge.setAttribute('aria-label', `${label} : ${count.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} ${count < 2 ? 'cœur' : 'cœurs'} sur ${HEARTS}`);
 }
 
-/** Donne à la feuille de style l'image du cœur ; sans elle, l'amitié s'affiche en simple barre. */
+/** Donne à la feuille de style l'image du cœur ; sans elle, elle s'affiche en simple barre. */
 export function provideHeartImage(game: Game, root: HTMLElement): void {
   const image = game.sprites.emote('heart');
   root.classList.toggle('has-heart-image', image !== null);

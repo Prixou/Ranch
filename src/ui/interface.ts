@@ -11,6 +11,7 @@ import { Editor } from './editor';
 import { FocusKeeper } from './focusKeeper';
 import { provideHeartImage } from './hearts';
 import { HouseBar } from './houseBar';
+import { Rewards } from './rewards';
 import { Inspector } from './inspector/inspector';
 import { MenuBar } from './menuBar';
 import { Nameplate } from './nameplate';
@@ -63,6 +64,7 @@ export class Interface {
 
     const nameplate = new Nameplate(game);
     const renown = new RenownBadge(game);
+    const rewards = new Rewards(game, renown, nameplate);
     const visitors = new VisitorList(game);
     const profile = new ProfileCard(game);
     const creatures = new CreaturePanel(game, input);
@@ -71,7 +73,7 @@ export class Interface {
     const houseBar = new HouseBar(game);
     const playground = new Playground(game);
     const inspector = new Inspector(game, reload, (id) => playground.try(id));
-    const saveMenu = new SaveMenu(game, () => inspector.toggle());
+    const saveMenu = new SaveMenu(game, () => inspector.toggle(), (id) => playground.try(id));
     const savingNotice = new Notice({
       title: 'Partie non enregistrée',
       advice: 'Ce navigateur refuse d’enregistrer : son stockage est plein ou interdit. Exportez la sauvegarde avant de fermer la page.',
@@ -105,7 +107,7 @@ export class Interface {
       h('div', { class: 'column column--right' }, menu.element, creatures.element, centre.element),
       h('div', { class: 'dock' }, new Toasts(game).element, zoom.element, toolbar.element),
     );
-    this.parts = [nameplate, renown, visitors, nameTag, menu, profile, creatures, centre, outingBar, houseBar, playground, inspector, zoom, new FocusKeeper(root)];
+    this.parts = [nameplate, renown, rewards, visitors, nameTag, menu, profile, creatures, centre, outingBar, houseBar, playground, inspector, zoom, new FocusKeeper(root)];
     this.arrange = () => {
       root.classList.toggle('is-inspecting', inspector.isOpen);
       root.classList.toggle('has-profile', profile.isOpen && !inspector.isOpen);

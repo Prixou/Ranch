@@ -1,6 +1,6 @@
 import { createUid } from '../core/math';
 import { askGauge } from '../centre/families';
-import { GAUGES, MEDALS, MINIGAMES, TEMPERAMENTS, WEALTHS, CHARACTERS, type CentreRecord, type CreatureRecord, type DecorRecord, type FairRecord, type HomeRecord, type LetterGift, type Medal, type MinigameId } from '../core/types';
+import { GAUGES, MEDALS, MINIGAMES, TEMPERAMENTS, WEALTHS, WISHES, CHARACTERS, type CentreRecord, type CreatureRecord, type DecorRecord, type FairRecord, type HomeRecord, type LetterGift, type Medal, type MinigameId } from '../core/types';
 import { isObject, type JsonObject } from '../data/reader';
 
 const MAX_AMOUNT = 1e9;
@@ -32,7 +32,9 @@ export function readCentre(value: unknown, readRecord: (entry: JsonObject) => Cr
           family: text(entry.family),
           look: whole(entry.look),
           wealth: oneOf(WEALTHS, entry.wealth),
-          wish: { kind: wish.kind === 'species' ? ('species' as const) : ('type' as const), value: wish.value },
+          wish: { kind: WISHES.find((kind) => kind === wish.kind) ?? 'type', value: wish.value },
+          // Avant que chaque famille n'ait son exigence, toutes demandaient 60. L'ancienne jauge de confiance est devenue le bonheur.
+          target: whole(entry.target, 1, 100) || 60,
           temperament: oneOf(TEMPERAMENTS, entry.temperament),
           demands: whole(entry.demands, 1, 3) || 1,
           ...(entry.gauge === null ? askGauge(text(entry.message)) : { gauge: oneOf(GAUGES, entry.gauge), message: text(entry.message) }),

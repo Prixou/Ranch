@@ -8,8 +8,9 @@ import { EventBus } from './core/events';
 import type { GameEvents, ToastTone } from './core/gameEvents';
 import { chance, createUid, distance, pick } from './core/math';
 import { enumerate, plural } from './core/text';
-import { FEATURES, RARITIES, type AttractionDef, type BiomeDef, type CreatureLocation, type CreatureRecord, type DecorDef, type DecorRecord, type ExpansionDef, type Feature, type FoodDef, type GameContent, type Gauge, type HomeDef, type HomeRecord, type Medal, type MinigameId, type Point, type Rarity, type SpeciesDef, type ToyDef, type WildRecord } from './core/types';
-import { FEATURE_INFO, TOP_REPUTATION } from './centre/reputation';
+import { FEATURES, RARITIES, type AttractionDef, type BiomeDef, type CreatureLocation, type CreatureRecord, type DecorDef, type DecorRecord, type ExpansionDef, type Feature, type FoodDef, type GameContent, type Gauge, type HomeDef, type HomeRecord, type Medal, type MinigameId, type Point, type Rarity, type SpeciesDef, type ToyDef, type WildRecord, type Wish } from './core/types';
+import { grants } from './centre/families';
+import { FEATURE_INFO, happinessLimitOf, TOP_REPUTATION } from './centre/reputation';
 import { habitatOf } from './data/biomes';
 import { loadContent } from './data/content';
 import { Diagnostics } from './data/diagnostics';
@@ -35,18 +36,16 @@ const TEST_MONEY = 99_999;
 const AUTOSAVE_INTERVAL_MS = 10_000;
 /** Baies à tendre à un sauvage d'une espèce bien connue pour qu'il vienne sans jouer. */
 export const LURE_PRICE = 1;
-/** Un visiteur apprivoisé commence sa vie au ranch avec un cœur. */
-const WELCOME_FRIENDSHIP = 20;
 /** Bonheur que donne une partie d'attraction, selon la médaille. */
-const JOY: Record<Medal | 'none', number> = { none: 3, bronze: 6, silver: 9, gold: 12 };
+const JOY: Record<Medal | 'none', number> = { none: 1, bronze: 2, silver: 3, gold: 5 };
+/** Plus il est heureux, plus il est difficile de le rendre plus heureux encore : ce qui reste du gain à partir de ce bonheur. */
+const CONTENTMENT = [[85, 0.35], [70, 0.5], [50, 0.75], [0, 1]] as const;
 /** En difficile, un ami y prend plus de plaisir. */
 const HARD_JOY = 1.5;
 /** La boîte aux lettres du portail, vide puis pleine. */
 const MAILBOX = { empty: 'mailbox', full: 'mailbox_full' } as const;
 /** Marge autour d'elle, en pixels du monde. */
 const FINGER = 12;
-/** Un petit né au ranch connaît déjà tout le monde. */
-const NEWBORN_FRIENDSHIP = 40;
 
 /** Ce que fait l'outil Décorer : poser, ranger, ou couper et semer l'herbe. */
 export type DecorMode = 'place' | 'tidy' | 'mow' | 'sow';
@@ -118,7 +117,7 @@ export class Game {
     public startupFailures: readonly string[],
   ) {
     this.original = content;
-    this.centre = new Centre(events, { rules: () => this.original.ranch, drawSpecies: () => this.drawWishedSpecies(), canFill: (gauge) => this.sourcesOf(gauge).length > 0 });
+    this.centre = new Centre(events, { rules: () => this.original.ranch, drawSpecies: (isPicky) => this.drawWishedSpecies(isPicky), canFill: (gauge) => this.sourcesOf(gauge).length > 0 });
     this.world = new World(content, sprites, events, diagnostics);
     this.fair = new Fair({ content: () => this.content, medals: () => this.centre.medals, store: (id) => this.world.garden.receiveSouvenir(id), isFree: () => this.settings.sandbox }, events);
     this.renderer = new Renderer(canvas, this.world, sprites);
@@ -292,7 +291,8 @@ export class Game {
     if (!actor) return { happiness: 0, hadWish: false, isRecord, takings };
     const hadWish = actor.wish === game;
     const before = actor.record.happiness;
-    this.world.nurture(actor, { happiness: Math.round(JOY[joy] * (hadWish ? 2 : 1) * (isHard ? HARD_JOY : 1)) });
+    const share = CONTENTMENT.find(([from]) => before >= from)![1];
+    this.world.nurture(actor, { happiness: Math.max(1, Math.round(JOY[joy] * (hadWish ? 2 : 1) * (isHard ? HARD_JOY : 1) * share)) });
     if (hadWish) actor.wish = null;
     this.save();
     return { happiness: actor.record.happiness - before, hadWish, isRecord, takings };
@@ -354,7 +354,6 @@ export class Game {
       ...creature,
       uid: createUid('c'),
       nickname: this.freshNickname(this.speciesOf(creature)),
-      friendship: WELCOME_FRIENDSHIP,
       treats: { day: 0, count: 0 },
       location: hasRoom ? 'active' : 'reserve',
       position: null,
@@ -425,13 +424,18 @@ export class Game {
     return [...features, ...games];
   }
 
+  /** Quelques espèces déjà vues qui répondent à une envie, pour s'en faire une idée. */
+  examplesOf(wish: Wish): string[] {
+    return [...this.content.species.values()].filter((species) => this.pokedex.hasSeen(species.id) && grants(wish, species, false)).slice(0, 3).map(({ name }) => name);
+  }
+
   /** Les familles demandent surtout ce qui se trouve dans les biomes ouverts, parfois une espèce que le joueur possède déjà. */
-  private drawWishedSpecies(): SpeciesDef | undefined {
+  private drawWishedSpecies(isPicky: boolean): SpeciesDef | undefined {
     const wildlife = this.content.biomes.flatMap((biome) => biome.species.filter(({ level }) => level <= this.levelOf(biome)));
     const own = pick(this.roster.all.filter((record) => this.rarityOf(this.speciesOf(record)) !== 'legendary'));
-    if (own && (wildlife.length === 0 || chance(0.2))) return this.speciesOf(own);
+    if (own && (wildlife.length === 0 || (!isPicky && chance(0.2)))) return this.speciesOf(own);
     const luck = Math.random();
-    const rarity: Rarity = luck < 0.65 ? 'common' : luck < 0.93 ? 'uncommon' : 'rare';
+    const rarity: Rarity = luck < (isPicky ? 0 : 0.65) ? 'common' : luck < (isPicky ? 0.6 : 0.93) ? 'uncommon' : 'rare';
     const wild = pick(wildlife.filter((kind) => kind.rarity === rarity)) ?? pick(wildlife);
     return this.content.species.get(wild?.id ?? '');
   }
@@ -502,7 +506,6 @@ export class Game {
       speciesId,
       nickname: this.freshNickname(species),
       variant: isShiny,
-      friendship: WELCOME_FRIENDSHIP,
       energy: 0.6 + Math.random() * 0.4,
       location: this.freePlaces > 0 ? 'active' : 'reserve',
     });
@@ -529,7 +532,7 @@ export class Game {
     const { record } = actor;
     const hasRoom = this.freePlaces > 0;
     actor.visit = null;
-    Object.assign(record, { nickname: this.freshNickname(actor.species), friendship: WELCOME_FRIENDSHIP, adoptedAt: Date.now(), location: hasRoom ? 'active' : 'reserve' });
+    Object.assign(record, { nickname: this.freshNickname(actor.species), adoptedAt: Date.now(), location: hasRoom ? 'active' : 'reserve' });
     this.roster.add(record);
     const news = this.noteMeeting(record.speciesId);
     if (hasRoom) this.world.pet(actor);
@@ -551,9 +554,9 @@ export class Game {
     return this.content.ranch.evolution.enabled ? evolutionsOf(this.content.species, speciesId) : [];
   }
 
-  /** Amitié demandée pour évoluer : la première évolution d'une lignée est plus facile que les suivantes. */
-  evolutionFriendship(speciesId: string): number {
-    const [first, next] = this.content.ranch.evolution.friendship;
+  /** Bonheur demandé pour évoluer : la première évolution d'une lignée est plus facile que les suivantes. */
+  evolutionHappiness(speciesId: string): number {
+    const [first, next] = this.content.ranch.evolution.happiness;
     return ancestry(this.content.species, speciesId).length > 1 ? next : first;
   }
 
@@ -562,7 +565,7 @@ export class Game {
     const record = this.roster.find(uid);
     const target = this.content.species.get(into);
     const from = record?.speciesId;
-    if (!record || !target || target.isShelved || target.evolvesFrom !== from || record.friendship < this.evolutionFriendship(target.evolvesFrom)) return;
+    if (!record || !target || target.isShelved || target.evolvesFrom !== from || record.happiness < this.evolutionHappiness(target.evolvesFrom)) return;
     await this.sprites.whenReady(target, record.variant);
     // Entre-temps, elle a pu partir en réserve, ou évoluer déjà.
     const actor = this.world.findActor(uid);
@@ -796,7 +799,7 @@ export class Game {
   }
 
   private openHouse(): void {
-    this.house = new House(this.homeRecord, this.content, this.sprites, this.events, this.diagnostics, this.renderer.canvas, this.world.clock, this.world.garden.souvenirs, this.roster.in('active'), { ambience: this.settings.dayNight, unlocked: this.world.unlocked });
+    this.house = new House(this.homeRecord, this.content, this.sprites, this.events, this.diagnostics, this.renderer.canvas, this.world.clock, this.world.garden.souvenirs, this.roster.in('active'), { ambience: this.settings.dayNight, unlocked: this.world.unlocked, happinessLimit: this.world.happinessLimit });
   }
 
   leaveHouse(): void {
@@ -1131,11 +1134,11 @@ export class Game {
 
   /** Suit les évolutions, les œufs et les naissances. */
   private watchFamilies(): void {
-    this.events.on('friendshipChanged', ({ uid, before }) => {
+    this.events.on('gaugesChanged', ({ uid, before }) => {
       const record = this.roster.find(uid);
-      if (!record || record.friendship <= before) return;
-      const needed = this.evolutionFriendship(record.speciesId);
-      if (before < needed && record.friendship >= needed && this.evolutionsOf(record.speciesId).length > 0) this.toast(`${record.nickname} est prêt à évoluer : ouvrez sa fiche !`, 'rare');
+      if (!record || record.happiness <= before) return;
+      const needed = this.evolutionHappiness(record.speciesId);
+      if (before < needed && record.happiness >= needed && this.evolutionsOf(record.speciesId).length > 0) this.toast(`${record.nickname} est prêt à évoluer : ouvrez sa fiche !`, 'rare');
     });
     this.events.on('creatureEvolved', ({ uid, from }) => {
       const record = this.roster.find(uid);
@@ -1217,7 +1220,7 @@ export class Game {
   private welcomeNewborn({ speciesId, variant, x, y }: Egg): void {
     const species = this.content.species.get(speciesId) ?? unknownSpecies(speciesId);
     const hasRoom = this.freePlaces > 0;
-    const record = newCreature({ uid: createUid('c'), speciesId, nickname: this.freshNickname(species), variant, friendship: NEWBORN_FRIENDSHIP, location: hasRoom ? 'active' : 'reserve', position: { x, y } });
+    const record = newCreature({ uid: createUid('c'), speciesId, nickname: this.freshNickname(species), variant, location: hasRoom ? 'active' : 'reserve', position: { x, y } });
     this.roster.add(record);
     if (hasRoom) this.world.celebrateBirth(record);
     this.world.playSound('hatch');
@@ -1246,7 +1249,7 @@ export class Game {
       places.push(position);
       const isShiny = chance(this.shinyOdds(def));
       if (def.dex !== null && isShiny) void this.sprites.preloadPokemon(def.dex, true);
-      return newCreature({ uid: createUid('c'), speciesId, nickname, variant: isShiny, friendship: WELCOME_FRIENDSHIP, energy: 0.6 + Math.random() * 0.4, position });
+      return newCreature({ uid: createUid('c'), speciesId, nickname, variant: isShiny, energy: 0.6 + Math.random() * 0.4, position });
     });
   }
 
@@ -1274,6 +1277,8 @@ export class Game {
   }
 
   private updateUnlocks(): void {
+    this.world.happinessLimit = this.settings.sandbox ? 100 : happinessLimitOf(this.centre.level);
+    if (this.house) this.house.world.happinessLimit = this.world.happinessLimit;
     this.world.unlock(new Set(FEATURES.filter((feature) => this.has(feature))));
     this.world.wishes.games = this.attractions.map(({ attraction }) => attraction.game);
     for (const biome of this.content.biomes) this.knownLevels.set(biome.id, this.levelOf(biome));

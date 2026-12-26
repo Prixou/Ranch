@@ -89,11 +89,25 @@ Avant la première partie de chaque mini-jeu, un **tutoriel en pages** donne le 
 
 ## Préparer et confier
 
-Trois jauges : **bonheur** (repas, jeux), **confiance** (les cœurs) et **sociabilité** (la compagnie des autres). Elles ne baissent jamais. Les caresses ne les remplissent pas. Une gamelle près de l'auberge donne la nourriture de base, sans rien rapporter : il n'y a pas de faim. Les nourritures spéciales sont un bonus de bonheur, limité par Pokémon et par jour (3 au départ) ; l'outil Nourriture reste caché jusqu'à leur arrivée. Balle, décorations, liens entre pensionnaires sont prêts mais **absents au début** : ils s'obtiendront avec la réputation (`unlocks` dans `ranch_config.json`). Les cadeaux apportés par les pensionnaires sont **mis de côté** (`gifts.enabled`).
+Deux jauges : **bonheur** (les jeux) et **sociabilité** (la balle et la compagnie des autres). Elles ne baissent jamais. La confiance ne concerne plus que les Pokémon sauvages, le temps de devenir amis.
+
+Le bonheur est une affaire de longue haleine :
+
+- **Il ne monte pas tout seul** : décorations et discussions remplissent un peu les jauges, jusqu'à 40 seulement (`COSY` dans `src/world/world.ts`). Au-delà, il faut jouer avec lui.
+- **Il a une limite par niveau de réputation** : 50, 55, 60, 70, 80, 90, 95, puis 100 à partir du niveau 8 (`HAPPINESS_LIMITS` dans `src/centre/reputation.ts`).
+- **Il monte de moins en moins vite** : un quart de moins à partir de 50, la moitié à partir de 70, un tiers à partir de 85 (`CONTENTMENT` dans `src/game.ts`). De 15 à 90, il faut environ 34 parties à la médaille d'argent.
+
+ Les caresses ne les remplissent pas. Une gamelle près de l'auberge donne la nourriture de base, sans rien rapporter : il n'y a pas de faim. Les nourritures spéciales sont un bonus de bonheur, limité par Pokémon et par jour (3 au départ) ; l'outil Nourriture reste caché jusqu'à leur arrivée. Balle, décorations, liens entre pensionnaires sont prêts mais **absents au début** : ils s'obtiendront avec la réputation (`unlocks` dans `ranch_config.json`). Les cadeaux apportés par les pensionnaires sont **mis de côté** (`gifts.enabled`).
 
 Le tableau accueille **trois familles au plus**. Il est plein au tout début ; ensuite, une famille arrive à la fois, en temps réel, même jeu fermé : environ toutes les 8 minutes au niveau 1, toutes les 4 au niveau 10 (`families` dans `ranch_config.json`). Confier un Pokémon ou **décliner** une famille laisse sa place vide jusqu'à l'arrivée suivante. Personne ne se lasse d'attendre.
 
-Une étoile par critère : l'espèce ou le type (l'envie, **indispensable**), le caractère, la jauge qui compte pour la famille (60 sur 100). Chaque famille en exige un minimum : une pour les modestes, deux pour les moyennes et les aisées, trois pour les mécènes ; une seule tant que rien ne permet encore de remplir la jauge demandée. L'adoption est définitive. Un légendaire ne se confie pas.
+Une étoile par critère : l'espèce ou le type (l'envie, **indispensable**), le caractère, la jauge qui compte pour la famille. Chaque famille en exige un minimum : une pour les modestes, deux pour les moyennes et les aisées, trois pour les mécènes ; une seule tant que rien ne permet encore de remplir la jauge demandée.
+
+**L'envie** : le plus souvent une allure (« un Pokémon mignon », grand, petit, costaud, à quatre pattes, ou une couleur) ou un type ; une espèce précise 8 fois sur 100. Les allures sont le champ `traits` de `creatures.json` : taille, poids, forme et couleur du Pokédex, et « mignon » choisi à la main.
+
+**La jauge** : 90 % de la limite de bonheur du moment, 80 au plus. La troisième étoile reste donc un effort à tous les niveaux.
+
+**Les familles rares** (aisées et mécènes) ne viennent qu'aux niveaux 6 et 7, environ une fois sur dix. Elles veulent 90 ou 95 de bonheur, une espèce précise presque une fois sur deux, et un mécène sur huit ne jure que par un **shiny** (deux étoiles lui suffisent alors). Une étiquette « Visite rare » les signale. Tout se règle dans `MEANS` (`src/centre/families.ts`). L'adoption est définitive. Un légendaire ne se confie pas.
 
 ### Boîte aux lettres
 
@@ -105,12 +119,12 @@ Une lettre contient parfois un cadeau : 4, 7 ou 12 % de chances selon les étoil
 
 | Famille | Chance au niveau 1 | Chance au niveau 10 | Don de base |
 | --- | --- | --- | --- |
-| Modeste | 55 % | 30 % | 60 à 120 |
-| Moyenne | 35 % | 40 % | 120 à 220 |
-| Aisée | 10 % | 22 % | 250 à 450 |
-| Mécène | 0 % | 8 % | 600 à 1 000 |
+| Modeste | 60 % | 38 % | 60 à 120 |
+| Moyenne | 40 % | 50 % | 120 à 220 |
+| Aisée | jamais (dès le niveau 6) | 8 % | 900 à 1 500 |
+| Mécène | jamais (dès le niveau 7) | 4 % | 2 500 à 4 000 |
 
-Le don est multiplié par 1, 1,75 ou 3 selon les étoiles, et par 1, 2 ou 5 selon la rareté. Un shiny (1 chance sur 8192 au départ, voir les Charmes Chroma) multiplie encore le don par 8, et la réputation par 10. Le portrait et le message laissent deviner la famille, jamais le montant.
+Le don est multiplié par 1, 2 ou 4 selon les étoiles, et par 1, 2 ou 5 selon la rareté. Un shiny (1 chance sur 8192 au départ, voir les Charmes Chroma) multiplie encore le don par 8, et la réputation par 10. Le portrait et le message laissent deviner la famille, jamais le montant. Une fois l'adieu fait, les pièces s'envolent en tournant vers le porte-monnaie, et des étoiles vers la réputation (`src/ui/rewards.ts`).
 
 ### Charmes Chroma
 
@@ -128,7 +142,7 @@ Trois charmes, à obtenir dans n'importe quel ordre. Chacun double les chances d
 
 ### Réputation
 
-Une adoption vaut 2, 5 ou 10 points selon ses étoiles, ×2 pour un Pokémon peu courant, ×4 pour un rare. Un shiny multiplie ces points par 10 (`SHINY_RENOWN`). Une famille modeste ajoute 1 point. La réputation ne baisse jamais, et **seules les adoptions en rapportent**, dès l'auberge. Le Pokédex aura ses propres récompenses. Le dernier niveau demande environ 300 adoptions, soit une trentaine d'heures (estimation).
+Une adoption vaut 2, 5 ou 14 points selon ses étoiles, ×2 pour un Pokémon peu courant, ×4 pour un rare, et encore ×2 chez une famille aisée ou ×4 chez un mécène. Un shiny multiplie ces points par 10 (`SHINY_RENOWN`). Une famille modeste ajoute 1 point. La réputation ne baisse jamais, et **seules les adoptions en rapportent**, dès l'auberge. Le Pokédex aura ses propres récompenses. Le dernier niveau demande environ 300 adoptions, soit une trentaine d'heures (estimation d'avant le bonheur lent, à refaire quand on équilibrera l'économie).
 
 Elle se voit partout : l'écriteau sous le nom du ranch montre le niveau et les points qui manquent, il fête chaque gain, et l'ouvrir déroule le chemin des dix niveaux.
 
@@ -243,7 +257,7 @@ Deux familles, comme dans PokéPark : ceux qui servent à **devenir amis**, choi
 
 L'**étoile** marque le milieu du bon moment ; elle n'apparaît que si le passage laisse le temps de réussir. Lâcher à 5 centièmes près, c'est « Parfait ! » ; trois de suite, un **grand élan** qui saute deux lianes. **Papilusion**, attrapé en vol, en saute deux aussi. Une **toile** colle une seconde. **Saquedeneu** rattrape la première chute ; les autres coûtent un peu plus d'une seconde. Gardé pour plus tard : pouvoirs selon le type de l'ami (avec la fête foraine), deux chemins, haut et bas.
 
-L'attraction se rejoue sans limite, ne donne ni pièces ni réputation, mais du **bonheur** : 3, puis 6, 9 et 12 selon la médaille. Réglages : `src/minigames/vine.ts`, `vineCourse.ts` (lianes et lieux), `JOY` dans `src/game.ts`.
+L'attraction se rejoue sans limite, ne donne ni pièces ni réputation, mais du **bonheur** : 1, puis 2, 3 et 5 selon la médaille, de moins en moins à mesure qu'il est heureux. Réglages : `src/minigames/vine.ts`, `vineCourse.ts` (lianes et lieux), `JOY` dans `src/game.ts`.
 
 **Trois paliers de difficulté** (`tierOf`) : facile (Pokémon courant), moyen (peu commun ou rare), difficile (légendaire, ou après plusieurs victoires avec le même). Chaque palier change le jeu lui-même, pas seulement ses chiffres, et l'écran d'avant-partie dit en une phrase ce qui change (`tiers` dans `minigame.ts`) : trésors entre plus de rochers et fanions balayés presque partout, vent sur les baies, feintes à la balle, obstacles roulants à la poursuite, chutes plus coûteuses au surf, touches très brèves à la pêche.
 
@@ -286,7 +300,7 @@ Le stand de chaque jeu dépend d'une ligne de `biome_fair.json` (`attractions`, 
 - **Machine à pièces** : un seau de 50 pièces (15). Les capsules donnent cinq décorations exclusives ; un objet déjà possédé rapporte 5 festidollars.
 - **Boutique**, tenue par Kecleon : prix fixes, rien au hasard. Un ticket et un seau sont offerts pour découvrir les machines.
 
-**Décorer le ranch** : l'outil « Décorer » ouvre le mode Modification (`src/ui/editor.ts`). Le jeu est en pause, les menus s'effacent, et l'inventaire s'ouvre en bas, rangé par rayons ; on y pose, déplace, range, coupe et sème. Certaines décorations servent aux Pokémon (trampoline, banc, lit…) : +2 de bonheur, quatre fois par Pokémon et par jour au plus (`comfortsPerDay` dans `ranch_config.json`). L'essentiel vient toujours des mini-jeux.
+**Décorer le ranch** : l'outil « Décorer » ouvre le mode Modification (`src/ui/editor.ts`). Le jeu est en pause, les menus s'effacent, et l'inventaire s'ouvre en bas, rangé par rayons ; on y pose, déplace, range, coupe et sème. Certaines décorations servent aux Pokémon (trampoline, banc, lit…) : +1 de bonheur, quatre fois par Pokémon et par jour au plus (`comfortsPerDay` dans `ranch_config.json`), et jamais au-delà de 40. L'essentiel vient toujours des mini-jeux.
 
 **Tourner les décorations** : seuls les objets où cela change quelque chose se tournent (canapé, lit, fauteuil, Ponyta à bascule, banc, balancelle, charrette ; la clôture n'a que deux sens). Un appui sur l'objet posé, le bouton « Tourner » ou la touche `R`. Dans `items.json`, `turns` liste les autres côtés dans l'ordre (`right`, `back`, `left`), chacun avec son emprise et ses places ; les images suivent le nom du fichier (`home_sofa_right.png`, ombre et saisons comprises), sculptées dans `scripts/decors/turns.mjs`. La fiche enregistre `turn` (0 à 3). De dos, un Pokémon assis est dessiné derrière le dossier (`y` négatif).
 

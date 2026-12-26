@@ -54,7 +54,7 @@ export class CreatureCell {
     const isActive = record.location === 'active';
     setText(this.name, record.nickname);
     this.open.title = `${record.nickname} · ${this.game.speciesOf(record).name}${record.variant ? ' ✨ Shiny' : ''}`;
-    updateHearts(this.gauge, record.friendship);
+    updateHearts(this.gauge, record.happiness);
     this.open.setAttribute('aria-pressed', String(this.game.view.selectedUid === record.uid));
     this.move.hidden = isActive && !this.game.has('pc');
     const action = isActive ? `Envoyer ${record.nickname} au PC` : `Faire venir ${record.nickname} au ranch`;
