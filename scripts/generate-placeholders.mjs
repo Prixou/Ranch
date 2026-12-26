@@ -945,48 +945,6 @@ function gift() {
   return contour(image);
 }
 
-/** Bouquet de cristaux. */
-function crystal() {
-  const image = new Raster(32, 38);
-  const shard = (x, base, width, height, lean, ramp) => {
-    const [half, top] = [width / 2, base - height];
-    const at = (dx, y) => [x + dx + lean * ((base - y) / height), y];
-    const [tip, left, right, middle] = [at(0, top), at(-half, top + half * 1.5), at(half, top + half * 1.5), at(-half * 0.1, top + half * 2)];
-    image.polygon([tip, left, [x - half, base], [x - half * 0.1, base], middle], ramp[3]);
-    image.polygon([tip, right, [x + half, base], [x - half * 0.1, base], middle], ramp[1]);
-    image.polygon([tip, left, middle, right], ramp[4]);
-    image.line(Math.round(left[0]) + 1, Math.round(left[1]) + 3, Math.round(x - half) + 1, base - 5, '#ffffff');
-  };
-  shard(8, 34, 8, 18, -4, LILAS);
-  shard(24, 34, 8, 21, 4, LILAS);
-  shard(16, 35, 12, 32, 0, CIEL);
-  plush(image, [ball(7, 34, 5, 2.6), ball(25, 34.4, 5, 2.4), ball(16, 35, 6, 2.2)], PIERRE, { round: 2 });
-  return contour(image);
-}
-
-/** Boule de cristal sur son coussin. */
-function orb() {
-  const image = new Raster(28, 32);
-  plush(image, [(x, y) => Math.max(ball(14, 27, 11, 5)(x, y), y - 30.6)], PRUNE, { round: 5 });
-  [[3, 28], [24, 28]].forEach(([x, y]) => image.rect(x, y, 2, 3, MIEL[2]));
-  plush(image, [ball(14, 14, 10.4)], MAUVE, { round: 10 });
-  stamp(image, 9, 9, ['....w....', '....w....', '...www...', '.wwwwwww.', '...www...', '..ww.ww..', '..w...w..'], { w: LILAS[4] });
-  stamp(image, 7, 7, ['.WW', 'WW.', 'W..'], { W: '#ffffff' });
-  image.rect(8, 23, 12, 2, (px, py) => MIEL[py === 23 ? 3 : 1]);
-  return contour(image);
-}
-
-/** Lampe-éclair montée sur un ressort de métal. */
-function sparkLamp() {
-  const image = new Raster(26, 44);
-  image.rect(6, 38, 14, 5, (px, py) => PIERRE[py === 38 ? 4 : px > 16 ? 1 : 2]);
-  for (let y = 27; y < 38; y += 3) image.rect(9, y, 8, 2, (px, py) => PIERRE[py === y ? 4 : 1]);
-  const bolt = [[15, 1], [4, 16], [11, 16], [8, 28], [21, 11], [14, 11], [19, 1]];
-  image.polygon(bolt, (px, py) => MIEL[px + py * 0.4 < 14 ? 4 : 3]);
-  [[13, 4], [11, 7], [9, 10]].forEach(([x, y]) => image.rect(x, y, 2, 2, '#ffffff'));
-  return contour(image);
-}
-
 // ── 1.13 Les saisons et le temps qu'il fait ────────────────────────────────
 
 const CERISIER = nuance('#a8557c #d982a4 #f7b3c8 #ffd6df #fff4f4');
@@ -1355,9 +1313,6 @@ const IMAGES = {
   'environment/vine_web.png': [48, 48, vineWeb],
   'environment/vine_flower.png': [15, 15, vineFlower],
   'environment/vine_star.png': [21, 21, vineStar],
-  'environment/souvenir_crystal.png': [32, 38, crystal],
-  'environment/souvenir_orb.png': [28, 32, orb],
-  'environment/souvenir_spark.png': [26, 44, sparkLamp],
   // Saisons : le jeu prend l'image de la saison si elle existe, sinon celle de toute l'année.
   'environment/seasons/snowman.png': [50, 44, snowman],
   'weather/raindrop.png': [4, 12, raindrop],

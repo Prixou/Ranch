@@ -1,44 +1,11 @@
 // Arbres en vue plongeante : couronne éclairée par le dessus, dessous dans l'ombre, racines étalées sur le sol.
 import { Raster, clamp, lerp, random, sheet, valueNoise } from './kit.mjs';
-import { BARK, LEAF, outline, pixels } from './art.mjs';
+import { BARK, LEAF, NEEDLE, outline, pixels } from './art.mjs';
 
 // Les formes, partagées avec leurs ombres (shadows.mjs).
-/** Bouquets de feuilles du chêne et de l'érable : milieu, largeur et hauteur. */
-export const OAK = [
-  [46, 20, 15, 12],
-  [29, 25, 14, 12],
-  [63, 25, 14, 12],
-  [46, 34, 17, 13],
-  [17, 39, 12, 11],
-  [75, 39, 12, 11],
-  [31, 45, 14, 12],
-  [61, 45, 14, 12],
-  [46, 50, 14, 11],
-  [14, 53, 10, 9],
-  [78, 53, 10, 9],
-  [27, 61, 12, 9],
-  [65, 61, 12, 9],
-  [46, 65, 13, 9],
-];
-export const MAPLE = [
-  [46, 16, 12, 11],
-  [34, 27, 13, 11],
-  [58, 27, 13, 11],
-  [46, 35, 14, 11],
-  [24, 41, 12, 10],
-  [68, 41, 12, 10],
-  [39, 48, 13, 11],
-  [56, 49, 13, 11],
-  [15, 56, 11, 9],
-  [77, 56, 11, 9],
-  [30, 60, 13, 10],
-  [62, 60, 13, 10],
-  [46, 64, 14, 10],
-  [19, 70, 11, 8],
-  [73, 70, 11, 8],
-  [35, 74, 12, 8],
-  [57, 74, 12, 8],
-];
+/** Bouquets de feuilles du chêne et de l'érable : milieu, largeur et hauteur. De grosses masses, et de petites au bord. */
+export const OAK = [[45, 21, 19, 15], [24, 30, 16, 13], [68, 30, 16, 13], [13, 45, 11, 10], [80, 46, 10, 9], [46, 40, 20, 14], [27, 53, 17, 12], [66, 53, 17, 12], [46, 62, 17, 10]];
+export const MAPLE = [[46, 14, 13, 12], [32, 27, 14, 12], [60, 29, 14, 12], [46, 38, 16, 12], [19, 46, 13, 11], [73, 48, 13, 11], [38, 54, 16, 12], [62, 61, 16, 11], [16, 65, 12, 9], [79, 66, 11, 8], [37, 71, 17, 10], [60, 75, 13, 8]];
 /** Jupes du sapin : bas, demi-largeur et hauteur. */
 export const SKIRTS = [[94, 36, 25], [79, 32, 24], [64, 27, 22], [50, 22, 20], [37, 17, 17], [26, 11.5, 14], [17, 6.5, 11]];
 /** Masses de feuillage du grand arbre, du fond vers l'avant : milieu, demi-largeur et demi-hauteur. */
@@ -54,53 +21,48 @@ export const clumps = ([cx, cy, rx, ry], next) => {
   return [...ring, [cx - rx * 0.24, cy - ry * 0.12, rx * 0.44, ry * 0.52], [cx + rx * 0.28, cy + ry * 0.1, rx * 0.42, ry * 0.5]];
 };
 
+/** Feuilles, de la plus grande à la plus petite : `h` accroche la lumière, `d` reste à l'ombre. */
 const LEAVES = [
-  ['..hh..', '.hbbb.', 'hbbbbd', '.bbbd.', '..dd..'],
-  ['.hhh.', 'hbbbb', 'bbbbd', '.ddd.'],
-  ['..hh.', '.hbbh', 'hbbbb', 'bbbd.', '.dd..'],
-  ['.hh..', 'hbbb.', 'bbbbd', '.bdd.'],
+  ['..hhh.', '.hbbbb', 'hbbbbb', 'bbbbd.', '.bdd..'],
+  ['.hh...', 'hbbbb.', 'bbbbbb', '.bbbbd', '...dd.'],
+  ['..hh..', '.hbbh.', 'hbbbbb', '.bbbd.', '..dd..'],
+  ['.hhb.', 'hbbbb', 'bbbbd', '.dd..'],
 ];
-/** Feuillage : des bouquets ronds ; chacun a son dessus clair, son dessous sombre, et fait de l'ombre à celui d'en dessous. */
+/**
+ * Feuillage : des bouquets ronds. La lumière tombe d'en haut à gauche sur l'arbre entier, puis sur chaque bouquet : une calotte
+ * claire, un ventre sombre et bleuté, et une ombre franche sur le bouquet de derrière. Les feuilles suivent ces masses.
+ */
 export function crown(image, puffs, colors, seed, { gap = 3.6, top = null, under = 0.5, gain = 1 } = {}) {
   const next = random(seed);
   const [x0, x1] = [Math.min(...puffs.map((c) => c[0] - c[2])), Math.max(...puffs.map((c) => c[0] + c[2]))];
   const [y0, y1] = [Math.min(...puffs.map((c) => c[1] - c[3])), Math.max(...puffs.map((c) => c[1] + c[3]))];
-  for (const [cx, cy, rx, ry] of [...puffs].sort((a, b) => a[1] - b[1])) {
-    // L'ombre du bouquet sur ce qui est derrière lui.
-    image.fill(
-      cx - rx - 2,
-      cy - ry - 2,
-      cx + rx + 2,
-      cy + ry + 3,
-      (px, py) => ((px - cx) / (rx + 1.6)) ** 2 + ((py - cy - 1) / (ry + 1.8)) ** 2 <= 1,
-      (x, y) => (image.opaque(x, y) ? colors[1] : null),
-    );
-    image.ellipse(cx, cy, rx, ry, colors[1]);
+  const step = gap * 0.94;
+  for (const [cx, cy, rx, ry] of [...puffs].sort((a, b) => a[1] + a[3] * 0.3 - b[1] - b[3] * 0.3)) {
+    // L'ombre du bouquet sur ce qui est derrière lui : elle suit ses feuilles, un peu plus bas à droite.
+    image.fill(cx - rx - 3, cy - ry - 3, cx + rx + 4, cy + ry + 4, (px, py) => ((px - cx - 0.8) / (rx + 2 + Math.sin(px * 0.9 + py) * 0.8)) ** 2 + ((py - cy - 0.6) / (ry + 2.2)) ** 2 <= 1, (x, y) => (image.opaque(x, y) ? colors[1] : null));
+    image.ellipse(cx, cy, rx - 0.6, ry - 0.6, colors[1]);
     const spots = [];
-    const step = gap * 0.8;
-    for (let y = cy - ry; y <= cy + ry; y += step)
-      for (let x = cx - rx + ((Math.round((y - cy) / step) & 1) * gap) / 2; x <= cx + rx; x += gap) spots.push([x + (next() - 0.5) * 1.6, y + (next() - 0.5) * 1.4]);
+    for (let y = cy - ry + 0.6; y <= cy + ry; y += step)
+      for (let x = cx - rx + ((Math.round((y - cy) / step) & 1) * gap * 1.16) / 2; x <= cx + rx; x += gap * 1.16) spots.push([x + (next() - 0.5) * 2, y + (next() - 0.5) * 1.6]);
     for (const [x, y] of spots.sort((a, b) => a[1] - b[1])) {
       const [u, v] = [(x - cx) / rx, (y - cy) / ry];
       const r2 = u * u + v * v;
-      if (r2 > 0.92) continue;
-      const own = -0.34 * u - 0.86 * v + 0.34 * Math.sqrt(1 - Math.min(1, r2));
+      if (r2 > 0.98) continue;
+      const own = -0.46 * u - 0.86 * v + 0.42 * Math.sqrt(1 - Math.min(1, r2));
       const [U, V] = [(x - (x0 + x1) / 2) / ((x1 - x0) / 2), (y - (y0 + y1) / 2) / ((y1 - y0) / 2)];
-      const whole = -0.3 * U - 0.56 * V - Math.max(0, V - 0.34) * under;
-      const light = 0.43 + gain * (own * 0.42 + whole * 0.36) + (next() - 0.5) * 0.12;
-      const tone = clamp(Math.round(lerp(1.2, colors.length - 1.5, light)), 1, colors.length - 2);
+      const whole = -0.36 * U - 0.62 * V - Math.max(0, V - 0.3) * under;
+      const light = 0.43 + gain * (own * 0.5 + whole * 0.3) + (next() - 0.5) * 0.06;
+      const tone = clamp(Math.round(lerp(1, colors.length - 1.3, light)), 1, colors.length - 2);
       const rows = LEAVES[Math.floor(next() * LEAVES.length)];
-      const flip = next() < 0.5;
+      const flip = u > 0.2 ? next() < 0.8 : next() < 0.3;
       const palette = top && V < -0.1 + next() * 0.5 ? top : colors;
       rows.forEach((row, dy) =>
         [...row].forEach((mark, i) => {
           if (mark === '.') return;
           const dx = flip ? row.length - 1 - i : i;
-          image.set(
-            Math.round(x + dx - row.length / 2),
-            Math.round(y + dy - rows.length / 2),
-            palette[clamp(tone + (mark === 'h' ? 1 : mark === 'd' ? -1 : 0), 1, palette.length - 1)],
-          );
+          // Un reflet ne se voit que dans la lumière, un creux que dans l'ombre : le reste garde ses aplats.
+          const by = mark === 'h' ? (light > 0.4 ? 1 : 0) : mark === 'd' ? -1 : 0;
+          image.set(Math.round(x + dx - row.length / 2), Math.round(y + dy - rows.length / 2), palette[clamp(tone + by, 1, palette.length - 1)]);
         }),
       );
     }
@@ -141,6 +103,23 @@ export function bole(image, cx, top, base, width, seed = 5) {
   return image;
 }
 
+/** Ce qui fait vivre un arbre : deux branches qui s'ouvrent sous la couronne, l'ombre du feuillage sur le tronc, l'herbe au pied. */
+export const limbs = (image, cx, top, spread) => {
+  for (const side of [-1, 1]) image.stroke([cx + side * 3, top + 16], [cx + side * 8, top + 6], [cx + side * spread, top - 6], 4.6, 2.6, (x, y, u) => BARK[clamp(Math.round(2.9 - u * 1.3 - side * 0.5 + valueNoise((x - side * y * 0.4) / 1.6, y / 7, 6) * 1.5), 1, 5)]);
+  return image;
+};
+export const shaded = (image, cx, top) => {
+  for (let y = top; y < top + 14; y++) for (let x = cx - 26; x < cx + 26; x++) { const tone = image.opaque(x, y) ? BARK.indexOf(image.get(x, y)) : -1; if (tone > 0 && y < top + 9 + Math.sin(x * 0.9) * 2) image.set(x, y, BARK[Math.max(1, tone - 2)]); }
+  return image;
+};
+/** Quelques brins d'herbe entre les racines, sans contour, pour que l'arbre pousse de la prairie ; l'hiver, un bourrelet de neige. */
+export const foot = (image, cx, base, colors) => {
+  const isSnowy = colors === LEAF.snow || colors === NEEDLE.snow;
+  for (const [dx, dy, flip] of [[-20, 0, false], [-8, 3, true], [5, 2, false], [16, 1, true]])
+    pixels(image, cx + dx, base - 5 + dy, isSnowy ? ['.......', '..aaa..', '.aaaaa.', 'babbbab'] : ['..a....', 'a.b..a.', 'b.ba.b.', '.cbbcb.', '..cbc..'], isSnowy ? { a: '#ffffff', b: '#cfe2f3' } : { a: '#a5d65f', b: '#5fb04a', c: '#2f8240' }, flip);
+  return image;
+};
+
 const dress = (image, extra, seed, bounds) => {
   const next = random(seed);
   let n = 0,
@@ -165,74 +144,77 @@ const dress = (image, extra, seed, bounds) => {
 export const BLOSSOM = { count: 26, rows: ['.a.', 'aba', '.a.'], colors: { a: '#ffe3ee', b: '#f58db4' } };
 
 /** Chêne : une grosse boule. */
-export function oak(colors, { seed = 3, extra = null, top = null } = {}) {
+export function oak(colors, { seed = 3, extra = null, top = null, puffs = OAK } = {}) {
   const image = new Raster(92, 112);
-  bole(image, 46, 66, 105, 15, seed);
+  limbs(bole(image, 46, 62, 105, 15, seed), 46, 66, 21);
+  shaded(image, 46, 66);
   crown(
     image,
-    OAK,
+    puffs,
     colors,
     seed,
     { top },
   );
-  outline(image, colors[0]);
+  foot(outline(image, colors[0]), 46, 107, colors);
   return extra ? dress(image, extra, seed, [8, 8, 80, 62]) : image;
 }
 
 /** Érable : une couronne plus haute, en étages. */
-export function maple(colors, { seed = 8, extra = null, top = null } = {}) {
+export function maple(colors, { seed = 8, extra = null, top = null, puffs = MAPLE } = {}) {
   const image = new Raster(92, 122);
-  bole(image, 46, 74, 115, 14, seed);
+  limbs(bole(image, 46, 72, 115, 14, seed), 46, 77, 19);
+  shaded(image, 46, 78);
   crown(
     image,
-    MAPLE,
+    puffs,
     colors,
     seed,
     { top },
   );
-  outline(image, colors[0]);
+  foot(outline(image, colors[0]), 46, 117, colors);
   return extra ? dress(image, extra, seed, [8, 6, 80, 70]) : image;
 }
 
-/** Sapin : des jupes de branches ; on voit le dessus de chacune, et l'ombre qu'elle fait à la suivante. */
+/** Sapin : des rameaux lourds, étage par étage ; chacun retombe vers sa pointe, qui prend la lumière, et ombre l'étage d'en dessous. */
 export function pine(colors, { seed = 4, snow = false } = {}) {
   const image = new Raster(80, 124);
   const next = random(seed);
   bole(image, 40, 92, 118, 12, seed);
+  shaded(image, 40, 96);
   SKIRTS.forEach(([base, half, height], rank) => {
-    const arms = Math.round(half / 2.1);
-    const bottomAt = (u) => {
-      const a = Math.abs(((((u + 1) / 2) * arms) % 1) - 0.5) * 2;
-      return base + Math.sqrt(Math.max(0, 1 - u * u)) * half * 0.26 - a * 5 - Math.abs(u) * 2;
-    };
-    // Ombre sur l'étage du dessous.
+    // L'ombre de l'étage sur celui d'en dessous, puis son cœur sombre.
+    const hem = (u) => base + Math.sqrt(Math.max(0, 1 - u * u)) * half * 0.27;
     for (let x = Math.floor(40 - half); x <= 40 + half; x++) {
       const u = (x + 0.5 - 40) / half;
       if (Math.abs(u) > 1) continue;
-      const b = Math.round(bottomAt(u));
-      for (let k = 0; k < 4; k++) if (image.opaque(x, b + k)) image.set(x, b + k, colors[1]);
+      for (let y = Math.floor(base - height * (1 - Math.abs(u) ** 1.1) * 0.9); y < hem(u) + 3; y++) if (y < hem(u) - 3 || image.opaque(x, y)) image.set(x, y, colors[1]);
     }
-    for (let x = Math.floor(40 - half); x <= 40 + half; x++) {
-      const u = (x + 0.5 - 40) / half;
-      if (Math.abs(u) > 1) continue;
-      const [top, bottom] = [base - height * (1 - Math.abs(u) ** 1.12), bottomAt(u)];
-      const arm = ((u + 1) / 2) * arms;
-      const a = (arm % 1) - 0.5;
-      const own = Math.sin(Math.floor(arm) * 7.3 + rank * 3.1) * 0.08;
-      for (let y = Math.floor(top); y <= bottom; y++) {
-        const v = (y - top) / Math.max(1, bottom - top);
-        const needle = valueNoise(x / 1.5 - y * 0.35 * Math.sign(u), y / 2.6, seed + rank) * 0.13;
-        const light = 0.56 - u * 0.24 - a * 0.42 - (1 - v) * 0.24 + Math.max(0, v - 0.7) * 0.75 + own + needle;
-        let tone = clamp(Math.round(light * (colors.length - 1.2)), 1, colors.length - 2);
-        if (snow) {
-          const cap = v > 0.34 + a * 0.3 + needle && v < 0.93;
-          tone = cap ? clamp(Math.round(5.4 - a * 1.6 - u), 4, 6) : Math.min(3, tone);
+    const arms = Math.max(5, Math.round(half / 3.2));
+    const boughs = Array.from({ length: arms }, (_, i) => Math.PI * ((i + 0.5) / arms)).sort((a, b) => Math.sin(a) - Math.sin(b));
+    for (const a of boughs) {
+      const reach = half * (0.95 + next() * 0.12);
+      const [tx, ty] = [40 + Math.cos(a) * reach, base + Math.sin(a) * reach * 0.27 + next() * 1.5];
+      const [sx, sy] = [40 + Math.cos(a) * half * 0.12, base - height * 0.86];
+      const wide = 2 + half * 0.115;
+      const steps = Math.ceil(Math.hypot(tx - sx, ty - sy) * 1.4);
+      for (let k = 0; k <= steps; k++) {
+        const s = k / steps;
+        const [x, y] = [lerp(sx, tx, s ** 0.9), lerp(sy, ty, s ** 1.25)];
+        const w = wide * Math.min(1, 0.35 + s * 0.9) * (s > 0.82 ? 1 - (s - 0.82) * 4.4 : 1);
+        for (let d = -Math.ceil(w); d <= w; d++) {
+          const edge = Math.abs(d) / Math.max(0.6, w);
+          if (edge > 1) continue;
+          const comb = (k + Math.abs(d) * 1.4) % 5 < 1.5 ? -0.9 : 0.25;
+          const light = 0.5 + s * 2.6 + (s > 0.78 ? 1.1 : 0) - (d / wide) * 1.7 - Math.cos(a) * 0.7 + comb * 0.7 + rank * 0.1;
+          const [px, py] = [Math.round(x + d), Math.round(y + Math.abs(d) * 0.75)];
+          let tone = clamp(Math.round(light), 1, colors.length - 2);
+          if (snow) tone = s > 0.3 && d < wide * 0.45 && s < 0.93 ? clamp(Math.round(4.2 + s - (d / wide) - Math.cos(a) * 0.7), 4, 6) : Math.min(3, tone);
+          image.set(px, py, colors[tone]);
         }
-        image.set(x, y, colors[tone]);
       }
     }
   });
-  return outline(image, colors[0]);
+  return foot(outline(image, colors[0]), 40, 119, snow ? LEAF.snow : LEAF.summer);
 }
 
 export const treeSheet = (list) => {

@@ -224,12 +224,22 @@ const tent = (colors) => () => {
     { form: egg([0, 1, 22], [11, 2, 9]), colors: GOLD, base: 2.6, seam: 1, paint: (x) => (Math.floor(x + 40) % 4 < 1 ? -1 : 0) },
   ];
 };
-const kennel = (colors) => () => [
-  { form: cut(box([0, 13, 0], [17, 13, 16], 0.5), (x, y, z) => Math.max(y < 11 ? Math.abs(x) - 8.4 : Math.hypot(x, y - 11) - 8.4, 4 - z)), colors: OAK, base: 2.3, paint: (x, y, z, n) => (z > 2 && z < 15 && Math.abs(x) < 8.8 ? -1.7 : Math.abs(((y + 30) % 6.4) - 0.4) < 0.5 ? -1.4 : wood(x, y, z)) },
-  { form: (x, y, z) => Math.max(Math.abs(Math.abs(x) * 0.62 + y * 0.79 - 32) - 1.8, Math.abs(z) - 19, 21 - y) * 0.85, colors, base: 2.3, seam: 1, paint: (x, y, z) => (Math.abs(z) > 17.6 ? { colors: CREAM, by: 0.4 } : Math.floor((Math.abs(x) + 40) / 5) % 2 ? 0.4 : -0.5) },
-  { form: (x, y, z) => Math.max(Math.abs(x) * 0.62 + y * 0.79 - 31, Math.abs(z) - 15.6, 24 - y), colors: OAK, base: 2.1, seam: 1, paint: (x, y, z) => (z > 10 && Math.hypot(x, y - 30) < 3 ? { colors: GOLD, by: 1 } : -0.2) },
-  { form: egg([0, 1, 16], [12, 2, 9]), colors, base: 2.8, seam: 1 },
-];
+const kennel = (colors) => () => {
+  /** Le toit : trois rangs de tuiles rondes par pente, qui se chevauchent. */
+  const slope = (x, y) => Math.abs(x) * 0.62 + y * 0.79;
+  const tile = (x, z) => { const row = Math.floor(Math.abs(x) / 6.4); return [Math.abs(x) % 6.4, (((z + (row % 2) * 3.4 + 60) % 6.8) + 6.8) % 6.8 - 3.4]; };
+  return [
+    { form: join(box([0, 1.4, 1], [19, 1.6, 18], 0.4), box([0, 1, 19], [10, 1.2, 4], 0.4)), colors: STONE, base: 2.4, paint: pebble },
+    { form: cut(box([0, 14, 0], [17, 12.6, 16], 0.5), (x, y, z) => Math.max(y < 12 ? Math.abs(x) - 8 : Math.hypot(x, y - 12) - 8, 4 - z)), colors: OAK, base: 2.3, seam: 1, paint: (x, y, z, n) => (z > 2 && z < 15 && Math.abs(x) < 8.8 ? -1.7 : n[2] > 0.6 && Math.abs((y < 12 ? Math.abs(x) : Math.hypot(x, y - 12)) - 9.4) < 1.4 ? { colors: CREAM, by: 0.3 } : Math.abs(((y + 30) % 6.4) - 0.4) < 0.5 ? -1.4 : wood(x, y, z)) },
+    { form: (x, y, z) => { const [u, w] = tile(x, z); return Math.max(Math.abs(slope(x, y) - 33) - 1.4 - (u / 6.4) * 1.5 + (Math.abs(w) / 3.4) ** 2 * 0.7, Math.abs(z) - 20, 21 - y) * 0.75; }, colors, base: 2, seam: 1, paint: (x, y, z) => { const [u, w] = tile(x, z); return Math.abs(z) > 18.6 ? { colors: CREAM, by: 0.4 } : Math.abs(w) > 3 || u > 5.6 + (w / 3.4) ** 2 * -1.6 ? -1.5 : hash(Math.floor(Math.abs(x) / 6.4) + (x > 0 ? 9 : 0), Math.floor((z + 60) / 6.8), 5) * 1.3 - 0.3; } },
+    { form: stick([0, 43.4, -20], [0, 43.4, 20], 2.2), colors, base: 2.8, seam: 1, paint: (x, y, z) => (Math.abs(((z + 60) % 8) - 4) < 0.6 ? -1.4 : 0) },
+    { form: (x, y, z) => Math.max(slope(x, y) - 31, Math.abs(z) - 15.6, 25 - y), colors: OAK, base: 2.1, seam: 1, paint: wood },
+    // Un os doré en guise d'enseigne, un coussin moelleux et une gamelle.
+    { form: join(stick([-3.4, 30, 16.4], [3.4, 30, 16.4], 1.5), ball([-4.6, 31.4, 16.4], 1.9), ball([-4.6, 28.6, 16.4], 1.9), ball([4.6, 31.4, 16.4], 1.9), ball([4.6, 28.6, 16.4], 1.9)), colors: GOLD, base: 3, seam: 1 },
+    { form: egg([0, 2.4, 14], [8.4, 1.5, 7.4]), colors, base: 2.6, seam: 1, paint: (x, y, z) => (Math.hypot(x, z - 15) < 3 ? { colors: CREAM, by: 0.6 } : 0) },
+    { form: cut(cone([14, 2.6, 21], 4, 4.8, 4), cone([14, 4.4, 21], 4, 3, 3.6)), colors: IRON, base: 3, seam: 1 },
+  ];
+};
 
 // ── Jeux ─────────────────────────────────────────────────────────────────────
 const slide = (colors) => () => {

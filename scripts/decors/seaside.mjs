@@ -174,34 +174,6 @@ const pailParts = (colors) => {
 };
 const pail = (snow = false) => carve(56, 48, pailParts(snow ? SNOWY : SANDY), { cx: 26, foot: 39 });
 
-// ── Le parasol ───────────────────────────────────────────────────────────────
-const SHADES = { parasol: CORAL, parasol_blue: BLUE, parasol_yellow: GOLD };
-const RIBS = 8;
-const parasolParts = (tint, snow) => {
-  const [R, rim, top] = [47, 62, 84];
-  const centre = top - R;
-  const panel = (x, z) => ((Math.atan2(z, x) / TAU + 1.06) * RIBS) % 1;
-  /** Une toile tendue sur huit baleines : elle se creuse entre elles, et son bord festonne. */
-  const dome = (x, y, z) => {
-    const sag = Math.sin(panel(x, z) * Math.PI);
-    return Math.max(Math.abs(Math.hypot(x, y - centre, z) - R + sag * 1.5 * clamp(Math.hypot(x, z) / 30, 0, 1)) - 1.3, rim - 3 + sag * 4.4 - y) * 0.7;
-  };
-  const lean = (form) => turn(turn(form, 0.2, [1, 2]), 0.16, [0, 1]);
-  return [
-    { form: lean(stick([0, -12, 0], [0, 84, 0], 1.8)), colors: CREAM, base: 2.6, paint: (x, y) => (y > 33 && y < 37 ? { colors: IRON, by: 0.6 } : 0) },
-    { form: lean(dome), colors: tint, base: 2.1, seam: 1, paint: (x, y, z, n) => { const f = panel(...local(x, y, z)); const own = Math.floor((Math.atan2(...local(x, y, z).reverse()) / TAU + 1.06) * RIBS) % 2; const seam = f < 0.05 || f > 0.95 ? -0.8 : 0; return n[1] < -0.1 ? { colors: own ? CREAM : tint, by: -1 } : { colors: own ? CREAM : tint, by: seam + 0.2 }; } },
-    { form: lean(egg([0, top + 3, 0], [2.6, 3.4, 2.6])), colors: tint === GOLD ? CORAL : GOLD, base: 2.8, seam: 1 },
-    ...(snow ? [{ form: lean((x, y, z) => Math.max(Math.abs(Math.hypot(x, y - centre, z) - R - 1.8) - 2, centre - y, Math.hypot(x, z) - 19 - valueNoise(Math.atan2(z, x) * 3, 1, 4) * 6) * 0.7), colors: SNOWY, base: 3.2, seam: 1 }] : []),
-    heap(0.5, 1, 9, 3.6, 6, snow ? SNOWY : SANDY),
-  ];
-  function local(x, y, z) {
-    let out;
-    lean((a, b, c) => { out = [a, c]; return 0; })(x, y, z);
-    return out;
-  }
-};
-const PARASOL = [96, 106, 92];
-const parasol = (id, snow = false) => () => carve(PARASOL[0], PARASOL[1], parasolParts(SHADES[id], snow), { foot: PARASOL[2], cx: 60, reach: 150 });
 
 // ── La chaise du maître-nageur ───────────────────────────────────────────────
 const YAW = 0.42;
@@ -391,16 +363,14 @@ export const SEASIDE = {
   swim_ring_blue: laprasRing,
   buoy,
   bucket: () => pail(),
-  ...Object.fromEntries(Object.keys(SHADES).map((id) => [id, parasol(id)])),
   lifeguard_chair: chair,
   deckchair: lounger(false),
   surf_star: star,
   beach_torch: torch,
   shipwreck: () => wreck(),
 };
-export const SEASIDE_SNOW = { deckchair_winter: () => snowOn(lounger(true)(), 1), ...Object.fromEntries(Object.keys(SHADES).map((id) => [`${id}_winter`, parasol(id, true)])), bucket_winter: () => pail(true), shipwreck_winter: () => snowOn(wreck(true), 2), lifeguard_chair_winter: () => snowOn(chair(), 3), giant_clam_winter: () => snowOn(clam(), 2) };
+export const SEASIDE_SNOW = { deckchair_winter: () => snowOn(lounger(true)(), 1), bucket_winter: () => pail(true), shipwreck_winter: () => snowOn(wreck(true), 2), lifeguard_chair_winter: () => snowOn(chair(), 3), giant_clam_winter: () => snowOn(clam(), 2) };
 export const SEASIDE_SHADOWS = {
-  parasol: shadowOf(parasolParts(CORAL, false), PARASOL[1], PARASOL[2], 60, PARASOL[0], { wide: 62, tall: 92, deep: 62 }),
   coral: shadowOf(CORALS.coral_red, 56, 46, 29, 58, { wide: 26, tall: 34, deep: 18 }),
   giant_clam: shadowOf(clamParts(), 66, 54, 36, 72, { wide: 34, tall: 50, deep: 30 }),
   swim_ring: shadowOf(lifebuoy(), 48, 32, 35, 70, { wide: 32, tall: 14, deep: 32 }),

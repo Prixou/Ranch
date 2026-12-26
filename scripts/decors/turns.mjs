@@ -2,7 +2,7 @@
 import { Raster, valueNoise } from './kit.mjs';
 import { LEAF, ramp, WOOD } from './art.mjs';
 import { CREAM, PAINT } from './fair.mjs';
-import { cartParts, chairParts, ponyParts, swingParts } from './gifts.mjs';
+import { cartParts, chairParts, ponyParts } from './gifts.mjs';
 import { snowOn } from './plants.mjs';
 import { ball, box, carve, castOf, cone, facing, join, stick, turn } from './solid.mjs';
 import { OAK } from './yard.mjs';
@@ -108,13 +108,13 @@ const viewOf = (key, parts, side) => {
 };
 
 const SIDES = Object.keys(YAW);
-const pieces = { home_sofa: sofaParts, home_bed: bedParts, gift_armchair: chairParts, gift_pony: ponyParts, gift_swing: swingParts, gift_cart: cartParts, bench: () => benchParts(LEAF.summer) };
+const pieces = { home_sofa: sofaParts, home_bed: bedParts, gift_armchair: chairParts, gift_pony: ponyParts, gift_cart: cartParts, bench: () => benchParts(LEAF.summer) };
 const each = (ids, draw) => Object.fromEntries(ids.flatMap((id) => SIDES.map((side) => draw(id, side))));
 
 /** Identifiant et côté → dessin, dans environment/. */
 export const TURNS = each(Object.keys(pieces), (id, side) => [`${id}_${side}`, () => viewOf(id, pieces[id], side).image]);
 export const TURNS_SEASONS = {
-  ...each(['gift_swing', 'gift_cart'], (id, side) => [`${id}_${side}_winter`, () => snowOn(viewOf(id, pieces[id], side).snowed(), 3)]),
+  ...each(['gift_cart'], (id, side) => [`${id}_${side}_winter`, () => snowOn(viewOf(id, pieces[id], side).snowed(), 3)]),
   ...each(['bench'], (id, side) => [`${id}_${side}_autumn`, () => viewOf('bench_dry', () => benchParts(DRY), side).image]),
   ...each(['bench'], (id, side) => [`${id}_${side}_winter`, () => snowOn(viewOf('bench_snow', () => benchParts(LEAF.snow), side).snowed(), 2)]),
 };

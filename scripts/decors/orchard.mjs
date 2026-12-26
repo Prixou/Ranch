@@ -1,8 +1,8 @@
 // Le verger : trois baies que l'on reconnaît à leur forme, et l'arbre de chacune.
-import { Raster, clamp, random, valueNoise } from './kit.mjs';
+import { Raster, clamp, random } from './kit.mjs';
 import { LEAF, outline, pixels, ramp } from './art.mjs';
 import { layer } from './objects.mjs';
-import { bole, crown } from './trees.mjs';
+import { bole, crown, foot, limbs, shaded } from './trees.mjs';
 
 const GREEN = ramp('#164a3c #1f6b3a #30893a #52a843 #84c74f #bfe66f');
 const RED = ramp('#6b1430 #a01f3c #d33349 #f0585a #ff8d7c #ffd0bd');
@@ -69,7 +69,7 @@ const draw = (id, colors, petals = null) => () => {
   const image = new Raster(92, 112);
   const seed = id.length;
   // Deux grosses branches s'ouvrent sous la couronne.
-  bole(image, 46, 64, 104, 14, seed);
+  shaded(limbs(bole(image, 46, 62, 104, 14, seed), 46, id === 'berry_tree_blue' ? 68 : 70, 19), 46, 70);
   crown(image, SHAPES[id], colors, seed, { gap: 3.4 });
   if (petals) {
     const next = random(seed * 5);
@@ -82,8 +82,7 @@ const draw = (id, colors, petals = null) => () => {
     }
   }
   outline(image, colors[0]);
-  // Quelques feuilles tombées au pied, pour l'asseoir dans l'herbe.
-  for (const [x, y] of [[28, 106], [64, 107], [36, 110], [57, 103]]) if (valueNoise(x, y, seed) > -0.6) pixels(image, x, y, ['ab', 'b.'], { a: colors[5], b: colors[3] });
+  foot(image, 46, 106, colors);
   return image;
 };
 const all = (make) => Object.fromEntries(Object.keys(SHAPES).map(make));

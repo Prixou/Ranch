@@ -301,42 +301,6 @@ export function dune(colors = ramp('#2c4a36 #4a7440 #6f9a48 #98bb58 #bfd672 #e4e
   });
 }
 
-/** Barque tirée au sec : on voit dedans. */
-export function rowboat(tint = TINTS.coral) {
-  const image = new Raster(112, 66);
-  const hull = (x, y, oy, k, ky) => {
-    const u = (x + 0.5 - 56) / (52 * k);
-    const v = (y + 0.5 - oy) / (18 * ky);
-    return Math.abs(u) < 1 && Math.abs(v) < (1 - Math.abs(u) ** 2.4) ** 0.8;
-  };
-  layer(image, (one) => {
-    for (let d = 17; d >= 0; d--)
-      cover(one, 2, 4, 110, 64, (x, y) =>
-        hull(x, y, 24 + d, 1 - d * 0.011, 1 - d * 0.013) ? (d > 12 ? tint[1] : d > 8 ? CREAM[x < 40 ? 4 : 3] : tint[clamp(4 - Math.floor(x / 34) - (d > 4 ? 1 : 0), 1, 4)]) : null,
-      );
-    cover(one, 2, 4, 110, 64, (x, y) => (hull(x, y, 24, 1, 1) ? WOOD[y < 22 ? 5 : 6] : null));
-    cover(one, 2, 4, 110, 64, (x, y) => {
-      if (!hull(x, y, 24, 0.91, 0.76)) return null;
-      const plank = (y + 3) % 6 === 0;
-      const deep = !hull(x, y - 6, 24, 0.91, 0.76);
-      return deep ? WOOD[1] : plank ? WOOD[2] : WOOD[3];
-    });
-  });
-  for (const x of [30, 54, 78]) {
-    cover(image, x, 12, x + 9, 37, (px, y) => (!hull(px, y, 24, 0.95, 0.86) ? null : px === x || px === x + 8 ? INK : WOOD[px < x + 4 ? 6 : 5]));
-    shade(image, x + 9, 14, x + 13, 36, 0.35, (px, y) => hull(px, y, 24, 0.91, 0.76));
-  }
-  layer(image, (one) => {
-    for (let i = 0; i <= 60; i++) {
-      const t = i / 60;
-      const [x, y] = [lerp(16, 92, t), lerp(33, 16, t)];
-      cover(one, x, y, x + 2, y + 3, (px, py) => BLEACH[py - Math.floor(y) === 0 ? 6 : py - Math.floor(y) === 1 ? 4 : 2]);
-    }
-    one.ellipse(95, 15.4, 8, 3.6, (x, y, u, v) => BLEACH[v < 0 ? 6 : 4]);
-  });
-  return image;
-}
-
 
 export function sandcastle() {
   const SAND = ramp('#8a5c34 #b98548 #dcae69 #f0cd8c #fbe6b4 #fff6d6');

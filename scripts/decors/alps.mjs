@@ -1,17 +1,16 @@
-// La montagne : rochers taillés, chalet, cloche, cairn, abreuvoir, manche à air et névés, puis ce qui sert à ses trois jeux.
+// La montagne : rochers taillés, chalet, cloche, cairn, manche à air et névés, puis ce qui sert à ses trois jeux.
 import { Raster, clamp, random, sheet, TAU, valueNoise } from './kit.mjs';
 import { LEAF, outline, pixels, ramp } from './art.mjs';
 import { blossoms, BLUE, CREAM, DARK, FLAME, flip, GOLD, grain, GREEN, IRON, OAK, post, RED, STONE, wood } from './gifts.mjs';
 import { ball, both, box, carve, cone, cut, egg, join, stick, torus, turn } from './solid.mjs';
 
-const WATER = ramp('#1f5f9c #2f82c0 #46a3d8 #74c4ea #b2e4f6 #f2fcff #ffffff');
 const SLATES = ramp('#241c30 #40324a #5f4c62 #806a78 #a28b90 #c6b2ae #e8dace');
 const SNOW = ramp('#8fa9d4 #aec4e4 #c9daef #dfeaf6 #eef5fc #ffffff #ffffff');
 const EARTHY = ramp('#3a2028 #5e3830 #80523c #a3704b #c4925f #e0b880 #f5dcac');
 const CRYSTAL = ramp('#2c2a78 #4a4fb8 #6d86e6 #92bdf7 #bfe3ff #e8faff #ffffff');
 
 /** Un bloc de roche : un œuf taillé par des plans tirés au sort, toujours les mêmes. */
-const crag = ([cx, cy, cz], [rx, ry, rz], seed, cuts = 9) => {
+export const crag = ([cx, cy, cz], [rx, ry, rz], seed, cuts = 9) => {
   const next = random(seed);
   const planes = Array.from({ length: cuts }, () => {
     const [a, h] = [next() * TAU, next() * 1.3 - 0.35];
@@ -99,17 +98,6 @@ const bell = () => [
   grassAt([[-22, 6], [22, 7]]),
 ];
 
-/** Abreuvoir taillé dans un tronc, et la fontaine de bois qui le remplit. */
-const trough = () => [
-  { form: cut(stick([-24, 8, 3], [22, 8, 3], 9.4), box([-1, 15, 3], [21, 7, 6.6], 1)), colors: OAK, base: 2.2, paint: (x, y, z, n) => (Math.abs(n[0]) > 0.7 ? 1.3 : post(y, x, z)) },
-  { form: box([-1, 10.6, 3], [21, 1.6, 6.6]), colors: WATER, base: 2.6, seam: 1, paint: (x, y, z) => (Math.abs(Math.hypot(x - 14, (z - 3) * 1.6) - 4.6) < 0.8 || Math.hypot(x - 14, z - 3) < 1.8 ? 2.4 : grain(x, z * 2, 0, 4, 6)) },
-  { form: join(stick([26, 0, -5], [26, 34, -5], 3.6, 3.2), stick([26, 27, -4], [14, 25, 2], 1.9, 1.7)), colors: DARK, base: 2.7, paint: post },
-  { form: cone([26, 34, -5], 4, 5.4, 1), colors: SLATES, base: 3, seam: 1 },
-  { form: stick([13.6, 25, 2.4], [13.6, 12, 3], 1.1, 1.5), colors: WATER, base: 4, seam: 9 },
-  { form: join(...[-16, 14].map((x) => crag([x, 2, 10], [6, 4, 5], x + 40, 5))), colors: STONE, base: 2.4, seam: 1, paint: (...at) => grain(at[0], at[1], at[2], 2.4, 3) },
-  grassAt([[-28, 9], [0, 13], [31, 1]]),
-];
-
 /** Manche à air : un mât, un cerceau, et la toile rayée qui ondule. */
 const sock = (frame) => {
   const wave = (t) => Math.sin(t * 3.4 - (frame / 4) * TAU) * 3.4 * t;
@@ -155,7 +143,6 @@ export const ALPS = [
   { id: 'alp_cairn', parts: cairn, snow: 2 },
   { id: 'alp_chalet', parts: chalet, snow: 6, view: { plunge: 0.6, punch: 0.7 } },
   { id: 'alp_bell', parts: bell, snow: 2 },
-  { id: 'alp_trough', parts: trough, snow: 2 },
   { id: 'alp_windsock', parts: sock, frames: 4 },
   { id: 'alp_flowers', draw: () => alpineFlowers() },
   { id: 'alp_snow', draw: snowPatch },

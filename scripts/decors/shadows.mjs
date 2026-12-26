@@ -237,16 +237,6 @@ const bowl = () =>
     .mound(0, 12, [20, 9], [26, 13], 16)
     .soften(1)
     .touch((t) => t.mound(0, 11, [20, 9], [19, 8], 1));
-const mushrooms = () => {
-  const s = new Shade(120);
-  for (const [x, d, h, r, rh] of [
-    [-6, 5, 15, 8, 5],
-    [6, 4, 11, 6.4, 4],
-    [-1, 3, 6, 4.4, 3],
-  ])
-    s.ball(x, d, h, r, rh).bar([x, d, 0], [x, d, h], 2.4);
-  return s.soften(1);
-};
 
 const planter = () => {
   const s = new Shade(120).ball(0, 10, 22, 13, 8).leafy(4, { ragged: 0.4, flecks: 0 });
@@ -300,40 +290,6 @@ const bench = () => {
 
 // ── Souvenirs ────────────────────────────────────────────────────────────────
 
-/** Petit socle rond, et ce qu'il porte. */
-const onBase = (r, h, more) => {
-  const s = new Shade(120).mound(0, r * 0.5, [r, r * 0.5], [r * 0.94, r * 0.46], h);
-  more(s);
-  return s.soften(1).touch((t) => t.mound(0, r * 0.5, [r, r * 0.5], [r, r * 0.46], 1));
-};
-
-/** Ce qui se dresse face à nous, mince : ailes, corolle, éclair. */
-const upright = (points, d, thick) => (s) =>
-  s.solid(
-    points.flatMap(([x, h]) => [
-      [x, d, h],
-      [x, d + thick, h],
-    ]),
-  );
-const keepsakes = {
-  crystal: () => onBase(14, 4, (s) => s.mound(0, 7, [6, 3.4], [2, 1.2], 34).mound(-9, 6, [5, 3], [2, 1.2], 22).mound(10, 6, [5, 3], [2, 1.2], 22)),
-  orb: () => onBase(12, 8, (s) => s.ball(0, 6, 19, 10, 10)),
-  spark: () =>
-    onBase(8, 5, (s) => {
-      s.drum(0, 4, 5, 0, 18);
-      upright(
-        [
-          [-8, 26],
-          [2, 43],
-          [9, 32],
-          [-2, 17],
-        ],
-        4,
-        2,
-      )(s);
-    }),
-};
-
 const snowman = () =>
   new Shade(120)
     .ball(0, 9, 10, 17, 10)
@@ -385,11 +341,6 @@ const chest = () =>
 
 const flatOn = (image, thick) => new Shade(200).slab(image, thick).without(image);
 const flatSheet = (sheet, width, thick) => shadeSheet(cells(sheet, width).map((one) => flatOn(one, thick)));
-const rowboat = () =>
-  new Shade(200)
-    .mound(0, 24, [40, 12], [52, 17], 17)
-    .soften(1)
-    .touch((t) => t.mound(0, 22, [40, 12], [39, 11], 1));
 const sandcastle = () => {
   const s = new Shade(160).mound(0, 12, [30, 9], [27, 7], 3);
   s.drum(0, 28, 9.6, 0, 24, 9.4)
@@ -471,7 +422,6 @@ export const SHADOWS = {
       [7, 32, 5.4, 3.8, 3],
     ]).image(),
   bowl: () => bowl().image(),
-  mushrooms: () => mushrooms().image(),
   planter: () => planter().image(),
   lantern: () => lantern().image(),
   stump: () => stump().image(),
@@ -494,7 +444,6 @@ export const SHADOWS = {
       [31, 25, 7, 5, 3],
     ]).image(),
   towel: () => flatOn(towel(), 1).image(),
-  rowboat: () => rowboat().image(),
   sandcastle: () => sandcastle().image(),
   tide_pool: () => tideRocks().image(),
   starfish: () => flatOn(starfish(), 2).image(),
@@ -508,5 +457,4 @@ export const SHADOWS = {
   dig_chest: chest,
   bench: () => bench().image(),
   snowman: () => snowman().image(),
-  ...Object.fromEntries(Object.entries(keepsakes).map(([id, draw]) => [`souvenir_${id}`, () => draw().image()])),
 };

@@ -1,7 +1,7 @@
 // Au large de la plage : le long ponton, les îlots et leurs trouvailles, puis le récif que la marée découvre.
-import { Raster, cover, random, sheet, valueNoise } from './kit.mjs';
+import { Raster, cover, sheet, valueNoise } from './kit.mjs';
 import { LEAF, pixels, ramp } from './art.mjs';
-import { layer, rock, ROCKS } from './objects.mjs';
+import { layer } from './objects.mjs';
 import { Shade } from './shade.mjs';
 import { BLEACH, pier, TINTS } from './shore.mjs';
 import { shade, STONE } from './build.mjs';
@@ -10,7 +10,6 @@ import { lathe, round, tone } from './yard.mjs';
 
 const { coral, blue, yellow, violet, green } = TINTS;
 const ROPE = ramp('#5c3b2c #96693f #cfa161 #f2d597');
-const SNOW_ROCK = ramp('#2d3a5e #51638f #7c8fb8 #a7b8d6 #d9e6f4 #f4f9fd #ffffff');
 
 /** Le ponton du large, à la suite de la jetée : [longueur, largeur]. */
 const PONTOON = [372, 104];
@@ -101,42 +100,6 @@ const danceRing = ([edge, rim, light, packed, worn, step] = RING_SAND) => {
 
 
 // ── Le récif ─────────────────────────────────────────────────────────────────
-/** L'arche : une roche que la mer a percée. */
-const arch = (isSnowy) => {
-  const image = new Raster(148, 124);
-  const colors = isSnowy ? SNOW_ROCK : ROCKS;
-  layer(image, (one) => cover(one, 4, 4, 144, 118, (x, y) => {
-    const warp = valueNoise(x / 9, y / 9, 3) * 4;
-    const outer = Math.hypot((x - 74 + warp * 0.5) / 66, (y - 118) / (108 + warp));
-    const inner = Math.hypot((x - 80 + warp) / 34, (y - 122) / (70 + warp));
-    if (outer > 1 || inner < 1) return null;
-    // Le dessus de l'arche, plat et clair ; le dessous de la voûte, dans l'ombre.
-    const top = Math.hypot((x - 74 + warp * 0.5) / 60, (y - 133) / (108 + warp));
-    if (top > 1 && y < 62) return tone(colors, 5.3 + valueNoise(x / 4, y / 3, 5) * 0.7 - (x - 74) / 120);
-    if (inner < 1.16 && x > 60) return tone(colors, 1.2 + valueNoise(x / 3, y / 5, 2) * 0.5);
-    const facet = valueNoise(Math.floor((x + y * 0.3) / 11), Math.floor((y - x * 0.2) / 13), 6);
-    return tone(colors, 2.9 - ((x - 74) / 66) * 1.1 + facet * 1.3 + valueNoise(x / 3, y / 4, 8) * 0.5 - (y > 104 ? 1 : 0));
-  }), colors[0]);
-  for (const spec of [[18, 112, 14, 7, 9], [132, 113, 13, 7, 7]]) rock(image, spec, colors, spec[0]);
-  const next = random(9);
-  for (let i = 0; i < 40; i++) {
-    const [x, y] = [6 + Math.floor(next() * 134), 60 + Math.floor(next() * 58)];
-    if (!image.opaque(x, y) || !image.opaque(x + 2, y + 2)) continue;
-    const kind = next();
-    if (kind < 0.5) pixels(image, x, y, ['.a.', 'aba', '.bb', '.c.'], { a: LEAF.summer[4], b: LEAF.summer[3], c: LEAF.summer[2] });
-    else if (kind < 0.8) pixels(image, x, y, ['ab', 'bc'], { a: '#fff7ea', b: '#d8c5b2', c: '#9d8579' });
-    else pixels(image, x, y, ['.a.a.', 'abbba', '.bcb.', 'ac.ca'], { a: coral[4], b: coral[3], c: coral[2] });
-  }
-  return image;
-};
-const archShade = () => {
-  const s = new Shade();
-  for (let i = 0; i < 12; i++) {
-    const [a, b] = [(i / 12) * Math.PI, ((i + 1) / 12) * Math.PI];
-    s.bar([Math.cos(a) * -50, 10, Math.sin(a) * 88], [Math.cos(b) * -50, 10, Math.sin(b) * 88], 14);
-  }
-  return s.soften(1).touch((t) => t.mound(-52, 10, [20, 9], [16, 6], 1).mound(54, 10, [20, 9], [16, 6], 1));
-};
 /** Anémone vue d'au-dessus : un pied court, et des tentacules tout autour d'une bouche. */
 const anemone = (colors) => {
   const image = new Raster(40, 34);
@@ -169,21 +132,6 @@ const hoops = (isFront) => sheet(HOOP, HOOP, HOOPS.length, 1, (half, kind) => {
   }
   cover(half, 0, isFront ? 30 : 0, HOOP, isFront ? HOOP : 30, (x, y) => (image.opaque(x, y) ? image.get(x, y) : null));
 });
-/** Aiguille de roche plantée dans la mer. */
-const spire = () => {
-  const image = new Raster(52, 92);
-  image.ellipse(26, 82, 25, 9, (x, y) => (valueNoise(x / 3, y / 2.4, 4) > -0.3 ? '#ffffff' : '#bfe8f4'));
-  layer(image, (one) => cover(one, 4, 2, 48, 86, (x, y) => {
-    const t = (y - 4) / 80;
-    const half = 5 + t ** 1.3 * 16 + valueNoise(3, y / 7, 5) * 2.4;
-    const u = (x + 0.5 - 27 + (1 - t) * 4) / half;
-    if (t < 0 || Math.abs(u) > 1 || y > 80 + Math.sqrt(1 - u * u) * 5) return null;
-    const facet = valueNoise(Math.floor((x + y * 0.4) / 8), Math.floor((y - x * 0.3) / 10), 6);
-    return tone(ROCKS, (y < 12 ? 5.4 : 3) - u * 1.3 + facet * 1.2 - (t > 0.9 ? 1.1 : 0));
-  }), ROCKS[0]);
-  for (const [x, y] of [[14, 70], [34, 74], [24, 78], [38, 66]]) pixels(image, x, y, ['.a.', 'aba', '.bb', '.c.'], { a: LEAF.summer[4], b: LEAF.summer[3], c: LEAF.summer[2] });
-  return image;
-};
 /** Îlot que l'on survole : le haut-fond, le sable, et un coin d'herbe. */
 const islet = () => {
   const image = new Raster(168, 100);
@@ -228,7 +176,7 @@ const pads = () => sheet(62, 42, 8, 1, (image, cell) => {
   const rows = [ARROW, turned(up), turned(ARROW), up][side];
   pixels(image, Math.round(cx - rows[0].length / 2), Math.round(cy - rows.length / 2), rows, { a: isLit ? '#ffffff' : '#fff6dc' });
 });
-const PLAY = { hoops_back: () => hoops(false), hoops_front: () => hoops(true), sea_spire: spire, sea_islet: islet, dance_pads: pads };
+const PLAY = { hoops_back: () => hoops(false), hoops_front: () => hoops(true), sea_islet: islet, dance_pads: pads };
 
 const REEF = { anemone: () => anemone(ramp('#5a1c4a #a03a78 #d766a0 #f398bd #ffc6d4 #fff0ec')), anemone_blue: () => anemone(blue) };
 
@@ -238,11 +186,9 @@ export const ISLES = {
   dance_ring: danceRing,
   ...REEF,
   ...PLAY,
-  sea_arch: () => arch(false),
 };
 export const ISLES_SNOW = {
   dance_ring_winter: () => danceRing(RING_SNOW),
-  sea_arch_winter: () => arch(true),
 };
 
 const lump = (w, h) => () => new Shade().mound(0, h * 0.24, [w * 0.4, h * 0.2], [w * 0.36, h * 0.16], h * 0.66).soften(1).image();
@@ -250,5 +196,4 @@ export const ISLES_SHADOWS = {
   pontoon: () => new Shade(420).polygon([[-44, -396], [61, -396], [61, -9], [-44, -9]]).soften(1).without(pontoon()).image(),
   rope_bridge: () => new Shade(300).polygon([[-172, -10], [178, -10], [182, 2], [-168, 2]]).soften(1).without(bridge()).image(),
   anemone: lump(30, 24),
-  sea_arch: () => archShade().image(),
 };

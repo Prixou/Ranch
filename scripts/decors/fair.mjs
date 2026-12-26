@@ -1,10 +1,7 @@
-// La fête foraine en vue plongeante : ses onze stands, le manège et tout ce qui brille.
-import { clamp, cover, INK, lerp, random, sheet, TAU } from './kit.mjs';
-import { WOOD, pixels, ramp } from './art.mjs';
-import { shade } from './build.mjs';
+// La fête foraine en vue plongeante : ses enseignes, ses couleurs et ses confettis.
+import { clamp, cover, lerp, random, sheet, TAU } from './kit.mjs';
+import { pixels, ramp } from './art.mjs';
 import { layer } from './objects.mjs';
-import { Shade } from './shade.mjs';
-import { snowOn } from './plants.mjs';
 import { TINTS } from './shore.mjs';
 
 export const CREAM = ramp('#8b6a63 #c5a691 #e6d0b4 #f7e9cf #fff8e8 #ffffff');
@@ -112,84 +109,6 @@ export const balloon = (image, x, y, colors, r = 6) => {
   return image.set(x - r * 0.45, y - r * 0.55, '#ffffff').set(x - r * 0.45 + 1, y - r * 0.55 - 1, '#ffffff');
 };
 
-/** Une auto tamponneuse. */
-export function car(image, x, y, tint, { face = 0 } = {}) {
-  image.ellipse(x + 4, y + 8, 20, 10, '#151833aa');
-  layer(image, (one) => {
-    for (let k = 5; k >= 0; k--) one.ellipse(x, y + k, 19, 11.6, (px, py, u, v) => tone(IRON, k > 0 ? 1.4 - u : 3 - u - v));
-    for (let k = 5; k >= 0; k--) one.ellipse(x, y - k * 1.1, 15.6 - k * 0.3, 9 - k * 0.2, (px, py, u, v) => tone(tint, k < 5 ? 2.2 - u * 1.3 : 3.5 - u * 0.7 - v));
-    one.ellipse(x - face * 1.5, y - 6, 9, 5, tint[0]);
-    one.ellipse(x - face * 9, y - 8, 4.4, 6, (px, py, u, v) => tone(tint, 3.8 - u - v));
-    one.ellipse(x + face * 3, y - 7, 2.6, 2, IRON[4]);
-  });
-  for (const dy of [-4, 1]) pixels(image, Math.round(x + face * 14) - 1, y + dy, ['ab', 'bc'], { a: '#ffffff', b: '#ffe48d', c: '#f0a63c' });
-  return image;
-}
-// ── Le manège ──────────────────────────────────────────────
-
-const PONY = ['...............b.b...', '..............bbaa...', '.............bbaaaa..', '............bbaakaaa.', '...........bbbaaaaaaa', '..........bbbaaaaa.aa', '..b......bbaaaaaa....', '.bbb.aaaaabaaaaa.....', 'bbbbaassssssaaaaa....', 'bbb.aassssssaaaaa....', 'bb..aaassssaaaaaa....', '.b..aaaagggaaaaaaa...', '....aaaaaaaaaa.aaaa..', '...aaaa......aaa.aah.', '..aaaa........aaa.h..', '..aa..........aaa....', '.hh.............aa...', '................hh...'];
-const merry = () =>
-  sheet(176, 172, 8, 1, (image, frame) => {
-    const cx = 88;
-    const floor = 128;
-    const [rx, ry] = [74, 26];
-    const turn = frame / 8;
-    layer(image, (one) => {
-      cover(one, cx - rx - 6, floor - ry - 2, cx + rx + 6, floor + ry + 16, (x, y) => {
-        const u = (x + 0.5 - cx) / (rx + 4);
-        if (Math.abs(u) > 1) return null;
-        const edge = Math.sqrt(1 - u * u) * (ry + 2);
-        if (y < floor - edge) return null;
-        if (y <= floor + edge) return tone(WOOD, 4.8 - (Math.floor(Math.atan2((y - floor) / ry, u) * 7 + 40 + turn * 5.5) % 2) * 0.8);
-        const k = y - floor - edge;
-        if (k > 12) return null;
-        return k < 2 ? gold[4] : k > 10 ? coral[1] : tone(Math.floor((Math.asin(u) + 2) * 6) % 2 ? CREAM : coral, 3.4 - u);
-      });
-    });
-    const poles = Array.from({ length: 8 }, (_, i) => {
-      const a = ((i - turn) / 8) * TAU;
-      return { x: cx + Math.cos(a) * 58, y: floor + Math.sin(a) * 19, i, front: Math.sin(a), hop: Math.sin((i * 0.5 + turn) * TAU) * 4 };
-    }).sort((a, b) => a.y - b.y);
-    const rider = ({ x, y, i, front, hop }) => {
-      const tint = [coral, blue, yellow, green, pink, violet, orange, teal][i];
-      cover(image, x - 1, 52, x + 1, y, (px) => gold[px < x - 0.5 ? 4 : 2]);
-      const coat = front < 0 ? CREAM[2] : CREAM[4];
-      layer(image, (one) => pixels(one, Math.round(x - 11), Math.round(y - 27 + hop), PONY, { a: coat, b: tint[front < 0 ? 2 : 3], s: gold[front < 0 ? 2 : 3], g: gold[1], h: IRON[2], k: INK }, front < 0));
-    };
-    poles.filter(({ front }) => front <= 0).forEach(rider);
-    // Le mât, avec ses miroirs.
-    layer(image, (one) => cover(one, cx - 15, 48, cx + 15, floor + 4, (x, y) => {
-      const u = (x + 0.5 - cx) / 15;
-      const low = floor + Math.sqrt(1 - u * u) * 4;
-      if (y > low) return null;
-      const panel = Math.floor((Math.asin(u) / Math.PI + 1) * 6 + turn * 6) % 2;
-      return (y - 48) % 26 < 3 ? gold[4] : tone(panel ? blue : CREAM, 3.6 - u * 1.4);
-    }));
-    poles.filter(({ front }) => front > 0).forEach(rider);
-    // Le toit, une toile qui rayonne autour de sa pointe.
-    layer(image, (one) => cover(one, 4, 4, 172, 76, (x, y) => {
-      const [u, v] = [(x + 0.5 - cx) / 80, (y + 0.5 - 40) / 26];
-      const around = Math.atan2(v, u);
-      const share = ((around / TAU + 1 + turn / 8) * 16) % 2;
-      const scallop = 1 + Math.abs(Math.sin((around + turn * TAU / 8) * 8)) * 0.035;
-      const hem = Math.hypot(u, v);
-      const low = Math.hypot(u, (y + 0.5 - 50) / 26);
-      if (hem > 1 && (v < 0 || low > scallop)) return null;
-      const colors = share < 1 ? coral : CREAM;
-      if (hem > 1) return tone(colors, 2.2);
-      const lean = v + 0.6 * (1 - hem);
-      const wedge = (((Math.atan2(lean, u) / TAU + 1 + turn / 8) * 16) % 2) < 1 ? coral : CREAM;
-      return tone(wedge, 3.5 - u * 0.8 - lean * 0.5 - (hem > 0.95 ? 1 : 0));
-    }));
-    bulbs(image, Array.from({ length: 13 }, (_, i) => {
-      const a = ((i + 0.5) / 13) * Math.PI;
-      return [cx + Math.cos(a) * 77, 44 + Math.sin(a) * 25];
-    }), frame % 2 ? ['#ffffff', '#fff1a8', '#f0a63c'] : ['#fff6cd', '#ffd45c', '#d9862a']);
-    layer(image, (one) => one.ellipse(cx, 16, 6, 5, ball(gold, 3.2)).ellipse(cx, 8, 3.4, 3.4, ball(coral, 3.2)));
-  });
-
-// ── L'ambiance ───────────────────────────────────────────────────────────────
-
 /** Confettis tombés au sol, en quatre semis. */
 const confetti = () =>
   sheet(40, 24, 4, 1, (image, column) => {
@@ -202,31 +121,4 @@ const confetti = () =>
     }
   });
 
-/** Tous les décors de la fête : identifiant → dessin. */
-export const FAIR = {
-  fair_merry: merry,
-  fair_confetti: confetti,
-};
-
-/** Ceux que l'hiver couvre de neige ; les autres sont trop légers pour la retenir. Chaque image d'une animation porte la même. */
-const FRAMES = { fair_merry: 8 };
-const snowy = (id) => () => {
-  const image = FAIR[id]();
-  const count = FRAMES[id] ?? 1;
-  if (count === 1) return snowOn(image, 4);
-  const width = image.width / count;
-  return sheet(width, image.height, count, 1, (one, frame) => snowOn(cover(one, 0, 0, width, image.height, (x, y) => (image.opaque(x + frame * width, y) ? image.get(x + frame * width, y) : null)), 4));
-};
-export const FAIR_SNOW = Object.fromEntries(
-  Object.keys(FAIR)
-    .filter((id) => !['fair_confetti', 'fair_garland'].includes(id))
-    .map((id) => [`${id}_winter`, snowy(id)]),
-);
-
-// ── Les ombres ───────────────────────────────────────────────────────────────
-
-const merryShade = () => new Shade(300).drum(0, 32, 78, 0, 12, 78, 0.36).drum(0, 32, 80, 84, 98, 14, 0.36).drum(0, 32, 15, 0, 90).soften(1).touch((t) => t.drum(0, 32, 78, 0, 1, 78, 0.36));
-
-export const FAIR_SHADOWS = {
-  fair_merry: () => merryShade().image(),
-};
+export const FAIR = { fair_confetti: confetti };

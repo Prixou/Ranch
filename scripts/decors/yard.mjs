@@ -2,12 +2,12 @@
 import { Raster, clamp, cover, INK, lerp, mix, sheet, TAU, valueNoise } from './kit.mjs';
 import { LEAF, foliage, pixels, ramp } from './art.mjs';
 import { hash } from './build.mjs';
-import { balloon, CREAM, PAINT } from './fair.mjs';
+import { CREAM, PAINT } from './fair.mjs';
 import { layer, ROCKS } from './objects.mjs';
 import { snowOn, tuft } from './plants.mjs';
 import { Shade } from './shade.mjs';
 
-const { coral, blue, green, yellow, violet, pink, teal, orange, navy, gold } = PAINT;
+const { coral, green, yellow, violet, pink, teal, orange, navy, gold } = PAINT;
 export const tone = (colors, value) => colors[clamp(Math.round(value), 0, colors.length - 1)];
 export const OAK = ramp('#2f1722 #562d28 #7d4730 #a4653a #c78949 #e2b063 #f5d694');
 const IRON = ramp('#17131f #2c2838 #474357 #6b6880 #9a99ad #cfd0d9');
@@ -247,66 +247,6 @@ const trampoline = ({ green = true } = {}) => {
   if (green) grass(image, [[22, 73], [72, 72], [46, 75], [8, 60]]);
   return image;
 };
-
-const flags = ({ green = true } = {}) => {
-  const image = new Raster(112, 70);
-  for (const x of [5, 101]) {
-    layer(image, (one) => cover(one, x, 9, x + 6, 68, (px, y) => {
-      const k = px - x;
-      if (y > 14 && y < 22) return tone(CREAM, 3 - k * 0.4 + ((y + k) % 3 === 0 ? -1.4 : 0));
-      return tone(OAK, [5, 4.6, 4, 3.4, 2.6, 1.6][k] + valueNoise(px * 1.3, y / 6, x) * 1.1 - (y > 62 ? 1 : 0));
-    }));
-    layer(image, (one) => one.ellipse(x + 3, 6, 4.6, 4.6, orb(GILT, 3.8, x, 0.3)));
-  }
-  const at = (t) => [lerp(11, 101, t), 17 + Math.sin(t * Math.PI) * 13];
-  const tints = [coral, yellow, teal, pink, blue, PAINT.green, orange];
-  for (let i = 0; i < 7; i++) {
-    const [x, y] = at((i + 0.5) / 7);
-    const c = tints[i];
-    const swing = [1, 2, 1, 0, 1, 2, 0][i];
-    // La toile ondule : deux plis, un ourlet, une broderie au milieu.
-    layer(image, (one) => cover(one, x - 7, y - 4, x + 9, y + 23, (px, py) => {
-      // Le haut du fanion suit la corde.
-      const own = Math.round(at((px - 11) / 90)[1]);
-      const t = (py - own) / 18;
-      if (t < 0) return null;
-      const k = px + 0.5 - x - swing * t * t * 2;
-      const half = 6.4 * (1 - t);
-      if (Math.abs(k) > half) return null;
-      const fold = Math.sin((k + t * 5 + i) * 0.95);
-      if (py < own + 3) return tone(CREAM, 3.8 - (k > 2 ? 1 : 0));
-      if (Math.abs(k) + Math.abs(py - own - 7.5) < 2.4) return tone(CREAM, 4 - (k > 0 ? 1 : 0));
-      return tone(c, 3.1 + fold * 0.85 - t * 0.7 - (half - Math.abs(k) < 1 && k > 0 ? 1 : 0));
-    }), c[0]);
-  }
-  for (let i = 0; i <= 200; i++) {
-    const [x, y] = at(i / 200);
-    image.set(Math.round(x), Math.round(y) - 1, i % 6 < 3 ? '#f3dfb2' : '#c79a63').set(Math.round(x), Math.round(y), '#6b4030');
-  }
-  if (green) grass(image, [[4, 69], [12, 69], [99, 69], [108, 69]]);
-  return image;
-};
-
-/** Des ballons noués à une caissette de fleurs. */
-const bunch = () => {
-  const image = new Raster(56, 84);
-  const spots = [[28, 10, coral], [15, 18, yellow], [41, 17, blue], [28, 25, pink], [11, 34, green], [45, 33, violet], [25, 39, orange], [38, 44, coral]];
-  for (const [x, y] of spots) for (let k = 0; k <= 30; k++) { const t = k / 30; image.set(Math.round(lerp(x, 28, t * (2 - t))), Math.round(lerp(y + 8, 69, t)), k % 2 ? '#efe1bd' : '#cdb58c'); }
-  for (const [x, y, tint] of spots) balloon(image, x, y, tint, 8);
-  layer(image, (one) => foliage(one, [[21, 69, 6, 4], [28, 68, 6, 5], [35, 69, 6, 4]], GREENS, 7, { gap: 2.6 }), GREENS[0]);
-  for (const [x, y, c] of [[18, 66, pink], [26, 64, yellow], [33, 66, coral], [38, 68, violet], [22, 69, yellow]]) pixels(image, x, y, ['.a.', 'aba', '.c.'], { a: c[4], b: '#fff6cd', c: c[2] });
-  crate(image, 15, 41, 82, 11, 5);
-  return image;
-};
-/** Une caisse de planches clouées. */
-const crate = (image, x0, x1, foot, height, seed) =>
-  layer(image, (one) => cover(one, x0, foot - height, x1, foot, (x, y) => {
-    const l = y - foot + height;
-    const isPost = x < x0 + 4 || x >= x1 - 4;
-    if (isPost) return (l === 2 || l === height - 3) && (x === x0 + 1 || x === x1 - 3) ? IRON[4] : tone(OAK, 4.6 - (x - x0) / 14 + (x === x0 + 3 || x === x1 - 1 ? -1.4 : 0) + (l === 0 ? 1 : 0));
-    const board = l % 5;
-    return tone(OAK, board === 4 ? 0.8 : 3.6 + (board === 0 ? 1 : 0) - (x - x0) / 22 + valueNoise(x / 5, l, seed) * 0.9);
-  }));
 
 // ── Souvenirs ────────────────────────────────────────────────────────────────
 
@@ -556,8 +496,6 @@ export const YARD = {
   yard_statue: statue(),
   gold_statue: statue(GILT, false),
   yard_trampoline: () => trampoline(),
-  yard_flags: () => flags(),
-  fair_bunch: bunch,
   souvenir_shell: shell,
   souvenir_sunflower: sunflower,
   souvenir_pinwheel: mill,
@@ -568,7 +506,6 @@ export const YARD = {
 };
 export const YARD_SNOW = {
   yard_statue_winter: () => snowOn(statue(ROCKS, false)()),
-  yard_flags_winter: () => snowOn(flags({ green: false }), 1),
   yard_trampoline_winter: () => snowOn(trampoline({ green: false }), 1),
 };
 
@@ -577,13 +514,6 @@ export const YARD_SHADOWS = {
   yard_fountain: cast((s) => s.drum(0, 22, 53, 0, 18, 53, 0.4).drum(0, 22, 27, 44, 52, 27, 0.4).drum(0, 22, 7, 0, 84), (t) => t.drum(0, 22, 53, 0, 1, 53, 0.4)),
   yard_statue: cast((s) => s.box([-25, 25], [2, 14], [0, 10]).box([-19, 19], [4, 12], [10, 26]).ball(0, 8, 46, 20, 20), (t) => t.box([-25, 25], [1, 13], [0, 1])),
   yard_trampoline: cast((s) => s.drum(0, 24, 43, 13, 22, 43, 0.58), (t) => { for (const [x, y] of TRAMPOLINE_FEET) t.box([x - 3, x + 3], [23 - y, 26 - y], [0, 13]); return t; }),
-  yard_flags: cast((s) => {
-    const at = (t) => [lerp(-45, 45, t), 4, 52 - Math.sin(t * Math.PI) * 13];
-    for (let i = 0; i < 7; i++) { const [x, d, h] = at((i + 0.5) / 7); s.solid([[x - 6, d, h], [x + 6, d, h], [x + 1, d, h - 18]]); }
-    for (let i = 0; i < 14; i++) s.bar(at(i / 14), at((i + 1) / 14), 0.8);
-    return s.box([-51, -45], [2, 6], [0, 62]).box([45, 51], [2, 6], [0, 62]);
-  }, (t) => t.box([-51, -45], [1, 5], [0, 1]).box([45, 51], [1, 5], [0, 1])),
-  fair_bunch: cast((s) => s.ball(0, 8, 58, 23, 26).bar([0, 8, 6], [0, 8, 40], 1).box([-13, 13], [3, 12], [0, 14]), (t) => t.box([-13, 13], [1, 11], [0, 1])),
   souvenir_shell: cast((s) => s.ball(0, 7, 17, 18, 17, 0.4), (t) => t.drum(0, 6, 20, 0, 1, 20, 0.26)),
   souvenir_sunflower: cast((s) => s.bar([0, 4, 0], [0, 4, 54], 2).solid([[-17, 4, 58], [-10, 4, 44], [10, 4, 44], [17, 4, 58], [10, 4, 74], [-10, 4, 74]]).solid([[-17, 4, 18], [0, 4, 10], [17, 4, 15], [0, 4, 16]]), (t) => t.drum(0, 5, 13, 0, 1, 13, 0.3)),
   souvenir_pinwheel: cast((s) => s.drum(0, 8, 15, 0, 12, 13).drum(0, 8, 12, 12, 42, 8).drum(0, 8, 13, 40, 58, 1).ball(0, 5, 48, 24, 24, 0.12), (t) => t.drum(0, 7, 15, 0, 1)),

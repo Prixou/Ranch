@@ -1,7 +1,7 @@
 // Les stands de la fête : des pavillons ronds ou à pans coupés, bâtis étage par étage. On voit le dessus des comptoirs, le creux et le toit.
 import { Raster, clamp, cover, INK, lerp, mix, random, TAU, valueNoise } from './kit.mjs';
 import { LEAF, WOOD, pixels, ramp } from './art.mjs';
-import { balloon, ball, bulbs, car, CREAM, medallion, PAINT, SIGNS } from './fair.mjs';
+import { balloon, ball, bulbs, CREAM, medallion, PAINT, SIGNS } from './fair.mjs';
 import { layer } from './objects.mjs';
 import { snowOn } from './plants.mjs';
 import { Shade } from './shade.mjs';
@@ -467,237 +467,7 @@ const pusher = () =>
 
 // ── Flipper, piste, cloche ───────────────────────────────────────────────────
 
-const pinball = () => {
-  const image = new Raster(88, 146);
-  const cx = 44;
-  const steel = ({ u, h }) => tone(IRON, (h < 3 ? 1.2 : 2.8) + round(u) * 2.6);
-  for (const s of [-1, 1]) lathe(image, cx + s * 23, 122, [[0, 3], [2, 3], [3, 2.2], [20, 2.6]], steel);
-  for (const s of [-1, 1]) lathe(image, cx + s * 29, 142, [[0, 4], [2, 4], [3, 2.6], [30, 3.2]], steel);
-  const half = (y) => lerp(25, 34, (y - 46) / 66);
-  layer(image, (one) => {
-    // La caisse : son bout, peint d'éclairs, puis le plateau en pente bordé de chrome.
-    cover(one, cx - 34, 110, cx + 34, 129, (x, y) => {
-      const bolt = Math.abs(((x - cx + y * 0.8 + 400) % 24) - 12);
-      return y < 114 ? tone(IRON, 4.8 - (y - 110) * 0.7) : y > 126 ? coral[0] : tone(bolt < 4 ? yellow : coral, 3.2 - (y - 114) * 0.07 - (x - cx) * 0.015);
-    });
-    cover(one, cx - 34, 46, cx + 34, 110, (x, y) => {
-      const u = x + 0.5 - cx;
-      const w = half(y);
-      if (Math.abs(u) > w) return null;
-      if (Math.abs(u) > w - 3) return tone(IRON, u < 0 ? 4.6 - (w - Math.abs(u)) * 0.5 : 2.6 + (w - Math.abs(u)) * 0.4);
-      if (u < -w + 6) return navy[0];
-      const lane = Math.hypot(u / 22, (y - 74) / 26);
-      return tone(lane > 0.84 && lane < 0.95 ? teal : navy, 2.1 + valueNoise(x / 5, y / 5, 4) * 0.7 + (y - 46) / 80 + (lane > 0.84 && lane < 0.95 ? 1 : 0));
-    });
-  });
-  // La rampe, et trois champignons coiffés de couleur.
-  layer(image, (one) => one.stroke([cx - 20, 96], [cx - 24, 58], [cx - 4, 54], 2.4, 2, (x, y) => tone(orange, 3 + ((x + y) % 5 === 0 ? 1 : 0))), orange[0]);
-  for (const [x, y, c] of [[38, 74, coral], [56, 70, yellow], [48, 87, green]]) {
-    lathe(image, x, y + 3, [[0, 5], [4, 4.4]], ({ u }) => tone(CREAM, 2.6 + round(u) * 2));
-    lathe(image, x, y - 1, [[0, 6.6], [2, 6.6], [4, 5]], ({ u }) => tone(c, 2.8 + round(u) * 2.4), { cap: (u, v) => (Math.hypot(u, v) < 0.5 ? '#ffffff' : tone(c, 4 - u - v)), flat: 0.6 });
-  }
-  for (const s of [-1, 1]) {
-    layer(image, (one) => one.polygon([[cx + s * 25, 88], [cx + s * 25, 99], [cx + s * 17, 102]], (x, y) => tone(pink, 3.6 - (y - 88) * 0.08)));
-    layer(image, (one) => one.stroke([cx + s * 18, 104], [cx + s * 12, 105.5], [cx + s * 5, 107.5], 2.8, 1.5, (x, y) => yellow[y < 105 ? 5 : 3]));
-  }
-  layer(image, (one) => one.ellipse(cx + 20, 81, 3.2, 3.2, orb(IRON, 4)));
-  // Reflet de la vitre.
-  cover(image, cx - 28, 48, cx + 28, 108, (x, y) => ([0, 1, 2, 3, 7, 8].includes(x - cx + y - 78) && Math.abs(x + 0.5 - cx) < half(y) - 4 ? mix(image.get(x, y), '#ffffff', 0.28) : null));
-  // Le fronton : une boîte dont on voit le dessus, son verre peint et ses compteurs.
-  layer(image, (one) => {
-    cover(one, cx - 33, 4, cx + 33, 13, (x, y) => tone(violet, 4.2 - (y - 4) * 0.05 - (x - cx) * 0.012));
-    cover(one, cx - 33, 13, cx + 33, 54, (x, y) => (y < 15 ? gold[5] : x < cx - 29 || x > cx + 28 || y > 49 ? tone(gold, 3.2 - (x - cx) * 0.025) : tone(violet, 2.6 - Math.hypot((x - cx) / 30, (y - 30) / 20) + (((Math.atan2(y - 30, x - cx) / TAU) * 14 + 14) % 1 < 0.5 ? 0.9 : 0))));
-  });
-  layer(image, (one) => one.ellipse(cx, 29, 11, 11, (x, y, u, v) => (Math.abs(v) < 0.13 && Math.hypot(u, v) > 0.3 ? INK : Math.hypot(u, v) < 0.2 ? '#ffffff' : Math.hypot(u, v) < 0.34 ? INK : v < 0 ? orb(coral, 3)(x, y, u, v) : orb(CREAM, 4)(x, y, u, v))));
-  layer(image, (one) => cover(one, cx - 16, 42, cx + 16, 48, (x, y) => ((x - cx + 16) % 6 < 4 && y > 42 && y < 47 ? orange[4] : navy[0])));
-  bulbs(image, [...Array.from({ length: 7 }, (_, i) => [cx - 27 + i * 9, 17]), ...[24, 32, 40].flatMap((y) => [[cx - 27, y], [cx + 27, y]])]);
-  return image;
-};
-
-/** La piste : un plancher ciré, cerné de boudins de cuir, avec deux mâts à dais au fond. */
-const bumper = () => {
-  const image = new Raster(248, 190);
-  const cx = 124;
-  const [L, R, back, front] = [18, 230, 60, 162];
-  const mast = (x, foot, height, dais) => {
-    lathe(image, x, foot, [[0, 8], [3, 8], [5, 5], [8, 4], [height, 4]], ({ u, h }) => tone(h < 6 ? gold : (h + u * 5) % 16 < 8 ? coral : CREAM, 2.8 + round(u) * 2.6));
-    const peak = !dais ? foot - height - 6 : canopy(image, ROUND, x, foot - height - 3, 13, 5.4, [[0, 1], [2, 0.84], [7, 0.36], [11, 0.1]], { tint: coral, stripes: 12, drop: 6, lights: 0 });
-    finial(image, x, peak);
-  };
-  /** Un boudin : cuir bombé sur le dessus, plaque rayée dessous. */
-  const rail = (y, plaque) =>
-    layer(image, (one) =>
-      cover(one, L - 8, y - 9, R + 8, y + plaque, (x, py) => {
-        const k = py - y + 9;
-        const button = (x - L + 8) % 16;
-        if (k < 9) return tone(coral, 4.6 - Math.abs(k - 3) * 0.55 + (button === 0 ? -1.4 : button === 1 ? 0.5 : 0) - (x - cx) / 300);
-        if (k < 11) return IRON[1];
-        if (py > y + plaque - 3) return navy[0];
-        return tone(Math.floor((x + py) / 10) % 2 ? yellow : navy, 3 - (k - 11) * 0.06 - (x - cx) / 260);
-      }),
-    );
-  rail(back - 8, 9);
-  layer(image, (one) =>
-    cover(one, L, back, R, front, (x, y) => {
-      const [i, j] = [Math.floor((x - L) / 26.5), Math.floor((y - back) / 17)];
-      const [a, b] = [(x - L) % 26.5, (y - back) % 17];
-      if (a < 1 || b === 0) return navy[0];
-      // Le plancher reflète les ampoules et porte des traces de pneus.
-      const star = (() => {
-        const [dx, dy] = [(x - cx) / 40, (y - 112) / 28];
-        const turn = Math.abs(((Math.atan2(dx, -dy) / TAU) * 5 + 5) % 1 - 0.5);
-        return Math.hypot(dx, dy) < 0.42 + turn * 1.1 && Math.hypot(dx, dy) < 1;
-      })();
-      const skid = Math.abs(Math.hypot((x - 90) / 62, (y - 118) / 30) - 1) < 0.03 || Math.abs(Math.hypot((x - 170) / 46, (y - 108) / 26) - 1) < 0.035;
-      return tone(navy, ((i + j) % 2 ? 1.9 : 1.2) + (star ? 1.5 : 0) + (a < 3 || b < 3 ? 0.5 : 0) + (y - back) / 200 - (skid ? 0.9 : 0) + (valueNoise(x / 9, y / 5, 5) > 0.55 ? 0.6 : 0));
-    }),
-  );
-  cover(image, L, back, R, back + 9, (x, y) => mix(image.get(x, y), '#0f0c26', 0.5 - (y - back) * 0.05));
-  cover(image, L, back, L + 8, front, (x, y) => mix(image.get(x, y), '#0f0c26', 0.36 - (x - L) * 0.04));
-  mast(L - 5, back - 2, 40, true);
-  mast(R + 5, back - 2, 40, true);
-  car(image, 188, 90, green, { face: -1 });
-  car(image, 62, 100, coral, { face: 1 });
-  car(image, 134, 134, yellow, { face: 1 });
-  for (const x of [L - 9, R])
-    layer(image, (one) => cover(one, x, back - 12, x + 9, front, (px, y) => tone(coral, 4.6 - Math.abs(px - x - 3) * 0.55 + ((y - back + 16) % 14 === 0 ? -1.4 : 0) - (x > cx ? 0.5 : 0))));
-  rail(front, 26);
-  mast(L - 5, front + 26, 38, false);
-  mast(R + 5, front + 26, 38, false);
-  // Une guirlande d'ampoules et de fanions, tendue au fond.
-  const swag = (t) => [lerp(L, R, t), 24 + Math.sin(t * Math.PI) * 16];
-  for (let i = 0; i <= 260; i++) image.set(...swag(i / 260), INK);
-  for (let i = 0; i < 19; i++) {
-    const [x, y] = swag((i + 0.5) / 19);
-    const c = [coral, yellow, teal, pink, blue, green][(i >> 1) % 6];
-    if (i % 2) bulbs(image, [[x, y + 2]]);
-    else layer(image, (one) => one.polygon([[x - 5, y], [x + 5, y], [x, y + 10]], (px) => c[px < x ? 4 : 2]), c[0]);
-  }
-  return image;
-};
-
-const striker = () => {
-  const image = new Raster(92, 222);
-  const [cx, foot] = [42, 218];
-  // L'estrade ronde, à deux marches.
-  lathe(image, cx, foot, [[0, 38], [6, 38]], ({ u, h, a }) => (h < 2 ? tone(coral, 0.8 + round(u)) : tone(Math.floor(a * 18) % 2 ? CREAM : coral, 2.7 + round(u) * 2.2)), { flat: 0.42, cap: (u, v, x, y) => tone(OAK, 4.2 - u * 0.6 + valueNoise(x / 7, y / 2, 3) * 0.8 - ((y - 180) % 5 === 0 ? 1.2 : 0)) });
-  lathe(image, cx, foot - 11, [[0, 27], [6, 27]], ({ u }) => tone(gold, 2.6 + round(u) * 2.4), { flat: 0.4, cap: (u, v, x, y) => tone(OAK, 4.6 - u * 0.6 + valueNoise(x / 7, y / 2, 5) * 0.8 - ((y - 180) % 5 === 0 ? 1.2 : 0)) });
-  // La tour, à pans coupés : ses couleurs montent du bleu au rose.
-  const [top, base] = [48, 190];
-  layer(image, (one) => {
-    skirt(one, OCTO, cx, top, 17, 6, base - top, (turn, k, light, x, y, u) => {
-      if (Math.abs(u) > 0.72) return tone(coral, 2.8 + light * 1.7);
-      if (Math.abs(u) > 0.6) return tone(gold, 3.2 + light);
-      const colors = [pink, orange, yellow, green, teal, blue][clamp(Math.floor(k / 23.7), 0, 5)];
-      const mark = Math.floor(k % 23.7);
-      if (Math.abs(u) < 0.16) return IRON[u < 0 ? 0 : 1];
-      return mark === 0 ? CREAM[5] : mark % 6 === 0 && Math.abs(u) > 0.36 ? CREAM[4] : tone(colors, 3.1 + light * 0.9);
-    });
-    plate(one, OCTO, cx, top, 17, 6, () => gold[5]);
-  });
-  lathe(image, cx, 176, [[0, 5.6], [5, 5.6]], ({ u }) => tone(IRON, 2.8 + round(u) * 2.6), { cap: (u) => IRON[u < 0 ? 5 : 4] });
-  bulbs(image, Array.from({ length: 9 }, (_, i) => [[cx - 15, 60 + i * 14], [cx + 15, 60 + i * 14]]).flat());
-  // La cloche, son joug, et l'étoile.
-  for (const s of [-1, 1]) lathe(image, cx + s * 14, 51, [[0, 2], [28, 2]], turned(gold, { base: 3 }));
-  lathe(image, cx, 50, [[0, 12], [2, 12.4], [4, 10.4], [10, 7.6], [17, 6.4], [20, 4], [22, 1.6]], ({ u, h, slope }) => tone(gold, 2.9 + round(u) * 2.9 + clamp(slope, -1, 1) * 0.6 - (h === 3 ? 1 : 0)));
-  layer(image, (one) => cover(one, cx - 17, 22, cx + 17, 27, (x, y) => tone(OAK, 4.8 - (y - 22) * 0.6)));
-  layer(image, (one) => one.ellipse(cx, 13, 10, 10, (x, y) => {
-    const [dx, dy] = [x + 0.5 - cx, y + 0.5 - 13];
-    const at = (Math.atan2(dx, -dy) / TAU) * 5 + 5;
-    const turn = Math.abs((at % 1) - 0.5);
-    return Math.hypot(dx, dy) < 4 + turn * 12 ? yellow[at % 1 < 0.5 ? 3 : 5] : null;
-  }));
-  // La pastille à frapper, et la masse appuyée contre l'estrade.
-  lathe(image, cx, foot - 13, [[0, 11], [4, 11]], ({ u }) => tone(coral, 2.6 + round(u) * 2.4), { cap: (u, v) => (Math.hypot(u, v) < 0.5 ? CREAM[5] : tone(coral, 4 - u * 0.6 - v)) });
-  lathe(image, 80, foot - 8, [[0, 1.8], [38, 1.8], [39, 2.6], [42, 2.2]], turned(OAK, { base: 3.6 }));
-  lathe(image, 80, foot, [[0, 8], [3, 8], [4, 7.4], [12, 7.4], [13, 8], [16, 8]], ({ u, h }) => tone(h < 4 || h > 12 ? IRON : OAK, 2.8 + round(u) * 2.6), { cap: (u, v) => (Math.hypot(u, v) < 0.26 ? OAK[1] : tone(OAK, 4.4 - u - v)) });
-  return image;
-};
-
 // ── L'arche, les mâts et la charrette ────────────────────────────────────────
-
-const LETTERS = { F: ['aaa', 'a..', 'aa.', 'a..', 'a..'], 'Ê': ['aaa', 'a..', 'aa.', 'a..', 'aaa'], T: ['aaa', '.a.', '.a.', '.a.', '.a.'], E: ['aaa', 'a..', 'aa.', 'a..', 'aaa'] };
-const arch = () => {
-  const image = new Raster(204, 160);
-  const cx = 102;
-  for (const x of [22, 182]) {
-    lathe(image, x, 156, [[0, 14], [8, 14], [9, 12], [14, 12], [15, 8.4], [104, 8.4]], ({ u, a, h, slope }) => tone(h < 15 ? gold : (h / 13 + a * 1.4) % 2 < 1 ? coral : CREAM, 2.8 + round(u) * 2.7 + clamp(slope, 0, 1) * 1.2), { flat: 0.4 });
-    lathe(image, x, 62, [[0, 11], [3, 11]], ({ u }) => tone(gold, 2.8 + round(u) * 2.6), { cap: (u, v) => tone(gold, 4 - u - v) });
-  }
-  // Le bandeau a une épaisseur : sa tranche dorée se voit d'en haut.
-  const rise = (u) => 13 + u * u * 24;
-  layer(image, (one) =>
-    cover(one, 6, 4, 198, 82, (x, y) => {
-      const u = (x + 0.5 - cx) / 94;
-      if (Math.abs(u) > 1) return null;
-      const k = y - rise(u);
-      if (k < -7 || k > 34) return null;
-      if (k < 0) return tone(gold, 4.7 - u * 0.5 + (k < -6 ? 0.4 : 0) - (Math.floor(x / 9) % 2 ? 0.5 : 0));
-      return k < 3 || k > 30 ? tone(gold, k < 3 ? 2.6 : 2) : tone(coral, 3.5 - k * 0.045 - u * 0.6 + (k > 6 && k < 8 ? 0.7 : 0));
-    }),
-  );
-  [...'FÊTE'].forEach((letter, i) => {
-    const x = cx - 38 + i * 20;
-    const y = Math.round(25 + ((x + 7 - cx) / 94) ** 2 * 24);
-    const draw = (one, dx, dy, color) => {
-      LETTERS[letter].forEach((line, j) => [...line].forEach((mark, n) => mark === 'a' && one.rect(x + n * 4 + dx, y + j * 3 + dy, 4, 3, color(j))));
-      if (letter === 'Ê') pixels(one, x + 2 + dx, y - 6 + dy, ['...aa...', '..aaaa..', '.aa..aa.'], { a: color(0) });
-    };
-    // Lettres en relief : leur tranche, puis leur face.
-    layer(image, (one) => { draw(one, 1, 2, () => gold[1]); draw(one, 0, 0, (j) => CREAM[j < 2 ? 5 : 4]); }, coral[0]);
-  });
-  bulbs(image, Array.from({ length: 17 }, (_, i) => { const u = -0.95 + (i / 16) * 1.9; return [cx + u * 94, rise(u) + 1]; }));
-  bulbs(image, Array.from({ length: 17 }, (_, i) => { const u = -0.95 + (i / 16) * 1.9; return [cx + u * 94, rise(u) + 32]; }));
-  for (const x of [22, 182]) finial(image, x, 30, x < cx ? blue : green);
-  finial(image, cx, 6);
-  return image;
-};
-
-/** Mât de fête : une guirlande de fanions et d'ampoules part vers le mât suivant. */
-const garland = () => {
-  const image = new Raster(180, 92);
-  for (const x of [7, 173]) {
-    lathe(image, x, 90, [[0, 5.6], [2, 5.6], [4, 3.4], [6, 2.6], [74, 2.6]], ({ u, h }) => tone(h < 5 ? gold : (h + u * 3) % 12 < 6 ? coral : CREAM, 2.8 + round(u) * 2.6));
-    layer(image, (one) => one.ellipse(x, 11, 4.4, 4.4, orb(gold, 3.2)));
-  }
-  const y = (t) => 18 + Math.sin(t * Math.PI) * 18;
-  for (let i = 0; i <= 330; i++) image.set(lerp(9, 171, i / 330), y(i / 330), INK);
-  for (let i = 0; i < 12; i++) {
-    const t = (i + 0.5) / 12;
-    const [px, py] = [lerp(9, 171, t), y(t) + 1];
-    const tint = [coral, yellow, teal, pink, blue, green][i % 6];
-    if (i % 2) bulbs(image, [[px, py + 2]]);
-    else layer(image, (one) => one.fill(px - 6, py, px + 6, py + 13, (x, at) => Math.abs(x - px) < 5.6 * (1 - (at - py) / 12), (x, at) => tone(tint, (at < py + 2 ? 4.6 : 3.2) - Math.sin((x - px) * 0.7) * 1.1)), tint[0]);
-  }
-  return image;
-};
-
-/** La charrette à barbe à papa : un tonneau sur roues, sous un parasol. */
-const cart = () => {
-  const image = new Raster(80, 108);
-  const cx = 40;
-  layer(image, (one) => {
-    skirt(one, ROUND, cx, 72, 28, 9, 19, (turn, k, light) => (k < 2 ? tone(gold, 4 + light) : k > 16 ? tone(pink, 1 + light) : tone(Math.floor(turn * 24) % 2 ? CREAM : pink, 2.9 + light * 1.4)));
-    plate(one, ROUND, cx, 72, 28, 9, (d, u, v, x, y) => (d > 0.8 ? tone(OAK, 4.8 - u * 0.6) : tone(IRON, 3.6 + u * 0.8 + v * 0.6)));
-  });
-  lathe(image, cx, 74, [[0, 2], [46, 2]], turned(OAK, { base: 3.2 }));
-  for (const [x, y, c] of [[24, 66, blue], [56, 66, yellow], [34, 72, pink], [48, 73, violet]]) {
-    cover(image, x - 1, y - 6, x + 1, y + 3, (px) => CREAM[px < x ? 5 : 2]);
-    layer(image, (one) => one.fill(x - 10, y - 25, x + 10, y - 2, (px, py) => Math.hypot((px - x) / (7.6 + Math.sin(px * 1.2 + py) * 0.7), (py - y + 13) / (9 + Math.sin(px * 1.6) * 0.6)) < 1, (px, py, u, v) => tone(c, 3.7 - u * 1.1 - v * 1.1 + valueNoise(px / 2.6, py / 2, 7) * 1.1)), c[1]);
-  }
-  const peak = canopy(image, ROUND, cx, 28, 33, 12, [[0, 1], [3, 0.94], [9, 0.68], [15, 0.32], [18, 0.06]], { tint: pink, stripes: 20, drop: 8, lights: 7 });
-  finial(image, cx, peak);
-  for (const x of [20, 60])
-    layer(image, (one) => {
-      // La roue a une jante épaisse.
-      one.ellipse(x + 2, 94, 9.4, 10, OAK[1]);
-      one.ellipse(x, 94, 9.4, 10, (px, py, u, v) => {
-        const d = Math.hypot(u, v);
-        return d > 0.76 ? tone(OAK, 4.4 - u - v) : d < 0.26 ? tone(gold, 4 - u * 3) : Math.abs((((Math.atan2(v, u) / TAU) * 8 + 8) % 1) - 0.5) < 0.2 ? tone(OAK, 5 - u) : mix(pink[1], '#241f33', 0.55);
-      });
-    });
-  return image;
-};
 
 /** La silhouette du drap : un petit Pokémon à grandes oreilles. */
 const EARS = ['.kk..............kk.....', '.kkk............kkk.....', '.kkkk..........kkkk..kkk', '..kkk..........kkk..kkkk', '..kkkk........kkkk.kkkkk', '...kkkkkkkkkkkkkk..kkkkk', '....kkkkkkkkkkkk....kkkk', '...kkkkkkkkkkkkkk..kkkk.', '..kkkkkkkkkkkkkkkk.kkk..', '..kkkkkkkkkkkkkkkk.kkkk.', '..kkkkkkkkkkkkkkkk..kkkk', '..kkkkkkkkkkkkkkkk.kkkk.', '...kkkkkkkkkkkkkk.kkkk..', '....kkkkkkkkkkkk..kkk...', '...kkkkkkkkkkkkkkkkk....', '..kkkkkkkkkkkkkkkkk.....', '..kkkkkkkkkkkkkkkkk.....', '.kk.kkkkkkkkkkkk.kk.....', '....kkkkkkkkkkkk........', '....kkkkkkkkkkkk........', '...kkkkk....kkkkk.......'];
@@ -708,19 +478,14 @@ export const BOOTHS = {
   fair_theatre: theatre,
   fair_claw: claw,
   fair_whack: whack,
-  fair_bumper: bumper,
   fair_cans: cans,
   fair_balloons: balloons,
-  fair_striker: striker,
   fair_cups: cups,
-  fair_pinball: pinball,
   fair_pusher: pusher,
   fair_hoops: hoops,
-  fair_arch: arch,
-  fair_garland: garland,
-  fair_cart: cart,
 };
-export const BOOTHS_SNOW = Object.fromEntries(Object.entries(BOOTHS).filter(([id]) => id !== 'fair_garland').map(([id, draw]) => [`${id}_winter`, () => snowOn(draw(), 4)]));
+export const BOOTHS_SNOW = Object.fromEntries(Object.entries(BOOTHS).map(([id, draw]) => [`${id}_winter`, () => snowOn(draw(), 4)]));
+
 
 // ── Les ombres ───────────────────────────────────────────────────────────────
 
@@ -735,40 +500,7 @@ const whackShade = () => {
   return s.drum(57, 5, 9, 0, 16).bar([57, 5, 12], [57, 5, 46], 2).soften(1).touch((t) => t.drum(0, 28, 62, 0, 1, 62, 0.45));
 };
 const cabinetShade = () => new Shade().drum(0, 14, 37, 0, 38, 40, 0.38).drum(0, 14, 34, 36, 96, 40, 0.38).drum(0, 14, 40, 92, 114, 10, 0.38).soften(1).touch((t) => t.drum(0, 14, 36, 0, 1, 36, 0.38));
-const pinballShade = () => {
-  const feet = [[-29, 2], [29, 2], [-23, 24], [23, 24]];
-  const s = new Shade().box([-34, 34], [2, 56], [16, 28]).box([-32, 32], [52, 60], [28, 78]);
-  for (const [x, d] of feet) s.box([x - 3, x + 3], [d, d + 5], [0, 18]);
-  return s.soften(1).touch((t) => { for (const [x, d] of feet) t.box([x - 3, x + 3], [d, d + 4], [0, 1]); return t; });
-};
-const bumperShade = () => {
-  const s = new Shade(300).box([-114, 114], [4, 10], [0, 30]).box([106, 115], [4, 136], [0, 18]).box([-114, 114], [128, 136], [0, 18]);
-  for (const x of [-111, 111]) s.drum(x, 4, 5, 0, 42).drum(x, 132, 4, 0, 44).drum(x, 132, 13, 40, 56, 3);
-  return s.soften(1).touch((t) => t.box([-115, 115], [2, 14], [0, 1]));
-};
-const strikerShade = () =>
-  new Shade(320).drum(-4, 16, 38, 0, 8, 38, 0.42).drum(-4, 17, 27, 6, 18, 27, 0.4).box([-21, 13], [22, 32], [16, 166]).drum(-4, 26, 13, 166, 190, 4).ball(-4, 26, 202, 8, 8).drum(34, 4, 8, 0, 16).bar([34, 4, 14], [34, 4, 50], 2).soften(1).touch((t) => t.drum(-4, 16, 38, 0, 1, 38, 0.42));
-const archShade = () => {
-  const s = new Shade(300);
-  const edge = (u) => [u * 94, 143 - 24 * u * u];
-  for (let i = 0; i < 12; i++) s.solid([i, i + 1].flatMap((k) => { const [x, h] = edge(-1 + k / 6); return [[x, 4, h - 32], [x, 4, h], [x, 11, h]]; }));
-  for (const x of [-80, 80]) s.drum(x, 6, 14, 0, 13, 12, 0.4).drum(x, 6, 8.4, 12, 104, 8.4, 0.4);
-  return s.soften(1).touch((t) => t.drum(-80, 6, 14, 0, 1, 14, 0.4).drum(80, 6, 14, 0, 1, 14, 0.4));
-};
-const garlandShade = () => {
-  const s = new Shade(200);
-  const at = (t) => [lerp(-81, 81, t), 3, 70 - Math.sin(t * Math.PI) * 18];
-  for (let i = 0; i < 24; i++) s.bar(at(i / 24), at((i + 1) / 24), 0.8);
-  for (let i = 0; i < 12; i += 2) {
-    const [x, d, h] = at((i + 0.5) / 12);
-    s.solid([[x - 5, d, h], [x + 5, d, h], [x, d, h - 12]]);
-  }
-  for (const x of [-83, 83]) s.drum(x, 3, 5.6, 0, 3).drum(x, 3, 2.6, 2, 78);
-  return s.soften(1).touch((t) => t.drum(-83, 3, 5, 0, 1).drum(83, 3, 5, 0, 1));
-};
-const cartShade = () =>
-  new Shade().drum(0, 12, 28, 10, 32, 28, 0.34).drum(-20, 7, 9, 0, 14).drum(20, 7, 9, 0, 14).drum(0, 12, 33, 68, 78, 30, 0.36).drum(0, 12, 30, 78, 96, 4, 0.36).bar([0, 12, 30], [0, 12, 76], 2).ball(-14, 12, 48, 8, 9).ball(14, 12, 48, 8, 9).ball(0, 10, 44, 8, 9).soften(1).touch((t) => t.box([-26, -14], [3, 8], [0, 1]).box([14, 26], [3, 8], [0, 1]));
 
 export const BOOTHS_SHADOWS = Object.fromEntries(
-  Object.entries({ fair_stall: stallShade, fair_whack: whackShade, fair_cabinet: cabinetShade, fair_pinball: pinballShade, fair_bumper: bumperShade, fair_striker: strikerShade, fair_arch: archShade, fair_garland: garlandShade, fair_cart: cartShade }).map(([id, draw]) => [id, () => draw().image()]),
+  Object.entries({ fair_stall: stallShade, fair_whack: whackShade, fair_cabinet: cabinetShade }).map(([id, draw]) => [id, () => draw().image()]),
 );

@@ -185,32 +185,12 @@ const mossRock = (moss = MOSS) => {
   return image;
 };
 
-const GLOW = ramp('#123a5c #1f6f96 #35b3c4 #74e6d8 #c4fff0 #ffffff');
-const CAPS = [[13, 14, 9, 15], [30, 20, 8, 11], [21, 28, 5.6, 6], [38, 30, 4.4, 5]];
-const glowShrooms = (moss = MOSS) => {
-  const image = new Raster(46, 42);
-  for (const [cx, cy, rx, h] of CAPS)
-    layer(
-      image,
-      (one) => {
-        const ry = rx * 0.7;
-        cover(one, cx - 1, cy, cx + 3, cy + h, (x) => (x > cx + 1 ? '#8fb9c9' : '#e9fbf5'));
-        one.ellipse(cx + 0.5, cy + ry * 0.4, rx * 0.86, ry * 0.6, (x) => (x % 2 ? '#a8f7e6' : '#4fc4c6'));
-        one.ellipse(cx + 0.5, cy - ry * 0.2, rx, ry, (x, y, u, v) => tone(GLOW, 2.5 - u * 0.8 - v * 1.4));
-        for (const [a, b] of [[-0.45, -0.4], [0.3, -0.6], [0.45, 0.1], [-0.05, 0.15]]) one.set(Math.round(cx + a * rx), Math.round(cy + b * ry), GLOW[5]).set(Math.round(cx + a * rx) + 1, Math.round(cy + b * ry), GLOW[4]);
-      },
-      GLOW[0],
-    );
-  for (const [x, y] of [[1, 34], [18, 38], [32, 37]]) tuft(image, x, y, moss ?? LEAF.snow);
-  return image;
-};
 
 export const WILDS = {
   old_tree: () => elders(OLD.summer),
   old_shrine: () => shrine(),
   old_pillar: () => pillar(),
   moss_rock: () => mossRock(),
-  glow_mushrooms: () => glowShrooms(),
 };
 export const WILDS_SEASONS = {
   old_tree_spring: () => elders(OLD.spring),
@@ -219,11 +199,9 @@ export const WILDS_SEASONS = {
   old_shrine_winter: () => snowOn(shrine(null), 2),
   old_pillar_winter: () => pillar(null),
   moss_rock_winter: () => snowOn(mossRock(null), 5),
-  glow_mushrooms_winter: () => snowOn(glowShrooms(null), 2),
 };
 export const WILDS_SHADOWS = {
   old_tree: () => shadeSheet(ELDERS.map(elderShade)),
   old_shrine: () => shrineShade().image(),
   old_pillar: () => shadeSheet(PILLARS.map(([high]) => new Shade().drum(-2, 12, 17, 0, 7).drum(-2, 12, 11, 7, high).mound(15, 6, [7, 4], [5, 3], 5).soften(1).touch((t) => t.drum(-2, 12, 17, 0, 1)))),
-  glow_mushrooms: () => CAPS.reduce((s, [x, y, r, h]) => s.ball(x - 22, 42 - y - h, h, r, r * 0.6).drum(x - 22, 42 - y - h, 2, 0, h), new Shade()).soften(1).image(),
 };

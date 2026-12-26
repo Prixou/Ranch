@@ -271,40 +271,6 @@ export function bowl() {
   return image;
 }
 
-export function mushrooms({ grass = LEAF.summer } = {}) {
-  const image = new Raster(32, 32);
-  const C = ramp('#5a1a2a #a32a36 #d9453f #f07a58 #fbb58c #ffdcc0');
-  const one = (cx, cy, rx, h) =>
-    layer(
-      image,
-      (m) => {
-        const ry = rx * 0.72;
-        cover(m, cx - 2, cy, cx + 3, cy + h, (x, y) => (x >= cx + 1 ? '#c9a888' : '#f7ead0'));
-        m.ellipse(cx + 0.5, cy + ry * 0.35, rx * 0.86, ry * 0.6, '#c99a86');
-        m.ellipse(cx + 0.5, cy - ry * 0.25, rx, ry, (x, y, u, v) => C[clamp(Math.round(3.1 - u * 1 - v * 1.5), 1, 5)]);
-        for (const [a, b] of [
-          [-0.45, -0.45],
-          [0.25, -0.65],
-          [0.5, 0.05],
-          [-0.1, 0.1],
-          [-0.7, 0.25],
-        ])
-          pixels(m, Math.round(cx + a * rx) - 1, Math.round(cy - ry * 0.25 + b * ry), ['ab', 'bb'], { a: '#ffffff', b: '#ffe9d8' });
-      },
-      C[0],
-    );
-  one(10, 13, 8, 14);
-  one(22, 18, 6.4, 10);
-  one(15, 24, 4.4, 5);
-  return rooted(
-    image,
-    [
-      [1, 26],
-      [20, 27],
-    ],
-    grass,
-  );
-}
 
 export function planter({ grass = LEAF.summer } = {}) {
   const leaf = grass === LEAF.snow ? LEAF.snow : grass === LEAF.summer ? LEAF.summer : LEAF.autumn;

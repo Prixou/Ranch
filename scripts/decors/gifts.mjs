@@ -95,16 +95,21 @@ const nestParts = () => {
 const nest = () => carve(NEST.width, NEST.height, nestParts(), { ...NEST, reach: 160 });
 
 // ── La balancelle ────────────────────────────────────────────────────────────
-const SWING = { width: 112, height: 100, foot: 82, cx: 55 };
 export const swingParts = () => {
-  const awning = (x, z) => 76 - (z * z) / 34;
+  const awning = (x, z) => 80 - (z * z) / 24 - (x * x) / 420;
   const stripe = (x) => Math.floor((x + 90) / 7.4) % 2;
   const seatY = 24;
   return [
     { form: flip(join(stick([42, 0, 17], [40, 70, 1], 2.2), stick([42, 0, -17], [40, 70, -1], 2.2), stick([41.6, 14, 14], [41.6, 14, -14], 1.5))), colors: OAK, base: 2.7, paint: post },
     { form: stick([-43, 71, 0], [43, 71, 0], 2.2), colors: OAK, base: 2.8, seam: 1, paint: wood },
-    // L'auvent rayé et son feston, d'une seule toile.
-    { form: join((x, y, z) => Math.max(Math.abs(y - awning(x, z)) * 0.72 - 1.2, Math.abs(x) - 45, Math.abs(z) - 19.6), (x, y, z) => Math.max(Math.abs(z - 18.8) - 1, Math.abs(x) - 45, y - 66, 60.4 - Math.abs(Math.sin(((x + 90) / 7.4) * Math.PI)) * 2.4 - y) * 0.7), colors: RED, base: 2.3, seam: 1, paint: (x, y, z) => (stripe(x) ? { colors: CREAM, by: 0.3 } : 0) },
+    // L'auvent bombé, son feston tout autour et ses épis dorés.
+    { form: (x, y, z) => Math.max(Math.abs(y - awning(x, z)) * 0.5 - 0.9, Math.abs(x) - 46, Math.abs(z) - 15), colors: RED, base: 2, seam: 1, paint: (x) => ({ colors: stripe(x) ? CREAM : RED, by: stripe(x) ? 0.3 : 0.2 }) },
+    { form: (x, y, z) => Math.max(Math.abs(Math.max((Math.abs(x) - 45.4), (Math.abs(z) - 14.4))) - 0.9, y - awning(x, z) - 0.6, awning(x, z) - 6 - Math.abs(Math.sin(((Math.abs(z) > 13 ? x + 90 : z + 74) / 7.4) * Math.PI)) * 2.8 - y) * 0.5, colors: RED, base: 2.2, seam: 1, paint: (x, y, z) => { const lit = Math.abs(z) > 13 ? stripe(x) : stripe(z + 3); return y > awning(x, z) - 1.4 ? { colors: GOLD, by: 0.6 } : { colors: lit ? CREAM : RED, by: lit ? 0.2 : 0 }; } },
+    { form: flip(join(ball([44, 79, 0], 2.8), stick([44, 74, 0], [44, 78, 0], 1.4))), colors: GOLD, base: 3, seam: 1 },
+    // Deux paniers de fleurs pendent aux montants.
+    { form: flip(join(stick([40, 61, 20], [40, 52, 20], 0.6), cone([40, 45, 20], 6, 2.6, 4.6))), colors: OAK, base: 2.8, seam: 1, paint: (x, y) => (Math.floor(y / 1.6) % 2 ? 0.8 : -0.6) },
+    { form: flip(join(ball([38, 52, 21], 3.6), ball([42.6, 52, 20], 3.4), ball([40, 53, 23], 3), stick([43, 50, 23], [44, 43, 23.6], 1.4, 0.8))), colors: GREEN, base: 2.7, seam: 1, paint: (x, y, z) => grain(x, y, z, 1.3, 3) * 1.4 },
+    ...blossoms([[-41, 54, 24, PINK, 1.7], [-37, 52, 24.6, CREAM, 1.6], [-44, 51.6, 23, GOLD, 1.5], [37, 54, 24, PINK, 1.7], [41, 52, 24.6, CREAM, 1.6], [44.6, 53, 22.6, GOLD, 1.5]]),
     // Les chaînes, l'assise et ses coussins.
     { form: flip(join(stick([31, 70, 0], [31, seatY + 14, 10], 0.8), stick([31, 70, 0], [31, seatY + 24, -9], 0.8))), colors: IRON, base: 3.4, seam: 1, paint: (x, y) => (Math.floor(y / 1.6) % 2 ? 0.8 : -1) },
     { form: join(box([0, seatY, 1], [32, 1.6, 11], 0.6), turn(box([0, seatY + 12, -11], [32, 10, 1.4], 0.6), -0.14, [1, 2], [0, seatY, -11])), colors: OAK, base: 2.6, seam: 1, paint: (x, y, z) => (Math.floor(x + 80) % 8 < 1 ? -1.4 : wood(x, y, z)) },
@@ -116,7 +121,6 @@ export const swingParts = () => {
     ...blossoms([[-40, 3.4, 21, PINK], [-46, 3, 16, CREAM, 1.8], [39, 3.4, 21, GOLD, 1.9]]),
   ];
 };
-const swing = () => carve(SWING.width, SWING.height, swingParts(), { ...SWING, reach: 180 });
 
 // ── La charrette fleurie ─────────────────────────────────────────────────────
 const CART = { width: 104, height: 82, foot: 62, cx: 50 };
@@ -246,13 +250,12 @@ const quilt = () => {
   return image;
 };
 
-export const GIFTS = { mailbox: mailbox(false), mailbox_full: mailbox(true), gift_birdhouse: nest, gift_swing: swing, gift_cart: cart, gift_armchair: chair, gift_pony: pony, gift_quilt: quilt };
-export const GIFTS_SNOW = { mailbox_winter: () => snowOn(mailbox(false)(), 2), mailbox_full_winter: () => snowOn(mailbox(true)(), 2), gift_birdhouse_winter: () => snowOn(nest(), 3), gift_swing_winter: () => snowOn(swing(), 4), gift_cart_winter: () => snowOn(cart(), 2) };
+export const GIFTS = { mailbox: mailbox(false), mailbox_full: mailbox(true), gift_birdhouse: nest, gift_cart: cart, gift_armchair: chair, gift_pony: pony, gift_quilt: quilt };
+export const GIFTS_SNOW = { mailbox_winter: () => snowOn(mailbox(false)(), 2), mailbox_full_winter: () => snowOn(mailbox(true)(), 2), gift_birdhouse_winter: () => snowOn(nest(), 3), gift_cart_winter: () => snowOn(cart(), 2) };
 const shadowOf = (parts, { width, height, foot, cx }, options) => () => castOf(parts, { cx: cx - width / 2, foot: height - foot, ...options }).soften(1).image();
 export const GIFTS_SHADOWS = {
   mailbox: shadowOf(mailParts(false), MAIL, { wide: 16, tall: 40, deep: 18 }),
   gift_birdhouse: shadowOf(nestParts(), NEST, { wide: 20, tall: 70, deep: 18 }),
-  gift_swing: shadowOf(swingParts(), SWING, { wide: 52, tall: 78, deep: 34 }),
   gift_cart: shadowOf(cartParts(), CART, { wide: 54, tall: 46, deep: 32 }),
   gift_armchair: shadowOf(chairParts(), CHAIR, { wide: 28, tall: 62, deep: 26 }),
   gift_pony: shadowOf(ponyParts(), PONY, { wide: 36, tall: 62, deep: 24 }),
