@@ -80,6 +80,7 @@ function sway(swing: Swing, rope: number, dt: number): void {
 /** La liane, vue de côté : l'ami se balance, on le lâche au bon moment, et il s'envole jusqu'à la suivante. */
 export class VineSwing implements Minigame {
   outcome: Outcome | null = null;
+  readonly showsCursor = true;
   private time = 0;
   private timeLeft = PLAY_TIME;
   private phase: Phase = 'swinging';

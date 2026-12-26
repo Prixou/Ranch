@@ -27,7 +27,7 @@ const GAMES = {
   dance: { code: 'dance/SandDance', wild: 'pokemon_0054', character: 'cheerful', biome: 'beach', reputation: 110, seed: 12, isWide: true },
   smash: { code: 'smash/RockSmash', wild: 'pokemon_0074', character: 'fast', biome: 'mountain', reputation: 260, seed: 3 },
   climb: { code: 'climb/WallClimb', wild: 'pokemon_0231', character: 'shy', biome: 'mountain', reputation: 260, seed: 5 },
-  glide: { code: 'glide/WingGlide', wild: 'pokemon_0231', character: 'greedy', biome: 'mountain', reputation: 260, seed: 7 },
+  bridge: { code: 'bridge/RopeBridge', wild: 'pokemon_0231', character: 'greedy', biome: 'mountain', reputation: 260, seed: 7 },
   surf: { code: 'surf/SurfRide', wild: 'pokemon_0393', character: 'fast', biome: 'beach', reputation: 40, seed: 5 },
   treasure: { code: 'treasure/TreasureHunt', wild: 'pokemon_0054', character: 'curious', biome: 'beach', reputation: 40, seed: 6, extra: 8 },
   fishing: { code: 'fishing/Fishing', wild: 'pokemon_0054', character: 'greedy', biome: 'beach', reputation: 40, seed: 21 },
@@ -383,26 +383,24 @@ function play({ id, width, height, zoom }) {
       };
     },
 
-    glide() {
-      const at = game.distance + game.here;
-      const isLow = game.altitude < 74;
-      const next = [...game.balloons.filter(({ isTaken }) => !isTaken), ...(isLow ? game.things.filter(({ kind, isSpent }) => kind === 'warm' && !isSpent) : [])].filter(({ d }) => d > at + 6 && d < at + 170).sort((a, b) => a.d - b.d)[0];
-      if (state.taken.length >= 4 && game.flown < 36) game.flown = 36;
-      const goal = game.targetAt === null ? next?.x ?? 0 : game.targetX;
-      const spire = game.things.find(({ kind, d, x }) => kind === 'spire' && d > at - 6 && d < at + 70 && Math.abs(x - goal) < 32);
-      glide(middle + (spire ? spire.x + (goal >= spire.x ? 34 : -34) : goal), height - 26, 0.35);
-      game.move({ x: state.x, y: state.y });
+    bridge() {
+      // Une bourrasque arrive dès que les premières pages sont prises.
+      if (state.taken.length === 3 && !game.gust) game.nextGust = 0;
+      const hole = game.planks.find(({ d, gap }) => gap !== 0 && d > game.distance - 8 && d < game.distance + 120);
+      const wind = game.gust && game.gust.age > 0.1 ? game.gust.way * 0.3 : 0;
+      const push = Math.max(-1, Math.min(1, ((hole ? -hole.gap * 0.38 : 0) - game.lean) * 2.2 - game.drift * 0.55 - wind));
+      glide(game.place.x + push * 72, height - 40, 0.8);
+      game.move({ x: game.place.x + push * 72, y: state.y });
       return () => {
         const { x, y } = game.place;
-        const isQuiet = game.time > 2.2 && game.dazed <= 0 && game.phase === 'fly';
-        const seen = game.balloons.filter(({ isTaken, d }) => !isTaken && game.screenY(d) > y + 20 && game.screenY(d) < height - 24);
-        const warm = game.things.find(({ kind, isSpent, d }) => kind === 'warm' && !isSpent && game.screenY(d) > y + 40 && game.screenY(d) < height - 36);
+        const isQuiet = game.time > 2.2 && !game.cling && game.spanAt(game.distance) === 0;
+        const near = game.nextGap;
         return [
-          isQuiet && Math.abs(game.x) < 62 && seen.length >= 2,
-          isQuiet && Math.abs(game.x) < 62 && seen.length >= 1 && { x: x + 2, y: height - 40, arrows: [[x - 26, height - 34, -1, 0], [x + 30, height - 34, 1, 0]] },
-          isQuiet && game.multiplier === 3 && seen.length >= 2 && {},
-          isQuiet && warm && { arrows: [[middle + warm.x, game.screenY(warm.d) - 34, 0, -1]] },
-          game.targetAt !== null && game.phase === 'fly' && game.screenY(game.targetAt) < height - 44 && {},
+          isQuiet && near && near.d > game.distance + 60 && Math.abs(game.lean) < 0.3,
+          isQuiet && !game.gust && Math.abs(game.lean) > 0.3 && { x: x - Math.sign(game.lean) * 44, y: height - 30, isPressed: true, arrows: [[x - Math.sign(game.lean) * 18, y - 44, -Math.sign(game.lean), 0]] },
+          isQuiet && !game.gust && near && near.d < game.distance + 60 && near.d > game.distance + 30 && { crosses: [[middle + game.swing(near.d) + near.gap * 22, game.screenY(near.d + 14)]], arrows: [[x - near.gap * 4, y - 40, -near.gap, 0]] },
+          game.gust && game.gust.age > -0.5 && game.gust.age < -0.1 && !game.cling && {},
+          game.distance > game.startOf(1) - 62 && game.distance < game.startOf(1) - 40 && {},
         ];
       };
     },

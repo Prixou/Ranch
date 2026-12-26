@@ -27,7 +27,7 @@
     { "id": "pokemon_0206", "rarity": "rare" },
     { "id": "pokemon_0207", "rarity": "rare" }
   ],
-  "games": ["smash", "climb", "glide"],
+  "games": ["smash", "climb", "bridge"],
   "extras": [{ "game": "ball" }],
   "scenery": { "swap": { "decor_flower": "alp_flowers" } },
   "place": {

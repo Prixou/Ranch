@@ -156,7 +156,7 @@ Elle se voit partout : l'écriteau sous le nom du ranch montre le niveau et les 
 | 2 | 10 | **Forêt 2** (faite) | Balle au ranch, un petit coup de pouce aux trois jauges (faite) | Liane, Balle (faites) |
 | 3 | 40 | **Plage 1** (faite) | **Maison et PC** (3 000 pièces, faits), 16 places (1 500, faites) | Trésor (fait) |
 | 4 | 110 | **Fête foraine 1**, **plage 2** (faites) | Décorations et arbres ✔ | Six stands, Danse, Anneaux (faits) |
-| 5 | 250 | **Montagne 1**, forêt 3 (faites) | Œufs dans la maison, liens et cloche (faits) | Liane en difficile (faite), Casse-rochers, Escalade, Vol plané (faits) |
+| 5 | 250 | **Montagne 1**, forêt 3 (faites) | Œufs dans la maison, liens et cloche (faits) | Liane en difficile (faite), Casse-rochers, Escalade, Pont de corde (faits) |
 | 6 | 480 | **Grotte 1**, plage 3 (faite), **fête foraine 2** (faite) | 24 places (6 000) (faites), visites surprises (encens) | Trois stands de plus, Anneaux en difficile (faits), Approche |
 | 7 | 820 | **Neige 1**, montagne 2 | Nourritures spéciales | Coup de main, attraction de la montagne |
 | 8 | 1 270 | **Volcan 1**, grotte 2, **fête foraine 3** (faite) | **Concours de beauté** | Deux stands de plus (faits), Mémoire, Casse-briques |
@@ -201,7 +201,7 @@ Dans chaque fiche de lieu, `games` donne ses trois jeux et `extras` ses annexes 
 | --- | --- | --- | --- | --- |
 | Forêt | Poursuite (faite) | Cache-cache (fait) | Baie perchée (faite) | Balle, 1, 2, 3 soleil |
 | Plage | Surf (fait) | Trésor (fait) | Pêche (faite) | Balle, Danse (faites) |
-| Montagne | Casse-rochers (fait) | Escalade (faite) | Vol plané (fait) | 1, 2, 3 soleil, Mémoire |
+| Montagne | Casse-rochers (fait) | Escalade (faite) | Pont de corde (fait) | 1, 2, 3 soleil, Mémoire |
 | Grotte | Wagonnet | Lampe | Écho des cristaux | 1, 2, 3 soleil, Danse |
 | Neige | Glissade | Bataille de boules de neige | Patinage | Balle, Mémoire |
 | Volcan | Bras de fer | Le sol est en lave | Casse-briques | Danse, Mémoire |
@@ -224,7 +224,7 @@ Les deux lieux ouverts n'ont plus que la balle en commun. En attendant leur anne
 
 **Escalade** : 45 secondes sur la paroi, 72, 80 ou 86 mètres. On touche la prise suivante, à gauche ou à droite ; il faut lire deux ou trois rangées à l'avance, car certaines mènent à un cul-de-sac. La terre s'effrite, les champignons font sauter trois rangées, les cailloux préviennent avant de tomber. Une corniche d'herbe toutes les douze prises laisse souffler. Bronze à 40 %, argent à 72 %, or au sommet.
 
-**Vol plané** : 45 secondes sous une voile, de l'alpage à la cible. On glisse de côté vers les ballons ; plus on vole haut, plus ils rapportent (double, triple). Les souffles chauds font remonter, les aiguilles et les oiseaux font perdre de la hauteur, le vent pousse en difficile. On finit sur la cible : plus près du centre, plus de points. Or à 270, 285 et 305 points. Les trois jeux sont réglés avec un joueur simulé, 30 parties par niveau.
+**Pont de corde** : trois tronçons de pont au-dessus de la vallée, séparés par deux pitons où l'on souffle. Le Pokémon avance seul et penche de plus en plus s'il n'est pas au milieu : on pousse de l'autre côté. Il manque des planches d'un côté ou de l'autre, certaines cèdent à son approche, et le vent prévient avant de souffler. Un faux pas ne fait perdre qu'un peu de temps ; au septième, il fait demi-tour. Or à 1 faux pas (2 en difficile), argent à 3 (4), bronze à l'arrivée. Les trois jeux sont réglés avec un joueur simulé, 30 parties par niveau. (Il remplace le Vol plané, trop proche des Anneaux.)
 
 **La montagne** : son relief est fait de terrasses (`terraces` dans la fiche du lieu, `src/world/relief.ts`), reliées par des escaliers de pierre. Un Pokémon ne change de terrasse que par eux.
 

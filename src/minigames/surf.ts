@@ -70,6 +70,7 @@ interface Thing {
 /** Surf : le sauvage tient debout sur sa planche, on tient pour monter la vague, on lâche pour la descendre. */
 export class SurfRide implements Minigame {
   outcome: Outcome | null = null;
+  readonly showsCursor = true;
   private time = 0;
   private phase: Phase = 'ready';
   private phaseTime = 0;

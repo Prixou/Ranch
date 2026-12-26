@@ -1,8 +1,8 @@
 // La montagne : rochers taillés, chalet, cloche, cairn, manche à air et névés, puis ce qui sert à ses trois jeux.
 import { Raster, clamp, random, sheet, TAU, valueNoise } from './kit.mjs';
 import { LEAF, outline, pixels, ramp } from './art.mjs';
-import { blossoms, BLUE, CREAM, DARK, FLAME, flip, GOLD, grain, GREEN, IRON, OAK, post, RED, STONE, wood } from './gifts.mjs';
-import { ball, both, box, carve, cone, cut, egg, join, stick, torus, turn } from './solid.mjs';
+import { blossoms, CREAM, DARK, FLAME, flip, GOLD, grain, GREEN, IRON, OAK, post, RED, STONE, wood } from './gifts.mjs';
+import { ball, both, box, carve, cut, egg, join, stick, torus, turn } from './solid.mjs';
 
 const SLATES = ramp('#241c30 #40324a #5f4c62 #806a78 #a28b90 #c6b2ae #e8dace');
 const SNOW = ramp('#8fa9d4 #aec4e4 #c9daef #dfeaf6 #eef5fc #ffffff #ffffff');
@@ -164,39 +164,7 @@ const rolling = () => sheet(44, 42, ROLLING.length * SPIN, 1, (image, cell) => {
   image.blit(carve(44, 42, [{ form: (x, y, z) => own(...back(x, y, z)), colors, base: 2.1, paint: (x, y, z) => { const at = back(x, y, z); return mark(...at) ?? grain(...at, 3, seed) * 1.1; } }], { foot: 38 }));
 });
 
-/** La voile du Vol plané, vue de derrière et d'un peu haut : une aile gonflée en arc, ses caissons rayés et ses suspentes. */
-const wing = () => {
-  const arc = (x) => 40 - (x * x) / 62;
-  return carve(100, 62, [
-    { form: (x, y, z) => { const chord = 13 * Math.sqrt(Math.max(0.02, 1 - (x / 47) ** 2)); return Math.max(Math.hypot((y - arc(x)) / 4.6, (z + 2) / chord) * 4.6 - 4.6, Math.abs(x) - 46) * 0.62; }, colors: RED, base: 2.7, paint: (x, y, z) => { const k = Math.abs(((x + 400) % 9.2) - 4.6); const cell = Math.floor((x + 400) / 9.2) % 3; return { colors: [RED, CREAM, GOLD][cell], by: (k > 4 ? -1.1 : 0.2) + (z > 7 ? -0.6 : 0) }; } },
-    { form: join(...[-38, -24, -9, 9, 24, 38].map((x) => stick([x, arc(x) - 4, 0], [x * 0.1, 3, 0], 0.55))), colors: DARK, base: 3, seam: 9, soft: true },
-  ], { foot: 56 });
-};
-const balloons = () => sheet(26, 42, 4, 1, (image, kind) => {
-  const colors = [RED, BLUE, GOLD, ramp('#2f1a55 #54308a #7d4fc0 #a57de0 #c9acf4 #e6d6ff #faf5ff')][kind];
-  image.blit(carve(26, 42, [
-    { form: join(egg([0, 34, 0], [9.6, 11.4, 9.6]), cone([0, 21.4, 0], 2.6, 2.4, 1)), colors, base: 2.4, paint: (x, y, z) => (Math.hypot(x + 3.6, y - 38.4, z - 7) < 2.4 ? 2 : kind === 2 && Math.abs(Math.hypot(x, y - 34) - 4.4) < 1 && z > 0 ? { colors: CREAM, by: 1 } : 0) },
-    { form: stick([0, 21, 0], [1.6, 7, 0], 0.5), colors: CREAM, base: 2, seam: 9, soft: true },
-  ], { foot: 42 }));
-});
-/** La cible du Vol plané : une grande toile ronde tendue sur l'herbe. */
-const target = () => {
-  const image = new Raster(150, 82);
-  image.ellipse(75, 43, 73, 38, '#6e1d2c');
-  image.ellipse(75, 40, 73, 38, (x, y, u, v) => {
-    const r = Math.hypot(u, v);
-    const colors = r > 0.94 ? DARK : r > 0.66 ? RED : r > 0.33 ? CREAM : r > 0.1 ? RED : GOLD;
-    const fold = Math.abs(((Math.atan2(v, u) / TAU) * 16 + 16) % 1) < 0.06 && r > 0.1 ? -0.9 : 0;
-    return colors[clamp(Math.round(3.4 - (u + v) * 0.5 + fold + valueNoise(x / 8, y / 4, 3) * 0.5), 1, 5)];
-  });
-  for (let i = 0; i < 8; i++) {
-    const a = ((i + 0.5) / 8) * TAU;
-    pixels(image, Math.round(75 + Math.cos(a) * 70) - 2, Math.round(40 + Math.sin(a) * 36) - 3, ['.ab.', 'abbc', 'abbc', '.cc.'], { a: '#f5d694', b: '#a4653a', c: '#562d28' });
-  }
-  return image;
-};
-
-export const ALPS_PLAY = { smash_rocks: rolling, glider_wing: wing, glide_balloons: balloons, glide_target: target };
+export const ALPS_PLAY = { smash_rocks: rolling };
 export const ALPS_SEASONS = {
   alp_flowers_autumn: () => alpineFlowers(LEAF.autumn),
   alp_flowers_winter: () => alpineFlowers(LEAF.snow),
