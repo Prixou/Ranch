@@ -62,6 +62,9 @@ export interface BellCall extends Point {
   places: ReadonlyMap<Actor, Point>;
 }
 
+/** Bonheur que donne un aménagement du joueur. */
+const COMFORT = 2;
+
 /** L'enclos vivant : créatures présentes, objets au sol, décor et ambiance. */
 export class World {
   terrain!: Terrain;
@@ -105,12 +108,14 @@ export class World {
     private sprites: SpriteBank,
     private readonly events: EventBus<GameEvents>,
     private readonly diagnostics: Diagnostics,
+    /** Décorations en réserve ; celles du ranch servent aussi à la maison. */
+    stock?: Map<string, number>,
   ) {
     this.clock = new DayClock(content.ranch.dayNight);
     this.sky = new Sky(this, events, content.ranch);
     this.visitors = new Visitors(this, events, content, sprites);
     this.nursery = new Nursery(this, events, content, sprites);
-    this.garden = new Garden(this, events);
+    this.garden = new Garden(this, events, stock);
     this.gifts = new Gifts(this, events, content);
     this.build();
   }
@@ -149,6 +154,11 @@ export class World {
       else if (actor.mind.path.length > 0) switchState(actor, this, 'idle');
     }
     for (const thing of [...this.foods, ...this.toys]) if (!thing.soaring) Object.assign(thing, this.terrain.nearestWalkable(thing));
+  }
+
+  /** Hauteur du mur du fond ; 0 : on est dehors. */
+  get wall(): number {
+    return this.content.ranch.indoorWall;
   }
 
   get isNightTime(): boolean {
@@ -342,8 +352,14 @@ export class World {
     // La gamelle nourrit, rien de plus : ses repas ne remplissent aucune jauge.
     if (def.use?.action === 'eat' || !this.unlocked.has('decor')) return;
     const own = this.decor.find((other) => other.def.id === def.id && other.x === decor.x && other.y === decor.y)?.own;
-    this.nurture(actor, { happiness: own ? 4 : 2 });
-    if (!own) return;
+    if (!own || actor.visit) return;
+    const { record } = actor;
+    const { day } = this.clock;
+    // Un peu de bien-être, quelques fois par jour : l'essentiel se gagne en jouant.
+    const count = record.comforts?.day === day ? record.comforts.count : 0;
+    if (count >= this.content.ranch.limits.comfortsPerDay) return;
+    record.comforts = { day, count: count + 1 };
+    this.nurture(actor, { happiness: COMFORT });
     const isFavorite = def.use?.types.some((type) => actor.species.types.includes(type)) ?? false;
     this.befriend(actor, isFavorite ? 2 : 1);
     if (isFavorite) this.emote(actor, 'heart', 3);

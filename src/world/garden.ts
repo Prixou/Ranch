@@ -9,6 +9,8 @@ import type { World } from './world';
 const HINT_DELAY = 25;
 /** Deux décorations ne se posent pas exactement au même endroit. */
 const ELBOW_ROOM = 5;
+/** Corniche et plinthe, où rien ne s'accroche. */
+const WALL_TRIM = 6;
 /** Les baies d'un même arbre mûrissent l'une après l'autre. */
 const LAG_PER_SPOT = 0.08;
 
@@ -55,6 +57,11 @@ export class Garden {
     for (const [id, count] of Object.entries(saved?.souvenirs ?? {})) this.souvenirs.set(id, count);
     this.growth.clear();
     for (const [key, ripeness] of Object.entries(saved?.trees ?? {})) this.growth.set(key, [...ripeness]);
+  }
+
+  /** Installe ces décorations sans toucher à la réserve ; le monde doit ensuite être reconstruit. */
+  arrange(records: readonly DecorRecord[]): void {
+    this.records = records.map((record) => ({ ...record }));
   }
 
   snapshot(): GardenRecord {
@@ -145,12 +152,24 @@ export class Garden {
 
   /** Vrai si l'on peut poser cet objet ici : sur la terre ferme de l'enclos, sans empiéter sur un autre. */
   canPlace(def: DecorDef, at: Point): boolean {
-    const { terrain, decor } = this.world;
+    const { terrain, decor, wall } = this.world;
+    if (wall > 0 && !this.fitsRoom(def, at)) return false;
+    if (def.mount === 'wall') return true;
     const reach = (def.collider?.width ?? 0) / 2;
     if (![at.x - reach, at.x, at.x + reach].every((x) => terrain.isLand(x, at.y))) return false;
     if (decor.some((other) => Math.hypot(other.x - at.x, other.y - at.y) < ELBOW_ROOM)) return false;
     const [footprint] = colliders([{ def, ...at }]);
     return !colliders(decor).some((zone) => (footprint ? overlaps(zone, footprint) : overlaps(zone, { ...at, width: 0, height: 0 })));
+  }
+
+  /** Dans la maison : les tableaux tiennent sur le mur sans se chevaucher, le reste sur le plancher. */
+  private fitsRoom(def: DecorDef, at: Point): boolean {
+    const { terrain, decor, wall } = this.world;
+    const box = this.world.boundsOf(def, at);
+    const isWide = def.mount === 'wall' || def.isFlat;
+    if (isWide && (box.x < 0 || box.x + box.width > terrain.width)) return false;
+    if (def.mount === 'wall') return box.y >= WALL_TRIM && at.y <= wall - WALL_TRIM * 2 && !decor.some((other) => other.def.mount === 'wall' && overlaps({ shape: 'rect', ...this.world.boundsOf(other.def, other) }, box));
+    return at.y - (def.isFlat ? box.height : (def.collider?.height ?? 0)) >= wall;
   }
 
   place(record: DecorRecord): void {
@@ -227,7 +246,7 @@ export class Garden {
   private topmost(point: Point, accept: (instance: DecorInstance) => boolean): DecorInstance | null {
     let found: DecorInstance | null = null;
     for (const instance of this.world.decor) {
-      if (!accept(instance) || (found && instance.y <= found.y)) continue;
+      if (!accept(instance) || (found && !isAbove(instance, found))) continue;
       const { x, y, width, height } = this.world.boundsOf(instance.def, instance);
       if (point.x >= x && point.x <= x + width && point.y >= y && point.y <= y + height) found = instance;
     }
@@ -236,6 +255,9 @@ export class Garden {
 }
 
 const keyOf = (item: string, { x, y }: Point): string => `${item}@${Math.round(x)},${Math.round(y)}`;
+
+/** Un tapis passe toujours sous ce qu'on y pose. */
+const isAbove = (one: DecorInstance, other: DecorInstance): boolean => (one.def.isFlat === other.def.isFlat ? one.y > other.y : other.def.isFlat);
 
 const isRipe = ({ growth }: DecorInstance): boolean => growth?.some((value) => value >= 1) ?? false;
 

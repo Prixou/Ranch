@@ -8,7 +8,7 @@ import { EventBus } from './core/events';
 import type { GameEvents, ToastTone } from './core/gameEvents';
 import { chance, createUid, distance, pick } from './core/math';
 import { enumerate, plural } from './core/text';
-import { FEATURES, RARITIES, type AttractionDef, type BiomeDef, type CreatureLocation, type CreatureRecord, type DecorDef, type DecorRecord, type ExpansionDef, type Feature, type FoodDef, type GameContent, type Gauge, type Medal, type MinigameId, type Point, type Rarity, type SpeciesDef, type ToyDef, type WildRecord } from './core/types';
+import { FEATURES, RARITIES, type AttractionDef, type BiomeDef, type CreatureLocation, type CreatureRecord, type DecorDef, type DecorRecord, type ExpansionDef, type Feature, type FoodDef, type GameContent, type Gauge, type HomeDef, type HomeRecord, type Medal, type MinigameId, type Point, type Rarity, type SpeciesDef, type ToyDef, type WildRecord } from './core/types';
 import { FEATURE_INFO } from './centre/reputation';
 import { habitatOf } from './data/biomes';
 import { loadContent } from './data/content';
@@ -16,6 +16,7 @@ import { Diagnostics } from './data/diagnostics';
 import { ancestry, evolutionsOf } from './data/lineage';
 import { unknownSpecies } from './data/species';
 import { MINIGAME_INFO, type Outcome } from './minigames/minigame';
+import { House } from './house/house';
 import { Outing } from './outing/outing';
 import { Renderer, type ViewState } from './render/renderer';
 import { Album } from './save/album';
@@ -59,6 +60,10 @@ export class Game {
   readonly fair: Fair;
   /** Biome où se promène le joueur ; `null` au ranch. */
   outing: Outing | null = null;
+  /** Intérieur de la maison ; `null` tant qu'on n'y est pas entré. */
+  house: House | null = null;
+  /** Ce qu'il en reste quand on en sort : sa taille, ses murs, ses meubles. */
+  private home: HomeRecord | null = null;
   private leftRanchAt = 0;
   /** Niveau de chaque lieu, tel que le joueur le connaît. */
   private readonly knownLevels = new Map<string, number>();
@@ -113,6 +118,7 @@ export class Game {
     this.watchGifts();
     this.watchSky();
     events.on('fairChanged', () => this.fetchPlushes());
+    events.on('rosterChanged', () => this.house?.sync(this.roster.in('active')));
     // Un niveau gagné peut apporter une nouveauté ou agrandir un lieu : la barre d'outils se met à jour.
     events.on('centreChanged', () => {
       const gained = FEATURES.filter((feature) => this.has(feature) && !this.world.unlocked.has(feature));
@@ -150,6 +156,10 @@ export class Game {
       this.outing.update(dt);
       return;
     }
+    if (this.house) {
+      this.house.update(dt);
+      return;
+    }
     this.world.update(dt);
     this.renderer.camera.update(dt);
   }
@@ -160,18 +170,20 @@ export class Game {
   render(): void {
     if (this.isCovered) return;
     if (this.outing) this.outing.render();
+    else if (this.house) this.house.render(this.view);
     else this.renderer.draw(this.view);
   }
 
   /** Le monde affiché, et celui qui le dessine : le ranch, ou le biome en cours d'exploration. */
   get scene(): { world: World; renderer: Renderer } {
-    return this.outing ?? this;
+    return this.outing ?? this.house ?? this;
   }
 
   /** Taille du canvas, en pixels physiques. */
   resize(width: number, height: number): void {
     this.renderer.resize(width, height);
     this.outing?.renderer.resize(width, height);
+    this.house?.renderer.resize(width, height);
   }
 
   // ── Exploration ────────────────────────────────────────────────────────────
@@ -196,6 +208,7 @@ export class Game {
   }
 
   hasTool(tool: ToolId | 'photo'): boolean {
+    if (this.house) return tool === 'hand' || tool === 'decor';
     if (tool === 'bell') return this.has('company');
     return tool === 'food' || tool === 'toy' || tool === 'decor' ? this.has(tool) : true;
   }
@@ -259,7 +272,7 @@ export class Game {
 
   explore(biome: BiomeDef): void {
     const level = this.levelOf(biome);
-    if (this.outing || level === 0) return;
+    if (this.outing || this.house || level === 0) return;
     this.select(null);
     this.chooseTool('hand');
     this.leftRanchAt = performance.now();
@@ -587,12 +600,12 @@ export class Game {
 
   /** Le terrain que l'on décore. */
   get land(): World {
-    return this.world;
+    return this.house?.world ?? this.world;
   }
 
   /** Décorations que l'on peut poser ici : toutes celles déjà reçues, dans l'ordre d'items.json. */
   get decorations(): DecorDef[] {
-    return [...this.content.items.decorations.values()].filter(({ id, room }) => this.world.garden.souvenirs.has(id) && room !== 'house');
+    return [...this.content.items.decorations.values()].filter(({ id, room, mount }) => this.world.garden.souvenirs.has(id) && room !== (this.house ? 'ranch' : 'house') && mount !== 'wallpaper' && mount !== 'floor');
   }
 
   get decoration(): DecorDef | undefined {
@@ -615,11 +628,11 @@ export class Game {
     }
     const at = garden.align(def, target);
     if (!garden.canPlace(def, at)) {
-      this.toast('Il n’y a pas la place ici.');
+      this.toast(def.mount === 'wall' ? 'À accrocher sur le mur du fond, là où il est libre.' : 'Il n’y a pas la place ici.');
       return false;
     }
-    if (garden.count >= content.ranch.limits.decor) {
-      this.toast(`Le ranch compte déjà ${garden.count} décorations : rangez-en une d’abord.`, 'warning');
+    if (garden.count >= (this.house ? content.home.maxDecor : content.ranch.limits.decor)) {
+      this.toast(`${this.house ? 'La maison' : 'Le ranch'} compte déjà ${garden.count} décorations : rangez-en une d’abord.`, 'warning');
       return false;
     }
     if (garden.stockOf(def.id) === 0) {
@@ -674,11 +687,88 @@ export class Game {
       this.renderer.camera.glideTo(house);
     }
     world.playSound('evolve');
-    this.toast('Vous voilà chez vous, avec un PC ! Et l’auberge devient un centre d’adoption.', 'rare');
+    this.toast('Vous voilà chez vous, avec un PC ! Touchez la maison pour y entrer. Et l’auberge devient un centre d’adoption.', 'rare');
     this.events.emit('centreChanged', undefined);
     this.events.emit('rosterChanged', undefined);
     this.save();
     return true;
+  }
+
+  // ── Maison ─────────────────────────────────────────────────────────────────
+
+  /** Entre dans la maison ; quelques Pokémon du ranch y sont déjà. */
+  enterHouse(): void {
+    if (this.outing || this.house || !this.centre.hasHouse) return;
+    this.select(null);
+    this.leftRanchAt = performance.now();
+    this.openHouse();
+    if (this.tool !== 'decor') this.chooseTool('hand');
+    this.world.playSound('drop');
+    this.events.emit('sceneChanged', undefined);
+  }
+
+  private openHouse(): void {
+    this.house = new House(this.homeRecord, this.content, this.sprites, this.events, this.diagnostics, this.renderer.canvas, this.world.clock, this.world.garden.souvenirs, this.roster.in('active'), { ambience: this.settings.dayNight, unlocked: this.world.unlocked });
+  }
+
+  leaveHouse(): void {
+    if (!this.house) return;
+    this.house.record();
+    this.house = null;
+    this.view.preview = null;
+    this.world.garden.catchUp((performance.now() - this.leftRanchAt) / 1000);
+    this.world.playSound('drop');
+    this.events.emit('sceneChanged', undefined);
+    this.save();
+  }
+
+  /** La maison du joueur, meublée du nécessaire la première fois. */
+  get homeRecord(): HomeRecord {
+    return (this.home ??= { level: 1, wall: null, floor: null, decor: this.content.home.start.map((piece) => ({ ...piece })) });
+  }
+
+  /** Prochain agrandissement de la maison ; `undefined` quand elle a sa taille finale. */
+  get nextHomeLevel(): HomeDef['levels'][number] | undefined {
+    return this.content.home.levels[this.homeRecord.level];
+  }
+
+  growHouse(): boolean {
+    const { nextHomeLevel: next, house } = this;
+    if (!next || !house || !this.centre.spend(this.priceOf(next))) return false;
+    house.record();
+    this.homeRecord.level++;
+    this.openHouse();
+    this.land.playSound('evolve');
+    this.toast(`La maison s’agrandit : ${next.name} !`, 'rare');
+    this.events.emit('sceneChanged', undefined);
+    this.save();
+    return true;
+  }
+
+  /** Papiers peints ou sols que l'on possède, ceux d'origine compris. */
+  finishes(mount: 'wallpaper' | 'floor'): DecorDef[] {
+    const { wallpaper, floor } = this.content.home;
+    return [...this.content.items.decorations.values()].filter((def) => def.mount === mount && (def.id === wallpaper || def.id === floor || this.fair.has(def.id)));
+  }
+
+  setFinish(def: DecorDef): void {
+    this.house?.paper(def);
+    this.land.playSound('drop', 1.2);
+    this.save();
+  }
+
+  /** Ce qui répond quand on le touche : la maison vue du ranch ; à l'intérieur, la porte et le PC. */
+  fixtureAt(point: Point): 'house' | 'door' | 'pc' | null {
+    if (this.house) return this.house.fixtureAt(point);
+    return this.world.decor.some(({ def, x, y }) => def.id === 'house' && this.world.isDrawnAt(def, { x, y }, point)) ? 'house' : null;
+  }
+
+  useFixture(point: Point): boolean {
+    const fixture = this.fixtureAt(point);
+    if (fixture === 'house') this.enterHouse();
+    else if (fixture === 'door') this.leaveHouse();
+    else if (fixture === 'pc') this.events.emit('pcOpened', undefined);
+    return fixture !== null;
   }
 
   private spend(price: number, what: string): boolean {
@@ -739,6 +829,7 @@ export class Game {
     this.original = content;
     this.sprites = sprites;
     this.goHome();
+    this.leaveHouse();
     this.layOutRanch();
     void this.audio.load(content.ranch.sounds, this.loader);
     this.events.emit('contentReloaded', undefined);
@@ -778,6 +869,7 @@ export class Game {
       }
     }
     if (this.outing) this.centre.biomes[this.outing.biome.id] = this.outing.snapshot();
+    this.house?.record();
     const { hour, day } = this.world.clock;
     return createSaveFile({
       clock: { hour, day },
@@ -789,7 +881,7 @@ export class Game {
       eggs: this.world.nursery.snapshot(),
       garden: this.world.garden.snapshot(),
       gifts: this.world.gifts.snapshot(),
-      centre: { ...this.centre.snapshot(), fair: this.fair.snapshot(), home: null },
+      centre: { ...this.centre.snapshot(), fair: this.fair.snapshot(), home: this.home },
       sky: this.scene.world.sky.snapshot(),
     });
   }
@@ -834,6 +926,11 @@ export class Game {
       this.outing = null;
       this.events.emit('sceneChanged', undefined);
     }
+    if (this.house) {
+      this.house = null;
+      this.events.emit('sceneChanged', undefined);
+    }
+    this.home = save?.centre?.home ?? null;
     this.world.clear();
     this.select(null);
     this.world.sky.restore(save?.sky ?? null, save?.clock.day ?? 1);
@@ -950,10 +1047,11 @@ export class Game {
 
   /** Met le ranch, et le biome où l'on se promène, aux couleurs de la saison, si elle a changé. */
   private dressForSeason(): void {
-    const season = this.scene.world.sky.season?.id ?? null;
+    const { world, renderer } = this.outing ?? this;
+    const season = world.sky.season?.id ?? null;
     if (this.sprites.season === season) return;
     this.centre.season = this.sprites.season = season;
-    this.scene.renderer.changeSeason();
+    renderer.changeSeason();
     if (this.outing) this.renderer.refresh(this.sprites);
   }
 
@@ -1056,6 +1154,7 @@ export class Game {
       this.outing.world.ambience = this.settings.dayNight;
       this.outing.world.sky.enabled = this.settings.weather;
     }
+    if (this.house) this.house.world.ambience = this.settings.dayNight;
     this.dressForSeason();
     this.world.gifts.prefersSouvenirs = this.settings.sandbox;
     this.audio.muted = this.settings.muted;

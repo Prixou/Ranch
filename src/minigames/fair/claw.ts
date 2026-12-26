@@ -34,6 +34,9 @@ interface Plush {
 type Phase = 'aim' | keyof typeof TIMES;
 
 /** La machine de Krabboss : on vise, on attend que ça ne balance plus, on lâche. */
+/** Peluches demandées en une partie, pour le grand succès. */
+const MASTER = 5;
+
 export class PlushClaw extends Stand {
   private pile: Plush[] = [];
   private x: number;
@@ -249,8 +252,8 @@ export class PlushClaw extends Stand {
     this.play(isAsked ? 'evolve' : 'pickup', isAsked ? 1.7 : 1.4, 0.6);
     this.won.push(plush.species);
     if (isAsked && ++this.asked >= 2) this.achieve('asked');
+    if (this.asked >= MASTER) this.achieve('master');
     if (plush.kind === 'gold') this.achieve('golden');
-    if (this.won.length >= 9) this.achieve('master');
     if (isAsked) this.ask();
   }
 

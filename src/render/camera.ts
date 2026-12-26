@@ -18,6 +18,8 @@ export class Camera {
   /** Taille du canvas, en pixels physiques. */
   width = 1;
   height = 1;
+  /** Débord permis tout autour, en pixels du monde : une pièce pleine jusqu'aux bords doit pouvoir sortir de sous l'interface. */
+  overscroll = 0;
   private worldWidth = 1;
   private worldHeight = 1;
   private destination: Point | null = null;
@@ -133,8 +135,8 @@ export class Camera {
 
   private withinWorld({ x, y }: Point): Point {
     return {
-      x: constrainAxis(x, this.width / this.zoom / 2, this.worldWidth, this.hidden.left / this.zoom, 0),
-      y: constrainAxis(y, this.height / this.zoom / 2, this.worldHeight, 0, this.hidden.below / this.zoom),
+      x: constrainAxis(x, this.width / this.zoom / 2, this.worldWidth, this.overscroll + this.hidden.left / this.zoom, this.overscroll),
+      y: constrainAxis(y, this.height / this.zoom / 2, this.worldHeight, this.overscroll, this.overscroll + this.hidden.below / this.zoom),
     };
   }
 }

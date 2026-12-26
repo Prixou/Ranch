@@ -510,12 +510,36 @@ export const bill = () => {
 /** Sous la neige. */
 export const FURNISH_SNOW = { yard_statue_winter: () => snowOn(statue()), yard_flags_winter: () => snowOn(flags(), 1), yard_trampoline_winter: () => snowOn(trampoline(), 1) };
 
+/** Le PC : un écran sur son meuble, une Poké Ball au repos. */
+const PC = [52, 74];
+const pc = () =>
+  sheet(...PC, 4, 1, (image, frame) => {
+    block(image, 5, 72, 42, 12, 20, (x) => tone(IRON, 4.6 - (x > 38 ? 1 : 0)), (x, y) => (y > 5 && y < 16 && x > 5 && x < 36 ? (y === 6 || x === 6 ? IRON[1] : tone(coral, 3 - x / 40)) : tone(IRON, 3.6 - x / 30 - (y > 17 ? 1 : 0))));
+    image.rect(24, 62, 4, 2, gold[4]);
+    // Clavier, puis l'écran allumé.
+    layer(image, (one) => cover(one, 11, 43, 41, 50, (x, y) => ((x + y) % 3 === 0 ? IRON[2] : IRON[5])));
+    layer(image, (one) => cover(one, 6, 4, 46, 40, (x, y) => (y < 7 ? tone(coral, 4) : tone(coral, 3.4 - (x - 6) / 24))));
+    cover(image, 10, 9, 42, 34, (x, y) => (x === 10 || y === 9 ? INK : (y + frame * 2) % 8 === 0 ? '#5fb8d8' : mix('#2d6f9e', '#57b3d6', (x + y - 19) / 57)));
+    image.ellipse(26, 21, 8, 8, (x, y, u, v) => (Math.hypot(u, v) > 0.86 ? '#eafaff' : Math.hypot(u, v) < 0.3 ? (frame % 4 === 3 ? '#ffe873' : '#eafaff') : Math.abs(v) < 0.14 ? '#eafaff' : v < 0 ? '#ff9a9a' : '#bfe9f6'));
+    image.rect(39, 36, 3, 2, frame % 2 ? '#8dffa5' : '#3f8f58').rect(12, 36, 8, 1, coral[1]);
+    return image;
+  });
+/** La sortie : un paillasson, au bas de la pièce. */
+const door = () => {
+  const image = new Raster(56, 26);
+  layer(image, (one) => cover(one, 2, 2, 54, 26, (x, y) => (x < 5 || x > 50 || y < 5 ? tone(green, 2 + ((x + y) % 2) * 0.6) : tone(green, 3 + ((x * 3 + y) % 4 === 0 ? 0.8 : 0)))), green[0]);
+  pixels(image, 20, 9, ['.......aa.......', '.......aa.......', '.......aa.......', '.......aa.......', '....a..aa..a....', '....aaaaaaaa....', '.....aaaaaa.....', '......aaaa......', '.......aa.......'], { a: CREAM[4] });
+  return image;
+};
+
 /** Identifiant → dessin, dans environment/. */
 export const FURNISH = {
   yard_statue: statue,
   yard_flags: flags,
   yard_trampoline: trampoline,
   yard_fountain: fountain,
+  home_pc: pc,
+  home_door: door,
   home_rug: rug,
   home_mat: mat,
   home_plant: plant,
@@ -551,6 +575,7 @@ export const FURNISH_SHADOWS = {
   }, 46, 5),
   yard_trampoline: () => new Shade().drum(0, 16, 36, 12, 18).box([-27, -23], [4, 8], [0, 14]).box([23, 27], [4, 8], [0, 14]).soften(1).touch((t) => t.box([-27, -23], [4, 8], [0, 1]).box([23, 27], [4, 8], [0, 1]).box([-12, -8], [1, 4], [0, 1]).box([8, 12], [1, 4], [0, 1])).image(),
   yard_fountain: () => new Shade().drum(0, 22, 49, 0, 15, 49, 0.4).drum(0, 22, 24, 44, 50, 24, 0.4).drum(0, 22, 6, 0, 80).soften(1).touch((t) => t.drum(0, 22, 49, 0, 1, 49, 0.4)).image(),
+  home_pc: cast((s) => s.box([-21, 21], [2, 16], [0, 22]).box([-19, 19], [8, 18], [22, 62]), 20, 14),
   home_plant: cast((s) => s.drum(0, 5, 8, 0, 18).ball(0, 6, 32, 15, 15), 7, 8),
   home_stool: cast((s) => s.drum(0, 8, 15, 10, 18), 12, 12),
   home_table: cast((s) => s.box([-35, 35], [2, 22], [14, 20]).box([-28, -23], [2, 6], [0, 16]).box([24, 29], [2, 6], [0, 16]), 30, 18),

@@ -395,7 +395,9 @@ export interface RanchConfig {
   spawn: Point;
   /** Point centré par la caméra à l'ouverture du jeu ; les premiers pensionnaires s'installent autour. */
   view: Point;
-  limits: { activeCreatures: number; treatsPerDay: number; playsPerDay: number; foods: number; toys: number; decor: number; photos: number };
+  /** Hauteur du mur du fond, en pixels ; 0 : on est dehors. */
+  indoorWall: number;
+  limits: { activeCreatures: number; treatsPerDay: number; playsPerDay: number; comfortsPerDay: number; foods: number; toys: number; decor: number; photos: number };
   expansions: ExpansionDef[];
   /** Maison à acheter, niveau de réputation qu'elle demande, et bâtiments du ranch avant (l'auberge) puis après. */
   house: { cost: number; reputation: number; before: DecorPlacement[]; after: DecorPlacement[] };
@@ -555,6 +557,7 @@ export interface GameContent {
   items: ItemCatalog;
   ranch: RanchConfig;
   biomes: BiomeDef[];
+  home: HomeDef;
 }
 
 // ── Caractère, jeux et adoptions ─────────────────────────────────────────────
@@ -663,6 +666,23 @@ export interface FairRecord {
 }
 
 /** La maison, à l'intérieur. */
+/** L'intérieur de la maison ; positions en pixels depuis le coin en haut à gauche. */
+export interface HomeDef {
+  tileSize: number;
+  /** Hauteur du mur du fond. */
+  wall: number;
+  /** Papier peint et sol d'origine. */
+  wallpaper: string;
+  floor: string;
+  maxDecor: number;
+  pc: DecorPlacement | null;
+  door: string;
+  /** La pièce à chaque niveau ; le premier est compris dans l'achat de la maison. */
+  levels: { name: string; cols: number; rows: number; cost: number; residents: number }[];
+  /** Ce qui s'y trouve en emménageant. */
+  start: DecorPlacement[];
+}
+
 export interface HomeRecord {
   level: number;
   /** Papier peint et sol en place ; `null` : ceux d'origine. */
@@ -717,6 +737,8 @@ export interface CreatureRecord {
   treats: { day: number; count: number };
   /** Parties de balle qui ont compté, et le jour du ranch où elles ont eu lieu. */
   plays?: { day: number; count: number };
+  /** Fois où un aménagement du joueur l'a rendue plus heureuse aujourd'hui. */
+  comforts?: { day: number; count: number };
   /** De 0 (épuisée) à 1 (en pleine forme). */
   energy: number;
   /** De 0 à 100 : soins, repas et jeux. */

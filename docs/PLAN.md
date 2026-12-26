@@ -12,7 +12,7 @@ Le joueur est un humain que l'on ne voit jamais : tout se joue à la main, à la
 | --- | --- | --- |
 | 1 | Forêt, trois mini-jeux, adoptions, jauges, dons, réputation, lettres, PC, ranch de 8 à 32 places | **faite** |
 | 2 | Niveaux 2 et 3 : forêt 2, plage, balle, trésor, liane | **faite** (les 16 places restent de côté) |
-| 3 | Niveau 4 : fête foraine (faite), plage 2, danse | en cours |
+| 3 | Niveau 4 : fête foraine, sa monnaie et sa boutique, décoration du ranch, intérieur de la maison (faits), plage 2, danse | en cours |
 | 4 | Niveaux 5 et 6 : montagne, grotte, forêt 3, plage 3 | à venir |
 | 5 | Niveaux 7 et 8 : neige, volcan, concours de beauté | à venir |
 | 6 | Niveaux 9 et 10 : Pokéathlon, derniers lieux, quêtes légendaires | à venir |
@@ -246,15 +246,36 @@ Médailles : 1, 3 et 5 trésors. Réglé avec un joueur simulé : au hasard rien
 
 **Envies** : au ranch, un pensionnaire à la fois porte un point d'exclamation, « X veut faire de la liane ! ». Seules les attractions débloquées comptent, et toute nouvelle attraction s'y ajoute d'elle-même. Une envie toutes les 1 à 2 minutes et demie, qui passe au bout de 5 ; y répondre double le bonheur gagné. Réglages : `src/world/wishes.ts`.
 
-**Stands de la fête foraine** (faits, `src/minigames/fair/`). Entrée libre, aucun lot pour l'instant : une partie rend l'ami qui joue plus heureux, comme la liane, et garde le record.
+**Stands de la fête foraine** (faits, `src/minigames/fair/`). Neuf jeux sont gratuits et rapportent des festidollars ; les deux machines se paient et donnent des objets. Une partie rend aussi l'ami qui joue plus heureux, et garde le record.
 
 | Fête | Stands |
 | --- | --- |
 | 1 | Quel est ce Pokémon ?, Tape-Taupiqueur, chamboule-tout, tir aux ballons, les trois gobelets, basket |
 | 2 | Autos tamponneuses, cloche de force, flipper |
-| 3 | Machine à pinces, machine à pièces (elles se paieront : voir « Monnaie de la fête ») |
+| 3 | Machine à pinces, machine à pièces (payantes : voir « Monnaie de la fête ») |
 
-Le stand de chaque jeu dépend d'une ligne de `biome_fair.json` (`attractions`, `level`). **Médailles volontairement généreuses** : un premier essai doit pouvoir donner le bronze, une bonne partie l'argent, et l'or rester accessible sans être parfait. Le tir aux ballons se joue aux fléchettes. Le Tape-Taupiqueur est un vrai stand de bois à neuf trous, avec son auvent. Au chamboule-tout, les piles sont tirées au sort (27 formes, trois difficultés), avec boîtes dorées et Voltorbe placés au hasard ; une forme ne revient qu'une fois toutes celles de sa difficulté vues. Flipper : un couloir de perte de chaque côté, un trou central élargi, et une secousse si la bille dort sur un batteur ; une tanière d'où sort un Pokémon surprise (15 points, 30 s'il est doré), une rampe qui augmente le multiplicateur (jusqu'à ×5) et l'ami qui garde un couloir et sauve la bille une fois ; idées gardées pour plus tard : multibille, évolution, Pokémon géant. Autos tamponneuses : classement des six pilotes, les trois premiers ont une médaille ; percuter dans le dos vaut +3 et coûte −3 à l'autre, sur le côté +1 et −1, de face rien ; le turbo ne donne que de la vitesse et chacun peut le ramasser ; plus d'auto dorée, une couronne suit celui qui mène. Machine à pièces : laquée vert et or, vue en perspective, avec un bec qui balaie toute la largeur ; on choisit le moment, plus l'endroit. Petites pièces (50 par partie, doigt maintenu pour verser) ; objets à gagner sur le plateau : plus tard. Basket : le panneau glisse sans jamais sauter ; après 7 paniers il fait des feintes (arrêt, demi-tour, crochet), annoncées plus longtemps que le vol du ballon, et marquer pendant l'une d'elles vaut 2 points de plus. Lots, tickets et Charme Chroma : à décider plus tard. **À revoir : la machine à pinces**, pas assez amusante. Non retenus : feu d'artifice, marchand de glaces, grand gâteau, piste de danse, funambule, attrape-pompon.
+Le stand de chaque jeu dépend d'une ligne de `biome_fair.json` (`attractions`, `level`). **Médailles volontairement généreuses** : un premier essai doit pouvoir donner le bronze, une bonne partie l'argent, et l'or rester accessible sans être parfait. Le tir aux ballons se joue aux fléchettes. Le Tape-Taupiqueur est un vrai stand de bois à neuf trous, avec son auvent. Au chamboule-tout, les piles sont tirées au sort (27 formes, trois difficultés), avec boîtes dorées et Voltorbe placés au hasard ; une forme ne revient qu'une fois toutes celles de sa difficulté vues. Flipper : un couloir de perte de chaque côté, un trou central élargi, et une secousse si la bille dort sur un batteur ; une tanière d'où sort un Pokémon surprise (15 points, 30 s'il est doré), une rampe qui augmente le multiplicateur (jusqu'à ×5) et l'ami qui garde un couloir et sauve la bille une fois ; idées gardées pour plus tard : multibille, évolution, Pokémon géant. Autos tamponneuses : classement des six pilotes, les trois premiers ont une médaille ; percuter dans le dos vaut +3 et coûte −3 à l'autre, sur le côté +1 et −1, de face rien ; le turbo ne donne que de la vitesse et chacun peut le ramasser ; plus d'auto dorée, une couronne suit celui qui mène. Machine à pièces : laquée vert et or, vue en perspective, avec un bec qui balaie toute la largeur ; on choisit le moment, plus l'endroit. Petites pièces (50 par partie, doigt maintenu pour verser) ; une capsule sur le plateau contient une décoration introuvable ailleurs. Basket : le panneau glisse sans jamais sauter ; après 7 paniers il fait des feintes (arrêt, demi-tour, crochet), annoncées plus longtemps que le vol du ballon, et marquer pendant l'une d'elles vaut 2 points de plus. Charme Chroma de la fête : à décider plus tard. **À revoir : la machine à pinces**, pas assez amusante. Non retenus : feu d'artifice, marchand de glaces, grand gâteau, piste de danse, funambule, attrape-pompon.
+
+#### Monnaie de la fête, boutique et décoration (faits)
+
+**Festidollars** : la monnaie de la fête, à part des pièces du ranch, jamais d'argent réel. Tout se règle dans `fair.json` ; les prix sont provisoires, l'équilibrage viendra plus tard.
+
+- **Médailles** des neuf jeux gratuits : bronze 2, argent 5, or 10, et 1 pour avoir joué.
+- **Exploits** : trois par jeu, un petit bonus à chaque partie où on les réussit (faire sonner la cloche, 5 paniers de suite…).
+- **Grands succès** : dix-sept, uniques et vraiment difficiles ; la récompense se prend soi-même, hors du jeu, dans « Succès ».
+- **Machine à pinces** : un ticket (10). On garde une peluche parmi celles attrapées ; huit à collectionner.
+- **Machine à pièces** : un seau de 50 pièces (15). Les capsules donnent cinq décorations exclusives ; un objet déjà possédé rapporte 5 festidollars.
+- **Boutique**, tenue par Kecleon : prix fixes, rien au hasard. Un ticket et un seau sont offerts pour découvrir les machines.
+
+**Décorer le ranch** : outil « Décorer », pour poser, déplacer et ranger. Certaines décorations servent aux Pokémon (trampoline, banc, lit…) : +2 de bonheur, quatre fois par Pokémon et par jour au plus (`comfortsPerDay` dans `ranch_config.json`). L'essentiel vient toujours des mini-jeux.
+
+**Intérieur de la maison** (`home.json`, `src/house/`) : on touche la maison, ou « Maison » dans le menu. Meubles au sol, cadres et guirlandes au mur, papiers peints et sols. Quelques Pokémon du ranch y viennent, le PC ouvre la réserve. Deux agrandissements, en pièces du ranch :
+
+| Pièce | Taille | Prix | Pokémon |
+| --- | --- | --- | --- |
+| La petite maison | 10 × 11 | avec la maison | 3 |
+| Le grand salon | 13 × 13 | 4 000 | 5 |
+| La grande maison | 17 × 15 | 9 000 | 8 |
 
 **Pokéathlon** : haies et course de relais (Absol's Hurdle Bounce, Bulbasaur's Daring Dash).
 
@@ -263,7 +284,7 @@ Ces attractions servent d'inspiration pour le principe ; les règles, les images
 ## Plus tard
 
 - **Graphismes** : portraits, biomes et animations de mini-jeux seront embellis au fil des versions. Tout est en fichiers PNG, remplaçables sans toucher au code ; la taille d'un biome se règle dans son fichier.
-- **Maison** (achat et PC : **faits**) : la collection personnelle du joueur, avec les 1025 espèces pour but. 6 pensionnaires, puis 9 et 12. Les œufs y sont réservés. **Le PC se débloque avec elle** : avant, un ranch plein (8 places) n'accueille plus personne, il faut d'abord confier un Pokémon. Ceux qui étaient déjà au PC restent visibles et peuvent en sortir.
-- **Fête foraine** (lots remis à plus tard) : des tickets, des objets à prix fixe, jamais de tirage au sort ni d'argent réel. Un encens y fait venir des visiteurs au ranch.
+- **Maison** (achat, PC, intérieur, meubles et agrandissements : **faits**) : la collection personnelle du joueur, avec les 1025 espèces pour but. 6 pensionnaires, puis 9 et 12. Les œufs y sont réservés. **Le PC se débloque avec elle** : avant, un ranch plein (8 places) n'accueille plus personne, il faut d'abord confier un Pokémon. Ceux qui étaient déjà au PC restent visibles et peuvent en sortir.
+- **Fête foraine** : un encens y fait venir des visiteurs au ranch.
 - **Pokéathlon** : équipes de trois, trois épreuves, sur la Vitesse, la Puissance, la Technique, l'Endurance et le Saut. Ces qualités sont déjà enregistrées pour chaque Pokémon.
 - **Concours de beauté** : Sang-froid, Beauté, Grâce, Intelligence, Robustesse ; trois manches, quatre rangs, des rubans.

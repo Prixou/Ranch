@@ -16,6 +16,8 @@ export interface GameEvents {
   centreChanged: undefined;
   /** Festidollars, tickets, succès ou objets de la fête. */
   fairChanged: undefined;
+  /** Le PC de la maison vient d'être touché. */
+  pcOpened: undefined;
   /** Des images que l'on attendait viennent d'arriver. */
   spritesReady: undefined;
   /** Une adoption vient de faire parler du centre. */

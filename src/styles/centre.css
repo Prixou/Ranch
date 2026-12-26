@@ -337,13 +337,16 @@
 /* ── Promenade ─────────────────────────────────────────────────────────────── */
 
 /* Loin du ranch, ses commandes n'ont rien à faire à l'écran. */
-.ui.is-outing {
+.ui.is-outing,
+.ui.is-home {
   --taken-left: 0px;
   --taken-right: 0px;
 }
 
 .is-outing > .column,
-.is-outing .toolbar {
+.is-outing .toolbar,
+.is-home > .column--left,
+.is-home .menu {
   display: none;
 }
 
@@ -1150,4 +1153,14 @@
 .outing__money {
   font-size: 15px;
   font-weight: 800;
+}
+
+.ware[aria-pressed='true'] {
+  border-color: var(--berry);
+  background: var(--paper-shade);
+}
+
+.finishes {
+  display: grid;
+  gap: 6px;
 }

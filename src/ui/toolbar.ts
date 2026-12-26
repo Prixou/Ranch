@@ -43,7 +43,7 @@ export class Toolbar {
     private readonly input: InputController,
     private readonly photo: PhotoBooth,
   ) {
-    for (const event of ['toolChanged', 'settingsChanged', 'contentReloaded', 'densityChanged', 'spritesReady'] as const) game.events.on(event, () => this.render());
+    for (const event of ['toolChanged', 'settingsChanged', 'contentReloaded', 'densityChanged', 'spritesReady', 'sceneChanged'] as const) game.events.on(event, () => this.render());
     game.events.on('centreChanged', () => { if (game.tool === 'decor') this.renderOptions(); });
     game.events.on('berriesChanged', () => {
       if (game.tool === 'decor') this.renderOptions();
@@ -130,7 +130,7 @@ export class Toolbar {
       if (game.isTidying) this.renderOptions();
       else game.changeSettings({ decorId });
     });
-    const expand = expansionButton(game);
+    const expand = game.house ? null : expansionButton(game);
     if (expand) options.prepend(expand);
     if (available.length === 0) options.append(h('span', { class: 'basket' }, 'Vos décorations sont à la boutique de la fête foraine'));
     options.hidden = false;

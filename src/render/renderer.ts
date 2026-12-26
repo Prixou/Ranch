@@ -2,7 +2,7 @@ import type { SpriteBank } from '../assets/bank';
 import { createCanvas } from '../assets/pixels';
 import type { SpriteSheet } from '../assets/sheet';
 import { clamp, lerp } from '../core/math';
-import type { EmoteKind, ItemDef, Point, Rect } from '../core/types';
+import type { DecorDef, EmoteKind, ItemDef, Point, Rect } from '../core/types';
 import { FOOD_BITES, type DecorInstance } from '../world/things';
 import type { World } from '../world/world';
 import { drawActor, drawMissingLabel, placeActor } from './actorSprite';
@@ -13,6 +13,7 @@ import { FallsLayer } from './falls';
 import { DebugOverlay, type InspectorView } from './debugOverlay';
 import { GroundLayer } from './ground';
 import { lookOf } from './land';
+import type { RoomLayer } from './room';
 import { ShadeLayer } from './shade';
 import { ShadowPainter } from './shadows';
 import { drawParticles, drawSplashes } from './weather';
@@ -71,12 +72,15 @@ const UNDERFOOT = 12;
 const shadowRadiusOf = ({ species }: World['actors'][number], { sheet }: ReturnType<typeof placeActor>): number => (sheet.isPmd ? Math.max(8, Math.round(sheet.visibleArea.width * species.size * 0.44)) : species.shadowRadius * species.size);
 
 /** Dessine le ranch dans son canvas. Aucune forme de décor ici : seulement des PNG, des ombres et des repères. */
+/** Étalé au sol ou accroché au mur : rien ne passe jamais derrière. */
+const isBackground = ({ isFlat, mount }: DecorDef): boolean => isFlat || mount === 'wall';
+
 export class Renderer {
   readonly camera = new Camera();
   private readonly context: CanvasRenderingContext2D;
   private readonly shadows = new ShadowPainter();
   private readonly overlay = new DebugOverlay();
-  private ground!: GroundLayer;
+  private ground!: GroundLayer | RoomLayer;
   private shade!: ShadeLayer;
   private falls!: FallsLayer;
   /** Dernière image de la saison passée, qui s'efface peu à peu. */
@@ -87,6 +91,8 @@ export class Renderer {
     readonly canvas: HTMLCanvasElement,
     private readonly world: World,
     private bank: SpriteBank,
+    /** Dans une maison, ce qui remplace l'herbe et les chemins. */
+    private readonly paintRoom: ((bank: SpriteBank) => RoomLayer) | null = null,
   ) {
     const context = canvas.getContext('2d', { alpha: false });
     if (!context) throw new Error('Canvas 2D indisponible dans ce navigateur');
@@ -114,7 +120,7 @@ export class Renderer {
   private paintGround(): void {
     const { bank, world } = this;
     const look = lookOf(world.terrain.land, bank.season);
-    this.ground = new GroundLayer(world.terrain, bank, look);
+    this.ground = this.paintRoom?.(bank) ?? new GroundLayer(world.terrain, bank, look);
     this.shade = new ShadeLayer(world.terrain, bank, look.shade);
     this.falls = new FallsLayer(world.terrain);
   }
@@ -166,7 +172,7 @@ export class Renderer {
   private drawFlatDecor(): void {
     for (const decor of this.world.decor) {
       const { def, x, y } = decor;
-      if (!def.isFlat) continue;
+      if (!isBackground(def)) continue;
       const sheet = this.bank.item(def);
       const box = this.itemBox(sheet, def, x, y);
       if (this.isOnScreen(box)) this.drawFrame(sheet, box, this.frameOf(sheet, decor));
@@ -198,7 +204,7 @@ export class Renderer {
 
     for (const decor of world.decor) {
       const { def, x, y } = decor;
-      if (def.isFlat) continue;
+      if (isBackground(def)) continue;
       const sheet = bank.item(def);
       const box = this.itemBox(sheet, def, x, y);
       if (!this.isOnScreen(box)) continue;
@@ -325,7 +331,9 @@ export class Renderer {
   private light(): [number, number, number] {
     const { sky, clock, ambience } = this.world;
     const light = ambience ? clock.tint(sky.season?.tints) : [255, 255, 255];
-    return sky.tint.map((channel, i) => Math.round((channel * light[i]!) / 255)) as [number, number, number];
+    // Dans la maison, la nuit reste douce.
+    const dim = this.world.wall > 0 ? 0.45 : 1;
+    return sky.tint.map((channel, i) => Math.round((channel * lerp(255, light[i]!, dim)) / 255)) as [number, number, number];
   }
 
   private drawAmbience(): void {

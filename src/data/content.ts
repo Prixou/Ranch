@@ -3,6 +3,7 @@ import type { GameContent } from '../core/types';
 import { BIOME_FILES, readBiome } from './biomes';
 import type { Diagnostics } from './diagnostics';
 import { checkFair, FAIR_FILE, readFair } from './fair';
+import { checkHome, HOME_FILE, readHomeDef } from './home';
 import { ITEMS_FILE, readItemCatalog } from './items';
 import { RANCH_FILE, readRanchConfig } from './ranch';
 import { CREATURES_FILE, readSpeciesRegistry, requireSpeciesList } from './species';
@@ -32,18 +33,20 @@ export async function loadContent(loader: AssetLoader, diagnostics: Diagnostics)
     }
   };
 
-  const [creatures, items, ranch, fair, ...biomes] = await Promise.all([read(CREATURES_FILE, requireSpeciesList), read(ITEMS_FILE), read(RANCH_FILE), read(FAIR_FILE), ...BIOME_FILES.map((file) => read(file))]);
+  const [creatures, items, ranch, fair, home, ...biomes] = await Promise.all([read(CREATURES_FILE, requireSpeciesList), read(ITEMS_FILE), read(RANCH_FILE), read(FAIR_FILE), read(HOME_FILE), ...BIOME_FILES.map((file) => read(file))]);
   const content: GameContent = {
     species: readSpeciesRegistry(creatures, diagnostics),
     items: readItemCatalog(items, diagnostics),
     ranch: readRanchConfig(ranch, diagnostics),
     fair: readFair(fair, diagnostics),
+    home: readHomeDef(home, diagnostics),
     biomes: BIOME_FILES.flatMap((file, i) => (biomes[i] === undefined ? [] : [readBiome(biomes[i], file, diagnostics)])),
   };
   // Avec un registre entier en moins, chaque identifiant semblerait inconnu.
   if (failures.length === 0) {
     checkReferences(content, diagnostics);
     checkFair(content.fair, content.items, diagnostics);
+    checkHome(content.home, content.items, diagnostics);
   }
   return { content, failures };
 }

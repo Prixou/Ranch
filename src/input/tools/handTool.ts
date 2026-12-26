@@ -26,7 +26,7 @@ export class HandTool implements Tool {
   }
 
   grab(point: PointerPoint): boolean {
-    const { world } = this.game;
+    const { land: world } = this.game;
     this.isLifted = false;
     // Un paquet passe avant tout : son porteur se tient souvent juste derrière.
     this.parcel = world.gifts.at(point.world);
@@ -38,7 +38,7 @@ export class HandTool implements Tool {
   }
 
   move(point: PointerPoint, hasMoved: boolean): void {
-    const { world } = this.game;
+    const { land: world } = this.game;
     this.velocity.track(point);
     if (this.target) {
       // Un visiteur sauvage ne se laisse pas soulever.
@@ -61,46 +61,47 @@ export class HandTool implements Tool {
     const { game, target, toy, egg, parcel, isLifted } = this;
     this.forget();
     if (target && isLifted) {
-      if (isOverReserve(point.client) && game.transfer(target.uid, 'reserve')) return;
-      game.world.release(target);
+      if (!game.house && isOverReserve(point.client) && game.transfer(target.uid, 'reserve')) return;
+      game.land.release(target);
     } else if (target) {
-      game.world.pet(target);
-      game.select(target.uid);
+      game.land.pet(target);
+      // La fiche se lit au ranch ; à la maison, on câline.
+      if (!game.house) game.select(target.uid);
     } else if (toy) {
       // Un simple clic sur la balle la fait sautiller sur place.
-      game.world.flingToy(toy, isLifted ? this.velocity.current : { x: 0, y: 0 });
+      game.land.flingToy(toy, isLifted ? this.velocity.current : { x: 0, y: 0 });
     } else if (egg) {
-      game.world.nursery.pet(egg);
+      game.land.nursery.pet(egg);
     } else if (parcel) {
-      game.world.gifts.open(parcel);
+      game.land.gifts.open(parcel);
     }
   }
 
-  /** Clic sur un arbre : on cueille ses baies ; dans le vide, on referme la fiche de la créature sélectionnée. */
+  /** Clic sur un arbre : on cueille ses baies ; sur la maison : on y entre ; dans le vide, on referme la fiche de la créature sélectionnée. */
   click(point: PointerPoint): void {
-    if (this.game.world.garden.harvestAt(point.world) === 0) this.game.select(null);
+    if (this.game.land.garden.harvestAt(point.world) === 0 && !this.game.useFixture(point.world)) this.game.select(null);
   }
 
   cancel(): void {
     const { target, toy, isLifted } = this;
     this.forget();
     if (!isLifted) return;
-    if (target) this.game.world.release(target);
-    if (toy) this.game.world.flingToy(toy, { x: 0, y: 0 });
+    if (target) this.game.land.release(target);
+    if (toy) this.game.land.flingToy(toy, { x: 0, y: 0 });
   }
 
   cursor(point: PointerPoint | null): string {
     if (this.isLifted) return 'grabbing';
-    const { world } = this.game;
+    const { land: world } = this.game;
     if (!point) return 'default';
     if (world.gifts.at(point.world)) return 'pointer';
     if (world.actorAt(point.world, 3) || world.toyAt(point.world)) return 'grab';
-    return world.nursery.at(point.world) || world.garden.treeAt(point.world) ? 'pointer' : 'default';
+    return world.nursery.at(point.world) || world.garden.treeAt(point.world) || this.game.fixtureAt(point.world) ? 'pointer' : 'default';
   }
 
   /** Point du sol à la verticale de la créature suspendue sous le curseur. */
   private groundUnder(actor: Actor, cursor: Point): Point {
-    return { x: cursor.x, y: cursor.y + this.game.world.headHeight(actor) * GRIP + LIFT_HEIGHT };
+    return { x: cursor.x, y: cursor.y + this.game.land.headHeight(actor) * GRIP + LIFT_HEIGHT };
   }
 
   private forget(): void {

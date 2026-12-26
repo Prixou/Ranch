@@ -89,3 +89,8 @@ export function createUid(prefix: string): string {
   uidCounter = (uidCounter + 1) % 46656;
   return `${prefix}_${Date.now().toString(36)}${uidCounter.toString(36)}${Math.floor(Math.random() * 46656).toString(36)}`;
 }
+
+/** La même liste, dans le désordre. */
+export function shuffled<T>(list: readonly T[]): T[] {
+  return list.map((item) => ({ item, rank: Math.random() })).sort((a, b) => a.rank - b.rank).map(({ item }) => item);
+}

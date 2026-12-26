@@ -76,7 +76,7 @@ export class InputController {
     canvas.addEventListener('wheel', this.onWheel, { passive: false });
     canvas.addEventListener('contextmenu', (event) => event.preventDefault());
     // Après un toucher, le navigateur simule un clic de souris : il tomberait sur la fiche qui vient de s'ouvrir sous le doigt.
-    canvas.addEventListener('touchend', (event) => event.preventDefault());
+    canvas.addEventListener('touchend', (event) => { if (event.cancelable) event.preventDefault(); });
     window.addEventListener('blur', () => this.pressedKeys.clear());
     // Changer d'outil au clavier en plein geste ne doit rien laisser en suspens.
     for (const event of ['toolChanged', 'sceneChanged'] as const) game.events.on(event, () => this.abortGesture());
@@ -112,7 +112,7 @@ export class InputController {
     if (gesture?.tool) {
       if (gesture.isTouch && performance.now() - gesture.startedAt > LONG_PRESS_MS) gesture.hasMoved = true;
       // Viser le bouton « Créatures », tout en haut de l'écran, ne doit pas faire filer la vue.
-      if (gesture.tool.isCarrying && !isOverReserve(gesture.last)) this.panFromEdges(gesture.last, dt);
+      if (gesture.tool.isCarrying && (this.game.house || !isOverReserve(gesture.last))) this.panFromEdges(gesture.last, dt);
       gesture.tool.move?.(this.locate(gesture.last), gesture.hasMoved);
     }
 

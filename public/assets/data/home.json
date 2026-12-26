@@ -1,0 +1,19 @@
+{
+  "_aide": "L'intérieur de la maison. Tout est en cases de 32 pixels, depuis le coin en haut à gauche ; les « wallRows » premières rangées sont le mur du fond. « levels » : taille de la pièce, prix de chaque agrandissement (cost, en pièces ; le premier est compris dans l'achat de la maison) et nombre de Pokémon qui viennent s'y reposer (residents). « start » : ce qui s'y trouve en emménageant, et que l'on peut ranger. « wall » et « floor » : papier peint et sol d'origine, toujours disponibles.",
+  "wallRows": 3,
+  "wall": "wall_plain",
+  "floor": "floor_wood",
+  "maxDecor": 60,
+  "pc": { "item": "home_pc", "x": 1.3, "y": 3.7 },
+  "door": "home_door",
+  "levels": [
+    { "name": "La petite maison", "cols": 10, "rows": 11, "cost": 0, "residents": 3 },
+    { "name": "Le grand salon", "cols": 13, "rows": 13, "cost": 4000, "residents": 5 },
+    { "name": "La grande maison", "cols": 17, "rows": 15, "cost": 9000, "residents": 8 }
+  ],
+  "start": [
+    { "item": "home_window", "x": 5, "y": 2.35 },
+    { "item": "home_rug", "x": 5, "y": 7.4 },
+    { "item": "home_basket", "x": 7.9, "y": 5.2 }
+  ]
+}

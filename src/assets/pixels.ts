@@ -20,7 +20,7 @@ export function createCanvas(width: number, height: number, willReadFrequently =
  * ne serait-ce qu'une fois, d'un motif tiré d'une image lui retire pour de bon la carte graphique. Chaque canvas qu'on y
  * pose ensuite est relu depuis celle-ci, et le jeu peut se figer.
  */
-export function repeatTile(context: CanvasRenderingContext2D, tile: ImageBitmap, { x, y, width, height }: Rect): void {
+export function repeatTile(context: CanvasRenderingContext2D, tile: ImageSource, { x, y, width, height }: Rect): void {
   for (let top = y; top < y + height; top += tile.height) for (let left = x; left < x + width; left += tile.width) context.drawImage(tile, left, top);
 }
 

@@ -8,6 +8,7 @@ import { confirmDialog, downloadBlob, fileStamp } from './dialogs';
 import { h } from './dom';
 import { FocusKeeper } from './focusKeeper';
 import { provideHeartImage } from './hearts';
+import { HouseBar } from './houseBar';
 import { Inspector } from './inspector/inspector';
 import { MenuBar } from './menuBar';
 import { Nameplate } from './nameplate';
@@ -62,6 +63,7 @@ export class Interface {
     const creatures = new CreaturePanel(game, input);
     const centre = new CentrePanel(game);
     const outingBar = new OutingBar(game);
+    const houseBar = new HouseBar(game);
     const playground = new Playground(game);
     const inspector = new Inspector(game, reload, (id) => playground.try(id));
     const saveMenu = new SaveMenu(game);
@@ -90,17 +92,19 @@ export class Interface {
     root.append(
       nameTag.element,
       outingBar.element,
+      houseBar.element,
       h('div', { class: 'column column--left' }, nameplate.element, renown.element, registryNotice.element, savingNotice.element, lostNotice.element, visitors.element, profile.element),
       inspector.element,
       h('div', { class: 'column column--right' }, menu.element, creatures.element, centre.element),
       h('div', { class: 'dock' }, new Toasts(game).element, zoom.element, toolbar.element),
     );
-    this.parts = [nameplate, renown, visitors, nameTag, menu, profile, creatures, centre, outingBar, playground, inspector, zoom, new FocusKeeper(root)];
+    this.parts = [nameplate, renown, visitors, nameTag, menu, profile, creatures, centre, outingBar, houseBar, playground, inspector, zoom, new FocusKeeper(root)];
     this.arrange = () => {
       root.classList.toggle('is-inspecting', inspector.isOpen);
       root.classList.toggle('has-profile', profile.isOpen && !inspector.isOpen);
       root.classList.toggle('has-panel', creatures.isOpen || centre.isOpen);
       root.classList.toggle('is-outing', game.outing !== null);
+      root.classList.toggle('is-home', game.house !== null);
     };
     new ResizeObserver(() => root.style.setProperty('--toolbar-height', `${toolbar.element.offsetHeight}px`)).observe(toolbar.element);
     keepProfileClear(game, profile.element);
@@ -119,6 +123,11 @@ export class Interface {
 
     showFailures(game.startupFailures);
     if (game.unreadableSave !== null) lostNotice.show();
+    game.events.on('pcOpened', () => menu.open(creatures, () => creatures.show('reserve')));
+    game.events.on('sceneChanged', () => {
+      creatures.toggle(false);
+      centre.toggle(false);
+    });
     game.events.on('sceneChanged', () => game.outing && inspector.isOpen && inspector.toggle());
     if (game.isFirstVisit || game.isConverted || game.isNewcomer) welcome(game, () => menu.open(creatures, () => creatures.show('reserve')));
   }
