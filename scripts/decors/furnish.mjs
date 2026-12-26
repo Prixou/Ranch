@@ -481,17 +481,29 @@ const FLOORS = {
   }),
 };
 
-/** La capsule de la machine à pièces : une moitié de couleur, l'autre transparente. */
-export const capsule = () => {
-  const image = new Raster(34, 31);
+/** Une capsule : une moitié de couleur, l'autre transparente ; la dernière est toute en or. */
+export const capsule = () => sheet(34, 31, 5, 1, (image, cell) => {
+  const [color, dome] = [[violet, GLASS], [coral, GLASS], [teal, GLASS], [orange, GLASS], [gold, gold]][cell];
   disc(image, 17, 15.5, 14.6, 14.2, (x, y, u, v) => {
     const slant = v + u * 0.25;
     if (Math.abs(slant) < 0.09) return CREAM[4];
-    if (slant > 0) return tone(violet, 3.4 - u - v * 0.8);
-    return tone(GLASS, 3 - u * 0.8 - v);
+    if (slant > 0) return tone(color, 3.4 - u - v * 0.8);
+    return tone(dome, 3 - u * 0.8 - v);
   });
   image.ellipse(16, 10, 5, 4, gold[1]).ellipse(16, 10, 4, 3, gold[4]).rect(15, 7, 2, 7, coral[3]);
   image.set(8, 9, '#ffffff').set(9, 8, '#ffffff').set(10, 7, '#ffffff').set(8, 10, '#ffffff');
+  return image;
+});
+
+/** Le même objet, coulé dans l'or ; l'eau et les contours restent. */
+const gilded = (draw) => () => {
+  const image = draw();
+  for (let y = 0; y < image.height; y++)
+    for (let x = 0; x < image.width; x++) {
+      const [r, g, b, a] = image.get(x, y);
+      const light = (r * 0.3 + g * 0.59 + b * 0.11) / 255;
+      if (a === 255 && light > 0.17 && !(b > r + 45)) image.set(x, y, light > 0.975 ? '#fff6c8' : tone(gold, light * 5.2 - 0.8));
+    }
   return image;
 };
 
@@ -535,6 +547,9 @@ const door = () => {
 /** Identifiant → dessin, dans environment/. */
 export const FURNISH = {
   yard_statue: statue,
+  gold_statue: gilded(statue),
+  gold_fountain: gilded(fountain),
+  gold_luckycat: gilded(luckycat),
   yard_flags: flags,
   yard_trampoline: trampoline,
   yard_fountain: fountain,

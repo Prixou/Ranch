@@ -111,8 +111,8 @@ export abstract class Stand implements Minigame {
   /** Exploits qui ne se jugent qu'une fois la partie finie. */
   protected review(): void {}
 
-  /** Ce qu'une machine donne en plus des points. */
-  protected get prizes(): Pick<Outcome, 'plushes' | 'capsules'> {
+  /** Ce qu'une machine donne à la place des points. */
+  protected get prizes(): Pick<Outcome, 'plush' | 'capsules'> {
     return {};
   }
 

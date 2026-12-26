@@ -411,29 +411,34 @@ function play({ id, width, height, zoom }) {
     },
 
     claw() {
-      const { glass, pile } = game;
-      if (!state.isSet) Object.assign(pile[2], { kind: 'trap' });
+      const { glass, lots } = game;
+      // Une peluche en vue, un premier coup refermé trop tôt, puis un bon.
+      if (!state.isSet) Object.assign(lots.reduce((a, b) => (b.y < a.y ? b : a)), { kind: 'plush', species: 'pokemon_0133' });
       state.isSet = true;
-      const slot = [3, 4, 1, 3][state.turn ?? 0] ?? 0;
       if (game.phase === 'aim') {
-        glide(game.placeOf(slot).x, glass.y + 110, 0.3);
+        const goal = [...lots].sort((a, b) => a.y - b.y)[state.turn === 1 ? 1 : 0];
+        glide(glass.x + goal.x, glass.y + 110, 0.3);
         game.move({ x: state.x, y: state.y });
-        if (state.wait <= 0 && state.time > 2 && Math.abs(game.target - game.placeOf(slot).x) < 1 && Math.abs(game.swing) < 0.03) {
-          game.release();
+        if (state.wait <= 0 && state.time > 2 && Math.abs(game.target - game.x) < 1 && Math.abs(game.swing) < 0.03) {
+          game.strike();
           Object.assign(state, { turn: (state.turn ?? 0) + 1, wait: 1 });
         }
+      } else if (game.phase === 'down') {
+        const found = game.grab();
+        if (found && (state.turn === 1 ? found.miss < 17 : found.miss < 5)) {
+          game.strike();
+          if (state.turn === 1) game.slipsAt = 0.35;
+          else game.slipsAt = Infinity;
+        }
       }
-      // La deuxième glisse en route.
-      if (state.turn === 2 && game.phase === 'up' && game.held && game.slipsAt === Infinity) game.slipsAt = 0.2;
       return () => {
-        const isAiming = game.phase === 'aim' && state.time > 1.6;
-        const trap = game.placeOf(2);
+        const found = game.phase === 'down' && game.grab();
         return [
           game.phase === 'carry' && game.held && game.age > 0.2,
-          isAiming && Math.abs(game.speed) > 40 && { x: state.x, y: state.y, isPressed: true, arrows: [[state.x - 26, state.y, -1, 0], [state.x + 26, state.y, 1, 0]] },
-          game.fallen && game.fallen.y > glass.y + 60,
-          isAiming && state.turn > 1 && { arrows: [[width / 2 - 26, height - 72, 0, 1]] },
-          isAiming && pile[2].kind === 'trap' && { crosses: [[trap.x, trap.y - 44]] },
+          game.phase === 'aim' && state.time > 1.6 && Math.abs(game.speed) > 40 && { x: state.x, y: state.y, isPressed: true, arrows: [[state.x - 26, state.y, -1, 0], [state.x + 26, state.y, 1, 0]] },
+          found && found.miss < 8 && { x: glass.x + glass.width - 40, y: glass.y + 110, isPressed: true },
+          state.turn === 1 && game.phase === 'up' && !game.held && game.age > 0.45,
+          game.phase === 'aim' && state.time > 1 && Math.abs(game.speed) < 5,
         ];
       };
     },
@@ -596,7 +601,7 @@ function play({ id, width, height, zoom }) {
 
     pusher() {
       const { table } = game;
-      const star = game.coins.find(({ kind }) => kind === 4);
+      const [star, capsule] = [4, 5].map((type) => game.coins.find(({ kind }) => kind === type));
       if (state.wait <= 0 && game.isOn && state.goal === undefined) state.goal = (star?.x ?? middle) + Math.sin(game.dropped * 2) * 34;
       if (state.goal !== undefined && Math.abs(game.aim - state.goal) < 5) {
         game.press();
@@ -607,7 +612,7 @@ function play({ id, width, height, zoom }) {
       return () => [
         game.combo.count > 1 && game.combo.age < 0.15,
         game.dropped > 1 && game.time - state.tapped < 0.12 && { x: state.x, y: state.y, isPressed: true },
-        game.falling.some(({ age, y }) => age < 0.12 && y > table.y + table.height),
+        capsule && game.dropped > 2 && { arrows: [[capsule.x, capsule.y - 40, 0, 1]] },
         star && star.y > table.y + 60 && { arrows: [[star.x, star.y - 40, 0, 1]] },
       ];
     },

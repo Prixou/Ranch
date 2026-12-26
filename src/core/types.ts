@@ -539,6 +539,10 @@ export interface MachineDef {
 }
 
 /** L'économie de la fête foraine (fair.json). */
+/** « exclusive » : machine à pièces ; « small » et « golden » : machine à pinces. */
+export const CAPSULES = ['exclusive', 'small', 'golden'] as const;
+export type CapsuleKind = (typeof CAPSULES)[number];
+
 export interface FairDef {
   money: { one: string; many: string };
   medals: Record<Medal | 'none', number>;
@@ -548,8 +552,10 @@ export interface FairDef {
   feats: Partial<Record<MinigameId, FeatDef[]>>;
   achievements: AchievementDef[];
   shop: { item: string; price: number }[];
-  capsules: string[];
-  /** Ce que rend un objet que l'on possède déjà. */
+  /** La pince : nombre de lots et de coups, puis chances qu'une partie contienne une peluche, une capsule dorée. */
+  claw: { items: number; tries: number; plush: number; golden: number };
+  capsules: Record<CapsuleKind, string[]>;
+  /** Ce que rend un objet introuvable en boutique que l'on possède déjà. */
   refund: number;
 }
 

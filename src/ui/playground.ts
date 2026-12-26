@@ -1,5 +1,5 @@
 import { CHARACTER_INFO, GAUGE_LABEL, gameOf, newCreature, QUALITY_LABEL, READY_LEVEL } from '../centre/nature';
-import type { BiomeDef, Character, CreatureRecord, DecorDef, MachineDef, Medal, MinigameId, Rarity, SpeciesDef, WildRecord } from '../core/types';
+import type { BiomeDef, Character, CreatureRecord, MachineDef, Medal, MinigameId, Rarity, SpeciesDef, WildRecord } from '../core/types';
 import { dressed } from '../data/biomes';
 import { LURE_PRICE, type Game } from '../game';
 import type { Takings } from '../centre/fair';
@@ -61,8 +61,6 @@ export class Playground {
   private difficulty = 1;
   /** Dernier ami choisi pour courir : proposé d'office la fois suivante. */
   private friendUid: string | null = null;
-  /** Peluches parmi lesquelles choisir après la machine à pinces ; fermer la fenêtre garde la première. */
-  private plushes: DecorDef[] = [];
 
   constructor(private readonly game: Game) {
     game.events.on('wildApproached', ({ uid }) => {
@@ -280,13 +278,13 @@ export class Playground {
       h('div', { class: 'play__head' }, speciesPortrait(game, host.species, false, 96), h('div', {}, h('h2', {}, title), h('p', {}, `${host.species.name} vous attend.`), h('p', { class: 'play__small' }, 'L’ami qui joue en ressort plus heureux.'))),
       h('p', {}, `${goal} `, this.helpButton(() => this.showBooth())),
       this.friendPicker(),
-      h('p', { class: 'play__small' }, isRanked ? 'Or : 1re place · Argent : 2e · Bronze : 3e' : `Bronze : ${plural(medalAt.bronze, unit)} · Argent : ${medalAt.silver} · Or : ${medalAt.gold}`),
+      h('p', { class: 'play__small' }, !medalAt ? 'Ici, on gagne des lots : ni points, ni médailles, ni chronomètre.' : isRanked ? 'Or : 1re place · Argent : 2e · Bronze : 3e' : `Bronze : ${plural(medalAt.bronze, unit)} · Argent : ${medalAt.silver} · Or : ${medalAt.gold}`),
       featList(game, gameId),
       entry > 0 && h('p', { class: 'fair__purse' }, 'La partie se paie en pièces · en poche : ', coins(game, game.centre.money)),
       missing > 0 && h('p', { class: 'play__warning' }, `Il vous manque ${plural(missing, 'pièce')} : les familles en donnent à chaque adoption.`),
       machine && h('p', { class: 'fair__purse' }, `${plural(tokens, machine.name, machine.many)} · en poche : `, bills(game, fair.money)),
       machine && tokens === 0 && fair.priceOf(machine.price) > fair.money && h('p', { class: 'play__warning' }, `Il vous manque ${fair.sum(fair.priceOf(machine.price) - fair.money)} : gagnez-en aux autres stands.`),
-      record !== undefined && h('p', { class: 'play__small' }, `Votre record : ${plural(record, unit)}${medal ? `, ${MEDAL_LABEL[medal].toLocaleLowerCase('fr')}` : ''}`),
+      medalAt && record !== undefined && h('p', { class: 'play__small' }, `Votre record : ${plural(record, unit)}${medal ? `, ${MEDAL_LABEL[medal].toLocaleLowerCase('fr')}` : ''}`),
       h('div', { class: 'dialog__actions' }, button('Plus tard', () => this.dialog.close()), play),
     );
   }
@@ -366,25 +364,24 @@ export class Playground {
   }
 
   private finishAttraction(outcome: Outcome): void {
-    const { medal, summary, plushes = [] } = outcome;
+    const { medal, summary } = outcome;
     const { game, gameId } = this;
     const friend = game.roster.find(this.friendUid);
     if (!friend) return this.dialog.close();
     const { happiness, hadWish, isRecord, takings } = game.enjoyAttraction(gameId, friend.uid, outcome);
-    this.plushes = plushes.flatMap((id) => game.fair.plushOf(id) ?? []);
+    const hasWon = medal !== null || (takings?.prizes.length ?? 0) > 0;
     const gauge = new Gauge();
     gauge.set(GAUGE_LABEL.happiness, friend.happiness, friend.happiness >= READY_LEVEL);
-    game.audio.play(medal ? 'evolve' : 'pet', { volume: 0.7 });
+    game.audio.play(hasWon ? 'evolve' : 'pet', { volume: 0.7 });
     this.showCard(
-      this.medal(medal),
+      medal === null && hasWon ? h('h2', {}, 'Gagné !') : this.medal(medal),
       h('p', {}, summary),
       isRecord && h('p', {}, h('strong', {}, 'Nouveau record !')),
       takings && this.takings(takings),
-      this.plushes.length > 0 && this.plushPicker(),
       speciesPortrait(game, game.speciesOf(friend), friend.variant, takings ? 72 : 120),
       h('p', {}, happiness > 0 ? `${friend.nickname} est plus heureux : +${happiness}${hadWish ? ', deux fois plus car il en avait envie !' : '.'}` : `${friend.nickname} est déjà comblé.`),
       h('div', { class: 'profile__gauges' }, gauge.element),
-      h('div', { class: 'dialog__actions' }, button('Terminé', () => this.dialog.close()), button('Rejouer', () => { this.keepPlush(); this.showBooth(); }, 'button button--primary')),
+      h('div', { class: 'dialog__actions' }, button('Terminé', () => this.dialog.close()), button('Rejouer', () => this.showBooth(), 'button button--primary')),
     );
   }
 
@@ -400,33 +397,6 @@ export class Playground {
       ...prizes.map((prize) => prizeCard(game, prize)),
       ...reached.map(({ name }) => h('p', { class: 'takings__reached' }, `Grand succès : ${name} ! Récompense à prendre dans « Succès ».`)),
     );
-  }
-
-  /** On garde une des peluches attrapées. */
-  private plushPicker(): HTMLElement {
-    const { game } = this;
-    const box = h('div', { class: 'plushes' });
-    const choose = (def: DecorDef): void => {
-      this.plushes = [];
-      const prize = game.fair.win(def.id);
-      game.audio.play('evolve', { volume: 0.6 });
-      game.save();
-      if (prize) box.replaceChildren(prizeCard(game, prize));
-    };
-    const name = ({ id }: DecorDef): string => (game.fair.has(id) ? 'Déjà à vous' : 'Nouvelle !');
-    box.append(h('p', {}, h('strong', {}, 'Choisissez la peluche que vous gardez')), h('div', { class: 'wares' }, ...this.plushes.map((def) => h('button', { type: 'button', class: 'ware', on: { click: () => choose(def) } }, sheetIcon(game.sprites.item(def), 64), h('span', { class: 'ware__name' }, def.name), h('span', { class: 'ware__owned' }, name(def))))));
-    return box;
-  }
-
-  /** On n'a pas choisi : on garde de préférence une peluche que l'on n'avait pas. */
-  private keepPlush(): void {
-    const { fair } = this.game;
-    const kept = this.plushes.find(({ id }) => !fair.has(id)) ?? this.plushes[0];
-    this.plushes = [];
-    if (!kept) return;
-    fair.win(kept.id);
-    this.game.toast(`${kept.name} rejoint vos décorations.`);
-    this.game.save();
   }
 
   /** Le tutoriel d'un mini-jeu, une image par page ; il s'impose avant la toute première partie. */
@@ -591,7 +561,7 @@ export class Playground {
     this.bar.hidden = this.canvas.hidden = false;
     this.stage = new Stage(this.canvas, game.sprites, scenery.tileFiles, place.land);
     this.stage.fit();
-    this.minigame = startMinigame(this.gameId, { stage: this.stage, content: dressed(game.content, scenery), scenery, wild, friend, difficulty: this.difficulty, play: (id, pitch = 1, volume = 1) => game.audio.play(id, { pitch, volume }) });
+    this.minigame = startMinigame(this.gameId, { stage: this.stage, content: dressed(game.content, scenery), scenery, wild, friend, missing: game.fair.missingPlushes, difficulty: this.difficulty, play: (id, pitch = 1, volume = 1) => game.audio.play(id, { pitch, volume }) });
     // Le clavier doit répondre tout de suite, sans bouton sous la barre d'espace.
     this.canvas.focus();
   }
@@ -661,7 +631,6 @@ export class Playground {
   }
 
   private leave(): void {
-    this.keepPlush();
     this.minigame = null;
     this.stage = null;
     this.encounter = null;

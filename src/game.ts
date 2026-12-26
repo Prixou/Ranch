@@ -258,13 +258,16 @@ export class Game {
   /** Fin d'une partie : l'ami qui a joué est plus heureux, deux fois plus s'il en avait envie ; à la fête, on gagne aussi quelques festidollars. */
   enjoyAttraction(game: MinigameId, friendUid: string, outcome: Outcome): { happiness: number; hadWish: boolean; isRecord: boolean; takings: Takings | null } {
     const { medal, points = 0 } = outcome;
-    const isRecord = this.centre.score(game, medal, points);
     const takings = this.fair.collect(game, outcome);
+    // Les machines donnent des lots : ni points ni médaille.
+    const isMachine = this.fair.machineOf(game) !== undefined;
+    const isRecord = !isMachine && this.centre.score(game, medal, points);
+    const joy = isMachine ? (takings?.prizes.length ? 'silver' : 'none') : (medal ?? 'none');
     const actor = this.world.findActor(friendUid);
     if (!actor) return { happiness: 0, hadWish: false, isRecord, takings };
     const hadWish = actor.wish === game;
     const before = actor.record.happiness;
-    this.world.nurture(actor, { happiness: JOY[medal ?? 'none'] * (hadWish ? 2 : 1) });
+    this.world.nurture(actor, { happiness: JOY[joy] * (hadWish ? 2 : 1) });
     if (hadWish) actor.wish = null;
     this.save();
     return { happiness: actor.record.happiness - before, hadWish, isRecord, takings };

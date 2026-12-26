@@ -1,4 +1,4 @@
-import { FAIR_STATS, MEDALS, MINIGAMES, type FairDef, type ItemCatalog, type MinigameId } from '../core/types';
+import { CAPSULES, FAIR_STATS, MEDALS, MINIGAMES, type FairDef, type ItemCatalog, type MinigameId } from '../core/types';
 import type { Diagnostics } from './diagnostics';
 import { Reader } from './reader';
 import { suggestion } from './suggest';
@@ -14,6 +14,8 @@ export function readFair(json: unknown, diagnostics: Diagnostics): FairDef {
   const gains = root.child('medals');
   const machines = root.child('machines');
   const feats = root.child('feats');
+  const claw = root.child('claw');
+  const capsules = root.child('capsules');
   const perGame = <Value>(reader: Reader, read: (id: MinigameId) => Value): Partial<Record<MinigameId, Value>> => Object.fromEntries(MINIGAMES.filter((id) => reader.has(id)).map((id) => [id, read(id)]));
   const gain = (key: 'none' | (typeof MEDALS)[number], fallback: number): number => gains.number(key, fallback, PRICE);
   const def: FairDef = {
@@ -37,7 +39,13 @@ export function readFair(json: unknown, diagnostics: Diagnostics): FairDef {
       reward: one.number('reward', 50, PRICE),
     })),
     shop: root.children('shop').map((one) => ({ item: one.text('item', ''), price: one.number('price', 10, PRICE) })),
-    capsules: root.texts('capsules'),
+    claw: {
+      items: claw.number('items', 10, { min: 1, max: 14, integer: true }),
+      tries: claw.number('tries', 3, { min: 1, max: 9, integer: true }),
+      plush: claw.number('plush', 0.35, { min: 0, max: 1 }),
+      golden: claw.number('golden', 0.04, { min: 0, max: 1 }),
+    },
+    capsules: { exclusive: capsules.texts('exclusive'), small: capsules.texts('small'), golden: capsules.texts('golden') },
     refund: root.number('refund', 5, PRICE),
   };
   root.reportUnknownKeys();
@@ -46,5 +54,5 @@ export function readFair(json: unknown, diagnostics: Diagnostics): FairDef {
 
 /** Signale les objets de la boutique ou des capsules absents de items.json. */
 export function checkFair({ shop, capsules }: FairDef, { decorations }: ItemCatalog, diagnostics: Diagnostics): void {
-  for (const id of [...shop.map(({ item }) => item), ...capsules]) if (!decorations.has(id)) diagnostics.warn(FAIR_FILE, `aucune décoration « ${id} » dans items.json${suggestion(id, decorations.keys())}`);
+  for (const id of [...shop.map(({ item }) => item), ...CAPSULES.flatMap((kind) => capsules[kind])]) if (!decorations.has(id)) diagnostics.warn(FAIR_FILE, `aucune décoration « ${id} » dans items.json${suggestion(id, decorations.keys())}`);
 }

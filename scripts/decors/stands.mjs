@@ -67,7 +67,6 @@ const chute = () => {
   pixels(image, 26, 24, ['....aaaa....', '....aaaa....', '....aaaa....', 'aaaaaaaaaaaa', '.aaaaaaaaaa.', '..aaaaaaaa..', '...aaaaaa...', '....aaaa....', '.....aa.....'], { a: gold[4] });
   return image;
 };
-const ribbon = () => pixels(new Raster(15, 11), 1, 1, ['aa.....aa....', 'abba.abba....', 'abbbabbba....', 'abbaaabba....', 'aa.aaa.aa....', '..ab.ba......', '..a...a......'], { a: pink[2], b: pink[4] });
 
 // ── Tape-Taupiqueur ──────────────────────────────────────────────────────────
 
@@ -715,7 +714,7 @@ const basketball = () => {
 export const STANDS = {
   play_floor: floor, play_bulb: bulb, play_pow: pow,
   play_sign: sign,
-  play_claw: claw, play_chute: chute, play_ribbon: ribbon,
+  play_claw: claw, play_chute: chute,
   play_burrow: burrow(false), play_lip: burrow(true), play_canopy: canopy(108, 9), play_canopy_wide: canopy(168, 13), play_mallet: mallet,
   play_car: cars(false), play_car_front: cars(true), play_bolt: bolt, play_crown: crown,
   play_can: cans, play_sling: sling, play_pouch: pouch, play_crate: crate, play_shelf: shelf, play_beam: beam, play_post: post, play_rope: rope, play_pennant: pennants, play_softball: softball,

@@ -80,7 +80,7 @@ export class OutingBar {
       h('ul', { class: 'biomes' }, ...outing.biome.attractions.map(({ game: id }) => {
         const { title, attraction } = MINIGAME_INFO[id];
         const record = game.centre.records[id];
-        return h('li', {}, h('button', { type: 'button', class: 'biome stand', on: { click: () => go(id) } }, speciesPortrait(game, outing.hostOf(id)!.species, false, 40), h('strong', {}, title), h('span', {}, record === undefined ? 'Pas encore essayé' : `Record : ${plural(record, attraction!.unit)}`)));
+        return h('li', {}, h('button', { type: 'button', class: 'biome stand', on: { click: () => go(id) } }, speciesPortrait(game, outing.hostOf(id)!.species, false, 40), h('strong', {}, title), h('span', {}, !attraction!.medalAt ? 'Des lots à gagner' : record === undefined ? 'Pas encore essayé' : `Record : ${plural(record, attraction!.unit)}`)));
       })),
       h('form', { method: 'dialog', class: 'dialog__actions' }, h('button', { class: 'button' }, 'Retour')),
     );

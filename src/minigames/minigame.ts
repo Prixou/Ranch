@@ -1,5 +1,5 @@
 import { MEDALS } from '../core/types';
-import type { CreatureRecord, GameContent, ItemDef, Medal, MinigameId, Point, Qualities, Scenery, SoundId, SpeciesDef } from '../core/types';
+import type { CapsuleKind, CreatureRecord, GameContent, ItemDef, Medal, MinigameId, Point, Qualities, Scenery, SoundId, SpeciesDef } from '../core/types';
 import { FAIR_INFO } from './fair/info';
 import type { Stage } from './stage';
 
@@ -18,6 +18,8 @@ export interface MinigameSetup {
   wild: Player;
   /** Ami du ranch qui participe, pour les jeux qui en demandent un. */
   friend: Player | null;
+  /** Espèces dont on n'a pas encore la peluche, pour la machine à pinces. */
+  missing?: readonly string[];
   /** 1 = facile ; chaque cran resserre un peu le jeu. */
   difficulty: number;
   play: (sound: SoundId, pitch?: number, volume?: number) => void;
@@ -37,10 +39,10 @@ export interface Outcome {
   points?: number;
   /** Exploits réussis pendant la partie (voir fair.json). */
   feats?: string[];
-  /** Espèces des peluches sorties de la machine à pinces : on en garde une. */
-  plushes?: string[];
-  /** Capsules tombées de la machine à pièces. */
-  capsules?: number;
+  /** Espèce de la peluche sortie de la machine à pinces. */
+  plush?: string;
+  /** Capsules gagnées aux machines. */
+  capsules?: CapsuleKind[];
 }
 
 /** Une partie en cours. Tout se joue à la main : la souris ou un doigt, jamais un personnage. */
@@ -78,8 +80,8 @@ export interface MinigameInfo {
   friend: { question: string; missing: string; qualities: readonly (keyof Qualities)[] } | null;
   /** Espèces croisées pendant la partie, dont il faut les images. */
   cast?: readonly string[];
-  /** Pour une attraction : ce dont un Pokémon a envie (« veut … »), ce que l'on compte, et combien il en faut pour chaque médaille. */
-  attraction?: { wish: string; unit: string; medalAt: Record<Medal, number>; /** Les médailles vont aux trois premiers, quel que soit leur score. */ isRanked?: boolean };
+  /** Pour une attraction : ce dont un Pokémon a envie (« veut … »), ce que l'on compte, et combien il en faut pour chaque médaille ; `null` pour une machine, qui donne des lots. */
+  attraction?: { wish: string; unit: string; medalAt: Record<Medal, number> | null; /** Les médailles vont aux trois premiers, quel que soit leur score. */ isRanked?: boolean };
 }
 
 export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {

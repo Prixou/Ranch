@@ -1,5 +1,5 @@
 {
-  "_aide": "L'économie de la fête foraine. « money » : le nom de sa monnaie. « medals » : ce que rapporte chaque médaille (none : sans médaille). « entry » : le prix d'une partie aux autres jeux, en pièces du ranch. « machines » : ce qui se paie en monnaie de la fête avant de jouer (free : offerts la première fois). « feats » : les exploits de chaque jeu, récompensés à chaque partie (bonus). « achievements » : les grands succès, uniques ; « mark » : un exploit précis d'une partie, « stat » : un compte sur toute la partie (golds, feats, plushes, capsules, bought : tous ; plays : « count » parties). « shop » : les décorations en vente (items.json) et leur prix. « capsules » : ce que contiennent celles de la machine à pièces ; « refund » : ce que rend un objet déjà possédé.",
+  "_aide": "L'économie de la fête foraine. « money » : le nom de sa monnaie. « medals » : ce que rapporte chaque médaille (none : sans médaille). « entry » : le prix d'une partie aux autres jeux, en pièces du ranch. « claw » : lots et coups par partie à la pince, et chances (de 0 à 1) d'y voir une peluche ou une capsule dorée. « machines » : ce qui se paie en monnaie de la fête avant de jouer (free : offerts la première fois). « feats » : les exploits de chaque jeu, récompensés à chaque partie (bonus). « achievements » : les grands succès, uniques ; « mark » : un exploit précis d'une partie, « stat » : un compte sur toute la partie (golds, feats, plushes, capsules, bought : tous ; plays : « count » parties). « shop » : les décorations en vente (items.json) et leur prix. « capsules » : ce qu'elles contiennent ; exclusive : machine à pièces, small et golden : machine à pinces ; « refund » : ce que rend un objet déjà possédé.",
   "money": { "one": "festidollar", "many": "festidollars" },
   "medals": { "none": 1, "bronze": 2, "silver": 5, "gold": 10 },
   "entry": 30,
@@ -54,14 +54,14 @@
       { "id": "triple", "name": "Points multipliés par 3", "bonus": 3 }
     ],
     "claw": [
-      { "id": "asked", "name": "2 peluches demandées", "bonus": 2 },
-      { "id": "golden", "name": "Une peluche dorée", "bonus": 3 },
-      { "id": "firm", "name": "3 bonnes prises de suite", "bonus": 2 }
+      { "id": "first", "name": "Un lot au premier coup", "bonus": 2 },
+      { "id": "last", "name": "Un lot au dernier coup", "bonus": 2 },
+      { "id": "plush", "name": "Une peluche", "bonus": 3 }
     ],
     "pusher": [
       { "id": "rain", "name": "Une avalanche de 5 pièces", "bonus": 2 },
       { "id": "star", "name": "L’étoile", "bonus": 3 },
-      { "id": "saver", "name": "30 pièces gagnées", "bonus": 2 }
+      { "id": "saver", "name": "30 pièces tombées devant", "bonus": 2 }
     ]
   },
   "achievements": [
@@ -74,17 +74,22 @@
     { "id": "guess_master", "name": "Professeur Pokémon", "text": "Quel est ce Pokémon : 20 bonnes réponses de suite.", "game": "guess", "mark": "guess.master", "reward": 100 },
     { "id": "bumper_master", "name": "Roi de la piste", "text": "Autos tamponneuses : finir 1er avec 10 points d’avance.", "game": "bumper", "mark": "bumper.master", "reward": 80 },
     { "id": "pinball_master", "name": "Bille en tête", "text": "Flipper : 500 points en une partie.", "game": "pinball", "mark": "pinball.master", "reward": 100 },
-    { "id": "claw_master", "name": "Pince magique", "text": "Machine à pinces : 5 peluches demandées en une partie.", "game": "claw", "mark": "claw.master", "reward": 80 },
+    { "id": "claw_master", "name": "Pince magique", "text": "Machine à pinces : sortir une capsule dorée.", "game": "claw", "mark": "claw.master", "reward": 150 },
     { "id": "pusher_master", "name": "Pluie d’or", "text": "Machine à pièces : une avalanche de 12 pièces.", "game": "pusher", "mark": "pusher.master", "reward": 80 },
-    { "id": "golds", "name": "Champion de la fête", "text": "La médaille d’or dans les onze jeux.", "stat": "golds", "reward": 200 },
+    { "id": "golds", "name": "Champion de la fête", "text": "La médaille d’or dans les neuf jeux à médailles.", "stat": "golds", "reward": 200 },
     { "id": "feats", "name": "Touche-à-tout", "text": "Réussir au moins une fois chacun des exploits.", "stat": "feats", "reward": 250 },
     { "id": "plushes", "name": "Doudous au complet", "text": "Gagner les huit peluches de la machine à pinces.", "stat": "plushes", "reward": 150 },
-    { "id": "capsules", "name": "Collection secrète", "text": "Trouver tous les objets des capsules.", "stat": "capsules", "reward": 150 },
+    { "id": "capsules", "name": "Collection secrète", "text": "Trouver tous les objets des capsules de la machine à pièces.", "stat": "capsules", "reward": 150 },
     { "id": "plays", "name": "Âme foraine", "text": "Jouer 200 parties à la fête.", "stat": "plays", "count": 200, "reward": 150 },
     { "id": "bought", "name": "Le meilleur client", "text": "Acheter au moins une fois chaque décoration de la boutique.", "stat": "bought", "reward": 300 }
   ],
   "refund": 5,
-  "capsules": ["home_globe", "home_gumball", "home_jukebox", "home_luckycat", "home_musicbox"],
+  "claw": { "items": 10, "tries": 3, "plush": 0.35, "golden": 0.04 },
+  "capsules": {
+    "exclusive": ["home_globe", "home_gumball", "home_jukebox", "home_luckycat", "home_musicbox"],
+    "small": ["decor_flower", "mushrooms", "garden_fence", "stone", "bush", "planter", "home_stool", "home_plant", "home_rug", "home_picture", "tree", "pine", "bench", "home_clock", "home_lights", "fair_bunch", "lantern", "souvenir_shell"],
+    "golden": ["gold_statue", "gold_fountain", "gold_luckycat"]
+  },
   "shop": [
     { "item": "decor_flower", "price": 5 },
     { "item": "mushrooms", "price": 6 },

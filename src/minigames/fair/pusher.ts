@@ -1,7 +1,7 @@
 import { chance, clamp, lerp, pick, randomBetween } from '../../core/math';
 import { plural } from '../../core/text';
 import type { Point, Rect } from '../../core/types';
-import type { MinigameSetup } from '../minigame';
+import type { MinigameSetup, Outcome } from '../minigame';
 import type { Stage } from '../stage';
 import { drawPlate, paintCabinet, seen } from './pusherArt';
 import { GOLD, Stand, TOP } from './stand';
@@ -16,8 +16,10 @@ const STAR_RADIUS = 14;
 /** Place que prend une pièce sur la tablette, et écart de profondeur au-delà duquel deux pièces ne se touchent pas. */
 const [ROOM, FAR] = [79, 20];
 const [PLAIN, GOLDEN, GIFT, STAR, CAPSULE] = [0, 1, 3, 4, 5];
-const GIFT_COINS = 5;
-const POINTS: Readonly<Record<number, number>> = { [PLAIN]: 1, [GOLDEN]: 3, [GIFT]: 1, [STAR]: 15, [CAPSULE]: 2 };
+/** Pièces rendues par ce qui tombe devant ; les autres ne rendent rien. */
+const REFUND: Readonly<Record<number, number>> = { [GOLDEN]: 2, [GIFT]: 5, [STAR]: 10 };
+/** Pièces à verser avant que Miaouss ne remette une capsule. */
+const NEXT_CAPSULE = 60;
 /** De temps en temps, Miaouss glisse un petit bonus sur le plateau. */
 const TREAT = 7;
 const FALL = 0.35;
@@ -72,7 +74,7 @@ export class CoinPusher extends Stand {
   }
 
   override get score(): string {
-    return `${plural(this.points, 'point')}\n${plural(this.purse, 'pièce')}`;
+    return `${plural(this.purse, 'pièce')}\n${plural(this.capsules, 'capsule')}`;
   }
 
   // ── Machine ────────────────────────────────────────────────────────────────
@@ -109,7 +111,7 @@ export class CoinPusher extends Stand {
     const spot = (): [number, number] => [randomBetween(x + 8, x + width - 8), y + height - randomBetween(6, room)];
     this.coins.push(this.coin(STAR, x + width * randomBetween(0.35, 0.65), y + height * 0.68));
     // La capsule attend plus au fond, sur un côté : il faut la pousser jusqu'au bord.
-    this.coins.push(this.coin(CAPSULE, x + width * (chance(0.5) ? randomBetween(0.18, 0.3) : randomBetween(0.7, 0.82)), y + height * randomBetween(0.56, 0.66)));
+    this.coins.push(this.coin(CAPSULE, x + width * (chance(0.5) ? randomBetween(0.24, 0.38) : randomBetween(0.62, 0.76)), y + height * randomBetween(0.78, 0.86)));
     for (let i = 0; i < count; i++) this.coins.push(this.coin(i % 14 === 0 ? GOLDEN : i % 45 === 1 ? GIFT : PLAIN, ...spot()));
     for (let i = 0; i < 160; i++) this.jostle(true, y + height * (MIDDLE + STROKE));
   }
@@ -142,6 +144,7 @@ export class CoinPusher extends Stand {
     const { y, height } = this.table;
     this.coins.push(this.coin(PLAIN, this.aim, y + height * 0.05, true, FALL));
     this.play('pickup', 0.9, 0.4);
+    if (this.dropped % NEXT_CAPSULE === 0 && !this.coins.some(({ kind }) => kind === CAPSULE)) this.coins.push(this.coin(CAPSULE, randomBetween(this.table.x + 40, this.table.x + this.table.width - 40), y + height * 0.05, true, FALL + 0.35));
     if (this.dropped % TREAT !== 0) return;
     const hasStar = this.coins.some(({ kind }) => kind === STAR);
     const kind = this.dropped % (TREAT * 3) === 0 && !hasStar ? STAR : pick([GOLDEN, GOLDEN, GIFT])!;
@@ -196,7 +199,7 @@ export class CoinPusher extends Stand {
           const gap = Math.sqrt(square);
           const push = ((reach - gap) / gap) * 0.5;
           // La grande étoile est lourde : elle cède moins.
-          const share = a.radius === b.radius ? 0.5 : a.radius > b.radius ? 0.22 : 0.78;
+          const share = a.radius === b.radius ? 0.5 : a.radius > b.radius ? 0.38 : 0.62;
           a.x -= dx * push * share * 2;
           a.y -= dy * FLAT * push * share * 2;
           b.x += dx * push * (1 - share) * 2;
@@ -213,7 +216,8 @@ export class CoinPusher extends Stand {
             coin.y = plate + depth;
           }
         } else coin.y = Math.max(coin.y, plate + depth);
-        if (isSetup) coin.y = Math.min(coin.y, table.y + table.height - 0.5);
+        // Avant le départ, rien ne tombe : ni pièce ni lot perdus pendant le décompte. La capsule part même un peu en retrait.
+        if (isSetup || !this.isOn) coin.y = Math.min(coin.y, table.y + table.height - (coin.radius === STAR_RADIUS ? 13 : 0.5));
         if (coin.isUp || isSetup || coin.y < gutter) coin.x = clamp(coin.x, table.x + coin.radius, table.x + table.width - coin.radius);
       }
     }
@@ -239,7 +243,10 @@ export class CoinPusher extends Stand {
     this.combo = { count: this.combo.count + 1, age: 0 };
     const at = { x, y: y - 8 };
     const { count } = this.combo;
-    this.win(POINTS[kind]!, at, kind === STAR ? 'L’étoile !' : kind === CAPSULE ? 'Une capsule !' : count === 5 ? 'Avalanche !' : '');
+    const refund = REFUND[kind] ?? 0;
+    this.purse += refund;
+    const news = kind === CAPSULE ? 'Une capsule !' : `${kind === STAR ? 'L’étoile ! ' : ''}${refund > 0 ? `+${refund} pièces` : count === 5 ? 'Avalanche !' : ''}`;
+    if (news) this.effects.say(news, kind === GIFT ? '#a4f0e0' : '#ffe873', refund > 4 || kind === CAPSULE ? 21 : 17, at);
     this.play('pickup', 1.2 + Math.min(8, count) * 0.08, 0.6);
     if (++this.won >= 30) this.achieve('saver');
     if (count >= 5) this.achieve('rain');
@@ -250,9 +257,6 @@ export class CoinPusher extends Stand {
       this.effects.burst(GOLD, at, 40, 200);
       this.play('evolve', 1.4, 0.6);
     } else this.effects.burst(GOLD, at, kind === GOLDEN ? 12 : 4, 90);
-    if (kind !== GIFT) return;
-    this.purse += GIFT_COINS;
-    this.effects.say(`+${GIFT_COINS} pièces !`, '#a4f0e0', 20, { x, y: y - 26 });
   }
 
   // ── Dessin ─────────────────────────────────────────────────────────────────
@@ -272,12 +276,13 @@ export class CoinPusher extends Stand {
     this.drawSpout();
     const span = table.width / 2 + 20;
     this.bulbs([-1, 1].flatMap((side) => Array.from({ length: 5 }, (_, n) => ({ x: width / 2 + side * (span - 6), y: lerp(TOP + 24, foot - 20, n / 4) }))));
-    // À côté de la machine s'il y a la place, sinon devant.
+    // À côté de la machine s'il y a la place ; sinon devant, tout petits pour ne rien cacher.
     const isWide = width / 2 - span > 44;
-    const side = isWide ? (width / 2 - span) / 2 : clamp(width / 2 - 86, 28, 200);
-    const ground = isWide ? foot - 14 : height - 8;
-    this.watch(this.host, side, ground, this.combo.count > 2);
-    this.watch(this.friend, width - side, ground, this.combo.count > 2);
+    const side = isWide ? (width / 2 - span) / 2 : 26;
+    const scale = isWide ? 2 : 1;
+    const ground = isWide ? foot - 14 : height - 4;
+    this.watch(this.host, side, ground, this.combo.count > 2, { scale });
+    this.watch(this.friend, width - side, ground, this.combo.count > 2, { scale });
   }
 
   /** La machine laquée de Miaouss, posée dans le pré. */
@@ -290,8 +295,12 @@ export class CoinPusher extends Stand {
     paintCabinet(still, table, TOP - 10, foot, this.gutter);
   }
 
-  protected override get prizes(): { capsules: number } {
-    return { capsules: this.capsules };
+  protected override get summary(): string {
+    return this.capsules > 0 ? `${plural(this.capsules, 'capsule')} pour ${plural(this.dropped, 'pièce')} !` : `${plural(this.dropped, 'pièce')}, et pas de capsule cette fois.`;
+  }
+
+  protected override get prizes(): Pick<Outcome, 'capsules'> {
+    return { capsules: Array.from({ length: this.capsules }, () => 'exclusive') };
   }
 
   private drawCoin({ kind, x, y, drop, isUp }: Coin): void {

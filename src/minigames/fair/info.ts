@@ -9,14 +9,14 @@ type Notice = Omit<MinigameInfo, 'friend' | 'attraction' | 'tiers'> & {
   qualities: NonNullable<MinigameInfo['friend']>['qualities'];
   wish: string;
   unit?: string;
-  /** Points pour le bronze, l'argent et l'or ; absents, les médailles vont aux trois premiers. */
-  medals?: readonly [number, number, number];
+  /** Points pour le bronze, l'argent et l'or ; absents, les médailles vont aux trois premiers ; `null` : des lots, ni points ni médailles. */
+  medals?: readonly [number, number, number] | null;
 };
 
 const stand = ({ question, qualities, wish, unit = 'point', medals, ...info }: Notice): MinigameInfo => ({
   ...info,
   friend: { question, missing: 'Il faut un ami au ranch pour jouer : venez avec lui !', qualities },
-  attraction: { wish, unit, medalAt: { bronze: medals?.[0] ?? 3, silver: medals?.[1] ?? 2, gold: medals?.[2] ?? 1 }, isRanked: !medals },
+  attraction: { wish, unit, medalAt: medals === null ? null : { bronze: medals?.[0] ?? 3, silver: medals?.[1] ?? 2, gold: medals?.[2] ?? 1 }, isRanked: medals === undefined },
 });
 
 /** Celui qui tient chaque stand : il se montre aussi dans le jeu. */
@@ -56,18 +56,18 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
   }),
   claw: stand({
     title: 'Machine à pinces',
-    goal: 'Attrapez un maximum de peluches en une minute, et gardez-en une.',
+    goal: 'Sortez un lot de la machine, en trois coups de pince au plus.',
     rules: [
-      ['Visez, lâchez', 'La pince suit votre doigt ou la souris. Relâchez, cliquez ou appuyez sur Espace pour la faire descendre.'],
-      ['Bien au milieu', 'Attendez qu’elle ne se balance plus : mal centrée, la peluche glisse en route.'],
-      ['La demande de Krabboss', 'La peluche qu’il montre dans sa bulle vaut triple, et les dorées 5 points.'],
-      ['Gare au Voltorbe', 'Si vous l’attrapez, il explose et vous perdez 2 points.'],
+      ['Visez, lâchez', 'La pince suit votre doigt ou la souris. Quand elle ne se balance plus, relâchez, cliquez ou appuyez sur Espace : elle descend.'],
+      ['Refermez-la vous-même', 'Touchez ou cliquez encore quand le bout des griffes s’allume en vert, autour du lot.'],
+      ['Mal pris, il glisse', 'Trop tôt, trop tard ou de travers, le lot peut retomber dans le tas. Vous avez trois coups, sans limite de temps.'],
+      ['Les lots', 'Une capsule contient une petite décoration. Plus rare : une peluche. Presque introuvable : la capsule dorée.'],
     ],
     question: 'Qui vous encouragera ?',
     qualities: ['technique'],
     wish: 'essayer la machine à pinces',
-    medals: [12, 28, 48],
-    cast: [HOSTS.claw, ...PLUSHES, 'pokemon_0100'],
+    medals: null,
+    cast: [HOSTS.claw, ...PLUSHES],
   }),
   whack: stand({
     title: 'Tape-Taupiqueur',
@@ -177,16 +177,16 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
   }),
   pusher: stand({
     title: 'Machine à pièces',
-    goal: 'Faites tomber le plus de pièces possible avec vos 50 pièces.',
+    goal: 'Faites tomber les capsules avant d’avoir versé toutes vos pièces.',
     rules: [
       ['Lâchez une pièce', 'Le bec doré va et vient tout seul. Touchez, cliquez ou appuyez sur Espace quand il passe au bon endroit. Maintenez pour en verser plusieurs.'],
-      ['Jusqu’au bord', 'Le poussoir fait avancer les pièces. Devant, chacune rapporte 1 point, une dorée 3. Sur les côtés, elles sont perdues.'],
-      ['Les bonus', 'La grande étoile vaut 15 points. Un jeton vert vous rend 5 pièces. Une capsule contient une décoration introuvable ailleurs.'],
+      ['Jusqu’au bord', 'Le poussoir fait tout avancer. Une capsule qui tombe devant est à vous : elle contient une décoration introuvable ailleurs. Sur les côtés, c’est perdu.'],
+      ['Rejouer plus longtemps', 'Tombés devant, une pièce dorée vous rend 2 pièces, un jeton vert 5 et la grande étoile 10. La partie dure tant qu’il vous en reste.'],
     ],
     question: 'Qui vous portera chance ?',
     qualities: ['technique'],
     wish: 'jouer à la machine à pièces',
-    medals: [14, 24, 36],
+    medals: null,
     cast: [HOSTS.pusher],
   }),
   hoops: stand({

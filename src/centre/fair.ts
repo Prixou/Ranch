@@ -1,7 +1,7 @@
 import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { pick } from '../core/math';
-import type { AchievementDef, DecorDef, FairDef, FairRecord, FeatDef, GameContent, MachineDef, Medal, MinigameId } from '../core/types';
+import type { AchievementDef, CapsuleKind, DecorDef, FairDef, FairRecord, FeatDef, GameContent, MachineDef, Medal, MinigameId } from '../core/types';
 import type { Outcome } from '../minigames/minigame';
 
 /** Ce qu'une machine vient de donner. */
@@ -114,7 +114,7 @@ export class Fair {
   // ── Fin d'une partie ───────────────────────────────────────────────────────
 
   /** Compte ce que vaut une partie ; `null` pour un jeu d'ailleurs. */
-  collect(game: MinigameId, { medal, feats: done = [], capsules = 0 }: Outcome): Takings | null {
+  collect(game: MinigameId, { medal, feats: done = [], capsules = [], plush }: Outcome): Takings | null {
     const list = this.def.feats[game];
     if (!list) return null;
     const before = new Set(this.def.achievements.filter((one) => this.isReached(one)));
@@ -124,25 +124,25 @@ export class Fair {
     // Les machines donnent des objets, pas de l'argent : seuls leurs exploits en rapportent.
     const gain = this.machineOf(game) ? 0 : this.def.medals[medal ?? 'none'];
     this.money += gain + feats.reduce((sum, { bonus }) => sum + bonus, 0);
-    const prizes = Array.from({ length: capsules }, () => this.openCapsule()).filter((prize) => prize !== null);
+    const prizes = [...capsules.map((kind) => this.openCapsule(kind)), plush ? this.win(this.plushOf(plush)?.id ?? '') : null].filter((prize) => prize !== null);
     const reached = this.def.achievements.filter((one) => !before.has(one) && this.isReached(one));
     this.changed();
     return { medal: gain, feats, prizes, reached };
   }
 
   /** Le plus souvent un objet que l'on n'a pas encore. */
-  private openCapsule(): Prize | null {
-    const { capsules } = this.def;
+  private openCapsule(kind: CapsuleKind): Prize | null {
+    const capsules = this.def.capsules[kind];
     const fresh = capsules.filter((id) => !this.owned.has(id));
     const id = pick(fresh.length > 0 && Math.random() < 0.7 ? fresh : capsules);
     return id === undefined ? null : this.win(id);
   }
 
-  /** Un objet gagné ; celui que l'on possède déjà s'échange contre quelques festidollars. */
+  /** Un objet gagné. On peut en poser plusieurs s'il se vend en boutique ; sinon, un double s'échange contre quelques festidollars. */
   win(id: string): Prize | null {
     const item = this.links.content().items.decorations.get(id);
     if (!item) return null;
-    const refund = this.owned.has(id) ? this.def.refund : 0;
+    const refund = this.owned.has(id) && !this.def.shop.some((one) => one.item === id) ? this.def.refund : 0;
     if (refund > 0) this.money += refund;
     else this.keep(id);
     this.changed();
@@ -150,12 +150,17 @@ export class Fair {
   }
 
   /** La peluche de cette espèce, si elle existe. */
-  plushOf(speciesId: string): DecorDef | undefined {
+  private plushOf(speciesId: string): DecorDef | undefined {
     return this.plushes.find(({ plush }) => plush === speciesId);
   }
 
   private get plushes(): DecorDef[] {
     return [...this.links.content().items.decorations.values()].filter(({ plush }) => plush !== null);
+  }
+
+  /** Espèces dont la peluche manque encore. */
+  get missingPlushes(): string[] {
+    return this.plushes.filter(({ id }) => !this.owned.has(id)).map(({ plush }) => plush!);
   }
 
   has(id: string): boolean {
@@ -190,13 +195,14 @@ export class Fair {
     const { shop, capsules, feats } = this.def;
     const ownedAmong = (ids: readonly string[]): number => ids.filter((id) => this.owned.has(id)).length;
     const games = Object.keys(feats) as MinigameId[];
+    const contests = games.filter((game) => !this.machineOf(game));
     const medals = this.links.medals();
     const [done, total] = {
       plays: [this.plays, count],
-      golds: [games.filter((game) => medals[game] === 'gold').length, games.length],
+      golds: [contests.filter((game) => medals[game] === 'gold').length, contests.length],
       feats: [games.flatMap((game) => feats[game]!.filter(({ id }) => this.marks[`${game}.${id}`])).length, games.flatMap((game) => feats[game]!).length],
       plushes: [ownedAmong(this.plushes.map(({ id }) => id)), this.plushes.length],
-      capsules: [ownedAmong(capsules), capsules.length],
+      capsules: [ownedAmong(capsules.exclusive), capsules.exclusive.length],
       bought: [ownedAmong(shop.map(({ item }) => item)), shop.length],
     }[stat] as [number, number];
     return { done: Math.min(done, total), total };
