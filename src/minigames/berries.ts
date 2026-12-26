@@ -26,6 +26,8 @@ const GRAVITY = 200;
 const BOUNCE_GRAVITY = 420;
 /** Force du vent, en pixels par seconde. */
 const WIND = [26, 44] as const;
+/** Écart maximal qu'il donne à un fruit, en part de la largeur du verger : sur un petit écran, il souffle moins fort. */
+const MAX_DRIFT = 0.42;
 /** Temps qu'un fruit manqué reste au sol avant de disparaître. */
 const REST_TIME = 1;
 const LEAVES = ['#2f7d68', '#4a9f72', '#7cc484', '#b9e59f'];
@@ -135,6 +137,7 @@ export class BerryCatch implements Minigame {
     const spread = Math.min(stage.width / 2 - 24, SPREAD);
     // Difficile : un vent, différent à chaque manche, dévie tout ce qui tombe.
     this.wind = tier === 2 ? randomBetween(WIND[0], WIND[1]) * (chance(0.5) ? 1 : -1) : 0;
+    this.wind = Math.sign(this.wind) * Math.min(Math.abs(this.wind), (spread * MAX_DRIFT) / this.fallTime(112));
     let last = 0;
     const taken: Point[] = [];
     this.fruits = Array.from({ length: count }, (_, i) => {
@@ -142,11 +145,24 @@ export class BerryCatch implements Minigame {
       last = clamp(last + randomBetween(-0.75, 0.75), -1, 1);
       const berry = i > 0 && chance(coneShare) ? null : (pick(content.items.foods) ?? null);
       if (berry) this.berries++;
-      const x = last * spread;
+      // C'est l'endroit où il tombe qui compte : la branche est choisie en amont du vent, sans sortir de l'écran elle non plus.
+      const drift = this.wind * this.fallTime(112);
+      const landing = lerp(Math.max(-spread, drift - spread), Math.min(spread, drift + spread), (last + 1) / 2);
+      const x = landing - drift;
       const branch = freeBranch(x, taken);
       taken.push({ x, y: branch });
       return { berry, x, branch, y: this.foot - branch, vx: 0, vy: 0, angle: 0, spin: 0, delay: (i / count) * length + randomBetween(0, 0.25), state: 'hanging' as const, age: 0, bounces: 0 };
     });
+  }
+
+  /** Accélération d'un fruit qui tombe : plus forte à chaque manche. */
+  private get pull(): number {
+    return GRAVITY * ([0.95, 1.25, 1.55][tierOf(this.setup.difficulty)]! + this.wave * 0.07);
+  }
+
+  /** Secondes que met un fruit à toucher le sol, depuis une branche de cette hauteur. */
+  private fallTime(branch: number): number {
+    return Math.sqrt((2 * (this.groundY - this.foot + branch)) / this.pull);
   }
 
   private startRain(): void {
@@ -218,8 +234,7 @@ export class BerryCatch implements Minigame {
       if (fruit.age > LOOSEN_TIME) this.drop(fruit);
       return;
     }
-    const { difficulty } = this.setup;
-    fruit.vy += (fruit.state === 'falling' ? GRAVITY * ([0.95, 1.25, 1.55][tierOf(difficulty)]! + this.wave * 0.07) : BOUNCE_GRAVITY) * dt;
+    fruit.vy += (fruit.state === 'falling' ? this.pull : BOUNCE_GRAVITY) * dt;
     fruit.x += fruit.vx * dt;
     fruit.y += fruit.vy * dt;
     fruit.angle += fruit.spin * dt;
