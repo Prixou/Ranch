@@ -203,7 +203,7 @@ export class Fair {
       feats: [games.flatMap((game) => feats[game]!.filter(({ id }) => this.marks[`${game}.${id}`])).length, games.flatMap((game) => feats[game]!).length],
       plushes: [ownedAmong(this.plushes.map(({ id }) => id)), this.plushes.length],
       capsules: [ownedAmong(capsules.exclusive), capsules.exclusive.length],
-      bought: [ownedAmong(shop.map(({ item }) => item)), shop.length],
+      bought: [ownedAmong(shop.map(({ item }) => item)), count],
     }[stat] as [number, number];
     return { done: Math.min(done, total), total };
   }

@@ -121,7 +121,12 @@ export interface ToyDef extends ItemDef {
   friction: number;
 }
 
+/** Les rayons où se rangent les décorations, à la boutique comme dans l'inventaire. */
+export const DECOR_SHELVES = ['nature', 'path', 'light', 'cosy', 'play', 'pretty', 'beach', 'furniture', 'wall', 'paper', 'plush'] as const;
+export type DecorShelf = (typeof DECOR_SHELVES)[number];
+
 export interface DecorDef extends ItemDef {
+  shelf: DecorShelf;
   /** Le ranch ne va pas sans lui (barrières, ponton, gamelle) : on ne le range pas. */
   isFixed: boolean;
   /** Étalé au sol (serviette, étoile de mer) : on marche dessus, et rien ne passe jamais derrière. */

@@ -10,6 +10,8 @@ import { BOOTHS, BOOTHS_SHADOWS, BOOTHS_SNOW } from './booths.mjs';
 import { FAIR, FAIR_SHADOWS, FAIR_SNOW } from './fair.mjs';
 import { STANDS } from './stands.mjs';
 import { FLOOR, MUD, planks, puddle, SEASONED_FLOOR, SEAWATER } from './ground.mjs';
+import { GARDEN } from './garden.mjs';
+import { HOME } from './home.mjs';
 import { heartSign, lodge, moonSign } from './lodge.mjs';
 import * as P from './objects.mjs';
 import { ferns, flowers, lilyPads, reeds, snowOn, tallGrass } from './plants.mjs';
@@ -23,6 +25,7 @@ import * as B from './shore.mjs';
 import { TURNS, TURNS_SEASONS, TURNS_SHADOWS } from './turns.mjs';
 import * as T from './trees.mjs';
 import { water } from './water.mjs';
+import { build } from './workshop.mjs';
 
 const { blue, green, violet, yellow } = B.TINTS;
 /** Herbe sèche de l'automne, au pied des objets, et neige des toits. */
@@ -163,13 +166,17 @@ const seasons = {
   beach_sea_winter: () => water(ramp('#3b7bab #4a8cba #609fc9 #93c3df #e2f2f9')),
 };
 
+/** Les décorations de la boutique, chacune avec ses côtés, ses hivers et ses ombres. */
+const wares = [...GARDEN, ...HOME].map((ware) => ({ ware, views: ware.draw ? null : build(ware) }));
+const waresOf = (key) => Object.assign({}, ...wares.map(({ ware, views }) => (views ? views[key](ware.id) : key === 'images' ? { [ware.id]: ware.draw } : {})));
+
 const within = (folder, drawings) => Object.fromEntries(Object.entries(drawings).map(([id, draw]) => [`${folder}${id}.png`, draw]));
 
 /** Chemin dans public/assets/ → dessin. */
 export const DECORS = {
-  ...within('environment/', { ...year, ...FAIR, ...BOOTHS, ...FURNISH, ...PARLOR, ...YARD, ...WILDS, ...ISLES, ...SEASIDE, ...GIFTS, ...TURNS, ...ORCHARD }),
-  ...within('environment/seasons/', { ...seasons, ...FAIR_SNOW, ...BOOTHS_SNOW, ...YARD_SNOW, ...WILDS_SEASONS, ...ISLES_SNOW, ...SEASIDE_SNOW, ...GIFTS_SNOW, ...TURNS_SEASONS, ...ORCHARD_SEASONS }),
-  ...within('environment/shadows/', { ...SHADOWS, ...FAIR_SHADOWS, ...BOOTHS_SHADOWS, ...FURNISH_SHADOWS, ...YARD_SHADOWS, ...WILDS_SHADOWS, ...ISLES_SHADOWS, ...SEASIDE_SHADOWS, ...GIFTS_SHADOWS, ...TURNS_SHADOWS }),
+  ...within('environment/', { ...year, ...FAIR, ...BOOTHS, ...FURNISH, ...PARLOR, ...YARD, ...WILDS, ...ISLES, ...SEASIDE, ...GIFTS, ...TURNS, ...ORCHARD, ...waresOf('images') }),
+  ...within('environment/seasons/', { ...seasons, ...FAIR_SNOW, ...BOOTHS_SNOW, ...YARD_SNOW, ...WILDS_SEASONS, ...ISLES_SNOW, ...SEASIDE_SNOW, ...GIFTS_SNOW, ...TURNS_SEASONS, ...ORCHARD_SEASONS, ...waresOf('winters') }),
+  ...within('environment/shadows/', { ...SHADOWS, ...FAIR_SHADOWS, ...BOOTHS_SHADOWS, ...FURNISH_SHADOWS, ...YARD_SHADOWS, ...WILDS_SHADOWS, ...ISLES_SHADOWS, ...SEASIDE_SHADOWS, ...GIFTS_SHADOWS, ...TURNS_SHADOWS, ...waresOf('shadows') }),
   ...within('items/', { ...STANDS, ...BERRIES, play_capsule: capsule }),
   'ui/bill.png': bill,
   ...within('ui/', PEOPLE),

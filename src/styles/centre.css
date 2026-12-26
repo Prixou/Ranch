@@ -1318,13 +1318,26 @@
   font-weight: 700;
 }
 
+/* Une dizaine de rayons : serrés, ils tiennent en trois lignes sur un téléphone. */
+.fair .choices .choice {
+  min-height: 34px;
+  padding: 1px 9px 5px;
+}
+
+@media (max-width: 480px) {
+  .fair .choices .choice {
+    padding-inline: 7px;
+    font-size: 14px;
+  }
+}
+
 .bills {
   vertical-align: -2px;
   white-space: nowrap;
 }
 
 .fair__list {
-  height: min(calc(100dvh - 400px), 400px);
+  height: min(calc(100dvh - 424px), 420px);
   min-height: 150px;
   padding: 3px;
   overflow-y: auto;

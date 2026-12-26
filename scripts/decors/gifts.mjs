@@ -4,27 +4,27 @@ import { LEAF, ramp } from './art.mjs';
 import { snowOn } from './plants.mjs';
 import { ball, both, box, carve, castOf, cone, cut, egg, hoop, join, stick, torus, turn } from './solid.mjs';
 
-const OAK = ramp('#2f1722 #562d28 #7d4730 #a4653a #c78949 #e2b063 #f5d694');
-const DARK = ramp('#2a161f #452428 #6a3830 #8d4f3a #b06c48 #cf925f #ebbd86');
-const STONE = ramp('#2d2842 #4b4866 #65637f #8a89a2 #b2b3c2 #d6d9dc #f4f5f0');
-const ROOF = ramp('#3a1526 #6b2030 #98323a #c14d3f #dd7349 #f0a062 #fbcf94');
-const BLUE = ramp('#1d2b5e #2f4f96 #4279c4 #63a2e2 #94c8f3 #c8e6fb #f3fbff');
-const TEAL = ramp('#0f3844 #1b6068 #2f908c #58bfae #93e0ca #d0f7e6 #f4fffb');
-const RED = ramp('#4c1226 #86202f #bd3438 #e3564a #f78a6c #ffc0a0 #ffe6d2');
-const PINK = ramp('#5a1840 #96285e #cf4480 #ee6f9e #ffa3bf #ffd3de #fff1f4');
-const GOLD = ramp('#4a2413 #8a4f1d #c47f26 #e8ac38 #f9d264 #ffec9e #fffbe0');
-const CREAM = ramp('#6f5058 #a98d80 #d3b99f #ecd9ba #f9eed6 #fffaf0 #ffffff');
-const IRON = ramp('#17131f #2c2838 #474357 #6b6880 #9a99ad #cfd0d9 #f1f3f6');
-const FLAME = ramp('#8a2418 #c73c1c #f0641f #ff9a2e #ffc94a #ffe98c #fffbe0');
-const GREEN = LEAF.summer;
+export const OAK = ramp('#2f1722 #562d28 #7d4730 #a4653a #c78949 #e2b063 #f5d694');
+export const DARK = ramp('#2a161f #452428 #6a3830 #8d4f3a #b06c48 #cf925f #ebbd86');
+export const STONE = ramp('#2d2842 #4b4866 #65637f #8a89a2 #b2b3c2 #d6d9dc #f4f5f0');
+export const ROOF = ramp('#3a1526 #6b2030 #98323a #c14d3f #dd7349 #f0a062 #fbcf94');
+export const BLUE = ramp('#1d2b5e #2f4f96 #4279c4 #63a2e2 #94c8f3 #c8e6fb #f3fbff');
+export const TEAL = ramp('#0f3844 #1b6068 #2f908c #58bfae #93e0ca #d0f7e6 #f4fffb');
+export const RED = ramp('#4c1226 #86202f #bd3438 #e3564a #f78a6c #ffc0a0 #ffe6d2');
+export const PINK = ramp('#5a1840 #96285e #cf4480 #ee6f9e #ffa3bf #ffd3de #fff1f4');
+export const GOLD = ramp('#4a2413 #8a4f1d #c47f26 #e8ac38 #f9d264 #ffec9e #fffbe0');
+export const CREAM = ramp('#6f5058 #a98d80 #d3b99f #ecd9ba #f9eed6 #fffaf0 #ffffff');
+export const IRON = ramp('#17131f #2c2838 #474357 #6b6880 #9a99ad #cfd0d9 #f1f3f6');
+export const FLAME = ramp('#8a2418 #c73c1c #f0641f #ff9a2e #ffc94a #ffe98c #fffbe0');
+export const GREEN = LEAF.summer;
 
-const grain = (x, y, z, size, seed = 1) => valueNoise((x + z * 0.6) / size, (y - z * 0.4) / size, seed);
-const wood = (x, y, z) => grain(x * 0.6, y, z, 3, 5) * 0.7;
-const post = (x, y, z) => grain(x * 1.6, y * 0.35, z, 2.4, 4) * 0.8;
-const flip = (form) => join(form, (x, y, z) => form(-x, y, z));
-const blades = (list) => ({ form: join(...list.map(([x, z, lean = 0]) => join(stick([x, 0, z], [x + lean, 6, z], 1.1, 0.3), stick([x - 1.6, 0, z], [x - 2.8 + lean, 4, z], 1, 0.3), stick([x + 1.6, 0, z], [x + 3 + lean, 4.4, z], 1, 0.3)))), colors: GREEN, base: 2.8, seam: 1 });
+export const grain = (x, y, z, size, seed = 1) => valueNoise((x + z * 0.6) / size, (y - z * 0.4) / size, seed);
+export const wood = (x, y, z) => grain(x * 0.6, y, z, 3, 5) * 0.7;
+export const post = (x, y, z) => grain(x * 1.6, y * 0.35, z, 2.4, 4) * 0.8;
+export const flip = (form) => join(form, (x, y, z) => form(-x, y, z));
+export const blades = (list) => ({ form: join(...list.map(([x, z, lean = 0]) => join(stick([x, 0, z], [x + lean, 6, z], 1.1, 0.3), stick([x - 1.6, 0, z], [x - 2.8 + lean, 4, z], 1, 0.3), stick([x + 1.6, 0, z], [x + 3 + lean, 4.4, z], 1, 0.3)))), colors: GREEN, base: 2.8, seam: 1 });
 /** Un bouquet : des fleurs rondes, posées une à une. */
-const blossoms = (list) => list.map(([x, y, z, colors, r = 2.2]) => ({ form: ball([x, y, z], r), colors, base: 2.8, seam: 1, paint: (px, py, pz) => (Math.hypot(px - x + 0.4, py - y - 0.6, pz - z - r) < r * 0.7 ? { colors: GOLD, by: 1.4 } : 0) }));
+export const blossoms = (list) => list.map(([x, y, z, colors, r = 2.2]) => ({ form: ball([x, y, z], r), colors, base: 2.8, seam: 1, paint: (px, py, pz) => (Math.hypot(px - x + 0.4, py - y - 0.6, pz - z - r) < r * 0.7 ? { colors: GOLD, by: 1.4 } : 0) }));
 
 // ── La boîte aux lettres ─────────────────────────────────────────────────────
 const MAIL = { width: 38, height: 52, foot: 44, cx: 17 };

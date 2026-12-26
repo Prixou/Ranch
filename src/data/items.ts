@@ -1,5 +1,5 @@
 import { around } from '../ai/leisure';
-import { LEISURE_ACTIONS, type DecorDef, type DecorUse, type FoodDef, type HarvestDef, type ItemCatalog, type ItemDef, type ToyDef, type UseSpot } from '../core/types';
+import { DECOR_SHELVES, LEISURE_ACTIONS, type DecorDef, type DecorShelf, type DecorUse, type FoodDef, type HarvestDef, type ItemCatalog, type ItemDef, type ToyDef, type UseSpot } from '../core/types';
 import type { Diagnostics } from './diagnostics';
 import { Reader } from './reader';
 import { readSprite } from './sprites';
@@ -83,6 +83,7 @@ function readDecor(reader: Reader, base: ItemDef): DecorDef {
   const collider = reader.has('collider') ? { width: size.number('width', 16, { min: 0, max: 4096 }), height: size.number('height', 8, { min: 0, max: 4096 }) } : null;
   const def: DecorDef = {
     ...base,
+    shelf: 'pretty',
     turns: [],
     isFixed: reader.flag('fixed', false),
     isFlat: reader.flag('flat', false),
@@ -99,8 +100,16 @@ function readDecor(reader: Reader, base: ItemDef): DecorDef {
     giftTypes: reader.has('giftTypes') ? reader.texts('giftTypes') : [],
     use: reader.has('use') ? readUse(reader.child('use'), collider) : null,
   };
+  def.shelf = reader.choice('shelf', DECOR_SHELVES, usualShelf(def));
   def.turns = reader.children('turns').map((turn) => readTurn(turn, def));
   return def;
+}
+
+/** Le rayon d'un objet qui n'en nomme aucun. */
+function usualShelf({ plush, mount, harvest, glow, room, use }: DecorDef): DecorShelf {
+  if (plush) return 'plush';
+  if (mount !== 'ground') return mount === 'wall' ? 'wall' : 'paper';
+  return harvest ? 'nature' : glow > 0 ? 'light' : use ? 'cosy' : room === 'house' ? 'furniture' : 'pretty';
 }
 
 /** Un autre côté du même objet : `home_sofa.png` vu de droite est `home_sofa_right.png`, son ombre et ses images de saison aussi. */

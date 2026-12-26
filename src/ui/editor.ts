@@ -1,10 +1,11 @@
-import type { DecorDef, MenuIcon } from '../core/types';
+import type { DecorDef, DecorShelf, MenuIcon } from '../core/types';
 import type { DecorMode, Game } from '../game';
 import { levelOf as homeLevelOf } from '../house/house';
 import { confirmDialog } from './dialogs';
 import { button, h, setText } from './dom';
 import { menuIcon } from './iconButton';
 import { decorIcon } from './images';
+import { SHELF_NAMES } from './shelves';
 
 const ICON_SIZE = 48;
 
@@ -16,13 +17,8 @@ const MODES: readonly { id: DecorMode; label: string; name: string; icon: MenuIc
   { id: 'sow', label: 'Semer', name: 'Semer l’herbe', icon: 'sow', help: 'Glissez là où vous voulez des hautes herbes.', isOutdoor: true },
 ];
 
-type Shelf = 'all' | 'nature' | 'light' | 'cosy' | 'pretty' | 'wall' | 'plush';
-const SHELVES: Record<Shelf, string> = { all: 'Tout', nature: 'Nature', light: 'Lumières', cosy: 'Pour eux', pretty: 'Ornements', wall: 'Au mur', plush: 'Peluches' };
-/** Ce qui vient de la nature, en plus des arbres à baies. */
-const NATURE: ReadonlySet<string> = new Set(['tree', 'pine', 'log', 'stump', 'stone', 'moss_rock', 'reeds', 'lily_pad', 'fern', 'mushrooms', 'decor_flower', 'bush', 'planter', 'home_plant', 'souvenir_sunflower']);
-
-const shelfOf = ({ id, harvest, plush, mount, glow, use }: DecorDef): Shelf =>
-  plush ? 'plush' : mount === 'wall' ? 'wall' : harvest || NATURE.has(id) ? 'nature' : glow > 0 ? 'light' : use ? 'cosy' : 'pretty';
+type Shelf = 'all' | DecorShelf;
+const SHELVES: Record<Shelf, string> = { all: 'Tout', ...SHELF_NAMES };
 
 /** Le mode Modification : le jeu est en pause, les menus s'effacent, et l'inventaire des décorations s'ouvre en bas de l'écran. */
 export class Editor {
@@ -88,7 +84,7 @@ export class Editor {
     const { game, grid } = this;
     const { garden } = game.land;
     const stock = game.decorations.filter(({ id }) => garden.stockOf(id) > 0);
-    const present = new Set(stock.map(shelfOf));
+    const present = new Set<Shelf>(stock.map(({ shelf }) => shelf));
     if (!present.has(this.shelf)) this.shelf = 'all';
     const chosen = game.decoration;
     const canTurn = game.land.decor.some(({ own, def, isWild }) => (own || !isWild) && !def.isFixed && (game.land.decorDef(def.id)?.turns.length ?? 0) > 0);
@@ -103,7 +99,7 @@ export class Editor {
     this.shelves.scrollLeft = scroll;
     const top = grid.scrollTop;
     grid.hidden = stock.length === 0;
-    grid.replaceChildren(...stock.filter((def) => this.shelf === 'all' || shelfOf(def) === this.shelf).map((def) => this.tile(def, garden.stockOf(def.id), def === chosen)));
+    grid.replaceChildren(...stock.filter((def) => this.shelf === 'all' || def.shelf === this.shelf).map((def) => this.tile(def, garden.stockOf(def.id), def === chosen)));
     grid.scrollTop = top;
   }
 
