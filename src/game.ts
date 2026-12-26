@@ -9,7 +9,7 @@ import type { GameEvents, ToastTone } from './core/gameEvents';
 import { chance, createUid, distance, pick } from './core/math';
 import { enumerate, plural } from './core/text';
 import { FEATURES, RARITIES, type AttractionDef, type BiomeDef, type CreatureLocation, type CreatureRecord, type DecorDef, type DecorRecord, type ExpansionDef, type Feature, type FoodDef, type GameContent, type Gauge, type HomeDef, type HomeRecord, type Medal, type MinigameId, type Point, type Rarity, type SpeciesDef, type ToyDef, type WildRecord } from './core/types';
-import { FEATURE_INFO } from './centre/reputation';
+import { FEATURE_INFO, TOP_REPUTATION } from './centre/reputation';
 import { habitatOf } from './data/biomes';
 import { loadContent } from './data/content';
 import { Diagnostics } from './data/diagnostics';
@@ -30,6 +30,8 @@ import { FULL_TRUST } from './world/visitors';
 import type { Egg } from './world/things';
 import { World } from './world/world';
 
+/** Bourses de la partie de test, remplies à chaque enregistrement. */
+const TEST_MONEY = 99_999;
 const AUTOSAVE_INTERVAL_MS = 10_000;
 /** Baies à tendre à un sauvage d'une espèce bien connue pour qu'il vienne sans jouer. */
 export const LURE_PRICE = 1;
@@ -871,6 +873,7 @@ export class Game {
 
   save(): void {
     if (this.awaitsStarters || !this.ownsSave()) return;
+    if (this.isTesting) this.fillPurses();
     this.setSaving(this.storage.write(this.snapshot()) ? 'automatic' : 'refused');
   }
 
@@ -898,6 +901,44 @@ export class Game {
       centre: { ...this.centre.snapshot(), fair: this.fair.snapshot(), home: this.home },
       sky: this.scene.world.sky.snapshot(),
     });
+  }
+
+  // ── Partie de test ─────────────────────────────────────────────────────────
+
+  get isTesting(): boolean {
+    return this.storage.isTesting;
+  }
+
+  /** Ouvre une copie de la partie, au dernier niveau et avec de l'argent à volonté. Renvoie `false` si la vraie n'est pas à l'abri. */
+  startTest(): boolean {
+    this.save();
+    if (this.isTesting || this.saving !== 'automatic') return false;
+    const copy = structuredClone(this.snapshot());
+    this.storage.switchTo(true);
+    this.restore(copy);
+    this.centre.reputation = Math.max(this.centre.reputation, TOP_REPUTATION);
+    this.fillPurses();
+    this.updateUnlocks();
+    this.fillBoard();
+    this.events.emit('rosterChanged', undefined);
+    this.save();
+    return true;
+  }
+
+  /** Reprend la vraie partie où on l'avait laissée. */
+  leaveTest(): void {
+    if (!this.isTesting || !this.ownsSave()) return;
+    this.storage.switchTo(false);
+    this.restore(this.storage.read());
+    this.save();
+  }
+
+  private fillPurses(): void {
+    if (Math.min(this.centre.money, this.fair.money) >= TEST_MONEY) return;
+    this.centre.money = Math.max(this.centre.money, TEST_MONEY);
+    this.fair.money = Math.max(this.fair.money, TEST_MONEY);
+    this.events.emit('centreChanged', undefined);
+    this.events.emit('fairChanged', undefined);
   }
 
   forgetUnreadableSave(): void {

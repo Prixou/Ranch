@@ -18,6 +18,8 @@ export class SaveMenu {
   private readonly status = h('p', {});
   private readonly sandbox = h('button', { type: 'button', class: 'choice', on: { click: () => this.game.changeSettings({ sandbox: !this.game.settings.sandbox }) } }, 'Bac à sable');
   private readonly sandboxHint = h('p', { class: 'popup__hint' });
+  private readonly test = h('button', { type: 'button', class: 'choice', on: { click: () => void this.switchTest() } });
+  private readonly testHint = h('p', { class: 'popup__hint' });
   private readonly weather = h('button', { type: 'button', class: 'choice', on: { click: () => this.game.changeSettings({ weather: !this.game.settings.weather }) } });
   private readonly nextSeason = h('button', { type: 'button', class: 'choice', on: { click: () => this.game.world.sky.skipSeason() } }, 'Autre saison');
   private readonly nextWeather = h('button', { type: 'button', class: 'choice', on: { click: () => this.game.world.sky.skipWeather() } }, 'Autre temps');
@@ -29,6 +31,8 @@ export class SaveMenu {
     this.status,
     button('Exporter la sauvegarde (.json)', () => void this.export()),
     button('Importer', () => this.file.click()),
+    this.test,
+    this.testHint,
     this.sandbox,
     this.sandboxHint,
     this.weather,
@@ -71,8 +75,28 @@ export class SaveMenu {
     this.game.toast(`Sauvegarde exportée : ${plural(this.game.roster.all.length, 'créature')}.`);
   }
 
+  private async switchTest(): Promise<void> {
+    const { game } = this;
+    this.toggle(false);
+    if (game.isTesting) {
+      const confirmed = await confirmDialog({
+        title: 'Reprendre votre vraie partie ?',
+        details: [h('p', {}, 'Vous la retrouvez telle que vous l’aviez laissée. La partie de test est abandonnée.')],
+        confirmLabel: 'Reprendre',
+      });
+      if (!confirmed) return;
+      game.leaveTest();
+      game.toast('Vous revoilà dans votre vraie partie.');
+    } else if (game.startTest()) game.toast('Partie de test : niveau 10 et argent à volonté. Votre vraie partie est à l’abri.');
+    else game.toast('Impossible ici : votre vraie partie n’est pas enregistrée.', 'warning');
+  }
+
   private showMode(): void {
     this.showSky();
+    const { isTesting } = this.game;
+    this.test.setAttribute('aria-pressed', String(isTesting));
+    setText(this.test, isTesting ? 'Quitter la partie de test' : 'Partie de test');
+    setText(this.testHint, isTesting ? 'Rien de ce que vous faites ici ne touche à votre vraie partie.' : 'Une copie de votre partie, au niveau 10 et avec de l’argent à volonté.');
     const { sandbox } = this.game.settings;
     this.sandbox.setAttribute('aria-pressed', String(sandbox));
     setText(this.sandbox, `Bac à sable : ${sandbox ? 'activé' : 'désactivé'}`);

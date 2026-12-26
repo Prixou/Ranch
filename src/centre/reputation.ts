@@ -4,6 +4,9 @@ import type { Feature } from '../core/types';
 const THRESHOLDS = [0, 10, 40, 110, 250, 480, 820, 1270, 1830, 2500] as const;
 export const MAX_LEVEL = THRESHOLDS.length;
 
+/** De quoi être tout de suite au dernier niveau. */
+export const TOP_REPUTATION = THRESHOLDS[MAX_LEVEL - 1]!;
+
 /** Points qu'il faut pour atteindre ce niveau. */
 export const thresholdOf = (level: number): number | undefined => THRESHOLDS[level - 1];
 

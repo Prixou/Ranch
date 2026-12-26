@@ -26,7 +26,7 @@ export class Nameplate {
 
   update(): void {
     const { content, world } = this.game;
-    setText(this.name, content.ranch.name);
+    setText(this.name, this.game.isTesting ? 'Partie de test' : content.ranch.name);
     setText(this.time, `Jour ${world.clock.day} · ${world.ambience ? world.clock.label : 'plein jour'}`);
     this.renderSky();
   }
