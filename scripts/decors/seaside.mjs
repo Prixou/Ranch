@@ -1,5 +1,5 @@
 // La plage et son récif, sculptés en volume : coraux, bénitier, bouées, seau, chaise du maître-nageur, torche et épave.
-import { clamp, cover, random, sheet, TAU, valueNoise } from './kit.mjs';
+import { clamp, cover, lerp, random, sheet, TAU, valueNoise } from './kit.mjs';
 import { LEAF, ramp } from './art.mjs';
 import { snowOn } from './plants.mjs';
 import { ball, both, box, carve, castOf, cone, cut, egg, hoop, join, stick, torus, turn } from './solid.mjs';
@@ -234,6 +234,46 @@ const chairParts = () => {
 const chairPose = (form) => turn(form, YAW, [0, 2]);
 const chair = () => carve(86, 132, chairParts(), { cx: 42, foot: 118, pose: chairPose, reach: 170 });
 
+// ── Le transat ───────────────────────────────────────────────────────────────
+const LOUNGER = { width: 62, height: 64, cx: 31, foot: 48 };
+const loungerPose = (form) => turn(form, 0.5, [0, 2]);
+const loungerParts = (snow = false) => {
+  // La toile pend de la barre du haut à celle de devant ; `drop` : son creux.
+  const sling = (z) => { const t = (z + 17) / 34; return lerp(38, 13, t) - Math.sin(clamp(t, 0, 1) * Math.PI) * 9; };
+  const cloth = (x, y, z) => Math.max(Math.abs(y - sling(z)) * 0.68 - 0.9, Math.abs(x) - 12.4, Math.abs(z) - 17) * 0.8;
+  const stripe = (x) => Math.floor((x + 60.9) / 4.2) % 2;
+  const wood = (x, y, z) => grain(x, y * 0.6, z, 3, 5) * 0.7;
+  const pair = (from, to, r) => [-1, 1].map((way) => stick([from[0] * way, from[1], from[2]], [to[0] * way, to[1], to[2]], r));
+  return [
+    // Le grand cadre, qui porte le dossier, et le petit, qui le croise et porte l'assise.
+    { form: join(...pair([14.6, 0, 15], [14.6, 40, -18], 1.5)), colors: PALE, base: 2.7, paint: wood },
+    { form: join(...pair([17, 0, -16], [17, 14, 18], 1.5), stick([-17, 3, -9], [17, 3, -9], 1.2)), colors: PALE, base: 2.9, seam: 1.2, paint: wood },
+    { form: join(stick([-16.4, 38.6, -17], [16.4, 38.6, -17], 1.9), stick([-18.6, 13.4, 17], [18.6, 13.4, 17], 1.9), stick([-14.6, 3, 12.6], [14.6, 3, 12.6], 1.2)), colors: PALE, base: 3, seam: 1.2, paint: wood },
+    // Les accoudoirs, et la béquille qui les tient.
+    { form: join(...[-1, 1].map((way) => box([17.2 * way, 24.4, -1], [2, 1.1, 11], 0.7)), ...pair([17.2, 12, 11], [17.2, 24, 8], 1.1)), colors: PALE, base: 3.1, seam: 1.2, paint: wood },
+    { form: cloth, colors: BLUE, base: 2.5, seam: 1, paint: (x, y, z) => { const by = (z > 12 ? 0.6 : 0) - Math.sin(clamp((z + 17) / 34, 0, 1) * Math.PI) * 0.5; return stripe(x) ? { colors: CREAM, by: by + 0.3 } : by; } },
+    { form: turn(egg([0, 37.6, -13.4], [10.4, 3.8, 2.8]), 0, [0, 1]), colors: snow ? SNOWY : CREAM, base: 2.7, seam: 1, paint: (x) => (Math.abs(x) > 8.6 ? -0.9 : 0) },
+  ];
+};
+const lounger = (snow) => () => carve(LOUNGER.width, LOUNGER.height, loungerParts(snow), { cx: LOUNGER.cx, foot: LOUNGER.foot, pose: loungerPose });
+
+// ── L'étoile du surf ─────────────────────────────────────────────────────────
+/** Une étoile à facettes, dressée face à nous, qui tourne sur elle-même. */
+const starParts = () => {
+  const reach = (a) => { const k = Math.abs(((((a - Math.PI / 2) / TAU) * 5 + 50.5) % 1) - 0.5) * 2; return 12.6 / (1 + k * 1.05); };
+  const shape = (x, y, z) => { const [u, v] = [x, y - 20]; const r = Math.hypot(u, v); const R = reach(Math.atan2(v, u)); return Math.max((r - R) * 0.55, (Math.abs(z) - 5.6 * Math.max(0, 1 - r / R) - 0.9) * 0.62) - 0.7; };
+  return [{ form: shape, colors: ramp('#a8521c #dd8a24 #f9b934 #ffd95c #ffef9c #fffbe0 #ffffff'), base: 2.6, spread: 1.15 }];
+};
+const star = () =>
+  sheet(34, 36, 8, 1, (image, frame) => {
+    const angle = (frame / 8) * Math.PI;
+    // Penchée vers l'arrière, pour que la vue plongeante la montre de face.
+    image.blit(carve(34, 36, starParts(), { foot: 38, ink: '#8a3f1a', pose: (form) => turn(turn(form, angle, [0, 2], [0, 20, 0]), -0.5, [1, 2], [0, 20, 0]) }));
+    const glint = [[25, 8], [27, 10], [24, 7], [10, 9], [8, 11], [9, 8], [22, 6], [24, 8]][frame];
+    if (frame % 4 < 2) for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) image.set(glint[0] + dx, glint[1] + dy, '#ffffff');
+    return image;
+  });
+
 // ── La torche ────────────────────────────────────────────────────────────────
 const TORCH = { width: 40, height: 104, foot: 96, frames: 8 };
 const torchParts = () => [
@@ -353,16 +393,19 @@ export const SEASIDE = {
   bucket: () => pail(),
   ...Object.fromEntries(Object.keys(SHADES).map((id) => [id, parasol(id)])),
   lifeguard_chair: chair,
+  deckchair: lounger(false),
+  surf_star: star,
   beach_torch: torch,
   shipwreck: () => wreck(),
 };
-export const SEASIDE_SNOW = { ...Object.fromEntries(Object.keys(SHADES).map((id) => [`${id}_winter`, parasol(id, true)])), bucket_winter: () => pail(true), shipwreck_winter: () => snowOn(wreck(true), 2), lifeguard_chair_winter: () => snowOn(chair(), 3), giant_clam_winter: () => snowOn(clam(), 2) };
+export const SEASIDE_SNOW = { deckchair_winter: () => snowOn(lounger(true)(), 1), ...Object.fromEntries(Object.keys(SHADES).map((id) => [`${id}_winter`, parasol(id, true)])), bucket_winter: () => pail(true), shipwreck_winter: () => snowOn(wreck(true), 2), lifeguard_chair_winter: () => snowOn(chair(), 3), giant_clam_winter: () => snowOn(clam(), 2) };
 export const SEASIDE_SHADOWS = {
   parasol: shadowOf(parasolParts(CORAL, false), PARASOL[1], PARASOL[2], 60, PARASOL[0], { wide: 62, tall: 92, deep: 62 }),
   coral: shadowOf(CORALS.coral_red, 56, 46, 29, 58, { wide: 26, tall: 34, deep: 18 }),
   giant_clam: shadowOf(clamParts(), 66, 54, 36, 72, { wide: 34, tall: 50, deep: 30 }),
   swim_ring: shadowOf(lifebuoy(), 48, 32, 35, 70, { wide: 32, tall: 14, deep: 32 }),
   buoy: shadowOf(beacon(), 54, 44, 20, 40, { wide: 16, tall: 40, deep: 16 }),
+  deckchair: shadowOf(loungerParts(), LOUNGER.height, LOUNGER.foot, LOUNGER.cx, LOUNGER.width, { wide: 28, tall: 44, deep: 28, pose: loungerPose }),
   bucket: shadowOf(pailParts(SANDY), 48, 39, 26, 56, { wide: 26, tall: 32, deep: 18 }),
   lifeguard_chair: shadowOf(chairParts(), 132, 118, 42, 86, { wide: 34, tall: 110, deep: 34, pose: chairPose }),
   beach_torch: shadowOf(torchParts(), 104, 96, 20, 40, { wide: 14, tall: 66, deep: 14 }),

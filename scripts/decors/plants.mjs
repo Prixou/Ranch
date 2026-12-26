@@ -78,27 +78,31 @@ export function flowers({ dry = false } = {}) {
   });
 }
 
-/** Hautes herbes : des brins qui montent en éventail. */
+/** Hautes herbes : de vraies feuilles, larges au pied, qui montent en gerbe et retombent en pointe. */
 export function tallGrass(colors, { frames = 4, width = 22, height = 24, seed = 5, tips = null } = {}) {
   return sheet(width, height, frames, 1, (image, column) => {
     const next = random(seed + column * 31);
-    const blades = Array.from({ length: 13 }, (_, i) => ({
-      x: 3 + (i / 12) * (width - 6) + (next() - 0.5) * 2,
-      h: height * (0.45 + next() * 0.45) * (1 - Math.abs(i / 12 - 0.5) * 0.5),
-      lean: (i / 12 - 0.5) * 7 + (next() - 0.5) * 5,
-      tone: next(),
-      z: next(),
-    }));
-    for (const { x, h, lean, tone, z } of blades.sort((a, b) => a.z - b.z))
-      for (let k = 0; k < h; k++) {
-        const t = k / h;
-        const px = x + lean * t * t;
-        const c = clamp(Math.round(lerp(2.3, 5.4, t) + (tone - 0.5) * 1.7), 2, 6);
-        const y = height - 2 - k + Math.round((1 - z) * -1);
-        image.set(px, y, tips && t > 0.8 ? tips[tone > 0.5 ? 0 : 1] : colors[c]);
-        if (t < 0.62) image.set(px + 1, y, colors[Math.max(2, c - 1)]);
+    const [cx, foot] = [width / 2, height - 2];
+    const count = Math.round(width / 2);
+    const blades = Array.from({ length: count }, (_, i) => {
+      const u = (i / (count - 1)) * 2 - 1;
+      return { u, from: cx + u * width * 0.2, to: cx + u * (width * 0.46) + (next() - 0.5) * 3, tall: height * (0.9 - Math.abs(u) * 0.36) * (0.62 + next() * 0.38), tone: next() };
+    });
+    // Du fond vers nous : les plus hautes derrière, les courtes devant.
+    for (const { u, from, to, tall, tone } of blades.sort((a, b) => b.tall - a.tall)) {
+      const steps = Math.round(tall * 2);
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const x = from + (to - from) * t ** 1.8;
+        const y = foot - tall * Math.sin((t * Math.PI) / 2) ** 0.9 + Math.max(0, t - 0.75) * Math.abs(u) * 9;
+        const lit = clamp(Math.round(lerp(1.8, 5.6, t) + (tone - 0.5) * 1.5 - u * 0.4), 1, 6);
+        const wide = t < 0.55 ? 1 : 0;
+        const tip = tips && t > 0.76 ? tips[tone > 0.5 ? 0 : 1] : null;
+        // La nervure prend la lumière à gauche, l'ombre à droite.
+        for (let k = 0; k <= wide; k++) image.set(Math.round(x) + k - 0, Math.round(y), tip ?? colors[clamp(lit - (k === wide && wide > 0 ? 1 : 0), 1, 6)]);
       }
-    outline(image, mix(colors[1], colors[2], 0.35));
+    }
+    outline(image, mix(colors[1], colors[2], 0.2));
   });
 }
 

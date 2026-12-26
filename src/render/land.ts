@@ -18,6 +18,8 @@ export interface Look {
   /** La terre est partout, l'herbe ne pousse que sur la « piste » (plage). */
   isSandy: boolean;
   snow: boolean;
+  /** Les fleurs poussent en parterres ; les feuilles mortes et le givre se dispersent. */
+  isBlooming: boolean;
   /** Densité des touffes dessinées dans l'herbe. */
   tufts: number;
   /** Ce qu'il reste de la lumière à l'ombre d'un décor, sur 255. */
@@ -62,9 +64,17 @@ export function lookOf(land: Land, season: string | null): Look {
     autumn: [{ ...LEAF_RED, share: 0.13 }, { ...LEAF_GOLD, share: 0.12 }, { ...LEAF_PURPLE, share: 0.07 }],
     winter: [{ ...GLINT, share: 0.04 }],
   }[time];
-  return { grass, dirt: isBeach ? (snow ? SAND_SNOW : SAND) : snow ? EARTH_SNOW : EARTH, rock: isBeach ? SANDSTONE : ROCK, bank: BANK, specks, isSandy: isBeach, snow, tufts: snow ? 0.4 : isForest ? 0.95 : 0.8, shade: snow ? SHADE_SNOW : isBeach ? SHADE_SAND : SHADE };
+  return { grass, dirt: isBeach ? (snow ? SAND_SNOW : SAND) : snow ? EARTH_SNOW : EARTH, rock: isBeach ? SANDSTONE : ROCK, bank: BANK, specks, isSandy: isBeach, snow, isBlooming: time === 'spring' || time === 'summer', tufts: snow ? 0.4 : isForest ? 0.95 : 0.8, shade: snow ? SHADE_SNOW : isBeach ? SHADE_SAND : SHADE };
 }
 
+/** Le gazon : de petits brins serrés, en quinconce. `a` : pointe claire, `b` : brin, `c` : pied à l'ombre. */
+const SWARD: readonly string[][] = [
+  ['a...a', '.b.b.', '.cbc.'],
+  ['..a..', 'a.b.a', '.bcb.'],
+  ['a..', '.b.a', '.cb.'],
+  ['.a.a', '.bb.', '..c.'],
+  ['a.a', '.b.', '.c.'],
+];
 /** Brins et touffes : le chiffre est le rang de la couleur dans la gamme de l'herbe. */
 const TUFTS: readonly string[][] = [
   ['3.3', '.3.'],
@@ -387,6 +397,24 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
     }));
   };
   const random = seededRandom(4242);
+  // Le gazon, brin par brin : dru par plaques, ras ailleurs. Une plage claire a des pointes plus claires encore.
+  const blades = new Map([[turf, 0], [lush, 0.5], [dull, -0.45]].map(([base, lift]) => {
+    const at = lift! < 0 ? blend(grass[4]!, grass[3]!, -lift!) : blend(grass[4]!, grass[5]!, lift!);
+    return [base!, { a: pack(blend(at, grass[lift! > 0 ? 6 : 5]!, lift! > 0 ? 0.6 : 0.95)), b: pack(blend(at, grass[5]!, 0.45)), c: pack(blend(at, grass[lift! < 0 ? 2 : 3]!, lift! < 0 ? 0.5 : 0.9)) }] as const;
+  }));
+  for (let row = 3, line = 0; row < height - 6; row += 5, line++) {
+    for (let column = 3 + (line % 2) * 4; column < width - 8; column += 8) {
+      const [px, py] = [column + Math.floor(random() * 4), row + Math.floor(random() * 3)];
+      const [luck, pick] = [random(), random()];
+      const spot = py * width + px;
+      const tint = blades.get(pixels[spot]!);
+      if (!tint || luck > (look.snow ? 0.2 : 0.66) + valueNoise(px / 46 + 9, py / 34) * 0.42) continue;
+      const rows = SWARD[Math.floor(pick * SWARD.length)]!;
+      // Jamais sur une lisière : les coins de la touffe doivent être de l'herbe franche.
+      if (!blades.has(pixels[spot + 5]!) || !blades.has(pixels[spot + 3 * width]!) || !blades.has(pixels[spot + 3 * width + 5]!)) continue;
+      rows.forEach((marks, dy) => { for (let k = 0; k < marks.length; k++) if (marks[k] !== '.') pixels[spot + dy * width + k] = tint[marks[k] as 'a' | 'b' | 'c']; });
+    }
+  }
   for (let row = 4; row < height - 10; row += 9) {
     for (let column = 4; column < width - 10; column += 11) {
       const [px, py] = [column + Math.floor(random() * 10), row + Math.floor(random() * 8)];
@@ -395,7 +423,7 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
       if (here === Kind.Grass) {
         const lush = look.tufts * (0.62 + valueNoise(px / 70, py / 55) * 0.5);
         let rest = roll;
-        const speck = look.specks.find(({ share }) => (rest -= share * (valueNoise(px / 60 + 5, py / 60) > -0.25 ? 1 : 0.3)) < 0);
+        const speck = look.specks.find(({ share }, i) => (rest -= share * (valueNoise(px / 44 + 5 + i * 13, py / 36) > 0.4 ? 1.7 : look.isBlooming ? 0.02 : 0.6)) < 0);
         if (speck) stamp(speck.rows, px, py, here, (mark) => speck.colors[mark]!, flip);
         else if (random() < lush) stamp(TUFTS[Math.floor(pick * TUFTS.length)]!, px, py, here, (mark) => grass[Number(mark)]!, flip);
       } else if (here === Kind.Dirt && roll < 0.42) stamp(CLODS[Math.floor(pick * CLODS.length)]!, px, py, here, (mark) => dirt[Number(mark)]!, flip);

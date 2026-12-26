@@ -48,7 +48,6 @@ const props = {
 
 /** Décors de plage que l'hiver couvre de neige. */
 const beach = {
-  deckchair: [() => B.deckchair(), 2],
   barrel: [(snow) => B.barrel({ snow }), 3],
   rowboat: [() => B.rowboat(), 2],
 };

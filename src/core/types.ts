@@ -54,7 +54,7 @@ export interface SpeciesDef {
   gen: number | null;
   /** Fréquence de ses visites au ranch. */
   rarity: Rarity;
-  /** Mise de côté, avec toute sa famille, tant que ses animations manquent : rien ne permet de l'obtenir. */
+  /** Mise de côté tant que ses animations manquent : rien ne permet de l'obtenir. */
   isShelved: boolean;
   /** Espèce dont celle-ci est l'évolution. */
   evolvesFrom: string | null;
@@ -392,6 +392,8 @@ export interface RanchConfig {
   /** Largeur de la bande de mer où l'on a pied, en pixels ; 0 : l'eau est une mare où l'on n'entre pas. */
   shallows: number;
   land: Land;
+  /** Où se tient quelqu'un que l'on doit voir : rien ne pousse devant lui. */
+  clearings?: readonly Point[];
   /** Bord du plateau qui ferme la carte au nord, de point en point ; vide : pas de falaise. */
   cliff: Point[];
   falls: Fall[];

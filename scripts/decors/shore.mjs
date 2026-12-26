@@ -159,26 +159,31 @@ export function palm(leaf = PALM, { flip = false, nuts = true, shape = PALM_SHAP
 
 /** Parasol vu d'en haut : la toile rayonne autour de sa pointe. */
 
+/** Serviette étalée sur le sable : des rayures, un ourlet, des franges, et la toile qui épouse les bosses. */
 export function towel(tint = TINTS.coral) {
-  const image = new Raster(40, 58);
-  cover(image, 4, 6, 36, 52, (x, y) => {
-    const n = Math.floor((y - 6) / 6);
-    const fold = Math.sin(x * 0.5 + y * 0.12) > 0.86 ? -1 : 0;
-    const palette = n % 2 ? CREAM : tint;
-    return palette[clamp(3 + fold + (x < 6 ? 1 : 0) - (x > 33 ? 1 : 0), 1, 5)];
+  const image = new Raster(42, 60);
+  // Les bords ondulent à peine : le sable n'est jamais plat.
+  const [left, right] = [(y) => 5 + Math.round(Math.sin(y / 9 + 0.6) * 0.8), (y) => 36 + Math.round(Math.sin(y / 8 + 2.4) * 0.8)];
+  const [top, bottom] = [(x) => 6 + Math.round(Math.sin(x / 7) * 0.7), (x) => 52 + Math.round(Math.sin(x / 6 + 1) * 0.8)];
+  for (let x = 6; x < 36; x += 2) {
+    const tone = x % 4 ? 3 : 4;
+    for (let k = 1; k <= 3; k++) image.set(x, top(x) - k, CREAM[k === 3 ? tone - 1 : tone]).set(x, bottom(x) + k, CREAM[k === 3 ? tone - 2 : tone - 1]);
+  }
+  cover(image, 3, 4, 40, 55, (x, y) => {
+    if (x < left(y) || x > right(y) || y < top(x) || y > bottom(x)) return null;
+    const [u, v] = [x - left(y), y - top(x)];
+    const wide = right(y) - left(y);
+    const long = bottom(x) - top(x);
+    const isHem = v < 2 || long - v < 2;
+    const band = Math.floor((v - 2) / 6);
+    const palette = isHem ? tint : band % 2 ? CREAM : tint;
+    // Deux longs plis souples en travers, une arête claire et son creux.
+    const crease = Math.sin(x / 7 + y / 11 + Math.sin(y / 15) * 0.9);
+    const swell = crease > 0.94 ? 1 : crease < -0.93 ? -1 : 0;
+    const edge = u < 1 || v < 1 ? 1 : wide - u < 1 || long - v < 1 ? -1.4 : 0;
+    return palette[clamp(Math.round(3 + swell + edge - (isHem ? 1 : 0)), 1, 5)];
   });
-  for (let x = 5; x < 36; x += 3)
-    for (const [y0, dir] of [
-      [5, -1],
-      [52, 1],
-    ])
-      for (let k = 0; k < 3; k++) image.set(x, y0 + dir * k, CREAM[k === 2 ? 2 : 4]);
-  cover(image, 24, 40, 36, 52, (x, y) => {
-    const d = x - 24 + (y - 40);
-    if (d < 12) return null;
-    return d < 13 ? INK : d < 19 ? tint[2] : tint[1];
-  });
-  outline(image, tint[1]);
+  outline(image, tint[0]);
   return image;
 }
 
@@ -276,53 +281,6 @@ export const beachRock = (kind, { foam = false, snow = false } = {}) => {
 };
 
 const IRON = ramp('#241f33 #45425c #6d6c88 #9d9fb4 #cdd2da');
-/** Bâton de bois, d'un point à l'autre. */
-const stick = (image, x0, y0, x1, y1, r = 1.5) =>
-  layer(image, (one) => {
-    const steps = 60;
-    for (let k = 0; k <= steps; k++) {
-      const t = k / steps;
-      one.ellipse(lerp(x0, x1, t), lerp(y0, y1, t), r, r, (px, py, u, v) => WOOD[clamp(Math.round(4.2 - u * 1.3 - v * 0.9), 2, 6)]);
-    }
-  });
-/** Transat : la toile tendue entre la barre du haut et celle du devant, le dossier couché vers le fond. */
-export function deckchair(tint = TINTS.blue) {
-  const image = new Raster(46, 54);
-  // Montants arrière, puis cadre du dossier : ils se croisent sur les côtés.
-  for (const x of [7, 38]) stick(image, x, 22, x + (x < 20 ? -1 : 1), 41);
-  for (const x of [7, 38]) stick(image, x + (x < 20 ? 1 : -1), 7, x + (x < 20 ? -2 : 2), 50);
-  for (const x of [7, 38]) stick(image, x + (x < 20 ? -1 : 1), 39, x + (x < 20 ? 0 : 0), 34);
-  stick(image, 6, 47, 39, 47, 1.3);
-  // Toile : dossier, creux, puis assise vers nous.
-  layer(image, (one) =>
-    cover(one, 8, 6, 38, 43, (x, y) => {
-      const t = (y - 6) / 36;
-      const half = lerp(13, 14.6, t);
-      const u = (x + 0.5 - 23) / half;
-      if (Math.abs(u) > 1) return null;
-      const sag = (1 - u * u) * (t > 0.86 ? 1.6 : 0);
-      if (y > 40 + sag) return null;
-      const stripe = Math.floor((u + 1) * 3.5) % 2 === 0;
-      const colors = stripe ? tint : CREAM;
-      // Le dossier nous fait face, le creux est dans l'ombre, l'assise prend toute la lumière.
-      const fold = t < 0.56 ? lerp(3.7, 2.7, t / 0.56) : t < 0.7 ? lerp(2, 2.5, (t - 0.56) / 0.14) : lerp(3.6, 4.6, (t - 0.7) / 0.3);
-      return colors[clamp(Math.round(fold - u * 0.55 + (stripe ? 0 : 0.2)), 1, 5)];
-    }),
-  );
-  stick(image, 6, 7, 39, 7, 1.8);
-  stick(image, 6, 41, 39, 41, 1.8);
-  // Petit coussin roulé en haut du dossier.
-  layer(image, (one) =>
-    cover(one, 12, 9, 34, 16, (x, y) => {
-      const v = (y + 0.5 - 12.5) / 3.4;
-      const u = (x + 0.5 - 23) / 10.6;
-      if (v * v + Math.max(0, Math.abs(u) - 0.8) ** 2 * 25 > 1) return null;
-      return CREAM[clamp(Math.round(3.6 - v * 1.2 - (Math.abs(u) > 0.84 ? 1 : 0)), 1, 5)];
-    }),
-  );
-  return image;
-}
-
 /** Tonneau échoué, couché et à demi pris dans le sable. */
 export function barrel({ snow = false } = {}) {
   const image = new Raster(62, 46);

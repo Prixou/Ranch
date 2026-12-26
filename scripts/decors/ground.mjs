@@ -70,6 +70,15 @@ function strewn(step, seed) {
   return points;
 }
 
+/** Le gazon : de petits brins serrés, en quinconce. `a` : pointe claire, `b` : brin, `c` : pied à l'ombre. */
+const SWARD = [
+  ['a...a', '.b.b.', '.cbc.'],
+  ['..a..', 'a.b.a', '.bcb.'],
+  ['a..', '.b.a', '.cb.'],
+  ['.a.a', '.bb.', '..c.'],
+  ['a.a', '.b.', '.c.'],
+];
+
 function meadow(colors, flowers = FLOWERS.summer, { seed = 5, lush = 0.72, bloom = 0.1 } = {}) {
   const image = new Raster(SIDE, SIDE);
   const [broad, fine, grain] = [loop(2, 3, seed), loop(8, 11, seed + 1), loop(32, 42, seed + 2)];
@@ -84,6 +93,18 @@ function meadow(colors, flowers = FLOWERS.summer, { seed = 5, lush = 0.72, bloom
       return patch > 0.42 ? mix(colors[4], colors[5], 0.5) : patch < -0.42 ? mix(colors[4], colors[3], 0.45) : colors[4];
     },
   );
+  // Le gazon, brin par brin, comme sur les cartes.
+  const isSnowy = colors === GRASS.winter;
+  const next = random(seed + 9);
+  const dense = loop(3, 4, seed + 6);
+  for (let row = 0, line = 0; row < SIDE; row += 5, line++)
+    for (let column = (line % 2) * 4; column < SIDE; column += 8) {
+      const [x, y, luck, pick] = [column + Math.floor(next() * 4), row + Math.floor(next() * 3), next(), next()];
+      if (luck > (isSnowy ? 0.2 : 0.66) + dense(x, y) * 0.42) continue;
+      const patch = broad(x, y) * 1.1 + fine(x, y) * 0.3;
+      const [at, tip] = patch > 0.42 ? [mix(colors[4], colors[5], 0.5), mix(mix(colors[4], colors[5], 0.5), colors[6], 0.6)] : patch < -0.42 ? [mix(colors[4], colors[3], 0.45), mix(colors[3], colors[5], 0.85)] : [colors[4], mix(colors[4], colors[5], 0.95)];
+      stamp(image, x, y, SWARD[Math.floor(pick * SWARD.length)], { a: tip, b: mix(at, colors[5], 0.45), c: patch < -0.42 ? mix(at, colors[2], 0.5) : mix(at, colors[3], 0.9) }, false);
+    }
   for (const [x, y, roll, pick, flip] of strewn(10, seed + 3)) {
     if (roll < bloom) {
       const [rows, tints] = flowers[Math.floor(pick * flowers.length)];

@@ -87,9 +87,9 @@ export function habitatOf({ id, name, levels, species, attractions, shop, guests
 }
 
 /** Contenu tel que le verra le monde d'un biome : sa carte, avec le ciel, les sons et les images communes du ranch. */
-export function contentOf(content: GameContent, { place }: Habitat): GameContent {
+export function contentOf(content: GameContent, { place, attractions, shop }: Habitat): GameContent {
   const { dayNight, emotes, icons, sounds, nicknames } = content.ranch;
-  return { ...content, ranch: { ...place, dayNight, emotes, icons, sounds, nicknames } };
+  return { ...content, ranch: { ...place, clearings: shop ? [...attractions, shop] : attractions, dayNight, emotes, icons, sounds, nicknames } };
 }
 
 /** Contenu tel que le verra un mini-jeu : le décor du lieu y joue le rôle de celui de la forêt. */

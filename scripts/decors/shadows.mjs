@@ -416,22 +416,6 @@ const rowboat = () =>
     .mound(0, 24, [40, 12], [52, 17], 17)
     .soften(1)
     .touch((t) => t.mound(0, 22, [40, 12], [39, 11], 1));
-const deckchair = () => {
-  const s = new Shade(120).solid([
-    [-15, 13, 9],
-    [15, 13, 9],
-    [-14, 18, 40],
-    [14, 18, 40],
-  ]);
-  for (const x of [-17, 17]) s.bar([x, 4, 0], [x * 0.94, 18, 29], 1.6).bar([x, 14, 0], [x, 6, 18], 1.6);
-  return s
-    .bar([-17, 12, 9], [17, 12, 9], 1.8)
-    .soften(1)
-    .touch((t) => {
-      for (const x of [-17, 17]) t.mound(x, 4, [3, 1.6], [2, 1], 1);
-    });
-};
-
 const sandcastle = () => {
   const s = new Shade(160).mound(0, 12, [30, 9], [27, 7], 3);
   s.drum(0, 28, 9.6, 0, 24, 9.4)
@@ -540,7 +524,6 @@ export const SHADOWS = {
   towel: () => flatOn(towel(), 1).image(),
   beach_cabin: () => cabin().image(),
   rowboat: () => rowboat().image(),
-  deckchair: () => deckchair().image(),
   sandcastle: () => sandcastle().image(),
   tide_pool: () => tideRocks().image(),
   starfish: () => flatOn(starfish(), 2).image(),

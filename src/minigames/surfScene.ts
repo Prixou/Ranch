@@ -1,12 +1,10 @@
 import { clamp, lerp, valueNoise } from '../core/math';
-import type { GameContent, SpeciesDef } from '../core/types';
+import type { GameContent } from '../core/types';
 import { decorOf } from './minigame';
-import { FACING, type Stage } from './stage';
-import { FRAMES, HEADROOM, paintFaces, paintFront, paintPuff, paintSea, paintTube, skyTone, TILE } from './waveArt';
+import type { Stage } from './stage';
+import { FRAMES, HEADROOM, paintFaces, paintFront, paintPuff, paintRoller, paintSea, skyTone, TILE } from './waveArt';
 
 const SPRAY = ['#ffffff', '#dff4fa', '#b3dfee'];
-/** Un oiseau de mer, s'il est au catalogue. */
-const GULL = 'pokemon_0278';
 /** Images par seconde de l'eau qui remonte la vague. */
 const FLOW = 9;
 
@@ -18,16 +16,13 @@ export interface Ripple {
 
 /** La vague vue de face : le large et son île, le mur d'eau que l'on dévale, et le rouleau qui se referme derrière. */
 export class SurfScene {
-  private art: { key: string; faces: HTMLCanvasElement[]; sea: HTMLCanvasElement; front: HTMLCanvasElement; tube: HTMLCanvasElement } | null = null;
+  private art: { key: string; faces: HTMLCanvasElement[]; sea: HTMLCanvasElement; front: HTMLCanvasElement; roller: HTMLCanvasElement[] } | null = null;
   private readonly puffs = [4, 6, 8, 11].map(paintPuff);
-  private readonly gull: SpeciesDef | undefined;
 
   constructor(
     private readonly stage: Stage,
     private readonly content: GameContent,
-  ) {
-    this.gull = content.species.get(GULL);
-  }
+  ) {}
 
   /** Bas de la vague. */
   get trough(): number {
@@ -57,7 +52,7 @@ export class SurfScene {
         faces: paintFaces(trough + 14 - top + HEADROOM),
         sea: paintSea(Math.round(height * 0.46) + 10 - horizon),
         front: paintFront(height - trough + 2),
-        tube: paintTube(Math.round(clamp(width * 0.16, 34, 74)), Math.round((trough - height * 0.44) * 0.86)),
+        roller: paintRoller(Math.round(clamp(width * 0.24, 50, 118)), trough + 16 - Math.round(height * 0.4)),
       };
     }
     return this.art;
@@ -84,11 +79,6 @@ export class SurfScene {
       const span = stage.width + 130;
       const x = ((((i * 173 + 40 - time * (2 + i) - distance * 0.02) % span) + span) % span) - 60;
       stage.item(clouds, x, horizon * [0.62, 0.95, 0.78, 1][i]! - 2, { cell: i % 3 });
-    }
-    if (this.gull) for (let i = 0; i < 2; i++) {
-      const span = stage.width + 160;
-      const x = ((time * (17 + i * 5) + i * 190) % span) - 60;
-      stage.creature({ species: this.gull, variant: false, x, y: horizon * (0.72 + i * 0.16) + Math.sin(time * 1.7 + i * 2) * 5, state: 'walk', facing: FACING.right, time: time + i * 0.3 });
     }
     // L'île monte sur l'horizon à mesure que l'on s'en approche.
     stage.item(decorOf(content, 'surf_island'), Math.round(lerp(stage.width * 0.66, stage.width * 0.56, progress)), horizon + Math.round(lerp(27, 4, progress)));
@@ -159,32 +149,15 @@ export class SurfScene {
     }
   }
 
-  /** Le rouleau, au bord gauche : le tube sombre, et la mousse qui s'effondre autour. */
-  drawFoam(distance: number, swell: number, time: number): void {
-    const { stage, trough, puffs } = this;
-    const { tube } = this.water;
-    const top = this.crestAt(0, distance, swell) + 4;
-    const tall = trough + 4 - top;
-    stage.slice(tube, { x: 0, y: 0, width: tube.width, height: tube.height }, 0, Math.round(top + (tall - tube.height) / 2));
-    const reach = tube.width;
-    // La lèvre retombe en arc par-dessus le tube, et bouillonne en bas.
-    const count = Math.round(tall / 5.5);
-    const bulk = tall > 190 ? 1 : 0;
-    for (let i = 0; i < count; i++) {
-      const run = (i / count + time * 0.16) % 1;
-      const angle = lerp(-1.75, 1.35, run);
-      const swirl = Math.sin(time * 7 + i * 1.9) * 1.5;
-      const isLow = run > 0.62;
-      const size = Math.min(3, (isLow ? 2 + (i % 2) : run > 0.3 ? 1 : 2) + bulk);
-      stage.image(puffs[size]!, Math.cos(angle) * reach + swirl - (isLow ? 6 : 0), top + tall / 2 + Math.sin(angle) * tall * 0.5 + swirl + puffs[size]!.height / 2);
-    }
-    for (let i = 0; i < 15; i++) {
-      const run = (time * 0.55 + i * 0.29) % 1;
-      stage.image(puffs[(i % 3) + 1]!, ((i * 23) % Math.round(reach * 0.95)) - 4 - run * 9, trough + 12 - Math.sin(run * Math.PI) * (9 + (i % 4) * 5), { alpha: Math.min(1, (1 - run) * 3) });
-    }
-    for (let i = 0; i < 12; i++) {
-      const run = (time * 1.1 + i * 0.23) % 1;
-      stage.speck(SPRAY[i % 3]!, reach * 0.7 + (i % 5) * 5 + run * 16, trough - 4 - Math.sin(run * Math.PI) * (12 + (i % 4) * 8), 2 + (i % 2));
+  /** Le rouleau, au bord gauche : le tube se referme, et l'eau retombe en gerbes. */
+  drawFoam(time: number): void {
+    const { stage, trough } = this;
+    const image = this.water.roller[Math.floor(time * FLOW) % FRAMES]!;
+    const top = trough + 16 - image.height;
+    stage.slice(image, { x: 0, y: 0, width: image.width, height: image.height }, 0, top);
+    for (let i = 0; i < 18; i++) {
+      const run = (time * 0.9 + i * 0.237) % 1;
+      stage.speck(SPRAY[i % 3]!, image.width * (0.25 + ((i * 7) % 10) / 14) + run * 20, trough - 14 - Math.sin(run * Math.PI) * (12 + (i % 5) * 7), run > 0.7 ? 1 : 2 + (i % 2));
     }
   }
 }

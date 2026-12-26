@@ -409,7 +409,7 @@ export class SurfRide implements Minigame {
     this.drawThings();
     if (this.phase !== 'fallen') this.drawRider();
     else this.drawSwimmer();
-    this.scene.drawFoam(this.distance, this.swell, this.time);
+    this.scene.drawFoam(this.time);
     this.effects.drawSpecks();
     this.effects.drawShouts();
     drawSignal(stage, this.time, stage.height * 0.52);
@@ -420,14 +420,14 @@ export class SurfRide implements Minigame {
 
   private drawThings(): void {
     const { stage, content } = this.setup;
-    const star = decorOf(content, 'vine_star');
+    const star = decorOf(content, 'surf_star');
     for (const thing of this.things) {
       const at = this.placeOf(thing);
       if (!at) {
         if (thing.leap !== null) this.drawBubbles(this.screenX(thing.d));
         continue;
       }
-      if (thing.kind === 'star') stage.item(star, at.x, at.y + 11 + Math.round(Math.sin(this.time * 5 + thing.d) * 2));
+      if (thing.kind === 'star') stage.item(star, at.x, at.y + 15 + Math.round(Math.sin(this.time * 4 + thing.d) * 2), { cell: Math.floor(this.time * 9 + thing.d / 26) % 8 });
       else if (thing.kind === 'rock') {
         // Avalé par le rouleau.
         if (at.x < 18) continue;

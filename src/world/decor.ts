@@ -63,7 +63,7 @@ export function placeDecor(content: GameContent, bank: SpriteBank, terrain: Terr
     const isTall = frameHeight * def.scale >= TALL;
     const screens = !isTall ? placed.flatMap((decor) => screenOf(decor, bank)) : [];
     const [reach, cover] = isTall ? [frameWidth * def.scale * 0.3, frameHeight * def.scale * CLIFF_GAP] : [frameWidth * def.scale * 0.4, 0];
-    const isFree = (point: Point): boolean => !(def.collider && terrain.relief?.hides(point.x, point.y, reach, cover)) && suits(terrain, area.on, point) && !obstacles.some((zone) => covers(zone, point));
+    const isFree = (point: Point): boolean => !ranch.clearings?.some(({ x, y }) => Math.abs(point.x - x) < 34 && point.y > y - 6 && point.y < y + 12 + frameHeight * def.scale) && !(def.collider && terrain.relief?.hides(point.x, point.y, reach, cover)) && suits(terrain, area.on, point) && !obstacles.some((zone) => covers(zone, point));
     for (let y = area.y + area.spacing / 2; y < area.y + area.height; y += area.spacing) {
       for (let x = area.x + area.spacing / 2; x < area.x + area.width; x += area.spacing) {
         // Tirer les trois nombres dans tous les cas garde le semis stable quand on change la densité.
