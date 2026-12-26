@@ -1,5 +1,5 @@
 import { MEDALS } from '../core/types';
-import type { CapsuleKind, CreatureRecord, GameContent, ItemDef, Medal, MinigameId, Point, Qualities, Scenery, SoundId, SpeciesDef } from '../core/types';
+import type { CapsuleKind, CreatureRecord, Direction, GameContent, ItemDef, Medal, MinigameId, Point, Qualities, Scenery, SoundId, SpeciesDef } from '../core/types';
 import { FAIR_INFO } from './fair/info';
 import type { Stage } from './stage';
 
@@ -64,6 +64,8 @@ export interface Minigame {
   release?(point?: Point): void;
   /** Flèches, pour jouer au clavier. */
   steer?(direction: -1 | 0 | 1): void;
+  /** Chacune des quatre flèches, au moment où on l'enfonce. */
+  tap?(side: Direction): void;
   /** Espace, dans un jeu où l'on vise ; sinon, il vaut un appui au milieu de l'écran. */
   strike?(): void;
 }
@@ -181,6 +183,30 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
     friend: { question: 'Qui se balancera ?', missing: 'Il faut un ami au ranch pour se balancer.', qualities: ['jump', 'technique'] },
     attraction: { wish: 'faire de la liane', hard: 'On part du sous-bois, le vent balance toutes les lianes, et Saquedeneu ne rattrape plus personne.', unit: 'liane', medalAt: { bronze: 5, silver: 12, gold: 22 }, hardMedalAt: { bronze: 7, silver: 17, gold: 30 } },
     cast: ['pokemon_0012', 'pokemon_0114', 'pokemon_0167'],
+  },
+  rings: {
+    title: 'Anneaux',
+    goal: 'Traversez un maximum d’anneaux au-dessus de la mer.',
+    rules: [
+      ['Guidez Bekipan', 'Il suit la souris, ou le doigt. Au clavier, prenez les flèches. Passez bien au milieu des anneaux.'],
+      ['Petit anneau, gros score', 'Rouge et blanc : 1 point, bleu : 2, doré : 5. L’anneau étoilé file d’un bord à l’autre et en vaut 8.'],
+      ['Gardez la série', 'Six anneaux sans se cogner, et chacun compte double ; quinze, et c’est triple ! Une roche ou un Goélise casse la série.'],
+    ],
+    friend: { question: 'Qui montera sur Bekipan ?', missing: 'Il faut un ami au ranch pour s’envoler.', qualities: ['speed', 'technique'] },
+    attraction: { wish: 'voler avec Bekipan', hard: 'Bekipan file plus vite, le vent pousse plus fort, et tous les pièges sont là dès le départ.', unit: 'point', medalAt: { bronze: 20, silver: 65, gold: 125 }, hardMedalAt: { bronze: 40, silver: 110, gold: 190 } },
+    cast: ['pokemon_0279', 'pokemon_0278'],
+  },
+  dance: {
+    title: 'Danse',
+    goal: 'Refaites sa danse, en rythme avec le tambour.',
+    rules: [
+      ['Regardez', 'Il saute sur des dalles, une par coup de tambour. Le tableau garde ses pas dans l’ordre.'],
+      ['À vous !', 'Touchez les mêmes dalles, dans le même rythme. Au clavier, prenez les quatre flèches.'],
+      ['Pile sur le temps', 'Le cercle se referme sur la dalle : touchez quand il l’atteint, et le pas est parfait.'],
+    ],
+    tiers: ['Un pas par temps, sans se presser.', 'Des pas doublés se glissent entre deux temps.', 'Le tempo s’emballe, et le tableau cache les pas : à vous de les retenir !'],
+    friend: null,
+    cast: ['pokemon_0098', 'pokemon_0054', 'pokemon_0116', 'pokemon_0393'],
   },
   ...FAIR_INFO,
 };

@@ -1,5 +1,5 @@
 import { CHARACTER_INFO, GAUGE_LABEL, gameOf, newCreature, QUALITY_LABEL, READY_LEVEL } from '../centre/nature';
-import type { BiomeDef, Character, CreatureRecord, MachineDef, Medal, MinigameId, Rarity, SpeciesDef, WildRecord } from '../core/types';
+import type { BiomeDef, Character, CreatureRecord, Direction, MachineDef, Medal, MinigameId, Rarity, SpeciesDef, WildRecord } from '../core/types';
 import { dressed } from '../data/biomes';
 import { LURE_PRICE, type Game } from '../game';
 import type { Takings } from '../centre/fair';
@@ -23,6 +23,8 @@ import { sheetIcon, speciesPortrait } from './images';
 const RARITY_LABEL: Record<Rarity, string> = { common: 'courant', uncommon: 'peu courant', rare: 'rare', legendary: 'légendaire' };
 /** Évite qu'une image lente ne fasse traverser un obstacle. */
 const MAX_STEP = 1 / 60;
+/** Les flèches, pour les jeux qui se servent des quatre. */
+const ARROWS: Partial<Record<string, Direction>> = { ArrowUp: 'up', ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'down' };
 /** Difficultés proposées à l'essai : d'un Pokémon courant à un légendaire. */
 const TRIAL_LEVELS = [1, 3, 5] as const;
 /** De combien glisser le doigt pour tourner une page, en pixels. */
@@ -94,7 +96,10 @@ export class Playground {
     for (const type of ['pointerup', 'pointercancel'] as const) this.canvas.addEventListener(type, (event) => this.minigame?.release?.(this.stage?.locate(event.clientX, event.clientY)));
     const steer = (event: KeyboardEvent, isDown: boolean): void => {
       const direction = event.code === 'ArrowLeft' ? -1 : event.code === 'ArrowRight' ? 1 : 0;
-      if (direction !== 0 && this.minigame) {
+      const arrow = ARROWS[event.code];
+      if (arrow && this.minigame?.tap) {
+        if (isDown && !event.repeat) this.minigame.tap(arrow);
+      } else if (direction !== 0 && this.minigame) {
         // Relâcher une flèche rend la main à l'autre si elle est encore tenue.
         this.steering = [...(isDown ? [direction] : []), ...this.steering.filter((other) => other !== direction)] as (-1 | 1)[];
         this.minigame.steer?.(this.steering[0] ?? 0);
@@ -325,7 +330,7 @@ export class Playground {
 
   /** Les lieux où l'on joue à ce jeu. */
   private homesOf(id: MinigameId): BiomeDef[] {
-    return this.game.content.biomes.filter(({ games, extras, attractions }) => [...games, ...extras, ...attractions.map(({ game }) => game)].includes(id));
+    return this.game.content.biomes.filter(({ games, extras, attractions }) => [...games, ...[...extras, ...attractions].map(({ game }) => game)].includes(id));
   }
 
   /** L'essai se passe dans ce lieu, avec ceux qui y vivent. */

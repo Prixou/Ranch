@@ -253,6 +253,7 @@ export interface ExpansionDef {
   decor: DecorPlacement[];
   scatter: DecorScatter[];
   mist: Rect[];
+  decks: Rect[];
   ponds: Rect[];
   /** Bord du plateau sur la bande ajoutée. */
   cliff: Point[];
@@ -397,6 +398,8 @@ export interface RanchConfig {
   scatter: DecorScatter[];
   /** Coins où la brume ne se lève jamais. */
   mist: Rect[];
+  /** Planchers au-dessus de l'eau, où l'on marche au sec ; un garde-corps longe leurs deux grands côtés. */
+  decks: Rect[];
   spawn: Point;
   /** Point centré par la caméra à l'ouverture du jeu ; les premiers pensionnaires s'installent autour. */
   view: Point;
@@ -497,15 +500,16 @@ export interface BiomeDef {
   guests: string[];
   /** Les trois jeux propres au lieu : pour les fonceurs, les discrets, puis les gourmands (voir gameOf). */
   games: MinigameId[];
-  /** Jeux que l'on trouve dans plusieurs lieux. */
-  extras: MinigameId[];
+  /** Jeux des caractères à part, et le niveau du lieu où ils apparaissent. */
+  extras: { game: MinigameId; level: number }[];
   scenery: Scenery;
   /** Carte du lieu, au même format que celle du ranch. */
   place: RanchConfig;
 }
 
 /** Un lieu tel qu'il est à son niveau du moment : sa carte agrandie, et ceux qui y vivent déjà. */
-export interface Habitat extends Pick<BiomeDef, 'id' | 'name' | 'species' | 'attractions' | 'shop' | 'guests' | 'games' | 'extras' | 'scenery' | 'place'>, Pick<BiomeLevel, 'population'> {
+export interface Habitat extends Pick<BiomeDef, 'id' | 'name' | 'species' | 'attractions' | 'shop' | 'guests' | 'games' | 'scenery' | 'place'>, Pick<BiomeLevel, 'population'> {
+  extras: MinigameId[];
   level: number;
 }
 
@@ -583,7 +587,7 @@ export const QUALITIES = ['speed', 'power', 'technique', 'stamina', 'jump'] as c
 /** Qualités sportives, de 1 à 5. */
 export type Qualities = Record<(typeof QUALITIES)[number], number>;
 
-export const MINIGAMES = ['race', 'hide', 'berries', 'ball', 'treasure', 'surf', 'fishing', 'vine', 'guess', 'claw', 'whack', 'bumper', 'cans', 'balloons', 'striker', 'cups', 'pinball', 'pusher', 'hoops'] as const;
+export const MINIGAMES = ['race', 'hide', 'berries', 'ball', 'treasure', 'surf', 'fishing', 'vine', 'rings', 'dance', 'guess', 'claw', 'whack', 'bumper', 'cans', 'balloons', 'striker', 'cups', 'pinball', 'pusher', 'hoops'] as const;
 export type MinigameId = (typeof MINIGAMES)[number];
 
 export const MEDALS = ['bronze', 'silver', 'gold'] as const;

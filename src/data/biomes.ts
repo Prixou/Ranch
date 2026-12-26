@@ -29,8 +29,8 @@ export function readBiome(json: unknown, file: string, diagnostics: Diagnostics)
     attractions: root.children('attractions').map((reader) => ({ game: reader.choice('game', MINIGAMES, 'vine'), level: level(reader), ...readStall(reader, place) })),
     shop: root.has('shop') ? readStall(root.child('shop'), place) : null,
     guests: root.texts('guests'),
-    games: readGames(root, 'games'),
-    extras: readGames(root, 'extras'),
+    games: readGames(root),
+    extras: root.children('extras').map((reader) => ({ game: reader.choice('game', MINIGAMES, 'ball'), level: level(reader) })),
     scenery: readScenery(root.child('scenery'), place),
     // Rien n'y arrive tout seul : ni visiteurs, ni œufs, ni cadeaux.
     place: { ...place, visitors: { ...place.visitors, enabled: false }, eggs: { ...place.eggs, enabled: false }, gifts: { ...place.gifts, enabled: false } },
@@ -41,11 +41,11 @@ export function readBiome(json: unknown, file: string, diagnostics: Diagnostics)
 
 const readStall = (reader: Reader, { tileSize }: RanchConfig): StallDef => ({ host: reader.text('host', ''), stand: reader.optionalText('stand'), x: reader.number('x', 0) * tileSize, y: reader.number('y', 0) * tileSize });
 
-function readGames(root: Reader, key: 'games' | 'extras'): MinigameId[] {
-  const games = root.texts(key).filter((id): id is MinigameId => MINIGAMES.some((game) => game === id));
-  if (games.length < root.texts(key).length) root.warn(`« ${key} » : jeu inconnu (jeux possibles : ${MINIGAMES.join(', ')})`);
+function readGames(root: Reader): MinigameId[] {
+  const games = root.texts('games').filter((id): id is MinigameId => MINIGAMES.some((game) => game === id));
+  if (games.length < root.texts('games').length) root.warn(`« games » : jeu inconnu (jeux possibles : ${MINIGAMES.join(', ')})`);
   // Là où personne n'est à apprivoiser, il n'y a que des attractions.
-  if (key === 'extras' || games.length > 0 || root.children('species').length === 0) return games;
+  if (games.length > 0 || root.children('species').length === 0) return games;
   root.warn('aucun jeu propre à ce lieu (games)');
   return ['berries'];
 }
@@ -82,7 +82,7 @@ export function habitatOf({ id, name, levels, species, attractions, shop, guests
   const isThere = (item: { level: number }): boolean => item.level <= level;
   /** Celui qui s'est installé à ce niveau-là suit le terrain quand la carte grandit ensuite. */
   const settled = <Stall extends StallDef>(stall: Stall, since: number): Stall => ({ ...stall, ...carry({ x: stall.x, y: stall.y }, place.expansions.slice(since - 1, level - 1), place.tileSize) });
-  return { id, name, level, population: levels[level - 1]!.population, species: species.filter(isThere), attractions: attractions.filter(isThere).map((attraction) => settled(attraction, attraction.level)), shop: shop && settled(shop, 1), guests, games, extras, scenery, place: expandRanch(place, level - 1) };
+  return { id, name, level, population: levels[level - 1]!.population, species: species.filter(isThere), attractions: attractions.filter(isThere).map((attraction) => settled(attraction, attraction.level)), shop: shop && settled(shop, 1), guests, games, extras: extras.filter(isThere).map(({ game }) => game), scenery, place: expandRanch(place, level - 1) };
 }
 
 /** Contenu tel que le verra le monde d'un biome : sa carte, avec le ciel, les sons et les images communes du ranch. */

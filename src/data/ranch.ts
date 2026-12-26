@@ -99,7 +99,8 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics, file = 
       return { item: reader.text('item', isColumn ? 'fence_side' : 'fence'), from: { x: px(from.x), y: px(from.y) }, to: { x: px(to.x), y: px(to.y) } };
     }),
     scatter: readScatter(root, cols, rows, tileSize),
-    mist: readMist(root, tileSize),
+    mist: readZones(root, 'mist', tileSize),
+    decks: readZones(root, 'decks', tileSize),
     spawn: point(root.child('spawn'), cols / 2, rows / 2),
     view: point(root.child('view'), cols / 2, rows / 2),
     indoorWall: 0,
@@ -164,7 +165,8 @@ function readExpansion(reader: Reader, cols: number, rows: number, tileSize: num
     activeCreatures: reader.number('activeCreatures', 0, { min: 0, max: 200, integer: true }),
     tiles: reader.has('layout') ? readLayout(reader, axis === 'x' ? count : cols, axis === 'x' ? rows : count) : null,
     decor: readPlacements(reader, 'decor', tileSize),
-    mist: readMist(reader, tileSize),
+    mist: readZones(reader, 'mist', tileSize),
+    decks: readZones(reader, 'decks', tileSize),
     scatter: readScatter(reader, cols + (axis === 'x' ? count : 0), rows + (axis === 'x' ? 0 : count), tileSize),
     ponds: reader.children('ponds').map((pond) => ({ x: px(pond, 'x'), y: px(pond, 'y'), width: pond.number('width', 4, { min: 1 }) * tileSize, height: pond.number('height', 3, { min: 1 }) * tileSize })),
     cliff: reader.children('cliff').map((edge) => ({ x: px(edge, 'x'), y: px(edge, 'y') })),
@@ -190,8 +192,8 @@ function readScatter(root: Reader, cols: number, rows: number, tileSize: number)
   }));
 }
 
-const readMist = (reader: Reader, tileSize: number): Rect[] =>
-  reader.children('mist').map((zone) => ({ x: zone.number('x', 0) * tileSize, y: zone.number('y', 0) * tileSize, width: zone.number('width', 8, { min: 1 }) * tileSize, height: zone.number('height', 8, { min: 1 }) * tileSize }));
+const readZones = (reader: Reader, key: 'mist' | 'decks', tileSize: number): Rect[] =>
+  reader.children(key).map((zone) => ({ x: zone.number('x', 0) * tileSize, y: zone.number('y', 0) * tileSize, width: zone.number('width', 8, { min: 0.5 }) * tileSize, height: zone.number('height', 8, { min: 0.5 }) * tileSize }));
 
 const readPlacements = (reader: Reader, key: string, tileSize: number): DecorPlacement[] =>
   reader.children(key).map((place) => ({ item: place.text('item', ''), x: place.number('x', 0) * tileSize, y: place.number('y', 0) * tileSize }));

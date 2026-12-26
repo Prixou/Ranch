@@ -157,9 +157,9 @@ export class Stage {
     return { x: (clientX - bounds.left) * ratio, y: (clientY - bounds.top) * ratio };
   }
 
-  /** Herbe sur toute la scène, décalée de `left` pixels vers la gauche et de `down` vers le bas. */
-  ground(left = 0, down = 0): void {
-    const { sheet, side } = this.sheetOf('ground');
+  /** Un sol sur toute la scène, l'herbe sauf avis contraire, décalé de `left` pixels vers la gauche et de `down` vers le bas. */
+  ground(left = 0, down = 0, kind: TileKind = 'ground'): void {
+    const { sheet, side } = this.sheetOf(kind);
     this.context.drawImage(sheet, -this.phase(left, side), this.phase(down, side) - side);
   }
 

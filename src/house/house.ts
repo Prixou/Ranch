@@ -148,6 +148,7 @@ function roomOf({ ranch, home }: GameContent, level: number): RanchConfig {
     fences: [],
     scatter: [],
     mist: [],
+    decks: [],
     expansions: [],
     indoorWall: wall,
     walkableZones: [{ shape: 'rect', x: MARGIN, y: wall, width: width - MARGIN * 2, height: height - wall }],

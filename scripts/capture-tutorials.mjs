@@ -23,6 +23,8 @@ const GAMES = {
   berries: { code: 'berries/BerryCatch', wild: 'pokemon_0010', character: 'greedy', biome: 'forest', reputation: 0, seed: 3 },
   ball: { code: 'ball/BallRally', wild: 'pokemon_0133', character: 'playful', biome: 'forest', reputation: 12, seed: 4 },
   vine: { code: 'vine/VineSwing', wild: 'pokemon_0010', character: 'playful', biome: 'forest', reputation: 12, seed: 8 },
+  rings: { code: 'rings/RingFlight', wild: 'pokemon_0098', character: 'cheerful', biome: 'beach', reputation: 110, seed: 9 },
+  dance: { code: 'dance/SandDance', wild: 'pokemon_0054', character: 'cheerful', biome: 'beach', reputation: 110, seed: 12, isWide: true },
   surf: { code: 'surf/SurfRide', wild: 'pokemon_0393', character: 'fast', biome: 'beach', reputation: 40, seed: 5 },
   treasure: { code: 'treasure/TreasureHunt', wild: 'pokemon_0054', character: 'curious', biome: 'beach', reputation: 40, seed: 6, extra: 8 },
   fishing: { code: 'fishing/Fishing', wild: 'pokemon_0054', character: 'greedy', biome: 'beach', reputation: 40, seed: 21 },
@@ -86,7 +88,7 @@ async function prepare({ id, code, character, biome, reputation, at, seed, frien
       return update.call(this, dt);
     };
   }
-  if (id === 'vine' || !first) ranch.events.emit('attractionChosen', { game: id, friendUid: ranch.roster.all[0].uid });
+  if (['vine', 'rings'].includes(id) || !first) ranch.events.emit('attractionChosen', { game: id, friendUid: ranch.roster.all[0].uid });
   else ranch.events.emit('wildApproached', { uid: first.creature.uid });
 }
 
@@ -287,6 +289,38 @@ function play({ id, width, height, zoom }) {
           game.phase === 'swinging' && !game.shout && web !== null && kind === 'worn' && game.spot !== null && game.hand.x - game.view > 40,
         ];
       };
+    },
+
+    rings() {
+      const next = game.rings.filter(({ state: at, d }) => at === 'ahead' && d > game.reach + 4).sort((a, b) => a.d - b.d)[0];
+      if (next) glide(middle + game.ringX(next), height * 0.72, 0.5);
+      game.move({ x: state.x, y: state.y });
+      return () => {
+        const seen = (kind) => game.rings.find((ring) => ring.kind === kind && ring.state === 'ahead' && game.screenY(ring.d) > 58 && game.screenY(ring.d) < game.y - 34);
+        const at = { x: middle + game.x, y: game.y };
+        const isQuiet = game.time > 2 && game.dazed <= 0;
+        return [
+          game.time > 1.4 && game.rings.some(({ state: at, age }) => at === 'taken' && age < 0.14) && (seen('coral') || seen('blue')),
+          isQuiet && seen('coral') && { x: at.x + 4, y: at.y + 34, arrows: [[at.x - 34, at.y + 6, -1, 0], [at.x + 34, at.y + 6, 1, 0]] },
+          isQuiet && seen('gold') && (seen('coral') || seen('blue')) && {},
+          isQuiet && game.multiplier > 1 && game.hurdles.some(({ kind, d }) => kind === 'spire' && game.screenY(d) > 50 && game.screenY(d) < height * 0.6) && {},
+        ];
+      };
+    },
+
+    dance() {
+      const next = game.phase === 'reply' && game.steps.find(({ result }) => result === null);
+      if (next) {
+        const { x, y } = game.placeOf(next.side);
+        glide(x, y, 0.5);
+        if (game.phaseTime > next.beat * game.beat - 0.05) game.press({ x, y });
+      }
+      return () => [
+        game.phase === 'show' && game.shown === 2 && game.hopAge < 0.16,
+        game.phase === 'show' && game.shown === 3 && game.hopAge > 0.22,
+        game.phase === 'reply' && game.combo > 1 && game.hopAge > 0.02 && game.hopAge < 0.12 && { x: state.x, y: state.y, isPressed: true },
+        next && next.beat > 0 && next.beat * game.beat - game.phaseTime < 0.3 && next.beat * game.beat - game.phaseTime > 0.1 && game.hopAge > 0.2 && { x: state.x, y: state.y },
+      ];
     },
 
     surf() {

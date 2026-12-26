@@ -1,5 +1,5 @@
 import { clamp, pick, randomBetween } from '../core/math';
-import { CHARACTERS, QUALITIES, type BiomeDef, type Character, type CreatureRecord, type Feature, type Gauge, type MinigameId, type Qualities, type Temperament } from '../core/types';
+import { CHARACTERS, QUALITIES, type Habitat, type Character, type CreatureRecord, type Feature, type Gauge, type MinigameId, type Qualities, type Temperament } from '../core/types';
 
 interface CharacterInfo {
   label: string;
@@ -17,7 +17,7 @@ export const CHARACTER_INFO: Record<Character, CharacterInfo> = {
   greedy: { label: 'gourmand', taste: 2, gift: 'stamina' },
   playful: { label: 'joueur', taste: 0, extra: 'ball', gift: 'jump' },
   wary: { label: 'craintif', taste: 1, gift: 'speed' },
-  cheerful: { label: 'joyeux', taste: 2, gift: 'jump' },
+  cheerful: { label: 'joyeux', taste: 2, extra: 'dance', gift: 'jump' },
   curious: { label: 'curieux', taste: 1, gift: 'technique' },
   clever: { label: 'malin', taste: 0, gift: 'technique' },
   strong: { label: 'fort', taste: 0, gift: 'power' },
@@ -28,7 +28,7 @@ export const CHARACTER_INFO: Record<Character, CharacterInfo> = {
 const NEEDS: Partial<Record<MinigameId, Feature>> = { ball: 'toy', treasure: 'shovel' };
 
 /** Ce que ce caractère propose dans un lieu ; `can` écarte les jeux impossibles pour l'instant. */
-export function gameOf(character: Character, { games, extras }: Pick<BiomeDef, 'games' | 'extras'>, has: (feature: Feature) => boolean, can: (game: MinigameId) => boolean = () => true): MinigameId {
+export function gameOf(character: Character, { games, extras }: Pick<Habitat, 'games' | 'extras'>, has: (feature: Feature) => boolean, can: (game: MinigameId) => boolean = () => true): MinigameId {
   const isOpen = (game: MinigameId): boolean => can(game) && (!NEEDS[game] || has(NEEDS[game]));
   const { taste, extra } = CHARACTER_INFO[character];
   if (extra && extras.includes(extra) && isOpen(extra)) return extra;

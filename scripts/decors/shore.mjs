@@ -853,7 +853,7 @@ export function boardwalk() {
 }
 
 /** Jetée : large plancher, garde-corps bas, pieux dans la mer. */
-export function pier(length = 214, width = 104) {
+export function pier(length = 214, width = 104, posts = 4) {
   const image = new Raster(width + 24, length + 30);
   const [x0, x1] = [12, 12 + width];
   const water = length + 21;
@@ -870,13 +870,13 @@ export function pier(length = 214, width = 104) {
     return BLEACH[clamp(Math.round(4 + (k === 0 ? 1 : 0) + (own > 0.75 ? 0.9 : own < 0.25 ? -0.9 : 0) + grain * 0.7), 2, 6)];
   });
   cover(image, x0, length, x1, length + 9, (x, y) => (x === x0 || x === x1 - 1 || y === length + 8 ? INK : y === length ? BLEACH[6] : y < length + 3 ? BLEACH[4] : BLEACH[2]));
-  const gap = Math.floor((length - 20) / 4);
+  const gap = Math.floor((length - 20) / posts);
   // L'ombre du garde-corps de gauche court sur le plancher.
   shade(image, x0 + 4, 10, x0 + 9, length - 14, 0.3);
   for (let y = 0; y <= length - 20; y += gap) shade(image, x0 + 6, y + 14, x0 + 18, y + 26, 0.3, (x, py) => py - y - 14 > (x - x0 - 6) * 0.2);
   for (const side of [x0 - 4, x1 - 6]) {
     cover(image, side + 2, 8, side + 8, length - 14, (x, y) => (x === side + 2 || x === side + 7 ? INK : BLEACH[x === side + 3 ? 6 : x === side + 6 ? 2 : 5]));
-    for (let y = 0; y < length - 20; y += gap) if (y < gap * 4) square(image, side, y, 10, 26, BLEACH);
+    for (let y = 0; y < length - 20; y += gap) if (y < gap * posts) square(image, side, y, 10, 26, BLEACH);
     pile(image, side, length - 18, water, 10, BLEACH);
   }
   return image;

@@ -50,7 +50,7 @@ export class Terrain {
     this.relief = config.cliff.length > 0 ? new Relief(config.cliff, config.falls) : null;
     for (const zone of config.walkableZones) this.stamp(zone, (x, y) => (this.hasFooting(x, y) ? 1 : 0));
     this.finder = new PathFinder(this.width, this.height, (x, y) => this.isWalkable(x, y));
-    this.block(config.obstacles);
+    this.block([...config.obstacles, ...config.decks.flatMap(railsOf)]);
   }
 
   get tileFiles(): RanchConfig['tileFiles'] {
@@ -143,7 +143,7 @@ export class Terrain {
 
   /** Profondeur de l'eau là où l'on a pied : 0 au sec, 1 à la limite. */
   depthAt(x: number, y: number): number {
-    return this.shore ? clamp(this.shore.at(x, y) / this.config.shallows, 0, 1) : 0;
+    return this.shore && !this.isOnDeck(x, y) ? clamp(this.shore.at(x, y) / this.config.shallows, 0, 1) : 0;
   }
 
   /** Vrai à plus de `margin` pixels de tout bord de l'enclos. */
@@ -197,7 +197,12 @@ export class Terrain {
     return this.finder.find(from, to);
   }
 
+  private isOnDeck(x: number, y: number): boolean {
+    return this.config.decks.some((deck) => contains({ shape: 'rect', ...deck }, x, y));
+  }
+
   private hasFooting(x: number, y: number): boolean {
+    if (this.isOnDeck(x, y)) return true;
     if (this.relief?.isBlocked(x, y)) return false;
     return this.shore ? this.shore.at(x, y) < this.config.shallows : this.coverage('water', x, y) < SHORE_LIMIT;
   }
@@ -239,6 +244,14 @@ export class Terrain {
       height: clamp(Math.ceil((area.y + area.height) / CELL), 0, this.rows) - y,
     };
   }
+}
+
+/** Les garde-corps d'un plancher, le long de ses deux grands côtés. */
+function railsOf({ x, y, width, height }: Rect): Area[] {
+  const rail = 2;
+  return width > height
+    ? [{ shape: 'rect', x, y: y - rail, width, height: rail }, { shape: 'rect', x, y: y + height, width, height: rail }]
+    : [{ shape: 'rect', x: x - rail, y, width: rail, height }, { shape: 'rect', x: x + width, y, width: rail, height }];
 }
 
 function contains(area: Area, x: number, y: number): boolean {

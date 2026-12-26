@@ -2,6 +2,7 @@ import type { MinigameId } from '../core/types';
 import { BallRally } from './ball';
 import { BerryCatch } from './berries';
 import { Chase } from './chase';
+import { SandDance } from './dance';
 import { BalloonPop } from './fair/balloons';
 import { BumperCars } from './fair/bumper';
 import { CanKnock } from './fair/cans';
@@ -15,6 +16,7 @@ import { HighStriker } from './fair/striker';
 import { WhackMole } from './fair/whack';
 import { Fishing } from './fishing';
 import type { Minigame, MinigameSetup } from './minigame';
+import { RingFlight } from './rings';
 import { SurfRide } from './surf';
 import { TreasureHunt } from './treasure';
 import { VineSwing } from './vine';
@@ -30,6 +32,8 @@ const GAMES: Record<StageGameId, new (setup: MinigameSetup) => Minigame> = {
   surf: SurfRide,
   fishing: Fishing,
   vine: VineSwing,
+  rings: RingFlight,
+  dance: SandDance,
   guess: GuessWho,
   claw: PlushClaw,
   whack: WhackMole,

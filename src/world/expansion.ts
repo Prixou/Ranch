@@ -17,7 +17,7 @@ export function newLand({ insert }: ExpansionDef, { cols, rows, tileSize }: Ranc
 export const carry = (point: Point, expansions: readonly ExpansionDef[], tileSize: number): Point =>
   expansions.reduce(({ x, y }, { insert: { axis, at, count } }) => ({ x: x + (axis === 'x' && x >= at * tileSize ? count * tileSize : 0), y: y + (axis === 'y' && y >= at * tileSize ? count * tileSize : 0) }), point);
 
-function enlarge(ranch: RanchConfig, { insert, activeCreatures, tiles, decor, scatter, mist, ponds, cliff }: ExpansionDef): RanchConfig {
+function enlarge(ranch: RanchConfig, { insert, activeCreatures, tiles, decor, scatter, mist, decks, ponds, cliff }: ExpansionDef): RanchConfig {
   const at = Math.min(insert.at, insert.axis === 'x' ? ranch.cols - 1 : ranch.rows - 1);
   const wider = stretch(ranch, insert.axis, at, insert.count);
   return {
@@ -26,6 +26,7 @@ function enlarge(ranch: RanchConfig, { insert, activeCreatures, tiles, decor, sc
     decor: [...wider.decor, ...decor],
     scatter: [...wider.scatter, ...scatter],
     mist: [...wider.mist, ...mist],
+    decks: [...wider.decks, ...decks],
     cliff: [...wider.cliff, ...cliff].sort((a, b) => a.x - b.x),
     limits: { ...wider.limits, activeCreatures: wider.limits.activeCreatures + activeCreatures },
   };
@@ -53,6 +54,7 @@ function stretch(ranch: RanchConfig, axis: Axis, at: number, count: number): Ran
     fences: ranch.fences.map((row) => ({ ...row, from: move(row.from), to: move(row.to) })),
     scatter: ranch.scatter.flatMap((scatter) => stretchScatter(scatter, axis, edge, extra)),
     mist: ranch.mist.map((zone) => ({ ...zone, ...move(zone) })),
+    decks: ranch.decks.map((deck) => ({ ...deck, ...move(deck) })),
     spawn: move(ranch.spawn),
     view: move(ranch.view),
   };

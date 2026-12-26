@@ -1,6 +1,7 @@
 // Toutes les images de décor : fichier → dessin. Lancé par scripts/generate-placeholders.mjs.
 import { bill, capsule, FURNISH, FURNISH_SHADOWS } from './furnish.mjs';
 import { PARLOR } from './parlor.mjs';
+import { ISLES, ISLES_SHADOWS, ISLES_SNOW } from './isles.mjs';
 import { WILDS, WILDS_SEASONS, WILDS_SHADOWS } from './wilds.mjs';
 import { YARD, YARD_SHADOWS, YARD_SNOW } from './yard.mjs';
 import { LEAF, NEEDLE, ramp } from './art.mjs';
@@ -169,9 +170,9 @@ const within = (folder, drawings) => Object.fromEntries(Object.entries(drawings)
 
 /** Chemin dans public/assets/ → dessin. */
 export const DECORS = {
-  ...within('environment/', { ...year, ...FAIR, ...BOOTHS, ...FURNISH, ...PARLOR, ...YARD, ...WILDS }),
-  ...within('environment/seasons/', { ...seasons, ...FAIR_SNOW, ...BOOTHS_SNOW, ...YARD_SNOW, ...WILDS_SEASONS }),
-  ...within('environment/shadows/', { ...SHADOWS, ...FAIR_SHADOWS, ...BOOTHS_SHADOWS, ...FURNISH_SHADOWS, ...YARD_SHADOWS, ...WILDS_SHADOWS }),
+  ...within('environment/', { ...year, ...FAIR, ...BOOTHS, ...FURNISH, ...PARLOR, ...YARD, ...WILDS, ...ISLES }),
+  ...within('environment/seasons/', { ...seasons, ...FAIR_SNOW, ...BOOTHS_SNOW, ...YARD_SNOW, ...WILDS_SEASONS, ...ISLES_SNOW }),
+  ...within('environment/shadows/', { ...SHADOWS, ...FAIR_SHADOWS, ...BOOTHS_SHADOWS, ...FURNISH_SHADOWS, ...YARD_SHADOWS, ...WILDS_SHADOWS, ...ISLES_SHADOWS }),
   ...within('items/', { ...STANDS, play_capsule: capsule }),
   'ui/bill.png': bill,
   ...within('photos/', PHOTOS),

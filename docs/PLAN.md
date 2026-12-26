@@ -11,9 +11,9 @@ Le joueur est un humain que l'on ne voit jamais : tout se joue à la main, à la
 | Version | Contenu | État |
 | --- | --- | --- |
 | 1 | Forêt, trois mini-jeux, adoptions, jauges, dons, réputation, lettres, PC, ranch de 8 à 32 places | **faite** |
-| 2 | Niveaux 2 et 3 : forêt 2, plage, balle, trésor, liane | **faite** (les 16 places restent de côté) |
-| 3 | Niveau 4 : fête foraine, sa monnaie et sa boutique, décoration du ranch, intérieur de la maison (faits), plage 2, danse | en cours |
-| 4 | Niveaux 5 et 6 : montagne, grotte, forêt 3, plage 3 | à venir |
+| 2 | Niveaux 2 et 3 : forêt 2, plage, balle, trésor, liane | **faite** |
+| 3 | Niveau 4 : fête foraine, sa monnaie et sa boutique, décoration du ranch, intérieur de la maison, plage 2, Anneaux et Danse | **faite** |
+| 4 | Niveaux 5 et 6 : forêt 3 et plage 3 (faites), montagne, grotte | en cours |
 | 5 | Niveaux 7 et 8 : neige, volcan, concours de beauté | à venir |
 | 6 | Niveaux 9 et 10 : Pokéathlon, derniers lieux, quêtes légendaires | à venir |
 
@@ -122,20 +122,20 @@ Elle se voit partout : l'écriteau sous le nom du ranch montre le niveau et les 
 
 ## Les dix niveaux
 
-**Pour l'instant, seules la forêt 2 (avec la liane), la balle, la plage, la pelle, la maison et la fête foraine (trois niveaux) dépendent du niveau** ; le reste sera ouvert ligne par ligne. Règle : **au moins un nouveau lieu, ou un lieu qui grandit, à chaque niveau**. « ✔ » : déjà programmé, à rouvrir.
+**Sont en place : les trois niveaux de la forêt, de la plage et de la fête foraine, la maison, les agrandissements du ranch, la balle, la pelle, la cloche et les liens, les cadeaux, le Charme Chroma** ; le reste sera ouvert ligne par ligne. Règle : **au moins un nouveau lieu, ou un lieu qui grandit, à chaque niveau**. « ✔ » : déjà programmé, à rouvrir.
 
 | Niveau | Points | Lieux | Nouveautés | Mini-jeux |
 | --- | --- | --- | --- | --- |
 | 1 | 0 | **Forêt 1** | Auberge, 8 places | Poursuite, cache-cache, baie perchée (faits) |
 | 2 | 10 | **Forêt 2** (faite) | Balle au ranch, un petit coup de pouce aux trois jauges (faite) | Liane, Balle (faites) |
-| 3 | 40 | **Plage 1** (faite) | **Maison et PC** (3 000 pièces, faits), 16 places ✔ (1 500) | Trésor (fait) |
-| 4 | 110 | **Fête foraine 1** (faite), plage 2 | Décorations et arbres ✔ | Six stands (faits), Danse, Anneaux |
-| 5 | 250 | **Montagne 1**, forêt 3 | Œufs dans la maison, liens et cloche ✔ | Bras de fer |
-| 6 | 480 | **Grotte 1**, plage 3, **fête foraine 2** (faite) | 24 places ✔ (6 000), cadeaux ✔, visites surprises (encens) | Trois stands de plus (faits), Approche |
+| 3 | 40 | **Plage 1** (faite) | **Maison et PC** (3 000 pièces, faits), 16 places (1 500, faites) | Trésor (fait) |
+| 4 | 110 | **Fête foraine 1**, **plage 2** (faites) | Décorations et arbres ✔ | Six stands, Danse, Anneaux (faits) |
+| 5 | 250 | **Montagne 1**, forêt 3 (faite) | Œufs dans la maison, liens et cloche (faits) | Liane en difficile (faite), Bras de fer |
+| 6 | 480 | **Grotte 1**, plage 3 (faite), **fête foraine 2** (faite) | 24 places (6 000) et cadeaux (faits), visites surprises (encens) | Trois stands de plus, Anneaux en difficile (faits), Approche |
 | 7 | 820 | **Neige 1**, montagne 2 | Nourritures spéciales | Coup de main, Casse-rochers |
 | 8 | 1 270 | **Volcan 1**, grotte 2, **fête foraine 3** (faite) | **Concours de beauté** | Deux stands de plus (faits), Mémoire, Casse-briques |
-| 9 | 1 830 | Neige 2, volcan 2, montagne 3 | **Pokéathlon**, 32 places ✔ (15 000) | Glissade, Ring |
-| 10 | 2 500 | Grotte 3, neige 3, volcan 3 | **Quêtes légendaires**, Charme Chroma de la réputation ✔ | Une épreuve par légendaire |
+| 9 | 1 830 | Neige 2, volcan 2, montagne 3 | **Pokéathlon**, 32 places (15 000, faites) | Glissade, Ring |
+| 10 | 2 500 | Grotte 3, neige 3, volcan 3 | **Quêtes légendaires**, Charme Chroma de la réputation (fait) | Une épreuve par légendaire |
 
 À partir du niveau 6, les paliers sont longs : prévoir une petite récompense à mi-chemin (décoration exclusive, baies, papier à lettres).
 
@@ -149,12 +149,14 @@ Elle se voit partout : l'écriteau sous le nom du ranch montre le niveau et les 
 | **2** | Un passage s'ouvre vers une nouvelle partie | 10 à 14 | 20 | environ 28 | L'**attraction** du lieu |
 | **3** | Un dernier coin, plus secret | 12 à 16 | 24 | environ 36 | De nouveaux rares, l'attraction en difficile |
 
+Au niveau 3, le stand de l'attraction propose **Normal ou Difficile**, avec ses propres médailles et son propre record, et moitié plus de bonheur pour l'ami (`HARD` dans `src/minigames/minigame.ts`, `hard` et `hardMedalAt` dans la fiche du jeu).
+
 Les raretés ne changent pas (80 / 17 / 3) : plus de monde fait simplement croiser plus de rares. Nombres à ajuster en jouant, dans le fichier du biome (`levels`). À la première visite d'un lieu qui vient de grandir, au moins quatre nouveaux venus sont déjà là.
 
 | Lieu | 1 | 2 | 3 |
 | --- | --- | --- | --- |
-| Forêt | Clairière et mare (fait) | Le grand arbre et ses lianes (fait) | Le bois ancien, dans la brume |
-| Plage | Le sable et les rochers (fait) | Le ponton et les îlots | Le récif, à marée basse |
+| Forêt | Clairière et mare (fait) | Le grand arbre et ses lianes (fait) | Le bois ancien, dans la brume (fait) |
+| Plage | Le sable et les rochers (fait) | Le ponton et les îlots (fait) | Le récif, à marée basse (fait) |
 | Montagne | Les alpages | Le col et l'éboulis | Le sommet |
 | Grotte | L'entrée | Le lac souterrain | La salle des cristaux |
 | Neige | La sapinière | La piste | Le lac gelé |
@@ -172,7 +174,7 @@ Dans chaque fiche de lieu, `games` donne ses trois jeux et `extras` ses annexes 
 | Lieu | Rapide, fort, malin | Timide, curieux, craintif | Gourmand, inquiet, joyeux | Annexes (proposition) |
 | --- | --- | --- | --- | --- |
 | Forêt | Poursuite (faite) | Cache-cache (fait) | Baie perchée (faite) | Balle, 1, 2, 3 soleil |
-| Plage | Surf (fait) | Trésor (fait) | Pêche (faite) | Balle, Danse |
+| Plage | Surf (fait) | Trésor (fait) | Pêche (faite) | Balle, Danse (faites) |
 | Montagne | Casse-rochers | Escalade | Vol plané | 1, 2, 3 soleil, Mémoire |
 | Grotte | Wagonnet | Lampe | Écho des cristaux | 1, 2, 3 soleil, Danse |
 | Neige | Glissade | Bataille de boules de neige | Patinage | Balle, Mémoire |
@@ -180,7 +182,11 @@ Dans chaque fiche de lieu, `games` donne ses trois jeux et `extras` ses annexes 
 
 Annexes : Joueur → Balle, Joyeux → Danse, Malin → Mémoire, Craintif → 1, 2, 3 soleil (l'ancienne « Approche »). Si le lieu n'a pas l'annexe d'un caractère, ce Pokémon propose l'un des trois jeux du lieu. Casse-rochers, Casse-briques et Glissade devenant des jeux d'amitié, leurs lieux auront une autre attraction, à trouver.
 
-Les deux lieux ouverts n'ont plus que la balle en commun. En attendant leur annexe, les malins, les joyeux et les craintifs suivent la colonne de leur lieu.
+Les deux lieux ouverts n'ont plus que la balle en commun. En attendant leur annexe, les malins et les craintifs suivent la colonne de leur lieu, et les joyeux aussi tant que la plage n'est pas au niveau 2.
+
+**Anneaux** : 45 secondes sur le dos de Bekipan. On glisse de côté, à la souris, au doigt ou aux flèches ; rouge et blanc 1 point, bleu 2, doré 5, étoilé 8. Six anneaux sans se cogner et chacun compte double, quinze et c'est triple. Aiguilles de roche et Goélise cassent la série, les courants d'air poussent. Le trajet est tiré au hasard parmi huit figures, ouvertes peu à peu. Médailles : 20, 65 et 125 points ; en difficile 40, 110 et 190. Réglages : `src/minigames/rings.ts`.
+
+**Danse** : sept enchaînements de quatre temps. Le Pokémon saute sur quatre dalles, puis l'on refait ses pas sans que le tambour s'arrête. Un pas pile vaut un point, un pas un peu décalé un demi ; médailles à 32, 58 et 80 %. Facile : trois ou quatre pas ; moyen : des pas doublés ; difficile : plus vite, et le tableau cache les pas. Réglages : `src/minigames/dance.ts`.
 
 **Surf** : 45 secondes sur la vague. Tenir fait monter, lâcher fait descendre ; avec de l'élan, on décolle de la crête, et tenir en l'air fait vriller (3 points par tour, il faut se rétablir avant de retomber). Étoiles à ramasser, récifs à éviter ou à sauter, Magicarpes bondissants au deuxième tiers, vague plus haute au dernier. Une chute coûte 3, 4 ou 5 secondes selon le palier, jamais la partie. Médailles : 8, 22 et 45 points. Réglages : `src/minigames/surf.ts`.
 
@@ -199,7 +205,7 @@ Deux familles, comme dans PokéPark : ceux qui servent à **devenir amis**, choi
 | Baie perchée (fait) | Gourmand | Attraper les fruits | Fruits dorés, vent, rafales |
 | Balle (faite) | Joueur | Se renvoyer la balle au bon moment | Deux balles à la fois, coups propres à chaque type, public qui encourage |
 | Trésor (fait) | Curieux | Creuser en suivant son flair, « tu chauffes » | Fausses pistes, trésor en plusieurs morceaux |
-| Danse | Joyeux | Reproduire ses pas en rythme | Pas doubles, morceaux plus rapides |
+| Danse (faite) | Joyeux | Reproduire ses pas en rythme | Pas doubles, morceaux plus rapides |
 | Bras de fer | Fort | Pousser au bon moment, garder son souffle | Feintes, adversaires plus lourds |
 | Approche | Craintif | Avancer quand il ne regarde pas | Brindilles qui craquent, courants d'air |
 | Coup de main | Inquiet | Dégager et guider un petit perdu | Plusieurs petits, tempête |
@@ -208,7 +214,7 @@ Deux familles, comme dans PokéPark : ceux qui servent à **devenir amis**, choi
 | Attraction | Lieu | Principe | Inspirée de |
 | --- | --- | --- | --- |
 | Liane (faite) | Forêt 2 | Prendre de l'élan, lâcher au bon moment, aller loin | Venusaur's Vine Swing, Tangrowth's Swing-Along |
-| Anneaux | Plage 2 | Voler dans des anneaux qui valent plus ou moins de points | Pelipper's Circle Circuit |
+| Anneaux (faits) | Plage 2 | Voler dans des anneaux qui valent plus ou moins de points | Pelipper's Circle Circuit |
 | Casse-rochers | Montagne 2 | Frapper les rochers qui arrivent, enchaîner les coups parfaits | Blaziken's Boulder Bash |
 | Casse-briques | Grotte 2 | Renvoyer la balle pour briser les panneaux | Bastiodon's Panel Crush |
 | Glissade | Neige 2 | Descendre la piste au plus vite | Empoleon's Snow Slide |

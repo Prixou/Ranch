@@ -46,7 +46,7 @@
     { "id": "pokemon_0570", "rarity": "rare", "level": 3, "nightOnly": true }
   ],
   "games": ["race", "hide", "berries"],
-  "extras": ["ball"],
+  "extras": [{ "game": "ball" }],
   "attractions": [{ "game": "vine", "host": "pokemon_0114", "level": 2, "x": 76.2, "y": 19.4 }],
   "place": {
     "name": "Forêt",
