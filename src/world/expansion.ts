@@ -1,4 +1,4 @@
-import type { Area, DecorScatter, ExpansionDef, Point, RanchConfig, Rect, TileKind } from '../core/types';
+import type { Area, DecorScatter, ExpansionDef, Point, RanchConfig, Rect, Terrace, TileKind } from '../core/types';
 
 type Axis = 'x' | 'y';
 
@@ -17,19 +17,33 @@ export function newLand({ insert }: ExpansionDef, { cols, rows, tileSize }: Ranc
 export const carry = (point: Point, expansions: readonly ExpansionDef[], tileSize: number): Point =>
   expansions.reduce(({ x, y }, { insert: { axis, at, count } }) => ({ x: x + (axis === 'x' && x >= at * tileSize ? count * tileSize : 0), y: y + (axis === 'y' && y >= at * tileSize ? count * tileSize : 0) }), point);
 
-function enlarge(ranch: RanchConfig, { insert, activeCreatures, tiles, decor, scatter, mist, decks, ponds, cliff, terraces }: ExpansionDef): RanchConfig {
+function enlarge(ranch: RanchConfig, { insert, activeCreatures, tiles, decor, scatter, mist, decks, ponds, cliff, terraces, climb, isSnowy, trails }: ExpansionDef): RanchConfig {
   const at = Math.min(insert.at, insert.axis === 'x' ? ranch.cols - 1 : ranch.rows - 1);
-  const wider = stretch(ranch, insert.axis, at, insert.count);
+  const stretched = stretch(ranch, insert.axis, at, insert.count);
+  const wider = climb.length > 0 ? openPlateau(stretched, climb, insert.count * ranch.tileSize) : stretched;
   return {
     ...wider,
-    tiles: wider.tiles.map((kind, index) => (ponds.some((pond) => holds(pond, index, wider)) ? 'water' : (tiles && tileOfBand(tiles, insert.axis, at, insert.count, index, wider)) || kind)),
+    tiles: wider.tiles.map((kind, index) => (ponds.some((pond) => holds(pond, index, wider)) ? 'water' : trails.some((trail) => crosses(trail, index, wider)) ? 'path' : (tiles && tileOfBand(tiles, insert.axis, at, insert.count, index, wider)) || kind)),
     decor: [...wider.decor, ...decor],
     scatter: [...wider.scatter, ...scatter],
     mist: [...wider.mist, ...mist],
     decks: [...wider.decks, ...decks],
+    isSnowcapped: wider.isSnowcapped || isSnowy,
     cliff: [...wider.cliff, ...cliff].sort((a, b) => a.x - b.x),
     terraces: wider.terraces.map(({ ridge, stairs }, i) => ({ ridge: [...ridge, ...(terraces[i]?.ridge ?? [])].sort((a, b) => a.x - b.x), stairs: [...stairs, ...(terraces[i]?.stairs ?? [])] })),
     limits: { ...wider.limits, activeCreatures: wider.limits.activeCreatures + activeCreatures },
+  };
+}
+
+/** L'ancienne falaise s'ouvre : elle devient le premier ressaut, l'enclos s'étend jusqu'en haut, et ce qui poussait à son bord s'efface. */
+function openPlateau(ranch: RanchConfig, stairs: Terrace['stairs'], added: number): RanchConfig {
+  const foot = Math.max(...ranch.cliff.map(({ y }) => y));
+  return {
+    ...ranch,
+    cliff: [],
+    terraces: [{ ridge: ranch.cliff, stairs }, ...ranch.terraces],
+    walkableZones: ranch.walkableZones.map((zone) => ({ ...zone, y: zone.y - added, height: zone.height + added })),
+    scatter: ranch.scatter.filter((scatter) => spread(scatter, { x: scatter.x, y: scatter.y + scatter.height }).y > foot),
   };
 }
 
@@ -50,7 +64,7 @@ function stretch(ranch: RanchConfig, axis: Axis, at: number, count: number): Ran
     walkableZones: ranch.walkableZones.map(area),
     obstacles: ranch.obstacles.map(area),
     cliff: ranch.cliff.map(move),
-    falls: axis === 'x' ? ranch.falls.map((fall) => ({ ...fall, left: shift(fall.left), right: shift(fall.right) })) : ranch.falls,
+    falls: axis === 'x' ? ranch.falls.map((fall) => ({ ...fall, left: shift(fall.left), right: shift(fall.right) })) : ranch.falls.map((fall) => ({ ...fall, top: shift(fall.top), bottom: shift(fall.bottom) })),
     terraces: ranch.terraces.map(({ ridge, stairs }) => ({ ridge: ridge.map(move), stairs: axis === 'x' ? stairs.map(({ left, right }) => ({ left: shift(left), right: shift(right) })) : stairs })),
     decor: ranch.decor.map(move),
     fences: ranch.fences.map((row) => ({ ...row, from: move(row.from), to: move(row.to) })),
@@ -98,4 +112,9 @@ function holds(pond: Rect, index: number, { cols, tileSize }: RanchConfig): bool
   const u = (((index % cols) + 0.5) * tileSize - pond.x - pond.width / 2) / (pond.width / 2);
   const v = ((Math.floor(index / cols) + 0.5) * tileSize - pond.y - pond.height / 2) / (pond.height / 2);
   return u * u + v * v <= 1;
+}
+
+function crosses(trail: Rect, index: number, { cols, tileSize }: RanchConfig): boolean {
+  const [x, y] = [((index % cols) + 0.5) * tileSize, (Math.floor(index / cols) + 0.5) * tileSize];
+  return x > trail.x && x < trail.x + trail.width && y > trail.y && y < trail.y + trail.height;
 }

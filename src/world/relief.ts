@@ -89,6 +89,13 @@ export class Relief {
     return false;
   }
 
+  /** La paroi que dévale un ruisseau : la plus basse, de celles d'où il peut encore gagner sa mare. */
+  wallOf({ left, right, bottom }: Fall): number {
+    let wall = 0;
+    while (wall + 1 < this.count && this.edgeAt((left + right) / 2, wall + 1) < bottom) wall++;
+    return wall;
+  }
+
   /** Faux dans les colonnes où ne passe aucun ruisseau. */
   isNearStream(x: number): boolean {
     return this.falls.some(({ left, right }) => x > left - BEND - 2 && x < right + BEND + 2);
@@ -96,9 +103,10 @@ export class Relief {
 
   /** Vrai dans le courant d'un ruisseau, du plateau jusqu'à la mare où il se jette. */
   isStream(x: number, y: number): boolean {
-    return this.falls.some(({ left, right, bottom }) => {
-      if (y > bottom) return false;
-      const bend = valueNoise(3, y / 40) * BEND * clamp((this.edgeAt((left + right) / 2) - STRAIGHT - y) / 60, 0, 1);
+    return this.falls.some((fall) => {
+      const { left, right, top, bottom } = fall;
+      if (y > bottom || y < top) return false;
+      const bend = valueNoise(3, y / 40) * BEND * clamp((this.edgeAt((left + right) / 2, this.wallOf(fall)) - STRAIGHT - y) / 60, 0, 1);
       return x > left + bend + valueNoise(y / 9, 1) * 2 && x < right + bend + valueNoise(y / 9, 7) * 2;
     });
   }

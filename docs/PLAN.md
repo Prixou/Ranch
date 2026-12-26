@@ -160,7 +160,7 @@ Elle se voit partout : l'écriteau sous le nom du ranch montre le niveau et les 
 | 6 | 480 | **Grotte 1**, plage 3 (faite), **fête foraine 2** (faite) | 24 places (6 000) (faites), visites surprises (encens) | Trois stands de plus, Anneaux en difficile (faits), Approche |
 | 7 | 820 | **Neige 1**, montagne 2 (faite) | Nourritures spéciales | Coup de main, Troupeau de Wattouat (fait) |
 | 8 | 1 270 | **Volcan 1**, grotte 2, **fête foraine 3** (faite) | **Concours de beauté** | Deux stands de plus (faits), Mémoire, Casse-briques |
-| 9 | 1 830 | Neige 2, volcan 2, montagne 3 | **Pokéathlon**, 32 places (15 000, faites) | Glissade, Ring |
+| 9 | 1 830 | Neige 2, volcan 2, montagne 3 (faite) | **Pokéathlon**, 32 places (15 000, faites) | Glissade, Ring |
 | 10 | 2 500 | Grotte 3, neige 3, volcan 3 | **Quêtes légendaires**, Charme Chroma de la réputation (fait) | Une épreuve par légendaire |
 
 À partir du niveau 6, les paliers sont longs : prévoir une petite récompense à mi-chemin (décoration exclusive, baies, papier à lettres).
@@ -183,7 +183,7 @@ Les raretés ne changent pas (80 / 17 / 3) : plus de monde fait simplement crois
 | --- | --- | --- | --- |
 | Forêt | Clairière et mare (fait) | Le grand arbre et ses lianes (fait) | Le bois ancien, dans la brume (fait) |
 | Plage | Le sable et les rochers (fait) | Le ponton et les îlots (fait) | Le récif, à marée basse (fait) |
-| Montagne | Les alpages (faits) | Le col et l'éboulis (faits) | Le sommet |
+| Montagne | Les alpages (faits) | Le col et l'éboulis (faits) | Le sommet (fait) |
 | Grotte | L'entrée | Le lac souterrain | La salle des cristaux |
 | Neige | La sapinière | La piste | Le lac gelé |
 | Volcan | Les pentes de cendre | Les sources chaudes | Le cratère |

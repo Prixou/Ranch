@@ -78,6 +78,8 @@ Au niveau 5, on grimpe aux **alpages** : trois terrasses fleuries reliées par d
 
 **Au niveau 7, la montagne s'agrandit** : un col avec ses drapeaux et son arche, une bergerie et son enclos, un éboulis plein de cristaux, et huit espèces de plus. Pharamp y propose une attraction, le **Troupeau de Wattouat** : votre ami devient berger et pousse les Wattouat jusque dans l'enclos.
 
+**Au niveau 9, elle s'ouvre jusqu'au sommet** : deux escaliers franchissent la falaise et mènent à la neige éternelle, avec son lac, son temple de glace, son refuge et huit espèces de plus, dont Griknot et Draby. Le troupeau se joue alors aussi sous l'orage.
+
 ### Météo et saisons
 
 Le ranch change de couleurs tous les trois jours de jeu : cerisiers en fleurs au printemps, lucioles les nuits d'été, feuilles rousses en automne, neige en hiver. Le temps, lui, tourne toutes les quelques minutes : pluie, orage, grand vent, brume ou neige.

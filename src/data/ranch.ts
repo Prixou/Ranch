@@ -91,7 +91,8 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics, file = 
     shallows: px(map.number('shallows', 0, { min: 0, max: 20 })),
     land: map.choice('land', LANDS, 'meadow'),
     cliff: map.children('cliff').map((reader) => point(reader, 0, 0)),
-    falls: map.children('falls').map((reader) => ({ left: px(reader.number('fromX', 0)), right: px(reader.number('toX', 0)), bottom: px(reader.number('toY', 0)) })),
+    falls: map.children('falls').map((reader) => ({ left: px(reader.number('fromX', 0)), right: px(reader.number('toX', 0)), top: 0, bottom: px(reader.number('toY', 0)) })),
+    isSnowcapped: false,
     terraces: readTerraces(map, tileSize),
     walkableZones,
     obstacles: root.children('obstacles').map((zone) => readArea(zone, tileSize)),
@@ -179,14 +180,20 @@ function readExpansion(reader: Reader, cols: number, rows: number, tileSize: num
     ponds: reader.children('ponds').map((pond) => ({ x: px(pond, 'x'), y: px(pond, 'y'), width: pond.number('width', 4, { min: 1 }) * tileSize, height: pond.number('height', 3, { min: 1 }) * tileSize })),
     cliff: reader.children('cliff').map((edge) => ({ x: px(edge, 'x'), y: px(edge, 'y') })),
     terraces: readTerraces(reader, tileSize),
+    climb: readStairs(reader, 'climb', tileSize),
+    isSnowy: reader.flag('snowy', false),
+    trails: readZones(reader, 'trails', tileSize),
   };
 }
 
 const readTerraces = (root: Reader, tileSize: number): Terrace[] =>
   root.children('terraces').map((reader) => ({
     ridge: reader.children('ridge').map((edge) => ({ x: edge.number('x', 0) * tileSize, y: edge.number('y', 0) * tileSize })),
-    stairs: reader.children('stairs').map((stair) => ({ left: stair.number('fromX', 0) * tileSize, right: stair.number('toX', 0) * tileSize })),
+    stairs: readStairs(reader, 'stairs', tileSize),
   }));
+
+const readStairs = (root: Reader, key: string, tileSize: number): Terrace['stairs'] =>
+  root.children(key).map((stair) => ({ left: stair.number('fromX', 0) * tileSize, right: stair.number('toX', 0) * tileSize }));
 
 function readScatter(root: Reader, cols: number, rows: number, tileSize: number): DecorScatter[] {
   // Large débord permis autour de la carte, mais une faute de frappe ne doit pas semer des millions d'objets.
@@ -207,7 +214,7 @@ function readScatter(root: Reader, cols: number, rows: number, tileSize: number)
   }));
 }
 
-const readZones = (reader: Reader, key: 'mist' | 'decks', tileSize: number): Rect[] =>
+const readZones = (reader: Reader, key: 'mist' | 'decks' | 'trails', tileSize: number): Rect[] =>
   reader.children(key).map((zone) => ({ x: zone.number('x', 0) * tileSize, y: zone.number('y', 0) * tileSize, width: zone.number('width', 8, { min: 0.5 }) * tileSize, height: zone.number('height', 8, { min: 0.5 }) * tileSize }));
 
 const readPlacements = (reader: Reader, key: string, tileSize: number): DecorPlacement[] =>

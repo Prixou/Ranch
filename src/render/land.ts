@@ -296,9 +296,14 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
   const isUnderBank = (column: number, row: number): boolean => reaches.some(({ up, from, to }) => at(run, column - from, row - up) <= to - from);
 
   // 3. Les couleurs.
-  const { grass, dirt, rock, bank } = look;
-  const [turf, lush, dull] = [pack(grass[4]!), pack(blend(grass[4]!, grass[5]!, 0.5)), pack(blend(grass[4]!, grass[3]!, 0.45))];
-  const [soil, bright, dark] = [pack(dirt[3]!), pack(blend(dirt[3]!, dirt[4]!, 0.55)), pack(blend(dirt[3]!, dirt[2]!, 0.45))];
+  const paints = (own: Look) => ({
+    look: own, turf: pack(own.grass[4]!), lush: pack(blend(own.grass[4]!, own.grass[5]!, 0.5)), dull: pack(blend(own.grass[4]!, own.grass[3]!, 0.45)),
+    soil: pack(own.dirt[3]!), bright: pack(blend(own.dirt[3]!, own.dirt[4]!, 0.55)), dark: pack(blend(own.dirt[3]!, own.dirt[2]!, 0.45)),
+  });
+  /** Au-dessus du premier ressaut, la neige peut ne jamais fondre : elle déborde un peu de la paroi. */
+  const [warm, cold] = [paints(look), terrain.isSnowcapped && !look.snow ? paints(lookOf(terrain.land, 'winter')) : null];
+  const snowline = Int32Array.from({ length: width }, (_, column) => (cold && relief ? relief.edgeAt(column - margin, 1) + margin + 8 : -1));
+  const paintsAt = (column: number, row: number): typeof warm => (cold && row < snowline[column]! ? cold : warm);
   const rowsOfRock = [blocks(width, 11, 9, 19), blocks(width, 12, 12, 24), blocks(width, 13, 10, 20)];
   const tiers = [0, 13, 30, CLIFF + 1];
   const [meadow, ground] = [new Float64Array(width), new Float64Array(width)];
@@ -317,6 +322,7 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
       const x = column - margin;
       const [left, right] = [column > 0 ? 1 : 0, column < width - 1 ? 1 : 0];
       const here = kind[i] as Kind;
+      const { look: { grass, dirt, rock, bank }, turf, lush, dull, soil, bright, dark } = paintsAt(column, row);
       if (here === Kind.Grass) {
         // Base unie, grandes plages, et un liseré sombre là où elle surplombe autre chose. L'herbe vaut 0 : la somme dit si tout en est.
         const isHigh = high[i]!;
@@ -434,17 +440,17 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
   };
   const random = seededRandom(4242);
   // Le gazon, brin par brin : dru par plaques, ras ailleurs. Une plage claire a des pointes plus claires encore.
-  const blades = new Map([[turf, 0], [lush, 0.5], [dull, -0.45]].map(([base, lift]) => {
+  const blades = new Map([warm, ...(cold ? [cold] : [])].flatMap(({ look: { grass }, turf, lush, dull }) => [[turf, 0], [lush, 0.5], [dull, -0.45]].map(([base, lift]) => {
     const at = lift! < 0 ? blend(grass[4]!, grass[3]!, -lift!) : blend(grass[4]!, grass[5]!, lift!);
     return [base!, { a: pack(blend(at, grass[lift! > 0 ? 6 : 5]!, lift! > 0 ? 0.6 : 0.95)), b: pack(blend(at, grass[5]!, 0.45)), c: pack(blend(at, grass[lift! < 0 ? 2 : 3]!, lift! < 0 ? 0.5 : 0.9)) }] as const;
-  }));
+  })));
   for (let row = 3, line = 0; row < height - 6; row += 5, line++) {
     for (let column = 3 + (line % 2) * 4; column < width - 8; column += 8) {
       const [px, py] = [column + Math.floor(random() * 4), row + Math.floor(random() * 3)];
       const [luck, pick] = [random(), random()];
       const spot = py * width + px;
       const tint = blades.get(pixels[spot]!);
-      if (!tint || luck > (look.snow ? 0.2 : 0.66) + valueNoise(px / 46 + 9, py / 34) * 0.42) continue;
+      if (!tint || luck > (paintsAt(px, py).look.snow ? 0.2 : 0.66) + valueNoise(px / 46 + 9, py / 34) * 0.42) continue;
       const rows = SWARD[Math.floor(pick * SWARD.length)]!;
       // Jamais sur une lisière : les coins de la touffe doivent être de l'herbe franche.
       if (!blades.has(pixels[spot + 5]!) || !blades.has(pixels[spot + 3 * width]!) || !blades.has(pixels[spot + 3 * width + 5]!)) continue;
@@ -456,13 +462,14 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
       const [px, py] = [column + Math.floor(random() * 10), row + Math.floor(random() * 8)];
       const [roll, pick, flip] = [random(), random(), random() < 0.5];
       const here = kindAt(px, py);
+      const { look: own } = paintsAt(px, py);
       if (here === Kind.Grass) {
-        const lush = look.tufts * (0.62 + valueNoise(px / 70, py / 55) * 0.5);
+        const lush = own.tufts * (0.62 + valueNoise(px / 70, py / 55) * 0.5);
         let rest = roll;
-        const speck = look.specks.find(({ share }, i) => (rest -= share * (valueNoise(px / 44 + 5 + i * 13, py / 36) > 0.4 ? 1.7 : look.isBlooming ? 0.02 : 0.6)) < 0);
+        const speck = own.specks.find(({ share }, i) => (rest -= share * (valueNoise(px / 44 + 5 + i * 13, py / 36) > 0.4 ? 1.7 : own.isBlooming ? 0.02 : 0.6)) < 0);
         if (speck) stamp(speck.rows, px, py, here, (mark) => speck.colors[mark]!, flip);
-        else if (random() < lush) stamp(TUFTS[Math.floor(pick * TUFTS.length)]!, px, py, here, (mark) => grass[Number(mark)]!, flip);
-      } else if (here === Kind.Dirt && roll < 0.42) stamp(CLODS[Math.floor(pick * CLODS.length)]!, px, py, here, (mark) => dirt[Number(mark)]!, flip);
+        else if (random() < lush) stamp(TUFTS[Math.floor(pick * TUFTS.length)]!, px, py, here, (mark) => own.grass[Number(mark)]!, flip);
+      } else if (here === Kind.Dirt && roll < 0.42) stamp(CLODS[Math.floor(pick * CLODS.length)]!, px, py, here, (mark) => own.dirt[Number(mark)]!, flip);
     }
   }
   context.putImageData(image, 0, 0);

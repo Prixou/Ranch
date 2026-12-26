@@ -28,6 +28,7 @@ import { CHARMS } from './charms.mjs';
 import { CLIMB } from './climb.mjs';
 import { BRIDGE } from './bridge.mjs';
 import { PASS } from './pass.mjs';
+import { SUMMIT } from './summit.mjs';
 import { RIDES } from './rides.mjs';
 import { ROCKERY } from './rocks.mjs';
 import { SEASIDE, SEASIDE_SHADOWS, SEASIDE_SNOW } from './seaside.mjs';
@@ -162,7 +163,7 @@ const seasons = {
 };
 
 /** Les décorations de la boutique, chacune avec ses côtés, ses hivers et ses ombres. */
-const wares = [...GARDEN, ...HOME, ...SALON, ...CLASSICS, ...RIDES, ...CHARMS, ...ROCKERY, ...ALPS, ...PASS].map((ware) => ({ ware, views: ware.draw ? null : build(ware) }));
+const wares = [...GARDEN, ...HOME, ...SALON, ...CLASSICS, ...RIDES, ...CHARMS, ...ROCKERY, ...ALPS, ...PASS, ...SUMMIT].map((ware) => ({ ware, views: ware.draw ? null : build(ware) }));
 const waresOf = (key) => Object.assign({}, ...wares.map(({ ware, views }) => (views ? views[key](ware.id) : key === 'images' ? { [ware.id]: ware.draw } : {})));
 
 const within = (folder, drawings) => Object.fromEntries(Object.entries(drawings).map(([id, draw]) => [`${folder}${id}.png`, draw]));

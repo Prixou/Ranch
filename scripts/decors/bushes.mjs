@@ -120,8 +120,14 @@ const budding = (tufts, { count, gap }, seed) => {
   return new Map(chosen.map((tuft, k) => [tuft, k]));
 };
 
+/** Un buisson reste bas : on le regarde d'au-dessus, et un Pokémon dépasse derrière. */
+const SQUAT = 0.74;
+const low = (y) => FOOT - (FOOT - y) * SQUAT;
+const settled = ({ domes, twigs, ...form }) => ({ ...form, domes: domes.map(([x, y, rx, ry]) => [x, low(y), rx, ry * 0.86]), twigs: twigs?.map(([x0, x1, y]) => [x0, x1, low(y)]) });
+
 /** Un buisson. `domes` : ses masses [x, y, largeur, hauteur], du fond vers l'avant ; `size` : taille des touffes ; `twigs` : ses tiges, si l'on voit son pied. */
-const shrub = ({ domes, seed = 5, size = 5, sharp = false, twigs = null }, colors, blooms = [], season = 'summer') => {
+const shrub = (form, colors, blooms = [], season = 'summer') => {
+  const { domes, seed = 5, size = 5, sharp = false, twigs } = settled(form);
   const isSnowy = season === 'winter';
   const image = new Raster(W, H);
   for (const [x0, x1, y1] of twigs ?? []) image.stroke([x0, FOOT], [(x0 + x1) / 2 - 1, (FOOT + y1) / 2], [x1, y1], 2.3, 1.5, (x, y, u) => BARK[clamp(Math.round(2.8 - u * 1.6), 0, 4)]);
@@ -220,7 +226,8 @@ export const BUSHES_SEASONS = {
 };
 
 /** L'ombre suit les dômes : chacun est une boule, à sa hauteur. */
-const shadeOf = ({ domes, seed, twigs }) => {
+const shadeOf = (form) => {
+  const { domes, seed, twigs } = settled(form);
   const s = new Shade(120);
   const ground = H - FOOT + 5;
   for (const [x, y, rx, ry] of domes) s.ball(x - W / 2, ground, Math.max(ry * 0.7, FOOT - 2 - y), rx, ry);

@@ -73,6 +73,11 @@ export class Terrain {
     return this.config.mist;
   }
 
+  /** Vrai si la neige ne fond jamais au-dessus du premier ressaut. */
+  get isSnowcapped(): boolean {
+    return this.config.isSnowcapped;
+  }
+
   get land(): RanchConfig['land'] {
     return this.config.land;
   }

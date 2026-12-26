@@ -29,7 +29,8 @@ export class FallsLayer {
 
   private paint(terrain: Terrain, fall: Fall): FallsLayer['sheets'][number] {
     const relief = terrain.relief!;
-    const top = relief.edgeAt((fall.left + fall.right) / 2) - 6;
+    const wall = relief.wallOf(fall);
+    const top = relief.edgeAt((fall.left + fall.right) / 2, wall) - 6;
     const width = Math.round(fall.right - fall.left) + MIST * 2;
     const height = CLIFF + SPRAY + 12;
     const [image, context] = createCanvas(width * FRAMES, height);
@@ -37,7 +38,7 @@ export class FallsLayer {
     for (let frame = 0; frame < FRAMES; frame++)
       for (let column = 0; column < width; column++) {
         const x = Math.round(fall.left) - MIST + column;
-        const edge = relief.edgeAt(x);
+        const edge = relief.edgeAt(x, wall);
         for (let row = 0; row < height; row++) {
           const y = top + row;
           const below = y - edge;
