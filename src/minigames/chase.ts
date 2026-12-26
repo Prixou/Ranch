@@ -412,7 +412,7 @@ export class Chase implements Minigame {
       else props.push({ def, x, y, angle: isRolling ? Math.sin(this.time * 14) * 0.35 : isHit ? 0.22 : 0 });
     }
     stage.cast(props);
-    for (const { def, x, y, angle } of props) stand(y, () => stage.item(def, x, y, { angle }));
+    for (const { def, x, y, angle, cell } of props) stand(y, () => stage.item(def, x, y, { angle, cell }));
     this.drawWild(stand, toY, middle, wild);
     if (friend) this.drawFriend(stand, toY, middle, friend);
     layers.sort((a, b) => a.y - b.y).forEach(({ paint }) => paint());
@@ -427,8 +427,8 @@ export class Chase implements Minigame {
     const { stage, content } = this.setup;
     const [tree, pine, bush] = ['tree', 'pine', 'bush'].map((id) => decorOf(content, id));
     const props: Prop[] = [];
-    const put = (def: ItemDef | undefined, x: number, d: number): void => {
-      if (x > -90 && x < stage.width + 60) props.push({ def, x, y: toY(d) });
+    const put = (def: ItemDef | undefined, x: number, d: number, cell = 0): void => {
+      if (x > -90 && x < stage.width + 60) props.push({ def, x, y: toY(d), cell });
     };
     const first = Math.floor((camera - 190) / 48);
     for (let i = first; toY(i * 48) > -10; i++) {
@@ -440,7 +440,7 @@ export class Chase implements Minigame {
           const reach = 42 + Math.max(0, stage.widthOf(def) / 2 - 46);
           put(def, middle + side * (ROAD_WIDTH / 2 + reach + column * 58 + ((seed * 7 + column * 13) % 18)), i * 48 + ((seed * 5 + column * 23) % 30));
         }
-        if (seed % 4 === 0) put(bush, middle + side * (ROAD_WIDTH / 2 + 12), i * 48 + 20);
+        if (seed % 4 === 0) put(bush, middle + side * (ROAD_WIDTH / 2 + 12), i * 48 + 20, seed % 8);
       }
     }
     // Au bout du sentier, les arbres se resserrent : au-delà, le sauvage est à l'abri.

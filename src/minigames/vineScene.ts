@@ -61,7 +61,7 @@ export class VineScene {
     for (const { zone, alpha } of this.layers) this.repeat(zone.backdrop, zone.loop, left * 0.3, floor, alpha);
     if (this.fade > FADE_TIME / 2) this.drawAmbience(left, top, floor, time);
     stage.fringe(floor, left);
-    for (const { def, x, y } of props) stage.item(def, x, y);
+    for (const { def, x, y, cell } of props) stage.item(def, x, y, { cell });
     this.drawTreetops(left, floor, canopyFrom);
   }
 
@@ -113,7 +113,8 @@ export class VineScene {
     const props: Prop[] = [];
     for (let i = Math.floor(left / BUSH) - 1; i * BUSH < Math.min(canopyFrom, left + stage.width + BUSH); i++) {
       const x = i * BUSH - left;
-      props.push({ def: pick(kinds, i * 7), x: x + ((i * 13) % 11), y: floor + 9 });
+      const def = pick(kinds, i * 7);
+      props.push({ def, x: x + ((i * 13) % 11), y: floor + 9, cell: def === bush ? ((i * 5) & 7) : 0 });
       for (let row = 1; floor + row * 34 < stage.height + 50; row++) if ((i * 5 + row * 3) % 2 === 0) props.push({ def: pick(meadow, i * 3 + row * 2), x: x + ((i * 17 + row * 23) % 24), y: floor + 12 + row * 34 });
     }
     return props.sort((a, b) => a.y - b.y);

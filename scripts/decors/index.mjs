@@ -23,7 +23,9 @@ import { PHOTOS, PHOTO_SHADOWS } from './photos.mjs';
 import { SHADOWS } from './shadows.mjs';
 import { CLASSICS } from './classics.mjs';
 import { SALON } from './salon.mjs';
+import { BUSHES, BUSHES_SEASONS, BUSHES_SHADOWS } from './bushes.mjs';
 import { CHARMS } from './charms.mjs';
+import { CLIMB } from './climb.mjs';
 import { RIDES } from './rides.mjs';
 import { ROCKERY } from './rocks.mjs';
 import { SEASIDE, SEASIDE_SHADOWS, SEASIDE_SNOW } from './seaside.mjs';
@@ -38,7 +40,6 @@ const { blue, green, violet } = B.TINTS;
 /** Herbe sèche de l'automne, au pied des objets, et neige des toits. */
 const DRY = ramp('#5a2f2c #84502c #a56d2f #bd8b37 #d0a344 #e2bb58 #f7dc7f');
 const SNOW = ramp('#6f8dbd #a3bfe0 #c4d7ee #dce9f6 #eef5fc #ffffff #ffffff');
-const ROSE = { rows: ['.a.', 'abc', '.c.'], colors: { a: '#ffc1d6', b: '#ffe58a', c: '#f0729c' } };
 
 /** Le même arbre, penché de l'autre côté. */
 const mirror = (puffs) => puffs.map(([x, y, rx, ry]) => [92 - x + (y % 3), y + (x % 3), rx, ry]);
@@ -80,7 +81,6 @@ const year = {
   dock: () => P.dock(),
   lily_pad: () => lilyPads(),
   reeds: () => reeds(),
-  bush: () => P.bush(LEAF.summer, { berries: ROSE }),
   tree: () => woods(LEAF.summer, LEAF.summer),
   pine: () => T.pine(NEEDLE.summer),
   great_tree: () => T.greatTree(LEAF.summer),
@@ -134,8 +134,6 @@ const seasons = {
   lily_pad_winter: () => lilyPads(ramp('#6f9cc8 #9cc4e2 #bfdcf0 #d9ecf8 #eef7fd #ffffff'), false),
   reeds_autumn: () => reeds(ramp('#40221f #6d4426 #94652f #b98a3d #d9ad53 #efcd76 #fff0a8')),
   reeds_winter: () => reeds(ramp('#6b5a63 #8d7b7c #ab9a92 #c8b9aa #e0d5c8 #f3ece2 #ffffff')),
-  bush_autumn: () => P.bush(LEAF.autumn),
-  bush_winter: () => P.bush(LEAF.snow),
   tree_spring: () => woods(LEAF.spring, LEAF.blossom, T.BLOSSOM),
   tree_autumn: () => woods(LEAF.autumn, LEAF.gold),
   tree_winter: () => woods(LEAF.snow, LEAF.snow),
@@ -169,9 +167,9 @@ const within = (folder, drawings) => Object.fromEntries(Object.entries(drawings)
 
 /** Chemin dans public/assets/ → dessin. */
 export const DECORS = {
-  ...within('environment/', { ...year, ...FAIR, ...BOOTHS, ...FURNISH, ...PARLOR, ...YARD, ...WILDS, ...ISLES, ...SEASIDE, ...GIFTS, ...TURNS, ...ORCHARD, ...ALPS_PLAY, ...VINES, ...waresOf('images') }),
-  ...within('environment/seasons/', { ...seasons, ...BOOTHS_SNOW, ...YARD_SNOW, ...WILDS_SEASONS, ...ISLES_SNOW, ...SEASIDE_SNOW, ...GIFTS_SNOW, ...TURNS_SEASONS, ...ORCHARD_SEASONS, ...ALPS_SEASONS, ...waresOf('winters') }),
-  ...within('environment/shadows/', { ...SHADOWS, ...BOOTHS_SHADOWS, ...FURNISH_SHADOWS, ...YARD_SHADOWS, ...WILDS_SHADOWS, ...ISLES_SHADOWS, ...SEASIDE_SHADOWS, ...GIFTS_SHADOWS, ...TURNS_SHADOWS, ...waresOf('shadows') }),
+  ...within('environment/', { ...year, ...BUSHES, ...FAIR, ...BOOTHS, ...FURNISH, ...PARLOR, ...YARD, ...WILDS, ...ISLES, ...SEASIDE, ...GIFTS, ...TURNS, ...ORCHARD, ...ALPS_PLAY, ...CLIMB, ...VINES, ...waresOf('images') }),
+  ...within('environment/seasons/', { ...seasons, ...BUSHES_SEASONS, ...BOOTHS_SNOW, ...YARD_SNOW, ...WILDS_SEASONS, ...ISLES_SNOW, ...SEASIDE_SNOW, ...GIFTS_SNOW, ...TURNS_SEASONS, ...ORCHARD_SEASONS, ...ALPS_SEASONS, ...waresOf('winters') }),
+  ...within('environment/shadows/', { ...SHADOWS, ...BUSHES_SHADOWS, ...BOOTHS_SHADOWS, ...FURNISH_SHADOWS, ...YARD_SHADOWS, ...WILDS_SHADOWS, ...ISLES_SHADOWS, ...SEASIDE_SHADOWS, ...GIFTS_SHADOWS, ...TURNS_SHADOWS, ...waresOf('shadows') }),
   ...within('items/', { ...STANDS, ...BERRIES, play_capsule: capsule }),
   'ui/bill.png': bill,
   ...within('ui/', PEOPLE),

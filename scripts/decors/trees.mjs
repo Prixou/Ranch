@@ -32,7 +32,7 @@ const LEAVES = [
  * Feuillage : des bouquets ronds. La lumière tombe d'en haut à gauche sur l'arbre entier, puis sur chaque bouquet : une calotte
  * claire, un ventre sombre et bleuté, et une ombre franche sur le bouquet de derrière. Les feuilles suivent ces masses.
  */
-export function crown(image, puffs, colors, seed, { gap = 3.6, top = null, under = 0.5, gain = 1 } = {}) {
+export function crown(image, puffs, colors, seed, { gap = 3.6, top = null, under = 0.5, gain = 1, leaves = LEAVES } = {}) {
   const next = random(seed);
   const [x0, x1] = [Math.min(...puffs.map((c) => c[0] - c[2])), Math.max(...puffs.map((c) => c[0] + c[2]))];
   const [y0, y1] = [Math.min(...puffs.map((c) => c[1] - c[3])), Math.max(...puffs.map((c) => c[1] + c[3]))];
@@ -53,7 +53,7 @@ export function crown(image, puffs, colors, seed, { gap = 3.6, top = null, under
       const whole = -0.36 * U - 0.62 * V - Math.max(0, V - 0.3) * under;
       const light = 0.43 + gain * (own * 0.5 + whole * 0.3) + (next() - 0.5) * 0.06;
       const tone = clamp(Math.round(lerp(1, colors.length - 1.3, light)), 1, colors.length - 2);
-      const rows = LEAVES[Math.floor(next() * LEAVES.length)];
+      const rows = leaves[Math.floor(next() * leaves.length)];
       const flip = u > 0.2 ? next() < 0.8 : next() < 0.3;
       const palette = top && V < -0.1 + next() * 0.5 ? top : colors;
       rows.forEach((row, dy) =>

@@ -54,6 +54,7 @@ interface Flash extends Point {
 
 /** Des rochers dévalent la pente : on les casse un à un, pile quand ils passent sur la ligne de craie. */
 export class RockSmash implements Minigame {
+  readonly showsCursor = true;
   outcome: Outcome | null = null;
   private time = 0;
   private points = 0;
@@ -117,19 +118,42 @@ export class RockSmash implements Minigame {
   // ── Commandes ──────────────────────────────────────────────────────────────
 
   press({ x }: Point): void {
-    this.hit(clamp(Math.round((x - this.setup.stage.width / 2) / LANE) + 1, 0, 2) as Lane);
+    this.hit(this.laneAt(x));
   }
 
+  /** À la souris, il se place sous le curseur sans attendre le clic. */
+  move({ x }: Point, isTouch = false): void {
+    if (!isTouch && this.canAct) this.lane = this.laneAt(x);
+  }
+
+  /** Une flèche le décale d'un seul couloir, et il frappe en arrivant si un rocher y passe ; contre le bord, ou de haut en bas, il frappe sur place. */
   tap(side: Direction): void {
-    this.hit(side === 'left' ? 0 : side === 'right' ? 2 : 1);
+    const lane = clamp(this.lane + (side === 'left' ? -1 : side === 'right' ? 1 : 0), 0, 2) as Lane;
+    const rock = this.nearest(lane);
+    if (lane === this.lane || (rock && rock.kind !== 'bomb' && Math.abs(rock.due - this.time) <= GOOD)) this.hit(lane);
+    else if (this.canAct) this.lane = lane;
+  }
+
+  strike(): void {
+    this.hit(this.lane);
+  }
+
+  private get canAct(): boolean {
+    return this.endedAt === null && this.stunned <= 0;
+  }
+  private laneAt(x: number): Lane {
+    return clamp(Math.round((x - this.setup.stage.width / 2) / LANE) + 1, 0, 2) as Lane;
+  }
+  private nearest(lane: Lane): Boulder | undefined {
+    return this.rocks.filter((one) => one.lane === lane && one.state === 'coming').sort((a, b) => Math.abs(a.due - this.time) - Math.abs(b.due - this.time))[0];
   }
 
   private hit(lane: Lane): void {
-    if (this.endedAt !== null || this.stunned > 0 || this.time < READY_TIME * 0.6) return;
+    if (!this.canAct || this.time < READY_TIME * 0.6) return;
     this.lane = lane;
     this.sinceHit = 0;
     const gap = (rock: Boulder): number => Math.abs(rock.due - this.time);
-    const rock = this.rocks.filter((one) => one.lane === lane && one.state === 'coming').sort((a, b) => gap(a) - gap(b))[0];
+    const rock = this.nearest(lane);
     const at = { x: this.laneX(lane), y: this.strikeY };
     if (!rock || gap(rock) > GOOD) {
       this.effects.burst(DUST, at, 4, 50);

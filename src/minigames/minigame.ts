@@ -212,7 +212,7 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
     title: 'Casse-rochers',
     goal: 'Cassez les rochers qui dévalent la pente avant qu’ils ne vous échappent.',
     rules: [
-      ['Au bon moment', 'Quand un rocher entre dans son cercle de craie, touchez ou cliquez son couloir. Au clavier, prenez les flèches gauche, haut et droite.'],
+      ['Au bon moment', 'Quand un rocher entre dans son cercle de craie, touchez ou cliquez son couloir. Au clavier, les flèches vous décalent d’un couloir, et Espace frappe sur place.'],
       ['Gardez la série', 'Pile au centre, c’est parfait : 3 points. Huit rochers de suite comptent double, vingt comptent triple !'],
       ['Regardez bien', 'Un rocher fendu demande deux coups. Une géode pleine de cristaux vaut 5 points.'],
       ['Pas touche !', 'Laissez passer les Voltorbe : ils explosent, et la série repart de zéro.'],
@@ -228,7 +228,7 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
       ['De prise en prise', 'Touchez ou cliquez une des prises éclairées, juste au-dessus de lui. Au clavier, prenez les flèches gauche, haut et droite.'],
       ['Lisez la paroi', 'Certaines prises ne mènent nulle part : regardez plus haut avant de choisir.'],
       ['Chaque prise compte', 'La terre s’effrite vite, un champignon vous lance trois prises plus haut, et une baie va au panier du ranch.'],
-      ['Attention, dessous !', 'Une bande rouge prévient qu’une pierre va tomber : changez de colonne.'],
+      ['Attention, dessous !', 'Des traits rouges préviennent qu’une pierre va tomber : changez de colonne.'],
     ],
     tiers: ['72 mètres, des prises solides, et rien qui tombe.', '80 mètres, plus de terre, et des pierres qui tombent.', '86 mètres, la brume cache le sommet, et il pleut des pierres.'],
     friend: null,

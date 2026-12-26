@@ -93,8 +93,8 @@ export class TreasureScene {
   around(left: number, gap: number, plots: readonly { rank: number; width: number }[]): Prop[] {
     const { stage, content, scenery } = this.setup;
     const props: Prop[] = [];
-    const put = (def: ItemDef | undefined, x: number, y: number): void => {
-      if (x > -90 && x < stage.width + 90) props.push({ def, x, y });
+    const put = (def: ItemDef | undefined, x: number, y: number, cell = 0): void => {
+      if (x > -90 && x < stage.width + 90) props.push({ def, x, y, cell });
     };
     const [pine, ...kinds] = ['pine', ...AROUND].map((id) => decorOf(content, id));
     if (!scenery.isSeaside) {
@@ -110,7 +110,7 @@ export class TreasureScene {
         if (reach > gap / 2 + 8) continue;
         const def = kinds[(seed + i) % kinds.length];
         const y = this.horizon + 44 + ((seed * 37 + i * 61) % Math.max(1, Math.round(stage.height - this.horizon - 100)));
-        put(def, rank * gap + stage.width / 2 + side * reach - left, y);
+        put(def, rank * gap + stage.width / 2 + side * reach - left, y, def?.id === 'bush' ? seed % 8 : def?.id === 'tree' ? seed % 4 : 0);
       }
     }
     return props;

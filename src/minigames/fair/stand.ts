@@ -172,7 +172,7 @@ export abstract class Stand implements Minigame {
     const { width } = this.stage;
     const props: Prop[] = [];
     for (let y = ((edge - 20) % 30) - 30; y <= edge - 20; y += 30) for (let i = -1; i * 58 < width + 58; i++) props.push(this.decor((i + Math.round(y / 30)) % 3 === 0 ? 'pine' : 'tree', i * 58 + ((i * 29 + y * 7) % 17) + (Math.round(y / 30) % 2) * 29, y + ((i * 13) % 7), Math.abs(i) % 4));
-    for (let i = 0; i * 38 < width + 38; i++) props.push(this.decor('bush', i * 38 + ((i * 17) % 11), edge - 6 + ((i * 5) % 7)));
+    for (let i = 0; i * 38 < width + 38; i++) props.push(this.decor('bush', i * 38 + ((i * 17) % 11), edge - 6 + ((i * 5) % 7), (i * 5) % 8));
     return props;
   }
 

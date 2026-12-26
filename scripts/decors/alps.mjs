@@ -164,17 +164,6 @@ const rolling = () => sheet(44, 42, ROLLING.length * SPIN, 1, (image, cell) => {
   image.blit(carve(44, 42, [{ form: (x, y, z) => own(...back(x, y, z)), colors, base: 2.1, paint: (x, y, z) => { const at = back(x, y, z); return mark(...at) ?? grain(...at, 3, seed) * 1.1; } }], { foot: 38 }));
 });
 
-/** Les prises de l'Escalade : pierre, terre qui s'effrite, champignon qui rebondit, et la corniche où l'on souffle. */
-const holds = () => sheet(52, 34, 4, 1, (image, kind) => {
-  const ledge = [
-    () => [{ form: crag([0, 9, 0], [14, 7, 11], 6, 8), colors: STONE, base: 2.6, paint: lichen }],
-    () => [{ form: crag([0, 9, 0], [14, 7, 11], 11, 8), colors: EARTHY, base: 2.5, paint: (x, y, z) => (Math.abs(Math.sin(x * 0.5 + y * 0.7)) < 0.14 ? -2 : grain(x, y, z, 2.4, 3)) }],
-    () => [{ form: both(egg([0, 8, 0], [15, 9, 12]), (x, y) => 7 - y), colors: RED, base: 2.6, paint: (x, y, z) => ([[-7, 1], [4, 5], [7, -4], [-1, -4]].some(([a, b]) => Math.hypot(x - a, (z - b) * 0.9) < 3) ? { colors: CREAM, by: 1 } : 0) }, { form: cone([0, 0, -2], 8, 5, 4), colors: CREAM, base: 2.2, seam: 1 }],
-    () => [{ form: crag([0, 8, 0], [24, 7, 13], 15, 7), colors: STONE, base: 2.6, paint: (x, y, z, n) => (n[1] > 0.6 ? { colors: GREEN, by: grain(x, y, z, 2, 3) } : lichen(x, y, z, n)) }],
-  ][kind]();
-  image.blit(carve(52, 34, ledge, { foot: 25 }));
-});
-
 /** La voile du Vol plané, vue de derrière et d'un peu haut : une aile gonflée en arc, ses caissons rayés et ses suspentes. */
 const wing = () => {
   const arc = (x) => 40 - (x * x) / 62;
@@ -207,7 +196,7 @@ const target = () => {
   return image;
 };
 
-export const ALPS_PLAY = { climb_holds: holds, smash_rocks: rolling, glider_wing: wing, glide_balloons: balloons, glide_target: target };
+export const ALPS_PLAY = { smash_rocks: rolling, glider_wing: wing, glide_balloons: balloons, glide_target: target };
 export const ALPS_SEASONS = {
   alp_flowers_autumn: () => alpineFlowers(LEAF.autumn),
   alp_flowers_winter: () => alpineFlowers(LEAF.snow),

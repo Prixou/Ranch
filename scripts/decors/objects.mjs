@@ -2,7 +2,7 @@
 import { Raster, clamp, lerp, random, valueNoise, cover, INK } from './kit.mjs';
 import { BARK, LEAF, WOOD, foliage, outline, pixels, ramp } from './art.mjs';
 import { shade, STONE } from './build.mjs';
-import { barrel, hedge, ledge, square } from './lodge.mjs';
+import { barrel, ledge, square } from './lodge.mjs';
 import { tuft } from './plants.mjs';
 
 /** Dessine à part, cerne, puis pose le tout sur l'image. */
@@ -536,22 +536,3 @@ export function dock({ grass = LEAF.summer, planks = WOOD } = {}) {
   return image;
 }
 
-/** Buisson : une boule vue d'en haut, claire dessus et sombre dessous. */
-export function bush(colors = LEAF.summer, { berries = null, seed = 5 } = {}) {
-  const image = new Raster(48, 42);
-  hedge(image, [[24, 22, 20, 17, seed]], colors);
-  if (berries) {
-    const next = random(seed + 3);
-    let n = 0;
-    while (n < 9) {
-      const [x, y] = [6 + Math.floor(next() * 34), 6 + Math.floor(next() * 26)];
-      if (!image.opaque(x, y) || !image.opaque(x + 3, y + 3)) {
-        n += 0.2;
-        continue;
-      }
-      pixels(image, x, y, berries.rows, berries.colors);
-      n++;
-    }
-  }
-  return image;
-}

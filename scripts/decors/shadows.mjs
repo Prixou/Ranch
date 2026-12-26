@@ -114,12 +114,6 @@ const greatTree = () => {
   });
 };
 
-const bush = () =>
-  new Shade()
-    .ball(0, 13, 9, 20, 15)
-    .leafy(5, { ragged: 0.4, flecks: 0 })
-    .soften(1)
-    .touch((t) => t.mound(0, 11, [15, 6], [14, 5], 1));
 /** Palmier : le trait du tronc, puis chaque palme, foliole après foliole. */
 const palm = (flip, { width, height, foot, heart, fronds, stout = 1 } = PALM_SHAPE) => {
   const s = new Shade();
@@ -399,7 +393,6 @@ export const SHADOWS = {
   ...fruitTrees,
   pine: () => pine().image(),
   great_tree: () => greatTree().image(),
-  bush: () => bush().image(),
   palm: () => palm(false).image(),
   palm_left: () => palm(true).image(),
   palm_dwarf: () => palm(false, DWARF_SHAPE).image(),

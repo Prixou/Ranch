@@ -176,6 +176,8 @@
       { "item": "oyat", "x": 61.9, "y": 5, "width": 2.8, "height": 24, "spacing": 1.3, "jitter": 0.7, "density": 0.7, "seed": 36, "on": "path" },
       { "item": "beach_rock_flat", "x": 61.9, "y": 6, "width": 2.6, "height": 26, "spacing": 3.1, "jitter": 0.5, "density": 0.7, "seed": 40 },
       { "item": "oyat", "x": 2.4, "y": 5, "width": 59, "height": 22, "spacing": 1.7, "jitter": 0.95, "density": 0.42, "seed": 89, "on": "path" },
+      { "item": "bush_broom", "x": 3, "y": 7, "width": 57, "height": 20, "spacing": 7, "jitter": 0.95, "density": 0.3, "seed": 714, "on": "path" },
+      { "item": "bush_hydrangea_blue", "x": 3, "y": 7, "width": 57, "height": 20, "spacing": 9, "jitter": 0.95, "density": 0.35, "seed": 715, "on": "path" },
       { "item": "oyat", "x": 3, "y": 7, "width": 57, "height": 20, "spacing": 5.2, "jitter": 0.95, "density": 0.36, "seed": 76 },
       { "item": "beach_rock_small", "x": 4, "y": 7, "width": 55, "height": 17, "spacing": 9, "jitter": 0.9, "density": 0.4, "seed": 53 },
       { "item": "decor_flower", "x": 2, "y": 5, "width": 60, "height": 20, "spacing": 2.6, "jitter": 0.95, "density": 0.3, "seed": 54, "on": "path" }
@@ -454,6 +456,7 @@
         "scatter": [
           {"item": "oyat", "x": 61.5, "y": 6, "width": 22, "height": 18, "spacing": 1.6, "jitter": 0.95, "density": 0.5, "seed": 601, "on": "path"},
           {"item": "decor_flower", "x": 61.5, "y": 6, "width": 22, "height": 16, "spacing": 2.4, "jitter": 0.95, "density": 0.35, "seed": 602, "on": "path"},
+          {"item": "bush_broom", "x": 62, "y": 8, "width": 20, "height": 14, "spacing": 7, "jitter": 0.95, "density": 0.35, "seed": 716, "on": "path" },
           {"item": "oyat", "x": 62, "y": 8, "width": 20, "height": 14, "spacing": 4.6, "jitter": 0.95, "density": 0.35, "seed": 603},
           {"item": "beach_rock_small", "x": 62, "y": 24, "width": 20, "height": 22, "spacing": 5.4, "jitter": 0.95, "density": 0.35, "seed": 604}
         ]

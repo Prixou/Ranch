@@ -2,6 +2,7 @@
 import { clamp, cover, lerp, mix, Raster, sheet, valueNoise } from './kit.mjs';
 import { LEAF, ramp } from './art.mjs';
 import { BRICK, SLATE } from './build.mjs';
+import { bush } from './bushes.mjs';
 import { FURNISH } from './furnish.mjs';
 import { heartSign, lodge } from './lodge.mjs';
 import * as P from './objects.mjs';
@@ -203,7 +204,7 @@ const haze = (image, color, k) => cover(image, 0, 0, SIDE, SIDE, (x, y) => mix(i
 const lawn = (image, top, colors = LEAF.summer) => cover(image, 0, top, SIDE, SIDE, (x, y) => colors[clamp(Math.round(3.6 + valueNoise(x / 5, y / 3, 3) * 0.9 + (valueNoise(x, y, 8) > 0.55 ? 0.8 : 0)), 0, colors.length - 1)]);
 const memo = (draw) => { let made; return () => (made ??= draw()); };
 const [centre, oak, maple, hedge, fence, fountain, drapes] = [
-  () => lodge({ roof: BRICK, emblem: heartSign }), () => T.oak(LEAF.summer), () => T.maple(LEAF.summer), () => P.bush(LEAF.summer), () => P.fence(), YARD.yard_fountain, FURNISH.home_window,
+  () => lodge({ roof: BRICK, emblem: heartSign }), () => T.oak(LEAF.summer), () => T.maple(LEAF.summer), () => bush(), () => P.fence(), YARD.yard_fountain, FURNISH.home_window,
 ].map(memo);
 const SCENES = {
   /** Le pré, ses arbres et sa clôture. */

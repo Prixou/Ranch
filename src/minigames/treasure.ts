@@ -560,7 +560,7 @@ export class TreasureHunt implements Minigame {
 
     const layers: { y: number; paint: () => void }[] = [];
     const stand: Stand = (y, paint) => void layers.push({ y, paint });
-    for (const { def, x, y } of props) stand(y, () => void stage.item(def, x, y));
+    for (const { def, x, y, cell } of props) stand(y, () => void stage.item(def, x, y, { cell: cell ?? 0 }));
     for (const frame of frames) {
       this.drawRope(stand, frame);
       this.drawPlot(stand, frame.plot, frame.x, frame.y);

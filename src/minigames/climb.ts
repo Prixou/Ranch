@@ -1,10 +1,10 @@
 import { chance, clamp, damp, lerp, pick, randomBetween } from '../core/math';
 import { plural } from '../core/text';
 import type { Direction, ItemDef, Medal, Point } from '../core/types';
-import { CONFETTI, DUST, GRIT, paintCliff } from './alps';
+import { CONFETTI, DUST, GRIT } from './alps';
 import { Effects } from './effects';
 import { decorOf, drawSignal, READY_TIME, tierOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
-import { FACING, type Prop } from './stage';
+import { FACING, type Prop, type Stage } from './stage';
 
 const GAME_TIME = 45;
 const COLUMNS = 5;
@@ -22,14 +22,18 @@ const TIERS = [
   { rows: 80, extra: 0.55, dirt: 0.2, crumble: 1.05, rocks: 3.4, fog: false },
   { rows: 86, extra: 0.6, dirt: 0.28, crumble: 0.85, rocks: 2.1, fog: true },
 ] as const;
-/** Cases de la planche des prises. */
-const CELL = { stone: 0, dirt: 1, mushroom: 2, ledge: 3 } as const;
-const DECORS = ['alp_wall', 'alp_flowers', 'alp_cairn', 'alp_bell', 'pine', 'alp_rock_small', 'fern'] as const;
+/** Planche des prises : trois pierres herbues, deux enneigées, la terre et le champignon, puis les mêmes cerclées de lumière. */
+const CELL = { grass: 0, snow: 3, dirt: 5, mushroom: 6, lit: 7 } as const;
+/** Dans la planche des corniches, là où l'on pose les pieds. */
+const LEDGE_FOOT = 27;
+/** Côtés de la paroi, qui se répète, et de sa cascade. */
+const [WALL, FALL] = [256, 64];
+const DECORS = ['climb_wall', 'climb_holds', 'climb_ledge', 'climb_plants', 'climb_fall', 'climb_clouds', 'alp_flowers', 'alp_cairn', 'alp_bell', 'alp_windsock', 'pine', 'alp_rock_small', 'alp_rock_big', 'fern', 'bush_rhodo'] as const;
 
 interface Hold {
   row: number;
   column: number;
-  kind: keyof typeof CELL;
+  kind: 'stone' | 'dirt' | 'mushroom' | 'ledge';
   /** Sur la bonne route : on y revient après une chute. */
   isSafe: boolean;
   hasBerry: boolean;
@@ -67,14 +71,12 @@ export class WallClimb implements Minigame {
   private readonly rows: Hold[][] = [];
   private readonly tier: (typeof TIERS)[number];
   private readonly effects: Effects;
-  private readonly holds: ItemDef | undefined;
   private readonly boulders: ItemDef | undefined;
   private readonly decors: Record<(typeof DECORS)[number], ItemDef | undefined>;
 
   constructor(private readonly setup: MinigameSetup) {
     this.tier = TIERS[tierOf(setup.difficulty)];
     this.effects = new Effects(setup.stage, { gravity: 340, lift: 60, life: [0.4, 0.9], last: 0.85, above: 30, rise: 28, ceiling: 46 });
-    this.holds = decorOf(setup.content, 'climb_holds');
     this.boulders = decorOf(setup.content, 'smash_rocks');
     this.decors = Object.fromEntries(DECORS.map((id) => [id, decorOf(setup.content, id)])) as WallClimb['decors'];
     this.carve();
@@ -118,7 +120,7 @@ export class WallClimb implements Minigame {
       const isRest = row % REST === 0 || row === tier.rows;
       const kind = isRest ? 'ledge' : row > 6 && row < tier.rows - 4 && row % 17 === 9 ? 'mushroom' : row > 5 && chance(tier.dirt) ? 'dirt' : 'stone';
       const holds = [make(row, at, kind, true)];
-      if (row > 2 && row < tier.rows)
+      if (row > 2 && row < tier.rows && !isRest)
         for (const column of [at - 2, at - 1, at + 1, at + 2]) {
           if (column < 0 || column >= COLUMNS || !chance(tier.extra * (Math.abs(column - at) === 1 ? 0.9 : 0.6))) continue;
           // Une fausse piste part toujours d'une prise que l'on peut atteindre.
@@ -338,21 +340,20 @@ export class WallClimb implements Minigame {
     return { x: lerp(this.from.x, to.x, p), y: lerp(this.from.y, to.y, p), z: Math.sin(p * Math.PI) * (this.hopTime > 0.4 ? 20 : 7) };
   }
 
+  /** L'altitude change la montagne : mousse et lierre en bas, roche nue, puis la neige. */
+  private zoneAt(row: number): 0 | 1 | 2 {
+    const share = row / this.tier.rows;
+    return this.setup.stage.isWinter || share > 0.7 ? 2 : share > 0.36 ? 1 : 0;
+  }
+
   draw(): void {
     const { stage } = this.setup;
     const { width, height } = stage;
-    const { alp_wall: wall } = this.decors;
-    const phase = ((Math.round(-this.camera) % 128) + 128) % 128;
-    stage.still('wall', (still) => {
-      still.pave(wall, { x: 0, y: 0, width, height: height + 128 });
-      // Un ton plus sombre que les prises, qui prennent le soleil.
-      still.fill('rgb(44 34 74 / 34%)', { x: 0, y: 0, width: width + 1, height: height + 129 });
-    }, { x: 0, y: phase - 128, width, height: height + 128 });
+    this.drawWall();
     this.drawPlants();
-    this.drawLedges();
-    this.drawEnds();
-    const near = this.reach;
-    for (let row = this.hold.row + 14; row >= Math.max(0, this.hold.row - 6); row--) for (const hold of this.rows[row] ?? []) this.drawHold(hold, near.includes(hold) && this.dazed <= 0 && this.endedAt === null);
+    this.drawEnds(this.drawLedges());
+    const near = this.dazed <= 0 && this.endedAt === null ? this.reach : [];
+    for (let row = this.hold.row + 14; row >= Math.max(0, this.hold.row - 6); row--) for (const hold of this.rows[row] ?? []) this.drawHold(hold, near.includes(hold));
     this.drawClimber();
     for (const pebble of this.pebbles) this.drawPebble(pebble);
     if (this.tier.fog && this.endedAt === null) this.drawFog();
@@ -363,87 +364,123 @@ export class WallClimb implements Minigame {
     if (this.endedAt !== null) stage.text(this.isUp ? 'Le sommet !' : 'Terminé !', width / 2, height * 0.32, { size: 36, color: '#ffe873' });
   }
 
-  /** Le pré d'où l'on part, et celui du sommet. */
-  private drawEnds(): void {
+  /** La paroi, un morceau après l'autre, et sa cascade sur les écrans larges. */
+  private drawWall(): void {
+    const { decors } = this;
     const { stage } = this.setup;
     const { width, height } = stage;
+    const [first, last] = [Math.floor((this.screenY(0) - height) / WALL), Math.floor(this.screenY(0) / WALL)];
+    for (let i = first; i <= last; i++) {
+      const zone = this.zoneAt(((i + 0.5) * WALL) / ROW);
+      stage.still(`wall${zone}`, (still) => {
+        const left = ((width / 2) % 384) - 384;
+        still.pave(decors.climb_wall, { x: left, y: 0, width: width - left + 1, height: WALL }, zone);
+        // Le bord de l'écran reste dans l'ombre : l'œil va aux prises.
+        for (let k = 0; k < 4; k++) for (const side of [0, 1]) still.fill('rgb(29 20 51 / 9%)', { x: side ? width - (k + 1) * width * 0.04 : 0, y: 0, width: (k + 1) * width * 0.04 + 1, height: WALL });
+      }, { x: 0, y: this.screenY(-(i + 1) * WALL), width, height: WALL });
+    }
+    if (width < 420) return;
+    const x = Math.round(width / 2 + (COLUMNS / 2) * this.span + 74);
+    const top = Math.max(-FALL, this.screenY(-this.tier.rows * ROW));
+    const start = this.screenY(0) - Math.ceil((this.screenY(0) - top) / FALL) * FALL;
+    for (let y = start; y < Math.min(height, this.screenY(0)); y += FALL) stage.item(decors.climb_fall, x, y + FALL, { cell: Math.floor(this.time * 11) % 6 });
+  }
+
+  /** Le pré d'où l'on part, et celui du sommet ; `props` : ce qui garnit déjà les corniches, pour que toutes les ombres se posent d'un coup. */
+  private drawEnds(props: Prop[]): void {
     const { decors } = this;
+    const { stage } = this.setup;
+    const { width, height } = stage;
     const foot = this.screenY(-10);
     if (foot < height + 20) {
       stage.carpet('ground', [{ x: 0, y: foot, width: Math.ceil(width) + 1, height: Math.max(1, height - foot + 1) }]);
-      stage.fill('rgb(29 20 51 / 27%)', { x: 0, y: foot, width: width + 1, height: 9 });
+      for (let k = 0; k < 3; k++) stage.fill('rgb(29 20 51 / 12%)', { x: 0, y: foot, width: width + 1, height: 7 + k * 5 });
       stage.fringe(foot + 2);
-      const props: Prop[] = [{ def: decors.alp_rock_small, x: width / 2 - 96, y: foot + 26 }, { def: decors.alp_flowers, x: width / 2 + 82, y: foot + 34, cell: 1 }, { def: decors.pine, x: width / 2 + 150, y: foot + 40 }, { def: decors.pine, x: width / 2 - 158, y: foot + 34 }];
-      stage.dress(props);
+      props.push(
+        { def: decors.alp_rock_big, x: width / 2 - 132, y: foot + 22 }, { def: decors.bush_rhodo, x: width / 2 + 104, y: foot + 24 }, { def: decors.pine, x: width / 2 + 168, y: foot + 34 },
+        { def: decors.alp_flowers, x: width / 2 - 70, y: foot + 40, cell: 1 }, { def: decors.alp_flowers, x: width / 2 + 58, y: foot + 48, cell: 4 }, { def: decors.pine, x: width / 2 - 200, y: foot + 48 }, { def: decors.alp_rock_small, x: width / 2 + 74, y: foot + 66 },
+      );
     }
-    const top = this.screenY(-this.tier.rows * ROW - 12);
-    if (top > -40) {
-      stage.still('summit', (still) => {
-        still.ground();
-        paintCliff(still, decors.alp_wall, { x: 0, y: 200, width, height: 40 });
-        still.dress([{ def: decors.pine, x: width / 2 - 88, y: 150 }, { def: decors.alp_bell, x: width / 2 + 74, y: 178 }, { def: decors.alp_cairn, x: width / 2 - 46, y: 184 }, { def: decors.alp_flowers, x: width / 2 + 30, y: 150, cell: 2 }, { def: decors.alp_flowers, x: width / 2 - 100, y: 188, cell: 0 }, { def: decors.pine, x: width / 2 + 168, y: 140 }, { def: decors.pine, x: width / 2 - 190, y: 176 }]);
-      }, { x: 0, y: top - 200, width, height: 226 });
-    }
+    stage.dress(props);
+    const top = this.screenY(-this.tier.rows * ROW) - LEDGE_FOOT;
+    if (top < -60) return;
+    this.paintLedge(stage, top, stage.isWinter);
+    stage.still('summit', (still) => {
+      still.ground();
+      still.dress([
+        { def: decors.pine, x: width / 2 + 176, y: 128 }, { def: decors.alp_rock_big, x: width / 2 - 118, y: 146 }, { def: decors.pine, x: width / 2 - 196, y: 170 }, { def: decors.alp_windsock, x: width / 2 - 60, y: 176 }, { def: decors.alp_bell, x: width / 2 + 82, y: 186 },
+        { def: decors.alp_cairn, x: width / 2 + 138, y: 194 }, { def: decors.alp_flowers, x: width / 2 + 34, y: 156, cell: 2 }, { def: decors.alp_flowers, x: width / 2 - 92, y: 196, cell: 0 },
+      ]);
+    }, { x: 0, y: top - 180, width, height: 213 });
   }
 
-  /** Une corniche d'herbe barre la paroi toutes les douze prises : on y souffle, et l'on voit combien on a grimpé. */
-  private drawLedges(): void {
-    const { stage } = this.setup;
+  /** Pose une corniche en travers de la paroi, à cette hauteur. */
+  private paintLedge(stage: Stage, y: number, isSnowy: boolean): void {
+    const left = ((stage.width / 2) % 384) - 384;
+    stage.pave(this.decors.climb_ledge, { x: left, y, width: stage.width - left + 1, height: 92 }, isSnowy ? 1 : 0);
+  }
+
+  /** Une corniche barre la paroi toutes les douze prises : on y souffle, et l'on voit combien on a grimpé. */
+  private drawLedges(): Prop[] {
     const { decors } = this;
+    const { stage } = this.setup;
     const { width } = stage;
-    for (let row = REST; row < this.tier.rows; row += REST) {
+    const props: Prop[] = [];
+    for (let row = Math.floor((this.tier.rows - 1) / REST) * REST; row > 0; row -= REST) {
       const y = this.screenY(-row * ROW);
-      if (y < -90 || y > stage.height + 90) continue;
+      if (y < -90 || y > stage.height + 110) continue;
       const side = (row / REST) % 2 ? 1 : -1;
-      stage.still(`ledge${side}`, (still) => {
-        still.ground();
-        const foot = 104;
-        still.pave(decors.alp_wall, { x: 0, y: 0, width, height: foot - 22 });
-        still.fill('rgb(44 34 74 / 34%)', { x: 0, y: 0, width: width + 1, height: foot - 22 });
-        still.fill('rgb(29 20 51 / 30%)', { x: 0, y: foot - 22, width: width + 1, height: 5 });
-        still.fringe(foot - 20);
-        paintCliff(still, decors.alp_wall, { x: 0, y: foot, width, height: 26 });
-        const away = Math.max(width / 2 - 22, (COLUMNS / 2) * this.span + 14);
-        still.dress([{ def: decors.alp_flowers, x: width / 2 - side * away, y: foot - 3, cell: side + 1 }, { def: decors.alp_rock_small, x: width / 2 + side * away, y: foot - 2 }, ...(width > 380 ? [{ def: decors.pine, x: width / 2 + side * (away + 62), y: foot - 4 }, { def: decors.fern, x: width / 2 - side * (away + 48), y: foot - 3 }] : [])]);
-      }, { x: 0, y: y - 98, width, height: 130 });
+      const isSnowy = this.zoneAt(row) === 2;
+      this.paintLedge(stage, y - LEDGE_FOOT, isSnowy);
+      const away = Math.max(width / 2 - 24, (COLUMNS / 2) * this.span + 14);
+      if (away + 62 < width / 2 + 40) props.push({ def: decors.pine, x: width / 2 + side * (away + 58), y: y - 4 }, { def: isSnowy ? decors.alp_rock_big : decors.bush_rhodo, x: width / 2 - side * (away + 40), y: y - 2 });
+      props.push({ def: isSnowy ? decors.alp_rock_small : decors.alp_flowers, x: width / 2 - side * away, y: y + 2, cell: isSnowy ? 0 : side + 1 }, { def: decors.alp_rock_small, x: width / 2 + side * away, y: y + 1 });
     }
+    return props;
   }
 
-  /** Quelques touffes accrochées à la pierre, sur les côtés. */
+  /** Lierre, pins tordus et touffes accrochés aux fissures, de chaque côté des prises. */
   private drawPlants(): void {
+    const { decors } = this;
     const { stage } = this.setup;
-    const first = Math.floor(this.hold.row / 3) - 3;
-    for (let i = Math.max(1, first); i < first + 9; i++) {
-      if (i * 3 > this.tier.rows - 3) return;
-      if (i % 4 === 0 || i % 4 === 3) continue;
-      const side = i % 2 ? 1 : -1;
-      const x = stage.width / 2 + side * ((COLUMNS / 2) * this.span + 12 + ((i * 37) % 60));
-      if (x > 4 && x < stage.width - 4) stage.item(i % 3 ? this.decors.alp_flowers : this.decors.fern, x, this.screenY(-i * 3 * ROW + ((i * 29) % 40)), { cell: i % 3 ? i % 4 : 0 });
+    const reach = (COLUMNS / 2) * this.span;
+    for (let i = Math.max(1, Math.floor(this.hold.row / 2) - 4); i < this.hold.row / 2 + 7; i++) {
+      const row = i * 2;
+      if (row > this.tier.rows - 3 || row % REST < 2 || row % REST > REST - 2) continue;
+      const seed = (i * 37) % 11;
+      const zone = this.zoneAt(row);
+      const cell = zone === 2 ? (seed % 3 === 0 ? 1 : 4) : zone === 1 ? [1, 2, 3, 1][seed % 4]! : [0, 1, 3, 0, 2][seed % 5]!;
+      const side = cell === 1 ? -1 : i % 2 ? 1 : -1;
+      const x = stage.width / 2 + side * (reach + 26 + (seed * 13) % 80);
+      stage.item(decors.climb_plants, x, this.screenY(-row * ROW + seed * 5), { cell });
     }
   }
 
   private drawHold(hold: Hold, isNear: boolean): void {
     if (hold.isBroken || hold.row === this.tier.rows || hold.row === 0) return;
-    const isOnLedge = hold.kind === 'ledge';
+    const { decors } = this;
     const { stage } = this.setup;
     const { x, y } = this.placeOf(hold);
     const [left, foot] = [stage.width / 2 + x, this.screenY(y)];
-    if (foot < -30 || foot > stage.height + 30) return;
+    if (foot < -40 || foot > stage.height + 40) return;
     const isWeak = hold.kind === 'dirt' && hold.held > 0;
     const shake = isWeak ? Math.sin(this.time * 46) * (1 + (hold.held / this.tier.crumble) * 1.6) : 0;
-    if (isNear) {
-      const glow = new Path2D();
-      glow.ellipse(left, foot - 3, 25, 13, 0, 0, Math.PI * 2);
-      stage.fill(`rgb(255 246 190 / ${Math.round(44 + Math.sin(this.time * 6) * 14)}%)`, glow);
+    const pulse = 0.72 + Math.sin(this.time * 6) * 0.28;
+    if (hold.kind === 'ledge') {
+      // Sur la corniche, un halo dans l'herbe montre où sauter.
+      if (isNear) for (const [rx, ry] of [[22, 9], [15, 6]] as const) {
+        const glow = new Path2D();
+        glow.ellipse(left, foot - 1, rx, ry, 0, 0, Math.PI * 2);
+        stage.fill(`rgb(255 240 150 / ${Math.round(pulse * 34)}%)`, glow);
+      }
+    } else {
+      const snowy = this.zoneAt(hold.row) === 2;
+      const looks = (hold.row * 7 + hold.column * 3) % (snowy ? 2 : 3);
+      const cell = hold.kind === 'stone' ? (snowy ? CELL.snow : CELL.grass) + looks : CELL[hold.kind];
+      stage.item(decors.climb_holds, left + 2 + shake, foot + 31, { cell });
+      if (isNear) stage.item(decors.climb_holds, left + 2 + shake, foot + 31, { cell: cell + CELL.lit, alpha: pulse });
     }
-    // Son ombre sur la paroi, en bas à droite.
-    if (!isOnLedge) {
-      const cast = new Path2D();
-      cast.ellipse(left + 4, foot + 8, 20, 6, 0, 0, Math.PI * 2);
-      stage.fill('rgb(29 20 51 / 42%)', cast);
-      stage.item(this.holds, left + shake, foot + 9, { cell: CELL[hold.kind] });
-    }
-    if (hold.hasBerry) stage.item(this.setup.content.items.foods[0], left, foot - 8 + Math.sin(this.time * 4 + hold.row) * 2);
+    if (hold.hasBerry) stage.item(this.setup.content.items.foods[0], left, foot - 2 + Math.sin(this.time * 4 + hold.row) * 2);
     if (isWeak && chance(0.4)) this.effects.add({ color: pick(['#8a5a3c', '#c08a5a'])!, x: left + randomBetween(-16, 16), y: foot + 6, vx: 0, vy: 30, life: 0.5 });
   }
 
@@ -453,21 +490,20 @@ export class WallClimb implements Minigame {
     const [left, foot] = [stage.width / 2 + x, this.screenY(y)];
     const isHopping = this.hopAge < this.hopTime;
     const isParty = this.endedAt !== null && this.isUp;
-    if (this.hold.row > 0 && !isParty) {
-      const cast = new Path2D();
-      cast.ellipse(left + 6, foot - 4, 11, 13, 0, 0, Math.PI * 2);
-      stage.fill('rgb(29 20 51 / 24%)', cast);
-    } else stage.shadow(left, foot, 10);
-    stage.creature({ species: wild.species, variant: wild.record.variant, x: left, y: foot, z: isParty ? Math.abs(Math.sin(this.time * 7)) * 11 : z, state: isParty ? 'happy' : isHopping ? 'walk' : 'idle', facing: isParty ? FACING.down : FACING.up, time: this.time * (isHopping ? 1.6 : 1), angle: this.dazed > 0 ? Math.sin(this.time * 28) * 0.14 : 0 });
+    const pose = { species: wild.species, variant: wild.record.variant, x: left, y: foot, z: isParty ? Math.abs(Math.sin(this.time * 7)) * 11 : z, state: isParty ? 'happy' : isHopping ? 'walk' : 'idle', facing: isParty ? FACING.down : FACING.up, time: this.time * (isHopping ? 1.6 : 1), angle: this.dazed > 0 ? Math.sin(this.time * 28) * 0.14 : 0 } as const;
+    // Contre la roche, son ombre a sa silhouette ; sur l'herbe, elle est à ses pieds.
+    if (this.hold.kind === 'ledge' || isParty) stage.shadow(left, foot, 10);
+    else stage.creature({ ...pose, x: left + 6 + z * 0.4, y: foot + 7 + z * 0.7, z: 0, tint: '#1d1433', alpha: 0.34 });
+    stage.creature(pose);
   }
 
   private drawPebble(pebble: Pebble): void {
     const { stage } = this.setup;
     const x = stage.width / 2 + this.columnX(pebble.column);
     if (pebble.age < 0) {
-      // Elle prévient : de la poussière, et un trait qui montre où elle passera.
+      // Elle prévient : de la poussière, et deux traits à la craie qui montrent où elle passera.
       const alpha = Math.round(18 + Math.sin(this.time * 16) * 12);
-      stage.fill(`rgb(255 120 90 / ${alpha}%)`, { x: Math.round(x - 15), y: 0, width: 30, height: stage.height });
+      for (let y = (this.time * 90) % 26 - 26; y < stage.height; y += 26) for (const side of [-15, 13]) stage.fill(`rgb(255 120 90 / ${alpha + 34}%)`, { x: Math.round(x + side), y: Math.round(y), width: 2, height: 13 });
       stage.text('!', x, 66 + Math.sin(this.time * 12) * 3, { size: 34, color: '#ff8a70' });
       if (chance(0.5)) this.effects.add({ color: pick(DUST)!, x: x + randomBetween(-14, 14), y: 44, vx: 0, vy: 60, life: 0.6 });
       return;
@@ -479,21 +515,40 @@ export class WallClimb implements Minigame {
   private drawFog(): void {
     const { stage } = this.setup;
     const edge = stage.height * 0.7 - ROW * 3.1;
-    for (let i = 0; i < 7; i++) stage.fill(`rgb(226 236 246 / ${26 + i * 4}%)`, { x: 0, y: 0, width: stage.width + 1, height: Math.round(edge - i * 14 + Math.sin(this.time * 1.4 + i) * 4) });
+    stage.fill('rgb(238 243 251 / 93%)', { x: 0, y: 0, width: stage.width + 1, height: Math.max(0, Math.round(edge) - 34) });
+    // Trois rangs de nuages qui glissent, du plus léger au plus épais.
+    for (const [k, alpha] of [0.4, 0.62, 0.95].entries()) {
+      const drift = (this.time * (7 + k * 4) + k * 90) % 160;
+      for (let x = -160 + drift; x < stage.width + 120; x += 160) stage.item(this.decors.climb_clouds, x, edge + 26 - k * 18 + Math.sin(this.time * 1.2 + k * 2) * 3, { cell: k % 2, alpha });
+    }
   }
 
-  /** La montagne en petit : où il en est du sommet, et les médailles sur le chemin. */
+  /** Un mât planté au bord de la paroi : où il en est du sommet, et un fanion par médaille sur le chemin. */
   private drawGauge(): void {
     const { stage } = this.setup;
-    const [x, top, tall] = [stage.width - 13, 60, Math.min(170, stage.height * 0.42)];
-    stage.fill('rgb(43 28 60 / 60%)', { x: x - 4, y: top - 2, width: 8, height: tall + 4 });
-    stage.fill('#e8dcc4', { x: x - 2, y: top, width: 4, height: tall });
-    const done = Math.round(tall * (this.highest / this.tier.rows));
-    stage.fill('#f7c545', { x: x - 2, y: top + tall - done, width: 4, height: done });
+    const [x, top, tall] = [stage.width - 12, 62, Math.min(170, Math.round(stage.height * 0.42))];
+    stage.fill('#2b1c3c', { x: x - 4, y: top - 5, width: 8, height: tall + 10 });
+    for (const [color, left, width] of [['#8d522d', -3, 6], ['#d39a4d', -3, 2], ['#5f3322', 2, 1]] as const) stage.fill(color, { x: x + left, y: top - 4, width, height: tall + 8 });
+    for (let y = top + 8; y < top + tall; y += 14) stage.fill('#5f3322', { x: x - 2, y, width: 4, height: 1 });
     for (const [medal, share] of MEDAL_AT) {
       const y = Math.round(top + tall * (1 - share));
-      stage.speck('#3b2742', x, y, 9);
-      stage.speck({ gold: '#ffd84d', silver: '#dfe6f2', bronze: '#d9945a' }[medal], x, y, 6);
+      const [light, dark] = { gold: ['#ffd84d', '#d99a1f'], silver: ['#eef2f9', '#a9b4cc'], bronze: ['#e6a56a', '#b06a3a'] }[medal] as [string, string];
+      const isWon = this.highest >= Math.round(this.tier.rows * share);
+      for (let k = 0; k < 11; k++) {
+        const half = Math.max(0, 5 - Math.floor(k / 2));
+        const wave = isWon ? Math.round(Math.sin(this.time * 7 - k * 0.5) * 1.2 * (k / 11)) : 0;
+        stage.fill('#2b1c3c', { x: x - 5 - k, y: y - half - 1 + wave, width: 1, height: half * 2 + 3 });
+        if (k < 10) stage.fill(isWon ? light : '#8c84a0', { x: x - 5 - k, y: y - half + wave, width: 1, height: half + 1 });
+        if (k < 10) stage.fill(isWon ? dark : '#6d6685', { x: x - 5 - k, y: y + 1 + wave, width: 1, height: half });
+      }
     }
+    // Sa Poké Ball, qui monte avec lui.
+    const y = Math.round(top + tall * (1 - this.highest / this.tier.rows));
+    for (const [color, r] of [['#2b1c3c', 6], ['#f4f1ee', 5]] as const) for (let row = -r; row <= r; row++) {
+      const half = Math.round(Math.sqrt(r * r - row * row));
+      stage.fill(color === '#f4f1ee' && row < 0 ? '#e3564a' : color, { x: x - half, y: y + row, width: half * 2, height: 1 });
+    }
+    stage.fill('#2b1c3c', { x: x - 5, y: y, width: 10, height: 1 });
+    stage.fill('#fffdf5', { x: x - 1, y: y - 1, width: 3, height: 3 });
   }
 }

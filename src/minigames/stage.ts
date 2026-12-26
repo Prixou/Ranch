@@ -157,6 +157,10 @@ export class Stage {
     return { x: (clientX - bounds.left) * ratio, y: (clientY - bounds.top) * ratio };
   }
 
+  get isWinter(): boolean {
+    return this.season === 'winter';
+  }
+
   /** Un sol sur toute la scène, l'herbe sauf avis contraire, décalé de `left` pixels vers la gauche et de `down` vers le bas. */
   ground(left = 0, down = 0, kind: TileKind = 'ground'): void {
     const { sheet, side } = this.sheetOf(kind);
