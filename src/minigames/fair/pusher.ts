@@ -59,8 +59,6 @@ export class CoinPusher extends Stand {
   private rest = LAST_PUSHES;
   private combo = { count: 0, age: 0 };
 
-  /** Pièces et capsules tombées du bon côté. */
-  private won = 0;
   private capsules = 0;
 
   constructor(setup: MinigameSetup) {
@@ -248,10 +246,7 @@ export class CoinPusher extends Stand {
     const news = kind === CAPSULE ? 'Une capsule !' : `${kind === STAR ? 'L’étoile ! ' : ''}${refund > 0 ? `+${refund} pièces` : count === 5 ? 'Avalanche !' : ''}`;
     if (news) this.effects.say(news, kind === GIFT ? '#a4f0e0' : '#ffe873', refund > 4 || kind === CAPSULE ? 21 : 17, at);
     this.play('pickup', 1.2 + Math.min(8, count) * 0.08, 0.6);
-    if (++this.won >= 30) this.achieve('saver');
-    if (count >= 5) this.achieve('rain');
     if (count >= 20) this.achieve('master');
-    if (kind === STAR) this.achieve('star');
     if (kind === CAPSULE) this.capsules++;
     if (kind === STAR || kind === CAPSULE) {
       this.effects.burst(GOLD, at, 40, 200);

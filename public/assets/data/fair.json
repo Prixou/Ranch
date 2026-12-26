@@ -52,16 +52,6 @@
       { "id": "den", "name": "2 surprises de la tanière", "bonus": 2 },
       { "id": "ramp", "name": "2 passages par la rampe", "bonus": 2 },
       { "id": "triple", "name": "Points multipliés par 3", "bonus": 3 }
-    ],
-    "claw": [
-      { "id": "first", "name": "Un lot au premier coup", "bonus": 2 },
-      { "id": "last", "name": "Un lot au dernier coup", "bonus": 2 },
-      { "id": "plush", "name": "Une peluche", "bonus": 3 }
-    ],
-    "pusher": [
-      { "id": "rain", "name": "Une avalanche de 5 pièces", "bonus": 2 },
-      { "id": "star", "name": "L’étoile", "bonus": 3 },
-      { "id": "saver", "name": "30 pièces tombées devant", "bonus": 2 }
     ]
   },
   "achievements": [

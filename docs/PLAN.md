@@ -262,7 +262,7 @@ Le stand de chaque jeu dépend d'une ligne de `biome_fair.json` (`attractions`, 
 
 - **Entrée** : chaque partie se paie, pour qu'on ne puisse pas enchaîner sans fin. 30 pièces du ranch (`entry`) aux neuf jeux ; l'argent des adoptions fait donc vivre la fête.
 - **Médailles** de ces neuf jeux : bronze 2, argent 5, or 10, et 1 pour avoir joué.
-- **Exploits** : trois par jeu, un petit bonus à chaque partie où on les réussit (faire sonner la cloche, 5 paniers de suite…).
+- **Exploits** : trois par jeu à médailles (aucun aux machines à pinces et à pièces), un petit bonus à chaque partie où on les réussit (faire sonner la cloche, 5 paniers de suite…).
 - **Grands succès** : dix-sept, uniques et vraiment difficiles ; la récompense se prend soi-même, hors du jeu, dans « Succès ».
 - **Machine à pinces** : un ticket (10). Dix lots : des capsules (une petite décoration), une peluche dans 35 % des parties (huit à collectionner), une capsule dorée dans 4 % (trois objets en or). Réglages : `claw` et `capsules` dans `fair.json`.
 - **Machine à pièces** : un seau de 50 pièces (15). Les capsules donnent cinq décorations exclusives ; un objet déjà possédé rapporte 5 festidollars.

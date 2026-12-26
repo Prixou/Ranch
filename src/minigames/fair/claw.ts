@@ -351,9 +351,6 @@ export class PlushClaw extends Stand {
     this.effects.burst(GOLD, at, isRare ? 44 : 20, isRare ? 210 : 140);
     this.effects.say({ small: 'Une capsule !', plush: 'Une peluche !', golden: 'La capsule dorée !' }[lot.kind], '#ffe873', isRare ? 24 : 20, at);
     this.play('evolve', isRare ? 1.7 : 1.4, 0.7);
-    if (this.tries === this.rules.tries - 1) this.achieve('first');
-    if (this.tries === 0) this.achieve('last');
-    if (lot.kind === 'plush') this.achieve('plush');
     if (lot.kind === 'golden') this.achieve('master');
   }
 
