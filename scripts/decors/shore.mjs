@@ -3,6 +3,7 @@ import { Raster, clamp, lerp, random, sheet, valueNoise, cover, INK } from './ki
 import { LEAF, WOOD, outline, pixels, ramp } from './art.mjs';
 import { shade } from './build.mjs';
 import { ledge, plane, square } from './lodge.mjs';
+import { strandedCoral } from './seaside.mjs';
 import { layer, ROCKS, pile, rock } from './objects.mjs';
 
 const PALM = ramp('#123a3c #1c5c42 #2b7f42 #45a345 #72c24d #a8da5e #dcf28c');
@@ -157,43 +158,6 @@ export function palm(leaf = PALM, { flip = false, nuts = true, shape = PALM_SHAP
 }
 
 /** Parasol vu d'en haut : la toile rayonne autour de sa pointe. */
-/** Sable remonté au pied d'un objet planté : clair, puis à l'ombre. */
-const HEAP = ['#fbe8b4', '#dcb274'];
-const HEAP_SNOW = ['#ffffff', '#c6cfe0'];
-export function parasol(tint = TINTS.coral, { snow = false } = {}) {
-  const image = new Raster(88, 98);
-  layer(image, (one) => {
-    cover(one, 43, 40, 47, 92, (x, y) => BLEACH[x === 43 ? 5 : x === 46 ? 1 : 3]);
-  });
-  image.ellipse(45, 92, 8, 3.4, (x, y, u, v) => (snow ? HEAP_SNOW : HEAP)[v < 0 ? 0 : 1]);
-  layer(image, (one) => {
-    const [cx, cy, rx, ry] = [44, 33, 40, 25];
-    cover(one, 2, 4, 87, 70, (x, y) => {
-      const [u, v] = [(x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry];
-      const around = Math.atan2(v, u);
-      const scallop = 1 - Math.abs(Math.sin(around * 4)) * 0.07 + 0.035;
-      const hem = Math.hypot(u, v) / scallop;
-      const drop = v > 0 ? 4 : 0;
-      const low = Math.hypot(u, (y + 0.5 - drop - cy) / ry) / scallop;
-      if (hem > 1 && (low > 1 || v < 0)) return null;
-      // Repère de la toile : la pointe est plus haut que le centre.
-      const [a, b] = [u, v + 0.42 * (1 - Math.min(1, Math.hypot(u, v)))];
-      const turn = Math.atan2(b, a) + Math.PI / 8;
-      const wedge = Math.floor(((turn + Math.PI * 2) / (Math.PI / 4)) % 8);
-      const inside8 = ((turn + Math.PI * 2) / (Math.PI / 4)) % 1;
-      const palette = wedge % 2 ? CREAM : tint;
-      if (hem > 1) return palette[1];
-      const facing = -Math.cos(((wedge + 0.5) * Math.PI) / 4 - Math.PI / 8) * 0.9 - Math.sin(((wedge + 0.5) * Math.PI) / 4 - Math.PI / 8) * 0.75;
-      const seam = inside8 < 0.05 || inside8 > 0.95;
-      return palette[clamp(Math.round(3 + facing * 0.95 - (hem > 0.9 ? 0.7 : 0) + (hem < 0.34 ? 0.5 : 0) - (seam ? 1 : 0)), 1, 5)];
-    });
-  });
-  layer(image, (one) => {
-    one.ellipse(44, 21, 3, 2.4, (x, y, u, v) => BLEACH[u + v < 0 ? 6 : 3]);
-    cover(one, 43, 15, 46, 21, (x) => BLEACH[x === 43 ? 6 : x === 45 ? 2 : 4]);
-  });
-  return image;
-}
 
 export function towel(tint = TINTS.coral) {
   const image = new Raster(40, 58);
@@ -469,55 +433,6 @@ export function rowboat(tint = TINTS.coral) {
   return image;
 }
 
-/** Chaise de surveillance : plateforme, échelle, et son auvent rayé dont on voit le dessus. */
-export function chair(tint = TINTS.coral) {
-  const image = new Raster(66, 116);
-  const leg = (x0, y0, x1, y1, w = 5) =>
-    layer(image, (one) => {
-      for (let i = 0; i <= 80; i++) {
-        const t = i / 80;
-        const [x, y] = [lerp(x0, x1, t), lerp(y0, y1, t)];
-        cover(one, x, y, x + w, y + 1.4, (px) => CREAM[px - Math.floor(x) < 2 ? 4 : px - Math.floor(x) < w - 1 ? 3 : 1]);
-      }
-    });
-  leg(15, 62, 11, 100);
-  leg(46, 62, 50, 100);
-  leg(17, 22, 17, 62, 4);
-  leg(45, 22, 45, 62, 4);
-  cover(image, 14, 44, 52, 58, (x, y) => (x === 14 || x === 51 || y === 44 ? INK : CREAM[(y - 44) % 6 === 0 ? 1 : x < 32 ? 4 : 3]));
-  cover(image, 10, 58, 56, 74, (x, y) => (x === 10 || x === 55 ? INK : y < 68 ? CREAM[(x - 10) % 8 === 0 ? 2 : y === 58 ? 2 : 4] : y === 68 ? CREAM[5] : y < 73 ? CREAM[2] : INK));
-  leg(11, 74, 5, 110);
-  leg(50, 74, 56, 110);
-  for (const y of [82, 92, 102])
-    cover(image, Math.round(lerp(14, 9, (y - 74) / 36)), y - 1, Math.round(lerp(52, 58, (y - 74) / 36)), y + 5, (x, py) =>
-      py === y - 1 || py === y + 4 ? INK : CREAM[py === y ? 5 : py < y + 3 ? 3 : 1],
-    );
-  layer(image, (one) => {
-    cover(one, 5, 5, 61, 29, (x, y) => {
-      const cut = Math.max(0, (18 - y) * 0.32);
-      if (x < 5 + cut || x >= 61 - cut) return null;
-      const palette = Math.floor((x - 5) / 8) % 2 ? CREAM : tint;
-      return y < 21 ? palette[clamp(4 - (x > 44 ? 1 : 0) - (y < 7 ? 1 : 0), 1, 5)] : y > 27 && (x - 5) % 8 > 5 ? null : palette[2];
-    });
-  });
-  layer(image, (one) =>
-    one.fill(
-      23,
-      78,
-      43,
-      98,
-      (px, py) => {
-        const d = Math.hypot(px - 33, py - 88);
-        return d <= 9.4 && d >= 4.4;
-      },
-      (x, y, u, v) => {
-        const sector = Math.floor((Math.atan2(v, u) + Math.PI + 0.4) / (Math.PI / 4)) % 2;
-        return (sector ? CREAM : tint)[clamp(Math.round(3.2 - u - v), 1, 5)];
-      },
-    ),
-  );
-  return image;
-}
 
 export function sandcastle() {
   const SAND = ramp('#8a5c34 #b98548 #dcae69 #f0cd8c #fbe6b4 #fff6d6');
@@ -569,32 +484,6 @@ export function sandcastle() {
   return image;
 }
 
-export function bucket(tint = TINTS.blue, { snow = false } = {}) {
-  const image = new Raster(40, 40);
-  layer(image, (one) => {
-    cover(one, 4, 12, 26, 36, (x, y) => {
-      const t = clamp((y - 12) / 18, 0, 1);
-      const half = lerp(10, 7.4, t);
-      const u = (x + 0.5 - 15) / half;
-      if (Math.abs(u) > 1 || y > 30 + Math.sqrt(1 - u * u) * 3.6) return null;
-      return tint[clamp(Math.round(3.4 - u * 1.4 - (y > 22 && y < 26 ? -1 : 0)), 1, 5)];
-    });
-    one.ellipse(15, 12, 10, 5, tint[5]);
-    one.ellipse(15, 12.4, 8, 3.6, (x, y, u, v) => (snow ? HEAP_SNOW : HEAP)[v < -0.2 ? 1 : 0]);
-  });
-  for (let i = 0; i <= 30; i++) {
-    const a = Math.PI * (i / 30);
-    image.set(15 - Math.cos(a) * 10, 11 - Math.sin(a) * 8, CREAM[3]);
-    image.set(15 - Math.cos(a) * 10, 12 - Math.sin(a) * 8, CREAM[1]);
-  }
-  layer(image, (one) => {
-    cover(one, 30, 6, 33, 26, (x) => TINTS.yellow[x === 30 ? 4 : x === 32 ? 1 : 3]);
-    cover(one, 27, 4, 36, 8, (x, y) => TINTS.yellow[y < 6 ? 5 : 3]);
-    one.ellipse(31.5, 30, 5, 6.4, (x, y, u, v) => TINTS.yellow[u + v < 0 ? 4 : 2]);
-  });
-  image.ellipse(31, 36.4, 7, 2.6, (x, y, u, v) => (snow ? HEAP_SNOW : HEAP)[v < 0 ? 0 : 1]);
-  return image;
-}
 
 /** Rochers autour de la mare : place, taille et hauteur. */
 export const TIDE_ROCKS = [[10, 22, 8, 5, 4], [22, 11, 8, 5, 5], [62, 12, 9, 5.4, 5], [72, 26, 7, 4.6, 4], [64, 41, 9, 5.6, 6], [40, 46, 8, 4.4, 3], [16, 39, 9, 5.4, 5]];
@@ -684,7 +573,6 @@ export function shells() {
 
 const GOLD = ramp('#26301f #46512a #6b7a2f #93a53b #bccb55 #eaf08f');
 const DEEP = ramp('#0f3036 #17503f #24764a #41a04d #79c65a #c4ea80');
-const RED = ramp('#4a1430 #7d2340 #b43a4e #dc5f62 #f28f80 #ffc4ac');
 /** Trait fin, d'un point à l'autre par une courbe. */
 const curve = ([x0, y0], [cx, cy], [x1, y1], t) => {
   const k = 1 - t;
@@ -765,72 +653,12 @@ export function seaweed() {
       frond([6, 17.5], [25, 14], [47, 17.6], 2.7, 3.3);
       layer(image, (one) => one.ellipse(6, 17.5, 3, 2.7, (px, py, u, v) => DEEP[clamp(Math.round(2.6 - u - v * 1.6), 1, 4)]), DEEP[0]);
     } else {
-      const own = new Raster(50, 32);
-      const paint = (px, py, a, length, r, depth) => {
-        const [ex, ey] = [px + Math.cos(a) * length, py + Math.sin(a) * length * 0.72];
-        own.stroke(
-          [px, py],
-          [(px + ex) / 2 + Math.sin(a) * 1.2, (py + ey) / 2 - 0.8],
-          [ex, ey],
-          r,
-          r * 0.86,
-          (qx, qy) => RED[clamp(Math.round(2.3 + (2 - depth) * 0.8 + valueNoise(qx / 2.4, qy / 2, 6) * 0.8), 1, 5)],
-        );
-        if (depth > 0) {
-          paint(ex, ey, a - 0.62, length * 0.72, r * 0.84, depth - 1);
-          paint(ex, ey, a + 0.52, length * 0.7, r * 0.84, depth - 1);
-        }
-      };
-      for (const a of [-2.75, -2.05, -1.35, -0.7, -0.1]) paint(24, 25, a, 9.8, 1.4, 2);
-      outline(own, RED[0]);
-      image.blit(own);
+      image.blit(strandedCoral());
     }
   });
 }
 
-export function ring(tint = TINTS.coral) {
-  const image = new Raster(58, 38);
-  image.ellipse(29, 22, 27, 13, [255, 255, 255, 120]);
-  image.ellipse(29, 21.4, 25.4, 11.8, [70, 150, 205, 150]);
-  const [rx, ry, hx, hy] = [23.5, 12.4, 11.4, 5.6];
-  return layer(image, (one) => {
-    for (let d = 4; d >= 0; d--)
-      one.fill(
-        4,
-        2,
-        54,
-        34,
-        (px, py) => {
-          const [u, v] = [(px - 29) / rx, (py - 15 - d) / ry];
-          const [a, b] = [(px - 29) / hx, (py - 15 - d) / hy];
-          return u * u + v * v <= 1 && a * a + b * b >= 1;
-        },
-        (x, y) => {
-          const [u, v] = [(x + 0.5 - 29) / rx, (y + 0.5 - 15 - d) / ry];
-          const wedge = Math.floor((Math.atan2(v, u) + Math.PI + 0.4) / (Math.PI / 4)) % 2;
-          const rim = Math.hypot(u, v);
-          return (wedge ? CREAM : tint)[d > 1 ? 2 : clamp(Math.round(3.5 - u * 0.8 - v * 0.7 - (rim > 0.9 ? 1 : 0) + (rim > 0.64 && rim < 0.8 && v < 0.1 ? 1 : 0)), 1, 5)];
-        },
-      );
-  });
-}
 
-/** Bouée de balisage : une boule rayée, son anneau, et l'eau qui la mange à mi-hauteur. */
-export function buoy() {
-  const image = new Raster(30, 32);
-  image.ellipse(15, 24, 14, 6, [255, 255, 255, 130]);
-  image.ellipse(15, 23.6, 12, 4.8, [70, 150, 205, 150]);
-  layer(image, (one) => {
-    one.ellipse(15, 6, 3.6, 3.6, (x, y, u, v) => (u * u + v * v < 0.3 ? null : CREAM[u + v < 0 ? 4 : 1]));
-    one.ellipse(15, 17, 10, 9.4, (x, y, u, v) => {
-      const band = v + (1 - u * u) * 0.24;
-      return (band > 0.12 && band < 0.52 ? CREAM : TINTS.coral)[clamp(Math.round(3.4 - u * 1.3 - v * 1.1 + (Math.hypot(u + 0.42, v + 0.5) < 0.26 ? 1.4 : 0)), 1, 5)];
-    });
-    cover(one, 13, 8, 17, 10, (x) => TINTS.coral[x < 15 ? 3 : 1]);
-  });
-  cover(image, 2, 25, 28, 32, (x, y) => (image.opaque(x, y) ? (y === 25 ? [214, 240, 250] : [58, 146, 206]) : null));
-  return image;
-}
 
 /** Promenade : lattes de bois blanchi entre deux longrines, qui se raccordent en hauteur. */
 export function boardwalk() {

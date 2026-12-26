@@ -84,6 +84,7 @@ function readDecor(reader: Reader, base: ItemDef): DecorDef {
   return {
     ...base,
     isFlat: reader.flag('flat', false),
+    isLoose: reader.flag('loose', false),
     collider,
     room: reader.choice('room', ['ranch', 'house', 'any'], 'ranch'),
     mount: reader.choice('mount', ['ground', 'wall', 'wallpaper', 'floor'], 'ground'),

@@ -432,7 +432,7 @@ export class SurfRide implements Minigame {
         // Avalé par le rouleau.
         if (at.x < 18) continue;
         const rock = decorOf(content, thing.item!);
-        stage.item(rock, at.x, at.y + 8 + (thing.item === 'buoy' ? Math.round(Math.sin(this.time * 3 + thing.d) * 2) : 0));
+        stage.item(rock, at.x, at.y + 8 + (thing.item === 'buoy' ? Math.round(Math.sin(this.time * 3 + thing.d) * 2) : 0), { cell: thing.item === 'buoy' ? Math.floor(this.time * 3) & 3 : 0 });
         this.scene.drawSplash(at.x, at.y + 5, stage.widthOf(rock), this.time);
       }
       else if (this.leaper) {

@@ -406,7 +406,7 @@ export class RingFlight implements Minigame {
     if (kind === 0) {
       stage.item(decors.rock, left, y);
       stage.item(decors.reef, left + 44, y + 16);
-    } else if (kind === 1) stage.item(decors.buoy, left, y + Math.sin(this.time * 2 + d) * 1.5);
+    } else if (kind === 1) stage.item(decors.buoy, left, y + Math.sin(this.time * 2 + d) * 1.5, { cell: Math.floor(this.time * 3 + kind + left) & 3 });
     else {
       stage.item(decors.islet, left, y + 40);
       stage.dress([{ def: decors.palm, x: left - 12, y: y - 6 }, { def: decors.palmLeft, x: left + 16, y: y + 4 }]);

@@ -258,7 +258,10 @@ export class SandDance implements Minigame {
     stage.still('scene', (still) => this.paintScene(still));
     // Les flammes des torches vacillent, plus haut sur les temps.
     const pulse = 1 - ((this.phaseTime / this.beat) % 1);
-    for (const x of this.torches) for (let i = 0; i < 3; i++) stage.speck(i % 2 ? '#ffd873' : '#ff9a3d', x + Math.sin(this.time * 7 + i * 2 + x) * 3, centre.y - 118 - ((this.time * 26 + i * 9) % 20) - pulse * 3, 2);
+    for (const [i, x] of this.torches.entries()) {
+      stage.item(decorOf(this.setup.content, 'beach_torch'), x, centre.y - 62, { cell: Math.floor(this.time * 11 + i * 3) % 8 });
+      stage.speck('#ffd873', x + Math.sin(this.time * 5 + i) * 4, centre.y - 150 - ((this.time * 20 + i * 9) % 16) - pulse * 5, 2);
+    }
 
     // Le troisième passerait sous le tableau quand l'écran est bas : il se met de côté.
     const third = height > 400 ? { x: centre.x, y: centre.y - 84 } : { x: centre.x - 148, y: centre.y - 14 };
@@ -314,10 +317,10 @@ export class SandDance implements Minigame {
     // Le soir tombe, et les torches éclairent la piste.
     still.fill('rgb(110 50 130 / 15%)');
     for (const left of this.torches) {
-      still.dress([decor('beach_torch', left, y - 62)]);
+      still.cast([decor('beach_torch', left, y - 62)]);
       for (const [radius, alpha] of [[52, 6], [38, 8], [24, 12]] as const) {
         const glow = new Path2D();
-        glow.ellipse(left, y - 112, radius, radius * 0.8, 0, 0, Math.PI * 2);
+        glow.ellipse(left, y - 134, radius, radius * 0.8, 0, 0, Math.PI * 2);
         still.fill(`rgb(255 190 90 / ${alpha}%)`, glow);
       }
     }

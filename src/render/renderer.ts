@@ -269,7 +269,7 @@ export class Renderer {
 
   /** Un décor animé (grande roue, manège) tourne ; les autres gardent leur dessin. */
   private frameOf(sheet: SpriteSheet, decor: DecorInstance): number {
-    return sheet.def.fps > 0 && !this.calm.matches ? sheet.frameAt(this.world.time) : sheet.variantOf(decor);
+    return sheet.def.fps > 0 && !this.calm.matches ? sheet.frameAt(this.world.time + (decor.def.isLoose ? ((decor.x * 7 + decor.y * 3) % 97) / 11 : 0)) : sheet.variantOf(decor);
   }
 
   private drawItem(sheet: SpriteSheet, box: Rect, time: number, angle = 0): void {

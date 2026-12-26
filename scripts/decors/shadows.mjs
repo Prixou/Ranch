@@ -409,21 +409,6 @@ const chest = () =>
 
 // ── Plage ────────────────────────────────────────────────────────────────────
 
-/** Parasol : le trait du mât, et la toile à huit pans. */
-const parasol = () => {
-  const s = new Shade(200);
-  const edge = Array.from({ length: 96 }, (_, i) => {
-    const a = (i / 96) * Math.PI * 2;
-    const r = 1 + Math.abs(Math.sin(a * 4)) * 0.05;
-    return s.project([Math.cos(a) * 40 * r, 6 + Math.sin(a) * 21 * r, 52]);
-  });
-  return s
-    .polygon(edge)
-    .bar([1, 6, 0], [1, 6, 56], 2.2)
-    .soften(1)
-    .touch((t) => t.mound(1, 6, [6, 2.6], [5, 2], 1));
-};
-
 const flatOn = (image, thick) => new Shade(200).slab(image, thick).without(image);
 const flatSheet = (sheet, width, thick) => shadeSheet(cells(sheet, width).map((one) => flatOn(one, thick)));
 const rowboat = () =>
@@ -431,42 +416,6 @@ const rowboat = () =>
     .mound(0, 24, [40, 12], [52, 17], 17)
     .soften(1)
     .touch((t) => t.mound(0, 22, [40, 12], [39, 11], 1));
-/** Chaise de surveillance : quatre pieds, barreaux, plateforme, dossier, auvent. */
-const chair = () => {
-  const s = new Shade(200);
-  for (const [x0, x1] of [
-    [-25.5, -19.5],
-    [25.5, 19.5],
-  ])
-    s.bar([x0, 6, 0], [x1, 9, 38], 2.4).bar([x0 * 0.8, 16, 0], [x1 * 0.86, 17, 40], 2.2);
-  for (const h of [7, 17, 27]) s.box([-22, 22], [6.5, 8.5], [h, h + 4]);
-  s.box([-23, 23], [8, 18], [36, 41]).box([-19, 19], [16, 19], [41, 56]);
-  for (const x of [-14, 14]) s.box([x - 2, x + 2], [15, 18], [41, 82]);
-  // Le store : ses coins sont rabattus, et son bord festonne.
-  for (let x = -21; x <= 21; x += 6) s.ball(x, 11, 80, 4.4, 2, 0.8);
-  return s
-    .solid([
-      [-22, 9, 81],
-      [22, 9, 81],
-      [-28, 13, 82],
-      [28, 13, 82],
-      [-28, 19, 84],
-      [28, 19, 84],
-      [-20, 25, 87],
-      [20, 25, 87],
-    ])
-    .soften(1)
-    .touch((t) => {
-      for (const [x, d] of [
-        [-25, 6],
-        [25, 6],
-        [-20, 16],
-        [20, 16],
-      ])
-        t.mound(x, d, [4, 2], [3, 1.6], 1);
-    });
-};
-
 const deckchair = () => {
   const s = new Shade(120).solid([
     [-15, 13, 9],
@@ -498,14 +447,6 @@ const sandcastle = () => {
   return s.soften(1);
 };
 
-const bucket = () =>
-  new Shade(120)
-    .mound(-5, 10, [7.4, 4], [10, 5], 18)
-    .box([10, 13], [4, 6], [0, 28])
-    .box([7, 16], [4, 6], [28, 33])
-    .ball(11.5, 5, 6, 5, 6)
-    .soften(1)
-    .touch((t) => t.mound(-5, 9, [7.6, 4], [7, 3.6], 1));
 const tideRocks = () => {
   const s = new Shade(160);
   for (const [x, y, rx, ry, tall] of TIDE_ROCKS)
@@ -513,7 +454,6 @@ const tideRocks = () => {
   return s.soften(1).without(tidePool({ rocksOnly: true }));
 };
 
-const floating = (rx, ry, d, h) => new Shade(120).mound(0, d, [rx, ry], [rx, ry], h).soften(1);
 const planks = () => {
   const image = boardwalk();
   return new Shade(120)
@@ -597,20 +537,15 @@ export const SHADOWS = {
       [18, 20, 14, 9, 9],
       [31, 25, 7, 5, 3],
     ]).image(),
-  parasol: () => parasol().image(),
   towel: () => flatOn(towel(), 1).image(),
   beach_cabin: () => cabin().image(),
   rowboat: () => rowboat().image(),
-  lifeguard_chair: () => chair().image(),
   deckchair: () => deckchair().image(),
   sandcastle: () => sandcastle().image(),
-  bucket: () => bucket().image(),
   tide_pool: () => tideRocks().image(),
   starfish: () => flatOn(starfish(), 2).image(),
   seashells: () => flatOn(shells(), 3).image(),
   seaweed: () => flatSheet(seaweed(), 50, 2),
-  swim_ring: () => floating(23.5, 12.4, 19, 11).image(),
-  buoy: () => floating(9, 4.4, 9, 15).image(),
   boardwalk: () => planks().image(),
   pier: () => pierShadow().image(),
   play_net: () => net().image(),

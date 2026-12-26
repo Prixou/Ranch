@@ -120,6 +120,8 @@ export interface ToyDef extends ItemDef {
 export interface DecorDef extends ItemDef {
   /** Étalé au sol (serviette, étoile de mer) : on marche dessus, et rien ne passe jamais derrière. */
   isFlat: boolean;
+  /** Chacun bouge à son propre rythme (flamme, bouée), au lieu de suivre ses semblables. */
+  isLoose: boolean;
   /** Emprise au sol infranchissable, mesurée depuis le pied du décor. */
   collider: { width: number; height: number } | null;
   /** Où il se pose : au ranch, dans la maison, ou les deux. */

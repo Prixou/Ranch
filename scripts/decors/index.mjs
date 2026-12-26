@@ -15,6 +15,7 @@ import * as P from './objects.mjs';
 import { ferns, flowers, lilyPads, reeds, snowOn, tallGrass } from './plants.mjs';
 import { PHOTOS, PHOTO_SHADOWS } from './photos.mjs';
 import { SHADOWS } from './shadows.mjs';
+import { SEASIDE, SEASIDE_SHADOWS, SEASIDE_SNOW } from './seaside.mjs';
 import * as B from './shore.mjs';
 import * as T from './trees.mjs';
 import { water } from './water.mjs';
@@ -49,12 +50,7 @@ const props = {
 const beach = {
   deckchair: [() => B.deckchair(), 2],
   barrel: [(snow) => B.barrel({ snow }), 3],
-  parasol: [(snow) => B.parasol(undefined, { snow }), 3],
-  parasol_blue: [(snow) => B.parasol(blue, { snow }), 3],
-  parasol_yellow: [(snow) => B.parasol(yellow, { snow }), 3],
-  bucket: [(snow) => B.bucket(undefined, { snow }), 0],
   rowboat: [() => B.rowboat(), 2],
-  lifeguard_chair: [() => B.chair(), 3],
 };
 
 const rocks = ['big', 'flat', 'small'];
@@ -96,9 +92,6 @@ const year = {
   beach_cabin: () => B.cabin(),
   beach_cabin_blue: () => B.cabin(blue),
   beach_cabin_green: () => B.cabin(green),
-  buoy: B.buoy,
-  swim_ring: () => B.ring(),
-  swim_ring_blue: () => B.ring(blue),
   boardwalk: B.boardwalk,
   pier: () => B.seaPier(),
   ...FLOOR,
@@ -171,9 +164,9 @@ const within = (folder, drawings) => Object.fromEntries(Object.entries(drawings)
 
 /** Chemin dans public/assets/ → dessin. */
 export const DECORS = {
-  ...within('environment/', { ...year, ...FAIR, ...BOOTHS, ...FURNISH, ...PARLOR, ...YARD, ...WILDS, ...ISLES }),
-  ...within('environment/seasons/', { ...seasons, ...FAIR_SNOW, ...BOOTHS_SNOW, ...YARD_SNOW, ...WILDS_SEASONS, ...ISLES_SNOW }),
-  ...within('environment/shadows/', { ...SHADOWS, ...FAIR_SHADOWS, ...BOOTHS_SHADOWS, ...FURNISH_SHADOWS, ...YARD_SHADOWS, ...WILDS_SHADOWS, ...ISLES_SHADOWS }),
+  ...within('environment/', { ...year, ...FAIR, ...BOOTHS, ...FURNISH, ...PARLOR, ...YARD, ...WILDS, ...ISLES, ...SEASIDE }),
+  ...within('environment/seasons/', { ...seasons, ...FAIR_SNOW, ...BOOTHS_SNOW, ...YARD_SNOW, ...WILDS_SEASONS, ...ISLES_SNOW, ...SEASIDE_SNOW }),
+  ...within('environment/shadows/', { ...SHADOWS, ...FAIR_SHADOWS, ...BOOTHS_SHADOWS, ...FURNISH_SHADOWS, ...YARD_SHADOWS, ...WILDS_SHADOWS, ...ISLES_SHADOWS, ...SEASIDE_SHADOWS }),
   ...within('items/', { ...STANDS, play_capsule: capsule }),
   'ui/bill.png': bill,
   ...within('photos/', PHOTOS),
