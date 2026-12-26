@@ -29,7 +29,7 @@ export class HouseBar {
     if (!game.house) return;
     const { clock, actors } = game.house.world;
     setText(this.name, levelOf(game.content, game.homeRecord.level).name);
-    setText(this.time, `${clock.label} · ${actors.length} Pokémon`);
+    setText(this.time, `Niveau ${game.homeRecord.level} · ${clock.label} · ${actors.length} Pokémon`);
   }
 
   /** Papier peint et sol : on touche, la pièce change aussitôt. */
@@ -64,9 +64,10 @@ export class HouseBar {
     const price = game.priceOf(next);
     const missing = price - game.centre.money;
     const confirmed = await confirmDialog({
-      title: `${next.name} ?`,
+      title: `Niveau ${game.homeRecord.level + 1} : ${next.name}`,
       details: [
-        h('p', {}, `Une pièce plus grande, où ${plural(next.residents, 'Pokémon', 'Pokémon')} viendront se reposer. Vos meubles restent en place.`),
+        h('p', {}, `${next.news} Vos meubles restent en place ; ceux qui barrent une ouverture retournent en réserve.`),
+        h('p', {}, `De la place pour ${plural(next.residents, 'Pokémon', 'Pokémon')} et ${plural(next.decor, 'meuble')}.`),
         h('p', {}, price === 0 ? 'C’est offert.' : 'Les travaux coûtent ', price > 0 && h('strong', {}, `${amount(price)} pièces`), price > 0 && (missing > 0 ? ` : il en manque ${amount(missing)}.` : '.')),
       ],
       confirmLabel: missing > 0 ? 'D’accord' : 'Agrandir',

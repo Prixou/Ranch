@@ -282,13 +282,18 @@ Le stand de chaque jeu dépend d'une ligne de `biome_fair.json` (`attractions`, 
 
 **Tout le décor d'origine se personnalise** : lanternes, souches, rondins, rochers, arbres, fleurs… se rangent (« Ranger ») et reviennent dans la barre, prêts à être reposés ; les objets isolés se déplacent aussi en les glissant. « Couper l'herbe » et « Semer l'herbe » agissent en glissant. « Décor d'origine » remet tout comme au premier jour, sans toucher aux achats. Seuls restent les bâtiments, les barrières, le ponton et la gamelle (`fixed` dans `items.json`). Jusqu'à 300 décorations au ranch. **Les arbres à baies** ne viennent plus avec les agrandissements : ils s'achètent à la boutique de la fête (rouges 40, bleues 50, dorées 70).
 
-**Intérieur de la maison** (`home.json`, `src/house/`) : un lieu à part, sans vue extérieure ; on y entre par « Explorer » (affichage à revoir). Meubles au sol, cadres et guirlandes au mur, papiers peints et sols. Quelques Pokémon du ranch y viennent, le PC ouvre la réserve. Deux agrandissements, en pièces du ranch :
+**Intérieur de la maison** (`home.json`, `src/house/`) : un lieu à part, sans vue extérieure ; on y entre par « Explorer » (affichage à revoir). Meubles au sol, cadres et guirlandes au mur, papiers peints et sols. Quelques Pokémon du ranch y viennent, le PC ouvre la réserve. **Huit niveaux**, en pièces du ranch : les trois premiers agrandissent la pièce principale, les suivants ajoutent des pièces, reliées par des ouvertures que l'on ne peut pas barrer. Un même papier peint et un même sol partout, pour l'instant. Idées à venir : ce que chaque niveau pourrait apporter de plus.
 
-| Pièce | Taille | Prix | Pokémon |
-| --- | --- | --- | --- |
-| La petite maison | 10 × 11 | avec la maison | 3 |
-| Le grand salon | 13 × 13 | 4 000 | 5 |
-| La grande maison | 17 × 15 | 9 000 | 8 |
+| Niveau | Nouveauté | Prix | Pokémon | Meubles |
+| --- | --- | --- | --- | --- |
+| 1. La petite maison | une pièce, 10 × 11 | avec la maison | 3 | 60 |
+| 2. La maison douillette | 12 × 12 | 2 000 | 4 | 70 |
+| 3. Le grand salon | 14 × 13 | 4 000 | 5 | 80 |
+| 4. La chambre | deuxième pièce, 9 × 10 | 7 000 | 7 | 100 |
+| 5. La grande chambre | elle passe à 12 × 10 | 10 000 | 8 | 115 |
+| 6. L'atelier | troisième pièce, 12 × 9 | 14 000 | 10 | 135 |
+| 7. La véranda | quatrième pièce, 11 × 10 | 18 000 | 12 | 155 |
+| 8. La grande maison | cinquième pièce, 11 × 9 | 25 000 | 14 | 180 |
 
 **Pokéathlon** : haies et course de relais (Absol's Hurdle Bounce, Bulbasaur's Daring Dash).
 
@@ -297,7 +302,7 @@ Ces attractions servent d'inspiration pour le principe ; les règles, les images
 ## Plus tard
 
 - **Graphismes** : portraits, biomes et animations de mini-jeux seront embellis au fil des versions. Tout est en fichiers PNG, remplaçables sans toucher au code ; la taille d'un biome se règle dans son fichier.
-- **Maison** (achat, PC, intérieur, meubles et agrandissements : **faits**) : la collection personnelle du joueur, avec les 1025 espèces pour but. 6 pensionnaires, puis 9 et 12. Les œufs y sont réservés. **Le PC se débloque avec elle** : avant, un ranch plein (8 places) n'accueille plus personne, il faut d'abord confier un Pokémon. Ceux qui étaient déjà au PC restent visibles et peuvent en sortir.
+- **Maison** (achat, PC, intérieur, meubles et agrandissements : **faits**) : la collection personnelle du joueur, avec les 1025 espèces pour but. Huit niveaux, de 3 à 14 Pokémon. Les œufs y sont réservés. **Le PC se débloque avec elle** : avant, un ranch plein (8 places) n'accueille plus personne, il faut d'abord confier un Pokémon. Ceux qui étaient déjà au PC restent visibles et peuvent en sortir.
 - **Fête foraine** : un encens y fait venir des visiteurs au ranch.
 - **Pokéathlon** : équipes de trois, trois épreuves, sur la Vitesse, la Puissance, la Technique, l'Endurance et le Saut. Ces qualités sont déjà enregistrées pour chaque Pokémon.
 - **Concours de beauté** : Sang-froid, Beauté, Grâce, Intelligence, Robustesse ; trois manches, quatre rangs, des rubans.

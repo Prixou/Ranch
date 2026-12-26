@@ -12,6 +12,8 @@ const HINT_DELAY = 25;
 const ELBOW_ROOM = 5;
 /** Corniche et plinthe, où rien ne s'accroche. */
 const WALL_TRIM = 6;
+/** Place que l'on garde devant une ouverture. */
+const DOORSTEP = 26;
 /** Les baies d'un même arbre mûrissent l'une après l'autre. */
 const LAG_PER_SPOT = 0.08;
 /** L'herbe qui se fauche et se sème. */
@@ -283,14 +285,19 @@ export class Garden {
     return !colliders(decor).some((zone) => (footprint ? overlaps(zone, footprint) : overlaps(zone, { ...at, width: 0, height: 0 })));
   }
 
-  /** Dans la maison : les tableaux tiennent sur le mur sans se chevaucher, le reste sur le plancher. */
-  private fitsRoom(def: DecorDef, at: Point): boolean {
-    const { terrain, decor, wall } = this.world;
+  /** Dans la maison : les tableaux tiennent sur le mur sans se chevaucher, le reste sur le plancher, et l'on passe toujours d'une pièce à l'autre. */
+  fitsRoom(def: DecorDef, at: Point): boolean {
+    const { rooms, decor, wall } = this.world;
+    const room = rooms?.areas.find(({ x, y, width, height }) => at.x >= x && at.x <= x + width && at.y >= y && at.y <= y + height);
+    if (!rooms || !room) return false;
     const box = this.world.boundsOf(def, at);
     const isWide = def.mount === 'wall' || def.isFlat;
-    if (isWide && (box.x < 0 || box.x + box.width > terrain.width)) return false;
-    if (def.mount === 'wall') return box.y >= WALL_TRIM && at.y <= wall - WALL_TRIM * 2 && !decor.some((other) => other.def.mount === 'wall' && overlaps({ shape: 'rect', ...this.world.boundsOf(other.def, other) }, box));
-    return at.y - (def.isFlat ? box.height : (def.collider?.height ?? 0)) >= wall;
+    if (isWide && (box.x < room.x || box.x + box.width > room.x + room.width)) return false;
+    const [solid] = colliders([{ def, ...at }]);
+    const taken = def.mount === 'wall' ? box : solid;
+    if (taken && rooms.passages.some(({ x, y, width, height }) => overlaps({ shape: 'rect', x: x - DOORSTEP, y: y - DOORSTEP / 2, width: width + DOORSTEP * 2, height: height + DOORSTEP }, taken))) return false;
+    if (def.mount === 'wall') return box.y >= room.y + WALL_TRIM && at.y <= room.y + wall - WALL_TRIM * 2 && !decor.some((other) => other.def.mount === 'wall' && overlaps({ shape: 'rect', ...this.world.boundsOf(other.def, other) }, box));
+    return at.y - (def.isFlat ? box.height : (def.collider?.height ?? 0)) >= room.y + wall;
   }
 
   place(record: DecorRecord): void {

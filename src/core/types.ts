@@ -413,6 +413,8 @@ export interface RanchConfig {
   view: Point;
   /** Hauteur du mur du fond, en pixels ; 0 : on est dehors. */
   indoorWall: number;
+  /** Les pièces de la maison et leurs ouvertures ; rien dehors. */
+  rooms?: { areas: Rect[]; passages: Rect[] };
   limits: { activeCreatures: number; treatsPerDay: number; playsPerDay: number; comfortsPerDay: number; foods: number; toys: number; decor: number; photos: number };
   expansions: ExpansionDef[];
   /** Maison à acheter, niveau de réputation qu'elle demande, et bâtiments du ranch avant (l'auberge) puis après. */
@@ -694,6 +696,20 @@ export interface FairRecord {
 
 /** La maison, à l'intérieur. */
 /** L'intérieur de la maison ; positions en pixels depuis le coin en haut à gauche. */
+export interface HomeLevel {
+  name: string;
+  /** Ce que les travaux changent, dit avant de payer. */
+  news: string;
+  cost: number;
+  /** Pokémon qui viennent s'y reposer, et meubles que l'on peut y poser. */
+  residents: number;
+  decor: number;
+  /** Les pièces, mur du fond compris, en pixels ; la première est la principale, où donne la porte. */
+  rooms: Rect[];
+  /** Ouvertures d'une pièce à l'autre. */
+  passages: Rect[];
+}
+
 export interface HomeDef {
   tileSize: number;
   /** Hauteur du mur du fond. */
@@ -701,11 +717,10 @@ export interface HomeDef {
   /** Papier peint et sol d'origine. */
   wallpaper: string;
   floor: string;
-  maxDecor: number;
   pc: DecorPlacement | null;
   door: string;
-  /** La pièce à chaque niveau ; le premier est compris dans l'achat de la maison. */
-  levels: { name: string; cols: number; rows: number; cost: number; residents: number }[];
+  /** La maison à chaque niveau ; le premier est compris dans l'achat. */
+  levels: HomeLevel[];
   /** Ce qui s'y trouve en emménageant. */
   start: DecorPlacement[];
 }

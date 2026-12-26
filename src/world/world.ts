@@ -8,7 +8,7 @@ import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { chance, clamp, damp, distance, randomBetween, TAU } from '../core/math';
 import type { Print } from '../outing/trail';
-import type { CreatureRecord, DecorDef, EmoteKind, Feature, FoodDef, GameContent, ItemDef, Point, Rect, SoundId, ToyDef, SpeciesDef } from '../core/types';
+import type { CreatureRecord, DecorDef, EmoteKind, Feature, FoodDef, GameContent, ItemDef, Point, RanchConfig, Rect, SoundId, ToyDef, SpeciesDef } from '../core/types';
 import type { Diagnostics } from '../data/diagnostics';
 import { RANCH_FILE } from '../data/ranch';
 import { unknownSpecies } from '../data/species';
@@ -163,6 +163,11 @@ export class World {
   /** Hauteur du mur du fond ; 0 : on est dehors. */
   get wall(): number {
     return this.content.ranch.indoorWall;
+  }
+
+  /** Les pièces de la maison ; `undefined` dehors. */
+  get rooms(): RanchConfig['rooms'] {
+    return this.content.ranch.rooms;
   }
 
   get isNightTime(): boolean {

@@ -16,7 +16,7 @@ import { Diagnostics } from './data/diagnostics';
 import { ancestry, evolutionsOf } from './data/lineage';
 import { unknownSpecies } from './data/species';
 import { MINIGAME_INFO, type Outcome } from './minigames/minigame';
-import { House } from './house/house';
+import { House, levelOf as homeLevelOf } from './house/house';
 import { Outing } from './outing/outing';
 import { Renderer, type ViewState } from './render/renderer';
 import { Album } from './save/album';
@@ -657,7 +657,7 @@ export class Game {
       this.toast(def.mount === 'wall' ? 'À accrocher sur le mur du fond, là où il est libre.' : 'Il n’y a pas la place ici.');
       return false;
     }
-    if (garden.count >= (this.house ? content.home.maxDecor : content.ranch.limits.decor)) {
+    if (garden.count >= (this.house ? homeLevelOf(content, this.homeRecord.level).decor : content.ranch.limits.decor)) {
       this.toast(`${this.house ? 'La maison' : 'Le ranch'} compte déjà ${garden.count} décorations : rangez-en une d’abord.`, 'warning');
       return false;
     }

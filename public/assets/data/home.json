@@ -1,15 +1,27 @@
 {
-  "_aide": "L'intérieur de la maison. Tout est en cases de 32 pixels, depuis le coin en haut à gauche ; les « wallRows » premières rangées sont le mur du fond. « levels » : taille de la pièce, prix de chaque agrandissement (cost, en pièces ; le premier est compris dans l'achat de la maison) et nombre de Pokémon qui viennent s'y reposer (residents). « start » : ce qui s'y trouve en emménageant, et que l'on peut ranger. « wall » et « floor » : papier peint et sol d'origine, toujours disponibles.",
+  "_aide": "L'intérieur de la maison. Tout est en cases de 32 pixels, depuis le coin en haut à gauche ; les « wallRows » premières rangées sont le mur du fond. « levels » : « rooms », les pièces, la principale d’abord (x et y : leur coin, mur du fond compris) ; « passages », les ouvertures entre elles ; « news », ce que les travaux changent ; « cost », leur prix en pièces (le premier niveau est compris dans l'achat) ; « residents », les Pokémon qui viennent s'y reposer ; « decor », les meubles que l'on peut y poser. Une pièce ne change jamais de coin d'un niveau à l'autre, pour que les meubles restent en place. « start » : ce qui s'y trouve en emménageant, et que l'on peut ranger. « wall » et « floor » : papier peint et sol d'origine, toujours disponibles.",
   "wallRows": 3,
   "wall": "wall_plain",
   "floor": "floor_wood",
-  "maxDecor": 60,
   "pc": { "item": "home_pc", "x": 1.3, "y": 3.7 },
   "door": "home_door",
   "levels": [
-    { "name": "La petite maison", "cols": 10, "rows": 11, "cost": 0, "residents": 3 },
-    { "name": "Le grand salon", "cols": 13, "rows": 13, "cost": 4000, "residents": 5 },
-    { "name": "La grande maison", "cols": 17, "rows": 15, "cost": 9000, "residents": 8 }
+    { "name": "La petite maison", "cost": 0, "residents": 3, "decor": 60, "rooms": [{ "cols": 10, "rows": 11 }] },
+    { "name": "La maison douillette", "news": "La pièce s’agrandit un peu, de tous les côtés.", "cost": 2000, "residents": 4, "decor": 70, "rooms": [{ "cols": 12, "rows": 12 }] },
+    { "name": "Le grand salon", "news": "La pièce s’agrandit encore : voilà un vrai salon.", "cost": 4000, "residents": 5, "decor": 80, "rooms": [{ "cols": 14, "rows": 13 }] },
+    { "name": "La chambre", "news": "Une deuxième pièce s’ouvre à droite du salon.", "cost": 7000, "residents": 7, "decor": 100,
+      "rooms": [{ "cols": 14, "rows": 13 }, { "x": 15, "y": 0, "cols": 9, "rows": 10 }], "passages": [{ "x": 14, "y": 6, "cols": 1, "rows": 2 }] },
+    { "name": "La grande chambre", "news": "La chambre gagne trois cases de large.", "cost": 10000, "residents": 8, "decor": 115,
+      "rooms": [{ "cols": 14, "rows": 13 }, { "x": 15, "y": 0, "cols": 12, "rows": 10 }], "passages": [{ "x": 14, "y": 6, "cols": 1, "rows": 2 }] },
+    { "name": "L’atelier", "news": "Une troisième pièce s’ouvre au bout de la chambre.", "cost": 14000, "residents": 10, "decor": 135,
+      "rooms": [{ "cols": 14, "rows": 13 }, { "x": 15, "y": 0, "cols": 12, "rows": 10 }, { "x": 15, "y": 11, "cols": 12, "rows": 9 }],
+      "passages": [{ "x": 14, "y": 6, "cols": 1, "rows": 2 }, { "x": 20, "y": 10, "cols": 2, "rows": 4 }] },
+    { "name": "La véranda", "news": "Une quatrième pièce s’ouvre à droite de la chambre.", "cost": 18000, "residents": 12, "decor": 155,
+      "rooms": [{ "cols": 14, "rows": 13 }, { "x": 15, "y": 0, "cols": 12, "rows": 10 }, { "x": 15, "y": 11, "cols": 12, "rows": 9 }, { "x": 28, "y": 0, "cols": 11, "rows": 10 }],
+      "passages": [{ "x": 14, "y": 6, "cols": 1, "rows": 2 }, { "x": 20, "y": 10, "cols": 2, "rows": 4 }, { "x": 27, "y": 6, "cols": 1, "rows": 2 }] },
+    { "name": "La grande maison", "news": "Une cinquième pièce, et l’on fait tout le tour de la maison.", "cost": 25000, "residents": 14, "decor": 180,
+      "rooms": [{ "cols": 14, "rows": 13 }, { "x": 15, "y": 0, "cols": 12, "rows": 10 }, { "x": 15, "y": 11, "cols": 12, "rows": 9 }, { "x": 28, "y": 0, "cols": 11, "rows": 10 }, { "x": 28, "y": 11, "cols": 11, "rows": 9 }],
+      "passages": [{ "x": 14, "y": 6, "cols": 1, "rows": 2 }, { "x": 20, "y": 10, "cols": 2, "rows": 4 }, { "x": 27, "y": 6, "cols": 1, "rows": 2 }, { "x": 27, "y": 16, "cols": 1, "rows": 2 }, { "x": 32, "y": 10, "cols": 2, "rows": 4 }] }
   ],
   "start": [
     { "item": "home_window", "x": 5, "y": 2.35 },
