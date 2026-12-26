@@ -614,6 +614,17 @@ export class Game {
   }
 
   /** Prix demandé au joueur ; tout est offert dans le bac à sable. */
+  /** Prix d'une partie à la fête, en pièces ; 0 pour les machines, qui prennent un ticket, et pour les attractions d'ailleurs. */
+  entryOf(id: MinigameId): number {
+    const { entry, feats } = this.content.fair;
+    return !feats[id] || this.fair.machineOf(id) ? 0 : this.priceOf({ cost: entry });
+  }
+
+  /** Encaisse une partie à la fête : des pièces, ou le ticket de la machine. */
+  payEntry(id: MinigameId): boolean {
+    return this.fair.useToken(id) && this.centre.spend(this.entryOf(id));
+  }
+
   priceOf({ cost }: { cost: number | null }): number {
     return this.settings.sandbox ? 0 : (cost ?? 0);
   }

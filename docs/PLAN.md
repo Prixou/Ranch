@@ -246,7 +246,7 @@ Médailles : 1, 3 et 5 trésors. Réglé avec un joueur simulé : au hasard rien
 
 **Envies** : au ranch, un pensionnaire à la fois porte un point d'exclamation, « X veut faire de la liane ! ». Seules les attractions débloquées comptent, et toute nouvelle attraction s'y ajoute d'elle-même. Une envie toutes les 1 à 2 minutes et demie, qui passe au bout de 5 ; y répondre double le bonheur gagné. Réglages : `src/world/wishes.ts`.
 
-**Stands de la fête foraine** (faits, `src/minigames/fair/`). Neuf jeux sont gratuits et rapportent des festidollars ; les deux machines se paient et donnent des objets. Une partie rend aussi l'ami qui joue plus heureux, et garde le record.
+**Stands de la fête foraine** (faits, `src/minigames/fair/`). Neuf jeux coûtent 30 pièces du ranch la partie et rapportent des festidollars ; les deux machines se paient en festidollars et donnent des objets. Une partie rend aussi l'ami qui joue plus heureux, et garde le record.
 
 | Fête | Stands |
 | --- | --- |
@@ -260,7 +260,8 @@ Le stand de chaque jeu dépend d'une ligne de `biome_fair.json` (`attractions`, 
 
 **Festidollars** : la monnaie de la fête, à part des pièces du ranch, jamais d'argent réel. Tout se règle dans `fair.json` ; les prix sont provisoires, l'équilibrage viendra plus tard.
 
-- **Médailles** des neuf jeux gratuits : bronze 2, argent 5, or 10, et 1 pour avoir joué.
+- **Entrée** : chaque partie se paie, pour qu'on ne puisse pas enchaîner sans fin. 30 pièces du ranch (`entry`) aux neuf jeux ; l'argent des adoptions fait donc vivre la fête.
+- **Médailles** de ces neuf jeux : bronze 2, argent 5, or 10, et 1 pour avoir joué.
 - **Exploits** : trois par jeu, un petit bonus à chaque partie où on les réussit (faire sonner la cloche, 5 paniers de suite…).
 - **Grands succès** : dix-sept, uniques et vraiment difficiles ; la récompense se prend soi-même, hors du jeu, dans « Succès ».
 - **Machine à pinces** : un ticket (10). On garde une peluche parmi celles attrapées ; huit à collectionner.

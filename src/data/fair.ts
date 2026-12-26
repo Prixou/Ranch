@@ -19,6 +19,7 @@ export function readFair(json: unknown, diagnostics: Diagnostics): FairDef {
   const def: FairDef = {
     money: { one: money.text('one', 'festidollar'), many: money.text('many', 'festidollars') },
     medals: { none: gain('none', 1), bronze: gain('bronze', 2), silver: gain('silver', 5), gold: gain('gold', 10) },
+    entry: root.number('entry', 30, PRICE),
     machines: perGame(machines, (id) => {
       const machine = machines.child(id);
       const name = machine.text('name', 'ticket');

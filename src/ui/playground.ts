@@ -14,7 +14,7 @@ import { FULL_TRUST } from '../world/visitors';
 import { FAMILIAR_AFTER } from '../save/pokedex';
 import type { Actor } from '../world/actor';
 import { berries } from './basket';
-import { Gauge } from './coins';
+import { coins, Gauge } from './coins';
 import { button, h, setText } from './dom';
 import { bills, featList, openShop, prizeCard } from './fair';
 import { hearts } from './hearts';
@@ -272,13 +272,18 @@ export class Playground {
     const tokens = fair.tokensOf(gameId);
     const hasFriend = this.proposeFriend();
     const play = machine && tokens === 0 ? this.tokenButton(machine) : this.playButton(() => this.showBooth());
-    if (!hasFriend) play.disabled = true;
+    const entry = game.entryOf(gameId);
+    const missing = entry - game.centre.money;
+    if (entry > 0) play.append(coins(game, entry));
+    if (!hasFriend || missing > 0) play.disabled = true;
     this.showCard(
       h('div', { class: 'play__head' }, speciesPortrait(game, host.species, false, 96), h('div', {}, h('h2', {}, title), h('p', {}, `${host.species.name} vous attend.`), h('p', { class: 'play__small' }, 'L’ami qui joue en ressort plus heureux.'))),
       h('p', {}, `${goal} `, this.helpButton(() => this.showBooth())),
       this.friendPicker(),
       h('p', { class: 'play__small' }, isRanked ? 'Or : 1re place · Argent : 2e · Bronze : 3e' : `Bronze : ${plural(medalAt.bronze, unit)} · Argent : ${medalAt.silver} · Or : ${medalAt.gold}`),
       featList(game, gameId),
+      entry > 0 && h('p', { class: 'fair__purse' }, 'La partie se paie en pièces · en poche : ', coins(game, game.centre.money)),
+      missing > 0 && h('p', { class: 'play__warning' }, `Il vous manque ${plural(missing, 'pièce')} : les familles en donnent à chaque adoption.`),
       machine && h('p', { class: 'fair__purse' }, `${plural(tokens, machine.name, machine.many)} · en poche : `, bills(game, fair.money)),
       machine && tokens === 0 && fair.priceOf(machine.price) > fair.money && h('p', { class: 'play__warning' }, `Il vous manque ${fair.sum(fair.priceOf(machine.price) - fair.money)} : gagnez-en aux autres stands.`),
       record !== undefined && h('p', { class: 'play__small' }, `Votre record : ${plural(record, unit)}${medal ? `, ${MEDAL_LABEL[medal].toLocaleLowerCase('fr')}` : ''}`),
@@ -579,8 +584,8 @@ export class Playground {
       this.dialog.close();
       return;
     }
-    // Le ticket n'est pris qu'ici : une image qui manque ne coûte rien.
-    if (host && !game.fair.useToken(this.gameId)) return this.showBooth();
+    // On ne paie qu'ici : une image qui manque ne coûte rien.
+    if (host && !game.payEntry(this.gameId)) return this.showBooth();
     this.steering = [];
     this.card.hidden = true;
     this.bar.hidden = this.canvas.hidden = false;

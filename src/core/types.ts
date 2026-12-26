@@ -542,6 +542,8 @@ export interface MachineDef {
 export interface FairDef {
   money: { one: string; many: string };
   medals: Record<Medal | 'none', number>;
+  /** Prix d'une partie aux jeux sans machine, en pièces du ranch. */
+  entry: number;
   machines: Partial<Record<MinigameId, MachineDef>>;
   feats: Partial<Record<MinigameId, FeatDef[]>>;
   achievements: AchievementDef[];

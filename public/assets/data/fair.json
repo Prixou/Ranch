@@ -1,7 +1,8 @@
 {
-  "_aide": "L'économie de la fête foraine. « money » : le nom de sa monnaie. « medals » : ce que rapporte chaque médaille (none : sans médaille). « machines » : ce qui se paie avant de jouer (free : offerts la première fois). « feats » : les exploits de chaque jeu, récompensés à chaque partie (bonus). « achievements » : les grands succès, uniques ; « mark » : un exploit précis d'une partie, « stat » : un compte sur toute la partie (golds, feats, plushes, capsules, bought : tous ; plays : « count » parties). « shop » : les décorations en vente (items.json) et leur prix. « capsules » : ce que contiennent celles de la machine à pièces ; « refund » : ce que rend un objet déjà possédé.",
+  "_aide": "L'économie de la fête foraine. « money » : le nom de sa monnaie. « medals » : ce que rapporte chaque médaille (none : sans médaille). « entry » : le prix d'une partie aux autres jeux, en pièces du ranch. « machines » : ce qui se paie en monnaie de la fête avant de jouer (free : offerts la première fois). « feats » : les exploits de chaque jeu, récompensés à chaque partie (bonus). « achievements » : les grands succès, uniques ; « mark » : un exploit précis d'une partie, « stat » : un compte sur toute la partie (golds, feats, plushes, capsules, bought : tous ; plays : « count » parties). « shop » : les décorations en vente (items.json) et leur prix. « capsules » : ce que contiennent celles de la machine à pièces ; « refund » : ce que rend un objet déjà possédé.",
   "money": { "one": "festidollar", "many": "festidollars" },
   "medals": { "none": 1, "bronze": 2, "silver": 5, "gold": 10 },
+  "entry": 30,
   "machines": {
     "claw": { "name": "ticket", "label": "Ticket pour la pince", "price": 10, "free": 1 },
     "pusher": { "name": "seau de pièces", "many": "seaux de pièces", "label": "Seau de 50 pièces", "price": 15, "free": 1 }
