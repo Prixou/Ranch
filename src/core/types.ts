@@ -130,6 +130,8 @@ export interface DecorDef extends ItemDef {
   grid: number;
   /** Rayon de la lueur nocturne, en pixels ; 0 = aucune. */
   glow: number;
+  /** Lueur froide, d'un champignon ou de la mer, plutôt que d'une flamme. */
+  isCool: boolean;
   /** D'où part cette lueur, depuis le pied du décor ; vide : du haut de son image. */
   lamps: Point[];
   /** Carreaux qui s'allument la nuit, depuis le pied du décor. */
@@ -250,6 +252,7 @@ export interface ExpansionDef {
   /** Positions sur la carte agrandie. */
   decor: DecorPlacement[];
   scatter: DecorScatter[];
+  mist: Rect[];
   ponds: Rect[];
   /** Bord du plateau sur la bande ajoutée. */
   cliff: Point[];
@@ -392,6 +395,8 @@ export interface RanchConfig {
   decor: DecorPlacement[];
   fences: DecorRow[];
   scatter: DecorScatter[];
+  /** Coins où la brume ne se lève jamais. */
+  mist: Rect[];
   spawn: Point;
   /** Point centré par la caméra à l'ouverture du jeu ; les premiers pensionnaires s'installent autour. */
   view: Point;
@@ -711,6 +716,8 @@ export interface CentreRecord {
   medals: Partial<Record<MinigameId, Medal>>;
   /** Meilleur score de chaque attraction. */
   records: Partial<Record<MinigameId, number>>;
+  /** Et en difficile. */
+  hardRecords: Partial<Record<MinigameId, number>>;
   /** `null` : une partie d'avant les festidollars, d'avant l'intérieur de la maison. */
   fair: FairRecord | null;
   home: HomeRecord | null;

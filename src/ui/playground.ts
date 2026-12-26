@@ -6,7 +6,7 @@ import type { Takings } from '../centre/fair';
 import { clamp, pick } from '../core/math';
 import { plural } from '../core/text';
 import { startMinigame, type StageGameId } from '../minigames/catalogue';
-import { MEDAL_LABEL, MINIGAME_INFO, TIER_LABEL, tierOf, type Minigame, type Outcome } from '../minigames/minigame';
+import { HARD, medalFor, medalsOf, MEDAL_LABEL, MINIGAME_INFO, TIER_LABEL, tierOf, type Minigame, type Outcome } from '../minigames/minigame';
 import { describeChase } from '../minigames/chase';
 import { Stage } from '../minigames/stage';
 import { WINS_NEEDED } from '../outing/outing';
@@ -262,9 +262,12 @@ export class Playground {
     const { game, host, gameId } = this;
     const { title, goal, attraction } = MINIGAME_INFO[gameId];
     if (!host || !attraction) return;
-    const { medalAt, unit, isRanked } = attraction;
-    const record = game.centre.records[gameId];
-    const medal = game.centre.medals[gameId];
+    const { unit, isRanked, hard } = attraction;
+    const canBeHard = hard !== undefined && game.outing!.biome.level >= HARD.from;
+    const isHard = canBeHard && this.difficulty > 1;
+    const record = game.centre[isHard ? 'hardRecords' : 'records'][gameId];
+    const medal = isRanked ? game.centre.medals[gameId] : medalFor(gameId, record ?? 0, this.difficulty);
+    const medalAt = medalsOf(gameId, isHard ? this.difficulty : 1);
     const { fair } = game;
     const machine = fair.machineOf(gameId);
     const tokens = fair.tokensOf(gameId);
@@ -277,6 +280,8 @@ export class Playground {
     this.showCard(
       h('div', { class: 'play__head' }, speciesPortrait(game, host.species, false, 96), h('div', {}, h('h2', {}, title), h('p', {}, `${host.species.name} vous attend.`), h('p', { class: 'play__small' }, 'L’ami qui joue en ressort plus heureux.'))),
       h('p', {}, `${goal} `, this.helpButton(() => this.showBooth())),
+      canBeHard && this.choices('Difficulté', ['Normal', 'Difficile'].map((label, i) => ({ label, isChosen: isHard === (i === 1), choose: () => { this.difficulty = i === 1 ? HARD.difficulty : 1; this.showBooth(); } }))),
+      isHard && h('p', { class: 'play__small' }, `${hard} Votre ami en ressort encore plus heureux.`),
       this.friendPicker(),
       h('p', { class: 'play__small' }, !medalAt ? 'Ici, on gagne des lots : ni points, ni médailles, ni chronomètre.' : isRanked ? 'Or : 1re place · Argent : 2e · Bronze : 3e' : `Bronze : ${plural(medalAt.bronze, unit)} · Argent : ${medalAt.silver} · Or : ${medalAt.gold}`),
       featList(game, gameId),
@@ -336,18 +341,21 @@ export class Playground {
     return { species, record: newCreature({ uid: 'essai', speciesId: species.id, nickname: species.name }) };
   }
 
+  private choices(label: string, options: readonly { label: string; isChosen: boolean; choose: () => void }[]): HTMLElement {
+    return h('div', { class: 'choices', attrs: { role: 'group', 'aria-label': label } }, ...options.map((option) => h('button', { type: 'button', class: 'choice', attrs: { 'aria-pressed': String(option.isChosen) }, on: { click: option.choose } }, option.label)));
+  }
+
   private showTrial(): void {
     const { game, trial, gameId } = this;
     if (!trial) return;
     const { title, goal, tiers } = MINIGAME_INFO[gameId];
-    const choice = (label: string, isChosen: boolean, choose: () => void): HTMLElement => h('button', { type: 'button', class: 'choice', attrs: { 'aria-pressed': String(isChosen) }, on: { click: choose } }, label);
-    const levels = TIER_LABEL.map((label, i) => choice(label, i === tierOf(this.difficulty), () => { this.difficulty = TRIAL_LEVELS[i]!; this.showTrial(); }));
-    const places = this.homesOf(gameId).map((biome) => choice(biome.name, biome === trial.biome, () => this.settle(biome)));
+    const levels = TIER_LABEL.map((label, i) => ({ label, isChosen: i === tierOf(this.difficulty), choose: () => { this.difficulty = TRIAL_LEVELS[i]!; this.showTrial(); } }));
+    const places = this.homesOf(gameId).map((biome) => ({ label: biome.name, isChosen: biome === trial.biome, choose: () => this.settle(biome) }));
     this.showCard(
       h('div', { class: 'play__head' }, speciesPortrait(game, trial.wild.species, false, 96), h('div', {}, h('h2', {}, title), h('p', {}, `Un essai avec ${trial.wild.species.name}.`), h('p', { class: 'play__small' }, 'Rien ne compte : votre partie ne change pas.'))),
       h('p', {}, `${goal} `, this.helpButton(() => this.showTrial())),
-      places.length > 1 && h('div', { class: 'choices', attrs: { role: 'group', 'aria-label': 'Lieu' } }, ...places),
-      tiers && h('div', { class: 'choices', attrs: { role: 'group', 'aria-label': 'Difficulté' } }, ...levels),
+      places.length > 1 && this.choices('Lieu', places),
+      tiers && this.choices('Difficulté', levels),
       tiers && h('p', { class: 'play__small' }, tiers[tierOf(this.difficulty)]),
       h('div', { class: 'dialog__actions' }, button('Fermer', () => this.dialog.close()), this.playButton(() => this.showTrial())),
     );
@@ -368,7 +376,7 @@ export class Playground {
     const { game, gameId } = this;
     const friend = game.roster.find(this.friendUid);
     if (!friend) return this.dialog.close();
-    const { happiness, hadWish, isRecord, takings } = game.enjoyAttraction(gameId, friend.uid, outcome);
+    const { happiness, hadWish, isRecord, takings } = game.enjoyAttraction(gameId, friend.uid, outcome, this.difficulty > 1);
     const hasWon = medal !== null || (takings?.prizes.length ?? 0) > 0;
     const gauge = new Gauge();
     gauge.set(GAUGE_LABEL.happiness, friend.happiness, friend.happiness >= READY_LEVEL);

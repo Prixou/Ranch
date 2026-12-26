@@ -89,6 +89,7 @@ function readDecor(reader: Reader, base: ItemDef): DecorDef {
     mount: reader.choice('mount', ['ground', 'wall', 'wallpaper', 'floor'], 'ground'),
     grid: reader.number('grid', 0, { min: 0, max: 512 }),
     glow: reader.number('glow', 0, { min: 0, max: 1000 }),
+    isCool: reader.flag('cool', false),
     lamps: reader.children('lamps').map((lamp) => ({ x: lamp.number('x', 0), y: lamp.number('y', 0) })),
     windows: reader.children('windows').map((pane) => ({ x: pane.number('x', 0), y: pane.number('y', 0), width: pane.number('width', 8), height: pane.number('height', 8) })),
     harvest: reader.has('harvest') ? readHarvest(reader.child('harvest')) : null,

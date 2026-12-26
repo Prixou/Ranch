@@ -6,6 +6,7 @@ import { chance, createUid, distance, pick, randomBetween, weighted } from '../c
 import { RARITIES } from '../core/types';
 import type { StallDef, BiomeSpecies, CreatureRecord, GameContent, Habitat, Medal, MinigameId, Point, Rarity, SpeciesDef, WildGroup, WildRecord } from '../core/types';
 import { contentOf } from '../data/biomes';
+import { carry } from '../world/expansion';
 import type { Diagnostics } from '../data/diagnostics';
 import { CLEAN_VIEW, Renderer } from '../render/renderer';
 import { Actor } from '../world/actor';
@@ -228,6 +229,7 @@ export class Outing {
     }
     /** Moment où chaque place s'est libérée. */
     const freedAt: number[] = [];
+    const { expansions, tileSize } = this.biome.place;
     for (const encounter of group.wild) {
       const { creature } = encounter;
       const kind = this.biome.species.find(({ id }) => id === creature.speciesId);
@@ -236,6 +238,8 @@ export class Outing {
       if (encounter.leavesAt <= now) freedAt.push(Math.max(encounter.leavesAt, group.metAt));
       // Celui avec qui l'on a commencé à jouer reste dans le coin, même s'il ne se montre que la nuit.
       else if (kind && (this.isAround(kind) || creature.friendship > 0)) {
+        // La carte a pu grandir depuis : il suit le terrain.
+        if (creature.position) creature.position = carry(creature.position, expansions.slice(group.level - 1, this.biome.level - 1), tileSize);
         this.wild.push(encounter);
         if (this.isAround(kind) && this.world.actors.length < this.biome.population.limit) this.show(creature);
       }

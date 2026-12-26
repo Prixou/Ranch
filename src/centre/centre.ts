@@ -34,6 +34,7 @@ export class Centre {
   letters: LetterRecord[] = [];
   medals: Partial<Record<MinigameId, Medal>> = {};
   records: Partial<Record<MinigameId, number>> = {};
+  hardRecords: Partial<Record<MinigameId, number>> = {};
   biomes: Record<string, WildGroup> = {};
   /** Saison en cours, que l’on verra sur les photos reçues. */
   season: string | null = null;
@@ -42,13 +43,13 @@ export class Centre {
   constructor(private readonly events: EventBus<GameEvents>) {}
 
   restore(saved: CentreRecord | null): void {
-    const { money = 0, hasHouse = false, reputation = 0, requests = [], album = [], letters = [], medals = {}, records = {}, biomes = {} } = saved ?? {};
-    Object.assign(this, structuredClone({ money, hasHouse, reputation, requests, album, letters, medals, records, biomes }));
+    const { money = 0, hasHouse = false, reputation = 0, requests = [], album = [], letters = [], medals = {}, records = {}, hardRecords = {}, biomes = {} } = saved ?? {};
+    Object.assign(this, structuredClone({ money, hasHouse, reputation, requests, album, letters, medals, records, hardRecords, biomes }));
   }
 
   snapshot(): Omit<CentreRecord, 'fair' | 'home'> {
-    const { money, hasHouse, reputation, requests, album, letters, medals, records, biomes } = this;
-    return { money, hasHouse, reputation, requests, album, letters, medals, records, biomes };
+    const { money, hasHouse, reputation, requests, album, letters, medals, records, hardRecords, biomes } = this;
+    return { money, hasHouse, reputation, requests, album, letters, medals, records, hardRecords, biomes };
   }
 
   get level(): number {
@@ -129,10 +130,11 @@ export class Centre {
   }
 
   /** Note une partie d'attraction, que l'on peut rejouer autant qu'on veut : ni pièces ni réputation. Vrai si le record tombe. */
-  score(game: MinigameId, medal: Medal | null, points: number): boolean {
+  score(game: MinigameId, medal: Medal | null, points: number, isHard = false): boolean {
     if (medal) this.keepMedal(game, medal);
-    const isRecord = points > (this.records[game] ?? 0);
-    if (isRecord) this.records[game] = points;
+    const records = isHard ? this.hardRecords : this.records;
+    const isRecord = points > (records[game] ?? 0);
+    if (isRecord) records[game] = points;
     return isRecord;
   }
 

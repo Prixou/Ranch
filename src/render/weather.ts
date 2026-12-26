@@ -1,6 +1,7 @@
 import type { SpriteBank } from '../assets/bank';
 import type { SpriteSheet } from '../assets/sheet';
 import { seededRandom, TAU } from '../core/math';
+import type { ParticleDef, Rect } from '../core/types';
 import type { SkyLayer } from '../world/sky';
 import type { Camera } from './camera';
 
@@ -53,6 +54,34 @@ export function drawSplashes(context: CanvasRenderingContext2D, camera: Camera, 
       const x = field.x + wrap((seed.x + round * 0.618) * field.width - field.x, field.width);
       const y = field.y + wrap((seed.y + round * 0.414) * field.height - field.y, field.height);
       stamp(context, camera, sheet, splash.scale, Math.floor((age - round) * sheet.frameCount), x, y);
+    }
+  }
+  context.globalAlpha = 1;
+}
+
+/** Surface du sol, en pixels du monde, pour chaque nappe d'une brume qui ne se lève jamais. */
+const PATCH_AREA = 21000;
+/** Ce qu'il faut à une nappe pour s'épaissir en entrant dans son coin, ou s'effacer en le quittant. */
+const PATCH_FADE = 90;
+
+/** Brume qui traîne toujours au même endroit : ses nappes dérivent et s'estompent au bord. */
+export function drawMist(context: CanvasRenderingContext2D, camera: Camera, bank: SpriteBank, time: number, particles: ParticleDef, zones: readonly Rect[]): void {
+  const sheet = zones.length > 0 ? bank.item(particles) : null;
+  if (!sheet || sheet.isMissing) return;
+  const view = camera.visibleArea();
+  const [halfWidth, halfHeight] = [(sheet.frameWidth * particles.scale) / 2, (sheet.frameHeight * particles.scale) / 2];
+  for (const zone of zones) {
+    const count = Math.min(MAX_PARTICLES, Math.round((zone.width * zone.height) / PATCH_AREA));
+    for (let i = 0; i < count; i++) {
+      const seed = SEEDS[i]!;
+      const x = zone.x + wrap(seed.x * zone.width + particles.drift * seed.pace * time, zone.width);
+      const y = zone.y + ((i + seed.y) / count) * zone.height + Math.sin(time * 0.2 + seed.phase) * 10;
+      if (x + halfWidth < view.x || x - halfWidth > view.x + view.width || y + halfHeight < view.y || y - halfHeight > view.y + view.height) continue;
+      const inside = Math.min(x - zone.x, zone.x + zone.width - x, y - zone.y, zone.y + zone.height - y);
+      const alpha = Math.min(1, Math.max(0, inside / PATCH_FADE)) * (0.78 + Math.sin(time * 0.3 + seed.phase) * 0.22);
+      if (alpha <= 0.02) continue;
+      context.globalAlpha = alpha;
+      stamp(context, camera, sheet, particles.scale, 0, x, y);
     }
   }
   context.globalAlpha = 1;

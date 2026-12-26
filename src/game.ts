@@ -39,6 +39,8 @@ export const LURE_PRICE = 1;
 const WELCOME_FRIENDSHIP = 20;
 /** Bonheur que donne une partie d'attraction, selon la médaille. */
 const JOY: Record<Medal | 'none', number> = { none: 3, bronze: 6, silver: 9, gold: 12 };
+/** En difficile, un ami y prend plus de plaisir. */
+const HARD_JOY = 1.5;
 /** Un petit né au ranch connaît déjà tout le monde. */
 const NEWBORN_FRIENDSHIP = 40;
 
@@ -258,18 +260,18 @@ export class Game {
   }
 
   /** Fin d'une partie : l'ami qui a joué est plus heureux, deux fois plus s'il en avait envie ; à la fête, on gagne aussi quelques festidollars. */
-  enjoyAttraction(game: MinigameId, friendUid: string, outcome: Outcome): { happiness: number; hadWish: boolean; isRecord: boolean; takings: Takings | null } {
+  enjoyAttraction(game: MinigameId, friendUid: string, outcome: Outcome, isHard = false): { happiness: number; hadWish: boolean; isRecord: boolean; takings: Takings | null } {
     const { medal, points = 0 } = outcome;
     const takings = this.fair.collect(game, outcome);
     // Les machines donnent des lots : ni points ni médaille.
     const isMachine = this.fair.machineOf(game) !== undefined;
-    const isRecord = !isMachine && this.centre.score(game, medal, points);
+    const isRecord = !isMachine && this.centre.score(game, medal, points, isHard);
     const joy = isMachine ? (takings?.prizes.length ? 'silver' : 'none') : (medal ?? 'none');
     const actor = this.world.findActor(friendUid);
     if (!actor) return { happiness: 0, hadWish: false, isRecord, takings };
     const hadWish = actor.wish === game;
     const before = actor.record.happiness;
-    this.world.nurture(actor, { happiness: JOY[joy] * (hadWish ? 2 : 1) });
+    this.world.nurture(actor, { happiness: Math.round(JOY[joy] * (hadWish ? 2 : 1) * (isHard ? HARD_JOY : 1)) });
     if (hadWish) actor.wish = null;
     this.save();
     return { happiness: actor.record.happiness - before, hadWish, isRecord, takings };

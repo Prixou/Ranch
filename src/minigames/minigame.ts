@@ -68,6 +68,9 @@ export interface Minigame {
   strike?(): void;
 }
 
+/** Difficulté d'une attraction en mode difficile, et niveau du lieu à partir duquel on y joue. */
+export const HARD = { difficulty: 4, from: 3 } as const;
+
 export interface MinigameInfo {
   title: string;
   /** Le but, en une phrase. */
@@ -81,7 +84,7 @@ export interface MinigameInfo {
   /** Espèces croisées pendant la partie, dont il faut les images. */
   cast?: readonly string[];
   /** Pour une attraction : ce dont un Pokémon a envie (« veut … »), ce que l'on compte, et combien il en faut pour chaque médaille ; `null` pour une machine, qui donne des lots. */
-  attraction?: { wish: string; unit: string; medalAt: Record<Medal, number> | null; /** Les médailles vont aux trois premiers, quel que soit leur score. */ isRanked?: boolean };
+  attraction?: { wish: string; /** Ce que change le mode difficile, une fois le lieu au complet, et ses médailles. */ hard?: string; hardMedalAt?: Record<Medal, number>; unit: string; medalAt: Record<Medal, number> | null; /** Les médailles vont aux trois premiers, quel que soit leur score. */ isRanked?: boolean };
 }
 
 export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
@@ -176,9 +179,10 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
       ['Les pièges', 'Une toile colle, une liane usée casse vite. S’il tombe, il remonte, mais le temps passe.'],
     ],
     friend: { question: 'Qui se balancera ?', missing: 'Il faut un ami au ranch pour se balancer.', qualities: ['jump', 'technique'] },
-    attraction: { wish: 'faire de la liane', unit: 'liane', medalAt: { bronze: 5, silver: 12, gold: 22 } },
+    attraction: { wish: 'faire de la liane', hard: 'On part du sous-bois, le vent balance toutes les lianes, et Saquedeneu ne rattrape plus personne.', unit: 'liane', medalAt: { bronze: 5, silver: 12, gold: 22 }, hardMedalAt: { bronze: 7, silver: 17, gold: 30 } },
     cast: ['pokemon_0012', 'pokemon_0114', 'pokemon_0167'],
-  },  ...FAIR_INFO,
+  },
+  ...FAIR_INFO,
 };
 
 /** Temps d'attente avant le signal de départ, en secondes. */
@@ -194,9 +198,15 @@ export function drawSignal(stage: Stage, elapsed: number, y: number): void {
   }
 }
 
+/** Score à atteindre pour chaque médaille. */
+export function medalsOf(game: MinigameId, difficulty: number): Record<Medal, number> | null {
+  const { medalAt = null, hardMedalAt = medalAt } = MINIGAME_INFO[game].attraction ?? {};
+  return difficulty > 1 ? hardMedalAt : medalAt;
+}
+
 /** Médaille que vaut un score à une attraction. */
-export function medalFor(game: MinigameId, points: number): Medal | null {
-  const needed = MINIGAME_INFO[game].attraction?.medalAt;
+export function medalFor(game: MinigameId, points: number, difficulty = 1): Medal | null {
+  const needed = medalsOf(game, difficulty);
   return (needed && [...MEDALS].reverse().find((medal) => points >= needed[medal])) ?? null;
 }
 

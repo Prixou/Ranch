@@ -61,7 +61,7 @@ const LEAVES = [
   ['.hh..', 'hbbb.', 'bbbbd', '.bdd.'],
 ];
 /** Feuillage : des bouquets ronds ; chacun a son dessus clair, son dessous sombre, et fait de l'ombre à celui d'en dessous. */
-function crown(image, puffs, colors, seed, { gap = 3.6, top = null, under = 0.5, gain = 1 } = {}) {
+export function crown(image, puffs, colors, seed, { gap = 3.6, top = null, under = 0.5, gain = 1 } = {}) {
   const next = random(seed);
   const [x0, x1] = [Math.min(...puffs.map((c) => c[0] - c[2])), Math.max(...puffs.map((c) => c[0] + c[2]))];
   const [y0, y1] = [Math.min(...puffs.map((c) => c[1] - c[3])), Math.max(...puffs.map((c) => c[1] + c[3]))];
@@ -109,7 +109,7 @@ function crown(image, puffs, colors, seed, { gap = 3.6, top = null, under = 0.5,
 }
 
 /** Tronc court, racines en éventail autour du pied. */
-function bole(image, cx, top, base, width, seed = 5) {
+export function bole(image, cx, top, base, width, seed = 5) {
   const next = random(seed);
   const grain = Array.from({ length: 80 }, () => next());
   const roots = [

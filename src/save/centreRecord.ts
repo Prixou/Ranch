@@ -10,6 +10,7 @@ const oneOf = <Option extends string>(options: readonly Option[], value: unknown
 const text = (value: unknown, fallback = ''): string => (typeof value === 'string' ? value.slice(0, 600) : fallback);
 const whole = (value: unknown, fallback = 0, max = MAX_AMOUNT): number => (typeof value === 'number' && Number.isFinite(value) ? Math.floor(Math.min(max, Math.max(0, value))) : fallback);
 const amounts = (value: unknown): Record<string, number> => Object.fromEntries(Object.entries(isObject(value) ? value : {}).map(([key, count]) => [key, whole(count)]));
+const scores = (value: unknown): Partial<Record<MinigameId, number>> => Object.fromEntries(MINIGAMES.flatMap((game) => (isObject(value) && typeof value[game] === 'number' ? [[game, whole(value[game])]] : [])));
 const texts = (value: unknown): string[] => (Array.isArray(value) ? value.filter((one): one is string => typeof one === 'string') : []);
 const objects = (value: unknown): JsonObject[] => (Array.isArray(value) ? value.filter(isObject) : []);
 
@@ -17,8 +18,6 @@ const objects = (value: unknown): JsonObject[] => (Array.isArray(value) ? value.
 export function readCentre(value: unknown, readRecord: (entry: JsonObject) => CreatureRecord | null): CentreRecord | null {
   if (!isObject(value)) return null;
   const medals: Partial<Record<MinigameId, Medal>> = {};
-  const records: Partial<Record<MinigameId, number>> = {};
-  if (isObject(value.records)) for (const game of MINIGAMES) if (typeof value.records[game] === 'number') records[game] = whole(value.records[game]);
   if (isObject(value.medals)) for (const game of MINIGAMES) if (MEDALS.includes(value.medals[game] as Medal)) medals[game] = value.medals[game] as Medal;
   return {
     money: whole(value.money),
@@ -64,7 +63,8 @@ export function readCentre(value: unknown, readRecord: (entry: JsonObject) => Cr
       typeof entry.uid === 'string' ? [{ id: text(entry.id) || createUid('l'), uid: entry.uid, text: text(entry.text), season: text(entry.season) || null, sentAt: whole(entry.sentAt, Date.now(), MAX_DATE), isRead: entry.isRead === true }] : [],
     ),
     medals,
-    records,
+    records: scores(value.records),
+    hardRecords: scores(value.hardRecords),
     fair: readFair(value.fair),
     home: readHome(value.home),
     biomes: Object.fromEntries(

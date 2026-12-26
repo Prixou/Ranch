@@ -61,6 +61,10 @@ export class Terrain {
     return this.config.falls;
   }
 
+  get mist(): RanchConfig['mist'] {
+    return this.config.mist;
+  }
+
   get land(): RanchConfig['land'] {
     return this.config.land;
   }

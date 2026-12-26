@@ -2,7 +2,7 @@ import { clamp, damp, randomBetween } from '../core/math';
 import type { Medal, Point, SpeciesDef } from '../core/types';
 import { decorOf, drawSignal, medalFor, READY_TIME, type Minigame, type MinigameSetup, type Outcome } from './minigame';
 import { FACING } from './stage';
-import { nextVine, ROPE, type Vine, ZONES, zoneOf } from './vineCourse';
+import { HARD_START, nextVine, ROPE, type Vine, ZONES, zoneOf } from './vineCourse';
 import { VineScene } from './vineScene';
 
 /** Pesanteur, en pixels de jeu, et angle atteint une fois l'élan pris, en radians. */
@@ -31,6 +31,8 @@ const PARTY_TIME = 1.6;
 const STUCK_TIME = 0.9;
 /** Écart toléré avec l'étoile, en secondes, et parfaits à enchaîner pour un grand élan. */
 const PERFECT = 0.05;
+/** En difficile, l'étoile pardonne moins. */
+const HARD_PERFECT = 0.035;
 const COMBO = 3;
 /** Balancements que supporte une liane usée. */
 const WORN_SWINGS = 2;
@@ -98,7 +100,7 @@ export class VineSwing implements Minigame {
   private velocity: Point = { x: 0, y: 0 };
   private from: Point = { x: 0, y: 0 };
   private ride: Ride = 'climb';
-  private hasRescuer = true;
+  private hasRescuer: boolean;
   private view: number | null = null;
   private zone = 0;
   private specks: { x: number; y: number; vx: number; vy: number; age: number; color: string }[] = [];
@@ -110,6 +112,8 @@ export class VineSwing implements Minigame {
   private readonly stretch: number;
   /** Les lianes des forêts plus anciennes bougent toutes seules. */
   private readonly breeze: number;
+  /** Lianes du parcours que l'on a sautées. */
+  private readonly skip: number;
 
   constructor(private readonly setup: MinigameSetup) {
     const { stage, difficulty } = setup;
@@ -118,10 +122,20 @@ export class VineSwing implements Minigame {
     this.size = stage.sizeOf(species, record.variant);
     this.leap = LEAP + (record.qualities.jump - 3) * LEAP_GIFT;
     this.stretch = STRETCH + (record.qualities.technique - 3) * STRETCH_GIFT;
-    this.breeze = Math.max(0, difficulty - 1) * 0.03;
+    // En difficile : tout de suite les toiles et les lianes capricieuses, du vent partout, et personne pour rattraper.
+    const isHard = difficulty > 1;
+    this.skip = isHard ? HARD_START : 0;
+    this.breeze = isHard ? 0.07 : 0;
+    this.hasRescuer = !isHard;
+    this.zone = this.zoneAt(0);
+    if (this.zone > 0) this.scene.enter(this.zone);
     this.grow();
     this.follow();
     this.findSpot();
+  }
+
+  private zoneAt(index: number): number {
+    return zoneOf(index + this.skip);
   }
 
   get hint(): string {
@@ -310,7 +324,7 @@ export class VineSwing implements Minigame {
     this.scatter({ x: vine.x, y: vine.y + 8 }, 5, LEAVES);
     this.setup.play('pet', 0.9 + Math.min(12, index) * 0.05, 0.7);
     this.findSpot();
-    if (zoneOf(index) > this.zone) this.discover(zoneOf(index));
+    if (this.zoneAt(index) > this.zone) this.discover(this.zoneAt(index));
   }
 
   /** Un nouveau lieu, et un peu de temps pour en profiter. */
@@ -389,7 +403,7 @@ export class VineSwing implements Minigame {
 
   /** Angle d'une liane libre, dans `delay` secondes. */
   private angleOf(vine: Vine, index: number, delay = 0): number {
-    return vine.angle + (this.breeze + ZONES[zoneOf(index)]!.wind) * Math.sin((this.time + delay) * 1.7 + index * 2.1);
+    return vine.angle + (this.breeze + ZONES[this.zoneAt(index)]!.wind) * Math.sin((this.time + delay) * 1.7 + index * 2.1);
   }
 
   /** De la main au milieu du corps. */
@@ -439,7 +453,7 @@ export class VineSwing implements Minigame {
   }
 
   private grow(): void {
-    while (this.vines.length < this.held + 9) this.vines.push(nextVine(this.vines, this.body));
+    while (this.vines.length < this.held + 9) this.vines.push(nextVine(this.vines, this.body, this.skip));
   }
 
   // ── Effets ─────────────────────────────────────────────────────────────────
@@ -479,7 +493,7 @@ export class VineSwing implements Minigame {
   }
 
   private get medal(): Medal | null {
-    return medalFor('vine', this.best);
+    return medalFor('vine', this.best, this.setup.difficulty);
   }
 
   private finish(): void {
@@ -530,7 +544,7 @@ export class VineSwing implements Minigame {
 
   private get isPerfectTime(): boolean {
     const { swing, spot } = this;
-    return this.phase === 'swinging' && spot !== null && swing.spin > 0 && Math.abs(swing.angle - spot.angle) <= swing.spin * PERFECT;
+    return this.phase === 'swinging' && spot !== null && swing.spin > 0 && Math.abs(swing.angle - spot.angle) <= swing.spin * (this.skip > 0 ? HARD_PERFECT : PERFECT);
   }
 
   private drawVines(at: (point: Point) => Point): void {

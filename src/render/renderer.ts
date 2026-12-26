@@ -16,7 +16,7 @@ import { lookOf } from './land';
 import type { RoomLayer } from './room';
 import { ShadeLayer } from './shade';
 import { ShadowPainter } from './shadows';
-import { drawParticles, drawSplashes } from './weather';
+import { drawMist, drawParticles, drawSplashes } from './weather';
 
 /** Rotation des jouets par crans : les pixels restent lisibles pendant qu'ils roulent. */
 const SPIN_STEP = Math.PI / 8;
@@ -35,6 +35,10 @@ const NIGHT_SHADE = 0.5;
 const FULL_SUN = 0.6;
 /** Lueur d'une fenêtre autour d'elle, en pixels. */
 const WINDOW_GLOW = 40;
+/** Couleurs d'une lueur, du cœur au bord : une lanterne, ou ce qui luit tout seul. */
+type Halo = readonly [string, string, string];
+const WARM: Halo = ['255 206 120', '255 176 84', '255 150 60'];
+const COOL: Halo = ['130 250 232', '70 190 220', '40 120 220'];
 /** Remplace une émote dont le PNG manque. */
 const EMOTE_TEXT: Record<EmoteKind, string> = { heart: '♥', zzz: 'Zzz', music: '♪', surprise: '!' };
 
@@ -154,6 +158,7 @@ export class Renderer {
     const placements = [...world.actors, ...world.hosts, ...(hider ? [hider] : [])].map((actor) => ({ actor, sprite: placeActor(actor, this.bank, camera, world.terrain.depthAt(actor.x, actor.y)) }));
     this.drawShadows(view, placements);
     for (const drawable of this.sortedDrawables(placements)) drawable.draw();
+    if (world.sky.mist) drawMist(context, camera, this.bank, this.calm.matches ? 0 : world.time, world.sky.mist, world.terrain.mist);
     drawParticles(context, camera, this.bank, world.time, layers, false);
     this.drawAmbience();
     drawParticles(context, camera, this.bank, world.time, layers, true);
@@ -361,20 +366,20 @@ export class Renderer {
       }
       if (def.glow === 0) continue;
       const lamps = def.lamps.length > 0 ? def.lamps : [{ x: 0, y: -this.bank.item(def).frameHeight * def.scale * 0.6 }];
-      for (const lamp of lamps) this.drawHalo({ x: x + lamp.x, y: y + lamp.y }, def.glow, 1);
+      for (const lamp of lamps) this.drawHalo({ x: x + lamp.x, y: y + lamp.y }, def.glow, 1, def.isCool ? COOL : WARM);
     }
     context.globalAlpha = 1;
   }
 
-  private drawHalo(center: Point, reach: number, strength: number): void {
+  private drawHalo(center: Point, reach: number, strength: number, [core, middle, edge]: Halo = WARM): void {
     const { context, camera } = this;
     const { x, y } = camera.toScreen(center);
     const radius = reach * camera.zoom;
     if (!this.isOnScreen({ x: x - radius, y: y - radius, width: radius * 2, height: radius * 2 })) return;
     const halo = context.createRadialGradient(x, y, 0, x, y, radius);
-    halo.addColorStop(0, `rgb(255 206 120 / ${85 * strength}%)`);
-    halo.addColorStop(0.3, `rgb(255 176 84 / ${36 * strength}%)`);
-    halo.addColorStop(1, 'rgb(255 150 60 / 0%)');
+    halo.addColorStop(0, `rgb(${core} / ${85 * strength}%)`);
+    halo.addColorStop(0.3, `rgb(${middle} / ${36 * strength}%)`);
+    halo.addColorStop(1, `rgb(${edge} / 0%)`);
     context.fillStyle = halo;
     context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
   }

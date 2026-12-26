@@ -83,6 +83,11 @@ export class Sky {
     return this.enabled && enabled ? (list.find(({ id }) => id === this.weatherId) ?? list[0] ?? null) : null;
   }
 
+  /** Les nappes de la brume, pour les coins où elle ne se lève jamais. */
+  get mist(): ParticleDef | null {
+    return this.config.weather.list.find(({ id }) => id === 'fog')?.particles ?? null;
+  }
+
   /** Numéro du jour dans la saison, à partir de 1. */
   get dayOfSeason(): number {
     return Math.max(1, this.world.clock.day - this.since + 1);

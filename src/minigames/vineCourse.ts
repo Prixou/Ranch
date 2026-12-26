@@ -61,12 +61,15 @@ export interface Vine extends Point {
   butterfly: Point | null;
 }
 
-/** Fait pousser la liane suivante. `body` : de la main au milieu du corps, car c'est lui qui touche ce qui flotte ; petits et grands ont ainsi les mêmes chances. */
-export function nextVine(vines: readonly Vine[], body: number): Vine {
+/** En difficile, on part directement du sous-bois. */
+export const HARD_START = ZONES[1]!.start;
+
+/** Fait pousser la liane suivante. `skip` : ce que l'on a sauté du parcours. `body` : de la main au milieu du corps, car c'est lui qui touche ce qui flotte ; petits et grands ont ainsi les mêmes chances. */
+export function nextVine(vines: readonly Vine[], body: number, skip: number): Vine {
   const last = vines.at(-1);
-  const index = vines.length;
+  const index = vines.length + skip;
   const kind = last ? chooseKind(index, last.kind) : 'plain';
-  const jitter = index < 3 ? 0 : randomBetween(-5, 5);
+  const jitter = vines.length < 3 ? 0 : randomBetween(-5, 5);
   const vine: Vine = { x: 0, y: HANG[kind] + jitter, kind, angle: 0, spin: 0, isBroken: false, berry: null, web: null, butterfly: null };
   if (!last) return vine;
   vine.x = last.x + SPAN[last.kind] + AIM[kind] + Math.min(SPREAD_MAX, index * SPREAD) + randomBetween(-4, 4);
