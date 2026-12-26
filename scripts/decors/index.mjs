@@ -29,6 +29,9 @@ import { CLIMB } from './climb.mjs';
 import { BRIDGE } from './bridge.mjs';
 import { PASS } from './pass.mjs';
 import { SUMMIT } from './summit.mjs';
+import { CAVERNS } from './cave.mjs';
+import { FROST } from './frost.mjs';
+import { VOLCANO } from './volcano.mjs';
 import { RIDES } from './rides.mjs';
 import { ROCKERY } from './rocks.mjs';
 import { SEASIDE, SEASIDE_SHADOWS, SEASIDE_SNOW } from './seaside.mjs';
@@ -36,7 +39,7 @@ import * as B from './shore.mjs';
 import { TURNS, TURNS_SEASONS, TURNS_SHADOWS } from './turns.mjs';
 import * as T from './trees.mjs';
 import { VINES } from './vines.mjs';
-import { water } from './water.mjs';
+import { lakeIce, water } from './water.mjs';
 import { build } from './workshop.mjs';
 
 const { blue, green, violet } = B.TINTS;
@@ -110,6 +113,9 @@ const year = {
   puddle: () => puddle(MUD),
   beach_puddle: () => puddle(SEAWATER),
   water_tile: () => water(),
+  cave_water_tile: () => water(ramp('#1f3f8e #274e9e #2f5dae #4f8fd2 #9fe6f2')),
+  ice_tile: () => lakeIce(),
+  lava_tile: () => water(ramp('#c23a1c #e0561f #f0752a #ffb340 #fff0a0'), 9),
   beach_sea_tile: () => water(ramp('#2478bd #2f8bcb #45a2d8 #6cbde6 #d3f1fa')),
 };
 
@@ -163,7 +169,7 @@ const seasons = {
 };
 
 /** Les décorations de la boutique, chacune avec ses côtés, ses hivers et ses ombres. */
-const wares = [...GARDEN, ...HOME, ...SALON, ...CLASSICS, ...RIDES, ...CHARMS, ...ROCKERY, ...ALPS, ...PASS, ...SUMMIT].map((ware) => ({ ware, views: ware.draw ? null : build(ware) }));
+const wares = [...GARDEN, ...HOME, ...SALON, ...CLASSICS, ...RIDES, ...CHARMS, ...ROCKERY, ...ALPS, ...PASS, ...SUMMIT, ...CAVERNS, ...FROST, ...VOLCANO].map((ware) => ({ ware, views: ware.draw ? null : build(ware) }));
 const waresOf = (key) => Object.assign({}, ...wares.map(({ ware, views }) => (views ? views[key](ware.id) : key === 'images' ? { [ware.id]: ware.draw } : {})));
 
 const within = (folder, drawings) => Object.fromEntries(Object.entries(drawings).map(([id, draw]) => [`${folder}${id}.png`, draw]));

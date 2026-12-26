@@ -481,7 +481,7 @@ export class SpriteBank {
 
   private particles(): ItemDef[] {
     const { seasons, weather } = this.content.ranch;
-    const all = [...seasons.list.flatMap(({ drift, gust }) => [drift, gust]), ...weather.list.map(({ particles }) => particles)];
+    const all = [...this.content.biomes.map(({ place }) => place.climate?.drift ?? null), ...seasons.list.flatMap(({ drift, gust }) => [drift, gust]), ...weather.list.map(({ particles }) => particles)];
     return all.flatMap((particles) => (particles ? [particles, ...(particles.splash ? [particles.splash] : [])] : []));
   }
 

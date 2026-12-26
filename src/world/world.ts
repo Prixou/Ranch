@@ -121,6 +121,7 @@ export class World {
   ) {
     this.clock = new DayClock(content.ranch.dayNight);
     this.sky = new Sky(this, events, content.ranch);
+    this.sky.configure(content.ranch, content.ranch.climate);
     this.visitors = new Visitors(this, events, content, sprites);
     this.nursery = new Nursery(this, events, content, sprites);
     this.garden = new Garden(this, events, stock);
@@ -133,7 +134,7 @@ export class World {
     this.content = content;
     this.sprites = sprites;
     this.clock.configure(content.ranch.dayNight);
-    this.sky.configure(content.ranch);
+    this.sky.configure(content.ranch, content.ranch.climate);
     this.visitors.configure(content, sprites);
     this.build();
     this.nursery.configure(content, sprites);
@@ -218,8 +219,9 @@ export class World {
     this.tracks.push({ x: x - vy * side, y: y + vx * side * 0.6, fadesAt: this.time + TRACK_LIFE });
   }
 
-  /** Là où il y a la mer, les types Eau et les espèces marines nagent jusqu'au large. */
+  /** Là où il y a la mer, les types Eau et les espèces marines nagent jusqu'au large ; dans une mare, seuls restent les poissons. */
   canSwim({ id, types }: SpeciesDef): boolean {
+    if (this.terrain.hasPools) return this.marine.has(id);
     return this.terrain.shore !== null && (types.includes('Eau') || this.marine.has(id));
   }
 

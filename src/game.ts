@@ -336,6 +336,10 @@ export class Game {
     this.centre.biomes[outing.biome.id] = outing.snapshot();
     this.world.sky.restore(outing.world.sky.snapshot(), this.world.clock.day);
     this.outing = null;
+    const season = this.world.sky.season?.id ?? null;
+    const hasTurned = this.centre.season !== season;
+    this.centre.season = this.sprites.season = season;
+    if (hasTurned) this.renderer.refresh(this.sprites);
     this.world.garden.catchUp((performance.now() - this.leftRanchAt) / 1000);
     this.events.emit('sceneChanged', undefined);
     const [friend] = this.roster.in('active');
@@ -1184,6 +1188,8 @@ export class Game {
 
   /** Met le ranch, et le biome où l'on se promène, aux couleurs de la saison, si elle a changé. */
   private dressForSeason(): void {
+    // Là où règne une seule saison, rien ne change ; le ranch se mettra à jour au retour.
+    if (this.outing?.biome.place.climate) return;
     const { world, renderer } = this.outing ?? this;
     const season = world.sky.season?.id ?? null;
     if (this.sprites.season === season) return;

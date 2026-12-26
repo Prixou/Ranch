@@ -146,7 +146,7 @@ export interface DecorDef extends ItemDef {
   /** Rayon de la lueur nocturne, en pixels ; 0 = aucune. */
   glow: number;
   /** Lueur froide, d'un champignon ou de la mer, plutôt que d'une flamme. */
-  isCool: boolean;
+  light: LightKind;
   /** D'où part cette lueur, depuis le pied du décor ; vide : du haut de son image. */
   lamps: Point[];
   /** Carreaux qui s'allument la nuit, depuis le pied du décor. */
@@ -232,7 +232,11 @@ export interface Fall {
 }
 
 /** Ce qui pousse et de quoi est fait le sol d'une carte : ses couleurs, saison par saison, en dépendent. */
-export const LANDS = ['meadow', 'forest', 'beach', 'mountain'] as const;
+/** Couleur de la lueur d'un décor : flamme, eau claire ou améthyste. */
+export const LIGHTS = ['warm', 'cool', 'violet'] as const;
+export type LightKind = (typeof LIGHTS)[number];
+
+export const LANDS = ['meadow', 'forest', 'beach', 'mountain', 'cave', 'snow', 'volcano'] as const;
 export type Land = (typeof LANDS)[number];
 
 /** Ressaut en travers de la carte : une paroi de bord en bord, et les escaliers qui la franchissent. */
@@ -284,6 +288,7 @@ export interface ExpansionDef {
   cliff: Point[];
   /** Ce que la bande ajoute à chaque ressaut, dans leur ordre : de nouveaux points de son bord, et des escaliers. */
   terraces: Terrace[];
+  falls: Fall[];
   /** Escaliers qui ouvrent l'ancienne falaise du nord : elle devient un ressaut, et `cliff` décrit la nouvelle. Vide : rien ne change. */
   climb: Terrace['stairs'];
   /** Neige éternelle sur tout ce qui s'étend au-dessus de l'ancienne falaise. */
@@ -424,6 +429,18 @@ export interface MailConfig {
   coins: [number, number];
 }
 
+/** Ce que le ciel devient dans un lieu à part : l'hiver sans fin de la neige, la pénombre de la grotte. */
+export interface Climate {
+  /** Saison qui y règne toute l'année ; `null` : aucune. */
+  season: string | null;
+  /** Faux là où ni pluie ni neige n'entrent. */
+  hasWeather: boolean;
+  /** Lumière qui ne dépend pas de l'heure ; `null` : le jour et la nuit s'y suivent. */
+  tint: [number, number, number] | null;
+  /** Ce qui flotte toujours dans l'air. */
+  drift: ParticleDef | null;
+}
+
 export interface RanchConfig {
   name: string;
   tileSize: number;
@@ -436,6 +453,10 @@ export interface RanchConfig {
   /** Largeur de la bande de mer où l'on a pied, en pixels ; 0 : l'eau est une mare où l'on n'entre pas. */
   shallows: number;
   land: Land;
+  /** L'eau y est prise par la glace : on marche dessus. */
+  isFrozen: boolean;
+  /** `null` : le même ciel qu'au ranch. */
+  climate: Climate | null;
   /** Où se tient quelqu'un que l'on doit voir : rien ne pousse devant lui. */
   clearings?: readonly Point[];
   /** Bord du plateau qui ferme la carte au nord, de point en point ; vide : pas de falaise. */

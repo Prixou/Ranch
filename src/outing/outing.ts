@@ -84,9 +84,10 @@ export class Outing {
     this.world.marine = new Set(biome.species.filter(({ isMarine }) => isMarine).map(({ id }) => id));
     this.world.clock.hour = clock.hour;
     this.world.clock.day = clock.day;
-    this.world.sky.configure(content.ranch);
+    this.world.sky.configure(content.ranch, biome.place.climate);
     this.world.sky.enabled = sky.enabled;
     this.world.sky.restore(sky.snapshot(), clock.day);
+    sprites.season = this.world.sky.season?.id ?? null;
     this.renderer = new Renderer(canvas, this.world, sprites);
     this.renderer.camera.resize(canvas.width, canvas.height);
     this.renderer.camera.centerOn(biome.place.view);

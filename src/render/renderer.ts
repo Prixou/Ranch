@@ -2,7 +2,7 @@ import type { SpriteBank } from '../assets/bank';
 import { createCanvas } from '../assets/pixels';
 import type { SpriteSheet } from '../assets/sheet';
 import { clamp, lerp } from '../core/math';
-import type { DecorDef, EmoteKind, ItemDef, Point, Rect } from '../core/types';
+import type { DecorDef, EmoteKind, ItemDef, LightKind, Point, Rect } from '../core/types';
 import { FOOD_BITES, type DecorInstance } from '../world/things';
 import type { World } from '../world/world';
 import { drawActor, drawMissingLabel, placeActor } from './actorSprite';
@@ -12,6 +12,7 @@ import { drawTarget } from './target';
 import { FallsLayer } from './falls';
 import { DebugOverlay, type InspectorView } from './debugOverlay';
 import { GroundLayer } from './ground';
+import type { Terrain } from '../world/terrain';
 import { lookOf } from './land';
 import type { RoomLayer } from './room';
 import { ShadeLayer } from './shade';
@@ -38,7 +39,9 @@ const WINDOW_GLOW = 40;
 /** Couleurs d'une lueur, du cœur au bord : une lanterne, ou ce qui luit tout seul. */
 type Halo = readonly [string, string, string];
 const WARM: Halo = ['255 206 120', '255 176 84', '255 150 60'];
-const COOL: Halo = ['130 250 232', '70 190 220', '40 120 220'];
+const FIERY: Halo = ['255 150 60', '240 90 30', '200 40 20'];
+const LAVA_GLOW = 62;
+const HALOS: Record<LightKind, Halo> = { warm: WARM, cool: ['130 250 232', '70 190 220', '40 120 220'], violet: ['214 160 255', '160 100 240', '110 60 210'] };
 /** Remplace une émote dont le PNG manque. */
 const EMOTE_TEXT: Record<EmoteKind, string> = { heart: '♥', zzz: 'Zzz', music: '♪', surprise: '!' };
 
@@ -89,6 +92,8 @@ export class Renderer {
   private ground!: GroundLayer | RoomLayer;
   private shade!: ShadeLayer;
   private falls!: FallsLayer;
+  /** D'où la lave éclaire les alentours. */
+  private embers: Point[] = [];
   /** Dernière image de la saison passée, qui s'efface peu à peu. */
   private veil: { image: HTMLCanvasElement; since: number } | null = null;
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -128,7 +133,8 @@ export class Renderer {
     const look = lookOf(world.terrain.land, bank.season);
     this.ground = this.paintRoom?.(bank) ?? new GroundLayer(world.terrain, bank, look);
     this.shade = new ShadeLayer(world.terrain, bank, look.shade);
-    this.falls = new FallsLayer(world.terrain);
+    this.falls = new FallsLayer(world.terrain, look.liquid);
+    this.embers = look.liquid.isGlowing ? glowSpots(world.terrain) : [];
   }
 
   /** Taille en pixels physiques : un pixel du canvas correspond toujours à un pixel de l'écran. */
@@ -149,7 +155,7 @@ export class Renderer {
     context.imageSmoothingEnabled = false;
 
     this.ground.draw(context, camera, world.time);
-    this.falls.draw(context, camera, this.calm.matches ? 0 : world.time);
+    this.falls.draw(context, camera, this.calm.matches || world.terrain.isFrozen ? 0 : world.time);
     const { layers } = world.sky;
     this.drawFlatDecor();
     drawSplashes(context, camera, this.bank, world.time, layers);
@@ -338,6 +344,7 @@ export class Renderer {
   /** Teinte du moment, selon l'heure et le temps qu'il fait. */
   private light(): [number, number, number] {
     const { sky, clock, ambience } = this.world;
+    if (sky.still) return sky.still;
     const light = ambience ? clock.tint(sky.season?.tints) : [255, 255, 255];
     // Dans la maison, la nuit reste douce.
     const dim = this.world.wall > 0 ? 0.45 : 1;
@@ -359,7 +366,8 @@ export class Renderer {
   private drawGlow(darkness: number): void {
     const { context, camera } = this;
     context.globalCompositeOperation = 'lighter';
-    context.globalAlpha = Math.min(1, darkness * 2.6);
+    // Sous la roche, tout luit à la fois : des lueurs plus discrètes laissent voir les choses.
+    context.globalAlpha = Math.min(this.world.sky.still ? 0.5 : 1, darkness * 2.6);
     for (const { def, x, y } of this.world.decor) {
       for (const pane of def.windows) {
         const at = camera.toScreen({ x: x + pane.x, y: y + pane.y });
@@ -369,8 +377,9 @@ export class Renderer {
       }
       if (def.glow === 0) continue;
       const lamps = def.lamps.length > 0 ? def.lamps : [{ x: 0, y: -this.bank.item(def).frameHeight * def.scale * 0.6 }];
-      for (const lamp of lamps) this.drawHalo({ x: x + lamp.x, y: y + lamp.y }, def.glow, 1, def.isCool ? COOL : WARM);
+      for (const lamp of lamps) this.drawHalo({ x: x + lamp.x, y: y + lamp.y }, def.glow, 1, HALOS[def.light]);
     }
+    for (const spot of this.embers) this.drawHalo(spot, LAVA_GLOW, 0.5, FIERY);
     context.globalAlpha = 1;
   }
 
@@ -498,6 +507,14 @@ export class Renderer {
     this.drawItem(image, this.itemBox(image, item, ground.x, ground.y - lift), 0);
     context.globalAlpha = 1;
   }
+}
+
+/** Des points semés dans la lave, assez serrés pour que leurs halos se fondent. */
+function glowSpots(terrain: Terrain): Point[] {
+  const spots: Point[] = [];
+  const step = LAVA_GLOW * 0.8;
+  for (let y = step / 2; y < terrain.height; y += step) for (let x = step / 2; x < terrain.width; x += step) if (terrain.coverage('water', x, y) > 0.5) spots.push({ x, y });
+  return spots;
 }
 
 /** Agrandissement qui donne cette hauteur, arrondi à des pixels entiers tant que l'écart de taille reste discret. */

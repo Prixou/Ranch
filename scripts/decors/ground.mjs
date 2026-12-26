@@ -13,6 +13,15 @@ const GRASS = {
   alpine: ramp('#1f4640 #2f6648 #44824a #5d9f4c #7bb653 #9bca62 #cbe58a'),
 };
 
+/** Grotte, cendre et neige tassée. */
+const CAVERN = ramp('#241c40 #342a5a #463a74 #574a8c #675a9e #7a6db0 #a89ddc');
+const CAVERN_PATH = ramp('#3a2e4a #57475f #75627a #907c90 #aa97a6 #cbbcc4');
+const ASH = ramp('#2a2029 #43343c #58464b #6c585a #7d686a #90797a #b8a09a');
+const ASH_PATH = ramp('#3a2226 #5a342f #7d4a3b #9b624a #b57c5c #dba988');
+const SNOW_PATH = ramp('#7f90bd #a0b2d6 #bccbe6 #d2def0 #e2ebf7 #f8fbff');
+const CAVE_BLOOM = [[['.c.', 'cwc', '.s.'], { c: '#4fd8d0', w: '#d8fff4', s: '#8a7cc0' }], [['.a.', 'aba', '.b.'], { a: '#c9a4ff', b: '#8a5fd8' }]];
+const EMBERS = [[['.o.', 'oyo', '.o.'], { o: '#e0582a', y: '#ffd25a' }], [['.b.', 'bdb'], { b: '#3a2a30', d: '#241820' }]];
+
 const EARTH = { summer: ramp('#6f3f2f #9b613a #c1874d #dca667 #e9bd80 #f8daa3'), winter: ramp('#6d5b72 #907d8d #b3a0a6 #cdbcb9 #dfd3ce #f3ece6') };
 const GRAVEL = ramp('#6a5a5c #8d7a72 #ab9785 #c8b498 #dccbaf #f1e4cb');
 const GRANITE = ramp('#2c2740 #47445f #67657f #8d8ca3 #b3b4c4 #dadce3');
@@ -213,6 +222,11 @@ export const FLOOR = {
   alp_ground_tile: () => meadow(GRASS.alpine, FLOWERS.spring, { seed: 33, bloom: 0.13 }),
   alp_path_tile: () => soil(GRAVEL, { seed: 27 }),
   alp_wall_tile: () => granite(),
+  cave_ground_tile: () => meadow(CAVERN, CAVE_BLOOM, { seed: 45, lush: 0.3, bloom: 0.07 }),
+  cave_path_tile: () => soil(CAVERN_PATH, { seed: 47 }),
+  ash_ground_tile: () => meadow(ASH, EMBERS, { seed: 51, lush: 0.3, bloom: 0.09 }),
+  ash_path_tile: () => soil(ASH_PATH, { seed: 53 }),
+  snow_path_tile: () => soil(SNOW_PATH, { seed: 57 }),
   beach_sand_tile: () => soil(SAND.summer, { rippled: true, seed: 17 }),
 };
 

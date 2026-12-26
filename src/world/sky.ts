@@ -1,7 +1,7 @@
 import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { damp, lerp, randomBetween, weighted } from '../core/math';
-import type { ParticleDef, RanchConfig, SeasonDef, SkyRecord, SoundId, SpeciesDef, WeatherDef } from '../core/types';
+import type { Climate, ParticleDef, RanchConfig, SeasonDef, SkyRecord, SoundId, SpeciesDef, WeatherDef } from '../core/types';
 import type { World } from './world';
 
 /** Temps que met une averse à s'installer ou à se dissiper, en secondes. */
@@ -34,6 +34,8 @@ export class Sky {
   flash = 0;
   /** Temps déjà rencontrés dans cette partie. */
   private readonly known = new Set<string>();
+  /** Ciel propre au lieu ; celui du ranch continue de tourner derrière. */
+  private climate: Climate | null = null;
   private seasonId = '';
   /** Jour où la saison a commencé. */
   private since = 1;
@@ -50,8 +52,9 @@ export class Sky {
     private config: Pick<RanchConfig, 'seasons' | 'weather'>,
   ) {}
 
-  configure(config: Pick<RanchConfig, 'seasons' | 'weather'>): void {
+  configure(config: Pick<RanchConfig, 'seasons' | 'weather'>, climate: Climate | null = null): void {
     this.config = config;
+    this.climate = climate;
   }
 
   restore(saved: SkyRecord | null, day: number): void {
@@ -72,13 +75,30 @@ export class Sky {
     return { season: this.seasonId, since: this.since, weather: this.upcoming?.id ?? this.weatherId, remaining: Math.max(1, Math.round(this.remaining)), known: [...this.known] };
   }
 
-  /** `null` : sans saisons, le ranch garde ses images de base. */
+  /** Saison du lieu ; `null` : il garde ses images de base. */
   get season(): SeasonDef | null {
+    const { climate } = this;
+    if (!climate) return this.calendar;
+    return this.config.seasons.list.find(({ id }) => id === climate.season) ?? null;
+  }
+
+  /** Saison du ranch, celle qui suit les jours ; `null` : sans saisons. */
+  private get calendar(): SeasonDef | null {
     const { enabled, list } = this.config.seasons;
     return this.enabled && enabled ? (list.find(({ id }) => id === this.seasonId) ?? list[0] ?? null) : null;
   }
 
+  /** Temps du lieu : ni pluie ni soleil sous la roche, et l'averse tombe en neige là où l'hiver ne finit pas. */
   get weather(): WeatherDef | null {
+    const { climate, forecast } = this;
+    if (!climate || !forecast) return forecast;
+    if (!climate.hasWeather) return null;
+    const odds = this.season?.weather;
+    return !odds || (odds[forecast.id] ?? 0) > 0 ? forecast : (this.config.weather.list.find(({ isCold }) => isCold) ?? forecast);
+  }
+
+  /** Temps du ranch. */
+  private get forecast(): WeatherDef | null {
     const { enabled, list } = this.config.weather;
     return this.enabled && enabled ? (list.find(({ id }) => id === this.weatherId) ?? list[0] ?? null) : null;
   }
@@ -106,6 +126,11 @@ export class Sky {
     return this.isFelt ? this.weather!.growth : 1;
   }
 
+  /** Lumière du lieu, quand elle ne suit pas l'heure. */
+  get still(): [number, number, number] | null {
+    return this.climate?.tint ?? null;
+  }
+
   /** Teinte du ciel, à multiplier avec celle de l'heure. */
   get tint(): [number, number, number] {
     const { weather, strength } = this;
@@ -119,6 +144,7 @@ export class Sky {
   get layers(): SkyLayer[] {
     const { season, weather, strength, driftLevel } = this;
     const layers: SkyLayer[] = [];
+    if (this.climate?.drift) layers.push({ particles: this.climate.drift, strength: 1 });
     if (season?.drift && driftLevel > 0.01) layers.push({ particles: season.drift, strength: driftLevel });
     const falling = weather?.isWindy ? (season?.gust ?? weather.particles) : weather?.particles;
     if (falling && strength > 0) layers.push({ particles: falling, strength });
@@ -154,12 +180,12 @@ export class Sky {
 
   /** Passe à la saison ou au temps suivant de la liste : réservé au bac à sable. */
   skipSeason(): void {
-    const next = after(this.config.seasons.list, this.season);
+    const next = after(this.config.seasons.list, this.calendar);
     if (next) this.beginSeason(next);
   }
 
   skipWeather(): void {
-    const next = after(this.config.weather.list, this.upcoming ?? this.weather);
+    const next = after(this.config.weather.list, this.upcoming ?? this.forecast);
     if (next) this.announce(next);
   }
 
@@ -168,7 +194,7 @@ export class Sky {
   }
 
   private followSeason(): void {
-    const { season } = this;
+    const season = this.calendar;
     if (!season) {
       // En pause, la saison ne vieillit pas.
       this.since = Math.max(this.since, this.world.clock.day - this.config.seasons.days + 1);
@@ -188,7 +214,7 @@ export class Sky {
   }
 
   private followWeather(dt: number): void {
-    const { weather } = this;
+    const weather = this.forecast;
     this.flash = Math.max(0, this.flash - dt * FLASH_FADE);
     if (!weather) return;
     this.weatherId = weather.id;
@@ -198,14 +224,14 @@ export class Sky {
       this.weatherId = this.upcoming.id;
       this.upcoming = null;
       this.strength = 0;
-      this.events.emit('weatherChanged', { weather: this.weather! });
+      this.events.emit('weatherChanged', { weather: this.forecast! });
       return;
     }
     this.strength = Math.min(1, this.strength + dt / FADE);
-    if (weather.hasLightning) this.storm(dt);
+    if (weather.hasLightning && this.weather === weather) this.storm(dt);
     this.remaining -= dt;
     if (this.remaining > 0) return;
-    const odds = this.season?.weather;
+    const odds = this.calendar?.weather;
     const next = weighted(this.config.weather.list.filter(({ id }) => id !== weather.id), ({ id }) => (odds ? (odds[id] ?? 0) : 1));
     if (next) this.announce(next);
     else this.remaining = randomBetween(...this.config.weather.everySeconds);

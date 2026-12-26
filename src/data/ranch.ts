@@ -15,7 +15,7 @@ import {
   type EmoteKind,
   type DecorPlacement,
   type DecorScatter,
-  type ExpansionDef,
+  type ExpansionDef, type Fall,
   type MenuIcon,
   type Point,
   type Terrace,
@@ -28,7 +28,7 @@ import {
 } from '../core/types';
 import type { Diagnostics } from './diagnostics';
 import { Reader } from './reader';
-import { readSeasons, readTints, readWeather } from './sky';
+import { readClimate, readSeasons, readTints, readWeather } from './sky';
 
 export const RANCH_FILE = 'data/ranch_config.json';
 
@@ -90,8 +90,10 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics, file = 
     smoothEdges: map.flag('smoothEdges', true),
     shallows: px(map.number('shallows', 0, { min: 0, max: 20 })),
     land: map.choice('land', LANDS, 'meadow'),
+    isFrozen: map.flag('frozen', false),
+    climate: root.has('climate') ? readClimate(root.child('climate')) : null,
     cliff: map.children('cliff').map((reader) => point(reader, 0, 0)),
-    falls: map.children('falls').map((reader) => ({ left: px(reader.number('fromX', 0)), right: px(reader.number('toX', 0)), top: 0, bottom: px(reader.number('toY', 0)) })),
+    falls: readFalls(map, tileSize),
     isSnowcapped: false,
     terraces: readTerraces(map, tileSize),
     walkableZones,
@@ -180,11 +182,15 @@ function readExpansion(reader: Reader, cols: number, rows: number, tileSize: num
     ponds: reader.children('ponds').map((pond) => ({ x: px(pond, 'x'), y: px(pond, 'y'), width: pond.number('width', 4, { min: 1 }) * tileSize, height: pond.number('height', 3, { min: 1 }) * tileSize })),
     cliff: reader.children('cliff').map((edge) => ({ x: px(edge, 'x'), y: px(edge, 'y') })),
     terraces: readTerraces(reader, tileSize),
+    falls: readFalls(reader, tileSize),
     climb: readStairs(reader, 'climb', tileSize),
     isSnowy: reader.flag('snowy', false),
     trails: readZones(reader, 'trails', tileSize),
   };
 }
+
+const readFalls = (root: Reader, tileSize: number): Fall[] =>
+  root.children('falls').map((reader) => ({ left: reader.number('fromX', 0) * tileSize, right: reader.number('toX', 0) * tileSize, top: 0, bottom: reader.number('toY', 0) * tileSize }));
 
 const readTerraces = (root: Reader, tileSize: number): Terrace[] =>
   root.children('terraces').map((reader) => ({

@@ -1,5 +1,5 @@
 import { around } from '../ai/leisure';
-import { DECOR_SHELVES, LEISURE_ACTIONS, type DecorDef, type DecorShelf, type DecorUse, type FoodDef, type HarvestDef, type ItemCatalog, type ItemDef, type ToyDef, type UseSpot } from '../core/types';
+import { DECOR_SHELVES, LEISURE_ACTIONS, LIGHTS, type DecorDef, type DecorShelf, type DecorUse, type FoodDef, type HarvestDef, type ItemCatalog, type ItemDef, type ToyDef, type UseSpot } from '../core/types';
 import type { Diagnostics } from './diagnostics';
 import { Reader } from './reader';
 import { readSprite } from './sprites';
@@ -93,7 +93,7 @@ function readDecor(reader: Reader, base: ItemDef): DecorDef {
     mount: reader.choice('mount', ['ground', 'wall', 'wallpaper', 'floor'], 'ground'),
     grid: reader.number('grid', 0, { min: 0, max: 512 }),
     glow: reader.number('glow', 0, { min: 0, max: 1000 }),
-    isCool: reader.flag('cool', false),
+    light: reader.choice('light', LIGHTS, 'warm'),
     lamps: reader.children('lamps').map((lamp) => ({ x: lamp.number('x', 0), y: lamp.number('y', 0) })),
     windows: reader.children('windows').map((pane) => ({ x: pane.number('x', 0), y: pane.number('y', 0), width: pane.number('width', 8), height: pane.number('height', 8) })),
     harvest: reader.has('harvest') ? readHarvest(reader.child('harvest')) : null,

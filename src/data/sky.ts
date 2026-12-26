@@ -1,4 +1,4 @@
-import { SOUND_IDS, TILE_KINDS, type ParticleDef, type RanchConfig, type SeasonDef, type SoundId, type Tint, type WeatherDef } from '../core/types';
+import { SOUND_IDS, TILE_KINDS, type Climate, type ParticleDef, type RanchConfig, type SeasonDef, type SoundId, type Tint, type WeatherDef } from '../core/types';
 import { readBase } from './items';
 import type { Reader } from './reader';
 
@@ -12,6 +12,16 @@ export function readSeasons(reader: Reader): RanchConfig['seasons'] {
 export function readWeather(reader: Reader, readSpan: (reader: Reader) => [number, number]): RanchConfig['weather'] {
   const list = identified(reader, readSpell);
   return { enabled: reader.flag('enabled', true) && list.length > 0, everySeconds: readSpan(reader.child('everySeconds')), list };
+}
+
+/** Lit « climate », le ciel d'un lieu à part. */
+export function readClimate(reader: Reader): Climate {
+  return {
+    season: reader.optionalText('season'),
+    hasWeather: reader.flag('weather', true),
+    tint: reader.has('tint') ? readColor(reader, 'tint') : null,
+    drift: reader.has('drift') ? readParticles(reader.child('drift')) : null,
+  };
 }
 
 function identified<Item>(reader: Reader, read: (reader: Reader, id: string) => Item): Item[] {

@@ -213,6 +213,7 @@ function roomOf({ ranch, home }: GameContent, level: number): RanchConfig {
     tileSize,
     tiles: new Array(cols * rows).fill('ground'),
     shallows: 0,
+    isFrozen: false,
     cliff: [],
     falls: [],
     isSnowcapped: false,

@@ -8,9 +8,6 @@ import { paintLand, type Look } from './land';
 import { drawMirrored } from './mirror';
 import { seabedAt, Surf } from './surf';
 
-/** Teinte unie sous la tuile d'eau : on ne la voit que si elle manque ou laisse passer le jour. */
-const PLAIN_WATER = 'rgb(111 179 212)';
-
 /** Au bord de la mer, le sable reste humide jusqu'à cette distance de l'eau, en pixels. */
 const DAMP = 17;
 /** Plus loin que cela du bord, d'un côté comme de l'autre, il n'y a plus rien à peindre. */
@@ -41,7 +38,7 @@ export class GroundLayer {
     this.surface = paintLand(terrain, look, (x, y) => this.noteWater(x, y));
     if (terrain.shore) this.paintShore(this.surface, look.dirt);
     this.waterPeriod = bank.tile('water', terrain.tileFiles) ?? { width: 1, height: 1 };
-    this.water = sheetOfWater(bank.tile('water', terrain.tileFiles), Math.max(1, this.wetRight - this.wetLeft + 1) + this.waterPeriod.width, Math.max(1, this.wetBottom - this.wetTop + 1) + this.waterPeriod.height);
+    this.water = sheetOfWater(bank.tile('water', terrain.tileFiles), Math.max(1, this.wetRight - this.wetLeft + 1) + this.waterPeriod.width, Math.max(1, this.wetBottom - this.wetTop + 1) + this.waterPeriod.height, look.liquid.plain);
     this.surf = terrain.shore && new Surf(terrain, terrain.shore);
   }
 
@@ -58,7 +55,7 @@ export class GroundLayer {
     const { zoom, originX, originY } = camera;
     const { margin } = terrain;
     const view = camera.visibleArea();
-    const [driftX, driftY] = [Math.floor(time * 5) % waterPeriod.width, Math.floor((Math.sin(time * 0.6) + 1) * 2) % waterPeriod.height];
+    const [driftX, driftY] = terrain.isFrozen ? [0, 0] : [Math.floor(time * 5) % waterPeriod.width, Math.floor((Math.sin(time * 0.6) + 1) * 2) % waterPeriod.height];
     const [width, height] = [water.width - waterPeriod.width, water.height - waterPeriod.height];
     // Un pas entier de motif : d'un morceau à l'autre, on ne voit pas de couture.
     const reach = (from: number, to: number, size: number, period: number, start: number, end: number, limit: number): number[] => {
@@ -126,9 +123,10 @@ export class GroundLayer {
 }
 
 /** Nappe opaque où la tuile d'eau se répète. */
-function sheetOfWater(tile: LoadedImage | null, width: number, height: number): HTMLCanvasElement {
+function sheetOfWater(tile: LoadedImage | null, width: number, height: number, plain: string): HTMLCanvasElement {
   const [canvas, context] = createCanvas(width, height);
-  context.fillStyle = PLAIN_WATER;
+  // Teinte unie sous la tuile d'eau : on ne la voit que si elle manque ou laisse passer le jour.
+  context.fillStyle = plain;
   context.fillRect(0, 0, canvas.width, canvas.height);
   if (tile) repeatTile(context, tile.bitmap, { x: 0, y: 0, width: canvas.width, height: canvas.height });
   return canvas;

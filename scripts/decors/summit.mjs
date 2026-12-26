@@ -5,22 +5,22 @@ import { crag } from './alps.mjs';
 import { BLUE, CREAM, DARK, FLAME, flip, GOLD, grain, IRON, OAK, post, RED, STONE, wood } from './gifts.mjs';
 import { ball, both, box, cone, cut, egg, hoop, join, stick, torus } from './solid.mjs';
 
-const SNOW = ramp('#6f8bc2 #92add9 #b4cbe9 #d0e0f3 #e6f0fa #f8fcff #ffffff');
-const ICE = ramp('#2a4a8c #4679c0 #6ca6e0 #97cbf2 #c4e6fb #e9f8ff #ffffff');
-const COLD = ramp('#2b2a4a #474a70 #656d94 #8790b4 #adb6d0 #d3daea #f4f7fc');
+export const SNOW = ramp('#6f8bc2 #92add9 #b4cbe9 #d0e0f3 #e6f0fa #f8fcff #ffffff');
+export const ICE = ramp('#2a4a8c #4679c0 #6ca6e0 #97cbf2 #c4e6fb #e9f8ff #ffffff');
+export const COLD = ramp('#2b2a4a #474a70 #656d94 #8790b4 #adb6d0 #d3daea #f4f7fc');
 const TILE = ramp('#1f2a52 #30457c #4566a6 #6489c4 #8fb0de #bfd6f0 #eef6ff');
 
 const soft = (x, y, z) => valueNoise((x + z * 0.4) / 7, (y - z * 0.5) / 5, 3) * 0.7;
 const frosty = (x, y, z) => grain(x, y, z, 3, 7) * 0.9 + grain(x, y, z, 1.4, 3) * 0.35;
-const powder = (form, base = 2.5, seam = 1.1) => ({ form, colors: SNOW, base, seam, paint: soft });
+export const powder = (form, base = 2.5, seam = 1.1) => ({ form, colors: SNOW, base, seam, paint: soft });
 /** Des bourrelets de neige au pied d'une chose. */
-const drifts = (list) => powder(join(...list.map(([x, z, r, h = r * 0.42]) => egg([x, 0, z], [r, h, r * 0.62]))), 2.5, 1);
+export const drifts = (list) => powder(join(...list.map(([x, z, r, h = r * 0.42]) => egg([x, 0, z], [r, h, r * 0.62]))), 2.5, 1);
 /** Un rocher dont tout ce qui regarde le ciel est sous la neige. */
-const capped = (at, size, seed, cuts = 9, snow = 0.34) => ({ form: crag(at, size, seed, cuts), colors: COLD, base: 1.9, paint: (x, y, z, n) => (n[1] + valueNoise((x + z) / 6, y / 6, seed) * 0.22 > snow ? { colors: SNOW, by: 0.9 + soft(x, y, z) * 0.5 } : frosty(x, y, z)) });
+export const capped = (at, size, seed, cuts = 9, snow = 0.34) => ({ form: crag(at, size, seed, cuts), colors: COLD, base: 1.9, paint: (x, y, z, n) => (n[1] + valueNoise((x + z) / 6, y / 6, seed) * 0.22 > snow ? { colors: SNOW, by: 0.9 + soft(x, y, z) * 0.5 } : frosty(x, y, z)) });
 
 // ── Les pics ─────────────────────────────────────────────────────────────────
 /** Une montagne : des arêtes qui descendent de la pointe, la roche à nu à l'ombre, la neige au soleil et dans les couloirs. */
-const summit = ([cx, cz], tall, r, seed, lean = 0) => {
+export const summit = ([cx, cz], tall, r, seed, lean = 0) => {
   const next = random(seed);
   const ribs = Array.from({ length: 7 }, (_, i) => [(i / 7) * TAU + next() * 0.6, 0.74 + next() * 0.4]);
   const form = (x, y, z) => {

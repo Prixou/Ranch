@@ -4,6 +4,7 @@ import type { Fall } from '../core/types';
 import type { Terrain } from '../world/terrain';
 import { CLIFF } from '../world/relief';
 import type { Camera } from './camera';
+import type { Liquid } from './land';
 
 /** Images de la boucle, leur cadence, et de combien l'eau descend de l'une à l'autre. */
 const FRAMES = 10;
@@ -23,11 +24,12 @@ function looped(x: number, y: number, tall: number): number {
 export class FallsLayer {
   private readonly sheets: { fall: Fall; top: number; width: number; height: number; image: HTMLCanvasElement }[];
 
-  constructor(terrain: Terrain) {
+  constructor(terrain: Terrain, private readonly liquid: Liquid) {
     this.sheets = terrain.falls.map((fall) => this.paint(terrain, fall));
   }
 
   private paint(terrain: Terrain, fall: Fall): FallsLayer['sheets'][number] {
+    const { curtain, foam: [white, pale] } = this.liquid;
     const relief = terrain.relief!;
     const wall = relief.wallOf(fall);
     const top = relief.edgeAt((fall.left + fall.right) / 2, wall) - 6;
@@ -43,24 +45,25 @@ export class FallsLayer {
           const y = top + row;
           const below = y - edge;
           const down = y - frame * DROP;
-          let color: readonly number[] | null = null;
+          let [color, alpha]: [readonly number[] | null, number] = [null, 255];
           if (below >= 0 && below < CLIFF) {
             if (!relief.isStream(x - 2, y) || !relief.isStream(x + 3, y)) continue;
             // Les filets d'eau glissent vers le bas ; ils blanchissent en approchant du pied.
             const strand = looped(x / 1.7, down, 13) + looped(x / 4.5 + 9, down, 20) * 0.6;
             const foam = below > CLIFF - 11 + valueNoise(x / 3, frame) * 4;
-            color = foam ? (looped(x / 2, down, 3) > -0.25 ? [255, 255, 255, 255] : [190, 230, 246, 255]) : strand > 0.46 ? [240, 251, 255, 255] : strand > 0.1 ? [168, 221, 244, 255] : strand > -0.4 ? [104, 178, 226, 255] : [66, 142, 206, 255];
+            color = foam ? (looped(x / 2, down, 3) > -0.25 ? white : pale) : curtain[strand > 0.46 ? 0 : strand > 0.1 ? 1 : strand > -0.4 ? 2 : 3];
           } else if (below >= CLIFF) {
             // L'écume bouillonne et s'éloigne, puis la brume s'éclaircit sur les côtés.
             const far = (below - CLIFF) / SPRAY;
             const side = Math.max(0, fall.left - x, x - fall.right) / MIST;
             if (far >= 1 || !(terrain.coverage('water', x, y) > 0.6 || relief.isStream(x, y))) continue;
             const churn = lerp(looped(x / 3.2, down, 2.6), valueNoise(x / 3.2, y / 2.4 + Math.sin((frame / FRAMES) * Math.PI * 2) * 0.9), 0.55);
-            if (churn > -0.55 + far * 1.1 + side) color = [255, 255, 255, Math.round(235 * (1 - far) * (1 - side * 0.7))];
+            if (churn > -0.55 + far * 1.1 + side) [color, alpha] = [white, Math.round(235 * (1 - far) * (1 - side * 0.7))];
           }
           if (!color) continue;
           const i = (row * width * FRAMES + frame * width + column) * 4;
-          for (let channel = 0; channel < 4; channel++) data.data[i + channel] = clamp(color[channel]!, 0, 255);
+          for (let channel = 0; channel < 3; channel++) data.data[i + channel] = color[channel]!;
+          data.data[i + 3] = clamp(alpha, 0, 255);
         }
       }
     context.putImageData(data, 0, 0);

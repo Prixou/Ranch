@@ -25,6 +25,9 @@ const DUNE_NOISE_SIZE = 37;
  * Un point est praticable s'il est dans une « walkableZone », hors de l'eau et de tout obstacle, et
  * relié au reste de l'enclos : aucune créature ne peut donc s'y retrouver piégée.
  */
+/** Ce qui dépasse de l'eau chez qui nage dans une mare. */
+const POOL_DEPTH = 0.75;
+
 export class Terrain {
   readonly width: number;
   readonly height: number;
@@ -38,7 +41,7 @@ export class Terrain {
   private readonly rows: number;
   private readonly free: Uint8Array;
   private readonly finder: PathFinder;
-  /** Pour qui sait nager, le large s'ajoute à la terre ferme ; `null` là où il n'y a pas de mer. */
+  /** Où va qui sait nager : la terre ferme et le large ou, là où il n'y a que des mares, le milieu de l'eau ; `null` s'il n'y a pas de quoi nager. */
   private readonly sea: Uint8Array | null;
   private readonly swimmerFinder: PathFinder | null;
 
@@ -51,10 +54,11 @@ export class Terrain {
     this.free = new Uint8Array(this.cols * this.rows);
     this.shore = config.shallows > 0 ? new Shore(this.width, this.height, config.tileSize, (col, row) => this.isTile('water', col, row)) : null;
     this.relief = config.cliff.length > 0 ? new Relief(config.cliff, config.falls, config.terraces) : null;
-    this.sea = this.shore ? new Uint8Array(this.cols * this.rows) : null;
+    const hasPool = !config.isFrozen && config.land !== 'volcano' && config.tiles.includes('water');
+    this.sea = this.shore || hasPool ? new Uint8Array(this.cols * this.rows) : null;
     for (const zone of config.walkableZones) {
       this.stamp(this.free, zone, (x, y) => (this.hasFooting(x, y) ? 1 : 0));
-      if (this.sea) this.stamp(this.sea, zone, (x, y) => (this.relief?.isBlocked(x, y) ? 0 : 1));
+      if (this.sea) this.stamp(this.sea, zone, (x, y) => ((this.shore ? !this.relief?.isBlocked(x, y) : this.isPool(x, y)) ? 1 : 0));
     }
     this.finder = new PathFinder(this.width, this.height, (x, y) => this.isWalkable(x, y));
     this.swimmerFinder = this.sea && new PathFinder(this.width, this.height, (x, y) => this.isWalkable(x, y, true));
@@ -71,6 +75,10 @@ export class Terrain {
 
   get mist(): RanchConfig['mist'] {
     return this.config.mist;
+  }
+
+  get isFrozen(): boolean {
+    return this.config.isFrozen;
   }
 
   /** Vrai si la neige ne fond jamais au-dessus du premier ressaut. */
@@ -154,8 +162,19 @@ export class Terrain {
     return walkableZones.some(isInside) && !obstacles.some(isInside) && this.hasFooting(x, y);
   }
 
+  /** Vrai si des mares assez larges s'ouvrent aux poissons. */
+  get hasPools(): boolean {
+    return !this.shore && (this.swimmerFinder?.mainRegionSize ?? 0) > 0;
+  }
+
+  /** L'eau d'une mare, loin de ses berges : celle du haut en cache le bord. */
+  private isPool(x: number, y: number): boolean {
+    return [[0, -34], [0, 14], [-18, 0], [18, 0]].every(([dx, dy]) => this.coverage('water', x + dx!, y + dy!) > 0.5) && !this.relief?.isBlocked(x, y);
+  }
+
   /** Profondeur de l'eau là où l'on a pied : 0 au sec, 1 à la limite. */
   depthAt(x: number, y: number): number {
+    if (!this.shore) return this.hasPools && this.isWalkable(x, y, true) ? POOL_DEPTH : 0;
     return this.shore && !this.isOnDeck(x, y) ? clamp(this.shore.at(x, y) / this.config.shallows, 0, 1) : 0;
   }
 
@@ -218,7 +237,7 @@ export class Terrain {
   private hasFooting(x: number, y: number): boolean {
     if (this.isOnDeck(x, y)) return true;
     if (this.relief?.isBlocked(x, y)) return false;
-    return this.shore ? this.shore.at(x, y) < this.config.shallows : this.coverage('water', x, y) < SHORE_LIMIT;
+    return this.config.isFrozen || (this.shore ? this.shore.at(x, y) < this.config.shallows : this.coverage('water', x, y) < SHORE_LIMIT);
   }
 
   /** Hors de la carte, le plan se prolonge : un chemin qui mène au bord ne s'y arrête pas net. */
