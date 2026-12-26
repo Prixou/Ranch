@@ -169,12 +169,18 @@
     ]
   },
   "expansions": [
-    { "name": "Le pré de l’Est", "cost": 1500, "reputation": null, "insert": { "direction": "columns", "at": 36, "count": 10 }, "activeCreatures": 8,
-      "decor": [{ "item": "berry_tree_gold", "x": 40.6, "y": 10.4 }, { "item": "berry_tree", "x": 43.2, "y": 19.6 }] },
-    { "name": "Le verger du Sud", "cost": 6000, "reputation": null, "insert": { "direction": "rows", "at": 22, "count": 7 }, "activeCreatures": 8,
-      "decor": [{ "item": "berry_tree", "x": 7.2, "y": 26.4 }, { "item": "berry_tree_blue", "x": 12.4, "y": 28.2 }, { "item": "berry_tree_gold", "x": 24.6, "y": 27.2 }, { "item": "berry_tree", "x": 31.2, "y": 25.8 }] },
-    { "name": "L’étang de l’Est", "cost": 15000, "reputation": null, "insert": { "direction": "columns", "at": 46, "count": 11 }, "activeCreatures": 8,
-      "decor": [{ "item": "berry_tree_blue", "x": 48.8, "y": 25.4 }], "ponds": [{ "x": 47.5, "y": 11, "width": 7, "height": 7 }] }
+    { "name": "Le pré de l’Est", "cost": 1500, "reputation": 3, "insert": { "direction": "columns", "at": 36, "count": 10 }, "activeCreatures": 8,
+      "decor": [{ "item": "berry_tree_gold", "x": 40.6, "y": 10.4 }, { "item": "berry_tree", "x": 43.2, "y": 19.6 },
+        { "item": "hay_bale", "x": 44.2, "y": 7.6 }, { "item": "hay_bale", "x": 45.6, "y": 8.4 }, { "item": "lantern", "x": 37.6, "y": 14.6 }, { "item": "log", "x": 45.2, "y": 14.4 }, { "item": "stone", "x": 38.2, "y": 20.8 }, { "item": "planter", "x": 46.2, "y": 21.6 }],
+      "scatter": [{ "item": "decor_flower", "x": 36.5, "y": 11, "width": 10, "height": 8, "spacing": 1.5, "jitter": 0.95, "density": 0.4, "seed": 301 }] },
+    { "name": "Le verger du Sud", "cost": 6000, "reputation": 6, "insert": { "direction": "rows", "at": 22, "count": 7 }, "activeCreatures": 8,
+      "decor": [{ "item": "berry_tree", "x": 7.2, "y": 26.4 }, { "item": "berry_tree_blue", "x": 12.4, "y": 28.2 }, { "item": "berry_tree_gold", "x": 24.6, "y": 27.2 }, { "item": "berry_tree", "x": 31.2, "y": 25.8 },
+        { "item": "berry_tree_gold", "x": 37.6, "y": 27.6 }, { "item": "berry_tree_blue", "x": 43.4, "y": 26 }, { "item": "barrel", "x": 21.8, "y": 24.6 }, { "item": "barrel", "x": 22.4, "y": 23.4 }, { "item": "lantern", "x": 15.4, "y": 25.2 }, { "item": "woodpile", "x": 4.6, "y": 23.8 }, { "item": "stump", "x": 35, "y": 24.4 }, { "item": "log", "x": 40.4, "y": 24.2 }],
+      "scatter": [{ "item": "decor_flower", "x": 3.5, "y": 22.5, "width": 42, "height": 6, "spacing": 1.8, "jitter": 0.95, "density": 0.35, "seed": 302 }] },
+    { "name": "L’étang de l’Est", "cost": 15000, "reputation": 9, "insert": { "direction": "columns", "at": 46, "count": 11 }, "activeCreatures": 8,
+      "decor": [{ "item": "berry_tree_blue", "x": 48.8, "y": 25.4 }, { "item": "lily_pad", "x": 49.6, "y": 14.2 }, { "item": "lily_pad", "x": 52.2, "y": 13 }, { "item": "lily_pad", "x": 51.6, "y": 16.4 }, { "item": "lily_pad", "x": 49.2, "y": 17 },
+        { "item": "reeds", "x": 48, "y": 12.8 }, { "item": "reeds", "x": 54.2, "y": 13.4 }, { "item": "reeds", "x": 53.4, "y": 17.8 }, { "item": "reeds", "x": 48.4, "y": 17.6 }, { "item": "stone", "x": 56.4, "y": 16.8 }, { "item": "lantern", "x": 46.4, "y": 19.8 }, { "item": "log", "x": 55.2, "y": 20.4 }, { "item": "stump", "x": 47.2, "y": 10.4 }, { "item": "planter", "x": 56.6, "y": 27.4 }],
+      "scatter": [{ "item": "decor_flower", "x": 46, "y": 8, "width": 11, "height": 20, "spacing": 1.8, "jitter": 0.95, "density": 0.35, "seed": 303 }], "ponds": [{ "x": 47.5, "y": 11, "width": 7, "height": 7 }] }
   ],
   "evolution": {
     "_aide": "Amitié demandée, sur 100 (20 = un cœur) : pour la première évolution d'une lignée, puis pour les suivantes. Les lignées se lisent dans creatures.json, champ « evolvesFrom ».",
@@ -192,14 +198,14 @@
     "shinyBoost": 4
   },
   "unlocks": {
-    "_aide": "Nouveautés absentes au début du jeu : niveau de réputation (1 à 10) qui les donne, ou null pour les mettre de côté (c'est encore le cas de la plupart, comme des agrandissements ; niveaux prévus dans docs/PLAN.md). « toy » : la balle au ranch, et le jeu de la balle avec les Pokémon joueurs. « shovel » : la pelle, et le jeu du trésor avec les curieux. « company » : la compagnie des autres remplit les jauges, et la cloche les réunit ; « charm » : un Charme Chroma, qui double les chances de shiny ; « pc » : le PC, prévu avec la maison (sans lui, un ranch plein n'accueille plus personne). Le bac à sable donne tout.",
+    "_aide": "Nouveautés absentes au début du jeu : niveau de réputation (1 à 10) qui les donne, ou null pour les mettre de côté (c'est encore le cas des baies à lancer ; niveaux prévus dans docs/PLAN.md). « toy » : la balle au ranch, et le jeu de la balle avec les Pokémon joueurs. « shovel » : la pelle, et le jeu du trésor avec les curieux. « company » : la compagnie des autres remplit les jauges, et la cloche les réunit ; « charm » : un Charme Chroma, qui double les chances de shiny ; « pc » : le PC, prévu avec la maison (sans lui, un ranch plein n'accueille plus personne). Le bac à sable donne tout.",
     "food": null,
     "toy": 2,
     "shovel": 3,
     "decor": 4,
-    "company": null,
-    "gifts": null,
-    "charm": null,
+    "company": 5,
+    "gifts": 6,
+    "charm": 10,
     "pc": null
   },
   "gifts": {

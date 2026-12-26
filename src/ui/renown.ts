@@ -15,11 +15,13 @@ export interface Milestone {
 
 /** Tout ce que la réputation apporte, du premier niveau au dernier. */
 export function milestonesOf(game: Game): Milestone[] {
-  const { unlocks, house } = game.content.ranch;
+  const { unlocks, house, expansions, limits } = game.content.ranch;
   const features = FEATURES.map((feature) => ({ level: unlocks[feature] ?? 0, label: FEATURE_INFO[feature].label, isReady: true }));
   const places = game.content.biomes.flatMap(({ name, levels }) => levels.map(({ reputation }, i) => ({ level: reputation, label: i === 0 ? name : `${name} s’agrandit`, isReady: true })));
   const home = { level: house.reputation ?? 0, label: `La maison, à acheter ${amount(game.priceOf(house))} pièces`, isReady: true, isHouse: true };
-  return [...places, ...features, home, ...MILESTONES].filter(({ level }) => level > 0).sort((a, b) => a.level - b.level);
+  let seats = limits.activeCreatures;
+  const grounds = expansions.map((ground) => ({ level: ground.reputation ?? 0, label: `${ground.name}, pour ${(seats += ground.activeCreatures)} places au ranch (${amount(game.priceOf(ground))} pièces)`, isReady: true }));
+  return [...places, ...features, home, ...grounds, ...MILESTONES].filter(({ level }) => level > 0).sort((a, b) => a.level - b.level);
 }
 
 /** Barre du niveau en cours. `from` : points d'où elle part pour se remplir sous les yeux du joueur. */
