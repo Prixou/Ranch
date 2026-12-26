@@ -42,18 +42,27 @@ const TRAIL_END = 58;
 const DOUBT = 130;
 /** Secondes perdues en fouillant une cachette vide. */
 const MISTAKE_COST = 3;
-/** Surpris, il bondit sur place avant de détaler. La première fois, il hésite plus longtemps et court moins vite : le temps de comprendre. */
+/** Surpris, il bondit sur place avant de détaler, hors d'atteinte. La première fois, plus longtemps et il court moins vite : le temps de comprendre. */
 const STARTLE = 0.35;
-const FIRST_STARTLE = 1;
-const FIRST_PACE = 0.75;
+const FIRST_STARTLE = 0.7;
+const FIRST_PACE = 0.8;
+/** Sa course, en pixels par seconde, et ce qu'y ajoute chaque niveau de difficulté. */
+const PACE = 160;
+const PACE_PER_LEVEL = 14;
+/** Il court par à-coups, d'autant plus marqués qu'il est difficile. */
+const JERK = { rate: 9, share: 0.25, perLevel: 0.04 };
+/** Frôlé, il pique un sprint : taper au hasard ne sert à rien. */
+const NEAR_MISS = 80;
+const SPURT = { time: 0.5, pace: 1.45 };
+/** À partir de ce niveau, il feinte : un demi-tour en pleine course. */
+const FEINT_LEVEL = 3;
+const FEINT_TIME = 0.4;
 /** Une fois caché sous nos yeux, il se tient tranquille ce temps-là : à nous d'avoir regardé où il allait. */
 const LIE_LOW = 2.5;
-/** On ne l'attrape pas d'un double-clic sur sa cachette. */
-const SAFE = 0.35;
 /** Durée des annonces en grand au milieu de l'écran. */
 const SHOUT = 1.5;
 /** Tolérance autour de lui pendant qu'il court, en pixels. */
-const CATCH_REACH = 20;
+const CATCH_REACH = 8;
 /** Marge de l'écran au-delà de laquelle la vue le suit, de 0 à 0,5. */
 const FOLLOW_MARGIN = 0.22;
 /** Même marge, pour juger que l'on est arrivé près de la cachette : avant, rien ne la trahit. */
@@ -85,8 +94,11 @@ export class Search {
   private readonly checked = new Set<DecorInstance>();
   private peek: { side: -1 | 1; age: number } | null = null;
   /** Sa course jusqu'à la cachette suivante. */
-  private flight: { path: Point[]; length: number; done: number; steps: number; trail: Trail } | null = null;
+  private flight: { path: Point[]; length: number; done: number; steps: number; trail: Trail; feintAt: number } | null = null;
   private nextClue = 0;
+  /** Ce qui reste de son sprint, et de son demi-tour. */
+  private spurt = 0;
+  private feint = 0;
   private news = '';
   private newsAge = 0;
 
@@ -98,7 +110,7 @@ export class Search {
     private readonly difficulty: number,
     private readonly play: (sound: SoundId, pitch?: number, volume?: number) => void,
   ) {
-    this.timeLeft = 60 - this.level * 3;
+    this.timeLeft = 60 - this.level * 5;
     this.hider = new Actor(record, species);
     const start = world.findActor(record.uid);
     if (start) Object.assign(this.hider, { x: start.x, y: start.y });
@@ -127,7 +139,7 @@ export class Search {
         if (this.isFlushed) return 'Touchez la cachette où il est entré !';
         return this.hideout && this.isInView(this.hideout, ARRIVAL_MARGIN) ? 'Tout près ! Guettez ce qui bouge' : 'Suivez ses traces !';
       case 'fleeing':
-        return this.isReleased ? 'Il repart se cacher : ne le quittez pas des yeux !' : 'Touchez-le avant qu’il ne se cache !';
+        return this.isReleased ? 'Il repart se cacher : ne le quittez pas des yeux !' : this.spurt > 0 ? 'Raté ! Il accélère' : 'Touchez-le avant qu’il ne se cache !';
       case 'caught':
         return 'Attrapé !';
       case 'over':
@@ -146,7 +158,7 @@ export class Search {
       case 'seeking':
         return this.isFlushed ? '' : 'Suivez ses traces !';
       case 'fleeing':
-        return this.isReleased ? 'Regardez où il va !' : 'Touchez-le !';
+        return this.isReleased ? 'Regardez où il va !' : this.canGrab ? 'Touchez-le !' : 'Le voilà !';
       case 'caught':
         return `Attrapé ! ${this.caught}/${CATCHES}`;
       case 'over':
@@ -215,13 +227,20 @@ export class Search {
 
   /** L'attrape en pleine course, dès que le doigt se pose ; renvoie `false` s'il n'est pas là. */
   snatch(point: Point): boolean {
-    if (this.phase !== 'fleeing' || this.isReleased || this.phaseTime < SAFE || !this.touchesHider(point)) return false;
-    this.seize();
-    return true;
+    if (!this.canGrab) return false;
+    if (this.touchesHider(point)) {
+      this.seize();
+      return true;
+    }
+    if (this.spurt <= 0 && distance(point, this.hider) < NEAR_MISS) {
+      this.spurt = SPURT.time;
+      this.play('drop', 1.8, 0.4);
+    }
+    return false;
   }
 
   canCheck(point: Point): boolean {
-    if (this.phase === 'fleeing') return !this.isReleased && this.touchesHider(point);
+    if (this.phase === 'fleeing') return this.canGrab && this.touchesHider(point);
     const spot = this.phase === 'seeking' ? this.spotAt(point) : null;
     return spot !== null && !this.checked.has(spot);
   }
@@ -242,8 +261,22 @@ export class Search {
     return Math.min(this.difficulty, 5);
   }
 
+  private get isFirstFlight(): boolean {
+    return this.caught + this.escapes === 0;
+  }
+
+  /** Le temps qu'il passe à sursauter ; il ne s'attrape qu'une fois lancé. */
+  private get pause(): number {
+    return this.isReleased ? 0 : this.isFirstFlight ? FIRST_STARTLE : STARTLE;
+  }
+
+  /** Vrai pendant sa course : c'est là, et là seulement, qu'on peut l'attraper. */
+  private get canGrab(): boolean {
+    return this.phase === 'fleeing' && !this.isReleased && this.phaseTime > this.pause;
+  }
+
   private enter(phase: Phase): void {
-    this.world.isHunted = phase === 'fleeing' && !this.isReleased;
+    this.world.isHunted = false;
     this.phase = phase;
     this.phaseTime = 0;
     this.peek = null;
@@ -318,22 +351,30 @@ export class Search {
     const trail = new Trail();
     this.trails = [...this.trails.filter(({ isGone }) => !isGone), trail];
     this.hideout = route.spot;
-    this.flight = { path: route.path, length: route.length, done: 0, steps: 0, trail };
+    this.spurt = this.feint = 0;
+    const feintAt = this.level >= FEINT_LEVEL && !this.isFirstFlight ? route.length * randomBetween(0.35, 0.6) : Infinity;
+    this.flight = { path: route.path, length: route.length, done: 0, steps: 0, trail, feintAt };
     return true;
   }
 
   private flee(dt: number): void {
     const { hider, flight, world } = this;
     if (!flight) return;
-    const isFirst = this.caught + this.escapes === 0;
-    const pause = this.isReleased ? 0 : isFirst ? FIRST_STARTLE : STARTLE;
-    if (this.phaseTime < pause) {
+    if (this.phaseTime < this.pause) {
       hider.z = Math.abs(Math.sin((this.phaseTime / STARTLE) * Math.PI)) * 14;
       return;
     }
     hider.z = 0;
-    const speed = (92 + this.level * 13) * (isFirst ? FIRST_PACE : 1);
-    flight.done += speed * dt;
+    world.isHunted = !this.isReleased;
+    this.spurt = Math.max(0, this.spurt - dt);
+    this.feint = Math.max(0, this.feint - dt);
+    if (!this.isReleased && flight.done > flight.feintAt) {
+      flight.feintAt = Infinity;
+      this.feint = FEINT_TIME;
+    }
+    const pace = (PACE + this.level * PACE_PER_LEVEL) * (this.isFirstFlight ? FIRST_PACE : 1) * (this.spurt > 0 ? SPURT.pace : 1) * (1 + Math.sin(this.phaseTime * JERK.rate) * (JERK.share + this.level * JERK.perLevel));
+    const speed = this.feint > 0 ? -pace * 0.7 : pace;
+    flight.done = Math.max(0, flight.done + speed * dt);
     const { x, y, angle } = along(flight.path, flight.done);
     Object.assign(hider, { x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed });
     hider.faceMovement();
@@ -430,7 +471,7 @@ export class Search {
   private touchesHider({ x, y }: Point): boolean {
     const { hider, world } = this;
     const height = world.headHeight(hider);
-    return distance({ x, y }, { x: hider.x, y: hider.y - hider.z - height / 2 }) < CATCH_REACH + height / 3;
+    return distance({ x, y }, { x: hider.x, y: hider.y - hider.z - height / 2 }) < CATCH_REACH + height / 4;
   }
 
   // ── Indices ────────────────────────────────────────────────────────────────
