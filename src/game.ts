@@ -27,7 +27,7 @@ import { SaveStorage } from './save/storage';
 import { expandRanch, newLand } from './world/expansion';
 import type { Formation } from './world/formation';
 import { FULL_TRUST } from './world/visitors';
-import type { DecorInstance, Egg } from './world/things';
+import { turned, type DecorInstance, type Egg } from './world/things';
 import { World } from './world/world';
 
 /** Bourses de la partie de test, remplies à chaque enregistrement. */
@@ -85,6 +85,8 @@ export class Game {
   tool: ToolId = 'hand';
   /** Outil Décorer en mode « Ranger » : un clic reprend l'objet au lieu d'en poser un. */
   decorMode: DecorMode = 'place';
+  /** Dernier objet tourné avant d'être posé, et de combien de quarts de tour. */
+  private held = { item: '', turn: 0 };
   /** Contenu tel que lu dans les fichiers, avant tout agrandissement. */
   private original: GameContent;
   settings: Settings = { ...DEFAULT_SETTINGS };
@@ -665,7 +667,32 @@ export class Game {
     return this.decorations.find(({ id }) => id === this.settings.decorId && this.land.garden.stockOf(id) > 0);
   }
 
-  /** Prix demandé au joueur ; tout est offert dans le bac à sable. */
+  /** Le même, du côté où on le tient. */
+  get heldDecor(): DecorDef | undefined {
+    const def = this.decoration;
+    return def && turned(def, this.heldTurn);
+  }
+
+  private get heldTurn(): number {
+    return this.held.item === this.settings.decorId ? this.held.turn : 0;
+  }
+
+  /** Tourne l'objet en main d'un quart de tour avant de le poser. */
+  turnHeld(): void {
+    const { decoration: def } = this;
+    if (!def || def.turns.length === 0) return;
+    this.held = { item: def.id, turn: (this.heldTurn + 1) % (def.turns.length + 1) };
+    this.land.playSound('pickup', 1.2);
+    this.events.emit('settingsChanged', undefined);
+  }
+
+  /** Tourne sur place une décoration déjà posée. */
+  turnDecor(record: DecorRecord): void {
+    if (this.land.garden.turn(record)) this.land.playSound('drop', 1.2);
+    else this.toast('Il n’y a pas la place de le tourner ici.');
+    this.save();
+  }
+
   /** Prix d'une partie à la fête, en pièces ; 0 pour les machines, qui prennent un ticket, et pour les attractions d'ailleurs. */
   entryOf(id: MinigameId): number {
     const { entry, feats } = this.content.fair;
@@ -677,13 +704,14 @@ export class Game {
     return this.fair.useToken(id) && this.centre.spend(this.entryOf(id));
   }
 
+  /** Prix demandé au joueur ; tout est offert dans le bac à sable. */
   priceOf({ cost }: { cost: number | null }): number {
     return this.settings.sandbox ? 0 : (cost ?? 0);
   }
 
   /** Pose la décoration choisie au plus près de `target`. */
   placeDecor(target: Point): boolean {
-    const { decoration: def, content } = this;
+    const { heldDecor: def, heldTurn: turn, content } = this;
     const { garden } = this.land;
     if (!def) return false;
     const at = garden.align(def, target);
@@ -695,7 +723,7 @@ export class Game {
       this.toast(`${this.house ? 'La maison' : 'Le ranch'} compte déjà ${garden.count} décorations : rangez-en une d’abord.`, 'warning');
       return false;
     }
-    garden.place({ item: def.id, ...at });
+    garden.place({ item: def.id, ...at, ...(turn > 0 && { turn }) });
     this.events.emit('berriesChanged', undefined);
     this.land.playSound('drop', 0.9);
     this.save();

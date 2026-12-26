@@ -48,6 +48,7 @@ export class InputController {
   /** Créature sous le curseur, pour l'étiquette de l'interface. */
   hoveredUid: string | null = null;
   private readonly tools: Record<ToolId, Tool>;
+  private readonly decorTool: DecorTool;
   /** Dans un biome, un seul outil : s'approcher d'un Pokémon. */
   private readonly approach: Tool;
   private readonly canvas: HTMLCanvasElement;
@@ -62,7 +63,7 @@ export class InputController {
 
   constructor(private readonly game: Game) {
     this.canvas = game.renderer.canvas;
-    this.tools = { hand: new HandTool(game), food: new FoodTool(game), toy: new ToyTool(game), bell: new BellTool(game), decor: new DecorTool(game) };
+    this.tools = { hand: new HandTool(game), food: new FoodTool(game), toy: new ToyTool(game), bell: new BellTool(game), decor: this.decorTool = new DecorTool(game) };
 
     this.approach = new ApproachTool(game);
 
@@ -95,6 +96,11 @@ export class InputController {
   /** Point du monde sous une position de la page (`clientX`, `clientY`). */
   worldAt(client: Point): Point {
     return this.locate(client).world;
+  }
+
+  /** Tourne d'un quart de tour la décoration visée ou en main. */
+  turnDecor(): void {
+    this.decorTool.turn();
   }
 
   /** Touches de déplacement de la vue ; renvoie `false` si `code` n'en fait pas partie. */

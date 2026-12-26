@@ -10,7 +10,7 @@ const STROKE_STEP = 8;
 /** Pause entre deux poignées de graines quand la main ne bouge plus, en millisecondes. */
 const SOW_PAUSE = 90;
 
-/** Décorer : un clic pose l'objet choisi, un glisser déplace ce qui est déjà posé, « Ranger » le reprend. L'herbe se coupe et se sème en glissant. */
+/** Décorer : un clic pose l'objet choisi ou tourne celui qui est là, un glisser déplace ce qui est déjà posé, « Ranger » le reprend. L'herbe se coupe et se sème en glissant. */
 export class DecorTool implements Tool {
   private piece: DecorRecord | null = null;
   /** Décor d'origine visé : il ne devient celui du joueur que s'il le déplace. */
@@ -18,6 +18,10 @@ export class DecorTool implements Tool {
   /** Dernier point fauché ou semé du geste en cours. */
   private stroke: { at: Point; time: number; count: number } | null = null;
   private isLifted = false;
+  /** Ce que vise le pointeur. */
+  private hover: Point | null = null;
+  /** Côté qu'il montrait avant d'être soulevé. */
+  private turnBefore: number | undefined;
   /** Écart entre le pied de l'objet et le point par lequel on le tient. */
   private grip: Point = { x: 0, y: 0 };
 
@@ -55,6 +59,7 @@ export class DecorTool implements Tool {
     this.natural = null;
     if (!this.piece) return;
     this.isLifted = true;
+    this.turnBefore = this.piece.turn;
     this.game.land.garden.lift(this.piece);
     this.game.land.playSound('pickup');
   }
@@ -73,12 +78,25 @@ export class DecorTool implements Tool {
       this.use(point.world);
       return;
     }
-    const def = game.land.decorDef(piece.item);
+    const def = game.land.defOf(piece);
     const isFree = def !== undefined && game.land.garden.canPlace(def, at);
-    // Pas de place ici : l'objet retourne d'où il vient.
+    // Pas de place ici : l'objet retourne d'où il vient, comme il était.
+    if (!isFree) piece.turn = this.turnBefore;
     game.land.garden.putDown(isFree ? at : piece);
     game.land.playSound('drop');
     game.save();
+  }
+
+  /** Un quart de tour à ce que l'on déplace, à ce que l'on survole, ou à l'objet prêt à être posé. */
+  turn(): void {
+    const { game, piece, isLifted } = this;
+    const { garden } = game.land;
+    if (isLifted && piece) piece.turn = ((piece.turn ?? 0) + 1) % ((game.land.decorDef(piece.item)?.turns.length ?? 0) + 1);
+    else if (game.decorMode === 'place') {
+      const under = this.hover && garden.pieceAt(this.hover);
+      if (under && isTurnable(game, under)) game.turnDecor(garden.adopt(under));
+      else game.turnHeld();
+    }
   }
 
   cancel(): void {
@@ -86,7 +104,9 @@ export class DecorTool implements Tool {
     const { piece, isLifted } = this;
     this.piece = this.natural = null;
     this.isLifted = false;
-    if (piece && isLifted) this.game.land.garden.putDown(piece);
+    if (!piece || !isLifted) return;
+    piece.turn = this.turnBefore;
+    this.game.land.garden.putDown(piece);
   }
 
   click({ world }: PointerPoint): void {
@@ -96,8 +116,14 @@ export class DecorTool implements Tool {
   use(at: Point): void {
     const { game } = this;
     const { garden } = game.land;
-    if (game.decorMode === 'place') game.placeDecor(at);
-    else if (this.brush) {
+    if (game.decorMode === 'place') {
+      const target = garden.pieceAt(at);
+      const { heldDecor: held } = game;
+      // Une clôture se pose au ras d'une autre : tant qu'il y a la place, c'est ce que l'on veut faire.
+      const isFencing = held !== undefined && held.grid > 0 && garden.canPlace(held, garden.align(held, at));
+      if (target && isTurnable(game, target) && !isFencing) game.turnDecor(garden.adopt(target));
+      else game.placeDecor(at);
+    } else if (this.brush) {
       this.stroke = { at, time: 0, count: 0 };
       this.dab(at);
       this.endStroke();
@@ -108,13 +134,14 @@ export class DecorTool implements Tool {
   }
 
   preview({ world: at }: PointerPoint): ToolPreview | null {
+    this.hover = at;
     const { game, piece, isLifted } = this;
     const { garden } = game.land;
     const { brush } = this;
     const grass = brush && game.land.decorDef(GRASS);
     if (brush) return grass ? { image: game.sprites.item(grass), item: grass, ground: at, ring: BRUSH[brush] } : null;
     if (!isLifted && (game.decorMode === 'tidy' || piece || this.isMovable(at))) return null;
-    const def = isLifted && piece ? game.land.decorDef(piece.item) : game.decoration;
+    const def = isLifted && piece ? game.land.defOf(piece) : game.heldDecor;
     if (!def) return null;
     const ground = isLifted ? this.spot(at) : garden.align(def, at);
     return { image: game.sprites.item(def), item: def, ground, lift: isLifted ? 5 : 0, isBlocked: !garden.canPlace(def, ground) };
@@ -172,7 +199,9 @@ export class DecorTool implements Tool {
   /** Emplacement visé par l'objet tenu. */
   private spot(at: Point): Point {
     const point = { x: at.x + this.grip.x, y: at.y + this.grip.y };
-    const def = this.piece && this.game.land.decorDef(this.piece.item);
+    const def = this.piece && this.game.land.defOf(this.piece);
     return def ? this.game.land.garden.align(def, point) : point;
   }
 }
+
+const isTurnable = (game: Game, { def }: DecorInstance): boolean => (game.land.decorDef(def.id)?.turns.length ?? 0) > 0;

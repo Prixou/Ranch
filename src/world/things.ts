@@ -131,6 +131,9 @@ export interface Emote {
   text?: string;
 }
 
+/** L'objet vu du côté où il est tourné. */
+export const turned = (def: DecorDef, turn = 0): DecorDef => (turn > 0 && def.turns[turn - 1]) || def;
+
 export interface DecorInstance extends Point {
   def: DecorDef;
   /** Fiche de la décoration, si c'est le joueur qui l'a posée. */

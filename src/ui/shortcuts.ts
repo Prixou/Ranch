@@ -34,6 +34,7 @@ export function bindShortcuts({ game, input, toolbar, menu, saveMenu, creatures,
     e: () => chooseOuting(game),
     l: () => game.centre.hasHouse && openMailbox(game),
     p: () => void album.open(),
+    r: () => game.isEditing && input.turnDecor(),
     '+': () => zoom.zoom(1),
     '-': () => zoom.zoom(-1),
     // Échap referme d'abord le menu, puis range l'outil, puis la fiche.
@@ -57,7 +58,7 @@ export function bindShortcuts({ game, input, toolbar, menu, saveMenu, creatures,
       return;
     }
     // En promenade, seuls la vue et le zoom répondent ; en mode Modification, Échap y met fin.
-    if (event.repeat || ((game.outing || game.isEditing) && !['+', '-', ...(game.isEditing ? ['Escape'] : [])].includes(event.key))) return;
+    if (event.repeat || ((game.outing || game.isEditing) && !['+', '-', ...(game.isEditing ? ['Escape', 'r', 'R'] : [])].includes(event.key))) return;
     // Repérées par leur position : sur un clavier AZERTY, les chiffres demandent Maj.
     const digit = /^(?:Digit|Numpad)([1-6])$/.exec(event.code)?.[1];
     if (digit) toolbar.activate(Number(digit) - 1);

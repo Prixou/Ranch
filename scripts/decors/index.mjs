@@ -19,6 +19,7 @@ import { PHOTOS, PHOTO_SHADOWS } from './photos.mjs';
 import { SHADOWS } from './shadows.mjs';
 import { SEASIDE, SEASIDE_SHADOWS, SEASIDE_SNOW } from './seaside.mjs';
 import * as B from './shore.mjs';
+import { TURNS, TURNS_SEASONS, TURNS_SHADOWS } from './turns.mjs';
 import * as T from './trees.mjs';
 import { water } from './water.mjs';
 
@@ -165,9 +166,9 @@ const within = (folder, drawings) => Object.fromEntries(Object.entries(drawings)
 
 /** Chemin dans public/assets/ → dessin. */
 export const DECORS = {
-  ...within('environment/', { ...year, ...FAIR, ...BOOTHS, ...FURNISH, ...PARLOR, ...YARD, ...WILDS, ...ISLES, ...SEASIDE, ...GIFTS }),
-  ...within('environment/seasons/', { ...seasons, ...FAIR_SNOW, ...BOOTHS_SNOW, ...YARD_SNOW, ...WILDS_SEASONS, ...ISLES_SNOW, ...SEASIDE_SNOW, ...GIFTS_SNOW }),
-  ...within('environment/shadows/', { ...SHADOWS, ...FAIR_SHADOWS, ...BOOTHS_SHADOWS, ...FURNISH_SHADOWS, ...YARD_SHADOWS, ...WILDS_SHADOWS, ...ISLES_SHADOWS, ...SEASIDE_SHADOWS, ...GIFTS_SHADOWS }),
+  ...within('environment/', { ...year, ...FAIR, ...BOOTHS, ...FURNISH, ...PARLOR, ...YARD, ...WILDS, ...ISLES, ...SEASIDE, ...GIFTS, ...TURNS }),
+  ...within('environment/seasons/', { ...seasons, ...FAIR_SNOW, ...BOOTHS_SNOW, ...YARD_SNOW, ...WILDS_SEASONS, ...ISLES_SNOW, ...SEASIDE_SNOW, ...GIFTS_SNOW, ...TURNS_SEASONS }),
+  ...within('environment/shadows/', { ...SHADOWS, ...FAIR_SHADOWS, ...BOOTHS_SHADOWS, ...FURNISH_SHADOWS, ...YARD_SHADOWS, ...WILDS_SHADOWS, ...ISLES_SHADOWS, ...SEASIDE_SHADOWS, ...GIFTS_SHADOWS, ...TURNS_SHADOWS }),
   ...within('items/', { ...STANDS, play_capsule: capsule }),
   'ui/bill.png': bill,
   ...within('ui/', PEOPLE),

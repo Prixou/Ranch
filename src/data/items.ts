@@ -1,5 +1,5 @@
 import { around } from '../ai/leisure';
-import { LEISURE_ACTIONS, type DecorDef, type DecorUse, type FoodDef, type HarvestDef, type ItemCatalog, type ItemDef, type ToyDef } from '../core/types';
+import { LEISURE_ACTIONS, type DecorDef, type DecorUse, type FoodDef, type HarvestDef, type ItemCatalog, type ItemDef, type ToyDef, type UseSpot } from '../core/types';
 import type { Diagnostics } from './diagnostics';
 import { Reader } from './reader';
 import { readSprite } from './sprites';
@@ -81,8 +81,9 @@ function readToy(reader: Reader, base: ItemDef): ToyDef {
 function readDecor(reader: Reader, base: ItemDef): DecorDef {
   const size = reader.child('collider');
   const collider = reader.has('collider') ? { width: size.number('width', 16, { min: 0, max: 4096 }), height: size.number('height', 8, { min: 0, max: 4096 }) } : null;
-  return {
+  const def: DecorDef = {
     ...base,
+    turns: [],
     isFixed: reader.flag('fixed', false),
     isFlat: reader.flag('flat', false),
     isLoose: reader.flag('loose', false),
@@ -98,11 +99,34 @@ function readDecor(reader: Reader, base: ItemDef): DecorDef {
     giftTypes: reader.has('giftTypes') ? reader.texts('giftTypes') : [],
     use: reader.has('use') ? readUse(reader.child('use'), collider) : null,
   };
+  def.turns = reader.children('turns').map((turn) => readTurn(turn, def));
+  return def;
+}
+
+/** Un autre côté du même objet : `home_sofa.png` vu de droite est `home_sofa_right.png`, son ombre et ses images de saison aussi. */
+function readTurn(reader: Reader, def: DecorDef): DecorDef {
+  const stem = def.sprite.file.replace(/^.*\/|\.png$/g, '');
+  const name = reader.optionalText('image') ?? `${stem}_${reader.choice('side', ['right', 'back', 'left'], 'right')}`;
+  const seen = (file: string): string => file.replace(`/${stem}`, `/${name}`);
+  const size = reader.child('collider');
+  const collider = reader.has('collider') ? { width: size.number('width', 16, { min: 0, max: 4096 }), height: size.number('height', 8, { min: 0, max: 4096 }) } : def.collider;
+  return {
+    ...def,
+    sprite: { ...def.sprite, file: seen(def.sprite.file) },
+    seasonal: Object.fromEntries(Object.entries(def.seasonal).map(([season, file]) => [season, seen(file)])),
+    shadow: def.shadow && seen(def.shadow),
+    collider,
+    use: def.use && { ...def.use, spots: reader.has('spots') ? readSpots(reader) : around({ collider }) },
+  };
+}
+
+function readSpots(reader: Reader): UseSpot[] {
+  const offset = { min: -200, max: 200 };
+  return reader.children('spots').map((spot) => ({ x: spot.number('x', 0, offset), y: spot.number('y', 1, offset), z: spot.number('z', 0, { min: 0, max: 200 }) }));
 }
 
 function readUse(reader: Reader, collider: DecorDef['collider']): DecorUse {
-  const offset = { min: -200, max: 200 };
-  const spots = reader.children('spots').map((spot) => ({ x: spot.number('x', 0, offset), y: spot.number('y', 1, offset), z: spot.number('z', 0, { min: 0, max: 200 }) }));
+  const spots = readSpots(reader);
   return {
     action: reader.choice('action', LEISURE_ACTIONS, 'admire'),
     types: reader.has('types') ? reader.texts('types') : [],

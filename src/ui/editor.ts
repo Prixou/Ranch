@@ -32,8 +32,9 @@ export class Editor {
   private readonly hint = h('p', { class: 'editor__hint' });
   private readonly grid = h('div', { class: 'editor__grid', attrs: { role: 'group', 'aria-label': 'Décorations à poser' } });
   private readonly restore = button('Décor d’origine', () => void this.recover(), 'button button--small');
+  private readonly turn = button('Tourner', () => this.game.turnHeld(), 'button button--small editor__turn');
   private readonly fold = h('button', { type: 'button', class: 'editor__fold', on: { click: () => this.toggleFold() } });
-  readonly sheet = h('div', { class: 'editor__sheet frame' }, this.fold, this.modes, h('div', { class: 'editor__line' }, this.hint, this.restore), this.shelves, this.grid);
+  readonly sheet = h('div', { class: 'editor__sheet frame' }, this.fold, this.modes, h('div', { class: 'editor__line' }, this.hint, this.turn, this.restore), this.shelves, this.grid);
   readonly element: HTMLElement;
   private shelf: Shelf = 'all';
   private isFolded = false;
@@ -77,6 +78,8 @@ export class Editor {
     const isPlacing = mode.id === 'place';
     this.shelves.hidden = this.grid.hidden = !isPlacing;
     this.fold.hidden = !isPlacing;
+    this.turn.hidden = !isPlacing || !game.decoration?.turns.length;
+    this.turn.replaceChildren(menuIcon(game, 'turn', 28), 'Tourner');
     if (isPlacing) this.renderStock();
     else setText(this.hint, mode.help);
   }
@@ -88,7 +91,8 @@ export class Editor {
     const present = new Set(stock.map(shelfOf));
     if (!present.has(this.shelf)) this.shelf = 'all';
     const chosen = game.decoration;
-    setText(this.hint, chosen ? `${chosen.name} : touchez l’endroit où le poser.` : stock.length > 0 ? 'Choisissez un objet, ou glissez ceux du décor.' : 'Rien à poser : rangez un objet, ou passez à la boutique de la fête foraine.');
+    const canTurn = game.land.decor.some(({ own, def, isWild }) => (own || !isWild) && !def.isFixed && (game.land.decorDef(def.id)?.turns.length ?? 0) > 0);
+    setText(this.hint, chosen ? `${chosen.name} : touchez l’endroit où le poser.` : stock.length > 0 ? `Choisissez un objet, ou glissez ceux du décor.${canTurn ? ' Touchez un siège pour le tourner.' : ''}` : 'Rien à poser : rangez un objet, ou passez à la boutique de la fête foraine.');
     this.shelves.hidden = present.size < 2;
     const scroll = this.shelves.scrollLeft;
     this.shelves.replaceChildren(
@@ -109,7 +113,7 @@ export class Editor {
     return h(
       'button',
       { type: 'button', class: 'editor__tile', title: def.name, attrs: { 'aria-pressed': String(isChosen), 'aria-label': `${def.name}, ${stock} à poser` }, on: { click: pick } },
-      decorIcon(this.game, def, ICON_SIZE),
+      decorIcon(this.game, (isChosen && this.game.heldDecor) || def, ICON_SIZE),
       stock > 1 && h('span', { class: 'editor__stock' }, String(stock)),
     );
   }

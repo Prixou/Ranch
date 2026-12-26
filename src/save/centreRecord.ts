@@ -102,5 +102,5 @@ function readHome(value: unknown): HomeRecord | null {
 
 /** Décorations posées par le joueur, au ranch ou dans la maison. */
 export function readDecor(value: unknown): DecorRecord[] {
-  return objects(value).flatMap(({ item, x, y }) => (typeof item === 'string' && Number.isFinite(x) && Number.isFinite(y) ? [{ item, x: x as number, y: y as number }] : []));
+  return objects(value).flatMap(({ item, x, y, turn }) => (typeof item === 'string' && Number.isFinite(x) && Number.isFinite(y) ? [{ item, x: x as number, y: y as number, ...(whole(turn, 0, 3) > 0 && { turn: whole(turn, 0, 3) }) }] : []));
 }

@@ -3,7 +3,7 @@ import type { GameEvents } from '../core/gameEvents';
 import type { Area, DecorDef, DecorPlacement, DecorRecord, ExpansionDef, GardenRecord, ItemCatalog, Point, Rect } from '../core/types';
 import { colliders } from './decor';
 import { carry } from './expansion';
-import type { DecorInstance } from './things';
+import { turned, type DecorInstance } from './things';
 import type { World } from './world';
 
 /** Un joueur qui n'a encore rien cueilli reçoit un conseil après ce délai, en secondes. */
@@ -23,6 +23,8 @@ export const BRUSH = { mow: 17, sow: 14 };
 /** Écart entre deux touffes semées, et combien il peut y en avoir. */
 const TUFT_GAP = 13;
 const MAX_TUFTS = 1500;
+/** Décalages essayés pour faire tenir un meuble que l'on tourne, du plus proche au plus loin. */
+const NUDGES = [0, 8, 16, 24, 32].flatMap((far) => (far === 0 ? [[0, 0]] : [[0, far], [0, -far], [far, 0], [-far, 0], [far, far], [-far, far], [far, -far], [-far, -far]])) as [number, number][];
 /** Un arbre ne se touche qu'autour de son tronc et de sa cime : ses coins sont vides. */
 const TRUNK = { taller: 60, share: 0.55 };
 
@@ -104,7 +106,7 @@ export class Garden {
     if (grass) for (const seed of this.sown) decor.push({ def: grass, x: seed.x, y: seed.y, isWild: true, seed });
     for (const record of this.records) {
       const def = record === this.lifted ? undefined : items.decorations.get(record.item);
-      if (def) decor.push({ def, x: record.x, y: record.y, own: record });
+      if (def) decor.push({ def: turned(def, record.turn), x: record.x, y: record.y, own: record });
     }
     for (const instance of decor) this.awaken(instance);
     this.grow(decor, this.absence);
@@ -337,8 +339,31 @@ export class Garden {
     this.install(record, 0);
   }
 
+  /** Tourne une décoration d'un quart de tour, sur place ou juste à côté ; faux si rien ne tient ici. */
+  turn(record: DecorRecord): boolean {
+    const base = this.world.decorDef(record.item);
+    const before = this.world.defOf(record);
+    if (!base || !before) return false;
+    const { x, y, turn: from = 0 } = record;
+    const count = base.turns.length + 1;
+    this.lift(record);
+    for (let step = 1; step < count; step++) {
+      const turn = (from + step) % count;
+      const def = turned(base, turn);
+      // Il pivote autour de son milieu, pas de son pied.
+      const middle = { x, y: y + ((def.collider?.height ?? 0) - (before.collider?.height ?? 0)) / 2 };
+      const spot = NUDGES.map(([dx, dy]) => this.align(def, { x: middle.x + dx, y: middle.y + dy })).find((at) => this.canPlace(def, at));
+      if (!spot) continue;
+      record.turn = turn;
+      this.putDown(spot);
+      return true;
+    }
+    this.putDown({ x, y });
+    return false;
+  }
+
   private install(record: DecorRecord, ripeness: number): void {
-    const def = this.world.decorDef(record.item);
+    const def = this.world.defOf(record);
     if (!def) return;
     const instance: DecorInstance = { def, x: record.x, y: record.y, own: record };
     this.awaken(instance, ripeness);

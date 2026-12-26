@@ -108,7 +108,7 @@ export class House {
   /** Un meuble qui n'a plus sa place dans la pièce retourne en réserve. */
   private settle(stock: Map<string, number>): void {
     this.home.decor = this.home.decor.filter((piece) => {
-      const def = this.world.decorDef(piece.item);
+      const def = this.world.defOf(piece);
       if (!def || this.world.garden.fitsRoom(def, piece)) return true;
       stock.set(piece.item, (stock.get(piece.item) ?? 0) + 1);
       return false;

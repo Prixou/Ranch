@@ -55,6 +55,15 @@ function adopted(image) {
   image.ellipse(14, 15.6, 3.6, 2.9, PAPER[2]).ellipse(9.6, 12, 1.4, 1.8, PAPER[2]).ellipse(12.6, 9.8, 1.4, 1.8, PAPER[3]).ellipse(15.9, 9.8, 1.4, 1.8, PAPER[2]).ellipse(18.6, 12, 1.4, 1.8, PAPER[2]);
 }
 
+/** Une flèche qui fait le tour. */
+function around(image) {
+  image.fill(3, 3, 26, 26, (x, y) => {
+    const [d, a] = [Math.hypot(x - 14, y - 14.5), Math.atan2(y - 14.5, x - 14)];
+    return d > 5.6 && d < 10 && !(a > -0.75 && a < 0.35);
+  }, (x, y) => LEAF[x + y < 20 ? 3 : x + y < 32 ? 2 : 1]);
+  image.polygon([[15.4, 9.6], [25.6, 13], [25.6, 2.6]], (x, y) => LEAF[x + y < 27 ? 3 : 2]);
+}
+
 function ball(image) {
   image.ellipse(14, 14, 10, 10, (x, y, u, v) => lit(v < 0 ? BERRY : PAPER, { offset: v < 0 ? 0.1 : 0.05 })(x, y, u, v));
   image.ellipse(9.5, 8.5, 1.7, 1.3, '#ffd0d6');
@@ -189,4 +198,4 @@ const icon = (draw) => () => {
   return image.outline('#4a2436').outline('#fffaf0');
 };
 
-export const ICONS = Object.fromEntries(Object.entries({ explore: map, adoptions: adopted, mail: letter, pokemon: ball, photos, settings: gear, feats: trophy, shop: bag, stands: tent, home: cottage, grow: hammer, walls: roller, locked: lock, level: star, place: pot, tidy: crate, mow: sickle, sow: seeds }).map(([name, draw]) => [`ui/menu_${name}.png`, [SIZE, SIZE, icon(draw)]]));
+export const ICONS = Object.fromEntries(Object.entries({ explore: map, adoptions: adopted, mail: letter, pokemon: ball, photos, settings: gear, feats: trophy, shop: bag, stands: tent, home: cottage, grow: hammer, walls: roller, locked: lock, level: star, place: pot, turn: around, tidy: crate, mow: sickle, sow: seeds }).map(([name, draw]) => [`ui/menu_${name}.png`, [SIZE, SIZE, icon(draw)]]));

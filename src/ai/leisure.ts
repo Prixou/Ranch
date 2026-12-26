@@ -12,6 +12,8 @@ const SMALL_ENOUGH = 16;
 /** Écart toléré entre une place et le point praticable le plus proche. */
 const GROUND_SLACK = 24;
 const JUMP_LENGTH = 42;
+/** Par-dessus un accoudoir ou un bord de lit. */
+const CLIMB_LENGTH = 64;
 const FAVORITE_TYPE = 3;
 /** Sous la pluie, un abri passe avant presque tout le reste. */
 const SHELTER_APPEAL = 9;
@@ -90,7 +92,7 @@ export function reserve(world: World, self: Actor, decor: DecorInstance): Leisur
 }
 
 /** Vrai tant que la décoration réservée se trouve toujours là. */
-export const isStanding = (world: World, leisure: Leisure): boolean => world.decor.some((decor) => decor.def.id === leisure.def.id && isAt(leisure, decor));
+export const isStanding = (world: World, leisure: Leisure): boolean => world.decor.some((decor) => decor.def === leisure.def && isAt(leisure, decor));
 
 /** Places par défaut : à gauche, à droite et devant. */
 export function around({ collider }: Pick<DecorDef, 'collider'>): UseSpot[] {
@@ -108,8 +110,11 @@ function settle(world: World, decor: DecorInstance, spot: UseSpot, girth: number
   const { terrain } = world;
   if (spot.z > 0 || isInside) {
     const seat = { x: decor.x + spot.x, y: decor.y + spot.y };
-    const approach = terrain.nearestWalkable({ x: seat.x, y: decor.y + 12 });
-    return distance(approach, seat) < JUMP_LENGTH ? { approach, seat, height: spot.z } : null;
+    const { width, height } = decor.def.collider ?? { width: 0, height: 0 };
+    // Vu de dos, un siège s'aborde par derrière lui, ou par le côté.
+    const doors = spot.z > 0 && spot.y < 0 ? [{ x: seat.x, y: decor.y - height - 10 }, { x: decor.x - width / 2 - 12, y: seat.y }, { x: decor.x + width / 2 + 12, y: seat.y }] : [{ x: seat.x, y: decor.y + 12 }];
+    const approach = doors.map((door) => terrain.nearestWalkable(door)).sort((a, b) => distance(a, seat) - distance(b, seat))[0]!;
+    return distance(approach, seat) < (spot.y < 0 ? CLIMB_LENGTH : JUMP_LENGTH) ? { approach, seat, height: spot.z } : null;
   }
   const wanted = { x: decor.x + spot.x + Math.sign(spot.x) * girth, y: decor.y + spot.y + (spot.x === 0 ? girth : 0) };
   const seat = terrain.nearestWalkable(wanted);

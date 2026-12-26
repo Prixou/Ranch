@@ -132,6 +132,8 @@ export interface DecorDef extends ItemDef {
   room: 'ranch' | 'house' | 'any';
   /** Accroché au mur de la maison ; papier peint et sol se changent, ils ne se posent pas. */
   mount: 'ground' | 'wall' | 'wallpaper' | 'floor';
+  /** Le même objet vu d'un autre côté, dans l'ordre où on le tourne ; vide : il ne se tourne pas. */
+  turns: DecorDef[];
   /** Pas de la grille sur laquelle l'objet s'aligne, en pixels ; 0 = placement libre. */
   grid: number;
   /** Rayon de la lueur nocturne, en pixels ; 0 = aucune. */
@@ -199,7 +201,7 @@ export const SOUND_IDS = ['pet', 'pickup', 'drop', 'eat', 'bell', 'evolve', 'hat
 export type SoundId = (typeof SOUND_IDS)[number];
 
 /** Icônes des menus, dessinées dans scripts/decors/icons.mjs. */
-export const MENU_ICONS = ['explore', 'adoptions', 'mail', 'pokemon', 'photos', 'settings', 'feats', 'shop', 'stands', 'home', 'grow', 'walls', 'locked', 'level', 'place', 'tidy', 'mow', 'sow'] as const;
+export const MENU_ICONS = ['explore', 'adoptions', 'mail', 'pokemon', 'photos', 'settings', 'feats', 'shop', 'stands', 'home', 'grow', 'walls', 'locked', 'level', 'place', 'turn', 'tidy', 'mow', 'sow'] as const;
 export type MenuIcon = (typeof MENU_ICONS)[number];
 export type UiIcon = `menu_${MenuIcon}` | 'hand' | 'bell' | 'camera' | 'decor' | 'bill' | 'coin' | 'basket' | FamilySheet;
 /** Planche de portraits de familles, une par train de vie. */
@@ -852,7 +854,10 @@ export interface EggRecord extends Point {
 }
 
 /** Une décoration posée par le joueur. */
-export type DecorRecord = DecorPlacement;
+export interface DecorRecord extends DecorPlacement {
+  /** Combien de fois on l'a tournée ; absent : de face. */
+  turn?: number;
+}
 
 export interface GardenRecord {
   berries: number;

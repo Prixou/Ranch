@@ -8,7 +8,7 @@ import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { chance, clamp, damp, distance, randomBetween, TAU } from '../core/math';
 import type { Print } from '../outing/trail';
-import type { CreatureRecord, DecorDef, EmoteKind, Feature, FoodDef, GameContent, ItemDef, Point, RanchConfig, Rect, SoundId, ToyDef, SpeciesDef } from '../core/types';
+import type { CreatureRecord, DecorDef, DecorRecord, EmoteKind, Feature, FoodDef, GameContent, ItemDef, Point, RanchConfig, Rect, SoundId, ToyDef, SpeciesDef } from '../core/types';
 import type { Diagnostics } from '../data/diagnostics';
 import { RANCH_FILE } from '../data/ranch';
 import { unknownSpecies } from '../data/species';
@@ -24,7 +24,7 @@ import { Sky } from './sky';
 import { Terrain } from './terrain';
 import { PETTABLE_TRUST, Visitors } from './visitors';
 import { Wishes } from './wishes';
-import { Food, FOOD_BITES, Toy, type Clipping, type DecorInstance, type Emote } from './things';
+import { Food, FOOD_BITES, Toy, turned, type Clipping, type DecorInstance, type Emote } from './things';
 
 const FOOD_MATERIAL: Material = { bounce: 0.42, friction: 6, carry: 18 };
 /** Élan qu'un jouet garde en retombant sur la rive. */
@@ -603,6 +603,12 @@ export class World {
 
   decorDef(id: string): DecorDef | undefined {
     return this.content.items.decorations.get(id);
+  }
+
+  /** L'objet d'une fiche, du côté où il est tourné. */
+  defOf({ item, turn }: DecorRecord): DecorDef | undefined {
+    const def = this.decorDef(item);
+    return def && turned(def, turn);
   }
 
   /** Cadre occupé par l'image d'un objet posé en `at`, en pixels du monde. */

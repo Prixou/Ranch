@@ -98,6 +98,7 @@ Les premières baies se gagnent à la **baie perchée**, en forêt : tout ce que
 
 - **Poser** : choisissez un objet, puis cliquez dans le ranch. L'aperçu s'estompe là où il n'y a pas la place.
 - **Déplacer** : faites glisser une décoration déjà posée.
+- **Tourner** : touchez un siège, un lit, le Ponyta à bascule, une balancelle, une charrette ou une clôture déjà posés, et ils font un quart de tour. Le bouton « Tourner » fait pivoter l'objet en main avant de le poser.
 - **Ranger** : choisissez « Ranger », puis cliquez sur l'objet. Toutes ses baies vous reviennent.
 - **Regarder faire** : les Pokémon se servent de vos décorations. Ils dorment sur le foin ou le coussin, s'assoient sur le banc, se réchauffent au brasero le soir, dansent autour du totem, se cachent dans les buissons… Chacun a ses préférences selon ses types, et profiter d'un objet que vous avez posé renforce son amitié.
 - **Agrandir**, depuis le panneau Adoptions : trois nouveaux terrains, l'un après l'autre, avec huit places de plus chacun. Ils se paient en pièces et demandent une réputation de niveau 3, 6 et 9.
@@ -117,6 +118,7 @@ Les baies poussent aussi pendant votre absence. Dans le bac à sable, tout est o
 | `E` | Explorer |
 | `T` | Tableau des adoptions, album du centre |
 | `L` | Boîte aux lettres |
+| `R` | En mode Modification : tourner la décoration visée, ou celle en main |
 | `P` | Album photo |
 | `C` | Panneau des Pokémon : ranch, PC, Pokédex |
 | Espace, flèches | Dans un mini-jeu : bondir, changer de couloir, déplacer le panier |

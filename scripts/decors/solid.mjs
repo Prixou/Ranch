@@ -49,6 +49,13 @@ export const turn = (one, angle, [a, b], at = [0, 0, 0]) => {
   };
 };
 
+/** Tourne un objet entier sur lui-même, avec ce qui est peint dessus. */
+export const facing = (parts, yaw) => {
+  const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
+  const spin = (x, y, z) => [x * c + z * s, y, z * c - x * s];
+  return parts.map(({ form, paint, ...part }) => ({ ...part, form: (x, y, z) => form(...spin(x, y, z)), paint: paint && ((x, y, z, n) => paint(...spin(x, y, z), spin(...n))) }));
+};
+
 /**
  * Une scène : des morceaux `{ form, colors, paint?, base?, soft?, seam? }`. `paint(x, y, z, normale)` rend un écart de ton, une
  * couleur, ou `{ colors, by }` ; `soft` : ni contour ni trait, pour le sable. Tout ce qui passe sous le sol (y < 0) disparaît.

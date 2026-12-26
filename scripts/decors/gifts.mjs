@@ -98,7 +98,7 @@ const nest = () => carve(NEST.width, NEST.height, nestParts(), { ...NEST, reach:
 
 // ── La balancelle ────────────────────────────────────────────────────────────
 const SWING = { width: 112, height: 100, foot: 82, cx: 55 };
-const swingParts = () => {
+export const swingParts = () => {
   const awning = (x, z) => 76 - (z * z) / 34;
   const stripe = (x) => Math.floor((x + 90) / 7.4) % 2;
   const seatY = 24;
@@ -122,7 +122,7 @@ const swing = () => carve(SWING.width, SWING.height, swingParts(), { ...SWING, r
 
 // ── La charrette fleurie ─────────────────────────────────────────────────────
 const CART = { width: 104, height: 82, foot: 62, cx: 50 };
-const cartParts = () => {
+export const cartParts = () => {
   const plank = (x, y, z) => (Math.floor(y) % 6 === 0 ? -1.6 : 0) + wood(x, y, z);
   const wheel = (x, z) => {
     const spokes = Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * TAU + 0.2; return stick([x, 13, z], [x + Math.cos(a) * 10.6, 13 + Math.sin(a) * 10.6, z], 0.95); });
@@ -152,14 +152,14 @@ const cart = () => carve(CART.width, CART.height, cartParts(), { ...CART, reach:
 
 // ── Le fauteuil à oreilles ───────────────────────────────────────────────────
 const CHAIR = { width: 66, height: 82, foot: 66, cx: 32 };
-const chairParts = () => {
+export const chairParts = () => {
   const flower = (x, y) => { const [u, v] = [((x + 90) % 9) - 4.5, ((y + 90 + (Math.floor((x + 90) / 9) % 2) * 4.5) % 9) - 4.5]; const d = Math.hypot(u, v); return d < 1 ? { colors: GOLD, by: 1 } : d < 2.7 ? { colors: PINK, by: 0.8 } : 0; };
   return [
     { form: flip(join(cone([15, 0, 14], 7, 1.5, 2.6), cone([15, 0, -13], 7, 1.5, 2.6))), colors: DARK, base: 3 },
     { form: box([0, 14, 0], [17.6, 7.4, 16], 3), colors: TEAL, base: 2.1, seam: 1, paint: (x, y, z, n) => (n[2] > 0.5 ? flower(x, y) : 0) },
     // Le dossier, capitonné, et ses deux oreilles.
     { form: turn((x, y, z) => Math.max(box([0, 36, -13], [16.4, 24, 4.6], 4)(x, y, z), y - 58 + (x * x) / 34), -0.1, [1, 2], [0, 14, -13]), colors: TEAL, base: 2.4, seam: 1, paint: (x, y, z, n) => { if (n[2] < 0.4) return 0; const [u, v] = [((x + 60) % 8) - 4, ((y + 60 + (Math.floor((x + 60) / 8) % 2) * 4) % 8) - 4]; return Math.hypot(u, v) < 1 ? { colors: GOLD, by: 0.4 } : Math.abs(Math.abs(u) - Math.abs(v)) < 0.7 ? -1 : 0.2; } },
-    { form: flip((x, y, z) => Math.max(egg([17.4, 43, -6], [3.4, 12.4, 9.4])(x, y, z), 30 - y)), colors: TEAL, base: 2.3, seam: 1, paint: (x, y, z) => flower(z * 1.2, y) },
+    { form: flip((x, y, z) => Math.max(box([17.4, 40, -8], [3.2, 15, 9], 3)(x, y, z), (z + 8) * 0.75 + (y - 46) * 0.7 - 6, 26 - y)), colors: TEAL, base: 2.3, seam: 1, paint: (x, y, z) => flower(z * 1.2, y) },
     { form: flip(join(stick([18.4, 27, -11], [18.4, 27, 13], 4.4), box([18.4, 18, 1], [3.6, 9, 14], 1.6))), colors: TEAL, base: 2.4, seam: 1, paint: (x, y, z, n) => (z > 14 && Math.hypot(Math.abs(x) - 18.4, y - 27) < 2.4 ? { colors: GOLD, by: 0.2 } : n[2] < 0.5 ? flower(z, y) : 0) },
     { form: box([0, 24, 3.4], [14, 4, 13.4], 3.4), colors: TEAL, base: 2.7, seam: 1, paint: (x, y, z) => (Math.abs(y - 24) < 0.7 ? { colors: GOLD, by: 0 } : flower(x, z)) },
     // Un coussin et un plaid jeté sur l'accoudoir.
@@ -171,7 +171,7 @@ const chair = () => carve(CHAIR.width, CHAIR.height, chairParts(), { ...CHAIR, r
 
 // ── Le Ponyta à bascule ──────────────────────────────────────────────────────
 const PONY = { width: 74, height: 78, foot: 62, cx: 34 };
-const ponyParts = () => {
+export const ponyParts = () => {
   const rocker = (z) => (x, y, pz) => Math.max(Math.abs(Math.hypot(x, y - 62) - 60.4) - 1.7, Math.abs(pz - z) - 1.8, Math.abs(x) - 29, y - 16) * 0.8;
   const leg = (x0, x1, z) => stick([x0, 25, z * 0.7], [x1, 5.4, z], 2.9, 2.1);
   const tongue = (list) => join(...list.map(([x, y, x1, y1, r = 3.2]) => stick([x, y, 0], [x1, y1, 0], r, 0.5)));

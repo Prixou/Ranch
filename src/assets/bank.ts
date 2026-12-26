@@ -476,7 +476,7 @@ export class SpriteBank {
 
   private allItems(): ItemDef[] {
     const { foods, toys, eggs, gifts, decorations } = this.content.items;
-    return [...foods, ...toys, ...eggs, ...gifts, ...decorations.values(), ...this.particles()];
+    return [...foods, ...toys, ...eggs, ...gifts, ...[...decorations.values()].flatMap((def) => [def, ...def.turns]), ...this.particles()];
   }
 
   private particles(): ItemDef[] {
