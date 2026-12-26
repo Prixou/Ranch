@@ -54,6 +54,8 @@ export interface SpeciesDef {
   gen: number | null;
   /** Fréquence de ses visites au ranch. */
   rarity: Rarity;
+  /** Mise de côté, avec toute sa famille, tant que ses animations manquent : rien ne permet de l'obtenir. */
+  isShelved: boolean;
   /** Espèce dont celle-ci est l'évolution. */
   evolvesFrom: string | null;
   /** Types Pokémon (en français). */

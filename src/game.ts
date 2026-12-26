@@ -452,7 +452,7 @@ export class Game {
   /** Accueille une nouvelle créature ; elle rejoint le PC si le ranch est complet. */
   adopt(speciesId: string, variant?: boolean): CreatureRecord | null {
     const species = this.content.species.get(speciesId);
-    if (!species) return null;
+    if (!species || species.isShelved) return null;
     const isShiny = variant ?? chance(this.shinyOdds(species));
     if (species.dex !== null) void this.sprites.preloadPokemon(species.dex, isShiny);
     const record = newCreature({
@@ -499,6 +499,11 @@ export class Game {
     return true;
   }
 
+  /** Espèces du Pokédex : celles que l'on peut obtenir, et celles mises de côté que l'on avait déjà. */
+  get dexSize(): number {
+    return [...this.content.species.values()].filter(({ id, isShelved }) => !isShelved || this.pokedex.hasMet(id)).length;
+  }
+
   /** Formes que cette espèce peut prendre. */
   evolutionsOf(speciesId: string): SpeciesDef[] {
     return this.content.ranch.evolution.enabled ? evolutionsOf(this.content.species, speciesId) : [];
@@ -515,7 +520,7 @@ export class Game {
     const record = this.roster.find(uid);
     const target = this.content.species.get(into);
     const from = record?.speciesId;
-    if (!record || !target || target.evolvesFrom !== from || record.friendship < this.evolutionFriendship(target.evolvesFrom)) return;
+    if (!record || !target || target.isShelved || target.evolvesFrom !== from || record.friendship < this.evolutionFriendship(target.evolvesFrom)) return;
     await this.sprites.whenReady(target, record.variant);
     // Entre-temps, elle a pu partir en réserve, ou évoluer déjà.
     const actor = this.world.findActor(uid);
@@ -994,6 +999,8 @@ export class Game {
     this.world.sky.enabled = save?.settings.weather ?? DEFAULT_SETTINGS.weather;
     this.world.garden.restore(save?.garden ?? null, save ? Math.max(0, (Date.now() - Date.parse(save.savedAt)) / 1000) || 0 : 0);
     this.centre.restore(save?.centre ?? null);
+    // Une famille ne peut pas attendre une espèce mise de côté depuis.
+    this.centre.requests = this.centre.requests.filter(({ wish }) => wish.kind === 'type' || !this.content.species.get(wish.value)?.isShelved);
     this.fair.restore(save?.centre?.fair ?? null);
     this.fetchPlushes();
     this.layOutRanch();
@@ -1152,7 +1159,7 @@ export class Game {
 
   /** Inscrit une espèce au Pokédex ; renvoie la nouvelle à annoncer si c'est une première. */
   private noteMeeting(speciesId: string): string {
-    return this.pokedex.meet(speciesId) ? ` Nouvelle espèce au Pokédex : ${this.pokedex.metCount} sur ${this.content.species.size}.` : '';
+    return this.pokedex.meet(speciesId) ? ` Nouvelle espèce au Pokédex : ${this.pokedex.metCount} sur ${this.dexSize}.` : '';
   }
 
   /** Premiers pensionnaires : ceux de ranch_config.json. Sans aucun, le ranch ouvre vide. */

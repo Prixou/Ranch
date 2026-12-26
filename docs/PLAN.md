@@ -6,7 +6,7 @@ Le joueur est un humain que l'on ne voit jamais : tout se joue à la main, à la
 
 **Direction artistique, pour tout ce qui se fait désormais** : pixel art façon Stardew Valley, en vue de trois-quarts, avec les matières de la carte (herbe, terre, bois, pierre brune, arbres, clôtures), des volumes et de vraies ombres portées. Pas de scène à plat : ni rideau, ni aplat de couleur, ni décor vu strictement de face. Un objet montre toujours son dessus et son épaisseur : on le construit tranche par tranche (`lathe` dans `scripts/decors/yard.mjs`), jamais comme une façade. Un mini-jeu doit donner l'impression de se passer sur la carte. Les onze stands de la fête sont faits ainsi : pré, lisière du bois et clôture au fond (`meadow`, `gantry` et `pennants` dans `src/minigames/fair/stand.ts`).
 
-Espèces sans planche de marche (elles sautillent, image fixe) : ne jamais les placer dans un lieu. Crabaraque, retiré de la plage au profit de Crabicoque, en fait partie ; la liste se retrouve en cherchant les numéros sans `Walk-Anim.png` dans les paquets `pmd-*.json`.
+Espèces sans planche de marche (elles sautillent, image fixe) : 50 espèces, soit 74 avec leurs familles, portent `"shelved": true` dans `creatures.json`. Rien ne permet de les obtenir (lieux, familles d'adoption, œufs, évolutions, Pokédex, « Quel est ce Pokémon ? ») ; retirer la clé, sur toute la famille, les fait revenir. Crabicoque (plage 3) et Trompignon (forêt 3) restent écrits dans leur lieu. M. Mime, dont l'évolution est concernée, tient toujours son stand à la fête.
 
 À la plage, les types Eau et les espèces marquées `marine` nagent jusqu'au large (`Terrain` tient une seconde grille pour les nageurs) ; une espèce `marine` ne sort jamais au sec.
 

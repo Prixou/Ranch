@@ -192,7 +192,7 @@ export class Visitors {
   }
 
   private recall(): Acquaintance | undefined {
-    const candidates = this.acquaintances.filter(({ speciesId }) => this.content.species.has(speciesId));
+    const candidates = this.acquaintances.filter(({ speciesId }) => this.content.species.get(speciesId)?.isShelved === false);
     const friend = candidates.length > 0 ? pick(candidates) : undefined;
     if (friend) this.acquaintances = this.acquaintances.filter((known) => known !== friend);
     return friend;
@@ -202,6 +202,7 @@ export class Visitors {
   private draw(): SpeciesDef | undefined {
     const byRarity = new Map<Rarity, SpeciesDef[]>();
     for (const species of this.content.species.values()) {
+      if (species.isShelved) continue;
       const list = byRarity.get(species.rarity);
       if (list) list.push(species);
       else byRarity.set(species.rarity, [species]);

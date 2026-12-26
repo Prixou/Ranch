@@ -70,7 +70,7 @@ export class GuessWho extends Stand {
     while (this.queue.length < AHEAD) {
       const rank = this.asked + this.queue.length;
       const limit = POOLS.find(([count]) => rank < count)![1];
-      const pool = [...this.setup.content.species.values()].filter(({ id, dex }) => dex !== null && dex <= limit && !this.met.has(id));
+      const pool = [...this.setup.content.species.values()].filter(({ id, dex, isShelved }) => !isShelved && dex !== null && dex <= limit && !this.met.has(id));
       const species = pick(pool);
       if (!species) return;
       this.met.add(species.id);

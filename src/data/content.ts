@@ -48,6 +48,8 @@ export async function loadContent(loader: AssetLoader, diagnostics: Diagnostics)
     checkFair(content.fair, content.items, diagnostics);
     checkHome(content.home, content.items, diagnostics);
   }
+  // Une espèce mise de côté reste écrite dans son lieu, mais n'y vit pas encore.
+  for (const biome of content.biomes) biome.species = biome.species.filter(({ id }) => !content.species.get(id)?.isShelved);
   return { content, failures };
 }
 

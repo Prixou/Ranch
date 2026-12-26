@@ -108,7 +108,7 @@ export class PokedexAdoption {
     const shown = filtered.slice(0, this.limit);
     grid.replaceChildren(...shown.map((species) => this.card(species, ownedCounts.get(species.id) ?? { total: 0, shiny: 0 })));
 
-    const totalDex = game.content.species.size;
+    const totalDex = game.dexSize;
     setText(
       this.summary,
       `${plural(filtered.length, 'résultat')} · accueillis : ${game.pokedex.metCount}/${totalDex} · vus : ${game.pokedex.seenCount} · amis sauvages : ${game.pokedex.friendCount}${game.charms > 0 ? ` · Charme Chroma : ${game.charms}/${MAX_CHARMS}` : ''} · ✨ ${totalShinyOwned}`,
@@ -135,6 +135,7 @@ export class PokedexAdoption {
       if (gen !== null && species.gen !== gen) continue;
       if (type && !species.types.includes(type) && species.category !== type) continue;
       const { pokedex, settings } = this.game;
+      if (species.isShelved && !pokedex.hasSeen(species.id)) continue;
       if (status === 'met' && !pokedex.hasMet(species.id)) continue;
       if (status === 'familiar' && !pokedex.isFamiliar(species.id)) continue;
       if (status === 'seen' && (pokedex.hasMet(species.id) || !pokedex.hasSeen(species.id))) continue;
@@ -173,7 +174,7 @@ export class PokedexAdoption {
         'div',
         { class: 'adoption__footer' },
         h('span', { class: 'adoption__facts' }, this.facts(species, owned, isMet, isKnown)),
-        sandbox && this.adoptButtons(species),
+        sandbox && !species.isShelved && this.adoptButtons(species),
       ),
     );
   }
