@@ -9,8 +9,11 @@ import { readCentre, readDecor } from './centreRecord';
 import type { PokedexRecord } from './pokedex';
 
 export const SAVE_FORMAT = 'ranch-creatures';
-/** 2 : le ranch est devenu un centre d'adoption. Une partie plus ancienne est convertie à l'ouverture (voir Game.restore). */
-const SAVE_VERSION = 2;
+/**
+ * 2 : le ranch est devenu un centre d'adoption. Une partie plus ancienne est convertie à l'ouverture (voir Game.restore).
+ * 3 : les autos tamponneuses comptent autrement, leur ancien record est effacé une fois.
+ */
+const SAVE_VERSION = 3;
 export const NICKNAME_MAX_LENGTH = 24;
 
 export interface Settings {
@@ -113,6 +116,7 @@ export function parseSaveFile(text: string): SaveReading {
     centre: readCentre(json.centre, readRecord),
     sky: readSky(json.sky),
   };
+  if (save.centre && !(typeof json.version === 'number' && json.version >= 3)) delete save.centre.records.bumper;
   return { save, skipped };
 }
 
