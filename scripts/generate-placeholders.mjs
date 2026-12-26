@@ -934,22 +934,22 @@ const EMOTES = atlas(['heart', 'zzz', 'music', 'surprise'], `
 .......RR....... .VVVVVVV........ ................ .......OO.......
 `);
 
-const OBJETS = atlas(['berry', 'bell', 'camera'], `
-................ ................ ................
-......GG..G..... ...rrr.....rrr.. ................
-...GG.gGGgG.GG.. ..rpprRrprRrrpr. .....cccccC.....
-...GggggggggG... ..rrrRRrrRRrrrR. .rr..ctuutC.yyy.
-..rpGggGGgGrpr.. ...RR.YyyyO.RR.. .cccccccccccccC.
-.rwprRrwprRrwpr. .....YYyyyyo.... .cwcccTTTTccccC.
-.rprrDrprrDrprR. ....YwYyyyyyo... .ccccTtuutTcccC.
-.RrrRrrrRrrrrRR. ....YwYyyyyyo... .rrrTuwwuttTrrR.
-..RrwprRrwprRr.. ....YwYyyyyyo... .rrrTuwwuttTrrR.
-..rDrprrDrprrD.. ....YwYyyyyyo... .rrrTuuutttTrrR.
-..RrrrRrrrrRRR.. ...YYYyyyyyyoo.. .rrrTtttttTTrrR.
-...RrwprRrwpR... ..YYYyyyyyyyyoo. .ccccTtttTTcccC.
-...DRrprrRrrD... ..OoooooooooooO. .cccccTTTTccccC.
-....DRrrRRRD.... .......oyO...... .CCCCCCCCCCCCCC.
-.....DDRRDD..... ........O....... ................
+const OBJETS = atlas(['bell', 'camera'], `
+................ ................
+...rrr.....rrr.. ................
+..rpprRrprRrrpr. .....cccccC.....
+..rrrRRrrRRrrrR. .rr..ctuutC.yyy.
+...RR.YyyyO.RR.. .cccccccccccccC.
+.....YYyyyyo.... .cwcccTTTTccccC.
+....YwYyyyyyo... .ccccTtuutTcccC.
+....YwYyyyyyo... .rrrTuwwuttTrrR.
+....YwYyyyyyo... .rrrTuwwuttTrrR.
+....YwYyyyyyo... .rrrTuuutttTrrR.
+...YYYyyyyyyoo.. .rrrTtttttTTrrR.
+..YYYyyyyyyyyoo. .ccccTtttTTcccC.
+..OoooooooooooO. .cccccTTTTccccC.
+.......oyO...... .CCCCCCCCCCCCCC.
+........O....... ................
 `);
 
 const drawn = (rows) => contour(stamp(new Raster(16, 16), 0, 0, rows, TEINTES));
@@ -1463,7 +1463,6 @@ const IMAGES = {
   ...Object.fromEntries(Object.entries(CIEUX).map(([name, draw]) => [`ui/weather_${name}.png`, [16, 16, draw]])),
   ...Object.fromEntries(Object.entries(SAISONS).map(([name, draw]) => [`ui/season_${name}.png`, [16, 16, draw]])),
   'items/gift.png': [20, 20, gift],
-  'items/food_berry.png': [16, 16, () => drawn(OBJETS.berry)],
   'items/basket.png': [40, 26, basket],
   'items/pinecone.png': [16, 18, pinecone],
   'items/coconut.png': [16, 18, coconut],

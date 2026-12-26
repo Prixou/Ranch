@@ -4,6 +4,7 @@ import { flowers, lilyPads, reeds, tallGrass, ferns } from './plants.mjs';
 import { LEAF } from './art.mjs';
 import { DOCK, dock } from './objects.mjs';
 import { DWARF_SHAPE, PALM_SHAPE, boardwalk, dune, frondAt, seaPier, seaweed, shells, starfish, TIDE_ROCKS, tidePool, towel } from './shore.mjs';
+import { SHAPES } from './orchard.mjs';
 import { CANOPY, clumps, MAPLE, OAK, SKIRTS } from './trees.mjs';
 import { FLAT, SUN, Shade, ring, shadeSheet } from './shade.mjs';
 
@@ -104,6 +105,7 @@ const tree = () =>
       [MAPLE, [46, 48], 15],
     ].map(([puffs, heart, seed]) => crowned(122, 116, puffs, heart, 7, seed)),
   );
+const fruitTrees = Object.fromEntries(Object.entries(SHAPES).map(([id, puffs]) => [id, () => crowned(112, 105, puffs, [46, 46], 7, id.length).image()]));
 const pine = () => {
   const s = new Shade();
   for (const [base, half, height] of SKIRTS)
@@ -471,6 +473,7 @@ const pierShadow = () => {
 export const SHADOWS = {
   lodge: () => lodge().image(),
   tree,
+  ...fruitTrees,
   pine: () => pine().image(),
   great_tree: () => greatTree().image(),
   bush: () => bush().image(),
