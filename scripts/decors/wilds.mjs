@@ -1,5 +1,5 @@
 // Le bois ancien, au bout de la forêt : arbres noueux, autel oublié, pierres et champignons qui luisent.
-import { Raster, clamp, cover, lerp, random, sheet, valueNoise } from './kit.mjs';
+import { Raster, clamp, cover, random, sheet, valueNoise } from './kit.mjs';
 import { LEAF, outline, ramp } from './art.mjs';
 import { layer, rock, ROCKS } from './objects.mjs';
 import { snowOn, tuft } from './plants.mjs';

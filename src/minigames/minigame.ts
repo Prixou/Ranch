@@ -208,6 +208,44 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
     friend: null,
     cast: ['pokemon_0098', 'pokemon_0054', 'pokemon_0116', 'pokemon_0393'],
   },
+  smash: {
+    title: 'Casse-rochers',
+    goal: 'Cassez les rochers qui dévalent la pente avant qu’ils ne vous échappent.',
+    rules: [
+      ['Au bon moment', 'Quand un rocher entre dans son cercle de craie, touchez ou cliquez son couloir. Au clavier, prenez les flèches gauche, haut et droite.'],
+      ['Gardez la série', 'Pile au centre, c’est parfait : 3 points. Huit rochers de suite comptent double, vingt comptent triple !'],
+      ['Regardez bien', 'Un rocher fendu demande deux coups. Une géode pleine de cristaux vaut 5 points.'],
+      ['Pas touche !', 'Laissez passer les Voltorbe : ils explosent, et la série repart de zéro.'],
+    ],
+    tiers: ['Des rochers un par un, et aucun Voltorbe.', 'Ils tombent plus vite, et des Voltorbe se glissent parmi eux.', 'Une avalanche : des rochers par deux, et des Voltorbe partout.'],
+    friend: null,
+    cast: ['pokemon_0100'],
+  },
+  climb: {
+    title: 'Escalade',
+    goal: 'Grimpez jusqu’au sommet en 45 secondes.',
+    rules: [
+      ['De prise en prise', 'Touchez ou cliquez une des prises éclairées, juste au-dessus de lui. Au clavier, prenez les flèches gauche, haut et droite.'],
+      ['Lisez la paroi', 'Certaines prises ne mènent nulle part : regardez plus haut avant de choisir.'],
+      ['Chaque prise compte', 'La terre s’effrite vite, un champignon vous lance trois prises plus haut, et une baie va au panier du ranch.'],
+      ['Attention, dessous !', 'Une bande rouge prévient qu’une pierre va tomber : changez de colonne.'],
+    ],
+    tiers: ['72 mètres, des prises solides, et rien qui tombe.', '80 mètres, plus de terre, et des pierres qui tombent.', '86 mètres, la brume cache le sommet, et il pleut des pierres.'],
+    friend: null,
+  },
+  glide: {
+    title: 'Vol plané',
+    goal: 'Descendez la montagne sous la voile, attrapez des ballons et posez-vous sur la cible.',
+    rules: [
+      ['Guidez-le', 'Il suit la souris, ou le doigt. Au clavier, prenez les flèches. Rouge : 1 point, bleu : 2, doré : 5.'],
+      ['Restez haut', 'Il descend petit à petit. Plus il vole haut, plus un ballon rapporte : jusqu’à trois fois plus !'],
+      ['Les souffles chauds', 'Passez dans une spirale d’air chaud pour remonter. Évitez les aiguilles et les Piafabec.'],
+      ['L’atterrissage', 'À la fin, posez-vous au centre de la cible : jusqu’à 30 points d’un coup.'],
+    ],
+    tiers: ['Une descente tranquille, peu d’obstacles.', 'Il descend plus vite, et le vent pousse de côté.', 'Des aiguilles, des Piafabec et de grands coups de vent.'],
+    friend: null,
+    cast: ['pokemon_0021'],
+  },
   ...FAIR_INFO,
 };
 

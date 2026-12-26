@@ -3,7 +3,7 @@ import { Raster, clamp, INK } from './kit.mjs';
 import { SUN, Shade } from './shade.mjs';
 
 /** Plongée de la vue : un cercle au sol s'aplatit de moitié, une hauteur garde presque toute sa taille. */
-const [LOW, HIGH] = [Math.sin(0.55), Math.cos(0.55)];
+const PLUNGE = 0.55;
 const LIGHT = [-0.52, 0.72, 0.46];
 const FAR = 400;
 
@@ -49,6 +49,9 @@ export const turn = (one, angle, [a, b], at = [0, 0, 0]) => {
   };
 };
 
+/** Allonge un objet vers le fond et vers nous, avec ce qui est peint dessus. */
+export const deepen = (parts, k) => parts.map(({ form, paint, ...part }) => ({ ...part, form: (x, y, z) => form(x, y, z / k), paint: paint && ((x, y, z, n) => paint(x, y, z / k, n)) }));
+
 /** Tourne un objet entier sur lui-même, avec ce qui est peint dessus. */
 export const facing = (parts, yaw) => {
   const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
@@ -59,8 +62,10 @@ export const facing = (parts, yaw) => {
 /**
  * Une scène : des morceaux `{ form, colors, paint?, base?, soft?, seam? }`. `paint(x, y, z, normale)` rend un écart de ton, une
  * couleur, ou `{ colors, by }` ; `soft` : ni contour ni trait, pour le sable. Tout ce qui passe sous le sol (y < 0) disparaît.
+ * `plunge` : de combien la vue plonge ; `punch` : de combien les dessus s'éclairent et les faces s'assombrissent.
  */
-export function carve(width, height, parts, { cx = width / 2, foot = height - 2, reach = 140, ink = INK, spread = 1, pose = null } = {}) {
+export function carve(width, height, parts, { cx = width / 2, foot = height - 2, reach = 140, ink = INK, spread = 1, pose = null, plunge = PLUNGE, punch = 0 } = {}) {
+  const [LOW, HIGH] = [Math.sin(plunge), Math.cos(plunge)];
   const placed = pose ? parts.map((part) => ({ ...part, form: pose(part.form) })) : parts;
   const nearest = (x, y, z) => {
     let [best, who] = [Infinity, null];
@@ -74,6 +79,9 @@ export function carve(width, height, parts, { cx = width / 2, foot = height - 2,
   const depth = new Float32Array(width * height).fill(Infinity);
   const owner = new Array(width * height).fill(null);
   const tones = new Array(width * height).fill(null);
+  /** 1 : un dessus, 2 : une face tournée vers nous ; et de quoi retoucher le ton d'un point. */
+  const side = new Uint8Array(width * height);
+  const shades = new Array(width * height).fill(null);
   const at = (x, y) => y * width + x;
   for (let py = 0; py < height; py++)
     for (let px = 0; px < width; px++) {
@@ -104,8 +112,10 @@ export function carve(width, height, parts, { cx = width / 2, foot = height - 2,
           if (typeof own === 'string') tones[at(px, py)] = own;
           else {
             const { colors, by } = typeof own === 'object' ? { colors: part.colors, by: 0, ...own } : { colors: part.colors, by: own };
-            const light = (part.base ?? 2.1) + Math.max(-0.35, facing) * 2.5 * spread * (0.35 + 0.65 * lit) - (1 - lit) * 0.5 - (1 - open) * 1.1 + by;
+            const light = (part.base ?? 2.1) + Math.max(-0.35, facing) * 2.5 * spread * (0.35 + 0.65 * lit) - (1 - lit) * 0.5 - (1 - open) * 1.1 + punch * (Math.max(0, n[1]) * 1.6 - 0.75) + by;
             tones[at(px, py)] = colors[clamp(Math.round(light), facing > 0 ? 1 : 0, colors.length - 1)];
+            shades[at(px, py)] = { colors, light };
+            side[at(px, py)] = n[1] > 0.8 ? 1 : n[2] > 0.8 ? 2 : 0;
           }
           depth[at(px, py)] = t;
           owner[at(px, py)] = part;
@@ -114,6 +124,17 @@ export function carve(width, height, parts, { cx = width / 2, foot = height - 2,
         t += Math.max(0.12, Math.min(d, FAR) * 0.72);
       }
     }
+  // Une face prend un filet de lumière sous l'arête du dessus, et s'assombrit sur son bord droit : c'est ce qui la détache.
+  if (punch)
+    for (let py = 1; py < height; py++)
+      for (let px = 0; px < width - 2; px++) {
+        const i = at(px, py);
+        if (side[i] !== 2 || !shades[i]) continue;
+        const { colors, light } = shades[i];
+        const isLip = [1, 2].some((k) => py >= k && side[i - k * width] !== 2 && owner[i - k * width] === owner[i] && side[i - (k - 1) * width] === 2 && depth[i] < depth[i - k * width]) ;
+        const isEdge = [1, 2].some((k) => owner[i + k] !== owner[i] && depth[i + k] > depth[i] + 3);
+        if (isLip || isEdge) tones[i] = colors[clamp(Math.round(light + (isLip ? 1.7 : -1)), 1, colors.length - 1)];
+      }
   const sides = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   for (let py = 0; py < height; py++)
     for (let px = 0; px < width; px++) {
@@ -131,7 +152,8 @@ export function carve(width, height, parts, { cx = width / 2, foot = height - 2,
 }
 
 /** L'ombre portée de la même scène, relevée point par point. */
-export function castOf(parts, { cx = 0, foot = 2, wide = 70, tall = 80, deep = 40, step = 1.5, pose = null } = {}) {
+export function castOf(parts, { cx = 0, foot = 2, wide = 70, tall = 80, deep = 40, step = 1.5, pose = null, plunge = PLUNGE } = {}) {
+  const LOW = Math.sin(plunge);
   const s = new Shade();
   const forms = parts.filter(({ soft }) => !soft).map(({ form }) => (pose ? pose(form) : form));
   for (let y = 0.5; y < tall; y += step)

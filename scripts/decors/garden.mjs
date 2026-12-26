@@ -1,5 +1,5 @@
 // Les décorations du jardin, sculptées en volume. x : vers la droite, y : vers le haut, z : vers nous.
-import { clamp, TAU, valueNoise } from './kit.mjs';
+import { TAU, valueNoise } from './kit.mjs';
 import { hash } from './build.mjs';
 import { ramp } from './art.mjs';
 import { blossoms, BLUE, CREAM, DARK, FLAME, flip, GOLD, grain, GREEN, IRON, OAK, PINK, post, RED, ROOF, STONE, TEAL, wood } from './gifts.mjs';
@@ -14,7 +14,8 @@ const SNOW = ramp('#6f8dbd #a3bfe0 #c4d7ee #dce9f6 #eef5fc #ffffff #ffffff');
 const PUMPKIN = ramp('#5e2414 #a3441a #d86a1e #f58b2c #ffb04e #ffd488 #fff0c4');
 const NIGHT = ramp('#15121f #262234 #3a354c #565069 #7d7890 #b3b0c0 #e8e6ee');
 
-const leafy = (x, y, z) => valueNoise((x + z * 0.5) / 1.7, (y - z * 0.5) / 1.5, 3) * 1.5;
+/** Feuillage : clair dessus, sombre dessous, et des touffes plutôt que du bruit. */
+const leafy = (x, y, z, n = [0, 0.4, 0]) => valueNoise((x + z * 0.5) / 1.9, (y - z * 0.5) / 1.6, 3) * 0.95 + valueNoise((x + z) / 5, (y - z) / 4, 9) * 0.7 + n[1] * 1.1 - 0.1 - Math.max(0, n[0]) * 0.8;
 /** Un buisson taillé : la forme, un peu ébouriffée. */
 export const shrub = (form, base = 2.2) => ({ form: (x, y, z) => form(x, y, z) - valueNoise(x / 3 + z / 4, y / 3 - z / 4, 7) * 0.8, colors: GREEN, base, seam: 1.4, paint: leafy });
 const at = (n, make) => Array.from({ length: n }, (_, i) => make(i));
@@ -322,50 +323,50 @@ export const GARDEN = [
   path('path_bricks', 'Chemin de briques', 5, bricks),
   path('path_gravel', 'Allée de gravier', 3, gravel),
   path('path_petals', 'Chemin de pétales', 6, petals),
-  w('bed_tulips', 'Bac de tulipes', 14, tulips, [46, 16], { use: { action: 'sniff', types: ['Plante', 'Insecte'] } }),
-  w('bed_daisies', 'Bac de marguerites', 14, daisies, [46, 16], { use: { action: 'sniff', types: ['Plante', 'Fée'] } }),
-  w('bed_lavender', 'Bac de lavande', 16, lavender, [46, 16], { use: { action: 'sniff', types: ['Poison', 'Insecte'] } }),
-  w('bed_pansies', 'Bac de pensées', 14, pansies, [46, 16], { use: { action: 'sniff', types: ['Fée', 'Psy'] } }),
+  w('bed_tulips', 'Bac de tulipes', 14, tulips, [46, 16], { deep: 1.5, use: { action: 'sniff', types: ['Plante', 'Insecte'] } }),
+  w('bed_daisies', 'Bac de marguerites', 14, daisies, [46, 16], { deep: 1.5, use: { action: 'sniff', types: ['Plante', 'Fée'] } }),
+  w('bed_lavender', 'Bac de lavande', 16, lavender, [46, 16], { deep: 1.5, use: { action: 'sniff', types: ['Poison', 'Insecte'] } }),
+  w('bed_pansies', 'Bac de pensées', 14, pansies, [46, 16], { deep: 1.5, use: { action: 'sniff', types: ['Fée', 'Psy'] } }),
   w('pot_geranium', 'Géranium en pot', 10, geranium, [18, 8], { room: 'any', use: { action: 'sniff', types: ['Plante'] } }),
   w('pot_cactus', 'Cactus fleuri', 12, cactus, [18, 8], { room: 'any', use: { action: 'admire', types: ['Plante', 'Sol'] } }),
   w('pot_fern', 'Fougère en pot', 12, fernPot, [16, 8], { room: 'any', use: { action: 'sniff', types: ['Plante', 'Insecte'] } }),
-  w('pot_bonsai', 'Bonsaï', 30, bonsai, [30, 10], { room: 'any', use: { action: 'admire', types: ['Plante', 'Combat'] } }),
+  w('pot_bonsai', 'Bonsaï', 30, bonsai, [30, 10], { deep: 1.35, room: 'any', use: { action: 'admire', types: ['Plante', 'Combat'] } }),
   w('topiary_balls', 'Buis en boules', 25, topBalls, [20, 10], { snow: 2 }),
   w('topiary_spiral', 'Buis en spirale', 28, topCone, [20, 10], { snow: 2 }),
   w('topiary_ears', 'Buis Pikachu', 45, topEars, [20, 10], { snow: 2, use: { action: 'admire', types: ['Électrik', 'Plante'] } }),
   w('topiary_bird', 'Buis oiseau', 40, topWing, [22, 10], { snow: 2, use: { action: 'admire', types: ['Vol', 'Plante'] } }),
-  w('hedge', 'Haie taillée', 8, hedge(false), [32, 10], { grid: 16, snow: 3 }),
-  w('hedge_bloom', 'Haie fleurie', 12, hedge(true), [32, 10], { grid: 16, snow: 3 }),
-  ...tints('rose_arch', 'Arche de roses', 60, arch, [60, 8], { snow: 3 }, [['pink', 'roses', PINK], ['red', 'rouges', RED], ['gold', 'jaunes', GOLD]]),
+  w('hedge', 'Haie taillée', 8, hedge(false), [32, 10], { deep: 1.5, grid: 16, snow: 3 }),
+  w('hedge_bloom', 'Haie fleurie', 12, hedge(true), [32, 10], { deep: 1.5, grid: 16, snow: 3 }),
+  ...tints('rose_arch', 'Arche de roses', 60, arch, [60, 8], { deep: 1.5, snow: 3 }, [['pink', 'roses', PINK], ['red', 'rouges', RED], ['gold', 'jaunes', GOLD]]),
   ...[['poke', 'Poké Ball', RED, CREAM], ['great', 'Super Ball', BLUE, CREAM, superMark], ['ultra', 'Hyper Ball', NIGHT, CREAM, hyperMark], ['master', 'Master Ball', VIOLET, CREAM, masterMark], ['premier', 'Honor Ball', CREAM, CREAM, null, RED]].map(([id, name, ...args], i) => w(`giant_${id}`, `${name} géante`, [50, 60, 80, 150, 60][i], giant(...args), [34, 14], { room: 'any', snow: 2, use: { action: 'admire' } })),
   ...tints('streetlamp', 'Réverbère', 35, streetlamp, [14, 6], { glow: 96, lamps: [{ x: 0, y: -58 }], snow: 2 }, [['black', 'noir', NIGHT, IRON], ['white', 'blanc', CREAM, GOLD]]),
   w('lamp_stone', 'Lanterne de pierre', 40, stonelamp, [24, 10], { glow: 74, lamps: [{ x: 0, y: -28 }], snow: 3, use: { action: 'admire', types: ['Roche', 'Spectre'] } }),
   ...tints('lampion', 'Lampion', 22, lampion, [12, 6], { glow: 72, lamps: [{ x: 7, y: -34 }], snow: 1 }, [['red', 'rouge', RED], ['gold', 'jaune', GOLD], ['blue', 'bleu', BLUE]]),
   w('firefly_jar', 'Bocal à lucioles', 28, fireflies, [18, 8], { room: 'any', glow: 62, lamps: [{ x: 0, y: -10 }], use: { action: 'admire', types: ['Insecte', 'Électrik'] } }),
   ...tints('picnic', 'Nappe de pique-nique', 18, cloth, null, { flat: true, use: { action: 'nap', spots: [{ x: -10, y: -10 }] } }, [['red', 'rouge', RED], ['blue', 'bleue', BLUE], ['green', 'verte', TEAL]]),
-  w('picnic_table', 'Table de pique-nique', 45, picnicTable, [62, 34], { snow: 2, use: { action: 'eat', spots: [{ x: -12, y: 3 }, { x: 13, y: 3 }] } }),
-  ...tints('garden_chair', 'Chaise de jardin', 18, chair, [22, 14], { turns: 14, snow: 2, use: SIT(14) }, [['red', 'rouge', RED], ['blue', 'bleue', BLUE], ['green', 'verte', TEAL]]),
+  w('picnic_table', 'Table de pique-nique', 45, picnicTable, [62, 34], { deep: 1.35, snow: 2, use: { action: 'eat', spots: [{ x: -12, y: 3 }, { x: 13, y: 3 }] } }),
+  ...tints('garden_chair', 'Chaise de jardin', 18, chair, [22, 14], { deep: 1.2, turns: 14, snow: 2, use: SIT(14) }, [['red', 'rouge', RED], ['blue', 'bleue', BLUE], ['green', 'verte', TEAL]]),
   w('tea_table', 'Table à thé', 30, teaTable, [34, 16], { room: 'any', use: { action: 'admire', types: ['Fée', 'Normal'] } }),
-  ...tints('hammock', 'Hamac', 55, hammock, [88, 10], { snow: 2, use: { action: 'nap', spots: [{ x: 0, z: 12 }] } }, [['red', 'rouge', RED], ['blue', 'bleu', BLUE], ['green', 'vert', TEAL]]),
+  ...tints('hammock', 'Hamac', 55, hammock, [88, 10], { deep: 1.6, snow: 2, use: { action: 'nap', spots: [{ x: 0, z: 12 }] } }, [['red', 'rouge', RED], ['blue', 'bleu', BLUE], ['green', 'vert', TEAL]]),
   w('birdbath', 'Bain d’oiseaux', 40, birdbath, [24, 12], { snow: 2, use: { action: 'admire', types: ['Vol', 'Eau'] } }),
-  w('sundial', 'Cadran solaire', 45, sundial, [24, 12], { snow: 2, use: { action: 'admire', types: ['Psy', 'Feu'] } }),
+  w('sundial', 'Cadran solaire', 45, sundial, [24, 12], { deep: 1.2, snow: 2, use: { action: 'admire', types: ['Psy', 'Feu'] } }),
   w('scarecrow', 'Épouvantail', 30, scarecrow, [16, 8], { snow: 2, use: { action: 'dance', types: ['Vol', 'Spectre'] } }),
-  w('barrow', 'Brouette fleurie', 35, barrow, [42, 16], { snow: 2, use: { action: 'sniff', types: ['Plante', 'Sol'] } }),
-  w('watering_can', 'Arrosoir fleuri', 14, can, [20, 8], { room: 'any', use: { action: 'sniff', types: ['Eau', 'Plante'] } }),
+  w('barrow', 'Brouette fleurie', 35, barrow, [42, 16], { deep: 1.35, snow: 2, use: { action: 'sniff', types: ['Plante', 'Sol'] } }),
+  w('watering_can', 'Arrosoir fleuri', 14, can, [20, 8], { deep: 1.2, room: 'any', use: { action: 'sniff', types: ['Eau', 'Plante'] } }),
   w('windmill', 'Petit moulin', 90, windmill, [30, 16], { snow: 2, use: { action: 'admire', types: ['Vol', 'Dragon'] } }),
-  w('water_pump', 'Pompe à eau', 45, pump, [36, 18], { snow: 2, use: { action: 'admire', types: ['Eau', 'Sol'] } }),
+  w('water_pump', 'Pompe à eau', 45, pump, [36, 18], { deep: 1.2, snow: 2, use: { action: 'admire', types: ['Eau', 'Sol'] } }),
   w('campfire', 'Feu de camp', 50, campfire, [40, 22], { frames: 4, fps: 7, glow: 100, lamps: [{ x: 0, y: -14 }], use: { action: 'warm', types: ['Feu'] } }),
-  ...tints('tent', 'Tente', 70, tent, [58, 30], { snow: 3, use: { action: 'shelter', shelter: true, spots: [{ x: 0, y: 7 }] } }, [['red', 'rouge', RED], ['blue', 'bleue', BLUE], ['green', 'verte', TEAL]]),
-  ...tints('kennel', 'Niche', 45, kennel, [36, 26], { snow: 4, use: { action: 'shelter', shelter: true, spots: [{ x: 0, y: 7 }] } }, [['red', 'rouge', RED], ['blue', 'bleue', BLUE], ['gold', 'jaune', GOLD]]),
-  ...tints('slide', 'Toboggan', 80, slide, [58, 18], { snow: 2, use: { action: 'dance', types: ['Normal', 'Eau'] } }, [['red', 'rouge', RED], ['blue', 'bleu', BLUE]]),
-  w('seesaw', 'Balançoire à bascule', 50, seesaw, [66, 10], { snow: 2, use: { action: 'dance', types: ['Normal', 'Combat'] } }),
+  ...tints('tent', 'Tente', 70, tent, [58, 30], { deep: 1.25, snow: 3, use: { action: 'shelter', shelter: true, spots: [{ x: 0, y: 7 }] } }, [['red', 'rouge', RED], ['blue', 'bleue', BLUE], ['green', 'verte', TEAL]]),
+  ...tints('kennel', 'Niche', 45, kennel, [36, 26], { deep: 1.3, snow: 4, use: { action: 'shelter', shelter: true, spots: [{ x: 0, y: 7 }] } }, [['red', 'rouge', RED], ['blue', 'bleue', BLUE], ['gold', 'jaune', GOLD]]),
+  ...tints('slide', 'Toboggan', 80, slide, [58, 18], { deep: 1.6, snow: 2, use: { action: 'dance', types: ['Normal', 'Eau'] } }, [['red', 'rouge', RED], ['blue', 'bleu', BLUE]]),
+  w('seesaw', 'Balançoire à bascule', 50, seesaw, [66, 10], { deep: 1.7, snow: 2, use: { action: 'dance', types: ['Normal', 'Combat'] } }),
   w('sandpit', 'Bac à sable', 45, sandpit, [68, 32], { snow: 0, use: { action: 'dance', types: ['Sol', 'Roche'] } }),
   w('ball_pit', 'Bassin de balles', 65, ballpit, [58, 30], { room: 'any', use: { action: 'dance', types: ['Normal', 'Fée'], spots: [{ x: 0, y: 1, z: 12 }] } }),
   ...tints('pool', 'Piscine gonflable', 70, pool, [64, 34], { frames: 4, fps: 5, use: { action: 'admire', types: ['Eau', 'Glace'], spots: [{ x: 12, y: 1, z: 14 }] } }, [['blue', 'bleue', BLUE, CREAM], ['pink', 'rose', PINK, GOLD]]),
   w('snowman', 'Bonhomme de neige', 35, snowman, [26, 12], { use: { action: 'admire', types: ['Glace'] } }),
   w('pumpkins', 'Citrouilles', 18, pumpkins, [40, 16], { snow: 2, use: { action: 'sniff', types: ['Plante', 'Spectre'] } }),
   w('jack_lantern', 'Citrouille-lanterne', 26, jack, [28, 12], { room: 'any', glow: 60, lamps: [{ x: 0, y: -10 }], use: { action: 'admire', types: ['Spectre', 'Ténèbres'] } }),
-  ...tints('crate', 'Cageot de baies', 16, crate, [36, 14], { room: 'any', use: { action: 'eat' } }, [['red', 'rouges', RED, GREEN], ['blue', 'bleues', BLUE, GREEN], ['gold', 'dorées', GOLD, GREEN]]),
+  ...tints('crate', 'Cageot de baies', 16, crate, [36, 14], { deep: 1.45, room: 'any', use: { action: 'eat' } }, [['red', 'rouges', RED, GREEN], ['blue', 'bleues', BLUE, GREEN], ['gold', 'dorées', GOLD, GREEN]]),
   w('milk_can', 'Pot à lait fleuri', 20, milk, [18, 8], { snow: 2, use: { action: 'sniff', types: ['Normal', 'Fée'] } }),
   w('weather_vane', 'Girouette', 40, vane, [14, 6], { snow: 1, use: { action: 'admire', types: ['Vol', 'Électrik'] } }),
 ];

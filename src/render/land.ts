@@ -1,7 +1,7 @@
 import { createCanvas, repeatTile } from '../assets/pixels';
 import { addNoise, clamp, seededRandom, valueNoise } from '../core/math';
 import type { Land } from '../core/types';
-import { CLIFF } from '../world/relief';
+import { CLIFF, RAIL } from '../world/relief';
 import type { Terrain } from '../world/terrain';
 import { SUN } from './shade';
 
@@ -32,6 +32,7 @@ const GRASS = {
   autumn: ramp('#5a2f2c #84502c #a56d2f #bd8b37 #d0a344 #e2bb58 #f7dc7f'),
   winter: ramp('#7391bf #92aed4 #b0c8e4 #cbdcef #e0ebf6 #f0f6fc #ffffff'),
   forest: ramp('#143a39 #1d553b #296f3a #398537 #4c9a3c #67b046 #93ce57'),
+  alpine: ramp('#1f4640 #2f6648 #44824a #5d9f4c #7bb653 #9bca62 #cbe58a'),
 };
 const EARTH = ramp('#6f3f2f #9b613a #c1874d #dca667 #e9bd80 #f8daa3');
 const EARTH_SNOW = ramp('#6d5b72 #907d8d #b3a0a6 #cdbcb9 #dfd3ce #f3ece6');
@@ -39,6 +40,10 @@ const SAND = ramp('#a9753f #cc9d5f #e6c17d #f5da98 #fbe8b4 #fff6d6');
 const SAND_SNOW = ramp('#7d86a8 #a5aec8 #c6cfe0 #dfe7f1 #eef3f9 #ffffff');
 const SANDSTONE = ramp('#4a2c36 #7b4d46 #a87556 #cf9f6c #e9c58c #fbe6b8');
 const ROCK = ramp('#351f2c #553337 #78493d #9c6748 #bf8b59 #dcb27c');
+/** Pierre et gravier de la montagne. */
+const GRANITE = ramp('#2c2740 #47445f #67657f #8d8ca3 #b3b4c4 #dadce3');
+const GRANITE_SNOW = ramp('#3a4568 #5a6a92 #8092b8 #a9bad6 #d0ddec #f2f7fc');
+const GRAVEL = ramp('#6a5a5c #8d7a72 #ab9785 #c8b498 #dccbaf #f1e4cb');
 const BANK = ramp('#3a2230 #5d3a37 #85563f #aa764b #cb9a61 #e6c08a');
 const c = (hex: string): Rgb => ramp(hex)[0]!;
 /** À l'ombre, l'herbe tire vers le bleu, le sable vers le violet, et la neige pâlit à peine. */
@@ -54,17 +59,17 @@ const LEAF_PURPLE = { rows: ['pp.', '.pq'], colors: { p: c('#a3476a'), q: c('#6d
 const GLINT = { rows: ['.w.', 'www', '.w.'], colors: { w: c('#ffffff') } };
 
 export function lookOf(land: Land, season: string | null): Look {
-  const [isBeach, isForest] = [land === 'beach', land === 'forest'];
+  const [isBeach, isForest, isMountain] = [land === 'beach', land === 'forest', land === 'mountain'];
   const time = (season ?? 'summer') as 'spring' | 'summer' | 'autumn' | 'winter';
   const snow = time === 'winter';
-  const grass = isForest && (time === 'summer' || time === 'spring') ? (time === 'summer' ? GRASS.forest : GRASS.summer) : GRASS[time];
+  const grass = isForest && (time === 'summer' || time === 'spring') ? (time === 'summer' ? GRASS.forest : GRASS.summer) : isMountain && time === 'summer' ? GRASS.alpine : GRASS[time];
   const specks = {
     spring: [{ ...DAISY, share: 0.05 }, { ...PINK, share: 0.04 }, { ...BLUE, share: 0.03 }, { ...YELLOW, share: 0.05 }],
     summer: [{ ...DAISY, share: 0.03 }, { ...YELLOW, share: 0.045 }],
     autumn: [{ ...LEAF_RED, share: 0.13 }, { ...LEAF_GOLD, share: 0.12 }, { ...LEAF_PURPLE, share: 0.07 }],
     winter: [{ ...GLINT, share: 0.04 }],
   }[time];
-  return { grass, dirt: isBeach ? (snow ? SAND_SNOW : SAND) : snow ? EARTH_SNOW : EARTH, rock: isBeach ? SANDSTONE : ROCK, bank: BANK, specks, isSandy: isBeach, snow, isBlooming: time === 'spring' || time === 'summer', tufts: snow ? 0.4 : isForest ? 0.95 : 0.8, shade: snow ? SHADE_SNOW : isBeach ? SHADE_SAND : SHADE };
+  return { grass, dirt: isBeach ? (snow ? SAND_SNOW : SAND) : snow ? EARTH_SNOW : isMountain ? GRAVEL : EARTH, rock: isBeach ? SANDSTONE : isMountain ? (snow ? GRANITE_SNOW : GRANITE) : ROCK, bank: isMountain ? GRANITE : BANK, specks, isSandy: isBeach, snow, isBlooming: time === 'spring' || time === 'summer', tufts: snow ? 0.4 : isForest ? 0.95 : 0.8, shade: snow ? SHADE_SNOW : isBeach ? SHADE_SAND : SHADE };
 }
 
 /** Le gazon : de petits brins serrés, en quinconce. `a` : pointe claire, `b` : brin, `c` : pied à l'ombre. */
@@ -110,7 +115,10 @@ const SPRAY = 34;
 const pack = ([r, g, b]: Rgb, alpha = 255): number => ((alpha << 24) | (b << 16) | (g << 8) | r) >>> 0;
 const blend = (from: Rgb, to: Rgb, share: number): Rgb => from.map((channel, k) => Math.round(channel + (to[k]! - channel) * share)) as Rgb;
 
-const enum Kind { Grass, Dirt, Water, Bank, Face, Rim, Stream, Fall }
+const enum Kind { Grass, Dirt, Water, Bank, Face, Rim, Stream, Fall, Stair }
+/** Hauteur d'une marche, et ce que l'escalier dépasse au pied de la paroi. */
+const STEP = 7;
+const FOOT = 6;
 
 const hash = (a: number, b: number): number => {
   let h = Math.imul(a, 374761393) ^ Math.imul(b, 668265263);
@@ -232,6 +240,8 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
   const at = (mask: Uint8Array, column: number, row: number): number => mask[clamp(row, 0, height - 1) * width + clamp(column, 0, width - 1)]!;
 
   // 2. Profondeur sous le bord : parois des falaises et des mares.
+  /** Le bord des ressauts. */
+  const lips = new Set<number>();
   const kind = new Uint8Array(size);
   const depth = new Uint8Array(size);
   /** Longueur d'eau d'un seul tenant à gauche de chaque point, 255 au plus. */
@@ -239,6 +249,7 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
   const [lefts, rights] = [new Uint8Array(height), new Uint8Array(height)];
   for (let column = 0; column < width; column++) {
     let [fall, bank, hang, stand] = [255, 255, 0, 0];
+    const walls = Array.from({ length: (relief?.count ?? 1) - 1 }, (_, k) => ({ edge: relief!.edgeAt(column - margin, k + 1) + margin, isStair: relief!.isStair(column - margin, k + 1) }));
     if (column % 32 === 0) {
       for (let row = 0; row < height; row++) {
         lefts[row] = blade(row, (column >> 5) + 17, 4);
@@ -251,6 +262,9 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
         hang = blade(column, row >> 5, 5);
         stand = blade(column + 7, (row >> 5) + 91, 6);
       }
+      const wall = walls.find(({ edge }) => row >= edge && row < edge + CLIFF + FOOT);
+      if (wall?.isStair) { kind[i] = Kind.Stair; depth[i] = row - wall.edge; fall = 255; continue; }
+      if (wall && row === wall.edge) { fall = 0; lips.add(i - width); }
       fall = high[i] ? 0 : Math.min(255, fall + 1);
       bank = !wet[i] ? 0 : Math.min(255, bank + 1);
       run[i] = !wet[i] ? 0 : column === 0 ? 255 : Math.min(255, run[i - 1]! + 1);
@@ -306,7 +320,7 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
       if (here === Kind.Grass) {
         // Base unie, grandes plages, et un liseré sombre là où elle surplombe autre chose. L'herbe vaut 0 : la somme dit si tout en est.
         const isHigh = high[i]!;
-        const isRidge = isHigh !== high[i - left]! || (isHigh ? !high[i + right] : high[i + down]);
+        const isRidge = (lips.size > 0 && lips.has(i)) || isHigh !== high[i - left]! || (isHigh ? !high[i + right] : high[i + down]);
         if (isRidge) put(i, grass[0]!);
         else if (kind[i + down]! + kind[i - left]! + kind[i + right]! + kind[i - up]! > 0) put(i, grass[1]!);
         else if (kind[i + down2]! + kind[i - Math.min(2, column)]! + kind[i + Math.min(2, width - 1 - column)]! + kind[i - up2]! > 0) put(i, grass[kind[i - up2] !== Kind.Grass ? 5 : 3]!);
@@ -314,11 +328,33 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
         continue;
       }
       if (here === Kind.Dirt) {
-        if (kind[i - up] === Kind.Face || kind[i - up2] === Kind.Face) { put(i, dirt[0]!); continue; }
+        if (kind[i - up] === Kind.Face || kind[i - up2] === Kind.Face || (lips.size > 0 && lips.has(i))) { put(i, dirt[0]!); continue; }
         if (kind[i - up] === Kind.Grass) { put(i, dirt[1]!); continue; }
         if (kind[i - up2] === Kind.Grass || kind[i - up3] === Kind.Grass || kind[i - left] === Kind.Grass || kind[i + right] === Kind.Grass || kind[i + down] === Kind.Grass) { put(i, dirt[2]!); continue; }
         const patch = look.isSandy ? ground[column]! + valueNoise(x / 13, y / 4.5 + drift[column]!) * 0.42 : ground[column]!;
         pixels[i] = patch > 0.44 ? bright : patch < -0.5 ? dark : soil;
+        continue;
+      }
+      if (here === Kind.Stair) {
+        // Des marches de pierre usées entre deux bordures, vues d'au-dessus : le dessus clair, la contremarche dans l'ombre.
+        let from = column;
+        while (kind[i - (column - from) - 1] === Kind.Stair && from > 0) from--;
+        let to = column;
+        while (kind[i + (to - column) + 1] === Kind.Stair && to < width - 1) to++;
+        const below = depth[i]!;
+        const [near, side] = column - from < to - column ? [column - from, 0] : [to - column, 1];
+        const wear = valueNoise(x / 5, y / 3) * 0.7;
+        if (near < RAIL) {
+          const block = (below + 4) % 15;
+          const tone = near === 0 || near === RAIL - 1 || block === 0 || below >= CLIFF + FOOT - 1 ? 0 : block < 3 ? 5 : clamp(Math.round(3.8 - near * 0.25 * (side ? 1.4 : 0.4) + wear), 2, 5);
+          put(i, rock[tone]!);
+          continue;
+        }
+        const inside = below % STEP;
+        const joint = hash(Math.floor((x + Math.floor(below / STEP) * 11) / 21), Math.floor(below / STEP)) ;
+        const seam = (x + Math.floor(below / STEP) * 11) % 21 === 0;
+        const shadow = side === 0 && near < RAIL + 5 ? 1 : 0;
+        put(i, rock[inside === STEP - 1 ? 0 : inside >= STEP - 3 ? 1 : clamp(Math.round((inside === 0 ? 5 : 4.1) - (seam ? 1.4 : 0) - shadow + (joint - 0.5) * 0.9 + wear), 1, 5)]!);
         continue;
       }
       if (here === Kind.Stream) {

@@ -169,8 +169,16 @@ export class VineScene {
     for (let i = 5; leaf && i < total; i += kind === 'long' ? 11 : 9) {
       const { x, y } = place(i);
       const side = i % 2 === 0 ? 1 : -1;
-      stage.fill(edge, { x: Math.round(x + side * 5) - 4, y: Math.round(y) - 2, width: 8, height: 5 });
-      stage.fill(leaf, { x: Math.round(x + side * 5) - 3, y: Math.round(y) - 1, width: 6, height: 3 });
+      // Une feuille bombée, sa pointe vers le bas : le dessous à l'ombre, la nervure au soleil.
+      const [left, up] = [Math.round(x + side * 6), Math.round(y)];
+      const slab = (color: string, dx: number, dy: number, width: number, height: number): void => stage.fill(color, { x: side > 0 ? left + dx : left - dx - width, y: up + dy, width, height });
+      slab(edge, -4, -2, 7, 5);
+      slab(edge, -3, -3, 5, 7);
+      slab(edge, 2, 0, 3, 4);
+      slab(body[1], -3, -1, 6, 3);
+      slab(body[1], 0, 1, 4, 2);
+      slab(leaf, -3, -2, 5, 2);
+      slab(leaf, 1, -1, 2, 2);
     }
   }
 

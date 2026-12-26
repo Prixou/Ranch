@@ -50,7 +50,7 @@ export class Terrain {
     this.rows = Math.ceil(this.height / CELL);
     this.free = new Uint8Array(this.cols * this.rows);
     this.shore = config.shallows > 0 ? new Shore(this.width, this.height, config.tileSize, (col, row) => this.isTile('water', col, row)) : null;
-    this.relief = config.cliff.length > 0 ? new Relief(config.cliff, config.falls) : null;
+    this.relief = config.cliff.length > 0 ? new Relief(config.cliff, config.falls, config.terraces) : null;
     this.sea = this.shore ? new Uint8Array(this.cols * this.rows) : null;
     for (const zone of config.walkableZones) {
       this.stamp(this.free, zone, (x, y) => (this.hasFooting(x, y) ? 1 : 0));

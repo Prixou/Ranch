@@ -50,6 +50,7 @@ function stretch(ranch: RanchConfig, axis: Axis, at: number, count: number): Ran
     obstacles: ranch.obstacles.map(area),
     cliff: ranch.cliff.map(move),
     falls: axis === 'x' ? ranch.falls.map((fall) => ({ ...fall, left: shift(fall.left), right: shift(fall.right) })) : ranch.falls,
+    terraces: ranch.terraces.map(({ ridge, stairs }) => ({ ridge: ridge.map(move), stairs: axis === 'x' ? stairs.map(({ left, right }) => ({ left: shift(left), right: shift(right) })) : stairs })),
     decor: ranch.decor.map(move),
     fences: ranch.fences.map((row) => ({ ...row, from: move(row.from), to: move(row.to) })),
     scatter: ranch.scatter.flatMap((scatter) => stretchScatter(scatter, axis, edge, extra)),

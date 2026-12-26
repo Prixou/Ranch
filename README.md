@@ -40,7 +40,7 @@ La Clairière est un centre d'adoption pour Pokémon. Au début, le ranch est vi
 
 Au début, vous tenez une **auberge** et vous y logez : des voyageurs adoptent les Pokémon de passage, et leurs dons paient votre **maison** (3 000 pièces, à partir du niveau 3 de réputation, `house` dans `ranch_config.json`). Une fois achetée, elle apporte le PC, et l'auberge devient un vrai **centre d'adoption**, avec des lettres et des photos.
 
-1. **Explorer.** Partez en forêt, puis à la plage dès le niveau 3, et cliquez sur un Pokémon sauvage. Il propose un mini-jeu selon son caractère : une poursuite, un cache-cache, une cueillette en forêt ; du surf, une chasse au trésor ou une partie de pêche à la plage ; des échanges à la balle (niveau 2) dans les deux. Un Pokémon courant devient votre ami dès la première victoire ; un rare en demande trois. Après cinq amis d'une même espèce, vous la connaissez assez pour qu'**une baie** suffise, sans jouer. Certains ne sortent que la nuit. Le cache-cache se joue sur la carte du biome elle-même : on suit ses traces, on le débusque, puis il court d'une cachette à l'autre jusqu'à la fin du temps, et on l'attrape en pleine fuite ; la poursuite demande un ami au ranch, et son sentier dépend du sauvage.
+1. **Explorer.** Partez en forêt, à la plage dès le niveau 3, à la montagne dès le niveau 5, et cliquez sur un Pokémon sauvage. Il propose un mini-jeu selon son caractère : une poursuite, un cache-cache, une cueillette en forêt ; du surf, une chasse au trésor ou une partie de pêche à la plage ; des rochers à briser, une paroi à gravir ou un vol en parapente à la montagne ; des échanges à la balle (niveau 2) dans les deux. Un Pokémon courant devient votre ami dès la première victoire ; un rare en demande trois. Après cinq amis d'une même espèce, vous la connaissez assez pour qu'**une baie** suffise, sans jouer. Certains ne sortent que la nuit. Le cache-cache se joue sur la carte du biome elle-même : on suit ses traces, on le débusque, puis il court d'une cachette à l'autre jusqu'à la fin du temps, et on l'attrape en pleine fuite ; la poursuite demande un ami au ranch, et son sentier dépend du sauvage.
 2. **Préparer.** Deux jauges (bonheur et sociabilité) comptent pour les familles. Jouer avec un Pokémon le rend plus heureux, de moins en moins vite, et jusqu'à une limite qui grandit avec votre réputation : 50 au niveau 1, 100 au niveau 8. Les caresses, elles, sont juste pour le plaisir.
 3. **Faire adopter.** Le tableau des adoptions montre trois familles. Plus le Pokémon leur ressemble, plus il vaut d'étoiles, et plus le don est généreux. Les familles cherchent surtout une allure (mignon, grand, bleu…) ou un type. La troisième étoile demande une jauge bien remplie. À partir du niveau 6, de rares familles veulent un Pokémon comblé, une espèce précise ou même un shiny, et récompensent bien mieux. Elles vous écrivent ensuite.
 4. **Grandir.** La réputation et les dons ouvrent de nouveaux terrains : 8 places, puis 16, 24 et 32. Le PC, sans limite de place, viendra avec la maison ; d'ici là, un ranch plein n'accueille plus personne tant qu'aucun Pokémon n'est confié.
@@ -72,11 +72,15 @@ Au niveau 3, un nouveau lieu s'ouvre : **la plage**, avec ses vraies vagues, ses
 
 Vous recevez en même temps une **pelle**, et les Pokémon curieux proposent des **chasses au trésor**. Creusez : le fanion dit si vous chauffez, et le Pokémon flaire la piste en laissant ses traces. Il y a six trésors à trouver avant d'avoir usé tous vos coups de pelle, jusqu'au grand coffre. Gare aux vagues, qui effacent tout !
 
+### La montagne
+
+Au niveau 5, on grimpe aux **alpages** : trois terrasses fleuries reliées par des escaliers de pierre, une cascade, un chalet, du foin et vingt espèces. Trois jeux n'existent que là : le **Casse-rochers** des costauds, l'**Escalade** des curieux et le **Vol plané** des gourmands.
+
 ### Météo et saisons
 
 Le ranch change de couleurs tous les trois jours de jeu : cerisiers en fleurs au printemps, lucioles les nuits d'été, feuilles rousses en automne, neige en hiver. Le temps, lui, tourne toutes les quelques minutes : pluie, orage, grand vent, brume ou neige.
 
-- **La forêt et la plage suivent le même ciel.** Les Insecte aiment la pluie, les Vol le grand vent, les Spectre la brume… Par leur temps préféré, on les croise bien plus souvent. Le Pokédex indique ce que préfère chaque espèce.
+- **La forêt, la plage et la montagne suivent le même ciel.** Les Insecte aiment la pluie, les Vol le grand vent, les Spectre la brume… Par leur temps préféré, on les croise bien plus souvent. Le Pokédex indique ce que préfère chaque espèce.
 - **Au ranch aussi, on réagit.** Ceux qui adorent ce temps sautent de joie ; sous la pluie, les autres s'abritent près des arbres et de l'auberge, et quand il neige, le brasero attire du monde.
 - **Sous la pluie, les baies poussent deux fois plus vite.**
 

@@ -1,7 +1,7 @@
 // Ce que l'on gagne et achète à la fête foraine : décorations du jardin, meubles de la maison, papiers peints et sols.
-import { Raster, clamp, cover, INK, lerp, mix, sheet, TAU, valueNoise } from './kit.mjs';
+import { Raster, clamp, cover, INK, lerp, mix, sheet, valueNoise } from './kit.mjs';
 import { LEAF, WOOD, foliage, pixels, ramp } from './art.mjs';
-import { boards, hash, STONE, stones, windowPane } from './build.mjs';
+import { boards, hash, windowPane } from './build.mjs';
 import { ball, CREAM, PAINT } from './fair.mjs';
 import { layer } from './objects.mjs';
 import { Shade } from './shade.mjs';
@@ -12,13 +12,6 @@ const DARK = ramp('#2a161f #452428 #6a3830 #8d4f3a #b06c48 #cf925f #ebbd86');
 const GLASS = ramp('#5b8fc0 #86b9de #b7dbef #dff3fa #ffffff');
 const tone = (colors, value) => colors[clamp(Math.round(value), 0, colors.length - 1)];
 
-/** Un volume droit : son dessus, puis sa face ; `y` est son pied. */
-function block(image, x, y, w, depth, height, top, face, ink = INK) {
-  return layer(image, (one) => {
-    cover(one, x, y - height - depth, x + w, y - height, (px, py) => top(px - x, py - (y - height - depth), px, py));
-    cover(one, x, y - height, x + w, y, (px, py) => face(px - x, py - (y - height), px, py));
-  }, ink);
-}
 /** Bois ciré : clair au bord de lumière, sombre à droite et en bas. */
 const wood = (colors, w, h, { base = 3, step = 0, seed = 1 } = {}) => (x, y) => {
   const seam = step && y % step === step - 1 ? -1.2 : 0;
@@ -71,59 +64,6 @@ const plant = () => {
   image.outline(() => [21, 44, 58, 255]);
   return image;
 };
-const shelf = () => {
-  const image = new Raster(72, 88);
-  block(image, 4, 86, 64, 10, 68, wood(DARK, 64, 10, { base: 4.4 }), wood(DARK, 64, 68, { base: 3 }));
-  const tints = [coral, blue, green, yellow, violet, teal, orange];
-  for (const [row, y] of [21, 43, 65].entries()) {
-    cover(image, 9, y, 63, y + 18, (x, py) => tone(DARK, py < y + 3 ? 0 : 1));
-    let x = 10;
-    for (let i = 0; x < 58; i++) {
-      const luck = hash(i, row, 7);
-      if ((row === 0 && i === 5) || (row === 1 && i === 2) || (row === 2 && i === 6)) {
-        // Entre les livres : une plante, une Poké Ball, un coquillage doré.
-        if (row === 0) { image.rect(x + 2, y + 12, 7, 6, orange[3]); image.ellipse(x + 5, y + 8, 5, 5, LEAF.summer[4]); image.ellipse(x + 4, y + 6, 2.4, 2.4, LEAF.summer[5]); }
-        else if (row === 1) image.ellipse(x + 5.5, y + 12.5, 5, 5, (px, py, u, v) => (Math.abs(v) < 0.16 ? INK : v < 0 ? coral[3] : CREAM[4])).set(x + 5, y + 12, '#ffffff');
-        else image.ellipse(x + 5, y + 13, 5, 4, (px, py, u, v) => tone(gold, 3.6 - u - v));
-        x += 12;
-        continue;
-      }
-      const w = 4 + Math.floor(luck * 3);
-      const h = 11 + Math.floor(hash(i, row, 9) * 5);
-      const c = tints[Math.floor(hash(i, row, 3) * tints.length)];
-      cover(image, x, y + 18 - h, x + w, y + 18, (px, py) => (px === x + w - 1 ? c[1] : py === y + 21 - h || py === y + 14 ? c[4] : c[px === x ? 4 : 3]));
-      x += w;
-    }
-    cover(image, 7, y + 18, 65, y + 21, (px, py) => tone(DARK, py === y + 18 ? 5 : 3));
-  }
-  return image;
-};
-const HEARTH = [88, 96];
-const fireplace = () =>
-  sheet(...HEARTH, 4, 1, (image, frame) => {
-    block(image, 6, 93, 76, 8, 62, (x) => tone(STONE, 4.4 - (x > 70 ? 1 : 0)), (x, y, px, py) => stones(STONE, { top: 31, row: 8, seed: 5 })(px, py));
-    layer(image, (one) => cover(one, 14, 4, 74, 26, (x, y) => stones(STONE, { top: 4, row: 8, seed: 8 })(x, y)));
-    // Le manteau : une grosse poutre.
-    layer(image, (one) => { cover(one, 1, 24, 87, 32, (x, y) => tone(WOOD, 5 - (y > 29 ? 1 : 0) - (x > 80 ? 1 : 0))); cover(one, 1, 32, 87, 39, (x, y) => tone(WOOD, 3 - (x > 80 ? 1 : 0) + (valueNoise(x / 8, y, 4) - 0.2) * 0.8)); });
-    layer(image, (one) => cover(one, 23, 48, 65, 90, (x, y) => (y < 58 && ((x + 0.5 - 44) / 21) ** 2 + ((y - 60) / 12) ** 2 > 1 ? null : mix('#160b14', '#5a2618', clamp((y - 56) / 60, 0, 1)))));
-    const glow = 0.9 + Math.sin((frame / 4) * TAU) * 0.1;
-    for (const [dx, h, w, seed] of [[-9, 15, 5.4, 1], [8, 17, 5.6, 5], [0, 25, 7.4, 3]]) {
-      const sway = Math.sin((frame / 4) * TAU + seed) * 2;
-      for (const [share, color] of [[1, '#e8552d'], [0.72, '#ff9a34'], [0.42, '#ffe37a']])
-        image.fill(20, 40, 68, 88, (x, y) => {
-          const t = (86 - y) / (h * share * glow);
-          if (t < 0 || t > 1) return false;
-          return Math.abs(x + 0.5 - (44 + dx + sway * t * t)) < w * share * Math.sqrt(1 - t) * (0.75 + t * 0.5);
-        }, color);
-    }
-    for (const [x, y] of [[32, 87], [46, 88]]) layer(image, (one) => cover(one, x, y - 4, x + 13, y, (px) => tone(DARK, px < x + 3 ? 5 : 2)));
-    // Sur le manteau : un vase et une horloge dorée.
-    disc(image, 20, 19, 4.4, 5, ball(blue, 3.2));
-    disc(image, 66, 18, 5.6, 5.6, (x, y, u, v) => (Math.hypot(u, v) > 0.66 ? gold[3] : CREAM[5]));
-    image.set(66, 17, INK).set(66, 16, INK).set(67, 18, INK);
-    return image;
-  });
-
 // ── La maison : au mur ───────────────────────────────────────────────────────
 
 const picture = () => {
@@ -196,26 +136,6 @@ const gumball = () => {
   layer(image, (one) => cover(one, 11, 4, 31, 9, (x, y) => (y < 6 && (x < 15 || x > 26) ? null : tone(coral, 4 - (x - 11) * 0.1))));
   return image;
 };
-const JUKE = [60, 80];
-const jukebox = () =>
-  sheet(...JUKE, 4, 1, (image, frame) => {
-    const arch = (x, y, half, top) => Math.abs(x + 0.5 - 30) < half && (y > top + half || Math.hypot(x + 0.5 - 30, y + 0.5 - top - half) < half);
-    layer(image, (one) => cover(one, 3, 3, 57, 77, (x, y) => (arch(x, y, 26, 4) ? tone(DARK, 3.6 - (x - 3) / 26) : null)));
-    // Le néon court autour de l'arche.
-    const neon = [pink, yellow, teal, violet];
-    cover(image, 6, 6, 54, 74, (x, y) => {
-      if (!arch(x, y, 23, 7) || arch(x, y, 18.4, 11.6)) return null;
-      const c = neon[(Math.floor(y / 9) + frame) % 4];
-      return arch(x, y, 21.6, 8.4) && !arch(x, y, 19.8, 10.2) ? c[5] : c[3];
-    });
-    cover(image, 11, 11, 49, 74, (x, y) => (arch(x, y, 18.4, 11.6) ? (y < 36 ? mix('#3a2b6e', '#ff9ac0', (y - 11) / 40) : tone(DARK, 2.4)) : null));
-    disc(image, 30, 26, 9, 5, (x, y, u, v) => (Math.hypot(u, v) < 0.3 ? coral[3] : Math.hypot(u, v) > 0.6 && (Math.atan2(v, u) + frame * 0.8 + 9) % 1.6 < 0.4 ? '#6d6c88' : '#1c1628'));
-    layer(image, (one) => cover(one, 14, 38, 46, 46, (x, y) => (y > 42 && x % 4 === 1 ? coral[3] : x % 8 === 7 ? DARK[2] : CREAM[4])));
-    layer(image, (one) => cover(one, 15, 51, 45, 72, (x, y) => ((x + y) % 4 === 0 || (x - y + 80) % 4 === 0 ? gold[4] : gold[1])));
-    const [nx, ny] = [[7, 14], [51, 8], [8, 6], [50, 16]][frame];
-    pixels(image, nx, ny - 5, ['.aa', '.a.', 'aa.', 'aa.'], { a: '#ffffff' });
-    return image;
-  });
 /** Miaouss porte-bonheur : une patte qui salue, une pièce dans l'autre. */
 const luckycat = () =>
   sheet(44, 54, 2, 1, (image, wave) => {
@@ -314,20 +234,6 @@ export const bill = () => {
   return image;
 };
 
-/** Le PC : un écran sur son meuble, une Poké Ball au repos. */
-const PC = [52, 74];
-const pc = () =>
-  sheet(...PC, 4, 1, (image, frame) => {
-    block(image, 5, 72, 42, 12, 20, (x) => tone(IRON, 4.6 - (x > 38 ? 1 : 0)), (x, y) => (y > 5 && y < 16 && x > 5 && x < 36 ? (y === 6 || x === 6 ? IRON[1] : tone(coral, 3 - x / 40)) : tone(IRON, 3.6 - x / 30 - (y > 17 ? 1 : 0))));
-    image.rect(24, 62, 4, 2, gold[4]);
-    // Clavier, puis l'écran allumé.
-    layer(image, (one) => cover(one, 11, 43, 41, 50, (x, y) => ((x + y) % 3 === 0 ? IRON[2] : IRON[5])));
-    layer(image, (one) => cover(one, 6, 4, 46, 40, (x, y) => (y < 7 ? tone(coral, 4) : tone(coral, 3.4 - (x - 6) / 24))));
-    cover(image, 10, 9, 42, 34, (x, y) => (x === 10 || y === 9 ? INK : (y + frame * 2) % 8 === 0 ? '#5fb8d8' : mix('#2d6f9e', '#57b3d6', (x + y - 19) / 57)));
-    image.ellipse(26, 21, 8, 8, (x, y, u, v) => (Math.hypot(u, v) > 0.86 ? '#eafaff' : Math.hypot(u, v) < 0.3 ? (frame % 4 === 3 ? '#ffe873' : '#eafaff') : Math.abs(v) < 0.14 ? '#eafaff' : v < 0 ? '#ff9a9a' : '#bfe9f6'));
-    image.rect(39, 36, 3, 2, frame % 2 ? '#8dffa5' : '#3f8f58').rect(12, 36, 8, 1, coral[1]);
-    return image;
-  });
 /** La sortie : un paillasson, au bas de la pièce. */
 const door = () => {
   const image = new Raster(56, 26);
@@ -339,19 +245,15 @@ const door = () => {
 /** Identifiant → dessin, dans environment/. */
 export const FURNISH = {
   gold_luckycat: gilded(luckycat),
-  home_pc: pc,
   home_door: door,
   home_rug: rug,
   home_mat: mat,
   home_plant: plant,
-  home_shelf: shelf,
-  home_fireplace: fireplace,
   home_picture: picture,
   home_clock: clock,
   home_window: pane,
   home_lights: lights,
   home_gumball: gumball,
-  home_jukebox: jukebox,
   home_luckycat: luckycat,
   ...WALLS,
   ...FLOORS,
@@ -359,19 +261,14 @@ export const FURNISH = {
 
 const cast = (draw, half, back) => () => draw(new Shade()).soften(1).touch((t) => t.box([-half, half], [1, back], [0, 1])).image();
 export const FURNISH_SHADOWS = {
-  home_pc: cast((s) => s.box([-21, 21], [2, 16], [0, 22]).box([-19, 19], [8, 18], [22, 62]), 20, 14),
   home_plant: cast((s) => s.drum(0, 5, 8, 0, 18).ball(0, 6, 32, 15, 15), 7, 8),
   home_stool: cast((s) => s.drum(0, 8, 19, 8, 20), 14, 14),
-  home_table: cast((s) => s.box([-38, 38], [2, 26], [15, 23]).drum(-31, 5, 3, 0, 18).drum(31, 5, 3, 0, 18), 33, 22),
   home_lamp: cast((s) => s.drum(0, 4, 11, 0, 3).bar([0, 4, 0], [0, 4, 48], 2).drum(0, 4, 18, 44, 74, 9), 10, 8),
-  home_shelf: cast((s) => s.box([-32, 32], [2, 14], [0, 74]), 32, 12),
   home_basket: cast((s) => s.drum(0, 13, 26, 0, 13, 32), 24, 24),
   home_sofa: cast((s) => s.box([-49, 49], [2, 26], [4, 32]).box([-43, 43], [20, 28], [4, 52]), 44, 24),
   home_bed: cast((s) => s.box([-36, 36], [4, 66], [4, 18]).box([-34, 34], [64, 72], [0, 42]), 36, 64),
-  home_fireplace: cast((s) => s.box([-38, 38], [2, 14], [0, 62]), 38, 12),
   home_globe: cast((s) => s.drum(0, 5, 17, 0, 12).ball(0, 5, 32, 20, 20), 15, 9),
   home_gumball: cast((s) => s.drum(0, 6, 13, 0, 5).bar([0, 6, 0], [0, 6, 16], 4).drum(0, 6, 11, 16, 32).ball(0, 6, 46, 16, 16), 11, 10),
-  home_jukebox: cast((s) => s.box([-26, 26], [2, 16], [0, 48]).ball(0, 9, 48, 25, 25), 26, 14),
   home_luckycat: cast((s) => s.drum(0, 6, 16, 0, 6).ball(0, 6, 15, 12, 11).ball(0, 6, 33, 14, 11), 14, 11),
   home_musicbox: cast((s) => s.box([-24, 24], [2, 14], [0, 15]).box([-22, 22], [12, 14], [15, 42]), 24, 12),
 };

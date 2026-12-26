@@ -2,7 +2,7 @@
 import { clamp, cover, lerp, Raster, TAU, valueNoise } from './kit.mjs';
 import { LEAF, ramp } from './art.mjs';
 import { snowOn } from './plants.mjs';
-import { ball, both, box, carve, castOf, cone, cut, egg, hoop, join, stick, torus, turn } from './solid.mjs';
+import { ball, both, box, carve, castOf, cone, cut, egg, hoop, join, stick, turn } from './solid.mjs';
 
 export const OAK = ramp('#2f1722 #562d28 #7d4730 #a4653a #c78949 #e2b063 #f5d694');
 export const DARK = ramp('#2a161f #452428 #6a3830 #8d4f3a #b06c48 #cf925f #ebbd86');
@@ -52,8 +52,7 @@ const mailParts = (isFull) => {
 const mailbox = (isFull) => () => carve(MAIL.width, MAIL.height, mailParts(isFull), { ...MAIL });
 
 // ── Le puits aux souhaits ────────────────────────────────────────────────────
-const WELL = { width: 84, height: 100, foot: 78, cx: 42 };
-const wellParts = () => {
+export const wellParts = () => {
   const block = (x, y, z) => { const row = Math.floor(y / 6); const at = (Math.atan2(z, x) / TAU) * 13 + (row % 2) * 0.5 + 40; const f = at - Math.floor(at); return (y - row * 6 < 0.9 || f < 0.08 ? -1.8 : f < 0.2 ? 0.6 : 0) + valueNoise(Math.floor(at) * 3, row * 5, 2) * 1.1 + grain(x, y, z, 2.4, 6) * 0.6; };
   const slope = (x, y, z) => 74 - Math.abs(z) * 0.86 - y;
   return [
@@ -73,7 +72,6 @@ const wellParts = () => {
     ...blossoms([[-19, 4, 13, PINK], [-24, 3, 10, CREAM, 1.8], [11, 3.4, 21, GOLD, 1.8], [19, 4, 14, PINK, 2]]),
   ];
 };
-const well = () => carve(WELL.width, WELL.height, wellParts(), { ...WELL, reach: 170 });
 
 // ── Le nichoir ───────────────────────────────────────────────────────────────
 const NEST = { width: 48, height: 88, foot: 78, cx: 23 };
@@ -193,8 +191,7 @@ export const ponyParts = () => {
 const pony = () => carve(PONY.width, PONY.height, ponyParts(), { ...PONY, reach: 150 });
 
 // ── L'horloge de grand-mère ──────────────────────────────────────────────────
-const CLOCK = { width: 50, height: 112, foot: 100, cx: 24 };
-const clockParts = () => {
+export const clockParts = () => {
   const trim = (y, w, d, h = 1.5) => box([0, y, 0], [w, h, d], 0.6);
   return [
     { form: box([0, 12, 0], [13, 12, 9], 0.8), colors: DARK, base: 2.4, paint: (x, y, z, n) => (n[2] > 0.6 && Math.abs(x) < 9.4 && y > 5 && y < 20 ? (Math.abs(x) > 8.4 || y < 6 || y > 19 ? -1.4 : 0.6 + wood(x, y, z)) : wood(x, y, z)) },
@@ -210,7 +207,6 @@ const clockParts = () => {
     { form: join(ball([0, 105, 0], 2.8), ball([-12, 100, 4], 1.9), ball([12, 100, 4], 1.9)), colors: GOLD, base: 3, seam: 1 },
   ];
 };
-const clock = () => carve(CLOCK.width, CLOCK.height, clockParts(), { ...CLOCK, reach: 190 });
 
 // ── La courtepointe, au mur ──────────────────────────────────────────────────
 /** Neuf carrés cousus par la famille, pendus à une tringle ; la toile ondule et s'arrondit sous les points. */
@@ -250,16 +246,14 @@ const quilt = () => {
   return image;
 };
 
-export const GIFTS = { mailbox: mailbox(false), mailbox_full: mailbox(true), gift_well: well, gift_birdhouse: nest, gift_swing: swing, gift_cart: cart, gift_armchair: chair, gift_pony: pony, gift_clock: clock, gift_quilt: quilt };
-export const GIFTS_SNOW = { mailbox_winter: () => snowOn(mailbox(false)(), 2), mailbox_full_winter: () => snowOn(mailbox(true)(), 2), gift_well_winter: () => snowOn(well(), 4), gift_birdhouse_winter: () => snowOn(nest(), 3), gift_swing_winter: () => snowOn(swing(), 4), gift_cart_winter: () => snowOn(cart(), 2) };
+export const GIFTS = { mailbox: mailbox(false), mailbox_full: mailbox(true), gift_birdhouse: nest, gift_swing: swing, gift_cart: cart, gift_armchair: chair, gift_pony: pony, gift_quilt: quilt };
+export const GIFTS_SNOW = { mailbox_winter: () => snowOn(mailbox(false)(), 2), mailbox_full_winter: () => snowOn(mailbox(true)(), 2), gift_birdhouse_winter: () => snowOn(nest(), 3), gift_swing_winter: () => snowOn(swing(), 4), gift_cart_winter: () => snowOn(cart(), 2) };
 const shadowOf = (parts, { width, height, foot, cx }, options) => () => castOf(parts, { cx: cx - width / 2, foot: height - foot, ...options }).soften(1).image();
 export const GIFTS_SHADOWS = {
   mailbox: shadowOf(mailParts(false), MAIL, { wide: 16, tall: 40, deep: 18 }),
-  gift_well: shadowOf(wellParts(), WELL, { wide: 36, tall: 80, deep: 30 }),
   gift_birdhouse: shadowOf(nestParts(), NEST, { wide: 20, tall: 70, deep: 18 }),
   gift_swing: shadowOf(swingParts(), SWING, { wide: 52, tall: 78, deep: 34 }),
   gift_cart: shadowOf(cartParts(), CART, { wide: 54, tall: 46, deep: 32 }),
   gift_armchair: shadowOf(chairParts(), CHAIR, { wide: 28, tall: 62, deep: 26 }),
   gift_pony: shadowOf(ponyParts(), PONY, { wide: 36, tall: 62, deep: 24 }),
-  gift_clock: shadowOf(clockParts(), CLOCK, { wide: 20, tall: 108, deep: 14 }),
 };

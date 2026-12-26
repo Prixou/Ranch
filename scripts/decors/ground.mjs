@@ -1,6 +1,6 @@
 // Carreaux de sol, qui se raccordent de tous les côtés : le fond des mini-jeux, et ce qui entoure les cartes.
 // Mêmes gammes que src/render/land.ts, qui peint les cartes elles-mêmes.
-import { clamp, random, Raster, mix } from './kit.mjs';
+import { clamp, random, Raster, mix, valueNoise } from './kit.mjs';
 import { ramp } from './art.mjs';
 
 const SIDE = 128;
@@ -10,9 +10,12 @@ const GRASS = {
   autumn: ramp('#5a2f2c #84502c #a56d2f #bd8b37 #d0a344 #e2bb58 #f7dc7f'),
   winter: ramp('#7391bf #92aed4 #b0c8e4 #cbdcef #e0ebf6 #f0f6fc #ffffff'),
   forest: ramp('#143a39 #1d553b #296f3a #398537 #4c9a3c #67b046 #93ce57'),
+  alpine: ramp('#1f4640 #2f6648 #44824a #5d9f4c #7bb653 #9bca62 #cbe58a'),
 };
 
 const EARTH = { summer: ramp('#6f3f2f #9b613a #c1874d #dca667 #e9bd80 #f8daa3'), winter: ramp('#6d5b72 #907d8d #b3a0a6 #cdbcb9 #dfd3ce #f3ece6') };
+const GRAVEL = ramp('#6a5a5c #8d7a72 #ab9785 #c8b498 #dccbaf #f1e4cb');
+const GRANITE = ramp('#2c2740 #47445f #67657f #8d8ca3 #b3b4c4 #dadce3');
 const SAND = { summer: ramp('#a9753f #cc9d5f #e6c17d #f5da98 #fbe8b4 #fff6d6'), winter: ramp('#7d86a8 #a5aec8 #c6cfe0 #dfe7f1 #eef3f9 #ffffff') };
 
 const TUFTS = [
@@ -133,6 +136,29 @@ function soil(colors, { rippled = false, seed = 9 } = {}) {
   return image;
 }
 
+/** Paroi de granit, vue de face : des blocs taillés qui s'emboîtent, éclairés d'en haut à gauche, et un peu de lichen dans les fentes. */
+function granite(seed = 3) {
+  const image = new Raster(SIDE, SIDE);
+  const next = random(seed);
+  const cells = Array.from({ length: 30 }, (_, i) => [((i % 5) + 0.2 + next() * 0.6) * (SIDE / 5), (Math.floor(i / 5) + 0.2 + next() * 0.6) * (SIDE / 6), next(), next() * 2 - 1, next() * 2 - 1]);
+  const [fine, moss] = [loop(24, 30, seed + 1), loop(6, 7, seed + 2)];
+  const gap = (a, b) => { const d = Math.abs(a - b) % SIDE; return Math.min(d, SIDE - d); };
+  image.fill(0, 0, SIDE, SIDE, () => true, (x, y) => {
+    const near = cells.map((cell) => [Math.hypot(gap(x + fine(x, y) * 2, cell[0]) * 0.85, gap(y, cell[1]) * 1.15), cell]).sort((a, b) => a[0] - b[0]);
+    const [[d, cell], [other]] = near;
+    const rim = other - d;
+    if (rim < 1.5) return moss(x, y) > 0.35 ? GRASS.alpine[1] : GRANITE[0];
+    const side = (from, to) => { const k = ((from - to + SIDE * 1.5) % SIDE) - SIDE / 2; return k / 16; };
+    const [u, v] = [side(x, cell[0]), side(y, cell[1])];
+    // Chaque bloc a deux facettes, de part et d'autre d'une arête de biais.
+    const facet = u * cell[3] + v * cell[4] > 0 ? 0.45 : -0.35;
+    const light = 2.9 - v * 0.95 - u * 0.5 + facet + (cell[2] - 0.5) * 0.9 + fine(x, y) * 0.5 - (rim < 3.4 && u + v > 0 ? 1 : 0) + (rim < 4 && u + v < -0.4 ? 0.8 : 0);
+    if (moss(x, y) > 0.62 && fine(x, y) > 0) return GRASS.alpine[clamp(Math.round(light), 1, 5)];
+    return GRANITE[clamp(Math.round(light), 1, 5)];
+  });
+  return image;
+}
+
 /** Promenade en planches, en travers du chemin : la piste de course de la plage. */
 export function planks(colors) {
   const image = new Raster(SIDE, SIDE);
@@ -162,22 +188,20 @@ export function planks(colors) {
   return image;
 }
 
-/** Flaque, vue de haut : un bord détrempé, un fond, et le ciel qui s'y reflète. */
+/** Flaque vue d'un peu au-dessus : le bord s'enfonce, le fond se devine, le ciel s'y reflète. */
 export function puddle({ rim, deep, water, light, glint }) {
   const image = new Raster(50, 22);
-  const edge = (a) => 1 + Math.sin(a * 3 + 1) * 0.055 + Math.sin(a * 5 + 4) * 0.045;
-  const pool = (cx, cy, rx, ry, paint) =>
-    image.fill(cx - rx - 3, cy - ry - 3, cx + rx + 3, cy + ry + 3, (x, y) => Math.hypot((x - cx) / rx, (y - cy) / ry) < edge(Math.atan2((y - cy) / ry, (x - cx) / rx)), paint);
-  pool(25, 11, 23, 9.6, rim);
-  pool(25, 11, 21.4, 8.2, deep);
-  pool(25, 12.2, 20.6, 7, (x, y, u, v) => (v < -0.35 ? water : (light ?? water)));
-  for (const [x, y, w] of [
-    [13, 10, 9],
-    [24, 8, 5],
-    [29, 14, 10],
-    [17, 15, 4],
-  ])
-    for (let i = 0; i < w; i++) image.set(x + i, y, glint);
+  const reach = (x, y) => Math.hypot((x - 25) / 23.5, (y - 11) / 9.8) + (valueNoise(x / 9, y / 6, 4) - 0.35) * 0.16;
+  image.fill(0, 0, 50, 22, () => true, (x, y) => {
+    const r = reach(x, y);
+    if (r > 1) return null;
+    if (r > 0.86) return y < 11 ? mix(rim, '#1d1433', 0.12) : mix(rim, '#ffffff', 0.12);
+    // Le bord du haut fait de l'ombre sur l'eau ; celui du bas prend la lumière.
+    if (reach(x, y - 3) > 0.86) return deep;
+    if (reach(x, y - 5) > 0.86) return mix(deep, water, 0.5);
+    const wave = valueNoise(x / 7, y / 2.2, 9);
+    return wave > 0.74 ? glint : wave > 0.6 ? (light ?? mix(water, glint, 0.35)) : wave < 0.28 ? mix(water, deep, 0.35) : water;
+  });
   return image;
 }
 
@@ -186,6 +210,9 @@ export const FLOOR = {
   forest_ground_tile: () => meadow(GRASS.forest, FLOWERS.summer, { seed: 12, lush: 0.82, bloom: 0.07 }),
   beach_dune_tile: () => meadow(GRASS.summer, FLOWERS.summer, { seed: 21 }),
   path_tile: () => soil(EARTH.summer),
+  alp_ground_tile: () => meadow(GRASS.alpine, FLOWERS.spring, { seed: 33, bloom: 0.13 }),
+  alp_path_tile: () => soil(GRAVEL, { seed: 27 }),
+  alp_wall_tile: () => granite(),
   beach_sand_tile: () => soil(SAND.summer, { rippled: true, seed: 17 }),
 };
 
@@ -199,6 +226,9 @@ export const SEASONED_FLOOR = {
   beach_dune_spring: () => meadow(GRASS.spring, FLOWERS.spring, { seed: 21, bloom: 0.15 }),
   beach_dune_autumn: () => meadow(GRASS.autumn, FLOWERS.autumn, { seed: 21, bloom: 0.2 }),
   beach_dune_winter: () => meadow(GRASS.winter, FLOWERS.winter, { seed: 21, bloom: 0.05, lush: 0.4 }),
+  alp_ground_spring: () => meadow(GRASS.spring, FLOWERS.spring, { seed: 33, bloom: 0.17 }),
+  alp_ground_autumn: () => meadow(GRASS.autumn, FLOWERS.autumn, { seed: 33, bloom: 0.2 }),
+  alp_ground_winter: () => meadow(GRASS.winter, FLOWERS.winter, { seed: 33, bloom: 0.05, lush: 0.4 }),
   path_tile_winter: () => soil(EARTH.winter),
   beach_sand_winter: () => soil(SAND.winter, { rippled: true, seed: 17 }),
 };

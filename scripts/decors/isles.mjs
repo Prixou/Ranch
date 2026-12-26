@@ -1,10 +1,11 @@
 // Au large de la plage : le long ponton, les îlots et leurs trouvailles, puis le récif que la marée découvre.
-import { Raster, cover, INK, random, sheet, valueNoise } from './kit.mjs';
+import { Raster, cover, random, sheet, valueNoise } from './kit.mjs';
 import { LEAF, pixels, ramp } from './art.mjs';
 import { layer, rock, ROCKS } from './objects.mjs';
 import { Shade } from './shade.mjs';
 import { BLEACH, pier, TINTS } from './shore.mjs';
-import { shade } from './build.mjs';
+import { shade, STONE } from './build.mjs';
+import { crown } from './trees.mjs';
 import { lathe, round, tone } from './yard.mjs';
 
 const { coral, blue, yellow, violet, green } = TINTS;
@@ -73,56 +74,6 @@ const hoop = (image, cx, cy, r, colors, { thick = 4, stripe = null } = {}) =>
   }));
 
 const CREAM = ramp('#8b6a63 #c5a691 #e6d0b4 #f7e9cf #fff8e8 #ffffff');
-const GATE = { width: 136, height: 128, foot: 122 };
-/** Le ponton d'envol : un plancher vu d'au-dessus, deux mâts tournés, et les anneaux pendus à la poutre. */
-const gate = () => {
-  const { width, height, foot } = GATE;
-  const image = new Raster(width, height);
-  // Le plancher : des lattes, le chant de devant, et ses pilotis.
-  layer(image, (one) => {
-    for (const x of [16, 64, 112]) cover(one, x, foot - 8, x + 8, foot, (px) => tone(BLEACH, 2.4 - (px - x) * 0.2));
-    cover(one, 6, 72, 130, foot - 4, (x, y) => {
-      if (y > foot - 12) return tone(BLEACH, y > foot - 6 ? 1 : 2.5 + (x % 21 === 0 ? -1 : 0) + (y === foot - 11 ? 0.8 : 0));
-      const row = Math.floor((y - 72) / 6);
-      return tone(BLEACH, 4.5 + ((y - 72) % 6 === 5 ? -1.8 : (y - 72) % 6 === 0 ? 0.7 : 0) + ((x + row * 23) % 47 === 0 ? -1.5 : 0) + valueNoise(x / 9, row * 2.3, 4) * 0.9);
-    });
-  });
-  // La cible d'envol, peinte au sol.
-  image.ellipse(68, 93, 25, 11.5, (x, y, u, v) => {
-    const r = Math.hypot(u, v);
-    const paint = r > 0.72 ? coral : r > 0.4 ? CREAM : r > 0.2 ? coral : CREAM;
-    return (y - 72) % 6 === 5 ? paint[1] : paint[3];
-  });
-  // Les ombres des mâts et des anneaux tombent sur les lattes.
-  for (const [x, w] of [[23, 34], [117, 13]]) shade(image, x, 82, x + w, 86, 0.3);
-  const mast = (x) => {
-    lathe(image, x, 88, [[0, 9], [3, 9], [6, 6.6]], ({ u }) => tone(yellow, 3.2 + round(u) * 2.4), { flat: 0.46, cap: () => yellow[3] });
-    lathe(image, x, 84, [[0, 4.6], [62, 4.6]], ({ u, a, h }) => tone(Math.floor((h + a * 22) / 9) % 2 ? coral : CREAM, 3.1 + round(u) * 2.4), { flat: 0.46 });
-    layer(image, (one) => one.ellipse(x, 17, 6, 6, (px, y, u, v) => tone(yellow, 3.6 - u * 1.2 - v * 1.4)));
-  };
-  // La poutre : un gros rondin, son dessus au soleil et son bout coupé.
-  layer(image, (one) => {
-    cover(one, 10, 22, 126, 34, (x, y) => tone(BLEACH, (y < 26 ? 5.6 : y < 30 ? 4 : 2.4) + valueNoise(x / 9, y / 1.6, 2) * 0.8));
-    one.ellipse(126, 28, 3.6, 6, (x, y, u, v) => (Math.hypot(u, v) < 0.45 ? BLEACH[3] : BLEACH[6]));
-  });
-  mast(19);
-  mast(113);
-  for (const [cx, cy, r, colors, stripe] of [[41, 60, 15, coral, CREAM], [71, 54, 12, blue, null], [95, 50, 9, yellow, null]]) {
-    for (const x of [cx - 1, cx]) image.line(x, 30, x, cy - r, ROPE[x === cx ? 1 : 3]);
-    layer(image, (one) => cover(one, cx - 3, 21, cx + 3, 35, (x, y) => ROPE[y % 3 === 0 ? 1 : y < 26 ? 3 : 2]));
-    hoop(image, cx, cy, r, colors, { stripe, thick: r > 13 ? 6 : 5 });
-  }
-  // Un Goélise de bois peint, perché sur la poutre.
-  layer(image, (one) => {
-    one.ellipse(67, 15, 9, 6.4, (x, y, u, v) => tone(CREAM, 4.4 - u * 0.8 - v * 1.6));
-    one.ellipse(76, 9, 5, 5, (x, y, u, v) => tone(CREAM, 4.8 - u * 0.8 - v * 1.3));
-    one.stroke([72, 14], [64, 13], [55, 15], 3, 1.2, (x, y, u, v) => tone(blue, 3.6 - v * 1.4));
-    one.stroke([80, 10], [83, 10], [86, 11], 2, 1, (x, y, u, v) => tone(yellow, 3.4 - v));
-  });
-  image.set(77, 8, INK).set(77, 9, INK);
-  return image;
-};
-const gateShade = () => new Shade().box([-62, 62], [2, 48], [0, 7]).bar([-49, 38, 7], [-49, 38, 96], 5).bar([45, 38, 7], [45, 38, 96], 5).bar([-56, 38, 90], [58, 38, 90], 5).soften(1).without(gate());
 
 /** Le sable de la piste, puis la neige : bord, bourrelet, clair, tassé, ombre des pas. */
 const RING_SAND = ['#cfa468', '#e3bd7c', '#fbe6b4', '#f6da9f', '#f0cf92', '#d9b173'];
@@ -236,16 +187,24 @@ const spire = () => {
 /** Îlot que l'on survole : le haut-fond, le sable, et un coin d'herbe. */
 const islet = () => {
   const image = new Raster(168, 100);
+  // Le haut-fond, l'écume, puis la plage : son talus prend l'ombre en bas, et le bois s'élève au milieu.
+  const reach = (x, y) => Math.hypot((x - 84) / 80, (y - 52) / 46) + (valueNoise(x / 17, y / 12, 3) - 0.5) * 0.2;
+  const SHORE = ramp('#a8743f #cf9f5f #e6c07f #f3d79a #fbe8b8');
   cover(image, 0, 0, 168, 100, (x, y) => {
-    const d = Math.hypot((x - 84) / 80, (y - 50) / 46) + valueNoise(x / 15, y / 11, 3) * 0.07;
-    if (d > 1) return null;
-    if (d > 0.9) return (x + y) % 2 ? '#5fc1d8' : null;
-    if (d > 0.78) return '#6fcfdd';
-    if (d > 0.74) return '#ffffff';
-    if (d > 0.7) return '#d9b173';
-    if (d > 0.4) return valueNoise(x / 6, y / 3, 5) > 0.4 ? '#efce90' : '#f6da9f';
-    return d > 0.37 ? LEAF.summer[3] : tone(LEAF.summer, 4.2 + valueNoise(x / 4, y / 3, 6) * 0.9);
+    const d = reach(x, y);
+    if (d > 0.98) return null;
+    if (d > 0.88) return (x + y) % 2 ? '#5fc1d8' : null;
+    if (d > 0.76) return valueNoise(x / 6, y / 2, 8) > 0.7 ? '#a9e6ea' : '#6fcfdd';
+    if (d > 0.72) return '#ffffff';
+    if (reach(x, y + 4) > 0.72 && y > 52) return SHORE[0];
+    if (d > 0.68) return SHORE[1];
+    return tone(SHORE, 2.9 + (valueNoise(x / 7, y / 3, 5) - 0.5) * 1.7 - (y - 52) * 0.008);
   });
+  // L'ombre du bois sur le sable, puis ses cimes, bouquet par bouquet.
+  const WOOD = [[62, 40, 17, 12], [90, 34, 20, 13], [112, 44, 15, 11], [76, 48, 18, 12], [98, 52, 17, 11], [58, 52, 11, 8]];
+  for (const [x, y, rx, ry] of WOOD) image.ellipse(x + 7, y + 9, rx, ry, '#b98a58');
+  crown(image, WOOD, LEAF.summer, 9, { gap: 3 });
+  [[42, 62], [120, 62], [104, 70]].forEach(([x, y], i) => image.ellipse(x + 2, y + 2, 5 - i, 2.4, '#b98a58').ellipse(x, y, 5 - i, 3, (px, py, u, v) => tone(STONE, 3.6 - u - v * 1.4)));
   return image;
 };
 const ARROW = ['.......a.......', '......aaa......', '.....aaaaa.....', '....aaaaaaa....', '...aaaaaaaaa...', '.....aaaaa.....', '.....aaaaa.....', '.....aaaaa.....', '.....aaaaa.....'];
@@ -276,7 +235,6 @@ const REEF = { anemone: () => anemone(ramp('#5a1c4a #a03a78 #d766a0 #f398bd #ffc
 export const ISLES = {
   pontoon,
   rope_bridge: bridge,
-  ring_gate: gate,
   dance_ring: danceRing,
   ...REEF,
   ...PLAY,
@@ -291,7 +249,6 @@ const lump = (w, h) => () => new Shade().mound(0, h * 0.24, [w * 0.4, h * 0.2], 
 export const ISLES_SHADOWS = {
   pontoon: () => new Shade(420).polygon([[-44, -396], [61, -396], [61, -9], [-44, -9]]).soften(1).without(pontoon()).image(),
   rope_bridge: () => new Shade(300).polygon([[-172, -10], [178, -10], [182, 2], [-168, 2]]).soften(1).without(bridge()).image(),
-  ring_gate: () => gateShade().image(),
   anemone: lump(30, 24),
   sea_arch: () => archShade().image(),
 };

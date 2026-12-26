@@ -3,8 +3,8 @@ import { clamp, cover, Raster, TAU, valueNoise } from './kit.mjs';
 import { hash } from './build.mjs';
 import { foliage, pixels, ramp } from './art.mjs';
 import { layer } from './objects.mjs';
-import { DIRT, SAND, shrub, VIOLET, WATER } from './garden.mjs';
-import { blossoms, BLUE, CREAM, DARK, FLAME, flip, GOLD, grain, GREEN, IRON, OAK, PINK, post, RED, STONE, TEAL, wood } from './gifts.mjs';
+import { CLAY, SAND, shrub, VIOLET, WATER } from './garden.mjs';
+import { blossoms, BLUE, CREAM, DARK, FLAME, flip, GOLD, GREEN, IRON, OAK, PINK, post, RED, TEAL, wood } from './gifts.mjs';
 import { ball, both, box, cone, cut, egg, hoop, join, stick, torus, turn } from './solid.mjs';
 
 const NIGHT = ramp('#15121f #262234 #3a354c #565069 #7d7890 #b3b0c0 #e8e6ee');
@@ -68,7 +68,9 @@ const dresser = (colors, top) => () => [
 const wardrobe = () => [
   legs(17, 7, 4, 2),
   { form: box([0, 34, 0], [22, 30, 11], 0.8), colors: OAK, base: 2.2, seam: 1, paint: (x, y, z, n) => (n[2] < 0.6 ? wood(x, y, z) : line(x) || line(y - 15) || (y > 19 && y < 60 && line(Math.max(Math.abs(Math.abs(x) - 11) - 7, Math.abs(y - 39.6) - 17))) ? -1.7 : y > 19 && Math.hypot(Math.abs(x) - 2.6, y - 36) < 1.3 ? { colors: GOLD, by: 1.4 } : Math.hypot(Math.abs(x) - 9, y - 9.6) < 1.3 ? { colors: GOLD, by: 1.4 } : Math.hypot(Math.abs(x) - 11, y - 45) < 4 ? { colors: Math.cos(Math.atan2(y - 45, Math.abs(x) - 11) * 5) > 0 ? RED : CREAM, by: 0.4 } : wood(x, y, z)) },
-  { form: both((x, y, z) => (Math.hypot(x / 25, (y - 63) / 8) - 1) * 8, box([0, 68, 0], [25, 5, 12.4])), colors: OAK, base: 2.8, seam: 1, paint: (x, y, z) => (z > 6 && Math.hypot(x, y - 66) < 2 ? { colors: GOLD, by: 1 } : 0) },
+  { form: join(box([0, 65, 0], [23.6, 1.3, 12.6], 0.6), box([0, 67.6, 0], [25, 1.3, 13.8], 0.6)), colors: OAK, base: 2.6, seam: 1, paint: (x, y, z, n) => (n[1] > 0.6 ? wood(x, z, y) - 0.4 : 0.5) },
+  { form: both((x, y, z) => (Math.hypot(x / 15, (y - 68) / 7.6) - 1) * 7, box([0, 72, 12.4], [16, 5, 1.2])), colors: OAK, base: 3, seam: 1, paint: (x, y) => (Math.hypot(x, y - 71.4) < 2 ? { colors: RED, by: 0.6 } : Math.hypot(x / 15, (y - 68) / 7.6) > 0.8 ? 0.8 : 0) },
+  { form: box([5, 72, -3], [12, 3.6, 6], 1), colors: BLUE, base: 2.4, seam: 1, paint: (x, y, z) => (Math.abs(Math.abs(x - 5) - 7) < 1.2 ? { colors: OAK, by: 0.6 } : 0) },
 ];
 const stove = () => [
   { form: box([0, 15, 0], [18, 15, 13], 0.8), colors: CREAM, base: 2, paint: (x, y, z, n) => (n[2] < 0.6 ? 0 : Math.max(Math.abs(x) - 13, Math.abs(y - 12) - 7) < 0 ? (Math.max(Math.abs(x) - 10, Math.abs(y - 11) - 4.4) < 0 ? { colors: FLAME, by: 0.6 - Math.abs(x) * 0.1 } : { colors: NIGHT, by: 0 }) : y > 21 && y < 26 && Math.abs(((x + 40) % 8) - 4) < 1.7 ? { colors: RED, by: 0.6 } : 0) },
@@ -108,7 +110,7 @@ const tub = () => [
 const aquarium = (frame) => [
   { form: box([0, 9, 0], [24, 9, 10], 0.6), colors: OAK, base: 2.2, paint: (x, y, z, n) => (n[2] > 0.6 && (line(x, y - 16) || line(Math.max(Math.abs(Math.abs(x) - 12) - 9, Math.abs(y - 8) - 5.4))) ? -1.6 : wood(x, y, z)) },
   { form: box([0, 32, 0], [23, 14, 9], 0.6), colors: WATER, base: 1.7, seam: 1, paint: (x, y, z, n) => {
-    if (y > 44 || Math.abs(x) > 21.8) return { colors: IRON, by: 1.4 };
+    if (Math.abs(x) > 21.8) return { colors: IRON, by: 1.4 };
     if (n[2] < 0.6) return 0.6;
     if (y < 21.4 + valueNoise(x / 4, 2, 3)) return { colors: SAND, by: 1 + (hash(Math.floor(x), Math.floor(y)) > 0.7 ? -1 : 0) };
     for (const [fx, fy, dir, colors, k] of [[-8, 37, 1, RED, 0], [7, 31, -1, GOLD, 1.6], [-3, 27, -1, PINK, 3]]) {
@@ -118,8 +120,11 @@ const aquarium = (frame) => [
     const sway = Math.sin(y / 3 + (frame / 4) * TAU) * 0.9;
     if ([[-17, 38], [-13.6, 32], [15, 36], [18, 30]].some(([a, top]) => Math.abs(x - a - sway) < 1.1 && y < top)) return { colors: GREEN, by: 1 };
     if ([[12, (frame * 4) % 17], [1, (frame * 4 + 8) % 17]].some(([a, h]) => Math.hypot(x - a, y - 24 - h) < 1.1)) return { colors: CREAM, by: 2 };
-    return y > 42 ? 2 : (y - 32) * 0.05;
+    return y > 41 ? 2 : (y - 32) * 0.05;
   } },
+  { form: box([0, 46.4, 0], [24.4, 2.6, 10.4], 1.2), colors: OAK, base: 2.6, seam: 1, paint: (x, y, z, n) => (n[1] > 0.6 && Math.max(Math.abs(x) - 9, Math.abs(z) - 4) < 0 ? (Math.max(Math.abs(x) - 8, Math.abs(z) - 3) < 0 ? { colors: DARK, by: 0.4 } : -1.4) : wood(x, y, z)) },
+  { form: join(cone([-16, 49, 0], 4.6, 3, 3.6)), colors: CLAY, base: 2.6, seam: 1 },
+  shrub(join(ball([-17.6, 56, 0], 3.4), ball([-14, 56.6, 0], 3.2), ball([-16, 58.6, -1], 3)), 2.6),
 ];
 const tv = () => [
   { form: join(flip(stick([12, 0, 5], [10, 8, 4], 1.4)), flip(stick([12, 0, -5], [10, 8, -4], 1.4))), colors: DARK, base: 2.4 },
@@ -348,36 +353,36 @@ const RUG = { flat: true };
 const WALL = { mount: 'wall' };
 
 export const HOME = [
-  ...tints('armchair', 'Fauteuil', 35, armchair, [40, 26], { turns: 20, use: { action: 'nap', types: ['Normal'], spots: [{ x: 0, z: 18 }] } }, [['red', 'rouge', RED], ['green', 'vert', TEAL], ['violet', 'violet', VIOLET]]),
-  ...tints('chair', 'Chaise', 14, diningChair, [20, 14], { turns: 14, use: { action: 'sit', spots: [{ x: 0, z: 15 }] } }, [['red', 'rouge', RED], ['blue', 'bleue', BLUE], ['gold', 'jaune', GOLD]]),
+  ...tints('armchair', 'Fauteuil', 35, armchair, [40, 26], { deep: 1.2, turns: 20, use: { action: 'nap', types: ['Normal'], spots: [{ x: 0, z: 18 }] } }, [['red', 'rouge', RED], ['green', 'vert', TEAL], ['violet', 'violet', VIOLET]]),
+  ...tints('chair', 'Chaise', 14, diningChair, [20, 14], { deep: 1.2, turns: 14, use: { action: 'sit', spots: [{ x: 0, z: 15 }] } }, [['red', 'rouge', RED], ['blue', 'bleue', BLUE], ['gold', 'jaune', GOLD]]),
   w('table_round', 'Table ronde', 30, roundTable(false), [44, 22], { use: { action: 'eat' } }),
   w('table_cloth', 'Table nappée', 38, roundTable(true), [46, 24], { use: { action: 'eat' } }),
-  w('table_low', 'Table basse', 24, coffee, [56, 22], {}),
-  w('desk', 'Bureau', 45, desk, [58, 22], { glow: 56, lamps: [{ x: -14, y: -36 }], use: { action: 'admire', types: ['Psy', 'Normal'] } }),
-  w('dresser_oak', 'Commode en bois', 40, dresser(OAK, DARK), [44, 18]),
-  w('dresser_blue', 'Commode bleue', 40, dresser(BLUE, PALE), [44, 18]),
-  w('wardrobe', 'Armoire fleurie', 60, wardrobe, [46, 20], { use: { action: 'hide', types: ['Spectre', 'Ténèbres'] } }),
-  w('stove', 'Cuisinière', 65, stove, [38, 24], { glow: 48, lamps: [{ x: 0, y: -14 }], use: { action: 'warm', types: ['Feu', 'Normal'] } }),
-  w('fridge_mint', 'Réfrigérateur menthe', 60, fridge(TEAL), [34, 20], { use: { action: 'snack', types: ['Glace', 'Normal'] } }),
-  w('fridge_pink', 'Réfrigérateur rose', 60, fridge(PINK), [34, 20], { use: { action: 'snack', types: ['Glace', 'Fée'] } }),
-  w('sink', 'Évier', 45, sink, [52, 22], { use: { action: 'admire', types: ['Eau'] } }),
-  w('bathtub', 'Baignoire', 85, tub, [64, 26], { use: { action: 'nap', types: ['Eau'], spots: [{ x: -4, y: 1, z: 20 }] } }),
-  w('aquarium', 'Aquarium', 95, aquarium, [50, 18], { frames: 4, fps: 3, glow: 60, cool: true, lamps: [{ x: 0, y: -28 }], use: { action: 'admire', types: ['Eau', 'Psy'] } }),
-  w('television', 'Télévision', 80, tv, [40, 18], { glow: 54, cool: true, lamps: [{ x: -4, y: -18 }], use: { action: 'admire', types: ['Électrik', 'Normal'] } }),
-  w('piano', 'Piano droit', 140, piano, [60, 26], { use: { action: 'dance', types: ['Fée', 'Normal'] } }),
+  w('table_low', 'Table basse', 24, coffee, [56, 22], { deep: 1.4 }),
+  w('desk', 'Bureau', 45, desk, [58, 22], { deep: 1.35, glow: 56, lamps: [{ x: -14, y: -36 }], use: { action: 'admire', types: ['Psy', 'Normal'] } }),
+  w('dresser_oak', 'Commode en bois', 40, dresser(OAK, DARK), [44, 18], { deep: 1.45 }),
+  w('dresser_blue', 'Commode bleue', 40, dresser(BLUE, PALE), [44, 18], { deep: 1.45 }),
+  w('wardrobe', 'Armoire fleurie', 60, wardrobe, [46, 20], { deep: 1.35, use: { action: 'hide', types: ['Spectre', 'Ténèbres'] } }),
+  w('stove', 'Cuisinière', 65, stove, [38, 24], { deep: 1.2, glow: 48, lamps: [{ x: 0, y: -14 }], use: { action: 'warm', types: ['Feu', 'Normal'] } }),
+  w('fridge_mint', 'Réfrigérateur menthe', 60, fridge(TEAL), [34, 20], { deep: 1.3, use: { action: 'snack', types: ['Glace', 'Normal'] } }),
+  w('fridge_pink', 'Réfrigérateur rose', 60, fridge(PINK), [34, 20], { deep: 1.3, use: { action: 'snack', types: ['Glace', 'Fée'] } }),
+  w('sink', 'Évier', 45, sink, [52, 22], { deep: 1.3, use: { action: 'admire', types: ['Eau'] } }),
+  w('bathtub', 'Baignoire', 85, tub, [64, 26], { deep: 1.15, use: { action: 'nap', types: ['Eau'], spots: [{ x: -4, y: 1, z: 20 }] } }),
+  w('aquarium', 'Aquarium', 95, aquarium, [50, 18], { deep: 1.45, frames: 4, fps: 3, glow: 60, cool: true, lamps: [{ x: 0, y: -28 }], use: { action: 'admire', types: ['Eau', 'Psy'] } }),
+  w('television', 'Télévision', 80, tv, [40, 18], { deep: 1.35, glow: 54, cool: true, lamps: [{ x: -4, y: -18 }], use: { action: 'admire', types: ['Électrik', 'Normal'] } }),
+  w('piano', 'Piano droit', 140, piano, [60, 26], { deep: 1.35, use: { action: 'dance', types: ['Fée', 'Normal'] } }),
   w('guitar', 'Guitare', 45, guitar, [22, 14], { use: { action: 'dance', types: ['Roche', 'Électrik'] } }),
-  w('gramophone', 'Gramophone', 70, gramophone, [26, 18], { use: { action: 'dance', types: ['Fée', 'Psy'] } }),
+  w('gramophone', 'Gramophone', 70, gramophone, [26, 18], { deep: 1.2, use: { action: 'dance', types: ['Fée', 'Psy'] } }),
   w('telescope', 'Télescope', 75, telescope, [30, 18], { use: { action: 'admire', types: ['Psy', 'Dragon'] } }),
   w('easel', 'Chevalet', 40, easel, [30, 16], { use: { action: 'admire', types: ['Fée', 'Plante'] } }),
-  ...tints('cushion', 'Coussin', 16, cushion, [32, 16], { use: { action: 'nap', spots: [{ x: 0, z: 9 }] } }, [['red', 'à pois', RED, (x, z) => Math.hypot(((x + 40) % 10) - 5, ((z + 40) % 13) - 6.5) < 2.4], ['blue', 'étoilé', BLUE, (x, z) => starAt(9, 4)(x, z * 0.9) < 0], ['gold', 'soleil', GOLD, (x, z) => Math.abs(Math.hypot(x, z) - 7) < 1.2 || Math.hypot(x, z) < 3], ['violet', 'lune', VIOLET, (x, z) => Math.hypot(x, z) < 8 && Math.hypot(x - 4, z + 2) > 7]]),
-  ...tints('bedlamp', 'Lampe de chevet', 22, tableLamp, [20, 12], { glow: 72, lamps: [{ x: 0, y: -27 }] }, [['blue', 'bleue', BLUE, CREAM], ['red', 'rouge', RED, CREAM], ['violet', 'violette', VIOLET, PINK]]),
+  ...tints('cushion', 'Coussin', 16, cushion, [32, 16], { deep: 1.1, use: { action: 'nap', spots: [{ x: 0, z: 9 }] } }, [['red', 'à pois', RED, (x, z) => Math.hypot(((x + 40) % 10) - 5, ((z + 40) % 13) - 6.5) < 2.4], ['blue', 'étoilé', BLUE, (x, z) => starAt(9, 4)(x, z * 0.9) < 0], ['gold', 'soleil', GOLD, (x, z) => Math.abs(Math.hypot(x, z) - 7) < 1.2 || Math.hypot(x, z) < 3], ['violet', 'lune', VIOLET, (x, z) => Math.hypot(x, z) < 8 && Math.hypot(x - 4, z + 2) > 7]]),
+  ...tints('bedlamp', 'Lampe de chevet', 22, tableLamp, [20, 12], { deep: 1.15, glow: 72, lamps: [{ x: 0, y: -27 }] }, [['blue', 'bleue', BLUE, CREAM], ['red', 'rouge', RED, CREAM], ['violet', 'violette', VIOLET, PINK]]),
   ...tints('vase', 'Vase', 16, vase, [16, 8], { use: { action: 'sniff', types: ['Plante', 'Fée'] } }, [['blue', 'bleu', BLUE, PINK], ['red', 'rouge', RED, GOLD], ['violet', 'violet', VIOLET, BLUE]]),
-  w('toy_chest', 'Coffre à jouets', 45, toyChest, [42, 20], { use: { action: 'dance', types: ['Normal', 'Fée'] } }),
+  w('toy_chest', 'Coffre à jouets', 45, toyChest, [42, 20], { deep: 1.25, use: { action: 'dance', types: ['Normal', 'Fée'] } }),
   w('toy_blocks', 'Cubes de couleur', 12, blocks, [34, 14], { use: { action: 'dance', types: ['Normal', 'Combat'] } }),
-  w('toy_train', 'Petit train', 30, train, [54, 12], { use: { action: 'admire', types: ['Acier', 'Normal'] } }),
+  w('toy_train', 'Petit train', 30, train, [54, 12], { deep: 1.4, use: { action: 'admire', types: ['Acier', 'Normal'] } }),
   w('coat_rack', 'Portemanteau', 26, coatRack, [20, 12]),
   w('umbrella_stand', 'Porte-parapluies', 20, umbrellas, [16, 10]),
-  w('book_pile', 'Pile de livres', 14, books, [26, 14], { use: { action: 'admire', types: ['Psy'] } }),
+  w('book_pile', 'Pile de livres', 14, books, [26, 14], { deep: 1.2, use: { action: 'admire', types: ['Psy'] } }),
   w('candelabra', 'Chandelier', 30, candles, [18, 8], { glow: 70, lamps: [{ x: 0, y: -36 }], use: { action: 'admire', types: ['Spectre', 'Feu'] } }),
   drawn('rug_star', 'Tapis étoile', 22, rug(100, 100, starAt(48, 27), (u, v, d) => (d < -9 && d > -13 ? { colors: CREAM, by: 1 } : { colors: GOLD, by: d < -13 ? 0.8 : 0 })), RUG),
   drawn('rug_heart', 'Tapis cœur', 22, rug(100, 92, heart(38), (u, v, d) => (heart(27)(u, v) < 0 ? { colors: PINK, by: 1 } : { colors: RED, by: 0 })), RUG),

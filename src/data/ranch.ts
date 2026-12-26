@@ -91,6 +91,7 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics, file = 
     land: map.choice('land', LANDS, 'meadow'),
     cliff: map.children('cliff').map((reader) => point(reader, 0, 0)),
     falls: map.children('falls').map((reader) => ({ left: px(reader.number('fromX', 0)), right: px(reader.number('toX', 0)), bottom: px(reader.number('toY', 0)) })),
+    terraces: map.children('terraces').map((reader) => ({ ridge: reader.children('ridge').map((edge) => point(edge, 0, 0)), stairs: reader.children('stairs').map((stair) => ({ left: px(stair.number('fromX', 0)), right: px(stair.number('toX', 0)) })) })),
     walkableZones,
     obstacles: root.children('obstacles').map((zone) => readArea(zone, tileSize)),
     decor: root.children('decor').map((reader) => ({ item: reader.text('item', ''), ...point(reader, 0, 0) })),

@@ -198,7 +198,11 @@ export class ShadeLayer {
   }
 
   /** La paroi donne sur nous : son ombre glisse à son pied, et s'allonge à droite de chaque avancée. */
-  private castCliff(context: CanvasRenderingContext2D, relief: Relief, { x: from, width }: Pick<Rect, 'x' | 'width'>): void {
+  private castCliff(context: CanvasRenderingContext2D, relief: Relief, area: Pick<Rect, 'x' | 'width'>): void {
+    for (let wall = 0; wall < relief.count; wall++) this.castWall(context, relief, wall, area);
+  }
+
+  private castWall(context: CanvasRenderingContext2D, relief: Relief, wall: number, { x: from, width }: Pick<Rect, 'x' | 'width'>): void {
     const { terrain, ink } = this;
     const [shade, edge, seam] = [ink.color(1), ink.color(EDGE), ink.color(CONTACT)];
     const stroke = (color: string, x: number, from: number, to: number): void => {
@@ -206,13 +210,14 @@ export class ShadeLayer {
       if (to > from) context.fillRect(x, from, 1, to - from);
     };
     for (let x = Math.max(-terrain.margin, from); x < Math.min(terrain.width + terrain.margin, from + width); x++) {
-      const foot = relief.edgeAt(x) + CLIFF;
+      if (wall > 0 && relief.isStair(x, wall)) continue;
+      const foot = relief.edgeAt(x, wall) + CLIFF;
       // Au pied d'une cascade, il n'y a que de l'écume.
       if (relief.isStream(x, foot)) continue;
       let reach = foot;
       let lit = CLIFF;
       for (let h = 1; h <= CLIFF; h++) {
-        const nearby = relief.edgeAt(x - h * SUN.x) + CLIFF;
+        const nearby = relief.edgeAt(x - h * SUN.x, wall) + CLIFF;
         reach = Math.max(reach, Math.round(nearby + h * SUN.y));
         if (lit === CLIFF && nearby > foot + JUT) lit = h;
       }

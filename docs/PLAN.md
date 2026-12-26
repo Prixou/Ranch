@@ -17,7 +17,7 @@ Espèces sans planche de marche (elles sautillent, image fixe) : ces 50 espèces
 | 1 | Forêt, trois mini-jeux, adoptions, jauges, dons, réputation, lettres, PC, ranch de 8 à 32 places | **faite** |
 | 2 | Niveaux 2 et 3 : forêt 2, plage, balle, trésor, liane | **faite** |
 | 3 | Niveau 4 : fête foraine, sa monnaie et sa boutique, décoration du ranch, intérieur de la maison, plage 2, Anneaux et Danse | **faite** |
-| 4 | Niveaux 5 et 6 : forêt 3 et plage 3 (faites), montagne, grotte | en cours |
+| 4 | Niveaux 5 et 6 : forêt 3, plage 3 et montagne 1 (faites), grotte | en cours |
 | 5 | Niveaux 7 et 8 : neige, volcan, concours de beauté | à venir |
 | 6 | Niveaux 9 et 10 : Pokéathlon, derniers lieux, quêtes légendaires | à venir |
 
@@ -156,9 +156,9 @@ Elle se voit partout : l'écriteau sous le nom du ranch montre le niveau et les 
 | 2 | 10 | **Forêt 2** (faite) | Balle au ranch, un petit coup de pouce aux trois jauges (faite) | Liane, Balle (faites) |
 | 3 | 40 | **Plage 1** (faite) | **Maison et PC** (3 000 pièces, faits), 16 places (1 500, faites) | Trésor (fait) |
 | 4 | 110 | **Fête foraine 1**, **plage 2** (faites) | Décorations et arbres ✔ | Six stands, Danse, Anneaux (faits) |
-| 5 | 250 | **Montagne 1**, forêt 3 (faite) | Œufs dans la maison, liens et cloche (faits) | Liane en difficile (faite), Bras de fer |
+| 5 | 250 | **Montagne 1**, forêt 3 (faites) | Œufs dans la maison, liens et cloche (faits) | Liane en difficile (faite), Casse-rochers, Escalade, Vol plané (faits) |
 | 6 | 480 | **Grotte 1**, plage 3 (faite), **fête foraine 2** (faite) | 24 places (6 000) (faites), visites surprises (encens) | Trois stands de plus, Anneaux en difficile (faits), Approche |
-| 7 | 820 | **Neige 1**, montagne 2 | Nourritures spéciales | Coup de main, Casse-rochers |
+| 7 | 820 | **Neige 1**, montagne 2 | Nourritures spéciales | Coup de main, attraction de la montagne |
 | 8 | 1 270 | **Volcan 1**, grotte 2, **fête foraine 3** (faite) | **Concours de beauté** | Deux stands de plus (faits), Mémoire, Casse-briques |
 | 9 | 1 830 | Neige 2, volcan 2, montagne 3 | **Pokéathlon**, 32 places (15 000, faites) | Glissade, Ring |
 | 10 | 2 500 | Grotte 3, neige 3, volcan 3 | **Quêtes légendaires**, Charme Chroma de la réputation (fait) | Une épreuve par légendaire |
@@ -183,7 +183,7 @@ Les raretés ne changent pas (80 / 17 / 3) : plus de monde fait simplement crois
 | --- | --- | --- | --- |
 | Forêt | Clairière et mare (fait) | Le grand arbre et ses lianes (fait) | Le bois ancien, dans la brume (fait) |
 | Plage | Le sable et les rochers (fait) | Le ponton et les îlots (fait) | Le récif, à marée basse (fait) |
-| Montagne | Les alpages | Le col et l'éboulis | Le sommet |
+| Montagne | Les alpages (faits) | Le col et l'éboulis | Le sommet |
 | Grotte | L'entrée | Le lac souterrain | La salle des cristaux |
 | Neige | La sapinière | La piste | Le lac gelé |
 | Volcan | Les pentes de cendre | Les sources chaudes | Le cratère |
@@ -193,7 +193,7 @@ Les raretés ne changent pas (80 / 17 / 3) : plus de monde fait simplement crois
 
 ### Les mini-jeux
 
-#### Des jeux propres à chaque lieu (forêt et plage faites)
+#### Des jeux propres à chaque lieu (forêt, plage et montagne faites)
 
 Dans chaque fiche de lieu, `games` donne ses trois jeux et `extras` ses annexes ; `src/centre/nature.ts` dit lequel plaît à quel caractère. Cette répartition remplace, au fur et à mesure, les tableaux de caractères et d'attractions plus bas. Chaque lieu a **au moins trois jeux d'amitié qu'on ne trouve que chez lui**, plus des **jeux annexes** partagés entre plusieurs lieux.
 
@@ -201,7 +201,7 @@ Dans chaque fiche de lieu, `games` donne ses trois jeux et `extras` ses annexes 
 | --- | --- | --- | --- | --- |
 | Forêt | Poursuite (faite) | Cache-cache (fait) | Baie perchée (faite) | Balle, 1, 2, 3 soleil |
 | Plage | Surf (fait) | Trésor (fait) | Pêche (faite) | Balle, Danse (faites) |
-| Montagne | Casse-rochers | Escalade | Vol plané | 1, 2, 3 soleil, Mémoire |
+| Montagne | Casse-rochers (fait) | Escalade (faite) | Vol plané (fait) | 1, 2, 3 soleil, Mémoire |
 | Grotte | Wagonnet | Lampe | Écho des cristaux | 1, 2, 3 soleil, Danse |
 | Neige | Glissade | Bataille de boules de neige | Patinage | Balle, Mémoire |
 | Volcan | Bras de fer | Le sol est en lave | Casse-briques | Danse, Mémoire |
@@ -219,6 +219,14 @@ Les deux lieux ouverts n'ont plus que la balle en commun. En attendant leur anne
 **Décor du surf** : la scène se voit de face. Ciel qui dore à mesure du trajet, île qui monte sur l'horizon (c'est la plage où l'on arrive), mer en perspective, puis la vague : une crête de mousse, une lèvre épaisse qui surplombe et fait de l'ombre, des filets d'eau et une dentelle d'écume jusqu'au creux ; derrière, la lèvre bascule en rideau d'eau et s'écrase dans une mousse qui bouillonne. Les étoiles (`surf_star`) sont sculptées et tournent sur elles-mêmes. L'eau est peinte par `src/minigames/waveArt.ts`, la planche, les nuages et l'île par `scripts/decors/surf.mjs`.
 
 **Pêche** : une minute. On **vise** (la mire suit la souris ou le doigt, et l'on relâche pour lancer) : il faut un poisson dans le cercle, sans lui tomber dessus ; sa valeur s'affiche alors (1, 2 ou 4 points). On attend la vraie touche après zéro à trois fausses, puis on tient pour ramener (ombre bleue, flèches vertes) et on lâche quand la prise se débat (ombre rouge, flèches rouges) ; un anneau autour d'elle dit l'effort de la ligne, qui casse s'il se remplit. Une barre en bas montre les trois médailles à atteindre. Cinq espèces, relâchées aussitôt. Médailles : 2, 5 et 9 points. Réglages : `src/minigames/fishing.ts`.
+
+**Casse-rochers** : 45 secondes au pied de la falaise. Les rochers roulent dans trois couloirs ; on touche le couloir quand le rocher entre dans son cercle (3 points pile au centre, 1 sinon). Huit coups de suite doublent les points, vingt les triplent. Les géodes valent 5 points, les rochers fendus demandent deux coups, et l'on laisse passer les Voltorbe. Médailles d'or à 170, 200 et 230 points.
+
+**Escalade** : 45 secondes sur la paroi, 72, 80 ou 86 mètres. On touche la prise suivante, à gauche ou à droite ; il faut lire deux ou trois rangées à l'avance, car certaines mènent à un cul-de-sac. La terre s'effrite, les champignons font sauter trois rangées, les cailloux préviennent avant de tomber. Une corniche d'herbe toutes les douze prises laisse souffler. Bronze à 40 %, argent à 72 %, or au sommet.
+
+**Vol plané** : 45 secondes sous une voile, de l'alpage à la cible. On glisse de côté vers les ballons ; plus on vole haut, plus ils rapportent (double, triple). Les souffles chauds font remonter, les aiguilles et les oiseaux font perdre de la hauteur, le vent pousse en difficile. On finit sur la cible : plus près du centre, plus de points. Or à 270, 285 et 305 points. Les trois jeux sont réglés avec un joueur simulé, 30 parties par niveau.
+
+**La montagne** : son relief est fait de terrasses (`terraces` dans la fiche du lieu, `src/world/relief.ts`), reliées par des escaliers de pierre. Un Pokémon ne change de terrasse que par eux.
 
 Pour les étoffer : tube à traverser, course contre un autre surfeur ; trésors et bottes au bout de la ligne, pêche de nuit, un très gros poisson rare.
 
@@ -241,7 +249,7 @@ Deux familles, comme dans PokéPark : ceux qui servent à **devenir amis**, choi
 | --- | --- | --- | --- |
 | Liane (faite) | Forêt 2 | Prendre de l'élan, lâcher au bon moment, aller loin | Venusaur's Vine Swing, Tangrowth's Swing-Along |
 | Anneaux (faits) | Plage 2 | Voler dans des anneaux qui valent plus ou moins de points | Pelipper's Circle Circuit |
-| Casse-rochers | Montagne 2 | Frapper les rochers qui arrivent, enchaîner les coups parfaits | Blaziken's Boulder Bash |
+| À choisir | Montagne 2 | | |
 | Casse-briques | Grotte 2 | Renvoyer la balle pour briser les panneaux | Bastiodon's Panel Crush |
 | Glissade | Neige 2 | Descendre la piste au plus vite | Empoleon's Snow Slide |
 | Ring | Volcan 2 | Pousser les autres hors du cercle | Rhyperior's Bumper Burn |

@@ -1,4 +1,5 @@
 // Toutes les images de décor : fichier → dessin. Lancé par scripts/generate-placeholders.mjs.
+import { ALPS, ALPS_PLAY, ALPS_SEASONS } from './alps.mjs';
 import { bill, capsule, FURNISH, FURNISH_SHADOWS } from './furnish.mjs';
 import { PARLOR } from './parlor.mjs';
 import { ISLES, ISLES_SHADOWS, ISLES_SNOW } from './isles.mjs';
@@ -20,14 +21,17 @@ import { BERRIES, ORCHARD, ORCHARD_SEASONS } from './orchard.mjs';
 import { PEOPLE } from './people.mjs';
 import { PHOTOS, PHOTO_SHADOWS } from './photos.mjs';
 import { SHADOWS } from './shadows.mjs';
+import { CLASSICS } from './classics.mjs';
+import { SALON } from './salon.mjs';
 import { SEASIDE, SEASIDE_SHADOWS, SEASIDE_SNOW } from './seaside.mjs';
 import * as B from './shore.mjs';
 import { TURNS, TURNS_SEASONS, TURNS_SHADOWS } from './turns.mjs';
 import * as T from './trees.mjs';
+import { VINES } from './vines.mjs';
 import { water } from './water.mjs';
 import { build } from './workshop.mjs';
 
-const { blue, green, violet, yellow } = B.TINTS;
+const { blue, green, violet } = B.TINTS;
 /** Herbe sèche de l'automne, au pied des objets, et neige des toits. */
 const DRY = ramp('#5a2f2c #84502c #a56d2f #bd8b37 #d0a344 #e2bb58 #f7dc7f');
 const SNOW = ramp('#6f8dbd #a3bfe0 #c4d7ee #dce9f6 #eef5fc #ffffff #ffffff');
@@ -41,9 +45,7 @@ const props = {
   fence_post: [P.fencePost, 3],
   fence_side: [P.fenceSide, 0],
   gate: [P.gate, 3],
-  sign: [P.sign, 3],
   woodpile: [P.woodpile, 3],
-  hay_bale: [P.hayBale, 3],
   log: [P.log, 3],
   stone: [P.stone, 3],
   mushrooms: [P.mushrooms, 3],
@@ -95,9 +97,6 @@ const year = {
   towel_blue: () => B.towel(blue),
   towel_green: () => B.towel(green),
   sandcastle: B.sandcastle,
-  beach_cabin: () => B.cabin(),
-  beach_cabin_blue: () => B.cabin(blue),
-  beach_cabin_green: () => B.cabin(green),
   boardwalk: B.boardwalk,
   pier: () => B.seaPier(),
   ...FLOOR,
@@ -127,13 +126,6 @@ const seasons = {
       [`beach_rock_${kind}_winter`, () => B.beachRock(kind, { snow: true })],
       [`sea_rock_${kind}_winter`, () => B.beachRock(kind, { foam: true, snow: true })],
     ]),
-  ),
-  ...Object.fromEntries(
-    [
-      ['beach_cabin', undefined],
-      ['beach_cabin_blue', blue],
-      ['beach_cabin_green', green],
-    ].map(([id, tint]) => [`${id}_winter`, () => snowOn(B.cabin(tint, { snow: true }), 2)]),
   ),
   lily_pad_autumn: () => lilyPads(ramp('#40221f #734020 #a96420 #d38d26 #ebb236 #f8d254'), false),
   lily_pad_winter: () => lilyPads(ramp('#6f9cc8 #9cc4e2 #bfdcf0 #d9ecf8 #eef7fd #ffffff'), false),
@@ -167,15 +159,15 @@ const seasons = {
 };
 
 /** Les décorations de la boutique, chacune avec ses côtés, ses hivers et ses ombres. */
-const wares = [...GARDEN, ...HOME].map((ware) => ({ ware, views: ware.draw ? null : build(ware) }));
+const wares = [...GARDEN, ...HOME, ...SALON, ...CLASSICS, ...ALPS].map((ware) => ({ ware, views: ware.draw ? null : build(ware) }));
 const waresOf = (key) => Object.assign({}, ...wares.map(({ ware, views }) => (views ? views[key](ware.id) : key === 'images' ? { [ware.id]: ware.draw } : {})));
 
 const within = (folder, drawings) => Object.fromEntries(Object.entries(drawings).map(([id, draw]) => [`${folder}${id}.png`, draw]));
 
 /** Chemin dans public/assets/ → dessin. */
 export const DECORS = {
-  ...within('environment/', { ...year, ...FAIR, ...BOOTHS, ...FURNISH, ...PARLOR, ...YARD, ...WILDS, ...ISLES, ...SEASIDE, ...GIFTS, ...TURNS, ...ORCHARD, ...waresOf('images') }),
-  ...within('environment/seasons/', { ...seasons, ...FAIR_SNOW, ...BOOTHS_SNOW, ...YARD_SNOW, ...WILDS_SEASONS, ...ISLES_SNOW, ...SEASIDE_SNOW, ...GIFTS_SNOW, ...TURNS_SEASONS, ...ORCHARD_SEASONS, ...waresOf('winters') }),
+  ...within('environment/', { ...year, ...FAIR, ...BOOTHS, ...FURNISH, ...PARLOR, ...YARD, ...WILDS, ...ISLES, ...SEASIDE, ...GIFTS, ...TURNS, ...ORCHARD, ...ALPS_PLAY, ...VINES, ...waresOf('images') }),
+  ...within('environment/seasons/', { ...seasons, ...FAIR_SNOW, ...BOOTHS_SNOW, ...YARD_SNOW, ...WILDS_SEASONS, ...ISLES_SNOW, ...SEASIDE_SNOW, ...GIFTS_SNOW, ...TURNS_SEASONS, ...ORCHARD_SEASONS, ...ALPS_SEASONS, ...waresOf('winters') }),
   ...within('environment/shadows/', { ...SHADOWS, ...FAIR_SHADOWS, ...BOOTHS_SHADOWS, ...FURNISH_SHADOWS, ...YARD_SHADOWS, ...WILDS_SHADOWS, ...ISLES_SHADOWS, ...SEASIDE_SHADOWS, ...GIFTS_SHADOWS, ...TURNS_SHADOWS, ...waresOf('shadows') }),
   ...within('items/', { ...STANDS, ...BERRIES, play_capsule: capsule }),
   'ui/bill.png': bill,

@@ -1,7 +1,7 @@
 // Petits objets du ranch et de la forêt, vus d'en haut : chacun montre son dessus, sa face, et un flanc à l'ombre.
 import { Raster, clamp, lerp, random, valueNoise, cover, INK } from './kit.mjs';
 import { BARK, LEAF, WOOD, foliage, outline, pixels, ramp } from './art.mjs';
-import { boards, shade, STONE } from './build.mjs';
+import { shade, STONE } from './build.mjs';
 import { barrel, hedge, ledge, square } from './lodge.mjs';
 import { tuft } from './plants.mjs';
 
@@ -114,32 +114,6 @@ export function gate({ grass = LEAF.summer } = {}) {
   );
 }
 
-export function sign({ grass = LEAF.summer } = {}) {
-  const image = new Raster(44, 50);
-  square(image, 18, 4, 8, 44);
-  layer(image, (one) => {
-    cover(one, 2, 8, 40, 32, (x, y) => (y < 12 ? WOOD[y === 8 ? 6 : 5] : x >= 37 ? WOOD[1] : boards(WOOD, { board: 7, top: 12, seed: 9, base: 4 })(x, y)));
-  });
-  for (const [x, y] of [
-    [5, 15],
-    [34, 15],
-    [5, 28],
-    [34, 28],
-  ]) {
-    image.set(x, y, '#5a4a58');
-    image.set(x, y - 1, '#e6deee');
-  }
-  pixels(image, 15, 16, ['.aa...aa.', 'abba.abba', 'abbbbbbba', 'abbbbbbbc', '.bbbbbbc.', '..bbbbc..', '...bbc...', '....c....'], { a: '#f58294', b: '#d8455a', c: '#8a2436' });
-  return rooted(
-    image,
-    [
-      [14, 45],
-      [21, 45],
-    ],
-    grass,
-  );
-}
-
 export function woodpile({ grass = LEAF.summer } = {}) {
   const image = new Raster(64, 62);
   const rows = [
@@ -166,47 +140,6 @@ export function woodpile({ grass = LEAF.summer } = {}) {
       [0, 55],
       [27, 57],
       [55, 56],
-    ],
-    grass,
-  );
-}
-
-export function hayBale({ grass = LEAF.summer } = {}) {
-  const HAY = ramp('#5b3420 #96601f #c98a28 #e8b23c #f7d25e #fdeb9a #fff6c8');
-  const image = new Raster(48, 46);
-  layer(
-    image,
-    (one) => {
-      cover(one, 2, 2, 46, 24, (x, y) => {
-        const cut = y < 5 ? 5 - y : 0;
-        if (x < 2 + cut || x >= 46 - cut) return null;
-        const n = valueNoise(x / 4, y * 1.5, 5) + valueNoise(x / 1.4, y, 8) * 0.6;
-        return HAY[clamp(Math.round(4.7 + n * 0.9 - (y > 21 ? -0.6 : 0)), 3, 6)];
-      });
-      cover(one, 2, 24, 46, 44, (x, y) => {
-        const cut = y > 41 ? (y - 41) * 2 : 0;
-        if (x < 2 + cut || x >= 46 - cut) return null;
-        const n = valueNoise(x / 7, y * 1.6, 2) + valueNoise(x / 1.5, y * 0.9, 9) * 0.6;
-        return HAY[clamp(Math.round(2.5 + n * 1.1 - (y - 24) / 18 - (x > 40 ? 0.7 : 0)), 1, 4)];
-      });
-      for (const x of [13, 33])
-        for (let y = 2; y < 44; y++) {
-          one.set(x, y, y < 24 ? '#c24a3a' : '#8a2a30');
-          one.set(x + 1, y, y < 24 ? '#f07a58' : '#b8402f');
-        }
-    },
-    '#5b3420',
-  );
-  const next = random(4);
-  for (let i = 0; i < 14; i++) {
-    const x = 3 + Math.floor(next() * 40);
-    image.set(x, 43 + Math.floor(next() * 3), HAY[3 + Math.floor(next() * 2)]);
-  }
-  return rooted(
-    image,
-    [
-      [0, 41],
-      [38, 41],
     ],
     grass,
   );

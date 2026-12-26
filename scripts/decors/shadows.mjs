@@ -62,23 +62,6 @@ const lodge = () => {
   });
 };
 
-/** Cabine de plage. */
-const cabin = () =>
-  new Shade()
-    .box([-25, 25], [10, 40], [0, 42])
-    .solid([
-      [-32, 8, 41],
-      [32, 8, 41],
-      [-32, 40, 41],
-      [32, 40, 41],
-      [0, 8, 62],
-      [0, 40, 62],
-    ])
-    .box([-28, 28], [6, 14], [0, 4])
-    .box([-12, 12], [1, 7], [0, 2])
-    .soften(1)
-    .touch((t) => t.box([-28, 28], [6, 40], [0, 1]));
-
 // ── Arbres et plantes ────────────────────────────────────────────────────────
 
 /** Couronne ronde : les bouquets du haut du dessin sont aussi ceux du fond. `foot` : pied du tronc dans le dessin ; `[cx, cy]` : cœur de la couronne. */
@@ -221,11 +204,6 @@ const gate = () => {
   });
 };
 
-const sign = () =>
-  post(new Shade(120), 0, 2, 4, 42)
-    .box([-20, 18], [2, 7], [16, 37])
-    .soften(1)
-    .touch((t) => t.box([-4, 4], [1, 6], [0, 1]));
 const woodpile = () => {
   const s = new Shade(160);
   for (const [h, spots] of [
@@ -237,12 +215,6 @@ const woodpile = () => {
   return s.soften(1).touch((t) => t.box([-27, 28], [2, 20], [0, 2]));
 };
 
-const hayBale = () =>
-  new Shade(160)
-    .box([-22, 22], [2, 24], [0, 20])
-    .leafy(3, { ragged: 0.24, flecks: 0 })
-    .soften(1)
-    .touch((t) => t.box([-22, 22], [1, 24], [0, 1]));
 /** Tronc ou tonneau couché de biais : la coupe est vers nous, le reste fuit vers le fond, à gauche. */
 const lying = ([x0, d0], [x1, d1], r) => {
   const end = (x, d) => [0.25, 0.7, 1.3, 1.75].flatMap((k) => ring(x, d, r * Math.sqrt(1 - (k - 1) ** 2), r * k));
@@ -489,9 +461,7 @@ export const SHADOWS = {
   fence_post: () => fencePost().image(),
   fence_side: () => fenceSide().image(),
   gate: () => gate().image(),
-  sign: () => sign().image(),
   woodpile: () => woodpile().image(),
-  hay_bale: () => hayBale().image(),
   log: () => lying([14, 7], [-15, 17], 10).image(),
   barrel: () => lying([11, 11], [-16, 20], 10).image(),
   stone: () =>
@@ -524,7 +494,6 @@ export const SHADOWS = {
       [31, 25, 7, 5, 3],
     ]).image(),
   towel: () => flatOn(towel(), 1).image(),
-  beach_cabin: () => cabin().image(),
   rowboat: () => rowboat().image(),
   sandcastle: () => sandcastle().image(),
   tide_pool: () => tideRocks().image(),

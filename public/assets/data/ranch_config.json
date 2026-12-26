@@ -253,7 +253,7 @@
     "days": 3,
     "list": [
       { "id": "spring", "name": "Printemps", "message": "Les arbres se couvrent de fleurs.", "types": ["Plante", "Fée"],
-        "tiles": { "ground": "environment/seasons/ground_tile_spring.png" }, "repaint": { "environment/forest_ground_tile.png": "environment/seasons/forest_ground_spring.png", "environment/beach_dune_tile.png": "environment/seasons/beach_dune_spring.png" },
+        "tiles": { "ground": "environment/seasons/ground_tile_spring.png" }, "repaint": { "environment/forest_ground_tile.png": "environment/seasons/forest_ground_spring.png", "environment/alp_ground_tile.png": "environment/seasons/alp_ground_spring.png", "environment/beach_dune_tile.png": "environment/seasons/beach_dune_spring.png" },
         "weather": { "clear": 45, "rain": 30, "wind": 16, "fog": 9 },
         "drift": { "file": "weather/petal.png", "mode": "strip", "frameWidth": 5, "frameHeight": 5, "fps": 3, "count": 7, "fall": 16, "drift": -12, "sway": 14 },
         "gust": { "file": "weather/petal.png", "mode": "strip", "frameWidth": 5, "frameHeight": 5, "fps": 6, "count": 60, "fall": 38, "drift": -130, "sway": 16 } },
@@ -262,12 +262,12 @@
         "drift": { "file": "weather/firefly.png", "mode": "strip", "frameWidth": 9, "frameHeight": 9, "fps": 3, "count": 16, "fall": 2, "drift": 3, "sway": 26, "when": "night", "glows": true },
         "gust": { "file": "weather/green_leaf.png", "mode": "strip", "frameWidth": 8, "frameHeight": 8, "fps": 7, "count": 26, "fall": 36, "drift": -140, "sway": 18 } },
       { "id": "autumn", "name": "Automne", "message": "Les feuilles roussissent et s’envolent.", "types": ["Spectre", "Sol"],
-        "tiles": { "ground": "environment/seasons/ground_tile_autumn.png" }, "repaint": { "environment/forest_ground_tile.png": "environment/seasons/forest_ground_autumn.png", "environment/beach_dune_tile.png": "environment/seasons/beach_dune_autumn.png" },
+        "tiles": { "ground": "environment/seasons/ground_tile_autumn.png" }, "repaint": { "environment/forest_ground_tile.png": "environment/seasons/forest_ground_autumn.png", "environment/alp_ground_tile.png": "environment/seasons/alp_ground_autumn.png", "environment/beach_dune_tile.png": "environment/seasons/beach_dune_autumn.png" },
         "weather": { "clear": 32, "rain": 26, "wind": 26, "fog": 16 },
         "drift": { "file": "weather/leaf.png", "mode": "strip", "frameWidth": 8, "frameHeight": 8, "fps": 4, "count": 7, "fall": 22, "drift": -14, "sway": 16 },
         "gust": { "file": "weather/leaf.png", "mode": "strip", "frameWidth": 8, "frameHeight": 8, "fps": 7, "count": 48, "fall": 40, "drift": -140, "sway": 18 } },
       { "id": "winter", "name": "Hiver", "message": "La neige recouvre le ranch.", "types": ["Glace", "Acier"],
-        "tiles": { "ground": "environment/seasons/ground_tile_winter.png", "path": "environment/seasons/path_tile_winter.png", "water": "environment/seasons/water_tile_winter.png" }, "repaint": { "environment/forest_ground_tile.png": "environment/seasons/forest_ground_winter.png", "environment/beach_sand_tile.png": "environment/seasons/beach_sand_winter.png", "environment/beach_dune_tile.png": "environment/seasons/beach_dune_winter.png", "environment/beach_sea_tile.png": "environment/seasons/beach_sea_winter.png" },
+        "tiles": { "ground": "environment/seasons/ground_tile_winter.png", "path": "environment/seasons/path_tile_winter.png", "water": "environment/seasons/water_tile_winter.png" }, "repaint": { "environment/forest_ground_tile.png": "environment/seasons/forest_ground_winter.png", "environment/alp_ground_tile.png": "environment/seasons/alp_ground_winter.png", "environment/alp_path_tile.png": "environment/seasons/path_tile_winter.png", "environment/beach_sand_tile.png": "environment/seasons/beach_sand_winter.png", "environment/beach_dune_tile.png": "environment/seasons/beach_dune_winter.png", "environment/beach_sea_tile.png": "environment/seasons/beach_sea_winter.png" },
         "tints": [{ "hour": 0, "color": "#a6b2e6" }, { "hour": 5, "color": "#acb3e3" }, { "hour": 7, "color": "#f3d9e4" }, { "hour": 9, "color": "#ffffff" }, { "hour": 15.5, "color": "#ffffff" }, { "hour": 17.5, "color": "#fde6ea" }, { "hour": 19, "color": "#eecbdd" }, { "hour": 20.5, "color": "#bab4df" }, { "hour": 22, "color": "#a6b2e6" }],
         "weather": { "clear": 40, "snow": 46, "fog": 14 },
         "gust": { "file": "weather/snowflake.png", "mode": "strip", "frameWidth": 7, "frameHeight": 7, "fps": 0, "count": 80, "fall": 50, "drift": -120, "sway": 10 } }

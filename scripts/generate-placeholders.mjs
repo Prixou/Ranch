@@ -641,86 +641,6 @@ function axolotlIcon({ skin, gill, fin }) {
 const HERBE = rampe('#2f7a5c #4a9a5f #74bd66 #a6db7c #d8f3a2');
 const ECORCE = rampe('#643f4c #8d5b52 #b98260 #dcab7c #f5d3a2');
 
-/** Couleurs du fond de la liane : ciel de haut en bas, puis troncs et buissons, du plus lointain au plus proche. */
-const CLAIRIERE = { mist: '#93c9a4 #a3d2aa #b5dcb1 #c7e6b9 #d6eec2', far: ['#92c8a3', '#9ccda8', '#a9d6b0'], low: '#9ccfa3', high: '#86bf9b', ray: '#fffad63a', near: ['#64a07f', '#74ae8a', '#8bc09a'], bush: '#74b08a', shine: '#86be96' };
-
-/** Fond du jeu de la liane : une forêt dans la brume, qui se raccorde à elle-même tous les 240 pixels, ou tous les `turns` × 240. `behind` et `front` y ajoutent ce qui est propre au lieu. */
-function vineBackdrop({ mist, far, low, high, ray, near, bush, shine } = CLAIRIERE, { trunks = [44, 134, 192], girth = 9, turns = 1, behind, front } = {}) {
-  const [WIDTH, HEIGHT] = [240 * turns, 172];
-  const image = new Raster(WIDTH, HEIGHT);
-  const sky = rampe(mist);
-  // Dégradé tramé : d'une bande à l'autre, un pixel sur deux.
-  image.rect(0, 0, WIDTH, HEIGHT, (x, y) => sky[clamp(Math.floor((y / HEIGHT) * 5 + ((x + y) % 2 ? 0.22 : -0.22)), 0, 4)]);
-  const around = (draw) => Array.from({ length: turns + 2 }, (_, i) => (i - 1) * 240).forEach(draw);
-  const trunk = (x, half, tones, lean) => around((shift) => image.fill(x + shift - half - 9, 0, x + shift + half + 9, HEIGHT, (px, py) => {
-    const flare = Math.max(0, py - HEIGHT + 26) ** 2 / 90 + Math.max(0, 26 - py) ** 2 / 140;
-    return Math.abs(px - x - shift - Math.sin(py / 38 + x) * lean) < half + flare;
-  }, (px, py) => {
-    const side = (px - x - shift - Math.sin(py / 38 + x) * lean) / half;
-    return side < -0.45 ? tones[2] : side > 0.5 ? tones[0] : (px * 5 + Math.floor(py / 7) * 3) % 11 === 0 ? tones[0] : tones[1];
-  }));
-  const puff = (points, tone) => points.forEach(([x, y, radius]) => around((shift) => image.ellipse(x + shift, y, radius, radius * 0.8, tone)));
-  behind?.(image, around);
-  [18, 74, 112, 168, 214].forEach((x, i) => trunk(x, 4 + (i % 2), far, 2));
-  puff([[0, 166, 20], [38, 168, 16], [66, 164, 22], [104, 169, 15], [138, 165, 21], [176, 168, 17], [206, 164, 20]], low);
-  puff([[30, 6, 24], [70, 0, 22], [116, 8, 23], [160, 2, 24], [204, 8, 22]], high);
-  // Rayons de lumière entre les troncs.
-  [[50, 26], [142, 18], [196, 22]].forEach(([x, width]) => around((shift) => image.polygon([[x + shift, 0], [x + shift + width, 0], [x + shift + width - 46, HEIGHT], [x + shift - 46, HEIGHT]], ray)));
-  trunks.forEach((x, i) => trunk(x, girth - i, near, 3));
-  puff([[16, 174, 22], [58, 176, 18], [96, 174, 24], [150, 176, 20], [184, 174, 18], [226, 175, 22]], bush);
-  puff([[12, 170, 9], [90, 168, 11], [156, 171, 9], [222, 170, 10]], shine);
-  front?.(image, around);
-  return image;
-}
-
-/** Le sous-bois : on n'y voit guère, sauf les champignons qui luisent sur les troncs. */
-const vineUnderwood = () => vineBackdrop(
-  { mist: '#2f6474 #37747e #458686 #5a9a8f #76af9b', far: ['#387682', '#42848b', '#4f9294'], low: '#478a8a', high: '#28566a', ray: '#c9fff01c', near: ['#244c60', '#2d5b6b', '#3b6f7a'], bush: '#2b5e6b', shine: '#3b7480' },
-  {
-    trunks: [40, 126, 204],
-    girth: 12,
-    front: (image, around) => [[30, 118, 0], [47, 96, 1], [118, 128, 1], [135, 104, 0], [198, 112, 0], [212, 134, 1], [70, 158, 0], [166, 157, 1]].forEach(([x, y, kind]) => around((shift) => {
-      const [glow, cap, light] = kind ? ['#ffb3e62e', '#e58ad0', '#ffd9f3'] : ['#9ffff02e', '#5fd8cf', '#d2fff4'];
-      image.ellipse(x + shift, y, 9, 8, glow).ellipse(x + shift, y, 6, 5, glow);
-      stamp(image, x + shift - 3, y - 3, ['..cc..', '.cllc.', 'clllcc', '.cccc.', '..ww..', '..ww..'], { c: cap, l: light, w: '#d8efe6' });
-    })),
-  },
-);
-
-/** La cascade : trois chutes d'eau entre les rochers, dans une lumière bleue. */
-const vineFalls = () => vineBackdrop(
-  { mist: '#8ccbe0 #a0d8e6 #b7e4ea #cdeeec #e2f6ec', far: ['#8dc3cb', '#99cdd2', '#a9d8d9'], low: '#9bd2cd', high: '#74b7b4', ray: '#ffffff30', near: ['#4f9591', '#5fa59d', '#79b9ac'], bush: '#63ad9f', shine: '#7cc0ab' },
-  {
-    trunks: [6, 122],
-    girth: 8,
-    behind: (image, around) => [[62, 26], [176, 34]].forEach(([x, half]) => around((shift) => {
-      const rock = (side) => Array.from({ length: 6 }, (_, i) => [x + shift + side * (half + 7 + ((i * 7) % 9)), 14 + i * 32, 19 + ((i * 5) % 7)]);
-      for (const side of [-1, 1]) rock(side).forEach(([rx, ry, radius]) => image.ellipse(rx, ry, radius, radius * 1.05, '#6f9fb4').ellipse(rx - 3, ry - 5, radius * 0.72, radius * 0.66, '#86b4c4').ellipse(rx - 5, ry - 9, radius * 0.4, radius * 0.3, '#a3cad3'));
-      image.fill(x + shift - half, 0, x + shift + half, 172, () => true, (px, py) => {
-        const strand = (px * 7 + Math.floor(px / 5) * 3) % 13;
-        const wave = (py + strand * 11) % 44;
-        return strand < 2 ? '#a3d3e8' : strand < 5 && wave < 26 ? '#eefaff' : wave > 38 ? '#b9e0ef' : '#cdebf6';
-      });
-      for (let i = 0; i < 9; i++) image.ellipse(x + shift - half - 4 + i * (half * 2 + 8) / 8, 160 + (i % 3) * 3, 9 + (i % 2) * 3, 8, i % 2 ? '#ffffff' : '#e9f8fd');
-    })),
-  },
-);
-
-/** La canopée au couchant : le soleil bas, et les cimes en ombres chinoises. */
-const vineSunset = () => vineBackdrop(
-  { mist: '#7a68ae #b678b0 #ee9198 #ffb884 #ffe2a0', far: ['#c97f9f', '#d58ca2', '#e39ea6'], low: '#d98a9c', high: '#8a5f9e', ray: '#fff0b030', near: ['#5a4278', '#694d85', '#7e5c92'], bush: '#634a80', shine: '#775790' },
-  {
-    trunks: [28, 214],
-    girth: 7,
-    turns: 2, // Un seul soleil à l'écran, même large.
-    behind: (image, around) => {
-      image.ellipse(120, 118, 44, 44, '#ffe9a838').ellipse(120, 118, 34, 34, '#fff0b85a').ellipse(120, 118, 25, 25, '#fff6d2');
-      [[52, 52, 26], [70, 48, 18], [184, 34, 24], [204, 39, 17], [120, 70, 20], [16, 88, 20]].forEach(([x, y, half]) => around((shift) => image.ellipse(x + shift, y, half, 4, '#ffd0b8a0').ellipse(x + shift + 5, y - 3, half * 0.55, 3, '#ffe6cfb0')));
-      [[8, 156, 18], [34, 148, 15], [62, 157, 18], [94, 152, 14], [150, 154, 16], [178, 146, 17], [208, 156, 18], [232, 150, 13]].forEach(([x, y, radius]) => around((shift) => image.ellipse(x + shift, y, radius, radius, '#b9718f').ellipse(x + shift - 4, y - 5, radius * 0.6, radius * 0.5, '#cc8398')));
-    },
-  },
-);
-
 /** Toile du jeu de la liane, tendue entre deux lianes. */
 function vineWeb() {
   const image = new Raster(48, 48);
@@ -758,13 +678,6 @@ const vineStar = () => {
   image.polygon(points, (x, y, u, v) => (u + v < -0.55 ? '#fff6bf' : u + v > 0.5 ? '#f5b13d' : '#ffdb58'));
   return contour(image);
 };
-
-/** Plafond de feuilles du jeu de la liane : une touffe qui se répète tous les 96 pixels. */
-function vineCanopy() {
-  const image = new Raster(136, 60);
-  [[22, 26, 19], [114, 26, 19], [46, 20, 18], [90, 20, 18], [68, 28, 21], [34, 38, 14], [102, 38, 14], [68, 42, 13]].forEach(([x, y, radius], i) => leafMass(image, x, y, radius, i + 21, i % 3 === 1 ? SAPIN : FEUILLE));
-  return contour(image);
-}
 
 /** Masse de feuillage : boule à bord festonné, puis virgules de feuilles claires et sombres. */
 function leafMass(image, cx, cy, radius, seed, ramp = FEUILLE) {
@@ -1439,11 +1352,6 @@ const IMAGES = {
   'creatures/axolotl_rose/happy.png': [56, 40, () => axolotl(PEAU_ROSE, POSES_AXOLOTL.happy)],
   'creatures/axolotl_rose/variant.png': [56, 40, () => axolotl(PEAU_LILAS, POSES_AXOLOTL.idle)],
   'creatures/axolotl_rose/icon.png': [32, 32, () => axolotlIcon(PEAU_ROSE)],
-  'environment/vine_canopy.png': [136, 60, vineCanopy],
-  'environment/vine_backdrop.png': [240, 172, () => vineBackdrop()],
-  'environment/vine_underwood.png': [240, 172, vineUnderwood],
-  'environment/vine_falls.png': [240, 172, vineFalls],
-  'environment/vine_sunset.png': [480, 172, vineSunset],
   'environment/vine_web.png': [48, 48, vineWeb],
   'environment/vine_flower.png': [15, 15, vineFlower],
   'environment/vine_star.png': [21, 21, vineStar],

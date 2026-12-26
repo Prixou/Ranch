@@ -13,7 +13,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const VIEW = { width: 300, height: 180 };
 const ZOOM = 2;
 /** Où regarder, en pixels du monde. */
-const PLACES = { home: { x: 176, y: 118 }, forest: { x: 780, y: 300 }, beach: { x: 1045, y: 860 }, fair: { x: 760, y: 325 } };
+const PLACES = { home: { x: 176, y: 118 }, forest: { x: 780, y: 300 }, beach: { x: 1045, y: 860 }, fair: { x: 760, y: 325 }, mountain: { x: 992, y: 712 } };
 
 /** Dans la page : de quoi rendre la maison accueillante. */
 function furnish() {

@@ -1,6 +1,6 @@
 // Les meubles et bibelots les plus travaillés de la maison : tissu capitonné, osier, bois tourné.
 import { Raster, clamp, cover, INK, mix, TAU, valueNoise } from './kit.mjs';
-import { LEAF, foliage, pixels, ramp } from './art.mjs';
+import { LEAF, pixels, ramp } from './art.mjs';
 import { hash } from './build.mjs';
 import { CREAM, PAINT } from './fair.mjs';
 import { layer } from './objects.mjs';
@@ -31,46 +31,6 @@ const stool = () => {
     return tone(pink, 2.7 + round(u) * 1.8 + clamp(slope, 0, 1) * 0.9 - (h > 12 ? v * 0.5 : 0) + (f > 0.86 ? -1.3 : f < 0.4 ? 0.3 : 0));
   }, { flat: 0.42, ink: pink[0] });
   layer(image, (one) => one.ellipse(22, 7.4, 2.6, 1.9, orb(BRASS, 4, 1, 0)), BRASS[1]);
-  return image;
-};
-
-/** Une table de ferme : pieds tournés, plateau épais, nappe brodée, bouquet et tartelettes. */
-const table = () => {
-  const image = new Raster(84, 74);
-  const post = [[0, 2], [2, 3], [4, 2.2], [12, 3.4], [15, 2.4], [22, 3.6]];
-  for (const x of [15, 69]) lathe(image, x, 62, post, turned(OAK, { base: 2.4 }));
-  for (const x of [9, 75]) lathe(image, x, 73, post, turned(OAK, { base: 3.4, seed: x }));
-  layer(image, (one) => cover(one, 6, 53, 78, 59, (x, y) => tone(OAK, 2.2 - (x - 6) / 70 - (y > 57 ? 0.8 : 0) + valueNoise(x / 6, y, 3) * 0.6)));
-  // Le plateau : cinq planches vues de dessus, puis leur chant.
-  layer(image, (one) => {
-    cover(one, 2, 26, 82, 50, (x, y) => {
-      if ((x < 4 || x > 79) && (y < 28 || y > 47)) return null;
-      const k = (y - 26) % 5;
-      return tone(OAK, (k === 4 ? 2 : k === 0 ? 5.2 : 4.4) - (x - 2) / 80 + valueNoise(x / 8, y / 1.4, 5) * 0.9 - (hash(Math.floor(y / 5), Math.floor((x + (y - 26 > 9 ? 30 : 0)) / 46)) > 0.6 ? 0.5 : 0));
-    });
-    cover(one, 2, 50, 82, 55, (x, y) => tone(OAK, (y === 50 ? 4.8 : y === 54 ? 1.4 : 3) - (x - 2) / 70 + valueNoise(x / 7, y, 8) * 0.6));
-  });
-  // La nappe retombe devant en pointe dentelée.
-  layer(image, (one) => cover(one, 23, 26, 61, 66, (x, y) => {
-    const u = Math.abs(x + 0.5 - 42) / 19;
-    const lower = 63 - u * 9 + (x % 4 < 2 ? 0 : -1.4);
-    if (y > lower) return null;
-    if (y > lower - 3) return tone(coral, y < 51 ? 3.4 : 2.6);
-    const [k, l] = [Math.abs(((x - 23) % 12) - 6), Math.abs(((y - 26) % 9) - 4)];
-    return k + l < 2 ? tone(coral, 3.6) : k + l === 3 && k > 0 ? tone(pink, 4) : tone(CREAM, (y < 50 ? 4.4 : y < 52 ? 5 : 3) - (x - 23) / 60 + (y > 52 ? Math.sin(x / 2.6) * 0.5 : 0));
-  }), CREAM[0]);
-  // Le bouquet, dans un vase de faïence bleue.
-  image.ellipse(38, 42, 8, 2.6, '#2a163655');
-  lathe(image, 33, 44, [[0, 4], [4, 6], [8, 5.6], [12, 3], [14, 4]], ({ u, h }) => (h === 7 ? tone(CREAM, 4 + round(u)) : tone(blue, 2.8 + round(u) * 2.6)));
-  layer(image, (one) => foliage(one, [[27, 24, 5, 4], [39, 24, 5, 4], [33, 22, 6, 5]], LEAF.summer, 3, { gap: 2.6 }), LEAF.summer[0]);
-  for (const [x, y, c] of [[25, 18, coral], [33, 11, yellow], [41, 17, pink], [29, 23, violet], [37, 23, orange]])
-    layer(image, (one) => one.fill(x - 6, y - 6, x + 6, y + 6, (px, py) => Math.hypot(px - x, py - y) < 4 + Math.cos(Math.atan2(py - y, px - x) * 5) * 0.9, (px, py, u, v) => (Math.hypot(u, v) < 0.27 ? BRASS[4] : tone(c, 3.7 - u - v + (Math.hypot(u, v) > 0.5 ? 0.4 : -0.6)))), c[0]);
-  // Deux tartelettes sur leur assiette.
-  layer(image, (one) => one.ellipse(55, 42, 9, 4.6, (x, y, u, v) => tone(CREAM, Math.hypot(u, v) > 0.82 ? 5 : 3.6 - u * 0.4)), CREAM[0]);
-  for (const [x, y] of [[52, 39], [58, 41]]) {
-    lathe(image, x, y + 3, [[0, 3.2], [3, 4.2]], ({ u, a }) => tone(BRASS, 3 + round(u) * 2 + (Math.round(a * 14) % 2 ? -0.8 : 0)), { cap: (u, v) => tone(coral, 3.4 - u - v) });
-    image.set(x - 1, y - 2, '#ffffff').set(x + 1, y - 1, LEAF.summer[4]);
-  }
   return image;
 };
 
@@ -292,4 +252,4 @@ const musicbox = () => {
   return image;
 };
 
-export const PARLOR = { home_stool: stool, home_table: table, home_lamp: lamp, home_basket: basket, home_sofa: sofa, home_bed: bed, home_globe: globe, home_musicbox: musicbox };
+export const PARLOR = { home_stool: stool, home_lamp: lamp, home_basket: basket, home_sofa: sofa, home_bed: bed, home_globe: globe, home_musicbox: musicbox };

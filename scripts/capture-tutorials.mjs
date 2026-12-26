@@ -25,6 +25,9 @@ const GAMES = {
   vine: { code: 'vine/VineSwing', wild: 'pokemon_0010', character: 'playful', biome: 'forest', reputation: 12, seed: 8 },
   rings: { code: 'rings/RingFlight', wild: 'pokemon_0098', character: 'cheerful', biome: 'beach', reputation: 110, seed: 9 },
   dance: { code: 'dance/SandDance', wild: 'pokemon_0054', character: 'cheerful', biome: 'beach', reputation: 110, seed: 12, isWide: true },
+  smash: { code: 'smash/RockSmash', wild: 'pokemon_0074', character: 'fast', biome: 'mountain', reputation: 260, seed: 3 },
+  climb: { code: 'climb/WallClimb', wild: 'pokemon_0231', character: 'shy', biome: 'mountain', reputation: 260, seed: 5 },
+  glide: { code: 'glide/WingGlide', wild: 'pokemon_0231', character: 'greedy', biome: 'mountain', reputation: 260, seed: 7 },
   surf: { code: 'surf/SurfRide', wild: 'pokemon_0393', character: 'fast', biome: 'beach', reputation: 40, seed: 5 },
   treasure: { code: 'treasure/TreasureHunt', wild: 'pokemon_0054', character: 'curious', biome: 'beach', reputation: 40, seed: 6, extra: 8 },
   fishing: { code: 'fishing/Fishing', wild: 'pokemon_0054', character: 'greedy', biome: 'beach', reputation: 40, seed: 21 },
@@ -273,6 +276,8 @@ function play({ id, width, height, zoom }) {
       const { swing, spot } = game;
       const vine = game.vines[game.held];
       // Une liane usée juste avant une toile : les deux pièges sur la même image.
+      const ahead = game.vines[game.held + 1];
+      if (state.taken.length === 3 && ahead && !vine.web && game.phase === 'swinging') vine.web = { x: vine.x + (ahead.x - vine.x) / 2 + 4, y: (vine.y + ahead.y) / 2 + 40 };
       if (vine.web && vine.kind === 'plain') vine.kind = 'worn';
       // Le premier lâcher est bon sans être parfait.
       if (game.phase === 'swinging' && state.wait <= 0 && game.isGoodTime && game.isPerfectTime !== (game.best === 0)) {
@@ -321,6 +326,85 @@ function play({ id, width, height, zoom }) {
         game.phase === 'reply' && game.combo > 1 && game.hopAge > 0.02 && game.hopAge < 0.12 && { x: state.x, y: state.y, isPressed: true },
         next && next.beat > 0 && next.beat * game.beat - game.phaseTime < 0.3 && next.beat * game.beat - game.phaseTime > 0.1 && game.hopAge > 0.2 && { x: state.x, y: state.y },
       ];
+    },
+
+    smash() {
+      // Des Voltorbe et des rochers fendus, même en facile : chaque page a son image.
+      if (!state.isRich) game.tier = { ...game.tier, bomb: 0.2, slate: 0.2 };
+      state.isRich = true;
+      const coming = game.rocks.filter(({ state: at }) => at === 'coming').sort((a, b) => a.due - b.due);
+      const next = coming.find(({ kind }) => kind !== 'bomb');
+      if (next) {
+        glide(game.laneX(next.lane) + 14, game.strikeY + 4, 0.5);
+        if (next.due - game.time < 0.05) game.press({ x: game.laneX(next.lane), y: game.strikeY });
+      }
+      return () => {
+        const wait = next ? next.due - game.time : 9;
+        const y = (rock) => game.placeOf(rock).y;
+        const bomb = coming.find((rock) => rock.kind === 'bomb' && y(rock) > height * 0.54 && y(rock) < height * 0.7);
+        const isSeen = (kind) => coming.some((rock) => rock.kind === kind && y(rock) > height * 0.42 && y(rock) < height * 0.68);
+        const isQuiet = game.time > 3 && game.stunned <= 0;
+        return [
+          isQuiet && coming.filter((rock) => y(rock) > height * 0.34).length >= 2 && game.sinceHit < 0.1,
+          isQuiet && wait > 0.08 && wait < 0.3 && next.lane !== game.lane && { x: game.laneX(next.lane) + 10, y: game.strikeY + 10, isPressed: true },
+          isQuiet && game.multiplier > 1 && game.sinceHit < 0.09,
+          isQuiet && isSeen('geode') && {},
+          isQuiet && bomb && game.sinceHit > 0.45 && { crosses: [[game.laneX(bomb.lane) + 22, y(bomb) - 14]] },
+        ];
+      };
+    },
+
+    climb() {
+      const leads = (hold, depth) => depth === 0 || (game.rows[hold.row + 1] ?? []).some((up) => Math.abs(up.column - hold.column) <= 1 && leads(up, depth - 1));
+      const ready = game.time > 1.35 && game.hopAge >= game.hopTime && game.dazed <= 0;
+      const next = game.reach.filter((hold) => leads(hold, 4)).sort((a, b) => Number(b.kind === 'mushroom') - Number(a.kind === 'mushroom'))[0] ?? game.reach[0];
+      const place = (hold) => game.onScreen(hold);
+      if (state.taken.includes(3) && !game.tier.rocks) {
+        game.tier = { ...game.tier, rocks: 1.6 };
+        game.nextPebble = game.time + 0.2;
+      }
+      if (next) glide(place(next).x + 12, place(next).y + 14, 0.5);
+      if (ready && state.wait <= 0 && next) {
+        state.wait = 0.56;
+        game.go(next.column - game.hold.column);
+      }
+      return () => {
+        const isQuiet = ready && game.highest > 3;
+        const trap = game.reach.find((hold) => !leads(hold, 2));
+        const around = game.rows.slice(game.hold.row, game.hold.row + 3).flat();
+        const pebble = game.pebbles.find(({ age }) => age > -0.6 && age < 0);
+        return [
+          isQuiet && game.hold.row > 8 && around.length > 4,
+          isQuiet && game.reach.length > 1 && next.column !== game.hold.column && { x: place(next).x + (next.column - game.hold.column) * 14, y: place(next).y, isPressed: true },
+          isQuiet && trap && game.reach.some((hold) => leads(hold, 4)) && { crosses: [[place(trap).x, place(trap).y + 8]] },
+          isQuiet && around.some((hold) => hold.kind === 'mushroom' && place(hold).y > 60) && around.some(({ kind, hasBerry }) => kind === 'dirt' || hasBerry) && {},
+          pebble && {},
+        ];
+      };
+    },
+
+    glide() {
+      const at = game.distance + game.here;
+      const isLow = game.altitude < 74;
+      const next = [...game.balloons.filter(({ isTaken }) => !isTaken), ...(isLow ? game.things.filter(({ kind, isSpent }) => kind === 'warm' && !isSpent) : [])].filter(({ d }) => d > at + 6 && d < at + 170).sort((a, b) => a.d - b.d)[0];
+      if (state.taken.length >= 4 && game.flown < 36) game.flown = 36;
+      const goal = game.targetAt === null ? next?.x ?? 0 : game.targetX;
+      const spire = game.things.find(({ kind, d, x }) => kind === 'spire' && d > at - 6 && d < at + 70 && Math.abs(x - goal) < 32);
+      glide(middle + (spire ? spire.x + (goal >= spire.x ? 34 : -34) : goal), height - 26, 0.35);
+      game.move({ x: state.x, y: state.y });
+      return () => {
+        const { x, y } = game.place;
+        const isQuiet = game.time > 2.2 && game.dazed <= 0 && game.phase === 'fly';
+        const seen = game.balloons.filter(({ isTaken, d }) => !isTaken && game.screenY(d) > y + 20 && game.screenY(d) < height - 24);
+        const warm = game.things.find(({ kind, isSpent, d }) => kind === 'warm' && !isSpent && game.screenY(d) > y + 40 && game.screenY(d) < height - 36);
+        return [
+          isQuiet && Math.abs(game.x) < 62 && seen.length >= 2,
+          isQuiet && Math.abs(game.x) < 62 && seen.length >= 1 && { x: x + 2, y: height - 40, arrows: [[x - 26, height - 34, -1, 0], [x + 30, height - 34, 1, 0]] },
+          isQuiet && game.multiplier === 3 && seen.length >= 2 && {},
+          isQuiet && warm && { arrows: [[middle + warm.x, game.screenY(warm.d) - 34, 0, -1]] },
+          game.targetAt !== null && game.phase === 'fly' && game.screenY(game.targetAt) < height - 44 && {},
+        ];
+      };
     },
 
     surf() {
@@ -728,7 +812,7 @@ await Promise.all((process.argv[2] ? [process.argv[2]] : Object.keys(GAMES)).map
   await page.waitForTimeout(800);
   for (let turn = 0, left = 1; left > 0; turn++) {
     if (turn > MAX_TURNS) {
-      console.log(id, `: il manque ${left} image(s)`);
+      console.log(id, `: il manque ${left} image(s), prises :`, await page.evaluate(() => window.state?.taken));
       break;
     }
     const shot = await page.evaluate(play, { id, zoom, ...size });

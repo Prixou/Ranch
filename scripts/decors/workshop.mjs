@@ -1,9 +1,11 @@
 // L'établi des décorations en vente : chaque objet est décrit en volumes, son image se cadre toute seule, son ombre et ses côtés s'en déduisent.
 import { Raster, sheet } from './kit.mjs';
 import { snowOn } from './plants.mjs';
-import { carve, castOf, facing } from './solid.mjs';
+import { carve, castOf, deepen, facing } from './solid.mjs';
 
-const FIELD = { width: 240, height: 250, foot: 176, cx: 120 };
+const FIELD = { width: 240, height: 294, foot: 220, cx: 120 };
+/** Une décoration se voit d'assez haut pour que son dessus compte autant que sa face, et le soleil les distingue nettement. */
+const VIEW = { plunge: 0.8, punch: 0.9 };
 const YAW = { right: -Math.PI / 2, back: Math.PI, left: Math.PI / 2 };
 
 /** Cadre commun à toutes les images d'un objet : resserré sur ce qui est peint, le pied au milieu. */
@@ -22,12 +24,12 @@ const once = (make) => {
   return () => (made ??= make());
 };
 
-/** `parts(frame)` : l'objet ; `frames` : le nombre d'images s'il bouge ; `turns` : il se tourne ; `snow` : l'épaisseur de neige, l'hiver. */
-export function build({ parts, frames = 1, turns = false, snow = 0, flat = false }) {
+/** `parts(frame)` : l'objet ; `frames` : le nombre d'images s'il bouge ; `turns` : il se tourne ; `snow` : l'épaisseur de neige, l'hiver ; `deep` : ce qui l'allonge vers le fond. */
+export function build({ parts, frames = 1, turns = false, snow = 0, flat = false, deep = 1, view = VIEW }) {
   const views = Object.entries({ '': 0, ...(turns ? YAW : {}) }).map(([side, yaw]) => {
-    const scene = (i) => (yaw ? facing(parts(i), yaw) : parts(i));
+    const scene = (i) => { const own = deep === 1 ? parts(i) : deepen(parts(i), deep); return yaw ? facing(own, yaw) : own; };
     const view = once(() => {
-      const images = Array.from({ length: frames }, (_, i) => carve(FIELD.width, FIELD.height, scene(i), { cx: FIELD.cx, foot: FIELD.foot }));
+      const images = Array.from({ length: frames }, (_, i) => carve(FIELD.width, FIELD.height, scene(i), { cx: FIELD.cx, foot: FIELD.foot, ...view }));
       const box = frame(images);
       return { box, images: images.map((image) => crop(image, box)) };
     });
@@ -38,7 +40,7 @@ export function build({ parts, frames = 1, turns = false, snow = 0, flat = false
       winter: () => strip(view().images.map((image) => snowOn(new Raster(image.width, image.height).blit(image), snow))),
       shadow: () => {
         const { half, top, bottom } = view().box;
-        return castOf(scene(0), { foot: bottom - FIELD.foot, wide: half + 2, tall: (FIELD.foot - top) * 1.15 + 6, deep: 46 }).soften(1).image();
+        return castOf(scene(0), { foot: bottom - FIELD.foot, wide: half + 2, tall: (FIELD.foot - top) * 1.15 + 6, deep: 46 * deep, plunge: view.plunge }).soften(1).image();
       },
     };
   });

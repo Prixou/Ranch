@@ -231,8 +231,14 @@ export interface Fall {
 }
 
 /** Ce qui pousse et de quoi est fait le sol d'une carte : ses couleurs, saison par saison, en dépendent. */
-export const LANDS = ['meadow', 'forest', 'beach'] as const;
+export const LANDS = ['meadow', 'forest', 'beach', 'mountain'] as const;
 export type Land = (typeof LANDS)[number];
+
+/** Ressaut en travers de la carte : une paroi de bord en bord, et les escaliers qui la franchissent. */
+export interface Terrace {
+  ridge: Point[];
+  stairs: { left: number; right: number }[];
+}
 
 /** Rangée de clôture : horizontale, ou verticale si `from` et `to` ont la même abscisse. */
 export interface DecorRow {
@@ -426,6 +432,8 @@ export interface RanchConfig {
   /** Bord du plateau qui ferme la carte au nord, de point en point ; vide : pas de falaise. */
   cliff: Point[];
   falls: Fall[];
+  /** Ressauts plus bas sur la carte, où l'on marche au-dessus comme au-dessous. */
+  terraces: Terrace[];
   walkableZones: Area[];
   obstacles: Area[];
   decor: DecorPlacement[];
@@ -629,7 +637,7 @@ export const QUALITIES = ['speed', 'power', 'technique', 'stamina', 'jump'] as c
 /** Qualités sportives, de 1 à 5. */
 export type Qualities = Record<(typeof QUALITIES)[number], number>;
 
-export const MINIGAMES = ['race', 'hide', 'berries', 'ball', 'treasure', 'surf', 'fishing', 'vine', 'rings', 'dance', 'guess', 'claw', 'whack', 'bumper', 'cans', 'balloons', 'striker', 'cups', 'pinball', 'pusher', 'hoops'] as const;
+export const MINIGAMES = ['race', 'hide', 'berries', 'ball', 'treasure', 'surf', 'fishing', 'vine', 'rings', 'dance', 'smash', 'climb', 'glide', 'guess', 'claw', 'whack', 'bumper', 'cans', 'balloons', 'striker', 'cups', 'pinball', 'pusher', 'hoops'] as const;
 export type MinigameId = (typeof MINIGAMES)[number];
 
 export const MEDALS = ['bronze', 'silver', 'gold'] as const;

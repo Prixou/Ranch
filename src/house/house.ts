@@ -215,6 +215,7 @@ function roomOf({ ranch, home }: GameContent, level: number): RanchConfig {
     shallows: 0,
     cliff: [],
     falls: [],
+    terraces: [],
     fences: [],
     scatter: [],
     mist: [],

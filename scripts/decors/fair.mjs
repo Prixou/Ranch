@@ -1,7 +1,7 @@
-// La fête foraine en vue plongeante : ses onze stands, la grande roue, le manège et tout ce qui brille.
+// La fête foraine en vue plongeante : ses onze stands, le manège et tout ce qui brille.
 import { clamp, cover, INK, lerp, random, sheet, TAU } from './kit.mjs';
 import { WOOD, pixels, ramp } from './art.mjs';
-import { boards, shade } from './build.mjs';
+import { shade } from './build.mjs';
 import { layer } from './objects.mjs';
 import { Shade } from './shade.mjs';
 import { snowOn } from './plants.mjs';
@@ -125,87 +125,7 @@ export function car(image, x, y, tint, { face = 0 } = {}) {
   for (const dy of [-4, 1]) pixels(image, Math.round(x + face * 14) - 1, y + dy, ['ab', 'bc'], { a: '#ffffff', b: '#ffe48d', c: '#f0a63c' });
   return image;
 }
-// ── La grande roue et le manège ──────────────────────────────────────────────
-
-const WHEEL = { width: 212, height: 236, cx: 106, cy: 100, r: 82, cars: 12, frames: 8 };
-const wheel = () =>
-  sheet(WHEEL.width, WHEEL.height, WHEEL.frames, 1, (image, frame) => {
-    const { cx, cy, r, cars } = WHEEL;
-    const turn = (frame / WHEEL.frames) * (TAU / cars);
-    const at = (i, radius) => [cx + Math.cos((i / cars) * TAU + turn) * radius, cy + Math.sin((i / cars) * TAU + turn) * radius];
-    const hoop = (radius, dx, colors, thick = 1.6) => {
-      layer(image, (one) => {
-        const steps = Math.ceil(radius * 7);
-        for (let i = 0; i < steps; i++) {
-          const a = (i / steps) * TAU;
-          one.ellipse(cx + dx + Math.cos(a) * radius, cy + dx * -0.6 + Math.sin(a) * radius, thick, thick, tone(colors, 3 - Math.sin(a) * 0.8 - Math.cos(a) * 0.6));
-        }
-      });
-    };
-    const beam = (x0, y0, x1, y1, colors, thick = 1) => {
-      const steps = Math.ceil(Math.hypot(x1 - x0, y1 - y0));
-      for (let i = 0; i <= steps; i++) image.rect(lerp(x0, x1, i / steps) - thick / 2, lerp(y0, y1, i / steps) - thick / 2, thick, thick, colors);
-    };
-    // Quai d'embarquement à huit pans, vu de dessus ; ses faces s'assombrissent vers la droite.
-    const pier = (x, y) => Math.max(Math.abs(x), (Math.abs(x) + Math.abs(y)) * Math.SQRT1_2, Math.abs(y)) < 1;
-    layer(image, (one) => {
-      for (let k = 13; k >= 0; k--)
-        one.fill(cx - 86, 184, cx + 86, 236, (x, y) => pier((x - cx) / 85, (y - 203 - k) / 18), (x, y) => {
-          const u = (x + 0.5 - cx) / 85;
-          if (k === 0) return pier(u * 1.05, ((y + 0.5 - 203) / 18) * 1.12) ? boards(WOOD, { board: 5, top: 184, seed: 6, base: 5 })(x, y) : gold[u < 0.5 ? 4 : 3];
-          return tone(k < 3 ? gold : violet, (u < -0.414 ? 3.7 : u < 0.414 ? 3 : 1.9) - k * 0.06 - (k > 11 ? 1.6 : 0) + (k > 2 && x % 9 === 0 ? -0.9 : 0));
-        });
-    });
-    bulbs(image, Array.from({ length: 13 }, (_, i) => { const u = -0.93 + (i / 12) * 1.86; return [cx + u * 85, 211 + Math.min(1, Math.SQRT2 - Math.abs(u)) * 18]; }));
-    // Pieds arrière, jante du fond, puis celle de devant.
-    for (const s of [-1, 1]) layer(image, (one) => one.stroke([cx + 6, cy - 4], [cx + 6 + s * 22, cy + 60], [cx + 6 + s * 44, 206], 3, 3.6, navy[2]));
-    hoop(r, 7, violet, 1.4);
-    for (let i = 0; i < cars; i++) {
-      const [x, y] = at(i, r);
-      beam(cx + 7, cy - 4, x + 7, y - 4, violet[2]);
-    }
-    for (let i = 0; i < cars; i++) {
-      const [x, y] = at(i, r);
-      beam(x, y, x + 7, y - 4, IRON[2], 2);
-    }
-    hoop(r, 0, coral);
-    hoop(r * 0.62, 0, gold, 1.1);
-    for (let i = 0; i < cars; i++) {
-      const [x, y] = at(i, r);
-      beam(cx, cy, x, y, CREAM[3], 2);
-      beam(cx + 1, cy + 1, x + 1, y + 1, CREAM[1], 1);
-    }
-    bulbs(image, Array.from({ length: cars * 2 }, (_, i) => [cx + Math.cos(((i + 0.5) / (cars * 2)) * TAU + turn) * r, cy + Math.sin(((i + 0.5) / (cars * 2)) * TAU + turn) * r]), (frame % 2 ? ['#ffffff', '#fff1a8', '#f0a63c'] : ['#fff6cd', '#ffd45c', '#d9862a']));
-    // Nacelles : elles pendent toujours droites.
-    const tints = [coral, blue, yellow, green, pink, violet];
-    Array.from({ length: cars }, (_, i) => [...at(i, r), tints[i % 6]])
-      .sort((a, b) => a[1] - b[1])
-      .forEach(([x, y, tint]) =>
-        layer(image, (one) => {
-          one.rect(x - 0.5, y, 1.5, 6, IRON[3]);
-          cover(one, x - 10, y + 5, x + 10, y + 13, (px, py) => {
-            const u = (px + 0.5 - x) / 9.5;
-            const v = (py + 0.5 - y - 12.5) / 7.5;
-            if (u * u + v * v > 1) return null;
-            return (Math.floor((u + 1) * 2.5) % 2 ? CREAM : tint)[clamp(Math.round(4 - u - v * 0.3 - 0.6), 1, 5)];
-          });
-          cover(one, x - 7, y + 13, x + 7, y + 17, (px) => ([x - 7, x + 6].some((e) => Math.abs(px - Math.floor(e)) < 1) ? tint[3] : '#3b2742'));
-          cover(one, x - 8, y + 17, x + 8, y + 24, (px, py) => {
-            const u = (px + 0.5 - x) / 8;
-            return py > y + 21 && Math.abs(u) > 0.8 ? null : tone(tint, 3.4 - u * 1.1 - (py - y - 17) * 0.16);
-          });
-        }),
-      );
-    // Moyeu et pieds de devant.
-    for (const s of [-1, 1]) layer(image, (one) => one.stroke([cx, cy], [cx + s * 28, cy + 62], [cx + s * 54, 211], 3.6, 4.6, (x, y, u) => tone(blue, 3.2 - u * 2)));
-    layer(image, (one) => cover(one, cx - 36, 172, cx + 36, 177, (x, y) => blue[y === 172 ? 4 : 2]));
-    layer(image, (one) => one.ellipse(cx, cy, 13, 13, (x, y, u, v) => (Math.hypot(u, v) > 0.78 ? tone(gold, 3 - u - v) : tone(coral, 3 - u * 0.8 - v))));
-    layer(image, (one) => one.ellipse(cx, cy, 8, 8, (x, y) => {
-      const [dx, dy] = [x + 0.5 - cx, y + 0.5 - cy];
-      const k = Math.abs((((Math.atan2(dx, -dy) / TAU) * 5 + 5) % 1) - 0.5);
-      return Math.hypot(dx, dy) < 3 + k * 9 ? yellow[dx + dy < 0 ? 5 : 3] : null;
-    }), coral[1]);
-  });
+// ── Le manège ──────────────────────────────────────────────
 
 const PONY = ['...............b.b...', '..............bbaa...', '.............bbaaaa..', '............bbaakaaa.', '...........bbbaaaaaaa', '..........bbbaaaaa.aa', '..b......bbaaaaaa....', '.bbb.aaaaabaaaaa.....', 'bbbbaassssssaaaaa....', 'bbb.aassssssaaaaa....', 'bb..aaassssaaaaaa....', '.b..aaaagggaaaaaaa...', '....aaaaaaaaaa.aaaa..', '...aaaa......aaa.aah.', '..aaaa........aaa.h..', '..aa..........aaa....', '.hh.............aa...', '................hh...'];
 const merry = () =>
@@ -284,19 +204,18 @@ const confetti = () =>
 
 /** Tous les décors de la fête : identifiant → dessin. */
 export const FAIR = {
-  fair_wheel: wheel,
   fair_merry: merry,
   fair_confetti: confetti,
 };
 
 /** Ceux que l'hiver couvre de neige ; les autres sont trop légers pour la retenir. Chaque image d'une animation porte la même. */
-const FRAMES = { fair_wheel: WHEEL.frames, fair_merry: 8 };
+const FRAMES = { fair_merry: 8 };
 const snowy = (id) => () => {
   const image = FAIR[id]();
   const count = FRAMES[id] ?? 1;
   if (count === 1) return snowOn(image, 4);
   const width = image.width / count;
-  return sheet(width, image.height, count, 1, (one, frame) => snowOn(cover(one, 0, 0, width, image.height, (x, y) => (image.opaque(x + frame * width, y) ? image.get(x + frame * width, y) : null)), id === 'fair_wheel' ? 2 : 4));
+  return sheet(width, image.height, count, 1, (one, frame) => snowOn(cover(one, 0, 0, width, image.height, (x, y) => (image.opaque(x + frame * width, y) ? image.get(x + frame * width, y) : null)), 4));
 };
 export const FAIR_SNOW = Object.fromEntries(
   Object.keys(FAIR)
@@ -306,22 +225,8 @@ export const FAIR_SNOW = Object.fromEntries(
 
 // ── Les ombres ───────────────────────────────────────────────────────────────
 
-const wheelShade = () => {
-  const { height, cy, r, cars } = WHEEL;
-  const s = new Shade(300);
-  const [d, h0] = [14, height - cy - 14];
-  const at = (i, count, radius) => [Math.cos((i / count) * TAU) * radius, d, h0 - Math.sin((i / count) * TAU) * radius];
-  for (let i = 0; i < 48; i++) s.bar(at(i, 48, r), at(i + 1, 48, r), 2).bar(at(i, 48, r * 0.62), at(i + 1, 48, r * 0.62), 1);
-  for (let i = 0; i < cars; i++) {
-    const [x, , h] = at(i, cars, r);
-    s.bar([0, d, h0], [x, d, h], 1).ball(x, d, h - 15, 8, 8);
-  }
-  for (const side of [-1, 1]) s.bar([0, d, h0], [side * 54, d, 10], 4);
-  return s.drum(0, 20, 85, 0, 13, 85, 0.212).soften(1).touch((t) => t.drum(0, 20, 85, 0, 1, 85, 0.212));
-};
 const merryShade = () => new Shade(300).drum(0, 32, 78, 0, 12, 78, 0.36).drum(0, 32, 80, 84, 98, 14, 0.36).drum(0, 32, 15, 0, 90).soften(1).touch((t) => t.drum(0, 32, 78, 0, 1, 78, 0.36));
 
 export const FAIR_SHADOWS = {
-  fair_wheel: () => wheelShade().image(),
   fair_merry: () => merryShade().image(),
 };

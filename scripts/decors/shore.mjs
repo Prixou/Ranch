@@ -187,60 +187,6 @@ export function towel(tint = TINTS.coral) {
   return image;
 }
 
-/** Cabine rayée : le toit fuit vers l'arrière, l'estrade avance. */
-export function cabin(tint = TINTS.coral, { snow = false } = {}) {
-  const image = new Raster(80, 112);
-  const cx = 40;
-  const [apex, eave, base, half, deep] = [40, 60, 98, 32, 30];
-  const roof = snow ? ramp('#6f8dbd #a3bfe0 #c4d7ee #dce9f6 #eef5fc #ffffff #ffffff') : [...tint, '#fff4ea'];
-  cover(image, cx - 25, apex, cx + 25, base, (x, y) => {
-    if (y < apex + (Math.abs(x + 0.5 - cx) * (eave - apex)) / half) return null;
-    if (x === cx - 25 || x === cx + 24 || y === base - 1) return INK;
-    const n = Math.floor((x - cx + 25) / 6);
-    const k = (x - cx + 25) % 6;
-    const palette = n % 2 ? CREAM : tint;
-    return palette[clamp(3 + (k === 1 ? 1 : 0) - (k === 0 ? 1 : 0) - (x > cx + 14 ? 1 : 0), 1, 5)];
-  });
-  shade(image, cx - 25, apex, cx + 25, base, 0.32, (x, y) => y - apex - (Math.abs(x + 0.5 - cx) * (eave - apex)) / half < 13);
-  const front = (x) => apex + (Math.abs(x + 0.5 - cx) * (eave - apex)) / half;
-  plane(
-    image,
-    [
-      [cx, apex],
-      [cx, apex - deep],
-      [cx - half, eave - deep],
-      [cx - half, eave],
-    ],
-    roof,
-    (x, y) => [cx - x - 1, front(x) - y],
-    { row: 7, wide: 15, seed: 3, base: 4 },
-  );
-  plane(
-    image,
-    [
-      [cx, apex],
-      [cx, apex - deep],
-      [cx + half, eave - deep],
-      [cx + half, eave],
-    ],
-    roof,
-    (x, y) => [x - cx, front(x) - y],
-    { row: 7, wide: 15, seed: 8, base: 2 },
-  );
-  cover(image, cx - 2, apex - deep - 1, cx + 3, apex + 1, (x, y) => [roof[0], roof[5], roof[4], roof[3], roof[0]][x - cx + 2]);
-  ledge(image, [cx - half, eave + 2], [cx, apex + 2], 5, CREAM, { light: 5 });
-  ledge(image, [cx, apex + 2], [cx + half, eave + 2], 5, CREAM, { light: 3 });
-  layer(image, (one) => one.ellipse(cx, apex + 2, 3.6, 3.6, (x, y, u, v) => tint[u + v < 0 ? 4 : 2]));
-  cover(image, cx - 10, 68, cx + 10, base - 1, (x, y) => (x === cx - 10 || x === cx + 9 || y === 68 ? INK : (x - cx + 10) % 5 === 0 ? BLEACH[2] : BLEACH[x < cx ? 5 : 4]));
-  pixels(image, cx - 3, 75, ['.aa.aa.', 'aaaaaaa', 'aaaaaaa', '.aaaaa.', '..aaa..', '...a...'], { a: INK });
-  pixels(image, cx + 5, 86, ['yo', 'oo'], { y: '#ffe48a', o: '#c98a2b' });
-  cover(image, cx - 28, base - 1, cx + 28, base + 8, (x, y) =>
-    x === cx - 28 || x === cx + 27 || y === base + 7 ? INK : y < base + 4 ? BLEACH[(x - cx + 28) % 7 === 0 ? 2 : y === base - 1 ? 3 : 5] : BLEACH[2],
-  );
-  cover(image, cx - 12, base + 7, cx + 12, base + 13, (x, y) => (x === cx - 12 || x === cx + 11 || y === base + 12 ? INK : y < base + 10 ? BLEACH[6] : BLEACH[2]));
-  return outline(image, INK);
-}
-
 export const beachRock = (kind, { foam = false, snow = false } = {}) => {
   const [w, h] = { big: [84, 72], flat: [66, 46], small: [40, 34] }[kind];
   const image = new Raster(w, h);
