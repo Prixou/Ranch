@@ -2,7 +2,7 @@ import type { SpriteBank } from '../assets/bank';
 import { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { shuffled } from '../core/math';
-import type { CreatureRecord, DecorDef, DecorRecord, Feature, GameContent, HomeRecord, Point, RanchConfig, Room } from '../core/types';
+import type { Area, CreatureRecord, DecorDef, DecorRecord, Feature, GameContent, HomeRecord, Point, RanchConfig, Rect, Room } from '../core/types';
 import type { Diagnostics } from '../data/diagnostics';
 import { Renderer, type ViewState } from '../render/renderer';
 import { RoomLayer } from '../render/room';
@@ -21,6 +21,8 @@ const MARGIN = 8;
 const FIRST_PLAN: readonly Room[] = ([['main', 0, 0, 14, 13], ['bedroom', 15, 0, 12, 10], ['kitchen', 15, 11, 12, 9], ['veranda', 28, 0, 11, 10], ['guest', 28, 11, 11, 9]] as const).map(([id, x, y, cols, rows]) => ({ id, x: x * 32, y: y * 32, width: cols * 32, height: rows * 32 }));
 /** Où pousser un meuble gêné : de demi-case en demi-case, au plus près d'abord. */
 const ASIDE = Array.from({ length: 17 * 17 }, (_, i) => [((i % 17) - 8) * 16, (Math.floor(i / 17) - 8) * 16] as const).sort(([a, b], [c, d]) => Math.hypot(a, b) - Math.hypot(c, d));
+/** Épaisseur d'un mur entre deux pièces voisines. */
+const THICKNESS = 32;
 /** De quoi amener le mur du fond et la porte loin des boutons. */
 const OVERSCROLL = 70;
 
@@ -178,6 +180,25 @@ export class House {
 
 export const levelOf = ({ home }: GameContent, level: number) => home.levels[Math.min(level, home.levels.length) - 1]!;
 
+/** Les murs de côté, coupés aux ouvertures, et les montants de celles-ci : on garde ses distances, sans gêner les meubles que l'on pousse contre. */
+function wallsOf(rooms: readonly Rect[], passages: readonly Rect[]): Area[] {
+  const wall = (x: number, y: number, right: number, bottom: number): Area => ({ shape: 'rect', x, y, width: right - x, height: bottom - y });
+  const isSide = ({ width, height }: Rect): boolean => height > width && width <= THICKNESS;
+  const sides = rooms.flatMap(({ x, y, width, height }) =>
+    [x, x + width].flatMap((edge) => {
+      const gaps = passages.filter((passage) => isSide(passage) && (passage.x === edge || passage.x + passage.width === edge) && passage.y >= y && passage.y < y + height).sort((a, b) => a.y - b.y);
+      const tops = [y, ...gaps.map((gap) => gap.y + gap.height)];
+      return tops.map((top, i) => wall(edge - MARGIN, top, edge + MARGIN, gaps[i]?.y ?? y + height));
+    }),
+  );
+  const jambs = passages.flatMap((passage) => {
+    const { x, y, width, height } = passage;
+    const [right, foot] = [x + width, y + height];
+    return isSide(passage) ? [wall(x, y - MARGIN, right, y), wall(x, foot, right, foot + MARGIN)] : [wall(x - MARGIN, y, x, foot), wall(right, y, right + MARGIN, foot)];
+  });
+  return [...sides, ...jambs];
+}
+
 /** La maison, décrite comme une carte du jeu : un sol nu, sans saison, sans visiteurs. */
 function roomOf({ ranch, home }: GameContent, level: number): RanchConfig {
   const { rooms, passages, decor } = levelOf({ home } as GameContent, level);
@@ -205,7 +226,7 @@ function roomOf({ ranch, home }: GameContent, level: number): RanchConfig {
       ...rooms.map(({ x, y, width, height }) => ({ shape: 'rect' as const, x: x + MARGIN, y: y + wall, width: width - MARGIN * 2, height: height - wall })),
       ...passages.map(({ x, y, width, height }) => ({ shape: 'rect' as const, x: x - MARGIN, y: y - MARGIN / 2, width: width + MARGIN * 2, height: height + MARGIN })),
     ],
-    obstacles: [],
+    obstacles: wallsOf(rooms, passages),
     decor: [...(pc ? [{ ...pc, x: main.x + pc.x, y: main.y + pc.y }] : []), { item: door, x: middle, y: foot }],
     spawn: { x: middle, y: foot - tileSize },
     view: { x: middle, y: main.y + main.height / 2 },
