@@ -89,7 +89,7 @@ Avant la première partie de chaque mini-jeu, un **tutoriel en pages** donne le 
 
 ## Préparer et confier
 
-Trois jauges : **bonheur** (repas, jeux), **confiance** (les cœurs) et **sociabilité** (la compagnie des autres). Elles ne baissent jamais. Les caresses ne les remplissent pas. Une gamelle près de l'auberge donne la nourriture de base, sans rien rapporter : il n'y a pas de faim. Les nourritures spéciales sont un bonus de bonheur, limité par Pokémon et par jour (3 au départ) ; l'outil Nourriture reste caché jusqu'à leur arrivée. Balle, décorations, liens entre pensionnaires et cadeaux sont prêts mais **absents au début** : ils s'obtiendront avec la réputation (`unlocks` dans `ranch_config.json`).
+Trois jauges : **bonheur** (repas, jeux), **confiance** (les cœurs) et **sociabilité** (la compagnie des autres). Elles ne baissent jamais. Les caresses ne les remplissent pas. Une gamelle près de l'auberge donne la nourriture de base, sans rien rapporter : il n'y a pas de faim. Les nourritures spéciales sont un bonus de bonheur, limité par Pokémon et par jour (3 au départ) ; l'outil Nourriture reste caché jusqu'à leur arrivée. Balle, décorations, liens entre pensionnaires sont prêts mais **absents au début** : ils s'obtiendront avec la réputation (`unlocks` dans `ranch_config.json`). Les cadeaux apportés par les pensionnaires sont **mis de côté** (`gifts.enabled`).
 
 Le tableau montre trois demandes, sans limite de temps, chacune remplaçable. Une étoile par critère : l'espèce ou le type, le caractère, la jauge qui compte pour la famille (60 sur 100). La **troisième étoile** se voit dès le début, marquée « pas encore possible » : elle devient accessible avec la première récompense qui remplit une jauge (la balle). Il faut au moins une étoile. L'adoption est définitive ; la famille écrit ensuite quatre lettres, de plus en plus espacées (sur environ un mois et demi), chacune avec une photo du Pokémon dans le lieu que raconte le texte. Tout le centre ne reçoit qu'une lettre tous les 1 à 2 jours, jamais tant que la précédente n'est pas lue. Un légendaire ne se confie pas.
 
@@ -126,7 +126,7 @@ Elle se voit partout : l'écriteau sous le nom du ranch montre le niveau et les 
 
 ## Les dix niveaux
 
-**Sont en place : les trois niveaux de la forêt, de la plage et de la fête foraine, la maison, les agrandissements du ranch, la balle, la pelle, la cloche et les liens, les cadeaux, le Charme Chroma** ; le reste sera ouvert ligne par ligne. Règle : **au moins un nouveau lieu, ou un lieu qui grandit, à chaque niveau**. « ✔ » : déjà programmé, à rouvrir.
+**Sont en place : les trois niveaux de la forêt, de la plage et de la fête foraine, la maison, les agrandissements du ranch, la balle, la pelle, la cloche et les liens, le Charme Chroma** ; le reste sera ouvert ligne par ligne. Règle : **au moins un nouveau lieu, ou un lieu qui grandit, à chaque niveau**. « ✔ » : déjà programmé, à rouvrir.
 
 | Niveau | Points | Lieux | Nouveautés | Mini-jeux |
 | --- | --- | --- | --- | --- |
@@ -135,7 +135,7 @@ Elle se voit partout : l'écriteau sous le nom du ranch montre le niveau et les 
 | 3 | 40 | **Plage 1** (faite) | **Maison et PC** (3 000 pièces, faits), 16 places (1 500, faites) | Trésor (fait) |
 | 4 | 110 | **Fête foraine 1**, **plage 2** (faites) | Décorations et arbres ✔ | Six stands, Danse, Anneaux (faits) |
 | 5 | 250 | **Montagne 1**, forêt 3 (faite) | Œufs dans la maison, liens et cloche (faits) | Liane en difficile (faite), Bras de fer |
-| 6 | 480 | **Grotte 1**, plage 3 (faite), **fête foraine 2** (faite) | 24 places (6 000) et cadeaux (faits), visites surprises (encens) | Trois stands de plus, Anneaux en difficile (faits), Approche |
+| 6 | 480 | **Grotte 1**, plage 3 (faite), **fête foraine 2** (faite) | 24 places (6 000) (faites), visites surprises (encens) | Trois stands de plus, Anneaux en difficile (faits), Approche |
 | 7 | 820 | **Neige 1**, montagne 2 | Nourritures spéciales | Coup de main, Casse-rochers |
 | 8 | 1 270 | **Volcan 1**, grotte 2, **fête foraine 3** (faite) | **Concours de beauté** | Deux stands de plus (faits), Mémoire, Casse-briques |
 | 9 | 1 830 | Neige 2, volcan 2, montagne 3 | **Pokéathlon**, 32 places (15 000, faites) | Glissade, Ring |

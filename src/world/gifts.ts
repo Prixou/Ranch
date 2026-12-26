@@ -51,6 +51,12 @@ export class Gifts {
   restore(records: readonly GiftRecord[]): void {
     const { gifts } = this.content.items;
     for (const { itemId, x, y, ...rest } of records) {
+      // Cadeaux coupés : un paquet jamais ouvert ne reste pas dans l'herbe, mais son contenu n'est pas perdu.
+      if (!this.config.enabled) {
+        if (rest.souvenir && this.content.items.decorations.has(rest.souvenir)) this.world.garden.receiveSouvenir(rest.souvenir);
+        else this.world.garden.receiveBerries(rest.berries);
+        continue;
+      }
       const def = gifts.find(({ id }) => id === itemId) ?? gifts[0];
       if (def) this.parcels.push(Object.assign(new Parcel(def, this.world.terrain.nearestWalkable({ x, y })), rest));
     }

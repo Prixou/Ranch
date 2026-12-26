@@ -198,19 +198,19 @@
     "shinyBoost": 4
   },
   "unlocks": {
-    "_aide": "Nouveautés absentes au début du jeu : niveau de réputation (1 à 10) qui les donne, ou null pour les mettre de côté (c'est encore le cas des baies à lancer ; niveaux prévus dans docs/PLAN.md). « toy » : la balle au ranch, et le jeu de la balle avec les Pokémon joueurs. « shovel » : la pelle, et le jeu du trésor avec les curieux. « company » : la compagnie des autres remplit les jauges, et la cloche les réunit ; « charm » : un Charme Chroma, qui double les chances de shiny ; « pc » : le PC, prévu avec la maison (sans lui, un ranch plein n'accueille plus personne). Le bac à sable donne tout.",
+    "_aide": "Nouveautés absentes au début du jeu : niveau de réputation (1 à 10) qui les donne, ou null pour les mettre de côté (c'est encore le cas des baies à lancer et des cadeaux ; niveaux prévus dans docs/PLAN.md). « toy » : la balle au ranch, et le jeu de la balle avec les Pokémon joueurs. « shovel » : la pelle, et le jeu du trésor avec les curieux. « company » : la compagnie des autres remplit les jauges, et la cloche les réunit ; « charm » : un Charme Chroma, qui double les chances de shiny ; « pc » : le PC, prévu avec la maison (sans lui, un ranch plein n'accueille plus personne). Le bac à sable donne tout.",
     "food": null,
     "toy": 2,
     "shovel": 3,
     "decor": 4,
     "company": 5,
-    "gifts": 6,
+    "gifts": null,
     "charm": 10,
     "pc": null
   },
   "gifts": {
-    "_aide": "Une créature à l'amitié suffisante apporte parfois un paquet : des baies, ou un souvenir assorti à ses types (« giftTypes » dans items.json).",
-    "enabled": true,
+    "_aide": "Une créature à l'amitié suffisante apporte parfois un paquet : des baies, ou un souvenir assorti à ses types (« giftTypes » dans items.json). Mis de côté : « enabled » et le niveau dans « unlocks » les remettent.",
+    "enabled": false,
     "max": 3,
     "friendship": 40,
     "everySeconds": { "min": 100, "max": 220 },
