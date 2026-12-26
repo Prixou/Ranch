@@ -24,7 +24,6 @@ export class MenuBar {
   private readonly explore = h('button', { type: 'button', class: 'button button--explore', title: 'Partir à la rencontre des Pokémon sauvages (E)', on: { click: () => chooseOuting(this.game) } }, 'Explorer');
   private readonly waiting = h('span', { class: 'menu__count' });
   private readonly feats = h('button', { type: 'button', class: 'button', title: 'Les grands succès de la fête foraine', on: { click: () => openAchievements(this.game) } }, 'Succès', this.waiting);
-  private readonly home = button('Maison', () => this.game.enterHouse());
   private readonly dayNight = button('Jour / nuit', () => this.toggleDayNight());
   private readonly sound = button('Son', () => this.toggleSound());
   private readonly debug = h(
@@ -47,7 +46,7 @@ export class MenuBar {
     photos.title = 'Vos photos du ranch (P)';
     this.dayNight.title = 'Teinte dorée ou bleutée selon l’heure (N)';
     this.sound.title = 'Activer ou couper les sons (M)';
-    this.element = h('nav', { class: 'menu', attrs: { 'aria-label': 'Menu du ranch' } }, this.explore, this.adoptions, this.creatures, this.home, this.feats, photos, this.dayNight, this.sound, saveMenu.element, this.debug);
+    this.element = h('nav', { class: 'menu', attrs: { 'aria-label': 'Menu du ranch' } }, this.explore, this.adoptions, this.creatures, this.feats, photos, this.dayNight, this.sound, saveMenu.element, this.debug);
   }
 
   /** Un seul panneau à la fois : ouvrir l'un referme l'autre. */
@@ -74,7 +73,6 @@ export class MenuBar {
     const { fair } = this.game;
     // La liste entière est à la fête ; ici, on signale seulement une récompense à prendre.
     this.feats.hidden = fair.waiting === 0;
-    this.home.hidden = !this.game.centre.hasHouse;
     setText(this.waiting, `★ ${fair.waiting}`);
     press(this.adoptions, this.centre.isOpen);
     press(this.creatures, this.panel.isOpen);

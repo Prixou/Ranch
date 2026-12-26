@@ -231,11 +231,11 @@ export const hedge = (image, list, colors) => {
 };
 
 /** Neige sur tout ce qui regarde le ciel : toits, terrasse, marches. */
-export function lodge({ roof = SLATE, emblem, leaf = LEAF.summer, wall = PLANK, gableWall = PLASTER, big = true, bloom = '#ff9cc0' } = {}) {
+export function lodge({ roof = SLATE, emblem, leaf = LEAF.summer, wall = PLANK, gableWall = PLASTER, bloom = '#ff9cc0' } = {}) {
   const image = new Raster(208, 232);
-  const [L, R, cx] = big ? [30, 178, 104] : [46, 162, 104];
-  const [backTop, ridge, eave, base, front] = big ? [28, 42, 120, 176, 206] : [44, 56, 122, 176, 204];
-  const half = big ? 45 : 38;
+  const [L, R, cx] = [30, 178, 104];
+  const [backTop, ridge, eave, base, front] = [28, 42, 120, 176, 206];
+  const half = 45;
   // Versant arrière, qui fuit vers le haut.
   plane(
     image,
@@ -286,14 +286,14 @@ export function lodge({ roof = SLATE, emblem, leaf = LEAF.summer, wall = PLANK, 
     return k === 0 ? WOOD[6] : k === 1 ? WOOD[5] : k < 4 ? WOOD[4] : k === 4 ? WOOD[2] : INK;
   });
   shade(image, L, eave + 6, R, eave + 16, 0.46);
-  for (const x of big ? [L + 11, R - 30] : [L + 9, R - 25])
-    windowPane(image, x, eave + 18, big ? 19 : 16, 21, { box: leaf === LEAF.snow ? [['#ffffff', '#ebf5fc', '#cfe2f3']] : BLOOMS, leaf });
+  for (const x of [L + 11, R - 30])
+    windowPane(image, x, eave + 18, 19, 21, { box: leaf === LEAF.snow ? [['#ffffff', '#ebf5fc', '#cfe2f3']] : BLOOMS, leaf });
   // Terrasse.
   deck(image, L - 9, base, R + 9, front);
   shade(image, L - 9, base, R + 9, base + 5, 0.34);
   // L'aile : son toit, son pignon et la porte.
   const wingBase = base + 14;
-  const [apex, wingEave] = [big ? 84 : 88, eave + 20];
+  const [apex, wingEave] = [84, eave + 20];
   const wallHalf = half - 8;
   shade(image, cx + half - 8, eave + 8, cx + half + 1, base + 16, 0.3);
   const line = (x) => apex + (Math.abs(x + 0.5 - cx) * (wingEave - apex)) / half;
@@ -400,14 +400,4 @@ export const heartSign = (image, cx, apex) => {
     !heart(x, y) ? null : !heart(x + 1, y) || !heart(x, y + 1) ? '#a82a48' : !heart(x - 1, y) || !heart(x, y - 1) ? '#ff9cae' : '#e2495f',
   );
   pixels(image, cx - 5, y0 + 6, ['..ww..ww..', '..ww..ww..', 'ww......ww', 'ww.wwww.ww', '..wwwwww..', '..wwwwww..', '...ww.w...'], { w: '#fff3e6' });
-};
-
-export const roundWindow = (image, cx, apex) => {
-  const cy = apex + 34;
-  image.ellipse(cx, cy, 11, 11, INK);
-  image.ellipse(cx, cy, 10, 10, (x, y, u, v) => WOOD[u + v < 0 ? 5 : 3]);
-  image.ellipse(cx, cy, 7.6, 7.6, INK);
-  image.ellipse(cx, cy, 7, 7, (x, y, u, v) => ['#4a86b0', '#74b2d2', '#a9dcec', '#e3f7fb'][Math.abs(u + v + 0.3) < 0.22 ? 3 : v > 0.35 ? 0 : v > -0.3 ? 1 : 2]);
-  cover(image, cx - 1, cy - 7, cx + 1, cy + 7, () => WOOD[2]);
-  cover(image, cx - 7, cy - 1, cx + 7, cy + 1, () => WOOD[2]);
 };

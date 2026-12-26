@@ -24,7 +24,7 @@ Espèces sans planche de marche (elles sautillent, image fixe) : ces 50 espèces
 ## Deux chapitres
 
 1. **L'auberge.** Le joueur y loge, avec les Pokémon de passage (8 places, sans PC). Des **voyageurs** les adoptent, et leurs dons paient la maison. La réputation grandit déjà, mais personne n'écrit encore.
-2. **La maison et le centre.** Au **niveau 3**, pour 3 000 pièces, la maison apparaît au ranch et apporte le **PC**. L'auberge devient le **centre d'adoption** : elle change d'apparence, et les familles écrivent, y compris celles rencontrées à l'auberge. Les récompenses mises de côté s'y rattacheront peu à peu.
+2. **La maison et le centre.** Au **niveau 3**, pour 3 000 pièces, la maison s'ouvre dans « Explorer » et apporte le **PC** ; elle ne se voit pas au ranch. L'auberge devient le **centre d'adoption** : elle change d'apparence, et les familles écrivent, y compris celles rencontrées à l'auberge. Les récompenses mises de côté s'y rattacheront peu à peu.
 
 Prix et bâtiments : `house` dans `ranch_config.json`. Des pensionnaires payants pourront s'ajouter à l'auberge plus tard.
 
@@ -194,7 +194,7 @@ Les deux lieux ouverts n'ont plus que la balle en commun. En attendant leur anne
 
 **Surf** : 45 secondes sur la vague. Tenir fait monter, lâcher fait descendre ; avec de l'élan, on décolle de la crête, et tenir en l'air fait vriller (3 points par tour, il faut se rétablir avant de retomber). Étoiles à ramasser, récifs à éviter ou à sauter, Magicarpes bondissants au deuxième tiers, vague plus haute au dernier. Une chute coûte 3, 4 ou 5 secondes selon le palier, jamais la partie. Médailles : 8, 22 et 45 points. Réglages : `src/minigames/surf.ts`.
 
-**Décor du surf** : la scène se voit de face. Ciel qui dore à mesure du trajet, île qui monte sur l'horizon (c'est la plage où l'on arrive), mer en perspective, puis la vague : une crête de mousse, une lèvre épaisse qui surplombe et fait de l'ombre, des filets d'eau et une dentelle d'écume jusqu'au creux ; derrière, le rouleau qui se referme (anneau d'eau, intérieur du tube, gerbes). Les étoiles (`surf_star`) sont sculptées et tournent sur elles-mêmes. L'eau est peinte par `src/minigames/waveArt.ts`, la planche, les nuages et l'île par `scripts/decors/surf.mjs`.
+**Décor du surf** : la scène se voit de face. Ciel qui dore à mesure du trajet, île qui monte sur l'horizon (c'est la plage où l'on arrive), mer en perspective, puis la vague : une crête de mousse, une lèvre épaisse qui surplombe et fait de l'ombre, des filets d'eau et une dentelle d'écume jusqu'au creux ; derrière, la lèvre bascule en rideau d'eau et s'écrase dans une mousse qui bouillonne. Les étoiles (`surf_star`) sont sculptées et tournent sur elles-mêmes. L'eau est peinte par `src/minigames/waveArt.ts`, la planche, les nuages et l'île par `scripts/decors/surf.mjs`.
 
 **Pêche** : une minute. On **vise** (la mire suit la souris ou le doigt, et l'on relâche pour lancer) : il faut un poisson dans le cercle, sans lui tomber dessus ; sa valeur s'affiche alors (1, 2 ou 4 points). On attend la vraie touche après zéro à trois fausses, puis on tient pour ramener (ombre bleue, flèches vertes) et on lâche quand la prise se débat (ombre rouge, flèches rouges) ; un anneau autour d'elle dit l'effort de la ligne, qui casse s'il se remplit. Une barre en bas montre les trois médailles à atteindre. Cinq espèces, relâchées aussitôt. Médailles : 2, 5 et 9 points. Réglages : `src/minigames/fishing.ts`.
 
@@ -280,7 +280,7 @@ Le stand de chaque jeu dépend d'une ligne de `biome_fair.json` (`attractions`, 
 
 **Décorer le ranch** : outil « Décorer », pour poser, déplacer et ranger. Certaines décorations servent aux Pokémon (trampoline, banc, lit…) : +2 de bonheur, quatre fois par Pokémon et par jour au plus (`comfortsPerDay` dans `ranch_config.json`). L'essentiel vient toujours des mini-jeux.
 
-**Intérieur de la maison** (`home.json`, `src/house/`) : on touche la maison, ou « Maison » dans le menu. Meubles au sol, cadres et guirlandes au mur, papiers peints et sols. Quelques Pokémon du ranch y viennent, le PC ouvre la réserve. Deux agrandissements, en pièces du ranch :
+**Intérieur de la maison** (`home.json`, `src/house/`) : un lieu à part, sans vue extérieure ; on y entre par « Explorer » (affichage à revoir). Meubles au sol, cadres et guirlandes au mur, papiers peints et sols. Quelques Pokémon du ranch y viennent, le PC ouvre la réserve. Deux agrandissements, en pièces du ranch :
 
 | Pièce | Taille | Prix | Pokémon |
 | --- | --- | --- | --- |

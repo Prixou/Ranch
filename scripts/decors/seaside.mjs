@@ -260,16 +260,16 @@ const lounger = (snow) => () => carve(LOUNGER.width, LOUNGER.height, loungerPart
 // ── L'étoile du surf ─────────────────────────────────────────────────────────
 /** Une étoile à facettes, dressée face à nous, qui tourne sur elle-même. */
 const starParts = () => {
-  const reach = (a) => { const k = Math.abs(((((a - Math.PI / 2) / TAU) * 5 + 50.5) % 1) - 0.5) * 2; return 12.6 / (1 + k * 1.05); };
-  const shape = (x, y, z) => { const [u, v] = [x, y - 20]; const r = Math.hypot(u, v); const R = reach(Math.atan2(v, u)); return Math.max((r - R) * 0.55, (Math.abs(z) - 5.6 * Math.max(0, 1 - r / R) - 0.9) * 0.62) - 0.7; };
+  const reach = (a) => { const k = Math.abs(((((a - Math.PI / 2) / TAU) * 5 + 50.5) % 1) - 0.5) * 2; return 7.6 / (1 + k * 1.05); };
+  const shape = (x, y, z) => { const [u, v] = [x, y - 12]; const r = Math.hypot(u, v); const R = reach(Math.atan2(v, u)); return Math.max((r - R) * 0.55, (Math.abs(z) - 3.6 * Math.max(0, 1 - r / R) - 0.9) * 0.62) - 0.7; };
   return [{ form: shape, colors: ramp('#a8521c #dd8a24 #f9b934 #ffd95c #ffef9c #fffbe0 #ffffff'), base: 2.6, spread: 1.15 }];
 };
 const star = () =>
-  sheet(34, 36, 8, 1, (image, frame) => {
+  sheet(22, 24, 8, 1, (image, frame) => {
     const angle = (frame / 8) * Math.PI;
     // Penchée vers l'arrière, pour que la vue plongeante la montre de face.
-    image.blit(carve(34, 36, starParts(), { foot: 38, ink: '#8a3f1a', pose: (form) => turn(turn(form, angle, [0, 2], [0, 20, 0]), -0.5, [1, 2], [0, 20, 0]) }));
-    const glint = [[25, 8], [27, 10], [24, 7], [10, 9], [8, 11], [9, 8], [22, 6], [24, 8]][frame];
+    image.blit(carve(22, 24, starParts(), { foot: 24, ink: '#8a3f1a', pose: (form) => turn(turn(form, angle, [0, 2], [0, 12, 0]), -0.5, [1, 2], [0, 12, 0]) }));
+    const glint = [[17, 5], [18, 6], [15, 4], [6, 5], [5, 7], [5, 5], [14, 4], [16, 5]][frame];
     if (frame % 4 < 2) for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) image.set(glint[0] + dx, glint[1] + dy, '#ffffff');
     return image;
   });

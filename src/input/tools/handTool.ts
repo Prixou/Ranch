@@ -77,7 +77,7 @@ export class HandTool implements Tool {
     }
   }
 
-  /** Clic sur un arbre : on cueille ses baies ; sur la maison : on y entre ; dans le vide, on referme la fiche de la créature sélectionnée. */
+  /** Clic sur un arbre : on cueille ses baies ; dans la maison, sur la porte ou le PC : on s'en sert ; dans le vide, on referme la fiche de la créature sélectionnée. */
   click(point: PointerPoint): void {
     if (this.game.land.garden.harvestAt(point.world) === 0 && !this.game.useFixture(point.world)) this.game.select(null);
   }

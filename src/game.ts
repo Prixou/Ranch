@@ -697,20 +697,14 @@ export class Game {
     return true;
   }
 
-  /** Emménage : la maison sort de terre, et l'auberge devient un vrai centre d'adoption. */
+  /** Emménage : la maison s'ajoute aux lieux d'« Explorer », et l'auberge devient un vrai centre d'adoption. */
   buyHouse(): boolean {
     const { centre, world } = this;
     if (centre.hasHouse || !this.isOpen(this.original.ranch.house) || !centre.spend(this.priceOf(this.original.ranch.house))) return false;
     centre.hasHouse = true;
     this.layOutRanch();
-    const house = world.decor.find(({ def }) => def.id === 'house');
-    if (house) {
-      // Ce que l'on avait posé à cet endroit retourne en réserve.
-      for (const { own, x, y } of [...world.decor]) if (own && Math.abs(x - house.x) < 70 && y > house.y - 90 && y < house.y + 12) world.garden.remove(own);
-      this.renderer.camera.glideTo(house);
-    }
     world.playSound('evolve');
-    this.toast('Vous voilà chez vous, avec un PC ! Touchez la maison pour y entrer. Et l’auberge devient un centre d’adoption.', 'rare');
+    this.toast('Vous voilà chez vous, avec un PC ! La maison vous attend dans Explorer. Et l’auberge devient un centre d’adoption.', 'rare');
     this.events.emit('centreChanged', undefined);
     this.events.emit('rosterChanged', undefined);
     this.save();
@@ -780,16 +774,14 @@ export class Game {
     this.save();
   }
 
-  /** Ce qui répond quand on le touche : la maison vue du ranch ; à l'intérieur, la porte et le PC. */
-  fixtureAt(point: Point): 'house' | 'door' | 'pc' | null {
-    if (this.house) return this.house.fixtureAt(point);
-    return this.world.decor.some(({ def, x, y }) => def.id === 'house' && this.world.isDrawnAt(def, { x, y }, point)) ? 'house' : null;
+  /** Ce qui répond quand on le touche, dans la maison : la porte et le PC. */
+  fixtureAt(point: Point): 'door' | 'pc' | null {
+    return this.house?.fixtureAt(point) ?? null;
   }
 
   useFixture(point: Point): boolean {
     const fixture = this.fixtureAt(point);
-    if (fixture === 'house') this.enterHouse();
-    else if (fixture === 'door') this.leaveHouse();
+    if (fixture === 'door') this.leaveHouse();
     else if (fixture === 'pc') this.events.emit('pcOpened', undefined);
     return fixture !== null;
   }

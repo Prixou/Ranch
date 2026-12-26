@@ -3,7 +3,7 @@ import { amount } from './coins';
 import { confirmDialog } from './dialogs';
 import { button, h } from './dom';
 
-/** Le but du premier chapitre : la maison, que l'on achète une fois l'auberge assez connue. `onBought` : la place est à la maison, qui vient d'apparaître. */
+/** Le but du premier chapitre : la maison, que l'on achète une fois l'auberge assez connue. `onBought` : une fois l'achat fait. */
 export function houseGoal(game: Game, onBought: () => void): HTMLElement {
   const { house } = game.content.ranch;
   const price = game.priceOf(house);

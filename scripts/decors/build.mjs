@@ -9,7 +9,6 @@ export const hash = (a, b = 0, c = 0) => {
 
 export const SLATE = ramp('#1f2148 #2f3a72 #435a9e #5f80c0 #86a9da #b7d3f0 #e2f0fb');
 export const BRICK = ramp('#3a1526 #6b2030 #98323a #c14d3f #dd7349 #f0a062 #fbcf94');
-export const THATCH = ramp('#3b2027 #6a3b2a #96592d #bd7d38 #dba24c #f0c670 #fce5a4');
 export const PLASTER = ramp('#7a5347 #b98d68 #d9b888 #ecd2a4 #f6e4c0 #fdf3dc');
 export const PLANK = ramp('#3b1f27 #663629 #8a4f2d #a96a37 #c48847 #dba75f #efc98a');
 export const STONE = ramp('#332f45 #56526a #7a7789 #9b9aa5 #bbbbbf #d9d8d2');

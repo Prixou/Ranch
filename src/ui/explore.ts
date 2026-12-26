@@ -1,11 +1,21 @@
 import { MILESTONES } from '../centre/reputation';
 import type { BiomeDef } from '../core/types';
 import type { Game } from '../game';
+import { levelOf } from '../house/house';
 import { MINIGAME_INFO } from '../minigames/minigame';
+import { amount } from './coins';
 import { h } from './dom';
 
 /** Lieux annoncés, qui n'existent pas encore dans cette version. */
 const TO_COME = ['La montagne', 'La grotte et le Pokéathlon', 'La neige et les concours de beauté', 'Le volcan et les quêtes légendaires'];
+
+/** La maison : un lieu à part, que l'on ne voit pas du ranch. */
+function home(game: Game, close: () => void): HTMLElement {
+  const { house } = game.content.ranch;
+  const { hasHouse } = game.centre;
+  const text = hasHouse ? 'Vos meubles, votre PC, et quelques Pokémon du ranch' : game.isOpen(house) ? `À acheter ${amount(game.priceOf(house))} pièces, dans Adoptions` : `Réputation de niveau ${house.reputation}`;
+  return h('li', {}, h('button', { type: 'button', class: 'biome', disabled: !hasHouse, on: { click: () => (close(), game.enterHouse()) } }, h('strong', {}, hasHouse ? levelOf(game.content, game.homeRecord.level).name : 'La maison'), h('span', {}, text)));
+}
 
 /** Choix du biome où aller se promener. */
 export function chooseOuting(game: Game): void {
@@ -26,6 +36,7 @@ export function chooseOuting(game: Game): void {
     h(
       'ul',
       { class: 'biomes' },
+      home(game, () => dialog.close()),
       ...biomes.map((biome) =>
         h(
           'li',

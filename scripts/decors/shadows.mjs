@@ -17,10 +17,10 @@ const cells = (sheet, width) => Array.from({ length: sheet.width / width }, (_, 
 
 // ── Bâtiments ────────────────────────────────────────────────────────────────
 
-/** Auberge et centre (`big`), ou maison : murs, toit à deux pans, aile et son pignon, cheminée, terrasse, balustrade, buissons. */
-const lodge = (big) => {
+/** Auberge et centre : murs, toit à deux pans, aile et son pignon, cheminée, terrasse, balustrade, buissons. */
+const lodge = () => {
   const s = new Shade();
-  const [wall, eave, top, ridge, ridgeAt] = big ? [74, 63, 75, 108, 82] : [58, 61, 59, 99, 77];
+  const [wall, eave, top, ridge, ridgeAt] = [74, 63, 75, 108, 82];
   s.box([-wall, wall], [49, 115], [0, eave]);
   s.solid([
     [-wall - 13, 45, eave],
@@ -30,7 +30,7 @@ const lodge = (big) => {
     [-top, ridgeAt, ridge],
     [top, ridgeAt, ridge],
   ]);
-  const wing = big ? 45 : 38;
+  const wing = 45;
   s.box([8 - wing, wing - 8], [35, 80], [0, 57]);
   s.solid([
     [-wing, 33, 57],
@@ -469,8 +469,7 @@ const pierShadow = () => {
 
 /** Fichier d'ombre → dessin. Le centre de l'image est le pied du décor. */
 export const SHADOWS = {
-  lodge: () => lodge(true).image(),
-  house: () => lodge(false).image(),
+  lodge: () => lodge().image(),
   tree,
   pine: () => pine().image(),
   great_tree: () => greatTree().image(),

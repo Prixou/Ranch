@@ -2,11 +2,13 @@ import { clamp, lerp, valueNoise } from '../core/math';
 import type { GameContent } from '../core/types';
 import { decorOf } from './minigame';
 import type { Stage } from './stage';
-import { FRAMES, HEADROOM, paintFaces, paintFront, paintPuff, paintRoller, paintSea, skyTone, TILE } from './waveArt';
+import { CURL_FRAMES, FRAMES, HEADROOM, paintBoil, paintCurtain, paintFaces, paintFront, paintPuff, paintSea, skyTone, TILE } from './waveArt';
 
 const SPRAY = ['#ffffff', '#dff4fa', '#b3dfee'];
 /** Images par seconde de l'eau qui remonte la vague. */
 const FLOW = 9;
+/** Images par seconde du rouleau. */
+const CURL = 11;
 
 /** Point du sillage : `level`, sa hauteur sur la vague. */
 export interface Ripple {
@@ -16,7 +18,7 @@ export interface Ripple {
 
 /** La vague vue de face : le large et son île, le mur d'eau que l'on dévale, et le rouleau qui se referme derrière. */
 export class SurfScene {
-  private art: { key: string; faces: HTMLCanvasElement[]; sea: HTMLCanvasElement; front: HTMLCanvasElement; roller: HTMLCanvasElement[] } | null = null;
+  private art: { key: string; faces: HTMLCanvasElement[]; sea: HTMLCanvasElement; front: HTMLCanvasElement; curtain: HTMLCanvasElement[]; boil: HTMLCanvasElement[] } | null = null;
   private readonly puffs = [4, 6, 8, 11].map(paintPuff);
 
   constructor(
@@ -52,7 +54,8 @@ export class SurfScene {
         faces: paintFaces(trough + 14 - top + HEADROOM),
         sea: paintSea(Math.round(height * 0.46) + 10 - horizon),
         front: paintFront(height - trough + 2),
-        roller: paintRoller(Math.round(clamp(width * 0.24, 50, 118)), trough + 16 - Math.round(height * 0.4)),
+        curtain: paintCurtain(Math.round(clamp(width * 0.34, 70, 170)), trough + 6 - top + HEADROOM),
+        boil: paintBoil(Math.round(clamp(width * 0.27, 58, 138)), Math.round((trough - height * 0.4) * 0.86) + 20),
       };
     }
     return this.art;
@@ -140,6 +143,21 @@ export class SurfScene {
     });
   }
 
+  /** Derrière lui, la lèvre bascule et cache le bout du sillage. */
+  drawCurtain(distance: number, swell: number, time: number): void {
+    const { stage, trough } = this;
+    const crestOf = (x: number): number => Math.round(this.crestAt(x, Math.floor(distance), swell));
+    // Le rideau suit la crête, colonne par colonne, et s'arrête au creux.
+    const curtain = this.water.curtain[Math.floor(time * CURL) % CURL_FRAMES]!;
+    for (let x = 0; x < curtain.width; ) {
+      const crest = crestOf(x);
+      let end = x + 1;
+      while (end < curtain.width && crestOf(end) === crest) end++;
+      stage.slice(curtain, { x, y: 0, width: end - x, height: Math.min(curtain.height, trough + 8 - crest + HEADROOM) }, x, crest - HEADROOM);
+      x = end;
+    }
+  }
+
   /** L'écume que fend un rocher planté dans la vague. */
   drawSplash(x: number, y: number, width: number, time: number): void {
     const { stage, puffs } = this;
@@ -149,15 +167,16 @@ export class SurfScene {
     }
   }
 
-  /** Le rouleau, au bord gauche : le tube se referme, et l'eau retombe en gerbes. */
+  /** Le pied du rouleau, au bord gauche : la mousse où le rideau s'écrase, et ce qu'elle projette. */
   drawFoam(time: number): void {
     const { stage, trough } = this;
-    const image = this.water.roller[Math.floor(time * FLOW) % FRAMES]!;
-    const top = trough + 16 - image.height;
-    stage.slice(image, { x: 0, y: 0, width: image.width, height: image.height }, 0, top);
-    for (let i = 0; i < 18; i++) {
-      const run = (time * 0.9 + i * 0.237) % 1;
-      stage.speck(SPRAY[i % 3]!, image.width * (0.25 + ((i * 7) % 10) / 14) + run * 20, trough - 14 - Math.sin(run * Math.PI) * (12 + (i % 5) * 7), run > 0.7 ? 1 : 2 + (i % 2));
+    const image = this.water.boil[Math.floor(time * CURL) % CURL_FRAMES]!;
+    stage.slice(image, { x: 0, y: 0, width: image.width, height: image.height }, 0, trough + 16 - image.height);
+    for (let i = 0; i < 26; i++) {
+      const run = (time * 1.1 + i * 0.237) % 1;
+      const from = ((i * 7) % 13) / 13;
+      const rise = (1 - from) * image.height * 0.72;
+      stage.speck(SPRAY[i % 3]!, from * image.width * 0.85 + run * 16, trough + 4 - rise - Math.sin(run * Math.PI * 0.9) * (9 + (i % 5) * 5), run > 0.55 ? 1 : 2);
     }
   }
 }

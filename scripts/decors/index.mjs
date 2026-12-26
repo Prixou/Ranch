@@ -5,12 +5,12 @@ import { ISLES, ISLES_SHADOWS, ISLES_SNOW } from './isles.mjs';
 import { WILDS, WILDS_SEASONS, WILDS_SHADOWS } from './wilds.mjs';
 import { YARD, YARD_SHADOWS, YARD_SNOW } from './yard.mjs';
 import { LEAF, NEEDLE, ramp } from './art.mjs';
-import { BRICK, SLATE, THATCH } from './build.mjs';
+import { BRICK, SLATE } from './build.mjs';
 import { BOOTHS, BOOTHS_SHADOWS, BOOTHS_SNOW } from './booths.mjs';
 import { FAIR, FAIR_SHADOWS, FAIR_SNOW } from './fair.mjs';
 import { STANDS } from './stands.mjs';
 import { FLOOR, MUD, planks, puddle, SEASONED_FLOOR, SEAWATER } from './ground.mjs';
-import { heartSign, lodge, moonSign, roundWindow } from './lodge.mjs';
+import { heartSign, lodge, moonSign } from './lodge.mjs';
 import * as P from './objects.mjs';
 import { ferns, flowers, lilyPads, reeds, snowOn, tallGrass } from './plants.mjs';
 import { PHOTOS, PHOTO_SHADOWS } from './photos.mjs';
@@ -27,7 +27,7 @@ const SNOW = ramp('#6f8dbd #a3bfe0 #c4d7ee #dce9f6 #eef5fc #ffffff #ffffff');
 const ROSE = { rows: ['.a.', 'abc', '.c.'], colors: { a: '#ffc1d6', b: '#ffe58a', c: '#f0729c' } };
 
 const woods = (oak, maple, blossom = null) => T.treeSheet([T.oak(oak, { extra: blossom }), T.maple(maple), T.oak(oak, { seed: 21, extra: blossom }), T.maple(maple, { seed: 15 })]);
-const lodges = { inn: { roof: SLATE, emblem: moonSign }, centre: { roof: BRICK, emblem: heartSign }, house: { roof: THATCH, emblem: roundWindow, big: false } };
+const lodges = { inn: { roof: SLATE, emblem: moonSign }, centre: { roof: BRICK, emblem: heartSign } };
 /** Objets de bois et de pierre, une touffe d'herbe à leur pied : elle jaunit en automne, et l'hiver les couvre de neige (pixels). */
 const props = {
   fence: [P.fence, 3],

@@ -175,49 +175,76 @@ export const paintPuff = (radius: number): HTMLCanvasElement =>
     return d >= 1 ? null : FOAM[clamp(Math.round(2.5 - v * 1.4 - u * 0.8), 0, 3)]!;
   });
 
-/** Le rouleau qui se referme derrière lui : l'anneau d'eau, l'intérieur du tube et la lumière au bout, puis la mousse où tout retombe. */
-const roller = (width: number, height: number, frame: number): HTMLCanvasElement => {
-  const turn = (frame / FRAMES) * TAU;
-  const [cx, cy, rx, ry] = [width * 0.16, height * 0.5, width * 0.7, height * 0.48];
-  const scale = clamp(width / 105, 0.62, 1.15);
-  const puffs: Puff[] = Array.from({ length: 21 }, (_, i) => {
-    const row = Math.floor(i / 7);
-    const along = (i % 7) / 6;
-    const swirl = turn + i * 2.4;
-    return {
-      x: width * (-0.04 + along * (0.9 - row * 0.03)) + Math.cos(swirl) * 2.2,
-      y: height * (0.8 + row * 0.075) - Math.sin(along * Math.PI) * height * 0.03 + (along > 0.8 ? 5 : 0) + Math.sin(swirl) * 2.6,
-      radius: (10 + ((i * 5) % 7)) * scale * (along > 0.85 ? 0.7 : 1),
-    };
+/** Images du rouleau : ses mousses naissent, gonflent et retombent en un tour. */
+export const CURL_FRAMES = 12;
+
+/** La lèvre qui bascule derrière lui : un rideau d'eau accroché à la crête, de plus en plus long vers la gauche, et l'ombre creusée dessous. */
+export const paintCurtain = (width: number, height: number): HTMLCanvasElement[] =>
+  Array.from({ length: CURL_FRAMES }, (_, frame) => {
+    const turn = frame / CURL_FRAMES;
+    const hems = Float32Array.from({ length: width }, (_, x) => {
+      const u = clamp(1 - (x / width - 0.22) / 0.78, 0, 1);
+      return HEADROOM + 13 + (height - HEADROOM) * u ** 2.1 + Math.sin(x * 0.55 + turn * TAU) * (1 + u * 2) + Math.sin(x * 0.23 - turn * TAU) * (1 + u * 3);
+    });
+    return paint(width, height, (x, y) => {
+      const below = y - HEADROOM + 1;
+      if (below < 0) return null;
+      const hem = hems[x]!;
+      const fade = clamp((width - x) / 14, 0, 1);
+      if (y >= hem) {
+        // Sous le rideau, la vague est à l'ombre.
+        const deep = (y - hem) / (7 + (1 - x / width) * 26);
+        return deep < 1 ? [14, 84, 158, Math.round((deep < 0.4 ? 190 : deep < 0.7 ? 125 : 60) * fade)] : null;
+      }
+      const reach = Math.max(1, hem - HEADROOM);
+      const q = below / reach;
+      // Les filets tombent droit, en s'écartant un peu vers la gauche.
+      const lane = x + q * 7;
+      const ribbon = Math.sin(lane * 0.62) * 0.55 + Math.sin(lane * 0.27 + 1.3) * 0.75;
+      const fall = Math.sin((below / height * 3 - turn) * TAU + lane * 0.9) * 0.5;
+      const torn = (hem - y) / 5 + ribbon * 0.6;
+      if (torn < 1.1) return fade < 1 && hem - y > 3 ? null : FOAM[torn < 0.3 ? 2 : 3]!;
+      if (x > width - 14 && (x * 3 + y * 5) % 14 < x - width + 14) return null;
+      const white = ribbon + fall + q * 0.9;
+      if (white > 1.35) return FOAM[white > 1.75 ? 3 : 2]!;
+      return WATER[clamp(Math.round(6.6 - q * 2.4 + ribbon * 1.1 + fall * 0.8), 3, 7)]!;
+    });
   });
-  return paint(width, height, (x, y) => {
-    const foam = foamAt(x, y, puffs);
-    // La mousse du bas passe à l'ombre de celle qui la couvre.
-    if (foam !== null) return FOAM[clamp(foam - (y > height * 0.9 && foam < 3 ? 1 : 0), 0, 3)]!;
-    const [u, v] = [(x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry];
-    const r = Math.hypot(u, v);
-    const angle = Math.atan2(v, u);
-    const torn = 0.035 * Math.sin(angle * 11 - turn) + 0.022 * Math.sin(angle * 23 + turn * 2);
-    const rim = 0.95 + torn;
-    if (r > rim + 0.05) return r < rim + 0.17 && y > height * 0.24 && y < height * 0.9 ? [15, 60, 128, 105] : null;
-    // L'eau s'arrache du bord en gouttes blanches.
-    if (r > rim - 0.045) return FOAM[v > 0.2 || u > 0.7 ? 2 : 3]!;
-    if (r > 0.57) {
-      const t = (r - 0.57) / 0.36;
-      if (t < 0.07) return WATER[0]!;
-      const strand = Math.sin(r * 46 + Math.sin(angle * 2) * 2.5) * 0.7 + Math.sin(angle * 7 - turn * 2 + r * 17) * 0.75;
-      if (strand > 1.05 && t > 0.3) return FOAM[2]!;
-      return WATER[clamp(Math.round(6.4 - Math.abs(t - 0.62) * 6 - v * 0.9 + strand), 1, 7)]!;
+
+const BOIL = ramp('#5fa8d2 #8fcbe6 #bfe4f2 #e4f6fb #ffffff');
+
+/** Là où le rideau s'écrase : une mousse épaisse qui bouillonne, haute à gauche et mourant vers la droite. Ancrée au creux de la vague. */
+export const paintBoil = (width: number, height: number): HTMLCanvasElement[] => {
+  const pseudo = (i: number, k: number): number => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const seeds = Array.from({ length: Math.round(width * 1.3) }, (_, i) => ({ u: pseudo(i, 1) ** 1.25, rise: pseudo(i, 2), size: pseudo(i, 3), start: pseudo(i, 4) })).sort((a, b) => b.rise - a.rise);
+  // Sous les bouillons, une masse déjà blanche : on ne voit jamais au travers.
+  const body = Float32Array.from({ length: width * height }, (_, i) => {
+    const [x, y] = [i % width, Math.floor(i / width)];
+    return y < height - 13 && y > height - 6 - (height - 20) * clamp(1 - x / width / 0.8, 0, 1) ** 0.9 * 0.74 ? 2 : -1;
+  });
+  return Array.from({ length: CURL_FRAMES }, (_, frame) => {
+    const canvas = body.slice();
+    for (const { u, rise, size, start } of seeds) {
+      const life = (frame / CURL_FRAMES + start) % 1;
+      const mound = (1 - u) ** 0.9;
+      const radius = (3 + size * 5 + mound * 5) * Math.sin(Math.PI * clamp(life * 1.08, 0, 1)) ** 0.6;
+      if (radius < 1.2) continue;
+      const cx = u * width * 0.94 - 4 + (life - 0.5) * 5;
+      const cy = height - 6 - rise * (height - 20) * mound * 0.95 - Math.sin(life * Math.PI) * (3 + mound * 7);
+      // Le dessus prend la lumière, le pied de la masse reste bleuté.
+      const depth = clamp((cy - height * 0.35) / (height * 0.65), 0, 1);
+      for (let y = Math.max(0, Math.floor(cy - radius)); y < Math.min(height, cy + radius); y++) for (let x = Math.max(0, Math.floor(cx - radius)); x < Math.min(width, cx + radius); x++) {
+        const [a, b] = [(x + 0.5 - cx) / radius, (y + 0.5 - cy) / radius];
+        const rough = Math.sin(x * 0.8 + y * 0.6 + size * 9) * 0.1;
+        const d = a * a + b * b + rough;
+        if (d > 1) continue;
+        const light = 3.3 - b * 1.25 - a * 0.7 - depth * 0.6 + rough * 2;
+        canvas[y * width + x] = clamp(Math.round(light), 0, 4);
+      }
     }
-    const q = r / 0.57;
-    // La sortie du tube, tout au fond.
-    const far = Math.hypot(u + 0.02, (v - 0.04) * 0.9);
-    if (far < 0.1) return far < 0.066 ? WATER[7]! : WATER[5]!;
-    const coil = Math.sin(angle * 2 + q * 13 - turn) * 0.8 + Math.sin(angle * 5 - q * 9 - turn) * 0.35;
-    return WATER[clamp(Math.round(q * 3.4 - 0.3 + coil + (v > 0.25 ? 0.7 : 0)), 0, 5)]!;
+    return paint(width, height, (x, y) => { const tone = canvas[y * width + x]!; return tone < 0 ? null : BOIL[tone]!; });
   });
 };
-export const paintRoller = (width: number, height: number): HTMLCanvasElement[] => Array.from({ length: FRAMES }, (_, frame) => roller(width, height, frame));
 
 const SKIES = { noon: ramp('#4aa8e4 #63b8ea #80c9f0 #a2daf5 #c8ebf9'), dusk: ramp('#5b8fd6 #8aa6de #c3b7dc #f6c6b4 #ffe0a8') };
 /** Une bande du ciel, qui dore à mesure que la journée passe. */
