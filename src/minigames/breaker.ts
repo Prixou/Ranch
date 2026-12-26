@@ -1,6 +1,6 @@
 import { createCanvas } from '../assets/pixels';
 import { clamp, lerp } from '../core/math';
-import { BOIL, FOAM, HEADROOM, lipTable, TILE, WATER, waves } from './waveArt';
+import { BOIL, type FaceTones, FOAM, HEADROOM, TILE, WATER, waves } from './waveArt';
 
 const TAU = Math.PI * 2;
 /** Hauteur du motif de l'eau qui tombe, et sa vitesse, en pixels par seconde. */
@@ -10,17 +10,20 @@ const FALL_SPEED = 105;
 const PUFF_STEP = 1.05;
 
 const wrap = (value: number, span: number): number => ((value % span) + span) % span;
+/** De 0 à 1, sans à-coup au départ ni à l'arrivée. */
+const smooth = (value: number): number => {
+  const t = clamp(value, 0, 1);
+  return t * t * (3 - 2 * t);
+};
 const pseudo = (i: number, k: number): number => {
   const s = Math.sin(wrap(i, 9973) * 127.1 + k * 311.7) * 43758.5453;
   return s - Math.floor(s);
 };
 const table = (terms: readonly (readonly [number, number, number])[]): Float32Array => Float32Array.from({ length: TILE }, (_, x) => waves(x, 0, terms, TILE));
 
-/** Filets d'eau, festons de la lèvre et frisson de son bord, tout le long de la vague. */
+/** Filets d'eau et ondulation de la lisière, tout le long de la vague. */
 const RIBBONS = table([[23, 0, 0], [11, 0, 1.3], [37, 0, 3.1]]);
-const LIPS = lipTable();
 const LOBES = table([[9, 0, 0.6], [14, 0, 2.4], [5, 0, 4.1]]);
-const FRAY = table([[34, 0, 0.9], [53, 0, 2.2]]);
 /** Des traits d'eau de longueurs inégales, un par filet : ils tombent sans jamais se raccorder à vue. */
 const FALLS = (() => {
   const strands = Array.from({ length: TILE }, (_, x) => Math.floor(x / 4));
@@ -53,10 +56,9 @@ class Plate {
 
 type Rgb = readonly [number, number, number];
 const pack = ([r, g, b]: Rgb, alpha = 255): number => ((alpha << 24) | (b << 16) | (g << 8) | r) >>> 0;
-const WATERS = WATER.map((color) => pack(color));
-const FOAMS = FOAM.map((color) => pack(color));
+/** Les teintes de la vague, de l'eau profonde à l'écume : voir faceTones. */
+const TONES = [...WATER, FOAM[2]!, FOAM[3]!].map((color) => pack(color));
 const BOILS = BOIL.map((color) => pack(color));
-const SHADE = [190, 125, 60].map((alpha) => pack([14, 84, 158], alpha));
 
 /**
  * Le rouleau qui suit le surfeur. L'endroit où la lèvre bascule avance avec lui ; l'eau, elle, reste où elle est :
@@ -79,42 +81,42 @@ export class Breaker {
     return Math.sin(time * 1.3) * 7 + Math.sin(time * 2.9 + 1) * 3;
   }
 
-  /** Le rideau d'eau, accroché à la crête, et l'ombre creusée dessous. */
-  paintCurtain(distance: number, time: number): HTMLCanvasElement {
+  /**
+   * L'eau de la vague qui se met à tomber. Aucun bord : on repeint la vague elle-même (`face`, sa teinte pixel par pixel), sa lèvre
+   * s'étire vers le bas et s'efface à mesure que des filets d'eau, d'abord rares et de la même teinte qu'elle, prennent toute la place.
+   * `floorAt` : la ligne où elle touche le creux.
+   */
+  paintCurtain(face: FaceTones, distance: number, time: number, floorAt: (x: number) => number): HTMLCanvasElement {
     const { width, height, pixels } = this.curtain;
     const front = this.reach.curtain + this.surge(time);
     const shift = Math.floor(distance);
     const drop = Math.floor(time * FALL_SPEED);
+    const tall = height - HEADROOM;
     pixels.fill(0);
     for (let x = 0; x < width; x++) {
       const along = wrap(x + shift, TILE);
       const since = (front - x) / front;
       if (since <= 0) continue;
-      const u = clamp(since * 1.3 - 0.13 - LOBES[along]! * 0.2, 0, 1);
-      if (u === 0) continue;
-      const lip = HEADROOM + LIPS[along]!;
-      const hem = lip + (height - lip + 6) * u ** 1.8 + FRAY[along]! * Math.min(1, u * 5) * (2 + u * 5);
-      // Il prolonge d'abord la lèvre de la vague, puis la remplace jusqu'à la crête.
-      const top = Math.round(lerp(lip - 5, HEADROOM - 1, clamp(u * 4 - 0.4, 0, 1)));
-      const ribbon = RIBBONS[along]! * 1.5;
-      const end = Math.min(height, Math.ceil(hem + 8 + u * 26));
-      for (let y = top; y < end; y++) {
-        const at = y * width + x;
-        if (y >= hem) {
-          // Sous le rideau, la vague est à l'ombre.
-          const deep = (y - hem) / (7 + u * 26);
-          if (deep < 1) pixels[at] = SHADE[Math.min(2, Math.floor((deep + Math.max(0, 0.2 - u)) * 3))]!;
-          continue;
-        }
-        const q = (y - HEADROOM + 1) / (hem - HEADROOM);
-        const fall = FALLS[wrap(y - drop, FALL_HEIGHT) * TILE + along]! * Math.min(1, u * 3);
-        const torn = (hem - y) / 5 + ribbon * 0.5 + fall * 0.4;
-        if (torn < 1) {
-          pixels[at] = FOAMS[torn < 0.3 ? 2 : 3]!;
-          continue;
-        }
-        const white = ribbon * 0.8 + fall + q * 0.75;
-        pixels[at] = white > 1.15 ? FOAMS[white > 1.5 ? 3 : 2]! : WATERS[clamp(Math.round(6.3 - q * 2.4 + ribbon * 1.2 + fall * 0.8), 3, 7)]!;
+      const ribbon = RIBBONS[along]!;
+      const floor = Math.min(height, floorAt(x));
+      const bright = smooth(since * 1.25 - 0.2);
+      for (let y = HEADROOM + 2; y < floor; y++) {
+        const below = y - HEADROOM;
+        const q = below / tall;
+        // Le haut bascule le premier, le bas suit ; la lisière ondule, elle n'est jamais un trait.
+        const turned = smooth(since * 1.3 - q * 0.16 - LOBES[along]! * 0.07);
+        if (turned === 0) continue;
+        // Sous les boules d'écume de la crête, la vague reste telle quelle.
+        const hold = Math.min(1, (below - 1) / 9, (floor - y) / 12);
+        const own = face.tones[Math.min(face.height - 1, HEADROOM + Math.round(below / (1 + turned * hold * 0.8))) * TILE + along]!;
+        // Le liseré de la lèvre et son ombre pâlissent avant que l'eau ne tombe.
+        const from = lerp(own, face.rows[y]!, smooth(turned * 2.6) * hold * 0.85);
+        const fall = FALLS[wrap(y - drop, FALL_HEIGHT) * TILE + along]!;
+        const white = ribbon * 1.2 + fall + q * 0.75 - (1 - bright) * 0.6;
+        const to = white > 1.5 ? 9 : white > 1.15 ? 8 : clamp(lerp(face.rows[y]!, 6.1 - q * 2.2, bright) + ribbon * 1.8 + fall * 0.9, lerp(1, 3, bright), 7);
+        const tone = lerp(from, to, smooth(turned * 1.15 - 0.1 + (ribbon + fall) * 0.12 * Math.min(1, turned * 4)) * hold);
+        // Une teinte à peine changée garde sa couleur exacte : elle reste dessous.
+        if (Math.abs(tone - own) >= 0.5 || turned * hold > 0.12) pixels[y * width + x] = TONES[Math.round(tone)]!;
       }
     }
     return this.curtain.show();
@@ -125,7 +127,7 @@ export class Breaker {
     const { tones } = this;
     const { width, height, pixels } = this.boil;
     const front = this.reach.boil + this.surge(time - 0.25);
-    const mound = (x: number): number => clamp(1 - x / front, 0, 1) ** 0.9;
+    const mound = (x: number): number => clamp(1 - x / front, 0, 1) ** 1.25;
     // Sous les bouillons, une masse déjà blanche : on ne voit jamais au travers.
     for (let x = 0; x < width; x++) {
       const top = height - 6 - (height - 22) * mound(x * 1.25) * 0.64;

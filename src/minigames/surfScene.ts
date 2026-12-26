@@ -3,7 +3,7 @@ import type { GameContent } from '../core/types';
 import { Breaker } from './breaker';
 import { decorOf } from './minigame';
 import type { Stage } from './stage';
-import { FRAMES, HEADROOM, paintFaces, paintFront, paintPuff, paintSea, skyTone, TILE } from './waveArt';
+import { type FaceTones, faceTones, FRAMES, HEADROOM, paintFaces, paintFront, paintPuff, paintSea, skyTone, TILE } from './waveArt';
 
 const SPRAY = ['#ffffff', '#dff4fa', '#b3dfee'];
 /** Images par seconde de l'eau qui remonte la vague. */
@@ -17,7 +17,7 @@ export interface Ripple {
 
 /** La vague vue de face : le large et son île, le mur d'eau que l'on dévale, et le rouleau qui se referme derrière. */
 export class SurfScene {
-  private art: { key: string; faces: HTMLCanvasElement[]; sea: HTMLCanvasElement; front: HTMLCanvasElement; breaker: Breaker } | null = null;
+  private art: { key: string; faces: HTMLCanvasElement[]; tones: FaceTones[]; sea: HTMLCanvasElement; front: HTMLCanvasElement; breaker: Breaker } | null = null;
   private readonly puffs = [4, 6, 8, 11].map(paintPuff);
 
   constructor(
@@ -48,13 +48,15 @@ export class SurfScene {
     const key = `${width}x${height}`;
     if (this.art?.key !== key) {
       const top = Math.round(height * 0.4) - 8;
+      const faces = paintFaces(trough + 14 - top + HEADROOM);
       this.art = {
         key,
-        faces: paintFaces(trough + 14 - top + HEADROOM),
+        faces,
+        tones: faces.map(faceTones),
         sea: paintSea(Math.round(height * 0.46) + 10 - horizon),
         front: paintFront(height - trough + 2),
         breaker: new Breaker(
-          { curtain: Math.round(clamp(width * 0.34, 70, 170)), boil: Math.round(clamp(width * 0.27, 58, 138)) },
+          { curtain: Math.round(clamp(width * 0.72, 130, 300)), boil: Math.round(clamp(width * 0.27, 58, 138)) },
           { curtain: trough + 6 - top + HEADROOM, boil: Math.round((trough - height * 0.4) * 0.86) + 20 },
         ),
       };
@@ -144,17 +146,20 @@ export class SurfScene {
     });
   }
 
-  /** Derrière lui, la lèvre bascule et cache le bout du sillage. */
+  /** Derrière lui, la vague se met à tomber et cache le bout du sillage. */
   drawCurtain(distance: number, swell: number, time: number): void {
     const { stage, trough } = this;
     const crestOf = (x: number): number => Math.round(this.crestAt(x, Math.floor(distance), swell));
     // Le rideau suit la crête, colonne par colonne, et s'arrête au creux.
-    const curtain = this.water.breaker.paintCurtain(distance, time);
+    const { breaker, tones } = this.water;
+    const curtain = breaker.paintCurtain(tones[Math.floor(time * FLOW) % FRAMES]!, distance, time, (x) => trough + 5 - crestOf(x) + HEADROOM);
+    // Il glisse avec la vague, au pixel d'écran près.
+    const slip = distance - Math.floor(distance);
     for (let x = 0; x < curtain.width; ) {
       const crest = crestOf(x);
       let end = x + 1;
       while (end < curtain.width && crestOf(end) === crest) end++;
-      stage.slice(curtain, { x, y: 0, width: end - x, height: Math.min(curtain.height, trough + 8 - crest + HEADROOM) }, x, crest - HEADROOM);
+      stage.slice(curtain, { x, y: 0, width: end - x, height: Math.min(curtain.height, trough + 5 - crest + HEADROOM) }, x - slip, crest - HEADROOM);
       x = end;
     }
   }

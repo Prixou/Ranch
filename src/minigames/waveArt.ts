@@ -90,7 +90,7 @@ const netAt = (x: number, y: number): number => net[(((Math.floor(y) % NET.heigh
 const table = (terms: readonly (readonly [number, number, number])[]): Float32Array => Float32Array.from({ length: TILE }, (_, x) => waves(x, 0, terms, TILE));
 
 /** Où finit la lèvre sous la crête, colonne par colonne : un feston qui retombe plus ou moins bas. */
-export const lipTable = (): Float32Array => {
+const lipTable = (): Float32Array => {
   const drips = table(DRIP);
   return drips.map((drip, x) => 13 + drip * 8 + Math.abs(Math.sin((x / TILE) * Math.PI * 23 + drip * 2)) * 3.4);
 };
@@ -138,6 +138,21 @@ export const paintFaces = (height: number): HTMLCanvasElement[] => {
   const tables = [table(SHEEN), table(DRIP)];
   const lips = lipTable();
   return Array.from({ length: FRAMES }, (_, frame) => face(height, frame, tables, lips));
+};
+
+/** Une image de la vague, en teintes : de 0 à 7 l'eau, au-delà l'écume. */
+export interface FaceTones {
+  height: number;
+  tones: Float32Array;
+  /** Teinte moyenne de chaque ligne, sous la crête. */
+  rows: Float32Array;
+}
+const TONE_OF = new Map([...WATER.map((color, i) => [color.join(), i] as const), ...FOAM.map((color, i) => [color.join(), [5.4, 6.9, 8, 9][i]!] as const)]);
+export const faceTones = (image: HTMLCanvasElement): FaceTones => {
+  const { width, height } = image;
+  const { data } = image.getContext('2d')!.getImageData(0, 0, width, height);
+  const tones = Float32Array.from({ length: width * height }, (_, i) => TONE_OF.get(`${data[i * 4]},${data[i * 4 + 1]},${data[i * 4 + 2]}`) ?? 5);
+  return { height, tones, rows: Float32Array.from({ length: height }, (_, y) => tones.subarray(y * width, (y + 1) * width).reduce((sum, tone) => sum + tone, 0) / width) };
 };
 
 /** La mer au loin : des rides plates, serrées à l'horizon et plus larges vers nous. */
