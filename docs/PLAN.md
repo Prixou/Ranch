@@ -308,18 +308,18 @@ Le stand de chaque jeu dépend d'une ligne de `biome_fair.json` (`attractions`, 
 
 **Tout le décor d'origine se personnalise** : lanternes, souches, rondins, rochers, arbres, fleurs… se rangent (« Ranger ») et reviennent dans la barre, prêts à être reposés ; les objets isolés se déplacent aussi en les glissant. « Couper l'herbe » et « Semer l'herbe » agissent en glissant. « Décor d'origine » remet tout comme au premier jour, sans toucher aux achats. Seuls restent les bâtiments, les barrières, le ponton et la gamelle (`fixed` dans `items.json`). Jusqu'à 300 décorations au ranch. **Les arbres à baies** ne viennent plus avec les agrandissements : ils s'achètent à la boutique de la fête (rouges 40, bleues 50, dorées 70).
 
-**Intérieur de la maison** (`home.json`, `src/house/`) : un lieu à part, sans vue extérieure ; on y entre par « Explorer » (affichage à revoir). Meubles au sol, cadres et guirlandes au mur, papiers peints et sols. Quelques Pokémon du ranch y viennent, le PC ouvre la réserve. **Huit niveaux**, en pièces du ranch : les trois premiers agrandissent la pièce principale, les suivants ajoutent des pièces de tailles différentes, chacune à sa place : la porte donne sur le salon, un couloir dessert les chambres, la cuisine touche le salon et la salle de bain la chambre. Les ouvertures ne peuvent pas être barrées. Chaque pièce a un `id` : si elle bouge d'un niveau à l'autre, ses meubles la suivent (`HomeRecord.rooms` note le plan) ; un meuble gêné par une ouverture se décale, ou retourne en réserve. Un même papier peint et un même sol partout, pour l'instant.
+**Intérieur de la maison** (`home.json`, `src/house/`) : un lieu à part, sans vue extérieure ; on y entre par « Explorer » (affichage à revoir). Meubles au sol, cadres et guirlandes au mur, papiers peints et sols. Quelques Pokémon du ranch y viennent, le PC ouvre la réserve. **Huit niveaux**, en pièces du ranch : les trois premiers agrandissent la pièce principale, les suivants ajoutent des pièces de tailles différentes, chacune à sa place : la porte donne sur un grand salon central, et toutes les autres pièces s'ouvrent dessus. Les ouvertures ne peuvent pas être barrées. Chaque pièce a un `id` : si elle bouge d'un niveau à l'autre, ses meubles la suivent (`HomeRecord.rooms` note le plan) ; un meuble gêné par une ouverture se décale, ou retourne en réserve. Un même papier peint et un même sol partout, pour l'instant.
 
 | Niveau | Nouveauté | Prix | Pokémon | Meubles |
 | --- | --- | --- | --- | --- |
 | 1. La petite maison | une pièce, 10 × 11 | avec la maison | 3 | 60 |
 | 2. La maison douillette | 12 × 12 | 2 000 | 4 | 70 |
-| 3. Le grand salon | 14 × 13 | 4 000 | 5 | 80 |
-| 4. Le couloir et la chambre | 11 × 6 et 11 × 10, au fond du salon | 7 000 | 7 | 100 |
-| 5. La cuisine | 9 × 12, à gauche du salon | 10 000 | 8 | 115 |
-| 6. La salle de bain | 7 × 7, à côté de la chambre | 14 000 | 10 | 135 |
-| 7. La chambre d'amis | 8 × 9, au bout du couloir (20 × 6) | 18 000 | 12 | 155 |
-| 8. La grande maison | une véranda de 12 × 9, à droite du salon | 25 000 | 14 | 180 |
+| 3. Le grand salon | 16 × 14 | 4 000 | 5 | 80 |
+| 4. La chambre | 11 × 10, au fond du salon | 7 000 | 7 | 100 |
+| 5. La cuisine | 9 × 11, à gauche | 10 000 | 8 | 115 |
+| 6. La salle de bain | 7 × 7, à droite | 14 000 | 10 | 135 |
+| 7. La chambre d'amis | 9 × 9, à côté de la chambre | 18 000 | 12 | 155 |
+| 8. La grande maison | une véranda de 10 × 8, à droite | 25 000 | 14 | 180 |
 
 **Pokéathlon** : haies et course de relais (Absol's Hurdle Bounce, Bulbasaur's Daring Dash).
 
