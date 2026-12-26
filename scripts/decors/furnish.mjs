@@ -2,9 +2,8 @@
 import { Raster, clamp, cover, INK, lerp, mix, sheet, TAU, valueNoise } from './kit.mjs';
 import { LEAF, WOOD, foliage, pixels, ramp } from './art.mjs';
 import { boards, hash, STONE, stones, windowPane } from './build.mjs';
-import { ball, bulbs, CREAM, PAINT } from './fair.mjs';
+import { ball, CREAM, PAINT } from './fair.mjs';
 import { layer } from './objects.mjs';
-import { snowOn } from './plants.mjs';
 import { Shade } from './shade.mjs';
 
 const { coral, blue, green, yellow, violet, pink, teal, orange, navy, gold } = PAINT;
@@ -25,96 +24,7 @@ const wood = (colors, w, h, { base = 3, step = 0, seed = 1 } = {}) => (x, y) => 
   const seam = step && y % step === step - 1 ? -1.2 : 0;
   return tone(colors, base + (y === 0 ? 1.2 : y >= h - 1 ? -1.2 : 0) + (x === 0 ? 0.6 : x >= w - 2 ? -1 : 0) + seam + (valueNoise(x / 7 + seed * 3, y / 1.6, seed) - 0.1) * 0.7);
 };
-const cloth = (colors, w, h, base = 3.2) => (x, y) => tone(colors, base + (y < 2 ? 0.9 : 0) - (y > h - 3 ? 1 : 0) - (x / w) * 0.9 + (valueNoise(x / 3, y / 3, 6) - 0.2) * 0.4);
-const leg = (image, x, y, h, colors = DARK, w = 4) => layer(image, (one) => cover(one, x, y - h, x + w, y, (px) => tone(colors, px === x ? 4 : px === x + w - 1 ? 2 : 3)));
 const disc = (image, cx, cy, rx, ry, paint) => layer(image, (one) => one.ellipse(cx, cy, rx, ry, paint));
-
-// ── Le jardin ────────────────────────────────────────────────────────────────
-
-/** Une Poké Ball de pierre sur son socle. */
-const statue = () => {
-  const image = new Raster(52, 72);
-  block(image, 8, 70, 36, 9, 9, (x, y) => tone(STONE, 4.4 - (x > 32 ? 1 : 0) - (y > 7 ? 0.5 : 0) + hash(x >> 2, y >> 2) * 0.6), (x, y) => (y < 2 ? STONE[4] : tone(STONE, 2.8 - x / 24 - (y > 7 ? 1 : 0) + hash(x >> 2, y >> 1) * 0.6)));
-  block(image, 14, 57, 24, 6, 12, (x) => tone(STONE, 4.6 - (x > 20 ? 1 : 0)), (x, y) => tone(STONE, 3.2 - x / 14 + (y === 0 ? 1 : 0) + hash(x >> 2, y >> 2, 3) * 0.5));
-  for (const [x, y] of [[20, 50], [21, 49], [22, 50], [21, 51]]) image.set(x + 5, y, gold[3]);
-  disc(image, 26, 24, 18, 18, (x, y, u, v) => {
-    const r = Math.hypot(u, v);
-    const belt = Math.abs(v - 0.12 + u * u * -0.16);
-    if (Math.hypot(u, v - 0.1) < 0.17) return STONE[5];
-    if (belt < 0.09 || Math.hypot(u, v - 0.1) < 0.29) return STONE[1];
-    return tone(STONE, 4.4 - (u * 0.7 + v * 0.8) * 1.9 - (r > 0.9 ? 0.6 : 0) + (hash(x >> 1, y >> 1, 5) - 0.5) * 0.7);
-  });
-  for (const [x, y] of [[16, 13], [17, 12], [18, 11], [16, 14]]) image.set(x, y, '#ffffff');
-  for (const [x, y] of [[9, 63], [10, 62], [11, 63], [38, 66], [39, 65], [40, 66], [41, 67], [15, 47], [16, 46]]) image.set(x, y, LEAF.summer[4]).set(x + 1, y + 1, LEAF.summer[3]);
-  return image;
-};
-
-/** Fanions tendus entre deux piquets. */
-const flags = () => {
-  const image = new Raster(104, 62);
-  for (const x of [5, 95]) {
-    layer(image, (one) => cover(one, x, 8, x + 5, 60, (px, y) => tone(WOOD, (px === x ? 5 : px === x + 4 ? 2 : 4) - (y > 54 ? 1 : 0))));
-    disc(image, x + 2.5, 6, 4, 4, ball(gold, 3.2));
-  }
-  const at = (t) => [lerp(9, 95, t), 13 + Math.sin(t * Math.PI) * 13];
-  for (let i = 0; i < 80; i++) { const [x, y] = at(i / 80); image.set(Math.round(x), Math.round(y), INK); }
-  const tints = [coral, yellow, teal, pink, blue, green, orange];
-  for (let i = 0; i < 7; i++) {
-    const [x, y] = at((i + 0.5) / 7);
-    layer(image, (one) => one.polygon([[x - 5.5, y], [x + 5.5, y], [x + 0.5, y + 14]], (px, py) => tone(tints[i], 3.6 - (px - x + 5) * 0.12 + (py < y + 2 ? 0.8 : 0))));
-  }
-  return image;
-};
-
-/** Trampoline rond : une toile bleue tendue par des ressorts, un boudin de couleur. */
-const trampoline = () => {
-  const image = new Raster(80, 50);
-  for (const [x, y] of [[13, 41], [63, 41], [28, 47], [48, 47]]) leg(image, x, y, 14, IRON);
-  layer(image, (one) => {
-    for (let k = 5; k >= 0; k--) one.ellipse(40, 21 + k, 37, 18, (x, y, u) => (k > 0 ? tone(coral, 1.6 - u * 0.7) : (Math.floor((Math.atan2(y - 21, (x - 40) / 2) / TAU) * 16 + 16) % 2 ? tone(coral, 3.4 - u) : tone(CREAM, 4 - u))));
-    one.ellipse(40, 21, 29, 13, IRON[1]);
-    one.ellipse(40, 21.6, 26.5, 11.4, (x, y, u, v) => tone(navy, 2.6 + (u * u + v * v) * 0.9 - u * 0.5 + ((x + y) % 4 === 0 ? 0.5 : 0)));
-  });
-  for (let i = 0; i < 28; i++) image.set(Math.round(40 + Math.cos((i / 28) * TAU) * 28), Math.round(21 + Math.sin((i / 28) * TAU) * 12.4), IRON[5]);
-  return image;
-};
-
-/** Fontaine à deux vasques ; quatre images d'eau qui retombe. */
-const FOUNTAIN = [108, 106];
-const fountain = () =>
-  sheet(...FOUNTAIN, 4, 1, (image, frame) => {
-    const cx = 54;
-    const basin = (cy, rx, ry, wall, seed) => {
-      layer(image, (one) => {
-        for (let k = wall; k >= 0; k--) one.ellipse(cx, cy + k, rx, ry, (x, y, u) => (k > 0 ? tone(STONE, 2.9 - u * 1.3 + (hash(Math.floor((x + (y >> 3 & 1) * 6) / 12), y >> 3, seed) - 0.4) * 1.1 - ((y - cy) % 8 === 0 ? 0.8 : 0)) : tone(STONE, 4.5 - u * 0.6)));
-      });
-      image.ellipse(cx, cy + 0.6, rx - 5, ry - 3, STONE[1]);
-      image.ellipse(cx, cy + 1.6, rx - 5.6, ry - 3.6, (x, y, u, v) => {
-        const wave = Math.sin(Math.hypot(u * 1.2, v) * 15 - (frame / 4) * TAU) + valueNoise(x / 5, y / 3 + frame, seed) * 0.8;
-        return wave > 1.1 ? '#eaf9fd' : wave > 0.5 ? '#8fd0ee' : u + v < -0.3 ? '#5db4e2' : '#3f97cd';
-      });
-    };
-    basin(70, 49, 19, 15, 2);
-    const fall = (x0, y0, x1, y1, n) => {
-      for (let k = 0; k < n; k++) {
-        const t = (k + frame / 4) / n;
-        const x = lerp(x0, x1, t);
-        const y = lerp(y0, y1, t * t) - Math.sin(t * Math.PI) * 5;
-        image.rect(Math.round(x), Math.round(y), 2, 3, t < 0.3 ? '#ffffff' : '#c8ecf8');
-      }
-    };
-    layer(image, (one) => cover(one, cx - 6, 34, cx + 6, 70, (x, y) => tone(STONE, 3.8 - (x - cx + 6) * 0.2 + (y % 9 === 0 ? -1 : 0))));
-    basin(36, 24, 9, 6, 7);
-    for (const s of [-1, 1]) {
-      fall(cx + s * 22, 40, cx + s * 30, 72, 9);
-      fall(cx + s * 13, 43, cx + s * 17, 78, 9);
-    }
-    layer(image, (one) => cover(one, cx - 3, 18, cx + 3, 36, (x) => tone(STONE, 4 - (x - cx + 3) * 0.35)));
-    for (const s of [-1, 0.2, 1]) fall(cx, 14, cx + s * 12, 36, 6);
-    disc(image, cx, 14, 4, 4, ball(gold, 3.4));
-    for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU + frame * 0.5; image.set(Math.round(cx + Math.cos(a) * 31), Math.round(76 + Math.sin(a) * 6), '#ffffff'); }
-    return image;
-  });
 
 // ── La maison : au sol ───────────────────────────────────────────────────────
 
@@ -161,49 +71,6 @@ const plant = () => {
   image.outline(() => [21, 44, 58, 255]);
   return image;
 };
-const stool = () => {
-  const image = new Raster(38, 34);
-  for (const x of [8, 26]) leg(image, x, 31, 14);
-  leg(image, 17, 33, 13);
-  layer(image, (one) => {
-    for (let k = 6; k >= 0; k--) one.ellipse(19, 12 + k, 16, 9, (x, y, u, v) => (k > 1 ? tone(pink, 2.4 - u) : tone(pink, 3.9 - u * 0.7 - v * 0.8)));
-  });
-  image.ellipse(19, 12, 2, 1.4, pink[1]);
-  return image;
-};
-const table = () => {
-  const image = new Raster(76, 66);
-  for (const x of [9, 62]) leg(image, x, 63, 22, DARK, 5);
-  layer(image, (one) => {
-    cover(one, 3, 22, 73, 46, (x, y) => boards(DARK, { board: 6, top: 22, seed: 8, base: 5 })(x, y));
-    cover(one, 3, 46, 73, 51, (x) => tone(DARK, x > 66 ? 1.4 : 2.6));
-  });
-  // Un napperon, un vase et des tartelettes.
-  layer(image, (one) => cover(one, 18, 25, 58, 43, (x, y) => ((x < 21 || x > 54) && (y + x) % 2 ? null : tone(CREAM, 4.2 - (x > 52 ? 0.6 : 0)))), CREAM[1]);
-  layer(image, (one) => cover(one, 23, 25, 32, 38, (x, y) => (y < 27 && (x < 25 || x > 29) ? null : tone(blue, 3.8 - (x - 23) * 0.25))));
-  for (const [x, y, c] of [[24, 17, coral], [30, 14, yellow], [34, 19, pink], [20, 21, violet]]) {
-    image.line(x, y, 27, 26, LEAF.summer[3]);
-    layer(image, (one) => one.ellipse(x, y, 3.6, 3.4, (px, py, u, v) => (Math.hypot(u, v) < 0.36 ? gold[4] : tone(c, 3.6 - u - v))));
-  }
-  for (const [x, y] of [[42, 36], [50, 39]]) {
-    disc(image, x, y, 4.6, 2.8, gold[2]);
-    image.ellipse(x, y - 1, 3.4, 1.9, coral[3]).set(x - 1, y - 2, '#ffffff');
-  }
-  return image;
-};
-const lamp = () => {
-  const image = new Raster(36, 78);
-  layer(image, (one) => { for (let k = 3; k >= 0; k--) one.ellipse(18, 71 + k, 10, 4.6, tone(DARK, k ? 2 : 4)); });
-  layer(image, (one) => cover(one, 16, 28, 20, 72, (x) => tone(gold, 4 - (x - 16) * 0.8)));
-  layer(image, (one) => cover(one, 2, 3, 34, 32, (x, y) => {
-    const half = lerp(8, 15, (y - 3) / 29);
-    const u = (x + 0.5 - 18) / half;
-    if (Math.abs(u) > 1) return null;
-    return y > 28 ? coral[3] : y < 6 ? coral[2] : mix('#fff3b0', '#ffc861', clamp(Math.abs(u) * 0.8 + (y < 14 ? 0.3 : 0), 0, 1));
-  }));
-  image.set(25, 33, INK).set(25, 34, INK).set(25, 35, gold[4]).set(25, 36, gold[3]);
-  return image;
-};
 const shelf = () => {
   const image = new Raster(72, 88);
   block(image, 4, 86, 64, 10, 68, wood(DARK, 64, 10, { base: 4.4 }), wood(DARK, 64, 68, { base: 3 }));
@@ -229,50 +96,6 @@ const shelf = () => {
     }
     cover(image, 7, y + 18, 65, y + 21, (px, py) => tone(DARK, py === y + 18 ? 5 : 3));
   }
-  return image;
-};
-const basket = () => {
-  const image = new Raster(60, 40);
-  layer(image, (one) => {
-    for (let k = 11; k >= 0; k--) one.ellipse(30, 17 + k, 28, 13.5, (x, y, u) => tone(WOOD, 3.4 - u * 1.2 + ((Math.floor(x / 4) + Math.floor(y / 3)) % 2 ? 0.7 : -0.5)));
-    one.ellipse(30, 17, 28, 13.5, (x, y, u, v) => tone(WOOD, 4.8 - u * 0.6 + ((x + y) % 4 < 2 ? 0.4 : -0.6)));
-  });
-  layer(image, (one) => one.ellipse(30, 19, 22.5, 9.6, (x, y, u, v) => tone(violet, 3.7 - u * 0.7 - v * 0.9 + (hash(x >> 2, y >> 2, 4) > 0.86 ? 1 : 0))), violet[0]);
-  // Le bord d'osier passe devant le coussin.
-  cover(image, 4, 24, 56, 33, (x, y) => (((x + 0.5 - 30) / 25) ** 2 + ((y + 0.5 - 17) / 11.5) ** 2 > 1 && ((x + 0.5 - 30) / 28) ** 2 + ((y + 0.5 - 17) / 13.5) ** 2 < 1 ? tone(WOOD, 4.6 + ((x + y) % 4 < 2 ? 0.6 : -0.6)) : null));
-  return image;
-};
-const sofa = () => {
-  const image = new Raster(96, 60);
-  for (const x of [8, 83]) leg(image, x, 58, 6, DARK, 5);
-  layer(image, (one) => cover(one, 7, 4, 89, 34, (x, y) => ((x < 10 || x > 85) && y < 7 ? null : y < 9 ? tone(teal, 4.2) : tone(teal, 3 - (x - 7) / 60 + (x === 47 || x === 48 ? -1 : 0)))));
-  for (const x of [15, 48]) layer(image, (one) => { cover(one, x, 27, x + 33, 39, cloth2(teal, x, 27, 33, 12, 4)); cover(one, x, 39, x + 33, 50, cloth2(teal, x, 39, 33, 11, 2.6)); }, teal[0]);
-  for (const x of [3, 80]) layer(image, (one) => { cover(one, x, 18, x + 13, 28, (px, y) => ((px === x || px === x + 12) && y === 18 ? null : tone(teal, 4.2 - (px - x) * 0.08))); cover(one, x, 28, x + 13, 53, (px, y) => tone(teal, 2.8 - (px - x) * 0.08 - (y > 49 ? 0.8 : 0))); }, teal[0]);
-  for (const [x, c] of [[19, yellow], [64, coral]]) layer(image, (one) => one.polygon([[x, 17], [x + 14, 15], [x + 16, 30], [x + 1, 31]], (px, y) => tone(c, 3.8 - (px - x) * 0.09 - (y - 15) * 0.04)), c[0]);
-  return image;
-};
-function cloth2(colors, x0, y0, w, h, base) {
-  const paint = cloth(colors, w, h, base);
-  return (x, y) => paint(x - x0, y - y0);
-}
-const bed = () => {
-  const image = new Raster(72, 100);
-  block(image, 5, 34, 62, 5, 26, wood(DARK, 62, 5, { base: 5 }), wood(DARK, 62, 26, { base: 3.4, step: 9 }));
-  for (const x of [4, 61]) { leg(image, x, 97, 16, DARK, 7); disc(image, x + 3.5, 5, 4.6, 4.6, ball(gold, 3)); }
-  layer(image, (one) => cover(one, 7, 26, 65, 84, (x, y) => tone(CREAM, 4.2 - (x - 7) / 40)), CREAM[1]);
-  layer(image, (one) => cover(one, 14, 25, 58, 41, (x, y) => ((x < 16 || x > 55) && (y < 27 || y > 38) ? null : tone(CREAM, 5 - (y - 25) * 0.09 - (x - 14) * 0.02))), CREAM[1]);
-  // Édredon à carreaux, rabattu en haut.
-  layer(image, (one) => {
-    cover(one, 5, 44, 67, 82, (x, y) => {
-      if (y < 51) return tone(CREAM, 4.6 - (y - 44) * 0.2);
-      const [i, j] = [Math.floor((x - 5) / 12.4), Math.floor((y - 51) / 10)];
-      const c = [blue, yellow, pink, teal][(i + j * 3) % 4];
-      const [k, l] = [((x - 5) % 12.4) / 12.4 - 0.5, ((y - 51) % 10) / 10 - 0.5];
-      return Math.abs(k) > 0.44 || Math.abs(l) > 0.43 ? tone(c, 1.8) : tone(c, 3.9 - (k + l) * 1.6 - (x - 5) / 70);
-    });
-    cover(one, 5, 82, 67, 92, (x, y) => tone([blue, yellow, pink, teal][(Math.floor((x - 5) / 12.4) + 9) % 4], 2.3 - (y - 82) * 0.1));
-  }, navy[0]);
-  layer(image, (one) => cover(one, 8, 88, 64, 95, wood(DARK, 90, 95, { base: 3 })));
   return image;
 };
 const HEARTH = [88, 96];
@@ -356,21 +179,6 @@ const lights = () => {
 
 // ── Dans les capsules ────────────────────────────────────────────────────────
 
-const globe = () => {
-  const image = new Raster(42, 48);
-  layer(image, (one) => cover(one, 6, 35, 36, 46, (x, y) => { const half = lerp(12, 15, (y - 35) / 11); return Math.abs(x + 0.5 - 21) > half ? null : tone(DARK, (y < 38 ? 5 : 3.2) - (x - 6) / 18); }));
-  pixels(image, 15, 40, ['a.a.a.a.a.a', '.a.a.a.a.a.'], { a: gold[4] });
-  disc(image, 21, 20, 17, 17, (x, y, u, v) => mix('#4b72b8', '#a9d6f2', clamp(0.5 - v * 0.5, 0, 1)));
-  const inside = (x, y) => Math.hypot(x + 0.5 - 21, y + 0.5 - 20) < 15.6;
-  cover(image, 4, 26, 38, 37, (x, y) => (inside(x, y) && y > 28 + Math.sin(x / 6) * 1.4 ? (y > 31 ? '#dbe9f8' : '#ffffff') : null));
-  // Une petite auberge et un sapin sous la neige.
-  layer(image, (one) => { one.rect(15, 21, 11, 9, PAINT.orange[4]); one.polygon([[12, 22], [20.5, 13], [29, 22]], coral[3]); });
-  image.rect(19, 25, 3, 5, DARK[2]).rect(16, 23, 2, 2, '#ffe88f').polygon([[17, 17], [20.5, 13], [24, 17]], '#ffffff');
-  for (const [dy, r] of [[17, 2.5], [21, 3.6], [25, 4.6]]) image.polygon([[31 - r, dy + 4], [31, dy - 1], [31 + r, dy + 4]], LEAF.summer[3]);
-  for (const [x, y] of [[10, 14], [14, 9], [25, 8], [31, 13], [11, 22], [27, 16], [18, 11], [9, 18], [33, 20]]) image.set(x, y, '#ffffff');
-  image.ellipse(13, 11, 3.4, 5, '#ffffff88');
-  return image;
-};
 const gumball = () => {
   const image = new Raster(42, 72);
   layer(image, (one) => { for (let k = 4; k >= 0; k--) one.ellipse(21, 64 + k, 13, 5.4, tone(coral, k ? 1.8 : 3.4)); });
@@ -428,19 +236,6 @@ const luckycat = () =>
     layer(image, (one) => one.ellipse(12, 39, 6, 7, (x, y, u, v) => (Math.hypot(u, v) > 0.74 ? gold[2] : Math.abs(u) < 0.2 ? gold[2] : gold[4])));
     return image;
   });
-const musicbox = () => {
-  const image = new Raster(48, 52);
-  block(image, 5, 50, 38, 10, 13, (x, y) => (x < 2 || x > 35 || y < 2 || y > 7 ? tone(violet, 3.6) : '#5c1d4a'), (x, y) => (y > 3 && y < 10 && (x + y) % 7 === 0 ? gold[4] : tone(violet, 3 - x / 24 + (y === 0 ? 1 : 0))));
-  layer(image, (one) => cover(one, 5, 11, 43, 28, (x, y) => (x < 8 || x > 39 || y < 14 ? tone(violet, 3.8 - (x - 5) / 30) : mix('#ffd8ea', '#f7a8cc', (y - 14) / 14))), violet[0]);
-  // Une petite Mélofée qui tourne sur son ressort.
-  image.rect(23, 25, 2, 8, IRON[4]);
-  layer(image, (one) => { one.ellipse(24, 20, 6.4, 6, ball(pink, 4, 0.9)); one.ellipse(18, 15, 2.4, 3, pink[3]).ellipse(30, 15, 2.4, 3, pink[3]); }, pink[0]);
-  image.set(22, 20, INK).set(26, 20, INK).set(24, 22, coral[3]);
-  image.line(43, 41, 46, 41, gold[3]).set(46, 39, gold[4]).set(46, 40, gold[4]);
-  pixels(image, 37, 2, ['.aaa', '.a.a', 'aa.a', 'aaaa', '..aa'], { a: gold[3] });
-  pixels(image, 8, 4, ['.aa', '.a.', 'aa.', 'aa.'], { a: pink[3] });
-  return image;
-};
 
 // ── Murs et sols : des carreaux à répéter ────────────────────────────────────
 
@@ -519,9 +314,6 @@ export const bill = () => {
   return image;
 };
 
-/** Sous la neige. */
-export const FURNISH_SNOW = { yard_statue_winter: () => snowOn(statue()), yard_flags_winter: () => snowOn(flags(), 1), yard_trampoline_winter: () => snowOn(trampoline(), 1) };
-
 /** Le PC : un écran sur son meuble, une Poké Ball au repos. */
 const PC = [52, 74];
 const pc = () =>
@@ -546,63 +338,40 @@ const door = () => {
 
 /** Identifiant → dessin, dans environment/. */
 export const FURNISH = {
-  yard_statue: statue,
-  gold_statue: gilded(statue),
-  gold_fountain: gilded(fountain),
   gold_luckycat: gilded(luckycat),
-  yard_flags: flags,
-  yard_trampoline: trampoline,
-  yard_fountain: fountain,
   home_pc: pc,
   home_door: door,
   home_rug: rug,
   home_mat: mat,
   home_plant: plant,
-  home_stool: stool,
-  home_table: table,
-  home_lamp: lamp,
   home_shelf: shelf,
-  home_basket: basket,
-  home_sofa: sofa,
-  home_bed: bed,
   home_fireplace: fireplace,
   home_picture: picture,
   home_clock: clock,
   home_window: pane,
   home_lights: lights,
-  home_globe: globe,
   home_gumball: gumball,
   home_jukebox: jukebox,
   home_luckycat: luckycat,
-  home_musicbox: musicbox,
   ...WALLS,
   ...FLOORS,
 };
 
 const cast = (draw, half, back) => () => draw(new Shade()).soften(1).touch((t) => t.box([-half, half], [1, back], [0, 1])).image();
 export const FURNISH_SHADOWS = {
-  yard_statue: cast((s) => s.box([-18, 18], [2, 14], [0, 9]).box([-12, 12], [4, 11], [9, 21]).ball(0, 8, 40, 17, 17), 18, 12),
-  yard_flags: cast((s) => {
-    const at = (t) => [lerp(-43, 43, t), 4, 47 - Math.sin(t * Math.PI) * 13];
-    for (let i = 0; i < 7; i++) { const [x, d, h] = at((i + 0.5) / 7); s.solid([[x - 5, d, h], [x + 5, d, h], [x, d, h - 13]]); }
-    for (let i = 0; i < 14; i++) s.bar(at(i / 14), at((i + 1) / 14), 0.8);
-    return s.box([-47, -42], [2, 6], [0, 52]).box([43, 48], [2, 6], [0, 52]);
-  }, 46, 5),
-  yard_trampoline: () => new Shade().drum(0, 16, 36, 12, 18).box([-27, -23], [4, 8], [0, 14]).box([23, 27], [4, 8], [0, 14]).soften(1).touch((t) => t.box([-27, -23], [4, 8], [0, 1]).box([23, 27], [4, 8], [0, 1]).box([-12, -8], [1, 4], [0, 1]).box([8, 12], [1, 4], [0, 1])).image(),
-  yard_fountain: () => new Shade().drum(0, 22, 49, 0, 15, 49, 0.4).drum(0, 22, 24, 44, 50, 24, 0.4).drum(0, 22, 6, 0, 80).soften(1).touch((t) => t.drum(0, 22, 49, 0, 1, 49, 0.4)).image(),
   home_pc: cast((s) => s.box([-21, 21], [2, 16], [0, 22]).box([-19, 19], [8, 18], [22, 62]), 20, 14),
   home_plant: cast((s) => s.drum(0, 5, 8, 0, 18).ball(0, 6, 32, 15, 15), 7, 8),
-  home_stool: cast((s) => s.drum(0, 8, 15, 10, 18), 12, 12),
-  home_table: cast((s) => s.box([-35, 35], [2, 22], [14, 20]).box([-28, -23], [2, 6], [0, 16]).box([24, 29], [2, 6], [0, 16]), 30, 18),
-  home_lamp: cast((s) => s.drum(0, 5, 10, 0, 3).bar([0, 5, 0], [0, 5, 48], 2).drum(0, 5, 15, 46, 72, 8), 9, 9),
+  home_stool: cast((s) => s.drum(0, 8, 19, 8, 20), 14, 14),
+  home_table: cast((s) => s.box([-38, 38], [2, 26], [15, 23]).drum(-31, 5, 3, 0, 18).drum(31, 5, 3, 0, 18), 33, 22),
+  home_lamp: cast((s) => s.drum(0, 4, 11, 0, 3).bar([0, 4, 0], [0, 4, 48], 2).drum(0, 4, 18, 44, 74, 9), 10, 8),
   home_shelf: cast((s) => s.box([-32, 32], [2, 14], [0, 74]), 32, 12),
-  home_basket: cast((s) => s.drum(0, 13, 27, 0, 11), 22, 22),
-  home_sofa: cast((s) => s.box([-44, 44], [2, 26], [4, 28]).box([-41, 41], [22, 30], [4, 50]), 42, 24),
-  home_bed: cast((s) => s.box([-31, 31], [4, 62], [4, 14]).box([-31, 31], [62, 68], [0, 34]), 30, 60),
+  home_basket: cast((s) => s.drum(0, 13, 26, 0, 13, 32), 24, 24),
+  home_sofa: cast((s) => s.box([-49, 49], [2, 26], [4, 32]).box([-43, 43], [20, 28], [4, 52]), 44, 24),
+  home_bed: cast((s) => s.box([-36, 36], [4, 66], [4, 18]).box([-34, 34], [64, 72], [0, 42]), 36, 64),
   home_fireplace: cast((s) => s.box([-38, 38], [2, 14], [0, 62]), 38, 12),
-  home_globe: cast((s) => s.drum(0, 6, 14, 0, 10).ball(0, 6, 26, 16, 16), 13, 11),
+  home_globe: cast((s) => s.drum(0, 5, 17, 0, 12).ball(0, 5, 32, 20, 20), 15, 9),
   home_gumball: cast((s) => s.drum(0, 6, 13, 0, 5).bar([0, 6, 0], [0, 6, 16], 4).drum(0, 6, 11, 16, 32).ball(0, 6, 46, 16, 16), 11, 10),
   home_jukebox: cast((s) => s.box([-26, 26], [2, 16], [0, 48]).ball(0, 9, 48, 25, 25), 26, 14),
   home_luckycat: cast((s) => s.drum(0, 6, 16, 0, 6).ball(0, 6, 15, 12, 11).ball(0, 6, 33, 14, 11), 14, 11),
-  home_musicbox: cast((s) => s.box([-19, 19], [2, 14], [0, 13]).box([-19, 19], [12, 14], [13, 36]), 19, 12),
+  home_musicbox: cast((s) => s.box([-24, 24], [2, 14], [0, 15]).box([-22, 22], [12, 14], [15, 42]), 24, 12),
 };

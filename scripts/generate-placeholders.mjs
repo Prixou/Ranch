@@ -1032,35 +1032,6 @@ function gift() {
   return contour(image);
 }
 
-/** Coquillage : conque dressée dans un peu de sable. */
-function shell() {
-  const image = new Raster(30, 28);
-  image.ellipse(15, 24, 12, 2.6, (px, py) => FOIN[py < 24 ? 4 : 3]);
-  const fan = (x, y) => Math.max(ball(15, 14, 12, 11)(x, y), y - 24 + Math.abs(x - 15) * 0.7);
-  plush(image, [fan], BONBON, { round: 9 });
-  for (const angle of [-1.02, -0.66, -0.32, 0, 0.32, 0.66, 1.02]) {
-    const [dx, dy] = [Math.sin(angle), -Math.cos(angle)];
-    for (let r = 4; r < 20; r += 0.5) {
-      const [x, y] = [Math.round(14.5 + dx * r), Math.round(23 + dy * r)];
-      if (image.opaque(x, y) && fan(x + 0.5, y + 0.5) < -0.5) image.set(x, y, BONBON[r > 11 ? 1 : 2]);
-    }
-  }
-  plush(image, [ball(15, 22.6, 4.6, 2.2)], CREME, { round: 2 });
-  return contour(image);
-}
-
-/** Brasero de pierre et son feu. */
-function brazier() {
-  const image = new Raster(28, 38);
-  image.rect(12, 28, 4, 7, (px) => PIERRE[px === 12 ? 2 : 1]);
-  image.rect(7, 34, 14, 3, (px, py) => PIERRE[py === 34 ? 3 : 1]);
-  const flame = (x, y) => Math.min(ball(14, 17, 7, 7)(x, y), limb([14, 17], [9, 9], [13.4, 2.4], [6, 4, 0.8])(x, y), limb([17, 17], [21, 12], [19.6, 7.6], [4, 2.6, 0.6])(x, y));
-  image.fill(4, 1, 24, 24, (x, y) => flame(x, y) < 0, (x, y) => (flame(x + 0.5, y - 5.5) < -0.6 ? MIEL[4] : flame(x + 0.5, y - 2.5) < -0.6 ? MIEL[3] : ROUX[2]));
-  image.polygon([[3, 21], [25, 21], [20, 29], [8, 29]], (px, py) => PIERRE[py < 23 ? 3 : px > 18 ? 1 : 2]);
-  image.rect(3, 20, 22, 2, (px, py) => PIERRE[py === 20 ? 4 : 2]);
-  return contour(image);
-}
-
 /** Bouquet de cristaux. */
 function crystal() {
   const image = new Raster(32, 38);
@@ -1089,69 +1060,6 @@ function orb() {
   stamp(image, 9, 9, ['....w....', '....w....', '...www...', '.wwwwwww.', '...www...', '..ww.ww..', '..w...w..'], { w: LILAS[4] });
   stamp(image, 7, 7, ['.WW', 'WW.', 'W..'], { W: '#ffffff' });
   image.rect(8, 23, 12, 2, (px, py) => MIEL[py === 23 ? 3 : 1]);
-  return contour(image);
-}
-
-/** Moulin à vent de jardin. */
-function pinwheel() {
-  const image = new Raster(34, 46);
-  image.rect(16, 16, 3, 28, (px) => BOIS[[3, 2, 1][px - 16]]);
-  image.rect(13, 42, 9, 3, (px, py) => BOIS[py === 42 ? 3 : 1]);
-  const [cx, cy] = [17, 17];
-  [CIEL, FRAMBOISE, MIEL, HERBE].forEach((ramp, i) => {
-    const turn = (x, y) => [[x, y], [-y, x], [-x, -y], [y, -x]][i];
-    const at = (x, y) => turn(x, y).map((value, axis) => value + [cx, cy][axis] + 0.01);
-    image.polygon([at(0, 0), at(0, -15), at(12, -12)], ramp[3]);
-    image.polygon([at(0, 0), at(12, -12), at(7, -3)], ramp[1]);
-  });
-  image.ellipse(cx, cy, 2.4, 2.4, (px, py) => CREME[py < cy ? 4 : 2]);
-  return contour(image);
-}
-
-/** Tournesol géant. */
-function sunflower() {
-  const image = new Raster(30, 48);
-  image.rect(14, 22, 3, 25, (px) => HERBE[[2, 1, 0][px - 14]]);
-  plush(image, [limb([15, 40], [8, 38], [4, 32], [1, 3.4, 0.6]), limb([15, 36], [22, 34], [26, 28], [1, 3.4, 0.6])], HERBE, { round: 3 });
-  const petals = (count, radius, size, ramp, turn) => Array.from({ length: count }, (_, i) => (i / count) * TAU + turn).forEach((angle) =>
-    plush(image, [ball(15 + Math.cos(angle) * radius, 14 + Math.sin(angle) * radius, size, size * 0.52, angle)], ramp, { round: 3, hem: true }));
-  petals(10, 9, 4.6, ROUX, 0.3);
-  petals(10, 8.6, 4.4, MIEL, 0);
-  plush(image, [ball(15, 14, 6.2)], CACAO, { round: 5 });
-  for (let y = 10; y < 19; y += 2) for (let x = 11 + (y % 4 ? 0 : 1); x < 20; x += 2) if (Math.hypot(x - 14.5, y - 13.5) < 4.6) image.set(x, y, ROUX[2]);
-  return contour(image);
-}
-
-/** Ruche de paille sur son tabouret. */
-function hive() {
-  const image = new Raster(30, 38);
-  for (const x of [6, 21]) image.rect(x, 30, 3, 7, (px) => BOIS[px === x ? 2 : 1]);
-  image.rect(3, 28, 24, 3, (px, py) => BOIS[[4, 2, 1][py - 28]]);
-  [[24.6, 10.4], [19.8, 10.6], [15, 9.6], [10.4, 7.6], [6.4, 4.8]].forEach(([y, rx]) => plush(image, [ball(15, y, rx, 3.4)], FOIN, { round: 4, hem: true }));
-  image.ellipse(15, 23, 2.8, 2.8, CACAO[0]);
-  [[24, 7], [3, 15]].forEach(([x, y]) => stamp(image, x, y, ['.ww.', 'yky.', 'ykyk'], { w: '#ffffff', y: MIEL[3], k: CACAO[0] }));
-  return contour(image);
-}
-
-/** Gros coussin brodé d'un cœur. */
-function cushion() {
-  const image = new Raster(34, 24);
-  plush(image, [ball(17, 13, 13.4, 8), ball(5.4, 7, 3.4, 3), ball(28.6, 7, 3.4, 3), ball(5, 19, 3.6, 3), ball(29, 19, 3.6, 3)], LILAS, { round: 8, melt: 5 });
-  stamp(image, 12, 8, ['.pp...pp.', 'pPPp.pppp', 'pPppppppr', 'ppppppppr', '.pppppppr', '..pppppr.', '...pppr..', '....pr...'], { p: FRAMBOISE[2], P: FRAMBOISE[4], r: FRAMBOISE[1] });
-  return contour(image);
-}
-
-/** Totem de bois à deux étages. */
-function totem() {
-  const image = new Raster(28, 50);
-  image.rect(6, 27, 16, 21, (px) => BOIS[px < 9 ? 3 : px > 18 ? 1 : 2]);
-  image.rect(5, 8, 18, 19, (px) => ECORCE[px < 8 ? 3 : px > 19 ? 1 : 2]);
-  image.polygon([[5, 9], [3, 1], [11, 7]], ROUX[2]).polygon([[23, 9], [25, 1], [17, 7]], ROUX[1]);
-  image.rect(4, 25, 20, 3, (px, py) => MIEL[py === 25 ? 3 : 1]);
-  image.rect(5, 45, 18, 4, (px, py) => PIERRE[py < 47 ? 3 : 1]);
-  const face = { k: CACAO[0], w: CREME[4], r: FRAMBOISE[2], t: TURQUOISE[3] };
-  stamp(image, 7, 12, ['..kk....kk...', '.kwwk..kwwk..', '.kkkk..kkkk..', '.....tt......', '....tttt.....', '..t......t...', '.tk......kt..', '...kkkkkk....', '....kwwk.....'], face);
-  stamp(image, 7, 31, ['.kk......kk..', 'kwwk....kwwk.', 'kkkk....kkkk.', '.....rr......', '..r......r...', '..rrrrrrrr...', '...rrrrrr....'], face);
   return contour(image);
 }
 
@@ -1815,15 +1723,8 @@ const IMAGES = {
   'environment/vine_web.png': [48, 48, vineWeb],
   'environment/vine_flower.png': [15, 15, vineFlower],
   'environment/vine_star.png': [21, 21, vineStar],
-  'environment/souvenir_shell.png': [30, 28, shell],
-  'environment/souvenir_brazier.png': [28, 38, brazier],
   'environment/souvenir_crystal.png': [32, 38, crystal],
   'environment/souvenir_orb.png': [28, 32, orb],
-  'environment/souvenir_pinwheel.png': [34, 46, pinwheel],
-  'environment/souvenir_sunflower.png': [30, 48, sunflower],
-  'environment/souvenir_hive.png': [30, 38, hive],
-  'environment/souvenir_cushion.png': [34, 24, cushion],
-  'environment/souvenir_totem.png': [28, 50, totem],
   'environment/souvenir_spark.png': [26, 44, sparkLamp],
   // Saisons : le jeu prend l'image de la saison si elle existe, sinon celle de toute l'année.
   'environment/seasons/snowman.png': [50, 44, snowman],

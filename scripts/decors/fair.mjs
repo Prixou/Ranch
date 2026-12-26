@@ -750,25 +750,6 @@ const cart = () => {
   return image;
 };
 
-const bunch = () => {
-  const image = new Raster(54, 86);
-  const tints = [coral, yellow, blue, pink, green, violet, orange];
-  const spots = [
-    [27, 14],
-    [14, 22],
-    [40, 21],
-    [27, 28],
-    [10, 37],
-    [44, 36],
-    [24, 42],
-    [36, 47],
-  ];
-  for (const [x, y] of spots) for (let i = 0; i <= 40; i++) image.set(lerp(x, 27, i / 40), lerp(y + 8, 74, i / 40), CREAM[2]);
-  spots.forEach(([x, y], i) => balloon(image, x, y, tints[i % 7], 8));
-  layer(image, (one) => one.fill(19, 70, 35, 82, (x, y) => ((x - 27) / 8) ** 4 + ((y - 76) / 6) ** 4 < 1, (x, y, u, v) => tone(coral, 3 - u - v * 0.7)));
-  return image;
-};
-
 /** Confettis tombés au sol, en quatre semis. */
 const confetti = () =>
   sheet(40, 24, 4, 1, (image, column) => {
@@ -800,7 +781,6 @@ export const FAIR = {
   fair_arch: arch,
   fair_garland: garland,
   fair_cart: cart,
-  fair_bunch: bunch,
   fair_confetti: confetti,
 };
 
@@ -815,7 +795,7 @@ const snowy = (id) => () => {
 };
 export const FAIR_SNOW = Object.fromEntries(
   Object.keys(FAIR)
-    .filter((id) => !['fair_bunch', 'fair_confetti', 'fair_garland'].includes(id))
+    .filter((id) => !['fair_confetti', 'fair_garland'].includes(id))
     .map((id) => [`${id}_winter`, snowy(id)]),
 );
 
@@ -867,7 +847,6 @@ const garlandShade = () => {
   return s.box([-86, -81], [4, 8], [0, 74]).box([80, 85], [4, 8], [0, 74]).soften(1).touch((t) => t.box([-86, -81], [3, 8], [0, 1]).box([80, 85], [3, 8], [0, 1]));
 };
 const cartShade = () => new Shade().box([-26, 26], [6, 18], [10, 36]).drum(-15, 8, 8, 0, 14).drum(17, 8, 8, 0, 14).solid([[-30, 4, 66], [30, 4, 66], [-26, 20, 76], [26, 20, 76]]).ball(-14, 12, 48, 8, 9).ball(0, 12, 48, 8, 9).ball(14, 12, 48, 8, 9).soften(1).touch((t) => t.box([-23, -7], [3, 9], [0, 1]).box([9, 25], [3, 9], [0, 1]));
-const bunchShade = () => new Shade().ball(0, 8, 52, 21, 23).bar([0, 8, 6], [0, 8, 40], 1).box([-8, 8], [4, 11], [0, 11]).soften(1).touch((t) => t.box([-8, 8], [4, 11], [0, 1]));
 
 export const FAIR_SHADOWS = {
   fair_stall: () => stallShade().image(),
@@ -880,5 +859,4 @@ export const FAIR_SHADOWS = {
   fair_pinball: () => pinballShade().image(),
   fair_garland: () => garlandShade().image(),
   fair_cart: () => cartShade().image(),
-  fair_bunch: () => bunchShade().image(),
 };

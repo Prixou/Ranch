@@ -141,7 +141,8 @@ export class ShadeLayer {
       }
       const sheet = bank.item(def);
       const mask = this.ink.mask(image.bitmap);
-      const width = mask.width / sheet.frameCount;
+      // Un décor animé n'a qu'une ombre ; un décor en plusieurs dessins a la sienne pour chacun.
+      const width = mask.width / (sheet.def.fps > 0 ? 1 : sheet.frameCount);
       const size = { width: width * def.scale, height: mask.height * def.scale };
       context.drawImage(mask, width * sheet.variantOf(item), 0, width, mask.height, Math.round(x) - size.width / 2, foot - size.height / 2, size.width, size.height);
     }
