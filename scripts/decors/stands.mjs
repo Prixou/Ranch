@@ -542,15 +542,6 @@ const peg = each(14, 30, [0, 1], (image, tall) => {
     one.ellipse(7, top, 4, 2.6, (x, y, u, v) => (Math.hypot(u, v) < 0.5 ? '#dcb27c' : '#f6dca4'));
   });
 });
-/** Tanière au bord du plateau : un tertre moussu, des pierres autour du trou ; une grosse pierre le bouche quand elle est fermée. */
-const den = each(62, 50, [0, 1], (image, shut) => {
-  const earth = ramp('#4a2a26 #6b3f2e #8f5a3a #b57a4b #d39c62 #ecc18a');
-  layer(image, (one) => one.ellipse(29, 28, 27, 20, (x, y, u, v) => (y > 46 ? null : v < -0.1 + valueNoise(x / 4, y / 4, 3) * 0.3 - Math.abs(u) * 0.2 ? tone(ramp('#1f5a34 #2f7a3c #4c9a43 #74bd4c #a4dc66'), 2.4 - u - v * 1.1 + valueNoise(x / 2, y / 2) * 0.7) : tone(earth, 2.8 - u * 1.2 - v + valueNoise(x / 4, y / 3, 6) * 0.8))));
-  for (const [x, y, w, h] of [[13, 33, 6, 6], [15, 23, 6, 6], [23, 16, 7, 5.4], [35, 16, 7, 5.4], [43, 23, 6, 6], [45, 33, 6, 6]]) layer(image, (one) => one.ellipse(x, y, w, h, (px, py, u, v) => tone(IRON, 3 - u * 0.8 - v * 1.4)));
-  image.ellipse(29, 32, 13, 13, (x, y) => (y > 42 ? null : y < 22 ? '#0d0710' : '#1b0e18'));
-  image.ellipse(29, 42, 14, 3.6, (x, y, u, v) => (v < 0 ? '#3a2128' : earth[3]));
-  if (shut) layer(image, (one) => one.ellipse(29, 33, 11, 10.5, (x, y, u, v) => tone(IRON, 3.1 - u * 1.1 - v * 1.4 + valueNoise(x / 3, y / 3, 9) * 0.7)));
-});
 /** La rampe : des planches entre deux rondins, sur pilotis, qui montent le long du bord. */
 const climb = () => {
   const image = new Raster(76, 160);
@@ -721,7 +712,7 @@ export const STANDS = {
   play_balloon: balloons, play_dart: darts, play_plank: plank, play_sheet: sheetCloth, play_slab: slab, play_bull: bull,
   play_tower: tower, play_belfry: belfry, play_bell: bell, play_pad: pad, play_target: target, play_puck: puck, play_hammer: hammer,
   play_cup: cup, play_berry: berry,
-  play_mushroom: mushroom, play_flipper: flipper, play_kicker: kicker, play_peg: peg, play_token: token, play_den: den, play_ramp: climb, play_steel: steel,
+  play_mushroom: mushroom, play_flipper: flipper, play_kicker: kicker, play_peg: peg, play_token: token, play_ramp: climb, play_steel: steel,
   play_coin: coins, play_spout: spout, play_nugget: nugget,
   play_board: board, play_footing: footing, play_rim: rim, play_mesh: net, play_basketball: basketball,
 };

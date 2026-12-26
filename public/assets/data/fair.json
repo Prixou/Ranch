@@ -49,7 +49,7 @@
       { "id": "safe", "name": "Jamais touché dans le dos", "bonus": 3 }
     ],
     "pinball": [
-      { "id": "den", "name": "2 surprises de la tanière", "bonus": 2 },
+      { "id": "catch", "name": "18 Pokémon attrapés", "bonus": 2 },
       { "id": "ramp", "name": "2 passages par la rampe", "bonus": 2 },
       { "id": "triple", "name": "Points multipliés par 3", "bonus": 3 }
     ]
@@ -63,7 +63,7 @@
     { "id": "cups_master", "name": "L’œil du magicien", "text": "Trois gobelets : 12 manches sans perdre une vie.", "game": "cups", "mark": "cups.master", "reward": 100 },
     { "id": "guess_master", "name": "Professeur Pokémon", "text": "Quel est ce Pokémon : 20 bonnes réponses de suite.", "game": "guess", "mark": "guess.master", "reward": 100 },
     { "id": "bumper_master", "name": "Roi de la piste", "text": "Autos tamponneuses : finir 1er avec 10 points d’avance.", "game": "bumper", "mark": "bumper.master", "reward": 80 },
-    { "id": "pinball_master", "name": "Bille en tête", "text": "Flipper : 500 points en une partie.", "game": "pinball", "mark": "pinball.master", "reward": 100 },
+    { "id": "pinball_master", "name": "Bille en tête", "text": "Flipper : 800 points en une partie.", "game": "pinball", "mark": "pinball.master", "reward": 100 },
     { "id": "claw_master", "name": "Pince magique", "text": "Machine à pinces : sortir une capsule dorée.", "game": "claw", "mark": "claw.master", "reward": 150 },
     { "id": "pusher_master", "name": "Pluie d’or", "text": "Machine à pièces : une avalanche de 20 pièces.", "game": "pusher", "mark": "pusher.master", "reward": 80 },
     { "id": "golds", "name": "Champion de la fête", "text": "La médaille d’or dans les neuf jeux à médailles.", "stat": "golds", "reward": 200 },
