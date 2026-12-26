@@ -54,7 +54,7 @@
     "refuge": "le fond de la grotte",
     "dust": ["#6b5f8f", "#9385bc", "#c2b8e2"],
     "trails": { "wet": "Le sentier du lac", "rocky": "Le sentier des éboulis", "wild": "Le sentier des champignons", "plain": "La galerie des mineurs" },
-    "swap": { "tree": "cave_shroom_giant", "pine": "cave_stalagmite", "berry_tree": "cave_shroom_giant", "bush": "cave_azure", "log": "cave_tools", "stone": "cave_rock_small", "hay_bale": "cave_rock_big", "mushrooms": "cave_shrooms", "decor_flower": "cave_rose" }
+    "swap": { "alp_wall": "alp_wall_cave", "climb_wall": "climb_wall_cave", "climb_ledge": "climb_ledge_cave", "climb_plants": "climb_plants_cave", "climb_fall": "climb_fall_cave", "bridge_vale": "bridge_vale_cave", "bridge_pillars": "bridge_pillars_cave", "alp_rock_small": "cave_rock_small", "alp_rock_big": "cave_rock_big", "alp_flowers": "cave_shrooms", "bush_rhodo": "cave_azure", "alp_spire": "cave_stalagmites", "alp_bell": "cave_torch", "alp_cairn": "cave_violet", "tree": "cave_shroom_giant", "pine": "cave_stalagmite", "berry_tree": "cave_shroom_giant", "bush": "cave_azure", "log": "cave_tools", "stone": "cave_rock_small", "hay_bale": "cave_rock_big", "mushrooms": "cave_shrooms", "decor_flower": "cave_rose" }
   },
   "place": {
     "name": "Grotte",

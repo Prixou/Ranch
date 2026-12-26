@@ -55,7 +55,7 @@
     "dust": ["#bccbe6", "#e2ebf7", "#ffffff"],
     "track": "environment/snow_path_tile.png",
     "trails": { "wet": "Le sentier du givre", "rocky": "Le sentier des congères", "wild": "Le sentier des sapins", "plain": "La grande piste" },
-    "swap": { "stone": "snowy_rock_small", "bush": "snowy_bush", "puddle": "alp_mound", "decor_flower": "frost_shards", "hay_bale": "frost_balls", "mushrooms": "alp_mound" }
+    "swap": { "alp_rock_small": "snowy_rock_small", "alp_rock_big": "snowy_rock_big", "bush_rhodo": "snowy_bush", "alp_bell": "frost_lantern", "stone": "snowy_rock_small", "bush": "snowy_bush", "puddle": "alp_mound", "decor_flower": "frost_shards", "hay_bale": "frost_balls", "mushrooms": "alp_mound" }
   },
   "place": {
     "name": "Neige",

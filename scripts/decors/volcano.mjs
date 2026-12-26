@@ -3,8 +3,8 @@ import { random, TAU, valueNoise } from './kit.mjs';
 import { ramp } from './art.mjs';
 import { crag } from './alps.mjs';
 import { flame, prism } from './cave.mjs';
-import { BLUE, CREAM, DARK, FLAME, flip, GOLD, grain, GREEN, IRON, OAK, post, RED, STONE, wood } from './gifts.mjs';
-import { ball, both, box, cone, cut, egg, join, stick, torus } from './solid.mjs';
+import { BLUE, CREAM, DARK, FLAME, flip, GOLD, grain, IRON, OAK, post, RED, STONE } from './gifts.mjs';
+import { ball, both, box, cone, cut, egg, join, stick } from './solid.mjs';
 
 const BASALT = ramp('#1a121c #33232e #4e3840 #6b5054 #8d6e6c #b59590 #dcc6bc');
 const GLASS = ramp('#0e0a18 #1d1530 #33264e #524076 #7f69a8 #b9a6da #f2eaff');

@@ -17,8 +17,8 @@ Espèces sans planche de marche (elles sautillent, image fixe) : ces 50 espèces
 | 1 | Forêt, trois mini-jeux, adoptions, jauges, dons, réputation, lettres, PC, ranch de 8 à 32 places | **faite** |
 | 2 | Niveaux 2 et 3 : forêt 2, plage, balle, trésor, liane | **faite** |
 | 3 | Niveau 4 : fête foraine, sa monnaie et sa boutique, décoration du ranch, intérieur de la maison, plage 2, Anneaux et Danse | **faite** |
-| 4 | Niveaux 5 et 6 : forêt 3, plage 3 et montagne 1 (faites), grotte ; niveau 7 : montagne 2 (faite) | en cours |
-| 5 | Niveaux 7 et 8 : neige, volcan, concours de beauté | à venir |
+| 4 | Niveaux 5 et 6 : forêt 3, plage 3 et montagne 1, grotte 1 ; niveau 7 : montagne 2 | faite |
+| 5 | Grotte, neige et volcan : les trois niveaux de chaque carte (faits) ; leurs jeux propres et les concours de beauté | en cours |
 | 6 | Niveaux 9 et 10 : Pokéathlon, derniers lieux, quêtes légendaires | à venir |
 
 ## Deux chapitres
@@ -157,11 +157,11 @@ Elle se voit partout : l'écriteau sous le nom du ranch montre le niveau et les 
 | 3 | 40 | **Plage 1** (faite) | **Maison et PC** (3 000 pièces, faits), 16 places (1 500, faites) | Trésor (fait) |
 | 4 | 110 | **Fête foraine 1**, **plage 2** (faites) | Décorations et arbres ✔ | Six stands, Danse, Anneaux (faits) |
 | 5 | 250 | **Montagne 1**, forêt 3 (faites) | Œufs dans la maison, liens et cloche (faits) | Liane en difficile (faite), Casse-rochers, Escalade, Pont de corde (faits) |
-| 6 | 480 | **Grotte 1**, plage 3 (faite), **fête foraine 2** (faite) | 24 places (6 000) (faites), visites surprises (encens) | Trois stands de plus, Anneaux en difficile (faits), Approche |
-| 7 | 820 | **Neige 1**, montagne 2 (faite) | Nourritures spéciales | Coup de main, Troupeau de Wattouat (fait) |
-| 8 | 1 270 | **Volcan 1**, grotte 2, **fête foraine 3** (faite) | **Concours de beauté** | Deux stands de plus (faits), Mémoire, Casse-briques |
-| 9 | 1 830 | Neige 2, volcan 2, montagne 3 (faite) | **Pokéathlon**, 32 places (15 000, faites) | Glissade, Ring |
-| 10 | 2 500 | Grotte 3, neige 3, volcan 3 | **Quêtes légendaires**, Charme Chroma de la réputation (fait) | Une épreuve par légendaire |
+| 6 | 480 | **Grotte 1** (faite), plage 3 (faite), **fête foraine 2** (faite) | 24 places (6 000) (faites), visites surprises (encens) | Trois stands de plus, Anneaux en difficile (faits), Approche |
+| 7 | 820 | **Neige 1** (faite), montagne 2 (faite) | Nourritures spéciales | Coup de main, Troupeau de Wattouat (fait) |
+| 8 | 1 270 | **Volcan 1**, grotte 2 (faits), **fête foraine 3** (faite) | **Concours de beauté** | Deux stands de plus (faits), Mémoire, Casse-briques |
+| 9 | 1 830 | Neige 2, volcan 2, montagne 3 (faits) | **Pokéathlon**, 32 places (15 000, faites) | Glissade, Ring |
+| 10 | 2 500 | Grotte 3, neige 3, volcan 3 (faits) | **Quêtes légendaires**, Charme Chroma de la réputation (fait) | Une épreuve par légendaire |
 
 À partir du niveau 6, les paliers sont longs : prévoir une petite récompense à mi-chemin (décoration exclusive, baies, papier à lettres).
 
@@ -205,6 +205,12 @@ Dans chaque fiche de lieu, `games` donne ses trois jeux et `extras` ses annexes 
 | Grotte | Wagonnet | Lampe | Écho des cristaux | 1, 2, 3 soleil, Danse |
 | Neige | Glissade | Bataille de boules de neige | Patinage | Balle, Mémoire |
 | Volcan | Bras de fer | Le sol est en lave | Casse-briques | Danse, Mémoire |
+
+**En attendant leurs jeux propres**, la grotte et le volcan proposent Casse-rochers, Escalade et Pont de corde, la neige Course, Pont de corde et Escalade, avec la balle en plus ; parois, vallée et pont y prennent les couleurs du lieu (`scripts/decors/dyed.mjs`).
+
+**Ciel propre à un lieu** (`place.climate`) : la grotte a une lumière fixe et des spores, la neige un hiver sans fin, le volcan des braises et jamais de pluie. `frozen` : lacs gelés où l'on marche ; dans les mares, les espèces marines nagent.
+
+**Explorer** est une carte de l'île (`scripts/decors/atlas.mjs`, un calque par lieu) : un lieu fermé s'y voit en gris, sans nom ni bouton, avec le niveau qui l'ouvre.
 
 Annexes : Joueur → Balle, Joyeux → Danse, Malin → Mémoire, Craintif → 1, 2, 3 soleil (l'ancienne « Approche »). Si le lieu n'a pas l'annexe d'un caractère, ce Pokémon propose l'un des trois jeux du lieu. Casse-rochers, Casse-briques et Glissade devenant des jeux d'amitié, leurs lieux auront une autre attraction, à trouver.
 

@@ -40,7 +40,7 @@ La Clairière est un centre d'adoption pour Pokémon. Au début, le ranch est vi
 
 Au début, vous tenez une **auberge** et vous y logez : des voyageurs adoptent les Pokémon de passage, et leurs dons paient votre **maison** (3 000 pièces, à partir du niveau 3 de réputation, `house` dans `ranch_config.json`). Une fois achetée, elle apporte le PC, et l'auberge devient un vrai **centre d'adoption**, avec des lettres et des photos.
 
-1. **Explorer.** Partez en forêt, à la plage dès le niveau 3, à la montagne dès le niveau 5, et cliquez sur un Pokémon sauvage. Il propose un mini-jeu selon son caractère : une poursuite, un cache-cache, une cueillette en forêt ; du surf, une chasse au trésor ou une partie de pêche à la plage ; des rochers à briser, une paroi à gravir ou un vol en parapente à la montagne ; des échanges à la balle (niveau 2) dans les deux. Un Pokémon courant devient votre ami dès la première victoire ; un rare en demande trois. Après cinq amis d'une même espèce, vous la connaissez assez pour qu'**une baie** suffise, sans jouer. Certains ne sortent que la nuit. Le cache-cache se joue sur la carte du biome elle-même : on suit ses traces, on le débusque, puis il court d'une cachette à l'autre jusqu'à la fin du temps, et on l'attrape en pleine fuite ; la poursuite demande un ami au ranch, et son sentier dépend du sauvage.
+1. **Explorer.** Partez en forêt, à la plage dès le niveau 3, à la montagne dès le niveau 5, dans la grotte au 6, dans la neige au 7, au volcan au 8, et cliquez sur un Pokémon sauvage. Il propose un mini-jeu selon son caractère : une poursuite, un cache-cache, une cueillette en forêt ; du surf, une chasse au trésor ou une partie de pêche à la plage ; des rochers à briser, une paroi à gravir ou un vol en parapente à la montagne ; des échanges à la balle (niveau 2) dans les deux. Un Pokémon courant devient votre ami dès la première victoire ; un rare en demande trois. Après cinq amis d'une même espèce, vous la connaissez assez pour qu'**une baie** suffise, sans jouer. Certains ne sortent que la nuit. Le cache-cache se joue sur la carte du biome elle-même : on suit ses traces, on le débusque, puis il court d'une cachette à l'autre jusqu'à la fin du temps, et on l'attrape en pleine fuite ; la poursuite demande un ami au ranch, et son sentier dépend du sauvage.
 2. **Préparer.** Deux jauges (bonheur et sociabilité) comptent pour les familles. Jouer avec un Pokémon le rend plus heureux, de moins en moins vite, et jusqu'à une limite qui grandit avec votre réputation : 50 au niveau 1, 100 au niveau 8. Les caresses, elles, sont juste pour le plaisir.
 3. **Faire adopter.** Le tableau des adoptions montre trois familles. Plus le Pokémon leur ressemble, plus il vaut d'étoiles, et plus le don est généreux. Les familles cherchent surtout une allure (mignon, grand, bleu…) ou un type. La troisième étoile demande une jauge bien remplie. À partir du niveau 6, de rares familles veulent un Pokémon comblé, une espèce précise ou même un shiny, et récompensent bien mieux. Elles vous écrivent ensuite.
 4. **Grandir.** La réputation et les dons ouvrent de nouveaux terrains : 8 places, puis 16, 24 et 32. Le PC, sans limite de place, viendra avec la maison ; d'ici là, un ranch plein n'accueille plus personne tant qu'aucun Pokémon n'est confié.
@@ -79,6 +79,8 @@ Au niveau 5, on grimpe aux **alpages** : trois terrasses fleuries reliées par d
 **Au niveau 7, la montagne s'agrandit** : un col avec ses drapeaux et son arche, une bergerie et son enclos, un éboulis plein de cristaux, et huit espèces de plus. Pharamp y propose une attraction, le **Troupeau de Wattouat** : votre ami devient berger et pousse les Wattouat jusque dans l'enclos.
 
 **Au niveau 9, elle s'ouvre jusqu'au sommet** : deux escaliers franchissent la falaise et mènent à la neige éternelle, avec son lac, son temple de glace, son refuge et huit espèces de plus, dont Griknot et Draby. Le troupeau se joue alors aussi sous l'orage.
+
+**La grotte, la neige et le volcan** ont trois niveaux chacun : l'entrée, le lac souterrain et la salle des cristaux (niveaux 6, 8 et 10) ; la sapinière, la piste et le lac gelé (7, 9 et 10) ; les pentes de cendre, les sources chaudes et le cratère (8, 9 et 10). 36 espèces vivent dans chacun.
 
 ### Météo et saisons
 
@@ -145,7 +147,6 @@ La partie s'enregistre toute seule dans le navigateur. Le bouton **Sauvegarde** 
 scripts/generate-placeholders.mjs   dessine les PNG et sons provisoires (fs et zlib uniquement)
 scripts/decors/                     les décors et leurs ombres : un fichier par famille, liste dans index.mjs
 scripts/capture-tutorials.mjs       prend les images du tutoriel des mini-jeux (Playwright et ffmpeg)
-scripts/capture-places.mjs          prend les vues des lieux de la fenêtre « Explorer » (de même)
 src/
 ├── main.ts        démarrage
 ├── game.ts        la partie : ce que l'interface et les outils peuvent demander au jeu

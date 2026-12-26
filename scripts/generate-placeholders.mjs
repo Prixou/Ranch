@@ -16,6 +16,7 @@
 import fs from 'node:fs';
 import { DECORS } from './decors/index.mjs';
 import { Raster, TAU, clamp, encodePng, lerp, lit, mix, random, rgba, sheet } from './decors/kit.mjs';
+import { ATLAS_FILES } from './decors/atlas.mjs';
 import { surfBoard, surfClouds, surfIsland } from './decors/surf.mjs';
 import { ICONS } from './decors/icons.mjs';
 import { smallHand } from './decors/hand.mjs';
@@ -1583,6 +1584,7 @@ for (const [path, [width, height, draw]] of Object.entries(IMAGES)) {
   });
 }
 for (const [path, draw] of Object.entries(DECORS)) write(path, () => encodePng(draw()));
+for (const [path, draw] of Object.entries(ATLAS_FILES)) write(path, () => encodePng(draw()));
 for (const [path, build] of Object.entries(SOUNDS)) write(path, () => encodeWav(build()));
 
 if (report.created + report.kept === 0) console.log(`Aucun chemin ne contient « ${options.only} ».`);

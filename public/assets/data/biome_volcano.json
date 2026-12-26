@@ -55,7 +55,7 @@
     "dust": ["#6b5054", "#a08070", "#dba988"],
     "track": "environment/ash_path_tile.png",
     "trails": { "wet": "Le sentier des fumerolles", "rocky": "Le sentier des orgues", "wild": "Le sentier des braises", "plain": "La route de cendre" },
-    "swap": { "tree": "volc_tree", "pine": "volc_organ", "berry_tree": "volc_tree", "bush": "volc_obsidian", "log": "volc_stump", "stone": "volc_rock_small", "hay_bale": "volc_rock_big", "puddle": "volc_vent", "mushrooms": "volc_blaze", "decor_flower": "volc_blaze" }
+    "swap": { "alp_wall": "alp_wall_volcano", "climb_wall": "climb_wall_volcano", "climb_ledge": "climb_ledge_volcano", "climb_plants": "climb_plants_volcano", "climb_fall": "climb_fall_volcano", "bridge_vale": "bridge_vale_volcano", "bridge_pillars": "bridge_pillars_volcano", "alp_rock_small": "volc_rock_small", "alp_rock_big": "volc_rock_big", "alp_flowers": "volc_blaze", "bush_rhodo": "volc_obsidian", "alp_spire": "volc_organ", "alp_bell": "volc_brazier", "alp_cairn": "volc_stump", "tree": "volc_tree", "pine": "volc_organ", "berry_tree": "volc_tree", "bush": "volc_obsidian", "log": "volc_stump", "stone": "volc_rock_small", "hay_bale": "volc_rock_big", "puddle": "volc_vent", "mushrooms": "volc_blaze", "decor_flower": "volc_blaze" }
   },
   "place": {
     "name": "Volcan",
