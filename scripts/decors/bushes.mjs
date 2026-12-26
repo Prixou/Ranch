@@ -1,8 +1,8 @@
-// Les buissons : des masses rondes de feuilles, chacune avec son port, son vert, ses fleurs ou ses baies, aux quatre saisons.
-import { Raster, clamp, lerp, random } from './kit.mjs';
-import { BARK, LEAF, outline, pixels, ramp } from './art.mjs';
+// Les buissons : des dômes de touffes de feuilles qui se chevauchent, éclairés d'en haut à gauche, chacun avec son port, son vert, ses fleurs ou ses baies, aux quatre saisons.
+import { Raster, clamp, lerp, random, TAU } from './kit.mjs';
+import { BARK, LEAF, pixels, ramp } from './art.mjs';
 import { Shade, shadeSheet } from './shade.mjs';
-import { crown, treeSheet } from './trees.mjs';
+import { treeSheet } from './trees.mjs';
 
 const [W, H, FOOT] = [58, 52, 47];
 
@@ -14,11 +14,6 @@ const RUST = ramp('#3a1530 #671f33 #96322e #c4502d #e2793a #f3a553 #ffd68c');
 const GLOSSY = ramp('#0c2333 #103c3c #145440 #1f6e44 #3a8f50 #7fc476 #d8f5c0');
 const OLIVE = ramp('#40252a #6c4a2c #8d6d30 #a98f3b #c6b04f #dfcf74 #f6ecab');
 
-const BROAD = [['...hhh.', '.hhbbbb', 'hbbbbbd', 'bbbbdd.', '.ddd...'], ['.hhh...', 'hbbbbb.', 'bbbbbbb', '.dbbbbd', '...ddd.'], ['..hh..', '.hbbb.', 'hbbbbb', 'hbbbbd', '.bbdd.', '..dd..']];
-const FINE = [['..h', '.hb', '.b.', 'bd.', 'd..'], ['h..', 'hb.', '.b.', '.bd', '..d'], ['.h.', '.h.', 'hbd', '.b.', '.d.'], ['h.h', 'bbb', '.b.', '.d.']];
-const SHARP = [['h.h.h', '.hbb.', 'hbbbd', '.bbd.', 'd.d.d'], ['.h.h.', 'hbbbb', '.bbb.', 'bbbbd', '.d.d.']];
-const STAR = [['..h..', 'h.b.h', '.bbb.', 'bbbbb', '.d.d.'], ['.h.h.', 'hbbbb', '.bbb.', '.bdb.', '..d..'], ['..h.h', 'hbbb.', '.bbbb', 'bdb..', 'd....']];
-
 // ── Fleurs et baies ──────────────────────────────────────────────────────────
 const PINK = ramp('#7a1f56 #bb3f80 #e96fa4 #ff9fc4 #ffc9dd #fff0f4');
 const WHITE = ramp('#5c6b9c #93a5cf #c6d4ee #e9f0fb #ffffff #ffffff');
@@ -28,83 +23,148 @@ const YELLOW = ramp('#8a4a12 #cc7f16 #f2b01f #ffd63d #fff07c #fffce0');
 const RED = ramp('#5c1027 #a01c30 #d83440 #f4605a #ff9a86 #ffe0d0');
 const BERRY = ramp('#1c1c56 #2f3a92 #4a63c8 #7393ea #b4ccff #ffffff');
 
+const SNOW = ramp('#a9c2e4 #cfe0f3 #e9f3fc #ffffff #ffffff');
+/** Le feuillage sous la neige : un vert sourd et bleuté. */
+const FROST = ramp('#1d3350 #2c4c66 #3f6a78 #58888a #7ba7a1 #a6c9bd #d3e8dc');
+
 const toneOf = (colors, k) => colors[clamp(Math.round(k), 0, colors.length - 1)];
-/** Une boule de petites fleurs : hortensia, boule-de-neige, rhododendron. */
-const head = (r, flat = 0.86) => (image, x, y, colors, dim) => {
-  image.ellipse(x + 0.6, y + 1.2, r + 0.9, r * flat + 0.9, (px, py) => (image.opaque(px, py) ? colors[0] : null));
-  image.ellipse(x, y, r, r * flat, (px, py, u, v) => {
-    const petal = (Math.round(px) + Math.round(py) * 2) % 5;
-    return toneOf(colors, 3 - dim - u * 0.9 - v * 1.5 + (petal === 0 ? 1 : petal === 3 ? -1 : 0));
-  });
+/** Un bouquet de fleurettes serrées, au bord irrégulier : on voit les feuilles entre elles. */
+const head = (r) => (image, x, y, colors, dim, k) => {
+  const next = random(k * 13 + 5);
+  const florets = [[0, 0], ...Array.from({ length: 7 }, (_, i) => { const a = (i / 7) * TAU + next() * 0.5; const d = r * (0.62 + next() * 0.2); return [Math.cos(a) * d, Math.sin(a) * d * 0.78]; })].sort((a, b) => a[1] - b[1]);
+  image.ellipse(x, y + 0.6, r * 0.86, r * 0.74, (px, py, u, v) => toneOf(colors, 1.6 - dim * 0.9 - u * 0.5 - v * 0.9));
+  for (const [dx, dy] of florets) {
+    const [fx, fy] = [Math.round(x + dx), Math.round(y + dy)];
+    const light = 2.9 - dim * 1.2 - (dx / r) * 0.9 - (dy / r) * 1.3;
+    for (const [ox, oy, by] of [[0, 1, -1.2], [1, 0, -0.5], [-1, 0, 0.2], [0, -1, 0.5], [0, 0, 1]]) image.set(fx + ox, fy + oy, toneOf(colors, Math.max(0.6, light + by)));
+  }
 };
 /** Une grappe dressée, large en bas et fine en haut. */
 const spike = (image, x, y, colors, dim) => {
-  for (let k = 0; k < 11; k++) {
-    const half = k < 2 ? 1 + k * 0.6 : Math.min(3.4, 1 + k * 0.42) * (k > 9 ? 0.7 : 1);
-    for (let dx = -Math.ceil(half); dx <= Math.ceil(half); dx++) {
-      if (Math.abs(dx) > half + 0.4) continue;
-      const fleck = (dx * 2 + k * 3 + 90) % 5;
-      image.set(Math.round(x + dx), Math.round(y - 7 + k), toneOf(colors, 3.4 - dim - (dx / half) * 1 - k * 0.12 + (fleck === 0 ? 1.2 : fleck === 2 ? -1.1 : 0)));
-    }
+  for (let k = 0; k < 8; k++) {
+    const half = k < 2 ? k : k > 6 ? 1 : 2;
+    for (let dx = -half; dx <= half; dx++) image.set(Math.round(x + dx), Math.round(y - 5 + k), toneOf(colors, 3 - dim - dx * 0.5 - k * 0.12 + ((dx + k * 2 + 9) % 3 === 0 ? 0.9 : (dx + k * 2 + 9) % 3 === 1 ? -0.7 : 0)));
   }
 };
 const drawn = (list, marks) => (image, x, y, colors, dim, k) => {
   const rows = list[k % list.length];
   pixels(image, Math.round(x - rows[0].length / 2), Math.round(y - rows.length / 2), rows, Object.fromEntries(Object.entries(marks).map(([mark, at]) => [mark, typeof at === 'string' ? at : toneOf(colors, at - dim)])));
 };
-/** Une rose épanouie : des pétales qui s'enroulent. */
-const rose = drawn([['..bb...', '.baabb.', 'babcaab', 'bbcdcab', 'bcbcbbc', '.ccbbc.', '..dcc..'], ['..bbb.', '.baacb', 'bacdab', 'bbccbc', '.cbbc.', '..dd..']], { a: 4, b: 3, c: 2, d: 1 });
-const blossom = drawn([['.a.a.', 'aabaa', '.byb.', 'aabac', '.c.c.'], ['.aa.', 'abya', 'aybc', '.cc.'], ['.a.', 'aya', '.c.']], { a: 4, b: 3, c: 2, y: '#ffd84a' });
-const golden = drawn([['.a.', 'aab', '.bc'], ['aa', 'bc'], ['.a', 'ab', 'bc', 'c.']], { a: 4, b: 3, c: 1 });
-const berries = drawn([['.aa..bb.', 'aeabbebb', 'abbcbbbc', '.bccaacd', '...aeabd', '...abbc.', '....cd..'], ['.aa.', 'aeab', 'abbc', '.cd.'], ['.aa..', 'aeabb', 'abceb', '.cbbd', '..cd.']], { a: 3, b: 2, c: 1, d: 0, e: 5 });
+/** Une rose épanouie : des pétales qui s'enroulent autour du cœur. */
+const rose = drawn([['..aab..', '.aabbb.', 'aabccbb', 'abcddcb', 'bbcdcbc', '.bbbcc.', '..cdd..'], ['..ab..', '.abbb.', 'abdcbb', 'abccbc', '.bbbc.', '..cc..']], { a: 4, b: 3, c: 2, d: 1 });
+const blossom = drawn([['..a....', '.aaa.a.', '.abaaaa', 'aaayba.', 'abaaaaa', '.a.aab.', '...ab..'], ['..a..', 'aaaaa', '.aya.', 'aabab', '.b.b.'], ['.a.', 'aya', '.b.']], { a: 4, b: 2.6, y: '#ffc93a' });
+const golden = drawn([['.aa.', 'aabb', '.bc.'], ['aa', 'bc'], ['.a.', 'aab', '.cb']], { a: 4, b: 3, c: 1.6 });
+const berries = drawn([['.ab....', 'aebbab.', 'bbcaebb', '.c.bbbc', '....cc.'], ['..ab.', '.aebb', 'abbbc', 'ebc..', 'bbc..', '.c...'], ['.ab', 'aeb', 'bbc', '.c.']], { a: 3, b: 2, c: 0.6, e: 5 });
 
-/** Pose les fleurs loin les unes des autres, plus claires au soleil, et jamais à cheval sur le bord. */
-const strew = (image, { draw, colors, count, gap, edge = 4, low = 40 }, seed) => {
-  const next = random(seed * 31 + 7);
-  const placed = [];
-  for (let tries = 0; tries < 900 && placed.length < count; tries++) {
-    const [x, y] = [lerp(4, W - 4, next()), lerp(3, low, next())];
-    if (![[0, 0], [-edge, 0], [edge, 0], [0, edge], [0, -edge]].every(([dx, dy]) => image.opaque(Math.round(x + dx), Math.round(y + dy)))) continue;
-    if (placed.some(([a, b]) => Math.hypot(a - x, (b - y) * 1.15) < gap)) continue;
-    placed.push([x, y]);
-  }
-  placed.sort((a, b) => a[1] - b[1]).forEach(([x, y], k) => {
-    const dim = clamp((x - W / 2) / 40 + (y - 24) / 22, -0.4, 1.3);
-    draw(image, x, y, Array.isArray(colors[0]) ? colors[k % colors.length] : colors, dim, k);
-  });
+// ── Le feuillage ─────────────────────────────────────────────────────────────
+/** Lumière sur une boule, vue de face : 1 en plein soleil, sous 0 à l'ombre. */
+const sun = (u, v) => -0.44 * u - 0.8 * v + 0.42 * Math.sqrt(Math.max(0, 1 - u * u - v * v));
+
+/** Une masse creuse d'ombre celle qui est derrière elle, tout contre son sommet. */
+const buried = (x, y, ahead) => Math.max(0, ...ahead.map(([cx, cy, rx, ry]) => clamp((1.42 - Math.hypot((x - cx) / rx, (y - cy) / ry)) * 2.4, 0, 1) * 0.7));
+
+/** Les touffes d'un dôme : des rangs décalés, plus serrés vers le bord, chacune un peu de travers. */
+const tuftsOf = ({ domes, seed, size }) => {
+  const next = random(seed * 17 + 3);
+  return domes.flatMap(([cx, cy, rx, ry], layer) => {
+    const list = [];
+    const rows = Math.max(2, Math.round((ry * 2) / (size * 1.02)));
+    for (let row = 0; row <= rows; row++) {
+      const v = -0.9 + (row / rows) * 1.75;
+      const wide = Math.sqrt(Math.max(0, 1 - v * v)) * (rx - size * 0.95);
+      const count = Math.max(1, Math.round((wide * 2) / (size * 1.32)) + (row % 2)) + (row === 0 ? 1 : 0);
+      for (let i = 0; i < count; i++) {
+        const u = count === 1 ? 0 : (i / (count - 1)) * 2 - 1;
+        const [x, y] = [clamp(cx + u * wide + (next() - 0.5) * 1.6, size + 1.5, W - size - 2.5), cy + v * (ry - size * 0.75) + Math.abs(u) * 1.2 + (next() - 0.5) * 1.4];
+        list.push({ x, y, r: size * (0.8 + (row / rows) * 0.26 + next() * 0.16), turn: next() * TAU, order: layer * 100 + y, sun: sun((x - cx) / rx, (y - cy) / ry) - buried(x, y, domes.slice(layer + 1)) - Math.max(0, y - FOOT + 11) * 0.045, leaves: 5 + Math.floor(next() * 2) });
+      }
+    }
+    return list;
+  }).sort((a, b) => a.order - b.order);
 };
 
-/** Un buisson. `puffs` : ses bouquets [x, y, largeur, hauteur] ; `twigs` : ses tiges, si l'on voit son pied. */
-const shrub = ({ puffs, seed = 5, twigs = null, leaves, gap = 3.4, gain = 1.12 }, colors, blooms = []) => {
+/** Une touffe : une rosace de feuilles bombée, claire en haut, creusée dessous. `sharp` : feuilles pointues. */
+const paintTuft = (image, { x, y, r, turn, sun: glow, leaves }, colors, sharp) => {
+  const flat = 0.84;
+  for (let py = Math.floor(y - r - 2); py <= y + r + 2; py++) for (let px = Math.floor(x - r - 2); px <= x + r + 2; px++) {
+    if (py >= FOOT) continue;
+    const [u, v] = [(px - x) / r, (py - y) / (r * flat)];
+    const away = Math.hypot(u, v);
+    const at = ((((Math.atan2(v, u) + turn) / TAU) * leaves) % 1 + 1) % 1;
+    const petal = 1 - Math.abs(at * 2 - 1);
+    if (away > 0.84 + (sharp ? petal * 0.4 : Math.sqrt(petal) * 0.26)) continue;
+    const seam = away > 0.42 && petal * away < (sharp ? 0.2 : 0.17) ? 1.1 : 0;
+    const side = away > 0.3 && at > 0.5 ? 0.3 : 0;
+    const light = 0.55 + clamp((glow + 0.62) / 1.5, 0, 1) * 4.1 + sun(u * 0.85, v * 0.85) * 1.75 - seam - side - (v > 0.55 ? 0.8 : 0);
+    image.set(px, py, colors[clamp(Math.round(light), 0, 6)]);
+  }
+};
+
+/** Le contour prend la couleur du feuillage : léger au soleil, profond à l'ombre. */
+const rim = (image, colors) => {
+  const edge = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (image.opaque(x, y)) continue;
+    const [above, below, left, right] = [[0, -1], [0, 1], [-1, 0], [1, 0]].map(([dx, dy]) => image.opaque(x + dx, y + dy));
+    if (above || below || left || right) edge.push([x, y, (below || right) && !above && !left ? colors[1] : colors[0]]);
+  }
+  for (const [x, y, color] of edge) image.set(x, y, color);
+};
+
+/** Choisit les touffes qui fleurissent : au soleil d'abord, jamais deux voisines, jamais au ras du sol. */
+const budding = (tufts, { count, gap }, seed) => {
+  const next = random(seed * 31 + 7);
+  const chosen = [];
+  const open = tufts.filter(({ y, sun: glow }) => y < FOOT - 9 && glow > -0.2).map((tuft) => ({ tuft, rank: next() - tuft.sun * 0.5 })).sort((a, b) => a.rank - b.rank);
+  for (const { tuft } of open) if (chosen.length < count && !chosen.some(({ x, y }) => Math.hypot(x - tuft.x, (y - tuft.y) * 1.15) < gap)) chosen.push(tuft);
+  return new Map(chosen.map((tuft, k) => [tuft, k]));
+};
+
+/** Un buisson. `domes` : ses masses [x, y, largeur, hauteur], du fond vers l'avant ; `size` : taille des touffes ; `twigs` : ses tiges, si l'on voit son pied. */
+const shrub = ({ domes, seed = 5, size = 5, sharp = false, twigs = null }, colors, blooms = [], season = 'summer') => {
+  const isSnowy = season === 'winter';
   const image = new Raster(W, H);
-  const isSnowy = colors === LEAF.snow;
-  for (const [x0, x1, y1] of twigs ?? []) image.stroke([x0, FOOT], [(x0 + x1) / 2 - 1, (FOOT + y1) / 2], [x1, y1], 2.1, 1.4, (x, y, u) => BARK[clamp(Math.round(2.8 - u * 1.6), 0, 4)]);
-  crown(image, puffs, colors, seed, { gap, gain, under: 0.62, ...(leaves && { leaves }) });
-  outline(image, colors[0]);
-  for (const bloom of blooms) strew(image, bloom, seed);
-  // L'herbe se couche au pied : le buisson sort de terre, il n'est pas posé dessus.
+  for (const [x0, x1, y1] of twigs ?? []) image.stroke([x0, FOOT], [(x0 + x1) / 2 - 1, (FOOT + y1) / 2], [x1, y1], 2.3, 1.5, (x, y, u) => BARK[clamp(Math.round(2.8 - u * 1.6), 0, 4)]);
+  // Le cœur, dans l'ombre, qu'on devine entre les touffes.
+  for (const [x, y, rx, ry] of domes) image.ellipse(x, y + 4, rx - 5, ry - 6, (px, py) => (py < FOOT ? colors[1] : null));
+  const tufts = tuftsOf({ domes, seed, size });
+  const beds = blooms.map((bloom) => budding(tufts, bloom, seed));
+  const steps = [];
+  for (const tuft of tufts) steps.push({ order: tuft.order, paint: () => {
+    paintTuft(image, tuft, colors, sharp);
+    // La neige coiffe les touffes qui regardent le ciel.
+    if (isSnowy && tuft.sun > 0.3) image.ellipse(tuft.x - 0.4, tuft.y - tuft.r * 0.34, tuft.r * 0.86, tuft.r * 0.5, (px, py, u, v) => (image.opaque(Math.round(px), Math.round(py)) ? SNOW[clamp(Math.round(1.7 - v * 1.3 - u * 0.8 + tuft.sun * 0.8), 0, 4)] : null));
+  } });
+  // La fleur pousse avec sa touffe : les feuilles du rang suivant viennent la recouvrir un peu.
+  blooms.forEach(({ draw, colors: hues, sink = 0.55 }, i) => beds[i].forEach((k, tuft) => steps.push({
+    order: tuft.order + size * sink,
+    paint: () => draw(image, tuft.x, tuft.y - tuft.r * 0.25, Array.isArray(hues[0]) ? hues[k % hues.length] : hues, clamp(0.75 - tuft.sun, -0.2, 1.2), k),
+  })));
+  for (const { paint } of steps.sort((a, b) => a.order - b.order)) paint();
+  rim(image, colors);
+  // L'herbe monte devant le pied : le buisson sort de terre, il n'est pas posé dessus.
   const next = random(seed + 40);
-  const [left, right] = twigs ? [W / 2 - 12, W / 2 + 12] : [Math.min(...puffs.map(([x, , rx]) => x - rx * 0.7)), Math.max(...puffs.map(([x, , rx]) => x + rx * 0.7))];
-  const count = Math.round((right - left) / 7);
-  for (let i = 0; i <= count; i++) {
-    const x = Math.round(lerp(left, right, i / count) + next() * 3 - 3);
-    const y = Math.round(FOOT - 6 + Math.sin((i / count) * Math.PI) * 2 + next() * 1.4);
-    pixels(image, x, y, isSnowy ? ['..aa..', 'aaaaab', '.bbbb.'] : [['.a...', '.ab.a', 'b.bab', '.cbb.'], ['..a..', 'a.b.a', '.bbb.', '.cbc.']][i % 2], isSnowy ? { a: '#ffffff', b: '#cfe2f3' } : { a: '#a5d65f', b: '#5fb04a', c: '#2f8240' });
+  const [left, right] = twigs ? [W / 2 - 9, W / 2 + 9] : [Math.min(...domes.map(([x, , rx]) => x - rx * 0.86)), Math.max(...domes.map(([x, , rx]) => x + rx * 0.86))];
+  const [blade, shade] = { winter: ['#f4faff', '#c3d6ee'], autumn: ['#e6b84a', '#a8782c'] }[season] ?? ['#8fcb55', '#4d9f45'];
+  for (let x = Math.round(left); x <= right; x++) {
+    if (!image.opaque(x, FOOT - 1)) continue;
+    const tall = next() < 0.34 ? 3 + Math.floor(next() * 3) : 1;
+    for (let k = 0; k < tall; k++) image.set(x + (k > 2 ? (x % 2 ? 1 : -1) : 0), FOOT - k, k > tall - 3 && tall > 1 ? blade : shade);
   }
   return image;
 };
 
 // ── Les ports ────────────────────────────────────────────────────────────────
-const ROUND = { puffs: [[29, 17, 14, 11], [17, 25, 12, 10], [41, 26, 12, 10], [29, 33, 17, 12]], seed: 5 };
-const WIDE = { puffs: [[29, 23, 13, 10], [14, 31, 12, 10], [44, 30, 12, 11], [30, 36, 15, 9]], seed: 12 };
-const TALL = { puffs: [[28, 12, 11, 9], [18, 22, 11, 10], [39, 21, 11, 10], [28, 30, 14, 11], [18, 37, 11, 8], [40, 37, 11, 8]], seed: 23 };
-const LOW = { puffs: [[20, 32, 12, 9], [38, 31, 13, 10], [10, 38, 8, 6], [29, 38, 14, 7], [48, 38, 8, 6]], seed: 31 };
-const TWIN = { puffs: [[21, 23, 15, 13], [22, 35, 15, 9], [44, 35, 11, 9]], seed: 44 };
-const LEANT = { puffs: [[37, 17, 13, 11], [22, 26, 13, 11], [43, 29, 11, 10], [31, 36, 16, 9]], seed: 57 };
-const SMALL = { puffs: [[29, 28, 12, 10], [21, 36, 10, 8], [38, 36, 10, 8]], seed: 63 };
-const HEAP = { puffs: [[22, 19, 12, 10], [38, 22, 12, 10], [13, 32, 10, 9], [29, 32, 14, 11], [46, 34, 9, 8]], seed: 71 };
-const BUSHY = { puffs: [[28, 14, 12, 10], [16, 23, 12, 10], [42, 23, 12, 10], [29, 28, 15, 12], [17, 35, 12, 9], [42, 35, 12, 9]], seed: 9 };
-const FOUNTAIN = { puffs: [[29, 13, 12, 10], [15, 20, 11, 9], [43, 20, 11, 9], [29, 25, 16, 10], [11, 30, 8, 7], [47, 30, 8, 7]], seed: 17, twigs: [[27, 17, 28], [29, 29, 26], [31, 42, 28]] };
+const ROUND = { domes: [[30, 18, 17, 13], [16, 27, 14, 13], [43, 28, 13, 13], [29, 35, 18, 13]], seed: 5 };
+const WIDE = { domes: [[27, 24, 17, 11], [44, 30, 13, 12], [14, 32, 13, 12], [30, 37, 17, 11]], seed: 12 };
+const TALL = { domes: [[28, 13, 13, 11], [38, 24, 13, 12], [18, 26, 13, 12], [29, 35, 19, 13]], seed: 23 };
+const LOW = { domes: [[21, 32, 13, 10], [38, 33, 13, 10], [12, 39, 11, 9], [30, 40, 15, 8], [47, 40, 10, 8]], seed: 31, size: 4.4 };
+const TWIN = { domes: [[23, 20, 16, 14], [15, 33, 13, 13], [30, 35, 15, 12], [46, 38, 11, 10]], seed: 44 };
+const LEANT = { domes: [[37, 17, 15, 13], [22, 28, 14, 12], [44, 30, 12, 12], [15, 38, 13, 10], [33, 38, 16, 10]], seed: 57 };
+const SMALL = { domes: [[30, 28, 12, 10], [20, 36, 11, 10], [37, 37, 13, 10]], seed: 63, size: 4.8 };
+const HEAP = { domes: [[20, 20, 13, 12], [37, 23, 14, 12], [13, 34, 12, 12], [44, 36, 13, 11], [28, 37, 15, 11]], seed: 71 };
+const BUSHY = { domes: [[29, 16, 17, 12], [15, 25, 13, 13], [43, 25, 13, 13], [29, 30, 17, 13], [18, 38, 14, 9], [40, 38, 14, 9]], seed: 9 };
+const FOUNTAIN = { domes: [[30, 13, 16, 10], [14, 20, 12, 10], [45, 20, 12, 10], [29, 25, 18, 11]], seed: 17, twigs: [[27, 17, 28], [29, 29, 26], [31, 42, 28]] };
 
 const few = (draw, colors, count = 8, gap = 8) => ({ draw, colors, count, gap });
 /** Les buissons sauvages : chaque coin de la carte a le sien. Port, vert d'été, couleurs d'automne, fleurs d'été, de printemps et fruits d'automne. */
@@ -120,31 +180,31 @@ const WILD = [
 ];
 const wild = (season) => treeSheet(WILD.map(({ form, leaf, fall, bloom, fruit }, i) => {
   if (season === 'spring') return shrub(form, leaf === LIME ? LIME : LEAF.spring, [bloom ? { ...bloom, count: bloom.count + 6, gap: bloom.gap - 1.4 } : few(blossom, i % 2 ? WHITE : PINK, 9)]);
-  if (season === 'autumn') return shrub(form, fall, fruit ? [fruit] : []);
-  if (season === 'winter') return shrub(form, LEAF.snow, fruit ? [{ ...fruit, count: 3 }] : []);
+  if (season === 'autumn') return shrub(form, fall, fruit ? [fruit] : [], season);
+  if (season === 'winter') return shrub(form, FROST, fruit ? [{ ...fruit, count: 4 }] : [], season);
   return shrub(form, leaf, [bloom ?? fruit].filter(Boolean));
 }));
 
 // ── Les espèces de jardin ────────────────────────────────────────────────────
 /** Identifiant → port, feuillage, et ce qui le couvre à chaque saison. Un persistant garde ses feuilles sous la neige. */
 const GARDEN = {
-  bush_hydrangea_blue: { form: { ...ROUND, leaves: BROAD, gap: 4.2 }, leaf: LEAF.summer, fall: LEAF.gold, summer: few(head(5.6), [BLUE, BLUE, LILAC], 9, 10.4), autumn: few(head(5.2), ramp('#4a4470 #6c6894 #8f8db2 #b3b0c8 #d2cfdc #efeaf0'), 7, 11) },
-  bush_hydrangea_pink: { form: { ...ROUND, seed: 28, leaves: BROAD, gap: 4.2 }, leaf: LEAF.summer, fall: LEAF.gold, summer: few(head(5.6), [PINK, PINK, WHITE], 9, 10.4), autumn: few(head(5.2), ramp('#6b3a4c #8f5a62 #b27f7c #cda59a #e3c6b6 #f6e6d8'), 7, 11) },
-  bush_snowball: { form: { ...FOUNTAIN, leaves: BROAD, gap: 4 }, leaf: LEAF.spring, fall: PLUM, summer: few(head(4.8, 0.94), WHITE, 12, 8.6), autumn: few(berries, RED, 6, 9) },
-  bush_rose: { form: { ...BUSHY, gap: 3.4 }, leaf: LEAF.summer, fall: RUST, summer: few(rose, RED, 13, 8), autumn: few(rose, RED, 5, 11) },
-  bush_rose_white: { form: { ...BUSHY, seed: 36, gap: 3.4 }, leaf: SEA, fall: RUST, summer: few(rose, [WHITE, WHITE, ramp('#8a5c4a #c4957a #ecc8a4 #fbe5c4 #fff6e4 #ffffff')], 13, 8), autumn: few(rose, WHITE, 5, 11) },
-  bush_lilac: { form: { ...FOUNTAIN, seed: 26 }, leaf: LEAF.summer, fall: LEAF.gold, summer: { ...few(spike, [LILAC, LILAC, PINK], 12, 8.4), edge: 3, low: 32 } },
-  bush_rhodo: { form: { ...HEAP, leaves: BROAD, gap: 4 }, leaf: GLOSSY, evergreen: true, summer: few(head(4.6), [ramp('#6a0f4e #a81f72 #db3f97 #f573b6 #ffaed4 #ffe6f0')], 11, 9) },
-  bush_broom: { form: { ...FOUNTAIN, seed: 33, leaves: FINE, gap: 2.8 }, leaf: LIME, fall: OLIVE, summer: { ...few(golden, YELLOW, 60, 3.6), edge: 2 }, autumn: { ...few(golden, YELLOW, 10, 7), edge: 2 } },
-  bush_holly: { form: { ...TALL, leaves: SHARP, gap: 3.8 }, leaf: GLOSSY, evergreen: true, summer: few(berries, RED, 7, 9), autumn: few(berries, RED, 11, 8), winter: few(berries, RED, 10, 8) },
+  bush_hydrangea_blue: { form: { ...ROUND, size: 5.6 }, leaf: LEAF.summer, fall: LEAF.gold, summer: few(head(4.8), [BLUE, BLUE, LILAC], 15, 7.4), autumn: few(head(4.4), ramp('#4a4470 #6c6894 #8f8db2 #b3b0c8 #d2cfdc #efeaf0'), 11, 8) },
+  bush_hydrangea_pink: { form: { ...ROUND, size: 5.6, seed: 28 }, leaf: LEAF.summer, fall: LEAF.gold, summer: few(head(4.8), [PINK], 15, 7.4), autumn: few(head(4.4), ramp('#6b3a4c #8f5a62 #b27f7c #cda59a #e3c6b6 #f6e6d8'), 11, 8) },
+  bush_snowball: { form: { ...BUSHY, size: 5.4, seed: 17 }, leaf: LEAF.spring, fall: PLUM, summer: few(head(4.4), WHITE, 16, 7), autumn: few(berries, RED, 6, 9) },
+  bush_rose: { form: BUSHY, leaf: LEAF.summer, fall: RUST, summer: few(rose, RED, 14, 8), autumn: few(rose, RED, 5, 11) },
+  bush_rose_white: { form: { ...BUSHY, seed: 36 }, leaf: SEA, fall: RUST, summer: few(rose, [WHITE, WHITE, ramp('#8a5c4a #c4957a #ecc8a4 #fbe5c4 #fff6e4 #ffffff')], 13, 8), autumn: few(rose, WHITE, 5, 11) },
+  bush_lilac: { form: { ...FOUNTAIN, seed: 26 }, leaf: LEAF.summer, fall: LEAF.gold, summer: { ...few(spike, [LILAC], 13, 7) } },
+  bush_rhodo: { form: { ...WIDE, size: 5.6 }, leaf: GLOSSY, evergreen: true, summer: few(head(4.4), [ramp('#6a0f4e #a81f72 #db3f97 #f573b6 #ffaed4 #ffe6f0')], 14, 7) },
+  bush_broom: { form: { ...FOUNTAIN, seed: 33, size: 4.2, sharp: true }, leaf: LIME, fall: OLIVE, summer: { ...few(golden, YELLOW, 40, 3.8) }, autumn: { ...few(golden, YELLOW, 10, 7) } },
+  bush_holly: { form: { ...TALL, sharp: true }, leaf: GLOSSY, evergreen: true, summer: few(berries, RED, 7, 9), autumn: few(berries, RED, 11, 8), winter: few(berries, RED, 10, 8) },
   bush_blueberry: { form: { ...LOW, seed: 14 }, leaf: SEA, fall: PLUM, summer: few(berries, BERRY, 12, 7.4), autumn: few(berries, BERRY, 5, 9) },
-  bush_maple: { form: { puffs: [[29, 14, 15, 8], [13, 22, 11, 7], [45, 23, 11, 7], [28, 25, 14, 7], [18, 33, 10, 6], [40, 33, 11, 6]], seed: 20, leaves: STAR, gap: 3.4, twigs: [[28, 14, 26], [29, 29, 20], [30, 44, 27]] }, leaf: PLUM, fall: RUST },
+  bush_maple: { form: { domes: [[28, 14, 16, 10], [13, 21, 12, 8], [46, 22, 11, 8], [30, 26, 18, 9]], seed: 20, size: 5.2, sharp: true, twigs: [[28, 14, 26], [29, 29, 20], [30, 44, 27]] }, leaf: PLUM, fall: RUST },
 };
 const named = (spec, season) => {
   const own = spec[season] && [spec[season]];
   if (season === 'summer') return shrub(spec.form, spec.leaf, own ?? []);
-  if (season === 'autumn') return shrub(spec.form, spec.evergreen ? spec.leaf : spec.fall, own ?? []);
-  return shrub(spec.form, LEAF.snow, own ?? []);
+  if (season === 'autumn') return shrub(spec.form, spec.evergreen ? spec.leaf : spec.fall, own ?? [], season);
+  return shrub(spec.form, FROST, own ?? [], season);
 };
 
 export const bush = (colors = LEAF.summer) => shrub(ROUND, colors);
@@ -159,11 +219,11 @@ export const BUSHES_SEASONS = {
   ...all('_winter', 'winter'),
 };
 
-/** L'ombre suit les bouquets : chacun est une boule, à sa hauteur. */
-const shadeOf = ({ puffs, seed, twigs }) => {
+/** L'ombre suit les dômes : chacun est une boule, à sa hauteur. */
+const shadeOf = ({ domes, seed, twigs }) => {
   const s = new Shade(120);
   const ground = H - FOOT + 5;
-  for (const [x, y, rx, ry] of puffs) s.ball(x - W / 2, ground, Math.max(ry * 0.6, FOOT - 4 - y), rx, ry);
+  for (const [x, y, rx, ry] of domes) s.ball(x - W / 2, ground, Math.max(ry * 0.7, FOOT - 2 - y), rx, ry);
   s.leafy(seed, { ragged: 0.4, flecks: 0 });
   for (const [x0, x1, y1] of twigs ?? []) s.bar([x0 - W / 2, ground, 0], [x1 - W / 2, ground, FOOT - y1], 2);
   return s.soften(1).touch((t) => (twigs ? t.mound(0, ground, [9, 4], [6, 3], 1) : t.mound(0, ground, [17, 6], [14, 5], 1)));
