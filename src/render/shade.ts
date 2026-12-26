@@ -18,6 +18,8 @@ const EDGE = 0.6;
 const CONTACT = 1.22;
 /** Bande sombre au ras d'une falaise. */
 const SEAM = 3;
+/** Longueur maximale d'une ombre portée, en pixels. */
+const LONGEST = 96;
 /** Une avancée de la falaise ne porte ombre sur la paroi voisine que si elle dépasse d'autant de pixels. */
 const JUT = 3;
 
@@ -59,8 +61,9 @@ export class ShadeLayer {
   private readonly canvas: HTMLCanvasElement;
   private readonly context: CanvasRenderingContext2D;
   private readonly ink: ShadeInk;
-  /** L'ombre de la falaise, seule : au-delà de la carte, il n'y a plus de décor. */
+  /** Au-delà de la carte : l'ombre de la falaise, qui se prolonge en miroir, et celle des arbres plantés là. */
   private outside: HTMLCanvasElement | null = null;
+  private woods: { canvas: HTMLCanvasElement; x: number; y: number } | null = null;
   private decor: readonly DecorInstance[] | null = null;
   private count = 0;
 
@@ -78,18 +81,23 @@ export class ShadeLayer {
   draw(target: CanvasRenderingContext2D, camera: Camera, decor: readonly DecorInstance[], strength: number): void {
     if (decor !== this.decor || decor.length !== this.count) this.build(decor);
     const { originX, originY, zoom } = camera;
-    const { margin, relief, width } = this.terrain;
+    const { margin, relief, width, height } = this.terrain;
     target.globalCompositeOperation = 'multiply';
     target.globalAlpha = strength;
     target.drawImage(this.canvas, originX - margin * zoom, originY - margin * zoom, this.canvas.width * zoom, this.canvas.height * zoom);
     const view = camera.visibleArea();
     if (relief && (view.x < -margin || view.x + view.width > width + margin)) drawMirrored(target, camera, (this.outside ??= this.cliffAlone(relief)), -margin, -margin, { isWide: true, isOutside: true });
+    if (view.x < -margin || view.y < -margin || view.x + view.width > width + margin || view.y + view.height > height + margin) {
+      const { canvas, x, y } = (this.woods ??= this.castWoods(decor));
+      target.drawImage(canvas, originX + x * zoom, originY + y * zoom, canvas.width * zoom, canvas.height * zoom);
+    }
     target.globalAlpha = 1;
     target.globalCompositeOperation = 'source-over';
   }
 
   private build(decor: readonly DecorInstance[]): void {
-    const { context, canvas, bank, terrain } = this;
+    const { context, canvas, terrain } = this;
+    this.woods = null;
     this.decor = decor;
     this.count = decor.length;
     context.setTransform(1, 0, 0, 1, 0, 0);
@@ -99,12 +107,36 @@ export class ShadeLayer {
     context.globalCompositeOperation = 'darken';
     context.translate(terrain.margin, terrain.margin);
     if (terrain.relief) this.castCliff(context, terrain.relief);
+    this.castDecor(context, decor);
+  }
+
+  /** Les ombres du décor planté hors de la carte ; le milieu reste blanc, l'image principale s'en charge. */
+  private castWoods(decor: readonly DecorInstance[]): { canvas: HTMLCanvasElement; x: number; y: number } {
+    const { width, height, margin } = this.terrain;
+    const [xs, ys] = [decor.map(({ x }) => x), decor.map(({ y }) => y)];
+    const [left, top] = [Math.floor(Math.min(-margin, ...xs)) - LONGEST, Math.floor(Math.min(-margin, ...ys)) - LONGEST];
+    const [right, bottom] = [Math.ceil(Math.max(width + margin, ...xs)) + LONGEST, Math.ceil(Math.max(height + margin, ...ys)) + LONGEST];
+    const [canvas, context] = createCanvas(right - left, bottom - top);
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.globalCompositeOperation = 'darken';
+    context.translate(-left, -top);
+    const isNearEdge = ({ x, y }: DecorInstance): boolean => x < LONGEST || y < LONGEST || x > width - LONGEST || y > height - LONGEST;
+    this.castDecor(context, decor.filter(isNearEdge));
+    context.globalCompositeOperation = 'source-over';
+    context.fillStyle = '#fff';
+    context.fillRect(-margin, -margin, width + margin * 2, height + margin * 2);
+    return { canvas, x: left, y: top };
+  }
+
+  private castDecor(context: CanvasRenderingContext2D, decor: readonly DecorInstance[]): void {
+    const { bank } = this;
     for (const item of decor) {
       const { def, x, y } = item;
       const foot = Math.round(y + def.offsetY * def.scale);
       const image = bank.shadow(def);
       if (!image) {
-        this.castOval(Math.round(x), foot, def.shadowRadius * def.scale);
+        this.castOval(context, Math.round(x), foot, def.shadowRadius * def.scale);
         continue;
       }
       const sheet = bank.item(def);
@@ -151,8 +183,7 @@ export class ShadeLayer {
     }
   }
 
-  private castOval(x: number, y: number, radius: number): void {
-    const { context } = this;
+  private castOval(context: CanvasRenderingContext2D, x: number, y: number, radius: number): void {
     const [rx, ry] = [radius, radius * 0.42];
     context.fillStyle = this.ink.color(1);
     for (let row = -Math.round(ry); row < Math.round(ry); row++) {
