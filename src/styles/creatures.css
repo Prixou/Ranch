@@ -111,9 +111,7 @@
 }
 
 [data-carrying] .menu [data-accepts] {
-  --face: var(--honey);
-  --relief: var(--honey-dark);
-  color: var(--ink);
+  background: var(--honey);
 }
 
 /* ── Cases ─────────────────────────────────────────────────────────────────── */

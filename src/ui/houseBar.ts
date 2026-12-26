@@ -4,7 +4,8 @@ import type { Game } from '../game';
 import { levelOf } from '../house/house';
 import { amount } from './coins';
 import { confirmDialog } from './dialogs';
-import { button, h, setText } from './dom';
+import { h, setText } from './dom';
+import { iconButton, menuIcon } from './iconButton';
 import { sheetIcon } from './images';
 
 const TILE_SIZE = 64;
@@ -13,11 +14,12 @@ const TILE_SIZE = 64;
 export class HouseBar {
   private readonly name = h('strong', { class: 'outing__place' });
   private readonly time = h('span', { class: 'outing__time' });
-  private readonly grow = button('Agrandir', () => void this.offerGrowth());
+  private readonly grow: HTMLElement;
   readonly element: HTMLElement;
 
   constructor(private readonly game: Game) {
-    this.element = h('header', { class: 'outing', hidden: true }, h('div', { class: 'outing__sign' }, this.name, this.time), h('div', { class: 'outing__games' }, button('Murs et sols', () => this.chooseFinish()), this.grow), button('Sortir', () => game.leaveHouse(), 'button button--primary'));
+    this.grow = iconButton(menuIcon(game, 'grow'), 'Agrandir', () => void this.offerGrowth());
+    this.element = h('header', { class: 'outing', hidden: true }, h('div', { class: 'outing__sign' }, this.name, this.time), h('div', { class: 'outing__games' }, iconButton(menuIcon(game, 'walls'), 'Murs', () => this.chooseFinish(), { name: 'Murs et sols' }), this.grow), iconButton(menuIcon(game, 'home'), 'Sortir', () => game.leaveHouse()));
     game.events.on('sceneChanged', () => {
       this.element.hidden = !game.house;
       this.grow.hidden = !game.nextHomeLevel;

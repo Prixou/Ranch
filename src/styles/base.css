@@ -20,6 +20,8 @@
   --px: 3px;
   /* Bord de bois à angles crantés, à mettre dans un box-shadow. */
   --wood-frame: 0 calc(var(--px) * -1) 0 0 var(--wood-dark), 0 var(--px) 0 0 var(--wood-dark), calc(var(--px) * -1) 0 0 0 var(--wood-dark), var(--px) 0 0 0 var(--wood-dark);
+  /* Ourlet sombre d'un texte posé à même le décor. */
+  --hem: 2px 0 var(--ink), -2px 0 var(--ink), 0 2px var(--ink), 0 -2px var(--ink), 2px 2px var(--ink), -2px 2px var(--ink), 2px -2px var(--ink), -2px -2px var(--ink), 0 4px var(--ink);
   --gap: 16px;
 
   /* Police pixel : nette uniquement aux multiples de 10 px. */

@@ -1,5 +1,6 @@
 import type { SpriteBank } from '../assets/bank';
 import { createCanvas, type ImageSource } from '../assets/pixels';
+import type { Rect } from '../core/types';
 import type { DecorInstance } from '../world/things';
 import { CLIFF, type Relief } from '../world/relief';
 import type { Terrain } from '../world/terrain';
@@ -22,6 +23,9 @@ const SEAM = 3;
 const LONGEST = 96;
 /** Une avancée de la falaise ne porte ombre sur la paroi voisine que si elle dépasse d'autant de pixels. */
 const JUT = 3;
+
+/** Au-delà de tant d'objets changés d'un coup, on refait toute l'image. */
+const FEW_CHANGES = 60;
 
 /** Teinte des ombres d'un lieu. Tout y est posé sur du blanc : multiplié avec le sol, il l'assombrit d'autant. */
 export class ShadeInk {
@@ -55,7 +59,8 @@ export class ShadeInk {
 
 /**
  * Ombres portées du décor et des falaises, réunies sur une seule image de la taille du sol. Deux ombres qui se
- * couvrent ne s'additionnent pas : la plus sombre l'emporte. L'image n'est refaite que si le décor change.
+ * couvrent ne s'additionnent pas : la plus sombre l'emporte. Quand le décor change, seul le carré de sol
+ * concerné est repeint : couper l'herbe d'un geste en change plusieurs fois par seconde.
  */
 export class ShadeLayer {
   private readonly canvas: HTMLCanvasElement;
@@ -63,9 +68,10 @@ export class ShadeLayer {
   private readonly ink: ShadeInk;
   /** Au-delà de la carte : l'ombre de la falaise, qui se prolonge en miroir, et celle des arbres plantés là. */
   private outside: HTMLCanvasElement | null = null;
-  private woods: { canvas: HTMLCanvasElement; x: number; y: number } | null = null;
+  private woods: { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D; x: number; y: number } | null = null;
   private decor: readonly DecorInstance[] | null = null;
-  private count = 0;
+  /** Les objets dont l'ombre est sur l'image. */
+  private cast = new Set<DecorInstance>();
 
   constructor(
     private readonly terrain: Terrain,
@@ -79,7 +85,7 @@ export class ShadeLayer {
 
   /** `strength` : 1 en plein soleil, moins quand le ciel est couvert ou qu'il fait nuit. */
   draw(target: CanvasRenderingContext2D, camera: Camera, decor: readonly DecorInstance[], strength: number): void {
-    if (decor !== this.decor || decor.length !== this.count) this.build(decor);
+    if (decor !== this.decor || decor.length !== this.cast.size) this.refresh(decor);
     const { originX, originY, zoom } = camera;
     const { margin, relief, width, height } = this.terrain;
     target.globalCompositeOperation = 'multiply';
@@ -95,38 +101,71 @@ export class ShadeLayer {
     target.globalCompositeOperation = 'source-over';
   }
 
-  private build(decor: readonly DecorInstance[]): void {
-    const { context, canvas, terrain } = this;
-    this.woods = null;
+  private refresh(decor: readonly DecorInstance[]): void {
+    const now = new Set(decor);
+    const changed = [...decor.filter((item) => !this.cast.has(item)), ...[...this.cast].filter((item) => !now.has(item))];
+    this.cast = now;
+    const isFirst = this.decor === null;
     this.decor = decor;
-    this.count = decor.length;
-    context.setTransform(1, 0, 0, 1, 0, 0);
-    context.globalCompositeOperation = 'source-over';
-    context.fillStyle = '#fff';
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.globalCompositeOperation = 'darken';
-    context.translate(terrain.margin, terrain.margin);
-    if (terrain.relief) this.castCliff(context, terrain.relief);
-    this.castDecor(context, decor);
+    if (isFirst || changed.length > FEW_CHANGES) {
+      this.woods = null;
+      this.paint(decor);
+      return;
+    }
+    for (const item of changed) {
+      const spot = this.boxOf(item);
+      const around = decor.filter((other) => overlaps(this.boxOf(other), spot));
+      this.paint(around, spot);
+      if (this.woods && this.isNearEdge(item)) this.paintWoods(this.woods, around, spot);
+    }
+  }
+
+  /** Peint l'image principale, tout entière ou dans ce seul rectangle du monde. */
+  private paint(decor: readonly DecorInstance[], spot?: Rect): void {
+    const { context, canvas, terrain } = this;
+    const { margin, relief } = terrain;
+    const area = spot ?? { x: -margin, y: -margin, width: canvas.width, height: canvas.height };
+    inside(context, { x: -margin, y: -margin }, area, () => {
+      if (relief) this.castCliff(context, relief, area);
+      this.castDecor(context, decor);
+    });
   }
 
   /** Les ombres du décor planté hors de la carte ; le milieu reste blanc, l'image principale s'en charge. */
-  private castWoods(decor: readonly DecorInstance[]): { canvas: HTMLCanvasElement; x: number; y: number } {
+  private castWoods(decor: readonly DecorInstance[]): { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D; x: number; y: number } {
     const { width, height, margin } = this.terrain;
     const [xs, ys] = [decor.map(({ x }) => x), decor.map(({ y }) => y)];
     const [left, top] = [Math.floor(Math.min(-margin, ...xs)) - LONGEST, Math.floor(Math.min(-margin, ...ys)) - LONGEST];
     const [right, bottom] = [Math.ceil(Math.max(width + margin, ...xs)) + LONGEST, Math.ceil(Math.max(height + margin, ...ys)) + LONGEST];
     const [canvas, context] = createCanvas(right - left, bottom - top);
-    context.fillStyle = '#fff';
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.globalCompositeOperation = 'darken';
-    context.translate(-left, -top);
-    const isNearEdge = ({ x, y }: DecorInstance): boolean => x < LONGEST || y < LONGEST || x > width - LONGEST || y > height - LONGEST;
-    this.castDecor(context, decor.filter(isNearEdge));
-    context.globalCompositeOperation = 'source-over';
-    context.fillStyle = '#fff';
-    context.fillRect(-margin, -margin, width + margin * 2, height + margin * 2);
-    return { canvas, x: left, y: top };
+    const woods = { canvas, context, x: left, y: top };
+    this.paintWoods(woods, decor, { x: left, y: top, width: canvas.width, height: canvas.height });
+    return woods;
+  }
+
+  private paintWoods({ context, x, y }: { context: CanvasRenderingContext2D; x: number; y: number }, decor: readonly DecorInstance[], spot: Rect): void {
+    const { width, height, margin } = this.terrain;
+    inside(context, { x, y }, spot, () => {
+      this.castDecor(context, decor.filter((item) => this.isNearEdge(item)));
+      context.globalCompositeOperation = 'source-over';
+      context.fillStyle = '#fff';
+      context.fillRect(-margin, -margin, width + margin * 2, height + margin * 2);
+    });
+  }
+
+  private isNearEdge({ x, y }: DecorInstance): boolean {
+    const { width, height } = this.terrain;
+    return x < LONGEST || y < LONGEST || x > width - LONGEST || y > height - LONGEST;
+  }
+
+  /** Rectangle du monde que couvre l'ombre d'un objet. */
+  private boxOf({ def, x, y }: DecorInstance): Rect {
+    const foot = Math.round(y + def.offsetY * def.scale);
+    const image = this.bank.shadow(def);
+    const radius = def.shadowRadius * def.scale;
+    const frames = image && this.bank.item(def).def.fps <= 0 ? this.bank.item(def).frameCount : 1;
+    const [width, height] = image ? [(image.width / frames) * def.scale, image.height * def.scale] : [radius * 2.5, radius];
+    return { x: Math.floor(Math.round(x) - width / 2) - 1, y: Math.floor(foot - height / 2) - 1, width: Math.ceil(width) + 3, height: Math.ceil(height) + 3 };
   }
 
   private castDecor(context: CanvasRenderingContext2D, decor: readonly DecorInstance[]): void {
@@ -154,19 +193,19 @@ export class ShadeLayer {
     context.fillStyle = '#fff';
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.translate(margin, margin);
-    this.castCliff(context, relief);
+    this.castCliff(context, relief, { x: -margin, width: canvas.width });
     return canvas;
   }
 
   /** La paroi donne sur nous : son ombre glisse à son pied, et s'allonge à droite de chaque avancée. */
-  private castCliff(context: CanvasRenderingContext2D, relief: Relief): void {
+  private castCliff(context: CanvasRenderingContext2D, relief: Relief, { x: from, width }: Pick<Rect, 'x' | 'width'>): void {
     const { terrain, ink } = this;
     const [shade, edge, seam] = [ink.color(1), ink.color(EDGE), ink.color(CONTACT)];
     const stroke = (color: string, x: number, from: number, to: number): void => {
       context.fillStyle = color;
       if (to > from) context.fillRect(x, from, 1, to - from);
     };
-    for (let x = -terrain.margin; x < terrain.width + terrain.margin; x++) {
+    for (let x = Math.max(-terrain.margin, from); x < Math.min(terrain.width + terrain.margin, from + width); x++) {
       const foot = relief.edgeAt(x) + CLIFF;
       // Au pied d'une cascade, il n'y a que de l'écume.
       if (relief.isStream(x, foot)) continue;
@@ -192,4 +231,20 @@ export class ShadeLayer {
       context.fillRect(x - half + Math.round(rx * 0.2), y + row, half * 2, 1);
     }
   }
+}
+
+const overlaps = (one: Rect, other: Rect): boolean => one.x < other.x + other.width && other.x < one.x + one.width && one.y < other.y + other.height && other.y < one.y + one.height;
+
+/** Remet au blanc un rectangle du monde sur une image qui commence en `origin`, puis y dessine des ombres sans en déborder. */
+function inside(context: CanvasRenderingContext2D, origin: { x: number; y: number }, { x, y, width, height }: Rect, draw: () => void): void {
+  context.save();
+  context.translate(-origin.x, -origin.y);
+  context.beginPath();
+  context.rect(x, y, width, height);
+  context.clip();
+  context.fillStyle = '#fff';
+  context.fillRect(x, y, width, height);
+  context.globalCompositeOperation = 'darken';
+  draw();
+  context.restore();
 }

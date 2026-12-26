@@ -17,6 +17,7 @@ import fs from 'node:fs';
 import { DECORS } from './decors/index.mjs';
 import { Raster, TAU, clamp, encodePng, lerp, lit, mix, random, rgba, sheet } from './decors/kit.mjs';
 import { surfBoard, surfClouds, surfIsland } from './decors/surf.mjs';
+import { ICONS } from './decors/icons.mjs';
 import { smallHand } from './decors/hand.mjs';
 import { digChest, digFinds, FIND_COUNT, FIND_SIZE } from './decors/treasures.mjs';
 
@@ -1791,6 +1792,7 @@ const IMAGES = {
   'ui/tool_hand.png': [16, 16, smallHand],
   'ui/tool_decorate.png': [16, 16, pottedFlower],
   'ui/tool_camera.png': [16, 16, () => drawn(OBJETS.camera)],
+  ...ICONS,
 };
 
 // ═════════════════════════════════════════════════════════════════════════════

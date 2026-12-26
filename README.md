@@ -134,6 +134,7 @@ La partie s'enregistre toute seule dans le navigateur. Le bouton **Sauvegarde** 
 scripts/generate-placeholders.mjs   dessine les PNG et sons provisoires (fs et zlib uniquement)
 scripts/decors/                     les décors et leurs ombres : un fichier par famille, liste dans index.mjs
 scripts/capture-tutorials.mjs       prend les images du tutoriel des mini-jeux (Playwright et ffmpeg)
+scripts/capture-places.mjs          prend les vues des lieux de la fenêtre « Explorer » (de même)
 src/
 ├── main.ts        démarrage
 ├── game.ts        la partie : ce que l'interface et les outils peuvent demander au jeu

@@ -2,8 +2,9 @@ import type { MinigameId } from '../core/types';
 import { plural } from '../core/text';
 import type { Game } from '../game';
 import { MINIGAME_INFO } from '../minigames/minigame';
-import { button, h, setText } from './dom';
+import { h, setText } from './dom';
 import { bills, openAchievements, openShop } from './fair';
+import { iconButton, menuIcon } from './iconButton';
 import { speciesPortrait } from './images';
 
 /** Au-delà, les attractions tiennent dans une liste plutôt qu'en autant de boutons. */
@@ -16,7 +17,7 @@ export class OutingBar {
   /** Un bouton par attraction du lieu, pour ne pas avoir à la chercher. */
   private readonly attractions = h('div', { class: 'outing__games' });
   /** Succès qui attendent leur récompense. */
-  private readonly waiting = h('span', { class: 'menu__count' });
+  private readonly waiting = h('span', { class: 'pick__badge' });
   private readonly money = h('span', { class: 'outing__money', hidden: true });
   readonly element: HTMLElement;
 
@@ -26,29 +27,30 @@ export class OutingBar {
       { class: 'outing', hidden: true },
       h('div', { class: 'outing__sign' }, this.place, this.time, this.money),
       this.attractions,
-      button('Rentrer au ranch', () => game.goHome(), 'button button--primary'),
+      iconButton(menuIcon(game, 'home'), 'Ranch', () => game.goHome(), { name: 'Rentrer au ranch' }),
     );
     game.events.on('fairChanged', () => this.renderPurse());
     game.events.on('sceneChanged', () => {
       this.element.hidden = game.outing === null;
       const { attractions = [], species = [], name = '' } = game.outing?.biome ?? {};
-      this.attractions.replaceChildren(...(attractions.length > FEW ? [button('Stands', () => this.chooseStand())] : attractions.map(({ game: id }) => button(MINIGAME_INFO[id].title, () => this.goTo(id)))), ...(game.outing?.shopkeeper ? [button('Boutique', () => openShop(game)), this.achievementsButton()] : []));
+      this.attractions.replaceChildren(...(attractions.length > FEW ? [iconButton(menuIcon(game, 'stands'), 'Stands', () => this.chooseStand())] : attractions.map(({ game: id }) => this.attractionButton(id))), ...(game.outing?.shopkeeper ? [iconButton(menuIcon(game, 'shop'), 'Boutique', () => openShop(game)), iconButton(menuIcon(game, 'feats'), 'Succès', () => openAchievements(game), { badge: this.waiting })] : []));
       this.renderPurse();
       if (game.outing) game.toast(species.length > 0 ? `${name} : touchez un Pokémon pour jouer avec lui.` : `${name} : touchez un stand pour y jouer.`);
     });
   }
 
-  private achievementsButton(): HTMLButtonElement {
-    const open = button('Succès', () => openAchievements(this.game));
-    open.append(this.waiting);
-    return open;
+  /** Le Pokémon qui tient l'attraction lui sert d'icône. */
+  private attractionButton(id: MinigameId): HTMLButtonElement {
+    const host = this.game.outing?.hostOf(id);
+    return iconButton(host ? speciesPortrait(this.game, host.species, false, 56) : menuIcon(this.game, 'stands'), MINIGAME_INFO[id].title, () => this.goTo(id));
   }
 
   private renderPurse(): void {
     const { game } = this;
     this.money.hidden = !game.outing?.shopkeeper;
     this.money.replaceChildren(bills(game, game.fair.money));
-    setText(this.waiting, game.fair.waiting > 0 ? `★ ${game.fair.waiting}` : '');
+    this.waiting.hidden = game.fair.waiting === 0;
+    setText(this.waiting, String(game.fair.waiting));
   }
 
   /** Montre l'attraction ; si elle est déjà sous nos yeux, on y joue. */

@@ -214,8 +214,67 @@
   max-width: calc(100vw - var(--gap) * 2 - var(--taken-left));
 }
 
-.menu__count {
-  font-variant-numeric: tabular-nums;
+/* Un dessin et son étiquette, sans cadre : le liseré clair de l'icône et l'ourlet du texte suffisent sur le décor. */
+.pick {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  min-width: 68px;
+  padding: 0 2px 2px;
+  border: 0;
+  background: none;
+  color: var(--paper-light);
+  font: 400 20px/1 var(--font-title);
+  text-shadow: var(--hem);
+  cursor: pointer;
+}
+
+.pick__icon {
+  display: grid;
+  filter: drop-shadow(0 3px 0 rgb(40 25 50 / 35%));
+  transition: transform 0.14s ease-out;
+}
+
+.pick__icon .portrait__img {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+}
+
+.pick__label {
+  margin-top: -3px;
+  z-index: 1;
+}
+
+.pick:hover .pick__icon {
+  transform: translateY(-4px);
+}
+
+.pick:active .pick__icon {
+  transform: translateY(1px) scale(0.94);
+}
+
+.pick[aria-pressed='true'],
+.pick[aria-expanded='true'] {
+  color: var(--honey);
+}
+
+.pick__badge {
+  position: absolute;
+  top: -3px;
+  right: 2px;
+  z-index: 1;
+  min-width: 22px;
+  padding: 1px 5px 3px;
+  background: var(--berry);
+  color: var(--paper-light);
+  text-shadow: none;
+  box-shadow: 0 -2px 0 var(--paper-light), 0 2px 0 var(--paper-light), -2px 0 0 var(--paper-light), 2px 0 0 var(--paper-light);
+}
+
+.pick__badge--quiet {
+  background: var(--ink);
 }
 
 .menu__group {
@@ -225,6 +284,16 @@
 /* Une fenêtre déroulée passe devant tout, y compris la barre d'outils d'une fenêtre basse. */
 .column--right:has(.popup:not([hidden])) {
   z-index: 4;
+}
+
+.popup__title {
+  margin: 0;
+  font: 400 30px/1 var(--font-title);
+}
+
+h3.popup__title {
+  margin-top: 8px;
+  font-size: 20px;
 }
 
 .popup {
@@ -619,8 +688,7 @@
     width: min(440px, calc(100vw - 16px));
   }
 
-  .nameplate,
-  .menu kbd {
+  .nameplate {
     display: none;
   }
 
@@ -639,10 +707,6 @@
   .menu {
     position: relative;
     gap: 4px;
-  }
-
-  .menu .button {
-    padding-inline: 8px;
   }
 
   /* La fenêtre de sauvegarde s'aligne alors sur le menu entier, pour ne pas sortir de l'écran. */
@@ -811,10 +875,15 @@
   }
 }
 
-/* Téléphone tenu droit : le menu tient sur deux rangées. */
+/* Téléphone tenu droit : tout le menu sur une seule rangée. */
 @media (max-width: 480px) {
-  .menu .button {
-    padding-inline: 5px;
+  .menu {
+    gap: 0;
+  }
+
+  .pick {
+    min-width: 60px;
+    padding-inline: 0;
     font-size: 17px;
   }
 }

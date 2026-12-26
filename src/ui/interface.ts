@@ -66,7 +66,7 @@ export class Interface {
     const houseBar = new HouseBar(game);
     const playground = new Playground(game);
     const inspector = new Inspector(game, reload, (id) => playground.try(id));
-    const saveMenu = new SaveMenu(game);
+    const saveMenu = new SaveMenu(game, () => inspector.toggle());
     const savingNotice = new Notice({
       title: 'Partie non enregistrée',
       advice: 'Ce navigateur refuse d’enregistrer : son stockage est plein ou interdit. Exportez la sauvegarde avant de fermer la page.',
@@ -84,7 +84,7 @@ export class Interface {
       },
     });
     const album = new AlbumWindow(game, root);
-    const menu = new MenuBar(game, creatures, centre, inspector, saveMenu, album);
+    const menu = new MenuBar(game, creatures, centre, saveMenu, album);
     const toolbar = new Toolbar(game, input, new PhotoBooth(game, root, album));
     const zoom = new ZoomControls(game);
     const nameTag = new NameTag(game, input);

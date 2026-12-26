@@ -3,6 +3,7 @@ import {
   EMOTES,
   FEATURES,
   LANDS,
+  MENU_ICONS,
   SOUND_IDS,
   RARITIES,
   TILE_KINDS,
@@ -14,6 +15,7 @@ import {
   type DecorPlacement,
   type DecorScatter,
   type ExpansionDef,
+  type MenuIcon,
   type Point,
   type RanchConfig,
   type Rect,
@@ -32,6 +34,7 @@ export const RANCH_FILE = 'data/ranch_config.json';
 const MAX_MAP_SIDE = 4096;
 const DEFAULT_LEGEND: Record<string, TileKind> = { '.': 'ground', '=': 'path', '~': 'water' };
 const UI_ICONS: Record<UiIcon, string> = {
+  ...(Object.fromEntries(MENU_ICONS.map((name) => [`menu_${name}`, `ui/menu_${name}.png`])) as Record<`menu_${MenuIcon}`, string>),
   hand: 'ui/tool_hand.png',
   bell: 'items/tool_bell.png',
   camera: 'ui/tool_camera.png',
