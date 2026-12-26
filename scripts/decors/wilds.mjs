@@ -1,6 +1,6 @@
 // Le bois ancien, au bout de la forêt : arbres noueux, autel oublié, pierres et champignons qui luisent.
 import { Raster, clamp, cover, lerp, random, sheet, valueNoise } from './kit.mjs';
-import { LEAF, pixels, ramp, WOOD } from './art.mjs';
+import { LEAF, outline, ramp } from './art.mjs';
 import { layer, rock, ROCKS } from './objects.mjs';
 import { snowOn, tuft } from './plants.mjs';
 import { Shade, shadeSheet } from './shade.mjs';
@@ -90,67 +90,75 @@ const elderShade = ({ limbs, crowns }) => {
 };
 
 // ── L'autel ──────────────────────────────────────────────────────────────────
-const SHRINE = [84, 100];
+const SHRINE = { width: 136, height: 122, cx: 68, foot: 114 };
+const RUNE = ramp('#14514f #1f8a7c #3fd0a8 #9df5c6 #f0fff0');
+/** Pierres dressées autour de l'autel : place, hauteur ; celles du fond d'abord. */
+const STANDING = [[-37, 32, 30], [37, 32, 26], [-50, 14, 22], [50, 14, 15]];
+/** Une grande dalle ronde à deux marches, des pierres dressées en cercle, et la vasque où dort une lueur. */
 const shrine = (moss = MOSS) => {
-  const image = new Raster(...SHRINE);
-  const [cx, stoneTop] = [42, 72];
-  // Deux marches de pierre : le dessus, puis la face.
-  for (const [half, y, depth, high] of [[38, 84, 9, 8], [30, 75, 8, 8]])
-    layer(image, (one) => {
-      cover(one, cx - half, y - depth, cx + half, y + high, (x, py) => {
-        const isTop = py < y;
-        const block = Math.floor((x + (isTop ? 0 : 5)) / 13);
-        const seam = (x + (isTop ? 0 : 5)) % 13 === 0 ? -1.4 : 0;
-        return tone(ROCKS, (isTop ? 4.6 : 2.6) + seam + valueNoise(block * 3.1, y) * 0.7 + valueNoise(x / 3, py / 2, 7) * 0.5 - ((x - cx) / half) * 0.5 - (py === y + high - 1 ? 1 : 0));
-      });
-    });
-  // La cabane de bois : flanc, façade, et ses deux portes entrouvertes sur une lueur.
-  layer(image, (one) => {
-    cover(one, 22, 38, 62, stoneTop, (x, y) => tone(WOOD, 2.9 - ((x - cx) / 20) * 0.8 + (x % 6 === 0 ? -1.3 : 0) + valueNoise(x / 1.4, y / 7, 3) * 0.7 - (y < 45 ? 1.4 : 0)));
-    for (const x of [21, 59]) cover(one, x, 36, x + 4, stoneTop + 1, (px) => tone(WOOD, 4.4 - (px - x) * 0.8));
-    cover(one, 21, 68, 63, stoneTop + 1, (x, y) => tone(WOOD, 4.4 - (y - 68)));
+  const image = new Raster(SHRINE.width, SHRINE.height);
+  const { cx, foot } = SHRINE;
+  const blocks = (row, around, seed) => ({ u, a, h, slope, x, y }) => {
+    const line = Math.floor(h / row);
+    const at = a * around + (line % 2) * 0.5;
+    const f = at - Math.floor(at);
+    const seam = h % row === 0 || f < 0.07 ? -1.5 : f < 0.16 || h % row === row - 1 ? 0.6 : 0;
+    return tone(ROCKS, 2.7 + round(u) * 2.4 + seam + valueNoise(Math.floor(at) * 3.7, line * 2.3, seed) * 0.8 + valueNoise(x / 2.4, y / 2, seed) * 0.5 + clamp(slope, -1, 1));
+  };
+  // Le dessus pavé : deux rangs de dalles en éventail, et un cercle de runes entre les deux.
+  const paved = (around, glows) => (u, v, x, y) => {
+    const r = Math.hypot(u, v);
+    const turn = (Math.atan2(v, u) / (Math.PI * 2) + 1) % 1;
+    if (glows && r > 0.7 && r < 0.79) {
+      const f = (turn * 18) % 1;
+      return f > 0.2 && f < 0.68 ? tone(RUNE, 2.2 + valueNoise(x / 5, y / 4, 3) * 1.4) : ROCKS[2];
+    }
+    const at = turn * (r > 0.79 ? around : Math.round(around * 0.6)) + (r > 0.79 ? 0 : 0.4);
+    const joint = at - Math.floor(at) < (r > 0.79 ? 0.08 : 0.1) || Math.abs(r - 0.7) < 0.025 || Math.abs(r - 0.79) < 0.02;
+    return tone(ROCKS, 4.5 - u * 0.35 + valueNoise(Math.floor(at) * 2.9, r > 0.79 ? 1 : 7, 5) * 0.8 + valueNoise(x / 3, y / 2, 7) * 0.5 + (joint ? -1.7 : 0) + (r > 0.96 ? 0.8 : 0));
+  };
+  const step = (base, radius, high, around, glows) => lathe(image, cx, base, [[0, radius], [high, radius]], blocks(high, around, radius), { flat: 0.46, cap: paved(around, glows) });
+  step(foot, 62, 8, 20, false);
+  step(foot - 15, 47, 7, 16, true);
+  if (moss) mossy(image, moss, 5, { from: 44, much: -0.12 });
+
+  const stone = ([dx, depth, high], i) => {
+    const [x, y] = [cx + dx, foot - 14 - depth];
+    lathe(image, x, y + 4, [[0, 9.5], [high * 0.55, 8.6], [high, 6.4]], ({ u, a, h, x: px, y: py }) => tone(ROCKS, 2.9 + round(u) * 2.4 + (Math.floor(a * 5 + h * 0.03) % 2 ? 0.5 : -0.3) + valueNoise(px / 2.6, py / 3.4, i + 2) * 0.8), { flat: 0.5, cap: (u, v, px, py) => tone(ROCKS, 4.8 + valueNoise(px / 2, py / 2, i) * 0.9) });
+    // Une rune gravée brille sur chaque pierre.
+    if (high > 20) for (const [ox, oy] of [[0, 0], [0, 1], [0, 2], [-1, 3], [1, 3], [-2, 4], [2, 4], [0, 5], [0, 6]]) image.set(x + ox - 1, Math.round(y - high * 0.55) + oy, RUNE[oy > 4 ? 2 : 3]);
+  };
+  STANDING.slice(0, 2).forEach(stone);
+  // Le pied sculpté et sa vasque, vus d'au-dessus : on y voit dormir l'eau qui luit.
+  const middle = foot - 33;
+  lathe(image, cx, middle + 7, [[0, 15], [4, 15], [6, 10], [17, 8], [20, 11], [26, 21], [30, 22]], ({ u, a, h, slope, x, y }) => tone(ROCKS, 3.3 + round(u) * 2.5 + (h > 6 && h < 20 && (a * 9) % 1 < 0.3 ? -1.2 : 0) + (h === 4 || h === 29 ? 0.9 : 0) + valueNoise(x / 2.6, y / 2, 6) * 0.6 + clamp(slope, -1, 1) * 0.8), {
+    flat: 0.46,
+    cap: (u, v, x, y) => {
+      const r = Math.hypot(u, v);
+      if (r > 0.8) return tone(ROCKS, 5 - u * 0.6 - v * 0.3 + valueNoise(x / 3, y / 2, 1) * 0.5);
+      // Le bord du fond fait de l'ombre sur l'eau.
+      if (r > 0.68 && v < 0.1) return ROCKS[1];
+      return tone(RUNE, 3.7 - r * 2.4 + valueNoise(x / 4, y / 1.8, 9) * 0.9);
+    },
   });
+  // Au milieu, une graine endormie, son bourgeon et ses deux feuilles.
+  const top = middle - 35;
   layer(image, (one) => {
-    cover(one, 31, 46, 53, 68, (x, y) => (Math.hypot((x - 41.5) / 9, (y - 58) / 9) < 0.55 ? '#fff6c4' : Math.hypot((x - 41.5) / 9, (y - 58) / 10) < 1 ? '#ffdf7e' : '#c98236'));
-    for (const [x0, x1] of [[29, 36], [48, 55]]) cover(one, x0, 45, x1, 69, (x, y) => tone(WOOD, 3.6 - (x - x0) * 0.25 + (y === 45 || y === 57 || y === 68 ? -1.6 : 0) + ((x === x0 + 3 && y % 11 > 3) ? 1 : 0)));
+    one.ellipse(cx, top + 5, 6, 6.6, (x, y, u, v) => tone(moss ?? LEAF.snow, 4.4 - u * 1.3 - v * 1.5 + (Math.hypot(u + 0.3, v + 0.4) < 0.3 ? 1 : 0)));
+    for (const way of [-1, 1]) one.stroke([cx, top], [cx + way * 4, top - 6], [cx + way * 10, top - 5], 1.4, 2.6, (x, y, u, v) => tone(moss ?? LEAF.snow, 4.2 - v * 1.4 - way * 0.5));
   });
-  // Un petit gardien de pierre, au fond, tout en feuille et en bourgeon.
-  pixels(image, 38, 53, ['...a....', '.a.a.a..', '..aba...', '.abbba..', '.abkbk..', '.abbba..', '..aba...', '.a.a.a..'], { a: '#5f9a4c', b: '#a9d873', k: '#24423a' });
-  // Le toit à deux pans, vu d'au-dessus : la pente de devant, large et moussue.
-  layer(image, (one) => {
-    cover(one, 6, 12, 78, 43, (x, y) => {
-      const t = (y - 12) / 28;
-      const half = lerp(23, 35, clamp(t, 0, 1));
-      const u = (x + 0.5 - cx) / half;
-      const sag = 40 + Math.abs(u) ** 2.4 * -3 + 2;
-      if (Math.abs(u) > 1 || y > sag) return null;
-      const row = Math.floor((y - 12) / 5);
-      const board = Math.floor((x + (row % 2) * 4) / 8);
-      return tone(OLD_BARK, 2.7 + (1 - t) * 1.2 - u * 0.7 + ((y - 12) % 5 === 4 ? -1.5 : 0) + ((x + (row % 2) * 4) % 8 === 0 ? -0.8 : 0) + valueNoise(board * 2.7, row * 3.3, 2) * 0.8);
-    });
-    cover(one, 16, 8, 68, 14, (x, y) => tone(OLD_BARK, 5 - (y - 8) * 0.7));
-    for (const [x, way] of [[17, -1], [66, 1]]) one.stroke([x, 12], [x + way * 3, 6], [x + way * 7, 3], 2.4, 1.2, (px, y, u, v) => tone(OLD_BARK, 4 - v - u * 0.6));
-  });
-  if (moss) mossy(image, moss, 12, { from: 6, to: 40, much: 0.24 });
-  if (moss) mossy(image, moss, 5, { from: 64, much: -0.1 });
-  // La corde sacrée et ses papiers.
-  for (let x = 20; x <= 64; x++) {
-    const y = Math.round(42 + Math.sin(((x - 20) / 44) * Math.PI) * 5);
-    image.set(x, y, x % 4 < 2 ? '#f6e3b0' : '#c79a55').set(x, y + 1, x % 4 < 2 ? '#d5ab62' : '#94642f');
-  }
-  for (const x of [27, 41, 55]) pixels(image, x - 1, Math.round(44 + Math.sin(((x - 20) / 44) * Math.PI) * 5), ['www', '.ww', 'ww.', '.ww', 'ww.'], { w: '#fffaf0' });
-  const grass = moss ?? LEAF.snow;
-  for (const [x, y] of [[2, 88], [12, 92], [66, 92], [77, 87]]) tuft(image, x, y, grass);
+  STANDING.slice(2).forEach(stone);
+  if (moss) mossy(image, moss, 12, { to: 62, much: -0.2 });
+  // Le lierre et l'herbe reprennent la première marche.
+  const green = moss ?? LEAF.snow;
+  for (const [x, y] of [[5, 92], [16, 103], [40, 113], [88, 114], [116, 105], [129, 92]]) tuft(image, x, y - 4, green);
   return image;
 };
-const shrineShade = () =>
-  new Shade()
-    .box([-38, 38], [8, 24], [0, 8])
-    .box([-30, 30], [16, 32], [0, 17])
-    .box([-20, 20], [26, 44], [17, 54])
-    .solid([-1, 1].flatMap((side) => [[side * 35, 18, 50], [side * 35, 52, 50], [side * 24, 35, 78]]))
-    .soften(1)
-    .touch((t) => t.box([-39, 39], [7, 14], [0, 1]));
+const shrineShade = () => {
+  const s = new Shade().drum(0, 36, 62, 0, 8, 62, 0.46).drum(0, 36, 47, 8, 15, 47, 0.46).drum(0, 36, 11, 15, 40).drum(0, 36, 22, 40, 46, 22, 0.46);
+  for (const [dx, depth, high] of STANDING) s.drum(dx, 20 + depth, 9, 8, 14 + high, 6);
+  return s.soften(1).touch((one) => one.drum(0, 36, 63, 0, 1, 63, 0.46));
+};
 
 // ── Colonnes, pierres et champignons ─────────────────────────────────────────
 const PILLARS = [[44, 1], [26, -1]];
@@ -208,7 +216,7 @@ export const WILDS_SEASONS = {
   old_tree_spring: () => elders(OLD.spring),
   old_tree_autumn: () => elders(OLD.autumn),
   old_tree_winter: () => elders(OLD.snow, null),
-  old_shrine_winter: () => snowOn(shrine(null), 4),
+  old_shrine_winter: () => snowOn(shrine(null), 2),
   old_pillar_winter: () => pillar(null),
   moss_rock_winter: () => snowOn(mossRock(null), 5),
   glow_mushrooms_winter: () => snowOn(glowShrooms(null), 2),

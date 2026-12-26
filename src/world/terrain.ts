@@ -38,6 +38,9 @@ export class Terrain {
   private readonly rows: number;
   private readonly free: Uint8Array;
   private readonly finder: PathFinder;
+  /** Pour qui sait nager, le large s'ajoute à la terre ferme ; `null` là où il n'y a pas de mer. */
+  private readonly sea: Uint8Array | null;
+  private readonly swimmerFinder: PathFinder | null;
 
   constructor(private readonly config: RanchConfig) {
     this.width = config.cols * config.tileSize;
@@ -48,8 +51,13 @@ export class Terrain {
     this.free = new Uint8Array(this.cols * this.rows);
     this.shore = config.shallows > 0 ? new Shore(this.width, this.height, config.tileSize, (col, row) => this.isTile('water', col, row)) : null;
     this.relief = config.cliff.length > 0 ? new Relief(config.cliff, config.falls) : null;
-    for (const zone of config.walkableZones) this.stamp(zone, (x, y) => (this.hasFooting(x, y) ? 1 : 0));
+    this.sea = this.shore ? new Uint8Array(this.cols * this.rows) : null;
+    for (const zone of config.walkableZones) {
+      this.stamp(this.free, zone, (x, y) => (this.hasFooting(x, y) ? 1 : 0));
+      if (this.sea) this.stamp(this.sea, zone, (x, y) => (this.relief?.isBlocked(x, y) ? 0 : 1));
+    }
     this.finder = new PathFinder(this.width, this.height, (x, y) => this.isWalkable(x, y));
+    this.swimmerFinder = this.sea && new PathFinder(this.width, this.height, (x, y) => this.isWalkable(x, y, true));
     this.block([...config.obstacles, ...config.decks.flatMap(railsOf)]);
   }
 
@@ -73,10 +81,10 @@ export class Terrain {
   block(areas: readonly Area[]): void {
     for (const area of areas) {
       const inflated = { ...area, x: area.x - CLEARANCE_X, y: area.y - CLEARANCE_Y, width: area.width + CLEARANCE_X * 2, height: area.height + CLEARANCE_Y * 2 };
-      this.stamp(inflated, () => 0);
+      this.stamp(this.free, inflated, () => 0);
+      if (this.sea) this.stamp(this.sea, inflated, () => 0);
     }
-    this.finder.rebuild();
-    this.sealPockets();
+    for (const [free, finder] of [[this.free, this.finder], [this.sea, this.swimmerFinder]] as const) if (free && finder) this.sealPockets(free, finder);
   }
 
   /** Vrai si la configuration laisse au moins un endroit où marcher. */
@@ -86,7 +94,7 @@ export class Terrain {
 
   /** Ouvre toute la carte : dernier recours si la configuration n'offre aucun passage. */
   openEverything(): void {
-    this.stamp({ shape: 'rect', x: CELL * 2, y: CELL * 2, width: this.width - CELL * 4, height: this.height - CELL * 4 }, () => 1);
+    this.stamp(this.free, { shape: 'rect', x: CELL * 2, y: CELL * 2, width: this.width - CELL * 4, height: this.height - CELL * 4 }, () => 1);
     this.finder.rebuild();
   }
 
@@ -152,14 +160,15 @@ export class Terrain {
     return corners.every(([dx, dy]) => this.config.walkableZones.some((zone) => contains(zone, x + dx, y + dy)));
   }
 
-  isWalkable(x: number, y: number): boolean {
+  /** `swims` : sait nager, et va donc aussi au large. */
+  isWalkable(x: number, y: number, swims = false): boolean {
     if (x < 0 || y < 0 || x >= this.width || y >= this.height) return false;
-    return this.free[Math.floor(y / CELL) * this.cols + Math.floor(x / CELL)] === 1;
+    return ((swims && this.sea) || this.free)[Math.floor(y / CELL) * this.cols + Math.floor(x / CELL)] === 1;
   }
 
   /** Point praticable le plus proche, en cherchant par anneaux de plus en plus larges. */
-  nearestWalkable(target: Point): Point {
-    if (this.isWalkable(target.x, target.y)) return { x: target.x, y: target.y };
+  nearestWalkable(target: Point, swims = false): Point {
+    if (this.isWalkable(target.x, target.y, swims)) return { x: target.x, y: target.y };
     const col = clamp(Math.floor(target.x / CELL), 0, this.cols - 1);
     const row = clamp(Math.floor(target.y / CELL), 0, this.rows - 1);
     for (let ring = 1; ring < Math.max(this.cols, this.rows); ring++) {
@@ -168,7 +177,7 @@ export class Terrain {
         const step = Math.abs(dy) === ring ? 1 : ring * 2;
         for (let dx = -ring; dx <= ring; dx += step) {
           const point = { x: (col + dx + 0.5) * CELL, y: (row + dy + 0.5) * CELL };
-          if (this.isWalkable(point.x, point.y) && (!best || distance(point, target) < distance(best, target))) best = point;
+          if (this.isWalkable(point.x, point.y, swims) && (!best || distance(point, target) < distance(best, target))) best = point;
         }
       }
       if (best) return best;
@@ -177,12 +186,12 @@ export class Terrain {
   }
 
   /** Point praticable au hasard, autour de `center` si on le précise ; `null` après trop d'essais. */
-  randomWalkable(center: Point, minRadius: number, maxRadius: number): Point | null {
+  randomWalkable(center: Point, minRadius: number, maxRadius: number, swims = false): Point | null {
     for (let attempt = 0; attempt < 30; attempt++) {
       const angle = Math.random() * Math.PI * 2;
       const radius = lerp(minRadius, maxRadius, Math.random());
       const point = { x: center.x + Math.cos(angle) * radius, y: center.y + Math.sin(angle) * radius };
-      if (this.isWalkable(point.x, point.y)) return point;
+      if (this.isWalkable(point.x, point.y, swims)) return point;
     }
     return null;
   }
@@ -193,8 +202,8 @@ export class Terrain {
   }
 
   /** Suite de points à rejoindre en ligne droite, ou `null` si la cible est hors d'atteinte. */
-  findPath(from: Point, to: Point): Point[] | null {
-    return this.finder.find(from, to);
+  findPath(from: Point, to: Point, swims = false): Point[] | null {
+    return ((swims && this.swimmerFinder) || this.finder).find(from, to);
   }
 
   private isOnDeck(x: number, y: number): boolean {
@@ -214,22 +223,23 @@ export class Terrain {
   }
 
   /** Ferme les recoins sans issue (îlot, fente derrière un bâtiment), où l'on entrerait sans pouvoir ressortir. */
-  private sealPockets(): void {
-    const linked = this.free.map((isFree, cell) => {
+  private sealPockets(free: Uint8Array, finder: PathFinder): void {
+    finder.rebuild();
+    const linked = free.map((isFree, cell) => {
       const point = { x: ((cell % this.cols) + 0.5) * CELL, y: (Math.floor(cell / this.cols) + 0.5) * CELL };
-      return isFree === 1 && this.finder.isInMainRegion(point) ? 1 : 0;
+      return isFree === 1 && finder.isInMainRegion(point) ? 1 : 0;
     });
-    this.free.set(linked);
-    this.finder.rebuild();
+    free.set(linked);
+    finder.rebuild();
   }
 
-  private stamp(area: Area, value: (x: number, y: number) => 0 | 1): void {
+  private stamp(free: Uint8Array, area: Area, value: (x: number, y: number) => 0 | 1): void {
     const bounds = this.cellBounds(area);
     for (let row = bounds.y; row < bounds.y + bounds.height; row++) {
       for (let col = bounds.x; col < bounds.x + bounds.width; col++) {
         const x = (col + 0.5) * CELL;
         const y = (row + 0.5) * CELL;
-        if (contains(area, x, y)) this.free[row * this.cols + col] = value(x, y);
+        if (contains(area, x, y)) free[row * this.cols + col] = value(x, y);
       }
     }
   }

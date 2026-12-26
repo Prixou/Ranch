@@ -435,6 +435,8 @@ export interface BiomeSpecies {
   rarity: Rarity;
   /** Ne se montre que la nuit. */
   isNocturnal: boolean;
+  /** Vit dans l'eau : elle ne sort jamais au sec. */
+  isMarine: boolean;
   /** Niveau du lieu à partir duquel elle s'y installe. */
   level: number;
 }

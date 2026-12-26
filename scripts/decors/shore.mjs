@@ -852,6 +852,38 @@ export function boardwalk() {
   return image;
 }
 
+/** La jetée part du sable : une marche épaisse, un caillebotis à demi enseveli qui y mène, et des congères contre les poteaux. */
+const LANDING = 40;
+export function seaPier(snow = false) {
+  const deck = pier();
+  const image = new Raster(deck.width, deck.height + LANDING);
+  const SAND = snow ? ['#a5aec8', '#c6cfe0', '#e6edf5', '#ffffff'] : ['#c99a5a', '#e2b873', '#f0cd8c', '#f9e2ae'];
+  // Trois planches de caillebotis, chacune un peu de travers, posées à même le sable.
+  for (const [n, [x0, x1, y0]] of [[35, 90, 3], [32, 94, 14], [36, 95, 25]].entries()) {
+    cover(image, x0 + 2, y0 + 8, x1 + 2, y0 + 10, () => SAND[0]);
+    cover(image, x0, y0, x1, y0 + 9, (x, y) => {
+      const k = y - y0;
+      if (x === x0 || x === x1 - 1 || k === 0 || k === 8) return INK;
+      if (k > 5) return BLEACH[k === 6 ? 2 : 1];
+      return BLEACH[clamp(Math.round(4 + (k === 1 ? 1 : 0) + valueNoise(x / 9 + n * 6, k, 4) * 0.8), 3, 6)];
+    });
+  }
+  image.blit(deck, 0, LANDING);
+  // Le nez de la marche : un madrier clair, sa face dans l'ombre, chevillé aux deux bouts.
+  cover(image, 10, LANDING - 4, 118, LANDING + 7, (x, y) => {
+    const k = y - LANDING + 4;
+    if (x === 10 || x === 117 || k === 0 || k === 10) return INK;
+    if (k === 5) return BLEACH[1];
+    const peg = (x - 18) ** 2 + (k - 3) ** 2 < 3 || (x - 109) ** 2 + (k - 3) ** 2 < 3;
+    return peg ? BLEACH[0] : BLEACH[clamp(Math.round((k < 5 ? 5.4 : 2.6) + valueNoise(x / 11, k, 8) * 0.8), 1, 6)];
+  });
+  // Le sable que le vent pousse contre le bois.
+  const drift = (cx, cy, rx, ry) =>
+    image.ellipse(cx, cy, rx, ry, (x, y, u, v) => SAND[clamp(Math.round(2.4 - v * 1.1 - u * 0.4 + valueNoise(x / 4, y / 3, 5) * 0.7), 0, 3)]);
+  for (const [cx, cy, rx, ry] of [[7, 47, 7, 6], [121, 48, 7, 7], [6, 57, 4, 6], [122, 60, 4, 7], [35, 11, 5, 3], [94, 22, 6, 3], [36, 33, 5, 3]]) drift(cx, cy, rx, ry);
+  return image;
+}
+
 /** Jetée : large plancher, garde-corps bas, pieux dans la mer. */
 export function pier(length = 214, width = 104, posts = 4) {
   const image = new Raster(width + 24, length + 30);

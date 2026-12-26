@@ -50,8 +50,8 @@ export function findLeisure(world: World, self: Actor, forSleep = false): Leisur
   const reach = forSleep || wantsShelter(world, self) ? BED_REACH : REACH;
   // De chaque sorte, seule la plus proche compte : un pré fleuri n'éclipse pas l'unique banc.
   const nearest = new Map<string, { leisure: Leisure; weight: number }>();
-  // Ce qui pousse derrière la clôture reste hors d'atteinte.
-  const byDistance = world.decor.filter((decor) => decor.def.use && distance(decor, self) < reach && world.terrain.isLand(decor.x, decor.y)).sort((a, b) => distance(a, self) - distance(b, self));
+  // Ce qui pousse derrière la clôture reste hors d'atteinte ; à la plage, un poisson ne va pas s'installer sur une serviette.
+  const byDistance = world.decor.filter((decor) => decor.def.use && distance(decor, self) < reach && world.terrain.isLand(decor.x, decor.y) && world.isAtEase(self.species, decor)).sort((a, b) => distance(a, self) - distance(b, self));
   for (const decor of byDistance) {
     const { def } = decor;
     if (nearest.has(def.id) || (forSleep && !isBed(world, def))) continue;

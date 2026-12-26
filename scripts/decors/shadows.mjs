@@ -3,7 +3,7 @@ import { Raster, lerp, random } from './kit.mjs';
 import { flowers, lilyPads, reeds, tallGrass, ferns } from './plants.mjs';
 import { LEAF } from './art.mjs';
 import { DOCK, dock } from './objects.mjs';
-import { DWARF_SHAPE, PALM_SHAPE, boardwalk, dune, frondAt, pier, seaweed, shells, starfish, TIDE_ROCKS, tidePool, towel } from './shore.mjs';
+import { DWARF_SHAPE, PALM_SHAPE, boardwalk, dune, frondAt, seaPier, seaweed, shells, starfish, TIDE_ROCKS, tidePool, towel } from './shore.mjs';
 import { CANOPY, clumps, MAPLE, OAK, SKIRTS } from './trees.mjs';
 import { FLAT, SUN, Shade, ring, shadeSheet } from './shade.mjs';
 
@@ -528,8 +528,8 @@ const planks = () => {
 };
 
 /** La jetée : à fleur de sable d'un côté, haut perchée sur la mer de l'autre ; l'ombre s'élargit en chemin. */
-const seaPier = () => {
-  const image = pier();
+const pierShadow = () => {
+  const image = seaPier();
   const s = new Shade(300);
   return s
     .polygon([
@@ -612,7 +612,7 @@ export const SHADOWS = {
   swim_ring: () => floating(23.5, 12.4, 19, 11).image(),
   buoy: () => floating(9, 4.4, 9, 15).image(),
   boardwalk: () => planks().image(),
-  pier: () => seaPier().image(),
+  pier: () => pierShadow().image(),
   play_net: () => net().image(),
   dig_flags: () => shadeSheet(Array.from({ length: 4 }, flag)),
   dig_peg: () => peg().image(),

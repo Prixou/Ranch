@@ -24,6 +24,7 @@ export function readBiome(json: unknown, file: string, diagnostics: Diagnostics)
       id: reader.text('id', ''),
       rarity: reader.choice('rarity', RARITIES, 'common'),
       isNocturnal: reader.flag('nightOnly', false),
+      isMarine: reader.flag('marine', false),
       level: level(reader),
     })),
     attractions: root.children('attractions').map((reader) => ({ game: reader.choice('game', MINIGAMES, 'vine'), level: level(reader), ...readStall(reader, place) })),

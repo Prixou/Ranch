@@ -64,7 +64,7 @@ const needsJump = ({ approach, seat }: Leisure): boolean => approach !== seat;
 const isRestful = ({ action }: Leisure): boolean => action === 'nap' || action === 'warm';
 
 /** Retour sur la terre ferme : d'un bond si elle était perchée. */
-const stepDown = (self: Actor, world: World): StateId => (self.perch !== null || !world.terrain.isWalkable(self.x, self.y) ? 'falling' : 'idle');
+const stepDown = (self: Actor, world: World): StateId => (self.perch !== null || !world.terrain.isWalkable(self.x, self.y, world.canSwim(self.species)) ? 'falling' : 'idle');
 
 function climb(self: Actor, { seat, height }: Leisure): void {
   const from = self.mind.slot ?? self;

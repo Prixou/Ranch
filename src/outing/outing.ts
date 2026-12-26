@@ -81,6 +81,7 @@ export class Outing {
     bus.on('weatherChanged', (change) => events.emit('weatherChanged', change));
     this.world = new World(contentOf(content, biome), sprites, bus, diagnostics);
     this.world.ambience = ambience;
+    this.world.marine = new Set(biome.species.filter(({ isMarine }) => isMarine).map(({ id }) => id));
     this.world.clock.hour = clock.hour;
     this.world.clock.day = clock.day;
     this.world.sky.configure(content.ranch);
@@ -360,7 +361,7 @@ export class Outing {
     const view = this.renderer.camera.visibleArea();
     let fallback: Point | null = null;
     for (let attempt = 0; attempt < 60; attempt++) {
-      const point = terrain.randomWalkable(center, 0, Math.max(terrain.width, terrain.height) / 2);
+      const point = terrain.randomWalkable(center, 0, Math.max(terrain.width, terrain.height) / 2, this.world.canSwim(species));
       if (!point || !this.world.isAtEase(species, point)) continue;
       fallback ??= point;
       if (actors.some((actor) => distance(actor, point) < ELBOW_ROOM)) continue;

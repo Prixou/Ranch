@@ -53,6 +53,15 @@ export class Relief {
     return { x, y: below < CLIFF * 0.6 ? edge - 7 : edge + CLIFF + 9 };
   }
 
+  /** Vrai si un décor posé là, large de deux fois `reach`, mordrait sur la paroi ou la couvrirait de ses `cover` pixels du haut. */
+  hides(x: number, y: number, reach: number, cover: number): boolean {
+    for (let dx = -reach; dx <= reach; dx += 6) {
+      const below = y - this.edgeAt(x + dx);
+      if (below > -TOE && below < CLIFF + TOE + cover) return true;
+    }
+    return false;
+  }
+
   /** Faux dans les colonnes où ne passe aucun ruisseau. */
   isNearStream(x: number): boolean {
     return this.falls.some(({ left, right }) => x > left - BEND - 2 && x < right + BEND + 2);

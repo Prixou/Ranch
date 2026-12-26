@@ -47,13 +47,16 @@ const STARTLE = 0.35;
 const FIRST_STARTLE = 0.7;
 const FIRST_PACE = 0.8;
 /** Sa course, en pixels par seconde, et ce qu'y ajoute chaque niveau de difficulté. */
-const PACE = 160;
-const PACE_PER_LEVEL = 14;
+const PACE = 112;
+const PACE_PER_LEVEL = 15;
+/** Chaque fuite réussie l'essouffle, jusqu'à la prochaine prise : on finit toujours par le rattraper. */
+const TIRED = { share: 0.12, most: 3 };
 /** Il court par à-coups, d'autant plus marqués qu'il est difficile. */
-const JERK = { rate: 9, share: 0.25, perLevel: 0.04 };
-/** Frôlé, il pique un sprint : taper au hasard ne sert à rien. */
+const JERK = { rate: 9, share: 0.06, perLevel: 0.055 };
+/** Frôlé, il pique un sprint : taper au hasard ne sert à rien. Les courants, eux, ne s'en aperçoivent pas. */
+const SPURT_LEVEL = 2;
 const NEAR_MISS = 80;
-const SPURT = { time: 0.5, pace: 1.45 };
+const SPURT = { time: 0.4, pace: 1.3 };
 /** À partir de ce niveau, il feinte : un demi-tour en pleine course. */
 const FEINT_LEVEL = 3;
 const FEINT_TIME = 0.4;
@@ -61,8 +64,9 @@ const FEINT_TIME = 0.4;
 const LIE_LOW = 2.5;
 /** Durée des annonces en grand au milieu de l'écran. */
 const SHOUT = 1.5;
-/** Tolérance autour de lui pendant qu'il court, en pixels. */
-const CATCH_REACH = 8;
+/** Tolérance autour de lui pendant qu'il court, en pixels, et ce qu'en retire chaque niveau. */
+const CATCH_REACH = 20;
+const REACH_PER_LEVEL = 1.6;
 /** Marge de l'écran au-delà de laquelle la vue le suit, de 0 à 0,5. */
 const FOLLOW_MARGIN = 0.22;
 /** Même marge, pour juger que l'on est arrivé près de la cachette : avant, rien ne la trahit. */
@@ -80,6 +84,8 @@ export class Search {
   private timeLeft: number;
   private caught = 0;
   private escapes = 0;
+  /** Fuites de suite, depuis la dernière prise. */
+  private missed = 0;
   /** Débusqué au moins une fois : il n'y a plus de piste à suivre, on l'a vu courir. */
   private isFlushed = false;
   /** Il repart juste après une prise : on le laisse atteindre sa cachette. */
@@ -110,7 +116,7 @@ export class Search {
     private readonly difficulty: number,
     private readonly play: (sound: SoundId, pitch?: number, volume?: number) => void,
   ) {
-    this.timeLeft = 60 - this.level * 5;
+    this.timeLeft = 60 - this.level * 4;
     this.hider = new Actor(record, species);
     const start = world.findActor(record.uid);
     if (start) Object.assign(this.hider, { x: start.x, y: start.y });
@@ -232,7 +238,7 @@ export class Search {
       this.seize();
       return true;
     }
-    if (this.spurt <= 0 && distance(point, this.hider) < NEAR_MISS) {
+    if (this.level >= SPURT_LEVEL && this.spurt <= 0 && distance(point, this.hider) < NEAR_MISS) {
       this.spurt = SPURT.time;
       this.play('drop', 1.8, 0.4);
     }
@@ -372,7 +378,7 @@ export class Search {
       flight.feintAt = Infinity;
       this.feint = FEINT_TIME;
     }
-    const pace = (PACE + this.level * PACE_PER_LEVEL) * (this.isFirstFlight ? FIRST_PACE : 1) * (this.spurt > 0 ? SPURT.pace : 1) * (1 + Math.sin(this.phaseTime * JERK.rate) * (JERK.share + this.level * JERK.perLevel));
+    const pace = (PACE + this.level * PACE_PER_LEVEL) * (this.isFirstFlight ? FIRST_PACE : 1) * (1 - Math.min(this.missed, TIRED.most) * TIRED.share) * (this.spurt > 0 ? SPURT.pace : 1) * (1 + Math.sin(this.phaseTime * JERK.rate) * (JERK.share + this.level * JERK.perLevel));
     const speed = this.feint > 0 ? -pace * 0.7 : pace;
     flight.done = Math.max(0, flight.done + speed * dt);
     const { x, y, angle } = along(flight.path, flight.done);
@@ -385,7 +391,10 @@ export class Search {
     if (!this.isInView(hider, FOLLOW_MARGIN)) this.camera.glideTo(hider);
     if (flight.done < flight.length) return;
     // Le voilà caché, sous nos yeux : il suffit de l'y débusquer.
-    if (!this.isReleased) this.escapes++;
+    if (!this.isReleased) {
+      this.escapes++;
+      this.missed++;
+    }
     this.flight = null;
     if (this.hideout) this.hideout.rustle = 0.5;
     Object.assign(hider, { vx: 0, vy: 0, isInFront: false });
@@ -399,6 +408,7 @@ export class Search {
   private seize(): void {
     const { hider, world } = this;
     this.caught++;
+    this.missed = 0;
     this.flight = null;
     this.enter('caught');
     // Même attrapé derrière un sapin, on veut le voir.
@@ -471,7 +481,7 @@ export class Search {
   private touchesHider({ x, y }: Point): boolean {
     const { hider, world } = this;
     const height = world.headHeight(hider);
-    return distance({ x, y }, { x: hider.x, y: hider.y - hider.z - height / 2 }) < CATCH_REACH + height / 4;
+    return distance({ x, y }, { x: hider.x, y: hider.y - hider.z - height / 2 }) < CATCH_REACH - this.level * REACH_PER_LEVEL + height / 4;
   }
 
   // ── Indices ────────────────────────────────────────────────────────────────

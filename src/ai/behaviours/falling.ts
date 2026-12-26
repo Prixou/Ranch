@@ -11,7 +11,7 @@ export const falling: Behaviour = {
   interruptible: false,
   enter(self, world) {
     self.mood = 'idle';
-    const target = self.mind.slot ?? (self.visit?.isLeaving ? self.visit.entrance : world.terrain.nearestWalkable(self));
+    const target = self.mind.slot ?? (self.visit?.isLeaving ? self.visit.entrance : world.terrain.nearestWalkable(self, world.canSwim(self.species)));
     self.mind.slot = target;
     // Lâchée au-dessus d'un bon endroit, elle tombe tout droit ; sinon elle rebondit jusqu'à la rive.
     const drop = Math.sqrt((2 * self.z) / GRAVITY);
@@ -31,7 +31,7 @@ export const falling: Behaviour = {
     }
 
     // La carte a pu changer pendant la chute (assets rechargés).
-    if (self.mind.slot) Object.assign(self, world.terrain.nearestWalkable(self.mind.slot));
+    if (self.mind.slot) Object.assign(self, world.terrain.nearestWalkable(self.mind.slot, world.canSwim(self.species)));
     self.z = 0;
     self.vx = 0;
     self.vy = 0;

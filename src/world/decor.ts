@@ -11,6 +11,9 @@ import type { DecorInstance } from './things';
 /** Hauteur d'image, en pixels, à partir de laquelle un décor en cache d'autres. */
 const TALL = 60;
 
+/** Part de sa hauteur qu'un arbre garde entre lui et la falaise : il ne pousse pas dedans, et ne la cache pas. */
+const CLIFF_GAP = 0.7;
+
 /** Le feuillage d'un arbre, ou le haut d'un bâtiment : ce qui pousse derrière ne se voit pas. */
 interface Screen {
   x: number;
@@ -57,8 +60,10 @@ export function placeDecor(content: GameContent, bank: SpriteBank, terrain: Terr
     const random = seededRandom(area.seed * 7919);
     const obstacles = colliders(placed);
     const { frameWidth, frameHeight } = bank.item(def);
-    const screens = frameHeight * def.scale < TALL ? placed.flatMap((decor) => screenOf(decor, bank)) : [];
-    const isFree = (point: Point): boolean => suits(terrain, area.on, point) && !obstacles.some((zone) => covers(zone, point));
+    const isTall = frameHeight * def.scale >= TALL;
+    const screens = !isTall ? placed.flatMap((decor) => screenOf(decor, bank)) : [];
+    const [reach, cover] = isTall ? [frameWidth * def.scale * 0.3, frameHeight * def.scale * CLIFF_GAP] : [frameWidth * def.scale * 0.4, 0];
+    const isFree = (point: Point): boolean => !(def.collider && terrain.relief?.hides(point.x, point.y, reach, cover)) && suits(terrain, area.on, point) && !obstacles.some((zone) => covers(zone, point));
     for (let y = area.y + area.spacing / 2; y < area.y + area.height; y += area.spacing) {
       for (let x = area.x + area.spacing / 2; x < area.x + area.width; x += area.spacing) {
         // Tirer les trois nombres dans tous les cas garde le semis stable quand on change la densité.

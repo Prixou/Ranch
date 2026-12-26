@@ -5,7 +5,8 @@ import { layer, rock, ROCKS } from './objects.mjs';
 import { snowOn } from './plants.mjs';
 import { Shade } from './shade.mjs';
 import { BLEACH, pier, TINTS } from './shore.mjs';
-import { round, tone } from './yard.mjs';
+import { shade } from './build.mjs';
+import { lathe, round, tone } from './yard.mjs';
 
 const { coral, blue, yellow, violet, green } = TINTS;
 const HULL = ramp('#2b1a24 #4d2f30 #6f4639 #8f6144 #ad7f57 #c9a172 #e3c698');
@@ -60,57 +61,97 @@ const bridge = () => {
 };
 
 // ── L'épave ──────────────────────────────────────────────────────────────────
-const wreck = () => {
-  const image = new Raster(172, 128);
-  const plank = (x, y, seed, light) => tone(HULL, light + ((y + Math.floor(x / 34)) % 7 === 0 ? -1.4 : 0) + ((x + Math.floor(y / 7) * 23) % 41 === 0 ? -1.2 : 0) + valueNoise(x / 9, y / 1.6, seed) * 0.8);
-  // Le mât brisé, au fond, et son lambeau de voile.
+const WRECK = { width: 204, height: 128, cx: 98, cy: 58, high: 38 };
+const SAIL = ramp('#7d6a78 #a8979c #cdbcb0 #e6d8c4 #f5ecd9 #fffaf0');
+/** Le contour du pont, vu d'au-dessus : la poupe carrée à gauche, l'étrave pointue à droite. */
+const deckHalf = (u) => (u < -1 || u > 1 ? 0 : u < 0 ? 1 - Math.abs(u) ** 5 * 0.34 : (1 - u ** 2.5) ** 0.85);
+/** Le bastingage remonte vers l'étrave et vers la poupe. */
+const sheer = (u) => -(Math.max(0, u - 0.2) ** 2 * 26 + Math.max(0, -u - 0.5) ** 2 * 26);
+/** Un navire échoué, en vue plongeante : son pont défoncé, son flanc éventré, son mât brisé. */
+const wreck = (snow = false) => {
+  const { width, height, cx, cy, high } = WRECK;
+  const image = new Raster(width, height);
+  const inside = (x, y, k = 1, ky = k) => {
+    const u = (x + 0.5 - cx) / 88;
+    return Math.abs(y + 0.5 - cy - sheer(u)) < 26 * ky * deckHalf(u / k) && Math.abs(u) < k;
+  };
   layer(image, (one) => {
-    one.stroke([78, 74], [84, 38], [94, 6], 4.6, 3.2, (x, y, u, v) => tone(HULL, 3.6 - u * 1.4 + valueNoise(x / 2, y / 8, 5) * 0.6));
-    one.stroke([68, 30], [92, 26], [118, 34], 2.4, 1.8, (x, y, u, v) => tone(HULL, 3.4 - v * 1.2));
-  });
-  layer(image, (one) => cover(one, 72, 30, 116, 66, (x, y) => {
-    const low = 56 + Math.sin(x / 5) * 5 + (x % 11 < 3 ? -7 : 0) - (x - 72) * 0.16;
-    if (y < 30 + (x - 72) * 0.12 || y > low) return null;
-    return tone(ramp('#7d6a78 #b3a2a4 #d9c9bb #efe3cd #fbf4e2'), 2.8 - Math.sin((x - 72) / 7) * 1 - (y - 30) / 60);
-  }));
-  // L'intérieur de la coque, puis le flanc qui nous fait face, éventré.
-  const sheer = (x) => 58 + ((x - 86) / 78) ** 2 * -22 + (x > 120 ? (x - 120) * -0.18 : 0);
-  const keel = (x) => 118 - Math.max(0, (Math.abs(x - 82) / 78) ** 3) * 40;
-  layer(image, (one) => cover(one, 10, 20, 164, 110, (x, y) => {
-    const from = sheer(x);
-    if (y < from - 2 || y > from + 26) return null;
-    return tone(HULL, 1.5 + (x % 17 < 3 ? 1.6 : 0) + (y < from + 1 ? 2.4 : 0));
-  }));
-  layer(image, (one) => {
-    cover(one, 6, 24, 168, 122, (x, y) => {
-      const from = sheer(x) + 13 - Math.max(0, 1 - Math.abs(x - 86) / 78) * -3;
-      if (y < from || y > keel(x)) return null;
-      const hole = Math.hypot((x - 62) / 19, (y - 94) / 13) + valueNoise(x / 4, y / 4, 8) * 0.3;
-      if (hole < 0.86) return hole < 0.7 ? '#1a1220' : HULL[1];
-      if (hole < 1) return HULL[5];
-      return plank(x, y, 3, 3.4 - (x - 86) / 90 - ((y - from) / 60) * 1.3 + (y < from + 3 ? 1.6 : 0));
+    // Le flanc, bordé après bordé, de la quille vers le pont.
+    for (let d = high; d >= 0; d--)
+      cover(one, 4, 8, 196, 134, (x, y) => {
+        if (!inside(x, y - d, 1 - d * 0.0042, 1 - d * 0.006)) return null;
+        const u = (x - cx) / 88;
+        const hole = Math.hypot((x - 58) / 19, (d - 20) / 11) + valueNoise(x / 4, d / 4, 8) * 0.28;
+        if (hole < 0.8) return Math.abs(((x + d * 0.2) % 13) - 6) < 1.8 && hole > 0.24 ? HULL[2] : '#190f1c';
+        if (hole < 0.98) return HULL[5];
+        const strake = Math.floor(d / 6);
+        const joint = d % 6 === 5 ? -1.5 : d % 6 === 0 ? 0.6 : (x + strake * 17) % 37 === 0 ? -1.2 : 0;
+        if (d > 7 && d < 11) return tone(blue, 2.7 - u * 0.9 + (d === 8 ? 0.8 : 0) + valueNoise(x / 3, d, 4) * 0.8);
+        return tone(HULL, 3.5 - u * 1.1 - d / 24 + joint + valueNoise(x / 8, strake * 3.1, 3) * 0.9);
+      });
+    // Le plat-bord, puis le pont en contrebas : on voit la paroi du fond, à l'ombre.
+    cover(one, 4, 8, 196, 134, (x, y) => (inside(x, y) ? tone(HULL, y < cy ? 5.6 : 4.8) : null));
+    cover(one, 4, 8, 196, 134, (x, y) => {
+      if (!inside(x, y, 0.955, 0.86)) return null;
+      if (!inside(x, y - 10, 0.955, 0.86)) return tone(HULL, 1.6 + (x % 12 < 2 ? 1.2 : 0));
+      const row = Math.floor(y / 5);
+      const gone = valueNoise(x / 13, row * 1.7, 12) > 0.52 && Math.abs(x - 122) < 34;
+      if (gone) return y % 5 === 0 ? HULL[2] : '#1f1420';
+      return tone(HULL, 4.3 + (y % 5 === 0 ? -1.5 : 0) + ((x + row * 19) % 43 === 0 ? -1.2 : 0) + valueNoise(x / 9, row * 2.7, 5) * 0.8 + (x > cx ? -0.3 : 0));
     });
-    // Des couples de bois apparaissent dans la brèche.
-    for (const x of [52, 62, 72]) one.stroke([x, 84], [x - 1, 94], [x + 1, 104], 1.6, 1.6, () => HULL[3]);
   });
-  // La proue relevée et sa figure de Lokhlass.
-  layer(image, (one) => one.stroke([158, 44], [168, 34], [160, 20], 4, 3, (x, y, u, v) => tone(blue, 3.4 - u - v * 0.8)));
-  layer(image, (one) => { one.ellipse(161, 17, 6.6, 5.4, (x, y, u, v) => tone(blue, 3.6 - u * 0.8 - v * 1.2)); one.set(164, 16, INK).set(158, 11, blue[4]).set(158, 10, blue[3]); });
-  // Le sable, les algues et les bernacles l'ont prise.
+  // Le gaillard d'arrière : une dunette, son dessus et sa face, et sa lanterne éteinte.
+  layer(image, (one) => {
+    cover(one, 17, 24, 47, 74, (x, y) => (inside(x, y + 4, 0.93, 0.84) || (y > 56 && y < 68 && x > 18) ? (y > 57 ? tone(HULL, 2.6 + (x % 7 === 0 ? -1.2 : 0)) : tone(HULL, 4.9 + (y % 5 === 0 ? -1.4 : 0) + valueNoise(x / 7, Math.floor(y / 5), 3) * 0.7)) : null));
+    cover(one, 28, 59, 37, 68, () => '#1f1420');
+  });
+  // L'écoutille, entrouverte sur la cale.
+  layer(image, (one) => {
+    cover(one, 58, 46, 80, 62, (x, y) => (x < 61 || x > 76 || y < 49 || y > 58 ? tone(HULL, y > 58 ? 3 : 5.4) : '#190f1c'));
+    cover(one, 70, 42, 88, 53, (x, y) => tone(HULL, 4.6 + ((x + y) % 6 === 0 ? -1.4 : 0) + (y > 50 ? -1.6 : 0)));
+  });
+  // Le mât brisé, et sa vergue tombée en travers avec un pan de voile qui pend sur le flanc.
+  layer(image, (one) => {
+    one.ellipse(101, 55, 8, 4, (x, y, u, v) => tone(HULL, 4.4 - u - v));
+    one.stroke([101, 54], [104, 34], [111, 8], 4.6, 3.6, (x, y, u, v) => tone(HULL, 3.7 - u * 1.7 + valueNoise(x / 2, y / 8, 5) * 0.8 + (y % 15 < 2 ? 1.2 : 0)));
+    for (const [x, y, h] of [[108, 7, 5], [111, 6, 8], [114, 8, 4]]) cover(one, x, y - h + 3, x + 2, y + 3, () => HULL[6]);
+  });
+  layer(image, (one) => cover(one, 116, 44, 154, 104, (x, y) => {
+    const from = 48 + (x - 116) * 0.24;
+    const low = 91 + Math.sin(x / 4.4) * 4 - (x % 13 < 4 ? 9 : 0) - (x - 116) * 0.18;
+    if (y < from || y > low) return null;
+    const fold = Math.sin((x - 116) / 4.2 + Math.sin(y / 16) * 0.7);
+    return tone(SAIL, 3.2 - fold * 1.2 + (y < 78 ? 0.7 : -0.5) + (Math.abs(y - 80) < 1.5 ? 0.8 : 0) - (x - 135) / 50);
+  }));
+  layer(image, (one) => one.stroke([84, 36], [120, 46], [164, 62], 2.8, 2, (x, y, u, v) => tone(HULL, 4 - v * 1.7)));
+  // La figure de proue : un Lokhlass de bois peint.
+  layer(image, (one) => {
+    one.stroke([180, 46], [193, 38], [188, 20], 5.4, 3.6, (x, y, u, v) => tone(blue, 3.4 - u * 1.4 - v * 0.6));
+    one.ellipse(190, 17, 7.4, 5.8, (x, y, u, v) => tone(blue, 3.5 - u * 0.9 - v * 1.5));
+    one.stroke([188, 12], [188, 9], [187, 5], 1.5, 0.8, () => CREAM[3]);
+    one.stroke([183, 15], [180, 12], [180, 17], 1.6, 1.2, () => blue[2]);
+  });
+  image.set(192, 16, INK).set(192, 17, INK).set(191, 16, '#ffffff');
+  // Le sable a mangé la quille : une congère inégale, qui se fond dans la plage.
   const next = random(12);
-  for (let i = 0; i < 34; i++) {
-    const x = 14 + Math.floor(next() * 140);
-    const y = Math.round(keel(x) - 3 - next() * next() * 34);
-    if (image.opaque(x, y)) pixels(image, x, y, next() < 0.5 ? ['ab', 'bc'] : ['.a.', 'aba', '.bb'], next() < 0.45 ? { a: '#fff7ea', b: '#d8c5b2', c: '#9d8579' } : { a: LEAF.summer[5], b: LEAF.summer[4], c: LEAF.summer[2] });
-  }
-  cover(image, 4, 104, 168, 126, (x, y) => {
-    const mound = 113 + Math.sin(x / 13) * 3 + Math.sin(x / 5) * 1.2 + (Math.abs(x - 84) / 84) ** 2 * -16;
-    const low = 124 - (Math.abs(x - 84) / 84) ** 4 * 22;
-    return y > mound && y < low ? (y < mound + 2 ? '#fbe4ac' : '#f3d696') : null;
+  cover(image, 0, 84, width, height, (x, y) => {
+    const u = (x - cx) / 100;
+    const bank = 101 - (Math.abs(u) ** 2.4) * 24 + Math.sin(x / 11) * 3 + Math.sin(x / 4.6) * 1.3 + (x < 40 ? -5 : 0);
+    const low = 121 - Math.abs(u) ** 3 * 34 + Math.sin(x / 8) * 2;
+    if (y < bank) return null;
+    const isHull = image.opaque(x, y);
+    if (!isHull && (y > low || Math.abs(u) > 0.98 || (y > low - 4 && (x + y) % 2))) return null;
+    const [crest, dark, light] = snow ? ['#ffffff', '#d5deea', '#e2e9f2'] : ['#fdeab8', '#efce90', '#f6da9f'];
+    return y < bank + 2 ? crest : valueNoise(x / 7, y / 3, 6) > 0.4 ? dark : light;
   });
+  for (let i = 0; i < 30; i++) {
+    const x = 20 + Math.floor(next() * 150);
+    const y = Math.round(78 + next() * 24 - Math.abs(x - cx) * 0.12);
+    if (image.opaque(x, y) && !inside(x, y - 3) && y < 98) pixels(image, x, y, next() < 0.5 ? ['ab', 'bc'] : ['.a.', 'aba', '.bb'], next() < 0.5 ? { a: '#fff7ea', b: '#d8c5b2', c: '#9d8579' } : { a: LEAF.summer[5], b: LEAF.summer[4], c: LEAF.summer[2] });
+  }
   return image;
 };
-const wreckShade = () => new Shade().solid([[-76, 6, 0], [80, 10, 0], [-70, 30, 0], [84, 34, 0], [-66, 20, 60], [78, 26, 78], [0, 20, 46]]).bar([-2, 24, 40], [8, 24, 118], 4, 3).solid([[-14, 24, 62], [30, 24, 62], [-14, 24, 92], [30, 24, 88]]).soften(1);
+const wreckShade = () => new Shade().solid([[-78, 34, 0], [-78, 62, 0], [60, 34, 0], [60, 64, 0], [88, 46, 0], [-82, 34, 38], [-82, 66, 38], [50, 34, 34], [50, 68, 34], [90, 46, 52]]).bar([5, 46, 30], [14, 46, 92], 4, 3).drum(94, 46, 5, 48, 92).soften(1).without(wreck());
 
 // ── Le portique des anneaux, et la piste de danse ────────────────────────────
 /** Un anneau de face. */
@@ -127,25 +168,56 @@ const hoop = (image, cx, cy, r, colors, { thick = 4, stripe = null } = {}) =>
   }));
 
 const CREAM = ramp('#8b6a63 #c5a691 #e6d0b4 #f7e9cf #fff8e8 #ffffff');
+const GATE = { width: 136, height: 128, foot: 122 };
+/** Le ponton d'envol : un plancher vu d'au-dessus, deux mâts tournés, et les anneaux pendus à la poutre. */
 const gate = () => {
-  const image = new Raster(118, 112);
-  const post = (x) => layer(image, (one) => cover(one, x, 16, x + 8, 108, (px, y) => (y < 19 ? BLEACH[6] : tone(Math.floor((y + (px - x) * 0.6) / 9) % 2 ? coral : CREAM, 3.7 - (px - x) * 0.45))));
-  layer(image, (one) => cover(one, 8, 20, 110, 27, (x, y) => tone(BLEACH, 4.9 - (y - 20) * 0.5 + valueNoise(x / 8, y, 2) * 0.6)));
-  for (const [cx, cy, r, colors, stripe] of [[34, 52, 14, coral, CREAM], [62, 47, 11, blue, null], [86, 44, 8, yellow, null]]) {
-    for (const x of [cx - 1, cx]) image.line(x, 27, x, cy - r, ROPE[x === cx ? 1 : 3]);
-    hoop(image, cx, cy, r, colors, { stripe, thick: r > 12 ? 5 : 4 });
+  const { width, height, foot } = GATE;
+  const image = new Raster(width, height);
+  // Le plancher : des lattes, le chant de devant, et ses pilotis.
+  layer(image, (one) => {
+    for (const x of [16, 64, 112]) cover(one, x, foot - 8, x + 8, foot, (px) => tone(BLEACH, 2.4 - (px - x) * 0.2));
+    cover(one, 6, 72, 130, foot - 4, (x, y) => {
+      if (y > foot - 12) return tone(BLEACH, y > foot - 6 ? 1 : 2.5 + (x % 21 === 0 ? -1 : 0) + (y === foot - 11 ? 0.8 : 0));
+      const row = Math.floor((y - 72) / 6);
+      return tone(BLEACH, 4.5 + ((y - 72) % 6 === 5 ? -1.8 : (y - 72) % 6 === 0 ? 0.7 : 0) + ((x + row * 23) % 47 === 0 ? -1.5 : 0) + valueNoise(x / 9, row * 2.3, 4) * 0.9);
+    });
+  });
+  // La cible d'envol, peinte au sol.
+  image.ellipse(68, 93, 25, 11.5, (x, y, u, v) => {
+    const r = Math.hypot(u, v);
+    const paint = r > 0.72 ? coral : r > 0.4 ? CREAM : r > 0.2 ? coral : CREAM;
+    return (y - 72) % 6 === 5 ? paint[1] : paint[3];
+  });
+  // Les ombres des mâts et des anneaux tombent sur les lattes.
+  for (const [x, w] of [[23, 34], [117, 13]]) shade(image, x, 82, x + w, 86, 0.3);
+  const mast = (x) => {
+    lathe(image, x, 88, [[0, 9], [3, 9], [6, 6.6]], ({ u }) => tone(yellow, 3.2 + round(u) * 2.4), { flat: 0.46, cap: () => yellow[3] });
+    lathe(image, x, 84, [[0, 4.6], [62, 4.6]], ({ u, a, h }) => tone(Math.floor((h + a * 22) / 9) % 2 ? coral : CREAM, 3.1 + round(u) * 2.4), { flat: 0.46 });
+    layer(image, (one) => one.ellipse(x, 17, 6, 6, (px, y, u, v) => tone(yellow, 3.6 - u * 1.2 - v * 1.4)));
+  };
+  // La poutre : un gros rondin, son dessus au soleil et son bout coupé.
+  layer(image, (one) => {
+    cover(one, 10, 22, 126, 34, (x, y) => tone(BLEACH, (y < 26 ? 5.6 : y < 30 ? 4 : 2.4) + valueNoise(x / 9, y / 1.6, 2) * 0.8));
+    one.ellipse(126, 28, 3.6, 6, (x, y, u, v) => (Math.hypot(u, v) < 0.45 ? BLEACH[3] : BLEACH[6]));
+  });
+  mast(19);
+  mast(113);
+  for (const [cx, cy, r, colors, stripe] of [[41, 60, 15, coral, CREAM], [71, 54, 12, blue, null], [95, 50, 9, yellow, null]]) {
+    for (const x of [cx - 1, cx]) image.line(x, 30, x, cy - r, ROPE[x === cx ? 1 : 3]);
+    layer(image, (one) => cover(one, cx - 3, 21, cx + 3, 35, (x, y) => ROPE[y % 3 === 0 ? 1 : y < 26 ? 3 : 2]));
+    hoop(image, cx, cy, r, colors, { stripe, thick: r > 13 ? 6 : 5 });
   }
-  post(8);
-  post(102);
-  // Des fanions, et au sommet la plume du vent.
-  for (let i = 0; i < 9; i++) pixels(image, 18 + i * 10, 28 + Math.round(Math.sin((i / 8) * Math.PI) * 3), ['aaaaaa', '.abba.', '..bb..'], { a: [coral, yellow, blue, green][i % 4][3], b: [coral, yellow, blue, green][i % 4][2] });
-  layer(image, (one) => cover(one, 26, 4, 92, 18, (x, y) => tone(BLEACH, 4.6 - (y - 4) * 0.12 + (y === 10 ? -1 : 0) + valueNoise(x / 9, y, 4) * 0.6)));
-  pixels(image, 32, 8, ['.aa....aa....aa.', 'a..a..a..a..a..a', '....aa....aa....'], { a: blue[2] });
-  pixels(image, 52, 6, ['....aaaa......', '..aabbbbaa.ccc', '.abbbbkbbaccc.', 'abbbbbbbbcccc.', '..aabbbbaa....'], { a: '#8fa6bd', b: '#fffdf5', k: INK, c: '#f2b63c' });
-  pixels(image, 72, 8, ['.aa....aa....aa.', 'a..a..a..a..a..a', '....aa....aa....'], { a: blue[2] });
+  // Un Goélise de bois peint, perché sur la poutre.
+  layer(image, (one) => {
+    one.ellipse(67, 15, 9, 6.4, (x, y, u, v) => tone(CREAM, 4.4 - u * 0.8 - v * 1.6));
+    one.ellipse(76, 9, 5, 5, (x, y, u, v) => tone(CREAM, 4.8 - u * 0.8 - v * 1.3));
+    one.stroke([72, 14], [64, 13], [55, 15], 3, 1.2, (x, y, u, v) => tone(blue, 3.6 - v * 1.4));
+    one.stroke([80, 10], [83, 10], [86, 11], 2, 1, (x, y, u, v) => tone(yellow, 3.4 - v));
+  });
+  image.set(77, 8, INK).set(77, 9, INK);
   return image;
 };
-const gateShade = () => new Shade().bar([-47, 4, 0], [-47, 4, 92], 4).bar([47, 4, 0], [47, 4, 92], 4).bar([-50, 4, 86], [50, 4, 86], 3).box([-33, 33], [3, 5], [92, 106]).soften(1);
+const gateShade = () => new Shade().box([-62, 62], [2, 48], [0, 7]).bar([-49, 38, 7], [-49, 38, 96], 5).bar([45, 38, 7], [45, 38, 96], 5).bar([-56, 38, 90], [58, 38, 90], 5).soften(1).without(gate());
 
 /** Le sable de la piste, puis la neige : bord, bourrelet, clair, tassé, ombre des pas. */
 const RING_SAND = ['#cfa468', '#e3bd7c', '#fbe6b4', '#f6da9f', '#f0cf92', '#d9b173'];
@@ -171,16 +243,22 @@ const danceRing = ([edge, rim, light, packed, worn, step] = RING_SAND) => {
   return image;
 };
 
+/** Un gros pieu, un panier de fer ouvert vers le ciel, et les pierres qui le calent. */
 const torch = () => {
-  const image = new Raster(28, 74);
-  layer(image, (one) => cover(one, 12, 26, 17, 70, (x, y) => tone(HULL, 4.6 - (x - 12) * 0.7 + ((y + 3) % 13 < 2 ? -1.6 : 0))));
-  layer(image, (one) => cover(one, 6, 18, 23, 34, (x, y) => (Math.abs(x + 0.5 - 14.5) > 8 - (y - 18) * 0.28 ? null : (x + y) % 5 < 2 ? HULL[3] : HULL[5]))); 
-  layer(image, (one) => cover(one, 4, 0, 25, 20, (x, y) => {
-    const half = Math.sin(((y + 1) / 21) ** 0.8 * Math.PI) * 7.5 + 0.5;
-    const d = Math.abs(x + 0.5 - 14.5 - Math.sin(y / 3.4) * 1.6) / half;
-    return d > 1 ? null : d > 0.66 ? '#e2562f' : d > 0.36 ? '#ffab3d' : '#fff0a0';
+  const image = new Raster(36, 84);
+  const wood = ({ u, a, h, x, y }) => tone(HULL, 3.8 + round(u) * 2.6 + ((h + a * 5) % 17 < 2 ? -1.5 : 0) + valueNoise(x / 1.6, y / 6, 3) * 0.6);
+  rock(image, [18, 71, 13, 6, 4], ROCKS, 4);
+  lathe(image, 18, 74, [[0, 4.6], [42, 3.8]], wood);
+  lathe(image, 18, 39, [[0, 4], [3, 6], [12, 11], [14, 11.6]], ({ u, a, h }) => ((a * 9) % 1 < 0.34 || h > 11 || h < 3 ? tone(HULL, 3 + round(u) * 2.6 + (h > 12 ? 1 : 0)) : tone(yellow, 1.2 + round(u))), {
+    flat: 0.46,
+    cap: (u, v, x, y) => (Math.hypot(u, v) > 0.78 ? tone(HULL, 4.6 - u) : (x * 3 + y * 5) % 7 < 3 ? '#ffb13d' : '#7a2a24'),
+  });
+  layer(image, (one) => cover(one, 5, 0, 32, 27, (x, y) => {
+    const half = Math.sin(((y + 1) / 28) ** 0.8 * Math.PI) * 9.5 + 0.5;
+    const d = Math.abs(x + 0.5 - 18 - Math.sin(y / 3.4) * 2) / half;
+    return d > 1 ? null : d > 0.68 ? '#e2562f' : d > 0.38 ? '#ffab3d' : '#fff0a0';
   }), '#a8332c');
-  for (const [x, y] of [[8, 68], [16, 69]]) pixels(image, x, y, ['.aab.', 'aabbb'], { a: ROCKS[5], b: ROCKS[3] });
+  for (const spec of [[8, 76, 5, 3.4, 4], [28, 77, 5.4, 3.4, 4], [18, 79, 5.6, 3.4, 4]]) rock(image, spec, ROCKS, spec[0]);
   return image;
 };
 
@@ -282,14 +360,19 @@ const archShade = () => {
   }
   return s.soften(1).touch((t) => t.mound(-52, 10, [20, 9], [16, 6], 1).mound(54, 10, [20, 9], [16, 6], 1));
 };
-/** Anémone : un pied trapu et une couronne de tentacules. */
+/** Anémone vue d'au-dessus : un pied court, et des tentacules tout autour d'une bouche. */
 const anemone = (colors) => {
-  const image = new Raster(34, 30);
-  layer(image, (one) => cover(one, 9, 16, 26, 27, (x, y) => tone(colors, 2.6 - (x - 17) / 8 - (y - 16) / 9)), colors[0]);
-  for (let i = 0; i < 13; i++) {
-    const a = -Math.PI * (0.02 + (i / 12) * 0.96);
-    const [ex, ey] = [17 + Math.cos(a) * 14, 16 + Math.sin(a) * 12];
-    layer(image, (one) => { one.stroke([17 + Math.cos(a) * 5, 17], [17 + Math.cos(a) * 11, 14 + Math.sin(a) * 5], [ex, ey], 1.7, 1.4, (x, y, u) => tone(colors, 3.6 - u)); one.ellipse(ex, ey, 1.9, 1.9, colors[5]); }, colors[1]);
+  const image = new Raster(40, 34);
+  lathe(image, 20, 31, [[0, 10], [3, 8], [9, 9]], ({ u, a, h }) => tone(colors, 2.4 + round(u) * 2.2 + ((a * 10) % 1 < 0.3 ? -0.8 : 0) + (h < 2 ? -0.8 : 0)), { flat: 0.5, ink: colors[0], cap: () => colors[2] });
+  const [cx, cy] = [20, 17];
+  const arms = [];
+  for (const [count, r, lift] of [[14, 16, 3], [10, 10.5, 6]]) for (let i = 0; i < count; i++) arms.push([((i + (r < 12 ? 0.5 : 0)) / count) * Math.PI * 2, r, lift]);
+  for (const [a, r, lift] of arms.sort(([a, r], [b, q]) => Math.sin(a) * r - Math.sin(b) * q)) {
+    const [ex, ey] = [cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.62 - lift];
+    layer(image, (one) => {
+      one.stroke([cx + Math.cos(a) * 4, cy + Math.sin(a) * 2.4], [cx + Math.cos(a) * r * 0.7, cy + Math.sin(a) * r * 0.45 - lift - 2], [ex, ey], 1.8, 1.5, (x, y, u) => tone(colors, 3.4 - u - Math.sin(a) * 0.4));
+      one.ellipse(ex, ey, 2, 2, (x, y, u, v) => (u + v < 0 ? colors[5] : colors[4]));
+    }, colors[1]);
   }
   return image;
 };
@@ -378,7 +461,7 @@ export const ISLES = {
 };
 export const ISLES_SNOW = {
   dance_ring_winter: () => danceRing(RING_SNOW),
-  shipwreck_winter: () => snowOn(wreck(), 4),
+  shipwreck_winter: () => snowOn(wreck(true), 2),
   sea_arch_winter: () => arch(true),
   giant_clam_winter: () => snowOn(clam(), 2),
 };
@@ -389,7 +472,7 @@ export const ISLES_SHADOWS = {
   rope_bridge: () => new Shade(300).polygon([[-172, -10], [178, -10], [182, 2], [-168, 2]]).soften(1).without(bridge()).image(),
   shipwreck: () => wreckShade().image(),
   ring_gate: () => gateShade().image(),
-  beach_torch: () => new Shade().bar([0, 3, 0], [0, 3, 46], 2).ball(0, 3, 50, 7, 9).soften(1).image(),
+  beach_torch: () => new Shade().drum(0, 8, 14, 0, 3).bar([0, 8, 0], [0, 8, 46], 4).ball(0, 8, 56, 10, 14).soften(1).image(),
   coral: lump(44, 40),
   anemone: lump(30, 24),
   giant_clam: () => new Shade().mound(0, 14, [31, 12], [27, 8], 22).solid([[-26, 22, 0], [26, 22, 0], [-20, 22, 44], [20, 22, 44]]).soften(1).image(),

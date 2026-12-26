@@ -11,7 +11,7 @@ export type Progress = 'moving' | 'arrived' | 'blocked';
 
 /** Prépare un trajet vers `target` ; renvoie `false` si aucun chemin n'y mène. */
 export function setCourse(self: Actor, world: World, target: Point): boolean {
-  const path = world.terrain.findPath(self, target);
+  const path = world.terrain.findPath(self, target, world.canSwim(self.species));
   self.mind.path = path ?? [];
   self.mind.closest = Infinity;
   self.mind.stuckFor = 0;

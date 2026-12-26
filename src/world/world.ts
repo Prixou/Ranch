@@ -44,7 +44,7 @@ const TRACK_STRIDE = 9;
 const TRACK_SPREAD = 2.5;
 const TRACK_LIFE = 14;
 /** Chance que l'on s'éloigne quand même de son élément : au sec pour un type Eau, dans l'eau pour les autres. */
-const ASHORE = 0.4;
+const ASHORE = 0.1;
 const PADDLING = 0.1;
 /** Volume du ressac, de 0 à 1. */
 const SURF_VOLUME = 0.75;
@@ -97,6 +97,8 @@ export class World {
   unlocked: ReadonlySet<Feature> = new Set();
   /** Chances qu'un nouveau venu soit shiny, Charmes Chroma compris. */
   shinyOdds: (species: SpeciesDef) => number = ({ variantChance }) => variantChance;
+  /** Espèces du lieu qui vivent dans l'eau et n'en sortent pas. */
+  marine: ReadonlySet<string> = new Set();
   /** Ambiance jour/nuit activée par le joueur. */
   ambience = true;
   /** Secondes de jeu écoulées depuis le lancement. */
@@ -133,7 +135,7 @@ export class World {
     for (const actor of this.actors) {
       actor.species = this.speciesOf(actor.record);
       if (actor.isAloft || this.isInstalled(actor)) continue;
-      Object.assign(actor, this.terrain.nearestWalkable(actor));
+      Object.assign(actor, this.terrain.nearestWalkable(actor, this.canSwim(actor.species)));
       // Les anciens trajets n'ont plus de sens si la carte a changé ; l'appel de la cloche, lui, tient toujours.
       if (actor.mind.state === 'gather') switchState(actor, this, 'gather');
       else if (actor.mind.path.length > 0) switchState(actor, this, 'idle');
@@ -149,7 +151,7 @@ export class World {
     this.gifts.configure(this.content);
     for (const actor of this.actors) {
       if (actor.isAloft || this.isInstalled(actor)) continue;
-      if (!this.terrain.isWalkable(actor.x, actor.y)) switchState(actor, this, 'falling', { slot: this.terrain.nearestWalkable(actor) });
+      if (!this.terrain.isWalkable(actor.x, actor.y, this.canSwim(actor.species))) switchState(actor, this, 'falling', { slot: this.terrain.nearestWalkable(actor, this.canSwim(actor.species)) });
       else if (actor.mind.state === 'gather') switchState(actor, this, 'gather');
       else if (actor.mind.path.length > 0) switchState(actor, this, 'idle');
     }
@@ -205,11 +207,17 @@ export class World {
     this.tracks.push({ x: x - vy * side, y: y + vx * side * 0.6, fadesAt: this.time + TRACK_LIFE });
   }
 
-  /** Au bord de la mer, les types Eau restent volontiers dans les vagues et les autres au sec. */
-  isAtEase({ types }: SpeciesDef, { x, y }: Point): boolean {
+  /** Là où il y a la mer, les types Eau et les espèces marines nagent jusqu'au large. */
+  canSwim({ id, types }: SpeciesDef): boolean {
+    return this.terrain.shore !== null && (types.includes('Eau') || this.marine.has(id));
+  }
+
+  /** Au bord de la mer, qui sait nager reste volontiers dans l'eau et les autres au sec ; un poisson n'en sort jamais. */
+  isAtEase(species: SpeciesDef, { x, y }: Point): boolean {
     if (!this.terrain.shore) return true;
     const isInWater = this.terrain.depthAt(x, y) > 0;
-    return isInWater === types.includes('Eau') || chance(isInWater ? PADDLING : ASHORE);
+    if (isInWater === this.canSwim(species)) return true;
+    return chance(isInWater ? PADDLING : this.marine.has(species.id) ? 0 : ASHORE);
   }
 
   /** Son de fond : celui du temps qu'il fait ou, quand il est calme, le ressac. */
@@ -226,7 +234,7 @@ export class World {
     this.actors.push(actor);
     const { spawn } = this.content.ranch;
     if (record.position && !arriveAt) {
-      Object.assign(actor, this.terrain.nearestWalkable(record.position));
+      Object.assign(actor, this.terrain.nearestWalkable(record.position, this.canSwim(actor.species)));
       return actor;
     }
     const landing = arriveAt ?? this.terrain.randomWalkable(spawn, 24, 90) ?? spawn;
@@ -299,7 +307,7 @@ export class World {
 
   /** Repose la créature ; au-dessus de l'eau ou hors de l'enclos, elle rejoint le bord le plus proche. */
   release(actor: Actor): void {
-    switchState(actor, this, 'falling', { slot: this.terrain.nearestWalkable(actor) });
+    switchState(actor, this, 'falling', { slot: this.terrain.nearestWalkable(actor, this.canSwim(actor.species)) });
   }
 
   befriend(actor: Actor, points: number): void {
@@ -680,12 +688,13 @@ export class World {
   /** Déplace en glissant le long des obstacles plutôt qu'en s'y arrêtant net. */
   private shift(actor: Actor, dx: number, dy: number): void {
     const { terrain } = this;
-    if (terrain.isWalkable(actor.x + dx, actor.y + dy)) {
+    const swims = this.canSwim(actor.species);
+    if (terrain.isWalkable(actor.x + dx, actor.y + dy, swims)) {
       actor.x += dx;
       actor.y += dy;
-    } else if (terrain.isWalkable(actor.x + dx, actor.y)) {
+    } else if (terrain.isWalkable(actor.x + dx, actor.y, swims)) {
       actor.x += dx;
-    } else if (terrain.isWalkable(actor.x, actor.y + dy)) {
+    } else if (terrain.isWalkable(actor.x, actor.y + dy, swims)) {
       actor.y += dy;
     }
   }
