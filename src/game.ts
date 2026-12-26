@@ -44,6 +44,9 @@ const HARD_JOY = 1.5;
 /** Un petit né au ranch connaît déjà tout le monde. */
 const NEWBORN_FRIENDSHIP = 40;
 
+/** Ce que fait l'outil Décorer : poser, ranger, ou couper et semer l'herbe. */
+export type DecorMode = 'place' | 'tidy' | 'mow' | 'sow';
+
 export type ToolId = 'hand' | 'food' | 'toy' | 'bell' | 'decor';
 /**
  * `refused` : le navigateur refuse d'enregistrer (stockage plein ou interdit).
@@ -77,7 +80,7 @@ export class Game {
   readonly renderer: Renderer;
   tool: ToolId = 'hand';
   /** Outil Décorer en mode « Ranger » : un clic reprend l'objet au lieu d'en poser un. */
-  isTidying = false;
+  decorMode: DecorMode = 'place';
   /** Contenu tel que lu dans les fichiers, avant tout agrandissement. */
   private original: GameContent;
   settings: Settings = { ...DEFAULT_SETTINGS };
@@ -669,6 +672,15 @@ export class Game {
     return true;
   }
 
+  /** Remet le ranch comme au premier jour ; les achats du joueur ne bougent pas. */
+  recoverDecor(): void {
+    this.world.garden.recover();
+    this.world.rebuild();
+    this.world.playSound('drop');
+    this.events.emit('berriesChanged', undefined);
+    this.save();
+  }
+
   /** Range une décoration, prête à être reposée. */
   storeDecor(record: DecorRecord): void {
     this.land.garden.remove(record);
@@ -686,6 +698,7 @@ export class Game {
   expand(): boolean {
     const { nextExpansion: expansion, world } = this;
     if (!expansion || !this.isOpen(expansion) || !this.centre.spend(this.priceOf(expansion))) return false;
+    world.garden.follow(expansion, this.content.ranch.tileSize);
     world.garden.expansions++;
     this.layOutRanch();
     this.renderer.camera.glideTo(newLand(expansion, this.content.ranch));
@@ -1127,7 +1140,7 @@ export class Game {
         const found = catalogue.filter(({ id }) => this.world.garden.souvenirs.has(id)).length;
         this.toast(`${giverName} vous offre : ${souvenir.name} !${isNew ? ` Souvenir ${found} sur ${catalogue.length}, à poser avec l’outil Décorer.` : ' Encore un, pour décorer.'}`, 'rare');
         // L'outil Décorer s'ouvrira sur ce souvenir.
-        this.isTidying = false;
+        this.decorMode = 'place';
         this.changeSettings({ decorId: souvenir.id });
       } else {
         this.toast(`${giverName} vous offre ${plural(berries, 'baie')} !`, 'rare');

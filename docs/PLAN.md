@@ -280,6 +280,8 @@ Le stand de chaque jeu dépend d'une ligne de `biome_fair.json` (`attractions`, 
 
 **Décorer le ranch** : outil « Décorer », pour poser, déplacer et ranger. Certaines décorations servent aux Pokémon (trampoline, banc, lit…) : +2 de bonheur, quatre fois par Pokémon et par jour au plus (`comfortsPerDay` dans `ranch_config.json`). L'essentiel vient toujours des mini-jeux.
 
+**Tout le décor d'origine se personnalise** : lanternes, souches, rondins, rochers, arbres, fleurs… se rangent (« Ranger ») et reviennent dans la barre, prêts à être reposés ; les objets isolés se déplacent aussi en les glissant. « Couper l'herbe » et « Semer l'herbe » agissent en glissant. « Décor d'origine » remet tout comme au premier jour, sans toucher aux achats. Seuls restent les bâtiments, les barrières, le ponton et la gamelle (`fixed` dans `items.json`). Jusqu'à 300 décorations au ranch. **Les arbres à baies** ne viennent plus avec les agrandissements : ils s'achètent à la boutique de la fête (rouges 40, bleues 50, dorées 70).
+
 **Intérieur de la maison** (`home.json`, `src/house/`) : un lieu à part, sans vue extérieure ; on y entre par « Explorer » (affichage à revoir). Meubles au sol, cadres et guirlandes au mur, papiers peints et sols. Quelques Pokémon du ranch y viennent, le PC ouvre la réserve. Deux agrandissements, en pièces du ranch :
 
 | Pièce | Taille | Prix | Pokémon |

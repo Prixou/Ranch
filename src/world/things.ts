@@ -103,6 +103,16 @@ export class Parcel extends Thing {
   }
 }
 
+/** Brin d'herbe coupée ; `tint` choisit sa couleur. */
+export interface Clipping extends Point {
+  z: number;
+  vx: number;
+  vz: number;
+  age: number;
+  life: number;
+  tint: number;
+}
+
 /** Émote flottante (cœur, Zzz, note). */
 export interface Emote {
   kind: EmoteKind;
@@ -125,6 +135,10 @@ export interface DecorInstance extends Point {
   def: DecorDef;
   /** Fiche de la décoration, si c'est le joueur qui l'a posée. */
   own?: DecorRecord;
+  /** Poussé tout seul, avec ses semblables, plutôt que posé là exprès. */
+  isWild?: boolean;
+  /** Touffe semée par le joueur. */
+  seed?: Point;
   /** Maturité de chaque baie, de 0 à 1. */
   growth?: number[];
   /** Temps restant du frémissement de son feuillage, en secondes. */

@@ -19,7 +19,8 @@ export function milestonesOf(game: Game): Milestone[] {
   const features = FEATURES.map((feature) => ({ level: unlocks[feature] ?? 0, label: FEATURE_INFO[feature].label, isReady: true }));
   const places = game.content.biomes.flatMap(({ name, levels }) => levels.map(({ reputation }, i) => ({ level: reputation, label: i === 0 ? name : `${name} s’agrandit`, isReady: true })));
   const home = { level: house.reputation ?? 0, label: `La maison, à acheter ${amount(game.priceOf(house))} pièces`, isReady: true, isHouse: true };
-  let seats = limits.activeCreatures;
+  // Le ranch affiché compte déjà les terrains achetés : on repart de ses places du début.
+  let seats = expansions.slice(0, game.world.garden.expansions).reduce((count, { activeCreatures }) => count - activeCreatures, limits.activeCreatures);
   const grounds = expansions.map((ground) => ({ level: ground.reputation ?? 0, label: `${ground.name}, pour ${(seats += ground.activeCreatures)} places au ranch (${amount(game.priceOf(ground))} pièces)`, isReady: true }));
   return [...places, ...features, home, ...grounds, ...MILESTONES].filter(({ level }) => level > 0).sort((a, b) => a.level - b.level);
 }

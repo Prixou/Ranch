@@ -1,7 +1,8 @@
 import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
-import type { Area, DecorDef, DecorRecord, GardenRecord, ItemCatalog, Point, Rect } from '../core/types';
+import type { Area, DecorDef, DecorPlacement, DecorRecord, ExpansionDef, GardenRecord, ItemCatalog, Point, Rect } from '../core/types';
 import { colliders } from './decor';
+import { carry } from './expansion';
 import type { DecorInstance } from './things';
 import type { World } from './world';
 
@@ -13,6 +14,15 @@ const ELBOW_ROOM = 5;
 const WALL_TRIM = 6;
 /** Les baies d'un même arbre mûrissent l'une après l'autre. */
 const LAG_PER_SPOT = 0.08;
+/** L'herbe qui se fauche et se sème. */
+export const GRASS = 'tall_grass';
+/** Portée d'un coup de faux ou d'une poignée de graines, en pixels du monde. */
+export const BRUSH = { mow: 17, sow: 14 };
+/** Écart entre deux touffes semées, et combien il peut y en avoir. */
+const TUFT_GAP = 13;
+const MAX_TUFTS = 1500;
+/** Un arbre ne se touche qu'autour de son tronc et de sa cime : ses coins sont vides. */
+const TRUNK = { taller: 60, share: 0.55 };
 
 /** Ce que le joueur cultive et installe : le panier de baies, les arbres qui en portent et les décorations posées. */
 export class Garden {
@@ -22,6 +32,11 @@ export class Garden {
   /** Nombre d'agrandissements achetés. */
   expansions = 0;
   private records: DecorRecord[] = [];
+  /** Décor d'origine qui n'est plus à sa place, par clé. */
+  private cleared = new Map<string, DecorPlacement>();
+  private sown: Point[] = [];
+  /** Le terrain vient de s'agrandir : on oublie ce qui n'y correspond plus. */
+  private isShifted = false;
   /** Décoration en main : elle compte toujours parmi `records`, mais n'est plus au sol. */
   private lifted: DecorRecord | null = null;
   /** Maturité de chaque baie, de 0 à 1, par arbre. */
@@ -49,6 +64,9 @@ export class Garden {
     this.harvested = saved?.harvested ?? 0;
     this.expansions = saved?.expansions ?? 0;
     this.records = (saved?.decor ?? []).map((record) => ({ ...record }));
+    this.cleared = new Map((saved?.cleared ?? []).map((place) => [keyOf(place.item, place), { ...place }]));
+    this.sown = (saved?.sown ?? []).map((point) => ({ ...point }));
+    this.isShifted = false;
     this.lifted = null;
     this.novelties.clear();
     this.absence = absence;
@@ -66,11 +84,22 @@ export class Garden {
 
   snapshot(): GardenRecord {
     const trees = [...this.growth].map(([key, ripeness]) => [key, ripeness.map((value) => Math.round(value * 1000) / 1000)]);
-    return { berries: this.berries, harvested: this.harvested, expansions: this.expansions, decor: this.records, trees: Object.fromEntries(trees), souvenirs: Object.fromEntries(this.souvenirs) };
+    return { berries: this.berries, harvested: this.harvested, expansions: this.expansions, decor: this.records, cleared: [...this.cleared.values()], sown: this.sown, trees: Object.fromEntries(trees), souvenirs: Object.fromEntries(this.souvenirs) };
   }
 
-  /** Ajoute les décorations du joueur au décor de la carte, et rend leurs baies aux arbres. */
-  furnish(decor: DecorInstance[], items: ItemCatalog): void {
+  /** Le décor de la carte, sans ce que le joueur en a retiré et avec ce qu'il a posé ; les arbres retrouvent leurs baies. */
+  furnish(natural: readonly DecorInstance[], items: ItemCatalog): DecorInstance[] {
+    const gone = new Set<string>();
+    const decor = natural.filter(({ def, x, y }) => {
+      const key = keyOf(def.id, { x, y });
+      if (!this.cleared.has(key)) return true;
+      gone.add(key);
+      return false;
+    });
+    if (this.isShifted) for (const key of [...this.cleared.keys()]) if (!gone.has(key)) this.cleared.delete(key);
+    this.isShifted = false;
+    const grass = items.decorations.get(GRASS);
+    if (grass) for (const seed of this.sown) decor.push({ def: grass, x: seed.x, y: seed.y, isWild: true, seed });
     for (const record of this.records) {
       const def = record === this.lifted ? undefined : items.decorations.get(record.item);
       if (def) decor.push({ def, x: record.x, y: record.y, own: record });
@@ -78,6 +107,7 @@ export class Garden {
     for (const instance of decor) this.awaken(instance);
     this.grow(decor, this.absence);
     this.absence = 0;
+    return decor;
   }
 
   /** `growing` : temps ressenti par les arbres, plus long sous la pluie. */
@@ -144,6 +174,96 @@ export class Garden {
     return this.topmost(point, ({ own }) => own !== undefined);
   }
 
+  /** Ce que l'on peut prendre sous ce point : une décoration du joueur, ou un décor d'origine. L'herbe, elle, se fauche. */
+  pieceAt(point: Point): DecorInstance | null {
+    return this.topmost(point, (instance) => instance.own !== undefined || (this.isNatural(instance) && instance.def.id !== GRASS));
+  }
+
+  private isNatural({ own, def }: DecorInstance): boolean {
+    return !own && !def.isFixed && this.world.wall === 0;
+  }
+
+  /** Un décor d'origine devient une décoration du joueur, là où il est. */
+  adopt(instance: DecorInstance): DecorRecord {
+    if (instance.own) return instance.own;
+    const record: DecorRecord = { item: instance.def.id, x: instance.x, y: instance.y };
+    this.cleared.set(keyOf(record.item, record), { ...record });
+    this.records.push(record);
+    instance.own = record;
+    return record;
+  }
+
+  /** Vrai si le ranch n'est plus comme au premier jour. */
+  get isAltered(): boolean {
+    return this.cleared.size > 0 || this.sown.length > 0;
+  }
+
+  /** Remet tout le décor d'origine à sa place ; ce qui en avait été rangé ou déplacé y retourne. Le monde doit ensuite être reconstruit. */
+  recover(): void {
+    for (const { item, x, y } of this.cleared.values()) {
+      if (item === GRASS) continue;
+      if (this.stockOf(item) > 0) this.souvenirs.set(item, this.stockOf(item) - 1);
+      else {
+        const moved = this.records.filter((record) => record.item === item).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
+        this.records = this.records.filter((record) => record !== moved);
+      }
+    }
+    this.cleared.clear();
+    this.sown = [];
+  }
+
+  /** Le terrain s'agrandit : ce qui en avait été retiré se décale avec lui. */
+  follow(expansion: ExpansionDef, tileSize: number): void {
+    const places = [...this.cleared.values()];
+    // Au bord de la coupe, une touffe a pu suivre l'un ou l'autre côté : on garde les deux, et le terrain tranche.
+    const near = ({ x, y }: Point): boolean => Math.abs((expansion.insert.axis === 'x' ? x : y) - expansion.insert.at * tileSize) < tileSize * 4;
+    const { axis, count } = expansion.insert;
+    const moved = places.flatMap((place) => {
+      const shifted = { ...place, [axis]: place[axis] + count * tileSize };
+      return near(place) ? [place, shifted] : [{ ...place, ...carry(place, [expansion], tileSize) }];
+    });
+    this.cleared = new Map(moved.map((place) => [keyOf(place.item, place), place]));
+    this.isShifted = true;
+  }
+
+  // ── Herbe ──────────────────────────────────────────────────────────────────
+
+  /** Fauche les touffes autour d'un point ; renvoie leur nombre. */
+  mow(at: Point): number {
+    const { world } = this;
+    const cut = new Set(world.decor.filter(({ def, x, y }) => def.id === GRASS && Math.hypot(x - at.x, (y - 6 - at.y) * 1.2) < BRUSH.mow));
+    if (cut.size === 0) return 0;
+    for (const { x, y, seed } of cut) {
+      if (!seed) this.cleared.set(keyOf(GRASS, { x, y }), { item: GRASS, x, y });
+      world.clip({ x, y });
+    }
+    const seeds = new Set([...cut].map(({ seed }) => seed));
+    this.sown = this.sown.filter((seed) => !seeds.has(seed));
+    world.decor = world.decor.filter((instance) => !cut.has(instance));
+    return cut.size;
+  }
+
+  /** Sème de l'herbe autour d'un point, là où il y a la place ; renvoie le nombre de touffes. */
+  sow(at: Point): number {
+    const { world } = this;
+    const def = world.decorDef(GRASS);
+    if (!def || this.sown.length >= MAX_TUFTS) return 0;
+    const [zones, tufts] = [colliders(world.decor), world.decor.filter((decor) => decor.def.id === GRASS)];
+    let count = 0;
+    for (let i = 0; i < 6; i++) {
+      const [angle, reach] = [Math.random() * Math.PI * 2, Math.sqrt(Math.random()) * BRUSH.sow];
+      const seed = { x: Math.round(at.x + Math.cos(angle) * reach), y: Math.round(at.y + 6 + Math.sin(angle) * reach) };
+      const isTight = tufts.some(({ x, y }) => Math.hypot(x - seed.x, (y - seed.y) * 1.3) < TUFT_GAP);
+      if (isTight || !world.terrain.isLand(seed.x, seed.y) || world.terrain.coverage('path', seed.x, seed.y) > 0.4 || zones.some((zone) => overlaps(zone, { x: seed.x - 5, y: seed.y - 2, width: 10, height: 4 }))) continue;
+      const tuft: DecorInstance = { def, x: seed.x, y: seed.y, isWild: true, seed, rustle: 0.35 };
+      this.sown.push(seed);
+      tufts.push(tuft);
+      world.decor.push(tuft);
+      count++;
+    }
+    return count;
+  }
+
   /** Aligne un emplacement sur la grille de l'objet, s'il en a une. */
   align({ grid }: DecorDef, { x, y }: Point): Point {
     const step = Math.max(1, grid);
@@ -156,7 +276,8 @@ export class Garden {
     if (wall > 0 && !this.fitsRoom(def, at)) return false;
     if (def.mount === 'wall') return true;
     const reach = (def.collider?.width ?? 0) / 2;
-    if (![at.x - reach, at.x, at.x + reach].every((x) => terrain.isLand(x, at.y))) return false;
+    const isAfloat = AFLOAT.has(def.id);
+    if (isAfloat ? terrain.coverage('water', at.x, at.y) < (def.isFlat ? 0.7 : 0.1) : ![at.x - reach, at.x, at.x + reach].every((x) => terrain.isLand(x, at.y))) return false;
     if (decor.some((other) => Math.hypot(other.x - at.x, other.y - at.y) < ELBOW_ROOM)) return false;
     const [footprint] = colliders([{ def, ...at }]);
     return !colliders(decor).some((zone) => (footprint ? overlaps(zone, footprint) : overlaps(zone, { ...at, width: 0, height: 0 })));
@@ -247,12 +368,17 @@ export class Garden {
     let found: DecorInstance | null = null;
     for (const instance of this.world.decor) {
       if (!accept(instance) || (found && !isAbove(instance, found))) continue;
-      const { x, y, width, height } = this.world.boundsOf(instance.def, instance);
+      const { x: left, y, width: full, height } = this.world.boundsOf(instance.def, instance);
+      const width = instance.own || height < TRUNK.taller ? full : full * TRUNK.share;
+      const x = left + (full - width) / 2;
       if (point.x >= x && point.x <= x + width && point.y >= y && point.y <= y + height) found = instance;
     }
     return found;
   }
 }
+
+/** Ce qui pousse dans l'eau, ou au bord. */
+const AFLOAT: ReadonlySet<string> = new Set(['lily_pad', 'reeds']);
 
 const keyOf = (item: string, { x, y }: Point): string => `${item}@${Math.round(x)},${Math.round(y)}`;
 

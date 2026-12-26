@@ -3,7 +3,7 @@ import type { AchievementDef, DecorDef, MinigameId } from '../core/types';
 import type { Prize } from '../centre/fair';
 import type { Game } from '../game';
 import { button, h } from './dom';
-import { imageIcon, sheetIcon, speciesPortrait } from './images';
+import { imageIcon, decorIcon, sheetIcon, speciesPortrait } from './images';
 
 const ITEM_SIZE = 64;
 
@@ -105,7 +105,7 @@ export function openShop(game: Game): void {
         })
       : goods.filter(({ def }) => shelfOf(def) === shelf).map(({ item, price, def }) => {
           const stock = game.world.garden.stockOf(item);
-          return ware(item, def.name, sheetIcon(game.sprites.item(def), ITEM_SIZE), price, stock > 0 ? `${stock} à poser` : '', fair.isSoldOut(def), () => fair.buy({ item, price }));
+          return ware(item, def.name, decorIcon(game, def, ITEM_SIZE), price, stock > 0 ? `${stock} à poser` : '', fair.isSoldOut(def), () => fair.buy({ item, price }));
         }))),
   ]);
 }

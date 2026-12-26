@@ -1,11 +1,22 @@
 import type { DecorRecord, Point } from '../../core/types';
 import type { Game } from '../../game';
 import type { ToolPreview } from '../../render/renderer';
+import { BRUSH, GRASS } from '../../world/garden';
+import type { DecorInstance } from '../../world/things';
 import type { PointerPoint, Tool } from './tool';
 
-/** Décorer : un clic pose l'objet choisi, un glisser déplace ce qui est déjà posé, « Ranger » le reprend. */
+/** Un geste rapide coupe l'herbe tout du long : un coup tous les tant de pixels. */
+const STROKE_STEP = 8;
+/** Pause entre deux poignées de graines quand la main ne bouge plus, en millisecondes. */
+const SOW_PAUSE = 90;
+
+/** Décorer : un clic pose l'objet choisi, un glisser déplace ce qui est déjà posé, « Ranger » le reprend. L'herbe se coupe et se sème en glissant. */
 export class DecorTool implements Tool {
   private piece: DecorRecord | null = null;
+  /** Décor d'origine visé : il ne devient celui du joueur que s'il le déplace. */
+  private natural: DecorInstance | null = null;
+  /** Dernier point fauché ou semé du geste en cours. */
+  private stroke: { at: Point; time: number; count: number } | null = null;
   private isLifted = false;
   /** Écart entre le pied de l'objet et le point par lequel on le tient. */
   private grip: Point = { x: 0, y: 0 };
@@ -17,28 +28,45 @@ export class DecorTool implements Tool {
   }
 
   grab({ world: at }: PointerPoint): boolean {
-    this.piece = this.game.land.garden.ownAt(at)?.own ?? null;
-    if (!this.piece) return false;
-    this.grip = { x: this.piece.x - at.x, y: this.piece.y - at.y };
+    if (this.brush) {
+      this.stroke = { at, time: 0, count: 0 };
+      return true;
+    }
+    const target = this.game.land.garden.pieceAt(at);
+    this.piece = target?.own ?? null;
+    // Les arbres et les fleurs sont partout : glisser dessus déplace la vue, seul un appui les vise.
+    this.natural = target && !target.own && !target.isWild ? target : null;
+    if (!this.piece && !this.natural) return false;
+    this.grip = { x: target!.x - at.x, y: target!.y - at.y };
     return true;
   }
 
-  move(_point: PointerPoint, hasMoved: boolean): void {
-    if (!this.piece || this.isLifted || !hasMoved) return;
+  move(point: PointerPoint, hasMoved: boolean): void {
+    if (this.stroke) {
+      if (hasMoved) this.sweep(point);
+      return;
+    }
+    if (this.isLifted || !hasMoved) return;
+    if (this.natural) this.piece = this.game.land.garden.adopt(this.natural);
+    this.natural = null;
+    if (!this.piece) return;
     this.isLifted = true;
     this.game.land.garden.lift(this.piece);
     this.game.land.playSound('pickup');
   }
 
   drop(point: PointerPoint): void {
+    if (this.stroke) {
+      this.sweep(point);
+      this.endStroke();
+      return;
+    }
     const { game, piece, isLifted } = this;
     const at = this.spot(point.world);
-    this.piece = null;
+    this.piece = this.natural = null;
     this.isLifted = false;
-    if (!piece) return;
-    if (!isLifted) {
-      if (game.isTidying) game.storeDecor(piece);
-      else game.placeDecor(point.world);
+    if (!isLifted || !piece) {
+      this.use(point.world);
       return;
     }
     const def = game.land.decorDef(piece.item);
@@ -46,11 +74,13 @@ export class DecorTool implements Tool {
     // Pas de place ici : l'objet retourne d'où il vient.
     game.land.garden.putDown(isFree ? at : piece);
     game.land.playSound('drop');
+    game.save();
   }
 
   cancel(): void {
+    this.endStroke();
     const { piece, isLifted } = this;
-    this.piece = null;
+    this.piece = this.natural = null;
     this.isLifted = false;
     if (piece && isLifted) this.game.land.garden.putDown(piece);
   }
@@ -60,13 +90,26 @@ export class DecorTool implements Tool {
   }
 
   use(at: Point): void {
-    if (!this.game.isTidying) this.game.placeDecor(at);
+    const { game } = this;
+    const { garden } = game.land;
+    if (game.decorMode === 'place') game.placeDecor(at);
+    else if (this.brush) {
+      this.stroke = { at, time: 0, count: 0 };
+      this.dab(at);
+      this.endStroke();
+    } else {
+      const target = garden.pieceAt(at);
+      if (target) game.storeDecor(garden.adopt(target));
+    }
   }
 
   preview({ world: at }: PointerPoint): ToolPreview | null {
     const { game, piece, isLifted } = this;
     const { garden } = game.land;
-    if (!isLifted && (game.isTidying || piece || garden.ownAt(at))) return null;
+    const { brush } = this;
+    const grass = brush && game.land.decorDef(GRASS);
+    if (brush) return grass ? { image: game.sprites.item(grass), item: grass, ground: at, ring: BRUSH[brush] } : null;
+    if (!isLifted && (game.decorMode === 'tidy' || piece || this.isMovable(at))) return null;
     const def = isLifted && piece ? game.land.decorDef(piece.item) : game.decoration;
     if (!def) return null;
     const ground = isLifted ? this.spot(at) : garden.align(def, at);
@@ -75,8 +118,51 @@ export class DecorTool implements Tool {
 
   cursor(point: PointerPoint | null): string {
     if (this.isLifted) return 'grabbing';
-    if (point && this.game.land.garden.ownAt(point.world)) return this.game.isTidying ? 'pointer' : 'grab';
-    return this.game.isTidying ? 'default' : 'crosshair';
+    if (this.brush) return 'crosshair';
+    const isTidying = this.game.decorMode === 'tidy';
+    if (point && (isTidying ? this.game.land.garden.pieceAt(point.world) : this.isMovable(point.world))) return isTidying ? 'pointer' : 'grab';
+    return isTidying ? 'default' : 'crosshair';
+  }
+
+  private get brush(): 'mow' | 'sow' | null {
+    const { decorMode: mode, house } = this.game;
+    return !house && (mode === 'mow' || mode === 'sow') ? mode : null;
+  }
+
+  private isMovable(at: Point): boolean {
+    const target = this.game.land.garden.pieceAt(at);
+    return target !== null && (target.own !== undefined || !target.isWild);
+  }
+
+  /** Passe la faux, ou les graines, du dernier point jusqu'à celui-ci. */
+  private sweep({ world: to, time }: PointerPoint): void {
+    const { stroke } = this;
+    if (!stroke) return;
+    const gap = Math.hypot(to.x - stroke.at.x, to.y - stroke.at.y);
+    if (gap < 3 && time - stroke.time < SOW_PAUSE) return;
+    const steps = Math.max(1, Math.ceil(gap / STROKE_STEP));
+    const from = stroke.at;
+    for (let i = 1; i <= steps; i++) this.dab({ x: from.x + ((to.x - from.x) * i) / steps, y: from.y + ((to.y - from.y) * i) / steps });
+    stroke.at = to;
+    stroke.time = time;
+  }
+
+  private dab(at: Point): void {
+    const { land } = this.game;
+    const { brush, stroke } = this;
+    if (!brush || !stroke) return;
+    const count = land.garden[brush](at);
+    if (count === 0) return;
+    if (stroke.count % 3 === 0) land.playSound(brush === 'mow' ? 'pickup' : 'drop', brush === 'mow' ? 1.5 + Math.random() * 0.3 : 1.4, 0.5);
+    stroke.count++;
+  }
+
+  private endStroke(): void {
+    if (this.stroke && this.stroke.count > 0) {
+      this.game.events.emit('berriesChanged', undefined);
+      this.game.save();
+    }
+    this.stroke = null;
   }
 
   /** Emplacement visé par l'objet tenu. */

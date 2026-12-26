@@ -83,6 +83,7 @@ function readDecor(reader: Reader, base: ItemDef): DecorDef {
   const collider = reader.has('collider') ? { width: size.number('width', 16, { min: 0, max: 4096 }), height: size.number('height', 8, { min: 0, max: 4096 }) } : null;
   return {
     ...base,
+    isFixed: reader.flag('fixed', false),
     isFlat: reader.flag('flat', false),
     isLoose: reader.flag('loose', false),
     collider,

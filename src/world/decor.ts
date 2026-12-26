@@ -78,7 +78,7 @@ export function placeDecor(content: GameContent, bank: SpriteBank, terrain: Terr
         const isLost = point.y !== fallen.y && !def.collider;
         if (luck >= area.density || isLost || !isFree(point)) continue;
         const spot = inSight(point, frameWidth * def.scale, screens);
-        if (spot === point || (isFree(spot) && inSight(spot, 0, screens) === spot)) placed.push({ def, ...spot });
+        if (spot === point || (isFree(spot) && inSight(spot, 0, screens) === spot)) placed.push({ def, ...spot, isWild: true });
       }
     }
   }

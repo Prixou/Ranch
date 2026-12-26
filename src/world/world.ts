@@ -24,7 +24,7 @@ import { Sky } from './sky';
 import { Terrain } from './terrain';
 import { PETTABLE_TRUST, Visitors } from './visitors';
 import { Wishes } from './wishes';
-import { Food, FOOD_BITES, Toy, type DecorInstance, type Emote } from './things';
+import { Food, FOOD_BITES, Toy, type Clipping, type DecorInstance, type Emote } from './things';
 
 const FOOD_MATERIAL: Material = { bounce: 0.42, friction: 6, carry: 18 };
 /** Élan qu'un jouet garde en retombant sur la rive. */
@@ -83,6 +83,8 @@ export class World {
   foods: Food[] = [];
   toys: Toy[] = [];
   emotes: Emote[] = [];
+  /** Brins d'herbe coupée qui volent. */
+  clippings: Clipping[] = [];
   bellCall: BellCall | null = null;
   readonly clock: DayClock;
   readonly visitors: Visitors;
@@ -577,6 +579,12 @@ export class World {
     if (item) this.emotes.push({ kind: 'heart', item, x, y, z: height, age: -rank * 0.07, life: 0.9, rise: 46, drift: 0, phase: 0 });
   }
 
+  /** Une touffe coupée se disperse en brins. */
+  clip({ x, y }: Point): void {
+    if (this.clippings.length > 160) return;
+    for (let i = 0; i < 5; i++) this.clippings.push({ x: x + randomBetween(-7, 7), y, z: randomBetween(3, 12), vx: randomBetween(-34, 34), vz: randomBetween(40, 95), age: 0, life: randomBetween(0.5, 0.9), tint: i });
+  }
+
   /** Quelques mots qui montent d'un point du sol. */
   say(text: string, { x, y }: Point, height: number): void {
     this.emotes.push({ kind: 'surprise', text, x, y, z: height, age: 0, life: 1.6, rise: 14, drift: 0, phase: 0 });
@@ -634,8 +642,7 @@ export class World {
 
   private build(): void {
     this.terrain = new Terrain(this.content.ranch);
-    this.decor = placeDecor(this.content, this.sprites, this.terrain, this.diagnostics);
-    this.garden.furnish(this.decor, this.content.items);
+    this.decor = this.garden.furnish(placeDecor(this.content, this.sprites, this.terrain, this.diagnostics), this.content.items);
     this.terrain.block(colliders(this.decor));
     if (!this.terrain.hasWalkableArea) {
       this.diagnostics.error(RANCH_FILE, 'aucun endroit praticable : vérifiez « walkableZones » et « obstacles ». Toute la carte est ouverte en attendant');
@@ -726,6 +733,13 @@ export class World {
   }
 
   private updateThings(dt: number): void {
+    for (const blade of this.clippings) {
+      blade.age += dt;
+      blade.vz -= 260 * dt;
+      blade.z = Math.max(0, blade.z + blade.vz * dt);
+      if (blade.z > 0) blade.x += blade.vx * dt;
+    }
+    if (this.clippings.length > 0) this.clippings = this.clippings.filter(({ age, life }) => age < life);
     for (const decor of this.decor) if (decor.rustle) decor.rustle = Math.max(0, decor.rustle - dt);
     for (const food of this.foods) {
       if (food.isResting) continue;

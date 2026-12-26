@@ -141,7 +141,7 @@
   ],
   "spawn": { "x": 9.4, "y": 10.4 },
   "view": { "x": 15.4, "y": 10.9 },
-  "limits": { "activeCreatures": 8, "treatsPerDay": 3, "playsPerDay": 3, "comfortsPerDay": 4, "foods": 24, "toys": 3, "decor": 120, "photos": 100 },
+  "limits": { "activeCreatures": 8, "treatsPerDay": 3, "playsPerDay": 3, "comfortsPerDay": 4, "foods": 24, "toys": 3, "decor": 300, "photos": 100 },
   "visitors": {
     "_aide": "Passages de créatures sauvages. Les types s'écrivent comme dans creatures.json ; « chance » est une part relative, « trustPerMeal » la confiance gagnée par baie (sur 100, doublée pour la préférée). Coupés : les Pokémon se rencontrent maintenant dans les biomes.",
     "enabled": false,
@@ -167,15 +167,13 @@
   },
   "expansions": [
     { "name": "Le pré de l’Est", "cost": 1500, "reputation": 3, "insert": { "direction": "columns", "at": 36, "count": 10 }, "activeCreatures": 8,
-      "decor": [{ "item": "berry_tree_gold", "x": 40.6, "y": 10.4 }, { "item": "berry_tree", "x": 43.2, "y": 19.6 },
-        { "item": "hay_bale", "x": 44.2, "y": 7.6 }, { "item": "hay_bale", "x": 45.6, "y": 8.4 }, { "item": "lantern", "x": 37.6, "y": 14.6 }, { "item": "log", "x": 45.2, "y": 14.4 }, { "item": "stone", "x": 38.2, "y": 20.8 }, { "item": "planter", "x": 46.2, "y": 21.6 }],
+      "decor": [{ "item": "hay_bale", "x": 44.2, "y": 7.6 }, { "item": "hay_bale", "x": 45.6, "y": 8.4 }, { "item": "lantern", "x": 37.6, "y": 14.6 }, { "item": "log", "x": 45.2, "y": 14.4 }, { "item": "stone", "x": 38.2, "y": 20.8 }, { "item": "planter", "x": 46.2, "y": 21.6 }],
       "scatter": [{ "item": "decor_flower", "x": 36.5, "y": 11, "width": 10, "height": 8, "spacing": 1.5, "jitter": 0.95, "density": 0.4, "seed": 301 }] },
-    { "name": "Le verger du Sud", "cost": 6000, "reputation": 6, "insert": { "direction": "rows", "at": 22, "count": 7 }, "activeCreatures": 8,
-      "decor": [{ "item": "berry_tree", "x": 7.2, "y": 26.4 }, { "item": "berry_tree_blue", "x": 12.4, "y": 28.2 }, { "item": "berry_tree_gold", "x": 24.6, "y": 27.2 }, { "item": "berry_tree", "x": 31.2, "y": 25.8 },
-        { "item": "berry_tree_gold", "x": 37.6, "y": 27.6 }, { "item": "berry_tree_blue", "x": 43.4, "y": 26 }, { "item": "barrel", "x": 21.8, "y": 24.6 }, { "item": "barrel", "x": 22.4, "y": 23.4 }, { "item": "lantern", "x": 15.4, "y": 25.2 }, { "item": "woodpile", "x": 4.6, "y": 23.8 }, { "item": "stump", "x": 35, "y": 24.4 }, { "item": "log", "x": 40.4, "y": 24.2 }],
+    { "name": "La prairie du Sud", "cost": 6000, "reputation": 6, "insert": { "direction": "rows", "at": 22, "count": 7 }, "activeCreatures": 8,
+      "decor": [{ "item": "barrel", "x": 21.8, "y": 24.6 }, { "item": "barrel", "x": 22.4, "y": 23.4 }, { "item": "lantern", "x": 15.4, "y": 25.2 }, { "item": "woodpile", "x": 4.6, "y": 23.8 }, { "item": "stump", "x": 35, "y": 24.4 }, { "item": "log", "x": 40.4, "y": 24.2 }],
       "scatter": [{ "item": "decor_flower", "x": 3.5, "y": 22.5, "width": 42, "height": 6, "spacing": 1.8, "jitter": 0.95, "density": 0.35, "seed": 302 }] },
     { "name": "L’étang de l’Est", "cost": 15000, "reputation": 9, "insert": { "direction": "columns", "at": 46, "count": 11 }, "activeCreatures": 8,
-      "decor": [{ "item": "berry_tree_blue", "x": 48.8, "y": 25.4 }, { "item": "lily_pad", "x": 49.6, "y": 14.2 }, { "item": "lily_pad", "x": 52.2, "y": 13 }, { "item": "lily_pad", "x": 51.6, "y": 16.4 }, { "item": "lily_pad", "x": 49.2, "y": 17 },
+      "decor": [{ "item": "lily_pad", "x": 49.6, "y": 14.2 }, { "item": "lily_pad", "x": 52.2, "y": 13 }, { "item": "lily_pad", "x": 51.6, "y": 16.4 }, { "item": "lily_pad", "x": 49.2, "y": 17 },
         { "item": "reeds", "x": 48, "y": 12.8 }, { "item": "reeds", "x": 54.2, "y": 13.4 }, { "item": "reeds", "x": 53.4, "y": 17.8 }, { "item": "reeds", "x": 48.4, "y": 17.6 }, { "item": "stone", "x": 56.4, "y": 16.8 }, { "item": "lantern", "x": 46.4, "y": 19.8 }, { "item": "log", "x": 55.2, "y": 20.4 }, { "item": "stump", "x": 47.2, "y": 10.4 }, { "item": "planter", "x": 56.6, "y": 27.4 }],
       "scatter": [{ "item": "decor_flower", "x": 46, "y": 8, "width": 11, "height": 20, "spacing": 1.8, "jitter": 0.95, "density": 0.35, "seed": 303 }], "ponds": [{ "x": 47.5, "y": 11, "width": 7, "height": 7 }] }
   ],

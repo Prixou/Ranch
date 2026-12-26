@@ -236,6 +236,8 @@ function readGarden(value: unknown): GardenRecord {
     harvested: count('harvested'),
     expansions: count('expansions'),
     decor: readDecor(garden.decor),
+    cleared: readDecor(garden.cleared),
+    sown: (Array.isArray(garden.sown) ? garden.sown : []).flatMap((point) => readPoint(point) ?? []),
     trees: Object.fromEntries(
       Object.entries(isObject(garden.trees) ? garden.trees : {}).flatMap(([key, ripeness]) => (Array.isArray(ripeness) ? [[key, ripeness.map((part) => number(part, 0, 0, 1))]] : [])),
     ),

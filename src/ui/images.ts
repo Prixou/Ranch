@@ -2,7 +2,7 @@ import type { Portrait } from '../assets/bank';
 import type { LoadedImage } from '../assets/loader';
 import { showRemoteSprite } from '../assets/remoteSprites';
 import type { SpriteSheet } from '../assets/sheet';
-import type { SpeciesDef } from '../core/types';
+import type { DecorDef, SpeciesDef } from '../core/types';
 import type { Game } from '../game';
 import { pokemonSpriteUrl } from '../data/species';
 import { h } from './dom';
@@ -52,6 +52,19 @@ export function speciesPortrait(game: Game, species: SpeciesDef, variant: boolea
     return wrap;
   }
   return thumbnail(game.sprites.portrait(species, variant), size, 'portrait');
+}
+
+/** Décoration ; un arbre fruitier montre sa baie dans un coin, car tous ont le même feuillage. */
+export function decorIcon({ sprites, content }: Game, def: DecorDef, size: number): HTMLCanvasElement {
+  const canvas = sheetIcon(sprites.item(def), size);
+  const fruit = def.harvest && content.items.foods.find(({ id }) => id === def.harvest!.item);
+  const context = fruit && canvas.getContext('2d');
+  if (!context) return canvas;
+  const sheet = sprites.item(fruit);
+  const area = sheet.frameRect(0, 'down');
+  const scale = Math.max(1, Math.round((canvas.width * 0.5) / Math.max(area.width, area.height)));
+  context.drawImage(sheet.image, area.x, area.y, area.width, area.height, canvas.width - area.width * scale, canvas.height - area.height * scale, area.width * scale, area.height * scale);
+  return canvas;
 }
 
 export function sheetIcon(sheet: SpriteSheet, size: number): HTMLCanvasElement {

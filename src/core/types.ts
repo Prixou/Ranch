@@ -120,6 +120,8 @@ export interface ToyDef extends ItemDef {
 }
 
 export interface DecorDef extends ItemDef {
+  /** Le ranch ne va pas sans lui (barrières, ponton, gamelle) : on ne le range pas. */
+  isFixed: boolean;
   /** Étalé au sol (serviette, étoile de mer) : on marche dessus, et rien ne passe jamais derrière. */
   isFlat: boolean;
   /** Chacun bouge à son propre rythme (flamme, bouée), au lieu de suivre ses semblables. */
@@ -801,7 +803,6 @@ export interface EggRecord extends Point {
   warmth: number;
 }
 
-/** Décoration posée par le joueur ; `paid` : baies rendues quand il la range. */
 /** Une décoration posée par le joueur. */
 export type DecorRecord = DecorPlacement;
 
@@ -810,6 +811,10 @@ export interface GardenRecord {
   harvested: number;
   expansions: number;
   decor: DecorRecord[];
+  /** Décor d'origine que le joueur a rangé, déplacé ou fauché, là où il se trouvait. */
+  cleared: DecorPlacement[];
+  /** Touffes d'herbe qu'il a semées. */
+  sown: Point[];
   /** Maturité des baies, de 0 à 1, par arbre (« id@x,y »). */
   trees: Record<string, number[]>;
   /** Souvenirs reçus, et combien attendent d'être posés. */

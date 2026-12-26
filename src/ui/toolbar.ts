@@ -1,10 +1,11 @@
 import type { ItemDef } from '../core/types';
-import type { Game, ToolId } from '../game';
+import type { DecorMode, Game, ToolId } from '../game';
 import type { InputController } from '../input/controller';
 import type { Formation } from '../world/formation';
+import { confirmDialog } from './dialogs';
 import { h } from './dom';
 import { expansionButton } from './expansion';
-import { imageIcon, sheetIcon } from './images';
+import { decorIcon, imageIcon, sheetIcon } from './images';
 import type { PhotoBooth } from './photo';
 
 const ICON_SIZE = 48;
@@ -21,8 +22,12 @@ const TOOLS: readonly { id: ToolId | 'photo'; label: string; help: string }[] = 
 
 const FORMATION_LABELS: Record<Formation, string> = { circle: 'En ronde', line: 'En file' };
 
-/** Choix de l'outil Décorer qui reprend les objets posés. */
-const TIDY = '';
+/** Ce que fait l'outil Décorer, en plus de poser l'objet choisi. L'herbe ne pousse qu'au ranch. */
+const DECOR_MODES: readonly { id: Exclude<DecorMode, 'place'>; label: string; help: string; isOutdoor: boolean }[] = [
+  { id: 'tidy', label: 'Ranger', help: 'Touchez ce que vous voulez ranger : vos décorations, mais aussi les lanternes, les souches, les arbres… Tout revient dans cette barre.', isOutdoor: false },
+  { id: 'mow', label: 'Couper l’herbe', help: 'Touchez ou glissez sur les hautes herbes pour les couper.', isOutdoor: true },
+  { id: 'sow', label: 'Semer l’herbe', help: 'Touchez ou glissez là où vous voulez des hautes herbes.', isOutdoor: true },
+];
 
 interface Choice {
   id: string;
@@ -36,6 +41,8 @@ interface Choice {
 export class Toolbar {
   private readonly slots = h('div', { class: 'toolbar__slots' });
   private readonly options = h('div', { class: 'toolbar__options', attrs: { role: 'group' } });
+  /** Modes de l'outil Décorer déjà expliqués depuis l'ouverture du jeu. */
+  private readonly explained = new Set<DecorMode>();
   readonly element = h('div', { class: 'toolbar', attrs: { role: 'toolbar', 'aria-label': 'Outils' } }, this.options, this.slots);
 
   constructor(
@@ -123,19 +130,37 @@ export class Toolbar {
     const { garden } = game.land;
     const scroll = options.scrollLeft;
     // Ce dont tous les exemplaires sont posés s'efface du catalogue, sauf s'il est en main.
-    const available = game.decorations.filter((item) => garden.stockOf(item.id) > 0 || (!game.isTidying && item === game.decoration));
-    const choices: Choice[] = available.map((item) => ({ id: item.id, label: item.name, icon: sheetIcon(game.sprites.item(item), CHOICE_ICON_SIZE), stock: garden.stockOf(item.id) }));
-    this.fillOptions('Décorations', [{ id: TIDY, label: 'Ranger' }, ...choices], game.isTidying ? TIDY : game.decoration?.id, (decorId) => {
-      game.isTidying = decorId === TIDY;
-      if (game.isTidying) this.renderOptions();
-      else game.changeSettings({ decorId });
+    const available = game.decorations.filter((item) => garden.stockOf(item.id) > 0 || (game.decorMode === 'place' && item === game.decoration));
+    const choices: Choice[] = available.map((item) => ({ id: item.id, label: item.name, icon: decorIcon(game, item, CHOICE_ICON_SIZE), stock: garden.stockOf(item.id) }));
+    const modes = DECOR_MODES.filter(({ isOutdoor }) => !isOutdoor || !game.house);
+    if (!modes.some(({ id }) => id === game.decorMode)) game.decorMode = 'place';
+    this.fillOptions('Décorations', [...modes, ...choices], game.decorMode === 'place' ? game.decoration?.id : game.decorMode, (choice) => {
+      const mode = modes.find(({ id }) => id === choice);
+      game.decorMode = mode?.id ?? 'place';
+      if (!mode) return void game.changeSettings({ decorId: choice });
+      if (!this.explained.has(mode.id)) game.toast(mode.help);
+      this.explained.add(mode.id);
+      this.renderOptions();
     });
+    if (game.decorMode === 'tidy' && !game.house && garden.isAltered) {
+      options.querySelector('[aria-pressed="true"]')?.after(h('button', { type: 'button', class: 'choice', title: 'Remettre le décor du ranch comme au premier jour', on: { click: () => void this.recover() } }, 'Décor d’origine'));
+    }
     const expand = game.house ? null : expansionButton(game);
     if (expand) options.prepend(expand);
     if (available.length === 0) options.append(h('span', { class: 'basket' }, 'Vos décorations sont à la boutique de la fête foraine'));
     options.hidden = false;
     options.scrollLeft = scroll;
     options.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  private async recover(): Promise<void> {
+    const confirmed = await confirmDialog({
+      title: 'Remettre le décor d’origine ?',
+      details: [h('p', {}, 'Les lanternes, les arbres, les souches et l’herbe du ranch reprennent leur place de départ. Ce que vous avez acheté ne bouge pas.')],
+      confirmLabel: 'Tout remettre',
+      cancelLabel: 'Annuler',
+    });
+    if (confirmed) this.game.recoverDecor();
   }
 
   private itemChoices(items: readonly ItemDef[]): Choice[] {

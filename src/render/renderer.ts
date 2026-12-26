@@ -51,6 +51,8 @@ export interface ToolPreview {
   lift?: number;
   /** On ne peut pas le poser ici : l'aperçu s'estompe. */
   isBlocked?: boolean;
+  /** Rayon du rond qui remplace l'objet, pour un outil qui agit autour de lui. */
+  ring?: number;
 }
 
 export interface ViewState {
@@ -165,6 +167,7 @@ export class Renderer {
     this.drawFlash();
     this.drawVeil();
     this.drawBell();
+    this.drawClippings();
     this.drawEmotes();
     this.drawWishes();
     const target = world.isHunted && placements.find(({ actor }) => actor === hider);
@@ -384,6 +387,21 @@ export class Renderer {
     context.fillRect(x - radius, y - radius, radius * 2, radius * 2);
   }
 
+  private drawClippings(): void {
+    const { context, camera, world } = this;
+    const size = Math.max(1, Math.round(camera.zoom));
+    const tints = world.sky.season?.id === 'winter' ? ['#dfeef0', '#a9c4c4', '#7fa39a'] : world.sky.season?.id === 'autumn' ? ['#d9b04a', '#b3812f', '#8a9a3a'] : ['#8fd05a', '#5fae45', '#3f8a3c'];
+    for (const { x, y, z, vx, tint, age, life } of world.clippings) {
+      const at = camera.toScreen({ x, y: y - z });
+      context.globalAlpha = Math.min(1, (life - age) / 0.2);
+      context.fillStyle = tints[tint % tints.length]!;
+      const isLying = z === 0 || Math.floor(age * 12 + tint) % 2 === 0;
+      context.fillRect(Math.round(at.x), Math.round(at.y), size * (isLying ? 3 : 1), size * (isLying ? 1 : 3));
+      if (isLying && z > 0) context.fillRect(Math.round(at.x) + (vx > 0 ? size * 3 : -size), Math.round(at.y) - size, size, size);
+    }
+    context.globalAlpha = 1;
+  }
+
   private drawEmotes(): void {
     const { context, camera, world } = this;
     for (const emote of world.emotes) {
@@ -460,8 +478,12 @@ export class Renderer {
     context.restore();
   }
 
-  private drawPreview({ image, item, ground, lift = 7, isBlocked = false }: ToolPreview): void {
+  private drawPreview({ image, item, ground, lift = 7, isBlocked = false, ring }: ToolPreview): void {
     const { context, camera, shadows } = this;
+    if (ring) {
+      shadows.drawRing(context, camera, ground.x, ground.y, ring);
+      return;
+    }
     const shadow = this.bank.shadow(item);
     if (shadow) {
       const [width, height] = [(shadow.width / image.frameCount) * item.scale, shadow.height * item.scale];
