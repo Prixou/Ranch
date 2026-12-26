@@ -75,7 +75,7 @@
     { "id": "bumper_master", "name": "Roi de la piste", "text": "Autos tamponneuses : finir 1er avec 10 points d’avance.", "game": "bumper", "mark": "bumper.master", "reward": 80 },
     { "id": "pinball_master", "name": "Bille en tête", "text": "Flipper : 500 points en une partie.", "game": "pinball", "mark": "pinball.master", "reward": 100 },
     { "id": "claw_master", "name": "Pince magique", "text": "Machine à pinces : sortir une capsule dorée.", "game": "claw", "mark": "claw.master", "reward": 150 },
-    { "id": "pusher_master", "name": "Pluie d’or", "text": "Machine à pièces : une avalanche de 12 pièces.", "game": "pusher", "mark": "pusher.master", "reward": 80 },
+    { "id": "pusher_master", "name": "Pluie d’or", "text": "Machine à pièces : une avalanche de 20 pièces.", "game": "pusher", "mark": "pusher.master", "reward": 80 },
     { "id": "golds", "name": "Champion de la fête", "text": "La médaille d’or dans les neuf jeux à médailles.", "stat": "golds", "reward": 200 },
     { "id": "feats", "name": "Touche-à-tout", "text": "Réussir au moins une fois chacun des exploits.", "stat": "feats", "reward": 250 },
     { "id": "plushes", "name": "Doudous au complet", "text": "Gagner les huit peluches de la machine à pinces.", "stat": "plushes", "reward": 150 },

@@ -250,7 +250,7 @@ export class CoinPusher extends Stand {
     this.play('pickup', 1.2 + Math.min(8, count) * 0.08, 0.6);
     if (++this.won >= 30) this.achieve('saver');
     if (count >= 5) this.achieve('rain');
-    if (count >= 12) this.achieve('master');
+    if (count >= 20) this.achieve('master');
     if (kind === STAR) this.achieve('star');
     if (kind === CAPSULE) this.capsules++;
     if (kind === STAR || kind === CAPSULE) {
