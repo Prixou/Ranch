@@ -119,14 +119,15 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
     title: 'Tir aux ballons',
     goal: 'Éclatez les ballons à coups de fléchettes, avant qu’ils ne s’envolent.',
     rules: [
-      ['Lancez une fléchette', 'Touchez ou cliquez sur un ballon : la fléchette y file, et il éclate avec tous ceux de sa couleur qui se touchent : 1 point, puis 3, 6, 10… Attendez les gros bouquets !'],
+      ['Lancez une fléchette', 'Touchez ou cliquez sur un ballon : la fléchette y file et l’éclate. Une fléchette, un ballon : 1 point.'],
+      ['La couleur de Grodrive', 'La pancarte montre la couleur qu’il demande : ces ballons-là valent 3 points. Il en change souvent, gardez un œil dessus !'],
       ['Les plus précieux', 'Un ballon doré vaut 5 points. L’arc-en-ciel fait éclater tout ce qui l’entoure.'],
       ['Pas Baudrive !', 'Il flotte parmi les ballons : le viser vous coûte 5 points.'],
     ],
     question: 'Qui tirera avec vous ?',
     qualities: ['technique', 'speed'],
     wish: 'éclater des ballons',
-    medals: [45, 100, 170],
+    medals: [70, 120, 170],
     cast: [HOSTS.balloons, 'pokemon_0425'],
   }),
   striker: stand({

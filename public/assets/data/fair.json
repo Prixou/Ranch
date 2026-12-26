@@ -29,7 +29,7 @@
       { "id": "boom", "name": "5 boîtes soufflées par Voltorbe", "bonus": 3 }
     ],
     "balloons": [
-      { "id": "chain", "name": "5 ballons d’un coup", "bonus": 2 },
+      { "id": "color", "name": "20 ballons de la bonne couleur", "bonus": 2 },
       { "id": "golden", "name": "Un ballon doré", "bonus": 2 },
       { "id": "calm", "name": "30 points sans fâcher Baudrive", "bonus": 3 }
     ],
@@ -59,7 +59,7 @@
     { "id": "striker_master", "name": "Trois fois la cloche", "text": "Cloche de force : la faire sonner à chacun des coups.", "game": "striker", "mark": "striker.master", "reward": 60 },
     { "id": "whack_master", "name": "Réflexes d’acier", "text": "Tape-Taupiqueur : 40 coups de suite.", "game": "whack", "mark": "whack.master", "reward": 80 },
     { "id": "cans_master", "name": "Boum, boum, boum", "text": "Chamboule-tout : 3 strikes de suite.", "game": "cans", "mark": "cans.master", "reward": 80 },
-    { "id": "balloons_master", "name": "Feu d’artifice", "text": "Tir aux ballons : 8 ballons éclatés d’un coup.", "game": "balloons", "mark": "balloons.master", "reward": 80 },
+    { "id": "balloons_master", "name": "Feu d’artifice", "text": "Tir aux ballons : 20 ballons de la couleur annoncée de suite.", "game": "balloons", "mark": "balloons.master", "reward": 80 },
     { "id": "cups_master", "name": "L’œil du magicien", "text": "Trois gobelets : 12 manches sans perdre une vie.", "game": "cups", "mark": "cups.master", "reward": 100 },
     { "id": "guess_master", "name": "Professeur Pokémon", "text": "Quel est ce Pokémon : 20 bonnes réponses de suite.", "game": "guess", "mark": "guess.master", "reward": 100 },
     { "id": "bumper_master", "name": "Roi de la piste", "text": "Autos tamponneuses : finir 1er avec 10 points d’avance.", "game": "bumper", "mark": "bumper.master", "reward": 80 },
