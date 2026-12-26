@@ -4,6 +4,7 @@ import { FEATURES } from '../core/types';
 import type { Game } from '../game';
 import { amount } from './coins';
 import { button, h, setText } from './dom';
+import { menuIcon } from './iconButton';
 
 export interface Milestone {
   level: number;
@@ -32,20 +33,21 @@ export function renownBar(points: number, from = points): HTMLElement {
   const fill = h('span', { class: `gauge__fill${from < points ? ' is-growing' : ''}` });
   fill.style.width = share(points);
   fill.style.setProperty('--from', share(from));
-  return h('span', { class: 'gauge__bar', attrs: { role: 'img', 'aria-label': needed === null ? 'Niveau maximal' : `${gained} points sur ${needed}` } }, fill);
+  return h('span', { class: 'gauge__bar gauge__bar--big', attrs: { role: 'img', 'aria-label': needed === null ? 'Niveau maximal' : `${gained} points sur ${needed}` } }, fill);
 }
 
 /** Écriteau toujours en vue : le niveau, et la barre qui se remplit après chaque adoption. Un clic montre tout le chemin. */
 export class RenownBadge {
-  private readonly level = h('strong');
+  private readonly level = h('span', { class: 'renown__level' });
+  private readonly star = h('span', { class: 'renown__star' });
   private readonly count = h('span', { class: 'renown__count' });
   private readonly fill = h('span', { class: 'gauge__fill' });
   private readonly gain = h('span', { class: 'renown__gain', attrs: { 'aria-hidden': 'true' } });
   readonly element = h(
     'button',
     { type: 'button', class: 'renown', title: 'Votre réputation : ce qu’elle vous a déjà apporté, et la suite', on: { click: () => showRenown(this.game) } },
-    h('span', { class: 'renown__star', attrs: { 'aria-hidden': 'true' } }, '★'),
-    this.level,
+    this.star,
+    h('strong', {}, 'Niveau'),
     this.count,
     h('span', { class: 'gauge__bar' }, this.fill),
     this.gain,
@@ -55,6 +57,9 @@ export class RenownBadge {
   private pace = 0;
 
   constructor(private readonly game: Game) {
+    const draw = (): void => this.star.replaceChildren(menuIcon(game, 'level', 56), this.level);
+    for (const event of ['contentReloaded', 'densityChanged'] as const) game.events.on(event, draw);
+    draw();
     game.events.on('renownEarned', ({ points }) => (this.due += points));
   }
 
@@ -72,7 +77,7 @@ export class RenownBadge {
       this.due = Math.max(0, this.due - this.pace * dt);
     }
     const { level, gained, needed } = progressOf(Math.max(0, this.game.centre.reputation - this.due));
-    setText(this.level, `Niveau ${level}`);
+    setText(this.level, String(level));
     setText(this.count, needed === null ? 'Maximum' : `${Math.floor(gained)} / ${needed}`);
     const width = `${needed === null ? 100 : (gained / needed) * 100}%`;
     if (this.fill.style.width !== width) this.fill.style.width = width;

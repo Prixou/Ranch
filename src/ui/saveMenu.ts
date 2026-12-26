@@ -3,6 +3,7 @@ import { USES_PACKS } from '../assets/remoteSprites';
 import { confirmDialog, downloadBlob, fileStamp } from './dialogs';
 import { button, h, longDate, setText } from './dom';
 import { iconButton, menuIcon } from './iconButton';
+import { panelHead } from './panelHead';
 import { plural } from '../core/text';
 import { welcome } from './welcome';
 
@@ -16,42 +17,43 @@ const STATUS_TEXT: Record<SavingStatus, string> = {
 export class SaveMenu {
   private readonly file = h('input', { type: 'file', accept: '.json,application/json', hidden: true, on: { change: () => void this.import() } });
   private readonly trigger: HTMLButtonElement;
-  private readonly sound = h('button', { type: 'button', class: 'choice', title: 'Activer ou couper les sons (M)', on: { click: () => this.game.changeSettings({ muted: !this.game.settings.muted }) } });
-  private readonly dayNight = h('button', { type: 'button', class: 'choice', title: 'Teinte dorée ou bleutée selon l’heure (N)', on: { click: () => this.game.changeSettings({ dayNight: !this.game.settings.dayNight }) } });
+  private readonly sound = h('button', { type: 'button', class: 'switch', title: 'Activer ou couper les sons (M)', on: { click: () => this.game.changeSettings({ muted: !this.game.settings.muted }) } }, 'Son');
+  private readonly dayNight = h('button', { type: 'button', class: 'switch', title: 'Teinte dorée ou bleutée selon l’heure (N)', on: { click: () => this.game.changeSettings({ dayNight: !this.game.settings.dayNight }) } }, 'Jour et nuit');
   private readonly status = h('p', {});
-  private readonly sandbox = h('button', { type: 'button', class: 'choice', on: { click: () => this.game.changeSettings({ sandbox: !this.game.settings.sandbox }) } }, 'Bac à sable');
+  private readonly sandbox = h('button', { type: 'button', class: 'switch', on: { click: () => this.game.changeSettings({ sandbox: !this.game.settings.sandbox }) } }, 'Bac à sable');
   private readonly sandboxHint = h('p', { class: 'popup__hint' });
-  private readonly test = h('button', { type: 'button', class: 'choice', on: { click: () => void this.switchTest() } });
+  private readonly test = h('button', { type: 'button', class: 'switch', on: { click: () => void this.switchTest() } }, 'Partie de test');
   private readonly testHint = h('p', { class: 'popup__hint' });
-  private readonly weather = h('button', { type: 'button', class: 'choice', on: { click: () => this.game.changeSettings({ weather: !this.game.settings.weather }) } });
+  private readonly weather = h('button', { type: 'button', class: 'switch', on: { click: () => this.game.changeSettings({ weather: !this.game.settings.weather }) } }, 'Météo et saisons');
   private readonly nextSeason = h('button', { type: 'button', class: 'choice', on: { click: () => this.game.world.sky.skipSeason() } }, 'Autre saison');
   private readonly nextWeather = h('button', { type: 'button', class: 'choice', on: { click: () => this.game.world.sky.skipWeather() } }, 'Autre temps');
   private readonly skyChoices = h('div', { class: 'choices choices--even' }, this.nextSeason, this.nextWeather);
   private readonly weatherHint = h('p', { class: 'popup__hint' });
-  private readonly popup = h(
-    'div',
-    { class: 'popup frame', id: 'save-menu', hidden: true },
-    h('h2', { class: 'popup__title' }, 'Réglages'),
-    this.sound,
-    this.dayNight,
-    this.weather,
-    this.weatherHint,
-    this.skyChoices,
-    h('h3', { class: 'popup__title' }, 'Votre partie'),
-    this.status,
-    button('Exporter la sauvegarde (.json)', () => void this.export()),
-    button('Importer', () => this.file.click()),
-    this.test,
-    this.testHint,
-    this.sandbox,
-    this.sandboxHint,
-    USES_PACKS && h('p', { class: 'popup__hint' }, 'Sprites animés : PMDCollab (CC BY-NC 4.0). Sprites fixes : PokeAPI. Pokémon © The Pokémon Company.'),
-    button('Inspecteur d’assets (F2)', () => (this.toggle(false), this.inspect()), 'button button--quiet'),
-    button('Nouvelle partie…', () => void this.startOver(), 'button button--quiet'),
-  );
+  private readonly popup: HTMLElement;
   readonly element: HTMLElement;
 
   constructor(private readonly game: Game, private readonly inspect: () => void) {
+    this.popup = h(
+      'div',
+      { class: 'popup frame', id: 'save-menu', hidden: true },
+      panelHead(this.game, 'settings', 'Réglages', () => this.toggle(false)),
+      this.sound,
+      this.dayNight,
+      this.weather,
+      this.weatherHint,
+      this.skyChoices,
+      h('h3', { class: 'popup__title' }, 'Votre partie'),
+      this.status,
+      button('Exporter la sauvegarde (.json)', () => void this.export()),
+      button('Importer', () => this.file.click()),
+      this.test,
+      this.testHint,
+      this.sandbox,
+      this.sandboxHint,
+      USES_PACKS && h('p', { class: 'popup__hint' }, 'Sprites animés : PMDCollab (CC BY-NC 4.0). Sprites fixes : PokeAPI. Pokémon © The Pokémon Company.'),
+      button('Inspecteur d’assets (F2)', () => (this.toggle(false), this.inspect()), 'button button--quiet'),
+      button('Nouvelle partie…', () => void this.startOver(), 'button button--quiet'),
+    );
     this.trigger = iconButton(menuIcon(game, 'settings'), 'Réglages', () => this.toggle(), { title: 'Son, lumière et sauvegarde' });
     this.trigger.setAttribute('aria-expanded', 'false');
     this.trigger.setAttribute('aria-controls', 'save-menu');
@@ -107,15 +109,11 @@ export class SaveMenu {
     this.showSky();
     const { isTesting } = this.game;
     this.test.setAttribute('aria-pressed', String(isTesting));
-    setText(this.test, isTesting ? 'Quitter la partie de test' : 'Partie de test');
     setText(this.testHint, isTesting ? 'Rien de ce que vous faites ici ne touche à votre vraie partie.' : 'Une copie de votre partie, au niveau 10 et avec de l’argent à volonté.');
     const { sandbox, muted, dayNight } = this.game.settings;
     this.sound.setAttribute('aria-pressed', String(!muted));
-    setText(this.sound, `Son : ${muted ? 'coupé' : 'activé'}`);
     this.dayNight.setAttribute('aria-pressed', String(dayNight));
-    setText(this.dayNight, `Jour et nuit : ${dayNight ? 'activés' : 'désactivés'}`);
     this.sandbox.setAttribute('aria-pressed', String(sandbox));
-    setText(this.sandbox, `Bac à sable : ${sandbox ? 'activé' : 'désactivé'}`);
     setText(this.sandboxHint, sandbox ? 'Tous les Pokémon s’adoptent librement dans le Pokédex, et tout le reste est offert et ouvert.' : 'Le Pokédex se remplit en explorant. Les dons des familles paient les terrains, et les baies, les décorations.');
   }
 
@@ -125,7 +123,6 @@ export class SaveMenu {
     const isOffered = seasons.enabled || weather.enabled;
     this.weather.hidden = !isOffered;
     this.weather.setAttribute('aria-pressed', String(settings.weather));
-    setText(this.weather, `Météo et saisons : ${settings.weather ? 'activées' : 'désactivées'}`);
     const { season, dayOfSeason } = world.sky;
     this.weatherHint.hidden = !isOffered;
     setText(this.weatherHint, !settings.weather ? 'Il fait toujours beau, et le ranch garde les mêmes couleurs.' : season ? `${season.name}, jour ${Math.min(dayOfSeason, seasons.days)} sur ${seasons.days}.` : 'Le temps change toutes les quelques minutes.');

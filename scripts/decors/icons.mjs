@@ -136,6 +136,46 @@ function lock(image) {
   image.ellipse(14, 17, 2, 2, GOLD[0]).rect(13, 17, 2, 4, GOLD[0]);
 }
 
+/** Médaille du niveau : une étoile bombée, le chiffre s'écrit dessus. */
+function star(image) {
+  const points = (r, grow) => Array.from({ length: 10 }, (_, k) => {
+    const [angle, reach] = [(k * Math.PI) / 5 - Math.PI / 2, k % 2 ? r * 0.62 : r];
+    return [14 + Math.cos(angle) * reach, 15 + grow + Math.sin(angle) * reach];
+  });
+  image.polygon(points(12.4, 0.6), GOLD[0]).polygon(points(12.2, -0.6), (x, y) => GOLD[x + y < 22 ? 3 : x + y < 36 ? 2 : 1]);
+}
+
+/** Panier où l'on range. */
+function crate(image) {
+  image.ellipse(14, 12, 10, 4, WOOD[0]);
+  image.polygon([[4, 12], [24, 12], [21, 25], [7, 25]], (x, y) => WOOD[(x >> 1) % 2 === (y >> 1) % 2 ? 3 : x < 17 ? 2 : 1]);
+  image.fill(3, 10, 25, 14, (x, y) => y > 11 && y < 14, (x) => WOOD[x < 14 ? 3 : 2]).rect(7, 24, 14, 1, WOOD[0]);
+  image.rect(13, 2, 3, 6, LEAF[2]).polygon([[9, 6], [20, 6], [14.5, 12]], LEAF[2]).rect(13, 2, 1, 6, LEAF[3]);
+}
+
+/** Faucille. */
+function sickle(image) {
+  image.fill(3, 2, 25, 22, (x, y) => Math.hypot(x - 13, y - 12) < 9.6 && Math.hypot(x - 11, y - 14) > 8 && y < 18, (x, y) => STEEL[Math.hypot(x - 13, y - 12) > 8.4 ? 3 : x < 15 ? 2 : 1]);
+  image.stroke([19, 16], [17, 20], [11, 25], 2.1, 2.1, (x, y) => WOOD[x + y < 35 ? 3 : 2]);
+  for (const [x, h] of [[4, 5], [6, 8], [8, 6]]) image.rect(x, 25 - h, 1, h, LEAF[x === 6 ? 3 : 1]).rect(x + 1, 26 - h, 1, h - 1, LEAF[2]);
+}
+
+/** Sachet de graines. */
+function seeds(image) {
+  image.polygon([[6, 7], [22, 7], [23, 25], [5, 25]], (x) => CREAM[x < 8 ? 3 : x < 20 ? 2 : 1]);
+  image.rect(6, 4, 16, 4, LEAF[2]).rect(6, 4, 16, 1, LEAF[3]).rect(6, 7, 16, 1, LEAF[0]).rect(5, 24, 18, 1, CREAM[0]);
+  image.stroke([14, 22], [13, 18], [14, 14], 0.9, 0.9, LEAF[1]).ellipse(11, 13.5, 2.8, 1.9, LEAF[2]).ellipse(17, 12.5, 3, 2, LEAF[1]).ellipse(10.5, 13, 1.3, 0.8, LEAF[3]);
+  for (const [x, y] of [[9, 20], [18, 19], [19, 22]]) image.rect(x, y, 2, 1, WOOD[1]);
+}
+
+/** Fleur en pot : poser une décoration. */
+function pot(image) {
+  image.polygon([[8, 17], [20, 17], [18, 26], [10, 26]], (x) => ['#a8482c', '#d06a3e', '#ec9159'][x < 11 ? 2 : x < 16 ? 1 : 0]).rect(7, 15, 14, 3, '#e27d4a').rect(7, 15, 14, 1, '#ffb27c');
+  image.rect(13, 9, 2, 6, LEAF[1]).ellipse(10, 13, 2.6, 1.6, LEAF[2]).ellipse(18, 13, 2.6, 1.6, LEAF[1]);
+  for (let k = 0; k < 5; k++) image.ellipse(14 + Math.cos(k * 1.257 - 1.57) * 4, 7 + Math.sin(k * 1.257 - 1.57) * 4, 2.6, 2.6, lit(BERRY));
+  image.ellipse(14, 7, 2, 2, GOLD[2]);
+}
+
 /** Icône du menu : son contour sombre, puis un liseré clair qui la détache de n'importe quel décor. */
 const icon = (draw) => () => {
   const image = new Raster(SIZE, SIZE);
@@ -143,4 +183,4 @@ const icon = (draw) => () => {
   return image.outline('#4a2436').outline('#fffaf0');
 };
 
-export const ICONS = Object.fromEntries(Object.entries({ explore: map, adoptions: letter, pokemon: ball, photos, settings: gear, feats: trophy, shop: bag, stands: tent, home: cottage, grow: hammer, walls: roller, locked: lock }).map(([name, draw]) => [`ui/menu_${name}.png`, [SIZE, SIZE, icon(draw)]]));
+export const ICONS = Object.fromEntries(Object.entries({ explore: map, adoptions: letter, pokemon: ball, photos, settings: gear, feats: trophy, shop: bag, stands: tent, home: cottage, grow: hammer, walls: roller, locked: lock, level: star, place: pot, tidy: crate, mow: sickle, sow: seeds }).map(([name, draw]) => [`ui/menu_${name}.png`, [SIZE, SIZE, icon(draw)]]));

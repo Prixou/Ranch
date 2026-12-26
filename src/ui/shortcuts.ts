@@ -54,8 +54,8 @@ export function bindShortcuts({ game, input, toolbar, menu, saveMenu, creatures,
       event.preventDefault();
       return;
     }
-    // En promenade, seuls la vue et le zoom répondent.
-    if (event.repeat || (game.outing && !['+', '-'].includes(event.key))) return;
+    // En promenade, seuls la vue et le zoom répondent ; en mode Modification, Échap y met fin.
+    if (event.repeat || ((game.outing || game.isEditing) && !['+', '-', ...(game.isEditing ? ['Escape'] : [])].includes(event.key))) return;
     // Repérées par leur position : sur un clavier AZERTY, les chiffres demandent Maj.
     const digit = /^(?:Digit|Numpad)([1-6])$/.exec(event.code)?.[1];
     if (digit) toolbar.activate(Number(digit) - 1);

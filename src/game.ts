@@ -155,7 +155,17 @@ export class Game {
 
   // ── Boucle ─────────────────────────────────────────────────────────────────
 
+  /** En mode Modification, le jeu est en pause : on décore, et rien d'autre ne bouge. */
+  get isEditing(): boolean {
+    return this.tool === 'decor' && !this.outing;
+  }
+
   update(dt: number): void {
+    if (this.isEditing) {
+      this.land.settle(dt);
+      this.scene.renderer.camera.update(dt);
+      return;
+    }
     this.centre.update(dt);
     const { id, volume } = this.scene.world.sound;
     this.audio.ambience(id, volume);
@@ -623,9 +633,9 @@ export class Game {
     return [...this.content.items.decorations.values()].filter(({ id, room, mount }) => this.world.garden.souvenirs.has(id) && room !== (this.house ? 'ranch' : 'house') && mount !== 'wallpaper' && mount !== 'floor');
   }
 
+  /** L'objet en main en mode Modification, tant qu'il en reste à poser. */
   get decoration(): DecorDef | undefined {
-    const { decorations } = this;
-    return decorations.find(({ id }) => id === this.settings.decorId) ?? decorations.find(({ id }) => this.land.garden.stockOf(id) > 0) ?? decorations[0];
+    return this.decorations.find(({ id }) => id === this.settings.decorId && this.land.garden.stockOf(id) > 0);
   }
 
   /** Prix demandé au joueur ; tout est offert dans le bac à sable. */
@@ -648,10 +658,7 @@ export class Game {
   placeDecor(target: Point): boolean {
     const { decoration: def, content } = this;
     const { garden } = this.land;
-    if (!def) {
-      this.toast('Aucune décoration à poser : la boutique de la fête foraine en vend.');
-      return false;
-    }
+    if (!def) return false;
     const at = garden.align(def, target);
     if (!garden.canPlace(def, at)) {
       this.toast(def.mount === 'wall' ? 'À accrocher sur le mur du fond, là où il est libre.' : 'Il n’y a pas la place ici.');
@@ -659,10 +666,6 @@ export class Game {
     }
     if (garden.count >= (this.house ? homeLevelOf(content, this.homeRecord.level).decor : content.ranch.limits.decor)) {
       this.toast(`${this.house ? 'La maison' : 'Le ranch'} compte déjà ${garden.count} décorations : rangez-en une d’abord.`, 'warning');
-      return false;
-    }
-    if (garden.stockOf(def.id) === 0) {
-      this.toast(`${def.name} : tous vos exemplaires sont déjà posés. Faites-les glisser pour les déplacer.`);
       return false;
     }
     garden.place({ item: def.id, ...at });

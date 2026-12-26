@@ -1,0 +1,325 @@
+/*
+ * Plaques de l'interface : panneaux, cartes, boutons, bulles. Chaque image se découpe en neuf ; ses coins ne s'étirent
+ * jamais. Elles sont dessinées par scripts/draw-plates.mjs. À poser avec `border: 1px solid transparent` et `border-image`.
+ */
+:root {
+  --plate-panel: url('./plates/panel.png?inline') 40 fill / 20px;
+  --plate-card: url('./plates/card.png?inline') 24 fill / 12px;
+  --plate-chosen: url('./plates/chosen.png?inline') 24 fill / 12px;
+  --plate-dim: url('./plates/dim.png?inline') 24 fill / 12px;
+  --plate-well: url('./plates/well.png?inline') 24 fill / 12px;
+  --plate-field: url('./plates/field.png?inline') 24 fill / 12px;
+  --plate-button: url('./plates/button.png?inline') 24 fill / 12px;
+  --plate-berry: url('./plates/berry.png?inline') 24 fill / 12px;
+  --plate-honey: url('./plates/honey.png?inline') 24 fill / 12px;
+  --plate-leaf: url('./plates/leaf.png?inline') 24 fill / 12px;
+  --plate-hud: url('./plates/hud.png?inline') 24 fill / 12px;
+  --plate-bubble: url('./plates/bubble.png?inline') 24 fill / 12px;
+}
+
+/* Tout ce qui se pose sur le papier d'un panneau. */
+.request,
+.letter,
+.memory,
+.cell__open,
+.adoption,
+.companion,
+.biome,
+.evolution,
+.ware,
+.feat,
+.steps li,
+.renown-step {
+  border: 1px solid transparent;
+  border-image: var(--plate-card);
+  background: none;
+}
+
+/* ── Haut des panneaux ─────────────────────────────────────────────────────── */
+
+.panel-head {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 50px 8px 10px;
+}
+
+.panel-head .icon {
+  flex: none;
+}
+
+.panel-head__aside {
+  margin-left: auto;
+  font-weight: 800;
+}
+
+/* ── Interrupteurs ─────────────────────────────────────────────────────────── */
+
+.switch {
+  position: relative;
+  min-height: 42px;
+  padding: 4px 76px 7px 14px;
+  border: 1px solid transparent;
+  border-image: var(--plate-card);
+  background: none;
+  color: var(--ink);
+  font: 400 20px/1 var(--font-title);
+  text-align: left;
+  cursor: pointer;
+}
+
+.switch::before,
+.switch::after {
+  position: absolute;
+  top: 50%;
+  border: 1px solid transparent;
+  content: '';
+}
+
+.switch::before {
+  right: 12px;
+  width: 52px;
+  height: 24px;
+  margin-top: -13px;
+  border-image: var(--plate-well);
+}
+
+.switch::after {
+  right: 36px;
+  width: 28px;
+  height: 30px;
+  margin-top: -16px;
+  border-image: var(--plate-button);
+  transition: right 0.14s ease-out;
+}
+
+.switch[aria-pressed='true']::before {
+  border-image: var(--plate-leaf);
+}
+
+.switch[aria-pressed='true']::after {
+  right: 12px;
+}
+
+/* ── Mode Modification ─────────────────────────────────────────────────────── */
+
+.is-editing > .column,
+.is-editing > .outing,
+.is-editing > .name-tag,
+.is-editing .toolbar {
+  display: none;
+}
+
+.is-editing > .dock {
+  bottom: calc(var(--editor-height, 0px) + var(--gap) + 8px);
+}
+
+.editor {
+  position: absolute;
+  inset: var(--gap);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.editor[hidden] {
+  display: none;
+}
+
+.editor__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+
+.editor__top > *,
+.editor__sheet {
+  pointer-events: auto;
+}
+
+.editor__sign {
+  display: grid;
+  gap: 2px;
+  padding: 7px 16px 9px;
+  border: 1px solid transparent;
+  border-image: var(--plate-hud);
+  color: var(--paper-light);
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.editor__sign strong {
+  font: 400 24px/1 var(--font-title);
+}
+
+.editor__top .button {
+  min-height: 48px;
+  padding-inline: 20px;
+}
+
+.editor__sheet {
+  display: grid;
+  gap: 8px;
+  width: min(720px, 100%);
+  padding: 4px 6px 6px;
+}
+
+.editor__modes {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  padding-inline: 34px;
+}
+
+.editor__mode {
+  display: grid;
+  flex: 0 1 88px;
+  justify-items: center;
+  padding: 3px 2px 5px;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--ink-soft);
+  font: 400 20px/1 var(--font-title);
+  cursor: pointer;
+}
+
+.editor__mode:hover {
+  color: var(--ink);
+}
+
+.editor__mode[aria-pressed='true'] {
+  border-image: var(--plate-honey);
+  color: var(--ink);
+}
+
+.editor__line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 20px;
+}
+
+.editor__line .button {
+  flex: none;
+}
+
+.editor__hint {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.editor__shelves {
+  display: flex;
+  justify-content: safe center;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.editor__shelves .choice {
+  flex: none;
+}
+
+.editor__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  align-content: start;
+  gap: 6px;
+  max-height: 150px;
+  padding: 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--paper-line) transparent;
+}
+
+.editor__tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 66px;
+  padding: 0 0 4px;
+  border: 1px solid transparent;
+  border-image: var(--plate-card);
+  background: none;
+  cursor: pointer;
+}
+
+.editor__tile:hover {
+  filter: brightness(1.04);
+}
+
+.editor__tile[aria-pressed='true'] {
+  border-image: var(--plate-honey);
+}
+
+.editor__stock {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  padding: 0 5px 2px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--paper-light);
+  font: 400 17px/1 var(--font-title);
+}
+
+/* Replier l'inventaire, pour voir le terrain. */
+.editor__fold {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 36px;
+  height: 36px;
+  border: 1px solid transparent;
+  border-image: var(--plate-button);
+  background: none;
+  cursor: pointer;
+}
+
+.editor__fold::before {
+  position: absolute;
+  top: 9px;
+  left: 11px;
+  border: 6px solid transparent;
+  border-top: 8px solid var(--ink);
+  content: '';
+}
+
+.is-folded .editor__fold::before {
+  top: 2px;
+  transform: rotate(180deg);
+}
+
+.is-folded .editor__shelves,
+.is-folded .editor__grid {
+  display: none;
+}
+
+/* Écran bas : une seule rangée d'objets, les modes sur une ligne. */
+@media (max-height: 520px) {
+  .editor__grid {
+    max-height: 72px;
+  }
+
+  .editor__sheet {
+    gap: 4px;
+  }
+
+  .editor__mode {
+    flex: 0 1 auto;
+    grid-template-columns: auto auto;
+    align-items: center;
+    padding-inline: 8px;
+  }
+}

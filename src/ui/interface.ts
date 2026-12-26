@@ -6,6 +6,7 @@ import { CreaturePanel } from './creatures/panel';
 import { ProfileCard } from './creatures/profile';
 import { confirmDialog, downloadBlob, fileStamp } from './dialogs';
 import { h } from './dom';
+import { Editor } from './editor';
 import { FocusKeeper } from './focusKeeper';
 import { provideHeartImage } from './hearts';
 import { HouseBar } from './houseBar';
@@ -87,13 +88,15 @@ export class Interface {
     const menu = new MenuBar(game, creatures, centre, saveMenu, album);
     const toolbar = new Toolbar(game, input, new PhotoBooth(game, root, album));
     const zoom = new ZoomControls(game);
+    const editor = new Editor(game);
     const nameTag = new NameTag(game, input);
 
     root.append(
       nameTag.element,
       outingBar.element,
       houseBar.element,
-      h('div', { class: 'column column--left' }, nameplate.element, renown.element, registryNotice.element, savingNotice.element, lostNotice.element, visitors.element, profile.element),
+      editor.element,
+      h('div', { class: 'column column--left' }, renown.element, nameplate.element, registryNotice.element, savingNotice.element, lostNotice.element, visitors.element, profile.element),
       inspector.element,
       h('div', { class: 'column column--right' }, menu.element, creatures.element, centre.element),
       h('div', { class: 'dock' }, new Toasts(game).element, zoom.element, toolbar.element),
@@ -105,9 +108,19 @@ export class Interface {
       root.classList.toggle('has-panel', creatures.isOpen || centre.isOpen);
       root.classList.toggle('is-outing', game.outing !== null);
       root.classList.toggle('is-home', game.house !== null);
+      root.classList.toggle('is-editing', game.isEditing);
     };
     new ResizeObserver(() => root.style.setProperty('--toolbar-height', `${toolbar.element.offsetHeight}px`)).observe(toolbar.element);
     keepProfileClear(game, profile.element);
+    // L'inventaire des décorations recouvre le bas du terrain : la vue peut descendre d'autant.
+    const clearEditor = (): void => {
+      const height = editor.sheet.offsetHeight;
+      root.style.setProperty('--editor-height', `${height}px`);
+      const { camera, canvas } = game.scene.renderer;
+      if (height > 0 || !profile.isOpen) camera.cover(0, height > 0 ? canvas.height - editor.sheet.getBoundingClientRect().top * (canvas.height / canvas.clientHeight) : 0);
+    };
+    new ResizeObserver(clearEditor).observe(editor.sheet);
+    game.events.on('sceneChanged', clearEditor);
 
     bindShortcuts({ game, input, toolbar, menu, saveMenu, creatures, centre, inspector, zoom, album });
     // Les navigateurs n'autorisent le son qu'à partir du premier geste du joueur.

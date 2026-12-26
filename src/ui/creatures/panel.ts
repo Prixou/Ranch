@@ -3,6 +3,7 @@ import type { Game } from '../../game';
 import type { InputController } from '../../input/controller';
 import { acceptCreatures } from '../../input/dropZone';
 import { button, h, setText, syncChildren, type Child } from '../dom';
+import { panelHead } from '../panelHead';
 import { plural } from '../../core/text';
 import { PokedexAdoption } from './adoption';
 import { CreatureCell } from './cell';
@@ -51,12 +52,11 @@ export class CreaturePanel {
     this.filters = new CreatureFilters(game, refresh);
     this.pokedex = new PokedexAdoption(game, refresh);
     this.scroller = h('div', { class: 'creatures__scroll' }, this.grid, this.empty, this.clearFilters, this.pokedex.moreButton);
-    const close = button('×', () => this.toggle(false), 'button button--close');
-    close.setAttribute('aria-label', 'Fermer le panneau');
     this.element = h(
       'aside',
       { class: 'creatures frame', hidden: true, attrs: { 'aria-label': 'Pokémon' } },
-      h('div', { class: 'creatures__tabs', attrs: { role: 'group', 'aria-label': 'Rubriques' } }, ...Object.values(this.tabs), close),
+      panelHead(game, 'pokemon', 'Vos Pokémon', () => this.toggle(false)),
+      h('div', { class: 'creatures__tabs', attrs: { role: 'group', 'aria-label': 'Rubriques' } }, ...Object.values(this.tabs)),
       this.filters.element,
       this.pokedex.element,
       this.scroller,

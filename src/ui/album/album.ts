@@ -147,7 +147,7 @@ export class AlbumWindow {
     this.grid.hidden = shown.length === 0;
     this.grid.replaceChildren(...shown.map((photo) => this.cell(photo)));
     this.empty.hidden = shown.length > 0;
-    setText(this.empty, this.photos.length === 0 ? 'L’album est encore vide. L’outil Photo (touche 5) y range chaque cliché.' : 'Aucune photo ne correspond à ce choix.');
+    setText(this.empty, this.photos.length === 0 ? 'L’album est encore vide. L’outil Photo y range chaque cliché.' : 'Aucune photo ne correspond à ce choix.');
     this.renderHeader();
   }
 

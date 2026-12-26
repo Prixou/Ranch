@@ -199,7 +199,7 @@ export const SOUND_IDS = ['pet', 'pickup', 'drop', 'eat', 'bell', 'evolve', 'hat
 export type SoundId = (typeof SOUND_IDS)[number];
 
 /** Icônes des menus, dessinées dans scripts/decors/icons.mjs. */
-export const MENU_ICONS = ['explore', 'adoptions', 'pokemon', 'photos', 'settings', 'feats', 'shop', 'stands', 'home', 'grow', 'walls', 'locked'] as const;
+export const MENU_ICONS = ['explore', 'adoptions', 'pokemon', 'photos', 'settings', 'feats', 'shop', 'stands', 'home', 'grow', 'walls', 'locked', 'level', 'place', 'tidy', 'mow', 'sow'] as const;
 export type MenuIcon = (typeof MENU_ICONS)[number];
 export type UiIcon = `menu_${MenuIcon}` | 'hand' | 'bell' | 'camera' | 'decor' | 'bill' | 'coin' | 'basket' | FamilySheet;
 /** Planche de portraits de familles, une par train de vie. */

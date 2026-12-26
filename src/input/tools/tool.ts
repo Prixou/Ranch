@@ -26,6 +26,8 @@ export interface Tool {
   click?(point: PointerPoint): void;
   /** Utilise l'outil sans geste, au point visé : c'est ce que font les raccourcis clavier. */
   use?(at: Point): void;
+  /** Vrai si l'aperçu reste sous le doigt pendant le geste, comme pour un objet porté. */
+  readonly isPainting?: boolean;
   preview?(point: PointerPoint): ToolPreview | null;
   cursor(point: PointerPoint | null): string;
   /** Vrai pendant qu'un objet est porté : la vue défile quand on approche du bord. */

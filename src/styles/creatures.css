@@ -4,41 +4,38 @@
   display: flex;
   flex: 0 1 auto;
   flex-direction: column;
-  width: calc(100% - var(--shift) * 2);
+  width: 100%;
   min-height: 0;
 }
 
 .creatures__tabs {
   display: flex;
-  gap: 4px;
-  padding: 10px 46px 0 10px;
-  background: var(--wood);
-  box-shadow: inset 0 3px 0 0 var(--wood-light);
-}
-
-.creatures__tabs .button--close {
-  top: 7px;
-  right: 7px;
+  flex: none;
+  gap: 2px;
+  margin: 0 12px;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-image: var(--plate-well);
 }
 
 .tab {
   flex: 1 1 auto;
-  min-height: 38px;
-  padding: 3px 8px 5px;
-  border: 0;
-  background: var(--wood-dark);
-  color: var(--paper);
+  min-height: 36px;
+  padding: 2px 8px 6px;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--ink-soft);
   font: 400 20px/1 var(--font-title);
   white-space: nowrap;
   cursor: pointer;
 }
 
 .tab:hover {
-  background: #74442f;
+  color: var(--ink);
 }
 
 .tab[aria-pressed='true'] {
-  background: var(--paper);
+  border-image: var(--plate-honey);
   color: var(--ink);
 }
 
@@ -127,20 +124,17 @@
   gap: 3px;
   width: 100%;
   padding: 10px 4px 9px;
-  border: var(--px) solid var(--paper-line);
-  background: var(--paper-light);
   color: var(--ink);
   font: inherit;
   cursor: pointer;
 }
 
 .cell__open:hover {
-  border-color: var(--wood);
+  filter: brightness(1.03);
 }
 
 .cell__open[aria-pressed='true'] {
-  border-color: var(--berry);
-  background: #ffe9e4;
+  border-image: var(--plate-chosen);
 }
 
 .cell__open:focus-visible {
@@ -148,8 +142,7 @@
 }
 
 .cell.is-rare .cell__open {
-  border-color: var(--honey-dark);
-  background: linear-gradient(160deg, #fff3b8, var(--paper-light) 65%);
+  border-image: var(--plate-chosen);
 }
 
 .cell__shiny {
@@ -172,20 +165,21 @@
 
 .cell__move {
   position: absolute;
-  top: -4px;
-  right: -4px;
-  width: 28px;
-  height: 28px;
-  padding: 0 0 2px;
-  border: var(--px) solid var(--wood-dark);
-  background: var(--honey);
+  top: -5px;
+  right: -5px;
+  width: 32px;
+  height: 32px;
+  padding: 0 0 5px;
+  border: 1px solid transparent;
+  border-image: var(--plate-honey);
+  background: none;
   color: var(--ink);
   font: 800 15px/1 var(--font-text);
   cursor: pointer;
 }
 
 .cell__move:hover {
-  background: var(--paper-light);
+  filter: brightness(1.06);
 }
 
 .cell__move:focus-visible {
@@ -263,13 +257,10 @@
   grid-template-columns: auto minmax(0, 1fr);
   gap: 4px 12px;
   padding: 10px 12px;
-  border: var(--px) solid var(--paper-line);
-  background: var(--paper-light);
 }
 
 .adoption.is-shiny-preview {
-  border-color: var(--honey-dark);
-  background: linear-gradient(155deg, #fff5c4, var(--paper-light) 68%);
+  border-image: var(--plate-chosen);
 }
 
 .adoption__text {
@@ -317,18 +308,14 @@
 }
 
 .button--shiny {
-  --face: var(--honey);
-  --relief: var(--honey-dark);
+  border-image: var(--plate-honey);
   color: var(--ink);
 }
 
-.button--shiny:hover:not(:disabled) {
-  --face: #ffe08a;
-}
 
 /* Espèce jamais vue : sa silhouette, un indice, et rien de plus. */
 .adoption.is-unknown {
-  background: var(--paper-shade);
+  border-image: var(--plate-dim);
 }
 
 .adoption.is-unknown .portrait {
@@ -350,8 +337,6 @@
   justify-items: center;
   gap: 2px;
   padding: 8px 6px 10px;
-  border: var(--px) solid var(--paper-line);
-  background: var(--paper-light);
   color: var(--ink-soft);
   font: 700 12.5px/1.3 var(--font-text);
   cursor: pointer;
@@ -359,7 +344,7 @@
 
 .evolution:hover,
 .evolution:focus-visible {
-  border-color: var(--berry);
+  border-image: var(--plate-chosen);
 }
 
 .evolution strong {
@@ -377,8 +362,8 @@
 .profile {
   display: grid;
   gap: 9px;
-  width: calc(100% - var(--shift) * 2);
-  padding: 12px 16px 0;
+  width: 100%;
+  padding: 6px 10px 0;
   overflow-wrap: anywhere;
 }
 
@@ -504,8 +489,18 @@
 
 /* « Accueillir » attend la pleine confiance : grisé, il doit rester lisible. */
 .profile__actions .button--primary:disabled {
-  --face: var(--paper-shade);
-  --relief: var(--paper-line);
+  border-image: var(--plate-dim);
+  text-shadow: none;
+}
+
+.profile__actions .button {
+  min-height: 38px;
+  padding: 2px 10px 6px;
+}
+
+.profile__actions .button--quiet {
+  margin-left: auto;
+  padding-inline: 2px;
 }
 
 strong.profile__name:hover {
@@ -520,7 +515,7 @@ strong.profile__name:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  padding: 3px 0 14px;
+  padding: 3px 0 8px;
   background: var(--paper);
 }
 

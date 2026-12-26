@@ -60,18 +60,17 @@
 /* ── Enseigne ──────────────────────────────────────────────────────────────── */
 
 .nameplate {
-  display: grid;
-  margin: var(--px);
-  /* Deux planches : le nom sur la première, l'heure sur la seconde. */
-  background: linear-gradient(var(--wood-dark), var(--wood-dark)) 0 46px / 100% var(--px) no-repeat var(--wood);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
   color: var(--paper-light);
-  text-shadow: 0 2px 0 var(--wood-dark);
-  box-shadow: inset 0 3px 0 0 var(--wood-light), var(--wood-frame), 0 calc(var(--px) * 3) 0 0 rgb(40 25 50 / 22%);
 }
 
 .nameplate__name {
-  padding: 9px 20px 0;
-  font: 400 30px/37px var(--font-title);
+  padding: 4px 14px 7px;
+  border: 1px solid transparent;
+  border-image: var(--plate-berry);
+  font: 400 20px/1 var(--font-title);
 }
 
 /* ── Panier de baies ───────────────────────────────────────────────────────── */
@@ -83,19 +82,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Il reste en vue quand le catalogue défile. */
-.toolbar__options .basket {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  flex: none;
-  margin: var(--px);
-  padding: 4px 10px 7px;
-  background: var(--wood-dark);
-  color: var(--paper-light);
-  font: 400 20px/1 var(--font-title);
-}
-
 .choice__price {
   color: var(--berry);
 }
@@ -104,30 +90,24 @@
   color: var(--ink);
 }
 
-/* Encore trop cher : l'objet s'efface, mais reste lisible. */
-.choice.is-short .icon {
-  opacity: 0.45;
-}
-
 .choice--expand {
-  --face: var(--berry);
-  --relief: var(--berry-dark);
+  border-image: var(--plate-leaf);
   color: var(--paper-light);
+  text-shadow: 0 2px 0 #27452f;
 }
 
 .choice--expand .choice__price {
   color: inherit;
 }
 
-.choice--expand:hover:not(:disabled) {
-  --face: #d2476a;
-}
 
 .nameplate__time {
   display: flex;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 7px 20px 8px;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 6px;
+  border: 1px solid transparent;
+  border-image: var(--plate-hud);
   font-size: 15px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -136,17 +116,9 @@
 /* Saison et temps qu'il fait. */
 .nameplate__sky {
   display: flex;
-  gap: 14px;
-  padding: 0 20px 9px;
-  font-size: 14px;
-  font-weight: 700;
+  gap: 6px;
 }
 
-.nameplate__part {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
 
 /* ── Visiteurs ─────────────────────────────────────────────────────────────── */
 
@@ -162,21 +134,21 @@
   gap: 8px;
   min-height: 44px;
   padding: 2px 14px 4px 6px;
-  border: 0;
-  background: var(--paper);
+  border: 1px solid transparent;
+  border-image: var(--plate-card);
+  background: none;
   color: var(--ink);
   text-align: left;
   cursor: pointer;
-  box-shadow: inset 0 calc(var(--px) * -1) 0 0 var(--paper-shade), var(--wood-frame);
   animation: visitor-in 0.3s ease-out;
 }
 
 .visitor:hover {
-  background: var(--paper-light);
+  filter: brightness(1.04);
 }
 
 .visitor.is-rare {
-  background: linear-gradient(160deg, #fff3b0, var(--paper) 75%);
+  border-image: var(--plate-chosen);
 }
 
 .visitor__text {
@@ -338,12 +310,11 @@ h3.popup__title {
 
 .toolbar__slots {
   display: flex;
-  gap: 6px;
-  max-width: calc(100% - var(--px) * 4);
-  margin: calc(var(--px) * 2);
-  padding: 6px;
-  background: var(--wood);
-  box-shadow: inset 0 3px 0 0 var(--wood-light), var(--wood-frame), 0 calc(var(--px) * 3) 0 0 rgb(40 25 50 / 22%);
+  gap: 2px;
+  max-width: 100%;
+  padding: 0 10px 6px;
+  border: 1px solid transparent;
+  border-image: var(--plate-hud);
 }
 
 .toolbar__options {
@@ -358,21 +329,29 @@ h3.popup__title {
   position: relative;
   display: grid;
   justify-items: center;
-  gap: 2px;
-  width: 90px;
+  gap: 1px;
+  width: 78px;
   min-width: 0;
-  margin: var(--px);
-  padding: 8px 2px 9px;
+  padding: 7px 2px 3px;
   border: 0;
-  background: var(--paper);
-  color: var(--ink);
+  background: none;
+  color: var(--paper-light);
   font: 400 20px/1 var(--font-title);
   cursor: pointer;
-  box-shadow: inset 0 calc(var(--px) * -1) 0 0 var(--paper-shade), var(--wood-frame);
 }
 
 .slot:hover {
-  background: var(--paper-light);
+  color: var(--honey);
+}
+
+/* Un liseré clair détache le dessin, comme sur les icônes du menu. */
+.slot .icon {
+  filter: drop-shadow(2px 0 var(--paper-light)) drop-shadow(-2px 0 var(--paper-light)) drop-shadow(0 2px var(--paper-light)) drop-shadow(0 -2px var(--paper-light));
+  transition: transform 0.14s ease-out;
+}
+
+.slot:hover .icon {
+  transform: translateY(-3px);
 }
 
 .slot:active .icon {
@@ -380,26 +359,24 @@ h3.popup__title {
 }
 
 .slot[aria-pressed='true'] {
-  background: var(--honey);
-  box-shadow: inset 0 calc(var(--px) * -1) 0 0 var(--honey-dark), var(--wood-frame);
+  color: var(--honey);
 }
 
 .slot[aria-pressed='true'] .icon {
-  transform: translateY(-3px);
+  transform: translateY(-9px) scale(1.12);
 }
 
 .slot__key {
   position: absolute;
   top: 4px;
-  left: 4px;
-  padding: 0 3px;
+  left: 6px;
+  padding: 0;
   background: none;
-  font-size: 13px;
+  color: inherit;
+  font-size: 12px;
+  opacity: 0.7;
 }
 
-.slot[aria-pressed='true'] .slot__key {
-  color: var(--ink);
-}
 
 /* Qui offre ce cadeau. */
 .visitor__from {
@@ -435,10 +412,10 @@ h3.popup__title {
   justify-items: center;
   gap: 2px;
   padding: 4px 11px 7px;
-  background: var(--paper);
-  color: var(--ink);
+  border: 1px solid transparent;
+  border-image: var(--plate-bubble);
+  color: var(--paper-light);
   white-space: nowrap;
-  box-shadow: var(--wood-frame);
   will-change: transform;
 }
 
@@ -447,20 +424,12 @@ h3.popup__title {
 }
 
 .name-tag.is-rare {
-  background: linear-gradient(160deg, #fff3b0, var(--paper) 75%);
-  box-shadow:
-    calc(var(--px) * -1) 0 0 0 var(--honey-dark),
-    var(--px) 0 0 0 var(--honey-dark),
-    0 calc(var(--px) * -1) 0 0 var(--honey-dark),
-    0 var(--px) 0 0 var(--honey-dark);
+  color: var(--honey);
 }
 
-.name-tag.is-rare .name-tag__name {
-  color: #8f5700;
-}
 
 .name-tag__activity {
-  color: var(--ink-soft);
+  opacity: 0.8;
   font-size: 13px;
   font-weight: 700;
   line-height: 1.2;
@@ -623,7 +592,7 @@ h3.popup__title {
   }
 
   .slot {
-    width: 62px;
+    width: 64px;
   }
 
   .slot__label,
@@ -688,7 +657,7 @@ h3.popup__title {
     width: min(440px, calc(100vw - 16px));
   }
 
-  .nameplate {
+  .nameplate__time {
     display: none;
   }
 

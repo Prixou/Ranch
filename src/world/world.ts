@@ -639,6 +639,18 @@ export class World {
     for (const actor of this.actors) if (!actor.isAloft && actor.mood !== 'sleep' && chance(0.35)) this.emote(actor, this.sky.suits(actor.species) ? 'music' : 'surprise');
   }
 
+  /** Les brins coupés retombent et les touffes finissent de frémir, même quand le jeu est en pause. */
+  settle(dt: number): void {
+    for (const blade of this.clippings) {
+      blade.age += dt;
+      blade.vz -= 260 * dt;
+      blade.z = Math.max(0, blade.z + blade.vz * dt);
+      if (blade.z > 0) blade.x += blade.vx * dt;
+    }
+    if (this.clippings.length > 0) this.clippings = this.clippings.filter(({ age, life }) => age < life);
+    for (const decor of this.decor) if (decor.rustle) decor.rustle = Math.max(0, decor.rustle - dt);
+  }
+
   playSound(id: SoundId, pitch = 1, volume = 1): void {
     this.events.emit('sound', { id, pitch, volume });
   }
@@ -738,14 +750,7 @@ export class World {
   }
 
   private updateThings(dt: number): void {
-    for (const blade of this.clippings) {
-      blade.age += dt;
-      blade.vz -= 260 * dt;
-      blade.z = Math.max(0, blade.z + blade.vz * dt);
-      if (blade.z > 0) blade.x += blade.vx * dt;
-    }
-    if (this.clippings.length > 0) this.clippings = this.clippings.filter(({ age, life }) => age < life);
-    for (const decor of this.decor) if (decor.rustle) decor.rustle = Math.max(0, decor.rustle - dt);
+    this.settle(dt);
     for (const food of this.foods) {
       if (food.isResting) continue;
       if (stepBody(food, this.terrain, dt, FOOD_MATERIAL) === 'bounce') this.playSound('drop', 1.5, 0.35);

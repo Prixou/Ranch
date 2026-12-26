@@ -5,6 +5,8 @@ import type { RequestRecord } from '../../core/types';
 import type { Game } from '../../game';
 import { button, h, longDate, setText } from '../dom';
 import { coins } from '../coins';
+import { menuIcon } from '../iconButton';
+import { panelHead } from '../panelHead';
 import { expansionButton } from '../expansion';
 import { houseGoal } from '../house';
 import { milestonesOf, renownBar, showRenown } from '../renown';
@@ -19,6 +21,8 @@ const LETTERS_SHOWN = 20;
 export class CentrePanel {
   private tab: Tab = 'board';
   private isStale = true;
+  private readonly title = h('span');
+  private readonly purse = h('span');
   private readonly boardLabel = h('span');
   private readonly count = h('span', { class: 'tab__count' });
   private readonly tabs: Record<Tab, HTMLButtonElement> = {
@@ -34,12 +38,11 @@ export class CentrePanel {
 
   constructor(private readonly game: Game) {
     this.postcards = new Postcards(game);
-    const close = button('×', () => this.toggle(false), 'button button--close');
-    close.setAttribute('aria-label', 'Fermer le panneau');
     this.element = h(
       'aside',
       { class: 'creatures centre frame', hidden: true, attrs: { 'aria-label': 'Centre d’adoption' } },
-      h('div', { class: 'creatures__tabs', attrs: { role: 'group', 'aria-label': 'Rubriques' } }, ...Object.values(this.tabs), close),
+      panelHead(game, 'adoptions', this.title, () => this.toggle(false), this.purse),
+      h('div', { class: 'creatures__tabs', attrs: { role: 'group', 'aria-label': 'Rubriques' } }, ...Object.values(this.tabs)),
       this.scroller,
     );
     for (const event of ['centreChanged', 'contentReloaded', 'densityChanged', 'settingsChanged', 'berriesChanged'] as const) game.events.on(event, () => void (this.isStale = true));
@@ -80,6 +83,10 @@ export class CentrePanel {
     this.tabs.album.hidden = this.tabs.letters.hidden;
     if (this.tabs[this.tab].hidden) this.tab = 'board';
     setText(this.boardLabel, hasHouse ? 'Demandes' : 'Voyageurs');
+    setText(this.title, hasHouse ? 'Adoptions' : 'L’auberge');
+    this.purse.replaceChildren(coins(this.game, centre.money));
+    // Une seule rubrique n'a pas besoin d'onglet.
+    this.tabs.board.parentElement!.hidden = this.tabs.letters.hidden;
     this.element.setAttribute('aria-label', hasHouse ? 'Centre d’adoption' : 'Auberge');
     for (const [name, element] of Object.entries(this.tabs)) element.setAttribute('aria-pressed', String(name === this.tab));
     setText(this.count, centre.unread > 0 ? `(${centre.unread})` : '');
@@ -94,21 +101,24 @@ export class CentrePanel {
 
   // ── Demandes ───────────────────────────────────────────────────────────────
 
-  private reputation(): HTMLElement[] {
+  private reputation(): Node[] {
     const { game } = this;
-    const { hasHouse, money } = game.centre;
+    const { hasHouse } = game.centre;
     const { level, gained, needed } = progressOf(game.centre.reputation);
     const next = milestonesOf(game).filter((milestone) => milestone.level > level && !milestone.isHouse);
     const upcoming = next.filter((milestone) => milestone.level === next[0]?.level);
     const goal = hasHouse ? expansionButton(game) : houseGoal(game, () => this.toggle(false));
     return [
-      h('div', { class: 'centre__head' }, h('strong', {}, `${hasHouse ? 'Réputation' : 'L’auberge'} : niveau ${level}`), coins(game, money)),
-      renownBar(game.centre.reputation),
-      h('p', { class: 'centre__next' }, needed === null ? `Tout le monde connaît ${hasHouse ? 'le centre' : 'l’auberge'} !` : `Encore ${plural(needed - gained, 'point')} avant le niveau ${level + 1}.`),
-      ...upcoming.map(({ level: at, label, isReady }) => h('p', { class: 'centre__next' }, `Niveau ${at} : ${label}${isReady ? '' : ' (bientôt dans le jeu)'}`)),
+      h(
+        'div',
+        { class: 'centre__head' },
+        h('span', { class: 'renown__star' }, menuIcon(game, 'level'), h('span', { class: 'renown__level' }, String(level))),
+        h('div', {}, h('strong', {}, needed === null ? `Tout le monde connaît ${hasHouse ? 'le centre' : 'l’auberge'} !` : `Encore ${plural(needed - gained, 'point')} pour le niveau ${level + 1}`), renownBar(game.centre.reputation)),
+      ),
+      upcoming.length > 0 && h('ul', { class: 'centre__gifts', attrs: { 'aria-label': `Au niveau ${upcoming[0]!.level}` } }, h('li', {}, h('strong', {}, `Au niveau ${upcoming[0]!.level}`)), ...upcoming.map(({ label, isReady }) => h('li', {}, `${label}${isReady ? '' : ' (bientôt dans le jeu)'}`))),
       ...(goal ? [goal] : []),
       button('Voir tous les niveaux', () => showRenown(game), 'button button--quiet button--small'),
-    ];
+    ].filter((node) => node !== false);
   }
 
   private request(request: RequestRecord): HTMLElement {

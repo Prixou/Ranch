@@ -121,8 +121,8 @@ export class InputController {
     if (this.touched && performance.now() - this.touched.at > TOUCH_MEMORY_MS) this.touched = null;
     this.game.scene.world.attention = point?.world ?? this.touched?.world ?? null;
     this.hoveredUid = point && isFree ? (this.game.scene.world.actorAt(point.world, 3)?.uid ?? null) : null;
-    // Un objet porté garde son aperçu, au doigt comme à la souris.
-    const aim = gesture?.tool?.isCarrying ? this.locate(gesture.last) : isFree ? point : null;
+    // Un objet porté garde son aperçu, au doigt comme à la souris ; le rond de la faucille aussi.
+    const aim = gesture?.tool?.isCarrying || gesture?.tool?.isPainting ? this.locate(gesture.last) : isFree ? point : null;
     this.game.view.preview = (aim && tool.preview?.(aim)) ?? null;
     this.canvas.style.cursor = gesture && !gesture.tool && gesture.hasMoved ? 'grabbing' : tool.cursor(point);
   }

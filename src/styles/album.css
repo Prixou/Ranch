@@ -1,7 +1,6 @@
 /* ── Album photo ───────────────────────────────────────────────────────────── */
 
 .album {
-  --edge: calc(var(--px) * 2);
   flex-direction: column;
   width: min(1040px, calc(100vw - 32px));
   height: min(820px, calc(100dvh - 32px));
@@ -9,8 +8,9 @@
   max-height: none;
   padding: 0;
   overflow: hidden;
-  border: var(--edge) solid var(--wood-dark);
-  background: var(--paper);
+  border: 8px solid transparent;
+  border-image: var(--plate-panel);
+  background: none;
   color: var(--ink);
   pointer-events: auto;
 }
@@ -31,13 +31,6 @@
   gap: 14px;
   min-height: 56px;
   padding: 6px 56px 8px 20px;
-  background: var(--wood);
-  color: var(--paper-light);
-  box-shadow: inset 0 3px 0 0 var(--wood-light), inset 0 calc(var(--px) * -1) 0 0 var(--wood-dark);
-}
-
-.album__header h2 {
-  text-shadow: 0 2px 0 var(--wood-dark);
 }
 
 .album__header .button--close {

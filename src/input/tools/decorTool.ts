@@ -27,6 +27,10 @@ export class DecorTool implements Tool {
     return this.isLifted;
   }
 
+  get isPainting(): boolean {
+    return this.stroke !== null;
+  }
+
   grab({ world: at }: PointerPoint): boolean {
     if (this.brush) {
       this.stroke = { at, time: 0, count: 0 };

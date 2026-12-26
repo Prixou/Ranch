@@ -1,65 +1,40 @@
 /* ── Cadres ────────────────────────────────────────────────────────────────── */
 
-/* Page de papier dans un cadre de bois. Les ombres pleines laissent les coins crantés, comme des pixels. */
+/* Page de papier dans un cadre de bois, dessinés par scripts/draw-plates.mjs. */
 .frame {
-  --shift: calc(var(--px) * 2);
   position: relative;
-  margin: var(--shift);
-  background: var(--paper);
+  border: 8px solid transparent;
+  border-image: var(--plate-panel);
   color: var(--ink);
-  box-shadow:
-    0 calc(var(--px) * -1) 0 0 var(--wood),
-    0 var(--px) 0 0 var(--wood),
-    calc(var(--px) * -1) 0 0 0 var(--wood),
-    var(--px) 0 0 0 var(--wood),
-    0 calc(var(--shift) * -1) 0 0 var(--wood-dark),
-    0 var(--shift) 0 0 var(--wood-dark),
-    calc(var(--shift) * -1) 0 0 0 var(--wood-dark),
-    var(--shift) 0 0 0 var(--wood-dark),
-    calc(var(--px) * -1) calc(var(--px) * -1) 0 0 var(--wood-dark),
-    var(--px) calc(var(--px) * -1) 0 0 var(--wood-dark),
-    calc(var(--px) * -1) var(--px) 0 0 var(--wood-dark),
-    var(--px) var(--px) 0 0 var(--wood-dark),
-    0 calc(var(--px) * 4) 0 0 rgb(40 25 50 / 22%);
 }
 
 /* ── Boutons ───────────────────────────────────────────────────────────────── */
 
 .button,
 .choice {
-  --edge: var(--wood-dark);
-  --face: var(--paper);
-  --relief: var(--paper-shade);
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 36px;
-  margin: var(--px);
-  padding: 4px 11px 7px;
-  border: 0;
-  background: var(--face);
+  min-height: 42px;
+  padding: 4px 14px 8px;
+  border: 1px solid transparent;
+  border-image: var(--plate-button);
+  background: none;
   color: var(--ink);
   font: 400 20px/1 var(--font-title);
   text-align: center;
   cursor: pointer;
-  box-shadow:
-    inset 0 calc(var(--px) * -1) 0 0 var(--relief),
-    0 calc(var(--px) * -1) 0 0 var(--edge),
-    0 var(--px) 0 0 var(--edge),
-    calc(var(--px) * -1) 0 0 0 var(--edge),
-    var(--px) 0 0 0 var(--edge);
 }
 
 .button:hover:not(:disabled),
 .choice:hover:not(:disabled) {
-  --face: var(--paper-light);
+  filter: brightness(1.05);
 }
 
 .button:active:not(:disabled),
 .choice:active:not(:disabled) {
-  --relief: var(--face);
   transform: translateY(2px);
 }
 
@@ -70,28 +45,26 @@
 }
 
 .button--primary {
-  --face: var(--berry);
-  --relief: var(--berry-dark);
+  border-image: var(--plate-berry);
   color: var(--paper-light);
+  text-shadow: 0 2px 0 var(--berry-dark);
 }
 
-.button--primary:hover:not(:disabled) {
-  --face: #d2476a;
+
+.button--leaf {
+  border-image: var(--plate-leaf);
+  color: var(--paper-light);
+  text-shadow: 0 2px 0 #27452f;
 }
 
 .button[aria-pressed='true'],
-.button[aria-pressed='true']:hover,
-.choice[aria-pressed='true'],
-.choice[aria-pressed='true']:hover {
-  --face: var(--honey);
-  --relief: var(--honey-dark);
+.choice[aria-pressed='true'] {
+  border-image: var(--plate-honey);
   color: var(--ink);
 }
 
 .button--quiet {
-  --edge: transparent;
-  --relief: transparent;
-  --face: transparent;
+  border-image: none;
   color: var(--ink-soft);
   text-decoration: underline;
   text-decoration-thickness: 2px;
@@ -99,19 +72,18 @@
 }
 
 .button--quiet:hover:not(:disabled) {
-  --face: var(--paper-shade);
   color: var(--ink);
 }
 
 .button--small {
-  min-height: 28px;
-  padding: 1px 9px 4px;
+  min-height: 34px;
+  padding: 2px 12px 6px;
 }
 
 .button--square {
-  width: 40px;
-  min-height: 40px;
-  padding: 0 0 4px;
+  width: 44px;
+  min-height: 44px;
+  padding: 0 0 5px;
   font-size: 30px;
 }
 
@@ -120,14 +92,15 @@
   top: 8px;
   right: 8px;
   z-index: 1;
-  width: 30px;
-  min-height: 30px;
-  padding: 0 0 3px;
+  width: 36px;
+  min-height: 36px;
+  padding: 0 0 6px;
+  font-size: 24px;
 }
 
 .choice {
-  min-height: 32px;
-  padding: 2px 8px 5px;
+  min-height: 36px;
+  padding: 2px 12px 6px;
 }
 
 .choices {
@@ -152,11 +125,11 @@ kbd {
 
 .field {
   min-width: 0;
-  min-height: 36px;
-  padding: 4px 10px;
-  border: var(--px) solid var(--paper-line);
-  border-radius: 0;
-  background: var(--paper-light);
+  min-height: 40px;
+  padding: 4px 12px;
+  border: 1px solid transparent;
+  border-image: var(--plate-field);
+  background: none;
   color: var(--ink);
   font: 700 14px/1.3 var(--font-text);
 }
@@ -167,8 +140,8 @@ kbd {
 }
 
 .field:focus-visible {
-  border-color: var(--night);
-  outline: none;
+  outline: 2px solid var(--night);
+  outline-offset: -2px;
 }
 
 input[type='range'] {
@@ -258,14 +231,18 @@ input[type='range']::-moz-range-thumb {
 .cell .hearts {
   width: 80%;
   max-width: 80px;
-  height: 6px;
+  height: 10px;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: 5px;
+  background: #6d5273;
 }
 
 .ui:not(.has-heart-image) .hearts::before,
 .ui:not(.has-heart-image) .hearts::after,
 .cell .hearts::before,
 .cell .hearts::after {
-  background: var(--berry);
+  background: linear-gradient(#f893a6 2px, var(--berry) 2px);
 }
 
 /* ── Dialogues et messages ─────────────────────────────────────────────────── */
@@ -273,9 +250,10 @@ input[type='range']::-moz-range-thumb {
 .dialog {
   width: min(460px, calc(100vw - 48px));
   overflow-wrap: anywhere;
-  padding: 26px;
-  border: calc(var(--px) * 2) solid var(--wood-dark);
-  background: var(--paper);
+  padding: 20px;
+  border: 8px solid transparent;
+  border-image: var(--plate-panel);
+  background: none;
   color: var(--ink);
 }
 
@@ -306,16 +284,12 @@ input[type='range']::-moz-range-thumb {
 .toast {
   max-width: min(520px, 100%);
   padding: 9px 18px 11px;
-  background: var(--ink);
+  border: 1px solid transparent;
+  border-image: var(--plate-bubble);
   color: var(--paper);
   font-weight: 700;
   text-align: center;
   overflow-wrap: anywhere;
-  box-shadow:
-    calc(var(--px) * -1) 0 0 0 var(--ink),
-    var(--px) 0 0 0 var(--ink),
-    0 calc(var(--px) * -1) 0 0 var(--ink),
-    0 var(--px) 0 0 var(--ink);
   animation: toast-in 0.22s ease-out;
 }
 
@@ -324,7 +298,8 @@ input[type='range']::-moz-range-thumb {
 }
 
 .toast--warning {
-  --ink: var(--berry-dark);
+  border-image: var(--plate-berry);
+  text-shadow: 0 2px 0 var(--berry-dark);
 }
 
 .toast.is-leaving {
@@ -337,4 +312,16 @@ input[type='range']::-moz-range-thumb {
     opacity: 0;
     transform: translateY(12px);
   }
+}
+
+/* Flèche des listes à choix, en gros pixels. Le cadre n'a pas de fond : il la cacherait. */
+select.field {
+  padding-right: 34px;
+  border-image: url('./plates/field.png?inline') 24 / 12px;
+  border-radius: 10px;
+  appearance: none;
+  background:
+    linear-gradient(var(--ink-soft) 0 0) right 15px top 17px / 12px 3px no-repeat,
+    linear-gradient(var(--ink-soft) 0 0) right 18px top 20px / 6px 3px no-repeat,
+    #fffdf6;
 }

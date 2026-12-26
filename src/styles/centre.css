@@ -16,9 +16,11 @@
 .gauge__bar {
   position: relative;
   display: block;
-  height: 12px;
-  border: 2px solid var(--wood-dark);
-  background: var(--paper-shade);
+  height: 14px;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: 7px;
+  background: #6d5273;
 }
 
 /* Le repère marque le niveau qui rassure une famille. */
@@ -33,11 +35,11 @@
 .gauge__fill {
   display: block;
   height: 100%;
-  background: var(--honey);
+  background: linear-gradient(#ffe58c 3px, var(--honey) 3px 7px, var(--honey-dark) 7px);
 }
 
 .gauge.is-ready .gauge__fill {
-  background: #6fae5c;
+  background: linear-gradient(#b9e688 3px, #74bb56 3px 7px, #4b9447 7px);
 }
 
 .centre__summary {
@@ -51,9 +53,31 @@
 }
 
 .centre__head {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.centre__head strong {
+  display: block;
+  margin-bottom: 6px;
+  font: 400 20px/1.05 var(--font-title);
+}
+
+/* Ce que le prochain niveau apporte. */
+.centre__gifts {
+  display: grid;
+  gap: 2px;
+  padding: 9px 14px 11px;
+  border: 1px solid transparent;
+  border-image: var(--plate-well);
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.centre__gifts strong {
   font: 400 20px/1.1 var(--font-title);
 }
 
@@ -67,13 +91,6 @@
 .centre__list {
   display: grid;
   gap: 12px;
-}
-
-.request,
-.letter,
-.memory {
-  border: var(--px) solid var(--paper-line);
-  background: var(--paper-light);
 }
 
 .request {
@@ -214,8 +231,6 @@
 .companion,
 .biome {
   width: 100%;
-  border: var(--px) solid var(--paper-line);
-  background: var(--paper-light);
   color: var(--ink);
   font: 700 13px/1.35 var(--font-text);
   text-align: left;
@@ -242,14 +257,14 @@
 
 .companion:not(:disabled):hover,
 .biome:not(:disabled, .is-locked):hover {
-  border-color: var(--berry);
+  border-image: var(--plate-chosen);
 }
 
 .companion:disabled,
 .biome:disabled,
 .biome.is-locked {
+  border-image: var(--plate-dim);
   cursor: default;
-  background: var(--paper-shade);
 }
 
 .companion:disabled .portrait {
@@ -274,9 +289,6 @@
   padding: 8px 12px 10px;
 }
 
-.biome:not(:disabled, .is-locked) {
-  border-color: #6fae5c;
-}
 
 /* Lieux à explorer : une vue de chacun, son nom, et où l'on en est. */
 .dialog--places {
@@ -299,13 +311,13 @@
   display: grid;
   align-content: start;
   padding: 0 0 10px;
-  border: 0;
-  background: var(--paper-light);
+  border: 1px solid transparent;
+  border-image: var(--plate-card);
+  background: none;
   color: var(--ink);
   font: 700 13px/1.3 var(--font-text);
   text-align: left;
   cursor: pointer;
-  box-shadow: var(--wood-frame), 0 7px 0 rgb(40 25 50 / 18%);
   transition: transform 0.14s ease-out;
 }
 
@@ -324,8 +336,8 @@
   display: grid;
   place-items: center;
   overflow: hidden;
+  margin: 6px 6px 0;
   background: #7ba85a;
-  box-shadow: 0 var(--px) 0 var(--wood);
 }
 
 .place__view > * {
@@ -363,7 +375,7 @@
 }
 
 .place:disabled {
-  background: var(--paper-shade);
+  border-image: var(--plate-dim);
   cursor: default;
 }
 
@@ -457,9 +469,7 @@
 
 .steps li {
   display: grid;
-  padding: 8px 12px;
-  border-left: calc(var(--px) * 2) solid var(--honey);
-  background: var(--paper-light);
+  padding: 9px 14px 11px;
   font-size: 14px;
   line-height: 1.4;
 }
@@ -510,10 +520,9 @@
   gap: 2px;
   margin: var(--px);
   padding: 7px 18px 9px;
-  background: var(--wood);
+  border: 1px solid transparent;
+  border-image: var(--plate-hud);
   color: var(--paper-light);
-  text-shadow: 0 2px 0 var(--wood-dark);
-  box-shadow: inset 0 3px 0 0 var(--wood-light), 0 0 0 var(--px) var(--wood-dark);
 }
 
 .outing__games {
@@ -915,8 +924,8 @@
   justify-content: space-between;
   gap: 10px;
   padding: 8px 10px;
-  border: var(--px) solid var(--honey);
-  background: var(--paper-light);
+  border: 1px solid transparent;
+  border-image: var(--plate-chosen);
   line-height: 1.25;
 }
 
@@ -944,24 +953,16 @@
 
 .nameplate__purse {
   display: flex;
-  flex: 1;
-  justify-content: space-between;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-.nameplate__time + .nameplate__time {
-  padding-top: 0;
-}
-
-.button--explore {
-  --face: #6fae5c;
-  --relief: #4f8a45;
-  color: var(--paper-light);
-  text-shadow: 0 2px 0 #3d6d38;
-}
-
-.button--explore:hover:not(:disabled) {
-  --face: #7fbf6b;
+.nameplate__purse > * {
+  padding: 5px 12px 6px;
+  border: 1px solid transparent;
+  border-image: var(--plate-hud);
+  font-size: 15px;
+  font-weight: 800;
 }
 
 .outing .button {
@@ -982,32 +983,53 @@
   display: grid;
   grid-template-columns: auto auto 1fr;
   align-items: center;
-  gap: 2px 6px;
+  gap: 2px 8px;
   width: 238px;
-  margin: 0 var(--px);
-  padding: 6px 12px 9px;
-  border: 0;
-  background: var(--wood);
+  margin-left: 22px;
+  padding: 7px 14px 9px 42px;
+  border: 1px solid transparent;
+  border-image: var(--plate-hud);
+  background: none;
   color: var(--paper-light);
-  font: 800 14px/1.2 var(--font-text);
+  font: 800 13px/1.2 var(--font-text);
   text-align: left;
-  text-shadow: 0 2px 0 var(--wood-dark);
   cursor: pointer;
-  box-shadow: inset 0 3px 0 0 var(--wood-light), var(--wood-frame);
 }
 
 .renown:hover {
-  background: var(--wood-light);
+  filter: brightness(1.12);
 }
 
 .renown strong {
-  font: 400 21px/1 var(--font-title);
+  grid-column: 1 / 3;
+  font: 400 20px/1 var(--font-title);
 }
 
 .renown__star {
-  color: #ffd84d;
-  font-size: 19px;
-  line-height: 1;
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+}
+
+.renown__star > * {
+  grid-area: 1 / 1;
+}
+
+.renown > .renown__star {
+  position: absolute;
+  top: 50%;
+  left: -24px;
+  margin-top: -29px;
+}
+
+/* Le chiffre, gravé au milieu de l'étoile. */
+.renown__level {
+  z-index: 1;
+  margin-top: 5px;
+  color: var(--paper-light);
+  font: 400 24px/1 var(--font-title);
+  text-shadow: 2px 0 #6b3a22, -2px 0 #6b3a22, 0 2px #6b3a22, 0 -2px #6b3a22, 2px 2px #6b3a22, -2px 2px #6b3a22;
 }
 
 .renown__count {
@@ -1045,7 +1067,7 @@
 }
 
 @keyframes renown-star {
-  50% { transform: scale(1.5); }
+  50% { transform: scale(1.2); }
 }
 
 .gauge__fill.is-growing {
@@ -1076,16 +1098,14 @@
   grid-template-columns: 38px minmax(0, 1fr);
   gap: 12px;
   padding: 9px 12px;
-  border: var(--px) solid var(--paper-line);
-  background: var(--paper-light);
 }
 
 .renown-step.is-current {
-  border-color: var(--honey);
+  border-image: var(--plate-chosen);
 }
 
 .renown-step.is-ahead {
-  background: var(--paper-shade);
+  border-image: var(--plate-dim);
 }
 
 .renown-step__mark {
@@ -1093,18 +1113,19 @@
   place-items: center;
   width: 38px;
   height: 38px;
-  border: var(--px) solid var(--wood-dark);
-  background: var(--paper-light);
+  padding-bottom: 5px;
+  border: 1px solid transparent;
+  border-image: var(--plate-button);
   font: 400 22px/1 var(--font-title);
 }
 
 .renown-step.is-done .renown-step__mark {
-  background: #6fae5c;
+  border-image: var(--plate-leaf);
   color: var(--paper-light);
 }
 
 .renown-step.is-current .renown-step__mark {
-  background: var(--honey);
+  border-image: var(--plate-honey);
 }
 
 .renown-step strong {
@@ -1180,7 +1201,8 @@
 }
 
 .fair__list {
-  height: min(50vh, 400px);
+  height: min(calc(100dvh - 400px), 400px);
+  min-height: 150px;
   padding: 3px;
   overflow-y: auto;
   align-content: start;
@@ -1198,8 +1220,6 @@
   align-content: space-between;
   gap: 4px;
   padding: 8px 6px;
-  border: var(--px) solid var(--paper-line);
-  background: var(--paper-light);
   color: var(--ink);
   font: 700 13px/1.2 var(--font-text);
   text-align: center;
@@ -1207,11 +1227,11 @@
 }
 
 .ware:not(:disabled):hover {
-  border-color: var(--berry);
+  border-image: var(--plate-chosen);
 }
 
 .ware:disabled {
-  background: var(--paper-shade);
+  border-image: var(--plate-dim);
   cursor: default;
 }
 
@@ -1236,8 +1256,6 @@
   align-items: center;
   gap: 10px;
   padding: 6px 10px 8px;
-  border: var(--px) solid var(--paper-line);
-  background: var(--paper-light);
 }
 
 .feat strong {
