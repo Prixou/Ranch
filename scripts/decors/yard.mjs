@@ -206,17 +206,17 @@ const pixelAt = (rows, x, y) => rows[y]?.[x] === 'a';
 
 // ── Trampoline, fanions, ballons ─────────────────────────────────────────────
 
-/** Pied d'acier coudé, avec son embout. */
-const strut = (image, x, top, foot) => {
-  layer(image, (one) => cover(one, x - 2, top, x + 2, foot, (px) => IRON[[5, 4, 3, 1][px - x + 2]]));
-  layer(image, (one) => cover(one, x - 3, foot - 3, x + 3, foot, (px, y) => tone(IRON, (y === foot - 3 ? 3 : 1.4) - (px > x ? 0.6 : 0))));
-};
+/** Où les pieds du trampoline touchent le sol : en rond sous le boudin, ceux de devant plus bas que ceux de derrière. */
+const TRAMPOLINE_FEET = [200, 340, 160, 20, 122, 58].map((angle) => [Math.cos((angle / 360) * TAU) * 35, Math.sin((angle / 360) * TAU) * 20.5]);
 const trampoline = ({ green = true } = {}) => {
-  const image = new Raster(92, 66);
-  for (const [x, foot] of [[12, 47], [80, 47]]) strut(image, x, 26, foot);
-  for (const [x, foot] of [[26, 60], [66, 60], [46, 64]]) strut(image, x, 34, foot);
-  const [cx, cy] = [46, 22];
-  const R = [43, 19.5];
+  const image = new Raster(92, 76);
+  const ground = 50;
+  const steel = ({ u, h }) => tone(IRON, h < 2 ? 1 + round(u) * 1.6 : h < 4 ? 4.4 + round(u) : h > 13 ? 1.4 : 2.7 + round(u) * 3);
+  // Un cerceau de tube relie les pieds au ras du sol.
+  layer(image, (one) => one.fill(8, 26, 84, 75, (x, y) => Math.abs(Math.hypot((x - 46) / 35, (y - ground) / 20.5) - 1) < 0.055, (x, y) => tone(IRON, Math.hypot((x - 46) / 35, (y - ground) / 20.5) < 1 === y > ground ? 4.4 : 2)));
+  for (const [x, y] of TRAMPOLINE_FEET) lathe(image, 46 + x, ground + y + 2, [[0, 4], [1, 4], [2, 2.6], [18, 2.6]], steel, { flat: 0.45 });
+  const [cx, cy] = [46, 28];
+  const R = [43, 25];
   layer(image, (one) => {
     // Le boudin : quatorze coussins cousus, bombés, dont la tranche retombe devant.
     for (let k = 9; k >= 0; k--)
@@ -231,12 +231,12 @@ const trampoline = ({ green = true } = {}) => {
       });
   });
   // Le trou, ses ressorts, puis la toile un peu creusée.
-  image.ellipse(cx, cy, 32, 13.6, IRON[0]);
+  image.ellipse(cx, cy, 32, 18, IRON[0]);
   for (let i = 0; i < 44; i++) {
     const a = (i / 44) * TAU;
-    for (let k = 0; k < 4; k++) image.set(Math.round(cx + Math.cos(a) * (28 + k)), Math.round(cy + 0.5 + Math.sin(a) * (11.6 + k * 0.5)), IRON[k % 2 ? 3 : 5]);
+    for (let k = 0; k < 4; k++) image.set(Math.round(cx + Math.cos(a) * (28 + k)), Math.round(cy + 0.5 + Math.sin(a) * (15.6 + k * 0.62)), IRON[k % 2 ? 3 : 5]);
   }
-  image.ellipse(cx, cy + 0.6, 28, 11.6, (x, y, u, v) => {
+  image.ellipse(cx, cy + 0.6, 28, 15.6, (x, y, u, v) => {
     const d = Math.hypot(u, v);
     const thread = (x + y) % 3 === 0 ? 0.55 : (x - y + 90) % 3 === 0 ? -0.35 : 0;
     if (d > 0.93) return navy[0];
@@ -244,7 +244,7 @@ const trampoline = ({ green = true } = {}) => {
     if (d < 0.5 && (d > 0.42 || (Math.abs(v) < 0.08 && d > 0.16) || (d < 0.17 && d > 0.1))) return tone(teal, 3.2 + thread);
     return tone(navy, 2.2 + d * d * 1.2 + (u + v > 0.5 ? 0.5 : 0) - (u + v < -0.6 ? 0.9 : 0) + thread);
   });
-  if (green) grass(image, [[21, 61], [71, 61], [41, 65], [8, 48]]);
+  if (green) grass(image, [[22, 73], [72, 72], [46, 75], [8, 60]]);
   return image;
 };
 
@@ -576,7 +576,7 @@ const cast = (draw, touch) => () => draw(new Shade()).soften(1).touch(touch).ima
 export const YARD_SHADOWS = {
   yard_fountain: cast((s) => s.drum(0, 22, 53, 0, 18, 53, 0.4).drum(0, 22, 27, 44, 52, 27, 0.4).drum(0, 22, 7, 0, 84), (t) => t.drum(0, 22, 53, 0, 1, 53, 0.4)),
   yard_statue: cast((s) => s.box([-25, 25], [2, 14], [0, 10]).box([-19, 19], [4, 12], [10, 26]).ball(0, 8, 46, 20, 20), (t) => t.box([-25, 25], [1, 13], [0, 1])),
-  yard_trampoline: cast((s) => s.drum(0, 20, 43, 18, 28, 43, 0.45), (t) => { for (const [x, d] of [[-20, 5], [20, 5], [0, 1], [-34, 17], [34, 17]]) t.box([x - 3, x + 3], [d, d + 3], [0, 1]); return t; }),
+  yard_trampoline: cast((s) => s.drum(0, 24, 43, 13, 22, 43, 0.58), (t) => { for (const [x, y] of TRAMPOLINE_FEET) t.box([x - 3, x + 3], [23 - y, 26 - y], [0, 13]); return t; }),
   yard_flags: cast((s) => {
     const at = (t) => [lerp(-45, 45, t), 4, 52 - Math.sin(t * Math.PI) * 13];
     for (let i = 0; i < 7; i++) { const [x, d, h] = at((i + 0.5) / 7); s.solid([[x - 6, d, h], [x + 6, d, h], [x + 1, d, h - 18]]); }
