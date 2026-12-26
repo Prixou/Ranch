@@ -27,7 +27,7 @@ import { SaveStorage } from './save/storage';
 import { expandRanch, newLand } from './world/expansion';
 import type { Formation } from './world/formation';
 import { FULL_TRUST } from './world/visitors';
-import type { Egg } from './world/things';
+import type { DecorInstance, Egg } from './world/things';
 import { World } from './world/world';
 
 /** Bourses de la partie de test, remplies à chaque enregistrement. */
@@ -41,6 +41,10 @@ const WELCOME_FRIENDSHIP = 20;
 const JOY: Record<Medal | 'none', number> = { none: 3, bronze: 6, silver: 9, gold: 12 };
 /** En difficile, un ami y prend plus de plaisir. */
 const HARD_JOY = 1.5;
+/** La boîte aux lettres du portail, vide puis pleine. */
+const MAILBOX = { empty: 'mailbox', full: 'mailbox_full' } as const;
+/** Marge autour d'elle, en pixels du monde. */
+const FINGER = 12;
 /** Un petit né au ranch connaît déjà tout le monde. */
 const NEWBORN_FRIENDSHIP = 40;
 
@@ -112,7 +116,7 @@ export class Game {
     public startupFailures: readonly string[],
   ) {
     this.original = content;
-    this.centre = new Centre(events);
+    this.centre = new Centre(events, { rules: () => this.original.ranch, drawSpecies: () => this.drawWishedSpecies(), canFill: (gauge) => this.sourcesOf(gauge).length > 0 });
     this.world = new World(content, sprites, events, diagnostics);
     this.fair = new Fair({ content: () => this.content, medals: () => this.centre.medals, store: (id) => this.world.garden.receiveSouvenir(id), isFree: () => this.settings.sandbox }, events);
     this.renderer = new Renderer(canvas, this.world, sprites);
@@ -121,6 +125,7 @@ export class Game {
     this.world.visitors.isMet = (speciesId) => this.pokedex.hasMet(speciesId);
     this.greetVisitors();
     this.watchFamilies();
+    events.on('familyArrived', ({ family }) => !this.isCovered && this.toast(`La famille ${family} vient d’arriver${this.centre.hasHouse ? ' au centre' : ' à l’auberge'}.`));
     this.watchGarden();
     this.watchGifts();
     this.watchSky();
@@ -128,6 +133,7 @@ export class Game {
     events.on('rosterChanged', () => this.house?.sync(this.roster.in('active')));
     // Un niveau gagné peut apporter une nouveauté ou agrandir un lieu : la barre d'outils se met à jour.
     events.on('centreChanged', () => {
+      this.raiseFlag();
       const gained = FEATURES.filter((feature) => this.has(feature) && !this.world.unlocked.has(feature));
       const grown = this.content.biomes.filter((biome) => this.levelOf(biome) > (this.knownLevels.get(biome.id) ?? 0));
       if (gained.length + grown.length === 0) return;
@@ -399,7 +405,6 @@ export class Game {
     this.world.removeActor(uid);
     this.roster.remove(uid);
     if (this.view.selectedUid === uid) this.select(null);
-    this.fillBoard();
     this.events.emit('rosterChanged', undefined);
     this.world.playSound('evolve');
     this.save();
@@ -408,7 +413,6 @@ export class Game {
 
   dismissRequest(id: string): void {
     this.centre.dismiss(id);
-    this.fillBoard();
     this.save();
   }
 
@@ -420,16 +424,39 @@ export class Game {
   }
 
   /** Les familles demandent surtout ce qui se trouve dans les biomes ouverts, parfois une espèce que le joueur possède déjà. */
-  private fillBoard(): void {
+  private drawWishedSpecies(): SpeciesDef | undefined {
     const wildlife = this.content.biomes.flatMap((biome) => biome.species.filter(({ level }) => level <= this.levelOf(biome)));
-    this.centre.fillBoard(() => {
-      const own = pick(this.roster.all.filter((record) => this.rarityOf(this.speciesOf(record)) !== 'legendary'));
-      if (own && (wildlife.length === 0 || chance(0.2))) return this.speciesOf(own);
-      const luck = Math.random();
-      const rarity: Rarity = luck < 0.65 ? 'common' : luck < 0.93 ? 'uncommon' : 'rare';
-      const wild = pick(wildlife.filter((kind) => kind.rarity === rarity)) ?? pick(wildlife);
-      return this.content.species.get(wild?.id ?? '');
-    });
+    const own = pick(this.roster.all.filter((record) => this.rarityOf(this.speciesOf(record)) !== 'legendary'));
+    if (own && (wildlife.length === 0 || chance(0.2))) return this.speciesOf(own);
+    const luck = Math.random();
+    const rarity: Rarity = luck < 0.65 ? 'common' : luck < 0.93 ? 'uncommon' : 'rare';
+    const wild = pick(wildlife.filter((kind) => kind.rarity === rarity)) ?? pick(wildlife);
+    return this.content.species.get(wild?.id ?? '');
+  }
+
+  // ── Courrier ───────────────────────────────────────────────────────────────
+
+  /** Ouvre une lettre ; son cadeau rejoint aussitôt la réserve ou la caisse. Vrai si elle était encore fermée. */
+  openLetter(id: string): boolean {
+    const letter = this.centre.open(id);
+    if (!letter) return false;
+    if (letter.gift?.kind === 'decor') this.world.garden.receiveSouvenir(letter.gift.item);
+    this.world.playSound(letter.gift ? 'evolve' : 'pickup', 1.2);
+    this.save();
+    return true;
+  }
+
+  /** La boîte du portail montre son état : porte ouverte, drapeau levé et « ! » dès qu'il y a du courrier. */
+  private raiseFlag(): void {
+    const mailbox = this.mailbox;
+    const { decorations } = this.content.items;
+    const hasMail = this.centre.unread > 0;
+    if (mailbox) mailbox.def = decorations.get(hasMail ? MAILBOX.full : MAILBOX.empty) ?? mailbox.def;
+    this.world.notice = mailbox && hasMail ? { x: mailbox.x, y: this.world.boundsOf(mailbox.def, mailbox).y } : null;
+  }
+
+  private get mailbox(): DecorInstance | undefined {
+    return this.world.decor.find(({ def }) => def.id === MAILBOX.empty || def.id === MAILBOX.full);
   }
 
   // ── Créatures ──────────────────────────────────────────────────────────────
@@ -790,15 +817,21 @@ export class Game {
     this.save();
   }
 
-  /** Ce qui répond quand on le touche, dans la maison : la porte et le PC. */
-  fixtureAt(point: Point): 'door' | 'pc' | null {
-    return this.house?.fixtureAt(point) ?? null;
+  /** Ce qui répond quand on le touche : la boîte aux lettres du ranch, la porte et le PC de la maison. */
+  fixtureAt(point: Point): 'door' | 'pc' | 'mailbox' | null {
+    if (this.house) return this.house.fixtureAt(point);
+    const mailbox = this.outing ? undefined : this.mailbox;
+    if (!mailbox) return null;
+    const { x, y, width, height } = this.world.boundsOf(mailbox.def, mailbox);
+    // Une petite boîte, un doigt épais : on vise large.
+    return point.x > x - FINGER && point.x < x + width + FINGER && point.y > y - FINGER * 1.5 && point.y < y + height + FINGER / 2 ? 'mailbox' : null;
   }
 
   useFixture(point: Point): boolean {
     const fixture = this.fixtureAt(point);
     if (fixture === 'door') this.leaveHouse();
     else if (fixture === 'pc') this.events.emit('pcOpened', undefined);
+    else if (fixture === 'mailbox') this.events.emit('mailboxOpened', undefined);
     return fixture !== null;
   }
 
@@ -822,6 +855,7 @@ export class Game {
     this.centre.season = this.sprites.season = this.world.sky.season?.id ?? null;
     this.world.applyContent(this.content, this.sprites);
     this.updateUnlocks();
+    this.raiseFlag();
     this.renderer.refresh(this.sprites);
   }
 
@@ -934,7 +968,7 @@ export class Game {
     this.centre.reputation = Math.max(this.centre.reputation, TOP_REPUTATION);
     this.fillPurses();
     this.updateUnlocks();
-    this.fillBoard();
+    this.centre.welcomeFamilies();
     this.events.emit('rosterChanged', undefined);
     this.save();
     return true;
@@ -1042,7 +1076,7 @@ export class Game {
     this.world.gifts.restore(save?.gifts ?? []);
     // Ce qui était déjà obtenu n'est pas annoncé de nouveau.
     this.updateUnlocks();
-    this.fillBoard();
+    this.centre.welcomeFamilies();
     this.applySettings();
     this.events.emit('rosterChanged', undefined);
   }

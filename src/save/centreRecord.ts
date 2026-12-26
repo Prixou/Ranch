@@ -1,6 +1,6 @@
 import { createUid } from '../core/math';
 import { askGauge } from '../centre/families';
-import { GAUGES, MEDALS, MINIGAMES, TEMPERAMENTS, WEALTHS, CHARACTERS, type CentreRecord, type CreatureRecord, type DecorRecord, type FairRecord, type HomeRecord, type Medal, type MinigameId } from '../core/types';
+import { GAUGES, MEDALS, MINIGAMES, TEMPERAMENTS, WEALTHS, CHARACTERS, type CentreRecord, type CreatureRecord, type DecorRecord, type FairRecord, type HomeRecord, type LetterGift, type Medal, type MinigameId } from '../core/types';
 import { isObject, type JsonObject } from '../data/reader';
 
 const MAX_AMOUNT = 1e9;
@@ -34,6 +34,7 @@ export function readCentre(value: unknown, readRecord: (entry: JsonObject) => Cr
           wealth: oneOf(WEALTHS, entry.wealth),
           wish: { kind: wish.kind === 'species' ? ('species' as const) : ('type' as const), value: wish.value },
           temperament: oneOf(TEMPERAMENTS, entry.temperament),
+          demands: whole(entry.demands, 1, 3) || 1,
           ...(entry.gauge === null ? askGauge(text(entry.message)) : { gauge: oneOf(GAUGES, entry.gauge), message: text(entry.message) }),
         },
       ];
@@ -59,8 +60,11 @@ export function readCentre(value: unknown, readRecord: (entry: JsonObject) => Cr
         },
       ];
     }),
+    nextFamilyAt: typeof value.nextFamilyAt === 'number' ? whole(value.nextFamilyAt, 0, MAX_DATE) : null,
+    postmanWaits: whole(value.postmanWaits, 0, MAX_DATE),
+    keepsakes: texts(value.keepsakes),
     letters: objects(value.letters).flatMap((entry) =>
-      typeof entry.uid === 'string' ? [{ id: text(entry.id) || createUid('l'), uid: entry.uid, text: text(entry.text), season: text(entry.season) || null, sentAt: whole(entry.sentAt, Date.now(), MAX_DATE), isRead: entry.isRead === true }] : [],
+      typeof entry.uid === 'string' ? [{ id: text(entry.id) || createUid('l'), uid: entry.uid, text: text(entry.text), season: text(entry.season) || null, sentAt: whole(entry.sentAt, Date.now(), MAX_DATE), isRead: entry.isRead === true, gift: readGift(entry.gift) }] : [],
     ),
     medals,
     records: scores(value.records),
@@ -78,6 +82,12 @@ export function readCentre(value: unknown, readRecord: (entry: JsonObject) => Cr
       }),
     ),
   };
+}
+
+function readGift(value: unknown): LetterGift | null {
+  if (!isObject(value)) return null;
+  if (value.kind === 'decor' && typeof value.item === 'string') return { kind: 'decor', item: value.item };
+  return value.kind === 'coins' ? { kind: 'coins', amount: whole(value.amount) } : null;
 }
 
 function readFair(value: unknown): FairRecord | null {

@@ -91,18 +91,26 @@ Avant la première partie de chaque mini-jeu, un **tutoriel en pages** donne le 
 
 Trois jauges : **bonheur** (repas, jeux), **confiance** (les cœurs) et **sociabilité** (la compagnie des autres). Elles ne baissent jamais. Les caresses ne les remplissent pas. Une gamelle près de l'auberge donne la nourriture de base, sans rien rapporter : il n'y a pas de faim. Les nourritures spéciales sont un bonus de bonheur, limité par Pokémon et par jour (3 au départ) ; l'outil Nourriture reste caché jusqu'à leur arrivée. Balle, décorations, liens entre pensionnaires sont prêts mais **absents au début** : ils s'obtiendront avec la réputation (`unlocks` dans `ranch_config.json`). Les cadeaux apportés par les pensionnaires sont **mis de côté** (`gifts.enabled`).
 
-Le tableau montre trois demandes, sans limite de temps, chacune remplaçable. Une étoile par critère : l'espèce ou le type, le caractère, la jauge qui compte pour la famille (60 sur 100). La **troisième étoile** se voit dès le début, marquée « pas encore possible » : elle devient accessible avec la première récompense qui remplit une jauge (la balle). Il faut au moins une étoile. L'adoption est définitive ; la famille écrit ensuite quatre lettres, de plus en plus espacées (sur environ un mois et demi), chacune avec une photo du Pokémon dans le lieu que raconte le texte. Tout le centre ne reçoit qu'une lettre tous les 1 à 2 jours, jamais tant que la précédente n'est pas lue. Un légendaire ne se confie pas.
+Le tableau accueille **trois familles au plus**. Il est plein au tout début ; ensuite, une famille arrive à la fois, en temps réel, même jeu fermé : environ toutes les 8 minutes au niveau 1, toutes les 4 au niveau 10 (`families` dans `ranch_config.json`). Confier un Pokémon ou **décliner** une famille laisse sa place vide jusqu'à l'arrivée suivante. Personne ne se lasse d'attendre.
+
+Une étoile par critère : l'espèce ou le type (l'envie, **indispensable**), le caractère, la jauge qui compte pour la famille (60 sur 100). Chaque famille en exige un minimum : une pour les modestes, deux pour les moyennes et les aisées, trois pour les mécènes ; une seule tant que rien ne permet encore de remplir la jauge demandée. L'adoption est définitive. Un légendaire ne se confie pas.
+
+### Boîte aux lettres
+
+Elle se dresse au portail dès que l'on a la maison. Chaque famille écrit quatre lettres, de plus en plus espacées, avec une photo du Pokémon dans le lieu que raconte le texte. Le facteur en apporte une toutes les 8 à 16 heures réelles, même jeu fermé. Un « ! » sautille au-dessus de la boîte tant qu'il reste une lettre fermée. Elle en contient **8** : pleine, le facteur attend que l'on en ouvre une.
+
+Une lettre contient parfois un cadeau : 4, 7 ou 12 % de chances selon les étoiles de l'adoption. Six fois sur dix, c'est un des huit meubles **introuvables ailleurs** (ranch : puits aux souhaits, nichoir, balancelle, charrette fleurie ; maison : fauteuil à oreilles, Ponyta à bascule, horloge, courtepointe), sans doublon avant de les avoir tous ; sinon, 150 à 400 pièces. Tout se règle dans `mail` (`ranch_config.json`).
 
 ### Dons
 
 | Famille | Chance au niveau 1 | Chance au niveau 10 | Don de base |
 | --- | --- | --- | --- |
 | Modeste | 55 % | 30 % | 60 à 120 |
-| Moyenne | 33 % | 40 % | 120 à 220 |
+| Moyenne | 35 % | 40 % | 120 à 220 |
 | Aisée | 10 % | 22 % | 250 à 450 |
-| Mécène | 2 % | 8 % | 600 à 1 000 |
+| Mécène | 0 % | 8 % | 600 à 1 000 |
 
-Le don est multiplié par 1, 1,5 ou 2 selon les étoiles, et par 1, 2 ou 5 selon la rareté. Un shiny (1 chance sur 8192 au départ, voir les Charmes Chroma) multiplie encore le don par 8, et la réputation par 10. Le portrait et le message laissent deviner la famille, jamais le montant.
+Le don est multiplié par 1, 1,75 ou 3 selon les étoiles, et par 1, 2 ou 5 selon la rareté. Un shiny (1 chance sur 8192 au départ, voir les Charmes Chroma) multiplie encore le don par 8, et la réputation par 10. Le portrait et le message laissent deviner la famille, jamais le montant.
 
 ### Charmes Chroma
 
@@ -120,7 +128,7 @@ Trois charmes, à obtenir dans n'importe quel ordre. Chacun double les chances d
 
 ### Réputation
 
-Chaque étoile vaut 1 point, ×2 pour un Pokémon peu courant, ×4 pour un rare. Un shiny multiplie ces points par 10 (`SHINY_RENOWN`). Une famille modeste ajoute 1 point. La réputation ne baisse jamais, et **seules les adoptions en rapportent**, dès l'auberge. Le Pokédex aura ses propres récompenses. Le dernier niveau demande 900 à 1 150 adoptions, soit une vingtaine d'heures pour un rythme moyen (simulation : 12 h en allant vite, 50 h en flânant).
+Une adoption vaut 2, 5 ou 10 points selon ses étoiles, ×2 pour un Pokémon peu courant, ×4 pour un rare. Un shiny multiplie ces points par 10 (`SHINY_RENOWN`). Une famille modeste ajoute 1 point. La réputation ne baisse jamais, et **seules les adoptions en rapportent**, dès l'auberge. Le Pokédex aura ses propres récompenses. Le dernier niveau demande environ 300 adoptions, soit une trentaine d'heures (estimation).
 
 Elle se voit partout : l'écriteau sous le nom du ranch montre le niveau et les points qui manquent, il fête chaque gain, et l'ouvrir déroule le chemin des dix niveaux.
 

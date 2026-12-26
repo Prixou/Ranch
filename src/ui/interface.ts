@@ -1,6 +1,7 @@
 import type { Game } from '../game';
 import type { InputController } from '../input/controller';
 import { AlbumWindow } from './album/album';
+import { openMailbox } from './centre/mail';
 import { CentrePanel } from './centre/panel';
 import { CreaturePanel } from './creatures/panel';
 import { ProfileCard } from './creatures/profile';
@@ -31,6 +32,9 @@ import { ZoomControls } from './zoomControls';
 interface Part {
   update(dt: number): void;
 }
+
+/** Part de l'interface du bas que la vue peut découvrir : le reste montrerait trop de vide sous la carte. */
+const DOCK_SHARE = 0.55;
 
 /** Assemble tout ce qui est posé par-dessus le ranch. */
 export class Interface {
@@ -112,6 +116,14 @@ export class Interface {
     };
     new ResizeObserver(() => root.style.setProperty('--toolbar-height', `${toolbar.element.offsetHeight}px`)).observe(toolbar.element);
     keepProfileClear(game, profile.element);
+    // Au téléphone, le niveau et les outils cachent le bas du ranch, où se trouve la boîte aux lettres : on peut l'amener au-dessus.
+    const clearDock = (): void => {
+      const { camera, canvas } = game.renderer;
+      const covered = canvas.clientHeight - renown.element.getBoundingClientRect().top;
+      camera.floor = covered < canvas.clientHeight / 2 ? covered * DOCK_SHARE * (canvas.height / Math.max(1, canvas.clientHeight)) : 0;
+    };
+    new ResizeObserver(clearDock).observe(renown.element);
+    new ResizeObserver(clearDock).observe(root);
     // L'inventaire des décorations recouvre le bas du terrain : la vue peut descendre d'autant.
     const clearEditor = (): void => {
       const height = editor.sheet.offsetHeight;
@@ -137,6 +149,7 @@ export class Interface {
     showFailures(game.startupFailures);
     if (game.unreadableSave !== null) lostNotice.show();
     game.events.on('pcOpened', () => menu.open(creatures, () => creatures.show('reserve')));
+    game.events.on('mailboxOpened', () => openMailbox(game));
     game.events.on('sceneChanged', () => {
       creatures.toggle(false);
       centre.toggle(false);

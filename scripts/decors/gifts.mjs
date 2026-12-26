@@ -1,0 +1,279 @@
+// La boîte aux lettres du portail, et les meubles que seules les familles offrent, sculptés en volume.
+import { clamp, cover, lerp, Raster, TAU, valueNoise } from './kit.mjs';
+import { LEAF, ramp } from './art.mjs';
+import { snowOn } from './plants.mjs';
+import { ball, both, box, carve, castOf, cone, cut, egg, hoop, join, stick, torus, turn } from './solid.mjs';
+
+const OAK = ramp('#2f1722 #562d28 #7d4730 #a4653a #c78949 #e2b063 #f5d694');
+const DARK = ramp('#2a161f #452428 #6a3830 #8d4f3a #b06c48 #cf925f #ebbd86');
+const STONE = ramp('#2d2842 #4b4866 #65637f #8a89a2 #b2b3c2 #d6d9dc #f4f5f0');
+const ROOF = ramp('#3a1526 #6b2030 #98323a #c14d3f #dd7349 #f0a062 #fbcf94');
+const BLUE = ramp('#1d2b5e #2f4f96 #4279c4 #63a2e2 #94c8f3 #c8e6fb #f3fbff');
+const TEAL = ramp('#0f3844 #1b6068 #2f908c #58bfae #93e0ca #d0f7e6 #f4fffb');
+const RED = ramp('#4c1226 #86202f #bd3438 #e3564a #f78a6c #ffc0a0 #ffe6d2');
+const PINK = ramp('#5a1840 #96285e #cf4480 #ee6f9e #ffa3bf #ffd3de #fff1f4');
+const GOLD = ramp('#4a2413 #8a4f1d #c47f26 #e8ac38 #f9d264 #ffec9e #fffbe0');
+const CREAM = ramp('#6f5058 #a98d80 #d3b99f #ecd9ba #f9eed6 #fffaf0 #ffffff');
+const IRON = ramp('#17131f #2c2838 #474357 #6b6880 #9a99ad #cfd0d9 #f1f3f6');
+const FLAME = ramp('#8a2418 #c73c1c #f0641f #ff9a2e #ffc94a #ffe98c #fffbe0');
+const GREEN = LEAF.summer;
+
+const grain = (x, y, z, size, seed = 1) => valueNoise((x + z * 0.6) / size, (y - z * 0.4) / size, seed);
+const wood = (x, y, z) => grain(x * 0.6, y, z, 3, 5) * 0.7;
+const post = (x, y, z) => grain(x * 1.6, y * 0.35, z, 2.4, 4) * 0.8;
+const flip = (form) => join(form, (x, y, z) => form(-x, y, z));
+/** Tourne un objet sur lui-même, avec ce qui est peint dessus. */
+const facing = (parts, yaw) => {
+  const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
+  const spin = (x, y, z) => [x * c + z * s, y, z * c - x * s];
+  return parts.map(({ form, paint, ...part }) => ({ ...part, form: (x, y, z) => form(...spin(x, y, z)), paint: paint && ((x, y, z, n) => paint(...spin(x, y, z), spin(...n))) }));
+};
+const blades = (list) => ({ form: join(...list.map(([x, z, lean = 0]) => join(stick([x, 0, z], [x + lean, 6, z], 1.1, 0.3), stick([x - 1.6, 0, z], [x - 2.8 + lean, 4, z], 1, 0.3), stick([x + 1.6, 0, z], [x + 3 + lean, 4.4, z], 1, 0.3)))), colors: GREEN, base: 2.8, seam: 1 });
+/** Un bouquet : des fleurs rondes, posées une à une. */
+const blossoms = (list) => list.map(([x, y, z, colors, r = 2.2]) => ({ form: ball([x, y, z], r), colors, base: 2.8, seam: 1, paint: (px, py, pz) => (Math.hypot(px - x + 0.4, py - y - 0.6, pz - z - r) < r * 0.7 ? { colors: GOLD, by: 1.4 } : 0) }));
+
+// ── La boîte aux lettres ─────────────────────────────────────────────────────
+const MAIL = { width: 38, height: 52, foot: 44, cx: 17 };
+const mailYaw = 0.3;
+const mailParts = (isFull) => {
+  /** Une niche couchée : un fond plat, un dessus rond. */
+  const tunnel = (r, z0, z1) => (x, y, z) => Math.max((y > 31 ? Math.hypot(x, y - 31) : Math.max(Math.abs(x), 0)) - r, 24 + (7 - r) - y, z0 - z, z - z1);
+  return [
+    { form: box([0, 11, 0], [2.4, 12, 2.4], 0.5), colors: OAK, base: 2.6, paint: post },
+    { form: box([0, 23, 0], [4.6, 1.3, 8.6], 0.4), colors: OAK, base: 2.8, seam: 1 },
+    { form: isFull ? cut(tunnel(7.4, -11, 11), tunnel(5.8, 4, 14)) : tunnel(7.4, -11, 11), colors: TEAL, base: 2.2, seam: 1, paint: (x, y, z, n) => (isFull && z < 5.6 && z > 3 && n[1] < 0.6 && Math.abs(x) < 6 && y < 37 && y > 25 && Math.hypot(x, y - 31) < 6 ? '#143038' : Math.abs(z + 5) < 1 || Math.abs(z - 8.4) < 0.9 ? { colors: GOLD, by: 0.4 } : 0) },
+    ...(isFull
+      ? [
+          // La porte rabattue, et trois enveloppes qui dépassent.
+          { form: box([0, 23.4, 16], [6.8, 0.9, 5.4], 0.6), colors: TEAL, base: 2.4, seam: 1 },
+          ...[[-1, 27, 0.05, CREAM], [0.6, 30, -0.1, PINK], [-0.4, 33, 0.08, CREAM]].map(([x, y, a, colors]) => ({ form: turn(box([x, y, 9.4], [5, 1, 6.4], 0.3), a, [0, 1], [x, y, 9]), colors, base: 3, seam: 0.8, paint: (px, py, z) => (z > 14.6 && Math.abs(px - x) < 1.2 ? { colors: RED, by: 0.6 } : 0) })),
+        ]
+      : [{ form: both(tunnel(7, 10, 12.4), box([0, 30, 11], [8, 9, 3])), colors: TEAL, base: 2.7, seam: 0.8, paint: (x, y) => (Math.hypot(x, y - 32) < 2.6 ? { colors: CREAM, by: 0.8 } : 0) }, { form: ball([0, 26.6, 12.6], 1.1), colors: GOLD, base: 3.4, seam: 0.8 }]),
+    // Le drapeau : levé dès qu'il y a du courrier.
+    ...(isFull ? [{ form: join(stick([8.4, 30, -2], [8.4, 45, -2], 1), box([8.4, 43, 1.6], [0.9, 2.8, 4])), colors: RED, base: 2.8, seam: 1 }] : [{ form: join(stick([8.4, 30, 0], [8.4, 30, -10], 1), box([8.4, 32.4, -9], [0.9, 2.8, 2.6])), colors: RED, base: 2.8, seam: 1 }]),
+    { form: ball([8.6, 30, isFull ? -2 : 0], 1.6), colors: GOLD, base: 3.2, seam: 1 },
+    blades([[-5, 3, -1], [5, 4, 1]]),
+    ...blossoms([[-7, 3.6, 4.6, PINK, 1.7], [-3.4, 2.4, 6.6, CREAM, 1.6]]),
+  ];
+};
+const mailbox = (isFull) => () => carve(MAIL.width, MAIL.height, facing(mailParts(isFull), mailYaw), { ...MAIL });
+
+// ── Le puits aux souhaits ────────────────────────────────────────────────────
+const WELL = { width: 84, height: 100, foot: 78, cx: 42 };
+const wellYaw = 0.3;
+const wellParts = () => {
+  const block = (x, y, z) => { const row = Math.floor(y / 6); const at = (Math.atan2(z, x) / TAU) * 13 + (row % 2) * 0.5 + 40; const f = at - Math.floor(at); return (y - row * 6 < 0.9 || f < 0.08 ? -1.8 : f < 0.2 ? 0.6 : 0) + valueNoise(Math.floor(at) * 3, row * 5, 2) * 1.1 + grain(x, y, z, 2.4, 6) * 0.6; };
+  const slope = (x, y, z) => 74 - Math.abs(z) * 0.86 - y;
+  return [
+    { form: cut(cone([0, 0, 0], 22, 22, 21), cone([0, 10, 0], 20, 15.4, 15.4)), colors: STONE, base: 2.4, paint: (x, y, z, n) => (n[1] > 0.6 ? 0.4 : valueNoise(x / 4, y / 3, 9) > 0.3 + y / 16 ? { colors: GREEN, by: 0.2 } : block(x, y, z)) },
+    { form: cut(cone([0, 21, 0], 4, 23, 23), cone([0, 16, 0], 12, 15.4, 15.4)), colors: STONE, base: 2.7, seam: 1, paint: (x, y, z) => ((((Math.atan2(z, x) / TAU) * 12 + 24) % 1) < 0.08 ? -1.6 : grain(x, y, z, 3, 3) * 0.7) },
+    { form: cone([0, 12, 0], 1.4, 15.6), colors: BLUE, base: 1.6, seam: 1, paint: (x, y, z) => (Math.sin(Math.hypot(x + 3, z) * 1.1) > 0.8 ? 1.8 : 0) },
+    { form: flip(box([19.4, 42, 0], [2, 24, 2.2], 0.5)), colors: OAK, base: 2.6, seam: 1, paint: post },
+    // Le toit à deux pans, en bardeaux.
+    { form: (x, y, z) => Math.max(Math.abs(slope(x, y, z)) * 0.75 - 1.7, Math.abs(x) - 27, Math.abs(z) - 19), colors: ROOF, base: 2.4, seam: 1.4, paint: (x, y, z) => { const row = Math.floor(Math.abs(z) / 4.2); const at = (x + 60 + (row % 2) * 3.4) % 6.8; return (Math.abs(z) % 4.2 > 3.4 || at < 0.9 ? -1.4 : 0) + valueNoise(Math.floor((x + 60 + (row % 2) * 3.4) / 6.8) * 3, row * 7, 3) * 0.9; } },
+    { form: stick([-28, 75.4, 0], [28, 75.4, 0], 2), colors: OAK, base: 2.9, seam: 1, paint: wood },
+    // Le treuil, sa corde et son seau.
+    { form: join(stick([-21, 46, 0], [25, 46, 0], 1.6), stick([25, 46, 0], [25, 40, 3], 1.1), stick([25, 40, 3], [29.4, 40, 3], 1.2)), colors: OAK, base: 2.8, seam: 1, paint: wood },
+    { form: join(stick([-5, 46, 0], [5, 46, 0], 3)), colors: CREAM, base: 2.2, seam: 1, paint: (x) => (Math.floor(x + 40) % 2 ? -0.8 : 0.4) },
+    { form: stick([2, 45, 2.6], [2, 36, 2.6], 0.8), colors: CREAM, base: 2.4, seam: 1 },
+    { form: cut(cone([2, 26, 2.6], 9, 4.4, 5.6), cone([2, 30, 2.6], 8, 3.6, 4.6)), colors: DARK, base: 2.8, seam: 1, paint: (x, y) => (Math.abs(y - 28.6) < 0.8 || Math.abs(y - 33) < 0.8 ? { colors: IRON, by: 1 } : Math.floor(x * 0.7 + 20) % 2 ? -0.4 : 0.3) },
+    blades([[-22, 8, -1], [-14, 18, 0], [16, 17, 1], [23, 6, 1]]),
+    ...blossoms([[-19, 4, 13, PINK], [-24, 3, 10, CREAM, 1.8], [11, 3.4, 21, GOLD, 1.8], [19, 4, 14, PINK, 2]]),
+  ];
+};
+const well = () => carve(WELL.width, WELL.height, facing(wellParts(), wellYaw), { ...WELL, reach: 170 });
+
+// ── Le nichoir ───────────────────────────────────────────────────────────────
+const NEST = { width: 48, height: 88, foot: 78, cx: 23 };
+const nestYaw = 0.44;
+const nestParts = () => {
+  const gable = (x, y) => 62 - Math.abs(x) * 0.9 - y;
+  return [
+    { form: stick([0, 0, 0], [0, 40, 0], 2.6, 2.2), colors: OAK, base: 2.6, paint: (x, y, z) => post(x, y, z) },
+    { form: box([0, 40.6, 1], [13, 1.4, 12], 0.5), colors: OAK, base: 3, seam: 1, paint: wood },
+    { form: (x, y, z) => Math.max(Math.abs(x) - 8.6, Math.abs(z) - 7.4, 42 - y, -gable(x, y) * 0.74 + 0.6), colors: CREAM, base: 2.6, seam: 1, paint: (x, y, z, n) => (n[2] > 0.6 && Math.hypot(x, y - 50.4) < 3.3 ? '#2a1424' : n[2] > 0.6 && Math.hypot(x, y - 50.4) < 4.4 ? { colors: OAK, by: 0.4 } : Math.floor(y) % 4 === 0 ? -0.9 : 0) },
+    { form: (x, y, z) => Math.max(Math.abs(gable(x, y)) * 0.74 - 1.4, Math.abs(z) - 10, Math.abs(x) - 13), colors: BLUE, base: 2.4, seam: 1.2, paint: (x, y, z) => (Math.abs(x) % 4 < 0.9 || (z + 40 + (Math.floor(Math.abs(x) / 4) % 2) * 2) % 4 < 0.8 ? -1 : 0) },
+    { form: stick([0, 45.4, 7], [0, 45.4, 11.4], 0.9), colors: OAK, base: 3, seam: 1 },
+    // Un petit Roucool de bois peint, perché sur le toit.
+    { form: join(egg([-3.4, 62.4, 5], [3.6, 3.4, 4.6]), ball([-3.4, 66, 8.2], 2.9)), colors: OAK, base: 2.8, seam: 1.2, paint: (x, y, z) => (y < 62.4 && z > 5 ? { colors: CREAM, by: 0.4 } : Math.hypot(Math.abs(x + 3.4) - 1.7, y - 66.4) < 0.8 && z > 9 ? '#1b1430' : 0) },
+    { form: join(stick([-3.4, 65.4, 10.6], [-3.4, 65, 12.4], 1, 0.3)), colors: GOLD, base: 3, seam: 1 },
+    // Le lierre monte en spirale.
+    { form: join(...Array.from({ length: 15 }, (_, i) => ball([Math.cos(i * 0.9) * 3, 2 + i * 2.5, Math.sin(i * 0.9) * 3], 2.1 - i * 0.06))), colors: GREEN, base: 2.7, seam: 1, paint: (x, y, z) => grain(x, y, z, 1.2, 3) * 1.4 },
+    blades([[-5, 4, -1], [6, 3, 1]]),
+    ...blossoms([[2.8, 9, 3.4, PINK, 1.6], [-3, 19, 2.6, CREAM, 1.5], [2.4, 29, 3, PINK, 1.5], [-8, 3, 5, GOLD, 1.7]]),
+  ];
+};
+const nest = () => carve(NEST.width, NEST.height, facing(nestParts(), nestYaw), { ...NEST, reach: 160 });
+
+// ── La balancelle ────────────────────────────────────────────────────────────
+const SWING = { width: 112, height: 100, foot: 82, cx: 55 };
+const swingYaw = 0.26;
+const swingParts = () => {
+  const awning = (x, z) => 76 - (z * z) / 34;
+  const stripe = (x) => Math.floor((x + 90) / 7.4) % 2;
+  const seatY = 24;
+  return [
+    { form: flip(join(stick([42, 0, 17], [40, 70, 1], 2.2), stick([42, 0, -17], [40, 70, -1], 2.2), stick([41.6, 14, 14], [41.6, 14, -14], 1.5))), colors: OAK, base: 2.7, paint: post },
+    { form: stick([-43, 71, 0], [43, 71, 0], 2.2), colors: OAK, base: 2.8, seam: 1, paint: wood },
+    // L'auvent rayé et son feston, d'une seule toile.
+    { form: join((x, y, z) => Math.max(Math.abs(y - awning(x, z)) * 0.72 - 1.2, Math.abs(x) - 45, Math.abs(z) - 19.6), (x, y, z) => Math.max(Math.abs(z - 18.8) - 1, Math.abs(x) - 45, y - 66, 60.4 - Math.abs(Math.sin(((x + 90) / 7.4) * Math.PI)) * 2.4 - y) * 0.7), colors: RED, base: 2.3, seam: 1, paint: (x, y, z) => (stripe(x) ? { colors: CREAM, by: 0.3 } : 0) },
+    // Les chaînes, l'assise et ses coussins.
+    { form: flip(join(stick([31, 70, 0], [31, seatY + 14, 10], 0.8), stick([31, 70, 0], [31, seatY + 24, -9], 0.8))), colors: IRON, base: 3.4, seam: 1, paint: (x, y) => (Math.floor(y / 1.6) % 2 ? 0.8 : -1) },
+    { form: join(box([0, seatY, 1], [32, 1.6, 11], 0.6), turn(box([0, seatY + 12, -11], [32, 10, 1.4], 0.6), -0.14, [1, 2], [0, seatY, -11])), colors: OAK, base: 2.6, seam: 1, paint: (x, y, z) => (Math.floor(x + 80) % 8 < 1 ? -1.4 : wood(x, y, z)) },
+    { form: flip(join(box([31, seatY + 12, 0], [1.8, 1.4, 11], 0.6), stick([31, seatY, 9], [31, seatY + 12, 9], 1.3))), colors: OAK, base: 3, seam: 1, paint: wood },
+    ...[-20, 0, 20].map((x, i) => ({ form: box([x, seatY + 4, 1.6], [9.6, 2.8, 9.6], 2.6), colors: i === 1 ? CREAM : TEAL, base: 2.5, seam: 1, paint: (px, y, z) => (i === 1 && (Math.floor((px + 60) / 3.4) + Math.floor((z + 60) / 3.4)) % 2 ? { colors: TEAL, by: 0 } : 0) })),
+    { form: turn(egg([-20, seatY + 14, -6], [8, 7.4, 3.6]), 0.2, [0, 1], [-20, seatY + 14, -6]), colors: PINK, base: 2.6, seam: 1, paint: (x, y) => (Math.hypot(x + 20, y - seatY - 14) < 2.6 ? { colors: CREAM, by: 0.6 } : 0) },
+    { form: turn(egg([19, seatY + 14, -6], [8, 7.4, 3.6]), -0.2, [0, 1], [19, seatY + 14, -6]), colors: GOLD, base: 2.4, seam: 1 },
+    blades([[-44, 19, -1], [44, 19, 1], [-38, -16, 0]]),
+    ...blossoms([[-40, 3.4, 21, PINK], [-46, 3, 16, CREAM, 1.8], [39, 3.4, 21, GOLD, 1.9]]),
+  ];
+};
+const swing = () => carve(SWING.width, SWING.height, facing(swingParts(), swingYaw), { ...SWING, reach: 180 });
+
+// ── La charrette fleurie ─────────────────────────────────────────────────────
+const CART = { width: 104, height: 82, foot: 62, cx: 50 };
+const cartYaw = 0.3;
+const cartParts = () => {
+  const plank = (x, y, z) => (Math.floor(y) % 6 === 0 ? -1.6 : 0) + wood(x, y, z);
+  const wheel = (x, z) => {
+    const spokes = Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * TAU + 0.2; return stick([x, 13, z], [x + Math.cos(a) * 10.6, 13 + Math.sin(a) * 10.6, z], 0.95); });
+    return [
+      { form: join(hoop([x, 13, z], 11.4, 1.7), ...spokes), colors: OAK, base: 2.9, seam: 1, paint: (px, y, pz) => grain(px, y, pz, 2, 4) * 0.7 },
+      { form: egg([x, 13, z + 0.6], [3, 3, 2.4]), colors: IRON, base: 3, seam: 1 },
+    ];
+  };
+  const tints = [PINK, CREAM, GOLD, RED, PINK, BLUE, GOLD, CREAM];
+  const flowers = Array.from({ length: 34 }, (_, i) => { const [u, v] = [valueNoise(i * 3.7, 1, 5) * 2.2, valueNoise(i * 5.3, 9, 7) * 2.2]; const x = lerp(-30, 26, (i % 9) / 8) + u; const z = [-9, -3, 3, 9.4][i % 4] + v; return [x, 38.4 - (z * z) / 40 - ((x + 2) ** 2) / 170 + v, z, tints[(i * 5 + (i >> 2)) % 8], 2.5 + (i % 3) * 0.35]; });
+  return [
+    ...wheel(-15, -16),
+    { form: cut(box([-2, 24, 0], [33, 8, 14.6], 0.6), box([-2, 30, 0], [30.6, 10, 12.2])), colors: OAK, base: 2.5, seam: 1, paint: plank },
+    { form: join(...[-34, 30].flatMap((x) => [-14, 14].map((z) => box([x, 25, z], [1.8, 10, 1.8], 0.4)))), colors: DARK, base: 3, seam: 1, paint: post },
+    { form: (x, y, z) => egg([-2, 27, 0], [31, 9.4, 12.6])(x, y, z) + grain(x, y, z, 2.4, 3) * 1.4, colors: GREEN, base: 2.5, seam: 1, paint: (x, y, z) => grain(x, y, z, 1.6, 8) * 1.6 },
+    ...blossoms(flowers),
+    // Le lierre déborde sur le flanc.
+    { form: join(...[[-26, 30], [-27, 26], [-24, 22.6], [-28, 21], [8, 31], [9.6, 27], [6.6, 24], [22, 30], [23, 26]].map(([x, y]) => ball([x, y, 15], 2.5))), colors: GREEN, base: 2.9, seam: 1, paint: (x, y, z) => grain(x, y, z, 1.2, 3) * 1.4 },
+    ...blossoms([[-26, 26.4, 17.4, PINK, 1.7], [8, 27, 17.4, CREAM, 1.7]]),
+    // Les brancards, posés au sol.
+    { form: join(stick([30, 20, 10], [50, 3, 10], 1.7, 1.3), stick([30, 20, -10], [50, 3, -10], 1.7, 1.3), stick([45, 7.2, 10], [45, 7.2, -10], 1.3)), colors: OAK, base: 2.8, seam: 1, paint: post },
+    ...wheel(-15, 17),
+    blades([[-30, 18, -1], [2, 20, 0], [48, 12, 1]]),
+  ];
+};
+const cart = () => carve(CART.width, CART.height, facing(cartParts(), cartYaw), { ...CART, reach: 170 });
+
+// ── Le fauteuil à oreilles ───────────────────────────────────────────────────
+const CHAIR = { width: 66, height: 82, foot: 66, cx: 32 };
+const chairYaw = 0.4;
+const chairParts = () => {
+  const flower = (x, y) => { const [u, v] = [((x + 90) % 9) - 4.5, ((y + 90 + (Math.floor((x + 90) / 9) % 2) * 4.5) % 9) - 4.5]; const d = Math.hypot(u, v); return d < 1 ? { colors: GOLD, by: 1 } : d < 2.7 ? { colors: PINK, by: 0.8 } : 0; };
+  return [
+    { form: flip(join(cone([15, 0, 14], 7, 1.5, 2.6), cone([15, 0, -13], 7, 1.5, 2.6))), colors: DARK, base: 3 },
+    { form: box([0, 14, 0], [17.6, 7.4, 16], 3), colors: TEAL, base: 2.1, seam: 1, paint: (x, y, z, n) => (n[2] > 0.5 ? flower(x, y) : 0) },
+    // Le dossier, capitonné, et ses deux oreilles.
+    { form: turn((x, y, z) => Math.max(box([0, 36, -13], [16.4, 24, 4.6], 4)(x, y, z), y - 58 + (x * x) / 34), -0.1, [1, 2], [0, 14, -13]), colors: TEAL, base: 2.4, seam: 1, paint: (x, y, z, n) => { if (n[2] < 0.4) return 0; const [u, v] = [((x + 60) % 8) - 4, ((y + 60 + (Math.floor((x + 60) / 8) % 2) * 4) % 8) - 4]; return Math.hypot(u, v) < 1 ? { colors: GOLD, by: 0.4 } : Math.abs(Math.abs(u) - Math.abs(v)) < 0.7 ? -1 : 0.2; } },
+    { form: flip((x, y, z) => Math.max(egg([17.4, 43, -6], [3.4, 12.4, 9.4])(x, y, z), 30 - y)), colors: TEAL, base: 2.3, seam: 1, paint: (x, y, z) => flower(z * 1.2, y) },
+    { form: flip(join(stick([18.4, 27, -11], [18.4, 27, 13], 4.4), box([18.4, 18, 1], [3.6, 9, 14], 1.6))), colors: TEAL, base: 2.4, seam: 1, paint: (x, y, z, n) => (z > 14 && Math.hypot(Math.abs(x) - 18.4, y - 27) < 2.4 ? { colors: GOLD, by: 0.2 } : n[2] < 0.5 ? flower(z, y) : 0) },
+    { form: box([0, 24, 3.4], [14, 4, 13.4], 3.4), colors: TEAL, base: 2.7, seam: 1, paint: (x, y, z) => (Math.abs(y - 24) < 0.7 ? { colors: GOLD, by: 0 } : flower(x, z)) },
+    // Un coussin et un plaid jeté sur l'accoudoir.
+    { form: turn(box([-3, 35, -5], [7.4, 7.4, 3], 2.8), 0.3, [0, 1], [-3, 35, -5]), colors: CREAM, base: 2.6, seam: 1, paint: (x, y) => (Math.hypot(Math.abs(x + 3) - 1.8, y - 36) < 2 || (Math.abs(x + 3) + Math.abs(y - 33.4) < 3.4 && y < 35.6) ? { colors: RED, by: 0.4 } : 0) },
+    { form: (x, y, z) => Math.max(Math.abs(Math.max(Math.hypot(x - 18.4, y - 27) - 5.4, y < 27 ? Math.abs(x - 18.4) - 5.4 : -9)) - 0.8, Math.abs(z - 4) - 6, 11 - y + Math.sin(z) * 0.4) * 0.8, colors: RED, base: 2.6, seam: 1, paint: (x, y, z) => ((Math.floor((z + 60) / 3) + Math.floor((y + 60) / 3)) % 2 ? { colors: CREAM, by: 0 } : 0) },
+  ];
+};
+const chair = () => carve(CHAIR.width, CHAIR.height, facing(chairParts(), chairYaw), { ...CHAIR, reach: 160 });
+
+// ── Le Ponyta à bascule ──────────────────────────────────────────────────────
+const PONY = { width: 74, height: 78, foot: 62, cx: 34 };
+const ponyYaw = -0.42;
+const ponyParts = () => {
+  const rocker = (z) => (x, y, pz) => Math.max(Math.abs(Math.hypot(x, y - 62) - 60.4) - 1.7, Math.abs(pz - z) - 1.8, Math.abs(x) - 29, y - 16) * 0.8;
+  const leg = (x0, x1, z) => stick([x0, 25, z * 0.7], [x1, 5.4, z], 2.9, 2.1);
+  const tongue = (list) => join(...list.map(([x, y, x1, y1, r = 3.2]) => stick([x, y, 0], [x1, y1, 0], r, 0.5)));
+  return [
+    { form: join(rocker(8), rocker(-8), stick([-19, 5, -8], [-19, 5, 8], 1.4), stick([19, 5, -8], [19, 5, 8], 1.4)), colors: OAK, base: 2.8, paint: wood },
+    { form: join(leg(-10, -16, 8), leg(-10, -16, -8), leg(10, 17, 8), leg(10, 17, -8)), colors: CREAM, base: 2.3, seam: 1, paint: (x, y, z) => (y < 9.6 ? { colors: IRON, by: 0.4 } : grain(x, y, z, 3, 5) * 0.5) },
+    { form: join(egg([0, 28, 0], [15.4, 8, 8]), stick([10, 31, 0], [18.4, 45, 0], 5.6, 4.2), egg([22, 47, 0], [6.6, 4.8, 4.6]), egg([27.6, 45, 0], [3.6, 3.4, 3.6])), colors: CREAM, base: 2.5, seam: 1.4, paint: (x, y, z) => (Math.hypot(x - 22.4, y - 48.6) < 1.5 && Math.abs(z) > 2.4 ? '#1b1430' : Math.hypot(x - 30, y - 45.4, Math.abs(z) - 1.8) < 1.2 ? { colors: DARK, by: 0 } : grain(x, y * 1.4, z, 4, 5) * 0.6) },
+    { form: join(stick([18.6, 50, 2.6], [17.6, 55, 3.4], 1.6, 0.5), stick([18.6, 50, -2.6], [17.6, 55, -3.4], 1.6, 0.5)), colors: CREAM, base: 2.8, seam: 1 },
+    // Crinière et queue de flammes, en bois peint.
+    { form: tongue([[20, 51, 22, 60, 2.8], [15, 48, 11, 60, 3.6], [11, 42, 3, 52, 3.8], [7, 36, -2, 43, 3.4]]), colors: FLAME, base: 2.4, seam: 1, paint: (x, y) => clamp((44 - y) / 8 + (x - 8) / 8, -1, 1.6) },
+    { form: tongue([[-14, 31, -26, 46, 4.2], [-14, 30, -32, 36, 4], [-14, 28, -29, 26, 3.4]]), colors: FLAME, base: 2.4, seam: 1, paint: (x) => clamp((x + 24) / 5, -1, 1.8) },
+    // La selle, sa sangle, les rênes et la poignée.
+    { form: (x, y, z) => Math.max(egg([-2, 29.4, 0], [9, 8.6, 8.8])(x, y, z), 27 - y, Math.abs(x + 2) - 7), colors: RED, base: 2.6, seam: 1, paint: (x) => (Math.abs(Math.abs(x + 2) - 6) < 0.8 ? { colors: GOLD, by: 0.4 } : 0) },
+    { form: (x, y, z) => Math.max(egg([0, 28, 0], [15.8, 8.6, 8.6])(x, y, z), Math.abs(x + 2) - 1.4), colors: DARK, base: 3, seam: 1 },
+    { form: join(stick([18, 44, -9], [18, 44, 9], 1.4), ball([18, 44, 9.4], 2), ball([18, 44, -9.4], 2)), colors: GOLD, base: 2.8, seam: 1 },
+    { form: stick([25.4, 43, 4.6], [18, 44, 8], 0.7), colors: RED, base: 2.8, seam: 1 },
+  ];
+};
+const pony = () => carve(PONY.width, PONY.height, facing(ponyParts(), ponyYaw), { ...PONY, reach: 150 });
+
+// ── L'horloge de grand-mère ──────────────────────────────────────────────────
+const CLOCK = { width: 50, height: 112, foot: 100, cx: 24 };
+const clockYaw = 0.34;
+const clockParts = () => {
+  const trim = (y, w, d, h = 1.5) => box([0, y, 0], [w, h, d], 0.6);
+  return [
+    { form: box([0, 12, 0], [13, 12, 9], 0.8), colors: DARK, base: 2.4, paint: (x, y, z, n) => (n[2] > 0.6 && Math.abs(x) < 9.4 && y > 5 && y < 20 ? (Math.abs(x) > 8.4 || y < 6 || y > 19 ? -1.4 : 0.6 + wood(x, y, z)) : wood(x, y, z)) },
+    { form: join(trim(25, 14, 10), trim(2, 14.4, 10.4, 2)), colors: DARK, base: 2.9, seam: 1 },
+    { form: cut(box([0, 47, 0], [9.4, 22, 7], 0.6), box([0, 47, 6], [6.6, 17.6, 4])), colors: DARK, base: 2.5, seam: 1, paint: (x, y, z) => (z < 3 && Math.abs(x) < 7 ? -1.8 : wood(x, y, z)) },
+    // Le balancier de laiton et ses poids.
+    { form: join(stick([1.4, 62, 4], [0, 40, 4], 0.7), both(ball([0, 37, 4], 4), (x, y, z) => Math.abs(z - 4) - 1.6)), colors: GOLD, base: 3, seam: 1 },
+    { form: join(stick([-4.4, 52, 4], [-4.4, 45, 4], 1.4), stick([-4.4, 62, 4], [-4.4, 52, 4], 0.4), stick([4.8, 56, 4], [4.8, 49, 4], 1.4), stick([4.8, 62, 4], [4.8, 56, 4], 0.4)), colors: GOLD, base: 2.6, seam: 1 },
+    { form: join(trim(70, 13, 9.4), box([0, 83, 0], [12, 12, 8.4], 0.8)), colors: DARK, base: 2.6, seam: 1, paint: wood },
+    { form: (x, y, z) => Math.max(Math.hypot(x, (y - 83) * 1) - 9.6, Math.abs(z - 8.4) - 1.2), colors: CREAM, base: 3.1, seam: 1, paint: (x, y) => { const [u, v] = [x, y - 83]; const r = Math.hypot(u, v); const a = ((Math.atan2(v, u) / TAU) * 12 + 24) % 1; return r > 8.2 ? { colors: GOLD, by: 0.6 } : r < 1.3 ? { colors: GOLD, by: 1 } : (Math.abs(u) < 0.7 && v > 0 && v < 6.4) || (Math.abs(v - u * 0.5) < 0.8 && u > 0 && u < 4.6) ? '#2a1424' : r > 6.4 && (a < 0.16 || a > 0.84) ? { colors: DARK, by: -1 } : 0; } },
+    // Le fronton chantourné, et ses boules dorées.
+    { form: (x, y, z) => Math.max(Math.abs(z) - 9, 94.4 - y, y - 97 - 6 * Math.sin(clamp((12 - Math.abs(x)) / 12, 0, 1) * Math.PI * 0.75), Math.abs(x) - 14) * 0.8, colors: DARK, base: 2.8, seam: 1, paint: (x, y, z) => wood(x, y, z) },
+    { form: join(ball([0, 105, 0], 2.8), ball([-12, 100, 4], 1.9), ball([12, 100, 4], 1.9)), colors: GOLD, base: 3, seam: 1 },
+  ];
+};
+const clock = () => carve(CLOCK.width, CLOCK.height, facing(clockParts(), clockYaw), { ...CLOCK, reach: 190 });
+
+// ── La courtepointe, au mur ──────────────────────────────────────────────────
+/** Neuf carrés cousus par la famille, pendus à une tringle ; la toile ondule et s'arrondit sous les points. */
+const quilt = () => {
+  const image = new Raster(76, 66);
+  const patches = [[RED, 'coeur'], [CREAM, 'patte'], [TEAL, 'fleur'], [GOLD, 'etoile'], [PINK, 'coeur'], [BLUE, 'patte'], [CREAM, 'fleur'], [GREEN, 'etoile'], [RED, 'patte'], [TEAL, 'coeur'], [GOLD, 'fleur'], [PINK, 'etoile']];
+  const motif = {
+    coeur: (u, v) => Math.hypot(Math.abs(u) - 1.9, v + 1.2) < 2.3 || (Math.abs(u) + Math.max(0, v) < 4.2 && v > -1.4),
+    patte: (u, v) => Math.hypot(u, (v - 1.6) * 1.2) < 2.5 || [[-3.2, -1], [-1.2, -3], [1.2, -3], [3.2, -1]].some(([x, y]) => Math.hypot(u - x, v - y) < 1.1),
+    fleur: (u, v) => Math.hypot(u, v) < 2.4 + Math.cos(Math.atan2(v, u) * 5) * 1.7,
+    etoile: (u, v) => Math.hypot(u, v) < 2.9 + Math.cos(Math.atan2(v, u) * 5 + 1.6) * 1.5,
+  };
+  const tone = (colors, value) => colors[clamp(Math.round(value), 0, colors.length - 1)];
+  cover(image, 4, 5, 72, 64, (x, y) => {
+    const sway = Math.sin(x * 0.21) * 1.1;
+    const [u, v] = [x - 4, y - 7 - sway];
+    const low = 52 + Math.sin(x * 0.4) * 0.8;
+    if (v < 0 || v > low) return null;
+    const fold = Math.cos(x * 0.21) * 0.8;
+    if (u < 3 || u > 64 || v < 3 || v > low - 3) return tone(BLUE, 3 + fold + (u < 1 || v < 1 ? 1 : 0) - (v > low - 1 || u > 66 ? 1.4 : 0));
+    const [i, j] = [Math.floor((u - 3) / 15.4), Math.floor((v - 3) / 15.4)];
+    const [a, b] = [(u - 3) % 15.4, (v - 3) % 15.4];
+    const patch = patches[clamp(j * 4 + i, 0, 11)];
+    const puff = Math.sin((a / 15.4) * Math.PI) * Math.sin((b / 15.4) * Math.PI);
+    const seam = a < 1 || b < 1;
+    if (seam) return tone(patch[0], 1.4 + fold);
+    if ((Math.round(a) === 2 || Math.round(b) === 2 || Math.round(a) === 14 || Math.round(b) === 14) && (Math.round(a) + Math.round(b)) % 3 === 0) return tone(CREAM, 4.4 + fold);
+    const inside = motif[patch[1]](a - 7.8, b - 7.8);
+    const own = inside ? (patch[0] === CREAM ? RED : CREAM) : patch[0];
+    return tone(own, 2.6 + puff * 1.2 + fold - (a + b) / 28 + valueNoise(x / 1.6, y / 1.6, 4) * 0.5 + (inside ? 0.4 : 0));
+  });
+  image.outline(() => [42, 22, 48, 255]);
+  // La tringle, ses anneaux de toile et ses pommeaux.
+  cover(image, 1, 3, 75, 8, (x, y) => (y > 6 && x > 6 && x < 70 ? null : tone(OAK, [5, 4, 3, 1.4, 1][y - 3] + valueNoise(x / 5, y, 3) * 0.7)));
+  for (const x of [8, 22, 36, 50, 64]) cover(image, x, 1, x + 5, 11, (px, y) => tone(BLUE, 4 - (px - x) * 0.4 - (y > 8 ? 1 : 0)));
+  for (const x of [2, 74]) image.ellipse(x, 5.4, 2.6, 2.8, (px, y, u, v) => tone(GOLD, 3.8 - u - v));
+  return image;
+};
+
+export const GIFTS = { mailbox: mailbox(false), mailbox_full: mailbox(true), gift_well: well, gift_birdhouse: nest, gift_swing: swing, gift_cart: cart, gift_armchair: chair, gift_pony: pony, gift_clock: clock, gift_quilt: quilt };
+export const GIFTS_SNOW = { mailbox_winter: () => snowOn(mailbox(false)(), 2), mailbox_full_winter: () => snowOn(mailbox(true)(), 2), gift_well_winter: () => snowOn(well(), 4), gift_birdhouse_winter: () => snowOn(nest(), 3), gift_swing_winter: () => snowOn(swing(), 4), gift_cart_winter: () => snowOn(cart(), 2) };
+const shadowOf = (parts, { width, height, foot, cx }, options) => () => castOf(parts, { cx: cx - width / 2, foot: height - foot, ...options }).soften(1).image();
+export const GIFTS_SHADOWS = {
+  mailbox: shadowOf(facing(mailParts(false), mailYaw), MAIL, { wide: 16, tall: 40, deep: 18 }),
+  gift_well: shadowOf(facing(wellParts(), wellYaw), WELL, { wide: 36, tall: 80, deep: 30 }),
+  gift_birdhouse: shadowOf(facing(nestParts(), nestYaw), NEST, { wide: 20, tall: 70, deep: 18 }),
+  gift_swing: shadowOf(facing(swingParts(), swingYaw), SWING, { wide: 52, tall: 78, deep: 34 }),
+  gift_cart: shadowOf(facing(cartParts(), cartYaw), CART, { wide: 54, tall: 46, deep: 32 }),
+  gift_armchair: shadowOf(facing(chairParts(), chairYaw), CHAIR, { wide: 28, tall: 62, deep: 26 }),
+  gift_pony: shadowOf(facing(ponyParts(), ponyYaw), PONY, { wide: 36, tall: 62, deep: 24 }),
+  gift_clock: shadowOf(facing(clockParts(), clockYaw), CLOCK, { wide: 20, tall: 108, deep: 14 }),
+};

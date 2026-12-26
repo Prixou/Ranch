@@ -12,7 +12,7 @@ import type { SaveMenu } from './saveMenu';
 /** Icônes du haut de l'écran : exploration, adoptions, Pokémon, succès, photos et réglages. */
 export class MenuBar {
   private readonly count = h('span', { class: 'pick__badge pick__badge--quiet' });
-  private readonly letters = h('span', { class: 'pick__badge' });
+  private readonly families = h('span', { class: 'pick__badge' });
   private readonly waiting = h('span', { class: 'pick__badge' });
   // Une fois le PC obtenu, lâcher une créature sur ce bouton l'y envoie, même panneau fermé.
   private readonly creatures: HTMLButtonElement;
@@ -28,7 +28,7 @@ export class MenuBar {
     album: AlbumWindow,
   ) {
     const explore = iconButton(menuIcon(game, 'explore'), 'Explorer', () => chooseOuting(game), { title: 'Partir à la rencontre des Pokémon sauvages (E)' });
-    this.adoptions = iconButton(menuIcon(game, 'adoptions'), 'Adoptions', () => this.open(centre), { title: 'Familles, lettres et album (T)', badge: this.letters });
+    this.adoptions = iconButton(menuIcon(game, 'adoptions'), 'Adoptions', () => this.open(centre), { title: 'Familles et album (T)', badge: this.families });
     this.creatures = iconButton(menuIcon(game, 'pokemon'), 'Pokémon', () => this.open(panel), { title: 'Vos Pokémon et le Pokédex (C)', badge: this.count });
     this.feats = iconButton(menuIcon(game, 'feats'), 'Succès', () => openAchievements(game), { title: 'Les grands succès de la fête foraine', badge: this.waiting });
     const photos = iconButton(menuIcon(game, 'photos'), 'Photos', () => void album.open(), { title: 'Vos photos du ranch (P)' });
@@ -54,8 +54,7 @@ export class MenuBar {
     const { roster, activeLimit } = this.game;
     setText(this.count, `${roster.in('active').length}/${activeLimit}`);
     acceptCreatures(this.creatures, this.game.has('pc'));
-    const { unread } = this.game.centre;
-    showBadge(this.letters, unread);
+    showBadge(this.families, this.game.centre.newcomers);
     const { fair } = this.game;
     // La liste entière est à la fête ; ici, on signale seulement une récompense à prendre.
     this.feats.hidden = fair.waiting === 0;

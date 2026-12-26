@@ -20,6 +20,8 @@ export class Camera {
   height = 1;
   /** Débord permis tout autour, en pixels du monde : une pièce pleine jusqu'aux bords doit pouvoir sortir de sous l'interface. */
   overscroll = 0;
+  /** Débord toujours permis sous la carte, en pixels d'écran : au téléphone, jauges et outils en cachent le bas. */
+  floor = 0;
   private worldWidth = 1;
   private worldHeight = 1;
   private destination: Point | null = null;
@@ -136,7 +138,7 @@ export class Camera {
   private withinWorld({ x, y }: Point): Point {
     return {
       x: constrainAxis(x, this.width / this.zoom / 2, this.worldWidth, this.overscroll + this.hidden.left / this.zoom, this.overscroll),
-      y: constrainAxis(y, this.height / this.zoom / 2, this.worldHeight, this.overscroll, this.overscroll + this.hidden.below / this.zoom),
+      y: constrainAxis(y, this.height / this.zoom / 2, this.worldHeight, this.overscroll, this.overscroll + Math.max(this.floor, this.hidden.below) / this.zoom),
     };
   }
 }

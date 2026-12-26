@@ -93,6 +93,8 @@ export class World {
   readonly gifts: Gifts;
   readonly sky: Sky;
   readonly wishes = new Wishes(this);
+  /** Endroit qui attend le joueur : un « ! » sautille au-dessus. */
+  notice: Point | null = null;
   /** Endroit que regarde le joueur, si on le connaît : ses meilleures amies viennent l'y rejoindre. */
   attention: Point | null = null;
   /** Nouveautés déjà obtenues par le joueur ; les autres n'ont encore aucun effet. */

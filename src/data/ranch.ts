@@ -11,6 +11,7 @@ import {
   type DayNightConfig,
   type EggsConfig,
   type GiftsConfig,
+  type MailConfig,
   type EmoteKind,
   type DecorPlacement,
   type DecorScatter,
@@ -119,6 +120,8 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics, file = 
     },
     expansions: readExpansions(root, cols, rows, tileSize),
     house: { cost: house.number('cost', 3000, { min: 0, max: 1e6, integer: true }), reputation: house.number('reputation', 1, { min: 1, max: MAX_LEVEL, integer: true }), before: readPlacements(house, 'before', tileSize), after: readPlacements(house, 'after', tileSize) },
+    families: readFamilies(root.child('families')),
+    mail: readMail(root.child('mail')),
     visitors: readVisitors(root.child('visitors')),
     evolution: readEvolution(root.child('evolution')),
     eggs: readEggs(root.child('eggs')),
@@ -292,6 +295,24 @@ function readGifts(reader: Reader): GiftsConfig {
 
 function readUnlocks(reader: Reader): RanchConfig['unlocks'] {
   return Object.fromEntries(FEATURES.map((feature) => [feature, reader.optionalNumber(feature, { min: 1, max: MAX_LEVEL, integer: true })])) as RanchConfig['unlocks'];
+}
+
+function readFamilies(reader: Reader): RanchConfig['families'] {
+  const minutes = reader.child('minutes');
+  const wait = (key: string, fallback: number): number => minutes.number(key, fallback, { min: 0, max: 10_080 });
+  return { board: reader.number('board', 3, { min: 1, max: 12, integer: true }), minutes: [wait('first', 8), wait('last', 4)] };
+}
+
+function readMail(reader: Reader): MailConfig {
+  const chance = reader.child('giftChance');
+  return {
+    box: reader.number('box', 8, { min: 1, max: 50, integer: true }),
+    hours: readSpan(reader.child('hours'), [8, 16]),
+    giftChance: ['one', 'two', 'three'].map((key) => chance.number(key, 0, { min: 0, max: 1 })),
+    furnitureShare: reader.number('furnitureShare', 0.6, { min: 0, max: 1 }),
+    furniture: reader.texts('furniture'),
+    coins: readSpan(reader.child('coins'), [150, 400]),
+  };
 }
 
 function readVisitors(reader: Reader): VisitorsConfig {

@@ -3,6 +3,7 @@ import { progressOf } from '../../centre/reputation';
 import { plural } from '../../core/text';
 import type { RequestRecord } from '../../core/types';
 import type { Game } from '../../game';
+import { confirmDialog } from '../dialogs';
 import { button, h, longDate, setText } from '../dom';
 import { coins } from '../coins';
 import { menuIcon } from '../iconButton';
@@ -14,25 +15,24 @@ import { chooseCompanion, stars } from './confide';
 import { familyPortrait } from './family';
 import { Postcards } from './postcard';
 
-type Tab = 'board' | 'letters' | 'album';
-const LETTERS_SHOWN = 20;
+type Tab = 'board' | 'album';
 
-/** Panneau de l'auberge (voyageurs, réputation et maison à acheter), puis du centre d'adoption : réputation, demandes des familles, courrier et album. */
+/** Panneau de l'auberge (voyageurs, réputation et maison à acheter), puis du centre d'adoption : réputation, demandes des familles et album. Le courrier, lui, arrive dans la boîte aux lettres. */
 export class CentrePanel {
   private tab: Tab = 'board';
   private isStale = true;
   private readonly title = h('span');
   private readonly purse = h('span');
   private readonly boardLabel = h('span');
-  private readonly count = h('span', { class: 'tab__count' });
   private readonly tabs: Record<Tab, HTMLButtonElement> = {
     board: this.tabButton('board', this.boardLabel),
-    letters: this.tabButton('letters', 'Lettres ', this.count),
     album: this.tabButton('album', 'Album'),
   };
   private readonly summary = h('div', { class: 'centre__summary' });
   private readonly list = h('ul', { class: 'centre__list' });
   private readonly scroller = h('div', { class: 'creatures__scroll' }, this.summary, this.list);
+  /** Quand la prochaine famille arrivera, tenu à jour tant qu'il reste une place. */
+  private arrival: HTMLElement | null = null;
   private readonly postcards: Postcards;
   readonly element: HTMLElement;
 
@@ -64,6 +64,7 @@ export class CentrePanel {
       this.render();
     }
     this.postcards.update();
+    if (this.arrival) setText(this.arrival, this.nextArrival());
   }
 
   private tabButton(tab: Tab, ...label: (string | HTMLElement)[]): HTMLButtonElement {
@@ -78,25 +79,24 @@ export class CentrePanel {
   private render(): void {
     const { centre } = this.game;
     const { hasHouse } = centre;
-    // À l'auberge, il n'y a que des voyageurs ; le courrier d'une partie plus ancienne reste lisible.
-    this.tabs.letters.hidden = !hasHouse && centre.letters.length === 0;
-    this.tabs.album.hidden = this.tabs.letters.hidden;
+    // À l'auberge, il n'y a que des voyageurs.
+    this.tabs.album.hidden = !hasHouse;
     if (this.tabs[this.tab].hidden) this.tab = 'board';
     setText(this.boardLabel, hasHouse ? 'Demandes' : 'Voyageurs');
     setText(this.title, hasHouse ? 'Adoptions' : 'L’auberge');
     this.purse.replaceChildren(coins(this.game, centre.money));
     // Une seule rubrique n'a pas besoin d'onglet.
-    this.tabs.board.parentElement!.hidden = this.tabs.letters.hidden;
+    this.tabs.board.parentElement!.hidden = this.tabs.album.hidden;
     this.element.setAttribute('aria-label', hasHouse ? 'Centre d’adoption' : 'Auberge');
     for (const [name, element] of Object.entries(this.tabs)) element.setAttribute('aria-pressed', String(name === this.tab));
-    setText(this.count, centre.unread > 0 ? `(${centre.unread})` : '');
+    centre.newcomers = 0;
+    this.arrival = null;
     this.postcards.clear();
     this.summary.hidden = this.tab !== 'board';
     if (this.tab === 'board') {
       this.summary.replaceChildren(...this.reputation());
-      this.list.replaceChildren(...centre.requests.map((request) => this.request(request)));
-    } else if (this.tab === 'letters') this.renderLetters();
-    else this.renderAlbum();
+      this.list.replaceChildren(...centre.requests.map((request) => this.request(request)), ...this.vacancy());
+    } else this.renderAlbum();
   }
 
   // ── Demandes ───────────────────────────────────────────────────────────────
@@ -121,9 +121,24 @@ export class CentrePanel {
     ].filter((node) => node !== false);
   }
 
+  /** La place laissée vide, jusqu'à l'arrivée de la famille suivante. */
+  private vacancy(): HTMLElement[] {
+    const { centre, content } = this.game;
+    const free = content.ranch.families.board - centre.requests.length;
+    if (free <= 0) return [];
+    this.arrival = h('p', { class: 'centre__next' }, this.nextArrival());
+    return [h('li', { class: 'request request--free' }, h('strong', {}, free > 1 ? `${free} places libres au tableau` : 'Une place libre au tableau'), this.arrival)];
+  }
+
+  private nextArrival(): string {
+    const { nextFamilyAt } = this.game.centre;
+    const minutes = nextFamilyAt === null ? 0 : Math.ceil((nextFamilyAt - Date.now()) / 60_000);
+    return minutes > 1 ? `Prochaine famille dans environ ${plural(minutes, 'minute')}.` : 'Une famille approche…';
+  }
+
   private request(request: RequestRecord): HTMLElement {
     const { game } = this;
-    const { wish, temperament, gauge, family } = request;
+    const { wish, temperament, gauge, family, demands } = request;
     const { label, characters } = TEMPERAMENT_INFO[temperament];
     const wished = wish.kind === 'type' ? `Type ${wish.value}` : (game.content.species.get(wish.value)?.name ?? wish.value);
     const sources = game.sourcesOf(gauge);
@@ -131,45 +146,26 @@ export class CentrePanel {
     return h(
       'li',
       { class: 'request' },
-      h('div', { class: 'request__head' }, familyPortrait(this.game, request.look, request.wealth, 96), h('div', {}, h('h3', {}, game.centre.hasHouse ? `Famille ${family}` : `Famille ${family}, en voyage`), h('p', { class: 'request__message' }, `« ${request.message} »`))),
+      h('div', { class: 'request__head' }, familyPortrait(this.game, request.look, request.wealth, 112), h('div', {}, h('h3', {}, game.centre.hasHouse ? `Famille ${family}` : `Famille ${family}, en voyage`), h('p', { class: 'request__message' }, `« ${request.message} »`))),
       h(
         'ul',
         { class: 'request__wishes', attrs: { 'aria-label': 'Ce qu’elle recherche' } },
-        criterion(wished, ''),
+        criterion(wished, 'indispensable'),
         criterion(`Caractère ${label}`, characters.map((character) => CHARACTER_INFO[character].label).join(', ')),
         // La troisième étoile se montre dès le début, même avant d'avoir de quoi la gagner.
         criterion(gauge === 'happiness' ? 'Bonheur bien rempli' : `${GAUGE_LABEL[gauge]} bien remplie`, sources.join(', ') || 'pas encore possible', sources.length === 0),
       ),
+      h('p', { class: 'request__demand' }, stars(demands, demands), demands > 1 ? `Il lui faut au moins ${demands} étoiles.` : 'Une étoile lui suffit.'),
       h(
         'div',
         { class: 'request__actions' },
-        button(game.centre.hasHouse ? 'Une autre famille' : 'D’autres voyageurs', () => game.dismissRequest(request.id), 'button button--quiet button--small'),
+        button('Décliner', () => void decline(game, request), 'button button--quiet button--small'),
         button('Proposer…', () => void chooseCompanion(game, request), 'button button--primary button--small'),
       ),
     );
   }
 
-  // ── Lettres et album ───────────────────────────────────────────────────────
-
-  private renderLetters(): void {
-    const { game } = this;
-    const { letters, album } = game.centre;
-    const shown = [...letters].reverse().slice(0, LETTERS_SHOWN);
-    this.list.replaceChildren(
-      ...(shown.length > 0
-        ? shown.map((letter) => {
-            const sender = album.find(({ uid }) => uid === letter.uid);
-            return h(
-              'li',
-              { class: `letter${letter.isRead ? '' : ' is-new'}` },
-              sender && this.postcards.create(sender, letter),
-              h('div', {}, h('p', { class: 'letter__text' }, letter.text), h('p', { class: 'centre__next' }, longDate(new Date(letter.sentAt)))),
-            );
-          })
-        : [h('li', { class: 'creatures__empty' }, 'Pas encore de courrier. Les familles écrivent peu après chaque adoption.')]),
-    );
-    game.centre.readAll();
-  }
+  // ── Album ─────────────────────────────────────────────────────────────────
 
   private renderAlbum(): void {
     const { album, letters } = this.game.centre;
@@ -187,4 +183,15 @@ export class CentrePanel {
         : [h('li', { class: 'creatures__empty' }, 'L’album gardera le souvenir de chaque Pokémon confié.')]),
     );
   }
+}
+
+/** Une famille que l'on refuse ne revient pas, et personne ne prend aussitôt sa place. */
+async function decline(game: Game, request: RequestRecord): Promise<void> {
+  const agreed = await confirmDialog({
+    title: `Décliner la famille ${request.family} ?`,
+    details: [h('p', {}, 'Elle reprendra la route. Sa place restera vide jusqu’à l’arrivée d’une autre famille.')],
+    confirmLabel: 'Décliner',
+    cancelLabel: 'La garder',
+  });
+  if (agreed) game.dismissRequest(request.id);
 }

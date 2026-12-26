@@ -428,14 +428,15 @@ export class Renderer {
     context.globalAlpha = 1;
   }
 
-  /** Un point d'exclamation qui sautille au-dessus de ceux qui ont envie d'une attraction, ou qui en tiennent une. */
+  /** Un point d'exclamation qui sautille au-dessus de ceux qui ont envie d'une attraction, ou qui en tiennent une ; et de la boîte aux lettres pleine. */
   private drawWishes(): void {
     const { context, camera, world } = this;
     const image = this.bank.emote('surprise');
-    for (const actor of [...world.actors, ...world.hosts]) {
-      if (!actor.wish) continue;
-      const hop = this.calm.matches ? 0 : Math.abs(Math.sin(world.time * 3.4)) * 4;
-      const at = camera.toScreen({ x: actor.x, y: actor.y - actor.z - world.headHeight(actor) - 1 - hop });
+    const spots = [...world.actors, ...world.hosts].flatMap((actor) => (actor.wish ? [{ x: actor.x, y: actor.y - actor.z - world.headHeight(actor) - 1 }] : []));
+    if (world.notice) spots.push(world.notice);
+    const hop = this.calm.matches ? 0 : Math.abs(Math.sin(world.time * 3.4)) * 4;
+    for (const { x, y } of spots) {
+      const at = camera.toScreen({ x, y: y - hop });
       if (!image) {
         this.drawEmoteText(EMOTE_TEXT.surprise, at);
         continue;

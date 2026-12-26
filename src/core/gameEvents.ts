@@ -18,6 +18,10 @@ export interface GameEvents {
   fairChanged: undefined;
   /** Le PC de la maison vient d'être touché. */
   pcOpened: undefined;
+  /** La boîte aux lettres du portail aussi. */
+  mailboxOpened: undefined;
+  /** Une famille se présente au tableau. */
+  familyArrived: { family: string };
   /** Des images que l'on attendait viennent d'arriver. */
   spritesReady: undefined;
   /** Une adoption vient de faire parler du centre. */

@@ -115,7 +115,8 @@ Les baies poussent aussi pendant votre absence. Dans le bac à sable, tout est o
 | `1`, `2`, `3`… | Les outils de la barre, dans l'ordre |
 | La même touche une seconde fois | Avec la nourriture ou la balle, la lancer vers le curseur, sans cliquer |
 | `E` | Explorer |
-| `T` | Tableau des adoptions, lettres, album du centre |
+| `T` | Tableau des adoptions, album du centre |
+| `L` | Boîte aux lettres |
 | `P` | Album photo |
 | `C` | Panneau des Pokémon : ranch, PC, Pokédex |
 | Espace, flèches | Dans un mini-jeu : bondir, changer de couloir, déplacer le panier |

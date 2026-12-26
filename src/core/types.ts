@@ -199,7 +199,7 @@ export const SOUND_IDS = ['pet', 'pickup', 'drop', 'eat', 'bell', 'evolve', 'hat
 export type SoundId = (typeof SOUND_IDS)[number];
 
 /** Icônes des menus, dessinées dans scripts/decors/icons.mjs. */
-export const MENU_ICONS = ['explore', 'adoptions', 'pokemon', 'photos', 'settings', 'feats', 'shop', 'stands', 'home', 'grow', 'walls', 'locked', 'level', 'place', 'tidy', 'mow', 'sow'] as const;
+export const MENU_ICONS = ['explore', 'adoptions', 'mail', 'pokemon', 'photos', 'settings', 'feats', 'shop', 'stands', 'home', 'grow', 'walls', 'locked', 'level', 'place', 'tidy', 'mow', 'sow'] as const;
 export type MenuIcon = (typeof MENU_ICONS)[number];
 export type UiIcon = `menu_${MenuIcon}` | 'hand' | 'bell' | 'camera' | 'decor' | 'bill' | 'coin' | 'basket' | FamilySheet;
 /** Planche de portraits de familles, une par train de vie. */
@@ -385,6 +385,21 @@ export interface WeatherDef {
   particles: ParticleDef | null;
 }
 
+/** Le courrier des familles, et les cadeaux qu'il contient parfois. */
+export interface MailConfig {
+  /** Lettres fermées que la boîte peut contenir : au-delà, le facteur attend. */
+  box: number;
+  /** Heures réelles entre deux lettres. */
+  hours: [number, number];
+  /** Chance qu'une lettre contienne un cadeau, selon les étoiles de l'adoption : une, deux, puis trois. */
+  giftChance: number[];
+  /** Part des cadeaux qui sont un meuble ; les autres sont des pièces. */
+  furnitureShare: number;
+  /** Décorations que l'on ne reçoit que par lettre. */
+  furniture: string[];
+  coins: [number, number];
+}
+
 export interface RanchConfig {
   name: string;
   tileSize: number;
@@ -422,6 +437,9 @@ export interface RanchConfig {
   expansions: ExpansionDef[];
   /** Maison à acheter, niveau de réputation qu'elle demande, et bâtiments du ranch avant (l'auberge) puis après. */
   house: { cost: number; reputation: number; before: DecorPlacement[]; after: DecorPlacement[] };
+  /** Les familles qui viennent : combien attendent au tableau, et minutes entre deux arrivées, au premier puis au dernier niveau de réputation. */
+  families: { board: number; minutes: [number, number] };
+  mail: MailConfig;
   visitors: VisitorsConfig;
   /** `friendship` : amitié demandée (sur 100) pour la première évolution d'une lignée, puis pour les suivantes. */
   evolution: { enabled: boolean; friendship: [number, number] };
@@ -632,6 +650,8 @@ export interface RequestRecord {
   /** Jauge qui compte pour elle : la troisième étoile, même si l'on n'a encore rien pour la remplir. */
   gauge: Gauge;
   message: string;
+  /** Étoiles qu'il lui faut pour accepter ; l'envie est toujours obligatoire. */
+  demands: number;
 }
 
 /** Pokémon confié à une famille. */
@@ -663,7 +683,11 @@ export interface LetterRecord {
   season: string | null;
   sentAt: number;
   isRead: boolean;
+  /** Cadeau glissé dans l'enveloppe, donné à l'ouverture. */
+  gift: LetterGift | null;
 }
+
+export type LetterGift = { kind: 'decor'; item: string } | { kind: 'coins'; amount: number };
 
 /** Pokémon sauvage croisé dans un biome ; sa confiance est l'amitié de sa fiche. */
 export interface WildRecord {
@@ -745,6 +769,12 @@ export interface CentreRecord {
   requests: RequestRecord[];
   album: ConfidedRecord[];
   letters: LetterRecord[];
+  /** Quand la prochaine famille arrivera ; `null` tant que le tableau est plein. */
+  nextFamilyAt: number | null;
+  /** Le facteur ne repasse pas avant : la boîte était pleine. */
+  postmanWaits: number;
+  /** Meubles exclusifs déjà reçus. */
+  keepsakes: string[];
   medals: Partial<Record<MinigameId, Medal>>;
   /** Meilleur score de chaque attraction. */
   records: Partial<Record<MinigameId, number>>;

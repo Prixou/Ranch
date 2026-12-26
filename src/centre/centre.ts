@@ -1,18 +1,26 @@
 import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
-import { createUid, pick } from '../core/math';
-import { MEDALS, type CentreRecord, type ConfidedRecord, type CreatureRecord, type LetterRecord, type Medal, type MinigameId, type Rarity, type RequestRecord, type SpeciesDef, type WildGroup } from '../core/types';
+import { createUid, lerp, pick, randomBetween } from '../core/math';
+import { MEDALS, type CentreRecord, type ConfidedRecord, type CreatureRecord, type Gauge, type LetterRecord, type Medal, type MinigameId, type RanchConfig, type Rarity, type RequestRecord, type SpeciesDef, type WildGroup } from '../core/types';
 import { composeRequest, drawDonation, matchOf, MAX_STARS, reputationFor } from './families';
-import { letterToWrite, nextLetterAt, postmanReturnsAt, writeLetter } from './letters';
-import { levelOf } from './reputation';
+import { drawGift, letterToWrite, nextLetterAt, postmanReturnsAt, writeLetter } from './letters';
+import { levelOf, MAX_LEVEL } from './reputation';
 
-/** Demandes affichées en même temps sur le tableau. */
-const BOARD_SIZE = 3;
+const MINUTE = 60_000;
 /** Au-delà, les lettres les plus anciennes déjà lues laissent leur place. */
 const MAX_LETTERS = 80;
 /** Pièces offertes avec une médaille d'or, selon la difficulté. */
 const GOLD_REWARD = 15;
-const LETTER_CHECK = 5;
+/** Secondes entre deux coups d'œil à la route : une famille, le facteur. */
+const ROAD_CHECK = 5;
+
+interface Surroundings {
+  rules: () => Pick<RanchConfig, 'families' | 'mail'>;
+  /** Tire une espèce que le joueur peut trouver. */
+  drawSpecies: () => SpeciesDef | undefined;
+  /** Vrai si l'on a de quoi remplir cette jauge. */
+  canFill: (gauge: Gauge) => boolean;
+}
 
 export interface Adoption {
   request: RequestRecord;
@@ -32,24 +40,32 @@ export class Centre {
   requests: RequestRecord[] = [];
   album: ConfidedRecord[] = [];
   letters: LetterRecord[] = [];
+  nextFamilyAt: number | null = null;
+  postmanWaits = 0;
+  keepsakes: string[] = [];
   medals: Partial<Record<MinigameId, Medal>> = {};
   records: Partial<Record<MinigameId, number>> = {};
   hardRecords: Partial<Record<MinigameId, number>> = {};
   biomes: Record<string, WildGroup> = {};
   /** Saison en cours, que l’on verra sur les photos reçues. */
   season: string | null = null;
-  private letterCheck = LETTER_CHECK;
+  /** Familles arrivées depuis que le joueur a regardé le tableau. */
+  newcomers = 0;
+  private roadCheck = ROAD_CHECK;
 
-  constructor(private readonly events: EventBus<GameEvents>) {}
+  constructor(
+    private readonly events: EventBus<GameEvents>,
+    private readonly around: Surroundings,
+  ) {}
 
   restore(saved: CentreRecord | null): void {
-    const { money = 0, hasHouse = false, reputation = 0, requests = [], album = [], letters = [], medals = {}, records = {}, hardRecords = {}, biomes = {} } = saved ?? {};
-    Object.assign(this, structuredClone({ money, hasHouse, reputation, requests, album, letters, medals, records, hardRecords, biomes }));
+    const { money = 0, hasHouse = false, reputation = 0, requests = [], album = [], letters = [], nextFamilyAt = null, postmanWaits = 0, keepsakes = [], medals = {}, records = {}, hardRecords = {}, biomes = {} } = saved ?? {};
+    Object.assign(this, structuredClone({ money, hasHouse, reputation, requests, album, letters, nextFamilyAt, postmanWaits, keepsakes, medals, records, hardRecords, biomes }));
   }
 
   snapshot(): Omit<CentreRecord, 'fair' | 'home'> {
-    const { money, hasHouse, reputation, requests, album, letters, medals, records, hardRecords, biomes } = this;
-    return { money, hasHouse, reputation, requests, album, letters, medals, records, hardRecords, biomes };
+    const { money, hasHouse, reputation, requests, album, letters, nextFamilyAt, postmanWaits, keepsakes, medals, records, hardRecords, biomes } = this;
+    return { money, hasHouse, reputation, requests, album, letters, nextFamilyAt, postmanWaits, keepsakes, medals, records, hardRecords, biomes };
   }
 
   get level(): number {
@@ -62,27 +78,57 @@ export class Centre {
 
   // ── Tableau ────────────────────────────────────────────────────────────────
 
-  /** Complète le tableau avec des envies que le joueur peut satisfaire : `drawSpecies` tire une espèce accessible. */
-  fillBoard(drawSpecies: () => SpeciesDef | undefined): void {
-    for (let attempt = 0; this.requests.length < BOARD_SIZE && attempt < 40; attempt++) {
-      const species = drawSpecies();
-      if (!species) break;
-      const request = composeRequest(species, this.level, this.requests);
-      // Trois familles, trois envies différentes : on ne se résigne à un doublon qu'après beaucoup d'essais.
-      if (attempt < 30 && this.requests.some(({ wish }) => wish.value === request.wish.value)) continue;
+  /** Fait entrer les familles arrivées entre-temps. La toute première fois, elles attendent déjà. */
+  welcomeFamilies(): void {
+    const { board } = this.around.rules().families;
+    const now = Date.now();
+    const longest = Math.max(...this.around.rules().families.minutes) * 1.25 * MINUTE;
+    // L'horloge de l'appareil a pu reculer.
+    if (this.nextFamilyAt !== null) this.nextFamilyAt = Math.min(this.nextFamilyAt, now + longest);
+    const isOpening = this.requests.length === 0 && this.album.length === 0 && this.nextFamilyAt === null;
+    let newcomer: RequestRecord | null = null;
+    while (this.requests.length < board && (isOpening || now >= (this.nextFamilyAt ??= now + this.familyDelay()))) {
+      const request = this.compose();
+      if (!request) break;
       this.requests.push(request);
+      newcomer = request;
+      if (this.nextFamilyAt !== null) this.nextFamilyAt += this.familyDelay();
     }
+    if (this.requests.length >= board) this.nextFamilyAt = null;
+    if (!newcomer) return;
     this.changed();
+    if (!isOpening) this.newcomers++;
+    if (!isOpening) this.events.emit('familyArrived', { family: newcomer.family });
   }
 
+  /** Plus le centre est connu, plus les familles se succèdent. */
+  private familyDelay(): number {
+    return lerp(...this.around.rules().families.minutes, (this.level - 1) / (MAX_LEVEL - 1)) * randomBetween(0.75, 1.25) * MINUTE;
+  }
+
+  private compose(): RequestRecord | null {
+    let request: RequestRecord | null = null;
+    // Trois familles, trois envies différentes : on ne se résigne à un doublon qu'après beaucoup d'essais.
+    for (let attempt = 0; attempt < 30; attempt++) {
+      const species = this.around.drawSpecies();
+      if (!species) break;
+      request = composeRequest(species, this.level, this.requests, this.around.canFill);
+      if (!this.requests.some(({ wish }) => wish.value === request!.wish.value)) break;
+    }
+    return request;
+  }
+
+  /** Une famille s'en va, seule ou avec un ami : sa place reste vide jusqu'à l'arrivée de la suivante. */
   dismiss(id: string): void {
     this.requests = this.requests.filter((request) => request.id !== id);
+    this.nextFamilyAt ??= Date.now() + this.familyDelay();
+    this.changed();
   }
 
   /** Confie un Pokémon ; `null` si la famille n'y retrouve rien de ce qu'elle cherchait. */
   confide(request: RequestRecord, record: CreatureRecord, species: SpeciesDef, rarity: Rarity): Adoption | null {
-    const { stars } = matchOf(request, record, species);
-    if (stars === 0 || !this.requests.includes(request)) return null;
+    const { stars, isAccepted } = matchOf(request, record, species);
+    if (!isAccepted || !this.requests.includes(request)) return null;
     const donation = drawDonation(request.wealth, stars, rarity, record.variant);
     const reputation = reputationFor(request.wealth, stars, rarity, record.variant);
     const { level } = this;
@@ -146,34 +192,51 @@ export class Centre {
   // ── Lettres ────────────────────────────────────────────────────────────────
 
   update(dt: number): void {
-    this.letterCheck -= dt;
-    if (this.letterCheck > 0) return;
-    this.letterCheck = LETTER_CHECK;
+    this.roadCheck -= dt;
+    if (this.roadCheck > 0) return;
+    this.roadCheck = ROAD_CHECK;
+    this.welcomeFamilies();
     // Ceux qui sont partis de l'auberge écriront plus tard, une fois le centre ouvert.
-    if (this.hasHouse) this.receiveLetter();
+    if (this.hasHouse) this.receiveLetters();
   }
 
-  readAll(): void {
-    if (this.unread === 0) return;
-    for (const letter of this.letters) letter.isRead = true;
+  /** Ouvre une lettre, et rend celle qu'on vient d'ouvrir pour la première fois. */
+  open(id: string): LetterRecord | null {
+    const letter = this.letters.find((one) => one.id === id);
+    if (!letter || letter.isRead) return null;
+    // La boîte débordait : le facteur n'apprend qu'aujourd'hui qu'il peut repasser.
+    if (this.isBoxFull) this.postmanWaits = postmanReturnsAt(Date.now(), this.around.rules().mail.hours);
+    letter.isRead = true;
+    if (letter.gift?.kind === 'coins') this.money += letter.gift.amount;
     this.changed();
+    return letter;
   }
 
-  /** Une lettre reste un événement : une à la fois, jamais deux le même jour, et rien tant que la précédente n'est pas lue. */
-  private receiveLetter(): void {
+  get isBoxFull(): boolean {
+    return this.unread >= this.around.rules().mail.box;
+  }
+
+  /** Dépose le courrier arrivé entre-temps, chaque lettre à son heure, jusqu'à remplir la boîte. */
+  private receiveLetters(): void {
+    const { mail } = this.around.rules();
     const now = Date.now();
-    const last = this.letters.at(-1);
-    if (this.unread > 0 || (last && now < postmanReturnsAt(last.sentAt))) return;
-    const sender = pick(this.album.filter(({ nextLetterAt: due }) => due !== null && due <= now));
-    if (!sender) return;
-    sender.letters = letterToWrite(sender.letters, sender.confidedAt, now);
-    const text = writeLetter(sender.letters, sender.character, sender.nickname, sender.family);
-    sender.letters++;
-    sender.nextLetterAt = nextLetterAt(sender.letters, now);
-    this.letters.push({ id: createUid('l'), uid: sender.uid, text, season: this.season, sentAt: now, isRead: false });
-    if (this.letters.length > MAX_LETTERS) this.letters.splice(Math.max(0, this.letters.findIndex(({ isRead }) => isRead)), 1);
-    this.events.emit('toast', { message: `Une lettre de la famille ${sender.family}, avec une photo de ${sender.nickname} !`, tone: 'rare' });
-    this.changed();
+    let hasNews = false;
+    while (!this.isBoxFull) {
+      const last = this.letters.at(-1);
+      const passesAt = Math.max(last ? postmanReturnsAt(last.sentAt, mail.hours) : 0, this.postmanWaits, Math.min(...this.album.map(({ nextLetterAt: due }) => due ?? Infinity)));
+      if (passesAt > now) break;
+      const sender = pick(this.album.filter(({ nextLetterAt: due }) => due !== null && due <= passesAt))!;
+      const gift = drawGift(mail, sender.stars, this.keepsakes);
+      if (gift?.kind === 'decor') this.keepsakes.push(gift.item);
+      sender.letters = letterToWrite(sender.letters, sender.confidedAt, passesAt);
+      const text = writeLetter(sender.letters, sender.character, sender.nickname, sender.family, gift !== null);
+      sender.letters++;
+      sender.nextLetterAt = nextLetterAt(sender.letters, passesAt);
+      this.letters.push({ id: createUid('l'), uid: sender.uid, text, season: this.season, sentAt: passesAt, isRead: false, gift });
+      if (this.letters.length > MAX_LETTERS) this.letters.splice(Math.max(0, this.letters.findIndex(({ isRead }) => isRead)), 1);
+      hasNews = true;
+    }
+    if (hasNews) this.changed();
   }
 
   private changed(): void {

@@ -2,6 +2,7 @@ import type { Game } from '../game';
 import type { InputController } from '../input/controller';
 import type { AlbumWindow } from './album/album';
 import type { CentrePanel } from './centre/panel';
+import { openMailbox } from './centre/mail';
 import { chooseOuting } from './explore';
 import type { CreaturePanel } from './creatures/panel';
 import type { Inspector } from './inspector/inspector';
@@ -31,6 +32,7 @@ export function bindShortcuts({ game, input, toolbar, menu, saveMenu, creatures,
     c: () => menu.open(creatures),
     t: () => menu.open(centre),
     e: () => chooseOuting(game),
+    l: () => game.centre.hasHouse && openMailbox(game),
     p: () => void album.open(),
     '+': () => zoom.zoom(1),
     '-': () => zoom.zoom(-1),

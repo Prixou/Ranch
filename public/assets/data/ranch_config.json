@@ -163,7 +163,21 @@
     "cost": 3000,
     "reputation": 3,
     "before": [{ "item": "inn", "x": 9.3, "y": 9.6 }],
-    "after": [{ "item": "centre", "x": 9.3, "y": 9.6 }]
+    "after": [{ "item": "centre", "x": 9.3, "y": 9.6 }, { "item": "mailbox", "x": 15.8, "y": 22.05 }]
+  },
+  "families": {
+    "_aide": "Familles qui viennent adopter. board : combien attendent au plus ; minutes : temps réel entre deux arrivées, au niveau 1 (first) puis au niveau 10 (last), à 25 % près. Une place qui se libère reste vide jusque-là.",
+    "board": 3,
+    "minutes": { "first": 8, "last": 4 }
+  },
+  "mail": {
+    "_aide": "Boîte aux lettres du portail. box : lettres fermées au plus ; hours : heures réelles entre deux lettres ; giftChance : chance qu'une lettre contienne un cadeau (de 0 à 1) selon les étoiles de l'adoption ; furnitureShare : part de ces cadeaux qui sont un meuble de la liste furniture, introuvable ailleurs, les autres étant des pièces (coins).",
+    "box": 8,
+    "hours": { "min": 8, "max": 16 },
+    "giftChance": { "one": 0.04, "two": 0.07, "three": 0.12 },
+    "furnitureShare": 0.6,
+    "furniture": ["gift_well", "gift_birdhouse", "gift_swing", "gift_cart", "gift_armchair", "gift_pony", "gift_clock", "gift_quilt"],
+    "coins": { "min": 150, "max": 400 }
   },
   "expansions": [
     { "name": "Le pré de l’Est", "cost": 1500, "reputation": 3, "insert": { "direction": "columns", "at": 36, "count": 10 }, "activeCreatures": 8,

@@ -3,14 +3,16 @@ import { GAUGES, TEMPERAMENTS, WEALTHS, type CreatureRecord, type Gauge, type Ra
 import { READY_LEVEL, TEMPERAMENT_INFO } from './nature';
 import { MAX_LEVEL } from './reputation';
 
-/** Chances de voir venir chaque famille, au premier puis au dernier niveau de réputation, et ce qu'elle donne au centre. */
-const MEANS: Record<Wealth, { chance: readonly [number, number]; donation: readonly [number, number] }> = {
-  modest: { chance: [55, 30], donation: [60, 120] },
-  average: { chance: [33, 40], donation: [120, 220] },
-  wealthy: { chance: [10, 22], donation: [250, 450] },
-  patron: { chance: [2, 8], donation: [600, 1000] },
+/** Chances de voir venir chaque famille, au premier puis au dernier niveau de réputation, ce qu'elle donne au centre, et les étoiles qu'elle exige. */
+const MEANS: Record<Wealth, { chance: readonly [number, number]; donation: readonly [number, number]; demands: number }> = {
+  modest: { chance: [55, 30], donation: [60, 120], demands: 1 },
+  average: { chance: [35, 40], donation: [120, 220], demands: 2 },
+  wealthy: { chance: [10, 22], donation: [250, 450], demands: 2 },
+  patron: { chance: [0, 8], donation: [600, 1000], demands: 3 },
 };
-const STAR_BONUS = [0, 1, 1.5, 2] as const;
+const STAR_BONUS = [0, 1, 1.75, 3] as const;
+/** Une adoption réussie fait bien plus parler d'elle qu'une adoption hâtive. */
+const STAR_RENOWN = [0, 2, 5, 10] as const;
 const RARITY_BONUS: Record<Rarity, { donation: number; reputation: number }> = {
   common: { donation: 1, reputation: 1 },
   uncommon: { donation: 2, reputation: 2 },
@@ -47,8 +49,8 @@ function drawWealth(level: number): Wealth {
   return weighted(WEALTHS, (wealth) => lerp(...MEANS[wealth].chance, progress)) ?? 'modest';
 }
 
-/** Compose une demande autour d'une espèce que l'on peut réellement trouver. La jauge peut être hors de portée au début : c'est la troisième étoile, à gagner plus tard. */
-export function composeRequest(species: SpeciesDef, level: number, others: readonly RequestRecord[]): RequestRecord {
+/** Compose une demande autour d'une espèce que l'on peut réellement trouver. La jauge peut être hors de portée au début (`canFill`) : la famille se contente alors d'une étoile. */
+export function composeRequest(species: SpeciesDef, level: number, others: readonly RequestRecord[], canFill: (gauge: Gauge) => boolean): RequestRecord {
   const wealth = drawWealth(level);
   const gauge = pick(GAUGES)!;
   const type = pick(species.types);
@@ -62,6 +64,7 @@ export function composeRequest(species: SpeciesDef, level: number, others: reado
     temperament: pick(TEMPERAMENTS)!,
     gauge,
     message: `${pick(GREETINGS[wealth])} ${pick(NEEDS[gauge])}`,
+    demands: canFill(gauge) ? MEANS[wealth].demands : 1,
   };
 }
 
@@ -81,15 +84,18 @@ export interface Match {
   gauge: boolean;
   /** Une par critère rempli. */
   stars: number;
+  /** Elle retrouve ce dont elle avait envie, et assez d'étoiles. */
+  isAccepted: boolean;
 }
 
-export function matchOf({ wish, temperament, gauge }: RequestRecord, record: CreatureRecord, species: SpeciesDef): Match {
+export function matchOf({ wish, temperament, gauge, demands }: RequestRecord, record: CreatureRecord, species: SpeciesDef): Match {
   const match = {
     wish: wish.kind === 'type' ? species.types.includes(wish.value) : species.id === wish.value,
     character: TEMPERAMENT_INFO[temperament].characters.includes(record.character),
     gauge: record[gauge] >= READY_LEVEL,
   };
-  return { ...match, stars: Number(match.wish) + Number(match.character) + Number(match.gauge) };
+  const stars = Number(match.wish) + Number(match.character) + Number(match.gauge);
+  return { ...match, stars, isAccepted: match.wish && stars >= demands };
 }
 
 /** Don au centre, au hasard dans les moyens de la famille. */
@@ -99,4 +105,4 @@ export function drawDonation(wealth: Wealth, stars: number, rarity: Rarity, isSh
 }
 
 export const reputationFor = (wealth: Wealth, stars: number, rarity: Rarity, isShiny: boolean): number =>
-  stars * RARITY_BONUS[rarity].reputation * (isShiny ? SHINY_RENOWN : 1) + (wealth === 'modest' ? WORD_OF_MOUTH : 0);
+  (STAR_RENOWN[stars] ?? 0) * RARITY_BONUS[rarity].reputation * (isShiny ? SHINY_RENOWN : 1) + (wealth === 'modest' ? WORD_OF_MOUTH : 0);

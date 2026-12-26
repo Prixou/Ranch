@@ -19,7 +19,7 @@ async function offerHouse(game: Game, onBought: () => void): Promise<void> {
     title: 'Acheter la maison ?',
     details: [
       h('p', {}, 'Vous aurez enfin un chez-vous, avec un PC pour garder tous les Pokémon que vous voulez.'),
-      h('p', {}, 'L’auberge deviendra un vrai centre d’adoption, et les familles vous enverront des lettres et des photos.'),
+      h('p', {}, 'L’auberge deviendra un vrai centre d’adoption, et les familles vous enverront des lettres et des photos : une boîte aux lettres vous attendra devant le portail.'),
       h('p', {}, price === 0 ? 'C’est offert.' : `Elle coûte ${amount(price)} pièces.`),
     ],
     confirmLabel: 'Acheter',
