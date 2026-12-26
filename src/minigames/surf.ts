@@ -410,7 +410,7 @@ export class SurfRide implements Minigame {
     this.drawThings();
     if (this.phase !== 'fallen') this.drawRider();
     else this.drawSwimmer();
-    this.scene.drawFoam(this.time);
+    this.scene.drawFoam(this.distance, this.time);
     this.effects.drawSpecks();
     this.effects.drawShouts();
     drawSignal(stage, this.time, stage.height * 0.52);

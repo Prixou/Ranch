@@ -14,14 +14,14 @@ const rgb = (hex: string): Rgb => [parseInt(hex.slice(1, 3), 16), parseInt(hex.s
 const ramp = (colors: string): readonly Rgb[] => colors.split(' ').map(rgb);
 
 /** Du creux profond à la lèvre que le soleil traverse. */
-const WATER = ramp('#143f7c #17549a #1b6db4 #2188c8 #2fa6d4 #4dc3d6 #7fdcd8 #bdf2e2');
-const FOAM = ramp('#7dbfdf #b3dfee #dff4fa #ffffff');
+export const WATER = ramp('#143f7c #17549a #1b6db4 #2188c8 #2fa6d4 #4dc3d6 #7fdcd8 #bdf2e2');
+export const FOAM = ramp('#7dbfdf #b3dfee #dff4fa #ffffff');
 const SEA = ramp('#1f6fb0 #2a82c1 #3a97cf #55aeda #7cc6e5 #a9def0');
 const INK = rgb('#1d5a92');
 
 const TAU = Math.PI * 2;
 /** Ondulation qui se referme sur elle-même au bout de `span` pixels. */
-const waves = (x: number, y: number, terms: readonly (readonly [number, number, number])[], span: number): number =>
+export const waves = (x: number, y: number, terms: readonly (readonly [number, number, number])[], span: number): number =>
   terms.reduce((sum, [turns, tilt, phase]) => sum + Math.sin((x / span) * TAU * turns + y * tilt + phase), 0) / terms.length;
 
 const SHEEN = [[9, 0, 0.4], [17, 0, 2.1], [29, 0, 4.4], [41, 0, 1.2]] as const;
@@ -89,16 +89,18 @@ const netAt = (x: number, y: number): number => net[(((Math.floor(y) % NET.heigh
 /** Une ondulation calculée d'avance pour chaque pixel de large. */
 const table = (terms: readonly (readonly [number, number, number])[]): Float32Array => Float32Array.from({ length: TILE }, (_, x) => waves(x, 0, terms, TILE));
 
+/** Où finit la lèvre sous la crête, colonne par colonne : un feston qui retombe plus ou moins bas. */
+export const lipTable = (): Float32Array => {
+  const drips = table(DRIP);
+  return drips.map((drip, x) => 13 + drip * 8 + Math.abs(Math.sin((x / TILE) * Math.PI * 23 + drip * 2)) * 3.4);
+};
+
 /** Une image de la vague : une lèvre épaisse qui surplombe, son ombre, l'eau que le soleil traverse, puis le creux et sa dentelle d'écume. */
-function face(height: number, frame: number, [sheens, drips]: readonly Float32Array[]): HTMLCanvasElement {
+function face(height: number, frame: number, [sheens, drips]: readonly Float32Array[], lips: Float32Array): HTMLCanvasElement {
   const tall = height - HEADROOM;
   const turn = frame / FRAMES;
   const caps = garland(9, HEADROOM - 5, [4, 4.6], turn);
-  // Où finit la lèvre, colonne par colonne : un feston qui retombe plus ou moins bas.
-  const hems = Float32Array.from({ length: TILE }, (_, x) => {
-    const drip = drips![x]!;
-    return 13 + drip * 8 + Math.abs(Math.sin((x / TILE) * Math.PI * 23 + drip * 2)) * 3.4 + Math.sin(turn * TAU + drip * 7) * 1.4;
-  });
+  const hems = lips.map((lip, x) => lip + Math.sin(turn * TAU + drips![x]! * 7) * 1.4);
   return paint(TILE, height, (x, y) => {
     const below = y - HEADROOM;
     if (below < 6) {
@@ -134,7 +136,8 @@ function face(height: number, frame: number, [sheens, drips]: readonly Float32Ar
 
 export const paintFaces = (height: number): HTMLCanvasElement[] => {
   const tables = [table(SHEEN), table(DRIP)];
-  return Array.from({ length: FRAMES }, (_, frame) => face(height, frame, tables));
+  const lips = lipTable();
+  return Array.from({ length: FRAMES }, (_, frame) => face(height, frame, tables, lips));
 };
 
 /** La mer au loin : des rides plates, serrées à l'horizon et plus larges vers nous. */
@@ -175,76 +178,8 @@ export const paintPuff = (radius: number): HTMLCanvasElement =>
     return d >= 1 ? null : FOAM[clamp(Math.round(2.5 - v * 1.4 - u * 0.8), 0, 3)]!;
   });
 
-/** Images du rouleau : ses mousses naissent, gonflent et retombent en un tour. */
-export const CURL_FRAMES = 12;
-
-/** La lèvre qui bascule derrière lui : un rideau d'eau accroché à la crête, de plus en plus long vers la gauche, et l'ombre creusée dessous. */
-export const paintCurtain = (width: number, height: number): HTMLCanvasElement[] =>
-  Array.from({ length: CURL_FRAMES }, (_, frame) => {
-    const turn = frame / CURL_FRAMES;
-    const hems = Float32Array.from({ length: width }, (_, x) => {
-      const u = clamp(1 - (x / width - 0.22) / 0.78, 0, 1);
-      return HEADROOM + 13 + (height - HEADROOM) * u ** 2.1 + Math.sin(x * 0.55 + turn * TAU) * (1 + u * 2) + Math.sin(x * 0.23 - turn * TAU) * (1 + u * 3);
-    });
-    return paint(width, height, (x, y) => {
-      const below = y - HEADROOM + 1;
-      if (below < 0) return null;
-      const hem = hems[x]!;
-      const fade = clamp((width - x) / 14, 0, 1);
-      if (y >= hem) {
-        // Sous le rideau, la vague est à l'ombre.
-        const deep = (y - hem) / (7 + (1 - x / width) * 26);
-        return deep < 1 ? [14, 84, 158, Math.round((deep < 0.4 ? 190 : deep < 0.7 ? 125 : 60) * fade)] : null;
-      }
-      const reach = Math.max(1, hem - HEADROOM);
-      const q = below / reach;
-      // Les filets tombent droit, en s'écartant un peu vers la gauche.
-      const lane = x + q * 7;
-      const ribbon = Math.sin(lane * 0.62) * 0.55 + Math.sin(lane * 0.27 + 1.3) * 0.75;
-      const fall = Math.sin((below / height * 3 - turn) * TAU + lane * 0.9) * 0.5;
-      const torn = (hem - y) / 5 + ribbon * 0.6;
-      if (torn < 1.1) return fade < 1 && hem - y > 3 ? null : FOAM[torn < 0.3 ? 2 : 3]!;
-      if (x > width - 14 && (x * 3 + y * 5) % 14 < x - width + 14) return null;
-      const white = ribbon + fall + q * 0.9;
-      if (white > 1.35) return FOAM[white > 1.75 ? 3 : 2]!;
-      return WATER[clamp(Math.round(6.6 - q * 2.4 + ribbon * 1.1 + fall * 0.8), 3, 7)]!;
-    });
-  });
-
-const BOIL = ramp('#5fa8d2 #8fcbe6 #bfe4f2 #e4f6fb #ffffff');
-
-/** Là où le rideau s'écrase : une mousse épaisse qui bouillonne, haute à gauche et mourant vers la droite. Ancrée au creux de la vague. */
-export const paintBoil = (width: number, height: number): HTMLCanvasElement[] => {
-  const pseudo = (i: number, k: number): number => { const s = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
-  const seeds = Array.from({ length: Math.round(width * 1.3) }, (_, i) => ({ u: pseudo(i, 1) ** 1.25, rise: pseudo(i, 2), size: pseudo(i, 3), start: pseudo(i, 4) })).sort((a, b) => b.rise - a.rise);
-  // Sous les bouillons, une masse déjà blanche : on ne voit jamais au travers.
-  const body = Float32Array.from({ length: width * height }, (_, i) => {
-    const [x, y] = [i % width, Math.floor(i / width)];
-    return y < height - 13 && y > height - 6 - (height - 20) * clamp(1 - x / width / 0.8, 0, 1) ** 0.9 * 0.74 ? 2 : -1;
-  });
-  return Array.from({ length: CURL_FRAMES }, (_, frame) => {
-    const canvas = body.slice();
-    for (const { u, rise, size, start } of seeds) {
-      const life = (frame / CURL_FRAMES + start) % 1;
-      const mound = (1 - u) ** 0.9;
-      const radius = (3 + size * 5 + mound * 5) * Math.sin(Math.PI * clamp(life * 1.08, 0, 1)) ** 0.6;
-      if (radius < 1.2) continue;
-      const cx = u * width * 0.94 - 4 + (life - 0.5) * 5;
-      const cy = height - 6 - rise * (height - 20) * mound * 0.95 - Math.sin(life * Math.PI) * (3 + mound * 7);
-      // Le dessus prend la lumière, le pied de la masse reste bleuté.
-      const depth = clamp((cy - height * 0.35) / (height * 0.65), 0, 1);
-      for (let y = Math.max(0, Math.floor(cy - radius)); y < Math.min(height, cy + radius); y++) for (let x = Math.max(0, Math.floor(cx - radius)); x < Math.min(width, cx + radius); x++) {
-        const [a, b] = [(x + 0.5 - cx) / radius, (y + 0.5 - cy) / radius];
-        const rough = Math.sin(x * 0.8 + y * 0.6 + size * 9) * 0.1;
-        const d = a * a + b * b + rough;
-        if (d > 1) continue;
-        const light = 3.3 - b * 1.25 - a * 0.7 - depth * 0.6 + rough * 2;
-        canvas[y * width + x] = clamp(Math.round(light), 0, 4);
-      }
-    }
-    return paint(width, height, (x, y) => { const tone = canvas[y * width + x]!; return tone < 0 ? null : BOIL[tone]!; });
-  });
-};
+/** Mousse du rouleau, de l'ombre à la lumière. */
+export const BOIL = ramp('#5fa8d2 #8fcbe6 #bfe4f2 #e4f6fb #ffffff');
 
 const SKIES = { noon: ramp('#4aa8e4 #63b8ea #80c9f0 #a2daf5 #c8ebf9'), dusk: ramp('#5b8fd6 #8aa6de #c3b7dc #f6c6b4 #ffe0a8') };
 /** Une bande du ciel, qui dore à mesure que la journée passe. */

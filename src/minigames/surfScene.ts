@@ -1,14 +1,13 @@
 import { clamp, lerp, valueNoise } from '../core/math';
 import type { GameContent } from '../core/types';
+import { Breaker } from './breaker';
 import { decorOf } from './minigame';
 import type { Stage } from './stage';
-import { CURL_FRAMES, FRAMES, HEADROOM, paintBoil, paintCurtain, paintFaces, paintFront, paintPuff, paintSea, skyTone, TILE } from './waveArt';
+import { FRAMES, HEADROOM, paintFaces, paintFront, paintPuff, paintSea, skyTone, TILE } from './waveArt';
 
 const SPRAY = ['#ffffff', '#dff4fa', '#b3dfee'];
 /** Images par seconde de l'eau qui remonte la vague. */
 const FLOW = 9;
-/** Images par seconde du rouleau. */
-const CURL = 11;
 
 /** Point du sillage : `level`, sa hauteur sur la vague. */
 export interface Ripple {
@@ -18,7 +17,7 @@ export interface Ripple {
 
 /** La vague vue de face : le large et son île, le mur d'eau que l'on dévale, et le rouleau qui se referme derrière. */
 export class SurfScene {
-  private art: { key: string; faces: HTMLCanvasElement[]; sea: HTMLCanvasElement; front: HTMLCanvasElement; curtain: HTMLCanvasElement[]; boil: HTMLCanvasElement[] } | null = null;
+  private art: { key: string; faces: HTMLCanvasElement[]; sea: HTMLCanvasElement; front: HTMLCanvasElement; breaker: Breaker } | null = null;
   private readonly puffs = [4, 6, 8, 11].map(paintPuff);
 
   constructor(
@@ -54,8 +53,10 @@ export class SurfScene {
         faces: paintFaces(trough + 14 - top + HEADROOM),
         sea: paintSea(Math.round(height * 0.46) + 10 - horizon),
         front: paintFront(height - trough + 2),
-        curtain: paintCurtain(Math.round(clamp(width * 0.34, 70, 170)), trough + 6 - top + HEADROOM),
-        boil: paintBoil(Math.round(clamp(width * 0.27, 58, 138)), Math.round((trough - height * 0.4) * 0.86) + 20),
+        breaker: new Breaker(
+          { curtain: Math.round(clamp(width * 0.34, 70, 170)), boil: Math.round(clamp(width * 0.27, 58, 138)) },
+          { curtain: trough + 6 - top + HEADROOM, boil: Math.round((trough - height * 0.4) * 0.86) + 20 },
+        ),
       };
     }
     return this.art;
@@ -148,7 +149,7 @@ export class SurfScene {
     const { stage, trough } = this;
     const crestOf = (x: number): number => Math.round(this.crestAt(x, Math.floor(distance), swell));
     // Le rideau suit la crête, colonne par colonne, et s'arrête au creux.
-    const curtain = this.water.curtain[Math.floor(time * CURL) % CURL_FRAMES]!;
+    const curtain = this.water.breaker.paintCurtain(distance, time);
     for (let x = 0; x < curtain.width; ) {
       const crest = crestOf(x);
       let end = x + 1;
@@ -168,16 +169,12 @@ export class SurfScene {
   }
 
   /** Le pied du rouleau, au bord gauche : la mousse où le rideau s'écrase, et ce qu'elle projette. */
-  drawFoam(time: number): void {
+  drawFoam(distance: number, time: number): void {
     const { stage, trough } = this;
-    const image = this.water.boil[Math.floor(time * CURL) % CURL_FRAMES]!;
+    const { breaker } = this.water;
+    const image = breaker.paintBoil(distance, time);
     stage.slice(image, { x: 0, y: 0, width: image.width, height: image.height }, 0, trough + 16 - image.height);
-    for (let i = 0; i < 26; i++) {
-      const run = (time * 1.1 + i * 0.237) % 1;
-      const from = ((i * 7) % 13) / 13;
-      const rise = (1 - from) * image.height * 0.72;
-      stage.speck(SPRAY[i % 3]!, from * image.width * 0.85 + run * 16, trough + 4 - rise - Math.sin(run * Math.PI * 0.9) * (9 + (i % 5) * 5), run > 0.55 ? 1 : 2);
-    }
+    for (const { x, y, size, tone } of breaker.drops(distance, time)) stage.speck(SPRAY[tone]!, x, trough + 10 - y, size);
   }
 }
 
