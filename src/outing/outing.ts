@@ -4,7 +4,7 @@ import { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { chance, createUid, distance, pick, randomBetween, weighted } from '../core/math';
 import { RARITIES } from '../core/types';
-import type { AttractionDef, BiomeSpecies, CreatureRecord, GameContent, Habitat, Medal, MinigameId, Point, Rarity, SpeciesDef, WildGroup, WildRecord } from '../core/types';
+import type { StallDef, BiomeSpecies, CreatureRecord, GameContent, Habitat, Medal, MinigameId, Point, Rarity, SpeciesDef, WildGroup, WildRecord } from '../core/types';
 import { contentOf } from '../data/biomes';
 import type { Diagnostics } from '../data/diagnostics';
 import { CLEAN_VIEW, Renderer } from '../render/renderer';
@@ -55,6 +55,8 @@ export class Outing {
   private wasNight: boolean;
   /** Pokémon du tutoriel : il ne s'en va pas. */
   private guest: string | null = null;
+  /** Qui tient la boutique, s'il y en a une ici. */
+  shopkeeper: Actor | null = null;
 
   constructor(
     readonly biome: Habitat,
@@ -89,6 +91,7 @@ export class Outing {
     this.wasNight = clock.isNight;
     this.crowd = Math.floor(randomBetween(biome.population.min, biome.population.max + 1));
     for (const attraction of biome.attractions) this.installHost(attraction);
+    if (biome.shop) this.shopkeeper = this.installHost(biome.shop);
     this.settle(group);
     this.invite();
     this.nextArrival = randomBetween(...this.pace);
@@ -144,8 +147,9 @@ export class Outing {
     if (actor) return actor;
     const stand = world.decor.filter(({ def, x, y }) => {
       const { frameWidth, frameHeight } = sprites.item(def);
-      return biome.attractions.some((attraction) => attraction.stand === def.id) && Math.abs(point.x - x) < (frameWidth * def.scale) / 2 && point.y < y && point.y > y - frameHeight * def.scale;
+      return [biome.shop, ...biome.attractions].some((attraction) => attraction?.stand === def.id) && Math.abs(point.x - x) < (frameWidth * def.scale) / 2 && point.y < y && point.y > y - frameHeight * def.scale;
     }).sort((a, b) => b.y - a.y)[0];
+    if (stand && stand.def.id === biome.shop?.stand) return this.shopkeeper;
     const game = biome.attractions.find((attraction) => stand?.def.id === attraction.stand)?.game;
     return (game && this.hostOf(game)) ?? null;
   }
@@ -297,12 +301,14 @@ export class Outing {
   }
 
   /** Il reste à sa place, attendant qu'on vienne jouer : ce n'est pas un sauvage à apprivoiser. */
-  private installHost({ game, host, x, y }: AttractionDef): void {
+  private installHost({ game, host, x, y }: StallDef & { game?: MinigameId }): Actor | null {
     const species = this.content.species.get(host);
-    if (!species) return;
+    if (!species) return null;
     void this.sprites.whenReady(species, false);
     const record = newCreature({ uid: createUid('h'), speciesId: host, nickname: species.name, position: { x, y } });
-    this.world.hosts.push(Object.assign(new Actor(record, species), { x, y, wish: game }));
+    const keeper = Object.assign(new Actor(record, species), { x, y, wish: game ?? null });
+    this.world.hosts.push(keeper);
+    return keeper;
   }
 
   private appealOf(speciesId: string): number {

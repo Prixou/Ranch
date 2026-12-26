@@ -19,6 +19,8 @@ export abstract class Stand implements Minigame {
   readonly showsCursor = true;
   outcome: Outcome | null = null;
   points = 0;
+  /** Exploits de la partie, dans l'ordre. */
+  private readonly feats = new Set<string>();
   protected time = 0;
   private endedAt: number | null = null;
   protected readonly stage: Stage;
@@ -102,7 +104,26 @@ export abstract class Stand implements Minigame {
   }
 
   private finish(): void {
-    this.outcome = { medal: this.medal, points: this.points, summary: this.summary };
+    this.review();
+    this.outcome = { medal: this.medal, points: this.points, summary: this.summary, feats: [...this.feats], ...this.prizes };
+  }
+
+  /** Exploits qui ne se jugent qu'une fois la partie finie. */
+  protected review(): void {}
+
+  /** Ce qu'une machine donne en plus des points. */
+  protected get prizes(): Pick<Outcome, 'plushes' | 'capsules'> {
+    return {};
+  }
+
+  /** Un exploit : il ne compte qu'une fois par partie, et s'annonce en haut de l'écran. */
+  protected achieve(id: string): void {
+    if (this.feats.has(id)) return;
+    this.feats.add(id);
+    const feat = this.setup.content.fair.feats[this.id]?.find((one) => one.id === id);
+    if (this.outcome || this.endedAt !== null || !feat) return;
+    this.effects.say(`★ ${feat.name}`, '#ffc4df', 17, { x: this.stage.width / 2, y: TOP + 34 });
+    this.play('bell', 1.7, 0.35);
   }
 
   /** Gagne ou perd des points, et le dit là où ça se passe. */

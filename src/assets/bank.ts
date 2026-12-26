@@ -20,7 +20,7 @@ import { pmdSpriteBaseUrl, pokemonSpriteUrl, speciesFolder } from '../data/speci
 import { wholeImage } from '../data/sprites';
 import { PHOTO_IMAGES, PHOTO_SHADOWS, photoFile, photoShadowFile } from '../data/photos';
 import type { AssetLoader, LoadedImage } from './loader';
-import { coatHue, recolorVariant, shiftDominantHue, type ImageSource } from './pixels';
+import { coatHue, plushImage, recolorVariant, shiftDominantHue, type ImageSource } from './pixels';
 import { parsePmdAnimData, type PmdAnimData } from './pmd';
 import { SpriteSheet } from './sheet';
 
@@ -73,6 +73,13 @@ interface PmdBundle {
  * Pour les Pokémon (1025 espèces), les planches animées 8 directions PMDCollab (normales et shiny)
  * sont chargées à la demande avec repli automatique vers les sprites pixel-art 96×96 PokeAPI.
  */
+/** Le dessin de face, sans le vide autour. */
+function frontOf(sheet: SpriteSheet): Rect {
+  const frame = sheet.frameRect(0, 'down');
+  const { x, y, width, height } = sheet.visibleArea;
+  return { x: frame.x + x, y: frame.y + y, width, height };
+}
+
 export class SpriteBank {
   private readonly images = new Map<string, LoadedImage>();
   private readonly sheets = new Map<string, SpriteSheet>();
@@ -318,11 +325,22 @@ export class SpriteBank {
     const file = dressed && this.images.has(dressed) ? dressed : item.sprite.file;
     const key = `item/${file}/${item.hueShift}/${item.id}`;
     let sheet = this.sheets.get(key);
+    if (!sheet && item.plush) return this.stitch(item.plush, key);
     if (!sheet) {
       sheet = this.buildSheet(file, item.sprite);
       if (item.hueShift !== 0 && !sheet.isMissing) sheet = sheet.withImage(shiftDominantHue(sheet.image, item.hueShift));
       this.sheets.set(key, sheet);
     }
+    return sheet;
+  }
+
+  /** Peluche d'un Pokémon : lui, de face, un peu écrasé, avec son étiquette et ses coutures. Une Poké Ball en attendant ses images. */
+  private stitch(speciesId: string, key: string): SpriteSheet {
+    const species = this.content.species.get(speciesId);
+    const source = species && this.animation(species, 'idle', false).sheet;
+    if (!source || !source.isPmd) return (this.pokeballSheet ??= SpriteSheet.pokeball(speciesId));
+    const sheet = new SpriteSheet(key, plushImage(source.image, frontOf(source)), wholeImage(key));
+    this.sheets.set(key, sheet);
     return sheet;
   }
 
@@ -363,9 +381,7 @@ export class SpriteBank {
       }
     }
     const { sheet } = this.animation(species, 'idle', variant);
-    const frame = sheet.frameRect(0, 'down');
-    const visible = sheet.visibleArea;
-    return { image: sheet.image, area: { x: frame.x + visible.x, y: frame.y + visible.y, width: visible.width, height: visible.height } };
+    return { image: sheet.image, area: frontOf(sheet) };
   }
 
   private choosePokemon(dex: number, state: AnimState, shiny: boolean, wantBack: boolean): AnimationChoice {
@@ -476,7 +492,7 @@ export class SpriteBank {
     for (const { tileFiles } of [ranch, ...biomes.flatMap(({ place, scenery }) => [place, scenery])]) for (const kind of TILE_KINDS) paths.add(tileFiles[kind]);
     for (const kind of EMOTES) if (ranch.emotes[kind]) paths.add(ranch.emotes[kind]);
     for (const path of Object.values(ranch.icons)) if (path) paths.add(path);
-    for (const { sprite, seasonal, shadow, seasonalShadow } of this.allItems()) for (const file of [sprite.file, shadow, ...Object.values(seasonal), ...Object.values(seasonalShadow)]) if (file) paths.add(file);
+    for (const { sprite, plush, seasonal, shadow, seasonalShadow } of this.allItems()) for (const file of [plush ? null : sprite.file, shadow, ...Object.values(seasonal), ...Object.values(seasonalShadow)]) if (file) paths.add(file);
     for (const { icon, tileFiles, repaint } of ranch.seasons.list) for (const file of [icon, ...Object.values(tileFiles), ...Object.values(repaint)]) if (file) paths.add(file);
     for (const { icon, nightIcon } of ranch.weather.list) for (const file of [icon, nightIcon]) if (file) paths.add(file);
     for (const def of species.values()) {

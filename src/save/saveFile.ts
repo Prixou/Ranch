@@ -5,7 +5,7 @@ import type { Acquaintance, CentreRecord, CreatureRecord, EggRecord, GardenRecor
 import { parseJson } from '../data/json';
 import { isObject, type JsonObject } from '../data/reader';
 import { FORMATIONS, type Formation } from '../world/formation';
-import { readCentre } from './centreRecord';
+import { readCentre, readDecor } from './centreRecord';
 import type { PokedexRecord } from './pokedex';
 
 export const SAVE_FORMAT = 'ranch-creatures';
@@ -226,15 +226,11 @@ function readGifts(value: unknown): GiftRecord[] {
 function readGarden(value: unknown): GardenRecord {
   const garden = isObject(value) ? value : {};
   const count = (key: string): number => Math.floor(number(garden[key], 0, 0, 1e9));
-  const decor = Array.isArray(garden.decor) ? garden.decor : [];
   return {
     berries: count('berries'),
     harvested: count('harvested'),
     expansions: count('expansions'),
-    decor: decor.flatMap((entry) => {
-      const at = readPoint(entry);
-      return at && isObject(entry) && typeof entry.item === 'string' ? [{ item: entry.item, ...at, paid: number(entry.paid, 0, 0, 1e6), ...(entry.isSouvenir === true && { isSouvenir: true }) }] : [];
-    }),
+    decor: readDecor(garden.decor),
     trees: Object.fromEntries(
       Object.entries(isObject(garden.trees) ? garden.trees : {}).flatMap(([key, ripeness]) => (Array.isArray(ripeness) ? [[key, ripeness.map((part) => number(part, 0, 0, 1))]] : [])),
     ),

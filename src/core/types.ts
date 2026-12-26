@@ -89,6 +89,8 @@ export interface ItemDef {
   id: string;
   name: string;
   sprite: SpriteDef;
+  /** Peluche de cette espèce : son image vient de celle du Pokémon. */
+  plush: string | null;
   scale: number;
   offsetY: number;
   shadowRadius: number;
@@ -120,10 +122,10 @@ export interface DecorDef extends ItemDef {
   isFlat: boolean;
   /** Emprise au sol infranchissable, mesurée depuis le pied du décor. */
   collider: { width: number; height: number } | null;
-  /** Prix en baies ; `null` si l'objet ne se pose que depuis ranch_config.json. */
-  cost: number | null;
-  /** Niveau de réputation à partir duquel on peut l'acheter. */
-  reputation: number;
+  /** Où il se pose : au ranch, dans la maison, ou les deux. */
+  room: 'ranch' | 'house' | 'any';
+  /** Accroché au mur de la maison ; papier peint et sol se changent, ils ne se posent pas. */
+  mount: 'ground' | 'wall' | 'wallpaper' | 'floor';
   /** Pas de la grille sur laquelle l'objet s'aligne, en pixels ; 0 = placement libre. */
   grid: number;
   /** Rayon de la lueur nocturne, en pixels ; 0 = aucune. */
@@ -188,7 +190,7 @@ export type EmoteKind = (typeof EMOTES)[number];
 export const SOUND_IDS = ['pet', 'pickup', 'drop', 'eat', 'bell', 'evolve', 'hatch', 'rain', 'wind', 'thunder', 'waves'] as const;
 export type SoundId = (typeof SOUND_IDS)[number];
 
-export type UiIcon = 'hand' | 'bell' | 'camera' | 'decor' | 'coin' | 'basket' | FamilySheet;
+export type UiIcon = 'hand' | 'bell' | 'camera' | 'decor' | 'bill' | 'coin' | 'basket' | FamilySheet;
 /** Planche de portraits de familles, une par train de vie. */
 export type FamilySheet = 'familyModest' | 'familyAverage' | 'familyWealthy' | 'familyPatron';
 
@@ -428,17 +430,21 @@ export interface BiomeSpecies {
 }
 
 /** Jeu installé à un endroit précis d'un lieu, que l'on fait avec un ami du ranch. */
-export interface AttractionDef {
-  game: MinigameId;
-  /** Espèce de celui qui la tient. */
+/** Un étal et celui qui le tient. */
+export interface StallDef {
+  /** Espèce de celui qui le tient. */
   host: string;
-  /** Niveau du lieu à partir duquel elle ouvre. */
-  level: number;
-  /** Décoration où elle se joue : la toucher vaut toucher celui qui la tient. */
+  /** Décoration de l'étal : la toucher vaut toucher celui qui le tient. */
   stand: string | null;
   /** Où il se tient, sur la carte agrandie jusqu'à ce niveau. */
   x: number;
   y: number;
+}
+
+export interface AttractionDef extends StallDef {
+  game: MinigameId;
+  /** Niveau du lieu à partir duquel elle ouvre. */
+  level: number;
 }
 
 /** Ce qu'un lieu devient quand la réputation grandit. */
@@ -478,6 +484,8 @@ export interface BiomeDef {
   levels: BiomeLevel[];
   species: BiomeSpecies[];
   attractions: AttractionDef[];
+  /** Boutique du lieu, ouverte dès le premier niveau. */
+  shop: StallDef | null;
   /** Espèces qui s'y promènent pour le plaisir, sans qu'on puisse les emmener ; vide presque partout. */
   guests: string[];
   /** Les trois jeux propres au lieu : pour les fonceurs, les discrets, puis les gourmands (voir gameOf). */
@@ -490,11 +498,59 @@ export interface BiomeDef {
 }
 
 /** Un lieu tel qu'il est à son niveau du moment : sa carte agrandie, et ceux qui y vivent déjà. */
-export interface Habitat extends Pick<BiomeDef, 'id' | 'name' | 'species' | 'attractions' | 'guests' | 'games' | 'extras' | 'scenery' | 'place'>, Pick<BiomeLevel, 'population'> {
+export interface Habitat extends Pick<BiomeDef, 'id' | 'name' | 'species' | 'attractions' | 'shop' | 'guests' | 'games' | 'extras' | 'scenery' | 'place'>, Pick<BiomeLevel, 'population'> {
   level: number;
 }
 
+/** Un exploit, récompensé à chaque partie où il est réussi. */
+export interface FeatDef {
+  id: string;
+  name: string;
+  bonus: number;
+}
+
+/** Ce que comptent les grands succès, d'une partie à l'autre. */
+export const FAIR_STATS = ['plays', 'golds', 'feats', 'plushes', 'capsules', 'bought'] as const;
+export type FairStat = (typeof FAIR_STATS)[number];
+
+/** Un grand succès : unique, sa récompense attend dans la liste des succès. */
+export interface AchievementDef {
+  id: string;
+  name: string;
+  text: string;
+  game: MinigameId | null;
+  /** Exploit d'une seule partie (« hoops.master ») ; sinon, un compte à atteindre. */
+  mark: string | null;
+  stat: FairStat;
+  count: number;
+  reward: number;
+}
+
+/** Jeu qui se paie avant de jouer. */
+export interface MachineDef {
+  name: string;
+  many: string;
+  label: string;
+  price: number;
+  /** Offerts à la première visite. */
+  free: number;
+}
+
+/** L'économie de la fête foraine (fair.json). */
+export interface FairDef {
+  money: { one: string; many: string };
+  medals: Record<Medal | 'none', number>;
+  machines: Partial<Record<MinigameId, MachineDef>>;
+  feats: Partial<Record<MinigameId, FeatDef[]>>;
+  achievements: AchievementDef[];
+  shop: { item: string; price: number }[];
+  capsules: string[];
+  /** Ce que rend un objet que l'on possède déjà. */
+  refund: number;
+}
+
 export interface GameContent {
+  fair: FairDef;
   species: Map<string, SpeciesDef>;
   items: ItemCatalog;
   ranch: RanchConfig;
@@ -591,6 +647,30 @@ export interface WildGroup {
   level: number;
 }
 
+/** Ce que la fête foraine garde d'une partie à l'autre. */
+export interface FairRecord {
+  /** Festidollars. */
+  money: number;
+  plays: number;
+  /** Tickets et seaux d'avance. */
+  tokens: Partial<Record<MinigameId, number>>;
+  /** Exploits déjà réussis (« hoops.streak »), et combien de fois. */
+  marks: Record<string, number>;
+  /** Grands succès dont la récompense est prise. */
+  claimed: string[];
+  /** Tout ce qui a été gagné ou acheté au moins une fois. */
+  owned: string[];
+}
+
+/** La maison, à l'intérieur. */
+export interface HomeRecord {
+  level: number;
+  /** Papier peint et sol en place ; `null` : ceux d'origine. */
+  wall: string | null;
+  floor: string | null;
+  decor: DecorRecord[];
+}
+
 /** Tout ce qui concerne le centre d'adoption, tel qu'enregistré. */
 export interface CentreRecord {
   money: number;
@@ -603,6 +683,9 @@ export interface CentreRecord {
   medals: Partial<Record<MinigameId, Medal>>;
   /** Meilleur score de chaque attraction. */
   records: Partial<Record<MinigameId, number>>;
+  /** `null` : une partie d'avant les festidollars, d'avant l'intérieur de la maison. */
+  fair: FairRecord | null;
+  home: HomeRecord | null;
   biomes: Record<string, WildGroup>;
 }
 
@@ -670,11 +753,8 @@ export interface EggRecord extends Point {
 }
 
 /** Décoration posée par le joueur ; `paid` : baies rendues quand il la range. */
-export interface DecorRecord extends DecorPlacement {
-  paid: number;
-  /** Offerte par une créature : une fois rangée, on peut la reposer. */
-  isSouvenir?: boolean;
-}
+/** Une décoration posée par le joueur. */
+export type DecorRecord = DecorPlacement;
 
 export interface GardenRecord {
   berries: number;

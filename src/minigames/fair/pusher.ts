@@ -1,4 +1,4 @@
-import { clamp, lerp, pick, randomBetween } from '../../core/math';
+import { chance, clamp, lerp, pick, randomBetween } from '../../core/math';
 import { plural } from '../../core/text';
 import type { Point, Rect } from '../../core/types';
 import type { MinigameSetup } from '../minigame';
@@ -15,9 +15,9 @@ const RADIUS = 6;
 const STAR_RADIUS = 14;
 /** Place que prend une pièce sur la tablette, et écart de profondeur au-delà duquel deux pièces ne se touchent pas. */
 const [ROOM, FAR] = [79, 20];
-const [PLAIN, GOLDEN, GIFT, STAR] = [0, 1, 3, 4];
+const [PLAIN, GOLDEN, GIFT, STAR, CAPSULE] = [0, 1, 3, 4, 5];
 const GIFT_COINS = 5;
-const POINTS: Readonly<Record<number, number>> = { [PLAIN]: 1, [GOLDEN]: 3, [GIFT]: 1, [STAR]: 15 };
+const POINTS: Readonly<Record<number, number>> = { [PLAIN]: 1, [GOLDEN]: 3, [GIFT]: 1, [STAR]: 15, [CAPSULE]: 2 };
 /** De temps en temps, Miaouss glisse un petit bonus sur le plateau. */
 const TREAT = 7;
 const FALL = 0.35;
@@ -57,6 +57,10 @@ export class CoinPusher extends Stand {
   private rest = LAST_PUSHES;
   private combo = { count: 0, age: 0 };
 
+  /** Pièces et capsules tombées du bon côté. */
+  private won = 0;
+  private capsules = 0;
+
   constructor(setup: MinigameSetup) {
     super(setup, 'pusher');
     this.fill();
@@ -94,7 +98,7 @@ export class CoinPusher extends Stand {
   }
 
   private coin(kind: number, x: number, y: number, isUp = false, drop = 0): Coin {
-    return { kind, x, y, isUp, drop, radius: kind === STAR ? STAR_RADIUS : RADIUS };
+    return { kind, x, y, isUp, drop, radius: kind === STAR || kind === CAPSULE ? STAR_RADIUS : RADIUS };
   }
 
   /** Au départ, la tablette est déjà bien garnie. */
@@ -104,6 +108,8 @@ export class CoinPusher extends Stand {
     const count = Math.round((width * room) / ROOM);
     const spot = (): [number, number] => [randomBetween(x + 8, x + width - 8), y + height - randomBetween(6, room)];
     this.coins.push(this.coin(STAR, x + width * randomBetween(0.35, 0.65), y + height * 0.68));
+    // La capsule attend plus au fond, sur un côté : il faut la pousser jusqu'au bord.
+    this.coins.push(this.coin(CAPSULE, x + width * (chance(0.5) ? randomBetween(0.18, 0.3) : randomBetween(0.7, 0.82)), y + height * randomBetween(0.56, 0.66)));
     for (let i = 0; i < count; i++) this.coins.push(this.coin(i % 14 === 0 ? GOLDEN : i % 45 === 1 ? GIFT : PLAIN, ...spot()));
     for (let i = 0; i < 160; i++) this.jostle(true, y + height * (MIDDLE + STROKE));
   }
@@ -233,9 +239,14 @@ export class CoinPusher extends Stand {
     this.combo = { count: this.combo.count + 1, age: 0 };
     const at = { x, y: y - 8 };
     const { count } = this.combo;
-    this.win(POINTS[kind]!, at, kind === STAR ? 'L’étoile !' : count === 5 ? 'Avalanche !' : '');
+    this.win(POINTS[kind]!, at, kind === STAR ? 'L’étoile !' : kind === CAPSULE ? 'Une capsule !' : count === 5 ? 'Avalanche !' : '');
     this.play('pickup', 1.2 + Math.min(8, count) * 0.08, 0.6);
-    if (kind === STAR) {
+    if (++this.won >= 30) this.achieve('saver');
+    if (count >= 5) this.achieve('rain');
+    if (count >= 12) this.achieve('master');
+    if (kind === STAR) this.achieve('star');
+    if (kind === CAPSULE) this.capsules++;
+    if (kind === STAR || kind === CAPSULE) {
       this.effects.burst(GOLD, at, 40, 200);
       this.play('evolve', 1.4, 0.6);
     } else this.effects.burst(GOLD, at, kind === GOLDEN ? 12 : 4, 90);
@@ -279,6 +290,10 @@ export class CoinPusher extends Stand {
     paintCabinet(still, table, TOP - 10, foot, this.gutter);
   }
 
+  protected override get prizes(): { capsules: number } {
+    return { capsules: this.capsules };
+  }
+
   private drawCoin({ kind, x, y, drop, isUp }: Coin): void {
     if (drop > FALL) return;
     const { table } = this;
@@ -288,9 +303,9 @@ export class CoinPusher extends Stand {
     // En tombant, elle ricoche à peine d'un clou à l'autre.
     const sway = Math.sin(share * 14) * 3 * share;
     const rise = isUp ? 9 : 0;
-    if (kind === STAR) {
+    if (kind === STAR || kind === CAPSULE) {
       this.stage.shadow(at.x, at.y + 3 - rise, 12);
-      this.prop('nugget', at.x, at.y + 9 - lift - rise);
+      this.prop(kind === STAR ? 'nugget' : 'capsule', at.x, at.y + 9 - lift - rise);
       return this.glitter({ x: at.x - 14, y: at.y - 18 - rise, width: 28, height: 25 }, 5);
     }
     const size = clamp(Math.floor(((at.scale - 0.78) / 0.22) * SIZES), 0, SIZES - 1);

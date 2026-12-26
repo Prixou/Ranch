@@ -332,21 +332,6 @@
   color: var(--ink);
 }
 
-/* Le panier, quand l'enseigne qui l'affiche n'a pas la place de se montrer. */
-.slot__berries {
-  display: none;
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  min-width: 20px;
-  padding: 2px 4px;
-  background: var(--berry);
-  color: var(--paper-light);
-  font-size: 13px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-
 /* Qui offre ce cadeau. */
 .visitor__from {
   font: 700 14px/1.2 var(--font-text);
@@ -637,10 +622,6 @@
   .nameplate,
   .menu kbd {
     display: none;
-  }
-
-  .slot__berries {
-    display: block;
   }
 
   .visitor {

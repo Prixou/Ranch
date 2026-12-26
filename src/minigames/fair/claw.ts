@@ -53,6 +53,11 @@ export class PlushClaw extends Stand {
   private wanted: string = PLUSHES[0];
   private news = 0;
 
+  /** Peluches sorties de la machine : le joueur en gardera une. */
+  private readonly won: string[] = [];
+  private asked = 0;
+  private firms = 0;
+
   constructor(setup: MinigameSetup) {
     super(setup, 'claw', PLAY_TIME);
     this.pile = Array.from({ length: this.columns * 2 - 1 }, () => this.stuff());
@@ -216,6 +221,8 @@ export class PlushClaw extends Stand {
     const firm = FIRM + (this.friend.record.qualities.technique - 3) * 0.8;
     this.slipsAt = gap < firm || Math.random() > (gap - firm) / (GRAZE - firm) + 0.15 ? Infinity : randomBetween(0.25, 0.85);
     this.play('pickup', gap < firm ? 1.3 : 1, 0.6);
+    this.firms = gap < firm ? this.firms + 1 : 0;
+    if (this.firms >= 3) this.achieve('firm');
     if (gap < firm) this.effects.say('Bien prise !', '#c4f0b0', 16, { x: at.x, y: at.y - 44 });
   }
 
@@ -240,7 +247,15 @@ export class PlushClaw extends Stand {
     this.win(points * (isAsked ? ASKED : 1), at, isAsked ? 'Demandée !' : '');
     this.effects.burst(GOLD, at, isAsked || plush.kind === 'gold' ? 26 : 10, 130);
     this.play(isAsked ? 'evolve' : 'pickup', isAsked ? 1.7 : 1.4, 0.6);
+    this.won.push(plush.species);
+    if (isAsked && ++this.asked >= 2) this.achieve('asked');
+    if (plush.kind === 'gold') this.achieve('golden');
+    if (this.won.length >= 9) this.achieve('master');
     if (isAsked) this.ask();
+  }
+
+  protected override get prizes(): { plushes: string[] } {
+    return { plushes: [...new Set(this.won)] };
   }
 
   /** Hauteur de la pince, au bout du câble. */

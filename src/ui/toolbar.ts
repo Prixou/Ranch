@@ -1,10 +1,8 @@
-import { plural } from '../core/text';
 import type { ItemDef } from '../core/types';
 import type { Game, ToolId } from '../game';
 import type { InputController } from '../input/controller';
 import type { Formation } from '../world/formation';
-import { basket } from './basket';
-import { h, setText } from './dom';
+import { h } from './dom';
 import { expansionButton } from './expansion';
 import { imageIcon, sheetIcon } from './images';
 import type { PhotoBooth } from './photo';
@@ -18,7 +16,7 @@ const TOOLS: readonly { id: ToolId | 'photo'; label: string; help: string }[] = 
   { id: 'toy', label: 'Balle', help: 'Glisser puis relâcher pour lancer la balle' },
   { id: 'bell', label: 'Cloche', help: 'Réunit tous vos Pokémon, pour une photo par exemple ; cliquer dans le ranch pour choisir l’endroit' },
   { id: 'photo', label: 'Photo', help: 'Photographier le ranch, sans l’interface, pour l’album' },
-  { id: 'decor', label: 'Décorer', help: 'Poser, déplacer ou ranger des décorations, et agrandir le ranch' },
+  { id: 'decor', label: 'Décorer', help: 'Poser, déplacer ou ranger vos décorations' },
 ];
 
 const FORMATION_LABELS: Record<Formation, string> = { circle: 'En ronde', line: 'En file' };
@@ -30,11 +28,7 @@ interface Choice {
   id: string;
   label: string;
   icon?: HTMLElement;
-  /** Prix en baies, affiché à la place du nom tant que l'objet n'est pas choisi. */
-  price?: number;
-  /** Niveau de réputation encore à atteindre pour l'acheter. */
-  level?: number;
-  /** Souvenir : nombre d'exemplaires encore à poser. */
+  /** Nombre d'exemplaires encore à poser ; le nom ne s'affiche que pour l'objet choisi. */
   stock?: number;
 }
 
@@ -49,11 +43,9 @@ export class Toolbar {
     private readonly input: InputController,
     private readonly photo: PhotoBooth,
   ) {
-    for (const event of ['toolChanged', 'settingsChanged', 'contentReloaded', 'densityChanged'] as const) game.events.on(event, () => this.render());
+    for (const event of ['toolChanged', 'settingsChanged', 'contentReloaded', 'densityChanged', 'spritesReady'] as const) game.events.on(event, () => this.render());
     game.events.on('centreChanged', () => { if (game.tool === 'decor') this.renderOptions(); });
     game.events.on('berriesChanged', () => {
-      const count = this.element.querySelector('.slot__berries');
-      if (count) setText(count, String(game.world.garden.berries));
       if (game.tool === 'decor') this.renderOptions();
     });
     this.render();
@@ -96,7 +88,6 @@ export class Toolbar {
       },
       this.toolIcon(id),
       h('span', { class: 'slot__label' }, label),
-      id === 'decor' && h('span', { class: 'slot__berries', attrs: { 'aria-hidden': 'true' } }, String(this.game.world.garden.berries)),
       h('kbd', { class: 'slot__key', attrs: { 'aria-hidden': 'true' } }, String(index + 1)),
     );
   }
@@ -129,11 +120,11 @@ export class Toolbar {
 
   private renderDecorations(): void {
     const { game, options } = this;
-    const { garden } = game.world;
+    const { garden } = game.land;
     const scroll = options.scrollLeft;
-    // Un souvenir dont tous les exemplaires sont posés s'efface du catalogue, sauf s'il est en main.
-    const available = game.decorations.filter((item) => item.cost !== null || garden.stockOf(item.id) > 0 || (!game.isTidying && item === game.decoration));
-    const choices: Choice[] = available.map((item) => ({ id: item.id, label: item.name, icon: sheetIcon(game.sprites.item(item), CHOICE_ICON_SIZE), price: game.priceOf(item), ...(!game.isOpen(item) && { level: item.reputation }), ...(garden.souvenirs.has(item.id) && { stock: garden.stockOf(item.id) }) }));
+    // Ce dont tous les exemplaires sont posés s'efface du catalogue, sauf s'il est en main.
+    const available = game.decorations.filter((item) => garden.stockOf(item.id) > 0 || (!game.isTidying && item === game.decoration));
+    const choices: Choice[] = available.map((item) => ({ id: item.id, label: item.name, icon: sheetIcon(game.sprites.item(item), CHOICE_ICON_SIZE), stock: garden.stockOf(item.id) }));
     this.fillOptions('Décorations', [{ id: TIDY, label: 'Ranger' }, ...choices], game.isTidying ? TIDY : game.decoration?.id, (decorId) => {
       game.isTidying = decorId === TIDY;
       if (game.isTidying) this.renderOptions();
@@ -141,7 +132,7 @@ export class Toolbar {
     });
     const expand = expansionButton(game);
     if (expand) options.prepend(expand);
-    options.prepend(basket(game));
+    if (available.length === 0) options.append(h('span', { class: 'basket' }, 'Vos décorations sont à la boutique de la fête foraine'));
     options.hidden = false;
     options.scrollLeft = scroll;
     options.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -157,22 +148,20 @@ export class Toolbar {
     options.hidden = choices.length < 2;
     options.setAttribute('aria-label', title);
     options.replaceChildren(
-      ...choices.map(({ id, label, icon, price, stock, level }) => {
-        const isShort = stock === 0 || (level !== undefined && !stock) || (price !== undefined && !stock && price > this.game.world.garden.berries);
-        const tag = stock !== undefined ? `×${stock}` : level !== undefined ? `Niv. ${level}` : price ? String(price) : null;
-        const text = price === undefined || id === current ? label : null;
+      ...choices.map(({ id, label, icon, stock }) => {
+        const text = stock === undefined || id === current ? label : null;
         return h(
           'button',
           {
             type: 'button',
-            class: `choice${isShort ? ' is-short' : ''}`,
+            class: `choice${stock === 0 ? ' is-short' : ''}`,
             title: label,
-            attrs: { 'aria-pressed': String(id === current), 'aria-label': stock !== undefined ? `${label}, ${stock} à poser` : level !== undefined ? `${label}, au niveau ${level}` : price ? `${label}, ${plural(price, 'baie')}` : label },
+            attrs: { 'aria-pressed': String(id === current), 'aria-label': stock !== undefined ? `${label}, ${stock} à poser` : label },
             on: { click: () => onChoose(id) },
           },
           icon,
           text,
-          tag && h('span', { class: 'choice__price' }, tag),
+          stock !== undefined && h('span', { class: 'choice__price' }, `×${stock}`),
         );
       }),
     );

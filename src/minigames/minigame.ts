@@ -35,6 +35,12 @@ export interface Outcome {
   berries?: number;
   /** Score d'une attraction, pour battre son record. */
   points?: number;
+  /** Exploits réussis pendant la partie (voir fair.json). */
+  feats?: string[];
+  /** Espèces des peluches sorties de la machine à pinces : on en garde une. */
+  plushes?: string[];
+  /** Capsules tombées de la machine à pièces. */
+  capsules?: number;
 }
 
 /** Une partie en cours. Tout se joue à la main : la souris ou un doigt, jamais un personnage. */

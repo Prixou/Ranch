@@ -1,4 +1,5 @@
 import { Centre, type Adoption } from './centre/centre';
+import { Fair, type Takings } from './centre/fair';
 import { GAUGE_SOURCES, newCreature } from './centre/nature';
 import { AudioManager } from './assets/audio';
 import { SpriteBank } from './assets/bank';
@@ -14,7 +15,7 @@ import { loadContent } from './data/content';
 import { Diagnostics } from './data/diagnostics';
 import { ancestry, evolutionsOf } from './data/lineage';
 import { unknownSpecies } from './data/species';
-import { MINIGAME_INFO } from './minigames/minigame';
+import { MINIGAME_INFO, type Outcome } from './minigames/minigame';
 import { Outing } from './outing/outing';
 import { Renderer, type ViewState } from './render/renderer';
 import { Album } from './save/album';
@@ -54,6 +55,8 @@ export class Game {
   readonly roster = new Roster();
   readonly pokedex = new Pokedex();
   readonly centre: Centre;
+  /** La bourse de la fête foraine. */
+  readonly fair: Fair;
   /** Biome où se promène le joueur ; `null` au ranch. */
   outing: Outing | null = null;
   private leftRanchAt = 0;
@@ -82,6 +85,8 @@ export class Game {
   saving: SavingStatus = 'automatic';
   /** Premiers pensionnaires en attente : creatures.json était illisible au moment de les créer. */
   private awaitsStarters = false;
+  /** Peluches dont l'image est déjà demandée. */
+  private readonly fetched = new Set<string>();
 
   private constructor(
     readonly events: EventBus<GameEvents>,
@@ -97,6 +102,7 @@ export class Game {
     this.original = content;
     this.centre = new Centre(events);
     this.world = new World(content, sprites, events, diagnostics);
+    this.fair = new Fair({ content: () => this.content, medals: () => this.centre.medals, store: (id) => this.world.garden.receiveSouvenir(id), isFree: () => this.settings.sandbox }, events);
     this.renderer = new Renderer(canvas, this.world, sprites);
     events.on('sound', ({ id, pitch, volume }) => audio.play(id, { pitch, volume }));
     this.world.shinyOdds = (species) => this.shinyOdds(species);
@@ -106,6 +112,7 @@ export class Game {
     this.watchGarden();
     this.watchGifts();
     this.watchSky();
+    events.on('fairChanged', () => this.fetchPlushes());
     // Un niveau gagné peut apporter une nouveauté ou agrandir un lieu : la barre d'outils se met à jour.
     events.on('centreChanged', () => {
       const gained = FEATURES.filter((feature) => this.has(feature) && !this.world.unlocked.has(feature));
@@ -193,9 +200,9 @@ export class Game {
     return tool === 'food' || tool === 'toy' || tool === 'decor' ? this.has(tool) : true;
   }
 
-  /** Vrai dès que les baies du panier servent : à décorer, ou à tendre à une espèce bien connue. Avant, on n'en parle pas. */
+  /** Vrai dès que les baies du panier servent : à tendre à une espèce bien connue. Avant, on n'en parle pas. */
   get usesBerries(): boolean {
-    return this.has('decor') || this.pokedex.hasFamiliar;
+    return this.pokedex.hasFamiliar;
   }
 
   /** Niveau d'un lieu, qui suit la réputation ; 0 tant qu'il est fermé. */
@@ -220,17 +227,34 @@ export class Game {
     this.events.emit('attractionChosen', { game, friendUid });
   }
 
-  /** Fin d'une partie : l'ami qui a joué est plus heureux, deux fois plus s'il en avait envie. */
-  enjoyAttraction(game: MinigameId, friendUid: string, medal: Medal | null, points: number): { happiness: number; hadWish: boolean; isRecord: boolean } {
+  /** Les peluches portent l'image de leur Pokémon : on la fait venir pour celles que l'on possède. */
+  private fetchPlushes(): void {
+    for (const { id, plush } of this.content.items.decorations.values()) {
+      const species = plush !== null && this.fair.has(id) && !this.fetched.has(id) && this.content.species.get(plush);
+      if (!species) continue;
+      this.fetched.add(id);
+      void this.sprites.whenReady(species, false).then(() => this.events.emit('spritesReady', undefined));
+    }
+  }
+
+  /** Vrai une fois la fête foraine ouverte : on commence à parler de sa monnaie. */
+  get hasFair(): boolean {
+    return this.attractions.some(({ attraction }) => this.content.fair.feats[attraction.game] !== undefined);
+  }
+
+  /** Fin d'une partie : l'ami qui a joué est plus heureux, deux fois plus s'il en avait envie ; à la fête, on gagne aussi quelques festidollars. */
+  enjoyAttraction(game: MinigameId, friendUid: string, outcome: Outcome): { happiness: number; hadWish: boolean; isRecord: boolean; takings: Takings | null } {
+    const { medal, points = 0 } = outcome;
     const isRecord = this.centre.score(game, medal, points);
+    const takings = this.fair.collect(game, outcome);
     const actor = this.world.findActor(friendUid);
-    if (!actor) return { happiness: 0, hadWish: false, isRecord };
+    if (!actor) return { happiness: 0, hadWish: false, isRecord, takings };
     const hadWish = actor.wish === game;
     const before = actor.record.happiness;
     this.world.nurture(actor, { happiness: JOY[medal ?? 'none'] * (hadWish ? 2 : 1) });
     if (hadWish) actor.wish = null;
     this.save();
-    return { happiness: actor.record.happiness - before, hadWish, isRecord };
+    return { happiness: actor.record.happiness - before, hadWish, isRecord, takings };
   }
 
   explore(biome: BiomeDef): void {
@@ -561,16 +585,19 @@ export class Game {
     return toys.find((toy) => toy.id === this.settings.toyId) ?? toys[0];
   }
 
-  /** Décorations que l'on peut poser : les souvenirs déjà reçus, puis celles qui s'achètent. */
+  /** Le terrain que l'on décore. */
+  get land(): World {
+    return this.world;
+  }
+
+  /** Décorations que l'on peut poser ici : toutes celles déjà reçues, dans l'ordre d'items.json. */
   get decorations(): DecorDef[] {
-    const all = [...this.content.items.decorations.values()];
-    const isSouvenir = ({ id }: DecorDef): boolean => this.world.garden.souvenirs.has(id);
-    return [...all.filter(isSouvenir), ...all.filter((def) => def.cost !== null && !isSouvenir(def))];
+    return [...this.content.items.decorations.values()].filter(({ id, room }) => this.world.garden.souvenirs.has(id) && room !== 'house');
   }
 
   get decoration(): DecorDef | undefined {
     const { decorations } = this;
-    return decorations.find(({ id }) => id === this.settings.decorId) ?? decorations[0];
+    return decorations.find(({ id }) => id === this.settings.decorId) ?? decorations.find(({ id }) => this.land.garden.stockOf(id) > 0) ?? decorations[0];
   }
 
   /** Prix demandé au joueur ; tout est offert dans le bac à sable. */
@@ -578,12 +605,12 @@ export class Game {
     return this.settings.sandbox ? 0 : (cost ?? 0);
   }
 
-  /** Pose la décoration choisie au plus près de `target`, contre des baies. */
+  /** Pose la décoration choisie au plus près de `target`. */
   placeDecor(target: Point): boolean {
     const { decoration: def, content } = this;
-    const { garden } = this.world;
+    const { garden } = this.land;
     if (!def) {
-      this.toast('Aucune décoration à poser : ajoutez un « cost » dans items.json.', 'warning');
+      this.toast('Aucune décoration à poser : la boutique de la fête foraine en vend.');
       return false;
     }
     const at = garden.align(def, target);
@@ -591,32 +618,25 @@ export class Game {
       this.toast('Il n’y a pas la place ici.');
       return false;
     }
-    if (garden.stockOf(def.id) === 0 && !this.isOpen(def)) {
-      this.toast(`${def.name} : il faut une réputation de niveau ${def.reputation}.`);
-      return false;
-    }
     if (garden.count >= content.ranch.limits.decor) {
       this.toast(`Le ranch compte déjà ${garden.count} décorations : rangez-en une d’abord.`, 'warning');
       return false;
     }
-    const isSouvenir = garden.stockOf(def.id) > 0;
-    if (!isSouvenir && def.cost === null) {
+    if (garden.stockOf(def.id) === 0) {
       this.toast(`${def.name} : tous vos exemplaires sont déjà posés. Faites-les glisser pour les déplacer.`);
       return false;
     }
-    const price = isSouvenir ? 0 : this.priceOf(def);
-    if (!this.spend(price, def.name)) return false;
-    garden.place({ item: def.id, ...at, paid: price, ...(isSouvenir && { isSouvenir }) });
+    garden.place({ item: def.id, ...at });
     this.events.emit('berriesChanged', undefined);
-    this.world.playSound('drop', 0.9);
+    this.land.playSound('drop', 0.9);
     this.save();
     return true;
   }
 
-  /** Range une décoration ; les baies dépensées reviennent toutes au panier, un souvenir reste disponible. */
+  /** Range une décoration, prête à être reposée. */
   storeDecor(record: DecorRecord): void {
-    this.world.garden.remove(record);
-    this.world.playSound('pickup');
+    this.land.garden.remove(record);
+    this.land.playSound('pickup');
     this.events.emit('berriesChanged', undefined);
     this.save();
   }
@@ -649,7 +669,7 @@ export class Game {
     this.layOutRanch();
     const house = world.decor.find(({ def }) => def.id === 'house');
     if (house) {
-      // Ce que l'on avait planté à cet endroit retourne au panier.
+      // Ce que l'on avait posé à cet endroit retourne en réserve.
       for (const { own, x, y } of [...world.decor]) if (own && Math.abs(x - house.x) < 70 && y > house.y - 90 && y < house.y + 12) world.garden.remove(own);
       this.renderer.camera.glideTo(house);
     }
@@ -769,7 +789,7 @@ export class Game {
       eggs: this.world.nursery.snapshot(),
       garden: this.world.garden.snapshot(),
       gifts: this.world.gifts.snapshot(),
-      centre: this.centre.snapshot(),
+      centre: { ...this.centre.snapshot(), fair: this.fair.snapshot(), home: null },
       sky: this.scene.world.sky.snapshot(),
     });
   }
@@ -820,6 +840,8 @@ export class Game {
     this.world.sky.enabled = save?.settings.weather ?? DEFAULT_SETTINGS.weather;
     this.world.garden.restore(save?.garden ?? null, save ? Math.max(0, (Date.now() - Date.parse(save.savedAt)) / 1000) || 0 : 0);
     this.centre.restore(save?.centre ?? null);
+    this.fair.restore(save?.centre?.fair ?? null);
+    this.fetchPlushes();
     this.layOutRanch();
     this.isConverted = false;
     this.awaitsStarters = !save && this.content.species.size === 0;
@@ -908,10 +930,7 @@ export class Game {
     this.events.on('harvestReady', () => this.toast('Des baies sont mûres : cliquez sur un arbre pour les cueillir.', 'rare'));
     this.events.on('berriesHarvested', ({ count, isFirst }) => {
       if (!isFirst) return;
-      const use = this.settings.sandbox
-        ? 'Dans le bac à sable, l’outil Décorer est gratuit : gardez-les pour plus tard.'
-        : this.has('decor') ? 'L’outil Décorer les échange contre des décorations.' : 'Gardez-les : elles serviront plus tard.';
-      this.toast(`${plural(count, 'baie')} au panier ! ${use}`, 'rare');
+      this.toast(`${plural(count, 'baie')} au panier ! Gardez-les : elles attirent les espèces que vous connaissez bien.`, 'rare');
     });
   }
 

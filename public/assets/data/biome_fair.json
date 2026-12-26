@@ -1,12 +1,13 @@
 {
-  "_aide": "La fête foraine : même format que biome_forest.json. Personne n'y est à apprivoiser : « species » et « games » restent vides. « guests » : les espèces qui s'y promènent pour le plaisir (« population » : combien à la fois). Chaque attraction a son « stand », la décoration que l'on peut toucher aussi bien que son hôte, et le « level » de la fête auquel elle ouvre : six jeux, puis neuf, puis onze.",
+  "_aide": "La fête foraine : même format que biome_forest.json. Personne n'y est à apprivoiser : « species » et « games » restent vides. « guests » : les espèces qui s'y promènent pour le plaisir (« population » : combien à la fois). Chaque attraction a son « stand », la décoration que l'on peut toucher aussi bien que son hôte, et le « level » de la fête auquel elle ouvre : six jeux, puis neuf, puis onze. « shop » : la boutique (ce qu'elle vend est dans fair.json).",
   "id": "fair",
   "name": "La fête foraine",
   "levels": [
-    { "reputation": 4, "population": { "min": 10, "max": 12, "limit": 12 }, "news": "La fête foraine ouvre ses portes ! Six stands vous attendent, et chaque partie rend l’ami qui vous accompagne plus heureux." },
+    { "reputation": 4, "population": { "min": 10, "max": 12, "limit": 12 }, "news": "La fête foraine ouvre ses portes ! Six jeux vous attendent. Gagnez des festidollars, et dépensez-les à la boutique pour décorer votre ranch." },
     { "reputation": 6, "population": { "min": 12, "max": 14, "limit": 14 }, "news": "La fête foraine s’agrandit ! Trois nouveaux jeux : les autos tamponneuses, la cloche de force et le flipper." },
     { "reputation": 8, "population": { "min": 14, "max": 17, "limit": 17 }, "news": "La fête foraine est au complet ! La machine à pinces et la machine à pièces viennent d’ouvrir." }
   ],
+  "shop": { "host": "pokemon_0352", "stand": "fair_shop", "x": 17.7, "y": 14 },
   "guests": ["pokemon_0025", "pokemon_0175", "pokemon_0039", "pokemon_0183", "pokemon_0311", "pokemon_0312", "pokemon_0417", "pokemon_0506", "pokemon_0572", "pokemon_0684", "pokemon_0685", "pokemon_0172", "pokemon_0173", "pokemon_0827", "pokemon_0831", "pokemon_0835", "pokemon_0921", "pokemon_0926", "pokemon_0133", "pokemon_0035", "pokemon_0300", "pokemon_0403", "pokemon_0053", "pokemon_0216"],
   "attractions": [
     { "game": "guess", "host": "pokemon_0132", "stand": "fair_theatre", "x": 11.9, "y": 13.90 },
@@ -80,7 +81,7 @@
       { "item": "fair_wheel", "x": 23, "y": 13.2 },
       { "item": "fair_merry", "x": 23, "y": 22.6 },
       { "item": "fair_arch", "x": 23, "y": 29.8 },
-      { "item": "fair_cart", "x": 15.8, "y": 13 },
+      { "item": "fair_shop", "x": 15.6, "y": 13.2 },
       { "item": "fair_bunch", "x": 18.6, "y": 13.1 },
       { "item": "fair_bunch", "x": 27.6, "y": 13.1 },
       { "item": "fair_cart", "x": 30.4, "y": 13 },

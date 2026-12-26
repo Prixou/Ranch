@@ -46,7 +46,7 @@ export class Centre {
     Object.assign(this, structuredClone({ money, hasHouse, reputation, requests, album, letters, medals, records, biomes }));
   }
 
-  snapshot(): CentreRecord {
+  snapshot(): Omit<CentreRecord, 'fair' | 'home'> {
     const { money, hasHouse, reputation, requests, album, letters, medals, records, biomes } = this;
     return { money, hasHouse, reputation, requests, album, letters, medals, records, biomes };
   }

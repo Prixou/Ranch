@@ -2,6 +2,7 @@ import type { Game } from '../game';
 import { basket } from './basket';
 import { coins } from './coins';
 import { h, setText } from './dom';
+import { bills } from './fair';
 import { imageIcon } from './images';
 
 /** Enseigne du ranch : son nom, le jour, l'heure, son argent, et le panier de baies une fois qu'elles servent. */
@@ -15,7 +16,7 @@ export class Nameplate {
   readonly element = h('header', { class: 'nameplate' }, this.name, h('div', { class: 'nameplate__time' }, this.time), this.sky, h('div', { class: 'nameplate__time' }, this.basket));
 
   constructor(private readonly game: Game) {
-    for (const event of ['berriesChanged', 'settingsChanged', 'contentReloaded', 'densityChanged', 'centreChanged', 'rosterChanged'] as const)
+    for (const event of ['berriesChanged', 'settingsChanged', 'contentReloaded', 'densityChanged', 'centreChanged', 'rosterChanged', 'fairChanged'] as const)
       game.events.on(event, () => {
         this.shown = '';
         this.renderBasket();
@@ -47,6 +48,6 @@ export class Nameplate {
 
   private renderBasket(): void {
     const { game } = this;
-    this.basket.replaceChildren(coins(game, game.centre.money), ...(game.usesBerries ? [basket(game)] : []));
+    this.basket.replaceChildren(coins(game, game.centre.money), ...(game.hasFair ? [bills(game, game.fair.money)] : []), ...(game.usesBerries ? [basket(game)] : []));
   }
 }

@@ -41,6 +41,7 @@ export class HighStriker extends Stand {
   private reach = 0;
   private rung = 0;
   private bells = 0;
+  private strong = 0;
 
   constructor(setup: MinigameSetup) {
     super(setup, 'striker');
@@ -113,6 +114,11 @@ export class HighStriker extends Stand {
       this.effects.burst([...GOLD, '#ffc4df', '#b8dcf8'], at, 46, 210);
       this.play('bell', 1, 1);
     } else this.play('pet', 0.8 + this.reach * 0.7, 0.6);
+    if (this.reach > 0.5) this.strong++;
+    if (this.bells >= 1) this.achieve('bell');
+    if (this.bells >= 2) this.achieve('twice');
+    if (this.strong >= 3) this.achieve('steady');
+    if (this.bells === BLOWS) this.achieve('master');
     this.win(Math.round(this.reach * 10) + (isRung ? BELL_BONUS : 0), { x: at.x - 40, y: at.y + 26 }, isRung ? 'DING !' : this.reach > 0.85 ? 'Presque !' : '');
   }
 

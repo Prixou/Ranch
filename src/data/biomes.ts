@@ -1,5 +1,5 @@
 import { MAX_LEVEL } from '../centre/reputation';
-import { MINIGAMES, RARITIES, TRAILS, type BiomeDef, type BiomeLevel, type GameContent, type Habitat, type MinigameId, type RanchConfig, type Scenery, type TrailId } from '../core/types';
+import { MINIGAMES, RARITIES, TRAILS, type BiomeDef, type BiomeLevel, type GameContent, type Habitat, type MinigameId, type RanchConfig, type Scenery, type StallDef, type TrailId } from '../core/types';
 import { expandRanch } from '../world/expansion';
 import type { Diagnostics } from './diagnostics';
 import { readRanchConfig } from './ranch';
@@ -26,14 +26,8 @@ export function readBiome(json: unknown, file: string, diagnostics: Diagnostics)
       isNocturnal: reader.flag('nightOnly', false),
       level: level(reader),
     })),
-    attractions: root.children('attractions').map((reader) => ({
-      game: reader.choice('game', MINIGAMES, 'vine'),
-      host: reader.text('host', ''),
-      stand: reader.optionalText('stand'),
-      level: level(reader),
-      x: reader.number('x', 0) * place.tileSize,
-      y: reader.number('y', 0) * place.tileSize,
-    })),
+    attractions: root.children('attractions').map((reader) => ({ game: reader.choice('game', MINIGAMES, 'vine'), level: level(reader), ...readStall(reader, place) })),
+    shop: root.has('shop') ? readStall(root.child('shop'), place) : null,
     guests: root.texts('guests'),
     games: readGames(root, 'games'),
     extras: readGames(root, 'extras'),
@@ -44,6 +38,8 @@ export function readBiome(json: unknown, file: string, diagnostics: Diagnostics)
   root.reportUnknownKeys();
   return biome;
 }
+
+const readStall = (reader: Reader, { tileSize }: RanchConfig): StallDef => ({ host: reader.text('host', ''), stand: reader.optionalText('stand'), x: reader.number('x', 0) * tileSize, y: reader.number('y', 0) * tileSize });
 
 function readGames(root: Reader, key: 'games' | 'extras'): MinigameId[] {
   const games = root.texts(key).filter((id): id is MinigameId => MINIGAMES.some((game) => game === id));
@@ -82,9 +78,9 @@ function readLevel(reader: Reader): BiomeLevel {
 }
 
 /** Le lieu à ce niveau : chaque niveau après le premier agrandit la carte et amène du monde. */
-export function habitatOf({ id, name, levels, species, attractions, guests, games, extras, scenery, place }: BiomeDef, level: number): Habitat {
+export function habitatOf({ id, name, levels, species, attractions, shop, guests, games, extras, scenery, place }: BiomeDef, level: number): Habitat {
   const isThere = (item: { level: number }): boolean => item.level <= level;
-  return { id, name, level, population: levels[level - 1]!.population, species: species.filter(isThere), attractions: attractions.filter(isThere), guests, games, extras, scenery, place: expandRanch(place, level - 1) };
+  return { id, name, level, population: levels[level - 1]!.population, species: species.filter(isThere), attractions: attractions.filter(isThere), shop, guests, games, extras, scenery, place: expandRanch(place, level - 1) };
 }
 
 /** Contenu tel que le verra le monde d'un biome : sa carte, avec le ciel, les sons et les images communes du ranch. */

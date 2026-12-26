@@ -49,6 +49,8 @@ const smooth = (t: number): number => clamp(t, 0, 1) ** 2 * (3 - 2 * clamp(t, 0,
 export class HoopShots extends Stand {
   private shots: Shot[] = [];
   private streak = 0;
+  private perfects = 0;
+  private tricks = 0;
   private made = 0;
   private grip: { points: { x: number; y: number; time: number }[] } | null = null;
   private wait = 0;
@@ -187,7 +189,7 @@ export class HoopShots extends Stand {
     const hoop = this.hoopAt(this.time);
     shot.result = off < SWISH ? 'swish' : off < IN ? 'in' : 'out';
     if (shot.result === 'out') {
-      this.streak = 0;
+      this.streak = this.perfects = 0;
       this.play('drop', off < RIM ? 1.2 : 0.6, off < RIM ? 0.8 : 0.4);
       if (off < RIM) this.effects.say('Oh !', '#ffd0c4', 16, hoop);
       return;
@@ -199,6 +201,12 @@ export class HoopShots extends Stand {
     const { feint } = this;
     const isRead = feint !== null && this.time > feint.start;
     this.win((isPerfect ? 3 : 2) * (shot.isOnFire ? 2 : 1) + (isRead ? TRICK_BONUS : 0), hoop, isRead ? 'Feinte déjouée !' : isPerfect ? 'Parfait !' : '');
+    this.perfects = isPerfect ? this.perfects + 1 : 0;
+    if (isRead) this.tricks++;
+    if (this.streak >= 5) this.achieve('streak');
+    if (this.streak >= 15) this.achieve('master');
+    if (this.perfects >= 3) this.achieve('swish');
+    if (this.tricks >= 2) this.achieve('trick');
     this.effects.burst(shot.isOnFire ? FIRE : GOLD, { x: hoop.x, y: hoop.y + 20 }, isPerfect ? 18 : 9, 120);
     this.play('pickup', isPerfect ? 1.5 : 1.2, 0.7);
     if (this.streak === STREAK) {

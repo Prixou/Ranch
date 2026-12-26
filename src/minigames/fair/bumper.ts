@@ -59,6 +59,10 @@ export class BumperCars extends Stand {
   private boltIn = 7;
   private shake = 0;
 
+  private backs = 0;
+  /** Personne n'a encore touché notre dos. */
+  private isSafe = true;
+
   constructor(setup: MinigameSetup) {
     super(setup, 'bumper', PLAY_TIME);
     const { x, y, width, height } = this.arena;
@@ -272,6 +276,11 @@ export class BumperCars extends Stand {
     return off < CORNER ? 'front' : off > Math.PI - CORNER ? 'back' : 'side';
   }
 
+  protected override review(): void {
+    if (this.isSafe && this.points > 0) this.achieve('safe');
+    if (this.rank === 1 && this.points - (this.ranking[1]?.points ?? 0) >= 10) this.achieve('master');
+  }
+
   /** Celle qui avait le plus d'élan a percuté l'autre : tout dépend de l'endroit touché. */
   private judge(striker: Car, victim: Car, speed: number, at: Point): void {
     const { me } = this;
@@ -295,10 +304,13 @@ export class BumperCars extends Stand {
     striker.prey = null;
     this.effects.burst(STARS, at, isMine || isMe ? (isBack ? 24 : 12) : 5, 150);
     if (isMine) {
+      if (isBack && ++this.backs >= 3) this.achieve('back');
+      if (me.turbo > 0) this.achieve('turbo');
       this.win(points, at, isBack ? 'Dans le dos !' : 'De côté !');
       this.play('drop', isBack ? 1.3 : 1.05, 0.9);
       this.shake = isBack ? 0.18 : 0.08;
     } else if (isMe) {
+      if (isBack) this.isSafe = false;
       this.win(-points, at, isBack ? 'Dans le dos…' : 'Aïe !');
       this.play('pet', 0.6, 0.8);
     }

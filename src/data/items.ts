@@ -1,4 +1,3 @@
-import { MAX_LEVEL } from '../centre/reputation';
 import { around } from '../ai/leisure';
 import { LEISURE_ACTIONS, type DecorDef, type DecorUse, type FoodDef, type HarvestDef, type ItemCatalog, type ItemDef, type ToyDef } from '../core/types';
 import type { Diagnostics } from './diagnostics';
@@ -39,6 +38,7 @@ export function readBase(reader: Reader, id: string): ItemDef {
   return {
     id,
     name: reader.text('name', id),
+    plush: reader.optionalText('plush'),
     sprite: readSprite(reader, `items/${id}.png`),
     scale: reader.number('scale', 1, { min: 0.01, max: 50 }),
     offsetY: reader.number('offsetY', 0, { min: -4096, max: 4096 }),
@@ -85,8 +85,8 @@ function readDecor(reader: Reader, base: ItemDef): DecorDef {
     ...base,
     isFlat: reader.flag('flat', false),
     collider,
-    cost: reader.optionalNumber('cost', { min: 0, max: 1e6, integer: true }),
-    reputation: reader.number('reputation', 1, { min: 1, max: MAX_LEVEL, integer: true }),
+    room: reader.choice('room', ['ranch', 'house', 'any'], 'ranch'),
+    mount: reader.choice('mount', ['ground', 'wall', 'wallpaper', 'floor'], 'ground'),
     grid: reader.number('grid', 0, { min: 0, max: 512 }),
     glow: reader.number('glow', 0, { min: 0, max: 1000 }),
     lamps: reader.children('lamps').map((lamp) => ({ x: lamp.number('x', 0), y: lamp.number('y', 0) })),

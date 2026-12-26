@@ -151,6 +151,36 @@ export const balloon = (image, x, y, colors, r = 6) => {
   return image.set(x - r * 0.45, y - r * 0.55, '#ffffff').set(x - r * 0.45 + 1, y - r * 0.55 - 1, '#ffffff');
 };
 
+// ── La boutique ──────────────────────────────────────────────────────────────
+
+/** La boutique : des étagères pleines d'objets, et une étiquette de prix en enseigne. */
+const shop = () =>
+  stall({
+    tint: teal,
+    second: CREAM,
+    wall: ramp('#3a1f28 #63352a #8d522d #b4753a'),
+    sign: (one, cx, cy) => {
+      one.polygon([[cx - 8, cy], [cx - 1, cy - 7], [cx + 8, cy - 7], [cx + 8, cy + 2], [cx + 1, cy + 8]], (x, y) => tone(gold, 3.6 - (x + y - cx - cy) * 0.1));
+      one.ellipse(cx + 4.4, cy - 3.4, 1.8, 1.8, coral[1]);
+      one.rect(cx - 3, cy, 5, 1.4, coral[2]);
+    },
+    fill: (image, { L, R, base }) => {
+      shelf(image, L, R, base - 22);
+      shelf(image, L, R, base - 4);
+      // En haut : un vase, une boule à neige, une peluche ronde, un coffret.
+      layer(image, (one) => one.ellipse(L + 9, base - 28, 5, 6, ball(blue, 3.2)));
+      image.ellipse(L + 9, base - 36, 5, 4, LEAF.summer[4]).set(L + 7, base - 38, pink[4]).set(L + 11, base - 36, yellow[4]).set(L + 9, base - 34, coral[4]);
+      layer(image, (one) => { one.ellipse(L + 28, base - 31, 7, 7, ball(ramp('#4b72b8 #7faede #b7dbef #dff3fa #ffffff'), 2.4)); one.rect(L + 22, base - 26, 12, 4, WOOD[3]); });
+      layer(image, (one) => { for (const s of [-1, 1]) one.ellipse(L + 49 + s * 5, base - 35, 2.6, 5, pink[2]); one.ellipse(L + 49, base - 29, 8, 7, ball(pink, 3.6)); });
+      image.set(L + 46, base - 30, INK).set(L + 52, base - 30, INK);
+      layer(image, (one) => cover(one, L + 66, base - 34, L + 82, base - 22, (x, y) => (y === base - 29 ? gold[4] : tone(violet, 3.2 - (x - L - 66) * 0.08))));
+      // En bas : des coussins, une lampe, un tapis roulé.
+      for (const [dx, c] of [[8, yellow], [24, green], [16, coral]]) layer(image, (one) => one.ellipse(L + dx, base - (c === coral ? 14 : 8), 8, 4.6, ball(c, 3.2, 1.2)));
+      layer(image, (one) => { one.polygon([[L + 40, base - 9], [L + 44, base - 17], [L + 51, base - 17], [L + 55, base - 9]], '#ffe28a'); one.rect(L + 46, base - 9, 3, 5, WOOD[3]); });
+      layer(image, (one) => cover(one, L + 62, base - 13, L + 86, base - 4, (x, y) => (Math.floor((x - L) / 5) % 2 ? tone(coral, 3.4 - (y - base + 13) * 0.2) : tone(CREAM, 4 - (y - base + 13) * 0.2))));
+    },
+  });
+
 // ── Les stands ───────────────────────────────────────────────────────────────
 
 const cans = () =>
@@ -753,6 +783,7 @@ const confetti = () =>
 
 /** Tous les décors de la fête : identifiant → dessin. */
 export const FAIR = {
+  fair_shop: shop,
   fair_theatre: theatre,
   fair_claw: claw,
   fair_whack: whack,

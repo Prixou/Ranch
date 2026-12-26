@@ -40,6 +40,11 @@ export class GuessWho extends Stand {
   /** Où se trouve la souris ; rien au doigt. */
   private pointer: Point | null = null;
 
+  private quick = 0;
+  private right = 0;
+  private row = 0;
+  private isHelped = false;
+
   constructor(setup: MinigameSetup) {
     super(setup, 'guess', PLAY_TIME);
     this.prepare();
@@ -106,10 +111,17 @@ export class GuessWho extends Stand {
     const middle = { x: at.x + at.width / 2, y: at.y + 4 };
     if (name === riddle.species.name) {
       const isQuick = this.age < QUICK;
+      this.right++;
+      this.row++;
+      if (isQuick && ++this.quick >= 5) this.achieve('quick');
+      if (!this.isHelped && this.right >= 8) this.achieve('alone');
+      if (this.row >= 8) this.achieve('row');
+      if (this.row >= 20) this.achieve('master');
       this.win(isQuick ? 2 : 1, middle, isQuick ? 'Rapide !' : '');
       this.effects.burst(GOLD, middle, isQuick ? 16 : 9, 110);
       this.play('pickup', isQuick ? 1.4 : 1.15, 0.7);
     } else {
+      this.row = 0;
       this.left -= MISTAKE;
       this.effects.say(`−${MISTAKE} s`, '#ffb3a6', 17, middle);
       this.play('drop', 0.7, 0.7);
@@ -128,6 +140,7 @@ export class GuessWho extends Stand {
   private whisper({ names, species }: Riddle): void {
     if (this.hints === 0 || this.removed.size > 0) return;
     this.hints--;
+    this.isHelped = true;
     const wrong = names.filter((name) => name !== species.name);
     wrong.splice(Math.floor(Math.random() * wrong.length), 1);
     for (const name of wrong) this.removed.add(name);

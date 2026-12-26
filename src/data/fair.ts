@@ -1,0 +1,49 @@
+import { FAIR_STATS, MEDALS, MINIGAMES, type FairDef, type ItemCatalog, type MinigameId } from '../core/types';
+import type { Diagnostics } from './diagnostics';
+import { Reader } from './reader';
+import { suggestion } from './suggest';
+
+export const FAIR_FILE = 'data/fair.json';
+
+const PRICE = { min: 0, max: 1e6, integer: true };
+
+/** Lit fair.json : la monnaie de la fête, ce qui en rapporte et ce qu'elle achète. */
+export function readFair(json: unknown, diagnostics: Diagnostics): FairDef {
+  const root = new Reader(json, FAIR_FILE, diagnostics);
+  const money = root.child('money');
+  const gains = root.child('medals');
+  const machines = root.child('machines');
+  const feats = root.child('feats');
+  const perGame = <Value>(reader: Reader, read: (id: MinigameId) => Value): Partial<Record<MinigameId, Value>> => Object.fromEntries(MINIGAMES.filter((id) => reader.has(id)).map((id) => [id, read(id)]));
+  const gain = (key: 'none' | (typeof MEDALS)[number], fallback: number): number => gains.number(key, fallback, PRICE);
+  const def: FairDef = {
+    money: { one: money.text('one', 'festidollar'), many: money.text('many', 'festidollars') },
+    medals: { none: gain('none', 1), bronze: gain('bronze', 2), silver: gain('silver', 5), gold: gain('gold', 10) },
+    machines: perGame(machines, (id) => {
+      const machine = machines.child(id);
+      const name = machine.text('name', 'ticket');
+      return { name, many: machine.text('many', `${name}s`), label: machine.text('label', name), price: machine.number('price', 10, PRICE), free: machine.number('free', 0, PRICE) };
+    }),
+    feats: perGame(feats, (id) => feats.children(id).map((feat) => ({ id: feat.text('id', ''), name: feat.text('name', ''), bonus: feat.number('bonus', 1, PRICE) }))),
+    achievements: root.children('achievements').map((one) => ({
+      id: one.text('id', ''),
+      name: one.text('name', ''),
+      text: one.text('text', ''),
+      game: one.has('game') ? one.choice('game', MINIGAMES, 'hoops') : null,
+      mark: one.optionalText('mark'),
+      stat: one.choice('stat', FAIR_STATS, 'plays'),
+      count: one.number('count', 1, PRICE),
+      reward: one.number('reward', 50, PRICE),
+    })),
+    shop: root.children('shop').map((one) => ({ item: one.text('item', ''), price: one.number('price', 10, PRICE) })),
+    capsules: root.texts('capsules'),
+    refund: root.number('refund', 5, PRICE),
+  };
+  root.reportUnknownKeys();
+  return def;
+}
+
+/** Signale les objets de la boutique ou des capsules absents de items.json. */
+export function checkFair({ shop, capsules }: FairDef, { decorations }: ItemCatalog, diagnostics: Diagnostics): void {
+  for (const id of [...shop.map(({ item }) => item), ...capsules]) if (!decorations.has(id)) diagnostics.warn(FAIR_FILE, `aucune décoration « ${id} » dans items.json${suggestion(id, decorations.keys())}`);
+}

@@ -2,6 +2,7 @@ import type { AssetLoader } from '../assets/loader';
 import type { GameContent } from '../core/types';
 import { BIOME_FILES, readBiome } from './biomes';
 import type { Diagnostics } from './diagnostics';
+import { checkFair, FAIR_FILE, readFair } from './fair';
 import { ITEMS_FILE, readItemCatalog } from './items';
 import { RANCH_FILE, readRanchConfig } from './ranch';
 import { CREATURES_FILE, readSpeciesRegistry, requireSpeciesList } from './species';
@@ -31,15 +32,19 @@ export async function loadContent(loader: AssetLoader, diagnostics: Diagnostics)
     }
   };
 
-  const [creatures, items, ranch, ...biomes] = await Promise.all([read(CREATURES_FILE, requireSpeciesList), read(ITEMS_FILE), read(RANCH_FILE), ...BIOME_FILES.map((file) => read(file))]);
+  const [creatures, items, ranch, fair, ...biomes] = await Promise.all([read(CREATURES_FILE, requireSpeciesList), read(ITEMS_FILE), read(RANCH_FILE), read(FAIR_FILE), ...BIOME_FILES.map((file) => read(file))]);
   const content: GameContent = {
     species: readSpeciesRegistry(creatures, diagnostics),
     items: readItemCatalog(items, diagnostics),
     ranch: readRanchConfig(ranch, diagnostics),
+    fair: readFair(fair, diagnostics),
     biomes: BIOME_FILES.flatMap((file, i) => (biomes[i] === undefined ? [] : [readBiome(biomes[i], file, diagnostics)])),
   };
   // Avec un registre entier en moins, chaque identifiant semblerait inconnu.
-  if (failures.length === 0) checkReferences(content, diagnostics);
+  if (failures.length === 0) {
+    checkReferences(content, diagnostics);
+    checkFair(content.fair, content.items, diagnostics);
+  }
   return { content, failures };
 }
 
@@ -53,7 +58,7 @@ function checkReferences({ species, items, ranch, biomes }: GameContent, diagnos
   biomes.forEach((biome, i) => {
     for (const id of Object.values(biome.scenery.swap)) if (!items.decorations.has(id)) diagnostics.warn(BIOME_FILES[i]!, `scenery : aucune décoration « ${id} » dans items.json${suggestion(id, items.decorations.keys())}`);
     for (const { stand } of biome.attractions) if (stand !== null && !items.decorations.has(stand)) diagnostics.warn(BIOME_FILES[i]!, `attractions : aucune décoration « ${stand} » dans items.json${suggestion(stand, items.decorations.keys())}`);
-    for (const id of [...biome.species.map((kind) => kind.id), ...biome.attractions.map(({ host }) => host), ...biome.guests]) if (!species.has(id)) diagnostics.warn(BIOME_FILES[i]!, `aucune espèce « ${id} » dans creatures.json${suggestion(id, species.keys())}`);
+    for (const id of [...biome.species.map((kind) => kind.id), ...biome.attractions.map(({ host }) => host), ...(biome.shop ? [biome.shop.host] : []), ...biome.guests]) if (!species.has(id)) diagnostics.warn(BIOME_FILES[i]!, `aucune espèce « ${id} » dans creatures.json${suggestion(id, species.keys())}`);
   });
   if (ranch.firstFriend !== null && !species.has(ranch.firstFriend)) diagnostics.warn(RANCH_FILE, `firstFriend : aucune espèce « ${ranch.firstFriend} » dans creatures.json${suggestion(ranch.firstFriend, species.keys())}`);
   for (const id of ranch.starters) {

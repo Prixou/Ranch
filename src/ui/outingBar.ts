@@ -3,6 +3,7 @@ import { plural } from '../core/text';
 import type { Game } from '../game';
 import { MINIGAME_INFO } from '../minigames/minigame';
 import { button, h, setText } from './dom';
+import { bills, openAchievements, openShop } from './fair';
 import { speciesPortrait } from './images';
 
 /** Au-delà, les attractions tiennent dans une liste plutôt qu'en autant de boutons. */
@@ -14,22 +15,40 @@ export class OutingBar {
   private readonly time = h('span', { class: 'outing__time' });
   /** Un bouton par attraction du lieu, pour ne pas avoir à la chercher. */
   private readonly attractions = h('div', { class: 'outing__games' });
+  /** Succès qui attendent leur récompense. */
+  private readonly waiting = h('span', { class: 'menu__count' });
+  private readonly money = h('span', { class: 'outing__money', hidden: true });
   readonly element: HTMLElement;
 
   constructor(private readonly game: Game) {
     this.element = h(
       'header',
       { class: 'outing', hidden: true },
-      h('div', { class: 'outing__sign' }, this.place, this.time),
+      h('div', { class: 'outing__sign' }, this.place, this.time, this.money),
       this.attractions,
       button('Rentrer au ranch', () => game.goHome(), 'button button--primary'),
     );
+    game.events.on('fairChanged', () => this.renderPurse());
     game.events.on('sceneChanged', () => {
       this.element.hidden = game.outing === null;
       const { attractions = [], species = [], name = '' } = game.outing?.biome ?? {};
-      this.attractions.replaceChildren(...(attractions.length > FEW ? [button('Stands', () => this.chooseStand())] : attractions.map(({ game: id }) => button(MINIGAME_INFO[id].title, () => this.goTo(id)))));
+      this.attractions.replaceChildren(...(attractions.length > FEW ? [button('Stands', () => this.chooseStand())] : attractions.map(({ game: id }) => button(MINIGAME_INFO[id].title, () => this.goTo(id)))), ...(game.outing?.shopkeeper ? [button('Boutique', () => openShop(game)), this.achievementsButton()] : []));
+      this.renderPurse();
       if (game.outing) game.toast(species.length > 0 ? `${name} : touchez un Pokémon pour jouer avec lui.` : `${name} : touchez un stand pour y jouer.`);
     });
+  }
+
+  private achievementsButton(): HTMLButtonElement {
+    const open = button('Succès', () => openAchievements(this.game));
+    open.append(this.waiting);
+    return open;
+  }
+
+  private renderPurse(): void {
+    const { game } = this;
+    this.money.hidden = !game.outing?.shopkeeper;
+    this.money.replaceChildren(bills(game, game.fair.money));
+    setText(this.waiting, game.fair.waiting > 0 ? `★ ${game.fair.waiting}` : '');
   }
 
   /** Montre l'attraction ; si elle est déjà sous nos yeux, on y joue. */

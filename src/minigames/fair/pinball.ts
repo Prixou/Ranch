@@ -83,6 +83,8 @@ export class PinballTable extends Stand {
   private readonly lit = LANES.map(() => false);
   private wasUnder = LANES.map(() => false);
   private bonus = 1;
+  private ramps = 0;
+  private dens = 0;
   private readonly bumps = BUMPERS.map(() => 0);
   private readonly slaps = SLINGS.map(() => 0);
   private camera = 0;
@@ -303,6 +305,7 @@ export class PinballTable extends Stand {
     den.age += dt;
     const at = { x: DEN.x + 6, y: DEN.y - 14 };
     if (before < 0.6 && den.age >= 0.6) {
+      if (++this.dens >= 2) this.achieve('den');
       this.caught++;
       this.earn(DEN_POINTS * (den.isGold ? 2 : 1), { x: at.x + 26, y: at.y - 22 }, den.isGold ? 'Surprise dorée !' : 'Surprise !');
       this.effects.burst(GOLD, this.onStage(at), den.isGold ? 36 : 20, 160);
@@ -333,6 +336,7 @@ export class PinballTable extends Stand {
     this.spin += dt * 9;
     if (t < 1) return;
     Object.assign(ball, { climb: null, vx: -randomBetween(50, 110), vy: -randomBetween(170, 210) });
+    if (++this.ramps >= 2) this.achieve('ramp');
     this.earn(RAMP_POINTS, to, 'La rampe !');
     this.effects.burst(SPARKS, this.onStage(to), 18, 130);
     this.raise();
@@ -355,6 +359,7 @@ export class PinballTable extends Stand {
   /** Un cran de plus au multiplicateur. */
   private raise(): void {
     if (this.bonus < TOP_BONUS) this.bonus++;
+    if (this.bonus >= 3) this.achieve('triple');
     this.effects.say(`Points ×${this.bonus} !`, '#c4f0b0', 26, this.onStage({ x: WIDE / 2, y: 100 }));
     this.play('evolve', 1.2, 0.6);
   }
@@ -406,7 +411,9 @@ export class PinballTable extends Stand {
   }
 
   private earn(points: number, at: Point, label = ''): void {
-    if (this.isOn) this.win(points * this.bonus, this.onStage(at), label);
+    if (!this.isOn) return;
+    this.win(points * this.bonus, this.onStage(at), label);
+    if (this.points >= 500) this.achieve('master');
   }
 
   // ── Dessin ─────────────────────────────────────────────────────────────────

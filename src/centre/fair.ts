@@ -1,0 +1,229 @@
+import type { EventBus } from '../core/events';
+import type { GameEvents } from '../core/gameEvents';
+import { pick } from '../core/math';
+import type { AchievementDef, DecorDef, FairDef, FairRecord, FeatDef, GameContent, MachineDef, Medal, MinigameId } from '../core/types';
+import type { Outcome } from '../minigames/minigame';
+
+/** Ce qu'une machine vient de donner. */
+export interface Prize {
+  item: DecorDef;
+  /** Déjà possédé : on reçoit ces festidollars à la place. */
+  refund: number;
+}
+
+export interface Takings {
+  /** Festidollars de la médaille, puis chaque exploit réussi. */
+  medal: number;
+  feats: FeatDef[];
+  prizes: Prize[];
+  /** Grands succès qui viennent d'être atteints. */
+  reached: AchievementDef[];
+}
+
+interface Links {
+  content: () => GameContent;
+  medals: () => Partial<Record<MinigameId, Medal>>;
+  /** Range un objet gagné ou acheté parmi les décorations à poser. */
+  store: (id: string) => void;
+  isFree: () => boolean;
+}
+
+/** La bourse de la fête foraine : les festidollars, les tickets, les exploits, les grands succès et la boutique. */
+export class Fair {
+  money = 0;
+  private plays = 0;
+  private tokens: FairRecord['tokens'] = {};
+  private marks: FairRecord['marks'] = {};
+  private claimed = new Set<string>();
+  private owned = new Set<string>();
+
+  constructor(
+    private readonly links: Links,
+    private readonly events: EventBus<GameEvents>,
+  ) {}
+
+  restore(saved: FairRecord | null): void {
+    this.money = saved?.money ?? 0;
+    this.plays = saved?.plays ?? 0;
+    this.tokens = { ...saved?.tokens };
+    this.marks = { ...saved?.marks };
+    this.claimed = new Set(saved?.claimed);
+    this.owned = new Set(saved?.owned);
+  }
+
+  snapshot(): FairRecord {
+    const { money, plays, tokens, marks, claimed, owned } = this;
+    return { money, plays, tokens, marks, claimed: [...claimed], owned: [...owned] };
+  }
+
+  get def(): FairDef {
+    return this.links.content().fair;
+  }
+
+  /** Une somme, avec le nom de la monnaie. */
+  sum(value: number): string {
+    const { one, many } = this.def.money;
+    return `${value.toLocaleString('fr-FR')} ${value > 1 ? many : one}`;
+  }
+
+  earn(value: number): void {
+    this.money += value;
+    this.changed();
+  }
+
+  /** Renvoie `false` sans rien dépenser s'il en manque. */
+  private spend(price: number): boolean {
+    if (this.money < price) return false;
+    this.money -= price;
+    return true;
+  }
+
+  priceOf(price: number): number {
+    return this.links.isFree() ? 0 : price;
+  }
+
+  // ── Tickets et seaux ───────────────────────────────────────────────────────
+
+  machineOf(game: MinigameId): MachineDef | undefined {
+    return this.def.machines[game];
+  }
+
+  /** Parties d'avance ; celles offertes comptent tant qu'on n'a pas commencé. */
+  tokensOf(game: MinigameId): number {
+    return this.tokens[game] ?? this.machineOf(game)?.free ?? 0;
+  }
+
+  buyToken(game: MinigameId): boolean {
+    const machine = this.machineOf(game);
+    if (!machine || !this.spend(this.priceOf(machine.price))) return false;
+    this.tokens[game] = this.tokensOf(game) + 1;
+    this.changed();
+    return true;
+  }
+
+  /** La partie commence : un ticket de moins, si ce jeu en demande. */
+  useToken(game: MinigameId): boolean {
+    if (!this.machineOf(game)) return true;
+    const left = this.tokensOf(game);
+    if (left === 0) return false;
+    this.tokens[game] = left - 1;
+    this.changed();
+    return true;
+  }
+
+  // ── Fin d'une partie ───────────────────────────────────────────────────────
+
+  /** Compte ce que vaut une partie ; `null` pour un jeu d'ailleurs. */
+  collect(game: MinigameId, { medal, feats: done = [], capsules = 0 }: Outcome): Takings | null {
+    const list = this.def.feats[game];
+    if (!list) return null;
+    const before = new Set(this.def.achievements.filter((one) => this.isReached(one)));
+    this.plays++;
+    for (const id of done) this.marks[`${game}.${id}`] = (this.marks[`${game}.${id}`] ?? 0) + 1;
+    const feats = list.filter(({ id }) => done.includes(id));
+    // Les machines donnent des objets, pas de l'argent : seuls leurs exploits en rapportent.
+    const gain = this.machineOf(game) ? 0 : this.def.medals[medal ?? 'none'];
+    this.money += gain + feats.reduce((sum, { bonus }) => sum + bonus, 0);
+    const prizes = Array.from({ length: capsules }, () => this.openCapsule()).filter((prize) => prize !== null);
+    const reached = this.def.achievements.filter((one) => !before.has(one) && this.isReached(one));
+    this.changed();
+    return { medal: gain, feats, prizes, reached };
+  }
+
+  /** Le plus souvent un objet que l'on n'a pas encore. */
+  private openCapsule(): Prize | null {
+    const { capsules } = this.def;
+    const fresh = capsules.filter((id) => !this.owned.has(id));
+    const id = pick(fresh.length > 0 && Math.random() < 0.7 ? fresh : capsules);
+    return id === undefined ? null : this.win(id);
+  }
+
+  /** Un objet gagné ; celui que l'on possède déjà s'échange contre quelques festidollars. */
+  win(id: string): Prize | null {
+    const item = this.links.content().items.decorations.get(id);
+    if (!item) return null;
+    const refund = this.owned.has(id) ? this.def.refund : 0;
+    if (refund > 0) this.money += refund;
+    else this.keep(id);
+    this.changed();
+    return { item, refund };
+  }
+
+  /** La peluche de cette espèce, si elle existe. */
+  plushOf(speciesId: string): DecorDef | undefined {
+    return this.plushes.find(({ plush }) => plush === speciesId);
+  }
+
+  private get plushes(): DecorDef[] {
+    return [...this.links.content().items.decorations.values()].filter(({ plush }) => plush !== null);
+  }
+
+  has(id: string): boolean {
+    return this.owned.has(id);
+  }
+
+  private keep(id: string): void {
+    this.owned.add(id);
+    this.links.store(id);
+  }
+
+  // ── Boutique ───────────────────────────────────────────────────────────────
+
+  /** Papiers peints et sols ne servent qu'une fois : inutile d'en racheter. */
+  isSoldOut({ id, mount }: DecorDef): boolean {
+    return (mount === 'wallpaper' || mount === 'floor') && this.owned.has(id);
+  }
+
+  buy({ item, price }: { item: string; price: number }): boolean {
+    const def = this.links.content().items.decorations.get(item);
+    if (!def || this.isSoldOut(def) || !this.spend(this.priceOf(price))) return false;
+    this.keep(item);
+    this.changed();
+    return true;
+  }
+
+  // ── Grands succès ──────────────────────────────────────────────────────────
+
+  /** Où l'on en est, et ce qu'il faut. */
+  progress({ mark, stat, count }: AchievementDef): { done: number; total: number } {
+    if (mark !== null) return { done: Math.min(1, this.marks[mark] ?? 0), total: 1 };
+    const { shop, capsules, feats } = this.def;
+    const ownedAmong = (ids: readonly string[]): number => ids.filter((id) => this.owned.has(id)).length;
+    const games = Object.keys(feats) as MinigameId[];
+    const medals = this.links.medals();
+    const [done, total] = {
+      plays: [this.plays, count],
+      golds: [games.filter((game) => medals[game] === 'gold').length, games.length],
+      feats: [games.flatMap((game) => feats[game]!.filter(({ id }) => this.marks[`${game}.${id}`])).length, games.flatMap((game) => feats[game]!).length],
+      plushes: [ownedAmong(this.plushes.map(({ id }) => id)), this.plushes.length],
+      capsules: [ownedAmong(capsules), capsules.length],
+      bought: [ownedAmong(shop.map(({ item }) => item)), shop.length],
+    }[stat] as [number, number];
+    return { done: Math.min(done, total), total };
+  }
+
+  isReached(one: AchievementDef): boolean {
+    const { done, total } = this.progress(one);
+    return done >= total;
+  }
+
+  isClaimed({ id }: AchievementDef): boolean {
+    return this.claimed.has(id);
+  }
+
+  /** Récompenses qui attendent dans la liste des succès. */
+  get waiting(): number {
+    return this.def.achievements.filter((one) => this.isReached(one) && !this.isClaimed(one)).length;
+  }
+
+  claim(one: AchievementDef): boolean {
+    if (this.isClaimed(one) || !this.isReached(one)) return false;
+    this.claimed.add(one.id);
+    this.earn(one.reward);
+    return true;
+  }
+
+  private changed(): void {
+    this.events.emit('fairChanged', undefined);
+  }
+}

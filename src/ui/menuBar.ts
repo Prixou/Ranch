@@ -5,6 +5,7 @@ import { chooseOuting } from './explore';
 import type { CreaturePanel } from './creatures/panel';
 import { acceptCreatures } from '../input/dropZone';
 import { button, h, setText } from './dom';
+import { openAchievements } from './fair';
 import type { Inspector } from './inspector/inspector';
 import type { SaveMenu } from './saveMenu';
 
@@ -21,6 +22,8 @@ export class MenuBar {
   private readonly letters = h('span', { class: 'menu__count' });
   private readonly adoptions = h('button', { type: 'button', class: 'button button--primary', title: 'Familles, lettres et album (T)', on: { click: () => this.open(this.centre) } }, 'Adoptions', this.letters);
   private readonly explore = h('button', { type: 'button', class: 'button button--explore', title: 'Partir à la rencontre des Pokémon sauvages (E)', on: { click: () => chooseOuting(this.game) } }, 'Explorer');
+  private readonly waiting = h('span', { class: 'menu__count' });
+  private readonly feats = h('button', { type: 'button', class: 'button', title: 'Les grands succès de la fête foraine', on: { click: () => openAchievements(this.game) } }, 'Succès', this.waiting);
   private readonly dayNight = button('Jour / nuit', () => this.toggleDayNight());
   private readonly sound = button('Son', () => this.toggleSound());
   private readonly debug = h(
@@ -43,7 +46,7 @@ export class MenuBar {
     photos.title = 'Vos photos du ranch (P)';
     this.dayNight.title = 'Teinte dorée ou bleutée selon l’heure (N)';
     this.sound.title = 'Activer ou couper les sons (M)';
-    this.element = h('nav', { class: 'menu', attrs: { 'aria-label': 'Menu du ranch' } }, this.explore, this.adoptions, this.creatures, photos, this.dayNight, this.sound, saveMenu.element, this.debug);
+    this.element = h('nav', { class: 'menu', attrs: { 'aria-label': 'Menu du ranch' } }, this.explore, this.adoptions, this.creatures, this.feats, photos, this.dayNight, this.sound, saveMenu.element, this.debug);
   }
 
   /** Un seul panneau à la fois : ouvrir l'un referme l'autre. */
@@ -67,6 +70,9 @@ export class MenuBar {
     acceptCreatures(this.creatures, this.game.has('pc'));
     const { unread } = this.game.centre;
     setText(this.letters, unread > 0 ? `✉ ${unread}` : '');
+    const { hasFair, fair } = this.game;
+    this.feats.hidden = !hasFair;
+    setText(this.waiting, fair.waiting > 0 ? `★ ${fair.waiting}` : '');
     press(this.adoptions, this.centre.isOpen);
     press(this.creatures, this.panel.isOpen);
     press(this.dayNight, settings.dayNight);

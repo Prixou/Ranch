@@ -35,6 +35,7 @@ const UI_ICONS: Record<UiIcon, string> = {
   bell: 'items/tool_bell.png',
   camera: 'ui/tool_camera.png',
   decor: 'ui/tool_decorate.png',
+  bill: 'ui/bill.png',
   coin: 'ui/coin.png',
   basket: 'items/basket.png',
   familyModest: 'ui/families_modest.png',

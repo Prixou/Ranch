@@ -1002,3 +1002,152 @@
     animation: none;
   }
 }
+
+/* ── Boutique et succès de la fête foraine ─────────────────────────────────── */
+
+.fair {
+  width: min(620px, calc(100vw - 24px));
+}
+
+.fair__body {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.fair__purse {
+  font-weight: 700;
+}
+
+.bills {
+  vertical-align: -2px;
+  white-space: nowrap;
+}
+
+.fair__list {
+  height: min(50vh, 400px);
+  padding: 3px;
+  overflow-y: auto;
+  align-content: start;
+}
+
+.wares {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 8px;
+}
+
+.ware {
+  display: grid;
+  justify-items: center;
+  align-content: space-between;
+  gap: 4px;
+  padding: 8px 6px;
+  border: var(--px) solid var(--paper-line);
+  background: var(--paper-light);
+  color: var(--ink);
+  font: 700 13px/1.2 var(--font-text);
+  text-align: center;
+  cursor: pointer;
+}
+
+.ware:not(:disabled):hover {
+  border-color: var(--berry);
+}
+
+.ware:disabled {
+  background: var(--paper-shade);
+  cursor: default;
+}
+
+/* Encore trop cher : l'objet s'efface, mais reste lisible. */
+.ware.is-short > .icon {
+  opacity: 0.5;
+}
+
+.ware__owned {
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.feats__list {
+  display: grid;
+  gap: 6px;
+}
+
+.feat {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px 8px;
+  border: var(--px) solid var(--paper-line);
+  background: var(--paper-light);
+}
+
+.feat strong {
+  font: 400 20px/1.1 var(--font-title);
+}
+
+.feat__star {
+  color: var(--honey-dark);
+  font-size: 24px;
+}
+
+.feat .button {
+  grid-column: 2 / -1;
+  justify-self: start;
+}
+
+.feat.is-ready {
+  border-color: var(--honey-dark);
+}
+
+.feat.is-claimed {
+  background: var(--paper-shade);
+}
+
+.exploits {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 8px 12px;
+  background: var(--paper-shade);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.exploits li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.takings__total {
+  margin-top: 3px;
+  padding-top: 4px;
+  border-top: 2px solid var(--paper-line);
+}
+
+.takings__reached {
+  color: var(--berry);
+}
+
+.prize {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+
+.plushes {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+
+.outing__money {
+  font-size: 15px;
+  font-weight: 800;
+}

@@ -19,8 +19,6 @@ export class Garden {
   harvested = 0;
   /** Nombre d'agrandissements achetés. */
   expansions = 0;
-  /** Souvenirs reçus au moins une fois, avec le nombre d'exemplaires rangés. */
-  readonly souvenirs = new Map<string, number>();
   private records: DecorRecord[] = [];
   /** Décoration en main : elle compte toujours parmi `records`, mais n'est plus au sol. */
   private lifted: DecorRecord | null = null;
@@ -35,6 +33,8 @@ export class Garden {
   constructor(
     private readonly world: World,
     private readonly events: EventBus<GameEvents>,
+    /** Décorations reçues au moins une fois, avec le nombre d'exemplaires rangés ; le ranch et la maison ont la même réserve. */
+    readonly souvenirs = new Map<string, number>(),
   ) {}
 
   get count(): number {
@@ -155,17 +155,16 @@ export class Garden {
 
   place(record: DecorRecord): void {
     this.records.push(record);
-    if (record.isSouvenir) this.souvenirs.set(record.item, Math.max(0, this.stockOf(record.item) - 1));
+    this.souvenirs.set(record.item, Math.max(0, this.stockOf(record.item) - 1));
     this.novelties.set(record, this.world.time);
     // Un arbre fraîchement planté commence sans aucune baie.
     this.growth.delete(keyOf(record.item, record));
     this.install(record, 0);
   }
 
-  /** Retire une décoration : ses baies retournent au panier, un souvenir retourne en réserve. */
+  /** Retire une décoration, qui retourne en réserve. */
   remove(record: DecorRecord): void {
-    this.berries += record.paid;
-    if (record.isSouvenir) this.souvenirs.set(record.item, this.stockOf(record.item) + 1);
+    this.souvenirs.set(record.item, this.stockOf(record.item) + 1);
     this.novelties.delete(record);
     this.records = this.records.filter((other) => other !== record);
     this.growth.delete(keyOf(record.item, record));

@@ -1,0 +1,134 @@
+{
+  "_aide": "L'économie de la fête foraine. « money » : le nom de sa monnaie. « medals » : ce que rapporte chaque médaille (none : sans médaille). « machines » : ce qui se paie avant de jouer (free : offerts la première fois). « feats » : les exploits de chaque jeu, récompensés à chaque partie (bonus). « achievements » : les grands succès, uniques ; « mark » : un exploit précis d'une partie, « stat » : un compte sur toute la partie (golds, feats, plushes, capsules, bought : tous ; plays : « count » parties). « shop » : les décorations en vente (items.json) et leur prix. « capsules » : ce que contiennent celles de la machine à pièces ; « refund » : ce que rend un objet déjà possédé.",
+  "money": { "one": "festidollar", "many": "festidollars" },
+  "medals": { "none": 1, "bronze": 2, "silver": 5, "gold": 10 },
+  "machines": {
+    "claw": { "name": "ticket", "label": "Ticket pour la pince", "price": 10, "free": 1 },
+    "pusher": { "name": "seau de pièces", "many": "seaux de pièces", "label": "Seau de 50 pièces", "price": 15, "free": 1 }
+  },
+  "feats": {
+    "hoops": [
+      { "id": "streak", "name": "5 paniers de suite", "bonus": 2 },
+      { "id": "swish", "name": "3 paniers parfaits de suite", "bonus": 3 },
+      { "id": "trick", "name": "2 feintes déjouées", "bonus": 3 }
+    ],
+    "striker": [
+      { "id": "bell", "name": "La cloche a sonné", "bonus": 2 },
+      { "id": "twice", "name": "La cloche a sonné deux fois", "bonus": 3 },
+      { "id": "steady", "name": "3 coups au-dessus de la moitié", "bonus": 2 }
+    ],
+    "whack": [
+      { "id": "combo", "name": "10 coups de suite", "bonus": 2 },
+      { "id": "trio", "name": "2 Triopikeur assommés", "bonus": 2 },
+      { "id": "gentle", "name": "20 coups réussis sans toucher Évoli", "bonus": 3 }
+    ],
+    "cans": [
+      { "id": "strike", "name": "Un strike", "bonus": 2 },
+      { "id": "golden", "name": "2 boîtes dorées", "bonus": 2 },
+      { "id": "boom", "name": "5 boîtes soufflées par Voltorbe", "bonus": 3 }
+    ],
+    "balloons": [
+      { "id": "chain", "name": "5 ballons d’un coup", "bonus": 2 },
+      { "id": "golden", "name": "Un ballon doré", "bonus": 2 },
+      { "id": "calm", "name": "30 points sans fâcher Baudrive", "bonus": 3 }
+    ],
+    "cups": [
+      { "id": "four", "name": "Quatre gobelets suivis", "bonus": 2 },
+      { "id": "clean", "name": "6 manches sans une erreur", "bonus": 3 },
+      { "id": "late", "name": "Retrouvée avec une seule vie", "bonus": 2 }
+    ],
+    "guess": [
+      { "id": "quick", "name": "5 réponses rapides", "bonus": 2 },
+      { "id": "alone", "name": "8 bonnes réponses sans indice", "bonus": 3 },
+      { "id": "row", "name": "8 bonnes réponses de suite", "bonus": 3 }
+    ],
+    "bumper": [
+      { "id": "back", "name": "3 chocs dans le dos", "bonus": 2 },
+      { "id": "turbo", "name": "Un choc sous turbo", "bonus": 2 },
+      { "id": "safe", "name": "Jamais touché dans le dos", "bonus": 3 }
+    ],
+    "pinball": [
+      { "id": "den", "name": "2 surprises de la tanière", "bonus": 2 },
+      { "id": "ramp", "name": "2 passages par la rampe", "bonus": 2 },
+      { "id": "triple", "name": "Points multipliés par 3", "bonus": 3 }
+    ],
+    "claw": [
+      { "id": "asked", "name": "2 peluches demandées", "bonus": 2 },
+      { "id": "golden", "name": "Une peluche dorée", "bonus": 3 },
+      { "id": "firm", "name": "3 bonnes prises de suite", "bonus": 2 }
+    ],
+    "pusher": [
+      { "id": "rain", "name": "Une avalanche de 5 pièces", "bonus": 2 },
+      { "id": "star", "name": "L’étoile", "bonus": 3 },
+      { "id": "saver", "name": "30 pièces gagnées", "bonus": 2 }
+    ]
+  },
+  "achievements": [
+    { "id": "hoops_master", "name": "Main d’or", "text": "Basket : 15 paniers de suite, sans en rater un.", "game": "hoops", "mark": "hoops.master", "reward": 80 },
+    { "id": "striker_master", "name": "Trois fois la cloche", "text": "Cloche de force : la faire sonner à chacun des coups.", "game": "striker", "mark": "striker.master", "reward": 60 },
+    { "id": "whack_master", "name": "Réflexes d’acier", "text": "Tape-Taupiqueur : 40 coups de suite.", "game": "whack", "mark": "whack.master", "reward": 80 },
+    { "id": "cans_master", "name": "Boum, boum, boum", "text": "Chamboule-tout : 3 strikes de suite.", "game": "cans", "mark": "cans.master", "reward": 80 },
+    { "id": "balloons_master", "name": "Feu d’artifice", "text": "Tir aux ballons : 8 ballons éclatés d’un coup.", "game": "balloons", "mark": "balloons.master", "reward": 80 },
+    { "id": "cups_master", "name": "L’œil du magicien", "text": "Trois gobelets : 12 manches sans perdre une vie.", "game": "cups", "mark": "cups.master", "reward": 100 },
+    { "id": "guess_master", "name": "Professeur Pokémon", "text": "Quel est ce Pokémon : 20 bonnes réponses de suite.", "game": "guess", "mark": "guess.master", "reward": 100 },
+    { "id": "bumper_master", "name": "Roi de la piste", "text": "Autos tamponneuses : finir 1er avec 10 points d’avance.", "game": "bumper", "mark": "bumper.master", "reward": 80 },
+    { "id": "pinball_master", "name": "Bille en tête", "text": "Flipper : 500 points en une partie.", "game": "pinball", "mark": "pinball.master", "reward": 100 },
+    { "id": "claw_master", "name": "Pince magique", "text": "Machine à pinces : 9 peluches en une partie.", "game": "claw", "mark": "claw.master", "reward": 80 },
+    { "id": "pusher_master", "name": "Pluie d’or", "text": "Machine à pièces : une avalanche de 12 pièces.", "game": "pusher", "mark": "pusher.master", "reward": 80 },
+    { "id": "golds", "name": "Champion de la fête", "text": "La médaille d’or dans les onze jeux.", "stat": "golds", "reward": 200 },
+    { "id": "feats", "name": "Touche-à-tout", "text": "Réussir au moins une fois chacun des exploits.", "stat": "feats", "reward": 250 },
+    { "id": "plushes", "name": "Doudous au complet", "text": "Gagner les huit peluches de la machine à pinces.", "stat": "plushes", "reward": 150 },
+    { "id": "capsules", "name": "Collection secrète", "text": "Trouver tous les objets des capsules.", "stat": "capsules", "reward": 150 },
+    { "id": "plays", "name": "Âme foraine", "text": "Jouer 200 parties à la fête.", "stat": "plays", "count": 200, "reward": 150 },
+    { "id": "bought", "name": "Le meilleur client", "text": "Acheter au moins une fois chaque décoration de la boutique.", "stat": "bought", "reward": 300 }
+  ],
+  "refund": 5,
+  "capsules": ["home_globe", "home_gumball", "home_jukebox", "home_luckycat", "home_musicbox"],
+  "shop": [
+    { "item": "decor_flower", "price": 5 },
+    { "item": "mushrooms", "price": 6 },
+    { "item": "garden_fence", "price": 6 },
+    { "item": "stone", "price": 8 },
+    { "item": "bush", "price": 10 },
+    { "item": "planter", "price": 12 },
+    { "item": "tree", "price": 20 },
+    { "item": "pine", "price": 20 },
+    { "item": "fair_bunch", "price": 20 },
+    { "item": "yard_flags", "price": 25 },
+    { "item": "lantern", "price": 25 },
+    { "item": "souvenir_shell", "price": 30 },
+    { "item": "souvenir_sunflower", "price": 30 },
+    { "item": "yard_statue", "price": 80 },
+    { "item": "bench", "price": 20 },
+    { "item": "hay_bale", "price": 20 },
+    { "item": "souvenir_cushion", "price": 30 },
+    { "item": "parasol", "price": 30 },
+    { "item": "souvenir_pinwheel", "price": 35 },
+    { "item": "souvenir_totem", "price": 45 },
+    { "item": "souvenir_brazier", "price": 50 },
+    { "item": "souvenir_hive", "price": 50 },
+    { "item": "yard_trampoline", "price": 90 },
+    { "item": "yard_fountain", "price": 150 },
+    { "item": "home_rug", "price": 15 },
+    { "item": "home_mat", "price": 15 },
+    { "item": "home_plant", "price": 12 },
+    { "item": "home_stool", "price": 10 },
+    { "item": "home_table", "price": 25 },
+    { "item": "home_lamp", "price": 25 },
+    { "item": "home_shelf", "price": 40 },
+    { "item": "home_basket", "price": 25 },
+    { "item": "home_sofa", "price": 50 },
+    { "item": "home_bed", "price": 60 },
+    { "item": "home_fireplace", "price": 120 },
+    { "item": "home_picture", "price": 15 },
+    { "item": "home_clock", "price": 20 },
+    { "item": "home_window", "price": 25 },
+    { "item": "home_lights", "price": 20 },
+    { "item": "wall_sky", "price": 40 },
+    { "item": "wall_leaf", "price": 40 },
+    { "item": "wall_rose", "price": 40 },
+    { "item": "floor_light", "price": 40 },
+    { "item": "floor_tiles", "price": 40 },
+    { "item": "floor_carpet", "price": 40 }
+  ]
+}

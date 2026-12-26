@@ -14,6 +14,10 @@ export interface GameEvents {
   gaugesChanged: { uid: string };
   /** Argent, réputation, demandes, album ou lettres. */
   centreChanged: undefined;
+  /** Festidollars, tickets, succès ou objets de la fête. */
+  fairChanged: undefined;
+  /** Des images que l'on attendait viennent d'arriver. */
+  spritesReady: undefined;
   /** Une adoption vient de faire parler du centre. */
   renownEarned: { points: number };
   /** On part explorer, ou l'on rentre au ranch. */

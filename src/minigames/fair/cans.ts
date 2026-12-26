@@ -86,6 +86,8 @@ export class CanKnock extends Stand {
   private shot: { from: Point; to: Point; age: number; felled: number } | null = null;
   private fresh = 0;
   private strikes = 0;
+  private goldens = 0;
+  private blown = 0;
 
   constructor(setup: MinigameSetup) {
     super(setup, 'cans');
@@ -233,8 +235,12 @@ export class CanKnock extends Stand {
     this.play('thunder', 1.4, 0.5);
     for (const can of this.cans) {
       const { x, y } = this.standing(can);
-      if (!can.isFalling && distance({ x, y: y - CAN.height / 2 }, at) < BLAST) this.topple(can, (x - at.x) * 6, -randomBetween(180, 300));
+      if (!can.isFalling && distance({ x, y: y - CAN.height / 2 }, at) < BLAST) {
+        this.topple(can, (x - at.x) * 6, -randomBetween(180, 300));
+        this.blown++;
+      }
     }
+    if (this.blown >= 5) this.achieve('boom');
   }
 
   private topple(can: Can, vx: number, vy: number, wait = 0): void {
@@ -242,6 +248,7 @@ export class CanKnock extends Stand {
     Object.assign(can, this.standing(can), { isFalling: true, vx, vy, spin: vx * 0.05 + randomBetween(-3, 3), wait });
     if (this.shot) this.shot.felled++;
     if (can.kind === GOLDEN) {
+      if (++this.goldens >= 2) this.achieve('golden');
       this.win(CLEARED, { x: can.x, y: can.y - 20 }, 'Dorée !');
       this.effects.burst(GOLD, { x: can.x, y: can.y - 12 }, 16, 130);
     } else this.points++;
@@ -285,6 +292,8 @@ export class CanKnock extends Stand {
     this.win(CLEARED, at, isStrike ? 'Strike !' : 'Tout est tombé !');
     if (isStrike) {
       this.strikes++;
+      this.achieve('strike');
+      if (this.strikes >= 3) this.achieve('master');
       this.balls++;
       this.effects.say('+1 balle', '#c4f0b0', 18, { x: at.x, y: at.y + 34 });
     }

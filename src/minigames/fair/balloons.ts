@@ -60,6 +60,9 @@ export class BalloonPop extends Stand {
   private aim: Point | null = null;
   private sulk = 0;
 
+  /** Aucun Baudrive touché. */
+  private isCalm = true;
+
   constructor(setup: MinigameSetup) {
     super(setup, 'balloons', PLAY_TIME);
     for (let i = 0; i < 3; i++) this.launch(randomBetween(0.45, 0.95));
@@ -156,12 +159,14 @@ export class BalloonPop extends Stand {
     if (!near) return;
     if (near.kind < 0) {
       this.sulk = 1.6;
+      this.isCalm = false;
       this.win(-PRICE, near, 'Baudrive !');
       this.play('pet', 0.55, 0.9);
       near.speed *= 3.5;
       return;
     }
     if (near.kind === GOLDEN) {
+      this.achieve('golden');
       this.win(PRICE, near, 'Doré !');
       this.effects.burst(GOLD, near, 22, 150);
       this.play('evolve', 1.8, 0.45);
@@ -191,11 +196,17 @@ export class BalloonPop extends Stand {
     this.play('drop', 1.5 + chain.count * 0.12, 0.6);
   }
 
+  protected override review(): void {
+    if (this.isCalm && this.points >= 30) this.achieve('calm');
+  }
+
   /** 1, 3, 6, 10… : un gros bouquet vaut la peine d'attendre. */
   private settle(chain: Chain): void {
     const { count, at } = chain;
     this.chains.splice(this.chains.indexOf(chain), 1);
     const size = Math.min(count, 8);
+    if (count >= 5) this.achieve('chain');
+    if (count >= 8) this.achieve('master');
     if (count > 0) this.win((size * (size + 1)) / 2, at, count > 3 ? `${count} d’un coup !` : '');
     if (count > 3) this.play('pickup', 1.4, 0.7);
   }

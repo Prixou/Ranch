@@ -118,6 +118,10 @@ export class CupShuffle extends Stand {
     const at = this.cupAt(this.berry);
     if (cup === this.berry) {
       this.points++;
+      if (this.places.length >= 4) this.achieve('four');
+      if (this.lives === LIVES && this.points >= 6) this.achieve('clean');
+      if (this.lives === LIVES && this.points >= 12) this.achieve('master');
+      if (this.lives === 1) this.achieve('late');
       this.effects.say(pick(['Bravo !', 'Bien vu !', 'Quel œil !'])!, '#ffe873', 24, { x: at.x, y: at.y - 74 });
       this.effects.burst(GOLD, { x: at.x, y: at.y - 20 }, 22, 130);
       this.play('pickup', 1.2 + this.points * 0.04, 0.8);

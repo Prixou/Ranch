@@ -52,6 +52,9 @@ export class WhackMole extends Stand {
   private moles: Mole[] = [];
   private wait = 0.3;
   private combo = 0;
+  private hits = 0;
+  private trios = 0;
+  private isGentle = true;
   private blow: { at: Point; age: number; isHit: boolean } | null = null;
   /** Où se trouve la souris ; rien au doigt. */
   private pointer: Point | null = null;
@@ -132,12 +135,16 @@ export class WhackMole extends Stand {
     const at = { x: this.blow.at.x, y: this.blow.at.y - 4 };
     if (mole.kind === 'friend') {
       this.combo = 0;
+      this.isGentle = false;
       this.win(points, at, 'Oh non !');
       this.play('pet', 0.6, 0.9);
       this.knock(mole);
       return;
     }
     this.combo++;
+    this.hits++;
+    if (this.combo >= 10) this.achieve('combo');
+    if (this.combo >= 40) this.achieve('master');
     this.play('drop', 1.5 + Math.min(12, this.combo) * 0.06, 0.8);
     this.effects.burst(GOLD, at, mole.kind === 'gold' ? 20 : 9, 150);
     if (--mole.hits > 0) {
@@ -146,11 +153,16 @@ export class WhackMole extends Stand {
       return;
     }
     this.knock(mole);
+    if (mole.kind === 'trio' && ++this.trios >= 2) this.achieve('trio');
     this.win(points * this.bonus, at, mole.kind === 'trio' ? 'Costaud !' : '');
     if (COMBOS.some(([needed]) => needed === this.combo)) {
       this.effects.say(`Points ×${this.bonus} !`, '#c4f0b0', 24, { x: this.stage.width / 2, y: this.booth.top });
       this.play('evolve', 1.5, 0.5);
     }
+  }
+
+  protected override review(): void {
+    if (this.isGentle && this.hits >= 20) this.achieve('gentle');
   }
 
   private knock(mole: Mole): void {

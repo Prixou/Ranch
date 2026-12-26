@@ -157,3 +157,35 @@ function fromHsl(hue: number, saturation: number, lightness: number): [number, n
   };
   return [channel(0), channel(8), channel(4)];
 }
+
+/** Une peluche d'après un dessin : des couleurs de feutrine, une couture en pointillés sur le ventre, une étiquette sur le côté. */
+export function plushImage(source: ImageSource, area: Rect): HTMLCanvasElement {
+  const [canvas, context] = createCanvas(area.width + 5, area.height);
+  const pixels = readPixels(source, area);
+  const { data, width, height } = pixels;
+  const middle = Math.floor(width / 2);
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const at = (y * width + x) * 4;
+      if (data[at + 3]! < 16) continue;
+      const light = data[at]! * 0.3 + data[at + 1]! * 0.59 + data[at + 2]! * 0.11;
+      // Les contours et les yeux restent nets ; le reste s'adoucit, avec un grain de tissu.
+      if (light < 70) continue;
+      const isSeam = x === middle && y > height * 0.62 && y < height - 3 && y % 3 !== 0;
+      const grain = (x + y) % 2 === 0 ? 5 : -4;
+      const felt = [246, 224, 200];
+      for (let c = 0; c < 3; c++) data[at + c] = isSeam ? data[at + c]! * 0.62 : lerp(data[at + c]!, felt[c]!, 0.13) + grain;
+    }
+  context.putImageData(pixels, 0, 0);
+  // L'étiquette, cousue là où le corps finit.
+  const row = Math.max(2, height - 9);
+  let edge = width - 1;
+  while (edge > middle && data[(row * width + edge) * 4 + 3]! < 16) edge--;
+  context.fillStyle = '#5a3226';
+  context.fillRect(edge, row - 1, 6, 6);
+  context.fillStyle = '#fffdf5';
+  context.fillRect(edge + 1, row, 4, 4);
+  context.fillStyle = '#e5423e';
+  context.fillRect(edge + 1, row, 4, 2);
+  return canvas;
+}

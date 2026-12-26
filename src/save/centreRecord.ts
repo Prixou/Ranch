@@ -1,6 +1,6 @@
 import { createUid } from '../core/math';
 import { askGauge } from '../centre/families';
-import { GAUGES, MEDALS, MINIGAMES, TEMPERAMENTS, WEALTHS, CHARACTERS, type CentreRecord, type CreatureRecord, type Medal, type MinigameId } from '../core/types';
+import { GAUGES, MEDALS, MINIGAMES, TEMPERAMENTS, WEALTHS, CHARACTERS, type CentreRecord, type CreatureRecord, type DecorRecord, type FairRecord, type HomeRecord, type Medal, type MinigameId } from '../core/types';
 import { isObject, type JsonObject } from '../data/reader';
 
 const MAX_AMOUNT = 1e9;
@@ -9,6 +9,8 @@ const MAX_DATE = 8.64e15;
 const oneOf = <Option extends string>(options: readonly Option[], value: unknown): Option => options.find((option) => option === value) ?? options[0]!;
 const text = (value: unknown, fallback = ''): string => (typeof value === 'string' ? value.slice(0, 600) : fallback);
 const whole = (value: unknown, fallback = 0, max = MAX_AMOUNT): number => (typeof value === 'number' && Number.isFinite(value) ? Math.floor(Math.min(max, Math.max(0, value))) : fallback);
+const amounts = (value: unknown): Record<string, number> => Object.fromEntries(Object.entries(isObject(value) ? value : {}).map(([key, count]) => [key, whole(count)]));
+const texts = (value: unknown): string[] => (Array.isArray(value) ? value.filter((one): one is string => typeof one === 'string') : []);
 const objects = (value: unknown): JsonObject[] => (Array.isArray(value) ? value.filter(isObject) : []);
 
 /** Relit le centre d'une sauvegarde ; `null` pour une partie d'avant son ouverture. */
@@ -63,6 +65,8 @@ export function readCentre(value: unknown, readRecord: (entry: JsonObject) => Cr
     ),
     medals,
     records,
+    fair: readFair(value.fair),
+    home: readHome(value.home),
     biomes: Object.fromEntries(
       Object.entries(isObject(value.biomes) ? value.biomes : {}).flatMap(([id, group]) => {
         if (!isObject(group)) return [];
@@ -74,4 +78,19 @@ export function readCentre(value: unknown, readRecord: (entry: JsonObject) => Cr
       }),
     ),
   };
+}
+
+function readFair(value: unknown): FairRecord | null {
+  if (!isObject(value)) return null;
+  return { money: whole(value.money), plays: whole(value.plays), tokens: amounts(value.tokens), marks: amounts(value.marks), claimed: texts(value.claimed), owned: texts(value.owned) };
+}
+
+function readHome(value: unknown): HomeRecord | null {
+  if (!isObject(value)) return null;
+  return { level: whole(value.level, 1, 10) || 1, wall: text(value.wall) || null, floor: text(value.floor) || null, decor: readDecor(value.decor) };
+}
+
+/** Décorations posées par le joueur, au ranch ou dans la maison. */
+export function readDecor(value: unknown): DecorRecord[] {
+  return objects(value).flatMap(({ item, x, y }) => (typeof item === 'string' && Number.isFinite(x) && Number.isFinite(y) ? [{ item, x: x as number, y: y as number }] : []));
 }
