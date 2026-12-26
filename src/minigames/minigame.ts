@@ -76,7 +76,7 @@ export interface MinigameInfo {
   rules: readonly (readonly [title: string, text: string])[];
   /** Ce que chaque palier de difficulté change, dit au joueur ; une attraction n'en a pas. */
   tiers?: readonly [string, string, string];
-  /** Pour les jeux qui demandent un ami du ranch : à qui l'on fait appel, et les qualités qui l'aident. */
+  /** Pour les jeux qui demandent un ami du ranch : à qui l'on fait appel, et les qualités à montrer pour le choisir (aucune à la fête). */
   friend: { question: string; missing: string; qualities: readonly (keyof Qualities)[] } | null;
   /** Espèces croisées pendant la partie, dont il faut les images. */
   cast?: readonly string[];

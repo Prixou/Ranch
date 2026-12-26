@@ -214,13 +214,13 @@ export class Playground {
     );
   }
 
-  /** Choisit d'office un ami pour jouer, si celui de la dernière fois n'est plus là ; faux si le ranch est vide. */
+  /** Choisit d'office un ami pour jouer, le plus doué ou, à la fête, le moins heureux, si celui de la dernière fois n'est plus là ; faux si le ranch est vide. */
   private proposeFriend(): boolean {
     const { game, gameId } = this;
     const friends = game.roster.in('active');
     if (!friends.some(({ uid }) => uid === this.friendUid)) {
-      const quality = MINIGAME_INFO[gameId].friend?.qualities[0] ?? 'speed';
-      const appeal = (record: CreatureRecord): number => record.qualities[quality] + (this.isKeen(record) ? 10 : 0);
+      const quality = MINIGAME_INFO[gameId].friend?.qualities[0];
+      const appeal = (record: CreatureRecord): number => (quality ? record.qualities[quality] : 5 - record.happiness / 20) + (this.isKeen(record) ? 10 : 0);
       this.friendUid = [...friends].sort((a, b) => appeal(b) - appeal(a))[0]?.uid ?? null;
     }
     return this.friendUid !== null;
@@ -507,7 +507,7 @@ export class Playground {
             {
               type: 'button',
               class: 'choice runner',
-              title: friend.qualities.map((name) => `${QUALITY_LABEL[name]} ${record.qualities[name]} sur 5`).join(', '),
+              title: friend.qualities.length === 0 ? record.nickname : friend.qualities.map((name) => `${QUALITY_LABEL[name]} ${record.qualities[name]} sur 5`).join(', '),
               attrs: { 'aria-pressed': String(record.uid === this.friendUid) },
               on: {
                 click: () => {
@@ -521,7 +521,7 @@ export class Playground {
               'span',
               {},
               `${record.nickname}${this.isKeen(record) ? ' !' : ''}`,
-              h('small', {}, friend.qualities.map((name) => `${QUALITY_LABEL[name]} ${record.qualities[name]}`).join(' · ')),
+              friend.qualities.length > 0 && h('small', {}, friend.qualities.map((name) => `${QUALITY_LABEL[name]} ${record.qualities[name]}`).join(' · ')),
               attraction && h('small', {}, this.isKeen(record) ? 'En a très envie' : `Bonheur ${record.happiness} %`),
             ),
           ),

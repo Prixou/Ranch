@@ -6,16 +6,15 @@ export type StandId = 'guess' | 'claw' | 'whack' | 'bumper' | 'cans' | 'balloons
 /** Ce que chaque stand a de particulier. */
 type Notice = Omit<MinigameInfo, 'friend' | 'attraction' | 'tiers'> & {
   question: string;
-  qualities: NonNullable<MinigameInfo['friend']>['qualities'];
   wish: string;
   unit?: string;
   /** Points pour le bronze, l'argent et l'or ; absents, les médailles vont aux trois premiers ; `null` : des lots, ni points ni médailles. */
   medals?: readonly [number, number, number] | null;
 };
 
-const stand = ({ question, qualities, wish, unit = 'point', medals, ...info }: Notice): MinigameInfo => ({
+const stand = ({ question, wish, unit = 'point', medals, ...info }: Notice): MinigameInfo => ({
   ...info,
-  friend: { question, missing: 'Il faut un ami au ranch pour jouer : venez avec lui !', qualities },
+  friend: { question, missing: 'Il faut un ami au ranch pour jouer : venez avec lui !', qualities: [] },
   attraction: { wish, unit, medalAt: medals === null ? null : { bronze: medals?.[0] ?? 3, silver: medals?.[1] ?? 2, gold: medals?.[2] ?? 1 }, isRanked: medals === undefined },
 });
 
@@ -49,7 +48,6 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
       ['Un doute ?', 'Touchez votre ami : il retire deux mauvais noms, deux fois par partie. Une erreur coûte 3 secondes.'],
     ],
     question: 'Qui vous soufflera les réponses ?',
-    qualities: ['technique'],
     wish: 'jouer aux devinettes',
     medals: [5, 14, 26],
     cast: [HOSTS.guess],
@@ -64,7 +62,6 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
       ['Les lots', 'Une capsule contient une petite décoration. Plus rare : une peluche. Presque introuvable : la capsule dorée.'],
     ],
     question: 'Qui vous encouragera ?',
-    qualities: ['technique'],
     wish: 'essayer la machine à pinces',
     medals: null,
     cast: [HOSTS.claw, ...PLUSHES],
@@ -79,7 +76,6 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
       ['Sans rater', 'Cinq coups réussis de suite doublent vos points, douze les triplent. Un coup dans le vide, et tout est à refaire.'],
     ],
     question: 'Qui tiendra le maillet avec vous ?',
-    qualities: ['speed', 'technique'],
     wish: 'taper des Taupiqueur',
     medals: [30, 70, 120],
     cast: [HOSTS.whack, 'pokemon_0050', 'pokemon_0051', 'pokemon_0133'],
@@ -96,7 +92,6 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
       ['Le turbo', 'L’éclair fait filer trois secondes celui qui le ramasse. Soyez plus rapide que les autres !'],
     ],
     question: 'Qui conduira ?',
-    qualities: ['speed', 'power'],
     wish: 'conduire une auto tamponneuse',
     cast: [HOSTS.bumper, ...DRIVERS],
   }),
@@ -110,7 +105,6 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
       ['Boum !', 'Un Voltorbe se cache parfois parmi les boîtes : touchez-le, il fait tout sauter autour de lui.'],
     ],
     question: 'Qui lancera avec vous ?',
-    qualities: ['power', 'technique'],
     wish: 'jouer au chamboule-tout',
     medals: [8, 24, 40],
     cast: [HOSTS.cans, 'pokemon_0100'],
@@ -125,7 +119,6 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
       ['Pas Baudrive !', 'Il flotte parmi les ballons : le viser vous coûte 5 points.'],
     ],
     question: 'Qui tirera avec vous ?',
-    qualities: ['technique', 'speed'],
     wish: 'éclater des ballons',
     medals: [70, 120, 170],
     cast: [HOSTS.balloons, 'pokemon_0425'],
@@ -136,10 +129,9 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
     rules: [
       ['Au bon moment', 'Touchez, cliquez ou appuyez sur Espace quand la jauge est au plus haut.'],
       ['La cloche !', 'Plus il frappe juste, plus le curseur monte : jusqu’à 10 points, et 5 de plus si la cloche sonne.'],
-      ['Sa Puissance', 'Un ami puissant fait sonner la cloche même si vous n’êtes pas parfait.'],
+      ['Sa Puissance', 'Un ami puissant fait sonner la cloche même si vous n’êtes pas parfait. Sa Puissance se lit sur sa fiche, au ranch.'],
     ],
     question: 'Qui frappera ?',
-    qualities: ['power'],
     wish: 'faire sonner la cloche',
     medals: [30, 50, 72],
     cast: [HOSTS.striker],
@@ -153,7 +145,6 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
       ['Trois essais', 'Vous pouvez vous tromper deux fois. À la troisième, c’est fini. Méfiez-vous de ses feintes !'],
     ],
     question: 'Qui gardera l’œil ouvert avec vous ?',
-    qualities: ['technique'],
     wish: 'jouer aux gobelets',
     unit: 'manche',
     medals: [2, 5, 8],
@@ -170,7 +161,6 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
       ['Trois balles', 'Entre les batteurs ou dans un couloir fléché de rouge, la Poké Ball est perdue. À la troisième, c’est fini. Si aucun batteur ne l’a touchée, elle revient.'],
     ],
     question: 'Qui jouera avec vous ?',
-    qualities: ['technique', 'speed'],
     wish: 'jouer au flipper',
     medals: [100, 200, 350],
     cast: [HOSTS.pinball, ...ROLLERS, 'pokemon_0100'],
@@ -184,7 +174,6 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
       ['Rejouer plus longtemps', 'Tombés devant, une pièce dorée vous rend 2 pièces, un jeton vert 5 et la grande étoile 10. La partie dure tant qu’il vous en reste.'],
     ],
     question: 'Qui vous portera chance ?',
-    qualities: ['technique'],
     wish: 'jouer à la machine à pièces',
     medals: null,
     cast: [HOSTS.pusher],
@@ -200,7 +189,6 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
       ['Les feintes', 'Le panneau tremble ? Il va s’arrêter net, faire demi-tour ou un crochet. Marquez pendant la feinte : 2 points de plus.'],
     ],
     question: 'Qui jouera avec vous ?',
-    qualities: ['technique', 'jump'],
     wish: 'jouer au basket',
     medals: [20, 55, 110],
     cast: [HOSTS.hoops],
