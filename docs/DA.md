@@ -61,8 +61,9 @@ Une vieille carte au trésor, comme celle d'Explorer : c'est le style choisi par
 
 ## Les familles
 
-- Des portraits de 64 pixels, en buste et de face, **dans l'esprit de Stardew Valley** : grands yeux, nez et bouche discrets, joues à peine rosies.
-- Couleurs terreuses, ombres en demi-tons, contours de la couleur de la forme et plus clairs du côté de la lumière ; jamais de noir pur ni de cheveux violets par accident.
-- Chaque personne se reconnaît à sa silhouette (coiffure, chapeau, tenue). La tenue et le fond laissent deviner le train de vie : ocre, vert, bleu, prune.
+- Des portraits de 64 pixels, en buste, **à la manière exacte de Stardew Valley** : grosse tête tournée de trois quarts, cheveux en grosses mèches nettes qui couvrent le front, traits menus et bas, cou court.
+- **Aplats francs** : une base, une ombre découpée à droite, un éclat à gauche, un contour sombre et coloré. Jamais de dégradé ni de demi-tons.
+- **Ce qui met mal à l'aise, à ne plus refaire** : visage de face et symétrique, grands yeux fixes à reflet blanc, front nu, long cou, la même tête pour tout le monde. Les yeux varient selon la personne.
+- Chaque personne se reconnaît à sa silhouette (coiffure, chapeau, tenue). La tenue laisse deviner le train de vie ; le fond est le même mur chaud pour tout le monde.
 - La distribution choisie : surtout des personnes à la peau claire, une seule à la peau noire.
 - Ces dessins sont originaux : on reprend l'esprit, pas les personnages du jeu.
