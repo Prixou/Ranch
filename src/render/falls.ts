@@ -30,7 +30,7 @@ export class FallsLayer {
   private paint(terrain: Terrain, fall: Fall, wall: number): FallsLayer['sheets'][number] {
     const { curtain, foam: [white, pale] } = this.liquid;
     const relief = terrain.relief!;
-    const cliff = relief.heightOf(wall);
+    const cliff = relief.heightOf(wall, (fall.left + fall.right) / 2);
     const top = relief.edgeAt((fall.left + fall.right) / 2, wall) - 6;
     const width = Math.round(fall.right - fall.left) + MIST * 2;
     const height = cliff + SPRAY + 12;

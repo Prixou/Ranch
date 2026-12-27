@@ -201,7 +201,7 @@ export interface ItemCatalog {
 export const TILE_KINDS = ['ground', 'path', 'water'] as const;
 export type TileKind = (typeof TILE_KINDS)[number];
 /** Ce que dessine un plan : en plus des tuiles, la roche pleine où se creusent les salles d'une grotte. */
-export const SOIL_KINDS = [...TILE_KINDS, 'rock'] as const;
+export const SOIL_KINDS = [...TILE_KINDS, 'rock', 'spring'] as const;
 export type SoilKind = (typeof SOIL_KINDS)[number];
 
 export const EMOTES = ['heart', 'zzz', 'music', 'surprise'] as const;

@@ -34,7 +34,7 @@ export const RANCH_FILE = 'data/ranch_config.json';
 
 /** Côté maximal de la carte en pixels : au-delà, certains navigateurs refusent de créer l'image du sol. */
 const MAX_MAP_SIDE = 4096;
-const DEFAULT_LEGEND: Record<string, SoilKind> = { '.': 'ground', '=': 'path', '~': 'water', '#': 'rock' };
+const DEFAULT_LEGEND: Record<string, SoilKind> = { '.': 'ground', '=': 'path', '~': 'water', '#': 'rock', 'o': 'spring' };
 const UI_ICONS: Record<UiIcon, string> = {
   ...(Object.fromEntries(MENU_ICONS.map((name) => [`menu_${name}`, `ui/menu_${name}.png`])) as Record<`menu_${MenuIcon}`, string>),
   hand: 'ui/tool_hand.png',

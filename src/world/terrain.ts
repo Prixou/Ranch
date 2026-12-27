@@ -39,6 +39,8 @@ export class Terrain {
   readonly relief: Relief | null;
   /** Relevé de la roche pleine d'une grotte, pixel par pixel et marge comprise ; ses parois occupent les `CLIFF` pixels qui suivent. */
   readonly rock: Uint8Array | null;
+  /** Ce dans quoi l'on nage : l'eau des mares ou, au volcan, celle des sources chaudes. */
+  private readonly liquid: 'water' | 'spring';
   private readonly cols: number;
   private readonly rows: number;
   private readonly free: Uint8Array;
@@ -57,7 +59,8 @@ export class Terrain {
     this.shore = config.shallows > 0 ? new Shore(this.width, this.height, config.tileSize, (col, row) => this.isTile('water', col, row)) : null;
     this.relief = config.cliff.length > 0 ? new Relief(config.cliff, config.falls, config.terraces, config.summits) : null;
     this.rock = config.tiles.includes('rock') ? this.mask('rock') : null;
-    const hasPool = !config.isFrozen && config.land !== 'volcano' && config.tiles.includes('water');
+    this.liquid = config.tiles.includes('spring') ? 'spring' : 'water';
+    const hasPool = !config.isFrozen && (this.liquid === 'spring' || (config.land !== 'volcano' && config.tiles.includes('water')));
     this.sea = this.shore || hasPool ? new Uint8Array(this.cols * this.rows) : null;
     for (const zone of config.walkableZones) {
       this.stamp(this.free, zone, (x, y) => (this.hasFooting(x, y) ? 1 : 0));
@@ -174,6 +177,10 @@ export class Terrain {
     return walkableZones.some(isInside) && !obstacles.some(isInside) && this.hasFooting(x, y);
   }
 
+  get hasSprings(): boolean {
+    return this.liquid === 'spring';
+  }
+
   /** Vrai si des mares assez larges s'ouvrent aux poissons. */
   get hasPools(): boolean {
     return !this.shore && (this.swimmerFinder?.mainRegionSize ?? 0) > 0;
@@ -181,7 +188,7 @@ export class Terrain {
 
   /** L'eau d'une mare, loin de ses berges : celle du haut en cache le bord. */
   private isPool(x: number, y: number): boolean {
-    return [[0, -34], [0, 14], [-18, 0], [18, 0]].every(([dx, dy]) => this.coverage('water', x + dx!, y + dy!) > 0.5) && !this.relief?.isBlocked(x, y) && !this.isWall(x, y);
+    return [[0, this.liquid === 'spring' ? -20 : -34], [0, 14], [-18, 0], [18, 0]].every(([dx, dy]) => this.coverage(this.liquid, x + dx!, y + dy!) > 0.5) && !this.relief?.isBlocked(x, y) && !this.isWall(x, y);
   }
 
   /** Profondeur de l'eau là où l'on a pied : 0 au sec, 1 à la limite. */
@@ -249,6 +256,7 @@ export class Terrain {
   private hasFooting(x: number, y: number): boolean {
     if (this.isOnDeck(x, y)) return true;
     if (this.relief?.isBlocked(x, y) || this.isWall(x, y)) return false;
+    if (this.liquid === 'spring' && this.coverage('spring', x, y) > SHORE_LIMIT / 2) return false;
     return this.config.isFrozen || (this.shore ? this.shore.at(x, y) < this.config.shallows : this.coverage('water', x, y) < SHORE_LIMIT);
   }
 

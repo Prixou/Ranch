@@ -186,7 +186,7 @@ Les raretés ne changent pas (80 / 17 / 3) : plus de monde fait simplement crois
 | Montagne | Les alpages (faits) | Le col et l'éboulis (faits) | Le sommet (fait) |
 | Grotte | L'entrée | Le lac souterrain | La salle des cristaux |
 | Neige | La sapinière et sa rivière gelée | La piste | La banquise |
-| Volcan | L’archipel de roche noire | Les sources chaudes | Le cratère |
+| Volcan | La montagne de cendre | Les sources chaudes | Le cratère |
 | Fête foraine (niveaux 4, 6 et 8) | La grande roue et le manège : 6 stands (fait) | L'allée des machines : 9 stands (fait) | L'allée des champions : 11 stands (fait) |
 
 À la fête, on ne se lie d'amitié avec personne : les Pokémon que l'on y croise sont des promeneurs.
@@ -208,7 +208,7 @@ Dans chaque fiche de lieu, `games` donne ses trois jeux et `extras` ses annexes 
 
 **En attendant leurs jeux propres**, la grotte et le volcan proposent Casse-rochers, Escalade et Pont de corde, la neige Course, Pont de corde et Escalade, avec la balle en plus ; parois, vallée et pont y prennent les couleurs du lieu (`scripts/decors/dyed.mjs`).
 
-**Chaque carte a sa propre structure**, jamais une autre recolorée : la montagne monte en terrasses ; la grotte est creusée dans la roche pleine (`#` dans `layout`), salles et galeries comprises, et l'on y entre par une arche ouverte sur le jour ; la neige est une forêt dense coupée d'une rivière gelée, avec un village, une colline que la piste dévale par de vraies pentes (`slope` dans `stairs`), puis une banquise ouverte sur l'horizon ; le volcan se gagne depuis la lisière de la forêt, par une porte de basalte et un long pont : c'est un archipel sur une mer de lave, îles reliées par des ponts (`decks`), jusqu'au cratère en anneau.
+**Chaque carte a sa propre structure**, jamais une autre recolorée : la montagne monte en terrasses ; la grotte est creusée dans la roche pleine (`#` dans `layout`), salles et galeries comprises, et l'on y entre par une arche ouverte sur le jour ; la neige est une vallée boisée où passe une rivière gelée, entre un versant et une colline que la piste dévale par de vraies pentes (`slope` dans `stairs`), puis une banquise ouverte sur l'horizon ; au volcan, la forêt verte brûle puis cède à la cendre, qu'une rivière de lave traverse depuis le lac du cratère, et ses sources chaudes sont creusées dans le sol (`o` dans `layout` : on y nage). Une paroi dont le bord part à `y: -90` s'arrête là : elle s'enfonce dans le sol avant d'y disparaître.
 
 **Ciel propre à un lieu** (`place.climate`) : la grotte a une lumière fixe et des spores, la neige un hiver sans fin, le volcan des braises et jamais de pluie. `frozen` : lacs gelés où l'on marche ; dans les mares, les espèces marines nagent.
 

@@ -16,10 +16,17 @@ const STRAIGHT = 18;
 
 /** À l'approche d'un escalier, le bord devient droit sur cette distance. */
 const LANDING = 26;
+/** Là où son bord file loin au nord de la carte, une paroi n'existe pas ; elle s'enfonce dans le sol sur cette distance avant d'y disparaître. */
+const ABSENT = -640;
+const TAPER = 120;
+/** Plus bas que cela, ce n'est plus une paroi. */
+const SILL = 5;
 
 /** Le plateau qui ferme une carte au nord : une falaise au bord irrégulier, et parfois des cascades. Plus bas, d'autres ressauts, que des escaliers franchissent. */
 export class Relief {
   private readonly edges: Map<number, number>[];
+  /** Les abscisses où chaque paroi commence ou s'arrête. */
+  private readonly ends: number[][];
   private readonly walls: readonly Terrace[];
   /** Nombre de parois au pied desquelles on marche, du nord au sud ; les gradins portent les numéros suivants. */
   readonly count: number;
@@ -35,6 +42,7 @@ export class Relief {
     this.walls = [{ ridge: [...ridge], stairs: [] }, ...terraces, ...summits.map((summit) => ({ ridge: [...summit], stairs: [] }))];
     this.count = this.walls.length - summits.length;
     this.edges = this.walls.map(() => new Map());
+    this.ends = this.walls.map(({ ridge: line }) => line.flatMap(({ x, y }, i) => { const next = line[i + 1]; return next && y < ABSENT !== next.y < ABSENT ? [y < ABSENT ? next.x : x] : []; }));
   }
 
   /** Nombre de parois, gradins compris. */
@@ -55,6 +63,7 @@ export class Relief {
       const t = to.x > from.x ? clamp((column - from.x) / (to.x - from.x), 0, 1) : 1;
       const rough = stairs.reduce((least, { left, right }) => Math.min(least, clamp(Math.max(left - column, column - right) / LANDING, 0, 1)), 1);
       edge = Math.round(lerp(from.y, to.y, t) + (valueNoise(column / 37, 5 + wall * 7) * 6 + valueNoise(column / 11, 8 + wall * 7) * 2.5) * (wall < this.count ? rough : 1.8));
+      if (edge > ABSENT) edge += this.fullHeight(wall) - this.heightOf(wall, column);
       edges.set(column, edge);
     }
     return edge;
@@ -75,7 +84,8 @@ export class Relief {
     if (y < this.edgeAt(x) + CLIFF + TOE || this.isStream(x, y)) return true;
     for (let wall = 1; wall < this.count; wall++) {
       const below = y - this.edgeAt(x, wall);
-      if (below > -TOE && below < CLIFF + TOE && !this.isStair(x, wall, -RAIL)) return true;
+      const height = this.heightOf(wall, x);
+      if (height > SILL && below > -TOE && below < height + TOE && !this.isStair(x, wall, -RAIL)) return true;
     }
     return false;
   }
@@ -85,7 +95,7 @@ export class Relief {
     for (let wall = 0; wall < this.total; wall++) {
       const edge = this.edgeAt(x, wall);
       const below = y - edge;
-      const height = this.heightOf(wall);
+      const height = this.heightOf(wall, x);
       if (below > -TOE && below <= height + TOE) return { x, y: below < height * 0.6 ? edge - 7 : edge + height + 9 };
     }
     return { x, y };
@@ -96,7 +106,7 @@ export class Relief {
     for (let wall = 0; wall < this.total; wall++)
       for (let dx = -reach; dx <= reach; dx += 6) {
         const below = y - this.edgeAt(x + dx, wall);
-        if (below > -TOE && below < this.heightOf(wall) + TOE + cover) return true;
+        if (below > -TOE && below < this.heightOf(wall, x + dx) + TOE + cover) return true;
         if (wall > 0 && below > -DOORSTEP && below < CLIFF + DOORSTEP + cover && this.isStair(x + dx, wall, 12)) return true;
       }
     return false;
@@ -109,8 +119,13 @@ export class Relief {
     return wall;
   }
 
-  /** Hauteur de roche d'une paroi. */
-  heightOf(wall: number): number {
+  /** Hauteur de roche d'une paroi à cette abscisse : à ses bouts, elle s'enfonce dans le sol. */
+  heightOf(wall: number, x: number): number {
+    const near = this.ends[wall]!.reduce((least, end) => Math.min(least, Math.abs(Math.floor(x) - end)), TAPER) / TAPER;
+    return Math.round(this.fullHeight(wall) * Math.sin((near * Math.PI) / 2));
+  }
+
+  private fullHeight(wall: number): number {
     return wall < this.count ? CLIFF : STEEP;
   }
 

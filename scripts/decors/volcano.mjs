@@ -1,9 +1,9 @@
 // Le volcan : cônes et fumerolles, orgues de basalte, obsidienne, arbres calcinés, bains fumants, et l'autel du cratère.
-import { random, TAU, valueNoise } from './kit.mjs';
+import { TAU, valueNoise } from './kit.mjs';
 import { ramp } from './art.mjs';
 import { crag } from './alps.mjs';
 import { flame, prism } from './cave.mjs';
-import { BLUE, CREAM, DARK, FLAME, flip, GOLD, grain, IRON, OAK, post, RED, STONE } from './gifts.mjs';
+import { BLUE, CREAM, DARK, FLAME, flip, GOLD, grain, IRON, post, RED, STONE } from './gifts.mjs';
 import { ball, both, box, cone, cut, egg, join, stick } from './solid.mjs';
 
 const BASALT = ramp('#1a121c #33232e #4e3840 #6b5054 #8d6e6c #b59590 #dcc6bc');
@@ -11,9 +11,6 @@ const GLASS = ramp('#0e0a18 #1d1530 #33264e #524076 #7f69a8 #b9a6da #f2eaff');
 const CHAR = ramp('#16101a #2a1e26 #40302f #5a443c #7a5f50 #a08670 #cdb79c');
 const LAVA = ramp('#6a1418 #a82a1a #e0561f #ff8a2a #ffc04a #ffe88a #fffbe0');
 const STEAM = ramp('#a08c9a #b8a6b0 #cfc0c8 #e2d8dc #f1ebee #fcfafb #ffffff');
-const CHALK = ramp('#7a5a62 #a8868a #cfb3ac #e8d4c8 #f5e8dc #fdf8f0 #ffffff');
-const OCHRE = ramp('#6a3428 #94523a #c07c4c #dca468 #efc88e #f9e4b8 #fff6de');
-const MOSSY = ramp('#1c3230 #2c4a3c #446a46 #66884e #8ea85c #b8c878 #e0e4a4');
 const SPRING = ramp('#1f6a88 #2f8fa6 #4fb4bc #82d4d0 #b6ebe0 #e0faf2 #ffffff');
 
 const rough = (x, y, z) => grain(x, y, z, 3, 7) * 0.9 + grain(x, y, z, 1.4, 3) * 0.4;
@@ -69,19 +66,6 @@ const blaze = () => [[-9, 0, 20, -3], [1, -3, 27, 1], [10, 2, 18, 4], [3, 7, 11,
   { form: join(...Array.from({ length: 6 }, (_, k) => { const a = (k / 6) * TAU; return stick([x + lean, h, z], [x + lean + Math.cos(a) * 4.6, h + 3.4, z + Math.sin(a) * 4], 1.6, 0.9); }), stick([x + lean, h, z], [x + lean, h + 7, z], 2.4, 0.5)), colors: i % 2 ? LAVA : RED, base: 2.9, seam: 0.8, paint: (px, py) => (py > h + 4 ? 1.4 : 0) },
 ]);
 
-// ── Les sources chaudes ──────────────────────────────────────────────────────
-/** Un bassin fumant bordé de galets, un seau de bois et une serviette pliée. */
-const bath = (frame) => {
-  const next = random(12);
-  const ring = Array.from({ length: 17 }, (_, i) => { const a = (i / 17) * TAU; return [Math.cos(a) * 43, Math.sin(a) * 25, 7 + next() * 3.4, 5.4 + next() * 3, i]; });
-  return [
-    { form: (x, y, z) => Math.max((Math.hypot(x / 43, z / 25) - 1) * 24, y - 4), colors: SPRING, base: 2.2, paint: (x, y, z) => { const w = Math.hypot(x / 43, z / 25); return (Math.sin(w * 15 - (frame / 6) * TAU) > 0.86 ? 1.6 : 0) + (valueNoise(x / 7, z / 4 + frame * 0.3, 3) > 0.5 ? 1 : 0) - (w > 0.8 && z < 0 ? 1 : 0); } },
-    ...ring.map(([x, z, r, h, i]) => ({ form: crag([x, 2, z], [r, h, r * 0.8], i + 3, 6), colors: i % 3 ? STONE : BASALT, base: 2.2, seam: 1, paint: rough })),
-    { form: cut(cone([48, 0, 17], 12, 6.4, 7.4), cone([48, 9, 17], 5, 5.8, 6.4)), colors: OAK, base: 2.5, paint: (x, y, z) => (Math.abs(y - 4) < 0.9 || Math.abs(y - 9) < 0.9 ? -1.2 : Math.floor(Math.atan2(z - 17, x - 48) * 4) % 2 ? 0.5 : 0) },
-    { form: box([-47, 11, 15], [7, 2.6, 5], 1.6), colors: CREAM, base: 2.8, seam: 1, paint: (x) => (Math.abs(x + 47) < 1.4 ? { colors: RED, by: 0.8 } : 0) },
-    ...puffs([-14, 7, -2], frame, 6, { n: 3, rise: 32, r0: 3, r1: 8 }), ...puffs([15, 7, 3], (frame + 2) % 6, 6, { n: 3, rise: 28, r0: 3, r1: 7 }),
-  ];
-};
 /** Le portique rouge des bains, ses lanternes de papier et son rideau. */
 const gate = () => [
   { form: flip(stick([36, 0, 0], [33, 76, 0], 4.4, 3.6)), colors: RED, base: 2.1, paint: (x, y, z) => (y < 9 ? { colors: BASALT, by: 0.2 } : post(x, y, z) * 0.6) },
@@ -136,52 +120,6 @@ const brazier = (frame) => [
   { form: cut(cone([0, 24, 0], 9, 6, 11), cone([0, 30, 0], 5, 9, 9.4)), colors: IRON, base: 2.4, seam: 1 }, ...flame(0, 31, 0, frame, 1.7), ...flame(-4, 31, 3, (frame + 2) % 6, 1), ...flame(5, 31, 2, (frame + 4) % 6, 1.1),
 ];
 
-/**
- * La grande source : elle sourd au flanc d'une butte et y a déposé, au fil des siècles, des terrasses de calcaire aux bords ourlés.
- * Tout le relief suit une même pente, déformée puis coupée en paliers : aucune vasque n'est dessinée à la main.
- */
-const STEPS = 5;
-const RISE = 15;
-const slopeAt = (x, z) => {
-  const [u, w] = [x + valueNoise(x / 34, z / 24, 3) * 17 + valueNoise(x / 15, z / 12, 8) * 4, z + valueNoise(x / 30, z / 26, 11) * 14 + valueNoise(x / 15, z / 11, 5) * 3];
-  const main = 1 - Math.hypot((u + 22) / 128, (w + 44) / (w > -44 ? 122 : 34));
-  const spur = 0.62 - Math.hypot((u - 70) / 92, (w + 26) / (w > -26 ? 96 : 40));
-  return Math.max(main, spur) * STEPS;
-};
-/** Le palier où l'on se trouve et, de 0 à 1, à quelle distance de son ourlet. */
-const ledge = (x, z) => { const s = slopeAt(x, z); const level = Math.floor(s); return { level, inside: s - level }; };
-const HEM = 0.15;
-const groundAt = (x, z) => {
-  const { level, inside } = ledge(x, z);
-  if (level < 0) return -4;
-  const rim = (level + 1) * RISE;
-  return inside < 0.07 ? rim - 2.4 * (1 - inside / 0.07) ** 2 : inside < HEM ? rim : inside < HEM + 0.06 ? rim - ((inside - HEM) / 0.06) * 3 : rim - 3;
-};
-const springs = (frame) => {
-  const flow = (frame / 6) * TAU;
-  return [
-    { form: (x, y, z) => Math.max((y - groundAt(x, z)) * 0.17, -y - 2), colors: CHALK, base: 2.2, seam: 1.1, paint: (x, y, z, n) => {
-      const { level, inside } = ledge(x, z);
-      const deep = level >= 0 && inside > HEM + 0.04;
-      if (n[1] > 0.55 && deep) {
-        // L'eau : laiteuse à l'ourlet, turquoise au large, ridée par ce qui tombe du palier d'au-dessus.
-        const ripple = Math.sin(inside * 17 + flow + valueNoise(x / 9, z / 7, level + 2) * 3);
-        return { colors: SPRING, by: (inside < 0.29 ? 1.3 : inside < 0.42 + valueNoise(x / 10, z / 6, 4) * 0.1 ? 0.2 : -0.9) + (inside > 0.9 ? 1.5 : 0) + (ripple > 0.9 ? 1 : 0) - 0.4 };
-      }
-      if (n[1] > 0.55) return { colors: inside < 0.09 ? OCHRE : CHALK, by: 0.6 };
-      // La paroi : des draperies de calcaire, rousses à leur pied, que l'eau vernit par endroits.
-      const down = (((level + 2) * RISE - y) % RISE) / RISE;
-      const fold = valueNoise((x - z * 0.5) / 4.4, y / 34, 6);
-      const run = valueNoise((x - z * 0.5) / 7, level, 13);
-      if (run > 0.16) return { colors: SPRING, by: 0.9 + (Math.sin(y / 2.4 + flow + fold * 5) > 0.3 ? 1.1 : -0.2) };
-      return down > 0.55 + run * 0.3 ? { colors: OCHRE, by: Math.round(fold * 2) * 0.6 } : Math.round(fold * 2.2) * 0.8 - (down > 0.35 ? 0.4 : -0.4);
-    } },
-    // Le basalte affleure derrière et entre les paliers.
-    ...[[-64, 42, -64, 34, 36, 18, 3], [-18, 72, -74, 40, 26, 16, 5], [32, 50, -66, 32, 34, 18, 7], [-108, 8, -34, 22, 24, 17, 9], [82, 22, -56, 30, 30, 18, 11], [122, 4, -20, 18, 16, 13, 13], [-84, 6, 40, 15, 12, 11, 15], [-68, 2, 52, 9, 7, 7, 17], [58, 6, 62, 14, 11, 11, 19], [74, 2, 56, 9, 7, 7, 21], [12, 18, 22, 11, 11, 9, 23], [-122, 2, -6, 12, 9, 9, 25]].map(([x, y, z, rx, ry, rz, seed]) => ({ form: crag([x, y, z], [rx, ry, rz], seed), colors: BASALT, base: 2.1, seam: 1.4, paint: (px, py, pz, n) => (n[1] > 0.66 && valueNoise(px / 9, pz / 7, seed) > 0.25 ? { colors: MOSSY, by: 0.2 + grain(px, py, pz, 2, 5) } : rough(px, py, pz) + (Math.floor(py / 8 + valueNoise(px / 12, pz / 9, 4)) % 2 ? 0.3 : -0.3)) })),
-    ...puffs([-26, 78, -46], frame, 6, { n: 4, rise: 40, r0: 4, r1: 11 }), ...puffs([-62, 42, 0], (frame + 2) % 6, 6, { n: 3, rise: 26, r0: 2, r1: 7 }), ...puffs([64, 44, -20], (frame + 4) % 6, 6, { n: 3, rise: 28, r0: 3, r1: 8 }),
-  ];
-};
-
 /** La porte du volcan : deux faisceaux de basalte fendus de lave, un linteau gravé d'une flamme, des vasques allumées. */
 const portal = (frame) => [
   ...[-1, 1].flatMap((k) => [[60, 0, 86, 12, 0], [78, 4, 58, 10, 2], [46, 6, 44, 8, 4], [66, 14, 30, 9, 6]].map(([x, z, h, r, seed]) => ({ ...prism([k * x, z], h, r, BASALT, [0, 0], seed + k + 3), paint: crack(seed + k + 5, 0.05) }))),
@@ -222,8 +160,6 @@ export const VOLCANO = [
   { id: 'volc_tree', parts: tree, girth: 12, view: TALL },
   { id: 'volc_stump', parts: stump, view: TALL },
   { id: 'volc_blaze', parts: blaze, view: TALL },
-  { id: 'volc_bath', parts: bath, frames: 6, view: { plunge: 0.72, punch: 0.6 } },
-  { id: 'volc_springs', parts: springs, frames: 6, girth: 96, room: { width: 320, height: 300, foot: 220 }, view: { plunge: 0.66, punch: 0.6, reach: 260 } },
   { id: 'volc_portal', parts: portal, frames: 6, view: { plunge: 0.5, punch: 0.65, reach: 200 } },
   { id: 'volc_bridge', parts: bridge, flat: true, view: { plunge: 0.8, punch: 0.5, reach: 230 } },
   { id: 'volc_bridge_long', parts: bridgeLong, flat: true, view: { plunge: 0.8, punch: 0.5, reach: 230 } },

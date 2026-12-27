@@ -266,6 +266,71 @@ function blocks(length: number, seed: number, from: number, to: number): Int16Ar
   return starts;
 }
 
+/** Dépôts d'une source chaude, de la cendre au bord de l'eau : rouille, ocre, or, crème. */
+const SINTER = ramp('#6d4436 #a45f3c #d08a4a #e9b868 #f4d998 #fbf0d2 #fffdf0');
+/** Son eau, du bord au plus profond. */
+const THERMAL = ramp('#e2fbf0 #a4efe0 #6cdcd6 #41c1cd #2ba0c0 #2380ae #1f6698');
+/** Hauteur du calcaire au bord du bassin. */
+const LEDGE = 9;
+
+/** Les sources chaudes : des bassins creusés dans le sol, que des dépôts de couleur cernent en gradins. */
+function paintSprings(terrain: Terrain, pixels: Uint32Array, kind: Uint8Array, width: number, height: number): void {
+  const { margin } = terrain;
+  const mask = terrain.mask('spring');
+  // Distance au bord, comptée en tiers de pixel : négative au sec, positive dans l'eau.
+  const far = 180;
+  const reach = (isInside: boolean): Int16Array => {
+    const gap = Int16Array.from(mask, (wet) => ((wet === 1) === isInside ? far : 0));
+    const relax = (i: number, by: readonly number[], cost: readonly number[]): void => by.forEach((step, k) => { gap[i] = Math.min(gap[i]!, gap[i + step]! + cost[k]!); });
+    for (let row = 1; row < height - 1; row++) for (let column = 1; column < width - 1; column++) { const i = row * width + column; if (gap[i]) relax(i, [-1, -width, -width - 1, -width + 1], [3, 3, 4, 4]); }
+    for (let row = height - 2; row > 0; row--) for (let column = width - 2; column > 0; column--) { const i = row * width + column; if (gap[i]) relax(i, [1, width, width - 1, width + 1], [3, 3, 4, 4]); }
+    return gap;
+  };
+  const [inside, outside] = [reach(true), reach(false)];
+  const crusted = (i: number, x: number, y: number): boolean => !mask[i] && kind[i] !== Kind.Face && kind[i] !== Kind.Stair && outside[i]! / 3 < 15 + valueNoise(x / 23, y / 19) * 8 + valueNoise(x / 6, y / 5) * 2.5;
+  const bank = new Uint8Array(width);
+  for (let row = 1, i = width; row < height - 1; row++) {
+    for (let column = 0; column < width; column++, i++) {
+      const [x, y] = [column - margin, row - margin];
+      bank[column] = mask[i] ? Math.min(255, bank[column]! + 1) : 0;
+      if (outside[i]! >= far || column === 0 || column === width - 1) continue;
+      const wave = valueNoise(x / 9, y / 7) * 2.4 + valueNoise(x / 3.5, y / 3) * 0.9;
+      if (!mask[i]) {
+        if (!crusted(i, x, y)) continue;
+        // Des marches basses : le dessus prend la lumière, l'arête du bas reste dans l'ombre.
+        kind[i] = Kind.Bank;
+        const isBrink = !crusted(i + width, x, y + 1) || !crusted(i - 1, x - 1, y) || !crusted(i + 1, x + 1, y);
+        const away = outside[i]! / 3 + wave;
+        const step = (from: number): number => (from < 3.4 ? 5 : from < 7 ? 4 : from < 11 ? 3 : from < 15.5 ? 2 : 1);
+        const tone = step(away);
+        const below = step(outside[i + width]! / 3 + wave);
+        const above = step(outside[i - width]! / 3 + wave);
+        pixels[i] = pack(SINTER[isBrink ? 0 : below < tone ? Math.max(1, tone - 2) : above < tone && hash(column >> 1, row) > 0.35 ? Math.min(6, tone + 1) : hash(column >> 1, row >> 1) > 0.93 ? tone - 1 : tone]!);
+        continue;
+      }
+      kind[i] = Kind.Bank;
+      const face = bank[column]!;
+      if (face <= LEDGE) {
+        // La paroi de calcaire, en strates.
+        const layer = face + Math.round(valueNoise(x / 8, 3) * 1.5);
+        pixels[i] = pack(SINTER[face === 1 ? 6 : face === LEDGE ? 1 : layer % 4 === 0 ? 2 : layer < 4 ? 4 : 3]!);
+        continue;
+      }
+      const deep = inside[i]! / 3 + wave * 1.5;
+      if (inside[i]! / 3 < 2 || face === LEDGE + 1) { pixels[i] = pack(THERMAL[0]!); continue; }
+      const edges = [4, 8.5, 14, 21, 30, 40];
+      const at = edges.findIndex((edge) => deep < edge);
+      const tone = at < 0 ? 6 : at;
+      // Près d'une limite, les deux teintes s'entremêlent en damier.
+      const next = edges[tone];
+      const isMixed = next !== undefined && next - deep < 1.4 && (column + row) % 2 === 0;
+      const shaded = face < LEDGE + 6 ? 1 : 0;
+      const glint = valueNoise(x / 7, y / 1.7) > 0.72 && valueNoise(x / 19, y / 11) > 0.1;
+      pixels[i] = pack(THERMAL[glint ? Math.max(0, tone - 2) : clamp(tone + (isMixed ? 1 : 0) + shaded, 0, 6)]!);
+    }
+  }
+}
+
 /** Peint le sol d'une carte, falaise et berges comprises, en laissant des trous là où l'on doit voir l'eau : `onWater` les note. */
 export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: number) => void): HTMLCanvasElement {
   const { margin, shore, relief } = terrain;
@@ -306,7 +371,9 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
   const [lefts, rights] = [new Uint8Array(height), new Uint8Array(height)];
   for (let column = 0; column < width; column++) {
     let [fall, bank, hang, stand] = [255, 255, 0, 0];
-    const walls = Array.from({ length: (relief?.total ?? 1) - 1 }, (_, k) => ({ edge: relief!.edgeAt(column - margin, k + 1) + margin, isStair: relief!.isStair(column - margin, k + 1), isSlope: relief!.isSlope(column - margin, k + 1), isSummit: k + 1 >= relief!.count, height: relief!.heightOf(k + 1) }));
+    /** Hauteur de la paroi que l'on descend. */
+    let drop = CLIFF;
+    const walls = Array.from({ length: (relief?.total ?? 1) - 1 }, (_, k) => ({ edge: relief!.edgeAt(column - margin, k + 1) + margin, isStair: relief!.isStair(column - margin, k + 1), isSlope: relief!.isSlope(column - margin, k + 1), isSummit: k + 1 >= relief!.count, height: relief!.heightOf(k + 1, column - margin) })).filter(({ height }) => height > 5);
     if (column % 32 === 0) {
       for (let row = 0; row < height; row++) {
         lefts[row] = blade(row, (column >> 5) + 17, 4);
@@ -321,19 +388,20 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
       }
       const wall = walls.find(({ edge, height, isSlope }) => row >= edge - (isSlope ? BROW : 0) && row < edge + height + (isSlope ? APRON : FOOT));
       if (wall?.isStair) { kind[i] = wall.isSlope ? Kind.Slope : Kind.Stair; depth[i] = row - wall.edge + (wall.isSlope ? BROW : 0); fall = 255; continue; }
-      if (wall && row === wall.edge) { fall = 0; lips.add(i - width); }
+      if (wall && row === wall.edge) { fall = 0; drop = wall.height; lips.add(i - width); }
       // Un gradin se dresse sur le plateau lui-même.
       const isStep = wall?.isSummit && row < wall.edge + STEEP;
+      if (high[i]) drop = CLIFF;
       fall = isStep ? row - wall.edge + 1 : high[i] ? 0 : Math.min(255, fall + 1);
       bank = !wet[i] ? 0 : Math.min(255, bank + 1);
       run[i] = !wet[i] ? 0 : column === 0 ? 255 : Math.min(255, run[i - 1]! + 1);
       const flows = hasStream[column] === 1 && (high[i] || fall <= CLIFF) && isStream(column - margin, row - margin);
       if (flows && high[i] && !isStep) kind[i] = Kind.Stream;
       else if (flows) { kind[i] = Kind.Fall; depth[i] = fall; }
-      else if ((!high[i] || isStep) && fall <= (isStep ? STEEP : CLIFF)) {
-        const foot = fall + stand > (isStep ? STEEP : CLIFF);
+      else if ((!high[i] || isStep) && fall <= (isStep ? STEEP : drop)) {
+        const foot = fall + stand > (isStep ? STEEP : drop);
         kind[i] = fall <= hang ? Kind.Grass : !foot ? Kind.Face : look.isSandy && at(bare, column, row + 8) ? Kind.Dirt : Kind.Grass;
-        depth[i] = fall;
+        depth[i] = isStep ? fall : fall + CLIFF - drop;
       } else if (wet[i]) {
         kind[i] = bank <= Math.max(1, hang - 1) || !at(wet, column, row + Math.max(1, stand - 1)) ? Kind.Grass : bank <= BANK_FACE ? Kind.Bank : Kind.Water;
         depth[i] = bank;
@@ -529,6 +597,8 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
       put(i, rock[tone]!);
     }
   }
+
+  if (terrain.hasSprings) paintSprings(terrain, pixels, kind, width, height);
 
   // 4. Touffes, fleurs et cailloux, jamais à cheval sur une lisière.
   const stamp = (rows: readonly string[], column: number, row: number, wanted: Kind, color: (mark: string) => Rgb, flip: boolean): void => {

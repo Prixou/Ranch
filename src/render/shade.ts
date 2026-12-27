@@ -244,7 +244,6 @@ export class ShadeLayer {
 
   private castWall(context: CanvasRenderingContext2D, relief: Relief, wall: number, { x: from, width }: Pick<Rect, 'x' | 'width'>): void {
     const { terrain, ink } = this;
-    const cliff = relief.heightOf(wall);
     const [shade, edge, seam] = [ink.color(1), ink.color(EDGE), ink.color(CONTACT)];
     const stroke = (color: string, x: number, from: number, to: number): void => {
       context.fillStyle = color;
@@ -252,6 +251,7 @@ export class ShadeLayer {
     };
     for (let x = Math.max(-terrain.margin, from); x < Math.min(terrain.width + terrain.margin, from + width); x++) {
       if (wall > 0 && relief.isStair(x, wall)) continue;
+      const cliff = relief.heightOf(wall, x);
       const foot = relief.edgeAt(x, wall) + cliff;
       // Là où une paroi n'a pas commencé, son bord est loin au nord de la carte.
       if (foot < -terrain.margin) continue;
@@ -259,10 +259,11 @@ export class ShadeLayer {
       if (relief.isStream(x, foot)) continue;
       let reach = foot;
       let lit = cliff;
-      for (let h = 1; h <= cliff; h++) {
-        const nearby = relief.edgeAt(x - h * SUN.x, wall) + cliff;
-        reach = Math.max(reach, Math.round(nearby + h * SUN.y));
-        if (lit === cliff && nearby > foot + JUT) lit = h;
+      for (let h = 1; h <= CLIFF; h++) {
+        const tall = relief.heightOf(wall, x - h * SUN.x);
+        const nearby = relief.edgeAt(x - h * SUN.x, wall) + tall;
+        if (h <= tall) reach = Math.max(reach, Math.round(nearby + h * SUN.y));
+        if (h < cliff && lit === cliff && nearby > foot + JUT) lit = h;
       }
       stroke(shade, x, foot - cliff + lit, foot);
       stroke(seam, x, foot - 1, foot + SEAM);
