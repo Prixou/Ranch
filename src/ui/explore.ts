@@ -4,14 +4,17 @@ import { levelOf } from '../house/house';
 import { amount } from './coins';
 import { h } from './dom';
 import { menuIcon } from './iconButton';
+import { speciesPortrait } from './images';
 
 interface Place {
-  /** Son calque sur la carte : public/assets/ui/map_<id>.png, dessinés par scripts/decors/atlas.mjs. */
+  /** Son calque sur la carte : public/assets/ui/map_<id>.png, tirés d'un seul dessin par scripts/decors/atlas.mjs. */
   id: string;
   name: string;
   text: string;
   /** Niveau atteint par le lieu, s'il en a plusieurs. */
   level?: number;
+  /** Combien de niveaux il a, quand on les montre en étoiles. */
+  levels?: number;
   isOpen: boolean;
   /** Réputation qui l'ouvre, si c'est elle qui manque. */
   reputation: number | null;
@@ -31,30 +34,43 @@ function wild(game: Game, biome: BiomeDef): Place {
   const text =
     biome.species.length === 0 ? `${biome.attractions.filter((place) => place.level <= level).length} / ${biome.attractions.length} jeux`
     : `${around.filter(({ id }) => game.pokedex.hasMet(id)).length} / ${around.length} espèces`;
-  return { id: biome.id, name: biome.name, text, level: level > 0 && biome.levels.length > 1 ? level : undefined, isOpen: level > 0, reputation: biome.levels[0]!.reputation, go: () => game.explore(biome) };
+  return { id: biome.id, name: biome.name, text, level: level > 0 && biome.levels.length > 1 ? level : undefined, levels: biome.levels.length, isOpen: level > 0, reputation: biome.levels[0]!.reputation, go: () => game.explore(biome) };
 }
 
 const viewUrl = (id: string): string => new URL(`${import.meta.env.BASE_URL}assets/ui/map_${id}.png`, document.baseURI).href;
 
 /** Taille des calques, en pixels du dessin. */
-const MAP = { width: 320, height: 300 };
-/** Où cliquer pour chaque lieu : bord gauche, haut, largeur et hauteur sur la carte. Du fond vers l'avant. */
-const SPOTS: Record<string, readonly [number, number, number, number]> = {
-  snow: [8, 24, 104, 86], mountain: [114, 12, 94, 90], volcano: [212, 10, 104, 104], forest: [4, 114, 104, 82], cave: [214, 122, 102, 74],
-  ranch: [110, 116, 62, 82], home: [174, 122, 38, 54], beach: [28, 202, 124, 88], fair: [160, 196, 116, 86],
+const MAP = { width: 440, height: 400 };
+/** Pour chaque lieu : où cliquer (bord gauche, haut, largeur, hauteur), et le milieu de sa pancarte. Du fond vers l'avant. */
+const SPOTS: Record<string, { area: readonly [number, number, number, number]; sign: readonly [number, number] }> = {
+  mountain: { area: [152, 4, 138, 148], sign: [226, 108] },
+  snow: { area: [12, 18, 138, 138], sign: [80, 152] },
+  volcano: { area: [292, 28, 136, 124], sign: [366, 142] },
+  forest: { area: [10, 158, 138, 108], sign: [76, 244] },
+  cave: { area: [306, 154, 124, 112], sign: [374, 242] },
+  ranch: { area: [150, 154, 118, 122], sign: [192, 258] },
+  home: { area: [268, 194, 36, 62], sign: [286, 190] },
+  beach: { area: [28, 268, 176, 118], sign: [116, 346] },
+  fair: { area: [226, 262, 178, 122], sign: [306, 360] },
 };
-/** Ce que la fenêtre prend autour de la carte, en pixels ; sur un écran bas, le titre et le bouton passent à côté. */
-const AROUND = { x: 36, y: 152 };
-const BESIDE = { x: 260, y: 36 };
-const LOW_SCREEN = '(max-height: 520px) and (orientation: landscape)';
+/** Sur un écran en hauteur, le titre passe au-dessus de la carte et le bouton en dessous ; sinon, dans les coins, sur le parchemin. */
+const TALL_ROOM = 150;
 
 /** La plus grande carte qui tienne à l'écran, chaque pixel du dessin restant bien carré s'il y perd peu. */
 function mapWidth(): number {
-  const around = matchMedia(LOW_SCREEN).matches ? BESIDE : AROUND;
-  const room = Math.min((window.innerWidth - around.x) / MAP.width, (window.innerHeight - around.y) / MAP.height);
+  const isTall = window.innerHeight > window.innerWidth;
+  const room = Math.min(window.innerWidth / MAP.width, (window.innerHeight - (isTall ? TALL_ROOM : 0)) / MAP.height);
   const whole = Math.floor(room * devicePixelRatio) / devicePixelRatio;
   return Math.floor(MAP.width * (whole > room * 0.8 ? whole : room));
 }
+
+/** Les Pokémon gravés dans la marge : Dracaufeu et Grolem. */
+const ENGRAVED = ['pokemon_0006', 'pokemon_0076'];
+/** Quelques étoiles semées sur le papier, en pourcentages de l'écran. */
+const STARS = [[17, 52], [4, 72], [16.5, 87], [84, 8], [95, 27], [84.5, 48], [95, 60], [84, 90]] as const;
+
+const picture = (id: string, className: string): HTMLElement => h('img', { class: className, src: viewUrl(id), alt: '', draggable: false });
+const share = (part: number, whole: number): string => `${(part / whole) * 100}%`;
 
 /** La carte du monde : on y choisit où aller se promener. Un lieu encore fermé s'y devine, sans nom et sans bouton. */
 export function chooseOuting(game: Game): void {
@@ -62,29 +78,50 @@ export function chooseOuting(game: Game): void {
   const { biomes } = game.content;
   const ranch: Place = { id: 'ranch', name: 'Le ranch', text: 'Vous êtes ici', isOpen: true, reputation: null, go: () => undefined };
   const places = [ranch, home(game), ...biomes.map((biome) => wild(game, biome))];
-  const land = ({ id, name, text, level, isOpen, reputation, go }: Place): HTMLElement => {
-    const [x, y, width, height] = SPOTS[id]!;
-    const style = `left:${(x / MAP.width) * 100}%;top:${(y / MAP.height) * 100}%;width:${(width / MAP.width) * 100}%;height:${(height / MAP.height) * 100}%`;
-    const label = h('span', { class: 'land__label' }, h('strong', {}, name), level !== undefined && h('span', {}, `Niv. ${level}`), text && h('span', { class: level === undefined ? '' : 'land__more' }, text));
+  const land = ({ id, name, text, level, levels, isOpen, reputation, go }: Place): HTMLElement => {
+    const { area: [x, y, width, height], sign: [signX, signY] } = SPOTS[id]!;
+    const style = `left:${share(x, MAP.width)};top:${share(y, MAP.height)};width:${share(width, MAP.width)};height:${share(height, MAP.height)}`;
+    const at = { style: `left:${share(signX - x, width)};top:${share(signY - y, height)}` };
+    const rank = level === undefined ? null
+      : levels === undefined ? h('span', {}, `Niv. ${level}`)
+      : h('span', { class: 'land__stars', attrs: { role: 'img', 'aria-label': `Niveau ${level} sur ${levels}` } }, ...Array.from({ length: levels }, (_, i) => picture(i < level ? 'star' : 'star_off', 'land__star')));
     const spot = isOpen
-      ? h('button', { type: 'button', class: 'land__spot', attrs: { style }, on: { click: () => (dialog.close(), go()) } }, label)
-      : h('span', { class: 'land__spot', attrs: { style } }, menuIcon(game, 'locked', 44), reputation !== null && h('span', { class: 'land__need' }, `Niveau ${reputation}`));
-    return h('li', { class: `land land--${id}${isOpen ? '' : ' is-locked'}` }, h('img', { src: viewUrl(id), alt: isOpen ? '' : 'Lieu encore inconnu', draggable: false }), spot);
+      ? h('button', { type: 'button', class: 'land__spot', attrs: { style }, on: { click: () => (dialog.close(), go()) } },
+          h('span', { class: 'land__sign', attrs: at }, id === 'ranch' && picture('pin', 'land__pin'), h('strong', {}, name), rank, text && h('span', { class: level === undefined ? '' : 'land__more' }, text)))
+      : h('span', { class: 'land__spot', attrs: { style } }, h('span', { class: 'land__sign', attrs: at }, menuIcon(game, 'locked', 44), reputation !== null && h('span', { class: 'land__need' }, `Niveau ${reputation}`)));
+    const mist = !isOpen && id !== 'home' && h('span', { class: 'land__mist', attrs: { style, 'aria-hidden': 'true' } }, picture('cloud_1', ''), picture('cloud_2', ''), picture('cloud_1', ''));
+    return h('li', { class: `land land--${id}${isOpen ? '' : ' is-locked'}` }, h('img', { class: 'land__view', src: viewUrl(id), alt: isOpen ? '' : 'Lieu encore inconnu', draggable: false }), mist, spot);
   };
   const map = h(
-    'ul',
+    'div',
     { class: 'atlas' },
-    ...Object.keys(SPOTS).flatMap((id) => places.filter((place) => place.id === id)).map(land),
+    picture('sea', 'land__view'),
+    h('ul', { class: 'atlas__lands' }, ...Object.keys(SPOTS).flatMap((id) => places.filter((place) => place.id === id)).map(land)),
+  );
+  // Sous la terre et sous le bord brûlé : la boussole, l'eau des côtes et les nuages.
+  const under = h('div', { class: 'atlas', attrs: { 'aria-hidden': 'true' } }, picture('rose', 'atlas__rose'), picture('wash', 'atlas__wash'), ...['cloud_1', 'cloud_2'].map((id, i) => picture(id, `atlas__cloud atlas__cloud--${i + 1}`)));
+  // Ce qui est gravé dans le papier, autour de la terre.
+  const engraved = h(
+    'div',
+    { class: 'atlas__engraved', attrs: { 'aria-hidden': 'true' } },
+    ...[1, 2, 3, 4].map((corner) => picture('scroll', `atlas__scroll atlas__scroll--${corner}`)),
+    ...ENGRAVED.map((id) => { const species = game.content.species.get(id); return species && h('span', { class: `atlas__beast atlas__beast--${id}` }, speciesPortrait(game, species, false, 96)); }),
+    picture('sun', 'atlas__sun'),
+    picture('moon', 'atlas__moon'),
+    ...STARS.map(([x, y]) => h('img', { class: 'atlas__star', src: viewUrl('star'), alt: '', draggable: false, attrs: { style: `left:${x}%;top:${y}%` } })),
   );
   const fit = (): void => dialog.style.setProperty('--map', `${mapWidth()}px`);
   const dialog = h(
     'dialog',
     { class: 'dialog dialog--atlas', attrs: { 'aria-labelledby': 'explore-title' } },
+    under,
+    engraved,
+    h('span', { class: 'atlas__frame', attrs: { style: `border-image-source:url("${viewUrl('frame')}")` } }),
     h('h2', { id: 'explore-title' }, 'Où allons-nous ?'),
     map,
     h('form', { method: 'dialog', class: 'dialog__actions' }, h('button', { class: 'button' }, 'Rester au ranch')),
   );
-  map.style.backgroundImage = `url("${viewUrl('sea')}")`;
+  dialog.style.backgroundImage = `radial-gradient(ellipse at center, rgb(120 78 36 / 0%) 45%, rgb(120 78 36 / 34%) 100%), url("${viewUrl('paper')}")`;
   fit();
   window.addEventListener('resize', fit);
   dialog.addEventListener('close', () => {

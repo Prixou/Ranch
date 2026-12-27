@@ -234,7 +234,7 @@ Dans chaque fiche de lieu, `games` donne ses trois jeux et `extras` ses annexes 
 
 **Ciel propre à un lieu** (`place.climate`) : la grotte a une lumière fixe et des spores, la neige un hiver sans fin, le volcan des braises et jamais de pluie. `frozen` : lacs gelés où l'on marche ; dans les mares, les espèces marines nagent.
 
-**Explorer** est une carte de l'île (`scripts/decors/atlas.mjs`, un calque par lieu) : un lieu fermé s'y voit en gris, sans nom ni bouton, avec le niveau qui l'ouvre.
+**Explorer** est une vieille carte plein écran : une seule grande terre en relief (pas d'îles flottantes) sur un parchemin aux bords brûlés, avec boussole, soleil, lune et Pokémon gravés dans la marge. `scripts/decors/atlas.mjs` peint le tout d'un bloc puis le découpe en un calque par lieu. Chaque lieu a sa pancarte et ses étoiles de niveau ; un lieu fermé n'est qu'esquissé à l'encre, sous la brume, sans nom ni bouton, avec le niveau qui l'ouvre.
 
 Annexes : Joueur → Balle, Joyeux → Danse, Malin → Mémoire, Craintif → 1, 2, 3 soleil (l'ancienne « Approche »). Si le lieu n'a pas l'annexe d'un caractère, ce Pokémon propose l'un des trois jeux du lieu. Casse-rochers, Casse-briques et Glissade devenant des jeux d'amitié, leurs lieux auront une autre attraction, à trouver.
 
