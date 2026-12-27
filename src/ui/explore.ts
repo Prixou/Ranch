@@ -43,13 +43,13 @@ const viewUrl = (id: string): string => new URL(`${import.meta.env.BASE_URL}asse
 const MAP = { width: 440, height: 400 };
 /** Pour chaque lieu : où cliquer (bord gauche, haut, largeur, hauteur), et le milieu de sa pancarte. Du fond vers l'avant. */
 const SPOTS: Record<string, { area: readonly [number, number, number, number]; sign: readonly [number, number] }> = {
-  mountain: { area: [152, 4, 138, 148], sign: [226, 108] },
+  mountain: { area: [152, 4, 138, 148], sign: [240, 148] },
   snow: { area: [12, 18, 138, 138], sign: [80, 152] },
-  volcano: { area: [292, 28, 136, 124], sign: [366, 142] },
+  volcano: { area: [292, 28, 136, 124], sign: [360, 146] },
   forest: { area: [10, 158, 138, 108], sign: [76, 244] },
-  cave: { area: [306, 154, 124, 112], sign: [374, 242] },
+  cave: { area: [306, 154, 124, 112], sign: [378, 260] },
   ranch: { area: [150, 154, 118, 122], sign: [192, 258] },
-  home: { area: [268, 194, 36, 62], sign: [286, 190] },
+  home: { area: [268, 194, 36, 62], sign: [268, 190] },
   beach: { area: [28, 268, 176, 118], sign: [116, 346] },
   fair: { area: [226, 262, 178, 122], sign: [306, 360] },
 };

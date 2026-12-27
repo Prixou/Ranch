@@ -8,7 +8,7 @@ import { prism } from './cave.mjs';
 import { FROST } from './frost.mjs';
 import { BLUE, CREAM, DARK, GOLD, OAK, PINK, RED, ROOF, STONE, TEAL } from './gifts.mjs';
 import { ball, both, box, carve, castOf, cone, cut, egg, hoop, join, stick, turn } from './solid.mjs';
-import { SNOW, SUMMIT, summit } from './summit.mjs';
+import { SNOW, SUMMIT } from './summit.mjs';
 import { VOLCANO, mount } from './volcano.mjs';
 
 /** Taille de la carte ; l'eau déborde de `spill` tout autour. */
@@ -76,9 +76,89 @@ const wheel = () => {
     { form: box([0, 1.2, 1], [15, 1.4, 7], 0.6), colors: OAK, base: 3 },
   ];
 };
-const cavern = () => [
-  { form: cut(join(crag([0, 13, -6], [34, 27, 20], 5), crag([-24, 7, 2], [16, 15, 13], 8), crag([25, 7, 1], [15, 13, 12], 11)), (x, y, z) => Math.max(egg([1, 5, 12], [11, 15, 22])(x, y, z), -y - 1)), colors: ramp('#1a1434 #2f2656 #463a78 #5f5096 #7d6cb4 #a392d2 #cfc4ee'), base: 2.3, paint: (x, y, z, n) => (Math.hypot((x - 1) / 11.4, (y - 5) / 15.4) < 1 && z < 12 ? { colors: ramp('#120c24 #1c1438 #2a1f50'), by: -1.4 } : valueNoise((x + z) / 4, y / 3, 6) * 0.9 + (n[1] > 0.75 ? 0.5 : 0)) },
-  ...[[-7, 12, 17, 3.4, -0.2], [-1, 15, 9, 2.4, 0.1], [9, 13, 14, 3, 0.26], [-15, 15, 9, 2.4, -0.4], [16, 15, 8, 2.2, 0.3]].map(([x, z, h, r, a], i) => prism([x, z], h, r, i % 2 ? BLUE : ramp('#3c1a78 #6a36b8 #9a62e2 #c493f6 #e4c6ff #f8ecff #ffffff'), [a, 0.1], i + 1)),
+const DUSK = ramp('#1a1434 #2f2656 #463a78 #5f5096 #7d6cb4 #a392d2 #cfc4ee');
+const GLOW = ramp('#120c2c #1f1a4c #2c3c84 #3c74b8 #5cb8dc #a4ecf4 #f0ffff');
+const lift = (part, x0, y0, z0) => ({ ...part, form: (x, y, z) => part.form(x - x0, y - y0, z - z0), paint: part.paint && ((x, y, z, n) => part.paint(x - x0, y - y0, z - z0, n)) });
+/** L'entrée de la grotte : une falaise en aiguilles, une gueule à stalactites d'où monte une lueur, et la mine avec son wagonnet. */
+const cavern = () => {
+  // Des gradins de roche : chacun sa falaise claire à l'arête, sombre au pied, et sa mousse sur le dessus.
+  const step = ([cx, cy, cz], size, seed) => { const body = crag([cx, cy, cz], size, seed, 7); return (x, y, z) => (body(x, y, z) + Math.max(0, valueNoise((x + z * 0.5) / 5, y / 40, seed)) * 2.2) * 0.75; };
+  const mouth = (x, y, z) => Math.max(Math.hypot(x - 3, Math.max(0, y - 11) * 1.05) - 17.5 + valueNoise(x / 4, y / 4, 6) * 1.6, 2 - z);
+  const adit = (x, y, z) => Math.max(Math.abs(x + 38) - 6, y - 12, 8 - z);
+  const rockPaint = (x, y, z, n) => {
+    if (mouth(x, y, z) < 0.9) {
+      if (z > 13) return 1.5;
+      // Le fond : noir en haut, une lueur bleue qui monte du sol.
+      return { colors: GLOW, by: clamp(1.2 - Math.hypot((x - 3) / 8, y / 8) * 1.6 + valueNoise(x / 3, y / 3, 8) * 0.6, -3, 2) };
+    }
+    if (adit(x, y, z) < 0.8) return { colors: GLOW, by: -3 };
+    if (n[1] > 0.8) return { colors: ramp('#1c2f52 #27506e #35797f #4fa88f #82d0a4 #bcebc0'), by: valueNoise(x / 4, z / 4, 4) * 0.6 };
+    return valueNoise((x + z) / 3, y / 16, 6) * 0.9 + (Math.abs(valueNoise((x + z * 0.5) / 5, y / 40, 9)) < 0.08 ? -1.3 : 0) - (n[0] > 0.35 ? 0.7 : 0);
+  };
+  const rock = (form) => ({ form: cut(form, mouth, adit), colors: DUSK, base: 2.7, seam: 1.6, paint: rockPaint });
+  const teeth = (list, isUp) => ({ form: join(...list.map(([x, y, h, w]) => (isUp ? stick([x, 0, 15], [x, h, 15], w, 0.3) : stick([x, y, 13], [x, y - h, 13], w, 0.3)))), colors: DUSK, base: 3, seam: 0.8 });
+  const gem = (x, y, z, h, w, a, colors, seed) => lift(prism([0, 0], h, w, colors, [a, 0.12], seed), x, y, z);
+  return [
+    rock(step([3, 16, 0], [31, 25, 22], 5)),
+    rock(step([-36, 9, 2], [17, 15, 17], 8)),
+    rock(step([38, 10, 0], [16, 18, 18], 11)),
+    rock(step([-10, 36, -10], [21, 21, 14], 14)),
+    rock(step([19, 33, -11], [18, 16, 13], 17)),
+    rock(step([-3, 55, -16], [11, 15, 9], 19)),
+    rock(step([-31, 24, -9], [11, 13, 10], 23)),
+    teeth([[-8, 27, 6, 2.1], [-3, 30, 9, 2.4], [3, 31, 5, 2], [9, 30, 10, 2.5], [14, 27, 6, 2]], false),
+    teeth([[-12, 0, 6, 2.6], [18, 0, 8, 2.8]], true),
+    gem(-3, 0, 9, 10, 2.8, -0.24, BLUE, 1), gem(3, 0, 6, 15, 3.4, 0.06, VIOLET, 2), gem(9, 0, 9, 9, 2.6, 0.36, PINK, 3),
+    gem(29, 25, 4, 21, 4.4, 0.26, VIOLET, 4), gem(23, 26, 6, 13, 3.2, -0.12, BLUE, 5), gem(-24, 22, 8, 17, 3.8, -0.26, PINK, 6), gem(-30, 21, 9, 10, 2.8, -0.6, VIOLET, 7), gem(46, 0, 16, 15, 3.4, 0.24, BLUE, 8), gem(41, 0, 18, 9, 2.6, -0.2, PINK, 9),
+    // La mine : son cadre de bois, une lanterne, des rails et un wagonnet plein de cristaux.
+    ...[
+      { form: join(box([-39, 7, 14], [1.6, 7, 1.8], 0.2), box([-25, 7, 14], [1.6, 7, 1.8], 0.2), box([-32, 14.6, 14], [9.6, 1.7, 2], 0.2)), colors: OAK, base: 3, seam: 1 },
+      { form: ball([-32, 11, 16], 1.7), colors: GOLD, base: 4.6, seam: 0.6 },
+      { form: join(stick([-35, 0.6, 8], [-33, 0.6, 44], 0.7), stick([-29, 0.6, 8], [-26, 0.6, 44], 0.7)), colors: STONE, base: 3.4, seam: 0.5 },
+      { form: join(...[14, 20, 26, 32, 38].map((z, i) => box([-31.6 + i * 0.5, 0.2, z], [5, 0.6, 1], 0.1))), colors: OAK, base: 2.4, seam: 0.5 },
+      { form: join(box([-31, 5.4, 27], [5.4, 3, 4], 0.8), ball([-34, 1.8, 31], 1.7), ball([-28, 1.8, 31], 1.7)), colors: ROOF, base: 2.8, seam: 1 },
+      { form: join(ball([-33, 9, 27], 2.4), ball([-29, 9.4, 26], 2.6), ball([-31, 9.4, 29], 2)), colors: BLUE, base: 3.6, seam: 0.7 },
+    ].map((part) => lift(part, -6, 0, 4)),
+  ];
+};
+
+/** Un pic : des arêtes vives qui se dédoublent vers le bas, des couloirs de neige, des bancs de roche, des alpages au pied. */
+const peak = ([cx, cz], tall, r, seed) => {
+  const next = random(seed);
+  const [twist, count] = [next() * TAU, 5 + Math.floor(next() * 2)];
+  const fold = (t) => Math.abs((((t % 1) + 1) % 1) * 2 - 1);
+  const around = (x, y, z) => Math.atan2((z - cz) * 1.2, x - cx) + twist + valueNoise(y / 17, x / 40, seed) * 0.32;
+  const form = (x, y, z) => {
+    const t = clamp(y / tall, 0, 1);
+    const a = (around(x, y, z) / TAU) * count;
+    const ridge = 0.6 + 0.5 * fold(a) + 0.2 * fold(a * 2 + 0.3 + y / 60) * (1 - t);
+    const rough = valueNoise((x + z) / 6, y / 8, seed) * 1.9 + valueNoise((x - z) / 2.6, y / 3.6, seed + 4) * 0.8;
+    return Math.max((Math.hypot(x - cx, (z - cz) * 1.2) - (1 - t) ** 0.86 * r * ridge - rough * Math.min(1, (1 - t) * 3)) * 0.5, y - tall, -y);
+  };
+  return {
+    form, colors: CRAG, base: 2, seam: 1.4,
+    paint: (x, y, z, n) => {
+      const t = y / tall;
+      const a = (around(x, y, z) / TAU) * count;
+      const line = 0.5 - fold(a * 2 + 0.3) * 0.24 + valueNoise((x - z) / 4, y / 6, seed + 2) * 0.12 - n[1] * 0.12;
+      // Le versant à l'ombre est franchement bleu ; la roche perce la neige là où c'est raide.
+      const dusk = n[0] > 0.12 ? -1.7 : n[0] > -0.12 ? -0.5 : 0.5;
+      const bare = valueNoise((x + z) / 3.4, (y - (x - cx) * 0.8) / 7, seed + 9) > 0.34 + t * 0.12;
+      if (tall > 50 && t > line && !bare) return { colors: SNOW, by: dusk + valueNoise((x + z) / 3, y / 9, seed) * 0.4 + (t - line < 0.03 ? -0.8 : 0) };
+      if (y < 7 + valueNoise(x / 4, z / 4, seed + 7) * 6 + n[1] * 7) return { colors: LEAF.summer, by: valueNoise(x / 2.4, y / 2.4, 3) * 0.9 - 0.2 };
+      const bed = (y + (x - cx) * 0.34) / 5.5 + valueNoise(x / 10, z / 10, 5) * 0.7;
+      return dusk * 0.6 + valueNoise((x + z) / 1.9, y / 9, seed + 1) * 0.9 + (((bed % 1) + 1) % 1 < 0.2 ? -1.1 : Math.floor(bed) % 2 ? 0.35 : -0.15);
+    },
+  };
+};
+const CRAG = ramp('#2a2744 #434261 #5f607f #81839d #a7a8ba #cfced6 #f1eff0');
+/** Le massif : sept pics, un drapeau au sommet, et la cascade où naît la rivière. */
+const massif = () => [
+  peak([2, -2], 104, 38, 4), peak([-34, -8], 82, 31, 9), peak([36, -8], 74, 30, 12), peak([-60, 2], 46, 21, 3), peak([60, 2], 43, 20, 7), peak([-20, 17], 42, 20, 15), peak([40, 16], 34, 17, 20),
+  ...[[[17, 38, 16], [18, 27, 21], 1.3, 1.9], [[19, 25, 22], [17.6, 13, 26], 1.9, 2.5], [[18.4, 11, 27], [19, 0, 32], 2.4, 3.6]].map(([from, to, w, v]) => ({ form: stick(from, to, w, v), colors: ramp('#2a7dc4 #3f9ad6 #5fb9e4 #8ad6ee #c4f0fa #f2fdff #ffffff'), base: 2.8, paint: (x, y) => valueNoise(x / 0.9, y / 6, 5) * 2 })),
+  { form: join(ball([15.5, 0.6, 33], 2.2), ball([19, 0.8, 34], 2.6), ball([22.6, 0.6, 33], 2.1)), colors: SNOW, base: 4 },
+  { form: stick([2, 102, -2], [2, 113, -2], 0.6), colors: DARK, base: 3 },
+  { form: box([5.4, 110.4, -2], [3, 2, 0.5], 0.2), colors: RED, base: 3.2 },
 ];
 const parasol = (colors) => [{ form: stick([0, 0, 0], [1.4, 11, 0], 0.8), colors: CREAM, base: 3 }, { form: both(egg([1.6, 10, 0], [8, 6, 8]), (x, y) => 10 - y), colors: CREAM, base: 3, paint: (x, y, z) => (Math.floor((Math.atan2(z, x - 1.6) / TAU + 1) * 8) % 2 ? { colors, by: 0.4 } : 0) }];
 const jetty = () => [{ form: join(box([0, 3, 0], [5, 0.9, 17], 0.2), ...[-14, -4, 6, 15].flatMap((z) => [stick([-5, 0, z], [-5, 5.4, z], 1.1), stick([5, 0, z], [5, 5.4, z], 1.1)])), colors: OAK, base: 3, paint: (x, y, z) => (Math.abs(((z % 3) + 3) % 3) < 0.8 ? -1 : 0) }];
@@ -117,7 +197,8 @@ const shore = (x, y) => {
   const [u, v] = [(x - 218) / 196, (y - 226) / 152];
   const a = Math.atan2(v, u);
   const bays = Math.exp(-(((x - 214) / 22) ** 2 + ((y - 384) / 40) ** 2)) * 0.34 + Math.exp(-(((x - 8) / 40) ** 2 + ((y - 282) / 16) ** 2)) * 0.26 + Math.exp(-(((x - 432) / 44) ** 2 + ((y - 276) / 15) ** 2)) * 0.24;
-  return (1 - Math.hypot(u, v) * (1 - 0.11 * Math.abs(Math.sin(a * 2))) - bays + valueNoise(Math.cos(a) * 3.2, Math.sin(a) * 3.2, 21) * 0.09 + valueNoise(Math.cos(a) * 11, Math.sin(a) * 11, 4) * 0.045) * 130;
+  const cape = Math.exp(-(((x - 420) / 38) ** 2 + ((y - 132) / 40) ** 2)) * 0.11;
+  return (1 + cape - Math.hypot(u, v) * (1 - 0.11 * Math.abs(Math.sin(a * 2))) - bays + valueNoise(Math.cos(a) * 3.2, Math.sin(a) * 3.2, 21) * 0.09 + valueNoise(Math.cos(a) * 11, Math.sin(a) * 11, 4) * 0.045) * 130;
 };
 const coast = (x, y) => Math.max(shore(x, y), near(x, y)[0]);
 
@@ -127,7 +208,7 @@ const flow = (points) => points.slice(1).flatMap((b, i) => {
   return Array.from({ length: 10 }, (_, k) => { const t = k / 10; return [0, 1].map((n) => 0.5 * (2 * a[n] + (b[n] - p[n]) * t + (2 * p[n] - 5 * a[n] + 4 * b[n] - q[n]) * t * t + (3 * a[n] - p[n] - 3 * b[n] + q[n]) * t ** 3)); });
 }).concat([points.at(-1)]);
 const away = (line, x, y) => { let best = Infinity; for (const [a, b] of line) best = Math.min(best, Math.hypot(x - a, (y - b) * 1.25)); return best; };
-const RIVER = flow([[242, 150], [238, 176], [252, 204], [250, 238], [238, 268], [222, 300], [214, 340], [214, 400]]);
+const RIVER = flow([[241, 137], [242, 150], [238, 176], [252, 204], [250, 238], [238, 268], [222, 300], [214, 340], [214, 400]]);
 const ROADS = [
   [[200, 246], [160, 252], [122, 240], [92, 250], [58, 244]],
   [[186, 249], [170, 276], [150, 296], [134, 322], [126, 346]],
@@ -192,11 +273,11 @@ const scenes = () => {
   put('snow', parts(FROST, 'frost_palace', 0.29), 92, 134, 44, 86);
   put('snow', parts(SUMMIT, 'alp_pal', 0.4), 128, 160, 13, 24);
   put('snow', parts(SUMMIT, 'alp_igloo', 0.42), 56, 160, 22, 24);
-  put('mountain', [summit([-32, -8], 74, 32, 4, -0.03), summit([32, -6], 62, 30, 9, 0.04), summit([0, 5], 100, 40, 7)], 222, 122, 80, 126);
-  put('mountain', parts(SUMMIT, 'alp_refuge', 0.32), 196, 156, 22, 32);
-  put('volcano', shrink(mount(0), 0.72), 360, 142, 68, 122);
-  put('volcano', parts(VOLCANO, 'volc_organ_small', 0.5), 306, 142, 18, 28);
-  put('volcano', parts(VOLCANO, 'volc_organ_small', 0.42), 416, 150, 16, 24);
+  put('mountain', massif(), 222, 124, 86, 124);
+  put('mountain', parts(SUMMIT, 'alp_refuge', 0.32), 188, 160, 22, 32);
+  put('volcano', shrink(mount(0), 0.6), 356, 140, 58, 104);
+  put('volcano', parts(VOLCANO, 'volc_organ_small', 0.46), 308, 142, 17, 26);
+  put('volcano', parts(VOLCANO, 'volc_organ_small', 0.4), 404, 158, 15, 22);
   put('volcano', parts(VOLCANO, 'volc_tree', 0.3), 322, 160, 16, 28);
   put('volcano', parts(VOLCANO, 'volc_skull', 0.22), 330, 176, 13, 18);
   put('volcano', rockery(BASALT, 4), 428, 66, 14, 14);
@@ -205,8 +286,8 @@ const scenes = () => {
   put('ranch', bales(), 152, 254, 13, 14);
   put('ranch', fence(9), 190, 262, 36, 9);
   put('home', cottage(BLUE, [11, 11, 9]), 282, 242, 22, 36);
-  put('cave', shrink(cavern(), 1.16), 366, 234, 60, 62);
-  for (const [x, y, colors] of [[330, 250, PINK], [398, 252, BLUE], [420, 232, VIOLET], [424, 191, BLUE]]) put('cave', [prism([0, 0], 14, 2.8, colors, [0.1, 0], 3), prism([5, 2], 9, 2.2, colors, [0.34, 0], 5), prism([-5, 1], 8, 2.2, colors, [-0.34, 0], 6)], x, y, 13, 20);
+  put('cave', cavern(), 368, 230, 62, 78);
+  for (const [x, y, colors] of [[406, 254, BLUE], [424, 191, BLUE]]) put('cave', [prism([0, 0], 14, 2.8, colors, [0.1, 0], 3), prism([5, 2], 9, 2.2, colors, [0.34, 0], 5), prism([-5, 1], 8, 2.2, colors, [-0.34, 0], 6)], x, y, 13, 20);
   put('beach', shrink(jetty(), 1.15), 122, 382, 12, 26);
   put('beach', parasol(RED), 112, 330, 13, 18);
   put('beach', parasol(BLUE), 150, 338, 13, 18);
