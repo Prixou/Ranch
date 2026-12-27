@@ -171,8 +171,8 @@ def tete(t,p,d,Y,P,C):
     if n=='tresse':D=rg({'S':[(12,17,19),(21,17,19)],'SE':[(12,5,8),(21,5,7)],'E':[(11,6,9),(20,5,8)],'NE':[(10,8,11),(21,8,11)],'N':[(10,10,13),(21,10,13)]}[d])
     if n=='couettes':
         g_=[(8,2,4),(10,0,4),(14,0,3),(17,1,3),(18,2,2)];r_=[(q,23-c_,23-b) for q,b,c_ in g_];D=rg(g_)|rg(r_) if d in('S','N') else rg([(8,4,7),(10,2,7),(15,2,6),(17,4,5)]) if d=='E' else rg(g_)|(rg([(9,18,20),(14,18,19)]) if d=='NE' else rg([(9,19,20),(13,19,20)]))
-    if n=='chignon' and not dos:# à l'arrière du crâne : il dépasse de face, et se voit en entier de profil
-        u,v={'S':(0,0),'SE':(-1,0),'E':(-4,1)}[d];D=rg([(-4+v,10+u,13+u),(-3+v,9+u,14+u),(-1+v,9+u,14+u),(v,10+u,13+u),(1+v,10+u,13+u)])
+    if n=='chignon' and d in('S','SE'):# à l'arrière du crâne : il dépasse de face, et se voit en entier de profil
+        u,v={'S':(0,0),'SE':(-1,0)}[d];D=rg([(-4+v,10+u,13+u),(-3+v,9+u,14+u),(-1+v,9+u,14+u),(v,10+u,13+u),(1+v,10+u,13+u)])
     if D.any():
         t.tour(D);pend(D) if n!='chignon' else peint(t,D,C,2+((x-u<11)&(y<v-2))*1+((x-u==11)&(y==v-3))*1-((x-u+y)%4==1)*(y>v-3)*1-(x-u>12)*1-(y>v-1)*2)
         if n=='tresse':peint(t,D,C,1+(y%3)*1+((y%3==1)&(x<15))*1-(x>17)*1)
@@ -201,8 +201,8 @@ def tete(t,p,d,Y,P,C):
     else:
         if n=='afro':g=np.random.default_rng(5).random((H,W));peint(t,h,C,2+(g>.72)*1+((g>.85)&(x<12)&(y<5))*1-(g<.25)*1-(x>16)*1-(y>8)*1)
         else:meches(h|(D&~vis) if long else h)
-        if n=='chignon' and dos:# vu de dos, il est posé sur l'arrière du crâne, avec son ombre sur les cheveux
-            c0=11.5 if d=='N' else 9;b_=(((x-c0)/3.6)**2+((y-.5)/3.4)**2<1);z=dec(b_,0,2)&h&~b_;t.met(z,C[0]);t.tour(b_)
+        if n=='chignon' and d not in('S','SE'):# de dos et de profil, il est posé sur l'arrière du crâne, avec son ombre sur les cheveux
+            c0={'N':11.5,'NE':9,'E':5}[d];b_=(((x-c0)/3.6)**2+((y-.5)/3.4)**2<1);z=dec(b_,0,2)&h&~b_;t.met(z,C[0]);t.tour(b_)
             peint(t,b_,C,2+(np.hypot(x-c0+1,y+.8)<1.7)*1+((x==int(c0)-1)&(y==-1))*1-(np.hypot(x-c0+.8,y+.6)>3)*1-((np.abs(np.hypot(x-c0,y-.5)-2)<.35)&(x+y>c0))*1)
         if n=='queue' and dos:t.tour(D);pend(D)# de dos, elle passe devant
         if not dos:t.met(dec(h,0,1)&vis&~h,P[1])
