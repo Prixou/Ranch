@@ -174,7 +174,7 @@ def tete(t,p,d,Y,P,C):
     if n=='chignon' and d in('S','SE'):# à l'arrière du crâne : il dépasse de face, et se voit en entier de profil
         u,v={'S':(0,0),'SE':(-1,0)}[d];D=rg([(-4+v,10+u,13+u),(-3+v,9+u,14+u),(-1+v,9+u,14+u),(v,10+u,13+u),(1+v,10+u,13+u)])
     if n=='chignon' and d=='E':# de profil, il est derrière le crâne : la tête, dessinée ensuite, en cache une part
-        b_=((x-6)/3.6)**2+((y-.5)/3.4)**2<1;t.tour(b_);peint(t,b_,C,2+(np.hypot(x-4.8,y+.8)<1.6)*1+((x==4)&(y==-1))*1-(np.hypot(x-5,y)>2.9)*1-(x+y>7)*1)
+        b_=(x-4.5)**2+(y+.5)**2<3.3**2;t.tour(b_);v=np.hypot(x-3.8,y+1.4);peint(t,b_,C,2+(v<1.8)*1+((x==3)&(y==-2))*1-(v>3.1)*1-(v>4.2)*1)
     if D.any():
         t.tour(D);pend(D) if n!='chignon' else peint(t,D,C,2+((x-u<11)&(y<v-2))*1+((x-u==11)&(y==v-3))*1-((x-u+y)%4==1)*(y>v-3)*1-(x-u>12)*1-(y>v-1)*2)
         if n=='tresse':peint(t,D,C,1+(y%3)*1+((y%3==1)&(x<15))*1-(x>17)*1)
