@@ -61,8 +61,9 @@ Une vieille carte au trésor, comme celle d'Explorer : c'est le style choisi par
 
 ## Les familles
 
-- Des portraits de 64 pixels, en buste, **à la manière exacte de Stardew Valley** : grosse tête tournée de trois quarts, cheveux en grosses mèches nettes qui couvrent le front, traits menus et bas, cou court.
+- Des portraits de 64 pixels, en buste, **à la manière exacte de Stardew Valley** : grosse tête tournée de trois quarts, cheveux qui couvrent le front, traits menus et bas, cou court.
 - **Aplats francs** : une base, une ombre découpée à droite, un éclat à gauche, un contour sombre et coloré. Jamais de dégradé ni de demi-tons.
+- **Une chevelure est une seule masse** (`masse` dans `scripts/families/pinceau.py`) : un tour lisse, une frange taillée en pointes, des sillons qui suivent le sens des cheveux, un reflet dentelé, une ombre portée sur la peau. Jamais de mèches cernées une à une : ça fait un assemblage de formes. Pareil pour les barbes, les tresses et les chapeaux.
 - **Ce qui met mal à l'aise, à ne plus refaire** : visage de face et symétrique, grands yeux fixes à reflet blanc, front nu, long cou, la même tête pour tout le monde. Les yeux varient selon la personne.
 - Chaque personne se reconnaît à sa silhouette (coiffure, chapeau, tenue). La tenue laisse deviner le train de vie ; le fond est le même mur chaud pour tout le monde.
 - La distribution choisie : surtout des personnes à la peau claire, une seule à la peau noire.
