@@ -88,7 +88,7 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
       ['Guidez-le', 'Son auto fonce vers votre doigt ou la souris. Au clavier, les flèches tournent.'],
       ['Visez le dos', 'Percuter une auto dans le dos rapporte 3 points, sur le côté 1 point. Le dossier du siège est à l’arrière.'],
       ['De face, rien', 'Quand deux autos se cognent de face, personne ne gagne et personne ne perd.'],
-      ['Gardez vos arrières', 'Les autres vous visent aussi : 3 points perdus si l’on vous percute dans le dos, 1 sur le côté.'],
+      ['Gardez vos arrières', 'Les autres vous visent aussi : 1 point perdu si l’on vous percute dans le dos, rien sur le côté.'],
       ['Le classement', 'En haut, les six pilotes dans l’ordre. Les trois premiers à la fin gagnent une médaille.'],
       ['Le turbo', 'L’éclair fait filer trois secondes celui qui le ramasse. Soyez plus rapide que les autres !'],
     ],

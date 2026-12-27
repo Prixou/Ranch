@@ -448,17 +448,18 @@ export class Chase implements Minigame {
     const put = (def: ItemDef | undefined, x: number, d: number, cell = 0): void => {
       if (x > -90 && x < stage.width + 60) props.push({ def, x, y: toY(d), cell });
     };
+    // Chacun recule de sa demi-largeur : rien ne dépasse sur le sentier.
+    const clearOf = (def: ItemDef | undefined): number => stage.widthOf(def) / 2 + 5;
     const first = Math.floor((camera - 190) / 48);
     for (let i = first; toY(i * 48) > -10; i++) {
       for (const side of [-1, 1]) {
         const seed = Math.abs((i * 73 + side * 31) % 97);
         for (let column = 0; column * 58 < middle; column++) {
           const def = (seed + column) % 3 === 0 ? tree : pine;
-          // Un arbre très large recule d'autant, pour ne pas couvrir le sentier.
-          const reach = 42 + Math.max(0, stage.widthOf(def) / 2 - 46);
+          const reach = Math.max(42, clearOf(def));
           put(def, middle + side * (ROAD_WIDTH / 2 + reach + column * 58 + ((seed * 7 + column * 13) % 18)), i * 48 + ((seed * 5 + column * 23) % 30));
         }
-        if (seed % 4 === 0) put(bush, middle + side * (ROAD_WIDTH / 2 + 12), i * 48 + 20, seed % 8);
+        if (seed % 4 === 0) put(bush, middle + side * (ROAD_WIDTH / 2 + clearOf(bush)), i * 48 + 20, seed % 8);
       }
     }
     // Au bout du sentier, les arbres se resserrent : au-delà, le sauvage est à l'abri.

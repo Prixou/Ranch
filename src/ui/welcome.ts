@@ -20,7 +20,7 @@ export function welcome(game: Game, openPc: () => void = () => {}): void {
       'ol',
       { class: 'steps' },
       step('Explorez', 'Partez en forêt et jouez avec les Pokémon sauvages : votre premier ami vous y attend.'),
-      step('Ramenez-les au ranch', 'L’auberge a 8 places. Ils y vivent au calme en attendant une famille.'),
+      step('Ramenez-les au ranch', `L’auberge a ${game.activeLimit} places. Ils y vivent au calme en attendant une famille.`),
       step('Trouvez-leur une famille', 'Des voyageurs cherchent un compagnon précis. Leurs dons paieront votre maison.'),
     ),
     h('form', { method: 'dialog', class: 'dialog__actions' }, isConverted ? h('button', { class: 'button', value: 'pc' }, 'Ouvrir le PC') : h('button', { class: 'button button--quiet' }, 'Passer le tuto'), h('button', { class: 'button button--primary', value: 'go', autofocus: true }, isConverted ? 'C’est parti !' : 'En forêt !')),

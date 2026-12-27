@@ -47,6 +47,8 @@ export class CentrePanel {
       this.scroller,
     );
     for (const event of ['centreChanged', 'contentReloaded', 'densityChanged', 'settingsChanged', 'berriesChanged'] as const) game.events.on(event, () => void (this.isStale = true));
+    // Au téléphone, le panneau couvre tout le ranch : on le referme pour voir la famille arriver.
+    game.events.on('familyComes', () => this.element.getBoundingClientRect().width > innerWidth * 0.7 && this.toggle(false));
   }
 
   get isOpen(): boolean {
@@ -150,7 +152,7 @@ export class CentrePanel {
       'li',
       { class: `request${isRare ? ' is-rare' : ''}` },
       isRare && h('p', { class: 'request__rare' }, 'Visite rare : très exigeante, très généreuse'),
-      h('div', { class: 'request__head' }, familyPortrait(this.game, request.look, request.wealth, 128), h('div', {}, h('h3', {}, game.centre.hasHouse ? `Famille ${family}` : `Famille ${family}, en voyage`), h('p', { class: 'request__message' }, `« ${request.message} »`))),
+      h('div', { class: 'request__head' }, familyPortrait(this.game, request.look, request.wealth), h('div', {}, h('h3', {}, game.centre.hasHouse ? `Famille ${family}` : `Famille ${family}, en voyage`), h('p', { class: 'request__message' }, `« ${request.message} »`))),
       h(
         'ul',
         { class: 'request__wishes', attrs: { 'aria-label': 'Ce qu’elle recherche' } },

@@ -20,9 +20,9 @@ export function openMailbox(game: Game): void {
   const dialog = h('dialog', { class: 'dialog mail', attrs: { 'aria-label': 'Boîte aux lettres' } }, body);
   const senderOf = ({ uid }: LetterRecord) => centre.album.find((entry) => entry.uid === uid);
   const familyOf = (letter: LetterRecord): string => senderOf(letter)?.family ?? 'inconnue';
-  const portrait = (letter: LetterRecord, size: number): HTMLElement | undefined => {
+  const portrait = (letter: LetterRecord): HTMLElement | undefined => {
     const sender = senderOf(letter);
-    return sender && familyPortrait(game, sender.look, sender.wealth, size);
+    return sender && familyPortrait(game, sender.look, sender.wealth, true);
   };
   const show = (...content: (Node | false | undefined)[]): void => {
     body.replaceChildren(...content.filter((node): node is Node => node instanceof Node));
@@ -45,7 +45,7 @@ export function openMailbox(game: Game): void {
         ),
       read.length > 0 && h('h3', { class: 'mail__title' }, 'Déjà lues'),
       read.length > 0 &&
-        h('ul', { class: 'mail__kept' }, ...read.map((letter) => h('li', {}, h('button', { type: 'button', class: 'kept', on: { click: () => openOne(letter, false) } }, portrait(letter, 56), h('span', {}, h('strong', {}, `Famille ${familyOf(letter)}`), h('span', {}, `${senderOf(letter)?.nickname ?? ''}, le ${longDate(new Date(letter.sentAt))}`)), letter.gift && h('span', { class: 'kept__gift' }, 'Cadeau'))))),
+        h('ul', { class: 'mail__kept' }, ...read.map((letter) => h('li', {}, h('button', { type: 'button', class: 'kept', on: { click: () => openOne(letter, false) } }, portrait(letter), h('span', {}, h('strong', {}, `Famille ${familyOf(letter)}`), h('span', {}, `${senderOf(letter)?.nickname ?? ''}, le ${longDate(new Date(letter.sentAt))}`)), letter.gift && h('span', { class: 'kept__gift' }, 'Cadeau'))))),
       closed.length + read.length === 0 && h('p', { class: 'dialog__details' }, 'Les familles écrivent peu après chaque adoption, puis de loin en loin.'),
       h('div', { class: 'dialog__actions' }, close()),
     );
@@ -71,7 +71,7 @@ export function openMailbox(game: Game): void {
     const sender = senderOf(letter);
     const next = centre.letters.find(({ isRead }) => !isRead);
     show(
-      h('header', { class: 'mail__head' }, portrait(letter, 56), h('div', {}, h('h2', {}, `Famille ${familyOf(letter)}`), h('p', { class: 'centre__next' }, longDate(new Date(letter.sentAt))))),
+      h('header', { class: 'mail__head' }, portrait(letter), h('div', {}, h('h2', {}, `Famille ${familyOf(letter)}`), h('p', { class: 'centre__next' }, longDate(new Date(letter.sentAt))))),
       sender && postcards.create(sender, letter),
       h('p', { class: 'letter__text' }, letter.text),
       present(letter, isNew) ?? undefined,

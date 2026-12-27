@@ -2,7 +2,7 @@
 import { clamp, sheet, TAU, valueNoise } from './kit.mjs';
 import { WOOD, ramp } from './art.mjs';
 import { CREAM, PAINT } from './fair.mjs';
-import { ball, both, box, carve, cone, cut, egg, join, stick, torus, turn } from './solid.mjs';
+import { ball, both, box, carve, cone, cut, egg, hoop, join, stick, torus, turn } from './solid.mjs';
 
 const { coral, blue, green, yellow, violet, pink, orange, navy, gold, teal } = PAINT;
 const STEEL = ramp('#241f33 #45425c #6d6c88 #9d9fb4 #cdd2da #f1f3f6');
@@ -211,7 +211,7 @@ const paddle = ([side, k]) => {
     { form: join(cone([0, 0, 0], 11, 4.8, 4), ball([0, 11, 0], 2.8)), colors: gold, base: 2.7 },
   ];
 };
-const flipper = () => sheet(110, 74, 9, 2, (image, column, row) => image.blit(carve(110, 74, rich(paddle([row ? -1 : 1, column])), { cx: 55, foot: 40, plunge: 0.95, punch: 0.45 })));
+const flipper = () => sheet(110, 74, 18, 1, (image, i) => image.blit(carve(110, 74, rich(paddle([i < 9 ? 1 : -1, i % 9])), { cx: 55, foot: 40, plunge: 0.95, punch: 0.45 })));
 
 /** La rampe : des planches sur pilotis entre deux rondins, qui tournent en montant le long du bord. */
 const climb = one(80, 172, () => {
@@ -353,9 +353,92 @@ const basketball = cells(42, 42, [ramp('#5a2018 #93391e #c75a22 #ea8033 #fba952 
   },
 }], { foot: 38 });
 
+// ── La cloche de force ───────────────────────────────────────────────────────
+
+const STONE = ramp('#3a2a3a #5a4a58 #82727c #a99a9c #cdc0ba #ece2d6');
+const along = (colors, x, y, z) => ({ colors, by: grain(x, y, z) });
+/** Cloche de bronze renversée comme une corolle : une anse, une gorge, une robe évasée à deux filets, un battant de fer. */
+const robe = (y) => { const t = clamp((34 - y) / 30, 0, 1); return t < 0.3 ? 13.4 * Math.sqrt(1 - (1 - t / 0.3) ** 2 * 0.86) : 13.4 + ((t - 0.3) / 0.7) ** 2.2 * 7; };
+const bronze = one(56, 56, () => [
+  { form: (x, y, z) => Math.max((Math.hypot(x, z) - robe(y)) * 0.8, y - 34, 5 - y, -Math.max((Math.hypot(x, z) - robe(y) + 2.6) * 0.8, y - 31)), colors: gold, base: 2.5, paint: (x, y, z, n) => {
+    const r = Math.hypot(x, z);
+    if (r < robe(y) - 1.6 && y < 30) return -2.4;
+    if (Math.abs(y - 11) < 0.8) return -1.5;
+    if (Math.hypot(n[0] + 0.62, n[1] - 0.24) < 0.2 && n[2] > 0) return gold[5];
+    return y > 13 && star(x, y - 19, 6.6) && z > 0 ? 1.5 : 0;
+  } },
+  { form: torus([0, 5.6, 0], 19.6, 2), colors: gold, base: 3 },
+  { form: join(torus([0, 34, 0], 4.6, 1.6), hoop([0, 39, 0], 4.2, 1.7)), colors: STEEL, base: 2.4 },
+  { form: join(stick([0, 12, 0], [0, 2, 4], 1.6), ball([0, -1, 8], 4.6)), colors: STEEL, base: 2.5 },
+], { foot: 50 });
+/** La masse, sculptée dans douze positions : levée derrière l'épaule, puis abattue sur la cible. */
+const SWINGS = 12;
+const heave = (k) => {
+  const angle = 1.05 - (k / (SWINGS - 1)) * 2.35;
+  const lean = (form) => turn(form, -angle, [0, 1]);
+  const paintOf = (paint) => (x, y, z, n) => { const [c, t] = [Math.cos(-angle), Math.sin(-angle)]; return paint(x * c + y * t, y * c - x * t, z, n); };
+  return [
+    { form: lean(stick([0, 0, 0], [0, 48, 0], 2.7, 2.2)), colors: WOOD, base: 2.7, paint: paintOf((x, y, z) => (y < 19 ? { colors: coral, by: (((y + Math.atan2(z, x) * 1.2) % 5) + 5) % 5 < 1.3 ? -1.4 : 0.3 } : along(WOOD, x, y, z))) },
+    { form: lean(ball([0, 0, 0], 3.6)), colors: gold, base: 2.6 },
+    { form: lean(stick([-17, 50, 0], [17, 50, 0], 11.4)), colors: WOOD, base: 2.7, paint: paintOf((x, y, z) => (Math.hypot(x, y - 50) < 7 && z > 6 && star(x, y - 50, 7) ? { colors: gold, by: 1.5 } : along(WOOD, y, x, z))) },
+    { form: lean(join(...[-17, 17].map((x) => both(stick([x - 4, 50, 0], [x + 4, 50, 0], 13), (px) => Math.abs(px - x) - 4.6)))), colors: STEEL, base: 2.6, paint: paintOf((x, y, z) => (Math.abs((((Math.atan2(z, y - 50) / TAU) * 8) % 1 + 1) % 1 - 0.5) < 0.1 && Math.abs(Math.abs(x) - 17) < 1.4 ? gold[5] : 0)) },
+  ];
+};
+const hammer = () => sheet(156, 150, SWINGS, 1, (image, k) => image.blit(carve(156, 150, rich(heave(k)), { ...VIEW, foot: 88 })));
+/** Le clocheton : deux montants, une poutre, un toit de bardeaux à quatre pans et son étoile. */
+const belfry = one(112, 108, () => [
+  { form: join(...[-29, 29].map((x) => box([x, 25, 0], [4.6, 25, 4.6], 1))), colors: WOOD, base: 2.6, paint: (x, y, z) => along(WOOD, x, y, z) },
+  { form: join(...[-29, 29].map((x) => both(box([x, 6, 0], [5.8, 3, 5.8], 1)))), colors: STEEL, base: 2.5 },
+  { form: join(...[-1, 1].map((s) => stick([s * 27, 34, 0], [s * 15, 48, 0], 2.8))), colors: WOOD, base: 2.4 },
+  { form: box([0, 50, 0], [37, 3.6, 6], 1), colors: WOOD, base: 2.7, paint: (x, y, z) => along(WOOD, y, x, z) },
+  { form: (x, y, z) => { const t = clamp((y - 53) / 24, 0, 1); return Math.max((Math.max(Math.abs(x) - 45 * (1 - t * 0.86), (Math.abs(z) - 17 * (1 - t * 0.86)))) * 0.62, 53 - y, y - 77); }, colors: coral, base: 2.2, paint: (x, y) => { const row = Math.floor((y - 53) / 4.8); const v = (y - 53) % 4.8; const at = ((x + row * 4.5) % 9 + 9) % 9; return v < 1 ? -1.4 : at < 1 ? -1 : (Math.floor((x + row * 4.5) / 9) * 7 + row * 3) % 5 === 0 ? 0.7 : 0; } },
+  { form: join(box([0, 54, 0], [46, 1.6, 18], 0.8), box([0, 77, 0], [8, 1.8, 4], 0.8)), colors: gold, base: 2.5 },
+  { form: (x, y, z) => { const [u, v] = [x, y - 89]; const k = Math.abs((((Math.atan2(u, v) / TAU) * 5) % 1 + 1) % 1 - 0.5) * 2; return Math.max((Math.hypot(u, v) - 4.4 - k * k * 6.6) * 0.5, Math.abs(z) - 2.8); }, colors: gold, base: 3 },
+], { foot: 92 });
+/** L'estrade : un plancher sur un muret, les étais du mât. */
+const [DECK, POST] = [17, 22];
+const pad = one(164, 104, () => [
+  { form: box([0, DECK - 3, 0], [75, 3, 30], 1), colors: WOOD, base: 2.7, paint: (x, y, z, n) => { const v = ((z + 30) % 9 + 9) % 9; return n[1] > 0.6 ? (v < 0.9 ? -2 : Math.abs(((x + Math.floor((z + 30) / 9) * 31) % 47 + 47) % 47) < 1 ? -1.6 : valueNoise(x / 9, z / 1.8, 6) > 0.4 ? -0.8 : 0) : 0.3; } },
+  { form: box([0, 6, 0], [72, 6.4, 27], 1.4), colors: STONE, base: 2.4, paint: (x, y, z, n) => { if (n[1] > 0.6) return 0; const row = Math.floor(y / 5); const at = ((x + row * 9) % 18 + 18) % 18; return y % 5 < 0.9 || at < 1 ? -1.8 : ((Math.floor((x + row * 9) / 18) * 5 + row * 3) % 4) * 0.3 - 0.3; } },
+  { form: join(...[-1, 1].map((s) => stick([POST + s * 44, DECK, 4], [POST + s * 27, DECK + 34, -10], 3.4))), colors: WOOD, base: 2.5, paint: (x, y, z) => along(WOOD, x, y, z) },
+  { form: join(...[-1, 1].flatMap((s) => [box([POST + s * 44, DECK + 1.6, 4], [5.4, 2, 5], 0.8)])), colors: STEEL, base: 2.5 },
+], { foot: 72 });
+/** Ce que l'on frappe : une rondelle de tronc cerclée de fer, coiffée d'un coussin de cuir clouté. */
+const target = one(52, 42, () => [
+  { form: cone([0, 0, 0], 13, 17, 16), colors: BARK, base: 2.5, paint: (x, y, z) => grain(Math.atan2(z, x) * 16, y, 0) },
+  { form: join(torus([0, 3, 0], 16.6, 1.8), torus([0, 11, 0], 16, 1.8)), colors: STEEL, base: 2.6 },
+  { form: egg([0, 13, 0], [15.4, 5.4, 15.4]), colors: coral, base: 2.8, paint: (x, y, z) => { const r = Math.hypot(x, z); return r < 4 ? { colors: gold, by: 1 } : r < 8 ? { colors: CREAM, by: 0.8 } : r > 12.6 && Math.abs((((Math.atan2(z, x) / TAU) * 12) % 1 + 1) % 1 - 0.5) < 0.2 ? { colors: gold, by: 1.6 } : 0; } },
+], { foot: 32 });
+/** Le poids qui grimpe : un chariot de laiton, un gros cabochon de verre. */
+const puck = one(44, 32, () => [
+  { form: box([0, 10, 0], [16, 6.4, 5], 2.4), colors: gold, base: 2.7, paint: (x, y) => (Math.abs(x) > 11 && Math.abs(Math.abs(x) - 13) < 1 && Math.abs(y - 10) < 1 ? STEEL[1] : 0) },
+  { form: hoop([0, 10, 5], 7.4, 1.8), colors: STEEL, base: 2.8 },
+  { form: egg([0, 10, 5], [6.4, 6.4, 4]), colors: coral, base: 3, paint: (x, y, z, n) => (Math.hypot(n[0] + 0.44, n[1] - 0.5) < 0.24 ? '#ffffff' : 0) },
+], { foot: 26 });
+
+/** La jauge : un tube de verre dans une planche sculptée, plantée sur son pied. Quatre calques : éteinte, étoile allumée, liquide, reflet. */
+const LEVELS = [green, ramp('#3f6a1f #6d9a2a #a5d94f #c6ec78 #e2f9ae #ffffff'), yellow, orange, coral];
+const TUBE = [52, 186];
+const gauge = () => sheet(64, 216, 4, 1, (image, layer) => {
+  const tube = stick([0, TUBE[0], 5], [0, TUBE[1], 5], 7);
+  const parts = layer === 2
+    ? [{ form: (x, y, z) => Math.max(Math.hypot(x, z - 5) - 6.6, TUBE[0] - 6 - y, y - TUBE[1] - 5), colors: green, base: 2.9, paint: (x, y) => { const at = (y - TUBE[0] + 6) / (TUBE[1] - TUBE[0] + 11); return { colors: LEVELS[clamp(Math.floor(at * 5), 0, 4)], by: (at * 5) % 1 < 0.05 ? -1.2 : x < -2 && x > -4.4 ? 1.4 : 0 }; } }]
+    : [
+        { form: join(cone([0, 0, -2], 44, 5, 4.4)), colors: WOOD, base: 2.4, paint: (x, y, z) => along(WOOD, x, y, z) },
+        { form: egg([0, 1, 0], [13, 5, 9]), colors: STONE, base: 2.6 },
+        { form: cut(box([0, 119, 0], [15, 80, 5], 3), (x, y, z) => Math.max(Math.hypot(x, z - 5) - 8, 45 - y, y - 193)), colors: WOOD, base: 2.7, paint: (x, y, z) => along(WOOD, x, y, z) },
+        { form: join(...[42, 196].map((y) => box([0, y, 0.6], [17, 3.4, 6.4], 1.4))), colors: gold, base: 2.7 },
+        { form: tube, colors: ramp('#1f1522 #2f1f2c #46303a #5d4348 #7d6262 #a48a84'), base: 1.6, paint: (x) => (x < -2.6 && x > -4.8 ? 1.6 : 0) },
+        { form: (x, y, z) => Math.max((Math.hypot(x, y - 214) - 13) * 0.5, star(x, y - 214, 13) ? -9 : 1.2, Math.abs(z - 1) - 3), colors: layer === 1 ? CREAM : gold, base: layer === 1 ? 3.6 : 2.4 },
+      ];
+  if (layer === 3) { for (let y = 44; y < 170; y++) for (const x of [28, 29]) if (y % 41 > 5) image.set(x, y, '#ffffff66'); return; }
+  image.blit(carve(64, 216, rich(parts), { ...VIEW, foot: 206 }));
+});
+
 /** Identifiant → dessin, dans items/. */
 export const TOYS = {
   play_claw: claw, play_capsule: capsule, play_can: can, play_crate: crate, play_shelf: shelf, play_sling: sling, play_pouch: pouch, play_softball: softball, play_balloon: balloons,
   play_cup: cup, play_berry: berry, play_mushroom: mushroom, play_flipper: flipper, play_ramp: climb, play_kicker: kicker, play_peg: peg, play_token: token, play_steel: steel,
+  play_bell: bronze, play_hammer: hammer, play_belfry: belfry, play_pad: pad, play_target: target, play_puck: puck, play_gauge: gauge,
   play_coin: coin, play_spout: spout, play_nugget: nugget, play_rim: rim, play_board: board, play_basketball: basketball,
 };

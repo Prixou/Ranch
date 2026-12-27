@@ -14,7 +14,7 @@ Le joueur est un humain que l'on ne voit jamais : tout se joue à la main, à la
 
 | Version | Contenu | État |
 | --- | --- | --- |
-| 1 | Forêt, trois mini-jeux, adoptions, jauges, dons, réputation, lettres, PC, ranch de 8 à 32 places | **faite** |
+| 1 | Forêt, trois mini-jeux, adoptions, jauges, dons, réputation, lettres, PC, ranch de 12 à 64 places | **faite** |
 | 2 | Niveaux 2 et 3 : forêt 2, plage, balle, trésor, liane | **faite** |
 | 3 | Niveau 4 : fête foraine, sa monnaie et sa boutique, décoration du ranch, intérieur de la maison, plage 2, Anneaux et Danse | **faite** |
 | 4 | Niveaux 5 et 6 : forêt 3, plage 3 et montagne 1, grotte 1 ; niveau 7 : montagne 2 | faite |
@@ -23,7 +23,7 @@ Le joueur est un humain que l'on ne voit jamais : tout se joue à la main, à la
 
 ## Deux chapitres
 
-1. **L'auberge.** Le joueur y loge, avec les Pokémon de passage (8 places, sans PC). Des **voyageurs** les adoptent, et leurs dons paient la maison. La réputation grandit déjà, mais personne n'écrit encore.
+1. **L'auberge.** Le joueur y loge, avec les Pokémon de passage (12 places, sans PC). Des **voyageurs** les adoptent, et leurs dons paient la maison. La réputation grandit déjà, mais personne n'écrit encore.
 2. **La maison et le centre.** Au **niveau 3**, pour 3 000 pièces, la maison s'ouvre dans « Explorer » et apporte le **PC** ; elle ne se voit pas au ranch. L'auberge devient le **centre d'adoption** : elle change d'apparence, et les familles écrivent, y compris celles rencontrées à l'auberge. Les récompenses mises de côté s'y rattacheront peu à peu.
 
 Prix et bâtiments : `house` dans `ranch_config.json`. Des pensionnaires payants pourront s'ajouter à l'auberge plus tard.
@@ -40,7 +40,7 @@ Des dessins originaux **dans l'esprit de Stardew Valley**, pour les cartes, les 
 
 **Les menus** (fait) : une vieille carte au trésor, parchemin, encre et or, choisie parmi quinze propositions, puis enrichie : bordure graduée, coins de bronze, sceaux et rubans. Les règles sont dans la charte.
 
-**Les familles** (fait) : 24 portraits de 64 pixels dans l'esprit de Stardew Valley, six par train de vie, dessinés par `scripts/families/familles.py`. Les mêmes en petits personnages, qui viendraient au ranch, sont une idée en attente (essais dans `scripts/families/essais/`).
+**Les familles** (fait) : 24 familles de deux personnes, six par train de vie, dessinées en pied d'après un modèle choisi par le joueur (`scripts/families/`). Les mêmes existent en **petits marcheurs** à huit directions : après une adoption, la famille passe le portail, rejoint son Pokémon et repart avec lui. L'adoption est enregistrée avant la scène, on peut donc la manquer sans rien perdre.
 
 ## Le début de la partie
 
@@ -158,15 +158,15 @@ Elle se voit partout : l'écriteau sous le nom du ranch montre le niveau et les 
 
 | Niveau | Points | Lieux | Nouveautés | Mini-jeux |
 | --- | --- | --- | --- | --- |
-| 1 | 0 | **Forêt 1** | Auberge, 8 places | Poursuite, cache-cache, baie perchée (faits) |
+| 1 | 0 | **Forêt 1** | Auberge, 12 places | Poursuite, cache-cache, baie perchée (faits) |
 | 2 | 10 | **Forêt 2** (faite) | Balle au ranch, un petit coup de pouce aux trois jauges (faite) | Liane, Balle (faites) |
-| 3 | 40 | **Plage 1** (faite) | **Maison et PC** (3 000 pièces, faits), 16 places (1 500, faites) | Trésor (fait) |
+| 3 | 40 | **Plage 1** (faite) | **Maison et PC** (3 000 pièces, faits), 24 places (1 500, faites) | Trésor (fait) |
 | 4 | 110 | **Fête foraine 1**, **plage 2** (faites) | Décorations et arbres ✔ | Six stands, Danse, Anneaux (faits) |
 | 5 | 250 | **Montagne 1**, forêt 3 (faites) | Œufs dans la maison, liens et cloche (faits) | Liane en difficile (faite), Casse-rochers, Escalade, Pont de corde (faits) |
-| 6 | 480 | **Grotte 1** (faite), plage 3 (faite), **fête foraine 2** (faite) | 24 places (6 000) (faites), visites surprises (encens) | Trois stands de plus, Anneaux en difficile (faits), Approche |
+| 6 | 480 | **Grotte 1** (faite), plage 3 (faite), **fête foraine 2** (faite) | 40 places (6 000) (faites), visites surprises (encens) | Trois stands de plus, Anneaux en difficile (faits), Approche |
 | 7 | 820 | **Neige 1** (faite), montagne 2 (faite) | Nourritures spéciales | Coup de main, Troupeau de Wattouat (fait) |
 | 8 | 1 270 | **Volcan 1**, grotte 2 (faits), **fête foraine 3** (faite) | **Concours de beauté** | Deux stands de plus (faits), Mémoire |
-| 9 | 1 830 | Neige 2, volcan 2, montagne 3 (faits) | **Pokéathlon**, 32 places (15 000, faites) | Glissade, Ring |
+| 9 | 1 830 | Neige 2, volcan 2, montagne 3 (faits) | **Pokéathlon**, 64 places (15 000, faites) | Glissade, Ring |
 | 10 | 2 500 | Grotte 3, neige 3, volcan 3 (faits) | **Quêtes légendaires**, Charme Chroma de la réputation (fait) | Une épreuve par légendaire |
 
 À partir du niveau 6, les paliers sont longs : prévoir une petite récompense à mi-chemin (décoration exclusive, baies, papier à lettres).
@@ -330,7 +330,7 @@ Médailles : 1, 3 et 5 trésors. Réglé avec un joueur simulé : au hasard rien
 | 2 | Autos tamponneuses, cloche de force, flipper |
 | 3 | Machine à pinces, machine à pièces (payantes : voir « Monnaie de la fête ») |
 
-Le stand de chaque jeu dépend d'une ligne de `biome_fair.json` (`attractions`, `level`). **Médailles volontairement généreuses** : un premier essai doit pouvoir donner le bronze, une bonne partie l'argent, et l'or rester accessible sans être parfait. Le tir aux ballons se joue aux fléchettes : une fléchette, un ballon, 1 point ; 3 s'il est de la couleur que Grodrive affiche sur sa pancarte (elle change toutes les 7 à 10 s), 5 s'il est doré ; seul l'arc-en-ciel fait éclater ses voisins. Tous les ballons montent devant le panneau. Le Tape-Taupiqueur est un vrai stand de bois à neuf trous, avec son auvent. Au chamboule-tout, les piles sont tirées au sort (27 formes, trois difficultés), avec boîtes dorées et Voltorbe placés au hasard ; une forme ne revient qu'une fois toutes celles de sa difficulté vues. Flipper : un couloir de perte de chaque côté, un trou central élargi, et une secousse si la bille dort sur un batteur ; une rampe qui augmente le multiplicateur (jusqu'à ×5) et deux gardiens, l'ami à gauche et Électrode à droite, qui sauvent chacun la bille une fois par balle ; une balle qu'aucun batteur n'a touchée n'est jamais comptée perdue ; idées gardées pour plus tard : multibille, évolution, Pokémon géant. Autos tamponneuses : classement des six pilotes, les trois premiers ont une médaille ; percuter dans le dos vaut +3 et coûte −3 à l'autre, sur le côté +1 et −1, de face rien ; le turbo ne donne que de la vitesse et chacun peut le ramasser ; plus d'auto dorée, une couronne suit celui qui mène. Machine à pièces : laquée vert et or, vue en perspective, avec un bec qui balaie toute la largeur ; on choisit le moment, plus l'endroit. Petites pièces (50 au départ, doigt maintenu pour verser), sans limite de temps : la partie dure tant qu'il en reste. Une pièce dorée en rend 2, un jeton vert 5, l'étoile 10. Le lot, c'est la capsule, qui contient une décoration introuvable ailleurs ; une nouvelle arrive toutes les 60 pièces versées. Machine à pinces : dix lots, trois coups, sans limite de temps, un seul lot par partie. On vise, la pince descend, et **on la referme soi-même** ; mal pris, le lot retombe dans le tas, qui s'écroule pour de vrai. Ces deux machines n'ont **ni points ni médailles**. Basket : le panneau glisse sans jamais sauter ; après 7 paniers il fait des feintes (arrêt, demi-tour, crochet), annoncées plus longtemps que le vol du ballon, et marquer pendant l'une d'elles vaut 2 points de plus. Charme Chroma de la fête : à décider plus tard. Non retenus : feu d'artifice, marchand de glaces, grand gâteau, piste de danse, funambule, attrape-pompon.
+Le stand de chaque jeu dépend d'une ligne de `biome_fair.json` (`attractions`, `level`). **Médailles volontairement généreuses** : un premier essai doit pouvoir donner le bronze, une bonne partie l'argent, et l'or rester accessible sans être parfait. Le tir aux ballons se joue aux fléchettes : une fléchette, un ballon, 1 point ; 3 s'il est de la couleur que Grodrive affiche sur sa pancarte (elle change toutes les 7 à 10 s), 5 s'il est doré ; seul l'arc-en-ciel fait éclater ses voisins. Tous les ballons montent devant le panneau. Le Tape-Taupiqueur est un vrai stand de bois à neuf trous, avec son auvent. Au chamboule-tout, les piles sont tirées au sort (27 formes, trois difficultés), avec boîtes dorées et Voltorbe placés au hasard ; une forme ne revient qu'une fois toutes celles de sa difficulté vues. Flipper : un couloir de perte de chaque côté, un trou central élargi, et une secousse si la bille dort sur un batteur ; une rampe qui augmente le multiplicateur (jusqu'à ×5) et deux gardiens, l'ami à gauche et Électrode à droite, qui sauvent chacun la bille une fois par balle ; une balle qu'aucun batteur n'a touchée n'est jamais comptée perdue ; idées gardées pour plus tard : multibille, évolution, Pokémon géant. Autos tamponneuses : classement des six pilotes, les trois premiers ont une médaille ; percuter dans le dos vaut +3 et ne coûte que −1 à l'autre, sur le côté +1 et rien, de face rien ; tout le monde a les mêmes règles, jamais deux autos après la même, on ne s'acharne pas deux fois de suite sur quelqu'un, et 2 s de répit après un choc ; le turbo ne donne que de la vitesse et chacun peut le ramasser ; plus d'auto dorée, une couronne suit celui qui mène. Machine à pièces : laquée vert et or, vue en perspective, avec un bec qui balaie toute la largeur ; on choisit le moment, plus l'endroit. Petites pièces (50 au départ, doigt maintenu pour verser), sans limite de temps : la partie dure tant qu'il en reste. Une pièce dorée en rend 2, un jeton vert 5, l'étoile 10. Le lot, c'est la capsule, qui contient une décoration introuvable ailleurs ; une nouvelle arrive toutes les 60 pièces versées. Machine à pinces : dix lots, trois coups, sans limite de temps, un seul lot par partie. On vise, la pince descend, et **on la referme soi-même** ; mal pris, le lot retombe dans le tas, qui s'écroule pour de vrai. Ces deux machines n'ont **ni points ni médailles**. Basket : le panneau glisse sans jamais sauter ; après 7 paniers il fait des feintes (arrêt, demi-tour, crochet), annoncées plus longtemps que le vol du ballon, et marquer pendant l'une d'elles vaut 2 points de plus. Charme Chroma de la fête : à décider plus tard. Non retenus : feu d'artifice, marchand de glaces, grand gâteau, piste de danse, funambule, attrape-pompon.
 
 #### Monnaie de la fête, boutique et décoration (faits)
 
@@ -373,7 +373,8 @@ Ces attractions servent d'inspiration pour le principe ; les règles, les images
 
 - **Machine à pinces** : une amélioration pour rapporter plus de trois lots par partie.
 - **Graphismes** : portraits, biomes et animations de mini-jeux seront embellis au fil des versions. Tout est en fichiers PNG, remplaçables sans toucher au code ; la taille d'un biome se règle dans son fichier.
-- **Maison** (achat, PC, intérieur, meubles et agrandissements : **faits**) : la collection personnelle du joueur, avec les 1025 espèces pour but. Huit niveaux, de 3 à 14 Pokémon. Les œufs y sont réservés. **Le PC se débloque avec elle** : avant, un ranch plein (8 places) n'accueille plus personne, il faut d'abord confier un Pokémon. Ceux qui étaient déjà au PC restent visibles et peuvent en sortir.
+- **Maison** (achat, PC, intérieur, meubles et agrandissements : **faits**) : la collection personnelle du joueur, avec les 1025 espèces pour but. Huit niveaux, de 3 à 14 Pokémon. Les œufs y sont réservés. **Le PC se débloque avec elle** : avant, un ranch plein (12 places) n'accueille plus personne, il faut d'abord confier un Pokémon. Ceux qui étaient déjà au PC restent visibles et peuvent en sortir.
 - **Fête foraine** : un encens y fait venir des visiteurs au ranch.
-- **Pokéathlon** : équipes de trois, trois épreuves, sur la Vitesse, la Puissance, la Technique, l'Endurance et le Saut. Ces qualités sont déjà enregistrées pour chaque Pokémon.
+- **Une histoire** (demandée par le joueur, juste après les familles) : un fil qui donne envie d'avancer, porté par les nouveaux personnages. Proposer plusieurs pistes et les faire valider avant d'écrire quoi que ce soit dans le jeu.
+- **Pokéathlon** : équipes de trois, trois épreuves, sur la Vitesse, la Puissance, la Technique, l'Endurance et le Saut. À y mettre : les épreuves du **Pokéathlon de HeartGold** (course de haies, prise de fanions, poussée hors du cercle, casse-blocs, attrape-disques, saut de lampes, relais, chute de l'anneau, boules de neige, balle au but) et un **ballon prisonnier**. Ces qualités sont déjà enregistrées pour chaque Pokémon.
 - **Concours de beauté** : Sang-froid, Beauté, Grâce, Intelligence, Robustesse ; trois manches, quatre rangs, des rubans.

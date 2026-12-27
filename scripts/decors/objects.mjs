@@ -114,6 +114,21 @@ export function gate({ grass = LEAF.summer } = {}) {
   );
 }
 
+/** Le même portail grand ouvert : le battant, rabattu contre le poteau de gauche, fuit vers le fond. */
+export function gateOpen({ grass = LEAF.summer } = {}) {
+  const image = new Raster(104, 88);
+  cover(image, 14, 16, 22, 70, (x, y) => {
+    const u = x - 14;
+    if (u === 0 || u === 7 || y === 16) return INK;
+    const grain = valueNoise(x, y / 6, 9);
+    return WOOD[u === 1 ? 6 : u < 5 ? (grain > 0.4 ? 4 : 5) : u === 5 ? 2 : 1];
+  });
+
+  for (const y of [8, 28, 48]) square(image, 13, y, 9, 32);
+  for (const x of [2, 89]) square(image, x, 38, 13, 47);
+  return rooted(image, [[0, 82], [9, 83], [88, 82], [96, 83]], grass);
+}
+
 export function woodpile({ grass = LEAF.summer } = {}) {
   const image = new Raster(64, 62);
   const rows = [

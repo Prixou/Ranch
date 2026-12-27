@@ -244,101 +244,6 @@ const tower = each(56, 32, [blue, teal, green, yellow, orange, coral], (image, t
     return tone(tint, (y === 1 ? 4.4 : 3.3) - (x < 13 ? 1 : 0) + (worn < -0.35 ? 0.6 : 0) - (x > 28 ? 0.5 : 0));
   }),
 );
-/** Le petit toit de bois qui abrite la cloche, en haut du mât. */
-const belfry = () => {
-  const image = new Raster(100, 76);
-  for (const x of [22, 68]) layer(image, (one) => cover(one, x, 24, x + 10, 74, (px, y) => tone(WOOD, 5.6 - (px - x) * 0.42 + (valueNoise(px / 1.6, y / 8, 4) > 0.4 ? -1 : 0))));
-  for (const side of [0, 1]) layer(image, (one) => one.stroke([side ? 67 : 33, 46], [side ? 63 : 37, 41], [side ? 58 : 42, 38], 3.4, 3.4, (x, y, u) => tone(WOOD, 3.8 - u)));
-  layer(image, (one) => cover(one, 14, 32, 86, 40, (x, y) => tone(WOOD, 5.2 - (y - 32) * 0.36 + (valueNoise(x / 9, y / 1.8, 8) > 0.4 ? -1 : 0))));
-  // Deux pans de bardeaux.
-  layer(image, (one) => cover(one, 4, 6, 96, 33, (x, y) => {
-    const slope = Math.abs(x - 49.5) * 0.42;
-    const v = y - 9 - slope;
-    if (v < 0 || v > 13) return null;
-    const row = Math.floor(v / 4.4);
-    const at = (Math.abs(x - 49.5) + row * 4) % 9;
-    return tone(coral, (x < 50 ? 3.8 : 2.7) + (v % 4.4 < 1 ? 0.8 : 0) - (at < 1 || v % 4.4 > 3.4 ? 1.3 : 0) + (hash(Math.floor((Math.abs(x - 49.5) + row * 4) / 9), row, x < 50 ? 1 : 2) - 0.5) * 0.8);
-  }));
-  layer(image, (one) => cover(one, 40, 0, 60, 20, (x, y) => (star(x - 49.5, y - 10, 10) ? (x + y < 58 ? gold[5] : gold[3]) : null)));
-  return image;
-};
-/** Cloche de bronze, son anse et son battant. */
-const bell = () => {
-  const image = new Raster(44, 44);
-  layer(image, (one) => one.ellipse(22, 5, 5, 4.4, (x, y, u, v) => (Math.hypot(u, v) < 0.45 ? null : tone(IRON, 3.4 - u - v))));
-  layer(image, (one) => one.ellipse(22, 39, 4.6, 4, (x, y, u, v) => tone(IRON, 3 - u - v)));
-  layer(image, (one) => cover(one, 2, 8, 42, 39, (x, y) => {
-    const t = (y - 8) / 27;
-    const wide = t < 0.2 ? lerp(5, 10, Math.sqrt(t / 0.2)) : lerp(10, 18.5, ((t - 0.2) / 0.8) ** 2.4);
-    const u = (x + 0.5 - 22) / wide;
-    if (Math.abs(u) > 1 || y > 35 + Math.sqrt(1 - u * u) * 2.6) return null;
-    const v = y - Math.sqrt(1 - u * u) * 2.6;
-    if ((v > 14 && v < 15.6) || (v > 27 && v < 28.6)) return tone(gold, 1.6 - u);
-    return tone(gold, 3.3 - u * 1.7 + (Math.abs(u + 0.45) < 0.13 ? 1.4 : 0) + (v > 31 ? 0.6 : 0));
-  }));
-  return image;
-};
-/** L'estrade : un plancher sur un muret de pierre, un étai de chaque côté du mât. */
-const pad = () => {
-  const image = new Raster(150, 78);
-  const foot = 97;
-  for (const side of [-1, 1]) layer(image, (one) => one.stroke([foot + side * 26, 6], [foot + side * 33, 22], [foot + side * 42, 42], 6, 6, (x, y, u) => tone(WOOD, 4.4 - u * 1.4)));
-  layer(image, (one) => {
-    cover(one, 2, 30, 148, 57, (x, y) => boards(WOOD, { board: 9, top: 30, seed: 3, base: 5 })(x, y));
-    cover(one, 2, 57, 148, 76, (x, y) => {
-      const row = Math.floor((y - 57) / 10);
-      const at = (x + row * 11) % 23;
-      const v = (y - 57) % 10;
-      return at === 0 || v === 9 ? '#4a3038' : tone(ramp('#5a3b3a #7a5048 #946655 #ad7e66 #c79a7d'), 2.4 + (v === 0 || at === 1 ? 1.2 : 0) - (v > 6 ? 0.8 : 0) + (hash(Math.floor((x + row * 11) / 23), row, 7) - 0.5) * 1.4);
-    });
-  });
-  cover(image, 2, 55, 148, 58, (x, y) => (y === 55 ? WOOD[6] : y === 56 ? WOOD[3] : INK));
-  cover(image, 2, 58, 148, 61, () => '#2a1520aa');
-  // L'ombre du mât sur le plancher.
-  cover(image, foot - 26, 40, foot + 44, 47, (x, y) => (x < foot + 44 - (y - 40) * 2 ? '#2a152055' : null));
-  return image;
-};
-/** Ce que l'on frappe : une rondelle de tronc coiffée de cuir clouté. */
-const target = () => {
-  const image = new Raster(44, 30);
-  layer(image, (one) => {
-    for (let k = 12; k >= 0; k--) one.ellipse(22, 12 + k, 18, 8, (x, y, u) => (k > 9 || k < 3 ? tone(IRON, 3 - u * 1.4) : tone(BARK, 2.8 - u * 1.8 + (valueNoise(x / 1.6, k / 5, 3) > 0.35 ? -1 : 0))));
-    one.ellipse(22, 10, 18, 8, (x, y, u, v) => {
-      const r = Math.hypot(u, v);
-      const nail = (Math.atan2(v, u) / TAU) * 12 + 12;
-      return r > 0.8 ? (nail % 1 < 0.4 ? gold[5] : coral[1]) : r > 0.5 ? tone(coral, 3.2 - u - v) : r > 0.28 ? CREAM[4] : tone(coral, 3.4 - v);
-    });
-  });
-  return image;
-};
-/** Le poids qui grimpe : un curseur de laiton. */
-const puck = () => {
-  const image = new Raster(34, 20);
-  layer(image, (one) => cover(one, 2, 4, 32, 16, (x, y) => ((x < 4 || x > 29) && (y < 6 || y > 13) ? null : tone(gold, 4.6 - (y - 4) * 0.3 + (y === 5 ? 1 : 0)))));
-  layer(image, (one) => one.ellipse(17, 10, 7.4, 7.4, (x, y, u, v) => (Math.hypot(u, v) > 0.76 ? tone(IRON, 3.6 - u - v) : tone(coral, 3.2 - (u + v) * 1.7))));
-  return image;
-};
-/** La grosse masse : une bille de bois cerclée de fer, un manche gainé de cuir. */
-const hammer = () => {
-  const image = new Raster(58, 72);
-  layer(image, (one) => cover(one, 26, 24, 32, 70, (x, y) => (y > 50 && y < 68 ? tone(coral, 3.6 - (x - 26) * 0.4 - ((y + Math.floor((x - 26) * 0.7)) % 5 === 0 ? 1.6 : 0)) : tone(WOOD, 5.4 - (x - 26) * 0.6))));
-  layer(image, (one) => {
-    cover(one, 2, 2, 56, 30, (x, y) => {
-      const k = Math.min(x - 2, 55 - x);
-      const inset = k < 3 ? 1.6 - k * 0.6 : 0;
-      const v = (y + 0.5 - 16) / (14 - inset);
-      if (Math.abs(v) > 1) return null;
-      const light = 3.7 - v * 1.9 + (Math.abs(v + 0.5) < 0.09 ? 1 : 0);
-      if (k < 9) return k === 8 ? IRON[1] : tone(IRON, light + 0.2);
-      if (k > 11 && k < 15) return tone(IRON, light - 0.6);
-      return tone(WOOD, light + 0.4 + (valueNoise(x / 9, y / 1.9, 5) > 0.38 ? -1 : 0));
-    });
-    for (const x of [15, 42]) for (const y of [9, 22]) one.set(x, y, IRON[5]);
-  });
-  layer(image, (one) => cover(one, 21, 8, 37, 25, (x, y) => (star(x - 28.5, y - 16.5, 7.4) ? gold[y < 17 ? 5 : 4] : null)), WOOD[1]);
-  return image;
-};
-
 // ── Les trois gobelets ───────────────────────────────────────────────────────
 
 
@@ -398,6 +303,6 @@ export const STANDS = {
   play_car: cars(false), play_car_front: cars(true), play_bolt: bolt, play_crown: crown,
   play_beam: beam, play_post: post, play_rope: rope, play_pennant: pennants,
   play_dart: darts, play_plank: plank, play_sheet: sheetCloth, play_slab: slab, play_bull: bull,
-  play_tower: tower, play_belfry: belfry, play_bell: bell, play_pad: pad, play_target: target, play_puck: puck, play_hammer: hammer,
+  play_tower: tower,
   play_footing: footing, play_mesh: net,
 };

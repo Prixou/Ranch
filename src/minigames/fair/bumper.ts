@@ -14,13 +14,14 @@ const RIVALS = [122, 152] as const;
 const TURN = 5.2;
 /** Élan qu'il faut pour qu'un choc compte. */
 const SHOCK = 34;
-/** Ce que gagne celui qui percute, et ce que perd l'autre, selon l'endroit touché. */
+/** Ce que gagne celui qui percute, selon l'endroit touché ; l'autre perd moins, et rien sur le côté. */
 const POINTS = { front: 0, side: 1, back: 3 } as const;
+const LOSS = { front: 0, side: 0, back: 1 } as const;
 /** L'avant et l'arrière couvrent chacun ce demi-angle ; le reste, ce sont les côtés. */
 const CORNER = Math.PI / 3.4;
 const TURBO_TIME = 3;
 /** Temps de répit après avoir été percuté. */
-const MERCY = 1.4;
+const MERCY = 2.2;
 /** Hauteur du tableau des pilotes. */
 const BOARD = 30;
 const STARS = ['#ffe873', '#fffdf5', '#5bd6c4'];
@@ -39,6 +40,8 @@ interface Car extends Point {
   patience: number;
   /** Celle qu'elle chasse. */
   prey: Car | null;
+  /** La dernière qu'elle a percutée : elle ne s'acharne pas. */
+  last: Car | null;
   top: number;
   turbo: number;
   points: number;
@@ -66,7 +69,7 @@ export class BumperCars extends Stand {
   constructor(setup: MinigameSetup) {
     super(setup, 'bumper', PLAY_TIME);
     const { x, y, width, height } = this.arena;
-    const at = (u: number, v: number, color: number, driver: Player | null): Car => ({ x: x + width * u, y: y + height * v, driver, color, vx: 0, vy: 0, angle: randomBetween(0, TAU), spin: 0, mercy: 0, goal: { x: x + width / 2, y: y + height / 2 }, patience: randomBetween(0, 1), prey: null, top: FAST, turbo: 0, points: 0, slot: 0, flash: 0 });
+    const at = (u: number, v: number, color: number, driver: Player | null): Car => ({ x: x + width * u, y: y + height * v, driver, color, vx: 0, vy: 0, angle: randomBetween(0, TAU), spin: 0, mercy: 0, goal: { x: x + width / 2, y: y + height / 2 }, patience: randomBetween(0, 1), prey: null, last: null, top: FAST, turbo: 0, points: 0, slot: 0, flash: 0 });
     this.me = { ...at(0.5, 0.82, 0, this.friend), angle: -Math.PI / 2 };
     const spots: readonly [number, number][] = [[0.2, 0.2], [0.8, 0.22], [0.5, 0.36], [0.18, 0.56], [0.82, 0.58]];
     this.cars = [this.me, ...spots.map(([u, v], i) => at(u, v, 1 + i, this.driver(DRIVERS[i]!)))];
@@ -214,10 +217,10 @@ export class BumperCars extends Stand {
     const { prey } = car;
     if ((car.patience -= dt) <= 0 || (prey ? prey.mercy > 0.3 : distance(car, car.goal) < 26)) {
       car.patience = randomBetween(1.6, 3.4);
-      const free = this.cars.filter((other) => other !== car && other.mercy <= 0).sort((a, b) => distance(a, car) - distance(b, car));
+      const free = this.cars.filter((other) => other !== car && other !== car.last && other.mercy <= 0 && !this.cars.some((rival) => rival !== car && rival.prey === other)).sort((a, b) => distance(a, car) - distance(b, car));
       const [leader] = this.ranking;
-      // Souvent la plus proche, parfois celle qui mène ; de temps en temps, il se promène.
-      car.prey = chance(0.85) ? (leader !== car && leader!.points > 0 && chance(0.4) ? leader! : (free[chance(0.7) ? 0 : 1] ?? null)) : null;
+      // Souvent la plus proche, parfois celle qui mène ; de temps en temps, il se promène. Jamais deux sur la même.
+      car.prey = chance(0.85) ? (leader!.points > 0 && free.includes(leader!) && chance(0.25) ? leader! : (free[chance(0.7) ? 0 : 1] ?? null)) : null;
       const nearBolt = this.bolt && distance(this.bolt, car) < 130;
       if (nearBolt) car.prey = null;
       car.goal = nearBolt ? { ...this.bolt! } : { x: x + width * randomBetween(0.12, 0.88), y: y + height * randomBetween(0.12, 0.88) };
@@ -297,11 +300,12 @@ export class BumperCars extends Stand {
     }
     const isBack = part === 'back';
     striker.points += points;
-    victim.points = Math.max(0, victim.points - points);
+    victim.points = Math.max(0, victim.points - LOSS[part]);
     for (const car of [striker, victim]) car.flash = 0.6;
     victim.spin = isBack ? 0.8 : 0.45;
     victim.mercy = MERCY;
     striker.prey = null;
+    striker.last = victim;
     this.effects.burst(STARS, at, isMine || isMe ? (isBack ? 24 : 12) : 5, 150);
     if (isMine) {
       if (isBack && ++this.backs >= 3) this.achieve('back');
@@ -311,7 +315,8 @@ export class BumperCars extends Stand {
       this.shake = isBack ? 0.18 : 0.08;
     } else if (isMe) {
       if (isBack) this.isSafe = false;
-      this.win(-points, at, isBack ? 'Dans le dos…' : 'Aïe !');
+      if (LOSS[part] > 0) this.win(-LOSS[part], at, 'Dans le dos…');
+      else this.effects.say('Aïe !', '#e6ded8', 15, at);
       this.play('pet', 0.6, 0.8);
     }
     this.points = me.points;

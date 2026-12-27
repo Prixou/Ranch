@@ -102,7 +102,7 @@ function celebrate(game: Game, record: CreatureRecord, { request, stars: count, 
     'dialog',
     { class: 'dialog farewell', attrs: { 'aria-labelledby': 'farewell-title' } },
     h('h2', { id: 'farewell-title' }, 'Une belle adoption !'),
-    h('div', { class: 'farewell__pair' }, familyPortrait(game, request.look, request.wealth, 128), h('span', { class: 'farewell__heart', attrs: { 'aria-hidden': 'true' } }, '♥'), speciesPortrait(game, game.speciesOf(record), record.variant, 96)),
+    h('div', { class: 'farewell__pair' }, familyPortrait(game, request.look, request.wealth), h('span', { class: 'farewell__heart', attrs: { 'aria-hidden': 'true' } }, '♥'), speciesPortrait(game, game.speciesOf(record), record.variant, 96)),
     stars(count, MAX_STARS),
     h('p', {}, `La famille ${request.family} donne ${amount(donation)} pièces ${game.centre.hasHouse ? 'au centre' : 'à l’auberge'}.`),
     record.variant && h('p', { class: 'farewell__shiny' }, `✨ Don de shiny : ${SHINY_BONUS} fois plus !`),
@@ -115,7 +115,10 @@ function celebrate(game: Game, record: CreatureRecord, { request, stars: count, 
     newLevel !== null && h('p', { class: 'farewell__level' }, `${game.centre.hasHouse ? 'Le centre' : 'L’auberge'} passe au niveau ${newLevel} !${brought.length > 0 ? ` ${brought.join(' · ')}` : ''}`),
     h('form', { method: 'dialog', class: 'dialog__actions' }, h('button', { class: 'button button--primary' }, `Au revoir, ${record.nickname} !`)),
   );
-  dialog.addEventListener('close', () => dialog.remove());
+  dialog.addEventListener('close', () => {
+    dialog.remove();
+    game.sendFamily();
+  });
   document.body.append(dialog);
   dialog.showModal();
 }

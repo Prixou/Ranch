@@ -43,6 +43,8 @@ export interface CreaturePose {
 export interface Sight {
   width?: number;
   height?: number;
+  /** Hauteur dont on se contente dans une fenêtre basse, plutôt que de tout montrer en tout petit. */
+  least?: number;
 }
 
 /** Façon de poser une image. */
@@ -117,11 +119,12 @@ export class Stage {
   }
 
   /** À appeler à chaque image : suit la taille de la fenêtre. `width` et `height` : ce qu'il faut montrer, pour un jeu qui a besoin de voir plus loin. */
-  fit({ width: wide = MIN_WIDTH, height: tall = MIN_HEIGHT }: Sight = {}): void {
+  fit({ width: wide = MIN_WIDTH, height: tall = MIN_HEIGHT, least = tall }: Sight = {}): void {
     const { canvas } = this;
     const width = Math.max(1, Math.round(canvas.clientWidth * window.devicePixelRatio));
     const height = Math.max(1, Math.round(canvas.clientHeight * window.devicePixelRatio));
-    this.resize(width, height, Math.max(1, Math.floor(Math.min(width / wide, height / tall))));
+    const zoom = (rows: number): number => Math.max(1, Math.floor(Math.min(width / wide, height / rows)));
+    this.resize(width, height, zoom(tall) > 1 ? zoom(tall) : Math.min(2, zoom(least)));
   }
 
   /** Impose la taille de l'image, en pixels d'écran, et le zoom. */

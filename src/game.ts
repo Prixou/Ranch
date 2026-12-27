@@ -407,13 +407,23 @@ export class Game {
     if (rarity === 'legendary') return null;
     const adoption = this.centre.confide(request, record, species, rarity);
     if (!adoption) return null;
+    const actor = this.world.findActor(uid);
     this.world.removeActor(uid);
+    if (actor) this.world.partings.add(actor, request.look, request.wealth);
     this.roster.remove(uid);
     if (this.view.selectedUid === uid) this.select(null);
     this.events.emit('rosterChanged', undefined);
     this.world.playSound('evolve');
     this.save();
     return adoption;
+  }
+
+  /** On a dit au revoir : la famille passe le portail et vient chercher son Pokémon. */
+  sendFamily(): void {
+    const meeting = this.world.partings.begin();
+    if (!meeting) return;
+    this.renderer.camera.glideTo(meeting);
+    this.events.emit('familyComes', undefined);
   }
 
   dismissRequest(id: string): void {

@@ -117,7 +117,7 @@
   line-height: 1.4;
 }
 
-/* Des portraits de 64 pixels : agrandis par un nombre entier, le cadre en plus. */
+/* Une famille en pied, sur 64 pixels de large : agrandie deux fois, le cadre en plus. */
 .family__portrait {
   align-self: start;
   box-sizing: content-box;
@@ -127,14 +127,18 @@
   border-radius: 2px;
   box-shadow: 0 0 0 1.5px #7d4c18, 0 0 0 4px #e6b04a, 0 0 0 5.5px var(--wood-dark), 0 5px 6px 4px rgb(60 34 10 / 30%);
   margin: 5px;
+  width: 128px;
   image-rendering: pixelated;
+}
+
+.family__portrait.is-small {
+  width: 64px;
 }
 
 /* Écran très étroit : le message a besoin de la place. */
 @media (max-width: 360px) {
   .request .family__portrait {
-    width: 80px !important;
-    height: 80px !important;
+    width: 96px;
   }
 }
 

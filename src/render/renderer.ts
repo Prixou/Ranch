@@ -17,6 +17,7 @@ import { lookOf } from './land';
 import type { RoomLayer } from './room';
 import { ShadeLayer } from './shade';
 import { ShadowPainter } from './shadows';
+import { drawWalker } from './walkers';
 import { drawMist, drawParticles, drawSplashes } from './weather';
 
 /** Rotation des jouets par crans : les pixels restent lisibles pendant qu'ils roulent. */
@@ -31,6 +32,7 @@ const SPROUT = 0.12;
 const EMOTE_HEIGHT = 16;
 const WISH_HEIGHT = 20;
 const BELL_HEIGHT = 32;
+const WALKER_SHADOW = 9;
 /** Ombres portées à la nuit noire, par rapport au plein soleil ; elles pâlissent dès que le ciel se couvre. */
 const NIGHT_SHADE = 0.5;
 const FULL_SUN = 0.6;
@@ -164,7 +166,7 @@ export class Renderer {
     if (world.prints.length > 0) drawPrints(context, camera, world.prints, world.terrain);
     else drawTracks(context, camera, world.tracks, world.time);
     const { hider } = world;
-    const placements = [...world.actors, ...world.hosts, ...(hider ? [hider] : [])].map((actor) => ({ actor, sprite: placeActor(actor, this.bank, camera, world.terrain.depthAt(actor.x, actor.y)) }));
+    const placements = [...world.actors, ...world.hosts, ...world.partings.actors, ...(hider ? [hider] : [])].map((actor) => ({ actor, sprite: placeActor(actor, this.bank, camera, world.terrain.depthAt(actor.x, actor.y)) }));
     this.drawShadows(view, placements);
     for (const drawable of this.sortedDrawables(placements)) drawable.draw();
     if (world.sky.mist) drawMist(context, camera, this.bank, this.calm.matches ? 0 : world.time, world.sky.mist, world.terrain.mist);
@@ -209,8 +211,9 @@ export class Renderer {
         for (const delay of [0, 0.5]) shadows.drawRipple(context, camera, actor.x, actor.y + 1, shadowRadius, (world.time * pace + actor.phase + delay) % 1);
         continue;
       }
-      if (!actor.perch) shadows.draw(context, camera, actor.x, actor.y, shadowRadius, actor.z + sprite.deformation.lift);
+      if (!actor.perch && world.partings.opacityAt(actor) > 0.5) shadows.draw(context, camera, actor.x, actor.y, shadowRadius, actor.z + sprite.deformation.lift);
     }
+    for (const walker of world.partings.people) if (world.partings.opacityAt(walker) > 0.5) shadows.draw(context, camera, walker.x, walker.y, WALKER_SHADOW);
   }
 
   /** Tout ce qui se dresse sur le sol, trié du fond vers l'avant selon la position des pieds. */
@@ -256,16 +259,21 @@ export class Renderer {
       // Porté sur la tête, il passe juste devant sa créature.
       drawables.push({ depth: carrierUid ? y + 0.5 : y, draw: () => this.drawItem(sheet, box, world.time) });
     }
+    const leaving = new Set(world.partings.actors);
     for (const { actor, sprite } of placements) {
       drawables.push({
         depth: actor.depth,
         draw: () => {
           // Perchée, son ombre tombe sur ce qui la porte.
           if (actor.perch) shadows.draw(context, camera, actor.x, actor.y - actor.perch, shadowRadiusOf(actor, sprite) * 0.9, actor.z - actor.perch + sprite.deformation.lift);
+          if (leaving.has(actor)) context.globalAlpha = world.partings.opacityAt(actor);
           drawActor(context, actor, sprite, world.time);
+          context.globalAlpha = 1;
         },
       });
     }
+    const walkers = bank.icon('walkers');
+    for (const walker of world.partings.people) drawables.push({ depth: walker.y, draw: () => drawWalker(context, camera, walkers, walker, world.partings.opacityAt(walker)) });
     return drawables.sort((a, b) => a.depth - b.depth);
   }
 

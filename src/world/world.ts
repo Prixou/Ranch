@@ -22,6 +22,7 @@ import { Nursery } from './nursery';
 import { GRAVITY, launchTowards, stepBody, type Body, type Material } from './physics';
 import { Sky } from './sky';
 import { Terrain } from './terrain';
+import { Partings } from './partings';
 import { PETTABLE_TRUST, Visitors } from './visitors';
 import { Wishes } from './wishes';
 import { Food, FOOD_BITES, Toy, turned, type Clipping, type DecorInstance, type Emote } from './things';
@@ -103,6 +104,8 @@ export class World {
   readonly gifts: Gifts;
   readonly sky: Sky;
   readonly wishes = new Wishes(this);
+  /** Familles venues chercher le Pokémon qu'on leur a confié. */
+  readonly partings = new Partings(this);
   /** Endroit qui attend le joueur : un « ! » sautille au-dessus. */
   notice: Point | null = null;
   /** Endroit que regarde le joueur, si on le connaît : ses meilleures amies viennent l'y rejoindre. */
@@ -215,6 +218,7 @@ export class World {
     this.garden.update(dt, dt * this.sky.growth);
     this.gifts.update(dt);
     this.wishes.update(dt);
+    this.partings.update(dt);
     for (const host of this.hosts) host.animate(dt, 0);
     if (this.bellCall && this.time > this.bellCall.endsAt + 3) this.bellCall = null;
   }
@@ -296,6 +300,7 @@ export class World {
     this.nursery.reset();
     this.gifts.reset();
     this.wishes.reset();
+    this.partings.clear();
   }
 
   /** Un simple geste tendre : il ne remplit aucune jauge. */

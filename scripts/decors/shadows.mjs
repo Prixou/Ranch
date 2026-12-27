@@ -199,6 +199,14 @@ const gate = () => {
   });
 };
 
+const gateOpen = () => {
+  const s = new Shade(200);
+  for (const h of [3, 12, 21]) s.box([-36, -33], [6, 56], [h, h + 5]);
+  for (const y of [14, 34, 54]) post(s, -34.5, y, 3, 31, 3);
+  for (const x of [-43.5, 43.5]) post(s, x, 3, 6.5, 41, 5);
+  return s.soften(1);
+};
+
 const woodpile = () => {
   const s = new Shade(160);
   for (const [h, spots] of [
@@ -400,6 +408,7 @@ export const SHADOWS = {
   fence_post: () => fencePost().image(),
   fence_side: () => fenceSide().image(),
   gate: () => gate().image(),
+  gate_open: () => gateOpen().image(),
   woodpile: () => woodpile().image(),
   log: () => lying([14, 7], [-15, 17], 10).image(),
   barrel: () => lying([11, 11], [-16, 20], 10).image(),

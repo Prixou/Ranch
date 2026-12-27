@@ -68,6 +68,7 @@ const props = {
   fence_post: [P.fencePost, 3],
   fence_side: [P.fenceSide, 0],
   gate: [P.gate, 3],
+  gate_open: [P.gateOpen, 3],
   woodpile: [P.woodpile, 3],
   log: [P.log, 3],
   stone: [P.stone, 3],

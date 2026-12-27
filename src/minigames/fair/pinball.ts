@@ -74,8 +74,8 @@ interface Roller extends Point {
 
 /** Le plateau d'Électrode : deux batteurs, trois Voltorbe, et des Pokémon qui se promènent. */
 export class PinballTable extends Stand {
-  /** Le plateau presque entier : l'image ne glisse qu'à peine. */
-  override readonly sight = { width: 222, height: 372 };
+  /** Le plateau presque entier. Dans une fenêtre basse, mieux vaut le voir en grand et suivre la bille. */
+  override readonly sight = { width: 222, height: 340, least: 236 };
   private ball: Ball | null = null;
   private spare = BALLS;
   private wait = 0.4;
@@ -406,7 +406,7 @@ export class PinballTable extends Stand {
     const { height } = this.stage;
     if (TALL + TOP <= height) return -(height + TOP - TALL) / 2;
     // Presque tout tient : on reste en bas, les batteurs toujours en vue, seule l'enseigne dépasse.
-    if (TALL - height < 45) return TALL - height;
+    if (TALL - height < 72) return TALL - height;
     return clamp(y - (height + TOP) / 2, -TOP, TALL - height);
   }
 
@@ -422,7 +422,7 @@ export class PinballTable extends Stand {
     stage.still('field', (still) => {
       still.ground();
       if (left > 50) still.dress([...this.grove(66), this.decor('lantern', left - 40, 150), this.decor('hay_bale', left / 2 - 12, 190), this.decor('bush', 22, height - 14), this.decor('planter', width - left / 2 + 6, 150), this.decor('stone', width - left / 2 - 14, 200), this.decor('bush', width - 20, height - 10)]);
-      still.fill('rgb(29 20 51 / 27%)', { x: left + WIDE + FRAME, y: Math.max(0, top + ROOF + 12), width: 12, height });
+      still.fill('rgb(29 20 51 / 27%)', { x: left + WIDE + FRAME, y: Math.max(0, top + ROOF + 12), width: 12, height: TALL - 12 });
     });
     if (left > 50) {
       // À leur poste, les gardiens ne sont plus au bord du terrain.

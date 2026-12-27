@@ -20,6 +20,8 @@ export interface GameEvents {
   pcOpened: undefined;
   /** La boîte aux lettres du portail aussi. */
   mailboxOpened: undefined;
+  /** Une famille entre au ranch chercher son Pokémon. */
+  familyComes: undefined;
   /** Une famille se présente au tableau. */
   familyArrived: { family: string };
   /** Des images que l'on attendait viennent d'arriver. */
