@@ -1163,6 +1163,17 @@ button.land__spot:focus-visible .land__sign {
   justify-self: end;
 }
 
+@media (max-width: 480px) {
+  .guide__nav .pips {
+    gap: 2px;
+  }
+
+  .guide__nav .pips span {
+    width: 8px;
+    height: 8px;
+  }
+}
+
 @media (max-width: 360px) {
   .guide__nav .button {
     padding-inline: 8px;
