@@ -64,7 +64,7 @@ Une vieille carte au trésor, comme celle d'Explorer : c'est le style choisi par
 
 - Le modèle, choisi par le joueur : des personnes **debout, en pied, en gros pixels**. Contour presque noir autour de chaque partie, deux yeux d'un pixel de large, **ni nez ni bouche**, aplats francs (une base, une ombre, un éclat), jambe du fond plus sombre.
 - **Une famille, c'est deux personnes** : couple, parent et enfant, sœurs, grands-parents… Elles posent côte à côte dans une pièce qui dit leur train de vie.
-- **Les petits marcheurs** sont les mêmes personnes, avec les mêmes habits : grosse tête, corps court, huit directions, quatre pas. Une personne se décrit une seule fois, dans `scripts/families/distribution.py`.
+- **Les petits marcheurs** sont les mêmes personnes, avec les mêmes habits : grosse tête, corps court, huit directions, quatre pas. **Le modèle du joueur** (un sprite de jeu de rôle, à ne plus quitter) : 33 pixels de haut dont 14 de tête, cheveux en mèches irrégulières et mouchetées, yeux de trois pixels avec du blanc, bras écartés du corps et poings visibles, taille marquée par la ceinture, pieds ouverts, contours teintés et jamais noirs. Une personne se décrit une seule fois, dans `scripts/families/distribution.py`.
 - Une chevelure est une seule masse : jamais de mèches cernées une à une, jamais de visage détaillé ni de grands yeux fixes.
 - La distribution choisie : surtout des personnes à la peau claire, **une seule à la peau noire**.
 - Ces dessins sont originaux : on reprend l'esprit, pas les personnages d'un autre jeu.
