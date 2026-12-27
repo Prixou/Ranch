@@ -40,7 +40,7 @@ Des dessins originaux **dans l'esprit de Stardew Valley**, pour les cartes, les 
 
 **Les menus** (fait) : une vieille carte au trésor, parchemin, encre et or, choisie parmi quinze propositions. Les règles sont dans la charte.
 
-**Les familles** : les portraits actuels seront remplacés ; les quinze premiers styles proposés n'ont pas plu, une nouvelle série repart de zéro.
+**Les familles** : les portraits actuels seront remplacés ; la direction demandée est l'esprit de Stardew Valley (portraits de 64 pixels et petits personnages de la carte, dessins originaux). Huit essais sont prêts dans `scripts/familles-essai/`, en attente de validation avant de dessiner les 24 familles.
 
 ## Le début de la partie
 
