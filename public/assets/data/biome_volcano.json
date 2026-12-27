@@ -45,7 +45,11 @@
     { "id": "pokemon_0336", "rarity": "uncommon", "level": 3 },
     { "id": "pokemon_0806", "rarity": "uncommon", "level": 3 },
     { "id": "pokemon_0782", "rarity": "rare", "level": 3 },
-    { "id": "pokemon_0621", "rarity": "rare", "level": 3 }
+    { "id": "pokemon_0621", "rarity": "rare", "level": 3 },
+    { "id": "pokemon_0514", "rarity": "uncommon" },
+    { "id": "pokemon_0668", "rarity": "uncommon", "level": 2 },
+    { "id": "pokemon_0839", "rarity": "rare", "level": 3 },
+    { "id": "pokemon_0954", "rarity": "rare", "level": 3 }
   ],
   "attractions": [],
   "games": ["arm", "floor", "bricks"],

@@ -43,7 +43,17 @@
     { "id": "pokemon_0357", "rarity": "uncommon", "level": 3 },
     { "id": "pokemon_0585", "rarity": "uncommon", "level": 3 },
     { "id": "pokemon_0280", "rarity": "rare", "level": 3 },
-    { "id": "pokemon_0570", "rarity": "rare", "level": 3, "nightOnly": true }
+    { "id": "pokemon_0570", "rarity": "rare", "level": 3, "nightOnly": true },
+    { "id": "pokemon_0520", "rarity": "common" },
+    { "id": "pokemon_0732", "rarity": "common" },
+    { "id": "pokemon_0929", "rarity": "common", "level": 2 },
+    { "id": "pokemon_0944", "rarity": "common", "level": 2 },
+    { "id": "pokemon_0735", "rarity": "common", "level": 2 },
+    { "id": "pokemon_0591", "rarity": "uncommon", "level": 2 },
+    { "id": "pokemon_0616", "rarity": "common", "level": 3 },
+    { "id": "pokemon_0945", "rarity": "uncommon", "level": 3 },
+    { "id": "pokemon_0756", "rarity": "uncommon", "level": 3 },
+    { "id": "pokemon_0765", "rarity": "uncommon", "level": 3 }
   ],
   "games": ["race", "hide", "berries"],
   "extras": [{ "game": "ball" }],

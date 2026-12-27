@@ -43,7 +43,12 @@
     { "id": "pokemon_0338", "rarity": "uncommon", "level": 3 },
     { "id": "pokemon_0622", "rarity": "uncommon", "level": 3 },
     { "id": "pokemon_0374", "rarity": "rare", "level": 3 },
-    { "id": "pokemon_0633", "rarity": "rare", "level": 3 }
+    { "id": "pokemon_0633", "rarity": "rare", "level": 3 },
+    { "id": "pokemon_0618", "rarity": "common", "level": 2 },
+    { "id": "pokemon_0949", "rarity": "uncommon", "level": 2 },
+    { "id": "pokemon_0538", "rarity": "uncommon", "level": 2 },
+    { "id": "pokemon_0947", "rarity": "uncommon", "level": 3 },
+    { "id": "pokemon_0999", "rarity": "rare", "level": 3 }
   ],
   "attractions": [],
   "games": ["cart", "lamp", "echo"],

@@ -43,7 +43,16 @@
     { "id": "pokemon_0690", "rarity": "uncommon", "level": 3, "marine": true },
     { "id": "pokemon_0692", "rarity": "uncommon", "level": 3 },
     { "id": "pokemon_0138", "rarity": "rare", "level": 3 },
-    { "id": "pokemon_0140", "rarity": "rare", "level": 3 }
+    { "id": "pokemon_0140", "rarity": "rare", "level": 3 },
+    { "id": "pokemon_0931", "rarity": "common" },
+    { "id": "pokemon_0516", "rarity": "uncommon" },
+    { "id": "pokemon_0592", "rarity": "common", "level": 2, "marine": true },
+    { "id": "pokemon_0950", "rarity": "common", "level": 2 },
+    { "id": "pokemon_0564", "rarity": "uncommon", "level": 2 },
+    { "id": "pokemon_0973", "rarity": "uncommon", "level": 2 },
+    { "id": "pokemon_0558", "rarity": "uncommon", "level": 3 },
+    { "id": "pokemon_0565", "rarity": "rare", "level": 3 },
+    { "id": "pokemon_0733", "rarity": "rare", "level": 3 }
   ],
   "attractions": [{ "game": "rings", "host": "pokemon_0279", "level": 2, "x": 41, "y": 50.8 }],
   "games": ["surf", "treasure", "fishing"],

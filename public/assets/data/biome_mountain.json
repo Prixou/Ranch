@@ -43,7 +43,14 @@
     { "id": "pokemon_0459", "rarity": "uncommon", "level": 3 },
     { "id": "pokemon_0436", "rarity": "uncommon", "level": 3 },
     { "id": "pokemon_0443", "rarity": "rare", "level": 3 },
-    { "id": "pokemon_0371", "rarity": "rare", "level": 3 }
+    { "id": "pokemon_0371", "rarity": "rare", "level": 3 },
+    { "id": "pokemon_0522", "rarity": "common" },
+    { "id": "pokemon_0626", "rarity": "uncommon" },
+    { "id": "pokemon_0942", "rarity": "common", "level": 2 },
+    { "id": "pokemon_0523", "rarity": "uncommon", "level": 2 },
+    { "id": "pokemon_0870", "rarity": "uncommon", "level": 2 },
+    { "id": "pokemon_0943", "rarity": "uncommon", "level": 3 },
+    { "id": "pokemon_0956", "rarity": "uncommon", "level": 3 }
   ],
   "attractions": [{ "game": "herd", "host": "pokemon_0181", "level": 2, "x": 71.4, "y": 25.6 }],
   "games": ["smash", "climb", "bridge"],

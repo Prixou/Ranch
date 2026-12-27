@@ -43,7 +43,9 @@
     { "id": "pokemon_0868", "rarity": "uncommon", "level": 3 },
     { "id": "pokemon_0531", "rarity": "uncommon", "level": 3 },
     { "id": "pokemon_0996", "rarity": "rare", "level": 3 },
-    { "id": "pokemon_0780", "rarity": "rare", "level": 3 }
+    { "id": "pokemon_0780", "rarity": "rare", "level": 3 },
+    { "id": "pokemon_0683", "rarity": "uncommon", "level": 2 },
+    { "id": "pokemon_0866", "rarity": "rare", "level": 3 }
   ],
   "attractions": [],
   "games": ["slide", "fight", "skate"],
