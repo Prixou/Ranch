@@ -4,7 +4,7 @@ import type { CapsuleKind, Point } from '../../core/types';
 import type { MinigameSetup, Outcome } from '../minigame';
 import type { Stage } from '../stage';
 import { DEN, DEPTH, FLOOR, LAMPS, RAM, REEL, SCREENS, seen, SIZES, TALL, TEN, WIDE } from './pusherArt';
-import { GEM, GOLDEN, MEDAL, mostMissing, newPiece, type Piece, PLAIN, POD, PusherTable, radiusOf, STAR } from './pusherTable';
+import { GEM, GOLDEN, MEDAL, mostMissing, newPiece, type Piece, PLAIN, POD, PusherTable, radiusOf, STAR, TICKET } from './pusherTable';
 import { GOLD, Stand, TOP } from './stand';
 
 /** Un seau, et le temps entre deux pièces versées. */
@@ -36,7 +36,7 @@ const RESTOCK = 14;
 /** Ce que vaut ce qui tombe devant, rendu en entier au gobelet. */
 const WORTH: Readonly<Record<number, number>> = { [PLAIN]: 1, [GOLDEN]: 3, [GEM]: 6 };
 /** Cagnotte : ce qu'elle vaut au départ et au plus. */
-const [POT, POT_MAX] = [20, 80];
+const [POT, POT_MAX] = [20, 50];
 const WALL_TIME = 25;
 const MEDALS = 8;
 /** Moments où s'arrêtent les trois rouleaux ; le dernier se fait attendre quand les deux premiers vont ensemble. */
@@ -60,7 +60,7 @@ const PRIZES = [
 const [RAIN, JACKPOT, SHIELD, SPRING, BADGE, CAPSULE] = [0, 1, 2, 3, 4, 5];
 /** Le reste du temps, deux symboles pareils : une petite pluie. */
 const PAIR = 38;
-const POD_KINDS: readonly CapsuleKind[] = ['small', 'exclusive', 'golden'];
+const POD_NAMES = ['Capsule bleue', 'Capsule rouge', 'CAPSULE DORÉE'] as const;
 
 interface Falling extends Piece {
   y: number;
@@ -86,6 +86,8 @@ export class CoinPusher extends Stand {
   private charge = 0;
   private medals = new Set<number>();
   private won: CapsuleKind[] = [];
+  /** Monnaie de la fête trouvée dans les capsules, remise à la fin. */
+  private purse = 0;
   private poured = 0;
   /** Versées pendant cette partie, et ce qui en est tombé. */
   private visit = { poured: 0, coins: 0, medals: 0 };
@@ -117,6 +119,7 @@ export class CoinPusher extends Stand {
       this.charge = saved.charge;
       this.medals = new Set(saved.medals);
       this.won = [...saved.won];
+      this.purse = saved.purse;
       this.poured = saved.poured;
       if (saved.cup > 0) this.cup = saved.cup;
     }
@@ -128,16 +131,16 @@ export class CoinPusher extends Stand {
 
   private keep(): void {
     this.keepIn = KEEP_EVERY;
-    const { table, cup, pot, charge, medals, won, poured } = this;
+    const { table, cup, pot, charge, medals, won, purse, poured } = this;
     // Ce qui est encore en l'air compte comme arrivé.
     const flying = this.rain.map(({ kind, sort, x }) => newPiece(kind, sort, x, 14, true));
     const pieces = [...table.snapshot(), ...flying.flatMap(({ kind, sort, x, z }) => [kind * 10 + sort, Math.round(x * 10), z * 10, 4])];
-    this.setup.keepPusher?.({ pieces, cup, pot, charge, medals: [...medals], won: [...won], poured });
+    this.setup.keepPusher?.({ pieces, cup, pot, charge, medals: [...medals], won: [...won], purse, poured });
   }
 
   /** On s'arrête quand on veut : le gobelet et la machine attendent. */
   quit(): Outcome | null {
-    if (this.won.length === 0 && this.visit.poured < REAL_PLAY) {
+    if (this.won.length === 0 && this.purse === 0 && this.visit.poured < REAL_PLAY) {
       this.keep();
       return null;
     }
@@ -147,8 +150,9 @@ export class CoinPusher extends Stand {
 
   protected override finish(): void {
     super.finish();
-    // Les capsules sont remises : elles quittent la machine.
+    // Les lots sont remis : ils quittent la machine.
     this.won = [];
+    this.purse = 0;
     this.keep();
   }
 
@@ -160,7 +164,7 @@ export class CoinPusher extends Stand {
   }
 
   override get score(): string {
-    return `${plural(this.cup, 'pièce')}\n${this.won.length > 0 ? plural(this.won.length, 'capsule') : `${this.medals.size} / ${MEDALS} médailles`}`;
+    return `${plural(this.cup, 'pièce')}\n${this.medals.size} / ${MEDALS} médailles`;
   }
 
   protected override get summary(): string {
@@ -170,8 +174,8 @@ export class CoinPusher extends Stand {
     return `${gains ? `${gains}. ` : ''}${cup}La machine reste comme vous la laissez : tout sera là à votre retour.`;
   }
 
-  protected override get prizes(): Pick<Outcome, 'capsules'> {
-    return { capsules: [...this.won] };
+  protected override get prizes(): Pick<Outcome, 'capsules' | 'purse'> {
+    return { capsules: [...this.won], purse: this.purse };
   }
 
   // ── Verser ─────────────────────────────────────────────────────────────────
@@ -233,18 +237,26 @@ export class CoinPusher extends Stand {
     this.drop(PLAIN, Math.floor(Math.random() * 3), this.aim, FALL);
     this.charge++;
     this.play('pickup', 0.9, 0.3);
-    if (this.poured % RESTOCK === 0) this.restock(mostMissing(this.table));
+    if (this.poured % RESTOCK === 0) this.restock(this.table.count(TICKET) === 0 && chance(this.setup.content.fair.pusher.ticket) ? TICKET : mostMissing(this.table));
   }
 
   private restock(kind: number): void {
+    if (kind === TICKET) this.announce();
     this.rain.push({ kind, sort: this.sortOf(kind), x: randomBetween(-62, 62), in: 0.3 });
+  }
+
+  /** Le ticket d'or n'arrive que de temps en temps, et jamais deux à la fois. */
+  private announce(): void {
+    this.glee = 2;
+    this.effects.say('UN TICKET D’OR !', '#ffe873', 24, { x: this.corner.x + WIDE / 2, y: Math.max(TOP + 30, this.corner.y + 100) });
+    this.play('evolve', 1.7, 0.6);
   }
 
   private sortOf(kind: number): number {
     if (kind === GEM || kind === PLAIN || kind === GOLDEN) return Math.floor(Math.random() * 3);
     if (kind === MEDAL) return this.nextMedal();
-    // L'exclusive se fait désirer : jamais deux à la fois ; et une dorée, une fois de temps en temps.
-    if (kind === POD) return this.table.pieces.some((one) => one.kind === POD && one.sort > 0) || chance(0.55) ? 0 : chance(0.08) ? 2 : 1;
+    // Une capsule rouge à la fois, et une dorée de temps en temps.
+    if (kind === POD) return this.table.pieces.some((one) => one.kind === POD && one.sort > 0) || chance(0.55) ? 0 : chance(0.12) ? 2 : 1;
     return 0;
   }
 
@@ -421,7 +433,7 @@ export class CoinPusher extends Stand {
       return this.effects.burst(GOLD, at, kind === PLAIN ? 3 : 12, 90);
     }
     this.glee = 2;
-    const news = kind === STAR ? this.catchStar() : kind === MEDAL ? this.catchMedal(sort) : this.catchPod(sort);
+    const news = kind === STAR ? this.catchStar() : kind === MEDAL ? this.catchMedal(sort) : kind === TICKET ? this.catchTicket() : this.catchPod(sort);
     this.effects.say(news, '#ffe873', 20, { x: this.corner.x + WIDE / 2, y: at.y - 30 });
     this.effects.burst(GOLD, at, 40, 200);
     this.play('evolve', 1.4, 0.6);
@@ -433,9 +445,17 @@ export class CoinPusher extends Stand {
   }
 
   private catchPod(sort: number): string {
-    this.won.push(POD_KINDS[sort] ?? 'small');
+    const worth = this.setup.content.fair.pusher.pods[sort] ?? 0;
+    this.purse += worth;
     this.keep();
-    return sort === 2 ? 'UNE CAPSULE DORÉE !' : sort === 1 ? 'Une capsule rouge !' : 'Une capsule bleue !';
+    return `${POD_NAMES[sort] ?? POD_NAMES[0]} : +${worth}`;
+  }
+
+  /** Un objet au hasard, que l'on ne trouve que dans cette machine. */
+  private catchTicket(): string {
+    this.won.push('exclusive');
+    this.keep();
+    return 'LE TICKET D’OR !';
   }
 
   private catchMedal(sort: number): string {
@@ -543,7 +563,7 @@ export class CoinPusher extends Stand {
       const size = clamp(Math.round(((scale - 0.74) / 0.26) * (SIZES - 1)), 0, SIZES - 1);
       return void this.prop('chip', left, top + 10, { cell: (kind * 3 + sort % 3) * SIZES + size });
     }
-    const [id, sink] = kind === GEM ? ['gem', 8] : kind === MEDAL ? ['medal', 11] : kind === STAR ? ['lucky', 9] : ['pod', 11];
+    const [id, sink] = kind === GEM ? ['gem', 8] : kind === MEDAL ? ['medal', 11] : kind === STAR ? ['lucky', 9] : kind === TICKET ? ['ticket', 15] : ['pod', 11];
     if (kind !== MEDAL) this.stage.shadow(left + 2, top + 2, radiusOf({ kind } as Piece) * 0.95);
     this.prop(id, left, top + sink, { cell: sort });
     if (kind > GEM) this.glitter({ x: left - 12, y: top - 16, width: 24, height: 22 }, 5);
@@ -630,8 +650,10 @@ export class CoinPusher extends Stand {
     stage.text('LANCER', corner.x + 113, corner.y + (isDown ? 313 : 310), { size: 20, color: '#fffdf5' });
     this.prop('ten', corner.x + 191, corner.y + 331, { cell: this.queue > 0 ? 1 : 0 });
     stage.text('×10', corner.x + 191, corner.y + (this.queue > 0 ? 313 : 310), { size: 17, color: '#fffdf5' });
-    this.prop('pod', corner.x + 28, corner.y + 330, { cell: 1, alpha: this.won.length > 0 ? 1 : 0.45 });
-    stage.text(`×${this.won.length}`, corner.x + 50, corner.y + 314, { size: 15, color: '#fffdf5' });
+    // Ce que contiennent les capsules ; un ticket gagné vient se poser devant.
+    this.prop('pod', corner.x + 26, corner.y + 330, { cell: 1, alpha: this.purse > 0 ? 1 : 0.45 });
+    stage.text(`+${this.purse}`, corner.x + 52, corner.y + 314, { size: this.purse > 99 ? 12 : 15, color: '#fffdf5' });
+    if (this.won.length > 0) this.prop('ticket', corner.x + 26, corner.y + 336);
   }
 
   /** Miaouss et l'ami : de chaque côté s'il y a la place, sinon perchés sur le meuble. */

@@ -1,14 +1,14 @@
 import { chance, clamp, lerp, pick, randomBetween } from '../../core/math';
 import { BARS, DEPTH, FIN, GUTTER, HALF, NARROW } from './pusherArt';
 
-/** Pièce d'argent, pièce d'or, gemme, étoile, capsule, médaille. */
-export const [PLAIN, GOLDEN, GEM, STAR, POD, MEDAL] = [0, 1, 2, 3, 4, 5];
-const RADIUS = [4.5, 4.5, 6.5, 11, 12, 9];
+/** Pièce d'argent, pièce d'or, gemme, étoile, capsule, médaille, ticket d'or. */
+export const [PLAIN, GOLDEN, GEM, STAR, POD, MEDAL, TICKET] = [0, 1, 2, 3, 4, 5, 6];
+const RADIUS = [4.5, 4.5, 6.5, 11, 12, 9, 12];
 /** Au-delà de cet écart de profondeur, deux pièces ne se touchent jamais. */
 const SMALL = 13;
 const [PASSES, CALM] = [6, 3];
 /** Bombé du plateau : c'est lui qui règle combien de pièces tombent devant, 20 à 25 pour 100 jouées. */
-const SLOPE = 0.017;
+const SLOPE = 0.019;
 /** De combien deux pièces peuvent se rapprocher en une image. */
 const MARGIN = 3;
 /** Une pièce trop serrée grimpe sur ses voisines ; trois étages au plus. */
@@ -303,7 +303,7 @@ export class PusherTable {
 }
 
 /** Le lot qui manque le plus dans la machine. */
-export const TARGETS: readonly (readonly [number, number])[] = [[GOLDEN, 9], [GEM, 4], [STAR, 2], [POD, 3], [MEDAL, 1]];
+export const TARGETS: readonly (readonly [number, number])[] = [[GOLDEN, 9], [GEM, 4], [STAR, 2], [POD, 4], [MEDAL, 1]];
 export function mostMissing(table: PusherTable): number {
   const wants = TARGETS.map(([kind, goal]) => [kind, 1 - table.count(kind) / goal] as const).filter(([, lack]) => lack > 0);
   return wants.length > 0 ? pick(wants.flatMap(([kind, lack]) => Array<number>(Math.ceil(lack * 4)).fill(kind)))! : GOLDEN;

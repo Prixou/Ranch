@@ -44,6 +44,8 @@ export interface Outcome {
   feats?: string[];
   /** Espèce de la peluche sortie de la machine à pinces. */
   plush?: string;
+  /** Monnaie de la fête trouvée dans les capsules de la machine à pièces. */
+  purse?: number;
   /** Capsules gagnées aux machines. */
   capsules?: CapsuleKind[];
 }

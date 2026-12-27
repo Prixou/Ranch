@@ -14,6 +14,8 @@ export interface Prize {
 export interface Takings {
   /** Festidollars de la médaille, puis chaque exploit réussi. */
   medal: number;
+  /** Ce que contenaient les capsules de la machine à pièces. */
+  purse: number;
   feats: FeatDef[];
   prizes: Prize[];
   /** Grands succès qui viennent d'être atteints. */
@@ -122,20 +124,20 @@ export class Fair {
   // ── Fin d'une partie ───────────────────────────────────────────────────────
 
   /** Compte ce que vaut une partie ; `null` pour un jeu d'ailleurs. */
-  collect(game: MinigameId, { medal, feats: done = [], capsules = [], plush }: Outcome): Takings | null {
+  collect(game: MinigameId, { medal, feats: done = [], capsules = [], purse = 0, plush }: Outcome): Takings | null {
     const list = this.def.feats[game] ?? [];
     if (list.length === 0 && !this.machineOf(game)) return null;
     const before = new Set(this.def.achievements.filter((one) => this.isReached(one)));
     this.plays++;
     for (const id of done) this.marks[`${game}.${id}`] = (this.marks[`${game}.${id}`] ?? 0) + 1;
     const feats = list.filter(({ id }) => done.includes(id));
-    // Les machines donnent des objets, pas de l'argent.
+    // Pas de médaille aux machines : seules les capsules de la machine à pièces contiennent de l'argent.
     const gain = this.machineOf(game) ? 0 : this.def.medals[medal ?? 'none'];
-    this.money += gain + feats.reduce((sum, { bonus }) => sum + bonus, 0);
+    this.money += gain + purse + feats.reduce((sum, { bonus }) => sum + bonus, 0);
     const prizes = [...capsules.map((kind) => this.openCapsule(kind)), plush ? this.win(this.plushOf(plush)?.id ?? '') : null].filter((prize) => prize !== null);
     const reached = this.def.achievements.filter((one) => !before.has(one) && this.isReached(one));
     this.changed();
-    return { medal: gain, feats, prizes, reached };
+    return { medal: gain, purse, feats, prizes, reached };
   }
 
   /** Le plus souvent un objet que l'on n'a pas encore. */

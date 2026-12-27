@@ -16,6 +16,7 @@ export function readFair(json: unknown, diagnostics: Diagnostics): FairDef {
   const feats = root.child('feats');
   const claw = root.child('claw');
   const capsules = root.child('capsules');
+  const pusher = root.child('pusher');
   const perGame = <Value>(reader: Reader, read: (id: MinigameId) => Value): Partial<Record<MinigameId, Value>> => Object.fromEntries(MINIGAMES.filter((id) => reader.has(id)).map((id) => [id, read(id)]));
   const gain = (key: 'none' | (typeof MEDALS)[number], fallback: number): number => gains.number(key, fallback, PRICE);
   const def: FairDef = {
@@ -47,6 +48,10 @@ export function readFair(json: unknown, diagnostics: Diagnostics): FairDef {
       golden: claw.number('golden', 0.04, { min: 0, max: 1 }),
     },
     capsules: { exclusive: capsules.texts('exclusive'), small: capsules.texts('small'), golden: capsules.texts('golden'), series: capsules.texts('series') },
+    pusher: {
+      pods: [pusher.number('blue', 5, PRICE), pusher.number('red', 10, PRICE), pusher.number('golden', 25, PRICE)],
+      ticket: pusher.number('ticket', 0.14, { min: 0, max: 1 }),
+    },
     refund: root.number('refund', 5, PRICE),
   };
   root.reportUnknownKeys();

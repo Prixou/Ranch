@@ -114,7 +114,7 @@ export abstract class Stand implements Minigame {
   protected review(): void {}
 
   /** Ce qu'une machine donne à la place des points. */
-  protected get prizes(): Pick<Outcome, 'plush' | 'capsules'> {
+  protected get prizes(): Pick<Outcome, 'plush' | 'capsules' | 'purse'> {
     return {};
   }
 

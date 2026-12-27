@@ -1,5 +1,5 @@
 {
-  "_aide": "L'économie de la fête foraine. « money » : le nom de sa monnaie. « medals » : ce que rapporte chaque médaille (none : sans médaille). « entry » : le prix d'une partie aux autres jeux, en pièces du ranch. « claw » : lots, coups et lots à sortir au plus par partie à la pince, et chances (de 0 à 1) d'y voir une peluche ou une capsule dorée. « machines » : ce qui se paie en monnaie de la fête avant de jouer (free : offerts la première fois). « feats » : les exploits de chaque jeu, récompensés à chaque partie (bonus). « achievements » : les grands succès, uniques ; « mark » : un exploit précis d'une partie, « stat » : un compte sur toute la partie (golds, feats, plushes, capsules, bought : tous ; plays : « count » parties). « shop » : les décorations en vente (items.json) et leur prix. « capsules » : ce qu'elles contiennent ; exclusive : machine à pièces, small et golden : machine à pinces ; « refund » : ce que rend un objet déjà possédé.",
+  "_aide": "L'économie de la fête foraine. « money » : le nom de sa monnaie. « medals » : ce que rapporte chaque médaille (none : sans médaille). « entry » : le prix d'une partie aux autres jeux, en pièces du ranch. « claw » : lots, coups et lots à sortir au plus par partie à la pince, et chances (de 0 à 1) d'y voir une peluche ou une capsule dorée. « machines » : ce qui se paie en monnaie de la fête avant de jouer (free : offerts la première fois). « feats » : les exploits de chaque jeu, récompensés à chaque partie (bonus). « achievements » : les grands succès, uniques ; « mark » : un exploit précis d'une partie, « stat » : un compte sur toute la partie (golds, feats, plushes, capsules, bought : tous ; plays : « count » parties). « shop » : les décorations en vente (items.json) et leur prix. « capsules » : ce qu'elles contiennent ; exclusive : ticket d'or de la machine à pièces, small et golden : machine à pinces ; « pusher » : ce que valent les capsules de la machine à pièces, et la chance (de 0 à 1) qu'un lot remis soit un ticket d'or ; « refund » : ce que rend un objet déjà possédé.",
   "money": { "one": "festidollar", "many": "festidollars" },
   "medals": { "none": 1, "bronze": 2, "silver": 5, "gold": 10 },
   "entry": 30,
@@ -69,13 +69,14 @@
     { "id": "golds", "name": "Champion de la fête", "text": "La médaille d’or dans les neuf jeux à médailles.", "stat": "golds", "reward": 200 },
     { "id": "feats", "name": "Touche-à-tout", "text": "Réussir au moins une fois chacun des exploits.", "stat": "feats", "reward": 250 },
     { "id": "plushes", "name": "Doudous au complet", "text": "Gagner les huit peluches de la machine à pinces.", "stat": "plushes", "reward": 150 },
-    { "id": "capsules", "name": "Collection secrète", "text": "Trouver tous les objets des capsules de la machine à pièces.", "stat": "capsules", "reward": 150 },
+    { "id": "capsules", "name": "Collection secrète", "text": "Gagner tous les objets des tickets d’or de la machine à pièces.", "stat": "capsules", "reward": 150 },
     { "id": "series", "name": "Trésor de Miaouss", "text": "Gagner les trois grands lots de la machine à pièces, avec ses huit médailles.", "stat": "series", "reward": 200 },
     { "id": "plays", "name": "Âme foraine", "text": "Jouer 200 parties à la fête.", "stat": "plays", "count": 200, "reward": 150 },
     { "id": "bought", "name": "Le meilleur client", "text": "Acheter 60 décorations différentes à la boutique.", "stat": "bought", "count": 60, "reward": 300 }
   ],
   "refund": 5,
   "claw": { "items": 12, "tries": 5, "prizes": 3, "plush": 0.35, "golden": 0.04 },
+  "pusher": { "blue": 5, "red": 10, "golden": 25, "ticket": 0.14 },
   "capsules": {
     "exclusive": ["home_globe", "home_gumball", "home_jukebox", "home_luckycat", "home_musicbox"],
     "small": ["decor_flower", "mushrooms", "garden_fence", "stone", "bush", "planter", "home_stool", "home_plant", "home_rug", "home_picture", "tree", "pine", "bench", "home_clock", "home_lights", "fair_bunch", "lantern", "souvenir_shell"],

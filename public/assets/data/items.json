@@ -480,6 +480,7 @@
     { "id": "play_medal", "name": "Médaille de Miaouss", "file": "items/play_medal.png", "mode": "strip", "frameWidth": 26, "frameHeight": 24, "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "play_medal_small", "name": "Petite médaille", "file": "items/play_medal_small.png", "mode": "strip", "frameWidth": 16, "frameHeight": 18, "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "play_pod", "name": "Capsule de la machine", "file": "items/play_pod.png", "mode": "strip", "frameWidth": 34, "frameHeight": 32, "scale": 1, "offsetY": 0, "shadowRadius": 0 },
+    { "id": "play_ticket", "name": "Ticket d’or", "file": "items/play_ticket.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "play_lucky", "name": "Étoile de la chance", "file": "items/play_lucky.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "play_ring", "name": "Anneau", "file": "items/play_ring.png", "mode": "strip", "frameWidth": 38, "frameHeight": 28, "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "play_nozzle", "name": "Bec", "file": "items/play_nozzle.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },

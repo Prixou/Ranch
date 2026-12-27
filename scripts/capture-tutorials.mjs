@@ -1066,7 +1066,7 @@ function play({ id, width, height, zoom }) {
         game.medals = new Set([0, 1, 3, 4, 6]);
         game.charge = 22;
         table.pieces = table.pieces.filter(({ kind }) => kind < 3);
-        for (const lot of [[4, 1, -30, 124], [5, 5, 32, 112], [4, 0, 4, 90]]) table.place(...lot);
+        for (const lot of [[4, 1, -30, 124], [5, 5, 32, 112], [6, 0, 4, 90]]) table.place(...lot);
       }
       const spot = (x, z) => game.at(x, 40, z);
       if (game.isOn && state.wait <= 0 && Math.abs(game.aim - [-56, 0, 56][ring.at]) < 5) {

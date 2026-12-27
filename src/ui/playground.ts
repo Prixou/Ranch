@@ -408,14 +408,14 @@ export class Playground {
   }
 
   /** Ce que la partie rapporte : la médaille, chaque exploit, et ce que contenaient les capsules. */
-  private takings({ medal, feats, prizes, reached }: Takings): HTMLElement {
+  private takings({ medal, purse, feats, prizes, reached }: Takings): HTMLElement {
     const { game } = this;
-    const total = medal + feats.reduce((sum, { bonus }) => sum + bonus, 0);
+    const total = medal + purse + feats.reduce((sum, { bonus }) => sum + bonus, 0);
     const line = (name: string, value: number): HTMLElement => h('li', {}, h('span', {}, name), bills(game, value, '+'));
     return h(
       'div',
       { class: 'exploits takings' },
-      h('ul', {}, medal > 0 && line('La partie', medal), ...feats.map(({ name, bonus }) => line(`★ ${name}`, bonus)), total > 0 && h('li', { class: 'takings__total' }, h('strong', {}, 'Gagné'), bills(game, total, '+'))),
+      h('ul', {}, medal > 0 && line('La partie', medal), purse > 0 && line('Les capsules', purse), ...feats.map(({ name, bonus }) => line(`★ ${name}`, bonus)), total > 0 && h('li', { class: 'takings__total' }, h('strong', {}, 'Gagné'), bills(game, total, '+'))),
       ...prizes.map((prize) => prizeCard(game, prize)),
       ...reached.map(({ name }) => h('p', { class: 'takings__reached' }, `Grand succès : ${name} ! Récompense à prendre dans « Succès ».`)),
     );

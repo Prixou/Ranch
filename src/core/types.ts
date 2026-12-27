@@ -637,7 +637,7 @@ export interface MachineDef {
 }
 
 /** L'économie de la fête foraine (fair.json). */
-/** « exclusive » : machine à pièces ; « small » et « golden » : les deux machines ; « series » : le grand lot des huit médailles. */
+/** « exclusive » : le ticket d’or de la machine à pièces ; « small » et « golden » : la pince ; « series » : le grand lot des huit médailles. */
 export const CAPSULES = ['exclusive', 'small', 'golden', 'series'] as const;
 export type CapsuleKind = (typeof CAPSULES)[number];
 
@@ -653,6 +653,8 @@ export interface FairDef {
   /** La pince : nombre de lots, de coups et de lots que l'on peut sortir, puis chances qu'une partie contienne une peluche, une capsule dorée. */
   claw: { items: number; tries: number; prizes: number; plush: number; golden: number };
   capsules: Record<CapsuleKind, string[]>;
+  /** La machine à pièces : ce que valent ses capsules (bleue, rouge, dorée), en monnaie de la fête, et la chance qu'un lot remis soit un ticket d'or. */
+  pusher: { pods: number[]; ticket: number };
   /** Ce que rend un objet introuvable en boutique que l'on possède déjà. */
   refund: number;
 }
@@ -798,8 +800,9 @@ export interface PusherRecord {
   charge: number;
   /** Médailles de Miaouss déjà trouvées, par numéro. */
   medals: number[];
-  /** Capsules tombées, pas encore ouvertes. */
+  /** Tickets d'or et grands lots tombés, pas encore remis, et ce que valent les capsules. */
   won: CapsuleKind[];
+  purse: number;
   /** Pièces versées depuis toujours. */
   poured: number;
 }
