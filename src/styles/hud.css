@@ -63,7 +63,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  color: var(--paper-light);
+  color: var(--ink);
 }
 
 .nameplate__name {
@@ -93,7 +93,6 @@
 .choice--expand {
   border-image: var(--plate-leaf);
   color: var(--paper-light);
-  text-shadow: 0 2px 0 #27452f;
 }
 
 .choice--expand .choice__price {
@@ -186,37 +185,46 @@
   max-width: calc(100vw - var(--gap) * 2 - var(--taken-left));
 }
 
-/* Un dessin et son étiquette, sans cadre : le liseré clair de l'icône et l'ourlet du texte suffisent sur le décor. */
+/* Un sceau rond, cerclé d'encre, et son étiquette de parchemin. */
 .pick {
   position: relative;
   display: grid;
   justify-items: center;
   align-content: start;
-  min-width: 68px;
-  padding: 0 2px 2px;
+  min-width: 76px;
+  padding: 5px 0 2px;
   border: 0;
   background: none;
-  color: var(--paper-light);
-  font: 400 20px/1 var(--font-title);
-  text-shadow: var(--hem);
+  color: var(--ink);
+  font: 400 18px/1 var(--font-title);
   cursor: pointer;
 }
 
 .pick__icon {
   display: grid;
-  filter: drop-shadow(0 3px 0 rgb(40 25 50 / 35%));
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: radial-gradient(#f0e2ba, #cfb47c);
+  box-shadow: 0 0 0 2px var(--wood-dark), 0 0 0 4px #d9bd82, 0 0 0 5px var(--wood-dark), 0 4px 8px rgb(0 0 0 / 40%);
   transition: transform 0.14s ease-out;
 }
 
-.pick__icon .portrait__img {
-  width: 56px;
-  height: 56px;
+.pick__icon .portrait__img,
+.pick__icon .icon {
+  width: 42px !important;
+  height: 42px !important;
   object-fit: contain;
 }
 
 .pick__label {
-  margin-top: -3px;
+  margin-top: -9px;
   z-index: 1;
+  padding: 3px 9px 4px;
+  border-radius: 99px;
+  background: #e7d4a4;
+  box-shadow: 0 0 0 1.5px var(--wood-dark);
 }
 
 .pick:hover .pick__icon {
@@ -229,7 +237,12 @@
 
 .pick[aria-pressed='true'],
 .pick[aria-expanded='true'] {
-  color: var(--honey);
+  color: var(--berry);
+}
+
+.pick[aria-pressed='true'] .pick__icon,
+.pick[aria-expanded='true'] .pick__icon {
+  outline: 3px solid var(--honey);
 }
 
 .pick__badge {
@@ -238,11 +251,11 @@
   right: 2px;
   z-index: 1;
   min-width: 22px;
-  padding: 1px 5px 3px;
+  padding: 3px 7px;
+  border-radius: 99px;
   background: var(--berry);
   color: var(--paper-light);
-  text-shadow: none;
-  box-shadow: 0 -2px 0 var(--paper-light), 0 2px 0 var(--paper-light), -2px 0 0 var(--paper-light), 2px 0 0 var(--paper-light);
+  font-size: 16px;
 }
 
 .pick__badge--quiet {
@@ -310,11 +323,12 @@ h3.popup__title {
 
 .toolbar__slots {
   display: flex;
-  gap: 2px;
+  gap: 4px;
   max-width: 100%;
-  padding: 0 10px 6px;
+  padding: 6px 10px 8px;
   border: 1px solid transparent;
   border-image: var(--plate-hud);
+  background: linear-gradient(var(--paper-foot) 0 0) center / calc(100% - 20px) calc(100% - 20px) no-repeat;
 }
 
 .toolbar__options {
@@ -332,21 +346,20 @@ h3.popup__title {
   gap: 1px;
   width: 78px;
   min-width: 0;
-  padding: 7px 2px 3px;
+  padding: 6px 2px 5px;
   border: 0;
+  border-radius: 8px;
   background: none;
-  color: var(--paper-light);
+  color: var(--ink);
   font: 400 20px/1 var(--font-title);
   cursor: pointer;
 }
 
 .slot:hover {
-  color: var(--honey);
+  color: var(--berry);
 }
 
-/* Un liseré clair détache le dessin, comme sur les icônes du menu. */
 .slot .icon {
-  filter: drop-shadow(2px 0 var(--paper-light)) drop-shadow(-2px 0 var(--paper-light)) drop-shadow(0 2px var(--paper-light)) drop-shadow(0 -2px var(--paper-light));
   transition: transform 0.14s ease-out;
 }
 
@@ -359,22 +372,12 @@ h3.popup__title {
 }
 
 .slot[aria-pressed='true'] {
-  color: var(--honey);
-}
-
-.slot[aria-pressed='true'] .icon {
-  transform: translateY(-9px) scale(1.12);
+  background: rgb(142 47 34 / 18%);
+  color: var(--berry);
 }
 
 .slot__key {
-  position: absolute;
-  top: 4px;
-  left: 6px;
-  padding: 0;
-  background: none;
-  color: inherit;
-  font-size: 12px;
-  opacity: 0.7;
+  display: none;
 }
 
 
@@ -414,7 +417,7 @@ h3.popup__title {
   padding: 4px 11px 7px;
   border: 1px solid transparent;
   border-image: var(--plate-bubble);
-  color: var(--paper-light);
+  color: var(--ink);
   white-space: nowrap;
   will-change: transform;
 }
@@ -424,7 +427,7 @@ h3.popup__title {
 }
 
 .name-tag.is-rare {
-  color: var(--honey);
+  color: var(--berry);
 }
 
 
@@ -847,12 +850,21 @@ h3.popup__title {
 /* Téléphone tenu droit : tout le menu sur une seule rangée. */
 @media (max-width: 480px) {
   .menu {
-    gap: 0;
+    gap: 2px;
   }
 
   .pick {
-    min-width: 60px;
+    min-width: 68px;
     padding-inline: 0;
-    font-size: 17px;
+    font-size: 14px;
+  }
+
+  .pick__label {
+    padding-inline: 6px;
+  }
+
+  .pick__icon {
+    width: 54px;
+    height: 54px;
   }
 }

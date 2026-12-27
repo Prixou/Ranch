@@ -38,6 +38,10 @@ Des dessins originaux **dans l'esprit de Stardew Valley**, pour les cartes, les 
 - **Quatre saisons** : l'herbe jaunit au pied des objets en automne, la neige se pose sur ce qui voit le ciel.
 - Une **falaise** ferme chaque carte au nord, et le paysage se prolonge jusqu'au bord de la fenêtre.
 
+**Les menus** (fait) : une vieille carte au trésor, parchemin, encre et or, choisie parmi quinze propositions. Les règles sont dans la charte.
+
+**Les familles** : les portraits actuels seront remplacés ; les quinze premiers styles proposés n'ont pas plu, une nouvelle série repart de zéro.
+
 ## Le début de la partie
 
 Le ranch ouvre **vide** : ni Pokémon, ni arbres, ni visiteurs. Tout se débloque avec la réputation (voir « Les dix niveaux »).

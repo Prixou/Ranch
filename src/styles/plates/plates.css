@@ -1,0 +1,15 @@
+/* Écrit par scripts/draw-plates.mjs : ne pas modifier à la main. */
+:root {
+  --plate-panel: url('./panel.png?inline') 108 fill / 36px / 12px;
+  --plate-card: url('./card.png?inline') 30 fill / 10px;
+  --plate-chosen: url('./chosen.png?inline') 30 fill / 10px;
+  --plate-dim: url('./dim.png?inline') 24 fill / 8px;
+  --plate-well: url('./well.png?inline') 24 fill / 8px;
+  --plate-field: url('./field.png?inline') 27 fill / 9px;
+  --plate-button: url('./button.png?inline') 30 fill / 10px;
+  --plate-berry: url('./berry.png?inline') 36 fill / 12px;
+  --plate-honey: url('./honey.png?inline') 30 fill / 10px;
+  --plate-leaf: url('./leaf.png?inline') 36 fill / 12px;
+  --plate-hud: url('./hud.png?inline') 72 fill / 24px / 12px;
+  --plate-bubble: url('./bubble.png?inline') 72 fill / 24px / 12px;
+}

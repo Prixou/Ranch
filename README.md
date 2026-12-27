@@ -180,4 +180,4 @@ src/
 
 ## Crédits
 
-Les dessins et les sons fournis sont originaux et produits par le script du projet. Seule exception : les images du tutoriel, `public/assets/ui/tuto_*.webp`, montrent des parties où l'on voit des Pokémon, d'après [SpriteCollab](https://github.com/PMDCollab/SpriteCollab) (CC BY-NC 4.0). Les deux polices, [Jersey 10](https://github.com/scfried/soft-type-jersey) et [Nunito](https://github.com/googlefonts/nunito), sont distribuées sous licence SIL Open Font License 1.1.
+Les dessins et les sons fournis sont originaux et produits par le script du projet. Seule exception : les images du tutoriel, `public/assets/ui/tuto_*.webp`, montrent des parties où l'on voit des Pokémon, d'après [SpriteCollab](https://github.com/PMDCollab/SpriteCollab) (CC BY-NC 4.0). Les polices, [Almendra](https://fonts.google.com/specimen/Almendra) pour les titres, [Bitter](https://github.com/solmatas/BitterPro) pour les textes et [Jersey 10](https://github.com/scfried/soft-type-jersey) pour ce qui s'écrit dans le décor, sont distribuées sous licence SIL Open Font License 1.1.

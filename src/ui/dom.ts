@@ -7,6 +7,9 @@ type Props<Element extends HTMLElement> = {
   on?: EventHandlers;
 } & Partial<Omit<Element, 'children' | 'style'>>;
 
+/** Espaces insécables du français : « », « ! », « ? » et « : » ne se retrouvent jamais seuls en début de ligne. */
+export const typeset = (text: string): string => text.replace(/ ([»!?:;])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
+
 /**
  * Crée un élément du DOM. Les textes passent toujours par des nœuds texte : un surnom ou un
  * nom d'espèce ne peut donc jamais être interprété comme du HTML.
@@ -21,7 +24,7 @@ export function h<Tag extends keyof HTMLElementTagNameMap>(
   for (const [name, value] of Object.entries(attrs ?? {})) element.setAttribute(name, value);
   for (const [name, handler] of Object.entries(on ?? {})) element.addEventListener(name, handler as EventListener);
   Object.assign(element, properties);
-  element.append(...children.filter((child): child is Node | string => child !== null && child !== undefined && child !== false));
+  element.append(...children.filter((child): child is Node | string => child !== null && child !== undefined && child !== false).map((child) => (typeof child === 'string' ? typeset(child) : child)));
   return element;
 }
 
@@ -31,7 +34,8 @@ export function button(content: Child, onClick: () => void, className = 'button'
 
 /** N'écrit que si le texte a changé : peut être appelé à chaque image. */
 export function setText(element: Element, text: string): void {
-  if (element.textContent !== text) element.textContent = text;
+  const shown = typeset(text);
+  if (element.textContent !== shown) element.textContent = shown;
 }
 
 /** Aligne les enfants de `parent` sur `children` sans déplacer ceux déjà en place : focus et défilement sont conservés. */

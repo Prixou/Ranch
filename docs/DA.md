@@ -32,6 +32,16 @@ Du pixel art à la Stardew Valley, vu d'un peu au-dessus : des objets que l'on p
 - Des médailles généreuses : un joueur appliqué obtient l'or, un débutant repart avec le bronze, et taper au hasard ne suffit pas.
 - Les obstacles se contournent : quelques-uns, bien lisibles, jamais un mur au milieu.
 
+## Les menus et les cases de texte
+
+Une vieille carte au trésor, comme celle d'Explorer : c'est le style choisi par le joueur parmi quinze.
+
+- **Du parchemin**, un peu plus clair en haut, cerclé d'encre brune, les coins mordus. Tout vient des plaques de `scripts/draw-plates.mjs` : on n'invente pas un cadre à part.
+- **Trois accents** : cire rouge (`berry`) pour l'action principale, or (`honey`) pour ce qui est choisi, vert (`leaf`) pour agrandir ou terminer.
+- **Encre sur papier** : jamais de texte clair sur parchemin. Le clair est réservé aux boutons rouges et verts.
+- **Titres** en Almendra, **textes** en Bitter. Le pixel (Jersey 10) reste pour ce qui s'écrit dans le décor d'un jeu.
+- Les icônes gardent leur pixel art, dans un sceau rond quand elles ouvrent un menu.
+
 ## Avant de montrer quoi que ce soit
 
 - [ ] Chaque objet a un dessus, un devant, une matière et une ombre.

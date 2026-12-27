@@ -1,6 +1,7 @@
 @import '@fontsource/jersey-10/index.css';
-@import '@fontsource-variable/nunito/index.css';
+@import './fonts.css';
 @import './base.css';
+@import './plates/plates.css';
 @import './plates.css';
 @import './controls.css';
 @import './hud.css';

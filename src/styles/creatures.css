@@ -96,8 +96,8 @@
   display: none;
   place-items: center;
   padding: 24px;
-  background: rgb(53 51 106 / 88%);
-  color: var(--honey);
+  background: rgb(38 24 12 / 85%);
+  color: #f0c874;
   font: 400 30px/1.05 var(--font-title);
   text-align: center;
   pointer-events: none;
@@ -516,7 +516,7 @@ strong.profile__name:hover {
   align-items: center;
   gap: 6px;
   padding: 3px 0 8px;
-  background: var(--paper);
+  background: var(--paper-foot);
 }
 
 /* Fiche trop basse pour tout montrer : un pointillé rappelle que le texte continue derrière les boutons. */

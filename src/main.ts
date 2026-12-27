@@ -14,6 +14,8 @@ async function start(): Promise<void> {
   const input = new InputController(game);
   const ui = new Interface(game, input, root);
   fitCanvasToScreen(game);
+  // Seul le décor s'en sert : sans cela, les premiers mots d'un jeu s'afficheraient dans une autre police.
+  void document.fonts.load('16px "Jersey 10"');
 
   const loop = new GameLoop(
     (dt) => game.update(dt),

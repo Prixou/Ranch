@@ -1,10 +1,12 @@
 /* ── Cadres ────────────────────────────────────────────────────────────────── */
 
-/* Page de papier dans un cadre de bois, dessinés par scripts/draw-plates.mjs. */
+/* Feuille de parchemin, dessinée par scripts/draw-plates.mjs. */
 .frame {
   position: relative;
-  border: 8px solid transparent;
+  border: 10px solid transparent;
   border-image: var(--plate-panel);
+  /* À l'échelle 125 %, un filet du décor passerait entre deux morceaux de la plaque. */
+  background: linear-gradient(var(--paper-foot) 0 0) center / calc(100% - 24px) calc(100% - 24px) no-repeat;
   color: var(--ink);
 }
 
@@ -18,7 +20,7 @@
   justify-content: center;
   gap: 8px;
   min-height: 42px;
-  padding: 4px 14px 8px;
+  padding: 6px 16px;
   border: 1px solid transparent;
   border-image: var(--plate-button);
   background: none;
@@ -47,14 +49,12 @@
 .button--primary {
   border-image: var(--plate-berry);
   color: var(--paper-light);
-  text-shadow: 0 2px 0 var(--berry-dark);
 }
 
 
 .button--leaf {
   border-image: var(--plate-leaf);
   color: var(--paper-light);
-  text-shadow: 0 2px 0 #27452f;
 }
 
 .button[aria-pressed='true'],
@@ -77,13 +77,13 @@
 
 .button--small {
   min-height: 34px;
-  padding: 2px 12px 6px;
+  padding: 4px 14px;
 }
 
 .button--square {
   width: 44px;
   min-height: 44px;
-  padding: 0 0 5px;
+  padding: 0;
   font-size: 30px;
 }
 
@@ -94,13 +94,13 @@
   z-index: 1;
   width: 36px;
   min-height: 36px;
-  padding: 0 0 6px;
+  padding: 0;
   font-size: 24px;
 }
 
 .choice {
   min-height: 36px;
-  padding: 2px 12px 6px;
+  padding: 4px 14px;
 }
 
 .choices {
@@ -235,14 +235,14 @@ input[type='range']::-moz-range-thumb {
   overflow: hidden;
   border: 2px solid var(--ink);
   border-radius: 5px;
-  background: #6d5273;
+  background: var(--hollow);
 }
 
 .ui:not(.has-heart-image) .hearts::before,
 .ui:not(.has-heart-image) .hearts::after,
 .cell .hearts::before,
 .cell .hearts::after {
-  background: linear-gradient(#f893a6 2px, var(--berry) 2px);
+  background: var(--berry);
 }
 
 /* ── Dialogues et messages ─────────────────────────────────────────────────── */
@@ -250,15 +250,15 @@ input[type='range']::-moz-range-thumb {
 .dialog {
   width: min(460px, calc(100vw - 48px));
   overflow-wrap: anywhere;
-  padding: 20px;
-  border: 8px solid transparent;
+  padding: 18px;
+  border: 10px solid transparent;
   border-image: var(--plate-panel);
-  background: none;
+  background: linear-gradient(var(--paper-foot) 0 0) center / calc(100% - 24px) calc(100% - 24px) no-repeat;
   color: var(--ink);
 }
 
 .dialog::backdrop {
-  background: rgb(43 27 54 / 55%);
+  background: rgb(38 24 12 / 55%);
 }
 
 .dialog__details {
@@ -286,7 +286,7 @@ input[type='range']::-moz-range-thumb {
   padding: 9px 18px 11px;
   border: 1px solid transparent;
   border-image: var(--plate-bubble);
-  color: var(--paper);
+  color: var(--ink);
   font-weight: 700;
   text-align: center;
   overflow-wrap: anywhere;
@@ -294,12 +294,12 @@ input[type='range']::-moz-range-thumb {
 }
 
 .toast--rare {
-  color: var(--honey);
+  color: var(--berry);
 }
 
 .toast--warning {
   border-image: var(--plate-berry);
-  text-shadow: 0 2px 0 var(--berry-dark);
+  color: var(--paper-light);
 }
 
 .toast.is-leaving {
@@ -317,11 +317,12 @@ input[type='range']::-moz-range-thumb {
 /* Flèche des listes à choix, en gros pixels. Le cadre n'a pas de fond : il la cacherait. */
 select.field {
   padding-right: 34px;
-  border-image: url('./plates/field.png?inline') 24 / 12px;
-  border-radius: 10px;
+  border: 1.5px solid #7d5f40;
+  border-image: none;
+  border-radius: 4px;
   appearance: none;
   background:
-    linear-gradient(var(--ink-soft) 0 0) right 15px top 17px / 12px 3px no-repeat,
-    linear-gradient(var(--ink-soft) 0 0) right 18px top 20px / 6px 3px no-repeat,
-    #fffdf6;
+    linear-gradient(var(--ink-soft) 0 0) right 15px top 16px / 12px 3px no-repeat,
+    linear-gradient(var(--ink-soft) 0 0) right 18px top 19px / 6px 3px no-repeat,
+    #fff3d2;
 }

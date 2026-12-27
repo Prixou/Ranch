@@ -1,21 +1,4 @@
-/*
- * Plaques de l'interface : panneaux, cartes, boutons, bulles. Chaque image se découpe en neuf ; ses coins ne s'étirent
- * jamais. Elles sont dessinées par scripts/draw-plates.mjs. À poser avec `border: 1px solid transparent` et `border-image`.
- */
-:root {
-  --plate-panel: url('./plates/panel.png?inline') 40 fill / 20px;
-  --plate-card: url('./plates/card.png?inline') 24 fill / 12px;
-  --plate-chosen: url('./plates/chosen.png?inline') 24 fill / 12px;
-  --plate-dim: url('./plates/dim.png?inline') 24 fill / 12px;
-  --plate-well: url('./plates/well.png?inline') 24 fill / 12px;
-  --plate-field: url('./plates/field.png?inline') 24 fill / 12px;
-  --plate-button: url('./plates/button.png?inline') 24 fill / 12px;
-  --plate-berry: url('./plates/berry.png?inline') 24 fill / 12px;
-  --plate-honey: url('./plates/honey.png?inline') 24 fill / 12px;
-  --plate-leaf: url('./plates/leaf.png?inline') 24 fill / 12px;
-  --plate-hud: url('./plates/hud.png?inline') 24 fill / 12px;
-  --plate-bubble: url('./plates/bubble.png?inline') 24 fill / 12px;
-}
+/* Où se posent les plaques de l'interface. Les images elles-mêmes : plates/plates.css, écrit par scripts/draw-plates.mjs. */
 
 /* Tout ce qui se pose sur le papier d'un panneau. */
 .request,
@@ -149,7 +132,7 @@
   padding: 7px 16px 9px;
   border: 1px solid transparent;
   border-image: var(--plate-hud);
-  color: var(--paper-light);
+  color: var(--ink);
   font-size: 13px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
