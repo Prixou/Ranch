@@ -26,6 +26,9 @@ const VIEW = { width: 230, height: 270 };
 const JUMP = { height: 9, seconds: 0.36 };
 const GRAVITY = 520;
 const TILE = 32;
+/** Une saison s'efface en autant de secondes, et l'écran reste noir un instant entre deux scènes. */
+const SEASON = 3;
+const DARK = 0.5;
 /** Une saison qui ne tourne pas : le temps ne change que quand le scénario le dit. */
 const STILL = 1e6;
 
@@ -126,7 +129,7 @@ export class Stage {
   /** Change la saison et le temps ; l'ancienne image s'efface en fondu, avec tout ce que l'on déplace au même moment. */
   season(id: string, weather = 'clear'): void {
     this.setSky(id, weather);
-    this.renderer.changeSeason();
+    this.renderer.changeSeason(SEASON);
   }
 
   /** Nouvelle scène, rideau baissé : plus personne, une autre saison, un autre endroit, et rien ne reste de l'image d'avant. */
@@ -377,7 +380,7 @@ export class Stage {
 
   *curtain(isDown: boolean, seconds = 0.9): Action {
     this.theatre.curtain(isDown, seconds);
-    yield* this.wait(seconds);
+    yield* this.wait(isDown ? seconds + DARK : seconds);
   }
 
   show(point: Point): void {

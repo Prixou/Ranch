@@ -97,7 +97,7 @@ export class Renderer {
   /** D'où la lave éclaire les alentours. */
   private embers: Point[] = [];
   /** Dernière image de la saison passée, qui s'efface peu à peu. */
-  private veil: { image: HTMLCanvasElement; since: number } | null = null;
+  private veil: { image: HTMLCanvasElement; since: number; seconds: number } | null = null;
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   constructor(
@@ -122,11 +122,11 @@ export class Renderer {
   }
 
   /** Repeint le sol aux couleurs de la nouvelle saison, en fondu. */
-  changeSeason(): void {
+  changeSeason(seconds = SEASON_FADE): void {
     const { canvas } = this;
     const [image, context] = createCanvas(canvas.width, canvas.height);
     context.drawImage(canvas, 0, 0);
-    this.veil = { image, since: this.world.time };
+    this.veil = { image, since: this.world.time, seconds };
     this.paintGround();
   }
 
@@ -341,8 +341,8 @@ export class Renderer {
 
   private drawVeil(): void {
     if (!this.veil) return;
-    const { image, since } = this.veil;
-    const opacity = 1 - (this.world.time - since) / SEASON_FADE;
+    const { image, since, seconds } = this.veil;
+    const opacity = 1 - (this.world.time - since) / seconds;
     if (opacity <= 0 || image.width !== this.canvas.width || image.height !== this.canvas.height) {
       this.veil = null;
       return;
