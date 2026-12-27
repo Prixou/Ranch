@@ -25,7 +25,8 @@
   flex: none;
   align-items: center;
   gap: 10px;
-  padding: 4px 50px 8px 10px;
+  padding: 4px 50px 22px 10px;
+  background: var(--art-flourish) center bottom 2px / min(100%, 240px) 16px no-repeat;
 }
 
 .panel-head .icon {
@@ -303,5 +304,52 @@
     grid-template-columns: auto auto;
     align-items: center;
     padding-inline: 8px;
+  }
+}
+
+/* Les titres des fenêtres ont le même trait sous eux. */
+.dialog:not(.dialog--atlas) > h2,
+.play__card > h2,
+.popup > .popup__title:first-child {
+  padding-bottom: 20px;
+  background: var(--art-flourish) center bottom / min(100%, 240px) 16px no-repeat;
+}
+
+/* Là où un pied reste collé en bas, il couperait le filigrane et les bords roussis. */
+.dialog.mail,
+.frame.play__card {
+  background: var(--art-grain) 0 0 / 180px padding-box, linear-gradient(var(--paper-foot) 0 0) padding-box;
+}
+
+/* Écran bas : la place va au contenu, pas au trait sous le titre. */
+@media (max-height: 520px) {
+  .panel-head {
+    padding-bottom: 8px;
+    background: none;
+  }
+
+  .dialog:not(.dialog--atlas) > h2,
+  .play__card > h2,
+  .popup > .popup__title:first-child {
+    padding-bottom: 0;
+    background: none;
+  }
+}
+
+/* Écran très étroit : le compte de pièces ne passe pas sous la croix. */
+@media (max-width: 360px) {
+  .panel-head {
+    gap: 5px;
+    padding: 4px 49px 22px 0;
+  }
+
+  .panel-head .portrait__img,
+  .panel-head > .icon {
+    width: 34px !important;
+    height: 34px !important;
+  }
+
+  .panel-head h2 {
+    font-size: 25px;
   }
 }

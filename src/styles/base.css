@@ -26,6 +26,13 @@
   --hem: 2px 0 var(--ink), -2px 0 var(--ink), 0 2px var(--ink), 0 -2px var(--ink), 2px 2px var(--ink), -2px 2px var(--ink), 2px -2px var(--ink), -2px -2px var(--ink), 0 4px var(--ink);
   --gap: 16px;
 
+  /* Le papier d'un panneau : une rose des vents en filigrane, des bords roussis, le grain, et la teinte du fond. */
+  --sheet:
+    var(--art-watermark) right -26px bottom -26px / 170px no-repeat padding-box,
+    radial-gradient(farthest-corner, transparent 58%, rgb(122 74 26 / 24%)) padding-box,
+    var(--art-grain) 0 0 / 180px padding-box,
+    linear-gradient(var(--paper-foot) 0 0) padding-box;
+
   --font-title: 'Plume', Georgia, serif;
   --font-text: 'Texte', Georgia, serif;
 }

@@ -19,7 +19,6 @@ import * as P from './objects.mjs';
 import { ferns, flowers, lilyPads, reeds, snowOn, tallGrass } from './plants.mjs';
 import { GIFTS, GIFTS_SHADOWS, GIFTS_SNOW } from './gifts.mjs';
 import { ORCHARD, ORCHARD_SEASONS } from './orchard.mjs';
-import { PEOPLE } from './people.mjs';
 import { PHOTOS, PHOTO_SHADOWS } from './photos.mjs';
 import { SHADOWS } from './shadows.mjs';
 import { CLASSICS } from './classics.mjs';
@@ -193,7 +192,6 @@ export const DECORS = {
   ...within('environment/shadows/', { ...SHADOWS, ...BUSHES_SHADOWS, ...BOOTHS_SHADOWS, ...FURNISH_SHADOWS, ...YARD_SHADOWS, ...WILDS_SHADOWS, ...ISLES_SHADOWS, ...SEASIDE_SHADOWS, ...GIFTS_SHADOWS, ...TURNS_SHADOWS, ...waresOf('shadows') }),
   ...within('items/', { ...STANDS, ...TOYS, ...DIGS, ...FRUITS }),
   'ui/bill.png': bill,
-  ...within('ui/', PEOPLE),
   ...within('photos/', PHOTOS),
   ...within('photos/ombres/', PHOTO_SHADOWS),
 };

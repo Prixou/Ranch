@@ -191,8 +191,8 @@
   display: grid;
   justify-items: center;
   align-content: start;
-  min-width: 76px;
-  padding: 5px 0 2px;
+  min-width: 80px;
+  padding: 0 0 2px;
   border: 0;
   background: none;
   color: var(--ink);
@@ -203,28 +203,27 @@
 .pick__icon {
   display: grid;
   place-items: center;
-  width: 62px;
-  height: 62px;
+  width: 76px;
+  height: 76px;
   border-radius: 50%;
-  background: radial-gradient(#f0e2ba, #cfb47c);
-  box-shadow: 0 0 0 2px var(--wood-dark), 0 0 0 4px #d9bd82, 0 0 0 5px var(--wood-dark), 0 4px 8px rgb(0 0 0 / 40%);
+  background: var(--art-seal) center / 100% no-repeat;
+  filter: drop-shadow(0 4px 3px rgb(30 16 4 / 45%));
   transition: transform 0.14s ease-out;
 }
 
 .pick__icon .portrait__img,
 .pick__icon .icon {
-  width: 42px !important;
-  height: 42px !important;
+  width: 40px !important;
+  height: 40px !important;
   object-fit: contain;
 }
 
 .pick__label {
-  margin-top: -9px;
+  margin-top: -13px;
   z-index: 1;
-  padding: 3px 9px 4px;
-  border-radius: 99px;
-  background: #e7d4a4;
-  box-shadow: 0 0 0 1.5px var(--wood-dark);
+  padding: 3px 13px 9px;
+  border: 1px solid transparent;
+  border-image: var(--plate-ribbon);
 }
 
 .pick:hover .pick__icon {
@@ -242,7 +241,7 @@
 
 .pick[aria-pressed='true'] .pick__icon,
 .pick[aria-expanded='true'] .pick__icon {
-  outline: 3px solid var(--honey);
+  box-shadow: inset 0 0 0 2px var(--honey), 0 0 0 3px var(--honey), 0 0 0 4.5px var(--wood-dark);
 }
 
 .pick__badge {
@@ -253,13 +252,14 @@
   min-width: 22px;
   padding: 3px 7px;
   border-radius: 99px;
-  background: var(--berry);
+  background: radial-gradient(circle at 32% 25%, #d0604b, var(--berry) 55%, var(--berry-dark));
+  box-shadow: 0 0 0 1.5px #e6b04a, 0 0 0 3px var(--wood-dark);
   color: var(--paper-light);
   font-size: 16px;
 }
 
 .pick__badge--quiet {
-  background: var(--ink);
+  background: radial-gradient(circle at 32% 25%, #8a6038, #5a3a20 55%, var(--ink));
 }
 
 .menu__group {
@@ -323,12 +323,11 @@ h3.popup__title {
 
 .toolbar__slots {
   display: flex;
-  gap: 4px;
+  gap: 5px;
   max-width: 100%;
-  padding: 6px 10px 8px;
+  padding: 8px 14px 10px;
   border: 1px solid transparent;
   border-image: var(--plate-hud);
-  background: linear-gradient(var(--paper-foot) 0 0) center / calc(100% - 20px) calc(100% - 20px) no-repeat;
 }
 
 .toolbar__options {
@@ -355,6 +354,15 @@ h3.popup__title {
   cursor: pointer;
 }
 
+.slot + .slot::before {
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  left: -3.5px;
+  border-left: 2px dotted rgb(90 58 32 / 45%);
+  content: '';
+}
+
 .slot:hover {
   color: var(--berry);
 }
@@ -372,7 +380,8 @@ h3.popup__title {
 }
 
 .slot[aria-pressed='true'] {
-  background: rgb(142 47 34 / 18%);
+  background: radial-gradient(#fff3d2, #ecd096);
+  box-shadow: inset 0 0 0 1.5px var(--honey-dark), inset 0 0 0 3px #fbe39a, inset 0 0 0 4px rgb(90 58 32 / 45%);
   color: var(--berry);
 }
 
@@ -416,7 +425,7 @@ h3.popup__title {
   gap: 2px;
   padding: 4px 11px 7px;
   border: 1px solid transparent;
-  border-image: var(--plate-bubble);
+  border-image: var(--plate-hud);
   color: var(--ink);
   white-space: nowrap;
   will-change: transform;
@@ -860,11 +869,19 @@ h3.popup__title {
   }
 
   .pick__label {
-    padding-inline: 6px;
+    padding-inline: 7px;
+    border-image-width: 14px 9px;
+    border-image-outset: 2px 3px;
   }
 
   .pick__icon {
-    width: 54px;
-    height: 54px;
+    width: 66px;
+    height: 66px;
+  }
+
+  .pick__icon .portrait__img,
+  .pick__icon .icon {
+    width: 34px !important;
+    height: 34px !important;
   }
 }

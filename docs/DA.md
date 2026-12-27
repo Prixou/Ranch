@@ -36,7 +36,8 @@ Du pixel art à la Stardew Valley, vu d'un peu au-dessus : des objets que l'on p
 
 Une vieille carte au trésor, comme celle d'Explorer : c'est le style choisi par le joueur parmi quinze.
 
-- **Du parchemin**, un peu plus clair en haut, cerclé d'encre brune, les coins mordus. Tout vient des plaques de `scripts/draw-plates.mjs` : on n'invente pas un cadre à part.
+- **Riche en détails, jamais simplet** : le joueur l'a demandé. Un panneau a sa bordure graduée tenue par quatre coins de bronze à rosace, des volutes, un papier à grain et une rose des vents en filigrane ; une carte a ses coins de cuir ; un bouton, son biseau, son filet et ses clous ; une icône de menu, son sceau gradué et son ruban.
+- **Tout vient de `scripts/draw-plates.mjs`** : on n'invente pas un cadre à part. L'ornement tient dans les bords et les coins ; derrière un texte, le papier reste calme.
 - **Trois accents** : cire rouge (`berry`) pour l'action principale, or (`honey`) pour ce qui est choisi, vert (`leaf`) pour agrandir ou terminer.
 - **Encre sur papier** : jamais de texte clair sur parchemin. Le clair est réservé aux boutons rouges et verts.
 - **Titres** en Almendra, **textes** en Bitter. Le pixel (Jersey 10) reste pour ce qui s'écrit dans le décor d'un jeu.
@@ -57,3 +58,11 @@ Une vieille carte au trésor, comme celle d'Explorer : c'est le style choisi par
 - Les images des Pokémon restent celles d'origine.
 - La machine à pièces suit le modèle fourni par le joueur, avec de toutes petites pièces.
 - Pas de mini-montagnes ni de mini-volcans en décoration, et pas de grotte dans le flipper.
+
+## Les familles
+
+- Des portraits de 64 pixels, en buste et de face, **dans l'esprit de Stardew Valley** : grands yeux, nez et bouche discrets, joues à peine rosies.
+- Couleurs terreuses, ombres en demi-tons, contours de la couleur de la forme et plus clairs du côté de la lumière ; jamais de noir pur ni de cheveux violets par accident.
+- Chaque personne se reconnaît à sa silhouette (coiffure, chapeau, tenue). La tenue et le fond laissent deviner le train de vie : ocre, vert, bleu, prune.
+- La distribution choisie : surtout des personnes à la peau claire, une seule à la peau noire.
+- Ces dessins sont originaux : on reprend l'esprit, pas les personnages du jeu.

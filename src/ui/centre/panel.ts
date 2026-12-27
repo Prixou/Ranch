@@ -150,7 +150,7 @@ export class CentrePanel {
       'li',
       { class: `request${isRare ? ' is-rare' : ''}` },
       isRare && h('p', { class: 'request__rare' }, 'Visite rare : très exigeante, très généreuse'),
-      h('div', { class: 'request__head' }, familyPortrait(this.game, request.look, request.wealth, 112), h('div', {}, h('h3', {}, game.centre.hasHouse ? `Famille ${family}` : `Famille ${family}, en voyage`), h('p', { class: 'request__message' }, `« ${request.message} »`))),
+      h('div', { class: 'request__head' }, familyPortrait(this.game, request.look, request.wealth, 128), h('div', {}, h('h3', {}, game.centre.hasHouse ? `Famille ${family}` : `Famille ${family}, en voyage`), h('p', { class: 'request__message' }, `« ${request.message} »`))),
       h(
         'ul',
         { class: 'request__wishes', attrs: { 'aria-label': 'Ce qu’elle recherche' } },

@@ -8,9 +8,9 @@
   max-height: none;
   padding: 0;
   overflow: hidden;
-  border: 8px solid transparent;
+  border: 12px solid transparent;
   border-image: var(--plate-panel);
-  background: none;
+  background: var(--sheet);
   color: var(--ink);
   pointer-events: auto;
 }

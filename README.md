@@ -27,6 +27,7 @@ Ouvrez ensuite <http://localhost:3000>.
 | `npm run preview` | Sert le contenu de `dist/` pour l'essayer |
 | `npm run assets` | Recrée les images et sons provisoires **absents** |
 | `npm run assets:force` | Les recrée tous, en **écrasant** les vôtres |
+| `python3 scripts/families/familles.py` | Redessine les portraits des 24 familles (Python, avec `numpy` et `Pillow`) |
 
 Le dossier `dist/` se dépose tel quel sur un hébergement statique, même dans un sous-dossier.
 

@@ -20,7 +20,8 @@
   overflow: hidden;
   border: 1.5px solid var(--wood-dark);
   border-radius: 9px;
-  background: var(--hollow);
+  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgb(90 58 32 / 40%) calc(10% - 1px) 10%), linear-gradient(#a88650, var(--hollow) 60%);
+  box-shadow: 0 1px 0 #fff3d2;
 }
 
 /* Le repère marque le niveau qui rassure presque toutes les familles. */
@@ -35,11 +36,11 @@
 .gauge__fill {
   display: block;
   height: 100%;
-  background: linear-gradient(#efc05a, #c98620);
+  background: linear-gradient(#fbe39a 0 2px, #efc05a 2px, #c98620);
 }
 
 .gauge.is-ready .gauge__fill {
-  background: linear-gradient(#8fae5e, #5f7a42);
+  background: linear-gradient(#c3da94 0 2px, #8fae5e 2px, #5f7a42);
 }
 
 .centre__summary {
@@ -116,12 +117,25 @@
   line-height: 1.4;
 }
 
+/* Des portraits de 64 pixels : agrandis par un nombre entier, le cadre en plus. */
 .family__portrait {
+  align-self: start;
+  box-sizing: content-box;
   display: block;
   flex: none;
-  border: 3px double var(--wood-dark);
+  border: 1.5px solid #7d4c18;
   border-radius: 2px;
+  box-shadow: 0 0 0 1.5px #7d4c18, 0 0 0 4px #e6b04a, 0 0 0 5.5px var(--wood-dark), 0 5px 6px 4px rgb(60 34 10 / 30%);
+  margin: 5px;
   image-rendering: pixelated;
+}
+
+/* Écran très étroit : le message a besoin de la place. */
+@media (max-width: 360px) {
+  .request .family__portrait {
+    width: 80px !important;
+    height: 80px !important;
+  }
 }
 
 .request__wishes {
@@ -242,7 +256,7 @@
 .mail .dialog__actions {
   position: sticky;
   bottom: 0;
-  background: var(--paper-foot);
+  background: var(--art-grain) 0 0 / 180px, var(--paper-foot);
 }
 
 .mail__head {
@@ -1049,7 +1063,7 @@ button.land__spot:focus-visible .land__sign {
   gap: 12px;
   width: min(440px, calc(100vw - 32px));
   margin: auto;
-  padding: 18px;
+  padding: 16px;
 }
 
 /* Sur un petit écran, les boutons restent visibles pendant qu'on lit la carte. */
@@ -1057,9 +1071,9 @@ button.land__spot:focus-visible .land__sign {
   position: sticky;
   bottom: 0;
   z-index: 1;
-  margin: 0 -8px -18px;
-  padding: 10px 8px 18px;
-  background: var(--paper-foot);
+  margin: 0 -8px -16px;
+  padding: 10px 8px 16px;
+  background: var(--art-grain) 0 0 / 180px, var(--paper-foot);
 }
 
 .play__card > .portrait,

@@ -1,5 +1,4 @@
 from pinceau1 import *
-from gens1 import G,fond
 import numpy as np
 W,H=26,40
 def mini(peau,haut,bas,chaus,cheveux,coupe,yeux='cbrun',robe=False,enfant=0,manche=None,tablier=None,barbe=None,chapeau=None,extra=None):

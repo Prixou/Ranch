@@ -1,3 +1,4 @@
+# Un petit pinceau à pixels : des formes lissées, éclairées d'en haut à gauche, rangées en demi-tons et cernées de leur propre couleur.
 import numpy as np
 from PIL import Image,ImageDraw
 N=64

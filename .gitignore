@@ -5,3 +5,4 @@ dist-page/
 .DS_Store
 Thumbs.db
 npm-debug.log*
+__pycache__/
