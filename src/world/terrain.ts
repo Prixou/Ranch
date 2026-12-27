@@ -1,7 +1,7 @@
 import { clamp, distance, lerp, valueNoise } from '../core/math';
-import type { Area, Point, RanchConfig, Rect, TileKind } from '../core/types';
+import type { Area, Point, RanchConfig, Rect, SoilKind } from '../core/types';
 import { PathFinder } from './pathfinder';
-import { Relief } from './relief';
+import { CLIFF, Relief, TOE } from './relief';
 import { Shore } from './shore';
 
 /** Finesse du masque de collision, en pixels du monde. */
@@ -37,6 +37,8 @@ export class Terrain {
   readonly shore: Shore | null;
   /** Plateau et falaise qui ferment la carte au nord, s'il y en a. */
   readonly relief: Relief | null;
+  /** Relevé de la roche pleine d'une grotte, pixel par pixel et marge comprise ; ses parois occupent les `CLIFF` pixels qui suivent. */
+  readonly rock: Uint8Array | null;
   private readonly cols: number;
   private readonly rows: number;
   private readonly free: Uint8Array;
@@ -54,6 +56,7 @@ export class Terrain {
     this.free = new Uint8Array(this.cols * this.rows);
     this.shore = config.shallows > 0 ? new Shore(this.width, this.height, config.tileSize, (col, row) => this.isTile('water', col, row)) : null;
     this.relief = config.cliff.length > 0 ? new Relief(config.cliff, config.falls, config.terraces, config.summits) : null;
+    this.rock = config.tiles.includes('rock') ? this.mask('rock') : null;
     const hasPool = !config.isFrozen && config.land !== 'volcano' && config.tiles.includes('water');
     this.sea = this.shore || hasPool ? new Uint8Array(this.cols * this.rows) : null;
     for (const zone of config.walkableZones) {
@@ -115,7 +118,7 @@ export class Terrain {
    * Part d'eau ou de chemin en un point, de 0 à 1 ; le bord visible est à 0,5. Interpoler entre
    * les cases voisines arrondit les angles du plan et donne des contours naturels.
    */
-  coverage(kind: Exclude<TileKind, 'ground'>, x: number, y: number): number {
+  coverage(kind: Exclude<SoilKind, 'ground'>, x: number, y: number): number {
     const { tileSize, smoothEdges } = this.config;
     if (kind === 'water' && this.shore) return clamp(0.5 + this.shore.at(x, y) / tileSize, 0, 1);
     if (!smoothEdges) return this.isTile(kind, Math.floor(x / tileSize), Math.floor(y / tileSize));
@@ -134,7 +137,7 @@ export class Terrain {
   }
 
   /** Relevé, pixel par pixel et marge comprise, de ce qui est couvert d'une mare ou d'un chemin. */
-  mask(kind: Exclude<TileKind, 'ground'>): Uint8Array {
+  mask(kind: Exclude<SoilKind, 'ground'>): Uint8Array {
     const { margin } = this;
     const { tileSize } = this.config;
     const [width, height] = [this.width + margin * 2, this.height + margin * 2];
@@ -155,6 +158,15 @@ export class Terrain {
     return mask;
   }
 
+  /** Vrai dans la roche d'une grotte, sur la paroi qui la borde et au ras de son pied. */
+  isWall(x: number, y: number): boolean {
+    const { rock, margin } = this;
+    if (!rock) return false;
+    const [wide, column, row] = [this.width + margin * 2, Math.floor(x) + margin, Math.floor(y) + margin];
+    for (let up = 0; up <= CLIFF + TOE; up += TOE) if (rock[Math.max(0, row - up) * wide + column]) return true;
+    return false;
+  }
+
   /** Vrai là où l'on tient debout dans l'enclos, qu'un décor s'y trouve ou non. */
   isLand(x: number, y: number): boolean {
     const { walkableZones, obstacles } = this.config;
@@ -169,7 +181,7 @@ export class Terrain {
 
   /** L'eau d'une mare, loin de ses berges : celle du haut en cache le bord. */
   private isPool(x: number, y: number): boolean {
-    return [[0, -34], [0, 14], [-18, 0], [18, 0]].every(([dx, dy]) => this.coverage('water', x + dx!, y + dy!) > 0.5) && !this.relief?.isBlocked(x, y);
+    return [[0, -34], [0, 14], [-18, 0], [18, 0]].every(([dx, dy]) => this.coverage('water', x + dx!, y + dy!) > 0.5) && !this.relief?.isBlocked(x, y) && !this.isWall(x, y);
   }
 
   /** Profondeur de l'eau là où l'on a pied : 0 au sec, 1 à la limite. */
@@ -236,12 +248,12 @@ export class Terrain {
 
   private hasFooting(x: number, y: number): boolean {
     if (this.isOnDeck(x, y)) return true;
-    if (this.relief?.isBlocked(x, y)) return false;
+    if (this.relief?.isBlocked(x, y) || this.isWall(x, y)) return false;
     return this.config.isFrozen || (this.shore ? this.shore.at(x, y) < this.config.shallows : this.coverage('water', x, y) < SHORE_LIMIT);
   }
 
   /** Hors de la carte, le plan se prolonge : un chemin qui mène au bord ne s'y arrête pas net. */
-  private isTile(kind: TileKind, col: number, row: number): 0 | 1 {
+  private isTile(kind: SoilKind, col: number, row: number): 0 | 1 {
     const { cols, rows, tiles } = this.config;
     return tiles[clamp(row, 0, rows - 1) * cols + clamp(col, 0, cols - 1)] === kind ? 1 : 0;
   }

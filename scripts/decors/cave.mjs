@@ -198,7 +198,40 @@ const tealMoss = () => [{ form: join(...[[-9, 0, 12, 3.6], [6, -3, 11, 3], [3, 6
 
 const TALL = { plunge: 0.6, punch: 0.75 };
 const HIGH = { plunge: 0.42, punch: 0.8, reach: 210 };
+/** L'entrée de la grotte : une arche de roche ouverte sur le jour, étayée de bois, avec ses lierres et quelques marches qui descendent vers nous. */
+const DAY = ramp('#4d8a5a #6fb06a #9ccf7e #bfe6c0 #d8f2ec #f2fbf0 #fffff4');
+const IVY = ramp('#143a34 #1f5a40 #34804a #56a452 #86c45e #bcdf80 #eaf6b0');
+const mouth = () => {
+  const hole = (x, y) => (y < 66 ? Math.abs(x) - 43 - Math.sin(y / 9) * 1.4 : Math.hypot(x, (y - 66) * 1.25) - 43);
+  const next = random(8);
+  const strands = Array.from({ length: 13 }, (_, i) => { const x = -44 + i * 7.4 + next() * 4; return [x, 66 + Math.sqrt(Math.max(0, 43 * 43 - x * x)) / 1.25 + 5, 12 + next() * 30 * (Math.abs(x) / 60 + 0.35), i]; });
+  return [
+    // Dehors : le ciel, les bois au loin, la prairie.
+    { form: box([0, 58, -13], [46, 58, 1]), colors: DAY, base: 3, seam: 0, paint: (x, y) => {
+      const far = 46 + valueNoise(x / 9, 2, 3) * 9 + (Math.abs(((x + 90) % 13) - 6.5) < 3 ? 4 : 0); const near = 33 + valueNoise(x / 13, 5, 8) * 6;
+      const sun = Math.hypot(x - 14, y - 60);
+      return y > far ? 2.2 + (sun < 9 ? 1 : 0) + (valueNoise(x / 14, y / 5, 4) > 0.42 ? 0.8 : 0) : y > near ? -2.2 + (far - y < 3 ? 0.8 : 0) : (Math.abs(x + (y - 12) * 0.5) < 15 - (y - 12) * 0.5 ? { colors: CREAM, by: 0.6 } : -1 + valueNoise(x / 5, y / 3, 6) * 0.8);
+    } },
+    { form: (x, y, z) => Math.max(join(crag([-56, 40, -4], [44, 64, 26], 4), crag([56, 42, -4], [44, 66, 26], 9), crag([0, 104, -6], [62, 40, 24], 14), crag([-34, 92, -4], [40, 40, 24], 17), crag([36, 92, -4], [42, 40, 26], 23))(x, y, z), -hole(x, y) * 0.85), colors: ROCK, base: 2.1, seam: 1.5, paint: (x, y, z, n) => {
+      const rim = hole(x, y);
+      return rim < 5 ? { colors: ROCK, by: 1.7 - rim * 0.2 } : n[1] > 0.62 && valueNoise(x / 9, z / 7, 4) > 0 ? { colors: IVY, by: 0.3 + grain(x, y, z, 2, 6) } : rough(x, y, z) + (Math.floor(y / 14 + valueNoise(x / 14, z / 9, 5)) % 2 ? 0.3 : -0.3);
+    } },
+    // Les marches, baignées de jour.
+    ...Array.from({ length: 4 }, (_, i) => ({ form: box([0, 16 - i * 4 - 2, 2 + i * 10], [41 + i * 3, 2 + (i ? 0 : 1), 7], 1), colors: ROCK, base: 4 - i * 0.45, seam: 1.4, paint: (x, y, z, n) => (n[1] > 0.5 ? { colors: CREAM, by: 0.6 - i * 0.8 - (Math.abs(x) > 34 - i * 2 ? 1 : 0) } : -1) })),
+    // Les étais et leurs lanternes.
+    { form: flip(join(box([47, 40, 15], [5, 40, 5], 1), box([47, 3, 15], [7, 3.4, 7], 1))), colors: OAK, base: 2.3, paint: (x, y, z) => post(x, y, z) + (y % 26 < 1.4 ? -1.2 : 0) },
+    { form: box([0, 84, 16], [60, 5.6, 5.6], 1), colors: OAK, base: 2.6, seam: 1.4, paint: (x, y, z) => wood(x * 0.5, y * 2, z) },
+    { form: flip(turn(box([35, 71, 15], [2.4, 14, 2.6], 0.6), 0.78, [0, 1], [35, 71, 15])), colors: DARK, base: 2.4, seam: 1.2, paint: wood },
+    ...[-1, 1].flatMap((k) => [{ form: join(stick([k * 47, 70, 20], [k * 47, 70, 28], 1), cone([k * 47, 64, 28], 5, 5.4, 1.4), cone([k * 47, 49, 28], 2, 5, 5)), colors: IRON, base: 2.6, seam: 1 }, { form: cone([k * 47, 51, 28], 13, 4.2, 4.4), colors: FLAME, base: 4.2, seam: 0.8 }]),
+    // Les lierres et les herbes du seuil.
+    ...strands.map(([x, y, long, i]) => ({ form: join(...Array.from({ length: Math.ceil(long / 5) }, (_, k) => egg([x + Math.sin(k * 1.1 + i) * 1.8, y - k * 5, 17], [3.4 - k * 0.16, 3, 2]))), colors: IVY, base: 2.5 + (i % 3) * 0.4, seam: 1 })),
+    { form: join(...Array.from({ length: 22 }, (_, i) => { const x = (i % 2 ? 1 : -1) * (48 + ((i * 17) % 44)); return stick([x, 0, 22 + ((i * 7) % 12)], [x + ((i * 5) % 7) - 3, 9 + (i % 5) * 1.6, 23 + ((i * 7) % 12)], 1.5, 0.3); })), colors: IVY, base: 2.9, seam: 0.9 },
+    boulder([-80, 5, 22], [15, 13, 11], 7), boulder([82, 4, 20], [14, 12, 11], 17), boulder([64, 2, 30], [8, 6, 7], 21),
+  ];
+};
+
 export const CAVERNS = [
+  { id: 'cave_mouth', parts: mouth, girth: 40, view: { plunge: 0.42, punch: 0.6, reach: 210 } },
   { id: 'cave_stalagmite', parts: stalagmite, view: TALL },
   { id: 'cave_stalagmites', parts: stalagmites, view: HIGH },
   { id: 'cave_mites', parts: mites, view: TALL },

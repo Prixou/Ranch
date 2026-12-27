@@ -65,7 +65,7 @@ const ASH_PATH = ramp('#3a2226 #5a342f #7d4a3b #9b624a #b57c5c #dba988');
 const BASALT = ramp('#1a121c #33232d #4f373e #6d4e50 #8f6b66 #bd9788');
 const EARTH = ramp('#6f3f2f #9b613a #c1874d #dca667 #e9bd80 #f8daa3');
 /** Neige tassée d'un sentier. */
-const SNOW_PATH = ramp('#7f90bd #a0b2d6 #bccbe6 #d2def0 #e2ebf7 #f8fbff');
+const SNOW_PATH = ramp('#8fa3d0 #a9bbde #bfcfe9 #d2def0 #e2ebf7 #f8fbff');
 const EARTH_SNOW = ramp('#6d5b72 #907d8d #b3a0a6 #cdbcb9 #dfd3ce #f3ece6');
 const SAND = ramp('#a9753f #cc9d5f #e6c17d #f5da98 #fbe8b4 #fff6d6');
 const SAND_SNOW = ramp('#7d86a8 #a5aec8 #c6cfe0 #dfe7f1 #eef3f9 #ffffff');
@@ -169,10 +169,12 @@ const SPRAY = 34;
 const pack = ([r, g, b]: Rgb, alpha = 255): number => ((alpha << 24) | (b << 16) | (g << 8) | r) >>> 0;
 const blend = (from: Rgb, to: Rgb, share: number): Rgb => from.map((channel, k) => Math.round(channel + (to[k]! - channel) * share)) as Rgb;
 
-const enum Kind { Grass, Dirt, Water, Bank, Face, Rim, Stream, Fall, Stair }
+const enum Kind { Grass, Dirt, Water, Bank, Face, Rim, Stream, Fall, Stair, Slope }
 /** Hauteur d'une marche, et ce que l'escalier dépasse au pied de la paroi. */
 const STEP = 7;
 const FOOT = 6;
+/** Une pente de neige commence avant la paroi et s'étale bien plus loin qu'elle. */
+const [BROW, APRON] = [12, 34];
 
 const hash = (a: number, b: number): number => {
   let h = Math.imul(a, 374761393) ^ Math.imul(b, 668265263);
@@ -282,7 +284,7 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
   const trail = terrain.mask('path');
   const bare = look.isSandy ? trail.map((isTrail) => 1 - isTrail) : trail;
   const wet = shore ? new Uint8Array(size) : terrain.mask('water');
-  const high = new Uint8Array(size);
+  const high = terrain.rock?.slice() ?? new Uint8Array(size);
   const hasStream = new Uint8Array(width);
   for (let column = 0; relief && column < width; column++) {
     const edge = clamp(relief.edgeAt(column - margin) + margin, 0, height);
@@ -304,7 +306,7 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
   const [lefts, rights] = [new Uint8Array(height), new Uint8Array(height)];
   for (let column = 0; column < width; column++) {
     let [fall, bank, hang, stand] = [255, 255, 0, 0];
-    const walls = Array.from({ length: (relief?.total ?? 1) - 1 }, (_, k) => ({ edge: relief!.edgeAt(column - margin, k + 1) + margin, isStair: relief!.isStair(column - margin, k + 1), isSummit: k + 1 >= relief!.count, height: relief!.heightOf(k + 1) }));
+    const walls = Array.from({ length: (relief?.total ?? 1) - 1 }, (_, k) => ({ edge: relief!.edgeAt(column - margin, k + 1) + margin, isStair: relief!.isStair(column - margin, k + 1), isSlope: relief!.isSlope(column - margin, k + 1), isSummit: k + 1 >= relief!.count, height: relief!.heightOf(k + 1) }));
     if (column % 32 === 0) {
       for (let row = 0; row < height; row++) {
         lefts[row] = blade(row, (column >> 5) + 17, 4);
@@ -317,8 +319,8 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
         hang = blade(column, row >> 5, 5);
         stand = blade(column + 7, (row >> 5) + 91, 6);
       }
-      const wall = walls.find(({ edge, height }) => row >= edge && row < edge + height + FOOT);
-      if (wall?.isStair) { kind[i] = Kind.Stair; depth[i] = row - wall.edge; fall = 255; continue; }
+      const wall = walls.find(({ edge, height, isSlope }) => row >= edge - (isSlope ? BROW : 0) && row < edge + height + (isSlope ? APRON : FOOT));
+      if (wall?.isStair) { kind[i] = wall.isSlope ? Kind.Slope : Kind.Stair; depth[i] = row - wall.edge + (wall.isSlope ? BROW : 0); fall = 255; continue; }
       if (wall && row === wall.edge) { fall = 0; lips.add(i - width); }
       // Un gradin se dresse sur le plateau lui-même.
       const isStep = wall?.isSummit && row < wall.edge + STEEP;
@@ -387,7 +389,7 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
       if (roof && high[i] && here === Kind.Grass) {
         // Un liseré de roche au bord du vide, puis le noir.
         let near = 0;
-        while (near < 9 && at(high, column, row + near) && at(high, column - near, row) && at(high, column + near, row)) near++;
+        while (near < 9 && at(high, column, row + near) && at(high, column, row - near) && at(high, column - near, row) && at(high, column + near, row)) near++;
         if (near < 9) put(i, near < 2 ? rock[4]! : near < 4 ? rock[2]! : near < 6 + hash(column >> 2, 4) * 3 ? rock[1]! : rock[0]!);
         else pixels[i] = roof;
         continue;
@@ -396,6 +398,8 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
         // Base unie, grandes plages, et un liseré sombre là où elle surplombe autre chose. L'herbe vaut 0 : la somme dit si tout en est.
         const isHigh = high[i]!;
         const isRidge = (lips.size > 0 && lips.has(i)) || isHigh !== high[i - left]! || (isHigh ? !high[i + right] : high[i + down]);
+        // Une pente de neige naît du sol et s'y fond : rien ne la cerne.
+        if (relief && [-left, right, down, -up, -2 * left, 2 * right, down2, -up2].some((step) => kind[i + step] === Kind.Slope)) { pixels[i] = turf; continue; }
         if (isRidge) put(i, grass[0]!);
         else if (kind[i + down]! + kind[i - left]! + kind[i + right]! + kind[i - up]! > 0) put(i, grass[1]!);
         else if (kind[i + down2]! + kind[i - Math.min(2, column)]! + kind[i + Math.min(2, width - 1 - column)]! + kind[i - up2]! > 0) put(i, grass[kind[i - up2] !== Kind.Grass ? 5 : 3]!);
@@ -408,6 +412,28 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
         if (kind[i - up2] === Kind.Grass || kind[i - up3] === Kind.Grass || kind[i - left] === Kind.Grass || kind[i + right] === Kind.Grass || kind[i + down] === Kind.Grass) { put(i, dirt[2]!); continue; }
         const patch = look.isSandy ? ground[column]! + valueNoise(x / 13, y / 4.5 + drift[column]!) * 0.42 : ground[column]!;
         pixels[i] = patch > 0.44 ? bright : patch < -0.5 ? dark : soil;
+        continue;
+      }
+      if (here === Kind.Slope) {
+        // La neige damée bascule : une crête en pleine lumière, la pente bleutée et ses sillons, puis le replat ; deux congères la bordent.
+        let from = column;
+        while (from > 0 && kind[i - (column - from) - 1] === Kind.Slope) from--;
+        let to = column;
+        while (to < width - 1 && kind[i + (to - column) + 1] === Kind.Slope) to++;
+        const down = depth[i]! / (BROW + CLIFF + APRON);
+        const [near, isRight] = column - from < to - column ? [column - from, false] : [to - column, true];
+        const bank = 3 + Math.sin(down * Math.PI) * 10 + valueNoise(y / 9, isRight ? 3 : 8) * 3;
+        const wave = valueNoise(x / 21, y / 26) * 0.12;
+        const ragged = 2.5 + valueNoise(y / 6, isRight ? 21 : 14) * 3.4 + (0.5 - Math.sin(down * Math.PI)) * 5;
+        if (near < ragged) pixels[i] = turf;
+        else if (near < bank) put(i, grass[near < ragged + 1 ? 2 : near > bank - 2 ? (isRight ? 5 : 1) : isRight ? (near > bank * 0.55 ? 4 : 2) : near < bank * 0.6 ? 6 : 4]!);
+        else if (!isRight && near < bank + 7) put(i, grass[1]!);
+        else if (down < 0.1 + wave * 0.3) put(i, dirt[down < 0.05 ? 4 : 5]!);
+        else {
+          const tone = down < 0.17 + wave ? 2 : down < 0.3 + wave ? 1 : down < 0.6 + wave ? 0 : down < 0.76 + wave ? 1 : down < 0.92 + wave ? 2 : 3;
+          const isGroove = (x + Math.round(Math.sin(y / 13) * 2)) % 6 === 0;
+          put(i, dirt[isGroove && tone < 3 ? tone + 1 : tone]!);
+        }
         continue;
       }
       if (here === Kind.Stair) {

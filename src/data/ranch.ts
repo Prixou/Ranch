@@ -6,7 +6,7 @@ import {
   MENU_ICONS,
   SOUND_IDS,
   RARITIES,
-  TILE_KINDS,
+  SOIL_KINDS,
   type Area,
   type DayNightConfig,
   type EggsConfig,
@@ -22,7 +22,7 @@ import {
   type RanchConfig,
   type Rect,
   type SoundId,
-  type TileKind,
+  type SoilKind,
   type UiIcon,
   type VisitorsConfig,
 } from '../core/types';
@@ -34,7 +34,7 @@ export const RANCH_FILE = 'data/ranch_config.json';
 
 /** Côté maximal de la carte en pixels : au-delà, certains navigateurs refusent de créer l'image du sol. */
 const MAX_MAP_SIDE = 4096;
-const DEFAULT_LEGEND: Record<string, TileKind> = { '.': 'ground', '=': 'path', '~': 'water' };
+const DEFAULT_LEGEND: Record<string, SoilKind> = { '.': 'ground', '=': 'path', '~': 'water', '#': 'rock' };
 const UI_ICONS: Record<UiIcon, string> = {
   ...(Object.fromEntries(MENU_ICONS.map((name) => [`menu_${name}`, `ui/menu_${name}.png`])) as Record<`menu_${MenuIcon}`, string>),
   hand: 'ui/tool_hand.png',
@@ -205,7 +205,7 @@ const readTerraces = (root: Reader, tileSize: number): Terrace[] =>
   }));
 
 const readStairs = (root: Reader, key: string, tileSize: number): Terrace['stairs'] =>
-  root.children(key).map((stair) => ({ left: stair.number('fromX', 0) * tileSize, right: stair.number('toX', 0) * tileSize }));
+  root.children(key).map((stair) => ({ left: stair.number('fromX', 0) * tileSize, right: stair.number('toX', 0) * tileSize, isSlope: stair.flag('slope', false) }));
 
 function readScatter(root: Reader, cols: number, rows: number, tileSize: number): DecorScatter[] {
   // Large débord permis autour de la carte, mais une faute de frappe ne doit pas semer des millions d'objets.
@@ -243,10 +243,10 @@ function readArea(reader: Reader, tileSize: number): Area {
 }
 
 /** Convertit le plan « dessiné au clavier » (une lettre par case) en natures de sol. */
-function readLayout(map: Reader, cols: number, rows: number): TileKind[] {
+function readLayout(map: Reader, cols: number, rows: number): SoilKind[] {
   const legend = new Map(Object.entries(DEFAULT_LEGEND));
   const custom = map.child('legend');
-  for (const symbol of custom.keys()) legend.set(symbol, custom.choice(symbol, TILE_KINDS, 'ground'));
+  for (const symbol of custom.keys()) legend.set(symbol, custom.choice(symbol, SOIL_KINDS, 'ground'));
 
   const lines = map.list('layout').map(String);
   if (lines.length > 0 && lines.length !== rows) map.warn(`« layout » compte ${lines.length} lignes au lieu de ${rows}`);
@@ -255,7 +255,7 @@ function readLayout(map: Reader, cols: number, rows: number): TileKind[] {
     map.warn(`« layout » attend ${cols} caractères par ligne ; à corriger : ${uneven.slice(0, 5).join(', ')}${uneven.length > 5 ? '…' : ''}. Une case manquante devient de l'herbe`);
   }
   const unknown = new Set<string>();
-  const tiles: TileKind[] = [];
+  const tiles: SoilKind[] = [];
   for (let row = 0; row < rows; row++) {
     const symbols = [...(lines[row] ?? '')];
     for (let col = 0; col < cols; col++) {

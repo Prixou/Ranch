@@ -111,7 +111,7 @@ function inSight(point: Point, width: number, screens: readonly Screen[]): Point
 /** Un semis ne pousse que sur son sol, jamais dans l'eau ni à cheval sur un bord. */
 function suits(terrain: Terrain, on: DecorScatter['on'], { x, y }: Point): boolean {
   const path = terrain.coverage('path', x, y);
-  return terrain.coverage('water', x, y) < 0.2 && !terrain.relief?.isStream(x, y) && (on === 'path' ? path > 0.6 : path < 0.25);
+  return terrain.coverage('water', x, y) < 0.2 && !terrain.relief?.isStream(x, y) && !terrain.isWall(x, y) && (on === 'path' ? path > 0.6 : path < 0.25);
 }
 
 const covers = (zone: Area, { x, y }: Point): boolean =>

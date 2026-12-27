@@ -11,6 +11,9 @@ const GLASS = ramp('#0e0a18 #1d1530 #33264e #524076 #7f69a8 #b9a6da #f2eaff');
 const CHAR = ramp('#16101a #2a1e26 #40302f #5a443c #7a5f50 #a08670 #cdb79c');
 const LAVA = ramp('#6a1418 #a82a1a #e0561f #ff8a2a #ffc04a #ffe88a #fffbe0');
 const STEAM = ramp('#a08c9a #b8a6b0 #cfc0c8 #e2d8dc #f1ebee #fcfafb #ffffff');
+const CHALK = ramp('#7a5a62 #a8868a #cfb3ac #e8d4c8 #f5e8dc #fdf8f0 #ffffff');
+const OCHRE = ramp('#6a3428 #94523a #c07c4c #dca468 #efc88e #f9e4b8 #fff6de');
+const MOSSY = ramp('#1c3230 #2c4a3c #446a46 #66884e #8ea85c #b8c878 #e0e4a4');
 const SPRING = ramp('#1f6a88 #2f8fa6 #4fb4bc #82d4d0 #b6ebe0 #e0faf2 #ffffff');
 
 const rough = (x, y, z) => grain(x, y, z, 3, 7) * 0.9 + grain(x, y, z, 1.4, 3) * 0.4;
@@ -133,27 +136,64 @@ const brazier = (frame) => [
   { form: cut(cone([0, 24, 0], 9, 6, 11), cone([0, 30, 0], 5, 9, 9.4)), colors: IRON, base: 2.4, seam: 1 }, ...flame(0, 31, 0, frame, 1.7), ...flame(-4, 31, 3, (frame + 2) % 6, 1), ...flame(5, 31, 2, (frame + 4) % 6, 1.1),
 ];
 
-/** Les sources en gradins : des vasques de calcaire blanc qui se déversent les unes dans les autres. */
-const CHALK = ramp('#7a5a62 #a8868a #cfb3ac #e8d4c8 #f5e8dc #fdf8f0 #ffffff');
-const BASINS = [[0, -52, 66, 66, 32], [-62, -26, 47, 50, 30], [62, -30, 52, 52, 30], [-4, 2, 34, 56, 28], [-84, 14, 20, 40, 24], [74, 16, 25, 48, 26], [-40, 38, 14, 50, 22], [34, 46, 9, 58, 22]];
+/**
+ * La grande source : elle sourd au flanc d'une butte et y a déposé, au fil des siècles, des terrasses de calcaire aux bords ourlés.
+ * Tout le relief suit une même pente, déformée puis coupée en paliers : aucune vasque n'est dessinée à la main.
+ */
+const STEPS = 5;
+const RISE = 15;
+const slopeAt = (x, z) => {
+  const [u, w] = [x + valueNoise(x / 34, z / 24, 3) * 17 + valueNoise(x / 15, z / 12, 8) * 4, z + valueNoise(x / 30, z / 26, 11) * 14 + valueNoise(x / 15, z / 11, 5) * 3];
+  const main = 1 - Math.hypot((u + 22) / 128, (w + 44) / (w > -44 ? 122 : 34));
+  const spur = 0.62 - Math.hypot((u - 70) / 92, (w + 26) / (w > -26 ? 96 : 40));
+  return Math.max(main, spur) * STEPS;
+};
+/** Le palier où l'on se trouve et, de 0 à 1, à quelle distance de son ourlet. */
+const ledge = (x, z) => { const s = slopeAt(x, z); const level = Math.floor(s); return { level, inside: s - level }; };
+const HEM = 0.15;
+const groundAt = (x, z) => {
+  const { level, inside } = ledge(x, z);
+  if (level < 0) return -4;
+  const rim = (level + 1) * RISE;
+  return inside < 0.07 ? rim - 2.4 * (1 - inside / 0.07) ** 2 : inside < HEM ? rim : inside < HEM + 0.06 ? rim - ((inside - HEM) / 0.06) * 3 : rim - 3;
+};
 const springs = (frame) => {
-  const rim = ([cx, cz, , rx, rz], x, z) => { const a = Math.atan2((z - cz) / rz, (x - cx) / rx); return Math.hypot((x - cx) / rx, (z - cz) / rz) - 1 - Math.sin(a * 7 + cx) * 0.035 - Math.sin(a * 3 + cz) * 0.05; };
+  const flow = (frame / 6) * TAU;
   return [
-    ...BASINS.flatMap((basin, i) => {
-      const [cx, cz, h, , rz] = basin;
-      return [
-        { form: cut((x, y, z) => Math.max(rim(basin, x, z) * rz * 0.8 + (h - y) * -0.05, y - h) * 0.85, (x, y, z) => Math.max((rim(basin, x, z) + 0.13) * rz * 0.8, h - 3.4 - y)), colors: CHALK, base: 2.2, seam: 1.2, paint: (x, y, z, n) => {
-          if (n[1] > 0.6) return 0.9;
-          const run = valueNoise(Math.atan2(z - cz, x - cx) * 9, i, 4);
-          return run > 0.42 ? { colors: SPRING, by: 1.2 + Math.sin(y / 3 + frame * 1.05 * 1) * 0.6 } : valueNoise(x / 4, y / 12, 6) * 0.9 - (h - y > 10 && Math.floor(y / 7 + valueNoise(x / 9, z / 9, 2)) % 2 ? 0.7 : 0);
-        } },
-        { form: (x, y, z) => Math.max((rim(basin, x, z) + 0.1) * rz * 0.8, Math.abs(y - h + 5) - 2.4), colors: SPRING, base: 2.3, seam: 0.6, paint: (x, y, z) => { const w = rim(basin, x, z) + 1; return (Math.sin(w * 13 - (frame / 6) * TAU + i) > 0.84 ? 1.5 : 0) + (valueNoise(x / 9, z / 5 + frame * 0.25, i) > 0.5 ? 0.9 : 0) - (w > 0.72 && z < cz ? 0.9 : 0); } },
-      ];
-    }),
-    ...[[-108, 40, 13], [106, 46, 14], [-8, 72, 12], [82, 66, 9], [-74, 62, 10]].map(([x, z, r], i) => ({ form: crag([x, 2, z], [r, r * 0.8, r * 0.8], i + 3), colors: i % 2 ? CHALK : BASALT, base: 2.2, paint: rough })),
-    ...puffs([0, 72, -52], frame, 6, { n: 4, rise: 40, r0: 5, r1: 12 }), ...puffs([-60, 52, -26], (frame + 2) % 6, 6, { n: 3, rise: 32, r0: 4, r1: 9 }), ...puffs([64, 58, -30], (frame + 4) % 6, 6, { n: 3, rise: 34, r0: 4, r1: 9 }), ...puffs([0, 40, 4], (frame + 3) % 6, 6, { n: 3, rise: 28, r0: 3, r1: 8 }),
+    { form: (x, y, z) => Math.max((y - groundAt(x, z)) * 0.17, -y - 2), colors: CHALK, base: 2.2, seam: 1.1, paint: (x, y, z, n) => {
+      const { level, inside } = ledge(x, z);
+      const deep = level >= 0 && inside > HEM + 0.04;
+      if (n[1] > 0.55 && deep) {
+        // L'eau : laiteuse à l'ourlet, turquoise au large, ridée par ce qui tombe du palier d'au-dessus.
+        const ripple = Math.sin(inside * 17 + flow + valueNoise(x / 9, z / 7, level + 2) * 3);
+        return { colors: SPRING, by: (inside < 0.29 ? 1.3 : inside < 0.42 + valueNoise(x / 10, z / 6, 4) * 0.1 ? 0.2 : -0.9) + (inside > 0.9 ? 1.5 : 0) + (ripple > 0.9 ? 1 : 0) - 0.4 };
+      }
+      if (n[1] > 0.55) return { colors: inside < 0.09 ? OCHRE : CHALK, by: 0.6 };
+      // La paroi : des draperies de calcaire, rousses à leur pied, que l'eau vernit par endroits.
+      const down = (((level + 2) * RISE - y) % RISE) / RISE;
+      const fold = valueNoise((x - z * 0.5) / 4.4, y / 34, 6);
+      const run = valueNoise((x - z * 0.5) / 7, level, 13);
+      if (run > 0.16) return { colors: SPRING, by: 0.9 + (Math.sin(y / 2.4 + flow + fold * 5) > 0.3 ? 1.1 : -0.2) };
+      return down > 0.55 + run * 0.3 ? { colors: OCHRE, by: Math.round(fold * 2) * 0.6 } : Math.round(fold * 2.2) * 0.8 - (down > 0.35 ? 0.4 : -0.4);
+    } },
+    // Le basalte affleure derrière et entre les paliers.
+    ...[[-64, 42, -64, 34, 36, 18, 3], [-18, 72, -74, 40, 26, 16, 5], [32, 50, -66, 32, 34, 18, 7], [-108, 8, -34, 22, 24, 17, 9], [82, 22, -56, 30, 30, 18, 11], [122, 4, -20, 18, 16, 13, 13], [-84, 6, 40, 15, 12, 11, 15], [-68, 2, 52, 9, 7, 7, 17], [58, 6, 62, 14, 11, 11, 19], [74, 2, 56, 9, 7, 7, 21], [12, 18, 22, 11, 11, 9, 23], [-122, 2, -6, 12, 9, 9, 25]].map(([x, y, z, rx, ry, rz, seed]) => ({ form: crag([x, y, z], [rx, ry, rz], seed), colors: BASALT, base: 2.1, seam: 1.4, paint: (px, py, pz, n) => (n[1] > 0.66 && valueNoise(px / 9, pz / 7, seed) > 0.25 ? { colors: MOSSY, by: 0.2 + grain(px, py, pz, 2, 5) } : rough(px, py, pz) + (Math.floor(py / 8 + valueNoise(px / 12, pz / 9, 4)) % 2 ? 0.3 : -0.3)) })),
+    ...puffs([-26, 78, -46], frame, 6, { n: 4, rise: 40, r0: 4, r1: 11 }), ...puffs([-62, 42, 0], (frame + 2) % 6, 6, { n: 3, rise: 26, r0: 2, r1: 7 }), ...puffs([64, 44, -20], (frame + 4) % 6, 6, { n: 3, rise: 28, r0: 3, r1: 8 }),
   ];
 };
+
+/** La porte du volcan : deux faisceaux de basalte fendus de lave, un linteau gravé d'une flamme, des vasques allumées. */
+const portal = (frame) => [
+  ...[-1, 1].flatMap((k) => [[60, 0, 86, 12, 0], [78, 4, 58, 10, 2], [46, 6, 44, 8, 4], [66, 14, 30, 9, 6]].map(([x, z, h, r, seed]) => ({ ...prism([k * x, z], h, r, BASALT, [0, 0], seed + k + 3), paint: crack(seed + k + 5, 0.05) }))),
+  { form: (x, y, z) => box([0, 92 + Math.cos(x / 50) * 5, 0], [78, 9, 11], 2)(x, y, z) * 0.9, colors: BASALT, base: 2.5, seam: 1.5, paint: (x, y, z) => (Math.abs(((x + 200) % 26) - 13) > 12.2 ? -1.4 : z > 9 && Math.abs(Math.abs(x) - 44) < 13 && Math.abs(Math.sin(x / 4) * 3 - (y - 92 - Math.cos(x / 50) * 5)) < 1.2 ? { colors: LAVA, by: 0.6 } : rough(x, y, z)) },
+  { form: (x, y, z) => Math.max(Math.hypot(x, y - 97) - 19, Math.abs(z - 9) - 5) * 0.9, colors: STONE, base: 2.4, seam: 1.4, paint: (x, y, z) => {
+    if (z < 12) return rough(x, y, z);
+    const [u, v] = [Math.abs(x), y - 86]; const wide = 9 * Math.sin(Math.min(1, Math.max(0, v / 26)) ** 0.62 * Math.PI) ;
+    return v > 0 && u < wide * 0.45 ? { colors: LAVA, by: 2 } : v > 0 && u < wide ? { colors: LAVA, by: 0.4 } : Math.hypot(x, y - 97) > 15.6 ? { colors: GOLD, by: -0.2 } : -1;
+  } },
+  ...[-1, 1].flatMap((k) => [{ form: cut(cone([k * 60, 100, 0], 9, 6, 13), cone([k * 60, 106, 0], 5, 9, 11)), colors: IRON, base: 2.6, seam: 1.2 }, ...[flame(k * 60, 107, 0, frame + (k > 0 ? 2 : 0), 1.7)].flat()]),
+  ...[[-94, 12, 10], [92, 14, 11], [-44, 18, 6], [42, 20, 6]].map(([x, z, r], i) => rock([x, 2, z], [r, r * 0.8, r * 0.8], i + 21, 0.05)),
+];
 
 /** Un pont de basalte au-dessus de la lave, de gauche à droite ou du nord au sud : de grandes dalles, une bordure basse. */
 const slabs = (x, z, n) => { const row = Math.floor((z + 200) / 13); const u = (((x + row * 11 + 400) % 25) + 25) % 25; return n[1] > 0.6 && ((z + 200) % 13 < 1.2 || u < 1.2) ? -1.7 : grain(Math.floor((x + row * 11 + 400) / 25) * 7, row * 5, 3, 3, 3) * 1.1 + grain(x, 0, z, 2, 6) * 0.5; };
@@ -183,7 +223,8 @@ export const VOLCANO = [
   { id: 'volc_stump', parts: stump, view: TALL },
   { id: 'volc_blaze', parts: blaze, view: TALL },
   { id: 'volc_bath', parts: bath, frames: 6, view: { plunge: 0.72, punch: 0.6 } },
-  { id: 'volc_springs', parts: springs, frames: 6, view: { plunge: 0.62, punch: 0.6, reach: 230 } },
+  { id: 'volc_springs', parts: springs, frames: 6, girth: 96, room: { width: 320, height: 300, foot: 220 }, view: { plunge: 0.66, punch: 0.6, reach: 260 } },
+  { id: 'volc_portal', parts: portal, frames: 6, view: { plunge: 0.5, punch: 0.65, reach: 200 } },
   { id: 'volc_bridge', parts: bridge, flat: true, view: { plunge: 0.8, punch: 0.5, reach: 230 } },
   { id: 'volc_bridge_long', parts: bridgeLong, flat: true, view: { plunge: 0.8, punch: 0.5, reach: 230 } },
   { id: 'volc_crust', parts: crust([[-22, -8, 30, 1], [22, 6, 26, 2], [-14, 22, 14, 3], [50, -12, 12, 4]]), flat: true, view: { plunge: 0.6, punch: 0.4 } },

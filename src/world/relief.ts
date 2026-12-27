@@ -4,7 +4,7 @@ import type { Fall, Point, Terrace } from '../core/types';
 /** Hauteur de roche d'une falaise, en pixels du monde. */
 export const CLIFF = 46;
 /** Au ras de la paroi, en haut comme en bas, rien ne tient et l'on ne marche pas. */
-const TOE = 5;
+export const TOE = 5;
 /** Hauteur de roche d'un gradin, loin derrière : là, c'est la montagne elle-même. */
 export const STEEP = 84;
 /** Bordure de pierre d'un escalier, et place à laisser devant et derrière lui. */
@@ -63,6 +63,11 @@ export class Relief {
   /** Vrai sur la largeur d'un escalier de cette paroi ; `spare` l'élargit d'autant de chaque côté. */
   isStair(x: number, wall: number, spare = 0): boolean {
     return this.walls[wall]!.stairs.some(({ left, right }) => x >= left - spare && x < right + spare);
+  }
+
+  /** Vrai si ce passage est une pente de neige, et non des marches. */
+  isSlope(x: number, wall: number): boolean {
+    return this.walls[wall]!.stairs.some(({ left, right, isSlope }) => isSlope && x >= left && x < right);
   }
 
   /** Vrai là où l'on ne marche pas : le plateau, sa paroi, celles des ressauts hors des escaliers, et le lit du ruisseau. */

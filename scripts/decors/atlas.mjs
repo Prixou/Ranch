@@ -92,7 +92,7 @@ const scenes = () => {
   const green = (h) => fir(NEEDLE.summer, h);
   const wood = (r, colors = LEAF.summer) => oak(colors, r);
   return {
-    snow: [[parts(FROST, 'frost_palace', 0.42), 60, 78, 34, 66], [parts(SUMMIT, 'alp_pal', 0.42), 92, 84, 13, 24], [parts(SUMMIT, 'alp_igloo', 0.4), 36, 88, 20, 22],
+    snow: [[parts(FROST, 'frost_palace', 0.22), 60, 78, 34, 66], [parts(SUMMIT, 'alp_pal', 0.42), 92, 84, 13, 24], [parts(SUMMIT, 'alp_igloo', 0.4), 36, 88, 20, 22],
       ...grove([[24, 66, 20], [32, 58, 17], [96, 62, 21], [104, 72, 17], [22, 98, 18], [47, 100, 17], [80, 98, 20], [90, 47, 17], [44, 48, 16]], white)],
     mountain: [[[summit([-20, -6], 52, 25, 4, -0.03), summit([22, -4], 44, 23, 9, 0.04), summit([0, 4], 70, 30, 7)], 160, 70, 58, 92], [parts(SUMMIT, 'alp_refuge', 0.3), 186, 86, 20, 30], ...grove([[128, 82, 17], [136, 90, 19], [146, 86, 15], [202, 80, 17], [122, 70, 15], [204, 94, 15], [196, 62, 14]], green)],
     volcano: [[shrink(mount(0), 0.56), 262, 82, 52, 94], [parts(VOLCANO, 'volc_skull', 0.3), 232, 98, 17, 24], ...[[222, 74], [300, 92], [286, 102], [230, 56]].map(([x, y], i) => [i % 2 ? rockery(ramp('#1a121c #33232e #4e3840 #6b5054 #8d6e6c #b59590 #dcc6bc'), 3 + i) : parts(VOLCANO, 'volc_organ_small', 0.42), x, y, 16, 22]), [parts(VOLCANO, 'volc_tree', 0.28), 246, 102, 15, 26]],

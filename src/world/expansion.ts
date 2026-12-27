@@ -1,4 +1,4 @@
-import type { Area, DecorScatter, ExpansionDef, Point, RanchConfig, Rect, Terrace, TileKind } from '../core/types';
+import type { Area, DecorScatter, ExpansionDef, Point, RanchConfig, Rect, Terrace, SoilKind } from '../core/types';
 
 type Axis = 'x' | 'y';
 
@@ -69,7 +69,7 @@ function stretch(ranch: RanchConfig, axis: Axis, at: number, count: number): Ran
     cliff: ranch.cliff.map(move),
     summits: ranch.summits.map((ridge) => ridge.map(move)),
     falls: axis === 'x' ? ranch.falls.map((fall) => ({ ...fall, left: shift(fall.left), right: shift(fall.right) })) : ranch.falls.map((fall) => ({ ...fall, top: shift(fall.top), bottom: shift(fall.bottom) })),
-    terraces: ranch.terraces.map(({ ridge, stairs }) => ({ ridge: ridge.map(move), stairs: axis === 'x' ? stairs.map(({ left, right }) => ({ left: shift(left), right: shift(right) })) : stairs })),
+    terraces: ranch.terraces.map(({ ridge, stairs }) => ({ ridge: ridge.map(move), stairs: axis === 'x' ? stairs.map((stair) => ({ ...stair, left: shift(stair.left), right: shift(stair.right) })) : stairs })),
     decor: ranch.decor.map(move),
     fences: ranch.fences.map((row) => ({ ...row, from: move(row.from), to: move(row.to) })),
     scatter: ranch.scatter.flatMap((scatter) => stretchScatter(scatter, axis, edge, extra)),
@@ -81,14 +81,14 @@ function stretch(ranch: RanchConfig, axis: Axis, at: number, count: number): Ran
 }
 
 /** Sol dessiné pour la bande ajoutée ; `undefined` en dehors d'elle. */
-function tileOfBand(tiles: readonly TileKind[], axis: Axis, at: number, count: number, index: number, { cols }: RanchConfig): TileKind | undefined {
+function tileOfBand(tiles: readonly SoilKind[], axis: Axis, at: number, count: number, index: number, { cols }: RanchConfig): SoilKind | undefined {
   const [col, row] = [index % cols, Math.floor(index / cols)];
   const depth = (axis === 'x' ? col : row) - at;
   if (depth < 0 || depth >= count) return undefined;
   return axis === 'x' ? tiles[row * count + depth] : tiles[depth * cols + col];
 }
 
-function insertTiles({ tiles, cols, rows }: RanchConfig, axis: Axis, at: number, count: number): TileKind[] {
+function insertTiles({ tiles, cols, rows }: RanchConfig, axis: Axis, at: number, count: number): SoilKind[] {
   const lines = Array.from({ length: rows }, (_, row) => tiles.slice(row * cols, (row + 1) * cols));
   if (axis === 'y') return [...lines.slice(0, at), ...Array.from({ length: count }, () => lines[at]!), ...lines.slice(at)].flat();
   return lines.flatMap((line) => [...line.slice(0, at), ...Array.from({ length: count }, () => line[at]!), ...line.slice(at)]);

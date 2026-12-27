@@ -79,28 +79,75 @@ const balls = (list) => powder(join(...list.map(([x, z, y = 0]) => ball([x, y + 
 const munitions = () => [balls([[-9, 0], [0, 0], [9, 0], [-4.5, 7], [4.5, 7], [-4.5, 3, 7], [4.5, 3, 7], [0, 4, 13.4]]), drifts([[0, 4, 17, 3]])];
 
 // ── Le lac gelé ──────────────────────────────────────────────────────────────
-/** Un palais de glace : cinq tours à flèches, un grand porche et sa rosace. */
+/** Un toit de flèche : évasé au bas, effilé en haut, côtelé, saupoudré de neige. */
+const spire = (x, y, z, r, h) => [
+  { form: (px, py, pz) => { const k = Math.min(1, Math.max(0, (py - y) / h)); return Math.max((Math.hypot(px - x, pz - z) - r * 1.3 * (1 - k) ** 1.35 - 0.5) * 0.72, y - py, py - y - h); }, colors: BLUE, base: 2.3, seam: 1.3, paint: (px, py, pz, n) => {
+    const a = (Math.atan2(pz - z, px - x) / TAU) * 12 + (py - y) * 0.02;
+    return valueNoise(px / 5, py / 9, r) + (1 - (py - y) / h) * 0.5 > 0.86 ? { colors: SNOW, by: 0.9 } : (Math.abs(((a % 1) + 1) % 1 - 0.5) > 0.4 ? 1.3 : 0) + ((py - y) % 11 < 1 ? -0.8 : 0) + n[0] * -0.4;
+  } },
+  { form: join(ball([x, y + h + 2, z], 3), cone([x, y + h, z], 13, 1.2, 0.3)), colors: GOLD, base: 3, seam: 0.8 },
+];
+/** Une tour ronde : cristal strié, étages de fenêtres en ogive, couronne en encorbellement, et sa flèche. */
+const turret = (x, z, r, y, h, top, lit, floors = 2) => [
+  { form: cone([x, y, z], h, r, r * 0.9), colors: ICE, base: 2.2, seam: 1.2, paint: (px, py, pz, n) => {
+    const u = (px - x) / r; const v = ((py - y - 14) / (h - 20)) * floors; const w = (v % 1) * ((h - 20) / floors);
+    if (pz > z && v > 0 && v < floors) { const d = Math.max(Math.abs(u) * r - 3.4, w > 15 ? Math.hypot(u * r, (w - 15) * 0.6) - 3.4 : -9, 3 - w, w - 22); if (d < 0) return { colors: FLAME, by: lit + (Math.floor(v) % 2 ? 0.3 : 0) }; if (d < 1.8) return { colors: SNOW, by: 0.8 }; }
+    return (py - y) % 26 < 1.2 ? -1 : glassy(px, py, pz, n);
+  } },
+  ice(cone([x, y + h - 5, z], 6, r * 0.9, r * 1.22), 2.8), powder(cone([x, y + h, z], 3.6, r * 1.28, r * 1.22), 3),
+  ...spire(x, y + h + 3, z, r, top),
+];
+/** Le palais de la banquise : un perron, une porte monumentale sous sa rosace, des ailes crénelées, un donjon et onze flèches. */
 const palace = (frame) => {
-  const tower = (x, z, r, h, top) => [ice(cone([x, 0, z], h, r, r * 0.88), 2.1), ice(cone([x, h, z], 4, r * 1.24, r * 1.24), 3), { form: cone([x, h + 4, z], top, r * 1.05, 0.4), colors: BLUE, base: 2.4, seam: 1.2, paint: (px, y, pz) => (Math.abs(((Math.atan2(pz - z, px - x) / TAU) * 9 + 9) % 1) < 0.14 ? 1.4 : (y - h) % 9 < 1 ? -0.8 : 0) }, { form: ball([x, h + top + 5, z], 2.4), colors: GOLD, base: 3, seam: 0.8 }];
-  const lit = 1.6 + Math.sin((frame / 6) * TAU) * 0.5;
+  const lit = 1.7 + Math.sin((frame / 6) * TAU) * 0.45;
+  const Y = 18;
+  const windowed = (step, from, tall, z0) => (x, y, z, n) => {
+    if (z < z0) return glassy(x, y, z, n);
+    const u = ((x % step) + step * 1.5) % step - step / 2; const v = y - from;
+    const d = Math.max(Math.abs(u) - 4.4, v > tall - 7 ? Math.hypot(u, (v - tall + 7) * 0.62) - 4.4 : -9, -v);
+    if (d < 0) return Math.abs(u) < 0.7 || Math.abs(v - tall * 0.45) < 0.7 ? { colors: ICE, by: 1 } : { colors: FLAME, by: lit };
+    return d < 2 ? { colors: SNOW, by: 0.9 } : (y % 15 < 1 || (x + Math.floor(y / 15) * 11 + 300) % 22 < 1) ? -1 : glassy(x, y, z, n);
+  };
+  const crenels = (from, to, y, z) => powder(join(...Array.from({ length: Math.floor((to - from) / 13) + 1 }, (_, i) => box([from + i * 13, y, z], [4, 5, 3.4], 0.9))), 2.7);
   return [
-    ...tower(0, -16, 15, 92, 40), ...tower(-33, -8, 11, 62, 32), ...tower(33, -8, 11, 62, 32),
-    { form: box([0, 25, 0], [46, 25, 14], 1.4), colors: ICE, base: 2.1, paint: (x, y, z, n) => {
-      if (z < 12) return glassy(x, y, z, n);
-      const [u, v] = [Math.abs(x), y]; const arch = v < 24 ? u - 9 : Math.hypot(u, v - 24) - 9;
-      if (arch < 0) return { colors: BLUE, by: -2 + (v % 7 < 1 ? 0.8 : 0) + (u < 0.8 ? -1 : 0) };
-      if (arch < 2.6) return { colors: SNOW, by: 1 };
-      const w = Math.hypot((u - 27) / 5, (v - 25) / 9);
-      if (w < 1) return u > 26.4 && u < 27.6 ? { colors: ICE, by: 1 } : { colors: FLAME, by: lit };
-      return w < 1.4 ? { colors: SNOW, by: 0.8 } : v % 12 < 1 || (((x + Math.floor(v / 12) * 9 + 90) % 18) < 1) ? -1.1 : glassy(x, y, z, n);
+    // Le socle de glace vive et son perron.
+    { form: (x, y, z) => Math.max((Math.hypot(x / 156, z / 58) - 1 - valueNoise(Math.atan2(z, x) * 6, 2, 5) * 0.05) * 44, y - Y, -y) * 0.85, colors: ICE, base: 2, seam: 1.3, paint: (x, y, z, n) => (n[1] > 0.6 ? { colors: SNOW, by: 0.6 + valueNoise(x / 9, z / 6, 4) * 0.5 } : valueNoise(x / 5, y / 16, 8) > 0.2 ? 1.1 : glassy(x, y, z, n)) },
+    ...Array.from({ length: 6 }, (_, i) => powder(box([0, (Y / 6) * (6 - i) - 1.5, 46 + i * 6], [36 + i * 2.4, 1.6, 6], 0.6), 3 - (i % 2) * 0.3, 1.1)),
+    ...[-1, 1].flatMap((k) => [ice(box([k * 44, 13, 60], [5, 13, 18], 1.6), 2.5), powder(egg([k * 44, 27, 60], [6, 2.6, 18.6]), 3), ice(cone([k * 44, 26, 74], 9, 3, 5), 2.7), { form: ball([k * 44, 40, 74], 6), colors: FLAME, base: 2.8 + lit * 0.4, seam: 1 }]),
+    // Le donjon et ses flèches, du fond vers nous.
+    ...turret(0, -30, 26, Y, 206, 96, lit, 5), ...turret(-46, -24, 17, Y, 158, 74, lit, 4), ...turret(46, -24, 17, Y, 158, 74, lit, 4),
+    { form: box([0, Y + 66, -14], [50, 66, 18], 1.6), colors: ICE, base: 2.2, paint: windowed(24, 104, 32, -6) }, crenels(-45.5, 46, Y + 135, 2),
+    ...turret(-86, -10, 14, Y, 112, 60, lit, 3), ...turret(86, -10, 14, Y, 112, 60, lit, 3),
+    // Les ailes.
+    { form: join(box([-72, Y + 30, 10], [50, 30, 14], 1.6), box([72, Y + 30, 10], [50, 30, 14], 1.6)), colors: ICE, base: 2.2, paint: windowed(24, 34, 32, 22) },
+    crenels(-120, -30, Y + 63, 21), crenels(30, 121, Y + 63, 21),
+    ...turret(-124, 10, 16, Y - 6, 92, 58, lit, 2), ...turret(124, 10, 16, Y - 6, 92, 58, lit, 2),
+    // La porte sous sa rosace, entre deux tourelles.
+    { form: (x, y, z) => Math.max(box([0, Y + 58, 20], [28, 62, 18], 1.4)(x, y, z), (y - Y - 118 + Math.abs(x) * 1.25) * 0.62), colors: ICE, base: 2.6, seam: 1.4, paint: (x, y, z, n) => {
+      if (z < 35) return n[1] > 0.4 ? { colors: SNOW, by: 0.9 } : glassy(x, y, z, n);
+      const [u, v] = [Math.abs(x), y - Y]; const arch = v < 34 ? u - 15 : Math.max(Math.hypot(u + 12, v - 34) - 27, -99);
+      if (arch < 0) return u < 0.9 ? { colors: BLUE, by: -2.2 } : Math.hypot(u - 4, v - 24) < 1.8 ? { colors: GOLD, by: 1.2 } : { colors: BLUE, by: -0.7 + (v % 11 < 1.2 ? 1 : 0) + (Math.abs(u - 8) < 0.7 ? -0.9 : 0) };
+      if (arch < 3) return { colors: SNOW, by: 1 };
+      const r = Math.hypot(x, v - 80); const a = Math.atan2(v - 80, x);
+      if (r < 12) return r < 3 ? { colors: GOLD, by: 1 } : Math.abs((((a / TAU) * 8 + 8) % 1) - 0.5) > 0.4 || Math.abs(r - 7.6) < 0.7 ? { colors: SNOW, by: 0.6 } : { colors: r < 7.6 ? PINK : FLAME, by: lit * 0.7 };
+      return r < 14 ? { colors: SNOW, by: 1 } : v % 15 < 1 ? -1 : glassy(x, y, z, n);
     } },
-    { form: hoop([0, 41, 14], 6, 1.2), colors: SNOW, base: 3.2, seam: 0.8 }, { form: ball([0, 41, 12], 5), colors: PINK, base: 2.4 + lit * 0.4, seam: 0.8 },
-    { form: join(...[-42, -32, -22, -12, 12, 22, 32, 42].map((x) => box([x, 53, 11], [3.4, 4, 3], 0.8))), colors: SNOW, base: 2.4, seam: 1 },
-    ...tower(-48, 6, 8.4, 40, 26), ...tower(48, 6, 8.4, 40, 26),
-    ice(join(box([0, 1.6, 19], [17, 1.6, 6], 0.6), box([0, 3.6, 16], [13, 1.8, 5], 0.6)), 3),
-    drifts([[-34, 18, 17, 5], [34, 18, 17, 5], [-60, 12, 11, 4], [60, 12, 11, 4]]),
+    ...turret(-33, 30, 8.6, Y, 92, 44, lit, 2), ...turret(33, 30, 8.6, Y, 92, 44, lit, 2),
+    // Des étendards qui ondulent.
+    ...[-96, -48, 48, 96].map((at, i) => ({ form: (x, y, z) => { const v = Y + 58 - y; return Math.max(Math.abs(x - at) - 6, -v, v - 34 + Math.abs(x - at) * -0.9, Math.abs(z - 25.6 - Math.sin(v / 8 - (frame / 6) * TAU + i) * 0.9) - 0.8) * 0.8; }, colors: i % 2 ? BLUE : PINK, base: 2.5, seam: 1, paint: (x, y) => (Math.abs(x - at) > 4.6 ? { colors: GOLD, by: 0.4 } : Math.hypot(x - at, y - Y - 42) < 3 ? { colors: SNOW, by: 1 } : 0) })),
+    ...[[-146, 30, 34, 7, -0.16], [-134, 40, 22, 5, 0.1], [146, 30, 34, 7, 0.16], [134, 40, 22, 5, -0.1], [-62, 50, 18, 4.4, -0.1], [62, 50, 18, 4.4, 0.1]].map(([x, z, h, r, lean], i) => ({ ...prism([x, z], h, r, ICE, [lean, 0.05], i + 2) })),
+    drifts([[-108, 46, 30, 9], [108, 46, 30, 9], [-150, 16, 18, 8], [150, 16, 18, 8], [-72, 56, 16, 6], [72, 56, 16, 6]]),
   ];
 };
+
+/** Un tremplin : la rampe de neige damée se relève, et montre sa tranche bleutée. */
+const kicker = () => [
+  { form: (x, y, z) => { const lip = 6 + 20 * Math.min(1, Math.max(0, (z + 40) / 62)) ** 1.8; return Math.max(Math.abs(x) - 40 - (26 - y) * 0.16, y - lip, -y, Math.abs(z + 8) - 30) * 0.7; }, colors: SNOW, base: 2.5, seam: 1.4, paint: (x, y, z, n) => (n[1] > 0.5 ? (z > 15 ? { colors: BLUE, by: 0.8 } : Math.abs(((x + 60) % 6) - 3) < 1 ? -0.5 : 0.5) : { colors: ICE, by: 0.9 + valueNoise(x / 6, y / 3, 3) * 0.9 - (y < 5 ? 0.6 : 0) }) },
+  ...[-1, 1].flatMap((k) => [{ form: stick([k * 45, 0, 20], [k * 45, 34, 20], 1.3), colors: RED, base: 2.6, seam: 0.9 }, { form: (x, y, z) => Math.max((x - k * 45) * -k * -1 - 14 + Math.abs(y - 29) * 1.6, -(x - k * 45) * k, Math.abs(z - 20) - 0.8) * 0.6, colors: RED, base: 2.8, seam: 0.8 }]),
+  drifts([[-42, 18, 12, 6], [42, 18, 12, 6], [-44, -14, 10, 5], [44, -14, 10, 5]]),
+];
+/** Des bosses, à la file sur la piste. */
+const moguls = () => [drifts([[-26, -12, 17, 10], [8, -14, 16, 9], [-8, 4, 18, 11], [27, 3, 16, 10], [-30, 16, 15, 9], [10, 18, 17, 10]])];
 /** Un cygne de glace sur son socle. */
 const swan = () => [
   ice(cone([0, 0, 0], 9, 24, 21), 2), powder(torus([0, 9, 0], 20, 1.8), 2.5, 0.8),
@@ -149,7 +196,9 @@ export const FROST = [
   { id: 'frost_lift', parts: lift, girth: 10, view: { plunge: 0.45, punch: 0.6, reach: 190 } },
   { id: 'frost_fort', parts: fort, view: TALL },
   { id: 'frost_balls', parts: munitions, view: TALL },
-  { id: 'frost_palace', parts: palace, frames: 6, view: { plunge: 0.45, punch: 0.65, reach: 210 } },
+  { id: 'frost_palace', parts: palace, frames: 6, girth: 66, room: { width: 380, height: 460, foot: 390 }, view: { plunge: 0.45, punch: 0.65, reach: 420 } },
+  { id: 'frost_kicker', parts: kicker, view: { plunge: 0.62, punch: 0.7 } },
+  { id: 'frost_moguls', parts: moguls, view: { plunge: 0.62, punch: 0.75 } },
   { id: 'frost_swan', parts: swan, view: TALL },
   { id: 'frost_hole', parts: hole, view: { plunge: 0.75, punch: 0.6 } },
   { id: 'frost_lantern', parts: lantern, view: TALL },

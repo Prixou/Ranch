@@ -200,6 +200,9 @@ export interface ItemCatalog {
 
 export const TILE_KINDS = ['ground', 'path', 'water'] as const;
 export type TileKind = (typeof TILE_KINDS)[number];
+/** Ce que dessine un plan : en plus des tuiles, la roche pleine où se creusent les salles d'une grotte. */
+export const SOIL_KINDS = [...TILE_KINDS, 'rock'] as const;
+export type SoilKind = (typeof SOIL_KINDS)[number];
 
 export const EMOTES = ['heart', 'zzz', 'music', 'surprise'] as const;
 export type EmoteKind = (typeof EMOTES)[number];
@@ -242,7 +245,7 @@ export type Land = (typeof LANDS)[number];
 /** Ressaut en travers de la carte : une paroi de bord en bord, et les escaliers qui la franchissent. */
 export interface Terrace {
   ridge: Point[];
-  stairs: { left: number; right: number }[];
+  stairs: { left: number; right: number; /** Une pente de neige damée plutôt que des marches. */ isSlope?: boolean }[];
 }
 
 /** Rangée de clôture : horizontale, ou verticale si `from` et `to` ont la même abscisse. */
@@ -277,7 +280,7 @@ export interface ExpansionDef {
   /** Places gagnées dans l'enclos. */
   activeCreatures: number;
   /** Sols de la bande ajoutée, ligne par ligne ; `null` : elle prolonge simplement ses voisines. */
-  tiles: TileKind[] | null;
+  tiles: SoilKind[] | null;
   /** Positions sur la carte agrandie. */
   decor: DecorPlacement[];
   scatter: DecorScatter[];
@@ -449,7 +452,7 @@ export interface RanchConfig {
   cols: number;
   rows: number;
   /** Nature de chaque case, ligne par ligne. */
-  tiles: TileKind[];
+  tiles: SoilKind[];
   tileFiles: Record<TileKind, string>;
   smoothEdges: boolean;
   /** Largeur de la bande de mer où l'on a pied, en pixels ; 0 : l'eau est une mare où l'on n'entre pas. */

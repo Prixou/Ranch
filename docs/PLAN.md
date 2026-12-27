@@ -208,7 +208,7 @@ Dans chaque fiche de lieu, `games` donne ses trois jeux et `extras` ses annexes 
 
 **En attendant leurs jeux propres**, la grotte et le volcan proposent Casse-rochers, Escalade et Pont de corde, la neige Course, Pont de corde et Escalade, avec la balle en plus ; parois, vallée et pont y prennent les couleurs du lieu (`scripts/decors/dyed.mjs`).
 
-**Chaque carte a sa propre structure**, jamais une autre recolorée : la montagne monte en terrasses ; la neige est une forêt dense coupée d'une rivière gelée, avec un village, une piste en virages puis une banquise ouverte sur l'horizon ; le volcan est un archipel sur une mer de lave, îles reliées par des ponts (`decks`), jusqu'au cratère en anneau.
+**Chaque carte a sa propre structure**, jamais une autre recolorée : la montagne monte en terrasses ; la grotte est creusée dans la roche pleine (`#` dans `layout`), salles et galeries comprises, et l'on y entre par une arche ouverte sur le jour ; la neige est une forêt dense coupée d'une rivière gelée, avec un village, une colline que la piste dévale par de vraies pentes (`slope` dans `stairs`), puis une banquise ouverte sur l'horizon ; le volcan se gagne depuis la lisière de la forêt, par une porte de basalte et un long pont : c'est un archipel sur une mer de lave, îles reliées par des ponts (`decks`), jusqu'au cratère en anneau.
 
 **Ciel propre à un lieu** (`place.climate`) : la grotte a une lumière fixe et des spores, la neige un hiver sans fin, le volcan des braises et jamais de pluie. `frozen` : lacs gelés où l'on marche ; dans les mares, les espèces marines nagent.
 

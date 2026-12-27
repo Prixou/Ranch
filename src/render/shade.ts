@@ -2,7 +2,7 @@ import type { SpriteBank } from '../assets/bank';
 import { createCanvas, type ImageSource } from '../assets/pixels';
 import type { Rect } from '../core/types';
 import type { DecorInstance } from '../world/things';
-import type { Relief } from '../world/relief';
+import { CLIFF, type Relief } from '../world/relief';
 import type { Terrain } from '../world/terrain';
 import type { Camera } from './camera';
 import type { Rgb } from './land';
@@ -68,6 +68,8 @@ export class ShadeLayer {
   private readonly ink: ShadeInk;
   /** Au-delà de la carte : l'ombre de la falaise, qui se prolonge en miroir, et celle des arbres plantés là. */
   private outside: HTMLCanvasElement | null = null;
+  /** L'ombre des parois d'une grotte. */
+  private rock: HTMLCanvasElement | null = null;
   private woods: { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D; x: number; y: number } | null = null;
   private decor: readonly DecorInstance[] | null = null;
   /** Les objets dont l'ombre est sur l'image. */
@@ -127,6 +129,7 @@ export class ShadeLayer {
     const area = spot ?? { x: -margin, y: -margin, width: canvas.width, height: canvas.height };
     inside(context, { x: -margin, y: -margin }, area, () => {
       if (relief) this.castCliff(context, relief, area);
+      if (terrain.rock) context.drawImage((this.rock ??= this.castRock(terrain.rock)), -margin, -margin);
       this.castDecor(context, decor);
     });
   }
@@ -202,6 +205,43 @@ export class ShadeLayer {
     for (let wall = 0; wall < relief.total; wall++) this.castWall(context, relief, wall, area);
   }
 
+  /** La roche d'une grotte dépasse du sol de toute la hauteur de ses parois : son ombre glisse dans les salles, vers la droite et vers nous. */
+  private castRock(mask: Uint8Array): HTMLCanvasElement {
+    const { width, height } = this.canvas;
+    const [solid, solidContext] = createCanvas(width, height);
+    const image = solidContext.createImageData(width, height);
+    const pixels = new Uint32Array(image.data.buffer);
+    mask.forEach((isRock, i) => { if (isRock) pixels[i] = 0xff000000; });
+    solidContext.putImageData(image, 0, 0);
+    const [canvas, context] = createCanvas(width, height);
+    /** La roche glissée d'un bout à l'autre d'un segment : chaque passage double la longueur déjà peinte. */
+    const smear = (from: readonly [number, number], by: readonly [number, number]): HTMLCanvasElement => {
+      const [layer, brush] = createCanvas(width, height);
+      brush.drawImage(solid, ...from);
+      const long = Math.max(...by);
+      for (let done = 1; done <= long; done *= 2) {
+        const part = Math.min(done, long + 1 - done) / long;
+        brush.drawImage(layer, Math.round(by[0] * part), Math.round(by[1] * part));
+      }
+      return layer;
+    };
+    const lay = (color: string, layer: HTMLCanvasElement): void => {
+      const brush = layer.getContext('2d')!;
+      brush.globalCompositeOperation = 'source-in';
+      brush.fillStyle = color;
+      brush.fillRect(0, 0, width, height);
+      context.drawImage(layer, 0, 0);
+    };
+    const reach = [Math.round(CLIFF * SUN.x), Math.round(CLIFF * SUN.y)] as const;
+    lay(this.ink.color(EDGE), smear([2, CLIFF + 2], reach));
+    lay(this.ink.color(1), smear([0, CLIFF], reach));
+    lay(this.ink.color(CONTACT), smear([0, CLIFF], [0, SEAM]));
+    // Ni la roche ni sa paroi ne sont à l'ombre.
+    context.globalCompositeOperation = 'destination-out';
+    context.drawImage(smear([0, 0], [0, CLIFF]), 0, 0);
+    return canvas;
+  }
+
   private castWall(context: CanvasRenderingContext2D, relief: Relief, wall: number, { x: from, width }: Pick<Rect, 'x' | 'width'>): void {
     const { terrain, ink } = this;
     const cliff = relief.heightOf(wall);
@@ -213,6 +253,8 @@ export class ShadeLayer {
     for (let x = Math.max(-terrain.margin, from); x < Math.min(terrain.width + terrain.margin, from + width); x++) {
       if (wall > 0 && relief.isStair(x, wall)) continue;
       const foot = relief.edgeAt(x, wall) + cliff;
+      // Là où une paroi n'a pas commencé, son bord est loin au nord de la carte.
+      if (foot < -terrain.margin) continue;
       // Au pied d'une cascade, il n'y a que de l'écume.
       if (relief.isStream(x, foot)) continue;
       let reach = foot;
