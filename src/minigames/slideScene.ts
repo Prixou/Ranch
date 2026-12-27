@@ -2,11 +2,11 @@ import { createCanvas } from '../assets/pixels';
 import { clamp, valueNoise } from '../core/math';
 import type { Stage } from './stage';
 
-type Rgb = readonly [number, number, number];
+export type Rgb = readonly [number, number, number];
 const ramp = (colors: string): readonly Rgb[] => colors.split(' ').map((hex) => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)]);
 /** Les mêmes tons que sur la carte : la poudreuse, la neige damée, les pentes, la roche et la glace vive. */
-const POWDER = ramp('#92a9d8 #aabfe3 #bcceea #c8d8f0 #d5e2f5 #e6eefa #f8fbff');
-const GROOMED = ramp('#93a6d3 #a5b6dc #b1c0e2 #bac8e7 #c4d1ec #d5dff3 #eef3fb');
+export const POWDER = ramp('#92a9d8 #aabfe3 #bcceea #c8d8f0 #d5e2f5 #e6eefa #f8fbff');
+export const GROOMED = ramp('#93a6d3 #a5b6dc #b1c0e2 #bac8e7 #c4d1ec #d5dff3 #eef3fb');
 const STEEP = ramp('#6d81b8 #7b8fc4 #8a9ccd #98a9d6 #a8b7de #bccaea #e4ecf9');
 const STONE = ramp('#323c60 #4c5a84 #667699 #8394b6 #a3b2cd #c5d2e4 #eaf1fa');
 const ICE = ramp('#5b9fd6 #78b9e6 #97cff0 #b5e1f7 #d6f1fc #f4fcff');
@@ -29,10 +29,29 @@ export interface Course {
 /** Jusqu'où la vue peut glisser sur le côté. */
 export const PAN = 96;
 
-const hash = (a: number, b: number): number => {
+export const hash = (a: number, b: number): number => {
   const seed = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
   return seed - Math.floor(seed);
 };
+
+/** Un talus retenu par des pierres rondes, rangée par rangée, sous un ourlet de neige : `down` se compte depuis son sommet ; rien au-delà de son ombre. */
+export function stones(x: number, down: number, tall: number, drop: number, fine: number): Rgb | null {
+  if (down < -4) return null;
+  if (down < 0) return POWDER[6]!;
+  if (down < 4 + fine * 1.6) return POWDER[down < 2 ? 5 : 2]!;
+  if (down > tall) return down < tall + 11 + valueNoise(x / 9, 4) * 4 ? POWDER[0]! : null;
+  // Des pierres rondes, rangée par rangée.
+  const row = Math.floor(down / ROW);
+  const size = 17;
+  const shift = hash(row, drop) * size;
+  const [column, at] = [Math.floor((x + shift) / size), ((((x + shift) % size) + size) % size) / size];
+  const seed = hash(column, row + drop);
+  const [u, v] = [(at - 0.5) * 2 + (seed - 0.5) * 0.25, ((down % ROW) / ROW - 0.5) * 2];
+  const r = u ** 4 + v ** 4 + fine * 0.12;
+  if (r > 0.8) return STONE[r > 1.05 ? 0 : 1]!;
+  if (v < -0.42 && seed > 0.45) return POWDER[seed > 0.7 ? 6 : 4]!;
+  return STONE[clamp(Math.round(3.1 - v * 1.3 - u * 0.8 + (seed - 0.5) * 1.6 + fine * 0.7), 1, 5)]!;
+}
 
 /** Le versant, vu d'un peu au-dessus et peint point par point : la piste y descend de pente en pente entre deux murs de pierre. */
 export class SlideScene {
@@ -138,19 +157,6 @@ export class SlideScene {
     }
     const down = d - drop - wave;
     if (down < -4 || down > WALL + 16) return null;
-    if (down < 0) return POWDER[6]!;
-    if (down < 4 + fine * 1.6) return POWDER[down < 2 ? 5 : 2]!;
-    if (down > WALL) return down < WALL + 11 + valueNoise(x / 9, 4) * 4 ? POWDER[0]! : null;
-    // Des pierres rondes, rangée par rangée.
-    const row = Math.floor(down / ROW);
-    const size = 17;
-    const shift = hash(row, drop) * size;
-    const [column, at] = [Math.floor((x + shift) / size), ((((x + shift) % size) + size) % size) / size];
-    const seed = hash(column, row + drop);
-    const [u, v] = [(at - 0.5) * 2 + (seed - 0.5) * 0.25, ((down % ROW) / ROW - 0.5) * 2];
-    const r = u ** 4 + v ** 4 + fine * 0.12;
-    if (r > 0.8) return STONE[r > 1.05 ? 0 : 1]!;
-    if (v < -0.42 && seed > 0.45) return POWDER[seed > 0.7 ? 6 : 4]!;
-    return STONE[clamp(Math.round(3.1 - v * 1.3 - u * 0.8 + (seed - 0.5) * 1.6 + fine * 0.7), 1, 5)]!;
+    return stones(x, down, WALL, drop, fine);
   }
 }

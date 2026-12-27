@@ -18,6 +18,7 @@ import { WhackMole } from './fair/whack';
 import { Fishing } from './fishing';
 import { RopeBridge } from './bridge';
 import { MineCart } from './cart';
+import { SnowballFight } from './fight';
 import { FlockDrive } from './herd';
 import type { Minigame, MinigameSetup } from './minigame';
 import { RingFlight } from './rings';
@@ -45,6 +46,7 @@ const GAMES: Record<StageGameId, new (setup: MinigameSetup) => Minigame> = {
   bridge: RopeBridge,
   slide: SnowSlide,
   cart: MineCart,
+  fight: SnowballFight,
   herd: FlockDrive,
   guess: GuessWho,
   claw: PlushClaw,

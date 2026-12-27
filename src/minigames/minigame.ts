@@ -290,6 +290,19 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
     friend: null,
     cast: ['pokemon_0041'],
   },
+  fight: {
+    title: 'Boules de neige',
+    goal: 'Touchez ceux d’en face avec vos boules de neige avant la fin du temps.',
+    rules: [
+      ['Visez, relâchez', 'Tenez appuyé : votre Pokémon se dresse et vise. Suivez une cible, puis relâchez pour lancer.'],
+      ['À l’abri !', 'Relâché, il se baisse derrière le fort et rien ne l’atteint. Un « ! » au-dessus d’une tête annonce une boule : lancez vite et baissez-vous.'],
+      ['La grosse boule', 'Tenez un peu plus longtemps : la boule grossit et éclabousse tout autour. De quoi en toucher deux d’un coup !'],
+      ['La série', 'Au bout de trois touches sans rater, chacune compte double. Une boule perdue ou reçue remet la série à zéro.'],
+    ],
+    tiers: ['Peu de monde en face, et chacun prend son temps.', 'Des coureurs traversent la clairière : ils valent 2 points.', 'Dans la tempête, Charibari pousse des boules géantes : cassez-les avant qu’elles n’arrivent !'],
+    friend: null,
+    cast: ['pokemon_0225', 'pokemon_0238', 'pokemon_0363', 'pokemon_0399', 'pokemon_0401', 'pokemon_0417', 'pokemon_0506', 'pokemon_0531', 'pokemon_0580', 'pokemon_0582', 'pokemon_0659', 'pokemon_0728', 'pokemon_0878'],
+  },
   ...FAIR_INFO,
 };
 

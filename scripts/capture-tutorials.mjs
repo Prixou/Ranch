@@ -30,6 +30,7 @@ const GAMES = {
   bridge: { code: 'bridge/RopeBridge', wild: 'pokemon_0231', character: 'greedy', biome: 'mountain', reputation: 260, seed: 7 },
   slide: { code: 'slide/SnowSlide', wild: 'pokemon_0225', character: 'fast', biome: 'snow', reputation: 9000, seed: 4, isWide: true },
   cart: { code: 'cart/MineCart', wild: 'pokemon_0104', character: 'fast', biome: 'cave', reputation: 9000, seed: 15, isWide: true },
+  fight: { code: 'fight/SnowballFight', wild: 'pokemon_0363', character: 'shy', biome: 'snow', reputation: 9000, seed: 5, isWide: true },
   herd: { code: 'herd/FlockDrive', wild: 'pokemon_0179', character: 'cheerful', biome: 'mountain', reputation: 900, seed: 9 },
   surf: { code: 'surf/SurfRide', wild: 'pokemon_0393', character: 'fast', biome: 'beach', reputation: 40, seed: 5 },
   treasure: { code: 'treasure/TreasureHunt', wild: 'pokemon_0054', character: 'curious', biome: 'beach', reputation: 40, seed: 6, extra: 8 },
@@ -462,6 +463,34 @@ function play({ id, width, height, zoom }) {
           flying && stone && stone.x < game.x + 60 && {},
           rail && bats.length === 2 && {},
           rail?.isHigh && game.x > rail.from + 60 && {},
+        ];
+      };
+    },
+
+    fight() {
+      const { spots, balls, fort } = game;
+      const shown = spots.filter((spot) => spot.state === 'up' && spot.rise > 0.9 && Math.abs(spot.x - width / 2) < width * 0.36);
+      const isAttacked = balls.some(({ isTheirs }) => isTheirs);
+      // La grosse boule attend que la page de l'abri soit prise.
+      const wantsBig = state.taken.includes(2) && !state.taken.includes(3);
+      if (game.held === null) {
+        const spot = shown[0];
+        if (spot && !isAttacked && state.taken.includes(0) && game.time - game.threwAt > 0.5) {
+          const { x, y } = game.bodyOf(spot);
+          game.press({ x, y });
+          state.x = x + 4;
+          state.y = y + 6;
+        }
+      } else if (isAttacked || game.held > (wantsBig ? 1.1 : 0.5)) game.release();
+      return () => {
+        const { held, aim } = game;
+        const theirs = balls.find(({ isTheirs, age, flight }) => isTheirs && age > flight * 0.55 && age < flight * 0.75);
+        return [
+          game.time > 2 && shown.length > 0 && {},
+          held !== null && held > 0.3 && held < 0.6 && game.rise === 1 && { x: aim.x + 5, y: aim.y + 6, isPressed: true },
+          theirs && game.rise === 0 && { arrows: [[fort.x + 30, fort.y - 16, 0, 1]] },
+          game.isBig && game.rise === 1 && { x: aim.x + 5, y: aim.y + 6, isPressed: true },
+          game.streak >= 3 && spots.some(({ state: at, age }) => at === 'hit' && age > 0.15 && age < 0.4) && {},
         ];
       };
     },

@@ -203,12 +203,14 @@ Dans chaque fiche de lieu, `games` donne ses trois jeux et `extras` ses annexes 
 | Plage | Surf (fait) | Trésor (fait) | Pêche (faite) | Balle, Danse (faites) |
 | Montagne | Casse-rochers (fait) | Escalade (faite) | Pont de corde (fait) | 1, 2, 3 soleil, Mémoire |
 | Grotte | Wagonnet (fait) | Lampe | Écho des cristaux | 1, 2, 3 soleil, Danse |
-| Neige | Glissade (faite) | Bataille de boules de neige | Patinage | Balle, Mémoire |
+| Neige | Glissade (faite) | Bataille de boules de neige (faite) | Patinage | Balle, Mémoire |
 | Volcan | Bras de fer | Le sol est en lave | Casse-briques | Danse, Mémoire |
 
 **En attendant leurs jeux propres**, le volcan propose Casse-rochers, Escalade et Pont de corde ; la grotte et la neige complètent leur jeu propre par Escalade et Pont de corde ; la balle en plus partout ; parois, vallée et pont y prennent les couleurs du lieu (`scripts/decors/dyed.mjs`).
 
 **Glissade** (`slide.ts`, piste peinte point par point dans `slideScene.ts`) : une descente en luge contre la montre. Chaque porte franchie donne de l'élan, la poudreuse freine, un tremplin fait voler par-dessus les rochers. Moyen : glace vive et Obalie qui roulent en travers ; difficile : une avalanche le poursuit.
+
+**Boules de neige** (`fight.ts`, clairière peinte dans `fightScene.ts`) : tenir pour se dresser et viser, relâcher pour lancer et se baisser ; tenir plus longtemps fait une grosse boule. Trois touches d'affilée, et chacune compte double. Moyen : des coureurs ; difficile : Charibari pousse des boules géantes dans la tempête.
 
 **Wagonnet** (`cart.ts`) : vu de côté, on saute d'un appui, plus haut si l'on tient. Des cristaux à rapporter au bout de la mine, entre trous, éboulis, Nosferapti, voies hautes et tremplins. Moyen : plus vite, éboulis sous les voies hautes ; difficile : dans le noir, à la lanterne.
 

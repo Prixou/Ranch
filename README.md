@@ -80,7 +80,7 @@ Au niveau 5, on grimpe aux **alpages** : trois terrasses fleuries reliées par d
 
 **Au niveau 9, elle s'ouvre jusqu'au sommet** : deux escaliers franchissent la falaise et mènent à la neige éternelle, avec son lac, son temple de glace, son refuge et huit espèces de plus, dont Griknot et Draby. Le troupeau se joue alors aussi sous l'orage.
 
-**La grotte, la neige et le volcan** ont trois niveaux chacun : l'entrée, le lac souterrain et la salle des cristaux (niveaux 6, 8 et 10) ; la sapinière, la piste et la banquise (7, 9 et 10) ; la montagne de cendre, les sources chaudes et le cratère (8, 9 et 10). 36 espèces vivent dans chacun. Deux jeux n'existent que là : dans la neige, la **Glissade**, une descente en luge de porte en porte ; dans la grotte, le **Wagonnet**, qui saute de voie en voie pour rapporter des cristaux.
+**La grotte, la neige et le volcan** ont trois niveaux chacun : l'entrée, le lac souterrain et la salle des cristaux (niveaux 6, 8 et 10) ; la sapinière, la piste et la banquise (7, 9 et 10) ; la montagne de cendre, les sources chaudes et le cratère (8, 9 et 10). 36 espèces vivent dans chacun. Trois jeux n'existent que là : dans la neige, la **Glissade**, une descente en luge de porte en porte, et les **Boules de neige**, où l'on vise d'un fort à l'autre ; dans la grotte, le **Wagonnet**, qui saute de voie en voie pour rapporter des cristaux.
 
 ### Météo et saisons
 
