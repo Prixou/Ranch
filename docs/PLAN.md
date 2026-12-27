@@ -159,7 +159,7 @@ Elle se voit partout : l'écriteau sous le nom du ranch montre le niveau et les 
 | 5 | 250 | **Montagne 1**, forêt 3 (faites) | Œufs dans la maison, liens et cloche (faits) | Liane en difficile (faite), Casse-rochers, Escalade, Pont de corde (faits) |
 | 6 | 480 | **Grotte 1** (faite), plage 3 (faite), **fête foraine 2** (faite) | 24 places (6 000) (faites), visites surprises (encens) | Trois stands de plus, Anneaux en difficile (faits), Approche |
 | 7 | 820 | **Neige 1** (faite), montagne 2 (faite) | Nourritures spéciales | Coup de main, Troupeau de Wattouat (fait) |
-| 8 | 1 270 | **Volcan 1**, grotte 2 (faits), **fête foraine 3** (faite) | **Concours de beauté** | Deux stands de plus (faits), Mémoire, Casse-briques |
+| 8 | 1 270 | **Volcan 1**, grotte 2 (faits), **fête foraine 3** (faite) | **Concours de beauté** | Deux stands de plus (faits), Mémoire |
 | 9 | 1 830 | Neige 2, volcan 2, montagne 3 (faits) | **Pokéathlon**, 32 places (15 000, faites) | Glissade, Ring |
 | 10 | 2 500 | Grotte 3, neige 3, volcan 3 (faits) | **Quêtes légendaires**, Charme Chroma de la réputation (fait) | Une épreuve par légendaire |
 
@@ -202,15 +202,27 @@ Dans chaque fiche de lieu, `games` donne ses trois jeux et `extras` ses annexes 
 | Forêt | Poursuite (faite) | Cache-cache (fait) | Baie perchée (faite) | Balle, 1, 2, 3 soleil |
 | Plage | Surf (fait) | Trésor (fait) | Pêche (faite) | Balle, Danse (faites) |
 | Montagne | Casse-rochers (fait) | Escalade (faite) | Pont de corde (fait) | 1, 2, 3 soleil, Mémoire |
-| Grotte | Wagonnet (fait) | Lampe | Écho des cristaux | 1, 2, 3 soleil, Danse |
-| Neige | Glissade (faite) | Bataille de boules de neige (faite) | Patinage | Balle, Mémoire |
-| Volcan | Bras de fer | Le sol est en lave | Casse-briques | Danse, Mémoire |
+| Grotte | Wagonnet (fait) | Lampe (faite) | Écho des cristaux (fait) | 1, 2, 3 soleil, Danse |
+| Neige | Glissade (faite) | Bataille de boules de neige (faite) | Patinage (fait) | Balle, Mémoire |
+| Volcan | Bras de fer (fait) | Le sol est en lave (fait) | Casse-briques (fait) | Danse, Mémoire |
 
-**En attendant leurs jeux propres**, le volcan propose Casse-rochers, Escalade et Pont de corde ; la grotte et la neige complètent leur jeu propre par Escalade et Pont de corde ; la balle en plus partout ; parois, vallée et pont y prennent les couleurs du lieu (`scripts/decors/dyed.mjs`).
+**Chaque lieu a maintenant ses trois jeux propres**, et la balle en plus partout. Casse-rochers, Escalade et Pont de corde restent à la montagne ; leurs parois, vallée et pont aux couleurs des autres lieux (`scripts/decors/dyed.mjs`) sont gardés.
 
 **Glissade** (`slide.ts`, piste peinte point par point dans `slideScene.ts`) : une descente en luge contre la montre. Chaque porte franchie donne de l'élan, la poudreuse freine, un tremplin fait voler par-dessus les rochers. Moyen : glace vive et Obalie qui roulent en travers ; difficile : une avalanche le poursuit.
 
 **Boules de neige** (`fight.ts`, clairière peinte dans `fightScene.ts`) : tenir pour se dresser et viser, relâcher pour lancer et se baisser ; tenir plus longtemps fait une grosse boule. Trois touches d'affilée, et chacune compte double. Moyen : des coureurs ; difficile : Charibari pousse des boules géantes dans la tempête.
+
+**Patinage** (`skate.ts`, lac peint dans `skateScene.ts`) : il glisse vers la souris ou le doigt et laisse une trace ; une trace refermée libère les baies prises dans la glace, et chacune vaut autant que la boucle en compte, jusqu'à quatre. Moyen : des patineurs coupent la trace ; difficile : la glace cède dans les boucles.
+
+**Lampe** (`lamp.ts`, grotte creusée au hasard et peinte par morceaux dans `caveScene.ts`) : il suit la lanterne dans le noir, les petits perdus se mettent en file, et seuls ceux qui passent la sortie comptent. L'huile est le temps qui reste. Moyen : des Sonistrelle endormies, que la lumière réveille ; difficile : elles font fuir le dernier de la file.
+
+**Écho des cristaux** (`echo.ts`) : l'onde de son chant court sur le sol ; on touche chaque cristal quand elle le traverse. Moyen : l'écho revient ; difficile : des cristaux fêlés à éviter.
+
+**Bras de fer** (`arm.ts`) : tête contre tête, on pousse quand l'anneau se referme, on reste appuyé quand l'autre charge, et on ménage son souffle. Trois adversaires. Dès le moyen, des anneaux feintent.
+
+**Le sol est en lave** (`floor.ts`) : des colonnes de basalte coulent peu après qu'il s'y pose ; les baies sont dessus. Moyen : des boules de feu ; difficile : des rangées entières sombrent. Tomber coûte deux points, jamais la partie.
+
+**Casse-briques** (`bricks.ts`) : un mur différent à chaque partie, un bouclier, une boule de lave. Moyen : un Limagma renvoie la boule ; difficile : un Magby rebâtit. Les trois jeux du volcan partagent `lavaScene.ts`.
 
 **Wagonnet** (`cart.ts`) : vu de côté, on saute d'un appui, plus haut si l'on tient. Des cristaux à rapporter au bout de la mine, entre trous, éboulis, Nosferapti, voies hautes et tremplins. Moyen : plus vite, éboulis sous les voies hautes ; difficile : dans le noir, à la lanterne.
 
@@ -266,7 +278,7 @@ Deux familles, comme dans PokéPark : ceux qui servent à **devenir amis**, choi
 | Liane (faite) | Forêt 2 | Prendre de l'élan, lâcher au bon moment, aller loin | Venusaur's Vine Swing, Tangrowth's Swing-Along |
 | Anneaux (faits) | Plage 2 | Voler dans des anneaux qui valent plus ou moins de points | Pelipper's Circle Circuit |
 | Troupeau de Wattouat (fait) | Montagne 2 | Pousser les Wattouat dans l'enclos avec un ami berger | |
-| Casse-briques | Grotte 2 | Renvoyer la balle pour briser les panneaux | Bastiodon's Panel Crush |
+| Casse-briques | Volcan | Renvoyer la balle pour briser les panneaux | Bastiodon's Panel Crush |
 | Glissade | Neige 2 | Descendre la piste au plus vite | Empoleon's Snow Slide |
 | Ring | Volcan 2 | Pousser les autres hors du cercle | Rhyperior's Bumper Burn |
 

@@ -48,7 +48,7 @@
     { "id": "pokemon_0621", "rarity": "rare", "level": 3 }
   ],
   "attractions": [],
-  "games": ["smash", "climb", "bridge"],
+  "games": ["arm", "floor", "bricks"],
   "extras": [
     { "game": "ball" }
   ],

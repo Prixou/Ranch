@@ -19,6 +19,12 @@ import { Fishing } from './fishing';
 import { RopeBridge } from './bridge';
 import { MineCart } from './cart';
 import { SnowballFight } from './fight';
+import { LakeSkate } from './skate';
+import { LanternWalk } from './lamp';
+import { CrystalEcho } from './echo';
+import { HeadPush } from './arm';
+import { LavaFloor } from './floor';
+import { BlockBreaker } from './bricks';
 import { FlockDrive } from './herd';
 import type { Minigame, MinigameSetup } from './minigame';
 import { RingFlight } from './rings';
@@ -47,6 +53,12 @@ const GAMES: Record<StageGameId, new (setup: MinigameSetup) => Minigame> = {
   slide: SnowSlide,
   cart: MineCart,
   fight: SnowballFight,
+  bricks: BlockBreaker,
+  floor: LavaFloor,
+  arm: HeadPush,
+  echo: CrystalEcho,
+  lamp: LanternWalk,
+  skate: LakeSkate,
   herd: FlockDrive,
   guess: GuessWho,
   claw: PlushClaw,

@@ -1,0 +1,357 @@
+import { chance, clamp, damp, pick, randomBetween } from '../core/math';
+import { plural } from '../core/text';
+import type { ItemDef, Point } from '../core/types';
+import { CONFETTI, type Scale } from './alps';
+import { CaveScene, Darkness, type Light } from './caveScene';
+import { Effects } from './effects';
+import { decorOf, drawSignal, judge, READY_TIME, tierOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
+import { FACING, type Prop } from './stage';
+
+const LAST = 56;
+/** Par palier : vitesse de l'onde, cristaux qui l'attendent, si l'écho revient vers lui, et si des cristaux sont fêlés. */
+const TIERS = [
+  { speed: 92, notes: [2, 3], returns: false, cracked: 0 },
+  { speed: 108, notes: [3, 4], returns: true, cracked: 0 },
+  { speed: 122, notes: [3, 5], returns: true, cracked: 2 },
+] as const;
+/** Part des notes à toucher : « pile » compte double. */
+const MEDAL_AT: readonly Scale[] = [
+  [['gold', 66], ['silver', 44], ['bronze', 18]],
+  [['gold', 98], ['silver', 64], ['bronze', 26]],
+  [['gold', 98], ['silver', 66], ['bronze', 28]],
+];
+const PARTY_TIME = 2.8;
+/** Écart permis, en secondes, pour « Pile ! » puis pour « Bien ». */
+const [SHARP, LOOSE] = [0.13, 0.3];
+/** L'onde s'aplatit au sol, comme tout ce que l'on voit d'un peu au-dessus. */
+const SQUASH = 0.82;
+const NOTES = [0.75, 0.84, 0.94, 1.12, 1.26, 1.5, 1.68, 1.88, 2.25] as const;
+const GLOWS = ['#6fd0f2', '#b688f6', '#72dcae', '#f9cc58', '#f88cba'] as const;
+const TINTS = GLOWS.length;
+const DECORS = ['echo_crystal', 'echo_stand', 'cave_stalagmites', 'cave_stalagmite', 'cave_shrooms', 'cave_shroom_giant', 'cave_rock_small', 'cave_rock_big', 'cave_moss', 'cave_rose', 'cave_torch', 'cave_lilies'] as const;
+type DecorId = (typeof DECORS)[number];
+
+interface Crystal extends Point {
+  far: number;
+  tint: number;
+  /** Éclat laissé par la dernière note, de 1 à 0. */
+  glow: number;
+  shake: number;
+  isCracked: boolean;
+}
+interface Note {
+  crystal: Crystal;
+  isDone: boolean;
+}
+interface Wave {
+  radius: number;
+  /** Vers les parois, puis de retour. */
+  way: 1 | -1;
+  notes: Note[];
+  edge: number;
+}
+
+/** Il chante ; l'onde de sa voix court sur le sol, et chaque cristal se touche à l'instant où elle le traverse. */
+export class CrystalEcho implements Minigame {
+  outcome: Outcome | null = null;
+  readonly showsCursor = true;
+  readonly sight = { width: 230, height: 330 };
+  private time = 0;
+  private points = 0;
+  private streak = 0;
+  private best = 0;
+  private hits = 0;
+  private asked = 0;
+  private rest = 0.3;
+  private singing = 0;
+  /** Lumière de la grotte : elle monte avec la série. */
+  private shine = 0;
+  private endedAt: number | null = null;
+  private waves: Wave[] = [];
+  private readonly crystals: Crystal[] = [];
+  private centre!: Point;
+  private size = '';
+  private props: Prop[] = [];
+  private cave!: CaveScene;
+  private readonly dark = new Darkness('14 8 40');
+  private readonly tier: (typeof TIERS)[number];
+  private readonly scale: Scale;
+  private readonly effects: Effects;
+  private readonly decors: Record<DecorId, ItemDef | undefined>;
+
+  constructor(private readonly setup: MinigameSetup) {
+    const { content, stage, difficulty } = setup;
+    this.tier = TIERS[tierOf(difficulty)];
+    this.scale = MEDAL_AT[tierOf(difficulty)]!;
+    this.effects = new Effects(stage, { gravity: 180, lift: 60, life: [0.4, 0.9], last: 0.8, above: 40, rise: 26, ceiling: 62 });
+    this.decors = Object.fromEntries(DECORS.map((id) => [id, decorOf(content, id)])) as CrystalEcho['decors'];
+    this.lay();
+  }
+
+  get hint(): string {
+    if (this.endedAt !== null) return 'Quelle acoustique !';
+    if (this.hits === 0) return 'Touchez le cristal qui brille quand l’onde le traverse';
+    if (this.tier.cracked > 0 && this.time < 16) return 'Ne touchez pas les cristaux ternes : ils sont fêlés';
+    return this.streak >= 5 ? `Série de ${this.streak} : la grotte s’illumine !` : this.tier.returns ? 'L’écho rebondit et revient vers lui' : 'Attendez que l’onde arrive dessus';
+  }
+
+  get score(): string {
+    const { goal } = judge(this.scale, this.points);
+    const left = Math.max(0, Math.ceil(LAST - Math.max(0, this.time - READY_TIME)));
+    return `${plural(this.points, 'point')} · ${left} s\n${goal ? goal.replace('points ', '') : 'Médaille d’or !'}`;
+  }
+
+  // ── La salle ───────────────────────────────────────────────────────────────
+
+  private lay(): void {
+    const { width, height } = this.setup.stage;
+    this.size = `${width}x${height}`;
+    const [top, bottom] = [height > 420 ? 128 : 112, height - 24];
+    this.centre = { x: Math.round(width / 2), y: Math.round((top + bottom) / 2 + 6) };
+    const { centre } = this;
+    const [rx, ry] = [Math.min(width / 2 - 6, 262), (bottom - top) / 2 + 10];
+    // La salle : une longue galerie, plus haute que large sur téléphone.
+    const r = Math.min(rx, ry);
+    this.cave = new CaveScene([{ ax: centre.x - Math.max(0, rx - r), ay: centre.y - Math.max(0, ry - r), bx: centre.x + Math.max(0, rx - r), by: centre.y + Math.max(0, ry - r), r: r + 4 }, { ax: centre.x, ay: centre.y, bx: centre.x, by: height + 60, r: 34 }]);
+    this.waves = [];
+    this.crystals.length = 0;
+    const wanted = 8 + this.tier.cracked;
+    for (let tries = 0, space = 62; tries < 3000 && this.crystals.length < wanted; tries++) {
+      if (tries % 300 === 299) space -= 4;
+      const at = { x: centre.x + randomBetween(-1, 1) * (rx - 26), y: centre.y + randomBetween(-1, 1) * (ry - 18) };
+      const far = this.farOf(at);
+      if (far < 74 || at.y < top + 6 || at.y > bottom - 8 || at.x < 30 || at.x > width - 30 || this.cave.distance(at.x, at.y) > -14) continue;
+      if (Math.abs(at.x - centre.x) < 40 && at.y > centre.y && far < 96) continue;
+      if (this.crystals.some((one) => Math.hypot(one.x - at.x, (one.y - at.y) * 1.15) < space)) continue;
+      this.crystals.push({ ...at, far, tint: 0, glow: 0, shake: 0, isCracked: this.crystals.length < this.tier.cracked });
+    }
+    // Plus il est loin, plus sa note est haute.
+    this.crystals.sort((a, b) => a.far - b.far).forEach((one, i) => (one.tint = i % TINTS));
+    this.props = this.scatter(width, height);
+  }
+
+  private farOf({ x, y }: Point): number {
+    return Math.hypot(x - this.centre.x, (y - this.centre.y) / SQUASH);
+  }
+
+  private scatter(width: number, height: number): Prop[] {
+    const { cave, decors, crystals } = this;
+    const list: Prop[] = [];
+    const kinds: DecorId[] = width > 400 ? ['cave_shroom_giant', 'cave_stalagmites', 'cave_shrooms', 'cave_rock_big', 'cave_stalagmite', 'cave_rose', 'cave_moss', 'cave_rock_small'] : ['cave_shrooms', 'cave_stalagmite', 'cave_rose', 'cave_moss', 'cave_rock_small'];
+    let n = 0;
+    for (let tries = 0; tries < 1500 && n < (width > 400 ? 20 : 11); tries++) {
+      const kind = kinds[n % kinds.length]!;
+      const isBig = kind === 'cave_shroom_giant' || kind === 'cave_stalagmites' || kind === 'cave_rock_big';
+      const at = { x: randomBetween(4, width - 4), y: randomBetween(80, height + 6) };
+      const d = cave.distance(at.x, at.y);
+      if (d > -4 || d < -24 || Math.abs(at.x - this.centre.x) < 44) continue;
+      if (crystals.some((one) => Math.hypot(one.x - at.x, one.y - at.y) < (isBig ? 104 : 48)) || list.some((one) => Math.hypot(one.x - at.x, one.y - at.y) < (isBig ? 70 : 38))) continue;
+      list.push({ def: decors[kind], ...at });
+      n++;
+    }
+    return [...list, { def: decors.echo_stand, x: this.centre.x, y: this.centre.y + 24 }].sort((a, b) => a.y - b.y);
+  }
+
+  // ── Commandes ──────────────────────────────────────────────────────────────
+
+  press(point: Point): void {
+    const near = [...this.crystals].map((one) => ({ one, gap: Math.hypot(one.x - point.x, one.y - 20 - point.y) })).sort((a, b) => a.gap - b.gap)[0];
+    if (near && near.gap < 44) this.touch(near.one);
+  }
+  /** Au clavier : la barre d'espace touche le cristal que l'onde atteint. */
+  strike(): void {
+    const due = this.waves.flatMap((wave) => wave.notes.filter(({ isDone }) => !isDone).map((note) => ({ note, gap: Math.abs(this.lateness(wave, note)) }))).sort((a, b) => a.gap - b.gap)[0];
+    if (due && due.gap < LOOSE * 1.6) this.touch(due.note.crystal);
+  }
+
+  /** Secondes depuis le passage de l'onde ; négatif, elle arrive. */
+  private lateness({ radius, way }: Wave, { crystal }: Note): number {
+    return ((radius - crystal.far) * way) / this.tier.speed;
+  }
+
+  private touch(crystal: Crystal): void {
+    if (this.time < READY_TIME || this.endedAt !== null) return;
+    crystal.shake = 0.3;
+    const at = { x: crystal.x, y: crystal.y - 30 };
+    if (crystal.isCracked) {
+      this.streak = 0;
+      this.points = Math.max(0, this.points - 2);
+      this.effects.say('Fêlé ! −2', '#ffd0c4', 24, at);
+      this.effects.burst(['#bfb5de', '#74659e'], at, 14, 120);
+      return this.setup.play('drop', 1.8, 0.8);
+    }
+    const found = this.waves.flatMap((wave) => wave.notes.filter((note) => note.crystal === crystal && !note.isDone).map((note) => ({ note, late: this.lateness(wave, note) }))).sort((a, b) => Math.abs(a.late) - Math.abs(b.late))[0];
+    if (!found || found.late < -LOOSE * 1.9) return this.setup.play('pet', 1.4, 0.25);
+    found.note.isDone = true;
+    const gap = Math.abs(found.late);
+    if (gap > LOOSE) {
+      this.streak = 0;
+      this.effects.say(found.late < 0 ? 'Trop tôt' : 'Trop tard', '#d9d2f0', 20, at);
+      return this.setup.play('pet', 0.9, 0.5);
+    }
+    const isSharp = gap < SHARP;
+    this.hits++;
+    this.streak++;
+    this.best = Math.max(this.best, this.streak);
+    this.points += isSharp ? 2 : 1;
+    crystal.glow = 1;
+    this.effects.say(isSharp ? 'Pile !' : 'Bien', isSharp ? '#ffe873' : '#ffffff', isSharp ? 26 : 20, at);
+    this.effects.burst([GLOWS[crystal.tint]!, '#ffffff', GLOWS[crystal.tint]!], at, isSharp ? 18 : 9, 130);
+    this.setup.play('bell', NOTES[Math.min(NOTES.length - 1, this.crystals.indexOf(crystal))]!, 0.75);
+  }
+
+  // ── Déroulé ────────────────────────────────────────────────────────────────
+
+  update(dt: number): void {
+    const { stage } = this.setup;
+    if (this.size !== `${stage.width}x${stage.height}`) this.lay();
+    this.time += dt;
+    this.effects.update(dt);
+    this.singing = Math.max(0, this.singing - dt);
+    this.shine = damp(this.shine, this.endedAt !== null ? 1 : clamp(this.streak / 14, 0, 1), 2.5, dt);
+    for (const crystal of this.crystals) {
+      crystal.glow = Math.max(0, crystal.glow - dt * 0.9);
+      crystal.shake = Math.max(0, crystal.shake - dt);
+    }
+    if (this.time < READY_TIME) return;
+    this.moveWaves(dt);
+    if (this.endedAt !== null) {
+      if (chance(dt * 7)) {
+        const crystal = pick(this.crystals)!;
+        crystal.glow = 1;
+        this.effects.burst(CONFETTI, { x: crystal.x, y: crystal.y - 30 }, 10, 120);
+      }
+      if (this.time > this.endedAt + PARTY_TIME) this.finish();
+      return;
+    }
+    const left = LAST - (this.time - READY_TIME);
+    if (this.waves.length === 0 && left > 4) {
+      this.rest -= dt;
+      if (this.rest <= 0) this.sing();
+    }
+    if (left > 0 && (left > 4 || this.waves.length > 0)) return;
+    this.endedAt = this.time;
+    this.waves = [];
+    this.setup.play(judge(this.scale, this.points).medal ? 'evolve' : 'pet', 1, 0.8);
+  }
+
+  private sing(): void {
+    const { tier } = this;
+    const edge = Math.max(...this.crystals.map(({ far }) => far)) + 26;
+    const [least, most] = tier.notes;
+    // Il s'échauffe : la première onde n'attend que peu de cristaux.
+    const many = this.asked === 0 ? least : Math.round(randomBetween(least - 0.4, most + 0.4));
+    const gap = tier.speed * 0.36;
+    const picked: Crystal[] = [];
+    for (const crystal of [...this.crystals].sort(() => Math.random() - 0.5)) {
+      if (picked.length < many && !crystal.isCracked && picked.every(({ far }) => Math.abs(far - crystal.far) > gap)) picked.push(crystal);
+    }
+    this.asked += picked.length;
+    this.waves.push({ radius: 16, way: 1, edge, notes: picked.map((crystal) => ({ crystal, isDone: false })) });
+    this.singing = 0.7;
+    this.rest = randomBetween(0.35, 0.6);
+    this.setup.play('bell', 0.56, 0.45);
+  }
+
+  private moveWaves(dt: number): void {
+    for (const wave of this.waves) {
+      wave.radius += wave.way * this.tier.speed * dt;
+      for (const note of wave.notes) {
+        if (note.isDone || this.lateness(wave, note) <= LOOSE) continue;
+        note.isDone = true;
+        this.streak = 0;
+        this.effects.say('Raté', '#d9d2f0', 18, { x: note.crystal.x, y: note.crystal.y - 30 });
+      }
+      if (wave.way === 1 && wave.radius > wave.edge && this.tier.returns && this.endedAt === null) {
+        // L'écho : les mêmes cristaux, dans l'ordre inverse.
+        wave.way = -1;
+        for (const note of wave.notes) note.isDone = false;
+        this.asked += wave.notes.length;
+        this.setup.play('bell', 0.42, 0.35);
+      }
+    }
+    this.waves = this.waves.filter(({ radius, way, edge }) => (way === 1 ? radius < edge + this.tier.speed * LOOSE : radius > 14));
+  }
+
+  private finish(): void {
+    const { nickname } = this.setup.wild.record;
+    const { medal, goal } = judge(this.scale, this.points);
+    this.outcome = { medal, berries: Math.round(this.hits / 10), summary: `${nickname} a fait chanter les cristaux ${this.hits} fois, dont ${this.best} de suite : ${plural(this.points, 'point')}.${goal ? ` Il en faut ${goal.replace('points ', '')}.` : ''}` };
+  }
+
+  // ── Dessin ─────────────────────────────────────────────────────────────────
+
+  draw(): void {
+    const { stage } = this.setup;
+    const { decors, props, centre, crystals, time } = this;
+    stage.still(`echo ${this.size}`, (still) => {
+      this.cave.draw(still, 0, 0);
+      still.cast([...props, ...crystals.map(({ x, y }) => ({ def: decors.cave_stalagmite, x, y }))]);
+      for (const { def, x, y } of props) if (def === decors.echo_stand) still.item(def, x, y);
+    });
+    const awaited = new Set(this.waves.flatMap(({ notes }) => notes.filter(({ isDone }) => !isDone).map(({ crystal }) => crystal)));
+    const things: { y: number; draw: () => void }[] = [
+      ...props.filter(({ def }) => def !== decors.echo_stand).map(({ def, x, y }) => ({ y, draw: () => void stage.item(def, x, y) })),
+      ...crystals.map((crystal) => ({ y: crystal.y, draw: () => this.drawCrystal(crystal, awaited.has(crystal)) })),
+      { y: centre.y, draw: () => this.drawSinger() },
+    ];
+    for (const { draw } of things.sort((a, b) => a.y - b.y)) draw();
+    const lights: Light[] = [
+      { x: centre.x, y: centre.y - 6, r: 58 + this.singing * 18 },
+      ...crystals.map((one) => ({ x: one.x, y: one.y - 20, r: Math.round(one.isCracked ? 16 : 24 + (awaited.has(one) ? 12 : 0) + one.glow * 34) })),
+      ...props.filter(({ def }) => def === decors.cave_shrooms || def === decors.cave_shroom_giant || def === decors.cave_rose).map(({ x, y }) => ({ x, y: y - 14, r: 26 })),
+    ];
+    this.dark.draw(stage, lights, 0.62 - this.shine * 0.5);
+    for (const wave of this.waves) this.drawWave(wave);
+    this.effects.drawSpecks();
+    this.effects.drawShouts();
+    drawSignal(stage, time, stage.height * 0.36);
+    if (this.endedAt !== null) stage.text('Terminé !', stage.width / 2, stage.height * 0.34, { size: 36, color: '#ffe873' });
+  }
+
+  private drawWave({ radius, way, notes }: Wave): void {
+    const { stage } = this.setup;
+    const { centre, tier } = this;
+    for (const [offset, size, color] of [[-way * 13, 1, '#8fb4ff'], [-way * 7, 2, '#aee6ff'], [0, 3, '#ffffff']] as const) {
+      const r = radius + offset;
+      if (r < 8) continue;
+      const count = Math.ceil((r * Math.PI * 2) / (size === 3 ? 3 : 7));
+      for (let i = 0; i < count; i++) {
+        const angle = (i / count) * Math.PI * 2;
+        const [x, y] = [centre.x + Math.cos(angle) * r, centre.y + Math.sin(angle) * r * SQUASH];
+        if (x > -4 && x < stage.width + 4 && y > 40 && y < stage.height + 4) stage.speck(color, x, y, size);
+      }
+    }
+    // Un anneau se resserre sur le cristal attendu : au contact, c'est l'instant.
+    for (const { crystal, isDone } of notes) {
+      const left = ((crystal.far - radius) * way) / tier.speed;
+      if (isDone || left > 1.1 || left < -LOOSE) continue;
+      const ring = 25 + Math.max(0, left) * 34;
+      const isNow = Math.abs(left) < SHARP;
+      for (let i = 0; i < 40; i++) {
+        const angle = (i / 40) * Math.PI * 2;
+        stage.speck(isNow ? '#ffe873' : GLOWS[crystal.tint]!, crystal.x + Math.cos(angle) * ring, crystal.y - 20 + Math.sin(angle) * ring, isNow ? 4 : 3);
+      }
+    }
+  }
+
+  private drawCrystal({ x, y, tint, glow, shake, isCracked }: Crystal, isAwaited: boolean): void {
+    const { stage } = this.setup;
+    const jolt = shake > 0 ? Math.round(Math.sin(shake * 60) * 2) : 0;
+    const isLit = glow > 0.35 || (isAwaited && Math.sin(this.time * 9) > -0.2);
+    stage.item(this.decors.echo_crystal, x + jolt, y + 9, { cell: isCracked ? TINTS : tint + (isLit ? TINTS + 1 : 0) });
+    if (!isCracked) return;
+    // Terne, et fendu.
+    for (const [dx, dy] of [[-1, -38], [1, -35], [3, -32], [0, -29], [-2, -26], [1, -23], [3, -20], [1, -17]] as const) stage.speck('#1b1334', x + jolt + dx, y + dy, 2);
+  }
+
+  private drawSinger(): void {
+    const { stage, wild } = this.setup;
+    const { centre: { x, y }, singing, time } = this;
+    const { species, record: { variant } } = wild;
+    const isParty = this.endedAt !== null;
+    stage.shadow(x, y - 1, 13);
+    stage.creature({ species, variant, x, y: y + 2, z: isParty ? Math.abs(Math.sin(time * 7)) * 8 : singing > 0 ? Math.sin((singing / 0.7) * Math.PI) * 7 : 0, state: isParty || singing > 0 ? 'happy' : 'idle', facing: FACING.down, time });
+    if (singing > 0) stage.emote('music', x + 14, y - stage.sizeOf(species, variant).height - 4);
+  }
+}

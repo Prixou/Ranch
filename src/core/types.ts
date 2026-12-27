@@ -676,7 +676,7 @@ export const QUALITIES = ['speed', 'power', 'technique', 'stamina', 'jump'] as c
 /** Qualités sportives, de 1 à 5. */
 export type Qualities = Record<(typeof QUALITIES)[number], number>;
 
-export const MINIGAMES = ['race', 'hide', 'berries', 'ball', 'treasure', 'surf', 'fishing', 'vine', 'rings', 'dance', 'smash', 'climb', 'bridge', 'slide', 'cart', 'fight', 'herd', 'guess', 'claw', 'whack', 'bumper', 'cans', 'balloons', 'striker', 'cups', 'pinball', 'pusher', 'hoops'] as const;
+export const MINIGAMES = ['race', 'hide', 'berries', 'ball', 'treasure', 'surf', 'fishing', 'vine', 'rings', 'dance', 'smash', 'climb', 'bridge', 'slide', 'cart', 'fight', 'bricks', 'floor', 'arm', 'echo', 'lamp', 'skate', 'herd', 'guess', 'claw', 'whack', 'bumper', 'cans', 'balloons', 'striker', 'cups', 'pinball', 'pusher', 'hoops'] as const;
 export type MinigameId = (typeof MINIGAMES)[number];
 
 export const MEDALS = ['bronze', 'silver', 'gold'] as const;

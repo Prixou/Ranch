@@ -46,7 +46,7 @@
     { "id": "pokemon_0633", "rarity": "rare", "level": 3 }
   ],
   "attractions": [],
-  "games": ["cart", "climb", "bridge"],
+  "games": ["cart", "lamp", "echo"],
   "extras": [
     { "game": "ball" }
   ],

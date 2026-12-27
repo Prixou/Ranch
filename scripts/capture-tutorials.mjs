@@ -34,6 +34,12 @@ const GAMES = {
   herd: { code: 'herd/FlockDrive', wild: 'pokemon_0179', character: 'cheerful', biome: 'mountain', reputation: 900, seed: 9 },
   surf: { code: 'surf/SurfRide', wild: 'pokemon_0393', character: 'fast', biome: 'beach', reputation: 40, seed: 5 },
   treasure: { code: 'treasure/TreasureHunt', wild: 'pokemon_0054', character: 'curious', biome: 'beach', reputation: 40, seed: 6, extra: 8 },
+  skate: { code: 'skate/LakeSkate', wild: 'pokemon_0363', character: 'greedy', biome: 'snow', reputation: 9000, seed: 11, isWide: true },
+  lamp: { code: 'lamp/LanternWalk', wild: 'pokemon_0050', character: 'shy', biome: 'cave', reputation: 9000, seed: 4, isWide: true },
+  echo: { code: 'echo/CrystalEcho', wild: 'pokemon_0200', character: 'greedy', biome: 'cave', reputation: 9000, seed: 6, isWide: true },
+  arm: { code: 'arm/HeadPush', wild: 'pokemon_0498', character: 'fast', biome: 'volcano', reputation: 9000, seed: 3, isWide: true },
+  floor: { code: 'floor/LavaFloor', wild: 'pokemon_0004', character: 'shy', biome: 'volcano', reputation: 9000, seed: 8, isWide: true },
+  bricks: { code: 'bricks/BlockBreaker', wild: 'pokemon_0155', character: 'greedy', biome: 'volcano', reputation: 9000, seed: 5, isWide: true },
   fishing: { code: 'fishing/Fishing', wild: 'pokemon_0054', character: 'greedy', biome: 'beach', reputation: 40, seed: 21 },
   ...Object.fromEntries(Object.entries({ guess: ['GuessWho', 12], claw: ['PlushClaw', 3], whack: ['WhackMole', 5], bumper: ['BumperCars', 8], cans: ['CanKnock', 2], balloons: ['BalloonPop', 7], striker: ['HighStriker', 1], cups: ['CupShuffle', 4], pinball: ['PinballTable', 9], pusher: ['CoinPusher', 6], hoops: ['HoopShots', 3] }).map(([id, [name, seed]]) => [id, { code: `fair/${id}/${name}`, biome: 'fair', reputation: 1270, seed, isWide: true }])),
 };
@@ -156,6 +162,7 @@ function play({ id, width, height, zoom }) {
     state.x += (x - state.x) * ease;
     state.y += (y - state.y) * ease;
   };
+  const clampTo = (value, most) => Math.max(-most, Math.min(most, value));
   const hold = (isHeld) => {
     if (isHeld && !state.isHolding) game.press({ x: state.x, y: state.y });
     else if (!isHeld) game.release();
@@ -495,6 +502,176 @@ function play({ id, width, height, zoom }) {
       };
     },
 
+    skate() {
+      const { spot, berries, time } = game;
+      // Il tourne autour de la grappe la plus proche.
+      if (!state.goal || state.goal.until < time) {
+        const near = (berry) => berries.filter((one) => Math.hypot(one.x - berry.x, one.y - berry.y) < 46);
+        const [best] = berries.filter(({ x, y }) => game.isFree({ x, y }, 62)).sort((a, b) => near(b).length - near(a).length || a.x - b.x);
+        const group = best ? near(best) : [];
+        const mean = (key) => group.reduce((sum, one) => sum + one[key], 0) / group.length;
+        if (best) state.goal = { x: mean('x'), y: mean('y') - 5, count: group.length, r: Math.max(24, ...group.map((one) => Math.hypot(one.x - mean('x'), one.y - mean('y')) + 18)), until: time + 5 };
+      }
+      const { goal } = state;
+      if (goal) {
+        const angle = Math.atan2(spot.y - goal.y, spot.x - goal.x) + 0.9;
+        Object.assign(state, { x: goal.x + Math.cos(angle) * goal.r * 1.12, y: goal.y + Math.sin(angle) * goal.r * 1.12 });
+        game.move(state);
+      }
+      return () => {
+        const [well] = game.wells;
+        const loop = game.loops.find(({ age }) => age < 0.12);
+        return [
+          game.trail.length > 12 && {},
+          game.trail.length > 16 && { x: state.x, y: state.y + 6 },
+          loop && goal && { x: spot.x + 6, y: spot.y + 12 },
+          loop?.isRich && game.freed > 4 && {},
+          game.trail.length > 8 && { crosses: [[well.x, well.y - 4]] },
+        ];
+      };
+    },
+    lamp() {
+      const on = ({ x, y }) => game.onScreen({ x, y });
+      const { spot, line, littles, exit, cave } = game;
+      // Un chemin de case en case, comme on contournerait les parois.
+      if (!state.path || state.path.until < game.time) {
+        const lost = littles.filter(({ state: way }) => way === 'lost').sort((a, b) => Math.hypot(a.x - spot.x, a.y - spot.y) - Math.hypot(b.x - spot.x, b.y - spot.y));
+        const goal = line.length >= 3 || !lost.length ? { x: exit.x, y: exit.y + 26 } : lost[0];
+        const cell = ({ x, y }) => [Math.round(x / 12), Math.round(y / 12)];
+        const [end, start] = [cell(goal), cell(spot)];
+        const from = new Map([[`${start}`, null]]);
+        const queue = [start];
+        let found = null;
+        while (queue.length && !found) {
+          const at = queue.shift();
+          if (Math.abs(at[0] - end[0]) < 2 && Math.abs(at[1] - end[1]) < 2) found = at;
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const next = [at[0] + dx, at[1] + dy];
+            if (from.has(`${next}`) || Math.abs(next[0]) > 90 || Math.abs(next[1]) > 80 || cave.distance(next[0] * 12, next[1] * 12) > -9) continue;
+            from.set(`${next}`, at);
+            queue.push(next);
+          }
+        }
+        const steps = [goal];
+        for (; found; found = from.get(`${found}`)) steps.unshift({ x: found[0] * 12, y: found[1] * 12 });
+        state.path = { steps, until: game.time + 0.5 };
+      }
+      const { steps } = state.path;
+      while (steps.length > 1 && Math.hypot(steps[0].x - spot.x, steps[0].y - spot.y) < 24) steps.shift();
+      const aim = on(steps[0]);
+      Object.assign(state, aim);
+      game.move(aim);
+      return () => {
+        const eyes = littles.find((one) => one.state === 'lost' && Math.hypot(one.x - spot.x, one.y - spot.y) > 92 && on(one).x > 24 && on(one).x < width - 24 && on(one).y > 60 && on(one).y < height - 44);
+        const door = on(exit);
+        const shroom = game.shrooms.map(on).find(({ x, y }) => x > 40 && x < width - 40 && y > 70 && y < height - 40);
+        const isClear = game.time > 2.2;
+        return [
+          isClear && line.length > 1 && {},
+          isClear && game.speed > 60 && { x: state.x + 4, y: state.y + 12 },
+          isClear && eyes && { x: on(eyes).x + 5, y: on(eyes).y + 4 },
+          line.length > 1 && door.y > 84 && door.y < height - 60 && { arrows: [[door.x, door.y - 8, 0, -1]] },
+          isClear && shroom && { x: shroom.x, y: shroom.y - 8 },
+        ];
+      };
+    },
+    echo() {
+      const { waves } = game;
+      let hit = null;
+      for (const wave of waves) for (const note of wave.notes) if (!note.isDone && game.lateness(wave, note) > -0.05) {
+        hit = { x: note.crystal.x, y: note.crystal.y - 16 };
+        game.press(hit);
+        state.hits = (state.hits ?? 0) + 1;
+      }
+      if (hit) Object.assign(state, hit);
+      return () => {
+        const [wave] = waves;
+        const soon = wave?.notes.find((note) => !note.isDone && game.lateness(wave, note) > -0.45);
+        return [
+          wave && wave.radius > 60 && {},
+          wave && wave.radius > 34 && wave.radius < 60 && {},
+          soon && { x: soon.crystal.x, y: soon.crystal.y - 12 },
+          hit && { ...hit, isPressed: true },
+          game.shine > 0.55 && wave && wave.radius > 60 && {},
+        ];
+      };
+    },
+    arm() {
+      const { beat, contact } = game;
+      const place = { x: middle, y: height - 40 };
+      let isHit = false;
+      if (state.hasCharged && game.phase === 'fight' && !state.hasPuffed && game.lead > 0.25) {
+        state.hasPuffed = true;
+        Object.assign(game, { breath: 0, tired: 2 });
+      }
+      if (game.phase === 'fight' && beat && !beat.isDone) {
+        if (!state.hasCharged && game.lead > 0.12) {
+          state.hasCharged = true;
+          Object.assign(beat, { kind: 'charge', age: 0.2 });
+        }
+        const late = beat.age - game.lengthOf(beat);
+        if (beat.kind === 'charge') hold(beat.age > 0.35);
+        else if (late > -0.09) {
+          hold(true);
+          isHit = true;
+        } else hold(false);
+      } else if (game.tired > 0) hold(!state.isHolding);
+      else hold(false);
+      return () => [
+        beat?.kind === 'push' && game.lead > 0.05 && {},
+        isHit && { ...place, x: contact.x + 26, y: contact.y + 14, isPressed: true },
+        game.tired > 0 && game.tired < 1.6 && state.isHolding && { ...place, isPressed: true },
+        beat?.kind === 'charge' && beat.age > 0.7 && !beat.isDone && { x: contact.x + 26, y: contact.y + 14, isPressed: true },
+        game.phase === 'leave' && game.hasWon && game.age > 0.25 && {},
+      ];
+    },
+    floor() {
+      const { on, columns } = game;
+      const near = game.neighbours(on);
+      let to = null;
+      if (!game.from && game.time > 1.6 && game.time > (state.next ?? 0)) {
+        const berry = columns.filter(({ fruit }) => fruit > 0).sort((a, b) => b.fruit * 40 - a.fruit * 40 + Math.hypot(a.x - on.x, a.y - on.y) - Math.hypot(b.x - on.x, b.y - on.y))[0] ?? on;
+        [to] = near.filter((one) => one.state === 'firm').sort((a, b) => Math.hypot(a.x - berry.x, a.y - berry.y) - Math.hypot(b.x - berry.x, b.y - berry.y));
+        if (to) {
+          Object.assign(state, { x: to.x, y: to.y, next: game.time + 0.55 });
+          game.press(to);
+        }
+      }
+      const gold = columns.find(({ fruit }) => fruit === 3);
+      if (!gold && game.time > 3) columns.filter((one) => one.state === 'firm' && !one.fruit && one !== on).slice(4, 5).forEach((one) => Object.assign(one, { fruit: 3, ripe: 0 }));
+      return () => [
+        game.points > 1 && {},
+        to && { x: to.x, y: to.y, isPressed: true },
+        columns.some((one) => one.state === 'under') && on.state === 'shaking' && on.age > 0.2 && { arrows: near.filter((one) => one.state === 'firm').slice(0, 3).map((one) => [one.x, one.y - 6, 0, 1]) },
+        gold && gold.ripe > 0.4 && gold.ripe < 5 && gold.y < height - 60 && { x: gold.x + 2, y: gold.y - 2 },
+        columns.filter((one) => one.state === 'under').length > 1 && { crosses: columns.filter((one) => one.state === 'under' && one.age > 0.3).map(({ x, y }) => [x, y + 8]) },
+      ];
+    },
+    bricks() {
+      const { balls, court, line } = game;
+      const [ball] = balls.filter(({ vy }) => vy > 0).sort((a, b) => b.y - a.y);
+      if (game.broken > 9 && !game.lost) {
+        // Il en laisse filer une, pour la dernière page.
+        balls.splice(1);
+        if (ball) game.move({ x: ball.x < middle ? court.right : court.left, y: 0 });
+      } else if (ball) {
+        // Un peu de côté, pour varier les renvois.
+        state.x += clampTo(ball.x + Math.sin(game.time) * 16 - state.x, 26);
+        state.y = height - 20;
+        game.move(state);
+      }
+      return () => {
+        const has = (kind) => game.blocks.find((block) => block.kind === kind);
+        const [idol, magma] = [has('idol'), has('magma')];
+        return [
+          game.broken > 2 && {},
+          ball && ball.y > line - 90 && { x: game.spot + 6, y: line + 8, arrows: [[game.spot - 44, line, -1, 0], [game.spot + 44, line, 1, 0]] },
+          game.bump > 0 && { arrows: [[game.spot, line - 40, 0, -1], [game.spot + 40, line - 26, 1, 0], [game.spot - 40, line - 26, -1, 0]] },
+          idol && { arrows: [idol, magma ?? has('basalt')].filter(Boolean).map(({ x, y }) => [x, y - 24, 0, 1]) },
+          balls.length === 0 && game.lost > 0 && game.serve < 0.7 && {},
+        ];
+      };
+    },
     herd() {
       // Toujours derrière le plus éloigné de l'enclos ; un dormeur et Rocabot attendent leur page.
       const { fence, shepherd } = game;
@@ -895,7 +1072,7 @@ function play({ id, width, height, zoom }) {
   for (let i = 0; i < 2; i++) window.step(SECONDS * 500);
   const pages = moments();
   // À la fête, jamais pendant le « Partez ! ».
-  const isEarly = game.isOn !== undefined && game.time < 2.2;
+  const isEarly = (game.isOn !== undefined || ['skate', 'lamp', 'echo', 'arm', 'floor', 'bricks'].includes(id)) && game.time < 2.3;
   const page = isEarly ? -1 : pages.findIndex((moment, i) => moment && !state.taken.includes(i));
   if (page >= 0) {
     state.taken.push(page);
