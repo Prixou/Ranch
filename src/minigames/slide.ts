@@ -15,15 +15,17 @@ const TIERS = [
 ] as const;
 /** Temps à battre pour chaque médaille, en secondes. */
 const MEDAL_AT: readonly Scale[] = [
-  [['gold', 39], ['silver', 45], ['bronze', 60]],
-  [['gold', 42], ['silver', 49], ['bronze', 65]],
-  [['gold', 48], ['silver', 56], ['bronze', 75]],
+  [['gold', 42], ['silver', 49], ['bronze', 58]],
+  [['gold', 46], ['silver', 55], ['bronze', 66]],
+  [['gold', 54], ['silver', 64], ['bronze', 76]],
 ];
 /** Une rupture de pente tous les … pixels. */
 const DROP_EVERY = 760;
 /** Ce que chaque porte ajoute à l'allure, et combien s'additionnent. */
 const [RUSH, MOST] = [11, 6];
 const GATE = 27;
+/** Une porte manquée s'ajoute au chrono, comme au vrai slalom. */
+const PENALTY = 1;
 /** Vitesse de côté au plus, et distance du doigt pour l'atteindre. */
 const [SWERVE, FULL] = [172, 46];
 const [JUMP, GRAVITY] = [150, 290];
@@ -72,6 +74,7 @@ export class SnowSlide implements Minigame {
   private rush = 0;
   private best = 0;
   private passed = 0;
+  private skipped = 0;
   private berries = 0;
   private aim: number | null = null;
   private isTouch = false;
@@ -129,7 +132,7 @@ export class SnowSlide implements Minigame {
   }
 
   private get clock(): number {
-    return Math.max(0, (this.endedAt ?? this.time) - READY_TIME);
+    return Math.max(0, (this.endedAt ?? this.time) - READY_TIME) + this.skipped * PENALTY;
   }
 
   // ── La piste ───────────────────────────────────────────────────────────────
@@ -346,7 +349,9 @@ export class SnowSlide implements Minigame {
       const isIn = Math.abs(this.x - gate.x) < GATE + 5 && this.tumble === null;
       gate.state = isIn ? 'passed' : 'missed';
       if (!isIn) {
-        if (this.rush > 0) this.tell('Porte manquée : il perd de l’élan');
+        this.skipped++;
+        this.effects.say('+1 s', '#ffd0c4', 22, this.place);
+        if (this.rush > 0) this.tell('Porte manquée : une seconde de plus, et moins d’élan');
         this.rush = Math.floor(this.rush / 2);
         continue;
       }

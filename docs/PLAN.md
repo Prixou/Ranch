@@ -218,11 +218,13 @@ Dans chaque fiche de lieu, `games` donne ses trois jeux et `extras` ses annexes 
 
 **Écho des cristaux** (`echo.ts`) : l'onde de son chant court sur le sol ; on touche chaque cristal quand elle le traverse. Moyen : l'écho revient ; difficile : des cristaux fêlés à éviter.
 
-**Bras de fer** (`arm.ts`) : tête contre tête, on pousse quand l'anneau se referme, on reste appuyé quand l'autre charge, et on ménage son souffle. Trois adversaires. Dès le moyen, des anneaux feintent.
+**Aucune médaille sans jouer** : des robots tricheurs (ne rien faire, marteler, cliquer au hasard, garder la même flèche…) ont essayé tous les jeux sauf Cache-cache et les machines à pinces et à pièces. Ne rien faire ne doit rien donner, marteler au plus le bronze ou un argent de chance ; une première partie honnête vise l'argent. Et deux parties de suite ne doivent pas se ressembler : trésors de l'idole au Casse-briques, un caractère par adversaire au Bras de fer, danses au miroir, averse et baie dorée, filons complets, farandoles, chariot de ballons, jauges tirées au sort, colonnes manquantes.
+
+**Bras de fer** (`arm.ts`) : tête contre tête, on pousse quand l'anneau se referme, on reste appuyé quand l'autre charge, et on ménage son souffle : un seul essai par anneau. Trois adversaires, chacun sa manière. Dès le moyen, des anneaux feintent.
 
 **Le sol est en lave** (`floor.ts`) : des colonnes de basalte coulent peu après qu'il s'y pose ; les baies sont dessus. Moyen : des boules de feu ; difficile : des rangées entières sombrent. Tomber coûte deux points, jamais la partie.
 
-**Casse-briques** (`bricks.ts`) : un mur différent à chaque partie, un bouclier, une boule de lave. Moyen : un Limagma renvoie la boule ; difficile : un Magby rebâtit. Les trois jeux du volcan partagent `lavaScene.ts`.
+**Casse-briques** (`bricks.ts`) : un mur différent à chaque partie, un bouclier, une boule de lave que l'on lance soi-même. L'idole lâche un trésor à attraper (boule de plus, grand bouclier, boule ardente) ; une boule perdue fait repousser trois blocs. Moyen : un Limagma renvoie la boule ; difficile : un Magby rebâtit. Les trois jeux du volcan partagent `lavaScene.ts`.
 
 **Wagonnet** (`cart.ts`) : vu de côté, on saute d'un appui, plus haut si l'on tient. Des cristaux à rapporter au bout de la mine, entre trous, éboulis, Nosferapti, voies hautes et tremplins. Moyen : plus vite, éboulis sous les voies hautes ; difficile : dans le noir, à la lanterne.
 

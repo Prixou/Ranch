@@ -32,7 +32,7 @@ const MOST = 7;
 const BIRD = 'pokemon_0021';
 /** Par palier : planches par tronçon, allure, trous (planches entre deux), roulis, vent (force, secondes entre deux). */
 const TIERS = [
-  { planks: 56, speed: 62, every: 15, hole: 3, sway: 0.35, wind: 1.5, calm: 5.4, birds: false },
+  { planks: 56, speed: 62, every: 15, hole: 3, sway: 0.42, wind: 1.5, calm: 5.4, birds: false },
   { planks: 62, speed: 68, every: 12, hole: 4, sway: 0.55, wind: 2.1, calm: 4.2, birds: false },
   { planks: 68, speed: 75, every: 10.5, hole: 4, sway: 0.75, wind: 2.6, calm: 3.4, birds: true },
 ] as const;

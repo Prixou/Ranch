@@ -682,10 +682,11 @@ const net = each(64, 62, [0, 1, 2, 3, 4, 5], (image, cell) => {
   if (isFront) layer(image, paint, '#7a5b58');
   else paint(image);
 });
-/** Ballon de cuir : ses coutures, son grain, un reflet en haut à gauche. */
-const basketball = () => {
+/** Le ballon de cuir, puis le doré ; ses coutures, son grain, un reflet en haut à gauche. */
+const basketball = () => sheet(40, 40, 2, 1, (image, cell) => image.blit(leatherBall(cell === 1)));
+const leatherBall = (isGolden) => {
   const image = new Raster(40, 40);
-  const leather = ramp('#7a2f1c #a8441f #cf6326 #ea8433 #f9a951 #ffd58c');
+  const leather = ramp(isGolden ? '#8a5410 #b9791a #e2a526 #f8cc45 #ffe885 #fffbdc' : '#7a2f1c #a8441f #cf6326 #ea8433 #f9a951 #ffd58c');
   layer(image, (one) =>
     one.ellipse(20, 20, 18, 18, (x, y, u, v) => {
       // Tournée d'un huitième : les coutures donnent le volume.

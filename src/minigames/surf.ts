@@ -15,7 +15,7 @@ const TIERS = [
   { penalty: 5, haste: 1.36, leapers: 0, pairs: 0, pairShare: 0.6 },
 ] as const;
 /** Points pour chaque médaille. */
-const MEDAL_AT: readonly [Medal, number][] = [['gold', 45], ['silver', 22], ['bronze', 8]];
+const MEDAL_AT: readonly [Medal, number][] = [['gold', 45], ['silver', 24], ['bronze', 16]];
 /** Allure des vagues au départ et à l'arrivée, en pixels par seconde. */
 const SPEED = [118, 178] as const;
 /** Tenir fait monter, lâcher laisse descendre (pixels par seconde²) ; l'eau freine. */
@@ -313,7 +313,7 @@ export class SurfRide implements Minigame {
     const luck = Math.random();
     if (this.ride < 3 || luck < 0.24) {
       // Une guirlande d'étoiles qui monte ou descend le long de la vague.
-      const [from, to] = chance(0.5) ? [0.85, 0.25] : [0.25, 0.85];
+      const [from, to] = chance(0.5) ? [0.7, 0.28] : [0.28, 0.7];
       for (let i = 0; i < 4; i++) add('star', i * 26, lerp(from, to, i / 3));
     } else if (luck < 0.44) {
       // Un arc au-dessus de la crête : il faut sauter.
@@ -325,7 +325,7 @@ export class SurfRide implements Minigame {
       // L'obstacle barre une moitié de la vague, l'étoile montre l'autre.
       const isHigh = chance(0.45);
       add('rock', 0, isHigh ? randomBetween(0.2, 0.36) : randomBetween(0.68, 0.94), pick(['sea_rock_small', 'sea_rock_flat', 'buoy'])!);
-      add('star', 8, isHigh ? 0.88 : 0.18);
+      add('star', 8, isHigh ? 0.72 : 0.24);
       if (this.leg >= this.tier.pairs && chance(this.tier.pairShare)) add('rock', 130 * this.tier.haste, isHigh ? 0.85 : 0.25, 'sea_rock_small');
     }
   }

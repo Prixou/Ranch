@@ -11,6 +11,8 @@ const SPEED = [96, 158] as const;
 const HARD_PACE = 1.28;
 /** Demi-largeur du couloir de vol, et écart entre deux rangées. */
 const LANE = 88;
+/** Écart d'un anneau immobile avec le milieu du couloir, au moins. */
+const ASIDE = 27;
 const ROW = 78;
 /** Hauteur de vol au-dessus de l'eau, et place habituelle sur l'écran, en part de sa hauteur. */
 const ALTITUDE = 40;
@@ -178,6 +180,8 @@ export class RingFlight implements Minigame {
   }
 
   private ring(kind: Kind, x: number, row: number, sway = 0): void {
+    // Jamais au beau milieu : il faut toujours aller chercher un anneau.
+    if (sway === 0 && Math.abs(x) < ASIDE) x = (x < 0 ? -1 : 1) * ASIDE;
     this.rings.push({ kind, x: clamp(x, -LANE + sway, LANE - sway), d: this.nextRow + row * ROW, sway, phase: randomBetween(0, 6), state: 'ahead', age: 0 });
   }
 
@@ -208,7 +212,7 @@ export class RingFlight implements Minigame {
       },
       // Un anneau gardé par deux aiguilles.
       () => {
-        const x = randomBetween(-38, 38);
+        const x = pick([-1, 1])! * randomBetween(ASIDE, 40);
         for (const side of [-1, 1]) this.hurdles.push({ kind: 'spire', x: x + side * lerp(56, 47, progress), d: this.nextRow + 4, way: 1 });
         this.ring(progress > 0.4 || this.isHard ? 'gold' : 'blue', x, 0);
         this.ring('coral', x * -0.6, 1.1);

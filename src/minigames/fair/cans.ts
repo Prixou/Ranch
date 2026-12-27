@@ -85,6 +85,8 @@ export class CanKnock extends Stand {
   private grip: { from: Point; to: Point } | null = null;
   private shot: { from: Point; to: Point; age: number; felled: number } | null = null;
   private fresh = 0;
+  /** Au clavier, la mire se balance devant l'étagère depuis ce moment. */
+  private sighted: number | null = null;
   private strikes = 0;
   private goldens = 0;
   private blown = 0;
@@ -151,6 +153,7 @@ export class CanKnock extends Stand {
 
   press(point: Point): void {
     if (!this.isOn || this.shot || this.fresh > 0 || this.balls === 0) return;
+    this.sighted = null;
     this.grip = { from: point, to: point };
   }
 
@@ -183,10 +186,17 @@ export class CanKnock extends Stand {
     this.throwAt({ x: rest.x - pull.x * 0.7, y: rest.y + pull.y * 0.5 }, aim);
   }
 
-  /** Au clavier, on vise le milieu de la pile. */
+  /** Au clavier : un premier appui fait danser la mire, le second lance. */
   strike(): void {
     if (!this.isOn || this.shot || this.fresh > 0 || this.balls === 0) return;
-    this.throwAt(this.rest, { x: this.stage.width / 2 + this.slide + randomBetween(-26, 26), y: this.ledge - 14 });
+    if (this.sighted === null) return void (this.sighted = this.time);
+    this.throwAt(this.rest, this.mire);
+    this.sighted = null;
+  }
+
+  private get mire(): Point {
+    const since = this.time - (this.sighted ?? this.time);
+    return { x: this.stage.width / 2 + Math.sin(since * 2.7 - 1.3) * Math.min(92, this.stage.width / 2 - 34), y: this.ledge - 14 - (1 - Math.cos(since * 1.9)) * 20 };
   }
 
   private throwAt(from: Point, to: Point): void {
@@ -318,6 +328,7 @@ export class CanKnock extends Stand {
     if (this.fresh <= 0) for (const can of [...this.cans].sort((a, b) => a.row - b.row)) this.drawCan(can);
     this.drawSling(rest);
     if (this.grip && this.pull.y > 4) this.drawAim();
+    if (this.sighted !== null) this.drawSight(this.mire);
     if (shot && shot.age < FLIGHT + 0.25) this.drawShot(shot);
   }
 
@@ -374,6 +385,12 @@ export class CanKnock extends Stand {
         for (let i = 0; i <= 24; i++) stage.speck(color, lerp(rest.x + dx, at.x + Math.sign(dx) * 9, i / 24), lerp(rest.y + 7, at.y + 5, i / 24), girth + extra);
     this.prop('softball', at.x, at.y + 12);
     this.prop('pouch', at.x, at.y + 17);
+  }
+
+  private drawSight({ x, y }: Point): void {
+    const { stage } = this;
+    for (const [color, size] of [['#3b2742', 6], ['#fff6cd', 4]] as const) for (let i = 0; i < 8; i++) stage.speck(color, x + Math.cos((i / 8) * Math.PI * 2) * 13, y + Math.sin((i / 8) * Math.PI * 2) * 13, size);
+    stage.speck('#ec6b5e', x, y, 5);
   }
 
   private drawAim(): void {

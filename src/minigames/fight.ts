@@ -16,9 +16,9 @@ const TIERS = [
   { shown: 3, up: 2.1, rest: 0.5, throwers: 0.65, flight: 1, inAir: 2, runner: 8, roller: 10 },
 ] as const;
 const MEDAL_AT: readonly Scale[] = [
-  [['gold', 42], ['silver', 28], ['bronze', 12]],
-  [['gold', 44], ['silver', 29], ['bronze', 12]],
-  [['gold', 46], ['silver', 27], ['bronze', 11]],
+  [['gold', 42], ['silver', 28], ['bronze', 14]],
+  [['gold', 44], ['silver', 29], ['bronze', 16]],
+  [['gold', 46], ['silver', 27], ['bronze', 15]],
 ];
 /** Temps pour rouler une grosse boule, et ce qu'elle éclabousse. */
 const [GROW, SPLASH] = [0.75, 44];
@@ -47,6 +47,8 @@ interface Spot extends Point {
   age: number;
   /** Quand il lance, une fois debout ; jamais s'il ne fait que regarder. */
   throwsAt: number;
+  /** Touché, il se méfie : temps avant qu'il n'ose ressortir. */
+  wary: number;
   /** De 0, caché, à 1, debout. */
   rise: number;
 }
@@ -159,7 +161,7 @@ export class SnowballFight implements Minigame {
     places.forEach(({ x, y }, i) => {
       const spot = this.spots[i];
       if (spot) Object.assign(spot, { x, y });
-      else this.spots.push({ x, y, kind: i % 3 === 1 ? 'fight_glacier' : 'fight_wall', species: this.cast[i % this.cast.length], state: 'down', age: 0, throwsAt: Infinity, rise: 0 });
+      else this.spots.push({ x, y, kind: i % 3 === 1 ? 'fight_glacier' : 'fight_wall', species: this.cast[i % this.cast.length], state: 'down', age: 0, throwsAt: Infinity, rise: 0, wary: 0 });
     });
     this.props = this.scatter(half, isNarrow);
   }
@@ -270,10 +272,10 @@ export class SnowballFight implements Minigame {
     this.waiting -= dt;
     const shown = spots.filter(({ state }) => state === 'up').length;
     if (this.waiting <= 0 && shown < tier.shown) {
-      const spot = pick(spots.filter(({ state, age }) => state === 'down' && age > 0.7));
+      const spot = pick(spots.filter(({ state, age, wary }) => state === 'down' && age > 0.7 + wary));
       if (spot) {
         const taken = new Set(spots.map(({ species }) => species));
-        Object.assign(spot, { state: 'up', age: 0, species: pick(this.cast.filter((one) => !taken.has(one))) ?? spot.species, throwsAt: chance(tier.throwers) ? tier.up * 0.5 : Infinity });
+        Object.assign(spot, { state: 'up', age: 0, wary: 0, species: pick(this.cast.filter((one) => !taken.has(one))) ?? spot.species, throwsAt: chance(tier.throwers) ? tier.up * 0.5 : Infinity });
         this.waiting = tier.rest * randomBetween(0.6, 1.4);
       }
     }
@@ -359,7 +361,7 @@ export class SnowballFight implements Minigame {
       if (spot.state !== 'up' || spot.rise < 0.35) continue;
       const { x, y, half, tall } = this.bodyOf(spot);
       if (Math.abs(to.x - x) > half + margin || Math.abs(to.y - y) > tall / 2 + margin) continue;
-      Object.assign(spot, { state: 'hit', age: 0 });
+      Object.assign(spot, { state: 'hit', age: 0, wary: 3.2 });
       count++;
       this.tally(1, { x, y: y - tall / 2 }, count);
     }

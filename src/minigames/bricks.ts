@@ -27,7 +27,13 @@ const BALL = 6;
 /** Portée du bouclier de part et d'autre, et sa distance devant le Pokémon. */
 const [REACH, AHEAD] = [35, 13];
 const BUILDS = 6.5;
-const DECORS = ['brick_block', 'brick_shield', 'lava_ball', 'volc_brazier', 'volc_idol', 'volc_organ', 'volc_organ_small', 'volc_rock_big', 'volc_rock_small', 'volc_tree', 'volc_vent', 'volc_obsidian', 'volc_blaze', 'volc_lamp'] as const;
+/** Ce que l'idole laisse tomber : allure de la chute, et combien de temps durent le grand bouclier et la boule ardente. */
+const [SINK, WIDE_TIME, BLAZE_TIME] = [62, 9, 6];
+const BROAD = 1.45;
+const BOONS = [['Une boule de plus !', '#ffc85c'], ['Grand bouclier !', '#a8f0dc'], ['Boule ardente !', '#ff9a5c']] as const;
+/** Blocs qui repoussent quand une boule est perdue. */
+const REGROWN = 3;
+const DECORS = ['brick_boon', 'brick_block', 'brick_shield', 'lava_ball', 'volc_brazier', 'volc_idol', 'volc_organ', 'volc_organ_small', 'volc_rock_big', 'volc_rock_small', 'volc_tree', 'volc_vent', 'volc_obsidian', 'volc_blaze', 'volc_lamp'] as const;
 type DecorId = (typeof DECORS)[number];
 type Kind = 'clay' | 'basalt' | 'idol' | 'magma';
 const CELL: Record<Kind, number> = { clay: 0, basalt: 2, idol: 4, magma: 5 };
@@ -41,6 +47,9 @@ interface Block extends Point {
   shake: number;
   /** Secondes depuis qu'il est là : il tombe en place. */
   age: number;
+}
+interface Boon extends Point {
+  kind: 0 | 1 | 2;
 }
 interface Ball extends Point {
   vx: number;
@@ -61,8 +70,13 @@ export class BlockBreaker implements Minigame {
   private spot = 0;
   private goal = 0;
   private steering: -1 | 0 | 1 = 0;
-  /** Secondes avant que la prochaine boule parte. */
+  /** Secondes avant que la prochaine boule arrive ; elle attend ensuite qu'on la lance. */
   private serve = 0.8;
+  private waiting = 0;
+  private boons: Boon[] = [];
+  private wide = 0;
+  private blaze = 0;
+  private caught = 0;
   private rows = 5;
   private bump = 0;
   private guard = { x: 0, way: 1, dizzy: 0 };
@@ -90,9 +104,10 @@ export class BlockBreaker implements Minigame {
 
   get hint(): string {
     if (this.endedAt !== null) return this.blocks.length === 0 ? 'Plus un bloc debout !' : 'Le temps est écoulé';
-    if (this.balls.length === 0) return this.lost > 0 ? 'Une autre boule arrive…' : 'Placez-le sous la boule pour la renvoyer';
+    if (this.balls.length === 0) return this.serve > 0 ? 'Une autre boule arrive…' : 'Touchez pour lancer la boule là où pointe la flèche';
+    if (this.boons.length > 0) return 'Attrapez ce qui tombe avec le bouclier !';
     if (this.broken < 3) return 'Le bord du bouclier renvoie la boule de côté';
-    return this.tier.mason ? 'Le maçon rebâtit : visez vite les derniers blocs' : 'Les blocs de magma explosent, l’idole donne une boule';
+    return this.tier.mason ? 'Le maçon rebâtit : visez vite les derniers blocs' : 'Les blocs de magma explosent, l’idole cache un trésor';
   }
 
   get score(): string {
@@ -119,6 +134,7 @@ export class BlockBreaker implements Minigame {
     this.court = { left: Math.round(width / 2 - half), right: Math.round(width / 2 + half), top: height > 420 ? 104 : 78, bottom: height - (height > 420 ? 26 : 8) };
     this.spot = this.goal = width / 2;
     this.balls = [];
+    this.boons = [];
     this.serve = 0.8;
     // Toujours de quoi voir venir la boule, même sur un petit écran.
     this.rows = clamp(Math.floor((this.line - this.court.top - 178) / DEEP), 2, 7);
@@ -149,7 +165,7 @@ export class BlockBreaker implements Minigame {
       twins.set(key, kind);
       this.blocks.push(this.blockAt(c, r, kind));
     }
-    for (const block of [...this.blocks].filter(({ r }) => r < rows - 1).sort(() => Math.random() - 0.5).slice(0, 2)) block.kind = 'idol';
+    for (const block of [...this.blocks].filter(({ r }) => r < rows - 1).sort(() => Math.random() - 0.5).slice(0, 3)) block.kind = 'idol';
     for (const block of this.blocks) block.left = block.kind === 'basalt' ? 2 : 1;
     this.total = this.blocks.length;
     this.broken = 0;
@@ -209,10 +225,14 @@ export class BlockBreaker implements Minigame {
 
   press(point: Point): void {
     this.move(point);
+    this.launch();
   }
   move({ x }: Point): void {
     this.steering = 0;
     this.goal = x;
+  }
+  strike(): void {
+    this.launch();
   }
   steer(direction: -1 | 0 | 1): void {
     this.steering = direction;
@@ -240,7 +260,13 @@ export class BlockBreaker implements Minigame {
       if (this.time > this.endedAt + PARTY_TIME) this.finish();
       return;
     }
-    if (this.balls.length === 0 && (this.serve -= dt) <= 0) this.launch();
+    this.wide = Math.max(0, this.wide - dt);
+    this.blaze = Math.max(0, this.blaze - dt);
+    if (this.balls.length === 0) {
+      this.serve -= dt;
+      this.waiting += dt;
+    }
+    this.sink(dt);
     // Par petits pas : même rapide, elle ne traverse rien.
     const steps = Math.max(1, Math.ceil((this.tier.speed * 1.4 * dt) / 3));
     for (let i = 0; i < steps; i++) for (const ball of [...this.balls]) this.roll(ball, dt / steps);
@@ -252,10 +278,40 @@ export class BlockBreaker implements Minigame {
     this.setup.play(judge(this.scale, this.percent).medal ? 'evolve' : 'pet', 1, 0.8);
   }
 
+  /** La flèche se balance : on choisit où part la boule. */
+  private get launching(): number {
+    return Math.sin(this.waiting * 2.6) * 0.85;
+  }
+  private get isReady(): boolean {
+    return this.balls.length === 0 && this.serve <= 0 && this.time >= READY_TIME && this.endedAt === null;
+  }
+
   private launch(): void {
-    const angle = randomBetween(-0.4, 0.4);
+    if (!this.isReady) return;
+    const angle = this.launching;
     this.balls.push({ x: this.spot, y: this.line - AHEAD - 12, vx: Math.sin(angle) * this.tier.speed, vy: -Math.cos(angle) * this.tier.speed });
     this.setup.play('pet', 1.4, 0.7);
+  }
+
+  private get reach(): number {
+    return REACH * (this.wide > 0 ? BROAD : 1);
+  }
+
+  /** Les trésors de l'idole descendent : il faut aller les chercher. */
+  private sink(dt: number): void {
+    for (const boon of this.boons) boon.y += SINK * dt;
+    const caught = this.boons.filter(({ x, y }) => Math.abs(x - this.spot) < this.reach + 8 && Math.abs(y - this.line + 6) < 14);
+    this.boons = this.boons.filter((boon) => !caught.includes(boon) && boon.y < this.court.bottom + 26);
+    for (const { kind, x, y } of caught) {
+      const [word, color] = BOONS[kind];
+      this.caught++;
+      if (kind === 1) this.wide = WIDE_TIME;
+      else if (kind === 2) this.blaze = BLAZE_TIME;
+      else this.balls.push({ x, y: this.line - AHEAD - 10, vx: randomBetween(-0.5, 0.5) * this.pace, vy: -this.pace * 0.86 });
+      this.effects.say(word, color, 26, { x, y: y - 22 });
+      this.effects.burst([color, '#ffffff', '#ffe873'], { x, y: y - 8 }, 20, 140);
+      this.setup.play('hatch', 1.2, 0.7);
+    }
   }
 
   /** Elle s'emballe un peu à mesure que le mur tombe. */
@@ -286,9 +342,10 @@ export class BlockBreaker implements Minigame {
     }
     // Le bouclier la renvoie d'autant plus de côté qu'elle arrive loin du milieu.
     const off = ball.x - spot;
-    const front = line - AHEAD + (Math.abs(off) / REACH) ** 2 * 7;
-    if (ball.vy > 0 && ball.y > front - BALL && ball.y < front + 12 && Math.abs(off) < REACH + 4) {
-      const angle = clamp(off / REACH, -1, 1) * 1.02;
+    const { reach } = this;
+    const front = line - AHEAD + (Math.abs(off) / reach) ** 2 * 7;
+    if (ball.vy > 0 && ball.y > front - BALL && ball.y < front + 12 && Math.abs(off) < reach + 4) {
+      const angle = clamp(off / reach, -1, 1) * 1.02;
       [ball.vx, ball.vy] = [Math.sin(angle) * this.pace, -Math.cos(angle) * this.pace];
       ball.y = front - BALL;
       this.bump = 0.18;
@@ -303,8 +360,12 @@ export class BlockBreaker implements Minigame {
     this.balls.splice(this.balls.indexOf(ball), 1);
     if (this.balls.length > 0) return;
     this.lost++;
-    this.serve = 1;
+    this.serve = 0.7;
+    this.waiting = 0;
+    this.wide = this.blaze = 0;
+    for (let i = 0; i < REGROWN; i++) this.regrow();
     this.effects.say('Perdue !', '#ffd0c4', 24, { x: ball.x, y: court.bottom - 20 });
+    this.effects.say('Le mur se répare', '#ffd0c4', 16, { x: this.court.left + (this.court.right - this.court.left) / 2, y: this.court.top + 40 });
     this.setup.play('drop', 0.7, 0.7);
   }
 
@@ -314,6 +375,8 @@ export class BlockBreaker implements Minigame {
       const [nx, ny] = [clamp(dx, -HALF_WIDE, HALF_WIDE), clamp(dy, -HALF_DEEP, HALF_DEEP)];
       const gap = Math.hypot(dx - nx, dy - ny);
       if (gap >= BALL) continue;
+      // Ardente, elle traverse tout.
+      if (this.blaze > 0) return this.strikeBlock(block, 2);
       // Le côté le moins enfoncé donne le sens du rebond.
       if (HALF_WIDE + BALL - Math.abs(dx) < HALF_DEEP + BALL - Math.abs(dy)) {
         ball.vx = Math.abs(ball.vx) * Math.sign(dx || 1);
@@ -339,11 +402,11 @@ export class BlockBreaker implements Minigame {
     this.broken++;
     this.effects.burst(DUST[block.kind], at, 14, 140);
     this.setup.play('pickup', 0.9 + (this.broken % 8) * 0.07, 0.55);
-    if (block.kind === 'idol' && this.balls.length < 4) {
-      const angle = randomBetween(-0.5, 0.5);
-      this.balls.push({ x: block.x, y: block.y, vx: Math.sin(angle) * this.pace, vy: Math.cos(angle) * this.pace });
-      this.effects.say('Une boule de plus !', '#ffe873', 24, at);
-      this.setup.play('hatch', 1.2, 0.7);
+    if (block.kind === 'idol') {
+      const kind = pick(([0, 1, 2] as const).filter((one) => !this.boons.some((other) => other.kind === one))) ?? 0;
+      this.boons.push({ x: block.x, y: block.y, kind });
+      this.effects.say('Un trésor !', '#ffe873', 24, at);
+      this.setup.play('bell', 1.4, 0.5);
     }
     if (block.kind !== 'magma') return;
     this.effects.say('Boum !', '#ffc85c', 30, at);
@@ -371,6 +434,12 @@ export class BlockBreaker implements Minigame {
     mason.x = clamp(mason.x, court.left + 16, court.right - 16);
     if (mason.wait > 0) return;
     mason.wait = BUILDS;
+    this.regrow();
+  }
+
+  /** Un bloc de terre cuite reprend sa place, là où il y a du vide. */
+  private regrow(): void {
+    const { court } = this;
     if (this.broken < 4) return;
     const across = Math.round((court.right - court.left - 6) / WIDE);
     for (let tries = 0; tries < 30; tries++) {
@@ -387,7 +456,7 @@ export class BlockBreaker implements Minigame {
   private finish(): void {
     const { nickname } = this.setup.wild.record;
     const { medal, goal } = judge(this.scale, this.percent);
-    this.outcome = { medal, berries: Math.round(this.percent / 20), summary: `${nickname} a démoli ${this.percent} % du mur${this.lost ? `, avec ${plural(this.lost, 'boule perdue', 'boules perdues')}` : ' sans perdre une seule boule'}.${goal ? ` Il en faut ${goal.replace(/ points?/, ' %')}.` : ''}` };
+    this.outcome = { medal, berries: Math.round(this.percent / 20), summary: `${nickname} a démoli ${this.percent} % du mur${this.lost ? `, avec ${plural(this.lost, 'boule perdue', 'boules perdues')}` : ' sans perdre une seule boule'}${this.caught ? ` et ${plural(this.caught, 'trésor attrapé', 'trésors attrapés')}` : ''}.${goal ? ` Il en faut ${goal.replace(/ points?/, ' %')}.` : ''}` };
   }
 
   // ── Dessin ─────────────────────────────────────────────────────────────────
@@ -409,6 +478,7 @@ export class BlockBreaker implements Minigame {
     const things: { y: number; draw: () => void }[] = [
       ...props.map(({ def, x, y }) => ({ y, draw: () => void stage.item(def, x, y, { cell: def === decors.volc_brazier || def === decors.volc_vent ? Math.floor(time * 8) % 6 : 0 }) })),
       ...this.blocks.map((block) => ({ y: block.y + HALF_DEEP, draw: () => this.drawBlock(block) })),
+      ...this.boons.map(({ x, y, kind }) => ({ y: y + 6, draw: () => this.drawBoon(x, y, kind) })),
       ...this.balls.map((ball) => ({ y: ball.y + 4, draw: () => this.drawBall(ball) })),
       { y: line, draw: () => this.drawHero() },
     ];
@@ -429,8 +499,15 @@ export class BlockBreaker implements Minigame {
     this.setup.stage.item(this.decors.brick_block, Math.round(x) + jolt, Math.round(y + 13 - drop), { cell: CELL[kind] + (kind === 'basalt' && left < 2 ? 1 : 0) });
   }
 
+  private drawBoon(x: number, y: number, kind: Boon['kind']): void {
+    const { stage } = this.setup;
+    stage.shadow(x + 2, y + 9, 9);
+    stage.item(this.decors.brick_boon, Math.round(x), Math.round(y + 14 + Math.sin(this.time * 5 + x) * 2), { cell: kind });
+  }
+
   private drawBall({ x, y, vx, vy }: Ball): void {
     const { stage } = this.setup;
+    if (this.blaze > 0) for (let i = 0; i < 7; i++) stage.speck(['#fff0a8', '#ffc64a', '#ff7a3c'][i % 3]!, x + Math.cos(this.time * 14 + i * 0.9) * 11, y - 2 + Math.sin(this.time * 14 + i * 0.9) * 9, 4);
     for (let i = 1; i < 6; i++) stage.speck(['#ffe998', '#ffc64a', '#f8922a', '#e25a1c', '#b02a1c'][i - 1]!, x - vx * i * 0.016 + Math.sin(this.time * 30 + i) * 1.5, y - 2 - vy * i * 0.016, 6 - i);
     stage.shadow(x + 2, y + 5, 7);
     stage.item(this.decors.lava_ball, Math.round(x), Math.round(y + 11), { cell: Math.floor(this.time * 16) % 6 });
@@ -453,7 +530,11 @@ export class BlockBreaker implements Minigame {
     const isMoving = Math.abs(goal - x) > 3;
     stage.shadow(x, y + 5, 13);
     if (!isParty) {
-      stage.item(this.decors.brick_shield, Math.round(x), Math.round(y + 8 - (bump > 0 ? 3 : 0)));
+      const top = Math.round(y + 8 - (bump > 0 ? 3 : 0));
+      // Le grand bouclier : deux ailes de plus, qui clignotent avant de disparaître.
+      if (this.wide > 1.5 || Math.floor(this.wide * 8) % 2 === 1) for (const side of [-1, 1]) stage.item(this.decors.brick_shield, Math.round(x + side * REACH * (BROAD - 1)), top + 2);
+      stage.item(this.decors.brick_shield, Math.round(x), top);
+      if (this.isReady) for (let i = 1; i < 7; i++) stage.speck(i > 4 ? '#fffdf5' : '#ffe873', x + Math.sin(this.launching) * (12 + i * 9), y - AHEAD - 12 - Math.cos(this.launching) * (12 + i * 9), i === 6 ? 7 : 4);
       // La boule suivante attend, posée devant le bouclier.
       if (this.balls.length === 0 && this.time > READY_TIME) stage.item(this.decors.lava_ball, Math.round(x), Math.round(y - AHEAD - 6 + Math.sin(time * 9)), { cell: Math.floor(time * 6) % 6 });
     }

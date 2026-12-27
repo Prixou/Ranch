@@ -7,6 +7,10 @@ import { ash, ASH, drawEmbers, paintVolcano } from './lavaScene';
 import { decorOf, drawSignal, judge, MINIGAME_INFO, READY_TIME, tierOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
 import { FACING, type Prop } from './stage';
 
+/** Manière de chaque adversaire : le premier est franc, le deuxième charge, le troisième frappe deux fois de suite. */
+const MANNERS = [{ charges: 0.4, doubles: 0, says: 'pousse tout droit' }, { charges: 1.7, doubles: 0.12, says: 'adore charger' }, { charges: 0.8, doubles: 0.5, says: 'pousse deux fois de suite' }] as const;
+/** Durée du second anneau d'une double poussée, et coups parfaits de suite pour un grand coup de tête. */
+const [SECOND, CHAIN] = [0.62, 3];
 /** Par palier : poussée des trois adversaires, durée d'un anneau, part de feintes, et part de charges. */
 const TIERS = [
   { push: [0.05, 0.065, 0.08], beat: 1.15, feints: 0, charges: 0.18 },
@@ -31,6 +35,9 @@ interface Beat {
   kind: 'push' | 'charge';
   /** Il hésite en route, puis repart. */
   isFeint: boolean;
+  /** Un second anneau suit aussitôt, ou c'est lui. */
+  isDouble: boolean;
+  isSecond: boolean;
   isDone: boolean;
 }
 
@@ -55,6 +62,7 @@ export class HeadPush implements Minigame {
   private jolt = 0;
   private flash = 0;
   private sharp = 0;
+  private chain = 0;
   private endedAt: number | null = null;
   private size = '';
   private centre: Point = { x: 0, y: 0 };
@@ -80,10 +88,12 @@ export class HeadPush implements Minigame {
 
   get hint(): string {
     if (this.endedAt !== null) return this.wins === 3 ? 'Imbattable !' : 'Beau combat !';
-    if (this.phase === 'enter') return `${this.rivals[this.round]?.name ?? 'Un costaud'} entre dans le cercle`;
+    if (this.phase === 'enter') return `${this.rivals[this.round]?.name ?? 'Un costaud'} ${MANNERS[this.round]!.says} !`;
     if (this.phase === 'leave') return this.hasWon ? 'Hors du cercle !' : 'Poussé dehors… au suivant !';
     if (this.tired > 0) return 'À bout de souffle ! Tapotez vite pour récupérer';
     if (this.beat?.kind === 'charge') return 'Il charge : restez appuyé !';
+    if (this.beat?.isDouble) return 'Deux anneaux de suite : appuyez deux fois !';
+    if (this.chain > 0) return this.chain === CHAIN - 1 ? 'Encore un parfait : le grand coup de tête !' : 'Parfait ! Trois de suite font un grand coup de tête';
     return 'Appuyez quand l’anneau touche les têtes';
   }
 
@@ -165,16 +175,21 @@ export class HeadPush implements Minigame {
     if (beat && Math.abs(late) < LOOSE) {
       beat.isDone = true;
       const isSharp = Math.abs(late) < SHARP;
-      this.lead += isSharp ? STRONG : SOFT;
+      this.chain = isSharp ? this.chain + 1 : 0;
+      const isGreat = this.chain >= CHAIN;
+      if (isGreat) this.chain = 0;
+      this.lead += (isSharp ? STRONG : SOFT) * (isGreat ? 1.9 : beat.isDouble || beat.isSecond ? 0.72 : 1);
       this.breath = Math.min(1, this.breath + (isSharp ? 0.12 : 0.04));
       if (isSharp) this.sharp++;
       this.jolt = 0.25;
       this.flash = 0.25;
-      this.effects.say(isSharp ? 'Hisse !' : 'Bien', isSharp ? '#ffe873' : '#fffdf5', isSharp ? 30 : 22, this.contact);
+      this.effects.say(isGreat ? 'Coup de tête !' : isSharp ? 'Hisse !' : 'Bien', isGreat ? '#ff9a5c' : isSharp ? '#ffe873' : '#fffdf5', isGreat ? 36 : isSharp ? 30 : 22, this.contact);
       this.effects.burst(isSharp ? ['#ffe873', '#ffffff', '#ff9a2e'] : ['#ffffff', '#d8c8bd'], this.contact, isSharp ? 20 : 10, 170);
       return this.setup.play('pickup', isSharp ? 1.2 : 0.9, 0.8);
     }
-    // À côté du rythme, il s'essouffle.
+    // À côté du rythme, il s'essouffle ; et un anneau ne laisse qu'un essai.
+    if (beat && !beat.isDone && late > -0.75) beat.isDone = true;
+    this.chain = 0;
     this.breath -= 0.2;
     this.jolt = 0.1;
     this.setup.play('pet', 0.8, 0.4);
@@ -193,7 +208,8 @@ export class HeadPush implements Minigame {
   }
 
   /** Durée d'un anneau, hésitation comprise ; tout s'accélère un peu d'un adversaire à l'autre. */
-  private lengthOf({ isFeint, kind }: Beat): number {
+  private lengthOf({ isFeint, kind, isSecond }: Beat): number {
+    if (isSecond) return SECOND;
     return this.tier.beat * (1 - this.round * 0.06) * (kind === 'charge' ? 1.15 : 1) + (isFeint ? 0.5 : 0);
   }
   /** Chemin parcouru par l'anneau, de 0 à 1. */
@@ -241,8 +257,10 @@ export class HeadPush implements Minigame {
     if (chance(dt * 9)) for (const side of [-1, 1]) this.effects.add({ color: side > 0 ? '#c4b5a9' : '#92807d', x: this.contact.x + side * 24, y: this.centre.y, vx: side * randomBetween(10, 40), vy: -randomBetween(20, 50), life: 0.4 });
     if (this.beat) this.advance(this.beat, dt);
     else if (this.tired === 0 && (this.rest -= dt) <= 0) {
-      const isCharge = this.age > 2.5 && chance(tier.charges);
-      this.beat = { age: 0, kind: isCharge ? 'charge' : 'push', isFeint: !isCharge && chance(tier.feints), isDone: false };
+      const manner = MANNERS[this.round]!;
+      const isCharge = this.age > 2.5 && chance(tier.charges * manner.charges);
+      const isDouble = !isCharge && chance(manner.doubles);
+      this.beat = { age: 0, kind: isCharge ? 'charge' : 'push', isFeint: !isCharge && !isDouble && chance(tier.feints), isDouble, isSecond: false, isDone: false };
       if (isCharge) this.setup.play('thunder', 1.8, 0.3);
     }
     if (this.age > ROUND) this.lead = this.lead >= 0 ? 1 : -1;
@@ -251,6 +269,7 @@ export class HeadPush implements Minigame {
     this.lead = Math.sign(this.lead);
     if (this.hasWon) this.wins++;
     this.beat = null;
+    this.chain = 0;
     this.tired = 0;
     this.effects.burst(['#c4b5a9', '#92807d', '#ffffff'], { x: this.centre.x + this.lead * this.span, y: this.centre.y }, 30, 190);
     this.effects.say(this.hasWon ? 'Sorti !' : 'Aïe !', this.hasWon ? '#ffe873' : '#ffd0c4', 34, this.contact);
@@ -271,6 +290,11 @@ export class HeadPush implements Minigame {
       this.setup.play('drop', this.isHeld ? 1.2 : 0.7, 0.9);
     }
     if (late < (beat.isDone ? 0 : LOOSE)) return;
+    if (!beat.isDone) this.chain = 0;
+    if (beat.isDouble) {
+      this.beat = { age: Math.max(0, late), kind: 'push', isFeint: false, isDouble: false, isSecond: true, isDone: false };
+      return;
+    }
     this.beat = null;
     this.rest = randomBetween(0.12, 0.42);
   }

@@ -19,11 +19,15 @@ const sawtooth = (rise: number, fall: number) => (time: number): number => {
   return t < rise ? (t / rise) ** 1.4 : 1 - (t - rise) / fall;
 };
 
-/** Façons dont la jauge monte : elle respire, s'emballe, retombe vite, ou fait de fausses pointes. */
+/** Façons dont la jauge monte, des plus sages aux plus vives : elle respire, s'emballe, retombe vite, ou fait de fausses pointes. Chaque partie en tire deux de chaque rang. */
 const GAUGES: readonly ((time: number) => number)[] = [
   (t) => (1 - Math.cos((t / 1.7) * TAU)) / 2,
   (t) => (1 - Math.cos((t / 1.25) * TAU)) / 2,
+  sawtooth(1.5, 0.6),
+  // Elle hésite à mi-hauteur, puis file.
+  (t) => { const p = (t % 2) / 2; return p < 0.55 ? 0.5 - Math.cos((p / 0.55) * Math.PI) * 0.1 - 0.4 * (1 - p / 0.55) ** 2 : (0.6 + 0.4 * Math.sin(((p - 0.55) / 0.45) * Math.PI)) * (1 - Math.max(0, (p - 0.9) / 0.1)); },
   sawtooth(1.2, 0.5),
+  (t) => (1 - Math.cos((t / 1.1) * TAU)) / 2 * (Math.floor(t / 1.1) % 2 ? 1 : 0.6),
   (t) => (1 - Math.cos((t / 0.95) * TAU)) / 2,
   (t) => ((1 - Math.cos((t / 0.8) * TAU)) / 2) * (Math.floor(t / 0.8) % 3 === 2 ? 1 : 0.68),
   sawtooth(0.9, 0.4),
@@ -31,9 +35,13 @@ const GAUGES: readonly ((time: number) => number)[] = [
   (t) => ((1 - Math.cos((t / 0.75) * TAU)) / 2) * (Math.floor(t / 0.75) % 2 ? 1 : 0.74),
 ];
 
+const shuffled = <T>(list: readonly T[]): T[] => list.map((one) => [Math.random(), one] as const).sort(([a], [b]) => a - b).map(([, one]) => one);
+
 /** La tour de Machopeur : un gros marteau, une jauge, une cloche tout en haut. */
 export class HighStriker extends Stand {
   private blow = 0;
+  /** Les jauges de cette partie : jamais la même suite. */
+  private readonly gauges = [0, 1, 2, 3].flatMap((rank) => shuffled(GAUGES.slice(Math.round((rank * GAUGES.length) / 4), Math.round(((rank + 1) * GAUGES.length) / 4))).slice(0, 2));
   private phase: 'gauge' | 'swing' | 'rise' | 'rest' = 'gauge';
   private age = 0;
   private strength = 0;
@@ -61,7 +69,7 @@ export class HighStriker extends Stand {
   }
 
   private get gauge(): number {
-    return this.phase === 'gauge' ? GAUGES[this.blow]!(this.age) : this.strength;
+    return this.phase === 'gauge' ? this.gauges[this.blow]!(this.age) : this.strength;
   }
 
   press(): void {

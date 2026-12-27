@@ -5,6 +5,9 @@ import { decorOf, tierOf, type Minigame, type MinigameSetup, type Outcome } from
 import { FACING, type Prop } from './stage';
 
 const ROUNDS = 7;
+/** Danses au miroir, à partir du palier moyen. */
+const MIRRORS = [3, 5] as const;
+const OPPOSITE = { up: 'down', down: 'up', left: 'right', right: 'left' } as const;
 const BEATS = 4;
 /** Par palier : battements par minute, demi-temps permis, et ce que le tableau montre encore quand vient notre tour. */
 const TIERS = [
@@ -59,6 +62,8 @@ export class SandDance implements Minigame {
   private combo = 0;
   private lastBeat = -1;
   private shown = 0;
+  /** Danse au miroir : gauche et droite, haut et bas s'échangent. */
+  private isMirror = false;
   /** Où il se tient, d'où il a bondi, et depuis quand. */
   private spot: Side | null = null;
   private from: Side | null = null;
@@ -80,8 +85,8 @@ export class SandDance implements Minigame {
 
   get hint(): string {
     if (this.phase === 'over') return 'Bravo, l’artiste !';
-    if (this.phase === 'reply') return 'À vous : les mêmes pas, en rythme !';
-    return 'Regardez et écoutez bien…';
+    if (this.phase === 'reply') return this.isMirror ? 'Au miroir : faites chaque pas à l’opposé !' : 'À vous : les mêmes pas, en rythme !';
+    return this.isMirror ? 'Danse au miroir : vous ferez l’inverse' : 'Regardez et écoutez bien…';
   }
 
   get score(): string {
@@ -117,7 +122,7 @@ export class SandDance implements Minigame {
     const gap = ({ beat }: Step): number => Math.abs(beat * this.beat - now);
     const step = this.steps.filter(({ result }) => result === null).sort((a, b) => gap(a) - gap(b))[0];
     if (!step || gap(step) > GOOD) return;
-    if (step.side !== side) return this.fail(step, 'wrong');
+    if (this.wanted(step) !== side) return this.fail(step, 'wrong');
     step.result = gap(step) <= PERFECT ? 'perfect' : 'good';
     const isPerfect = step.result === 'perfect';
     this.earned += isPerfect ? 1 : 0.5;
@@ -161,7 +166,17 @@ export class SandDance implements Minigame {
       if (round > 0 && beat < BEATS - 1 && Math.random() < tier.doubles) this.steps.push({ side: Math.random() < 0.5 ? this.steps.at(-1)!.side : this.pickSide(), beat: beat + 0.5, result: null });
     }
     this.shown = 0;
+    this.isMirror = this.setup.difficulty > 1 && (MIRRORS as readonly number[]).includes(round);
+    if (this.isMirror) {
+      this.effects.say('Au miroir !', '#cbb0f0', 32, { x: this.centre.x, y: this.centre.y - 70 });
+      this.setup.play('bell', 1.5, 0.5);
+    }
     this.enter('show');
+  }
+
+  /** La dalle attendue pour ce pas. */
+  private wanted({ side }: Step): Side {
+    return this.isMirror ? OPPOSITE[side] : side;
   }
 
   /** Jamais trois fois de suite la même dalle. */
@@ -208,7 +223,7 @@ export class SandDance implements Minigame {
     step.result = result;
     this.combo = 0;
     this.stumble = 0.35;
-    this.effects.say(result === 'wrong' ? 'Oups !' : 'Raté', '#ffd0c4', 18, this.placeOf(step.side));
+    this.effects.say(result === 'wrong' ? 'Oups !' : 'Raté', '#ffd0c4', 18, this.placeOf(this.wanted(step)));
     if (result === 'wrong') this.setup.play('pet', 0.7, 0.6);
   }
 
@@ -335,7 +350,7 @@ export class SandDance implements Minigame {
     if (!next) return;
     const left = next.beat * this.beat - this.phaseTime;
     if (left > this.beat || left < -GOOD) return;
-    const { x, y } = this.placeOf(next.side);
+    const { x, y } = this.placeOf(this.wanted(next));
     const grown = 1 + clamp(left / this.beat, 0, 1) * 0.9;
     for (let i = 0; i < 28; i++) {
       const angle = (i / 28) * Math.PI * 2;

@@ -1,4 +1,4 @@
-import { clamp, pick, randomBetween } from '../../core/math';
+import { chance, clamp, pick, randomBetween } from '../../core/math';
 import type { Point } from '../../core/types';
 import type { MinigameSetup } from '../minigame';
 import type { Stage } from '../stage';
@@ -24,6 +24,8 @@ const SWING = 0.15;
 const STUN = 0.24;
 /** Bord d'herbe sous le stand. */
 const APRON = 14;
+/** Farandoles : des trous qui se suivent, l'un après l'autre. */
+const PARADES = [[0, 1, 2, 5, 8], [6, 7, 8, 5, 2], [0, 3, 6, 7, 8], [2, 4, 6], [0, 4, 8], [1, 3, 7, 5], [3, 4, 5]] as const;
 const EARTH = ['#a0663f', '#d8a56b', '#5a3524'];
 
 const KINDS = {
@@ -51,6 +53,8 @@ interface Mole {
 export class WhackMole extends Stand {
   private moles: Mole[] = [];
   private wait = 0.3;
+  private parade: number[] = [];
+  private nextParade = 9;
   private combo = 0;
   private hits = 0;
   private trios = 0;
@@ -102,7 +106,23 @@ export class WhackMole extends Stand {
       if (mole.leftAt === null && (mole.age > mole.stay || !isOn)) mole.leftAt = mole.age;
     }
     this.moles = this.moles.filter((mole) => this.out(mole) > 0 || mole.leftAt === null);
-    if (!isOn || (this.wait -= dt) > 0) return;
+    if (!isOn) return;
+    this.nextParade -= dt;
+    if (this.nextParade <= 0 && this.left > RUSH + 3) {
+      const holes = pick(PARADES)!;
+      this.parade = chance(0.5) ? [...holes] : [...holes].reverse();
+      this.nextParade = randomBetween(8, 11);
+      this.wait = 0.5;
+      this.effects.say('Farandole !', '#c4f0b0', 24, { x: this.stage.width / 2, y: this.booth.top });
+      this.play('bell', 1.5, 0.4);
+    }
+    if ((this.wait -= dt) > 0) return;
+    const following = this.parade.shift();
+    if (following !== undefined) {
+      this.wait = this.parade.length > 0 ? 0.3 : 0.7;
+      if (!this.moles.some(({ hole }) => hole === following)) this.moles.push({ kind: this.parade.length > 0 ? 'plain' : 'gold', hole: following, age: 0, stay: 1.15, hits: 1, leftAt: null, dizzy: 0, struck: null, isDown: false });
+      return;
+    }
     const progress = 1 - this.left / PLAY_TIME;
     const isRush = this.left < RUSH;
     this.wait = isRush ? RUSH_PAUSE : (PAUSE[0] + (PAUSE[1] - PAUSE[0]) * progress) * randomBetween(0.8, 1.25);

@@ -36,6 +36,8 @@ const LEAP_GRACE = 0.16;
 const LEAP_HEIGHT = 20;
 /** Écart maximal avec le milieu du sentier, quand l'ami suit la souris. */
 const ROAM = LANE_WIDTH + 6;
+/** Une farandole de baies : combien, leur écart, et l'élan de qui les prend toutes. */
+const GARLAND = { berries: 5, step: 44, boost: 120 } as const;
 const PARTY_TIME = 1.5;
 /** Part du chemin parcourue par le sauvage quand on l'attrape. */
 const GOLD_SHARE = 0.46;
@@ -96,6 +98,8 @@ interface Obstacle {
 }
 
 interface Treat {
+  /** Farandole dont elle fait partie ; 0 : une baie seule. */
+  garland: number;
   def: FoodDef | undefined;
   lane: number;
   d: number;
@@ -121,6 +125,8 @@ export class Chase implements Minigame {
   private readonly wild = runner(START_GAP);
   private obstacles: Obstacle[] = [];
   private treats: Treat[] = [];
+  /** Baies prises dans chaque farandole. */
+  private readonly garlands: Record<number, number> = {};
   private readonly friendSpeed: number;
   private readonly wildSpeed: number;
   private readonly reach: number;
@@ -161,11 +167,21 @@ export class Chase implements Minigame {
     const tier = tierOf(difficulty);
     const spacing = [168, 148, 130][tier]!;
     const { foods } = this.setup.content.items;
+    // Deux farandoles serpentent d'un couloir à l'autre, jamais au même endroit.
+    const garlands = [randomBetween(0.12, 0.3), randomBetween(0.42, 0.64)].map((share) => share * TRACK_LENGTH);
+    let next = 0;
     for (let d = 330; d < TRACK_LENGTH - 60; d += spacing + randomBetween(-16, 26)) {
+      if (d > garlands[next]!) {
+        next++;
+        const def = pick(foods);
+        const way = pick([-1, 1])!;
+        for (let i = 0; i < GARLAND.berries; i++) this.treats.push({ def, lane: 1 + way * ([0, 1, 0, -1, 0][i] ?? 0), d: d + i * GARLAND.step, garland: next });
+        d += GARLAND.berries * GARLAND.step;
+      }
       const lanes = [...LANES].sort(() => Math.random() - 0.5);
       const count = chance([0.15, 0.42, 0.66][tier]!) ? 2 : 1;
       for (const lane of lanes.slice(0, count)) this.obstacles.push(this.obstacle(this.drawKind(mix), lane, d));
-      if (chance(0.45)) this.treats.push({ def: pick(foods), lane: pick(LANES) ?? 1, d: d + spacing / 2 });
+      if (chance(0.45)) this.treats.push({ def: pick(foods), lane: pick(LANES) ?? 1, d: d + spacing / 2, garland: 0 });
     }
   }
 
@@ -312,10 +328,12 @@ export class Chase implements Minigame {
       this.say(isPuddle ? 'Splash !' : 'Oups !', '#ffd0c8');
       this.setup.play('drop', isPuddle ? 1.4 : 0.9);
     }
-    this.treats = this.treats.filter(({ lane, d }) => {
+    this.treats = this.treats.filter(({ lane, d, garland }) => {
       if (Math.abs(d - friend.d) > 11 || Math.abs(laneX(lane) - friend.x) > 23) return true;
-      friend.boost = 44;
-      this.say('Vite !', '#ffe873');
+      const picked = garland ? (this.garlands[garland] = (this.garlands[garland] ?? 0) + 1) : 0;
+      const isWhole = picked === GARLAND.berries;
+      friend.boost = isWhole ? GARLAND.boost : Math.max(friend.boost, garland ? 26 : 44);
+      this.say(isWhole ? 'Farandole : turbo !' : 'Vite !', isWhole ? '#ff9a5c' : '#ffe873');
       this.setup.play('eat', 1.3, 0.7);
       return false;
     });

@@ -109,6 +109,7 @@ export class LavaFloor implements Minigame {
     const left = width / 2 - ((across - 0.5) * WIDE) / 2;
     this.columns = [];
     for (let r = 0; r < rows; r++) for (let c = 0; c < across; c++) this.columns.push({ c, r, x: Math.round(left + (c + (r % 2 ? 0.5 : 0)) * WIDE), y: Math.round(top + r * DEEP), state: 'firm', age: 0, fruit: 0, ripe: 0, threat: 0, isFire: false });
+    this.sinkSome();
     this.field = { left: left - 40, right: width - left + 40, top: top - 46, bottom: bottom + 60 };
     this.on = this.columns.find(({ c, r }) => r === Math.floor(rows / 2) && c === Math.floor(across / 2))!;
     this.from = this.wish = null;
@@ -129,6 +130,17 @@ export class LavaFloor implements Minigame {
     const side = field.left;
     if (side > 60) for (const [dx, y, id] of [[0.45, 0.42, 'volc_organ'], [0.3, 0.62, 'volc_blaze'], [0.55, 0.8, 'volc_tree'], [0.2, 0.95, 'volc_rock_big']] as const) list.push(prop(id, side * dx, height * y), prop(id === 'volc_organ' ? 'volc_obsidian' : id === 'volc_tree' ? 'volc_vent' : id, width - side * (dx + 0.08), height * (y + 0.03)));
     return list.sort((a, b) => a.y - b.y);
+  }
+
+  /** Quelques colonnes manquent, jamais les mêmes d'une partie à l'autre, sans jamais couper le chemin. */
+  private sinkSome(): void {
+    for (let i = 0; i < Math.round(this.columns.length * 0.14); i++) {
+      const gone = pick(this.columns.filter(({ x, y }) => Math.hypot(x - this.setup.stage.width / 2, y - (this.columns[0]!.y + this.columns.at(-1)!.y) / 2) > 40))!;
+      const rest = this.columns.filter((one) => one !== gone);
+      const reached = new Set([rest[0]!]);
+      for (const one of reached) for (const near of this.neighbours(one)) if (near !== gone) reached.add(near);
+      if (reached.size === rest.length && rest.every((one) => this.neighbours(one).filter((near) => near !== gone).length > 2 || this.neighbours(one).length < 4)) this.columns = rest;
+    }
   }
 
   private grow(): void {

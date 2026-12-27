@@ -9,12 +9,14 @@ import { FACING } from './stage';
 
 /** Par palier : longueur, allure, trous dans la voie, passages par minute de chaque sorte, et si la grotte est dans le noir. */
 const TIERS = [
-  { length: 6400, speed: 150, gap: [54, 70], rest: 90, bats: 0.8, doubles: 0.8, rubbleBelow: 0, isDark: false },
-  { length: 7600, speed: 172, gap: [66, 92], rest: 52, bats: 1.2, doubles: 1.3, rubbleBelow: 0.6, isDark: false },
-  { length: 8400, speed: 184, gap: [70, 98], rest: 40, bats: 1.2, doubles: 1.3, rubbleBelow: 0.8, isDark: true },
+  { length: 6400, speed: 150, gap: [54, 70], rest: 90, bats: 1.5, doubles: 0.9, rubbleBelow: 0, isDark: false },
+  { length: 7600, speed: 172, gap: [66, 92], rest: 52, bats: 1.8, doubles: 1.3, rubbleBelow: 0.6, isDark: false },
+  { length: 8400, speed: 184, gap: [70, 98], rest: 40, bats: 1.8, doubles: 1.3, rubbleBelow: 0.8, isDark: true },
 ] as const;
+/** Cristaux offerts pour un filon ramassé en entier. */
+const SEAM = 4;
 /** Part des cristaux de la voie qu'il faut rapporter pour chaque médaille. */
-const SHARES: readonly (readonly [Medal, number])[] = [['gold', 0.86], ['silver', 0.6], ['bronze', 0.28]];
+const SHARES: readonly (readonly [Medal, number])[] = [['gold', 0.84], ['silver', 0.66], ['bronze', 0.44]];
 /** Élan d'un saut, pesanteur, et ce qu'elle devient si l'on lâche en montant. */
 const [JUMP, GRAVITY, SHORT] = [278, 620, 1500];
 /** Un saut demandé un rien trop tôt ou trop tard compte quand même. */
@@ -25,7 +27,7 @@ const RESCUE_TIME = 1;
 const SAFE_TIME = 1.2;
 const PARTY_TIME = 2.6;
 /** Cristaux perdus : contre un éboulis ou un Nosferapti, puis dans le vide. */
-const [KNOCK, FALL] = [3, 5];
+const [KNOCK, FALL] = [5, 5];
 /** Hauteur des cristaux au-dessus de la voie, et des Nosferapti. */
 const [LOW, HIGH] = [20, 66];
 const METRE = 14;
@@ -55,6 +57,8 @@ interface Rail {
 }
 interface Gem extends Point {
   worth: 1 | 3;
+  /** Le filon dont il fait partie. */
+  seam: number;
   isTaken: boolean;
 }
 interface Hazard extends Point {
@@ -85,6 +89,7 @@ export class MineCart implements Minigame {
   private isLaunched = false;
   private points = 0;
   private lost = 0;
+  private seams = 0;
   /** Dernier « +3 » affiché : une série de violets n'en montre pas un par cristal. */
   private cheered = -9;
   private safe = 0;
@@ -114,7 +119,7 @@ export class MineCart implements Minigame {
     this.seat = clamp(63 - setup.stage.sizeOf(setup.wild.species, setup.wild.record.variant).height, 22, 34);
     this.length = this.layTrack();
     this.rail = this.lastRail = this.rails[0]!;
-    const total = this.gems.reduce((sum, { worth }) => sum + worth, 0);
+    const total = this.gems.reduce((sum, { worth }) => sum + worth, 0) + new Set(this.gems.map(({ seam }) => seam)).size * SEAM;
     this.scale = SHARES.map(([medal, share]) => [medal, Math.round(total * share)] as const);
   }
 
@@ -143,6 +148,7 @@ export class MineCart implements Minigame {
     const { tier, rails, gems, hazards } = this;
     let [x, y] = [-400, 0];
     let rail!: Rail;
+    let seam = 0;
     const open = (isHigh = false): Rail => ({ from: x, to: x, bits: [], isHigh, isRamp: false });
     const lay = (long: number, down = 0): void => {
       rail.bits.push({ from: x, to: x + long, y, end: y + down });
@@ -150,7 +156,7 @@ export class MineCart implements Minigame {
       y += down;
       rail.to = x;
     };
-    const gem = (at: number, high: number, worth: Gem['worth'] = 1): void => void gems.push({ x: at, y: high, worth, isTaken: false });
+    const gem = (at: number, high: number, worth: Gem['worth'] = 1): void => void gems.push({ x: at, y: high, worth, seam, isTaken: false });
     const row = (from: number, count: number, step = 27): void => {
       for (let i = 0; i < count; i++) gem(from + i * step, this.heightOn(rail, from + i * step) - LOW);
     };
@@ -230,6 +236,7 @@ export class MineCart implements Minigame {
       const kinds = (Object.keys(makers) as Maker[]).filter((kind) => kind !== last && (x > tier.length * 0.18 || kind === 'gap' || kind === 'rubble' || kind === 'hills'));
       let roll = Math.random() * kinds.reduce((sum, kind) => sum + weights[kind], 0);
       last = kinds.find((kind) => (roll -= weights[kind]) <= 0) ?? kinds[0]!;
+      seam++;
       makers[last]();
       lay(tier.rest * randomBetween(0.6, 1.3));
     }
@@ -358,7 +365,14 @@ export class MineCart implements Minigame {
       this.points += gem.worth;
       const at = { x: this.screenX(gem.x), y: this.screenY(gem.y) };
       this.effects.burst(gem.worth > 1 ? PURPLE : BLUE, at, gem.worth > 1 ? 10 : 6, 110);
-      if (gem.worth > 1 && this.time - this.cheered > 0.5) {
+      if (this.gems.every(({ seam, isTaken }) => seam !== gem.seam || isTaken)) {
+        this.points += SEAM;
+        this.seams++;
+        this.cheered = this.time;
+        this.effects.say(`Filon complet ! +${SEAM}`, '#ffe873', 26, { x: at.x, y: at.y - 20 });
+        this.effects.burst(SPARKS, at, 18, 150);
+        this.setup.play('evolve', 1.6, 0.35);
+      } else if (gem.worth > 1 && this.time - this.cheered > 0.5) {
         this.cheered = this.time;
         this.effects.say('+3', '#e6d0ff', 20, { x: at.x, y: at.y + 34 });
       }
@@ -425,8 +439,9 @@ export class MineCart implements Minigame {
   private finish(): void {
     const { nickname } = this.setup.wild.record;
     const { medal, goal } = judge(this.scale, this.points);
+    const seams = this.seams > 0 ? ` ${plural(this.seams, 'filon ramassé', 'filons ramassés')} en entier.` : '';
     const lost = this.lost > 0 ? ` ${plural(this.lost, 'cristal est tombé', 'cristaux sont tombés')} en route.` : '';
-    this.outcome = { medal, summary: `${nickname} rapporte ${plural(this.points, 'cristal', 'cristaux')} de la mine !${lost}${goal ? ` Il en faut ${goal.replace('points ', '')}.` : ''}` };
+    this.outcome = { medal, summary: `${nickname} rapporte ${plural(this.points, 'cristal', 'cristaux')} de la mine !${seams}${lost}${goal ? ` Il en faut ${goal.replace('points ', '')}.` : ''}` };
   }
 
   // ── Dessin ─────────────────────────────────────────────────────────────────

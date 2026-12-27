@@ -16,13 +16,15 @@ const TIERS = [
 ] as const;
 /** Part des notes à toucher : « pile » compte double. */
 const MEDAL_AT: readonly Scale[] = [
-  [['gold', 66], ['silver', 44], ['bronze', 18]],
-  [['gold', 98], ['silver', 64], ['bronze', 26]],
-  [['gold', 98], ['silver', 66], ['bronze', 28]],
+  [['gold', 80], ['silver', 52], ['bronze', 22]],
+  [['gold', 106], ['silver', 78], ['bronze', 32]],
+  [['gold', 100], ['silver', 82], ['bronze', 32]],
 ];
 const PARTY_TIME = 2.8;
 /** Écart permis, en secondes, pour « Pile ! » puis pour « Bien ». */
-const [SHARP, LOOSE] = [0.13, 0.3];
+const [SHARP, LOOSE] = [0.13, 0.27];
+/** Longueur de la série à partir de laquelle chaque note vaut un point de plus, puis deux. */
+const SERIES = [6, 14] as const;
 /** L'onde s'aplatit au sol, comme tout ce que l'on voit d'un peu au-dessus. */
 const SQUASH = 0.82;
 const NOTES = [0.75, 0.84, 0.94, 1.12, 1.26, 1.5, 1.68, 1.88, 2.25] as const;
@@ -92,7 +94,7 @@ export class CrystalEcho implements Minigame {
     if (this.endedAt !== null) return 'Quelle acoustique !';
     if (this.hits === 0) return 'Touchez le cristal qui brille quand l’onde le traverse';
     if (this.tier.cracked > 0 && this.time < 16) return 'Ne touchez pas les cristaux ternes : ils sont fêlés';
-    return this.streak >= 5 ? `Série de ${this.streak} : la grotte s’illumine !` : this.tier.returns ? 'L’écho rebondit et revient vers lui' : 'Attendez que l’onde arrive dessus';
+    return this.bonus > 0 ? `Série de ${this.streak} : +${this.bonus} par note !` : this.tier.returns ? 'L’écho rebondit et revient vers lui' : 'Attendez que l’onde arrive dessus';
   }
 
   get score(): string {
@@ -162,6 +164,17 @@ export class CrystalEcho implements Minigame {
   strike(): void {
     const due = this.waves.flatMap((wave) => wave.notes.filter(({ isDone }) => !isDone).map((note) => ({ note, gap: Math.abs(this.lateness(wave, note)) }))).sort((a, b) => a.gap - b.gap)[0];
     if (due && due.gap < LOOSE * 1.6) this.touch(due.note.crystal);
+    else if (this.time > READY_TIME && this.endedAt === null) this.waste({ x: this.centre.x, y: this.centre.y - 40 });
+  }
+
+  /** Une note chantée quand rien ne passe casse la série. */
+  private waste(at: Point): void {
+    if (this.streak >= SERIES[0]) this.effects.say('Série perdue', '#d9d2f0', 20, at);
+    this.streak = 0;
+    this.setup.play('pet', 1.4, 0.25);
+  }
+  private get bonus(): number {
+    return SERIES.filter((needed) => this.streak >= needed).length;
   }
 
   /** Secondes depuis le passage de l'onde ; négatif, elle arrive. */
@@ -181,7 +194,7 @@ export class CrystalEcho implements Minigame {
       return this.setup.play('drop', 1.8, 0.8);
     }
     const found = this.waves.flatMap((wave) => wave.notes.filter((note) => note.crystal === crystal && !note.isDone).map((note) => ({ note, late: this.lateness(wave, note) }))).sort((a, b) => Math.abs(a.late) - Math.abs(b.late))[0];
-    if (!found || found.late < -LOOSE * 1.9) return this.setup.play('pet', 1.4, 0.25);
+    if (!found || found.late < -LOOSE * 1.9) return this.waste(at);
     found.note.isDone = true;
     const gap = Math.abs(found.late);
     if (gap > LOOSE) {
@@ -193,9 +206,10 @@ export class CrystalEcho implements Minigame {
     this.hits++;
     this.streak++;
     this.best = Math.max(this.best, this.streak);
-    this.points += isSharp ? 2 : 1;
+    const won = (isSharp ? 2 : 1) + this.bonus;
+    this.points += won;
     crystal.glow = 1;
-    this.effects.say(isSharp ? 'Pile !' : 'Bien', isSharp ? '#ffe873' : '#ffffff', isSharp ? 26 : 20, at);
+    this.effects.say(`${isSharp ? 'Pile !' : 'Bien'} +${won}`, isSharp ? '#ffe873' : '#ffffff', isSharp ? 26 : 20, at);
     this.effects.burst([GLOWS[crystal.tint]!, '#ffffff', GLOWS[crystal.tint]!], at, isSharp ? 18 : 9, 130);
     this.setup.play('bell', NOTES[Math.min(NOTES.length - 1, this.crystals.indexOf(crystal))]!, 0.75);
   }

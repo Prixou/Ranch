@@ -73,4 +73,12 @@ const shield = () => {
 const guard = () => carve(68, 40, shield(), { cx: 34, foot: 26, plunge: 0.62, punch: 0.6 });
 /** Une petite flamme qui retombe avec les boules de feu. */
 const spark = () => sheet(20, 26, 3, 1, (image, frame) => image.blit(carve(20, 26, [{ form: join(egg([0, 8, 0], [6, 7, 5]), egg([[-1.4, 1.6, 0][frame], 15, 0], [3.4, 7, 3])), colors: FLAME, base: 3, paint: (x, y) => (Math.hypot(x, y - 7) < 3.4 ? 2 : 0) }], { cx: 10, foot: 22 })));
-export const EMBERS = { floor_column: columns, brick_block: blocks, lava_ball: balls, brick_shield: guard, floor_flame: spark };
+const TEAL = ramp('#123a4c #1c5f74 #2b8b9c #46b8ba #7fdccc #bdf3df #f2fff4');
+/** Ce que l'idole laisse tomber : un œuf de lave, un bouclier de jade, une flamme, chacun serti dans son anneau de pierre. */
+const boon = (cell) => {
+  const ring = (x, y, z) => Math.hypot(Math.hypot(x, y - 11) - 8.6, z) - 2.5;
+  const heart = [ball([0, 11, 0], 6.2), cut(box([0, 11, 0], [5.6, 5.8, 3.2], 2.4), box([0, 19, 0], [1.6, 3, 8], 0.5)), join(egg([0, 9, 0], [5, 5, 4]), egg([1, 15, 0], [2.6, 6, 2.4]))][cell];
+  return [{ form: ring, colors: GOLD, base: 3, paint: (x, y) => (Math.floor((Math.atan2(y - 11, x) / TAU) * 12 + 12) % 3 === 0 ? 1 : 0) }, { form: heart, colors: [MAGMA, TEAL, FLAME][cell], base: 3.4 }];
+};
+const boons = () => sheet(30, 34, 3, 1, (image, cell) => image.blit(carve(30, 34, boon(cell), { cx: 15, foot: 28, plunge: 0.5, punch: 0.6 })));
+export const EMBERS = { brick_boon: boons, floor_column: columns, brick_block: blocks, lava_ball: balls, brick_shield: guard, floor_flame: spark };

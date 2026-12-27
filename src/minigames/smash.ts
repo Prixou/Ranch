@@ -17,6 +17,8 @@ const GOOD = 0.21;
 const SERIES = [8, 20] as const;
 const PARTY_TIME = 1.8;
 const STUN_TIME = 0.75;
+/** Un coup dans le vide l'emporte : le temps de se remettre en place. */
+const SLIP_TIME = 0.32;
 const BOMB = 'pokemon_0100';
 /** Par palier : l'écart entre deux rochers au départ et à la fin, leur descente en secondes, et la part de chaque surprise. */
 const TIERS = [
@@ -25,9 +27,9 @@ const TIERS = [
   { gap: [0.72, 0.4], fall: 1.35, slate: 0.2, bomb: 0.18, twin: 0.16 },
 ] as const;
 const MEDAL_AT: readonly Scale[] = [
-  [['gold', 170], ['silver', 90], ['bronze', 35]],
-  [['gold', 200], ['silver', 110], ['bronze', 45]],
-  [['gold', 230], ['silver', 130], ['bronze', 55]],
+  [['gold', 170], ['silver', 90], ['bronze', 42]],
+  [['gold', 200], ['silver', 110], ['bronze', 55]],
+  [['gold', 230], ['silver', 130], ['bronze', 58]],
 ];
 /** Les rochers, dans l'ordre de leur planche : six positions chacun. */
 const KINDS = {
@@ -63,6 +65,7 @@ export class RockSmash implements Minigame {
   private best = 0;
   private endedAt: number | null = null;
   private stunned = 0;
+  private slipped = 0;
   private lane: Lane = 1;
   private x = 0;
   private sinceHit = 9;
@@ -139,7 +142,7 @@ export class RockSmash implements Minigame {
   }
 
   private get canAct(): boolean {
-    return this.endedAt === null && this.stunned <= 0;
+    return this.endedAt === null && this.stunned <= 0 && this.slipped <= 0;
   }
   private laneAt(x: number): Lane {
     return clamp(Math.round((x - this.setup.stage.width / 2) / LANE) + 1, 0, 2) as Lane;
@@ -156,7 +159,8 @@ export class RockSmash implements Minigame {
     const rock = this.nearest(lane);
     const at = { x: this.laneX(lane), y: this.strikeY };
     if (!rock || gap(rock) > GOOD) {
-      this.effects.burst(DUST, at, 4, 50);
+      this.slipped = SLIP_TIME;
+      this.effects.burst(DUST, at, 6, 60);
       this.setup.play('drop', 1.3, 0.3);
       return;
     }
@@ -212,6 +216,7 @@ export class RockSmash implements Minigame {
     this.time += dt;
     this.sinceHit += dt;
     this.stunned = Math.max(0, this.stunned - dt);
+    this.slipped = Math.max(0, this.slipped - dt);
     this.x = damp(this.x, (this.lane - 1) * LANE, 22, dt);
     this.effects.update(dt);
     for (const flash of this.flashes) flash.age += dt;
@@ -344,7 +349,7 @@ export class RockSmash implements Minigame {
     const lunge = this.sinceHit < 0.16 ? Math.sin((this.sinceHit / 0.16) * Math.PI) * 15 : 0;
     const z = isDone ? Math.abs(Math.sin(this.time * 7)) * 10 : Math.min(14, away * 0.5);
     stage.shadow(x, y, 11);
-    stage.creature({ species: wild.species, variant: wild.record.variant, x, y: y - lunge, z, state: isDone && this.medal ? 'happy' : 'walk', facing: isDone ? FACING.down : FACING.up, time: this.time * (isDone ? 1 : 1.3), angle: this.stunned > 0 ? Math.sin(this.time * 30) * 0.18 : 0 });
+    stage.creature({ species: wild.species, variant: wild.record.variant, x, y: y - lunge, z, state: isDone && this.medal ? 'happy' : 'walk', facing: isDone ? FACING.down : FACING.up, time: this.time * (isDone ? 1 : 1.3), angle: this.stunned > 0 ? Math.sin(this.time * 30) * 0.18 : Math.sin((this.slipped / SLIP_TIME) * Math.PI) * 0.3 });
     if (this.stunned > 0) for (let i = 0; i < 3; i++) stage.speck('#ffe873', x + Math.cos(this.time * 8 + i * 2.1) * 13, y - 34 + Math.sin(this.time * 8 + i * 2.1) * 4, 3);
   }
 

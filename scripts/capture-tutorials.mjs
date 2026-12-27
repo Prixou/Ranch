@@ -29,7 +29,7 @@ const GAMES = {
   climb: { code: 'climb/WallClimb', wild: 'pokemon_0231', character: 'shy', biome: 'mountain', reputation: 260, seed: 5 },
   bridge: { code: 'bridge/RopeBridge', wild: 'pokemon_0231', character: 'greedy', biome: 'mountain', reputation: 260, seed: 7 },
   slide: { code: 'slide/SnowSlide', wild: 'pokemon_0225', character: 'fast', biome: 'snow', reputation: 9000, seed: 4, isWide: true },
-  cart: { code: 'cart/MineCart', wild: 'pokemon_0104', character: 'fast', biome: 'cave', reputation: 9000, seed: 15, isWide: true },
+  cart: { code: 'cart/MineCart', wild: 'pokemon_0104', character: 'fast', biome: 'cave', reputation: 9000, seed: 2, isWide: true },
   fight: { code: 'fight/SnowballFight', wild: 'pokemon_0363', character: 'shy', biome: 'snow', reputation: 9000, seed: 5, isWide: true },
   herd: { code: 'herd/FlockDrive', wild: 'pokemon_0179', character: 'cheerful', biome: 'mountain', reputation: 900, seed: 9, isVast: true },
   surf: { code: 'surf/SurfRide', wild: 'pokemon_0393', character: 'fast', biome: 'beach', reputation: 40, seed: 5 },
@@ -258,6 +258,7 @@ function play({ id, width, height, zoom }) {
           game.pile.length >= 7 && game.cheer > 0.3,
           ripe && game.pops.length === 0 && { x: basket, y: height - 16, arrows: [[basket + side * 30, height - 20, side, 0], [middle + ripe.x, ripe.y + 8, 0, 1]] },
           trap && game.pops.length === 0 && { crosses: [[middle + trap.x + 16, trap.y - 6]] },
+          fruits.some(({ isGolden, state: at, y }) => isGolden && at === 'falling' && y > 60 && y < height - 60) && {},
         ];
       };
     },
@@ -602,7 +603,7 @@ function play({ id, width, height, zoom }) {
       const { beat, contact } = game;
       const place = { x: middle, y: height - 40 };
       let isHit = false;
-      if (state.hasCharged && game.phase === 'fight' && !state.hasPuffed && game.lead > 0.25) {
+      if (state.taken.includes(2) && state.hasCharged && game.phase === 'fight' && !state.hasPuffed && game.lead > 0.25) {
         state.hasPuffed = true;
         Object.assign(game, { breath: 0, tired: 2 });
       }
@@ -622,6 +623,7 @@ function play({ id, width, height, zoom }) {
       return () => [
         beat?.kind === 'push' && game.lead > 0.05 && {},
         isHit && { ...place, x: contact.x + 26, y: contact.y + 14, isPressed: true },
+        game.effects.shouts.some(({ text }) => text.startsWith('Coup de tête')) && {},
         game.tired > 0 && game.tired < 1.6 && state.isHolding && { ...place, isPressed: true },
         beat?.kind === 'charge' && beat.age > 0.7 && !beat.isDone && { x: contact.x + 26, y: contact.y + 14, isPressed: true },
         game.phase === 'leave' && game.hasWon && game.age > 0.25 && {},
@@ -652,7 +654,13 @@ function play({ id, width, height, zoom }) {
     bricks() {
       const { balls, court, line } = game;
       const [ball] = balls.filter(({ vy }) => vy > 0).sort((a, b) => b.y - a.y);
-      if (game.broken > 9 && !game.lost) {
+      if (game.isReady && game.waiting > 0.5 && state.taken.includes(1) && Math.abs(game.launching) > 0.35) game.launch();
+      const [boon] = game.boons;
+      if (game.broken > 4 && !boon && !state.taken.includes(5) && !state.hasBoon) {
+        state.hasBoon = true;
+        game.boons.push({ x: middle + 34, y: court.top + 120, kind: 1 });
+      }
+      if (game.broken > 9 && !game.lost && state.taken.includes(5)) {
         // Il en laisse filer une, pour la dernière page.
         balls.splice(1);
         if (ball) game.move({ x: ball.x < middle ? court.right : court.left, y: 0 });
@@ -667,9 +675,11 @@ function play({ id, width, height, zoom }) {
         const [idol, magma] = [has('idol'), has('magma')];
         return [
           game.broken > 2 && {},
+          game.isReady && game.waiting > 0.4 && { x: game.spot + 26, y: line + 6, isPressed: true },
           ball && ball.y > line - 90 && { x: game.spot + 6, y: line + 8, arrows: [[game.spot - 44, line, -1, 0], [game.spot + 44, line, 1, 0]] },
           game.bump > 0 && { arrows: [[game.spot, line - 40, 0, -1], [game.spot + 40, line - 26, 1, 0], [game.spot - 40, line - 26, -1, 0]] },
           idol && { arrows: [idol, magma ?? has('basalt')].filter(Boolean).map(({ x, y }) => [x, y - 24, 0, 1]) },
+          boon && boon.y > line - 90 && boon.y < line - 40 && { arrows: [[boon.x, boon.y + 26, 0, 1]] },
           balls.length === 0 && game.lost > 0 && game.serve < 0.7 && {},
         ];
       };
@@ -877,6 +887,7 @@ function play({ id, width, height, zoom }) {
           hit && out.some(({ kind, hits }) => kind === 'trio' && hits === 1),
           guest && !game.blow && { crosses: [[spot(guest).x, spot(guest).y - 32]] },
           game.combo === 5 && hit,
+          game.parade.length > 0 && game.parade.length < 4 && out.length > 0,
         ];
       };
     },
@@ -914,9 +925,18 @@ function play({ id, width, height, zoom }) {
 
     cans() {
       const low = game.cans.filter(({ row, isFalling }) => row === 0 && !isFalling);
-      const can = low.find(({ kind }) => kind === 6) ?? low.sort((a, b) => Math.abs(a.column) - Math.abs(b.column))[0];
       const { rest } = game;
-      if (can && game.isOn && !game.shot && game.fresh <= 0) {
+      // Jamais à court de balles avant la dernière page.
+      game.balls = Math.max(game.balls, 4);
+      // Le strike se fait attendre : on lui laisse une petite pile.
+      if (state.taken.length > 2 && !state.taken.includes(3) && !game.shot && game.fresh <= 0 && game.cans.length > 1) {
+        game.cans.splice(0, Infinity, ...low.sort((a, b) => Math.abs(a.column) - Math.abs(b.column)).slice(0, 1));
+        game.pile = 1;
+      }
+      const can = (game.pile === 1 ? game.cans[0] : null) ?? low.find(({ kind }) => kind === 6) ?? low.sort((a, b) => Math.abs(a.column) - Math.abs(b.column))[0];
+      if (state.taken.length > 4) {
+        if (game.sighted === null) game.strike();
+      } else if (can && game.isOn && !game.shot && game.fresh <= 0) {
         if (!game.grip) {
           Object.assign(state, { x: rest.x, y: rest.y, held: 0 });
           game.press(rest);
@@ -936,6 +956,7 @@ function play({ id, width, height, zoom }) {
           isAiming && game.shelf === 1 && { x: state.x, y: state.y, isPressed: true },
           game.fresh > 0.2 && game.fresh < 0.55 && game.strikes > 0,
           game.shelf >= 2 && game.shot?.felled > 3 && game.shot.age > 0.5 && game.shot.age < 0.66,
+          game.sighted !== null && game.time - game.sighted > 0.55,
         ];
       };
     },
@@ -1061,6 +1082,7 @@ function play({ id, width, height, zoom }) {
           isIn && game.made === 1,
           game.grip && state.held === 2 && { x: state.x, y: state.y, isPressed: true, arrows: [[state.x, state.y - 26, 0, -1]] },
           isIn && game.made === 2 && game.shots.some(({ age, result }) => result === 'swish' && age < 1),
+          game.isGolden && game.wait <= 0 && {},
           game.isOnFire && game.shots.some(({ age }) => age > 0.3 && age < 0.5),
           game.made > 4 && !game.feint && Math.abs(hoop.x - middle) > 24 && { arrows: [[hoop.x - 44, hoop.y + 34, -1, 0], [hoop.x + 44, hoop.y + 34, 1, 0]] },
           game.feint && game.time < game.feint.start - 0.45 && game.time > game.feint.start - 0.7,

@@ -15,7 +15,7 @@ const HOP_TIME = 0.17;
 const REST = 12;
 const PARTY_TIME = 2.2;
 /** Part de la paroi à gravir pour chaque médaille : l'or est au sommet. */
-const MEDAL_AT: readonly (readonly [Medal, number])[] = [['gold', 1], ['silver', 0.72], ['bronze', 0.4]];
+const MEDAL_AT: readonly (readonly [Medal, number])[] = [['gold', 1], ['silver', 0.72], ['bronze', 0.45]];
 /** Par palier : hauteur de la paroi en prises, fausses pistes, terre, et ce qui tombe (secondes entre deux pierres). */
 const TIERS = [
   { rows: 72, extra: 0.4, dirt: 0.1, crumble: 1.4, rocks: 0, fog: false },
