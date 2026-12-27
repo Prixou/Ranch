@@ -289,6 +289,8 @@ export interface ExpansionDef {
   /** Ce que la bande ajoute à chaque ressaut, dans leur ordre : de nouveaux points de son bord, et des escaliers. */
   terraces: Terrace[];
   falls: Fall[];
+  /** Les gradins de roche qui montent derrière la falaise : le bord de chacun, d'un côté à l'autre de la carte. */
+  summits: Point[][];
   /** Escaliers qui ouvrent l'ancienne falaise du nord : elle devient un ressaut, et `cliff` décrit la nouvelle. Vide : rien ne change. */
   climb: Terrace['stairs'];
   /** Neige éternelle sur tout ce qui s'étend au-dessus de l'ancienne falaise. */
@@ -462,6 +464,8 @@ export interface RanchConfig {
   /** Bord du plateau qui ferme la carte au nord, de point en point ; vide : pas de falaise. */
   cliff: Point[];
   falls: Fall[];
+  /** Les gradins de roche qui montent derrière la falaise, là où l'on ne va pas. */
+  summits: Point[][];
   /** Vrai si la neige ne fond jamais au-dessus du premier ressaut. */
   isSnowcapped: boolean;
   /** Ressauts plus bas sur la carte, où l'on marche au-dessus comme au-dessous. */

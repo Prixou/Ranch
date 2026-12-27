@@ -2,7 +2,7 @@ import type { SpriteBank } from '../assets/bank';
 import { createCanvas, type ImageSource } from '../assets/pixels';
 import type { Rect } from '../core/types';
 import type { DecorInstance } from '../world/things';
-import { CLIFF, type Relief } from '../world/relief';
+import type { Relief } from '../world/relief';
 import type { Terrain } from '../world/terrain';
 import type { Camera } from './camera';
 import type { Rgb } from './land';
@@ -199,11 +199,12 @@ export class ShadeLayer {
 
   /** La paroi donne sur nous : son ombre glisse à son pied, et s'allonge à droite de chaque avancée. */
   private castCliff(context: CanvasRenderingContext2D, relief: Relief, area: Pick<Rect, 'x' | 'width'>): void {
-    for (let wall = 0; wall < relief.count; wall++) this.castWall(context, relief, wall, area);
+    for (let wall = 0; wall < relief.total; wall++) this.castWall(context, relief, wall, area);
   }
 
   private castWall(context: CanvasRenderingContext2D, relief: Relief, wall: number, { x: from, width }: Pick<Rect, 'x' | 'width'>): void {
     const { terrain, ink } = this;
+    const cliff = relief.heightOf(wall);
     const [shade, edge, seam] = [ink.color(1), ink.color(EDGE), ink.color(CONTACT)];
     const stroke = (color: string, x: number, from: number, to: number): void => {
       context.fillStyle = color;
@@ -211,17 +212,17 @@ export class ShadeLayer {
     };
     for (let x = Math.max(-terrain.margin, from); x < Math.min(terrain.width + terrain.margin, from + width); x++) {
       if (wall > 0 && relief.isStair(x, wall)) continue;
-      const foot = relief.edgeAt(x, wall) + CLIFF;
+      const foot = relief.edgeAt(x, wall) + cliff;
       // Au pied d'une cascade, il n'y a que de l'écume.
       if (relief.isStream(x, foot)) continue;
       let reach = foot;
-      let lit = CLIFF;
-      for (let h = 1; h <= CLIFF; h++) {
-        const nearby = relief.edgeAt(x - h * SUN.x, wall) + CLIFF;
+      let lit = cliff;
+      for (let h = 1; h <= cliff; h++) {
+        const nearby = relief.edgeAt(x - h * SUN.x, wall) + cliff;
         reach = Math.max(reach, Math.round(nearby + h * SUN.y));
-        if (lit === CLIFF && nearby > foot + JUT) lit = h;
+        if (lit === cliff && nearby > foot + JUT) lit = h;
       }
-      stroke(shade, x, foot - CLIFF + lit, foot);
+      stroke(shade, x, foot - cliff + lit, foot);
       stroke(seam, x, foot - 1, foot + SEAM);
       stroke(shade, x, foot + SEAM, reach);
       stroke(edge, x, reach, reach + 2);

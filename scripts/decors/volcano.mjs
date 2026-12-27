@@ -25,7 +25,7 @@ const puffs = ([x, y, z], frame, frames, { n = 4, rise = 34, r0 = 3, r1 = 9, dri
 }).filter(({ fade }) => fade < 0.86);
 
 /** Un petit volcan : le flanc strié de coulées, un cratère qui crache. */
-const mount = (frame) => {
+export const mount = (frame) => {
   const [H, R] = [104, 74];
   const lean = (y) => R * (1 - y / H) ** 1.5 + 15;
   const flank = (x, y, z) => { const a = Math.atan2(z * 1.2, x); return Math.max((Math.hypot(x, z * 1.2) - lean(Math.min(H, Math.max(0, y))) - Math.sin(a * 7) * 2.4 * (1 - y / H) - valueNoise((x + z) / 12, y / 12, 6) * 4) * 0.56, y - H + valueNoise(x / 6, z / 6, 2) * 4); };
@@ -136,7 +136,6 @@ const brazier = (frame) => [
 const TALL = { plunge: 0.6, punch: 0.75 };
 const HIGH = { plunge: 0.42, punch: 0.8, reach: 210 };
 export const VOLCANO = [
-  { id: 'volc_mount', parts: mount, frames: 8, girth: 60, view: HIGH },
   { id: 'volc_vent', parts: vent, frames: 6, view: TALL },
   { id: 'volc_organ', parts: organBig, view: HIGH },
   { id: 'volc_organ_small', parts: organSmall, view: TALL },

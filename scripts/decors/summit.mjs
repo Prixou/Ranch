@@ -41,8 +41,6 @@ export const summit = ([cx, cz], tall, r, seed, lean = 0) => {
     },
   };
 };
-const peak = () => [summit([4, -14], 158, 84, 5, 0.02), summit([-62, 2], 104, 50, 11, 0.06), summit([64, 6], 86, 46, 17, -0.05), drifts([[-88, 20, 24, 10], [-30, 32, 34, 12], [30, 34, 36, 12], [84, 24, 24, 9]])];
-const peakTwin = () => [summit([-30, -8], 138, 66, 23, 0.05), summit([38, -4], 114, 58, 31, -0.04), drifts([[-70, 24, 26, 10], [2, 32, 38, 12], [70, 22, 28, 9]])];
 
 // ── Le refuge ────────────────────────────────────────────────────────────────
 /** Pierre en bas, rondins en haut, et un énorme toit de neige d'où pendent des glaçons. */
@@ -191,8 +189,6 @@ const floe = () => [{ form: (x, y, z) => { const a = Math.atan2(z, x); const r =
 
 const TALL = { plunge: 0.55, punch: 0.8 };
 export const SUMMIT = [
-  { id: 'alp_peak', parts: peak, girth: 60, view: { plunge: 0.4, punch: 0.9, reach: 210 } },
-  { id: 'alp_peak_twin', parts: peakTwin, girth: 50, view: { plunge: 0.4, punch: 0.9, reach: 210 } },
   { id: 'alp_refuge', parts: refuge, frames: 4, view: { plunge: 0.6, punch: 0.7 } },
   { id: 'alp_column', parts: column, view: TALL },
   { id: 'alp_ruin', parts: ruin, view: TALL },

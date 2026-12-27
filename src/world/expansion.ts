@@ -17,7 +17,7 @@ export function newLand({ insert }: ExpansionDef, { cols, rows, tileSize }: Ranc
 export const carry = (point: Point, expansions: readonly ExpansionDef[], tileSize: number): Point =>
   expansions.reduce(({ x, y }, { insert: { axis, at, count } }) => ({ x: x + (axis === 'x' && x >= at * tileSize ? count * tileSize : 0), y: y + (axis === 'y' && y >= at * tileSize ? count * tileSize : 0) }), point);
 
-function enlarge(ranch: RanchConfig, { insert, activeCreatures, tiles, decor, scatter, mist, decks, ponds, cliff, terraces, falls, climb, isSnowy, trails }: ExpansionDef): RanchConfig {
+function enlarge(ranch: RanchConfig, { insert, activeCreatures, tiles, decor, scatter, mist, decks, ponds, cliff, terraces, falls, summits, climb, isSnowy, trails }: ExpansionDef): RanchConfig {
   const at = Math.min(insert.at, insert.axis === 'x' ? ranch.cols - 1 : ranch.rows - 1);
   const stretched = stretch(ranch, insert.axis, at, insert.count);
   const wider = climb.length > 0 ? openPlateau(stretched, climb, insert.count * ranch.tileSize) : stretched;
@@ -31,6 +31,7 @@ function enlarge(ranch: RanchConfig, { insert, activeCreatures, tiles, decor, sc
     isSnowcapped: wider.isSnowcapped || isSnowy,
     cliff: [...wider.cliff, ...cliff].sort((a, b) => a.x - b.x),
     falls: [...wider.falls, ...falls],
+    summits: [...wider.summits, ...summits],
     terraces: wider.terraces.map(({ ridge, stairs }, i) => ({ ridge: [...ridge, ...(terraces[i]?.ridge ?? [])].sort((a, b) => a.x - b.x), stairs: [...stairs, ...(terraces[i]?.stairs ?? [])] })),
     limits: { ...wider.limits, activeCreatures: wider.limits.activeCreatures + activeCreatures },
   };
@@ -42,6 +43,7 @@ function openPlateau(ranch: RanchConfig, stairs: Terrace['stairs'], added: numbe
   return {
     ...ranch,
     cliff: [],
+    summits: [],
     terraces: [{ ridge: ranch.cliff, stairs }, ...ranch.terraces],
     walkableZones: ranch.walkableZones.map((zone) => ({ ...zone, y: zone.y - added, height: zone.height + added })),
     scatter: ranch.scatter.filter((scatter) => spread(scatter, { x: scatter.x, y: scatter.y + scatter.height }).y > foot),
@@ -65,6 +67,7 @@ function stretch(ranch: RanchConfig, axis: Axis, at: number, count: number): Ran
     walkableZones: ranch.walkableZones.map(area),
     obstacles: ranch.obstacles.map(area),
     cliff: ranch.cliff.map(move),
+    summits: ranch.summits.map((ridge) => ridge.map(move)),
     falls: axis === 'x' ? ranch.falls.map((fall) => ({ ...fall, left: shift(fall.left), right: shift(fall.right) })) : ranch.falls.map((fall) => ({ ...fall, top: shift(fall.top), bottom: shift(fall.bottom) })),
     terraces: ranch.terraces.map(({ ridge, stairs }) => ({ ridge: ridge.map(move), stairs: axis === 'x' ? stairs.map(({ left, right }) => ({ left: shift(left), right: shift(right) })) : stairs })),
     decor: ranch.decor.map(move),

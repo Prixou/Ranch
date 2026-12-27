@@ -216,6 +216,7 @@ function roomOf({ ranch, home }: GameContent, level: number): RanchConfig {
     isFrozen: false,
     cliff: [],
     falls: [],
+    summits: [],
     isSnowcapped: false,
     terraces: [],
     fences: [],

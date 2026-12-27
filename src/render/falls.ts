@@ -2,7 +2,6 @@ import { createCanvas } from '../assets/pixels';
 import { clamp, lerp, valueNoise } from '../core/math';
 import type { Fall } from '../core/types';
 import type { Terrain } from '../world/terrain';
-import { CLIFF } from '../world/relief';
 import type { Camera } from './camera';
 import type { Liquid } from './land';
 
@@ -25,16 +24,16 @@ export class FallsLayer {
   private readonly sheets: { fall: Fall; top: number; width: number; height: number; image: HTMLCanvasElement }[];
 
   constructor(terrain: Terrain, private readonly liquid: Liquid) {
-    this.sheets = terrain.falls.map((fall) => this.paint(terrain, fall));
+    this.sheets = terrain.falls.flatMap((fall) => terrain.relief!.wallsOf(fall).map((wall) => this.paint(terrain, fall, wall)));
   }
 
-  private paint(terrain: Terrain, fall: Fall): FallsLayer['sheets'][number] {
+  private paint(terrain: Terrain, fall: Fall, wall: number): FallsLayer['sheets'][number] {
     const { curtain, foam: [white, pale] } = this.liquid;
     const relief = terrain.relief!;
-    const wall = relief.wallOf(fall);
+    const cliff = relief.heightOf(wall);
     const top = relief.edgeAt((fall.left + fall.right) / 2, wall) - 6;
     const width = Math.round(fall.right - fall.left) + MIST * 2;
-    const height = CLIFF + SPRAY + 12;
+    const height = cliff + SPRAY + 12;
     const [image, context] = createCanvas(width * FRAMES, height);
     const data = context.createImageData(width * FRAMES, height);
     for (let frame = 0; frame < FRAMES; frame++)
@@ -46,15 +45,15 @@ export class FallsLayer {
           const below = y - edge;
           const down = y - frame * DROP;
           let [color, alpha]: [readonly number[] | null, number] = [null, 255];
-          if (below >= 0 && below < CLIFF) {
+          if (below >= 0 && below < cliff) {
             if (!relief.isStream(x - 2, y) || !relief.isStream(x + 3, y)) continue;
             // Les filets d'eau glissent vers le bas ; ils blanchissent en approchant du pied.
             const strand = looped(x / 1.7, down, 13) + looped(x / 4.5 + 9, down, 20) * 0.6;
-            const foam = below > CLIFF - 11 + valueNoise(x / 3, frame) * 4;
+            const foam = below > cliff - 11 + valueNoise(x / 3, frame) * 4;
             color = foam ? (looped(x / 2, down, 3) > -0.25 ? white : pale) : curtain[strand > 0.46 ? 0 : strand > 0.1 ? 1 : strand > -0.4 ? 2 : 3];
-          } else if (below >= CLIFF) {
+          } else if (below >= cliff) {
             // L'écume bouillonne et s'éloigne, puis la brume s'éclaircit sur les côtés.
-            const far = (below - CLIFF) / SPRAY;
+            const far = (below - cliff) / SPRAY;
             const side = Math.max(0, fall.left - x, x - fall.right) / MIST;
             if (far >= 1 || !(terrain.coverage('water', x, y) > 0.6 || relief.isStream(x, y))) continue;
             const churn = lerp(looped(x / 3.2, down, 2.6), valueNoise(x / 3.2, y / 2.4 + Math.sin((frame / FRAMES) * Math.PI * 2) * 0.9), 0.55);

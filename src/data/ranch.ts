@@ -94,6 +94,7 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics, file = 
     climate: root.has('climate') ? readClimate(root.child('climate')) : null,
     cliff: map.children('cliff').map((reader) => point(reader, 0, 0)),
     falls: readFalls(map, tileSize),
+    summits: readSummits(map, tileSize),
     isSnowcapped: false,
     terraces: readTerraces(map, tileSize),
     walkableZones,
@@ -183,6 +184,7 @@ function readExpansion(reader: Reader, cols: number, rows: number, tileSize: num
     cliff: reader.children('cliff').map((edge) => ({ x: px(edge, 'x'), y: px(edge, 'y') })),
     terraces: readTerraces(reader, tileSize),
     falls: readFalls(reader, tileSize),
+    summits: readSummits(reader, tileSize),
     climb: readStairs(reader, 'climb', tileSize),
     isSnowy: reader.flag('snowy', false),
     trails: readZones(reader, 'trails', tileSize),
@@ -192,9 +194,13 @@ function readExpansion(reader: Reader, cols: number, rows: number, tileSize: num
 const readFalls = (root: Reader, tileSize: number): Fall[] =>
   root.children('falls').map((reader) => ({ left: reader.number('fromX', 0) * tileSize, right: reader.number('toX', 0) * tileSize, top: 0, bottom: reader.number('toY', 0) * tileSize }));
 
+const readRidge = (root: Reader, tileSize: number): Point[] => root.children('ridge').map((edge) => ({ x: edge.number('x', 0) * tileSize, y: edge.number('y', 0) * tileSize }));
+
+const readSummits = (root: Reader, tileSize: number): Point[][] => root.children('summits').map((reader) => readRidge(reader, tileSize));
+
 const readTerraces = (root: Reader, tileSize: number): Terrace[] =>
   root.children('terraces').map((reader) => ({
-    ridge: reader.children('ridge').map((edge) => ({ x: edge.number('x', 0) * tileSize, y: edge.number('y', 0) * tileSize })),
+    ridge: readRidge(reader, tileSize),
     stairs: readStairs(reader, 'stairs', tileSize),
   }));
 

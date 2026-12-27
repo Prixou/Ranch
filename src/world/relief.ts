@@ -5,6 +5,8 @@ import type { Fall, Point, Terrace } from '../core/types';
 export const CLIFF = 46;
 /** Au ras de la paroi, en haut comme en bas, rien ne tient et l'on ne marche pas. */
 const TOE = 5;
+/** Hauteur de roche d'un gradin, loin derrière : là, c'est la montagne elle-même. */
+export const STEEP = 84;
 /** Bordure de pierre d'un escalier, et place à laisser devant et derrière lui. */
 export const RAIL = 7;
 const DOORSTEP = 40;
@@ -19,19 +21,24 @@ const LANDING = 26;
 export class Relief {
   private readonly edges: Map<number, number>[];
   private readonly walls: readonly Terrace[];
+  /** Nombre de parois au pied desquelles on marche, du nord au sud ; les gradins portent les numéros suivants. */
+  readonly count: number;
 
   constructor(
     /** Bord du plateau, de point en point, de gauche à droite. */
     ridge: readonly Point[],
     private readonly falls: readonly Fall[],
     terraces: readonly Terrace[] = [],
+    /** Les gradins du plateau, que l'on ne fait que voir. */
+    summits: readonly (readonly Point[])[] = [],
   ) {
-    this.walls = [{ ridge: [...ridge], stairs: [] }, ...terraces];
+    this.walls = [{ ridge: [...ridge], stairs: [] }, ...terraces, ...summits.map((summit) => ({ ridge: [...summit], stairs: [] }))];
+    this.count = this.walls.length - summits.length;
     this.edges = this.walls.map(() => new Map());
   }
 
-  /** Nombre de parois, du nord au sud. */
-  get count(): number {
+  /** Nombre de parois, gradins compris. */
+  get total(): number {
     return this.walls.length;
   }
 
@@ -47,7 +54,7 @@ export class Relief {
       const from = ridge[Math.max(0, next < 0 ? ridge.length - 1 : next - 1)]!;
       const t = to.x > from.x ? clamp((column - from.x) / (to.x - from.x), 0, 1) : 1;
       const rough = stairs.reduce((least, { left, right }) => Math.min(least, clamp(Math.max(left - column, column - right) / LANDING, 0, 1)), 1);
-      edge = Math.round(lerp(from.y, to.y, t) + (valueNoise(column / 37, 5 + wall * 7) * 6 + valueNoise(column / 11, 8 + wall * 7) * 2.5) * rough);
+      edge = Math.round(lerp(from.y, to.y, t) + (valueNoise(column / 37, 5 + wall * 7) * 6 + valueNoise(column / 11, 8 + wall * 7) * 2.5) * (wall < this.count ? rough : 1.8));
       edges.set(column, edge);
     }
     return edge;
@@ -70,20 +77,21 @@ export class Relief {
 
   /** Rien ne pousse sur une paroi : ce qui y tomberait remonte à son bord, ou descend à son pied. */
   settle({ x, y }: Point): Point {
-    for (let wall = 0; wall < this.count; wall++) {
+    for (let wall = 0; wall < this.total; wall++) {
       const edge = this.edgeAt(x, wall);
       const below = y - edge;
-      if (below > -TOE && below <= CLIFF + TOE) return { x, y: below < CLIFF * 0.6 ? edge - 7 : edge + CLIFF + 9 };
+      const height = this.heightOf(wall);
+      if (below > -TOE && below <= height + TOE) return { x, y: below < height * 0.6 ? edge - 7 : edge + height + 9 };
     }
     return { x, y };
   }
 
   /** Vrai si un décor posé là, large de deux fois `reach`, mordrait sur une paroi ou la couvrirait de ses `cover` pixels du haut, ou s'il encombrerait un escalier. */
   hides(x: number, y: number, reach: number, cover: number): boolean {
-    for (let wall = 0; wall < this.count; wall++)
+    for (let wall = 0; wall < this.total; wall++)
       for (let dx = -reach; dx <= reach; dx += 6) {
         const below = y - this.edgeAt(x + dx, wall);
-        if (below > -TOE && below < CLIFF + TOE + cover) return true;
+        if (below > -TOE && below < this.heightOf(wall) + TOE + cover) return true;
         if (wall > 0 && below > -DOORSTEP && below < CLIFF + DOORSTEP + cover && this.isStair(x + dx, wall, 12)) return true;
       }
     return false;
@@ -96,6 +104,16 @@ export class Relief {
     return wall;
   }
 
+  /** Hauteur de roche d'une paroi. */
+  heightOf(wall: number): number {
+    return wall < this.count ? CLIFF : STEEP;
+  }
+
+  /** Toutes les parois que dévale un ruisseau, gradins compris. */
+  wallsOf(fall: Fall): number[] {
+    return [this.wallOf(fall), ...Array.from({ length: this.total - this.count }, (_, i) => this.count + i)];
+  }
+
   /** Faux dans les colonnes où ne passe aucun ruisseau. */
   isNearStream(x: number): boolean {
     return this.falls.some(({ left, right }) => x > left - BEND - 2 && x < right + BEND + 2);
@@ -106,7 +124,9 @@ export class Relief {
     return this.falls.some((fall) => {
       const { left, right, top, bottom } = fall;
       if (y > bottom || y < top) return false;
-      const bend = valueNoise(3, y / 40) * BEND * clamp((this.edgeAt((left + right) / 2, this.wallOf(fall)) - STRAIGHT - y) / 60, 0, 1);
+      const middle = (left + right) / 2;
+      const calm = clamp((this.edgeAt(middle, this.wallOf(fall)) - STRAIGHT - y) / 60, 0, 1);
+      const bend = this.total > this.count ? 0 : valueNoise(3, y / 40) * BEND * calm;
       return x > left + bend + valueNoise(y / 9, 1) * 2 && x < right + bend + valueNoise(y / 9, 7) * 2;
     });
   }
