@@ -213,8 +213,8 @@
 
 .pick__icon .portrait__img,
 .pick__icon .icon {
-  width: 40px !important;
-  height: 40px !important;
+  width: 48px !important;
+  height: 48px !important;
   object-fit: contain;
 }
 
@@ -881,7 +881,7 @@ h3.popup__title {
 
   .pick__icon .portrait__img,
   .pick__icon .icon {
-    width: 34px !important;
-    height: 34px !important;
+    width: 44px !important;
+    height: 44px !important;
   }
 }

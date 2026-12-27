@@ -610,7 +610,7 @@ export interface FeatDef {
 }
 
 /** Ce que comptent les grands succès, d'une partie à l'autre. */
-export const FAIR_STATS = ['plays', 'golds', 'feats', 'plushes', 'capsules', 'bought'] as const;
+export const FAIR_STATS = ['plays', 'golds', 'feats', 'plushes', 'capsules', 'series', 'bought'] as const;
 export type FairStat = (typeof FAIR_STATS)[number];
 
 /** Un grand succès : unique, sa récompense attend dans la liste des succès. */
@@ -637,8 +637,8 @@ export interface MachineDef {
 }
 
 /** L'économie de la fête foraine (fair.json). */
-/** « exclusive » : machine à pièces ; « small » et « golden » : machine à pinces. */
-export const CAPSULES = ['exclusive', 'small', 'golden'] as const;
+/** « exclusive » : machine à pièces ; « small » et « golden » : les deux machines ; « series » : le grand lot des huit médailles. */
+export const CAPSULES = ['exclusive', 'small', 'golden', 'series'] as const;
 export type CapsuleKind = (typeof CAPSULES)[number];
 
 export interface FairDef {
@@ -783,6 +783,25 @@ export interface FairRecord {
   claimed: string[];
   /** Tout ce qui a été gagné ou acheté au moins une fois. */
   owned: string[];
+  /** La machine à pièces, telle qu'on l'a laissée. */
+  pusher?: PusherRecord | null;
+}
+
+/** La machine à pièces d'une partie à l'autre : rien n'y bouge pendant l'absence du joueur. */
+export interface PusherRecord {
+  /** Tout ce qui est posé dedans, quatre entiers par objet : genre, place en largeur et en profondeur (en dixièmes), étage. */
+  pieces: number[];
+  /** Pièces qui restent dans le gobelet. */
+  cup: number;
+  /** Cagnotte des rouleaux, et voyants déjà allumés (en tiers). */
+  pot: number;
+  charge: number;
+  /** Médailles de Miaouss déjà trouvées, par numéro. */
+  medals: number[];
+  /** Capsules tombées, pas encore ouvertes. */
+  won: CapsuleKind[];
+  /** Pièces versées depuis toujours. */
+  poured: number;
 }
 
 /** La maison, à l'intérieur. */

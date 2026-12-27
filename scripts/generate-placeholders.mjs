@@ -1266,8 +1266,6 @@ const IMAGES = {
   'photos/coussin.png': [46, 16, coussin],
   'ui/coin.png': [16, 16, coin],
   'ui/tool_hand.png': [16, 16, smallHand],
-  'ui/tool_decorate.png': [16, 16, pottedFlower],
-  'ui/tool_camera.png': [16, 16, () => drawn(OBJETS.camera)],
   ...ICONS,
 };
 

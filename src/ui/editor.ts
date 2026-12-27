@@ -64,7 +64,7 @@ export class Editor {
     setText(this.count, `Jeu en pause · ${garden.count} / ${game.house ? homeLevelOf(game.content, game.homeRecord.level).decor : game.content.ranch.limits.decor} objets`);
     this.modes.replaceChildren(
       ...modes.map(({ id, label, name, icon }) =>
-        h('button', { type: 'button', class: 'editor__mode', attrs: { 'aria-pressed': String(id === mode.id), 'aria-label': name }, on: { click: () => this.choose(id) } }, menuIcon(game, icon, 42), h('span', {}, label)),
+        h('button', { type: 'button', class: 'editor__mode', attrs: { 'aria-pressed': String(id === mode.id), 'aria-label': name }, on: { click: () => this.choose(id) } }, menuIcon(game, icon, 48), h('span', {}, label)),
       ),
     );
     this.element.classList.toggle('is-folded', this.isFolded);

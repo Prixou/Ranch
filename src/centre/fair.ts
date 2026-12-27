@@ -1,7 +1,7 @@
 import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { pick } from '../core/math';
-import type { AchievementDef, CapsuleKind, DecorDef, FairDef, FairRecord, FeatDef, GameContent, MachineDef, Medal, MinigameId } from '../core/types';
+import type { AchievementDef, CapsuleKind, DecorDef, FairDef, FairRecord, FeatDef, GameContent, MachineDef, Medal, MinigameId, PusherRecord } from '../core/types';
 import type { Outcome } from '../minigames/minigame';
 
 /** Ce qu'une machine vient de donner. */
@@ -36,6 +36,8 @@ export class Fair {
   private marks: FairRecord['marks'] = {};
   private claimed = new Set<string>();
   private owned = new Set<string>();
+  /** La machine à pièces, telle qu'on l'a laissée. */
+  pusher: PusherRecord | null = null;
 
   constructor(
     private readonly links: Links,
@@ -49,11 +51,12 @@ export class Fair {
     this.marks = { ...saved?.marks };
     this.claimed = new Set(saved?.claimed);
     this.owned = new Set(saved?.owned);
+    this.pusher = saved?.pusher ?? null;
   }
 
   snapshot(): FairRecord {
-    const { money, plays, tokens, marks, claimed, owned } = this;
-    return { money, plays, tokens, marks, claimed: [...claimed], owned: [...owned] };
+    const { money, plays, tokens, marks, claimed, owned, pusher } = this;
+    return { money, plays, tokens, marks, claimed: [...claimed], owned: [...owned], pusher };
   }
 
   get def(): FairDef {
@@ -93,6 +96,11 @@ export class Fair {
     return this.tokens[game] ?? this.machineOf(game)?.free ?? 0;
   }
 
+  /** Pièces laissées dans le gobelet : on reprend la partie là où elle en était, sans rien payer. */
+  leftIn(game: MinigameId): number {
+    return game === 'pusher' ? (this.pusher?.cup ?? 0) : 0;
+  }
+
   buyToken(game: MinigameId): boolean {
     const machine = this.machineOf(game);
     if (!machine || !this.spend(this.priceOf(machine.price))) return false;
@@ -103,7 +111,7 @@ export class Fair {
 
   /** La partie commence : un ticket de moins, si ce jeu en demande. */
   useToken(game: MinigameId): boolean {
-    if (!this.machineOf(game)) return true;
+    if (!this.machineOf(game) || this.leftIn(game) > 0) return true;
     const left = this.tokensOf(game);
     if (left === 0) return false;
     this.tokens[game] = left - 1;
@@ -203,6 +211,7 @@ export class Fair {
       feats: [games.flatMap((game) => feats[game]!.filter(({ id }) => this.marks[`${game}.${id}`])).length, games.flatMap((game) => feats[game]!).length],
       plushes: [ownedAmong(this.plushes.map(({ id }) => id)), this.plushes.length],
       capsules: [ownedAmong(capsules.exclusive), capsules.exclusive.length],
+      series: [ownedAmong(capsules.series), capsules.series.length],
       bought: [ownedAmong(shop.map(({ item }) => item)), count],
     }[stat] as [number, number];
     return { done: Math.min(done, total), total };

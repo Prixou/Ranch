@@ -70,6 +70,7 @@
     { "id": "feats", "name": "Touche-à-tout", "text": "Réussir au moins une fois chacun des exploits.", "stat": "feats", "reward": 250 },
     { "id": "plushes", "name": "Doudous au complet", "text": "Gagner les huit peluches de la machine à pinces.", "stat": "plushes", "reward": 150 },
     { "id": "capsules", "name": "Collection secrète", "text": "Trouver tous les objets des capsules de la machine à pièces.", "stat": "capsules", "reward": 150 },
+    { "id": "series", "name": "Trésor de Miaouss", "text": "Gagner les trois grands lots de la machine à pièces, avec ses huit médailles.", "stat": "series", "reward": 200 },
     { "id": "plays", "name": "Âme foraine", "text": "Jouer 200 parties à la fête.", "stat": "plays", "count": 200, "reward": 150 },
     { "id": "bought", "name": "Le meilleur client", "text": "Acheter 60 décorations différentes à la boutique.", "stat": "bought", "count": 60, "reward": 300 }
   ],
@@ -78,7 +79,8 @@
   "capsules": {
     "exclusive": ["home_globe", "home_gumball", "home_jukebox", "home_luckycat", "home_musicbox"],
     "small": ["decor_flower", "mushrooms", "garden_fence", "stone", "bush", "planter", "home_stool", "home_plant", "home_rug", "home_picture", "tree", "pine", "bench", "home_clock", "home_lights", "fair_bunch", "lantern", "souvenir_shell"],
-    "golden": ["gold_statue", "gold_fountain", "gold_luckycat"]
+    "golden": ["gold_statue", "gold_fountain", "gold_luckycat"],
+    "series": ["prize_pusher", "prize_piggy", "prize_koban"]
   },
   "shop": [
     { "item": "decor_flower", "price": 5 },

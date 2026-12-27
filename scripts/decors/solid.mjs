@@ -62,9 +62,10 @@ export const facing = (parts, yaw) => {
 /**
  * Une scène : des morceaux `{ form, colors, paint?, base?, soft?, seam? }`. `paint(x, y, z, normale)` rend un écart de ton, une
  * couleur, ou `{ colors, by }` ; `soft` : ni contour ni trait, pour le sable. Tout ce qui passe sous le sol (y < 0) disparaît.
+ * `lens(px, py)` : une vraie perspective, `[départ, direction]` du regard en ce point ; `keep(morceau)` : ne garde que ces morceaux, les autres cachent toujours.
  * `plunge` : de combien la vue plonge ; `punch` : de combien les dessus s'éclairent et les faces s'assombrissent.
  */
-export function carve(width, height, parts, { cx = width / 2, foot = height - 2, reach = 140, ink = INK, spread = 1, pose = null, plunge = PLUNGE, punch = 0 } = {}) {
+export function carve(width, height, parts, { cx = width / 2, foot = height - 2, reach = 140, ink = INK, spread = 1, pose = null, plunge = PLUNGE, punch = 0, lens = null, keep = null } = {}) {
   const [LOW, HIGH] = [Math.sin(plunge), Math.cos(plunge)];
   const placed = pose ? parts.map((part) => ({ ...part, form: pose(part.form) })) : parts;
   const nearest = (x, y, z) => {
@@ -86,10 +87,11 @@ export function carve(width, height, parts, { cx = width / 2, foot = height - 2,
   for (let py = 0; py < height; py++)
     for (let px = 0; px < width; px++) {
       const [sx, sy] = [px + 0.5 - cx, foot - py - 0.5];
+      const eye = lens?.(px + 0.5, py + 0.5);
       let t = 0;
-      for (let step = 0; step < 150 && t < reach * 2; step++) {
+      for (let step = 0; step < 150 && t < reach * (eye ? 6 : 2); step++) {
         const s = reach - t;
-        const [x, y, z] = [sx, sy * HIGH + s * LOW, -sy * LOW + s * HIGH];
+        const [x, y, z] = eye ? [0, 1, 2].map((i) => eye[0][i] + eye[1][i] * t) : [sx, sy * HIGH + s * LOW, -sy * LOW + s * HIGH];
         if (y < 0) break;
         const [d, part] = nearest(x, y, z);
         if (d < 0.12) {
@@ -121,7 +123,7 @@ export function carve(width, height, parts, { cx = width / 2, foot = height - 2,
           owner[at(px, py)] = part;
           break;
         }
-        t += Math.max(0.12, Math.min(d, FAR) * 0.72);
+        t += Math.max(0.12, Math.min(d, eye ? 60 : FAR) * 0.72);
       }
     }
   // Une face prend un filet de lumière sous l'arête du dessus, et s'assombrit sur son bord droit : c'est ce qui la détache.
@@ -140,6 +142,10 @@ export function carve(width, height, parts, { cx = width / 2, foot = height - 2,
     for (let px = 0; px < width; px++) {
       const part = owner[at(px, py)];
       const near = sides.map(([dx, dy]) => [px + dx, py + dy]).filter(([x, y]) => x >= 0 && y >= 0 && x < width && y < height);
+      if (keep && part && !keep(part)) {
+        if (near.some(([x, y]) => owner[at(x, y)] && keep(owner[at(x, y)]) && depth[at(px, py)] > depth[at(x, y)] + 2)) image.set(px, py, ink);
+        continue;
+      }
       if (!part) {
         if (near.some(([x, y]) => owner[at(x, y)] && !owner[at(x, y)].soft)) image.set(px, py, ink);
         continue;

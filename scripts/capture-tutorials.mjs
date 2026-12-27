@@ -1059,20 +1059,42 @@ function play({ id, width, height, zoom }) {
     },
 
     pusher() {
-      const { table } = game;
-      const [star, capsule] = [4, 5].map((type) => game.coins.find(({ kind }) => kind === type));
-      if (state.wait <= 0 && game.isOn && state.goal === undefined) state.goal = (star?.x ?? middle) + Math.sin(game.dropped * 2) * 34;
-      if (state.goal !== undefined && Math.abs(game.aim - state.goal) < 5) {
-        game.press();
-        game.release();
-        Object.assign(state, { goal: undefined, wait: 0.5, tapped: game.time });
+      const { corner, stage, table, ring } = game;
+      // Tout est mis en scène une fois : des lots près du bord, une médaille qui manque, des rouleaux qui s'alignent.
+      if (!state.isReady) {
+        Object.assign(state, { isReady: true, tapped: -9 });
+        game.medals = new Set([0, 1, 3, 4, 6]);
+        game.charge = 22;
+        table.pieces = table.pieces.filter(({ kind }) => kind < 3);
+        for (const lot of [[4, 1, -30, 124], [5, 5, 32, 112], [4, 0, 4, 90]]) table.place(...lot);
       }
-      glide(middle + 40, table.y + table.height - 24, 0.6);
+      const spot = (x, z) => game.at(x, 40, z);
+      if (game.isOn && state.wait <= 0 && Math.abs(game.aim - [-56, 0, 56][ring.at]) < 5) {
+        game.press({ x: corner.x + 110, y: corner.y + 200 });
+        game.release();
+        Object.assign(state, { wait: 0.4, tapped: game.time });
+      }
+      if (state.taken.includes(1) && !state.isDropped) {
+        state.isDropped = true;
+        table.place(4, 0, 2, 175);
+      }
+      if (game.time > 5 && !state.isSpun && !game.spin) {
+        state.isSpun = true;
+        game.spin = { age: 0, result: [0, 0, 0] };
+      }
+      glide(corner.x + 113, corner.y + 316, 0.6);
+      const capsule = table.pieces.find(({ kind, sort }) => kind === 4 && sort === 1);
+      const medal = table.pieces.find(({ kind, sort }) => kind === 5 && sort === 5);
+      const lit = spot([-56, 0, 56][ring.at], 13);
+      const [pod, badge] = [capsule, medal].map((one) => one && spot(one.x, one.z));
       return () => [
-        game.combo.count > 1 && game.combo.age < 0.15,
-        game.dropped > 1 && game.time - state.tapped < 0.12 && { x: state.x, y: state.y, isPressed: true },
-        capsule && game.dropped > 2 && { arrows: [[capsule.x, capsule.y - 40, 0, 1]] },
-        star && game.dropped > 4 && { arrows: [[star.x, star.y - 40, 0, 1]] },
+        pod && game.poured > 0 && { arrows: [[pod.x, pod.y - 34, 0, 1]] },
+        game.time - state.tapped < 0.12 && { x: state.x, y: state.y, isPressed: true },
+        game.falling.some(({ isWon }) => isWon) && { arrows: [[spot(0, 170).x, spot(0, 170).y - 30, 0, 1]] },
+        game.ring.glow > 0.3 && { arrows: [[lit.x, lit.y - 58, 0, 1]] },
+        state.isSpun && !game.spin && game.rain.length > 2 && { arrows: [[corner.x + 113, corner.y + 82, 0, -1]] },
+        badge && game.poured > 3 && { arrows: [[badge.x, badge.y - 34, 0, 1]] },
+        game.poured > 5 && stage.width > 0,
       ];
     },
 

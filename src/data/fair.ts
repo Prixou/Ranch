@@ -46,7 +46,7 @@ export function readFair(json: unknown, diagnostics: Diagnostics): FairDef {
       plush: claw.number('plush', 0.35, { min: 0, max: 1 }),
       golden: claw.number('golden', 0.04, { min: 0, max: 1 }),
     },
-    capsules: { exclusive: capsules.texts('exclusive'), small: capsules.texts('small'), golden: capsules.texts('golden') },
+    capsules: { exclusive: capsules.texts('exclusive'), small: capsules.texts('small'), golden: capsules.texts('golden'), series: capsules.texts('series') },
     refund: root.number('refund', 5, PRICE),
   };
   root.reportUnknownKeys();

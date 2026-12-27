@@ -3,7 +3,8 @@ import type { Game } from '../game';
 import { h } from './dom';
 import { imageIcon } from './images';
 
-const SIDE = 56;
+/** Taille native des dessins de menu. */
+const SIDE = 48;
 
 interface Options {
   /** Nom complet, quand l'étiquette est abrégée. */

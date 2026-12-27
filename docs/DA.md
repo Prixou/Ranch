@@ -56,7 +56,8 @@ Une vieille carte au trésor, comme celle d'Explorer : c'est le style choisi par
 
 - La petite main au cœur : choisie telle quelle, on n'y touche pas.
 - Les images des Pokémon restent celles d'origine.
-- La machine à pièces suit le modèle fourni par le joueur, avec de toutes petites pièces.
+- La machine à pièces suit le modèle fourni par le joueur, avec de toutes petites pièces : meuble de Miaouss vert et or, vue en vraie perspective (`scripts/decors/pusher.mjs`).
+- Les images des menus et des outils sont de petits objets sculptés eux aussi (`scripts/decors/icons.mjs`, 48 px), jamais des symboles à plat.
 - Pas de mini-montagnes ni de mini-volcans en décoration, et pas de grotte dans le flipper.
 
 ## Les familles

@@ -17,8 +17,10 @@ function drawThumbnail(canvas: HTMLCanvasElement, { image, area }: Portrait, siz
   canvas.height = side;
   const context = canvas.getContext('2d');
   if (!context) return;
-  context.imageSmoothingEnabled = false;
   const fit = side / Math.max(area.width, area.height, 1);
+  // Agrandi, un dessin garde ses pixels nets ; réduit, il se fond, sinon des lignes entières disparaissent.
+  context.imageSmoothingEnabled = fit < 1;
+  context.imageSmoothingQuality = 'high';
   const scale = fit >= 1 ? Math.floor(fit) : fit;
   const width = Math.max(1, Math.round(area.width * scale));
   const height = Math.max(1, Math.round(area.height * scale));

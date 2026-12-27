@@ -2,7 +2,7 @@ import { plural } from '../../core/text';
 import type { ItemDef, Medal, Point, Rect } from '../../core/types';
 import { Effects } from '../effects';
 import { decorOf, drawSignal, judge, medalFor, READY_TIME, type Minigame, type MinigameSetup, MINIGAME_INFO, type Outcome, type Player } from '../minigame';
-import { type CreaturePose, FACING, type Placement, type Prop, type Stage } from '../stage';
+import { type CreaturePose, FACING, type Placement, type Prop, type Sight, type Stage } from '../stage';
 import { HOSTS, type StandId } from './info';
 
 /** Durée du salut final. */
@@ -18,7 +18,7 @@ type Pose = Partial<Omit<CreaturePose, 'species' | 'variant' | 'x' | 'y' | 'time
 export abstract class Stand implements Minigame {
   readonly showsCursor = true;
   /** Assez de recul pour voir tout le stand, même sur un grand écran. */
-  readonly sight: { width: number; height: number } = { width: 226, height: 340 };
+  readonly sight: Sight = { width: 226, height: 340 };
   outcome: Outcome | null = null;
   points = 0;
   /** Exploits de la partie, dans l'ordre. */
@@ -105,7 +105,7 @@ export abstract class Stand implements Minigame {
     return `${plural(this.points, unit)} !${goal ? ` Prochain but : ${unit === 'point' ? goal : goal.replace('points', `${unit}s`)}.` : ' On ne peut pas rêver mieux.'}`;
   }
 
-  private finish(): void {
+  protected finish(): void {
     this.review();
     this.outcome = { medal: this.medal, points: this.points, summary: this.summary, feats: [...this.feats], ...this.prizes };
   }

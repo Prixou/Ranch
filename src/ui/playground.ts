@@ -1,5 +1,5 @@
 import { CHARACTER_INFO, GAUGE_LABEL, gameOf, newCreature, QUALITY_LABEL, READY_LEVEL } from '../centre/nature';
-import type { BiomeDef, Character, CreatureRecord, Direction, MachineDef, Medal, MinigameId, Rarity, SpeciesDef, WildRecord } from '../core/types';
+import type { BiomeDef, Character, CreatureRecord, Direction, MachineDef, Medal, MinigameId, PusherRecord, Rarity, SpeciesDef, WildRecord } from '../core/types';
 import { dressed } from '../data/biomes';
 import { LURE_PRICE, type Game } from '../game';
 import type { Takings } from '../centre/fair';
@@ -41,7 +41,7 @@ export class Playground {
   private readonly canvas = h('canvas', { class: 'play__canvas', attrs: { 'aria-label': 'Mini-jeu', tabindex: '-1' } });
   private readonly hint = h('p', { class: 'play__hint', attrs: { 'aria-live': 'polite' } });
   private readonly score = h('span', { class: 'play__score' });
-  private readonly bar = h('div', { class: 'play__bar' }, this.score, this.hint, button('Arrêter', () => this.dialog.close(), 'button button--small'));
+  private readonly bar = h('div', { class: 'play__bar' }, this.score, this.hint, button('Arrêter', () => this.stop(), 'button button--small'));
   private readonly card = h('div', { class: 'play__card frame' });
   private readonly dialog = h('dialog', { class: 'play', attrs: { 'aria-label': 'Rencontre' } }, this.canvas, this.bar, this.card);
   /** Pendant un cache-cache, la carte reste visible et vivante : seuls un bandeau et un rideau la recouvrent. */
@@ -78,6 +78,11 @@ export class Playground {
       if (host) game.outing?.renderer.camera.centerOn(host);
       this.friendUid = friendUid;
       this.visit(id);
+    });
+    this.dialog.addEventListener('cancel', (event) => {
+      if (!this.minigame?.quit) return;
+      event.preventDefault();
+      this.stop();
     });
     this.dialog.addEventListener('close', () => {
       if (!game.outing?.search) this.leave();
@@ -278,7 +283,9 @@ export class Playground {
     const machine = fair.machineOf(gameId);
     const tokens = fair.tokensOf(gameId);
     const hasFriend = this.proposeFriend();
-    const play = machine && tokens === 0 ? this.tokenButton(machine) : this.playButton(() => this.showBooth());
+    const left = fair.leftIn(gameId);
+    const play = machine && tokens === 0 && left === 0 ? this.tokenButton(machine) : this.playButton(() => this.showBooth());
+    if (left > 0) play.textContent = 'Reprendre';
     const entry = game.entryOf(gameId);
     const missing = entry - game.centre.money;
     if (entry > 0) play.append(coins(game, entry));
@@ -289,12 +296,13 @@ export class Playground {
       canBeHard && this.choices('Difficulté', ['Normal', 'Difficile'].map((label, i) => ({ label, isChosen: isHard === (i === 1), choose: () => { this.difficulty = i === 1 ? HARD.difficulty : 1; this.showBooth(); } }))),
       isHard && h('p', { class: 'play__small' }, `${hard} Votre ami en ressort encore plus heureux.`),
       this.friendPicker(),
-      h('p', { class: 'play__small' }, !medalAt ? 'Ici, on gagne des lots : ni points, ni médailles, ni chronomètre.' : isRanked ? 'Or : 1re place · Argent : 2e · Bronze : 3e' : `Bronze : ${plural(medalAt.bronze, unit)} · Argent : ${medalAt.silver} · Or : ${medalAt.gold}`),
+      h('p', { class: 'play__small' }, !medalAt ? 'Ici, on gagne des lots : ni points, ni classement, ni chronomètre.' : isRanked ? 'Or : 1re place · Argent : 2e · Bronze : 3e' : `Bronze : ${plural(medalAt.bronze, unit)} · Argent : ${medalAt.silver} · Or : ${medalAt.gold}`),
       featList(game, gameId),
       entry > 0 && h('p', { class: 'fair__purse' }, 'La partie se paie en pièces · en poche : ', coins(game, game.centre.money)),
       missing > 0 && h('p', { class: 'play__warning' }, `Il vous manque ${plural(missing, 'pièce')} : les familles en donnent à chaque adoption.`),
+      left > 0 && h('p', {}, h('strong', {}, `Votre machine vous attend, avec ${plural(left, 'pièce')} dans le gobelet.`)),
       machine && h('p', { class: 'fair__purse' }, `${plural(tokens, machine.name, machine.many)} · en poche : `, bills(game, fair.money)),
-      machine && tokens === 0 && fair.priceOf(machine.price) > fair.money && h('p', { class: 'play__warning' }, `Il vous manque ${fair.sum(fair.priceOf(machine.price) - fair.money)} : gagnez-en aux autres stands.`),
+      machine && tokens === 0 && left === 0 && fair.priceOf(machine.price) > fair.money && h('p', { class: 'play__warning' }, `Il vous manque ${fair.sum(fair.priceOf(machine.price) - fair.money)} : gagnez-en aux autres stands.`),
       medalAt && record !== undefined && h('p', { class: 'play__small' }, `Votre record : ${plural(record, unit)}${medal ? `, ${MEDAL_LABEL[medal].toLocaleLowerCase('fr')}` : ''}`),
       h('div', { class: 'dialog__actions' }, button('Plus tard', () => this.dialog.close()), play),
     );
@@ -388,14 +396,14 @@ export class Playground {
     gauge.set(`${GAUGE_LABEL.happiness} ${Math.round(friend.happiness)}`, friend.happiness, friend.happiness >= READY_LEVEL);
     game.audio.play(hasWon ? 'evolve' : 'pet', { volume: 0.7 });
     this.showCard(
-      medal === null && hasWon ? h('h2', {}, 'Gagné !') : this.medal(medal),
+      medal === null && hasWon ? h('h2', {}, 'Gagné !') : game.fair.leftIn(gameId) > 0 ? h('h2', {}, 'À tout à l’heure !') : this.medal(medal),
       h('p', {}, summary),
       isRecord && h('p', {}, h('strong', {}, 'Nouveau record !')),
-      takings && this.takings(takings),
+      takings && (hasWon || takings.feats.length + takings.reached.length + takings.medal > 0) && this.takings(takings),
       speciesPortrait(game, game.speciesOf(friend), friend.variant, takings ? 72 : 120),
       h('p', {}, happiness > 0 ? `${friend.nickname} est plus heureux : +${happiness}${hadWish ? ', deux fois plus car il en avait envie !' : '.'}` : describeLimit(game, friend) || `${friend.nickname} est déjà comblé.`),
       h('div', { class: 'profile__gauges' }, gauge.element),
-      h('div', { class: 'dialog__actions' }, button('Terminé', () => this.dialog.close()), button('Rejouer', () => this.showBooth(), 'button button--primary')),
+      h('div', { class: 'dialog__actions' }, button('Terminé', () => this.dialog.close()), button(game.fair.leftIn(gameId) > 0 ? 'Reprendre' : 'Rejouer', () => this.showBooth(), 'button button--primary')),
     );
   }
 
@@ -576,7 +584,7 @@ export class Playground {
     this.bar.hidden = this.canvas.hidden = false;
     this.stage = new Stage(this.canvas, game.sprites, scenery.tileFiles, place.land);
     this.stage.fit();
-    this.minigame = startMinigame(this.gameId, { stage: this.stage, content: dressed(game.content, scenery), scenery, wild, friend, missing: game.fair.missingPlushes, difficulty: this.difficulty, play: (id, pitch = 1, volume = 1) => game.audio.play(id, { pitch, volume }) });
+    this.minigame = startMinigame(this.gameId, { stage: this.stage, content: dressed(game.content, scenery), scenery, wild, friend, missing: game.fair.missingPlushes, ...(trial ? {} : { pusher: game.fair.pusher, keepPusher: (record: PusherRecord) => void (game.fair.pusher = record) }), difficulty: this.difficulty, play: (id, pitch = 1, volume = 1) => game.audio.play(id, { pitch, volume }) });
     // Le clavier doit répondre tout de suite, sans bouton sous la barre d'espace.
     this.canvas.focus();
   }
@@ -643,6 +651,14 @@ export class Playground {
     this.card.querySelector<HTMLElement>('.button--primary:not(:disabled)')?.focus({ preventScroll: true });
     // Sur un petit écran, la carte se lit depuis le début.
     this.dialog.scrollTop = 0;
+  }
+
+  /** « Arrêter » : un jeu qui garde son état remet d'abord ce qu'il doit. */
+  private stop(): void {
+    const outcome = this.minigame?.quit?.();
+    this.game.save();
+    if (outcome) this.finish(outcome);
+    else this.dialog.close();
   }
 
   private leave(): void {

@@ -1,5 +1,5 @@
 import { MEDALS } from '../core/types';
-import type { CapsuleKind, CreatureRecord, Direction, GameContent, ItemDef, Medal, MinigameId, Point, Qualities, Scenery, SoundId, SpeciesDef } from '../core/types';
+import type { CapsuleKind, CreatureRecord, Direction, GameContent, ItemDef, Medal, MinigameId, Point, PusherRecord, Qualities, Scenery, SoundId, SpeciesDef } from '../core/types';
 import { FAIR_INFO } from './fair/info';
 import type { Sight, Stage } from './stage';
 
@@ -23,6 +23,9 @@ export interface MinigameSetup {
   /** 1 = facile ; chaque cran resserre un peu le jeu. */
   difficulty: number;
   play: (sound: SoundId, pitch?: number, volume?: number) => void;
+  /** La machine à pièces telle qu'on l'a laissée, et de quoi la garder ; absents, la partie ne laisse pas de trace. */
+  pusher?: PusherRecord | null;
+  keepPusher?: (record: PusherRecord) => void;
 }
 
 /** Palier de difficulté : 0 facile, 1 moyen, 2 difficile. Chacun change vraiment le jeu, et pas seulement ses réglages. */
@@ -70,6 +73,8 @@ export interface Minigame {
   tap?(side: Direction): void;
   /** Espace, dans un jeu où l'on vise ; sinon, il vaut un appui au milieu de l'écran. */
   strike?(): void;
+  /** Le joueur s'en va : ce jeu-là garde son état, et peut avoir quelque chose à remettre. */
+  quit?(): Outcome | null;
 }
 
 /** Difficulté d'une attraction en mode difficile, et niveau du lieu à partir duquel on y joue. */

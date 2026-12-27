@@ -169,11 +169,14 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
   }),
   pusher: stand({
     title: 'Machine à pièces',
-    goal: 'Faites tomber les capsules avant d’avoir versé toutes vos pièces.',
+    goal: 'Faites tomber les capsules et les médailles devant vous. La machine reste comme vous la laissez, d’une visite à l’autre.',
     rules: [
-      ['Lâchez une pièce', 'Le bec doré va et vient tout seul. Touchez, cliquez ou appuyez sur Espace quand il passe au bon endroit. Maintenez pour en verser plusieurs.'],
-      ['Jusqu’au bord', 'Le poussoir fait tout avancer. Une capsule qui tombe devant est à vous : elle contient une décoration introuvable ailleurs. Sur les côtés, c’est perdu.'],
-      ['Rejouer plus longtemps', 'Tombés devant, une pièce dorée vous rend 2 pièces, un jeton vert 5 et la grande étoile 10. La partie dure tant qu’il vous en reste.'],
+      ['Lâchez une pièce', 'Le bec doré va et vient tout seul. Touchez, cliquez ou appuyez sur Espace quand il passe au bon endroit. Maintenez pour verser, ou touchez « ×10 ».'],
+      ['Jusqu’au bord', 'Le poussoir fait tout avancer. Ce qui tombe devant est à vous : les pièces retournent dans le gobelet, et une capsule contient une décoration. Dans les trous des côtés, c’est perdu.'],
+      ['L’anneau allumé', 'Une pièce qui passe dedans allume les ampoules bien plus vite. Toutes allumées, les trois rouleaux tournent.'],
+      ['Les rouleaux', 'Trois symboles pareils : pluie de pièces, côtés fermés, grands coups de poussoir, médaille, capsule… ou le gros lot, que nourrissent les pièces perdues.'],
+      ['Les huit médailles', 'Elles s’accrochent au fond de la machine et y restent. Les huit réunies donnent un grand lot, que l’on ne trouve nulle part ailleurs.'],
+      ['À tout à l’heure', 'Arrêtez quand vous voulez : pièces, lots, médailles et gobelet vous attendent. Une pièce d’or en vaut 3, une gemme 6.'],
     ],
     question: 'Qui vous portera chance ?',
     wish: 'jouer à la machine à pièces',

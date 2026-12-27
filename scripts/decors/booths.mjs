@@ -427,44 +427,6 @@ const claw = () =>
     },
   });
 
-const pusher = () =>
-  machine({
-    plan: OCTO, tint: navy, second: gold, seal: violet,
-    sign: (one, cx, cy) => one.ellipse(cx, cy, 7, 7, (x, y, u, v) => (Math.hypot(u, v) > 0.74 ? gold[5] : Math.abs(u) < 0.16 && Math.abs(v) < 0.5 ? gold[5] : tone(gold, 2.6 - u - v))),
-    inside: (image, { cx, desk, gx, gy, plan }) => {
-      cover(image, cx - gx, 0, cx + gx, desk + 14, (x, y) => tone(violet, 1.4 + (y - 40) / 40 + (x - cx) / 70));
-      const next = random(4);
-      const coins = (cy, rx, ry, count) =>
-        Array.from({ length: count }, () => [next() * TAU, Math.sqrt(next()) * 0.92])
-          .map(([a, r]) => [cx + Math.cos(a) * r * rx, cy + Math.sin(a) * r * ry])
-          .sort((a, b) => a[1] - b[1])
-          .forEach(([x, y]) => {
-            image.ellipse(x, y + 1, 3.6, 2.2, gold[1]);
-            image.ellipse(x, y, 3.6, 2.2, (px, py, u, v) => tone(gold, 3.6 - u - v));
-          });
-      // Le grand plateau, puis celui qui avance, deux marches plus haut.
-      plate(image, plan, cx, desk, gx, gy, (d, u) => tone(IRON, 3 - u));
-      coins(desk - 1, gx, gy, 90);
-      for (const [cy, r, h] of [[desk - 13, 25, 9], [desk - 26, 14, 9]]) {
-        layer(image, (one) => {
-          skirt(one, plan, cx, cy, r, r * 0.38, h, (turn, k, light) => tone(k < 2 ? gold : IRON, (k < 2 ? 4 : 2.8) + light * 1.5));
-          plate(one, plan, cx, cy, r, r * 0.38, (d, u) => tone(IRON, 3.8 - u));
-        });
-        coins(cy - 1, r - 2, r * 0.32, r > 20 ? 34 : 14);
-      }
-    },
-    front: (image, { cx, desk }) => {
-      lathe(image, cx, desk + 16, [[0, 5], [3, 5]], ({ u }) => tone(IRON, 2.6 + round(u) * 2.4), { cap: (u) => (Math.abs(u) < 0.2 ? INK : IRON[4]) });
-      // Le bac où tombent les pièces gagnées.
-      layer(image, (one) => cover(one, cx - 14, desk + 25, cx + 14, desk + 42, (x, y) => (y < desk + 28 || x < cx - 11 || x > cx + 10 || y > desk + 39 ? tone(gold, (y < desk + 28 ? 4.4 : 3) - (x - cx) * 0.05) : '#1b1230')));
-      for (let i = 0; i < 11; i++) {
-        const [x, y] = [cx - 8 + (i % 6) * 3.3 + (i > 5 ? 1.6 : 0), desk + 37 - (i > 5 ? 3 : 0)];
-        image.ellipse(x, y + 1, 3, 2, gold[1]);
-        image.ellipse(x, y, 3, 2, (px, py, u, v) => tone(gold, 3.6 - u - v));
-      }
-    },
-  });
-
 // ── Flipper, piste, cloche ───────────────────────────────────────────────────
 
 // ── L'arche, les mâts et la charrette ────────────────────────────────────────
@@ -481,7 +443,6 @@ export const BOOTHS = {
   fair_cans: cans,
   fair_balloons: balloons,
   fair_cups: cups,
-  fair_pusher: pusher,
   fair_hoops: hoops,
 };
 export const BOOTHS_SNOW = Object.fromEntries(Object.entries(BOOTHS).map(([id, draw]) => [`${id}_winter`, () => snowOn(draw(), 4)]));

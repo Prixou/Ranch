@@ -1,6 +1,6 @@
 import { createUid } from '../core/math';
 import { askGauge } from '../centre/families';
-import { GAUGES, MEDALS, MINIGAMES, TEMPERAMENTS, WEALTHS, WISHES, CHARACTERS, type CentreRecord, type CreatureRecord, type DecorRecord, type FairRecord, type HomeRecord, type LetterGift, type Medal, type MinigameId } from '../core/types';
+import { CAPSULES, GAUGES, MEDALS, MINIGAMES, TEMPERAMENTS, WEALTHS, WISHES, CHARACTERS, type CapsuleKind, type CentreRecord, type CreatureRecord, type DecorRecord, type FairRecord, type HomeRecord, type LetterGift, type Medal, type MinigameId, type PusherRecord } from '../core/types';
 import { isObject, type JsonObject } from '../data/reader';
 
 const MAX_AMOUNT = 1e9;
@@ -94,7 +94,15 @@ function readGift(value: unknown): LetterGift | null {
 
 function readFair(value: unknown): FairRecord | null {
   if (!isObject(value)) return null;
-  return { money: whole(value.money), plays: whole(value.plays), tokens: amounts(value.tokens), marks: amounts(value.marks), claimed: texts(value.claimed), owned: texts(value.owned) };
+  return { money: whole(value.money), plays: whole(value.plays), tokens: amounts(value.tokens), marks: amounts(value.marks), claimed: texts(value.claimed), owned: texts(value.owned), pusher: readPusher(value.pusher) };
+}
+
+/** Une machine abîmée se remplit à neuf, sans perdre ce qu'on y avait gagné. */
+function readPusher(value: unknown): PusherRecord | null {
+  if (!isObject(value)) return null;
+  const pieces = Array.isArray(value.pieces) && value.pieces.length % 4 === 0 && value.pieces.length <= 4000 && value.pieces.every((one) => Number.isInteger(one) && Math.abs(one as number) < 1e4) ? (value.pieces as number[]) : [];
+  const medals = Array.isArray(value.medals) ? value.medals.filter((one): one is number => Number.isInteger(one) && (one as number) >= 0 && (one as number) < 8) : [];
+  return { pieces, cup: whole(value.cup, 0, 9999), pot: typeof value.pot === 'number' && value.pot > 0 ? Math.min(999, value.pot) : 0, charge: whole(value.charge, 0, 99), medals: [...new Set(medals)], won: texts(value.won).filter((kind): kind is CapsuleKind => (CAPSULES as readonly string[]).includes(kind)), poured: whole(value.poured) };
 }
 
 function readHome(value: unknown): HomeRecord | null {

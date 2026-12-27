@@ -1,134 +1,211 @@
 import { chance, clamp, lerp, pick, randomBetween } from '../../core/math';
 import { plural } from '../../core/text';
-import type { Point, Rect } from '../../core/types';
+import type { CapsuleKind, Point } from '../../core/types';
 import type { MinigameSetup, Outcome } from '../minigame';
 import type { Stage } from '../stage';
-import { BAR, CROWN, DESK, drawPanels, drawPlate, FAR as BACK, FIN, FINS, FRAME, paintCabinet, paintFins, paintPanes, POCKET, seen, showcases } from './pusherArt';
+import { DEN, DEPTH, FLOOR, LAMPS, RAM, REEL, SCREENS, seen, SIZES, TALL, TEN, WIDE } from './pusherArt';
+import { GEM, GOLDEN, MEDAL, mostMissing, newPiece, type Piece, PLAIN, POD, PusherTable, radiusOf, STAR } from './pusherTable';
 import { GOLD, Stand, TOP } from './stand';
 
-const COINS = 50;
+/** Un seau, et le temps entre deux pièces versées. */
+const BUCKET = 50;
 const PAUSE = 0.24;
-const PERIOD = 2;
-/** Une pièce vue de biais : sa profondeur vaut cette part de sa largeur. */
-const FLAT = 0.74;
-const RADIUS = 6;
-const STAR_RADIUS = 14;
-/** Place que prend une pièce sur la tablette, et écart de profondeur au-delà duquel deux pièces ne se touchent pas. */
-const [ROOM, FAR] = [79, 20];
-const [PLAIN, GOLDEN, GIFT, STAR, CAPSULE] = [0, 1, 3, 4, 5];
-/** Pièces rendues par ce qui tombe devant ; les autres ne rendent rien. */
-const REFUND: Readonly<Record<number, number>> = { [GOLDEN]: 2, [GIFT]: 5, [STAR]: 10 };
-/** Pièces à verser avant que Miaouss ne remette une capsule. */
-const NEXT_CAPSULE = 60;
-/** De temps en temps, Miaouss glisse un petit bonus sur le plateau. */
-const TREAT = 7;
-const FALL = 0.35;
-/** Aller-retour du bec qui lâche les pièces, en secondes. */
-const SWEEP = 5.2;
-/** Tailles dessinées d'une pièce, du fond vers le bord. */
-const SIZES = 4;
-/** Position moyenne du bord du plateau, et sa course, en part de la tablette. Plus en arrière, le fond retient les pièces : elles finissent par en tomber. */
-const [MIDDLE, STROKE] = [0.22, 0.12];
-/** Une fois la dernière pièce lâchée, le plateau fait encore quelques allers-retours. */
+/** Aller-retour du poussoir, sa course ordinaire, et celle d'un grand coup. */
+const PERIOD = 2.3;
+const [NEAR, FAR, HUGE] = [22, 50, 84];
+const BIG_PUSHES = 4;
+/** Aller-retour du bec, en secondes, et chute d'une pièce jusqu'au poussoir. */
+const SWEEP = 5.4;
+const FALL = 0.5;
+/** Hauteur d'où elle part, et celle des anneaux. */
+const [MOUTH, RINGS] = [FLOOR + 82, FLOOR + 40];
+const RING_AT = [-56, 0, 56] as const;
+const RING_WIDTH = 9;
+/** Épaisseur d'un étage de pièces. */
+const STEP = 2;
+/** Hauteur que la barre du jeu peut cacher, sur un téléphone couché. */
+const BAR = 58;
+/** L'anneau allumé change de place. */
+const RING_TIME = 4.5;
+/** Pièces pour allumer une ampoule, et pour que les rouleaux tournent ; un anneau en vaut deux de plus. */
+const PER_LAMP = 6;
+const LIGHTS = LAMPS.length * PER_LAMP;
+const RING_BONUS = 2;
+/** Une pièce versée sur tant : Miaouss regarnit la machine de ce qui y manque le plus. */
+const RESTOCK = 14;
+/** Ce que vaut ce qui tombe devant, rendu en entier au gobelet. */
+const WORTH: Readonly<Record<number, number>> = { [PLAIN]: 1, [GOLDEN]: 3, [GEM]: 6 };
+/** Cagnotte : ce qu'elle vaut au départ et au plus. */
+const [POT, POT_MAX] = [20, 80];
+const WALL_TIME = 25;
+const MEDALS = 8;
+/** Moments où s'arrêtent les trois rouleaux ; le dernier se fait attendre quand les deux premiers vont ensemble. */
+const STOPS = [0.8, 1.3, 1.9] as const;
+const SUSPENSE = 1.1;
+/** La dernière pièce lâchée, le poussoir fait encore quelques allers-retours. */
 const LAST_PUSHES = PERIOD * 2.2;
+const KEEP_EVERY = 3;
+/** En dessous, une visite ne compte pas pour une partie. */
+const REAL_PLAY = 25;
 
-interface Coin extends Point {
-  kind: number;
-  radius: number;
-  /** Posée sur le plateau, ou sur la tablette. */
-  isUp: boolean;
-  /** Secondes avant d'arriver sur le plateau. */
-  drop: number;
-}
+/** Les symboles des rouleaux, dans l'ordre de leur planche, et ce que valent trois pareils. */
+const PRIZES = [
+  { name: 'Pluie de pièces !', weight: 24 },
+  { name: 'LE GROS LOT !', weight: 5 },
+  { name: 'Les côtés se ferment !', weight: 17 },
+  { name: 'Grands coups de poussoir !', weight: 15 },
+  { name: 'Une médaille arrive !', weight: 10 },
+  { name: 'Une capsule arrive !', weight: 8 },
+] as const;
+const [RAIN, JACKPOT, SHIELD, SPRING, BADGE, CAPSULE] = [0, 1, 2, 3, 4, 5];
+/** Le reste du temps, deux symboles pareils : une petite pluie. */
+const PAIR = 38;
+const POD_KINDS: readonly CapsuleKind[] = ['small', 'exclusive', 'golden'];
 
-interface Falling extends Coin {
+interface Falling extends Piece {
+  y: number;
   vx: number;
   vy: number;
+  vz: number;
   age: number;
+  isWon: boolean;
 }
 
-/** La machine de Miaouss : le plateau va et vient, et pousse tout vers le bord. */
+interface Spin {
+  age: number;
+  result: readonly [number, number, number];
+}
+
+/** La machine de Miaouss : le poussoir va et vient, tout s'entasse et finit par tomber. Rien ne s'y perd d'une partie à l'autre. */
 export class CoinPusher extends Stand {
-  private coins: Coin[] = [];
+  override readonly sight = { width: WIDE, height: TALL + TOP, least: 300 };
+  private readonly table = new PusherTable();
   private falling: Falling[] = [];
-  private purse = COINS;
-  private dropped = 0;
+  private cup = BUCKET;
+  private pot = POT;
+  private charge = 0;
+  private medals = new Set<number>();
+  private won: CapsuleKind[] = [];
+  private poured = 0;
+  /** Versées pendant cette partie, et ce qui en est tombé. */
+  private visit = { poured: 0, coins: 0, medals: 0 };
+
   private wait = 0;
-  /** Doigt posé : elles se versent l'une après l'autre. */
+  /** Doigt posé : elles se versent l'une après l'autre ; `queue` : celles du bouton ×10. */
   private isPouring = false;
+  private queue = 0;
   private rest = LAST_PUSHES;
   private combo = { count: 0, age: 0 };
-
-  private capsules = 0;
-  private isFilled = false;
+  private phase = 0;
+  private plate = NEAR;
+  private bigPushes = 0;
+  private walls = 0;
+  private ring = { at: 1, age: 0, glow: 0 };
+  private spin: Spin | null = null;
+  private spins = 0;
+  private reels: readonly number[] = [RAIN, JACKPOT, CAPSULE];
+  private rain: { kind: number; sort: number; x: number; in: number }[] = [];
+  private glee = 0;
+  private keepIn = KEEP_EVERY;
 
   constructor(setup: MinigameSetup) {
     super(setup, 'pusher');
+    const saved = setup.pusher;
+    if (saved) {
+      this.table.restore(saved.pieces);
+      this.pot = Math.max(POT, saved.pot);
+      this.charge = saved.charge;
+      this.medals = new Set(saved.medals);
+      this.won = [...saved.won];
+      this.poured = saved.poured;
+      if (saved.cup > 0) this.cup = saved.cup;
+    }
+    if (this.table.pieces.length === 0) this.table.fill(FAR, (at) => plateAt(at, FAR));
+    this.keep();
+  }
+
+  // ── D'une partie à l'autre ─────────────────────────────────────────────────
+
+  private keep(): void {
+    this.keepIn = KEEP_EVERY;
+    const { table, cup, pot, charge, medals, won, poured } = this;
+    // Ce qui est encore en l'air compte comme arrivé.
+    const flying = this.rain.map(({ kind, sort, x }) => newPiece(kind, sort, x, 14, true));
+    const pieces = [...table.snapshot(), ...flying.flatMap(({ kind, sort, x, z }) => [kind * 10 + sort, Math.round(x * 10), z * 10, 4])];
+    this.setup.keepPusher?.({ pieces, cup, pot, charge, medals: [...medals], won: [...won], poured });
+  }
+
+  /** On s'arrête quand on veut : le gobelet et la machine attendent. */
+  quit(): Outcome | null {
+    if (this.won.length === 0 && this.visit.poured < REAL_PLAY) {
+      this.keep();
+      return null;
+    }
+    this.finish();
+    return this.outcome;
+  }
+
+  protected override finish(): void {
+    super.finish();
+    // Les capsules sont remises : elles quittent la machine.
+    this.won = [];
+    this.keep();
   }
 
   protected get advice(): string {
-    if (this.purse === 0) return 'Encore un petit effort, plateau…';
-    return this.dropped === 0 ? 'Le bec va et vient : touchez pour lâcher, maintenez pour verser' : 'Lâchez quand le bec passe au bon endroit';
+    if (this.spin) return this.reels[0] === this.reels[1] && this.spin.age > STOPS[1] ? 'Encore un pareil…' : 'Les rouleaux tournent !';
+    if (this.cup === 0) return this.falling.length > 0 || this.rain.length > 0 ? 'Ça tombe encore !' : 'Dernière pièce… poussez !';
+    if (this.walls > 0) return `Côtés fermés : encore ${Math.ceil(this.walls)} s`;
+    return this.visit.poured === 0 ? 'Touchez, ou maintenez pour verser' : 'Visez l’anneau allumé !';
   }
 
   override get score(): string {
-    return `${plural(this.purse, 'pièce')}\n${plural(this.capsules, 'capsule')}`;
+    return `${plural(this.cup, 'pièce')}\n${this.won.length > 0 ? plural(this.won.length, 'capsule') : `${this.medals.size} / ${MEDALS} médailles`}`;
   }
 
-  // ── Machine ────────────────────────────────────────────────────────────────
+  protected override get summary(): string {
+    const { coins, medals } = this.visit;
+    const gains = [coins > 0 && plural(coins, 'pièce regagnée', 'pièces regagnées'), medals > 0 && plural(medals, 'nouvelle médaille', 'nouvelles médailles')].filter(Boolean).join(' et ');
+    const cup = this.cup > 0 ? `Il vous reste ${plural(this.cup, 'pièce')} dans le gobelet. ` : '';
+    return `${gains ? `${gains}. ` : ''}${cup}La machine reste comme vous la laissez : tout sera là à votre retour.`;
+  }
 
-  /** La tablette, vue de biais : le fond en haut, le bord devant. */
-  private get table(): Rect {
+  protected override get prizes(): Pick<Outcome, 'capsules'> {
+    return { capsules: [...this.won] };
+  }
+
+  // ── Verser ─────────────────────────────────────────────────────────────────
+
+  /** Coin du meuble dans la scène : il est posé au bas de l'écran. */
+  private get corner(): Point {
     const { width, height } = this.stage;
-    const size = Math.min(width - 44, 236);
-    const low = height - 5 - DESK - POCKET;
-    // Sur un écran haut, c'est surtout la tablette qui s'allonge.
-    const wall = clamp((low - TOP - CROWN) * 0.33, 66, 104);
-    const top = Math.round(TOP + CROWN + wall);
-    return { x: Math.round((width - size) / 2), y: top, width: size, height: Math.round(Math.min(low - top, 236)) };
+    return { x: Math.round((width - WIDE) / 2), y: Math.round(height - TALL - clamp((height - TALL - TOP) * 0.2, 0, 16)) };
   }
 
-  /** Bord du plateau. */
-  private get plate(): number {
-    const { y, height } = this.table;
-    return y + height * (MIDDLE - STROKE * Math.cos((this.time / PERIOD) * Math.PI * 2));
+  /** Coin de l'enseigne : sur un écran trop bas, elle se pose à côté du meuble pour que les rouleaux se voient toujours. */
+  private get sign(): Point {
+    const { corner } = this;
+    return this.isSplit ? { x: Math.round((corner.x - WIDE) / 2), y: BAR + 10 } : corner;
   }
 
-  /** Au-delà, les côtés sont ouverts : ce qui y glisse est perdu. */
-  private get gutter(): number {
-    const { y, height } = this.table;
-    return y + height * 0.72;
+  private get isSplit(): boolean {
+    const { x, y } = this.corner;
+    return y + REEL.y < BAR && x >= WIDE + 4;
   }
 
-  private coin(kind: number, x: number, y: number, isUp = false, drop = 0): Coin {
-    return { kind, x, y, isUp, drop, radius: kind === STAR || kind === CAPSULE ? STAR_RADIUS : RADIUS };
-  }
-
-  /** Au départ, la tablette est déjà bien garnie ; à la première image, une fois la scène à sa taille. */
-  private fill(): void {
-    if (this.isFilled) return;
-    this.isFilled = true;
-    const { x, y, width, height } = this.table;
-    const room = height * (1 - MIDDLE - STROKE);
-    const count = Math.round((width * room) / ROOM);
-    const spot = (): [number, number] => [randomBetween(x + 8, x + width - 8), y + height - randomBetween(6, room)];
-    this.coins.push(this.coin(STAR, x + width * randomBetween(0.35, 0.65), y + height * 0.68));
-    // La capsule attend plus au fond, sur un côté : il faut la pousser jusqu'au bord.
-    this.coins.push(this.coin(CAPSULE, x + width * (chance(0.5) ? randomBetween(0.24, 0.38) : randomBetween(0.62, 0.76)), y + height * randomBetween(0.78, 0.86)));
-    for (let i = 0; i < count; i++) this.coins.push(this.coin(i % 14 === 0 ? GOLDEN : i % 45 === 1 ? GIFT : PLAIN, ...spot()));
-    for (let i = 0; i < 160; i++) this.jostle(true, y + height * (MIDDLE + STROKE));
-  }
-
-  /** Où est le bec : il balaie toute la largeur, à allure presque égale. */
-  private get aim(): number {
-    const { x, width } = this.table;
-    const turn = Math.abs((((this.time / SWEEP) % 1) * 2) - 1);
-    return lerp(x + 14, x + width - 14, lerp(turn, turn * turn * (3 - 2 * turn), 0.4));
-  }
-
-  press(): void {
+  press(point: Point): void {
+    const { x, y } = this.corner;
+    const [dx, dy] = [point.x - x, point.y - y];
+    if (dx > TEN.x && dx < TEN.x + TEN.width + 14 && dy > TEN.y) return this.pourTen();
     this.isPouring = true;
+    this.queue = 0;
     this.insert();
+  }
+
+  private pourTen(): void {
+    if (!this.isOn) return;
+    this.queue = Math.min(this.cup, this.queue + 10);
+    this.play('pet', 1.3, 0.4);
   }
 
   release(): void {
@@ -136,215 +213,443 @@ export class CoinPusher extends Stand {
   }
 
   strike(): void {
+    this.isPouring = true;
     this.insert();
   }
 
-  private insert(): void {
-    if (!this.isOn || this.wait > 0 || this.purse === 0) return;
-    this.purse--;
-    this.dropped++;
-    this.wait = PAUSE;
-    const { y, height } = this.table;
-    this.coins.push(this.coin(PLAIN, this.aim, y + height * 0.05, true, FALL));
-    this.play('pickup', 0.9, 0.4);
-    if (this.dropped % NEXT_CAPSULE === 0 && !this.coins.some(({ kind }) => kind === CAPSULE)) this.coins.push(this.coin(CAPSULE, randomBetween(this.table.x + 40, this.table.x + this.table.width - 40), y + height * 0.05, true, FALL + 0.35));
-    if (this.dropped % TREAT !== 0) return;
-    const hasStar = this.coins.some(({ kind }) => kind === STAR);
-    const kind = this.dropped % (TREAT * 3) === 0 && !hasStar ? STAR : pick([GOLDEN, GOLDEN, GIFT])!;
-    const { x, width } = this.table;
-    this.coins.push(this.coin(kind, randomBetween(x + 30, x + width - 30), y + height * 0.05, true, FALL + 0.35));
+  /** Où est le bec : il balaie toute la largeur, à allure presque égale. */
+  private get aim(): number {
+    const turn = Math.abs((((this.time / SWEEP) % 1) * 2) - 1);
+    return lerp(-84, 84, lerp(turn, turn * turn * (3 - 2 * turn), 0.4));
   }
+
+  private insert(): void {
+    if (!this.isOn || this.wait > 0 || this.cup === 0) return;
+    this.cup--;
+    this.poured++;
+    this.visit.poured++;
+    this.queue = Math.max(0, this.queue - 1);
+    this.wait = PAUSE;
+    this.drop(PLAIN, Math.floor(Math.random() * 3), this.aim, FALL);
+    this.charge++;
+    this.play('pickup', 0.9, 0.3);
+    if (this.poured % RESTOCK === 0) this.restock(mostMissing(this.table));
+  }
+
+  private restock(kind: number): void {
+    this.rain.push({ kind, sort: this.sortOf(kind), x: randomBetween(-62, 62), in: 0.3 });
+  }
+
+  private sortOf(kind: number): number {
+    if (kind === GEM || kind === PLAIN || kind === GOLDEN) return Math.floor(Math.random() * 3);
+    if (kind === MEDAL) return this.nextMedal();
+    // L'exclusive se fait désirer : jamais deux à la fois ; et une dorée, une fois de temps en temps.
+    if (kind === POD) return this.table.pieces.some((one) => one.kind === POD && one.sort > 0) || chance(0.55) ? 0 : chance(0.08) ? 2 : 1;
+    return 0;
+  }
+
+  /** Le plus souvent une médaille qui manque. */
+  private nextMedal(): number {
+    const missing = Array.from({ length: MEDALS }, (_, i) => i).filter((i) => !this.medals.has(i));
+    return missing.length > 0 && chance(0.45) ? pick(missing)! : Math.floor(Math.random() * MEDALS);
+  }
+
+  private drop(kind: number, sort: number, x: number, time: number): void {
+    const one = newPiece(kind, sort, x, 13, true, time);
+    this.table.pieces.push(one);
+  }
+
+  // ── La machine tourne ──────────────────────────────────────────────────────
 
   protected tick(dt: number, isOn: boolean): void {
-    this.fill();
     this.wait = Math.max(0, this.wait - dt);
-    if (this.isPouring) this.insert();
+    this.walls = Math.max(0, this.walls - dt);
+    this.glee = Math.max(0, this.glee - dt);
+    if (this.isPouring || this.queue > 0) this.insert();
     if ((this.combo.age += dt) > 0.8) this.combo.count = 0;
-    const before = this.plate;
-    // `time` a déjà avancé : le plateau d'avant se retrouve par sa course.
-    const { height } = this.table;
-    const shift = height * STROKE * ((Math.PI * 2) / PERIOD) * Math.sin((this.time / PERIOD) * Math.PI * 2) * dt;
-    for (const coin of this.coins) {
-      if (coin.drop > 0) {
-        coin.drop -= dt;
-        if (coin.drop <= 0) this.play('drop', 1.9, 0.35);
-      } else if (coin.isUp) coin.y += shift;
+    this.pushPlate(dt);
+    this.turnRing(dt);
+    this.pourRain(dt);
+    this.turnReels(dt, isOn);
+    for (const { piece, isWon } of this.table.spill()) {
+      const out = piece.x < 0 ? -1 : 1;
+      this.falling.push({ ...piece, y: FLOOR + piece.lift * STEP, vx: isWon ? 0 : out * 12, vy: 8, vz: isWon ? 34 : 0, age: 0, isWon });
+      if (isWon) this.collect(piece);
+      else this.lose(piece);
     }
-    this.jostle(false, before);
-    this.spill(isOn);
     for (const one of this.falling) {
       one.age += dt;
-      one.vy += 620 * dt;
-      one.x += one.vx * dt;
+      one.vy -= 420 * dt;
+      one.x = clamp(one.x + one.vx * dt, -104, 104);
       one.y += one.vy * dt;
+      one.z += one.vz * dt;
     }
-    this.falling = this.falling.filter(({ age }) => age < 0.26);
-    if (isOn && this.purse === 0 && (this.rest -= dt) <= 0) this.end();
-    else if (this.purse > 0) this.rest = LAST_PUSHES;
+    this.falling = this.falling.filter(({ age, y }) => age < 0.5 && y > 4);
+    if (isOn && (this.keepIn -= dt) <= 0) this.keep();
+    const isBusy = this.cup > 0 || this.spin !== null || this.spins > 0 || this.rain.length > 0;
+    if (isBusy) this.rest = LAST_PUSHES + (this.bigPushes > 0 ? PERIOD * this.bigPushes : 0);
+    else if (isOn && (this.rest -= dt) <= 0) this.end();
   }
 
-  /** Les pièces se poussent les unes les autres, sans élan : seul le plateau les fait avancer. */
-  private jostle(isSetup: boolean, plate = this.plate): void {
-    const { table, gutter } = this;
-    // Rangées du fond vers le bord : chacune ne regarde que ses proches.
-    const coins = this.coins.sort((a, b) => a.y - b.y);
-    for (let pass = 0; pass < 8; pass++) {
-      for (let i = 0; i < coins.length; i++) {
-        const a = coins[i]!;
-        if (a.drop > 0) continue;
-        for (let j = i + 1; j < coins.length; j++) {
-          const b = coins[j]!;
-          if (b.y - a.y > FAR) break;
-          if (b.drop > 0 || a.isUp !== b.isUp) continue;
-          const [dx, dy] = [b.x - a.x, (b.y - a.y) / FLAT];
-          const reach = a.radius + b.radius - 1;
-          const square = dx * dx + dy * dy;
-          if (square >= reach * reach || square === 0) continue;
-          const gap = Math.sqrt(square);
-          const push = ((reach - gap) / gap) * 0.5;
-          // La grande étoile est lourde : elle cède moins.
-          const share = a.radius === b.radius ? 0.5 : a.radius > b.radius ? 0.38 : 0.62;
-          a.x -= dx * push * share * 2;
-          a.y -= dy * FLAT * push * share * 2;
-          b.x += dx * push * (1 - share) * 2;
-          b.y += dy * FLAT * push * (1 - share) * 2;
-        }
-      }
-      for (const coin of coins) {
-        if (coin.drop > 0) continue;
-        const depth = coin.radius * FLAT;
-        if (coin.isUp) {
-          coin.y = Math.max(coin.y, table.y + depth);
-          if (coin.y > plate - 2) {
-            coin.isUp = false;
-            coin.y = plate + depth;
-          }
-        } else coin.y = Math.max(coin.y, plate + depth);
-        // Avant le départ, rien ne tombe : ni pièce ni lot perdus pendant le décompte. La capsule part même un peu en retrait.
-        if (isSetup || !this.isOn) coin.y = Math.min(coin.y, table.y + table.height - (coin.radius === STAR_RADIUS ? 13 : 0.5));
-        // Les barres ramènent vers le milieu ce qui longe les parois ; les cloisons partagent le bord.
-        const inset = coin.radius + BAR.wide * clamp((coin.y - gutter + BAR.long) / BAR.long, 0, 1);
-        if (coin.isUp || isSetup || coin.y < gutter) coin.x = clamp(coin.x, table.x + (coin.isUp ? coin.radius : inset), table.x + table.width - (coin.isUp ? coin.radius : inset));
-        if (coin.isUp || coin.y < table.y + table.height - FIN * 0.8) continue;
-        for (const share of FINS) {
-          const gap = coin.x - table.x - (table.width / 2) * (1 + share);
-          if (Math.abs(gap) < coin.radius + 3) coin.x += (Math.sign(gap) || 1) * (coin.radius + 3 - Math.abs(gap));
-        }
-      }
+  private pushPlate(dt: number): void {
+    const turn = this.phase;
+    this.phase = (this.phase + dt / PERIOD) % 1;
+    if (this.phase < turn && this.bigPushes > 0) this.bigPushes--;
+    const far = this.bigPushes > 0 ? HUGE : FAR;
+    const wanted = plateAt(this.phase, far);
+    const shift = wanted - this.plate;
+    this.plate = wanted;
+    for (const one of this.table.pieces) {
+      if (one.drop <= 0) continue;
+      const before = one.drop;
+      one.drop -= dt;
+      if (one.kind === PLAIN && before > RING_DROP && one.drop <= RING_DROP) this.passRing(one.x);
+      if (one.drop > 0) continue;
+      one.z = Math.min(one.z, this.plate - 4);
+      this.table.land(one);
+      one.lift = one.level;
+      this.play('drop', one.kind > GEM ? 1.1 : 1.9, one.kind > GEM ? 0.5 : 0.28);
     }
+    this.table.step(dt, this.plate, shift, this.walls > 0);
   }
 
-  /** Ce qui dépasse du bord tombe : devant, c'est gagné. */
-  private spill(isOn: boolean): void {
-    const { table } = this;
-    const edge = table.y + table.height;
-    this.coins = this.coins.filter((coin) => {
-      const isWon = coin.y > edge;
-      const isLost = coin.x < table.x || coin.x > table.x + table.width;
-      if (coin.drop > 0 || (!isWon && !isLost)) return true;
-      this.falling.push({ ...coin, vx: isWon ? 0 : Math.sign(coin.x - this.stage.width / 2) * 60, vy: 20, age: 0 });
-      if (!isOn) return false;
-      if (isWon) this.collect(coin);
-      else this.play('drop', 0.6, 0.3);
-      return false;
-    });
+  // ── Anneaux et rouleaux ────────────────────────────────────────────────────
+
+  private turnRing(dt: number): void {
+    const { ring } = this;
+    ring.glow = Math.max(0, ring.glow - dt);
+    if ((ring.age += dt) < RING_TIME) return;
+    ring.at = (ring.at + (chance(0.5) ? 1 : 2)) % RING_AT.length;
+    ring.age = 0;
   }
 
-  private collect({ kind, x, y }: Coin): void {
+  private passRing(x: number): void {
+    const { ring } = this;
+    if (ring.glow > 0 || Math.abs(x - RING_AT[ring.at]!) > RING_WIDTH) return;
+    ring.glow = 0.5;
+    ring.age = RING_TIME - 0.5;
+    this.charge += RING_BONUS;
+    const at = this.at(x, RINGS, 13);
+    this.effects.burst(GOLD, at, 14, 110);
+    this.effects.say('Dans l’anneau !', '#ffe873', 17, { x: at.x, y: at.y - 8 });
+    this.play('bell', 1.6, 0.4);
+  }
+
+  private turnReels(dt: number, isOn: boolean): void {
+    if (this.charge >= LIGHTS) {
+      this.charge -= LIGHTS;
+      this.spins++;
+    }
+    if (!this.spin && this.spins > 0 && isOn) {
+      this.spins--;
+      this.spin = { age: 0, result: this.draw3() };
+      this.play('evolve', 1.8, 0.3);
+    }
+    const { spin } = this;
+    if (!spin) return;
+    const before = spin.age;
+    spin.age += dt;
+    const { result } = spin;
+    const last = STOPS[2] + (result[0] === result[1] ? SUSPENSE : 0);
+    [STOPS[0], STOPS[1], last].forEach((stop, i) => before < stop && spin.age >= stop && this.play('drop', 1 + i * 0.2, 0.6));
+    this.reels = result;
+    if (spin.age < last + 0.35) return;
+    this.spin = null;
+    this.reward(result);
+  }
+
+  /** Trois rouleaux : trois symboles pareils, ou deux seulement. */
+  private draw3(): readonly [number, number, number] {
+    let roll = Math.random() * (PAIR + PRIZES.reduce((sum, { weight }) => sum + weight, 0));
+    const at = PRIZES.findIndex(({ weight }) => (roll -= weight) < 0);
+    if (at >= 0) return [at, at, at];
+    const [twin, other] = [Math.floor(Math.random() * PRIZES.length), 1 + Math.floor(Math.random() * (PRIZES.length - 1))];
+    const odd = (twin + other) % PRIZES.length;
+    return pick([[twin, twin, odd], [twin, odd, twin], [odd, twin, twin]] as const)!;
+  }
+
+  private reward([a, b, c]: readonly [number, number, number]): void {
+    const at = { x: this.corner.x + WIDE / 2, y: Math.max(TOP + 30, this.corner.y + 84) };
+    if (a !== b || b !== c) {
+      this.shower(3);
+      this.effects.say('Petite pluie', '#fffdf5', 17, at);
+      return this.play('pet', 1.3, 0.6);
+    }
+    this.glee = 2.4;
+    this.effects.say(PRIZES[a]!.name, '#ffe873', a === JACKPOT ? 28 : 21, at);
+    this.effects.burst([...GOLD, '#ffc4df', '#b8dcf8'], at, a === JACKPOT ? 70 : 36, 210);
+    this.play('evolve', a === JACKPOT ? 1.6 : 1.2, 0.8);
+    if (a === RAIN) this.shower(8);
+    else if (a === JACKPOT) {
+      this.shower(this.pot);
+      this.pot = POT;
+    } else if (a === SHIELD) this.walls = WALL_TIME;
+    else if (a === SPRING) this.bigPushes = BIG_PUSHES;
+    else if (a === BADGE) this.restock(MEDAL);
+    else this.rain.push({ kind: POD, sort: chance(0.1) ? 2 : chance(0.5) ? 1 : 0, x: randomBetween(-50, 50), in: 0.2 });
+  }
+
+  /** Des pièces tombent de partout, une sur six en or. */
+  private shower(count: number): void {
+    for (let i = 0; i < count; i++) this.rain.push({ kind: i % 6 === 5 ? GOLDEN : PLAIN, sort: Math.floor(Math.random() * 3), x: randomBetween(-86, 86), in: 0.2 + i * 0.075 });
+  }
+
+  private pourRain(dt: number): void {
+    if (this.rain.length === 0) return;
+    for (const one of this.rain) one.in -= dt;
+    // Celles des rouleaux ne passent pas par les anneaux : elles tombent plus près de nous.
+    for (const { kind, sort, x } of this.rain.filter((one) => one.in <= 0)) this.drop(kind, sort, x, FALL * 0.98 * RAIN_DROP);
+    this.rain = this.rain.filter((one) => one.in > 0);
+  }
+
+  // ── Ce qui tombe ───────────────────────────────────────────────────────────
+
+  private collect(piece: Piece): void {
+    const { kind, sort } = piece;
     this.combo = { count: this.combo.count + 1, age: 0 };
-    const at = { x, y: y - 8 };
     const { count } = this.combo;
-    const refund = REFUND[kind] ?? 0;
-    this.purse += refund;
-    const news = kind === CAPSULE ? 'Une capsule !' : `${kind === STAR ? 'L’étoile ! ' : ''}${refund > 0 ? `+${refund} pièces` : count === 5 ? 'Avalanche !' : ''}`;
-    if (news) this.effects.say(news, kind === GIFT ? '#a4f0e0' : '#ffe873', refund > 4 || kind === CAPSULE ? 21 : 17, at);
-    this.play('pickup', 1.2 + Math.min(8, count) * 0.08, 0.6);
-    if (count >= 20) this.achieve('master');
-    if (kind === CAPSULE) this.capsules++;
-    if (kind === STAR || kind === CAPSULE) {
-      this.effects.burst(GOLD, at, 40, 200);
-      this.play('evolve', 1.4, 0.6);
-    } else this.effects.burst(GOLD, at, kind === GOLDEN ? 12 : 4, 90);
+    const at = this.at(piece.x, FLOOR, DEPTH);
+    const worth = WORTH[kind] ?? 0;
+    this.cup += worth;
+    this.visit.coins += worth;
+    this.play('pickup', 1.2 + Math.min(8, count) * 0.08, 0.5);
+    if (count === 8) this.effects.say('Avalanche !', '#ffe873', 22, { x: at.x, y: at.y - 24 });
+    if (count === 20) this.achieve('master');
+    if (count >= 8) this.glee = 1;
+    if (kind <= GEM) {
+      if (worth > 1) this.effects.say(`+${worth}`, kind === GEM ? '#a4f0e0' : '#ffe873', 17, { x: at.x, y: at.y - 8 });
+      return this.effects.burst(GOLD, at, kind === PLAIN ? 3 : 12, 90);
+    }
+    this.glee = 2;
+    const news = kind === STAR ? this.catchStar() : kind === MEDAL ? this.catchMedal(sort) : this.catchPod(sort);
+    this.effects.say(news, '#ffe873', 20, { x: this.corner.x + WIDE / 2, y: at.y - 30 });
+    this.effects.burst(GOLD, at, 40, 200);
+    this.play('evolve', 1.4, 0.6);
+  }
+
+  private catchStar(): string {
+    this.spins++;
+    return 'Un tour de rouleaux !';
+  }
+
+  private catchPod(sort: number): string {
+    this.won.push(POD_KINDS[sort] ?? 'small');
+    this.keep();
+    return sort === 2 ? 'UNE CAPSULE DORÉE !' : sort === 1 ? 'Une capsule rouge !' : 'Une capsule bleue !';
+  }
+
+  private catchMedal(sort: number): string {
+    if (this.medals.has(sort)) {
+      this.cup += 3;
+      return 'En double : +3 pièces';
+    }
+    this.medals.add(sort);
+    this.visit.medals++;
+    const { size } = this.medals;
+    if (size === MEDALS) {
+      this.medals.clear();
+      this.won.push('series');
+      this.achieve('series');
+      this.play('bell', 1, 1);
+    }
+    this.keep();
+    return size === MEDALS ? 'LE GRAND LOT !' : `Médaille ${size} sur ${MEDALS} !`;
+  }
+
+  /** Tombée sur un côté : une pièce y nourrit la cagnotte, un lot revient plus tard. */
+  private lose({ kind }: Piece): void {
+    if (kind <= GEM) this.pot = Math.min(POT_MAX, this.pot + (WORTH[kind] ?? 0) / 8);
+    this.play('drop', 0.6, 0.25);
   }
 
   // ── Dessin ─────────────────────────────────────────────────────────────────
 
+  /** Un point de la machine, dans la scène. */
+  private at(x: number, y: number, z: number): Point & { scale: number } {
+    const spot = seen(x, y, z);
+    return { ...spot, x: this.corner.x + spot.x, y: this.corner.y + spot.y };
+  }
+
   protected paint(): void {
-    this.fill();
-    const { stage, table, plate } = this;
-    const { width, height } = stage;
-    stage.still('machine', (still) => this.setMachine(still));
-    const sorted = [...this.coins].sort((a, b) => a.y - b.y);
-    for (const coin of sorted) if (!coin.isUp) this.drawCoin(coin);
-    // Le poussoir, par-dessus ce qu'il pousse.
-    drawPlate(stage, table, seen(table, 0, plate).y);
-    for (const coin of sorted) if (coin.isUp) this.drawCoin(coin);
-    for (const one of this.falling) this.drawCoin(one);
-    stage.still('fins', (still) => paintFins(still, table, this.gutter));
+    const { stage, corner } = this;
+    stage.still('fairground', (still) => this.setGround(still));
+    stage.still('den', (still) => this.prop('den', corner.x + DEN.x + 107, corner.y + DEN.y + 214, {}, still));
+    this.drawMedals();
     this.drawSpout();
-    drawPanels(stage, table, TOP, this.purse, this.capsules, this.isPouring || this.wait > PAUSE - 0.12);
-    this.prop('coin', table.x + 13, table.y + table.height + POCKET + 27, { cell: GOLDEN * SIZES + SIZES - 1 });
-    const span = table.width / 2 + 9 + FRAME;
-    this.bulbs([-1, 1].flatMap((side) => Array.from({ length: 5 }, (_, n) => ({ x: width / 2 + side * (span - 5), y: TOP + 46 + n * 44 })).filter(({ y }) => y < table.y + table.height)));
-    // À côté de la machine s'il y a la place ; sinon devant, tout petits pour ne rien cacher.
-    const isWide = width / 2 - span > 44;
-    const side = isWide ? (width / 2 - span) / 2 : 14;
-    const scale = isWide ? 2 : 1;
-    const ground = isWide ? height - 24 : height - 1;
-    this.watch(this.host, side, ground, this.combo.count > 2, { scale });
-    this.watch(this.friend, width - side, ground, this.combo.count > 2, { scale });
+    const share = clamp((this.plate - RAM.near) / (RAM.far - RAM.near), 0, 1);
+    this.prop('ram', corner.x + RAM.x + RAM.width / 2, corner.y + RAM.y + RAM.height, { cell: Math.round(share * (RAM.count - 1)) });
+    const order = ({ z, level, kind }: Piece): number => z + level * 8 + (kind > GEM ? 3 : 0);
+    const pieces = [...this.table.pieces].sort((a, b) => order(a) - order(b));
+    for (const one of pieces) if (one.isUp && one.drop <= 0) this.drawPiece(one, FLOOR + RAM.rise + one.lift * STEP);
+    this.drawRings();
+    for (const one of pieces) if (one.drop > 0) this.drawPiece(one, lerp(FLOOR + RAM.rise, MOUTH, clamp(one.drop / FALL, 0, 1) ** 1.7 * 0.96));
+    for (const one of pieces) if (!one.isUp) this.drawPiece(one, FLOOR + one.lift * STEP);
+    for (const one of this.falling) this.drawPiece(one, one.y);
+    stage.still('fins', (still) => this.prop('den_front', corner.x + DEN.x + 107, corner.y + DEN.y + 214, {}, still));
+    this.drawWalls();
+    if (!this.isSplit) this.drawReels();
+    stage.still('casing', (still) => this.setCasing(still));
+    if (this.isSplit) this.drawReels();
+    this.drawSign();
+    this.drawPanel();
+    this.drawWatchers();
   }
 
-  /** La machine laquée de Miaouss, posée dans le pré. */
-  private setMachine(still: Stage): void {
-    const { table } = this;
-    const { width } = still;
-    const foot = table.y + table.height + POCKET + DESK;
-    const [left, right] = [table.x - 9 - FRAME, table.x + table.width + 9 + FRAME];
-    this.meadow(still, TOP + 56, left > 60 ? [this.decor('lantern', left / 2, 172), this.decor('planter', width - left / 2, 168), this.decor('decor_flower', left / 2 + 26, foot - 60, 1), this.decor('decor_flower', width - left / 2 - 20, foot - 66, 3)] : []);
-    still.fill('rgb(29 20 51 / 27%)', { x: left + 8, y: foot - 5, width: right - left + 4, height: 10 });
-    still.fill('rgb(29 20 51 / 27%)', { x: right, y: TOP + 14, width: 11, height: foot - TOP - 19 });
-    paintCabinet(still, table, TOP, this.gutter);
-    showcases(table).forEach(({ x, y }, i) => this.prop('capsule', x, y + 5, { cell: i % 5, scale: 0.8 }, still));
-    paintPanes(still, table);
+  /** Un coin de pré, et l'ombre du meuble. */
+  private setGround(still: Stage): void {
+    const { corner } = this;
+    const { width, height } = still;
+    const edge = Math.max(TOP + 56, corner.y - 14);
+    const side = corner.x;
+    this.meadow(still, edge, side > 60 ? [...(this.isSplit ? [] : [this.decor('lantern', side / 2, edge + 74)]), this.decor('planter', width - side / 2, edge + 70), this.decor('decor_flower', side / 2 + 26, height - 96, 1), this.decor('decor_flower', width - side / 2 - 20, height - 104, 3)] : []);
+    const foot = corner.y + TALL - 4;
+    const shade = new Path2D();
+    for (const [i, [x, y]] of ([[corner.x + 8, foot - 8], [corner.x + WIDE - 4, foot - 60], [corner.x + WIDE + 40, foot - 42], [corner.x + WIDE + 44, foot - 12], [corner.x + WIDE + 14, foot + 7], [corner.x + 14, foot + 7]] as const).entries()) shade[i ? 'lineTo' : 'moveTo'](x, y);
+    still.fill('rgb(29 20 51 / 27%)', shade);
   }
 
-  protected override get summary(): string {
-    return this.capsules > 0 ? `${plural(this.capsules, 'capsule')} pour ${plural(this.dropped, 'pièce')} !` : `${plural(this.dropped, 'pièce')}, et pas de capsule cette fois.`;
-  }
-
-  protected override get prizes(): Pick<Outcome, 'capsules'> {
-    return { capsules: Array.from({ length: this.capsules }, () => 'exclusive') };
-  }
-
-  private drawCoin({ kind, x, y, drop, isUp }: Coin): void {
-    if (drop > FALL) return;
-    const { table } = this;
-    const at = seen(table, x, y);
-    const share = Math.max(0, drop / FALL);
-    const lift = share ** 2 * (table.y - TOP - CROWN - 22);
-    // En tombant, elle ricoche à peine d'un clou à l'autre.
-    const sway = Math.sin(share * 14) * 3 * share;
-    const rise = isUp ? 9 : 0;
-    if (kind === STAR || kind === CAPSULE) {
-      this.stage.shadow(at.x, at.y + 3 - rise, 12);
-      this.prop(kind === STAR ? 'nugget' : 'capsule', at.x, at.y + 11 - lift - rise);
-      return this.glitter({ x: at.x - 14, y: at.y - 18 - rise, width: 28, height: 25 }, 5);
+  private setCasing(still: Stage): void {
+    const { x, y } = this.corner;
+    this.prop('casing', x + WIDE / 2, y + TALL, {}, still);
+    // Un reflet sur la vitre.
+    for (const [at, wide] of [[30, 9], [44, 3]] as const) {
+      const glint = new Path2D();
+      glint.moveTo(x + at + 34, y + 84);
+      glint.lineTo(x + at + 34 + wide, y + 84);
+      glint.lineTo(x + at + wide - 14, y + 180);
+      glint.lineTo(x + at - 14, y + 180);
+      still.fill('rgb(255 255 255 / 7%)', glint);
     }
-    const size = clamp(Math.floor(((at.scale - BACK) / (1 - BACK)) * SIZES), 0, SIZES - 1);
-    this.prop('coin', at.x + sway, at.y + 7 - lift - rise, { cell: kind * SIZES + size });
+    this.setTitle(still, this.corner);
   }
 
-  /** Le rail et son bec d'or, qui ne s'arrête jamais. */
+  private setTitle(still: Stage, { x, y }: Point): void {
+    still.text('POUSSE', x + 63, y + 33, { size: 19, color: '#ffe48d' });
+    still.text('PIÈCES', x + 163, y + 33, { size: 19, color: '#ffe48d' });
+  }
+
+  /** L'enseigne et ses rouleaux, posées à côté : le haut du meuble, et sa plinthe d'or en dessous. */
+  private drawSign(): void {
+    if (!this.isSplit) return;
+    const { x, y } = this.sign;
+    const [head, base] = [81, 9];
+    this.stage.still('sign', (still) => { this.prop('casing', WIDE / 2, TALL, {}, still); this.setTitle(still, { x: 0, y: 0 }); }, { x, y, width: WIDE, height: head });
+    this.stage.still('plinth', (still) => this.prop('casing', WIDE / 2, base, {}, still), { x, y: y + head, width: WIDE, height: base });
+  }
+
+  private drawPiece({ kind, sort, x, z }: Piece, height: number): void {
+    const { x: left, y: top, scale } = this.at(x, height, z);
+    if (kind === PLAIN || kind === GOLDEN) {
+      const size = clamp(Math.round(((scale - 0.74) / 0.26) * (SIZES - 1)), 0, SIZES - 1);
+      return void this.prop('chip', left, top + 10, { cell: (kind * 3 + sort % 3) * SIZES + size });
+    }
+    const [id, sink] = kind === GEM ? ['gem', 8] : kind === MEDAL ? ['medal', 11] : kind === STAR ? ['lucky', 9] : ['pod', 11];
+    if (kind !== MEDAL) this.stage.shadow(left + 2, top + 2, radiusOf({ kind } as Piece) * 0.95);
+    this.prop(id, left, top + sink, { cell: sort });
+    if (kind > GEM) this.glitter({ x: left - 12, y: top - 16, width: 24, height: 22 }, 5);
+  }
+
+  /** Les huit médailles accrochées au fond : celles que l'on a brillent, les autres se devinent. */
+  private drawMedals(): void {
+    const { x, y } = this.corner;
+    for (let i = 0; i < MEDALS; i++) this.prop('medal_small', x + WIDE / 2 + (i - 3.5) * 19, y + 103 + Math.abs(i - 3.5) * -1.2, { cell: i, alpha: this.medals.has(i) ? 1 : 0.24 });
+  }
+
   private drawSpout(): void {
-    const { stage, table } = this;
-    const { x } = seen(table, this.aim, table.y);
-    const y = TOP + CROWN + 1;
-    const half = (table.width / 2) * BACK;
-    stage.fill('#5d6699', { x: stage.width / 2 - half, y: y + 4, width: half * 2, height: 3 });
-    stage.fill('#c2cdf0', { x: stage.width / 2 - half, y: y + 4, width: half * 2, height: 1 });
-    if (this.purse > 0) for (let dot = y + 40; dot < table.y - 2; dot += 9) stage.speck('#fff6cd', x, dot, 2);
-    if (this.purse > 0 && this.wait <= 0.1) this.prop('coin', x, y + 38, { cell: SIZES - 1 });
-    this.prop('spout', x, y + 32, { squash: this.wait > PAUSE - 0.12 ? 0.14 : 0 });
+    const at = this.at(this.aim, MOUTH, 13);
+    const isOut = this.cup > 0 && this.wait <= 0.08;
+    if (isOut) this.prop('chip', at.x, at.y + 11, { cell: 1 });
+    this.prop('nozzle', at.x, at.y + 4, { squash: this.wait > PAUSE - 0.12 ? 0.12 : 0 });
+  }
+
+  private drawRings(): void {
+    const { ring, time } = this;
+    RING_AT.forEach((x, i) => {
+      const at = this.at(x, RINGS, 13);
+      const isLit = i === ring.at && (ring.glow <= 0 || Math.floor(time * 14) % 2 === 0);
+      if (isLit) {
+        for (const radius of [22, 15]) {
+          const halo = new Path2D();
+          halo.arc(at.x, at.y, radius, 0, Math.PI * 2);
+          this.stage.fill('rgb(255 232 115 / 14%)', halo);
+        }
+      }
+      this.prop('ring', at.x, at.y + 13, { cell: isLit ? 1 : 0, squash: i === ring.at && ring.glow > 0 ? ring.glow * 0.4 : 0 });
+    });
+  }
+
+  /** Les côtés fermés : une barrière de lumière au-dessus des trous. */
+  private drawWalls(): void {
+    if (this.walls <= 0 || (this.walls < 4 && Math.floor(this.time * 6) % 2)) return;
+    for (const side of [-1, 1]) {
+      const [far, near] = [this.at(side * 85, FLOOR, 122), this.at(side * 85, FLOOR, DEPTH)];
+      const [farTop, nearTop] = [this.at(side * 85, FLOOR + 16, 122), this.at(side * 85, FLOOR + 16, DEPTH)];
+      const wall = new Path2D();
+      wall.moveTo(far.x, far.y);
+      wall.lineTo(near.x, near.y);
+      wall.lineTo(nearTop.x + side * 3, nearTop.y);
+      wall.lineTo(farTop.x + side * 3, farTop.y);
+      this.stage.fill('rgb(143 224 255 / 55%)', wall);
+    }
+  }
+
+  private drawReels(): void {
+    const { stage, sign, spin } = this;
+    for (let i = 0; i < 3; i++) {
+      const [x, y] = [sign.x + REEL.x + i * (REEL.size + REEL.gap), sign.y + REEL.y];
+      const stop = i < 2 ? STOPS[i]! : STOPS[2] + (spin && spin.result[0] === spin.result[1] ? SUSPENSE : 0);
+      const left = spin ? Math.max(0, stop - spin.age) : 0;
+      stage.fill('#fdf2e2', { x, y, width: REEL.size, height: REEL.size });
+      const roll = left * 9;
+      const [turn, part] = [Math.floor(roll), roll % 1];
+      const shown = this.reels[i]!;
+      for (const [row, offset] of [[0, 0], [1, -1]] as const) {
+        const cell = (shown + turn + row + PRIZES.length * 9) % PRIZES.length;
+        const foot = y + REEL.size + Math.round((part + offset) * REEL.size);
+        if (part === 0 && row === 1) continue;
+        this.prop('symbol', x + REEL.size / 2, foot, { cell });
+      }
+      stage.fill('rgb(42 21 32 / 34%)', { x, y, width: REEL.size, height: 3 });
+      stage.fill('rgb(42 21 32 / 20%)', { x, y: y + 3, width: REEL.size, height: 2 });
+      stage.fill('rgb(42 21 32 / 26%)', { x, y: y + REEL.size - 3, width: REEL.size, height: 3 });
+    }
+  }
+
+  /** Compteurs, voyants et boutons. */
+  private drawPanel(): void {
+    const { stage, corner, sign, time } = this;
+    const [left, right] = SCREENS.map((one) => ({ x: sign.x + one.x, y: sign.y + one.y })) as [Point, Point];
+    this.prop('chip', left.x + 9, left.y + 22, { cell: 3 * SIZES + 2 });
+    stage.text(String(this.cup), left.x + 29, left.y + 13, { size: 17, color: this.cup > 10 ? '#ffe48d' : '#ff9a8c' });
+    this.prop('symbol', right.x + 10, right.y + 23, { cell: JACKPOT, scale: 1 });
+    stage.text(String(Math.floor(this.pot)), right.x + 33, right.y + 13, { size: 17, color: '#a4f0e0' });
+    const lit = this.spin ? (Math.floor(time * 10) % 2 ? LAMPS.length : 0) : this.charge / PER_LAMP;
+    LAMPS.forEach(({ x, y }, i) => i < Math.floor(lit) && this.prop('bulb', sign.x + x, sign.y + y + 5, { cell: 0 }));
+    const isDown = this.isPouring || this.wait > PAUSE - 0.12;
+    this.prop('go', corner.x + 113, corner.y + 331, { cell: isDown ? 1 : 0 });
+    stage.text('LANCER', corner.x + 113, corner.y + (isDown ? 313 : 310), { size: 20, color: '#fffdf5' });
+    this.prop('ten', corner.x + 191, corner.y + 331, { cell: this.queue > 0 ? 1 : 0 });
+    stage.text('×10', corner.x + 191, corner.y + (this.queue > 0 ? 313 : 310), { size: 17, color: '#fffdf5' });
+    this.prop('pod', corner.x + 28, corner.y + 330, { cell: 1, alpha: this.won.length > 0 ? 1 : 0.45 });
+    stage.text(`×${this.won.length}`, corner.x + 50, corner.y + 314, { size: 15, color: '#fffdf5' });
+  }
+
+  /** Miaouss et l'ami : de chaque côté s'il y a la place, sinon perchés sur le meuble. */
+  private drawWatchers(): void {
+    const { stage, corner } = this;
+    const isGlad = this.glee > 0;
+    if (corner.x > 44) {
+      for (const [player, x] of [[this.host, corner.x / 2], [this.friend, stage.width - corner.x / 2]] as const) this.watch(player, x, stage.height - 24, isGlad);
+      return;
+    }
+    if (corner.y < TOP + 34) return;
+    for (const [player, x] of [[this.host, 66], [this.friend, 160]] as const) this.creature(player, corner.x + x, corner.y + 16, { state: isGlad ? 'happy' : 'idle', scale: 1 });
   }
 }
+
+/** Avancée du poussoir à ce moment de son aller-retour. */
+const plateAt = (phase: number, far: number): number => lerp(NEAR, far, (1 - Math.cos(phase * Math.PI * 2)) / 2);
+
+/** Moment de la chute où une pièce passe à la hauteur des anneaux ; celles de la pluie partent d'en dessous. */
+const RING_DROP = FALL * ((RINGS - FLOOR - RAM.rise) / ((MOUTH - FLOOR - RAM.rise) * 0.96)) ** (1 / 1.7);
+const RAIN_DROP = RING_DROP / FALL;

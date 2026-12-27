@@ -88,7 +88,7 @@ export function chooseOuting(game: Game): void {
     const spot = isOpen
       ? h('button', { type: 'button', class: 'land__spot', attrs: { style }, on: { click: () => (dialog.close(), go()) } },
           h('span', { class: 'land__sign', attrs: at }, id === 'ranch' && picture('pin', 'land__pin'), h('strong', {}, name), rank, text && h('span', { class: level === undefined ? '' : 'land__more' }, text)))
-      : h('span', { class: 'land__spot', attrs: { style } }, h('span', { class: 'land__sign', attrs: at }, menuIcon(game, 'locked', 44), reputation !== null && h('span', { class: 'land__need' }, `Niveau ${reputation}`)));
+      : h('span', { class: 'land__spot', attrs: { style } }, h('span', { class: 'land__sign', attrs: at }, menuIcon(game, 'locked', 48), reputation !== null && h('span', { class: 'land__need' }, `Niveau ${reputation}`)));
     const mist = !isOpen && id !== 'home' && h('span', { class: 'land__mist', attrs: { style, 'aria-hidden': 'true' } }, picture('cloud_1', ''), picture('cloud_2', ''), picture('cloud_1', ''));
     return h('li', { class: `land land--${id}${isOpen ? '' : ' is-locked'}` }, h('img', { class: 'land__view', src: viewUrl(id), alt: isOpen ? '' : 'Lieu encore inconnu', draggable: false }), mist, spot);
   };
