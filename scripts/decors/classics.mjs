@@ -78,9 +78,19 @@ const ringGate = () => {
 /** Une corde enroulée autour de la traverse, en `x`. */
 const torusX = (cx) => (x, y, z) => Math.max(Math.hypot(y - 84, z) - 5.9, Math.abs(x - cx) - 2);
 
+/** La valise du grand-père : du cuir usé, deux sangles, des coins de laiton. */
+const LEATHER = ramp('#3c1c18 #6b3324 #984f2e #bd7040 #da955a #f0bd82 #ffe2b4');
+const luggage = () => [
+  { form: box([0, 9, 0], [14, 9, 5], 2), colors: LEATHER, base: 2.5, paint: (x, y, z) => (Math.abs(y - 11.4) < 0.6 ? -1.6 : valueNoise(x / 4, y / 3, 5) * 0.8 - 0.4) },
+  { form: flip(box([7.4, 9, 0], [1.4, 9.5, 5.6], 0.8)), colors: DARK, base: 2.6, seam: 0.8, paint: (x, y, z, n) => (n[2] > 0.5 && Math.abs(y - 11.4) < 1.5 ? { colors: GOLD, by: 1 } : 0) },
+  { form: flip(join(ball([12.6, 1.6, 4], 2), ball([12.6, 16.6, 4], 2))), colors: GOLD, base: 2.6, seam: 0.8 },
+  { form: join(stick([-4, 18, 0], [-3, 21.4, 0], 1), stick([-3, 21.4, 0], [3, 21.4, 0], 1.3), stick([3, 21.4, 0], [4, 18, 0], 1)), colors: DARK, base: 3, seam: 0.8 },
+];
+
 const TALL = { plunge: 0.64, punch: 0.9 };
 export const CLASSICS = [
   { id: 'hay_bale', parts: hay, snow: 3 },
+  { id: 'luggage', parts: luggage },
   { id: 'sign', parts: sign, snow: 3, view: { plunge: 0.6, punch: 0.8 } },
   { id: 'home_table', parts: table },
   { id: 'gift_clock', parts: clockParts, view: TALL },

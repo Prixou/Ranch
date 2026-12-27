@@ -30,3 +30,7 @@ FAMILLES={
  [q('m','clair','chatain','carre','bleu','creme','pantalon creme',frange='milieu',veste=('longue','bleu'),boutons=1,noeud='turquoise',bottes=1,chaus='noir'),q('f','clair','chatain','longue','bleu','jaune','robe jaune',chapeau=('bandeau','bleu'),collier='turquoise',chaus='bleu')],
  [q('m','hale','noir','chauve','brune','creme','pantalon noir',veste=('longue','noir'),barbe='noir',cravate='rouge',chaus='noir',objet=['canne']),q('f','hale','noir','longue','brune','or','robe or',frange='milieu',manche='c',collier='creme',chaus='or')],
  [q('f','clair','brune','couettes','brune','rosev','robe rosev',frange='droite',chapeau=('plume','rosev','violet'),noeud='violet',chaus='violet'),q('f','clair','brune','chignon','brune','violet','jupe rosev',lunettes='or',objet=['sac'],sac='violet',col='chemise')]]}
+# Le grand-père de l'histoire, du temps de l'auberge, puis à la retraite : les deux dernières lignes de la planche des marcheurs.
+_papi=dict(moustache='blanc',lunettes='or',salopette='jean',motif='carreaux',m2='creme')
+GRAND_PERE=[q('m','rose','gris','tempes','bleu','rouge','pantalon jean',chapeau=('paille','paille','rouge'),bottes=1,**{**_papi,'moustache':'gris'}),
+ q('m','rose','blanc','tempes','bleu','rouge','pantalon marron',veste=('courte','vert'),moustache='blanc',barbe='blanc',lunettes='or',chapeau=('paille','paille','rouge'),objet=['canne'])]

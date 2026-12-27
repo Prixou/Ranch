@@ -3,7 +3,7 @@ import type { BiomeDef, Character, CreatureRecord, Direction, MachineDef, Medal,
 import { dressed } from '../data/biomes';
 import { LURE_PRICE, type Game } from '../game';
 import type { Takings } from '../centre/fair';
-import { clamp, pick } from '../core/math';
+import { pick } from '../core/math';
 import { plural } from '../core/text';
 import { startMinigame, type StageGameId } from '../minigames/catalogue';
 import { HARD, medalFor, medalsOf, MEDAL_LABEL, MINIGAME_INFO, TIER_LABEL, tierOf, type Minigame, type Outcome } from '../minigames/minigame';
@@ -20,6 +20,7 @@ import { button, h, setText } from './dom';
 import { bills, featList, openShop, prizeCard } from './fair';
 import { hearts } from './hearts';
 import { sheetIcon, speciesPortrait } from './images';
+import { illustratedPages } from './pages';
 
 const RARITY_LABEL: Record<Rarity, string> = { common: 'courant', uncommon: 'peu courant', rare: 'rare', legendary: 'légendaire' };
 /** Évite qu'une image lente ne fasse traverser un obstacle. */
@@ -28,8 +29,6 @@ const MAX_STEP = 1 / 60;
 const ARROWS: Partial<Record<string, Direction>> = { ArrowUp: 'up', ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'down' };
 /** Difficultés proposées à l'essai : d'un Pokémon courant à un légendaire. */
 const TRIAL_LEVELS = [1, 3, 5] as const;
-/** De combien glisser le doigt pour tourner une page, en pixels. */
-const SWIPE = 40;
 
 interface Player {
   record: CreatureRecord;
@@ -425,43 +424,13 @@ export class Playground {
   private explain(back: () => void, next = back): void {
     const { game, gameId } = this;
     const { title, goal, rules } = MINIGAME_INFO[gameId];
-    const pages = [['Le but', goal] as const, ...rules].map(([name, text], i) => {
-      const image = h('img', { src: new URL(`${import.meta.env.BASE_URL}assets/ui/tuto_${gameId}_${i + 1}.webp`, document.baseURI).href, alt: '', draggable: false });
-      // Sans l'image, le texte suffit.
-      image.addEventListener('error', () => image.remove());
-      // Un « ! » ne commence jamais une ligne.
-      return h('section', { class: 'guide__page' }, image, h('h3', {}, name), h('p', {}, text.replace(/ (?=[!?:;»])/g, '\u00a0')));
-    });
-    const pips = pages.map(() => h('span'));
-    const last = pages.length - 1;
-    let current = 0;
-    const show = (page: number): void => {
-      current = clamp(page, 0, last);
-      pages.forEach(({ classList }, i) => {
-        classList.toggle('is-before', i < current);
-        classList.toggle('is-after', i > current);
-        pips[i]!.classList.toggle('is-on', i === current);
-      });
-      setText(onward, current === last ? 'Compris !' : 'Suivant');
-    };
     const understood = (): void => {
       const { learnedGames } = game.settings;
       if (!learnedGames.includes(gameId)) game.changeSettings({ learnedGames: [...learnedGames, gameId] });
       next();
     };
-    const onward = button('Suivant', () => (current === last ? understood() : show(current + 1)), 'button button--primary');
-    show(0);
-    // Au doigt, les pages se tournent aussi en glissant.
-    let from = NaN;
-    const turn = {
-      pointerdown: ({ clientX, pointerType }: PointerEvent) => void (from = pointerType === 'touch' ? clientX : NaN),
-      pointerup: ({ clientX }: PointerEvent) => void (Math.abs(clientX - from) > SWIPE && show(current + Math.sign(from - clientX))),
-    };
-    this.showCard(
-      h('h2', { class: 'guide__title' }, title),
-      h('div', { class: 'guide', attrs: { 'aria-live': 'polite' }, on: turn }, ...pages),
-      h('div', { class: 'dialog__actions guide__nav' }, button('Retour', () => (current === 0 ? back() : show(current - 1))), h('div', { class: 'pips' }, ...pips), onward),
-    );
+    const pages = [['Le but', goal] as const, ...rules].map(([name, text], i) => ({ image: `tuto_${gameId}_${i + 1}`, title: name, text }));
+    this.showCard(h('h2', { class: 'guide__title' }, title), ...illustratedPages(pages, { leaveLabel: 'Retour', leave: back, finishLabel: 'Compris !', finish: understood }));
   }
 
   /** Ce que l'on sait de l'espèce : autant de points que d'amis, jusqu'à la connaître assez pour ne plus jouer. */

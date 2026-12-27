@@ -1146,6 +1146,23 @@ button.land__spot:focus-visible .land__sign {
   border: 3px solid #2a1a0d;
 }
 
+.story[open] {
+  display: grid;
+  gap: 10px;
+  width: min(500px, calc(100vw - 16px));
+}
+
+.story h2,
+.story h3,
+.story p,
+.story .dialog__actions {
+  margin: 0;
+}
+
+.story .guide__page img {
+  width: clamp(134px, calc((100dvh - 310px) * 1.11), 100%);
+}
+
 /* Les points restent au milieu, que le bouton dise « Suivant » ou « Compris ! ». */
 .guide__nav {
   display: grid;

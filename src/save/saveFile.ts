@@ -32,9 +32,11 @@ export interface Settings {
   downloadPhotos: boolean;
   /** Mini-jeux dont on a déjà lu l'explication. */
   learnedGames: readonly MinigameId[];
+  /** L'histoire a déjà été racontée. */
+  knowsStory: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { dayNight: true, muted: false, formation: 'circle', foodId: null, toyId: null, decorId: null, sandbox: false, weather: true, downloadPhotos: true, learnedGames: [] };
+export const DEFAULT_SETTINGS: Settings = { dayNight: true, muted: false, formation: 'circle', foodId: null, toyId: null, decorId: null, sandbox: false, weather: true, downloadPhotos: true, learnedGames: [], knowsStory: false };
 
 export interface SaveFile {
   format: typeof SAVE_FORMAT;
@@ -106,6 +108,7 @@ export function parseSaveFile(text: string): SaveReading {
       weather: settings.weather !== false,
       downloadPhotos: settings.downloadPhotos !== false,
       learnedGames: MINIGAMES.filter((id) => Array.isArray(settings.learnedGames) && settings.learnedGames.includes(id)),
+      knowsStory: settings.knowsStory === true,
     },
     creatures: [...creatures.values()],
     pokedex: readPokedex(json.pokedex),

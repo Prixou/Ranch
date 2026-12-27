@@ -27,6 +27,7 @@ import { bindShortcuts } from './shortcuts';
 import { Toasts } from './toasts';
 import { Toolbar } from './toolbar';
 import { VisitorList } from './visitorList';
+import { tellStory } from './story';
 import { welcome } from './welcome';
 import { ZoomControls } from './zoomControls';
 
@@ -157,7 +158,11 @@ export class Interface {
       centre.toggle(false);
     });
     game.events.on('sceneChanged', () => game.outing && inspector.isOpen && inspector.toggle());
-    if (game.isFirstVisit || game.isConverted || game.isNewcomer) welcome(game, () => menu.open(creatures, () => creatures.show('reserve')));
+    const greet = (): void => {
+      if (game.isFirstVisit || game.isConverted || game.isNewcomer) welcome(game, () => menu.open(creatures, () => creatures.show('reserve')));
+    };
+    if (game.settings.knowsStory) greet();
+    else tellStory(game, greet);
   }
 
   update(dt: number): void {

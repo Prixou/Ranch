@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 import numpy as np
 from PIL import Image
-from distribution import FAMILLES
+from distribution import FAMILLES, GRAND_PERE
 from marcheurs import DIRS, marcheur
 from portraits import personne
 
@@ -46,6 +46,7 @@ if __name__=='__main__':
         bande=Image.new('RGBA',(6*L,HAUT))
         for i,gens in enumerate(familles):bande.paste(portrait(rang,gens),(i*L,0));petits+=gens
         bande.save(ici/f'families_{rang}.png',optimize=True);planche.paste(bande.convert('RGB').resize((6*L*3,HAUT*3),0),(0,j*HAUT*3))
+    petits+=GRAND_PERE
     # une ligne par personne : cinq directions de quatre pas, la gauche se lit en miroir
     marche=Image.new('RGBA',(20*32,len(petits)*44))
     for r,qui in enumerate(petits):
