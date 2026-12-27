@@ -116,7 +116,7 @@ const year = {
   water_tile: () => water(),
   cave_water_tile: () => water(ramp('#1f3f8e #274e9e #2f5dae #4f8fd2 #9fe6f2')),
   ice_tile: () => lakeIce(),
-  lava_tile: () => water(ramp('#c23a1c #e0561f #f0752a #ffb340 #fff0a0'), 9),
+  lava_tile: () => water(ramp('#93261a #b9391a #cf5120 #f0902e #ffdc88'), 9),
   beach_sea_tile: () => water(ramp('#2478bd #2f8bcb #45a2d8 #6cbde6 #d3f1fa')),
 };
 

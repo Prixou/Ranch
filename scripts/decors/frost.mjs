@@ -3,7 +3,8 @@ import { random, TAU, valueNoise } from './kit.mjs';
 import { prism } from './cave.mjs';
 import { BLUE, CREAM, DARK, FLAME, flip, GOLD, grain, GREEN, IRON, OAK, PINK, post, RED, TEAL, wood } from './gifts.mjs';
 import { ball, both, box, cone, cut, egg, hoop, join, stick, torus, turn } from './solid.mjs';
-import { capped, drifts, ICE, powder, SNOW } from './summit.mjs';
+import { capped, chalet, drifts, ICE, powder, SNOW } from './summit.mjs';
+import { crag } from './alps.mjs';
 import { ramp } from './art.mjs';
 
 const NEEDLE = ramp('#143240 #1d4c50 #2a6a5c #3f8a68 #62ab78 #95cc92 #cbe8b8');
@@ -133,6 +134,11 @@ const cocoa = () => [
   { form: join(cone([5, 17, -1], 13, 3.4, 3), cone([5, 30, -1], 3, 2.4, 2.2)), colors: TEAL, base: 2.4, seam: 0.9 }, drifts([[-8, 8, 9, 3], [9, 7, 9, 3]]),
 ];
 
+/** Un iceberg : des pans de glace bleue dressés, la neige sur tout ce qui regarde le ciel. */
+const berg = (list) => () => list.map(([x, y, z, rx, ry, rz, seed], i) => ({ form: both(crag([x, y, z], [rx, ry, rz], seed, 11), (a, b) => -b), colors: ICE, base: 2 + (i % 2) * 0.2, seam: 1.2, paint: (a, b, c, n) => (n[1] + valueNoise((a + c) / 9, b / 9, seed) * 0.2 > 0.5 ? { colors: SNOW, by: 1.2 } : b < 4 ? 1.6 : glassy(a, b, c, n) + (Math.abs(valueNoise((a - c) / 14, b / 5, seed + 3)) < 0.08 ? 1 : 0)) })).concat([powder(join(...list.map(([x, , z, rx, , rz]) => (a, b, c) => egg([x, 0, z], [rx * 1.12, 3, rz * 1.2])(a, b, c))), 3, 0.8)]);
+const BERG = [[-8, 26, -8, 50, 74, 30, 4], [42, 12, 4, 34, 42, 24, 9], [-50, 8, 8, 26, 30, 20, 13]];
+const BERG_SMALL = [[-6, 10, 0, 28, 32, 19, 21], [20, 4, 6, 17, 17, 13, 26]];
+
 const TALL = { plunge: 0.6, punch: 0.7 };
 export const FROST = [
   { id: 'frost_feast', parts: feast, frames: 3, view: { plunge: 0.45, punch: 0.7, reach: 190 } },
@@ -149,5 +155,9 @@ export const FROST = [
   { id: 'frost_lantern', parts: lantern, view: TALL },
   { id: 'frost_arch', parts: arch, view: { plunge: 0.5, punch: 0.7 } },
   { id: 'frost_shards', parts: shards, view: TALL },
+  { id: 'frost_chalet', parts: chalet(GREEN, RED, 44), frames: 4, view: { plunge: 0.5, punch: 0.65, reach: 190 } },
+  { id: 'frost_lodge', parts: chalet(BLUE, TEAL, 61), frames: 4, view: { plunge: 0.5, punch: 0.65, reach: 210 } },
+  { id: 'frost_berg', parts: berg(BERG), view: { plunge: 0.45, punch: 0.8, reach: 190 } },
+  { id: 'frost_berg_small', parts: berg(BERG_SMALL), view: TALL },
   { id: 'frost_cocoa', parts: cocoa, view: TALL },
 ];

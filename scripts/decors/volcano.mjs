@@ -133,6 +133,43 @@ const brazier = (frame) => [
   { form: cut(cone([0, 24, 0], 9, 6, 11), cone([0, 30, 0], 5, 9, 9.4)), colors: IRON, base: 2.4, seam: 1 }, ...flame(0, 31, 0, frame, 1.7), ...flame(-4, 31, 3, (frame + 2) % 6, 1), ...flame(5, 31, 2, (frame + 4) % 6, 1.1),
 ];
 
+/** Les sources en gradins : des vasques de calcaire blanc qui se déversent les unes dans les autres. */
+const CHALK = ramp('#7a5a62 #a8868a #cfb3ac #e8d4c8 #f5e8dc #fdf8f0 #ffffff');
+const BASINS = [[0, -52, 66, 66, 32], [-62, -26, 47, 50, 30], [62, -30, 52, 52, 30], [-4, 2, 34, 56, 28], [-84, 14, 20, 40, 24], [74, 16, 25, 48, 26], [-40, 38, 14, 50, 22], [34, 46, 9, 58, 22]];
+const springs = (frame) => {
+  const rim = ([cx, cz, , rx, rz], x, z) => { const a = Math.atan2((z - cz) / rz, (x - cx) / rx); return Math.hypot((x - cx) / rx, (z - cz) / rz) - 1 - Math.sin(a * 7 + cx) * 0.035 - Math.sin(a * 3 + cz) * 0.05; };
+  return [
+    ...BASINS.flatMap((basin, i) => {
+      const [cx, cz, h, , rz] = basin;
+      return [
+        { form: cut((x, y, z) => Math.max(rim(basin, x, z) * rz * 0.8 + (h - y) * -0.05, y - h) * 0.85, (x, y, z) => Math.max((rim(basin, x, z) + 0.13) * rz * 0.8, h - 3.4 - y)), colors: CHALK, base: 2.2, seam: 1.2, paint: (x, y, z, n) => {
+          if (n[1] > 0.6) return 0.9;
+          const run = valueNoise(Math.atan2(z - cz, x - cx) * 9, i, 4);
+          return run > 0.42 ? { colors: SPRING, by: 1.2 + Math.sin(y / 3 + frame * 1.05 * 1) * 0.6 } : valueNoise(x / 4, y / 12, 6) * 0.9 - (h - y > 10 && Math.floor(y / 7 + valueNoise(x / 9, z / 9, 2)) % 2 ? 0.7 : 0);
+        } },
+        { form: (x, y, z) => Math.max((rim(basin, x, z) + 0.1) * rz * 0.8, Math.abs(y - h + 5) - 2.4), colors: SPRING, base: 2.3, seam: 0.6, paint: (x, y, z) => { const w = rim(basin, x, z) + 1; return (Math.sin(w * 13 - (frame / 6) * TAU + i) > 0.84 ? 1.5 : 0) + (valueNoise(x / 9, z / 5 + frame * 0.25, i) > 0.5 ? 0.9 : 0) - (w > 0.72 && z < cz ? 0.9 : 0); } },
+      ];
+    }),
+    ...[[-108, 40, 13], [106, 46, 14], [-8, 72, 12], [82, 66, 9], [-74, 62, 10]].map(([x, z, r], i) => ({ form: crag([x, 2, z], [r, r * 0.8, r * 0.8], i + 3), colors: i % 2 ? CHALK : BASALT, base: 2.2, paint: rough })),
+    ...puffs([0, 72, -52], frame, 6, { n: 4, rise: 40, r0: 5, r1: 12 }), ...puffs([-60, 52, -26], (frame + 2) % 6, 6, { n: 3, rise: 32, r0: 4, r1: 9 }), ...puffs([64, 58, -30], (frame + 4) % 6, 6, { n: 3, rise: 34, r0: 4, r1: 9 }), ...puffs([0, 40, 4], (frame + 3) % 6, 6, { n: 3, rise: 28, r0: 3, r1: 8 }),
+  ];
+};
+
+/** Un pont de basalte au-dessus de la lave, de gauche à droite ou du nord au sud : de grandes dalles, une bordure basse. */
+const slabs = (x, z, n) => { const row = Math.floor((z + 200) / 13); const u = (((x + row * 11 + 400) % 25) + 25) % 25; return n[1] > 0.6 && ((z + 200) % 13 < 1.2 || u < 1.2) ? -1.7 : grain(Math.floor((x + row * 11 + 400) / 25) * 7, row * 5, 3, 3, 3) * 1.1 + grain(x, 0, z, 2, 6) * 0.5; };
+const curbs = (at, along) => at.map(([x, z], i) => ({ form: box([x, 12 + (i % 3 === 0 ? 1 : 0), z], along ? [8.4, 4.6, 3.4] : [3.4, 4.6, 8.4], 1.6), colors: BASALT, base: 2.5 + (i % 2) * 0.3, seam: 1, paint: rough }));
+const bridge = () => [
+  { form: cut(box([0, -4, 0], [104, 13, 36], 2), ...[-68, 0, 68].map((x) => (a, b) => Math.hypot(a - x, (b + 20) * 1.1) - 25)), colors: BASALT, base: 2.2, paint: (x, y, z, n) => (n[1] > 0.6 ? 0.5 + slabs(x, z, n) : y < -6 ? { colors: LAVA, by: -1.4 } : rough(x, y, z)) },
+  ...curbs([-34, 34].flatMap((z) => Array.from({ length: 11 }, (_, i) => [-95 + i * 19, z])), true),
+];
+const bridgeLong = () => [
+  { form: box([0, -4, 0], [36, 13, 98], 2), colors: BASALT, base: 2.2, paint: (x, y, z, n) => (n[1] > 0.6 ? 0.5 + slabs(z, x, n) : y < -6 ? { colors: LAVA, by: -1.4 } : rough(x, y, z)) },
+  ...curbs([-34, 34].flatMap((x) => Array.from({ length: 10 }, (_, i) => [x, -90 + i * 20])), false),
+];
+
+/** De la croûte refroidie qui dérive sur la lave : des plaques noires, rouges au bord. */
+const crust = (list) => () => list.map(([x, z, r, seed]) => { const plate = (a, c, k) => { const w = Math.atan2(c - z, a - x); return (Math.hypot(a - x, c - z) - (r - 5) * (0.86 + Math.abs(((w * 1.1 + seed) % 1.3) - 0.65) * 0.36) + k) * 0.8; }; return { form: (a, b, c) => Math.max(plate(a, c, 0), Math.abs(b) - 3), colors: BASALT, base: 1.6, seam: 1.1, paint: (a, b, c) => (plate(a, c, 0) > -2.6 ? { colors: LAVA, by: 0.2 } : plate(a, c, 0) > -4.4 ? { colors: LAVA, by: -1.4 } : crack(seed, 0.05)(a, b, c)) }; });
+
 const TALL = { plunge: 0.6, punch: 0.75 };
 const HIGH = { plunge: 0.42, punch: 0.8, reach: 210 };
 export const VOLCANO = [
@@ -146,6 +183,11 @@ export const VOLCANO = [
   { id: 'volc_stump', parts: stump, view: TALL },
   { id: 'volc_blaze', parts: blaze, view: TALL },
   { id: 'volc_bath', parts: bath, frames: 6, view: { plunge: 0.72, punch: 0.6 } },
+  { id: 'volc_springs', parts: springs, frames: 6, view: { plunge: 0.62, punch: 0.6, reach: 230 } },
+  { id: 'volc_bridge', parts: bridge, flat: true, view: { plunge: 0.8, punch: 0.5, reach: 230 } },
+  { id: 'volc_bridge_long', parts: bridgeLong, flat: true, view: { plunge: 0.8, punch: 0.5, reach: 230 } },
+  { id: 'volc_crust', parts: crust([[-22, -8, 30, 1], [22, 6, 26, 2], [-14, 22, 14, 3], [50, -12, 12, 4]]), flat: true, view: { plunge: 0.6, punch: 0.4 } },
+  { id: 'volc_crust_small', parts: crust([[-9, 0, 19, 5], [15, 5, 13, 6]]), flat: true, view: { plunge: 0.6, punch: 0.4 } },
   { id: 'volc_gate', parts: gate, view: { plunge: 0.5, punch: 0.65 } },
   { id: 'volc_lamp', parts: stoneLamp, view: TALL },
   { id: 'volc_geyser', parts: geyser, frames: 8, view: { plunge: 0.55, punch: 0.6 } },

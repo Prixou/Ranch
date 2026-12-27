@@ -44,16 +44,17 @@ export const summit = ([cx, cz], tall, r, seed, lean = 0) => {
 
 // ── Le refuge ────────────────────────────────────────────────────────────────
 /** Pierre en bas, rondins en haut, et un énorme toit de neige d'où pendent des glaçons. */
-const refuge = (frame) => {
-  const [W, D] = [44, 25];
+/** `door` et `shutters` : ses couleurs ; `wide` : sa demi-largeur. */
+export const chalet = (door, shutters, wide) => (frame) => {
+  const [W, D] = [wide, 25];
   const slope = 0.62;
-  const roofAt = (x) => 74 - Math.abs(x) * slope;
+  const roofAt = (x) => (wide > 50 ? 84 : 74) - Math.abs(x) * slope;
   const eave = D + 9;
   const logs = (x, y, z) => { const k = (((y - 18) % 8) + 8) % 8; return k < 1.2 ? -1.9 : (k > 5 ? 0.8 : k < 3 ? -0.3 : 0.4) + wood(x * 0.7, y * 2, z); };
   const pane = (x, y, cx, cy, w, h) => {
     const [u, v] = [Math.abs(x - cx), Math.abs(y - cy)];
     if (u > w + 6 || v > h + 1.8) return null;
-    if (u > w + 1.6) return { colors: BLUE, by: Math.floor(y - cy + 50) % 3 === 0 ? -0.8 : 0.5 };
+    if (u > w + 1.6) return { colors: shutters, by: Math.floor(y - cy + 50) % 3 === 0 ? -0.8 : 0.5 };
     if (u > w || v > h) return { colors: CREAM, by: 0.4 };
     return u < 0.7 || v < 0.7 ? { colors: DARK, by: 0.8 } : { colors: FLAME, by: 2.1 - (y - cy) * 0.06 };
   };
@@ -65,8 +66,8 @@ const refuge = (frame) => {
       paint: (x, y, z) => {
         if (z < D - 1.4) return logs(z, y, x) - 0.2;
         const [u, v] = [Math.abs(x + 2), y];
-        if (u < 11 && v < 41) return u > 9 || v > 39 ? { colors: DARK, by: 0.6 } : Math.hypot(x - 4, y - 22) < 1.4 ? { colors: GOLD, by: 1.6 } : Math.hypot(x + 2, y - 31) < 3.6 ? { colors: FLAME, by: 1.7 } : { colors: RED, by: Math.floor(x + 42) % 5 === 0 ? -1.4 : -0.1 };
-        return pane(x, y, -27, 30, 5.6, 6) ?? pane(x, y, 27, 30, 5.6, 6) ?? pane(x, y, 0, 55, 5, 4.6) ?? logs(x, y, z);
+        if (u < 11 && v < 41) return u > 9 || v > 39 ? { colors: DARK, by: 0.6 } : Math.hypot(x - 4, y - 22) < 1.4 ? { colors: GOLD, by: 1.6 } : Math.hypot(x + 2, y - 31) < 3.6 ? { colors: FLAME, by: 1.7 } : { colors: door, by: Math.floor(x + 42) % 5 === 0 ? -1.4 : -0.1 };
+        return (wide > 50 ? pane(x, y, -47, 28, 4.4, 5) ?? pane(x, y, 47, 28, 4.4, 5) : null) ?? pane(x, y, -27, 30, 5.6, 6) ?? pane(x, y, 27, 30, 5.6, 6) ?? pane(x, y, 0, 55, 5, 4.6) ?? logs(x, y, z);
       },
     },
     // Les bouts de rondins dépassent aux angles.
@@ -82,12 +83,14 @@ const refuge = (frame) => {
     // Une enseigne ronde, des skis, un tas de bûches enneigé.
     { form: join(stick([13, 41, D + 1], [13, 41, D + 9], 1)), colors: IRON, base: 2.6, seam: 0.8 },
     { form: both(hoop([13, 35, D + 8], 0, 5.6), (x, y, z) => Math.abs(z - D - 8) - 1.2), colors: BLUE, base: 2.4, seam: 1, paint: (x, y) => (Math.min(...[0, 1, 2].map((k) => Math.abs((x - 13) * Math.sin((k * Math.PI) / 3) - (y - 35) * Math.cos((k * Math.PI) / 3)))) < 0.75 && Math.hypot(x - 13, y - 35) < 4.4 ? { colors: SNOW, by: 1.6 } : 0) },
-    ...[-44, -39].map((x, i) => ({ form: join(stick([x, 0, D + 6], [x + 2, 40, D + 2], 1.5), stick([x + 2, 40, D + 2], [x + 2.4, 45, D + 5], 1.4, 0.9)), colors: i ? RED : GOLD, base: 2.7, seam: 1 })),
+    ...[-44, -39].map((x, i) => ({ form: join(stick([x, 0, D + 6], [x + 2, 40, D + 2], 1.5), stick([x + 2, 40, D + 2], [x + 2.4, 45, D + 5], 1.4, 0.9)), colors: i ? shutters : GOLD, base: 2.7, seam: 1 })),
     { form: join(...[[34, 3.6], [41, 3.6], [48, 3.6], [37.5, 9.4], [44.5, 9.4]].map(([x, y]) => stick([x, y, D + 4], [x, y, D + 14], 3.5))), colors: OAK, base: 2.7, seam: 1, paint: (x, y, z) => (z > D + 15 ? 0.8 : 0) },
     powder(egg([41, 14, D + 7], [9, 3, 7])),
     drifts([[-50, D + 2, 13], [-22, D + 5, 12, 4], [21, D + 5, 11, 4], [54, D, 11]]),
   ];
 };
+
+const refuge = chalet(RED, BLUE, 44);
 
 // ── Le temple de glace ───────────────────────────────────────────────────────
 const RUNES = [[-1, 0], [0, 1.6], [1, 0], [0, -1.6], [0, 0]];
