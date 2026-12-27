@@ -202,7 +202,7 @@ def tete(t,p,d,Y,P,C):
         if n=='afro':g=np.random.default_rng(5).random((H,W));peint(t,h,C,2+(g>.72)*1+((g>.85)&(x<12)&(y<5))*1-(g<.25)*1-(x>16)*1-(y>8)*1)
         else:meches(h|(D&~vis) if long else h)
         if n=='chignon' and d not in('S','SE'):# de dos et de profil, il est posé sur l'arrière du crâne, avec son ombre sur les cheveux
-            c0={'N':11.5,'NE':9,'E':5}[d];b_=(((x-c0)/3.6)**2+((y-.5)/3.4)**2<1);z=dec(b_,0,2)&h&~b_;t.met(z,C[0]);t.tour(b_)
+            c0={'N':11.5,'NE':9,'E':6.5}[d];b_=(((x-c0)/(3.6 if d!='E' else 3.3))**2+((y-.5)/3.4)**2<1);z=dec(b_,0,2)&h&~b_;t.met(z,C[0]);t.tour(b_)
             peint(t,b_,C,2+(np.hypot(x-c0+1,y+.8)<1.7)*1+((x==int(c0)-1)&(y==-1))*1-(np.hypot(x-c0+.8,y+.6)>3)*1-((np.abs(np.hypot(x-c0,y-.5)-2)<.35)&(x+y>c0))*1)
         if n=='queue' and dos:t.tour(D);pend(D)# de dos, elle passe devant
         if not dos:t.met(dec(h,0,1)&vis&~h,P[1])
