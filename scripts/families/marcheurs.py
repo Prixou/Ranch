@@ -148,12 +148,16 @@ def tete(t,p,d,Y,P,C):
     y,x=np.mgrid[0:H,0:W];y=y-Y;x=x-X;n=p['coupe'];fr=p.get('frange','balayee');dos=d in('N','NE');rg=lambda L:t.rangs([(Y+q,X+b,X+c_) for q,b,c_ in L])
     vis=rg(VIS[d]) if d!='N' else t.vide();chauve=n in('chauve','tempes');long=n in('longue','ondulee','carre');coiffe=p.get('chapeau',('',))[0] not in('','casque','bandeau','couronne')
     sx={'S':12,'SE':10.5,'E':9,'NE':10.5,'N':11.5}[d]
-    def meches(m,bas=None):
+    vis_pres=dec(vis,1,0)|dec(vis,-1,0)
+    def meches(m):
         """Des mèches qui rayonnent depuis l'épi : chacune a son côté clair, son creux et parfois un reflet."""
-        an=np.arctan2(x-sx,y+4.5);u=an*6.4+.35*np.sin(y*.9);k_=np.floor(u).astype(int);v=u-k_;ro=np.hypot(x-sx,y+1.5)
+        an=np.arctan2(x-sx,(np.minimum(y,6) if long else y)+4.5);u=an*6.4+.35*np.sin(y*.9);k_=np.floor(u).astype(int);v=u-k_;ro=np.hypot(x-sx,y+1.5)
         g=np.vectorize(lambda i,j:bruit(int(i)+50,int(j)//2+9))(k_,y);z=np.vectorize(lambda i,j:bruit(int(i)+31,int(j)+77,3))(x,y)
         q=np.full(m.shape,2);q+=(v<.45)*1;q-=(v>.78)*1;q+=((g>.62)&(ro>3.2)&(ro<8.5)&(v<.5)&(x<16))*1;q-=(g<.2)*1;q-=(z<.13)*1
-        q-=((x>15.5)|(x<6.5))*1;q-=(y>(9.5 if dos else 8.5))*1;q-=(y>11.5)*1;q-=((ro<2.4))*1;q=np.maximum(q,0+(y<6)*1);peint(t,m,C,q)
+        
+        if long:q-=(x>16.5)*1;q-=(~dec(m,0,-1)&m&(y>9))*1;q+=((g>.55)&(v<.5)&(y>11)&(y<15)&(x<16))*1;q-=((y>8)&(y<14)&vis_pres)*1
+        else:q-=((x>15.5)|(x<6.5))*1;q-=(y>(9.5 if dos else 8.5))*1;q-=(y>11.5)*1
+        q-=((ro<2.4))*1;q=np.maximum(q,0+(y<6)*1);peint(t,m,C,q)
     def pend(m):
         q=np.full(m.shape,2);u=(x+(((y+1)//3)%2))%4;q+=(u==1)*1;q-=(u==3)*1;q+=((u==1)&((y+x)%7<3)&(x<17))*1;q-=(~dec(m,0,-1)&m)*1;q-=((x>16)|(y>17))*1;q-=(m&~dec(m,1,0)&(x<8))*1*(not dos);peint(t,m,C,q)
     # la longueur, derrière
@@ -163,7 +167,7 @@ def tete(t,p,d,Y,P,C):
         D={'S':lambda:rg([(8,4,6),(z-1,3,6),(z,4,5),(z+1,4,4)])|rg([(8,17,19),(z-1,17,20),(z,18,19),(z+1,19,19)]),'SE':lambda:rg([(8,4,8),(z-1,3,8),(z,4,7),(z+1,5,6)])|rg([(11,17,18),(z-3,17,18),(z-2,18,18)]),
          'E':lambda:rg([(8,4,9),(z-1,2,8),(z,3,7),(z+1,4,5)]),'NE':lambda:rg([(8,4,15),(z-1,3,14),(z,4,12),(z+1,6,9)]),'N':lambda:rg([(8,4,19),(z-1,4,19),(z,5,18),(z+1,7,9)])|rg([(z+1,12,15)])}[d]()
         if n=='ondulee':D&=~(((y%4)==1)&((x<4)|(x>19)|((x==4)&(d!='E'))))
-    if n=='queue':D=rg({'S':[(6,19,20),(9,19,22),(13,20,22),(16,20,21),(17,20,20)],'SE':[(5,2,5),(8,0,5),(14,0,3),(17,1,2),(18,1,1)],'E':[(4,1,5),(7,-1,5),(13,-2,2),(17,-1,1),(18,0,0)],'NE':[(4,5,9),(7,4,9),(15,4,8),(18,6,7)],'N':[(4,9,14),(7,8,15),(14,9,15),(18,11,13),(19,12,12)]}[d])
+    if n=='queue':D=rg({'S':[(6,19,19),(8,19,20),(12,19,20),(14,19,19)],'SE':[(5,3,5),(7,2,4),(12,1,3),(15,2,3),(16,2,2)],'E':[(4,3,5),(6,1,4),(11,0,2),(14,1,2),(16,1,1)],'NE':[(4,6,8),(7,6,8),(13,5,7),(16,6,7),(17,6,6)],'N':[(4,10,13),(7,10,13),(14,10,13),(17,11,12),(18,12,12)]}[d])
     if n=='tresse':D=rg({'S':[(12,17,19),(21,17,19)],'SE':[(12,5,8),(21,5,7)],'E':[(11,6,9),(20,5,8)],'NE':[(10,8,11),(21,8,11)],'N':[(10,10,13),(21,10,13)]}[d])
     if n=='couettes':
         g_=[(8,2,4),(10,0,4),(14,0,3),(17,1,3),(18,2,2)];r_=[(q,23-c_,23-b) for q,b,c_ in g_];D=rg(g_)|rg(r_) if d in('S','N') else rg([(8,4,7),(10,2,7),(15,2,6),(17,4,5)]) if d=='E' else rg(g_)|(rg([(9,18,20),(14,18,19)]) if d=='NE' else rg([(9,19,20),(13,19,20)]))
@@ -187,7 +191,7 @@ def tete(t,p,d,Y,P,C):
             if not long:h&=~((y>9)&(x>(9 if d!='S' else 6))&(d!='S'))
             if n in('courte','epis','afro') and d=='S':h&=~(y>10)
         elif d=='NE':h&=~vis
-    m=vis|(cr if chauve else h);t.tour(m)
+    m=vis|(cr if chauve else h);t.tour(m,K,~D if long else None)
     # le visage : une joue rosée, l'ombre de la frange, la mâchoire
     q=np.full(m.shape,3);q-=(y>=12)*1;q-=(x>=(16 if d=='S' else 17))*1;q-=((x<=7)&(d=='S'))*1;q-=(y<=7)*1;peint(t,vis,P,np.minimum(q,3))
     if chauve:
@@ -195,7 +199,8 @@ def tete(t,p,d,Y,P,C):
         if n=='tempes':z={'S':((x<7)|(x>16)),'SE':x<9,'E':x<11,'NE':x<15,'N':x<99}[d]&cr&(y>5);t.tour(z,K,~t.a);pend(z)
     else:
         if n=='afro':g=np.random.default_rng(5).random((H,W));peint(t,h,C,2+(g>.72)*1+((g>.85)&(x<12)&(y<5))*1-(g<.25)*1-(x>16)*1-(y>8)*1)
-        else:meches(h)
+        else:meches(h|(D&~vis) if long else h)
+        if n=='queue' and dos:t.tour(D);pend(D)# de dos, elle passe devant
         if not dos:t.met(dec(h,0,1)&vis&~h,P[1])
     libre=vis&~h
     if not long and n!='afro' and not dos:
