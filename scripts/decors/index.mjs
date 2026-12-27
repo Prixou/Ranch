@@ -30,7 +30,7 @@ import { CLIMB } from './climb.mjs';
 import { BRIDGE } from './bridge.mjs';
 import { PARTY } from './party.mjs';
 import { DIGS } from './digs.mjs';
-import { FRUITS } from './fruits.mjs';
+import { dish, FRUITS } from './fruits.mjs';
 import { SLIDE } from './slide.mjs';
 import { CART } from './cart.mjs';
 import { FIGHT, FIGHT_WARES } from './fight.mjs';
@@ -95,7 +95,7 @@ const year = {
       [`sea_rock_${kind}`, () => B.beachRock(kind, { foam: true })],
     ]),
   ),
-  bowl: P.bowl,
+  bowl: dish,
   dock: () => P.dock(),
   lily_pad: () => lilyPads(),
   reeds: () => reeds(),

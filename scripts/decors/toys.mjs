@@ -160,25 +160,35 @@ const cup = one(66, 72, () => {
   ];
 }, { foot: 57.5 });
 
-/** Une baie dodue : des grains en creux, une collerette de feuilles qui s'ouvre et sa tige. */
-export const plump = (scale = 1, flesh = ramp('#5e1030 #991b3c #d02f48 #ee5659 #ff8f7e #ffd3c2')) => {
+/** Une fraise : larges épaules, pointe arrondie, peau lisse et brillante semée de quelques graines, collerette posée à plat sur le dessus. */
+export const plump = (scale = 1, flesh = ramp('#6a1230 #a51d38 #d8303f #f0504c #ff8571 #ffd9c8'), tilt = 0) => {
   const k = scale;
-  const body = (x, y, z) => { const t = clamp(y / (27 * k), 0, 1); const r = 12.4 * k * Math.sin(Math.min(1, t * 1.15 + 0.12) * Math.PI * 0.78) ** 0.72; return Math.max(Math.hypot(x, z) - r, y - 25.5 * k, -y) * 0.72; };
-  const leaves = Array.from({ length: 6 }, (_, i) => { const a = (i / 6) * TAU + 0.3; return stick([0, 26 * k, 0], [Math.cos(a) * 11 * k, 21.5 * k, Math.sin(a) * 11 * k], 3 * k, 0.9 * k); });
+  const [TALL, WIDE] = [27 * k, 13 * k];
+  const girth = (y) => WIDE * Math.sin(clamp(y / TALL, 0, 1) ** 1.5 * Math.PI) ** 0.52;
+  const body = (x, y, z) => Math.max(Math.hypot(x, z) - girth(y), y - TALL, -y) * 0.6;
+  // Chaque feuille part du centre, épouse l'épaule et relève à peine sa pointe.
+  const leaves = Array.from({ length: 6 }, (_, i) => {
+    const a = (i / 6) * TAU + 0.52;
+    const at = (r, y) => [Math.cos(a) * r * k, y * k, Math.sin(a) * r * k];
+    return join(stick(at(0, 26.8), at(6, 26.6), 2 * k, 2.5 * k), stick(at(6, 26.6), at(11.4, 23.4), 2.5 * k, 0.7 * k));
+  });
+  const lean = (form) => (tilt ? turn(form, tilt, [0, 1], [0, 10 * k, 0]) : form);
+  const [c, d] = [Math.cos(tilt), Math.sin(tilt)];
+  const seed = (x, y, z) => {
+    const [u, v] = [x * c + (y - 10 * k) * d, 10 * k - x * d + (y - 10 * k) * c];
+    const row = Math.round(v / (5.4 * k));
+    const around = [0, 6, 8, 9, 7, 0][row] ?? 0;
+    if (!around || z < 0) return false;
+    const turnAt = (Math.atan2(u, z) / TAU) * around + (row % 2) * 0.5;
+    return Math.abs(turnAt - Math.round(turnAt)) * (TAU * girth(v)) / around < 0.62 && Math.abs(v - row * 5.4 * k) < 0.5 + 0.55 * k;
+  };
   return [
-    { form: body, colors: flesh, base: 2.7, paint: (x, y, z, n) => {
-      if (Math.hypot(n[0] + 0.58, n[1] - 0.44) < 0.16 && n[2] > 0) return flesh[5];
-      const row = Math.floor(y / (4.6 * k));
-      const a = (Math.atan2(z, x) / TAU) * 11 + (row % 2) * 0.5;
-      const [u, v] = [Math.abs(((a % 1) + 1) % 1 - 0.5) * 6.4 * k, Math.abs(((y / (4.6 * k)) % 1) - 0.5) * 4.6 * k];
-      if (u < 0.55 * k + 0.2 && v < 1.1 * k) return { colors: gold, by: 1.6 };
-      return u < 1.5 * k && v < 1.9 * k ? -1 : 0;
-    } },
-    { form: join(...leaves), colors: LEAFY, base: 2.8 },
-    { form: stick([0, 26 * k, 0], [2.4 * k, 32 * k, -1], 1.5 * k, 1.9 * k), colors: ramp('#3b4a22 #5b7a2c #86a83c #b4cf5c #dcec92'), base: 2.2 },
+    { form: lean(body), colors: flesh, base: k < 0.8 ? 2 : 2.45, paint: (x, y, z, n) => (Math.hypot(n[0] + 0.56, n[1] - 0.42) < (k < 0.8 ? 0.13 : 0.17) && n[2] > 0 ? flesh[5] : seed(x, y, z) ? { colors: gold, by: 1.2 } : 0) },
+    { form: lean(join(...leaves)), colors: LEAFY, base: 2.7, seam: k < 0.8 ? 0.5 : 1 },
+    { form: lean(stick([0, 26 * k, 0], [2.2 * k, 31.5 * k, 0], 1.3 * k, 1.6 * k)), colors: ramp('#3b4a22 #5b7a2c #86a83c #b4cf5c #dcec92'), base: 2.2 },
   ];
 };
-const berry = one(38, 44, () => plump(1.02), { foot: 36 });
+const berry = one(38, 44, () => plump(1.02, undefined, 0.3), { foot: 36 });
 
 // ── Le flipper ───────────────────────────────────────────────────────────────
 

@@ -1,4 +1,5 @@
 // L'ombre de chaque décor, bâtie sur ses vrais volumes : poteaux, lisses, pans de toit, bouquets de feuilles, palmes…
+import { dishShadow } from './fruits.mjs';
 import { Raster, lerp, random } from './kit.mjs';
 import { flowers, lilyPads, reeds, tallGrass, ferns } from './plants.mjs';
 import { LEAF } from './art.mjs';
@@ -226,12 +227,6 @@ const rocks = (width, height, lumps) => {
   });
 };
 
-const bowl = () =>
-  new Shade(160)
-    .mound(0, 12, [20, 9], [26, 13], 16)
-    .soften(1)
-    .touch((t) => t.mound(0, 11, [20, 9], [19, 8], 1));
-
 const planter = () => {
   const s = new Shade(120).ball(0, 10, 22, 13, 8).leafy(4, { ragged: 0.4, flecks: 0 });
   return s
@@ -414,7 +409,7 @@ export const SHADOWS = {
       [30, 29, 9, 6, 6],
       [7, 32, 5.4, 3.8, 3],
     ]).image(),
-  bowl: () => bowl().image(),
+  bowl: dishShadow,
   planter: () => planter().image(),
   lantern: () => lantern().image(),
   stump: () => stump().image(),

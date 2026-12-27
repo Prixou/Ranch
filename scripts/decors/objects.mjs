@@ -237,41 +237,6 @@ export function stone({ moss = LEAF.summer, grass = LEAF.summer } = {}) {
   return image;
 }
 
-export function bowl() {
-  const image = new Raster(58, 44);
-  const P = ramp('#4c1c34 #8c2a4c #c4446a #ec6f8c #fb9fae #ffd3d6');
-  layer(
-    image,
-    (one) => {
-      cover(one, 2, 16, 56, 42, (x, y) => {
-        const t = clamp((y - 16) / 18, 0, 1);
-        const half = lerp(26, 20, t);
-        const u = (x + 0.5 - 29) / half;
-        if (Math.abs(u) > 1) return null;
-        const low = 32 + Math.sqrt(1 - u * u) * 9;
-        if (y > low) return null;
-        return P[clamp(Math.round(3.5 - u * 1.5 - t * 1.3), 1, 4)];
-      });
-      one.ellipse(29, 16, 26, 13.5, (x, y, u, v) => P[v < 0 ? 4 : 5]);
-      one.ellipse(29, 16.5, 22.5, 10.8, (x, y, u, v) => (v < -0.62 + Math.abs(u) * 0.2 ? P[1] : '#a86a38'));
-    },
-    P[0],
-  );
-  const K = ramp('#5d3426 #96592f #c98a48 #e9b872 #fbdc9f');
-  const next = random(3);
-  const bits = [];
-  for (let i = 0; i < 74; i++) {
-    const a = next() * 6.28,
-      r = Math.sqrt(next());
-    bits.push([29 + Math.cos(a) * 18.5 * r, 16.5 + Math.sin(a) * 8 * r - (1 - r) * 5]);
-  }
-  for (const [x, y] of bits.sort((a, b) => a[1] - b[1]))
-    pixels(image, Math.round(x) - 2, Math.round(y) - 2, ['.ab.', 'abbc', 'bbcd', '.cd.'], { a: K[4], b: K[3], c: K[2], d: K[1] });
-  pixels(image, 25, 31, ['.aa..aa.', 'aaaaaaaa', 'aaaaaaaa', '.aaaaaa.', '..aaaa..', '...aa...'], { a: '#fff1e6' });
-  return image;
-}
-
-
 export function planter({ grass = LEAF.summer } = {}) {
   const leaf = grass === LEAF.snow ? LEAF.snow : grass === LEAF.summer ? LEAF.summer : LEAF.autumn;
   const image = new Raster(34, 40);

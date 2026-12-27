@@ -1,7 +1,7 @@
 // Les fruits du verger, la pomme de pin, le panier et les lianes : ronds, charnus, sculptés comme le reste.
 import { clamp, sheet, TAU, valueNoise } from './kit.mjs';
 import { ramp } from './art.mjs';
-import { ball, both, box, carve, cone, cut, egg, join, stick, torus, turn } from './solid.mjs';
+import { ball, both, box, carve, castOf, cone, cut, egg, join, stick, torus, turn } from './solid.mjs';
 import { plump } from './toys.mjs';
 
 const LEAFY = ramp('#164a3c #1f6b3a #30893a #52a843 #84c74f #bfe66f');
@@ -17,7 +17,7 @@ const one = (w, h, parts, options) => () => carve(w, h, rich(parts()), { ...VIEW
 const leaf = (from, to, r = 2.6) => stick(from, to, r, 0.8);
 
 /** La rouge : une fraise joufflue et sa collerette. */
-export const strawberry = (k = 0.56) => plump(k).map((part, i) => ({ ...part, base: part.base + (i === 0 ? 0.6 : 0.2) }));
+export const strawberry = (k = 0.56, tilt = 0) => plump(k, undefined, tilt).map((part, i) => ({ ...part, base: part.base + (i === 0 ? 0.6 : 0.2) }));
 /** La bleue : ronde, givrée d'un voile clair, sa couronne en étoile. */
 export const blueberry = (r = 7.4) => [
   { form: egg([0, r, 0], [r, r * 0.94, r]), colors: BLUE, base: 2.7, paint: (x, y, z, n) => {
@@ -36,6 +36,38 @@ export const goldberry = (k = 1) => [
   { form: stick([0, 15 * k, 0], [1 * k, 18.6 * k, 0], 1 * k), colors: STALK, base: 2.6 },
   { form: join(leaf([0, 16 * k, 0], [6 * k, 17.4 * k, 2], 1.9 * k), leaf([0, 16 * k, 0], [-5 * k, 17 * k, 2], 1.6 * k)), colors: LEAFY, base: 2.9, seam: 0.8 },
 ];
+
+// ── La gamelle du ranch ──────────────────────────────────────────────────────
+const GLAZE = ramp('#4a1436 #86244f #c23a62 #e8607f #fb94a4 #ffc9cd #fff0ee');
+const MILK = ramp('#8a6474 #c29f9f #e4cbb8 #f8e8d2 #fffaf0 #ffffff');
+const BAKED = ramp('#4a2320 #7c4227 #b06f34 #d99f50 #f3cb80 #ffeab8');
+const BISCUIT = ramp('#6b4330 #a87a50 #d9b27c #f3dcae #fff3d6 #ffffff');
+const DISH = { width: 66, height: 64, foot: 51, cx: 33 };
+const HEART = ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'];
+/** Une terrine de faïence émaillée, son bourrelet crème, et un vrai repas : croquettes, baies et un gros biscuit en os. */
+const dishParts = () => {
+  const [TALL, WIDE] = [20, 23];
+  const wall = both(egg([0, 18, 0], [WIDE + 1, 23, WIDE + 1]), box([0, TALL / 2, 0], [40, TALL / 2, 40]));
+  const spot = (i, n) => { const [a, r] = [i * 2.4, Math.sqrt((i + 0.5) / n) * 19]; return [Math.cos(a) * r, 19.4 + 8 * (1 - (r / 20) ** 2), Math.sin(a) * r]; };
+  const [heaps, COUNT] = [[[], [], []], 46];
+  for (let i = 0; i < COUNT; i++) { const [x, y, z] = spot(i, COUNT); heaps[i % 3].push(egg([x, y + (i % 4) * 0.4, z], [2.9, 2.3, 2.7])); }
+  // Lu à l'écran, pour que ses pixels restent francs malgré l'arrondi.
+  const heart = (x, y, z) => HEART[Math.round(y * -0.847 + z * 0.531) - 0]?.[Math.round(x) + 3] === '#';
+  const move = (parts, [dx, dy, dz]) => parts.map(({ form, paint, ...part }) => ({ ...part, form: (x, y, z) => form(x - dx, y - dy, z - dz), paint: paint && ((x, y, z, n) => paint(x - dx, y - dy, z - dz, n)) }));
+  const bone = join(stick([0, -6, 0], [0, 6, 0], 2.4), ...[-1, 1].flatMap((side) => [ball([side * 2.8, 7.6, 0], 3.1), ball([side * 2.8, -7, 0], 3.1)]));
+  return [
+    { form: cut(wall, egg([0, 23, 0], [20.6, 14, 20.6])), colors: GLAZE, base: 3.1, paint: (x, y, z, n) => (z > 0 && heart(x, y, z) ? { colors: MILK, by: 0.8 } : n[0] < -0.6 && n[0] > -0.78 && y > 8 && y < 15 && z > 0 ? 1.6 : 0) },
+    { form: torus([0, 1.6, 0], 14.4, 1.9), colors: MILK, base: 2, seam: 0.8 },
+    { form: torus([0, TALL + 0.4, 0], WIDE - 0.4, 1.9), colors: MILK, base: 2.6, seam: 1 },
+    ...heaps.map((heap, i) => ({ form: join(...heap), colors: BAKED, base: [2.1, 2.6, 1.6][i], seam: 1.1, paint: (x, y, z) => (valueNoise(x / 1.3, z / 1.3, 5) > 0.5 ? -0.8 : 0) })),
+    { form: egg([0, 17.5, 0], [20.4, 7, 20.4]), colors: BAKED, base: 0.4 },
+    ...move(strawberry(0.5, 0.35), [-10, 22.5, 7]),
+    ...move(goldberry(0.6), [10.5, 22.5, 7]),
+    { form: turn((x, y, z) => bone(x - 3, y - 31, z + 6), -0.5, [0, 1], [3, 31, -6]), colors: BISCUIT, base: 2.5, seam: 1.2 },
+  ];
+};
+export const dish = () => carve(DISH.width, DISH.height, rich(dishParts()), { ...VIEW, ...DISH });
+export const dishShadow = () => castOf(dishParts(), { cx: 0, foot: DISH.height - DISH.foot, plunge: VIEW.plunge }).soften(1).image();
 
 /** La pomme de pin : des écailles en quinconce qui se soulèvent, claires au bord, sombres dessous. */
 const pinecone = one(24, 28, () => {
