@@ -1,7 +1,7 @@
 import { MEDALS } from '../core/types';
 import type { CapsuleKind, CreatureRecord, Direction, GameContent, ItemDef, Medal, MinigameId, Point, Qualities, Scenery, SoundId, SpeciesDef } from '../core/types';
 import { FAIR_INFO } from './fair/info';
-import type { Stage } from './stage';
+import type { Sight, Stage } from './stage';
 
 export interface Player {
   record: CreatureRecord;
@@ -55,6 +55,8 @@ export interface Minigame {
   readonly outcome: Outcome | null;
   /** Le curseur de la souris reste visible : rien dans le jeu n'en tient lieu. */
   readonly showsCursor?: boolean;
+  /** Place à montrer, s'il faut voir plus loin que d'habitude. */
+  readonly sight?: Sight;
   update(dt: number): void;
   draw(): void;
   /** `isTouch` : au doigt, un appui peut être le début d'un glissement. */
@@ -261,6 +263,32 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
     tiers: ['Un pont calme, quelques planches en moins.', 'Plus long, plus de trous, et le vent souffle plus fort.', 'Le pont se balance sans arrêt, et les bourrasques s’enchaînent.'],
     friend: null,
     cast: ['pokemon_0021'],
+  },
+  slide: {
+    title: 'Glissade',
+    goal: 'Descendez la piste en luge jusqu’au chalet, le plus vite possible.',
+    rules: [
+      ['Dirigez la luge', 'Elle descend toute seule et suit la souris, ou le doigt. Au clavier, prenez les flèches gauche et droite.'],
+      ['Passez les portes', 'Entre deux fanions, vous gagnez de l’élan, jusqu’à six fois de suite. Une porte manquée vous en fait perdre la moitié.'],
+      ['Évitez, sautez', 'Un rocher vous change en boule de neige ! Un tremplin vous fait voler par-dessus, et attraper des baies.'],
+      ['Restez sur la piste', 'La poudreuse des bords freine beaucoup. Les pentes raides, elles, font filer la luge.'],
+    ],
+    tiers: ['Une piste large, peu d’obstacles.', 'De la glace où l’on dérape, et des Obalie qui roulent en travers.', 'Une avalanche vous poursuit : si vous traînez, elle vous emporte !'],
+    friend: null,
+    cast: ['pokemon_0363'],
+  },
+  cart: {
+    title: 'Wagonnet',
+    goal: 'Rapportez un maximum de cristaux jusqu’au bout de la mine.',
+    rules: [
+      ['Sautez !', 'Le wagonnet roule tout seul. Touchez l’écran, cliquez ou appuyez sur Espace pour sauter ; tenez pour aller plus haut.'],
+      ['Regardez la voie', 'Sautez par-dessus les trous et les éboulis. Un éboulis coûte trois cristaux, une chute en coûte cinq.'],
+      ['Restez en bas', 'Des Nosferapti volent à hauteur de saut : passez dessous sans sauter.'],
+      ['La voie du haut', 'Un cristal bleu vaut 1, un violet vaut 3. Les violets attendent sur les voies hautes et au bout des tremplins.'],
+    ],
+    tiers: ['Une allure tranquille et de petits trous.', 'Plus vite, des trous plus larges et des éboulis sous les voies hautes.', 'La mine est dans le noir : votre lanterne n’éclaire que quelques mètres devant vous.'],
+    friend: null,
+    cast: ['pokemon_0041'],
   },
   ...FAIR_INFO,
 };

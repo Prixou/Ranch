@@ -39,6 +39,12 @@ export interface CreaturePose {
   tint?: string;
 }
 
+/** Place à montrer au moins, en pixels de jeu. */
+export interface Sight {
+  width?: number;
+  height?: number;
+}
+
 /** Façon de poser une image. */
 export interface Placement {
   scale?: number;
@@ -110,12 +116,12 @@ export class Stage {
     this.context = context;
   }
 
-  /** À appeler à chaque image : suit la taille de la fenêtre. */
-  fit(): void {
+  /** À appeler à chaque image : suit la taille de la fenêtre. `width` et `height` : ce qu'il faut montrer, pour un jeu qui a besoin de voir plus loin. */
+  fit({ width: wide = MIN_WIDTH, height: tall = MIN_HEIGHT }: Sight = {}): void {
     const { canvas } = this;
     const width = Math.max(1, Math.round(canvas.clientWidth * window.devicePixelRatio));
     const height = Math.max(1, Math.round(canvas.clientHeight * window.devicePixelRatio));
-    this.resize(width, height, Math.max(1, Math.floor(Math.min(width / MIN_WIDTH, height / MIN_HEIGHT))));
+    this.resize(width, height, Math.max(1, Math.floor(Math.min(width / wide, height / tall))));
   }
 
   /** Impose la taille de l'image, en pixels d'écran, et le zoom. */
@@ -371,6 +377,13 @@ export class Stage {
         const [w, h] = [Math.min(width, right - left), Math.min(height, bottom - top)];
         this.context.drawImage(sheet.image, x, y, w, h, this.snap(left), this.snap(top), w, h);
       }
+  }
+
+  /** Une tranche verticale d'un décor, posée par son coin haut gauche : de quoi plier une image à une courbe. */
+  column(def: ItemDef | undefined, from: number, width: number, x: number, y: number): void {
+    if (!def) return;
+    const { image, frameHeight } = this.sprites.item(def);
+    this.context.drawImage(image, from, 0, width, frameHeight, this.snap(x), this.snap(y), width, frameHeight);
   }
 
   widthOf(def: ItemDef | undefined): number {

@@ -46,7 +46,7 @@
     { "id": "pokemon_0780", "rarity": "rare", "level": 3 }
   ],
   "attractions": [],
-  "games": ["race", "bridge", "climb"],
+  "games": ["slide", "bridge", "climb"],
   "extras": [
     { "game": "ball" }
   ],

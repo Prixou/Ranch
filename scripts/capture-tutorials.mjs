@@ -28,13 +28,15 @@ const GAMES = {
   smash: { code: 'smash/RockSmash', wild: 'pokemon_0074', character: 'fast', biome: 'mountain', reputation: 260, seed: 3 },
   climb: { code: 'climb/WallClimb', wild: 'pokemon_0231', character: 'shy', biome: 'mountain', reputation: 260, seed: 5 },
   bridge: { code: 'bridge/RopeBridge', wild: 'pokemon_0231', character: 'greedy', biome: 'mountain', reputation: 260, seed: 7 },
+  slide: { code: 'slide/SnowSlide', wild: 'pokemon_0225', character: 'fast', biome: 'snow', reputation: 9000, seed: 4, isWide: true },
+  cart: { code: 'cart/MineCart', wild: 'pokemon_0104', character: 'fast', biome: 'cave', reputation: 9000, seed: 15, isWide: true },
   herd: { code: 'herd/FlockDrive', wild: 'pokemon_0179', character: 'cheerful', biome: 'mountain', reputation: 900, seed: 9 },
   surf: { code: 'surf/SurfRide', wild: 'pokemon_0393', character: 'fast', biome: 'beach', reputation: 40, seed: 5 },
   treasure: { code: 'treasure/TreasureHunt', wild: 'pokemon_0054', character: 'curious', biome: 'beach', reputation: 40, seed: 6, extra: 8 },
   fishing: { code: 'fishing/Fishing', wild: 'pokemon_0054', character: 'greedy', biome: 'beach', reputation: 40, seed: 21 },
   ...Object.fromEntries(Object.entries({ guess: ['GuessWho', 12], claw: ['PlushClaw', 3], whack: ['WhackMole', 5], bumper: ['BumperCars', 8], cans: ['CanKnock', 2], balloons: ['BalloonPop', 7], striker: ['HighStriker', 1], cups: ['CupShuffle', 4], pinball: ['PinballTable', 9], pusher: ['CoinPusher', 6], hoops: ['HoopShots', 3] }).map(([id, [name, seed]]) => [id, { code: `fair/${id}/${name}`, biome: 'fair', reputation: 1270, seed, isWide: true }])),
 };
-/** Un stand de la fête a besoin de place : on le voit de plus loin, en 800 × 720 lui aussi. */
+/** Un stand de la fête, la Glissade ou le Wagonnet ont besoin de place : on le voit de plus loin, en 800 × 720 lui aussi. */
 const STAND = { width: 268, height: 270, zoom: 3 };
 /** L'ami du ranch, pour la poursuite et la liane. */
 const FRIEND = 'pokemon_0025';
@@ -402,6 +404,64 @@ function play({ id, width, height, zoom }) {
           isQuiet && !game.gust && near && near.d < game.distance + 60 && near.d > game.distance + 30 && { crosses: [[middle + game.swing(near.d) + near.gap * 22, game.screenY(near.d + 14)]], arrows: [[x - near.gap * 4, y - 40, -near.gap, 0]] },
           game.gust && game.gust.age > -0.5 && game.gust.age < -0.1 && !game.cling && {},
           game.distance > game.startOf(1) - 62 && game.distance < game.startOf(1) - 40 && {},
+        ];
+      };
+    },
+
+    slide() {
+      const gate = game.gates.find(({ state: at }) => at === 'ahead');
+      let goal = gate ? gate.x : game.middleAt(game.distance);
+      const near = game.things.find((one) => one.kind === 'hit' && !one.isDone && one.d > game.distance - 6 && one.d < game.distance + 110);
+      const kicker = game.things.find((one) => one.kind === 'jump' && !one.isDone && one.d > game.distance && one.d < game.distance + 190);
+      // Il goûte la poudreuse une fois les autres pages prises.
+      const isAstray = state.taken.length === 4 && !state.taken.includes(4);
+      if (near && Math.abs(near.x - goal) < 40) goal = near.x + (near.x > game.middleAt(near.d) ? -46 : 46);
+      if (kicker) goal = kicker.x;
+      if (isAstray) goal = game.middleAt(game.distance) + game.halfAt(game.distance) + 30;
+      glide(game.screenX(goal), height - 60, 0.6);
+      game.move({ x: game.screenX(goal), y: state.y });
+      return () => {
+        const { x, y } = game.place;
+        const quiet = game.time > 2.2 && game.tumble === null;
+        const next = game.gates.find(({ state: at }) => at === 'ahead');
+        return [
+          quiet && next && game.screenY(next.d) < height - 70 && game.rush >= 2 && {},
+          quiet && game.z === 0 && Math.abs(game.vx) > 100 && { x: x + Math.sign(game.vx) * 46, y: height - 60, isPressed: true, arrows: [[x + Math.sign(game.vx) * 34, y, Math.sign(game.vx), 0]] },
+          quiet && next && next.d - game.distance < 34 && next.d - game.distance > 18 && Math.abs(next.x - game.x) < 14 && game.rush >= 3 && { arrows: [[game.screenX(next.x), game.screenY(next.d) + 26, 0, 1]] },
+          game.z > 26 && game.vz < 60 && {},
+          quiet && isAstray && game.isOff && game.z === 0 && game.speed < 100 && { arrows: [[x - 34, y, -1, 0]] },
+        ];
+      };
+    },
+
+    cart() {
+      const { rail } = game;
+      if (state.up && game.time > state.up) {
+        state.up = 0;
+        game.release();
+      }
+      if (rail && !state.up && !game.rescue) {
+        const spots = [
+          ...(!rail.isRamp && rail.to < game.length ? [rail.to - 16] : []),
+          ...game.hazards.filter(({ kind, x, isDone }) => kind === 'rubble' && !isDone && x > game.x).map(({ x }) => x - game.speed * 0.42),
+          ...(rail.isHigh ? [] : game.rails.filter(({ isHigh, from }) => isHigh && from > game.x).map(({ from }) => from - 12)),
+        ];
+        if (spots.some((at) => at <= game.x && at > game.x - 10)) {
+          game.press();
+          state.up = game.time + 0.42;
+        }
+      }
+      return () => {
+        const { x, y } = game.place;
+        const flying = !rail && game.hasJumped;
+        const stone = game.hazards.find((one) => one.kind === 'rubble' && one.x > game.x && one.x < game.x + 130);
+        const bats = game.hazards.filter((one) => one.kind === 'bat' && one.x > game.x - 30 && one.x < game.x + 150);
+        return [
+          game.time > 4 && rail && game.points > 5 && {},
+          flying && game.vy < -60 && game.vy > -200 && { x: x + 40, y: height - 70, isPressed: true, arrows: [[x, y - 58, 0, -1]] },
+          flying && stone && stone.x < game.x + 60 && {},
+          rail && bats.length === 2 && {},
+          rail?.isHigh && game.x > rail.from + 60 && {},
         ];
       };
     },

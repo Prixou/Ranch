@@ -17,9 +17,11 @@ import { HighStriker } from './fair/striker';
 import { WhackMole } from './fair/whack';
 import { Fishing } from './fishing';
 import { RopeBridge } from './bridge';
+import { MineCart } from './cart';
 import { FlockDrive } from './herd';
 import type { Minigame, MinigameSetup } from './minigame';
 import { RingFlight } from './rings';
+import { SnowSlide } from './slide';
 import { RockSmash } from './smash';
 import { SurfRide } from './surf';
 import { TreasureHunt } from './treasure';
@@ -41,6 +43,8 @@ const GAMES: Record<StageGameId, new (setup: MinigameSetup) => Minigame> = {
   smash: RockSmash,
   climb: WallClimb,
   bridge: RopeBridge,
+  slide: SnowSlide,
+  cart: MineCart,
   herd: FlockDrive,
   guess: GuessWho,
   claw: PlushClaw,

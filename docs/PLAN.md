@@ -202,11 +202,15 @@ Dans chaque fiche de lieu, `games` donne ses trois jeux et `extras` ses annexes 
 | Forêt | Poursuite (faite) | Cache-cache (fait) | Baie perchée (faite) | Balle, 1, 2, 3 soleil |
 | Plage | Surf (fait) | Trésor (fait) | Pêche (faite) | Balle, Danse (faites) |
 | Montagne | Casse-rochers (fait) | Escalade (faite) | Pont de corde (fait) | 1, 2, 3 soleil, Mémoire |
-| Grotte | Wagonnet | Lampe | Écho des cristaux | 1, 2, 3 soleil, Danse |
-| Neige | Glissade | Bataille de boules de neige | Patinage | Balle, Mémoire |
+| Grotte | Wagonnet (fait) | Lampe | Écho des cristaux | 1, 2, 3 soleil, Danse |
+| Neige | Glissade (faite) | Bataille de boules de neige | Patinage | Balle, Mémoire |
 | Volcan | Bras de fer | Le sol est en lave | Casse-briques | Danse, Mémoire |
 
-**En attendant leurs jeux propres**, la grotte et le volcan proposent Casse-rochers, Escalade et Pont de corde, la neige Course, Pont de corde et Escalade, avec la balle en plus ; parois, vallée et pont y prennent les couleurs du lieu (`scripts/decors/dyed.mjs`).
+**En attendant leurs jeux propres**, le volcan propose Casse-rochers, Escalade et Pont de corde ; la grotte et la neige complètent leur jeu propre par Escalade et Pont de corde ; la balle en plus partout ; parois, vallée et pont y prennent les couleurs du lieu (`scripts/decors/dyed.mjs`).
+
+**Glissade** (`slide.ts`, piste peinte point par point dans `slideScene.ts`) : une descente en luge contre la montre. Chaque porte franchie donne de l'élan, la poudreuse freine, un tremplin fait voler par-dessus les rochers. Moyen : glace vive et Obalie qui roulent en travers ; difficile : une avalanche le poursuit.
+
+**Wagonnet** (`cart.ts`) : vu de côté, on saute d'un appui, plus haut si l'on tient. Des cristaux à rapporter au bout de la mine, entre trous, éboulis, Nosferapti, voies hautes et tremplins. Moyen : plus vite, éboulis sous les voies hautes ; difficile : dans le noir, à la lanterne.
 
 **Chaque carte a sa propre structure**, jamais une autre recolorée : la montagne monte en terrasses ; la grotte est creusée dans la roche pleine (`#` dans `layout`), salles et galeries comprises, et l'on y entre par une arche ouverte sur le jour ; la neige est une vallée boisée où passe une rivière gelée, entre un versant et une colline que la piste dévale par de vraies pentes (`slope` dans `stairs`), puis une banquise ouverte sur l'horizon ; au volcan, la forêt verte brûle puis cède à la cendre, qu'une rivière de lave traverse depuis le lac du cratère, et ses sources chaudes sont creusées dans le sol (`o` dans `layout` : on y nage). Une paroi dont le bord part à `y: -90` s'arrête là : elle s'enfonce dans le sol avant d'y disparaître.
 

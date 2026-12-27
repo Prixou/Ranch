@@ -126,7 +126,7 @@ export class Playground {
     this.game.isCovered = minigame !== null && stage !== null && !this.canvas.hidden;
     this.canvas.classList.toggle('hides-cursor', minigame !== null && !minigame.outcome && !minigame.showsCursor);
     if (!minigame || !stage) return;
-    stage.fit();
+    stage.fit(minigame.sight);
     for (let left = Math.min(dt, 0.1); left > 0 && !minigame.outcome; left -= MAX_STEP) minigame.update(Math.min(left, MAX_STEP));
     minigame.draw();
     setText(this.hint, minigame.hint);
