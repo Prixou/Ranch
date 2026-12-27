@@ -182,6 +182,9 @@ const hash = (a: number, b: number): number => {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 };
 
+/** De combien la neige d'une pente déborde de côté : des congères inégales, qui s'étalent vers le bas. */
+const spill = (y: number, side: number, down: number): number => (7 + valueNoise(y / 17, side < 0 ? 31 : 47) * 9 + valueNoise(y / 6, side < 0 ? 5 : 9) * 3 + down * 7) * Math.sin(Math.min(1, 0.12 + down * 1.4, (1 - down) * 5 + 0.1) * Math.PI / 2);
+
 /** Longueur du brin d'herbe qui dépasse en ce point d'une lisière : des dents irrégulières de 3 à 4 pixels de large. */
 function blade(along: number, band: number, reach: number): number {
   const slot = Math.floor(along / 3.4);
@@ -373,7 +376,7 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
     let [fall, bank, hang, stand] = [255, 255, 0, 0];
     /** Hauteur de la paroi que l'on descend. */
     let drop = CLIFF;
-    const walls = Array.from({ length: (relief?.total ?? 1) - 1 }, (_, k) => ({ edge: relief!.edgeAt(column - margin, k + 1) + margin, isStair: relief!.isStair(column - margin, k + 1), isSlope: relief!.isSlope(column - margin, k + 1), isSummit: k + 1 >= relief!.count, height: relief!.heightOf(k + 1, column - margin) })).filter(({ height }) => height > 5);
+    const walls = Array.from({ length: (relief?.total ?? 1) - 1 }, (_, k) => ({ edge: relief!.edgeAt(column - margin, k + 1) + margin, isStair: relief!.isStair(column - margin, k + 1), isSlope: relief!.isSlope(column - margin, k + 1), beside: relief!.besideSlope(column - margin, k + 1), isSummit: k + 1 >= relief!.count, height: relief!.heightOf(k + 1, column - margin) })).filter(({ height }) => height > 5);
     if (column % 32 === 0) {
       for (let row = 0; row < height; row++) {
         lefts[row] = blade(row, (column >> 5) + 17, 4);
@@ -387,6 +390,8 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
         stand = blade(column + 7, (row >> 5) + 91, 6);
       }
       const wall = walls.find(({ edge, height, isSlope }) => row >= edge - (isSlope ? BROW : 0) && row < edge + height + (isSlope ? APRON : FOOT));
+      const drift = walls.find(({ edge, height, beside }) => beside !== 0 && Math.abs(beside) < 26 && row >= edge - BROW && row < edge + height + APRON && Math.abs(beside) < spill(row - margin, beside, (row - edge + BROW) / (BROW + height + APRON)));
+      if (drift) { kind[i] = Kind.Slope; depth[i] = row - drift.edge + BROW; fall = 255; continue; }
       if (wall?.isStair) { kind[i] = wall.isSlope ? Kind.Slope : Kind.Stair; depth[i] = row - wall.edge + (wall.isSlope ? BROW : 0); fall = 255; continue; }
       if (wall && row === wall.edge) { fall = 0; drop = wall.height; lips.add(i - width); }
       // Un gradin se dresse sur le plateau lui-même.
@@ -490,7 +495,7 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
         while (to < width - 1 && kind[i + (to - column) + 1] === Kind.Slope) to++;
         const down = depth[i]! / (BROW + CLIFF + APRON);
         const [near, isRight] = column - from < to - column ? [column - from, false] : [to - column, true];
-        const bank = 3 + Math.sin(down * Math.PI) * 10 + valueNoise(y / 9, isRight ? 3 : 8) * 3;
+        const bank = 4 + Math.sin(down * Math.PI) * 11 + valueNoise(y / 15, isRight ? 3 : 8) * 6 + valueNoise(y / 5, isRight ? 6 : 2) * 2;
         const wave = valueNoise(x / 21, y / 26) * 0.12;
         const ragged = 2.5 + valueNoise(y / 6, isRight ? 21 : 14) * 3.4 + (0.5 - Math.sin(down * Math.PI)) * 5;
         if (near < ragged) pixels[i] = turf;

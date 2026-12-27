@@ -76,7 +76,15 @@ export class Relief {
 
   /** Vrai si ce passage est une pente de neige, et non des marches. */
   isSlope(x: number, wall: number): boolean {
-    return this.walls[wall]!.stairs.some(({ left, right, isSlope }) => isSlope && x >= left && x < right);
+    return this.besideSlope(x, wall) === 0;
+  }
+
+  /** De combien ce point est à côté d'une pente de neige : négatif à sa gauche, positif à sa droite, 0 dessus, infini s'il n'y en a pas. */
+  besideSlope(x: number, wall: number): number {
+    return this.walls[wall]!.stairs.reduce((least, { left, right, isSlope }) => {
+      const gap = x < left ? x - left : x >= right ? x - right + 1 : 0;
+      return isSlope && Math.abs(gap) < Math.abs(least) ? gap : least;
+    }, Infinity);
   }
 
   /** Vrai là où l'on ne marche pas : le plateau, sa paroi, celles des ressauts hors des escaliers, et le lit du ruisseau. */
