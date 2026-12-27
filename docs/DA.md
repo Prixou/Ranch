@@ -46,6 +46,7 @@ Une vieille carte au trésor, comme celle d'Explorer : c'est le style choisi par
 ## Les scènes de l'histoire
 
 - **Aucune parole** : la joie se saute, se court, se partage (un ballon, une baie) ; la tristesse marche lentement, se retourne, et se tait (« … » en bulle, un point après l'autre).
+- On marche lentement, mais on se retourne d'un seul mouvement ; à la course, chacun garde sa place dans la file, jamais dans les pieds du meneur.
 - Un départ s'éteint en long fondu vers le noir ; les saisons passent en fondu enchaîné, sans rideau.
 - Personne n'en cache un autre, et la caméra bouge doucement.
 

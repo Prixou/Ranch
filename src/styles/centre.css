@@ -1204,10 +1204,9 @@ body:has(> .story[open]) #ui {
   position: absolute;
   inset: 0;
   display: grid;
-  align-content: end;
+  align-content: center;
   justify-items: center;
-  gap: 18px;
-  padding-bottom: calc(var(--bar) + 9dvh);
+  gap: 28px;
   color: #fff6dc;
   text-align: center;
   text-shadow: var(--hem);

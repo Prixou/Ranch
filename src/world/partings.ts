@@ -98,10 +98,12 @@ export class Partings {
     return [...this.cast.people, ...this.parties.flatMap(({ phase, people }) => (phase === 'waiting' ? [] : people))];
   }
 
-  /** Au-delà du portail, on s'efface peu à peu sur le chemin. */
-  opacityAt({ y }: Point): number {
-    const { gate } = this;
-    return gate ? 1 - clamp((y - gate.y - FADE[0]) / (FADE[1] - FADE[0]), 0, 1) : 1;
+  /** Au-delà du portail, on s'efface peu à peu sur le chemin ; dans l'histoire, on sort de l'image. */
+  opacityAt(who: Point): number {
+    const { gate, cast } = this;
+    const { y } = who;
+    const isActing = [...cast.people, ...cast.actors].some((other) => other === who);
+    return gate && !isActing ? 1 - clamp((y - gate.y - FADE[0]) / (FADE[1] - FADE[0]), 0, 1) : 1;
   }
 
   update(dt: number): void {

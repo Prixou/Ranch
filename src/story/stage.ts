@@ -13,7 +13,7 @@ import { Food, Toy, type DecorInstance } from '../world/things';
 import { World } from '../world/world';
 
 /** Une action de la scène : elle rend la main à chaque instant, jusqu'à ce qu'elle soit finie. */
-export type Action = Generator<void, void, void>;
+export type Action<T = void> = Generator<void, T, void>;
 /** Ce qui se passe devant l'image : le rideau et le titre. Personne ne parle, tout se lit dans les gestes. */
 export interface Theatre {
   curtain(isDown: boolean, seconds: number): void;
@@ -28,6 +28,25 @@ const GRAVITY = 520;
 const TILE = 32;
 /** Une saison qui ne tourne pas : le temps ne change que quand le scénario le dit. */
 const STILL = 1e6;
+
+/** La file des coureurs, en pixels : le premier derrière le meneur, l'écart, le pas de côté ; et leur vitesse au plus. */
+const FILE = { first: 40, gap: 25, side: 9, speed: 150 };
+
+/** Le point situé à cette distance le long d'une suite de pas, et le sens de la marche à cet endroit. */
+function trace(steps: readonly Point[], length: number): { spot: Point; heading: Point } {
+  let left = length;
+  for (let i = 1; i < steps.length; i++) {
+    const [to, from] = [steps[i - 1]!, steps[i]!];
+    const gap = distance(to, from);
+    if (gap === 0 || (gap < left && i < steps.length - 1)) {
+      left -= gap;
+      continue;
+    }
+    const heading = { x: (to.x - from.x) / gap, y: (to.y - from.y) / gap };
+    return { spot: { x: to.x - heading.x * left, y: to.y - heading.y * left }, heading };
+  }
+  return { spot: steps[0]!, heading: { x: 1, y: 0 } };
+}
 
 export const at = (x: number, y: number): Point => ({ x: x * TILE, y: y * TILE });
 
@@ -111,11 +130,11 @@ export class Stage {
   }
 
   /** Nouvelle scène, rideau baissé : plus personne, une autre saison, un autre endroit, et rien ne reste de l'image d'avant. */
-  cut(season: string, hour: number, view: Point): void {
+  cut(season: string, hour: number, view: Point, weather = 'clear'): void {
     const { cast } = this.world.partings;
     Object.assign(cast, { people: [], actors: [] });
     Object.assign(this.world, { emotes: [], toys: [], foods: [] });
-    this.setSky(season, 'clear');
+    this.setSky(season, weather);
     this.renderer.refresh(this.sprites);
     this.hour = hour;
     this.show(view);
@@ -124,18 +143,6 @@ export class Stage {
   grow(item: string, spots: readonly Point[]): void {
     const def = this.world.decorDef(item);
     if (def) this.world.decor = [...this.world.decor, ...spots.map((spot): DecorInstance => ({ def, ...spot }))];
-  }
-
-  /** Coupe l'herbe folle de ce côté du ranch, de gauche à droite. */
-  *mow(until: number, seconds: number): Action {
-    const { world } = this;
-    const grass = world.decor.filter(({ def, x, y }) => def.id === 'tall_grass' && x < until && y > at(0, 6).y).sort((a, b) => a.x - b.x);
-    for (const [i, blade] of grass.entries()) {
-      world.decor = world.decor.filter((decor) => decor !== blade);
-      world.clip(blade);
-      if (i % 2 === 0) world.playSound('pickup', 1.5, 0.25);
-      yield* this.wait(seconds / grass.length);
-    }
   }
 
   remove(item: string): void {
@@ -237,11 +244,44 @@ export class Stage {
     Object.assign(who, { vx: 0, vy: 0 });
   }
 
+  /** Court à la file sur les pas de quelqu'un, un peu à droite, un peu à gauche, sans jamais lui marcher sur les pieds. */
+  *trail(actors: readonly Actor[], leader: Point, isGoing: () => boolean): Action {
+    // Les derniers pas du meneur, du plus récent au plus ancien ; il arrive de la gauche.
+    const steps: Point[] = [{ x: leader.x, y: leader.y }, { x: leader.x - 400, y: leader.y }];
+    let isFirst = true;
+    while (isGoing()) {
+      if (distance(leader, steps[0]!) > 4) steps.unshift({ x: leader.x, y: leader.y });
+      for (const [i, actor] of actors.entries()) {
+        const { spot, heading } = trace([leader, ...steps], FILE.first + i * FILE.gap);
+        const side = i % 2 === 0 ? FILE.side : -FILE.side;
+        const goal = { x: spot.x - heading.y * side, y: spot.y + heading.x * side };
+        const away = distance(actor, goal);
+        const move = isFirst ? away : Math.min(away, FILE.speed * this.dt);
+        const [dx, dy] = away > 0.01 ? [((goal.x - actor.x) / away) * move, ((goal.y - actor.y) / away) * move] : [0, 0];
+        Object.assign(actor, { x: actor.x + dx, y: actor.y + dy, vx: isFirst ? 1 : dx / this.dt, vy: isFirst ? 0 : dy / this.dt });
+        actor.faceMovement();
+      }
+      isFirst = false;
+      steps.length = Math.min(steps.length, 90);
+      yield;
+    }
+  }
+
+  /** La caméra suit ce point, avec un peu de retard. */
+  *track(target: () => Point, isGoing: () => boolean): Action {
+    while (isGoing()) {
+      const { x, y } = target();
+      const pull = Math.min(1, this.dt * 3.5);
+      this.show({ x: this.view.x + (x - this.view.x) * pull, y: this.view.y + (y - this.view.y) * pull });
+      yield;
+    }
+  }
+
   /** De petits bonds, chacun à son moment, tant que `isGoing` le dit. */
   *frolic(actors: readonly Actor[], isGoing: () => boolean): Action {
     while (isGoing()) {
       const actor = actors[Math.floor(Math.random() * actors.length)];
-      if (actor && actor.speed === 0) actor.hop(90 + Math.random() * 40);
+      actor?.hop(90 + Math.random() * 40);
       yield* this.wait(0.35 + Math.random() * 0.5);
     }
   }

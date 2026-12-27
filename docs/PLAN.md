@@ -46,7 +46,7 @@ Des dessins originaux **dans l'esprit de Stardew Valley**, pour les cartes, les 
 
 Le ranch ouvre **vide** : ni Pokémon, ni arbres, ni visiteurs. Tout se débloque avec la réputation (voir « Les dix niveaux »).
 
-**L'histoire** (écrite par le joueur, jouée à l'ouverture dans le vrai ranch, comme un petit film **sans une parole** : tout se lit dans les gestes ; à revoir depuis les Réglages) : plus personne ne venait au ranch, car le grand-père n'arrivait plus à s'en occuper seul ; il peinait déjà à s'occuper de lui, dans son coin reculé. Une fois parti à la retraite, le joueur reprend le ranch et réalise son rêve : rendre heureux humains et Pokémon, en choisissant une famille adaptée à chaque Pokémon rencontré.
+**L'histoire** (écrite par le joueur, jouée à l'ouverture dans le vrai ranch, comme un petit film **sans une parole** : tout se lit dans les gestes, dans plusieurs coins du ranch (portail, auberge, pré, mare, ponton) ; chaque Pokémon part au portail avec sa famille, **Évoli, le Pokémon de cœur du grand-père, ne le quitte jamais**, et le film finit sur leur départ, puis le titre sur fond noir ; à revoir depuis les Réglages) : plus personne ne venait au ranch, car le grand-père n'arrivait plus à s'en occuper seul ; il peinait déjà à s'occuper de lui, dans son coin reculé. Une fois parti à la retraite, le joueur reprend le ranch et réalise son rêve : rendre heureux humains et Pokémon, en choisissant une famille adaptée à chaque Pokémon rencontré.
 
 Un **tutoriel** l'emmène aussitôt en forêt, où un Chenipan lui propose la **cueillette de baies**. Une fois amis, ils rentrent ensemble au ranch, et un message indique la suite : les voyageurs. On peut le passer ; il est reproposé tant qu'on n'a rencontré personne.
 
