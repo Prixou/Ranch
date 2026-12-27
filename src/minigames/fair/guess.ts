@@ -4,16 +4,16 @@ import type { MinigameSetup } from '../minigame';
 import type { CreaturePose, Stage } from '../stage';
 import { GOLD, isIn, Stand, TOP } from './stand';
 
-const PLAY_TIME = 40;
-/** Une réponse plus rapide vaut deux points. */
-const QUICK = 2.2;
+const PLAY_TIME = 50;
+/** Il reste dans l'ombre un moment, où trouver son nom vaut deux points ; puis ses couleurs reviennent. */
+const QUICK = 4;
 const REVEAL_TIME = 1;
-const MISTAKE = 3;
+const MISTAKE = 2;
 const HINTS = 2;
 /** Devinettes préparées d'avance : leurs images ont le temps d'arriver. */
 const AHEAD = 3;
 /** Les plus connus d'abord, puis tout le monde : combien de questions avant d'élargir, et jusqu'à quel numéro. */
-const POOLS = [[4, 151], [9, 493], [Infinity, Infinity]] as const;
+const POOLS = [[7, 151], [12, 251], [18, 493], [Infinity, Infinity]] as const;
 const SHADE = '#3b2742';
 const SIGN = { width: 108, height: 34 };
 
@@ -94,8 +94,8 @@ export class GuessWho extends Stand {
       const others = candidates.filter((other) => !names.has(other.name));
       while (names.size < until && others.length > 0) names.add(others.splice(Math.floor(Math.random() * others.length), 1)[0]!.name);
     };
-    if (rank > 5) add(pool.filter((other) => Math.abs(other.dex! - dex!) <= 2), rank > 11 ? 3 : 2);
-    if (rank > 2) add(pool.filter((other) => other.types[0] === types[0]), 3);
+    if (rank > 11) add(pool.filter((other) => Math.abs(other.dex! - dex!) <= 2), 2);
+    if (rank > 7) add(pool.filter((other) => other.types[0] === types[0]), 3);
     add(pool, 4);
     return [...names].map((text) => ({ text, luck: Math.random() })).sort((a, b) => a.luck - b.luck).map(({ text }) => text);
   }
@@ -245,24 +245,30 @@ export class GuessWho extends Stand {
       return stage.creature({ ...pose, z: this.chosen === species.name ? Math.abs(Math.sin(age * 9)) * 10 : 0 });
     }
     const alpha = Math.min(1, age * 5);
+    // Passé son temps d'ombre, ses couleurs reviennent peu à peu.
+    const clear = clamp((age - QUICK) / 1.2, 0, 1);
+    const shade = (shape: Omit<CreaturePose, 'tint'>): void => {
+      if (clear < 1) stage.creature({ ...shape, tint: SHADE });
+      if (clear > 0) stage.creature({ ...shape, alpha: clear });
+    };
     if (way === 'parade') {
       const span = sheet.width + width * scale;
-      return stage.creature({ ...pose, x: sheet.x - (width * scale) / 2 + ((age / 3.4 + 0.12) % 1) * span, state: 'walk', facing: 2, tint: SHADE });
+      return shade({ ...pose, x: sheet.x - (width * scale) / 2 + ((age / 3.4 + 0.12) % 1) * span, state: 'walk', facing: 2 });
     }
-    if (way === 'twirl') return stage.creature({ ...pose, alpha, facing: Math.floor(age * 6) % 8, tint: SHADE });
+    if (way === 'twirl') return shade({ ...pose, alpha, facing: Math.floor(age * 4) % 8 });
     if (way === 'zoom') {
-      const near = Math.max(scale, 9 - Math.floor(age * 1.2));
+      const near = Math.max(scale, 9 - Math.floor(age * 1.8));
       return stage.creature({ ...pose, scale: near, y: y - (height * scale) / 2 + (height * near) / 2 });
     }
     if (way === 'lamp') {
       stage.creature(pose);
       const night = new Path2D();
       night.rect(sheet.x, sheet.y, sheet.width, sheet.height);
-      const reach = Math.min(width, height) * scale * 0.24 + age * 2;
+      const reach = Math.min(width, height) * scale * 0.26 + age * 3 + clear * Math.max(width, height) * scale;
       const lamp: Point = { x: x + Math.sin(age * 1.9) * width * scale * 0.4, y: y - (height * scale) / 2 + Math.cos(age * 2.7) * height * scale * 0.36 };
       night.arc(lamp.x, lamp.y, reach, 0, TAU, true);
       return stage.fill('#1c1430', night);
     }
-    stage.creature({ ...pose, alpha, tint: SHADE });
+    shade({ ...pose, alpha });
   }
 }

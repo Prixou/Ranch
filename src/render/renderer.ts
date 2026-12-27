@@ -7,7 +7,7 @@ import { FOOD_BITES, type DecorInstance } from '../world/things';
 import type { World } from '../world/world';
 import { drawActor, drawMissingLabel, placeActor } from './actorSprite';
 import { Camera } from './camera';
-import { drawPrints, drawTracks } from './prints';
+import { drawGuide, drawLair, drawPrints, drawTracks } from './prints';
 import { drawTarget } from './target';
 import { FallsLayer } from './falls';
 import { DebugOverlay, type InspectorView } from './debugOverlay';
@@ -160,6 +160,7 @@ export class Renderer {
     this.drawFlatDecor();
     drawSplashes(context, camera, this.bank, world.time, layers);
     // Pendant un cache-cache, seules comptent les empreintes de celui que l'on cherche.
+    if (world.lair) drawLair(context, camera, world.lair);
     if (world.prints.length > 0) drawPrints(context, camera, world.prints, world.terrain);
     else drawTracks(context, camera, world.tracks, world.time);
     const { hider } = world;
@@ -177,6 +178,7 @@ export class Renderer {
     this.drawEmotes();
     this.drawWishes();
     const target = world.isHunted && placements.find(({ actor }) => actor === hider);
+    if (world.guide) drawGuide(context, camera, world.guide, world.time);
     if (target) drawTarget(context, camera, target.sprite, world.time);
     if (view.preview) this.drawPreview(view.preview);
     if (view.inspector) this.overlay.draw(context, camera, world, this.bank, view.inspector);

@@ -9,9 +9,9 @@ import { FACING } from './stage';
 
 /** Par palier : longueur, allure, trous dans la voie, passages par minute de chaque sorte, et si la grotte est dans le noir. */
 const TIERS = [
-  { length: 6400, speed: 150, gap: [54, 70], rest: 90, bats: 1.5, doubles: 0.9, rubbleBelow: 0, isDark: false },
-  { length: 7600, speed: 172, gap: [66, 92], rest: 52, bats: 1.8, doubles: 1.3, rubbleBelow: 0.6, isDark: false },
-  { length: 8400, speed: 184, gap: [70, 98], rest: 40, bats: 1.8, doubles: 1.3, rubbleBelow: 0.8, isDark: true },
+  { length: 8400, speed: 198, gap: [70, 90], rest: 120, bats: 1.5, doubles: 0.9, rubbleBelow: 0, isDark: false },
+  { length: 9800, speed: 224, gap: [84, 116], rest: 72, bats: 1.8, doubles: 1.3, rubbleBelow: 0.6, isDark: false },
+  { length: 10600, speed: 236, gap: [88, 122], rest: 58, bats: 1.8, doubles: 1.3, rubbleBelow: 0.8, isDark: true },
 ] as const;
 /** Cristaux offerts pour un filon ramassé en entier. */
 const SEAM = 4;
@@ -22,7 +22,7 @@ const [JUMP, GRAVITY, SHORT] = [278, 620, 1500];
 /** Un saut demandé un rien trop tôt ou trop tard compte quand même. */
 const GRACE = 0.12;
 /** Élan au bout d'un tremplin, et allure pendant ce vol. */
-const [LAUNCH, FLIGHT] = [330, 215];
+const [LAUNCH, FLIGHT] = [330, 275];
 const RESCUE_TIME = 1;
 const SAFE_TIME = 1.2;
 const PARTY_TIME = 2.6;
@@ -37,7 +37,7 @@ const [RAIL, STUMP] = [22, 36];
 const BLUE = ['#6fd0f2', '#dcfaff', '#37a0dc'] as const;
 const PURPLE = ['#b688f6', '#f0e0ff', '#8c58de'] as const;
 const SPARKS = ['#ffe873', '#ffba52', '#fffdf5'] as const;
-const DECORS = ['cart_track', 'cart_broken', 'cart_trestle', 'cart_wagon', 'cart_gems', 'cart_rubble', 'cart_sign', 'cart_cavern', 'cart_roof', 'cart_floor', 'cave_beams', 'cave_torch', 'cave_tools', 'cave_wagon', 'cave_azure', 'cave_violet', 'cave_shroom_giant', 'cave_shrooms', 'cave_stalagmites'] as const;
+const DECORS = ['cart_track', 'cart_broken', 'cart_trestle', 'cart_wagon', 'cart_wheel', 'cart_quay', 'cart_gems', 'cart_rubble', 'cart_sign', 'cart_cavern', 'cart_roof', 'cart_floor', 'cave_beams', 'cave_torch', 'cave_tools', 'cave_wagon', 'cave_azure', 'cave_violet', 'cave_shroom_giant', 'cave_shrooms', 'cave_stalagmites'] as const;
 type DecorId = (typeof DECORS)[number];
 /** Ce qui pousse au premier plan, tout en bas. */
 const GROWTHS: readonly DecorId[] = ['cave_shroom_giant', 'cave_azure', 'cave_stalagmites', 'cave_shrooms', 'cave_violet', 'cave_stalagmites'];
@@ -128,11 +128,11 @@ export class MineCart implements Minigame {
     if (this.rescue) return 'Des Nosferapti vous repêchent !';
     if (this.time < this.messageUntil) return this.message;
     if (this.isLaunched) return 'Il s’envole !';
-    const next = this.hazards.find(({ x, isDone }) => !isDone && x > this.x && x < this.x + 230);
+    const next = this.hazards.find(({ x, isDone }) => !isDone && x > this.x && x < this.x + 290);
     if (next?.kind === 'bat') return 'Des Nosferapti : ne sautez pas !';
     if (next) return 'Un éboulis : sautez !';
     const { to, isRamp } = this.rail ?? this.lastRail;
-    if (!isRamp && to - this.x < 230 && to < this.length) return 'La voie est coupée : sautez !';
+    if (!isRamp && to - this.x < 290 && to < this.length) return 'La voie est coupée : sautez !';
     return 'Touchez pour sauter, tenez pour aller plus haut';
   }
 
@@ -157,7 +157,7 @@ export class MineCart implements Minigame {
       rail.to = x;
     };
     const gem = (at: number, high: number, worth: Gem['worth'] = 1): void => void gems.push({ x: at, y: high, worth, seam, isTaken: false });
-    const row = (from: number, count: number, step = 27): void => {
+    const row = (from: number, count: number, step = 34): void => {
       for (let i = 0; i < count; i++) gem(from + i * step, this.heightOn(rail, from + i * step) - LOW);
     };
     /** Un arc de cristaux, là où passe un bon saut parti de `from`. */
@@ -182,50 +182,50 @@ export class MineCart implements Minigame {
       hills: () => {
         const from = x;
         for (let i = 0; i < 2; i++) {
-          const long = randomBetween(150, 210);
+          const long = randomBetween(190, 260);
           lay(long, clamp(drift(56), -long * 0.29, long * 0.29));
         }
-        row(from + 30, Math.floor((x - from - 40) / 40), 40);
+        row(from + 30, Math.floor((x - from - 40) / 50), 50);
       },
       gap: () => {
-        lay(110);
-        arc(x - 26, 5);
+        lay(145);
+        arc(x - 30, 5);
         start(randomBetween(tier.gap[0], tier.gap[1]), clamp(drift(26), -14, 26));
-        lay(130);
+        lay(165);
       },
       rubble: () => {
-        lay(130);
+        lay(170);
         hazards.push({ kind: 'rubble', x, y, isDone: false });
         arc(x - tier.speed * 0.45, 5);
-        lay(120);
+        lay(155);
       },
       bats: () => {
         const from = x;
-        lay(290);
-        row(from + 50, 7, 30);
-        for (const at of [110, 210]) hazards.push({ kind: 'bat', x: from + at, y: y - HIGH, isDone: false });
+        lay(370);
+        row(from + 60, 7, 40);
+        for (const at of [140, 270]) hazards.push({ kind: 'bat', x: from + at, y: y - HIGH, isDone: false });
       },
       double: () => {
-        lay(70);
+        lay(90);
         const high = open(true);
-        high.bits.push({ from: x + 60, to: x + 330, y: y - 44, end: y - 44 });
-        Object.assign(high, { from: x + 60, to: x + 330 });
+        high.bits.push({ from: x + 78, to: x + 430, y: y - 44, end: y - 44 });
+        Object.assign(high, { from: x + 78, to: x + 430 });
         rails.push(high);
-        for (let i = 0; i < 6; i++) gem(x + 96 + i * 38, y - 44 - LOW, 3);
-        if (chance(tier.rubbleBelow)) hazards.push({ kind: 'rubble', x: x + 250, y, isDone: false });
-        lay(430);
+        for (let i = 0; i < 6; i++) gem(x + 126 + i * 50, y - 44 - LOW, 3);
+        if (chance(tier.rubbleBelow)) hazards.push({ kind: 'rubble', x: x + 325, y, isDone: false });
+        lay(560);
       },
       ramp: () => {
-        lay(190, 62);
-        this.signs.push({ x: x - 90, y: y - 26 });
-        lay(110, -32);
+        lay(230, 66);
+        this.signs.push({ x: x - 110, y: y - 26 });
+        lay(130, -36);
         rail.isRamp = true;
         for (let i = 0; i < 6; i++) {
           const t = 0.12 + i * 0.15;
           gem(x + FLIGHT * t, y - LOW - LAUNCH * t + (GRAVITY / 2) * t * t, i % 2 ? 3 : 1);
         }
-        start(178, 14);
-        lay(230);
+        start(226, 14);
+        lay(290);
       },
     };
     type Maker = keyof typeof makers;
@@ -447,7 +447,7 @@ export class MineCart implements Minigame {
   // ── Dessin ─────────────────────────────────────────────────────────────────
 
   private get left(): number {
-    return Math.round(Math.min(this.setup.stage.width * 0.27, 170));
+    return Math.round(Math.min(this.setup.stage.width * (this.setup.stage.width < 330 ? 0.2 : 0.25), 170));
   }
   private get base(): number {
     const { height } = this.setup.stage;
@@ -467,8 +467,8 @@ export class MineCart implements Minigame {
   draw(): void {
     const { stage } = this.setup;
     this.drawCave();
-    for (const isHigh of [true, false]) for (const rail of this.rails) if (rail.isHigh === isHigh) this.drawRail(rail);
     this.drawStations();
+    for (const isHigh of [true, false]) for (const rail of this.rails) if (rail.isHigh === isHigh) this.drawRail(rail);
     for (const { x, y } of this.signs) stage.item(this.decors.cart_sign, this.screenX(x), this.screenY(y) - 6);
     for (const { kind, x, y, isDone } of this.hazards) if (kind === 'rubble' && !isDone && this.isSeen(x)) stage.item(this.decors.cart_rubble, this.screenX(x), this.screenY(y) + 8);
     if (this.tier.isDark) {
@@ -550,17 +550,20 @@ export class MineCart implements Minigame {
     if (rail.from > 0 && this.isSeen(rail.from)) stage.item(broken, this.screenX(rail.from) - 16, this.screenY(this.heightOn(rail, rail.from)) + STUMP, { cell: 1 });
   }
 
-  /** Les deux gares : on part sous un étai de mine, on arrive sous un autre. */
+  /** Les deux gares : un quai de planches le long de la voie, avec son étai, ses torches et ses affaires de mineur. */
   private drawStations(): void {
     const { stage } = this.setup;
     const torch = Math.floor(this.time * 9) % 6;
-    const at = (id: DecorId, x: number, cell = 0): void => {
-      if (this.isSeen(x, 90)) stage.item(this.decors[id], this.screenX(x), this.screenY(this.heightOn(x < this.length - 400 ? this.rails[0]! : this.rails.at(-1)!, x)) - 9, { cell });
-    };
-    for (const x of [-46, 150, this.length - 60, this.length + 190]) at('cave_beams', x);
-    for (const x of [-90, 96, this.length, this.length + 130]) at('cave_torch', x, torch);
-    at('cave_tools', 206);
-    at('cave_tools', this.length + 66);
+    for (const [rail, from, spans] of [[this.rails[0]!, -330, 4], [this.rails.at(-1)!, this.length - 130, 8]] as const) {
+      const foot = this.screenY(this.heightOn(rail, from + 200)) + 1;
+      const at = (id: DecorId, along: number, cell = 0): void => {
+        if (this.isSeen(from + along, 90)) stage.item(this.decors[id], this.screenX(from + along), foot, { cell });
+      };
+      for (let i = 0; i < spans; i++) if (this.isSeen(from + 64 + i * 128, 90)) stage.item(this.decors.cart_quay, this.screenX(from + 64 + i * 128), foot + 164);
+      for (const along of [90, 420, 700]) at('cave_beams', along);
+      for (const along of [24, 172, 344, 490, 790]) at('cave_torch', along, torch);
+      at('cave_tools', 262);
+    }
   }
 
   private drawGems(): void {
@@ -608,6 +611,10 @@ export class MineCart implements Minigame {
     const heap = Math.min(HEAP.length, Math.ceil(this.points / 7));
     for (const [dx, up, cell] of HEAP.slice(0, heap)) stage.item(this.decors.cart_gems, x + dx, at - up + Math.round(dx * this.tilt), { cell });
     stage.item(this.decors.cart_wagon, x, at, { cell: 10 + step });
+    // Ses roues tournent au rythme du chemin parcouru, posées sur la voie penchée comme lui.
+    const [c, si] = [Math.cos(step * 0.16), Math.sin(step * 0.16)];
+    const turn = (Math.floor(this.x / 6.6) % 6 + 6) % 6;
+    for (const side of [-13, 13]) stage.item(this.decors.cart_wheel, x + side * c + 7 * si, at + 14 - (14 - side * si + 7 * c) * 0.878, { cell: turn });
   }
 
   /** Le noir, percé par la lanterne : des ronds de lumière de plus en plus sombres. */

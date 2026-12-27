@@ -7,6 +7,8 @@ import { ball, both, box, carve, cone, egg, join, stick, torus } from './solid.m
 
 const SNOW = ramp('#6f86bd #93aad4 #b9cde8 #d6e4f4 #ecf4fb #ffffff #ffffff');
 const ROPE = ramp('#3b2230 #6e4632 #9a6b40 #c2935a #dfb97c #f3dca6 #fff3d0');
+/** Un vieux bois grisé par la pluie. */
+const GREY = ramp('#2e2430 #54464e #7b6a68 #a08f84 #c0b09c #dccfb8 #f3ebd6');
 const VEIL = '#8fb9cf';
 
 // ── Les planches ─────────────────────────────────────────────────────────────
@@ -21,12 +23,14 @@ const strands = (seed) => (x, y, z, n) => {
 const lashing = (x) => [-3.4, 0, 3.4].map((d) => ({ form: box([x + d * 0.72, 3, 0], [1.15, 3.4, 8.4], 1), colors: ROPE, base: 2.9, seam: 0.7 }));
 const nail = (x) => ({ form: ball([x, 5.3, 1], 1.1), colors: STONE, base: 2.2, seam: 0.4 });
 /** Un morceau de planche, de `from` à `to`, avec des bouts nets ou arrachés. */
-const board = (seed, from, to, base) => {
+const board = (seed, from, to, base, wood = OAK) => {
   const torn = (edge, way) => (x, y, z) => (way * (x - edge) + valueNoise(z / 1.3, y / 2, seed + edge) * 4.5) * 0.6;
   const next = random(seed);
-  const flat = box([next() * 2 - 1, 3, next() - 0.5], [HALF + next() * 2, 2.5, 6.9 + next() * 0.7], 1);
-  return { form: both(flat, ...(from > -HALF ? [torn(from, -1)] : []), ...(to < HALF ? [torn(to, 1)] : [])), colors: OAK, base, paint: strands(seed) };
+  const flat = box([next() * 2 - 1, 3, next() - 0.5], [HALF - 1 + next() * 4, 3, 5.7 + next() * 0.7], 1.4);
+  return { form: both(flat, ...(from > -HALF ? [torn(from, -1)] : []), ...(to < HALF ? [torn(to, 1)] : [])), colors: wood, base, paint: strands(seed) };
 };
+/** De la mousse dans les veines, par plaques. */
+const mossy = (one, from = 0.22, seed = 61) => ({ ...one, paint: (x, y, z, n) => (n[1] > 0.4 && valueNoise(x / 7, z / 4, seed) > from ? { colors: GREEN, by: 0.6 + valueNoise(x / 1.6, z / 1.6, 12) } : one.paint(x, y, z, n)) });
 const crack = (side) => (x, y, z) => Math.abs(x - side * 9 - Math.sin(z * 0.9) * 2.6) < 0.9 || (side * x > 9 && Math.abs(z - 1 - Math.sin(x * 0.35) * 2.4) < 0.7);
 const cracked = (seed, side) => {
   const one = board(seed, -HALF, HALF, 2.1);
@@ -34,8 +38,8 @@ const cracked = (seed, side) => {
 };
 const PLANKS = [
   () => [board(3, -HALF, HALF, 2.5), ...lashing(-39), ...lashing(39), nail(-30), nail(30)],
-  () => [board(8, -HALF, HALF, 2.1), ...lashing(-39), ...lashing(39), nail(-31), nail(29)],
-  () => [board(14, -HALF, HALF, 2.8), ...lashing(-39), ...lashing(39), nail(-29), nail(31)],
+  () => [mossy(board(8, -HALF, HALF, 1.9, GREY)), ...lashing(-39), ...lashing(39), nail(-31), nail(29)],
+  () => [mossy(board(14, -HALF, HALF, 2.7), 0.35, 74), ...lashing(-39), ...lashing(39), nail(-29), nail(31)],
   () => cracked(21, -1),
   () => cracked(26, 1),
   // Ce qui reste quand l'autre moitié est partie : la gauche, puis la droite.
@@ -54,7 +58,13 @@ const planks = () => sheet(PLANK_W, PLANK_H, PLANKS.length * LEANS.length, 1, (i
 
 // ── Les cordages ─────────────────────────────────────────────────────────────
 /** Un bout de main courante qui se répète tous les 14 pixels, puis la cordelette qui la relie à une planche. */
-const ropes = () => sheet(14, 30, 2, 1, (image, isCord) => {
+const ropes = () => sheet(14, 30, 3, 1, (image, cell) => {
+  // La troisième court sous les planches, dans leur ombre : on la voit par les trous.
+  if (cell === 2) {
+    for (let y = 0; y < 30; y++) for (let x = -3; x <= 3; x++) image.set(7 + x, y, Math.abs(x) === 3 ? ROPE[0] : ROPE[clamp(Math.round(2.2 - x * 0.5 - ((((y + x) % 6) + 6) % 6 < 1.6 ? 1 : 0)), 1, 6)]);
+    return;
+  }
+  const isCord = cell === 1;
   if (!isCord) {
     for (let y = 16; y < 30; y++) for (let x = -3; x <= 3; x++) {
       const twist = (((y + x * 1.1) % 7) + 7) % 7;
@@ -67,6 +77,17 @@ const ropes = () => sheet(14, 30, 2, 1, (image, isCord) => {
     const r = Math.hypot(x / 5, dy / 3.8);
     if (r <= 1 && y + dy >= 0) image.set(7 + x, y + dy, r > 0.76 ? ROPE[0] : ROPE[clamp(Math.round(3.8 - x * 0.35 - dy * 0.5 - ((x + dy) % 3 === 0 ? 1 : 0)), 1, 6)]);
   }
+});
+
+/** Les fanions du col, pendus à la main courante : quatre couleurs, deux temps du vent. */
+const CLOTHS = [RED, ramp('#1d2b5e #2f4f96 #4279c4 #63a2e2 #94c8f3 #c8e6fb #f3fbff'), ramp('#4a2413 #8a4f1d #c47f26 #e8ac38 #f9d264 #ffec9e #fffbe0'), GREEN];
+const flags = () => sheet(16, 22, 8, 1, (image, cell) => {
+  const [colors, sway] = [CLOTHS[cell % 4], cell > 3 ? 1.6 : -0.6];
+  const cloth = (x, y, z) => box([0, 8, 0], [4.6 - (y < 5 ? Math.max(0, 1.6 - Math.abs(x) * 0.5) : 0), 6.4, 0.9], 0.6)(x - (13 - y) * sway * 0.12, y + (y < 6 ? (1 - Math.abs(x) / 4.6) * -2.4 : 0), z - Math.sin(y * 0.5 + sway) * 1.3);
+  image.blit(carve(16, 22, [
+    { form: cloth, colors, base: 2, paint: (x, y, z) => (Math.abs(y - 11.6) < 0.7 ? { colors: CREAM, by: 0.4 } : Math.sin(y * 0.5 + sway) * 0.7) },
+    { form: stick([-5, 15, 0.6], [5, 15, 0.6], 1.2), colors: ROPE, base: 2.8, seam: 0.8 },
+  ], { cx: 8, foot: 19, plunge: 0.4 }));
 });
 
 /** Le gros poteau qui tient les cordes, seul puis coiffé de neige. */
@@ -189,13 +210,4 @@ const vale = () => sheet(VALE_W, VALE_H, 2, 1, (image, isSnowy) => {
   }
 });
 
-/** Le balancier qu'il tient, deux fanions noués aux bouts. */
-const pole = () => carve(82, 26, [
-  { form: stick([-37, 13, 0], [37, 13, 0], 1.7), colors: OAK, base: 2.8, paint: (x) => (Math.floor((x + 90) / 6) % 2 ? 0.3 : -0.3) },
-  ...[-1, 1].flatMap((side) => [
-    { form: ball([side * 38, 13, 0], 2.8), colors: CREAM, base: 2.6, seam: 0.8 },
-    { form: both(box([side * 32, 8, 0.4], [4.4, 5.4, 0.9], 0.5), (x, y) => (4 + Math.abs(x - side * 32) * 0.8 - y) * 0.7), colors: RED, base: 3, seam: 0.8 },
-  ]),
-], { cx: 41, foot: 22, plunge: 0.3 });
-
-export const BRIDGE = { bridge_planks: planks, bridge_ropes: ropes, bridge_posts: posts, bridge_pillars: pillars, bridge_vale: vale, bridge_pole: pole };
+export const BRIDGE = { bridge_planks: planks, bridge_ropes: ropes, bridge_flags: flags, bridge_posts: posts, bridge_pillars: pillars, bridge_vale: vale };

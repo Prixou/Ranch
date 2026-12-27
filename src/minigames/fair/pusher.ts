@@ -3,7 +3,7 @@ import { plural } from '../../core/text';
 import type { Point, Rect } from '../../core/types';
 import type { MinigameSetup, Outcome } from '../minigame';
 import type { Stage } from '../stage';
-import { drawPlate, paintCabinet, seen } from './pusherArt';
+import { BAR, CROWN, DESK, drawPanels, drawPlate, FAR as BACK, FIN, FINS, FRAME, paintCabinet, paintFins, paintPanes, POCKET, seen, showcases } from './pusherArt';
 import { GOLD, Stand, TOP } from './stand';
 
 const COINS = 50;
@@ -60,10 +60,10 @@ export class CoinPusher extends Stand {
   private combo = { count: 0, age: 0 };
 
   private capsules = 0;
+  private isFilled = false;
 
   constructor(setup: MinigameSetup) {
     super(setup, 'pusher');
-    this.fill();
   }
 
   protected get advice(): string {
@@ -80,9 +80,12 @@ export class CoinPusher extends Stand {
   /** La tablette, vue de biais : le fond en haut, le bord devant. */
   private get table(): Rect {
     const { width, height } = this.stage;
-    const size = Math.min(width - 48, 260);
-    const top = Math.round(Math.max(TOP + 34, Math.min(TOP + 150, height * 0.37)));
-    return { x: Math.round((width - size) / 2), y: top, width: size, height: Math.round(Math.min(height - top - 66, 196)) };
+    const size = Math.min(width - 44, 236);
+    const low = height - 5 - DESK - POCKET;
+    // Sur un écran haut, c'est surtout la tablette qui s'allonge.
+    const wall = clamp((low - TOP - CROWN) * 0.33, 66, 104);
+    const top = Math.round(TOP + CROWN + wall);
+    return { x: Math.round((width - size) / 2), y: top, width: size, height: Math.round(Math.min(low - top, 236)) };
   }
 
   /** Bord du plateau. */
@@ -101,8 +104,10 @@ export class CoinPusher extends Stand {
     return { kind, x, y, isUp, drop, radius: kind === STAR || kind === CAPSULE ? STAR_RADIUS : RADIUS };
   }
 
-  /** Au départ, la tablette est déjà bien garnie. */
+  /** Au départ, la tablette est déjà bien garnie ; à la première image, une fois la scène à sa taille. */
   private fill(): void {
+    if (this.isFilled) return;
+    this.isFilled = true;
     const { x, y, width, height } = this.table;
     const room = height * (1 - MIDDLE - STROKE);
     const count = Math.round((width * room) / ROOM);
@@ -151,6 +156,7 @@ export class CoinPusher extends Stand {
   }
 
   protected tick(dt: number, isOn: boolean): void {
+    this.fill();
     this.wait = Math.max(0, this.wait - dt);
     if (this.isPouring) this.insert();
     if ((this.combo.age += dt) > 0.8) this.combo.count = 0;
@@ -216,7 +222,14 @@ export class CoinPusher extends Stand {
         } else coin.y = Math.max(coin.y, plate + depth);
         // Avant le départ, rien ne tombe : ni pièce ni lot perdus pendant le décompte. La capsule part même un peu en retrait.
         if (isSetup || !this.isOn) coin.y = Math.min(coin.y, table.y + table.height - (coin.radius === STAR_RADIUS ? 13 : 0.5));
-        if (coin.isUp || isSetup || coin.y < gutter) coin.x = clamp(coin.x, table.x + coin.radius, table.x + table.width - coin.radius);
+        // Les barres ramènent vers le milieu ce qui longe les parois ; les cloisons partagent le bord.
+        const inset = coin.radius + BAR.wide * clamp((coin.y - gutter + BAR.long) / BAR.long, 0, 1);
+        if (coin.isUp || isSetup || coin.y < gutter) coin.x = clamp(coin.x, table.x + (coin.isUp ? coin.radius : inset), table.x + table.width - (coin.isUp ? coin.radius : inset));
+        if (coin.isUp || coin.y < table.y + table.height - FIN * 0.8) continue;
+        for (const share of FINS) {
+          const gap = coin.x - table.x - (table.width / 2) * (1 + share);
+          if (Math.abs(gap) < coin.radius + 3) coin.x += (Math.sign(gap) || 1) * (coin.radius + 3 - Math.abs(gap));
+        }
       }
     }
   }
@@ -257,37 +270,43 @@ export class CoinPusher extends Stand {
   // ── Dessin ─────────────────────────────────────────────────────────────────
 
   protected paint(): void {
+    this.fill();
     const { stage, table, plate } = this;
     const { width, height } = stage;
-    const edge = table.y + table.height;
-    const foot = Math.min(height - 14, edge + 58);
-    stage.still('machine', (still) => this.setMachine(still, foot));
+    stage.still('machine', (still) => this.setMachine(still));
     const sorted = [...this.coins].sort((a, b) => a.y - b.y);
     for (const coin of sorted) if (!coin.isUp) this.drawCoin(coin);
     // Le poussoir, par-dessus ce qu'il pousse.
     drawPlate(stage, table, seen(table, 0, plate).y);
     for (const coin of sorted) if (coin.isUp) this.drawCoin(coin);
     for (const one of this.falling) this.drawCoin(one);
+    stage.still('fins', (still) => paintFins(still, table, this.gutter));
     this.drawSpout();
-    const span = table.width / 2 + 20;
-    this.bulbs([-1, 1].flatMap((side) => Array.from({ length: 5 }, (_, n) => ({ x: width / 2 + side * (span - 6), y: lerp(TOP + 24, foot - 20, n / 4) }))));
+    drawPanels(stage, table, TOP, this.purse, this.capsules, this.isPouring || this.wait > PAUSE - 0.12);
+    this.prop('coin', table.x + 13, table.y + table.height + POCKET + 27, { cell: GOLDEN * SIZES + SIZES - 1 });
+    const span = table.width / 2 + 9 + FRAME;
+    this.bulbs([-1, 1].flatMap((side) => Array.from({ length: 5 }, (_, n) => ({ x: width / 2 + side * (span - 5), y: TOP + 46 + n * 44 })).filter(({ y }) => y < table.y + table.height)));
     // À côté de la machine s'il y a la place ; sinon devant, tout petits pour ne rien cacher.
     const isWide = width / 2 - span > 44;
-    const side = isWide ? (width / 2 - span) / 2 : 26;
+    const side = isWide ? (width / 2 - span) / 2 : 14;
     const scale = isWide ? 2 : 1;
-    const ground = isWide ? foot - 14 : height - 4;
+    const ground = isWide ? height - 24 : height - 1;
     this.watch(this.host, side, ground, this.combo.count > 2, { scale });
     this.watch(this.friend, width - side, ground, this.combo.count > 2, { scale });
   }
 
   /** La machine laquée de Miaouss, posée dans le pré. */
-  private setMachine(still: Stage, foot: number): void {
+  private setMachine(still: Stage): void {
     const { table } = this;
     const { width } = still;
-    const [left, right] = [table.x - 20, table.x + table.width + 20];
+    const foot = table.y + table.height + POCKET + DESK;
+    const [left, right] = [table.x - 9 - FRAME, table.x + table.width + 9 + FRAME];
     this.meadow(still, TOP + 56, left > 60 ? [this.decor('lantern', left / 2, 172), this.decor('planter', width - left / 2, 168), this.decor('decor_flower', left / 2 + 26, foot - 60, 1), this.decor('decor_flower', width - left / 2 - 20, foot - 66, 3)] : []);
-    still.fill('rgb(29 20 51 / 27%)', { x: left + 8, y: foot - 5, width: right - left + 4, height: 13 });
-    paintCabinet(still, table, TOP - 10, foot, this.gutter);
+    still.fill('rgb(29 20 51 / 27%)', { x: left + 8, y: foot - 5, width: right - left + 4, height: 10 });
+    still.fill('rgb(29 20 51 / 27%)', { x: right, y: TOP + 14, width: 11, height: foot - TOP - 19 });
+    paintCabinet(still, table, TOP, this.gutter);
+    showcases(table).forEach(({ x, y }, i) => this.prop('capsule', x, y + 5, { cell: i % 5, scale: 0.8 }, still));
+    paintPanes(still, table);
   }
 
   protected override get summary(): string {
@@ -303,29 +322,29 @@ export class CoinPusher extends Stand {
     const { table } = this;
     const at = seen(table, x, y);
     const share = Math.max(0, drop / FALL);
-    const lift = share ** 2 * (table.y - TOP - 26);
+    const lift = share ** 2 * (table.y - TOP - CROWN - 22);
     // En tombant, elle ricoche à peine d'un clou à l'autre.
     const sway = Math.sin(share * 14) * 3 * share;
     const rise = isUp ? 9 : 0;
     if (kind === STAR || kind === CAPSULE) {
       this.stage.shadow(at.x, at.y + 3 - rise, 12);
-      this.prop(kind === STAR ? 'nugget' : 'capsule', at.x, at.y + 9 - lift - rise);
+      this.prop(kind === STAR ? 'nugget' : 'capsule', at.x, at.y + 11 - lift - rise);
       return this.glitter({ x: at.x - 14, y: at.y - 18 - rise, width: 28, height: 25 }, 5);
     }
-    const size = clamp(Math.floor(((at.scale - 0.78) / 0.22) * SIZES), 0, SIZES - 1);
-    this.prop('coin', at.x + sway, at.y + 6 - lift - rise, { cell: kind * SIZES + size });
+    const size = clamp(Math.floor(((at.scale - BACK) / (1 - BACK)) * SIZES), 0, SIZES - 1);
+    this.prop('coin', at.x + sway, at.y + 7 - lift - rise, { cell: kind * SIZES + size });
   }
 
   /** Le rail et son bec d'or, qui ne s'arrête jamais. */
   private drawSpout(): void {
     const { stage, table } = this;
     const { x } = seen(table, this.aim, table.y);
-    const y = TOP + 8;
-    const half = (table.width / 2) * 0.78;
+    const y = TOP + CROWN + 1;
+    const half = (table.width / 2) * BACK;
     stage.fill('#5d6699', { x: stage.width / 2 - half, y: y + 4, width: half * 2, height: 3 });
     stage.fill('#c2cdf0', { x: stage.width / 2 - half, y: y + 4, width: half * 2, height: 1 });
-    if (this.purse > 0) for (let dot = y + 34; dot < table.y - 2; dot += 9) stage.speck('#fff6cd', x, dot, 2);
-    if (this.purse > 0 && this.wait <= 0.1) this.prop('coin', x, y + 30, { cell: SIZES - 1 });
-    this.prop('spout', x, y + 24, { squash: this.wait > PAUSE - 0.12 ? 0.14 : 0 });
+    if (this.purse > 0) for (let dot = y + 40; dot < table.y - 2; dot += 9) stage.speck('#fff6cd', x, dot, 2);
+    if (this.purse > 0 && this.wait <= 0.1) this.prop('coin', x, y + 38, { cell: SIZES - 1 });
+    this.prop('spout', x, y + 32, { squash: this.wait > PAUSE - 0.12 ? 0.14 : 0 });
   }
 }

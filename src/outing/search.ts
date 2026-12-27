@@ -71,6 +71,8 @@ const REACH_PER_LEVEL = 1.6;
 const FOLLOW_MARGIN = 0.22;
 /** Même marge, pour juger que l'on est arrivé près de la cachette : avant, rien ne la trahit. */
 const ARRIVAL_MARGIN = 0.14;
+/** La zone tracée au sol autour de sa cachette : son rayon, ce qu'y ajoute chaque niveau, et le décalage de son centre. */
+const LAIR = { radius: 74, perLevel: 7, off: 0.5 };
 const COMPASS = ['à l’est', 'au sud-est', 'au sud', 'au sud-ouest', 'à l’ouest', 'au nord-ouest', 'au nord', 'au nord-est'];
 
 type Phase = 'hiding' | 'seeking' | 'fleeing' | 'caught' | 'over';
@@ -143,7 +145,7 @@ export class Search {
       case 'seeking':
         if (this.news) return this.news;
         if (this.isFlushed) return 'Touchez la cachette où il est entré !';
-        return this.hideout && this.isInView(this.hideout, ARRIVAL_MARGIN) ? 'Tout près ! Guettez ce qui bouge' : 'Suivez ses traces !';
+        return this.hideout && this.isInView(this.hideout, ARRIVAL_MARGIN) ? 'Il est dans ce cercle ! Guettez ce qui bouge' : 'Suivez ses traces !';
       case 'fleeing':
         return this.isReleased ? 'Il repart se cacher : ne le quittez pas des yeux !' : this.spurt > 0 ? 'Raté ! Il accélère' : 'Touchez-le avant qu’il ne se cache !';
       case 'caught':
@@ -195,10 +197,17 @@ export class Search {
     }
     switch (this.phase) {
       case 'hiding':
-        if (this.phaseTime > EYES_SHUT) this.enter('seeking');
+        if (this.phaseTime > EYES_SHUT) {
+          this.enter('seeking');
+          this.markLair();
+        }
         break;
       case 'seeking':
         this.giveClues(dt);
+        // Débusqué puis recaché : la zone revient quand il ne bouge plus.
+        if (this.isFlushed && !this.world.lair && this.phaseTime > LIE_LOW * 0.6) this.markLair();
+        if (this.world.lair) this.world.lair.age += dt;
+        this.world.guide = this.nextStep();
         break;
       case 'fleeing':
         this.flee(dt);
@@ -256,6 +265,7 @@ export class Search {
     const { world, hider, record } = this;
     world.hider = null;
     world.prints = [];
+    world.lair = world.guide = null;
     world.isHunted = false;
     record.position = world.terrain.nearestWalkable(hider);
     if (!world.findActor(record.uid)) world.addActor(record);
@@ -283,6 +293,7 @@ export class Search {
 
   private enter(phase: Phase): void {
     this.world.isHunted = false;
+    this.world.lair = this.world.guide = null;
     this.phase = phase;
     this.phaseTime = 0;
     this.peek = null;
@@ -467,6 +478,24 @@ export class Search {
       const step = along(path, reach);
       trail.add(printAt(step, step.angle, i), 5 + (already + reach) / pace);
     }
+  }
+
+  /** Un cercle autour de sa cachette, jamais centré dessus : on sait où chercher, pas laquelle. */
+  private markLair(): void {
+    const { hideout, level } = this;
+    if (!hideout) return;
+    const radius = LAIR.radius + level * LAIR.perLevel;
+    const [angle, off] = [randomBetween(0, Math.PI * 2), radius * LAIR.off * Math.random()];
+    this.world.lair = { x: hideout.x + Math.cos(angle) * off, y: hideout.y - 8 + Math.sin(angle) * off * 0.8, radius, age: 0 };
+  }
+
+  /** La suite de la piste, si elle sort de l'écran ; près du but, le cercle lui-même. */
+  private nextStep(): Point | null {
+    const { lair } = this.world;
+    if (!lair || this.isInView({ x: lair.x, y: lair.y + 20 }, 0.08)) return null;
+    const prints = this.trails[0]?.prints ?? [];
+    const last = prints.reduce((found, { x, y }, i) => (this.isInView({ x, y: y + 20 }, 0.1) ? i : found), -1);
+    return last < 0 ? lair : (prints[last + 5] ?? lair);
   }
 
   private syncPrints(): void {

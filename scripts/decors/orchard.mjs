@@ -1,56 +1,8 @@
-// Le verger : trois baies que l'on reconnaît à leur forme, et l'arbre de chacune.
+// Le verger : l'arbre de chacune des trois baies.
 import { Raster, clamp, random } from './kit.mjs';
 import { LEAF, outline, pixels, ramp } from './art.mjs';
 import { layer } from './objects.mjs';
 import { bole, crown, foot, limbs, shaded } from './trees.mjs';
-
-const GREEN = ramp('#164a3c #1f6b3a #30893a #52a843 #84c74f #bfe66f');
-const RED = ramp('#6b1430 #a01f3c #d33349 #f0585a #ff8d7c #ffd0bd');
-const BLUE = ramp('#1f2560 #2e4796 #3f70c8 #5d9ce8 #92c8f8 #dcf2ff');
-const GOLD = ramp('#7a3a18 #b9681f #e59a2a #f9c43f #ffe27a #fff6c8');
-const tone = (colors, value) => colors[clamp(Math.round(value), 0, colors.length - 1)];
-
-/** Un fruit rond, éclairé d'en haut à gauche, un reflet du sol en bas à droite. */
-const flesh = (colors, base = 2.9) => (x, y, u, v) => tone(colors, base - u * 1.25 - v * 1.35 + (u + v > 1 ? 0.8 : 0) + (Math.hypot(u, v) > 0.86 && u + v > -0.4 && u + v < 0.9 ? -0.6 : 0));
-
-/** La rouge : une grosse fraise joufflue, ses graines et sa collerette de feuilles. */
-const red = () => {
-  const image = new Raster(16, 16);
-  layer(image, (one) => {
-    one.fill(1, 4, 15, 16, (x, y) => ((x - 8) / (6.2 * Math.sqrt(1 - Math.max(0, (y - 8) / 7.2) ** 2 * 0.72))) ** 2 + ((y - 9) / 5.9) ** 2 < 1, (x, y) => flesh(RED)(x, y, (x + 0.5 - 8) / 6.2, (y + 0.5 - 9) / 5.9));
-    for (const [x, y] of [[5, 9], [9, 8], [12, 10], [7, 12], [10, 12]]) one.set(x, y, '#ffe48d').set(x, y - 1, RED[1]);
-  }, RED[0]);
-  image.set(4, 7, '#fff4ec').set(3, 8, '#fff4ec').set(4, 6, '#fff4ec');
-  pixels(image, 2, 1, ['......bb....', '..aa..bc.aa.', '.abbabbbabbc', '..bcbbcbbcc.', '..c..bc..c..'], { a: GREEN[5], b: GREEN[3], c: GREEN[1] });
-  return image;
-};
-/** La bleue : toute ronde, givrée, avec sa petite couronne et deux feuilles. */
-const blue = () => {
-  const image = new Raster(16, 16);
-  layer(image, (one) => one.ellipse(7.6, 9.2, 6, 5.8, (x, y, u, v) => {
-    const crown = Math.hypot(u * 1.05 - 0.02, (v + 0.52) * 1.9);
-    if (crown < 0.24) return BLUE[0];
-    if (crown < 0.56 && (Math.floor(((Math.atan2(v + 0.52, u) + 4) / 6.283) * 10) % 2 || crown < 0.38)) return BLUE[1];
-    return flesh(BLUE, 2.8)(x, y, u, v);
-  }), BLUE[0]);
-  image.set(3, 8, '#ffffff').set(3, 9, '#ffffff').set(4, 7, '#ffffff');
-  pixels(image, 8, 0, ['..aab...', '.abbbbc.', 'cbbbbc..', 'k.cc....'], { a: GREEN[5], b: GREEN[3], c: GREEN[1], k: '#6d4426' });
-  return image;
-};
-/** La dorée : une poire bosselée, comme une petite lune. */
-const gold = () => {
-  const image = new Raster(16, 16);
-  layer(image, (one) => {
-    one.ellipse(8, 6.4, 3.7, 3.7, flesh(GOLD, 3.2));
-    one.ellipse(7.6, 10.2, 5.9, 4.9, flesh(GOLD, 3));
-    one.ellipse(7.8, 7.6, 3.2, 2.6, (x, y, u) => tone(GOLD, 3.6 - u * 1.2));
-    for (const [x, y] of [[9, 10], [6, 12], [11, 12], [9, 7]]) one.set(x, y, GOLD[2]);
-  }, GOLD[0]);
-  image.set(4, 9, '#ffffff').set(4, 10, '#ffffff').set(5, 8, '#ffffff').set(6, 5, '#ffffff');
-  pixels(image, 6, 0, ['....aa..', 'k..abbc.', '.kabbc..', '.kkcc...'], { a: GREEN[5], b: GREEN[3], c: GREEN[1], k: '#6d4426' });
-  return image;
-};
-export const BERRIES = { food_berry: red, food_berry_blue: blue, food_berry_gold: gold };
 
 // ── Les arbres ───────────────────────────────────────────────────────────────
 /** Un pommier bas et large ; un arbre en deux nuages ; un poirier haut et pointu. */

@@ -440,7 +440,7 @@ export class LakeSkate implements Minigame {
     const { stage } = this.setup;
     const pop = age < 0.25 ? Math.sin((age / 0.25) * Math.PI) * 7 : 0;
     stage.shadow(x, y - 1, 11);
-    stage.item(this.decors.skate_berry, x, y + 5 - pop, { cell });
+    stage.item(this.decors.skate_berry, x, y + 7 - pop, { cell });
     if (cell === 2 && Math.sin(this.time * 5 + x) > 0.6) stage.speck('#fffbe0', x + 8, y - 18, 3);
   }
 

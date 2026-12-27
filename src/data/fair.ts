@@ -42,6 +42,7 @@ export function readFair(json: unknown, diagnostics: Diagnostics): FairDef {
     claw: {
       items: claw.number('items', 10, { min: 1, max: 14, integer: true }),
       tries: claw.number('tries', 3, { min: 1, max: 9, integer: true }),
+      prizes: claw.number('prizes', 3, { min: 1, max: 9, integer: true }),
       plush: claw.number('plush', 0.35, { min: 0, max: 1 }),
       golden: claw.number('golden', 0.04, { min: 0, max: 1 }),
     },

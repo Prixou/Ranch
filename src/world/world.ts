@@ -65,6 +65,12 @@ export interface BellCall extends Point {
 /** Les aménagements et la compagnie remplissent un peu les jauges, jusque-là seulement : ensuite, il faut jouer avec lui. */
 const COSY = 40;
 
+/** La zone où se cache celui que l'on cherche. */
+export interface Lair extends Point {
+  radius: number;
+  age: number;
+}
+
 /** L'enclos vivant : créatures présentes, objets au sol, décor et ambiance. */
 export class World {
   terrain!: Terrain;
@@ -78,6 +84,10 @@ export class World {
   isHunted = false;
   /** Traces qu'il laisse au sol. */
   prints: readonly Print[] = [];
+  /** La zone où le chercher, une fois la piste finie. */
+  lair: Lair | null = null;
+  /** Où mène la piste, quand sa suite est hors de l'écran. */
+  guide: Point | null = null;
   /** Traces de tous ceux qui marchent sur le sable, les plus anciennes d'abord. */
   readonly tracks: Track[] = [];
   foods: Food[] = [];

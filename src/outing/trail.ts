@@ -10,8 +10,8 @@ export interface Print extends Point {
 }
 
 /** Écart entre deux empreintes, et de part et d'autre du chemin, en pixels. */
-export const STRIDE = 11;
-const SPREAD = 3.5;
+export const STRIDE = 15;
+const SPREAD = 4.5;
 /** Secondes que met une empreinte à disparaître. */
 const FADE = 1.8;
 

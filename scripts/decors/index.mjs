@@ -1,6 +1,6 @@
 // Toutes les images de décor : fichier → dessin. Lancé par scripts/generate-placeholders.mjs.
 import { ALPS, ALPS_PLAY, ALPS_SEASONS } from './alps.mjs';
-import { bill, capsule, FURNISH, FURNISH_SHADOWS } from './furnish.mjs';
+import { bill, FURNISH, FURNISH_SHADOWS } from './furnish.mjs';
 import { PARLOR } from './parlor.mjs';
 import { ISLES, ISLES_SHADOWS, ISLES_SNOW } from './isles.mjs';
 import { WILDS, WILDS_SEASONS, WILDS_SHADOWS } from './wilds.mjs';
@@ -10,6 +10,7 @@ import { BRICK, SLATE } from './build.mjs';
 import { BOOTHS, BOOTHS_SHADOWS, BOOTHS_SNOW } from './booths.mjs';
 import { FAIR } from './fair.mjs';
 import { STANDS } from './stands.mjs';
+import { TOYS } from './toys.mjs';
 import { FLOOR, MUD, planks, puddle, SEASONED_FLOOR, SEAWATER } from './ground.mjs';
 import { GARDEN } from './garden.mjs';
 import { HOME } from './home.mjs';
@@ -17,7 +18,7 @@ import { heartSign, lodge, moonSign } from './lodge.mjs';
 import * as P from './objects.mjs';
 import { ferns, flowers, lilyPads, reeds, snowOn, tallGrass } from './plants.mjs';
 import { GIFTS, GIFTS_SHADOWS, GIFTS_SNOW } from './gifts.mjs';
-import { BERRIES, ORCHARD, ORCHARD_SEASONS } from './orchard.mjs';
+import { ORCHARD, ORCHARD_SEASONS } from './orchard.mjs';
 import { PEOPLE } from './people.mjs';
 import { PHOTOS, PHOTO_SHADOWS } from './photos.mjs';
 import { SHADOWS } from './shadows.mjs';
@@ -27,6 +28,9 @@ import { BUSHES, BUSHES_SEASONS, BUSHES_SHADOWS } from './bushes.mjs';
 import { CHARMS } from './charms.mjs';
 import { CLIMB } from './climb.mjs';
 import { BRIDGE } from './bridge.mjs';
+import { PARTY } from './party.mjs';
+import { DIGS } from './digs.mjs';
+import { FRUITS } from './fruits.mjs';
 import { SLIDE } from './slide.mjs';
 import { CART } from './cart.mjs';
 import { FIGHT, FIGHT_WARES } from './fight.mjs';
@@ -184,10 +188,10 @@ const within = (folder, drawings) => Object.fromEntries(Object.entries(drawings)
 
 /** Chemin dans public/assets/ → dessin. */
 export const DECORS = {
-  ...within('environment/', { ...year, ...BUSHES, ...FAIR, ...BOOTHS, ...FURNISH, ...PARLOR, ...YARD, ...WILDS, ...ISLES, ...SEASIDE, ...GIFTS, ...TURNS, ...ORCHARD, ...ALPS_PLAY, ...CLIMB, ...BRIDGE, ...SLIDE, ...CART, ...FIGHT, ...SKATE, ...LAMP, ...EMBERS, ...DYED, ...VINES, ...waresOf('images') }),
+  ...within('environment/', { ...year, ...BUSHES, ...FAIR, ...BOOTHS, ...FURNISH, ...PARLOR, ...YARD, ...WILDS, ...ISLES, ...PARTY, ...SEASIDE, ...GIFTS, ...TURNS, ...ORCHARD, ...ALPS_PLAY, ...CLIMB, ...BRIDGE, ...SLIDE, ...CART, ...FIGHT, ...SKATE, ...LAMP, ...EMBERS, ...DYED, ...VINES, ...waresOf('images') }),
   ...within('environment/seasons/', { ...seasons, ...BUSHES_SEASONS, ...BOOTHS_SNOW, ...YARD_SNOW, ...WILDS_SEASONS, ...ISLES_SNOW, ...SEASIDE_SNOW, ...GIFTS_SNOW, ...TURNS_SEASONS, ...ORCHARD_SEASONS, ...ALPS_SEASONS, ...waresOf('winters') }),
   ...within('environment/shadows/', { ...SHADOWS, ...BUSHES_SHADOWS, ...BOOTHS_SHADOWS, ...FURNISH_SHADOWS, ...YARD_SHADOWS, ...WILDS_SHADOWS, ...ISLES_SHADOWS, ...SEASIDE_SHADOWS, ...GIFTS_SHADOWS, ...TURNS_SHADOWS, ...waresOf('shadows') }),
-  ...within('items/', { ...STANDS, ...BERRIES, play_capsule: capsule }),
+  ...within('items/', { ...STANDS, ...TOYS, ...DIGS, ...FRUITS }),
   'ui/bill.png': bill,
   ...within('ui/', PEOPLE),
   ...within('photos/', PHOTOS),

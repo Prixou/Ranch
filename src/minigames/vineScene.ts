@@ -9,20 +9,10 @@ const FADE_TIME = 1.2;
 const TUFT = 96;
 const BUSH = 46;
 
-interface Look {
-  edge: string;
-  body: readonly [string, string];
-  leaf: string | null;
-}
-
-/** On reconnaît chaque liane à sa couleur autant qu'à sa longueur. */
-const LOOKS: Record<VineKind, Look> = {
-  plain: { edge: '#2f6b52', body: ['#5fae62', '#79c06a'], leaf: '#a5dc86' },
-  long: { edge: '#23506b', body: ['#3d8c94', '#58a9a4'], leaf: '#9be0cd' },
-  short: { edge: '#4d7430', body: ['#9ac94f', '#bade6a'], leaf: '#e3f39a' },
-  worn: { edge: '#66432f', body: ['#b98d58', '#d2ae70'], leaf: null },
-  flower: { edge: '#2f6b52', body: ['#5fae62', '#79c06a'], leaf: null },
-};
+/** Rang de chaque liane sur sa planche : on la reconnaît à sa couleur autant qu'à sa longueur. */
+const CORDS: Record<VineKind, number> = { plain: 0, long: 1, short: 2, worn: 3, flower: 4 };
+/** Hauteur d'un tronçon de liane, qui se raccorde à lui-même ; chacune a deux aspects : au repos, près de casser. */
+const LINK = 36;
 
 /** Le décor de la liane : fonds qui se succèdent, plafond de feuilles, tapis de feuilles, et les lianes elles-mêmes. */
 export class VineScene {
@@ -150,45 +140,18 @@ export class VineScene {
   }
 
   /** Une liane tendue de la branche jusqu'à la main, puis ce qui pend encore dessous. `strain` : de 0 à 1, elle est près de casser. */
-  drawVine(kind: VineKind, from: Point, to: Point, { rest = 0, isLit = false, strain = 0, time = 0 } = {}): void {
-    const { stage } = this;
-    const { edge, body, leaf } = LOOKS[kind];
-    const bits = Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / 2);
-    const total = bits + Math.ceil(rest / 2);
-    const place = (i: number): Point => {
-      const shake = strain > 0 ? Math.sin(time * 46 + i * 0.5) * strain * 1.6 : 0;
-      return i <= bits ? { x: from.x + ((to.x - from.x) * i) / bits + shake, y: from.y + ((to.y - from.y) * i) / bits } : { x: to.x, y: to.y + (i - bits) * 2 };
-    };
-    const thickness = kind === 'worn' ? 4 : kind === 'short' ? 6 : 5;
-    if (isLit) for (let i = 0; i <= total; i++) stage.speck('#ffe873', place(i).x, place(i).y, thickness + 3);
-    for (let i = 0; i <= total; i++) stage.speck(edge, place(i).x, place(i).y, thickness);
-    const [light, dark] = strain > 0.5 && Math.sin(time * 18) > 0 ? ['#e08a5c', '#f0a86c'] : body;
-    for (let i = 0; i <= total; i++) stage.speck(i % 6 < 3 ? light : dark, place(i).x, place(i).y, thickness - 2);
-    if (kind === 'worn') this.drawFibres(place, total, edge);
-    const flower: ItemDef | undefined = kind === 'flower' ? decorOf(this.setup.content, 'vine_flower') : undefined;
-    for (let i = 6; flower && i < total; i += 9) stage.item(flower, place(i).x + (i % 2 ? 3 : -3), place(i).y + 7);
-    for (let i = 5; leaf && i < total; i += kind === 'long' ? 11 : 9) {
-      const { x, y } = place(i);
-      const side = i % 2 === 0 ? 1 : -1;
-      // Une feuille bombée, sa pointe vers le bas : le dessous à l'ombre, la nervure au soleil.
-      const [left, up] = [Math.round(x + side * 6), Math.round(y)];
-      const slab = (color: string, dx: number, dy: number, width: number, height: number): void => stage.fill(color, { x: side > 0 ? left + dx : left - dx - width, y: up + dy, width, height });
-      slab(edge, -4, -2, 7, 5);
-      slab(edge, -3, -3, 5, 7);
-      slab(edge, 2, 0, 3, 4);
-      slab(body[1], -3, -1, 6, 3);
-      slab(body[1], 0, 1, 4, 2);
-      slab(leaf, -3, -2, 5, 2);
-      slab(leaf, 1, -1, 2, 2);
-    }
-  }
-
-  /** Brins décollés d'une liane usée. */
-  private drawFibres(place: (i: number) => Point, total: number, edge: string): void {
-    for (let i = 4; i < total; i += 7) {
-      const { x, y } = place(i);
-      const side = i % 2 === 0 ? 1 : -1;
-      for (const [reach, drop] of [[3, 0], [5, 1], [6, 3]] as const) this.stage.speck(edge, x + side * reach, y + drop, 2);
-    }
+  drawVine(kind: VineKind, from: Point, to: Point, { rest = 0, strain = 0, time = 0 } = {}): void {
+    const { stage, setup } = this;
+    const cord = decorOf(setup.content, 'vine_cord');
+    const cell = CORDS[kind] * 2 + (strain > 0.5 && Math.sin(time * 18) > 0 ? 1 : 0);
+    const shake = strain > 0 ? Math.sin(time * 46) * strain * 1.6 : 0;
+    const long = Math.max(1, Math.hypot(to.x - from.x, to.y - from.y));
+    const [ux, uy] = [(to.x - from.x) / long, (to.y - from.y) / long];
+    // Ce qui pend sous la main se pose d'abord : la partie tendue passe devant.
+    const flower: ItemDef | undefined = kind === 'flower' ? decorOf(setup.content, 'vine_flower') : undefined;
+    for (let down = LINK; down - LINK < rest - 8; down += LINK) stage.item(cord, to.x + shake, to.y + down, { cell });
+    // On remonte de la main vers la branche ; le dernier tronçon se perd dans les feuilles.
+    for (let up = 0; up < long; up += LINK) stage.item(cord, to.x - ux * up + shake, to.y - uy * up, { cell, angle: Math.atan2(-ux, uy) });
+    for (let i = 14; flower && i < long; i += 24) stage.item(flower, from.x + ux * i + (i % 48 < 24 ? 4 : -4), from.y + uy * i + 9);
   }
 }

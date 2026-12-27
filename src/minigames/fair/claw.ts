@@ -3,6 +3,7 @@ import { plural } from '../../core/text';
 import type { CapsuleKind, Point, Rect } from '../../core/types';
 import type { MinigameSetup, Outcome } from '../minigame';
 import type { Stage } from '../stage';
+import { drawControls, FRAME, paintClaw, paintTrap } from './clawArt';
 import { PLUSHES } from './info';
 import { GOLD, Stand, TOP } from './stand';
 
@@ -25,7 +26,7 @@ const SLIP = 0.7;
 const GRAVITY = 900;
 const STEP = 1 / 120;
 /** Trappe : son bord droit, et sa hauteur. */
-const [WALL, RIM] = [64, 58];
+const [WALL, RIM] = [64, 54];
 /** Temps laissé au tas pour s'écrouler avant la suite. */
 const SETTLE = 0.8;
 /** Couleurs des capsules ordinaires ; la dorée est la dernière. */
@@ -47,7 +48,7 @@ interface Lot extends Point {
 
 type Phase = 'aim' | 'down' | keyof typeof TIMES | 'wait';
 
-/** La machine de Krabboss : on vise, la pince descend, et on la referme soi-même. Trois coups pour sortir un lot. */
+/** La machine de Krabboss : on vise, la pince descend, et on la referme soi-même. Quelques coups pour sortir plusieurs lots. */
 export class PlushClaw extends Stand {
   private lots: Lot[] = [];
   private tries: number;
@@ -66,12 +67,20 @@ export class PlushClaw extends Stand {
   private isOrdered = false;
   private held: Lot | null = null;
   private slipsAt = Infinity;
-  private prize: Lot | null = null;
+  /** Lots sortis, et depuis quand le dernier est tombé. */
+  private readonly won: Lot[] = [];
+  private cheer = 0;
   private debt = 0;
 
   constructor(setup: MinigameSetup) {
     super(setup, 'claw');
     this.tries = this.rules.tries;
+    this.x = this.target = 0;
+  }
+
+  /** Le tas se fait à la première image, une fois la scène à sa taille. */
+  private set(): void {
+    if (this.lots.length > 0 || this.age > 0) return;
     this.fill();
     this.x = this.target = this.stage.width / 2;
     this.reach = this.high;
@@ -82,14 +91,19 @@ export class PlushClaw extends Stand {
   }
 
   protected get advice(): string {
-    if (this.prize) return 'Un lot !';
+    if (this.cheer > 0) return this.isFull ? 'Le tiroir est plein !' : 'Un lot ! Et on continue…';
     if (this.phase === 'aim') return Math.abs(this.swing) > 0.12 ? 'Elle se balance : attendez un peu…' : 'Placez la pince, puis relâchez';
     if (this.phase === 'down') return 'Touchez pour refermer la pince !';
     return this.held ? 'Tiens bon, tiens bon…' : '';
   }
 
   override get score(): string {
-    return `${plural(this.tries, 'coup')}\n${plural(this.lots.length + (this.held ? 1 : 0), 'lot')}`;
+    return `${plural(this.tries, 'coup')}\n${this.won.length} / ${this.rules.prizes} lots`;
+  }
+
+  /** Le tiroir ne contient que quelques lots. */
+  private get isFull(): boolean {
+    return this.won.length >= this.rules.prizes;
   }
 
   // ── Lots ───────────────────────────────────────────────────────────────────
@@ -111,13 +125,14 @@ export class PlushClaw extends Stand {
   /** La vitrine. */
   private get glass(): Rect {
     const { width, height } = this.stage;
-    const size = Math.min(width - 20, 270);
-    const top = Math.max(TOP + 18, height - 60 - 330);
-    return { x: Math.round((width - size) / 2), y: top, width: size, height: height - 60 - top };
+    const size = Math.min(width - 32, 270);
+    const low = height - 72;
+    const top = Math.max(TOP + 20, low - 330);
+    return { x: Math.round((width - size) / 2), y: top, width: size, height: low - top };
   }
 
   private get floor(): number {
-    return this.glass.y + this.glass.height - 6;
+    return this.glass.y + this.glass.height - 8;
   }
 
   /** Bout des griffes quand la pince est en haut. */
@@ -227,7 +242,9 @@ export class PlushClaw extends Stand {
   }
 
   protected tick(dt: number, isOn: boolean): void {
+    this.set();
     this.age += dt;
+    this.cheer = Math.max(0, this.cheer - dt);
     this.glide(dt);
     this.debt += dt;
     for (; this.debt >= STEP; this.debt -= STEP) this.settle();
@@ -237,7 +254,7 @@ export class PlushClaw extends Stand {
     } else if (this.phase === 'down') this.sink(dt);
     else if (this.phase === 'wait') {
       if (!isOn || this.age < SETTLE) return;
-      if (this.prize || this.tries === 0) this.end();
+      if (this.isFull || this.tries === 0) this.end();
       else this.ready();
     } else {
       const t = clamp(this.age / TIMES[this.phase], 0, 1);
@@ -337,15 +354,16 @@ export class PlushClaw extends Stand {
     this.let(this.speed * 0.5);
   }
 
-  /** Ce qui tombe dans la trappe est gagné, même par accident ; un seul lot par partie. */
+  /** Ce qui tombe dans la trappe est gagné, même par accident. */
   private collect(isOn: boolean): void {
     const lot = this.lots.find(({ x, y }) => x < WALL - 3 && y > -34);
     if (!lot) return;
     this.lots.splice(this.lots.indexOf(lot), 1);
-    if (!isOn || this.prize) return;
-    this.prize = lot;
-    if (this.phase === 'aim' || this.phase === 'down') this.enter('wait');
-    this.age = 0;
+    if (!isOn || this.isFull) return;
+    this.won.push(lot);
+    this.cheer = 1.4;
+    if (this.isFull && (this.phase === 'aim' || this.phase === 'down')) this.enter('wait');
+    if (this.phase === 'wait') this.age = 0;
     const at = { x: this.glass.x + WALL / 2 + 10, y: this.floor - 76 };
     const isRare = lot.kind !== 'small';
     this.effects.burst(GOLD, at, isRare ? 44 : 20, isRare ? 210 : 140);
@@ -355,14 +373,16 @@ export class PlushClaw extends Stand {
   }
 
   protected override get summary(): string {
-    if (!this.prize) return 'Rien cette fois : les trois coups sont passés.';
-    return { small: 'Vous repartez avec une capsule.', plush: 'Vous repartez avec une peluche, c’est rare !', golden: 'La capsule dorée ! Presque personne n’en a jamais vu.' }[this.prize.kind];
+    const { won } = this;
+    if (won.length === 0) return 'Rien cette fois : elle a gardé tous ses lots.';
+    if (won.some(({ kind }) => kind === 'golden')) return 'La capsule dorée ! Presque personne n’en a jamais vu.';
+    const isRare = won.some(({ kind }) => kind === 'plush');
+    return `Vous repartez avec ${plural(won.length, 'lot')}${isRare ? ', dont une peluche : c’est rare !' : '.'}`;
   }
 
   protected override get prizes(): Pick<Outcome, 'plush' | 'capsules'> {
-    const { prize } = this;
-    if (!prize) return {};
-    return prize.kind === 'plush' ? { plush: prize.species } : { capsules: [prize.kind] };
+    const plush = this.won.find(({ kind }) => kind === 'plush')?.species;
+    return { ...(plush && { plush }), capsules: this.won.flatMap(({ kind }) => (kind === 'plush' ? [] : [kind])) };
   }
 
   /** Bout du câble, à la hauteur des griffes. */
@@ -374,20 +394,22 @@ export class PlushClaw extends Stand {
   /** Milieu de ce qu'elle tient : il penche avec elle. */
   private get palm(): Point {
     const { x, y } = this.grip;
-    return { x: x + Math.sin(this.swing) * (48 - HOLD), y: y - HOLD };
+    return { x: x + Math.sin(this.swing) * (54 - HOLD), y: y - HOLD };
   }
 
   // ── Dessin ─────────────────────────────────────────────────────────────────
 
   protected paint(): void {
+    this.set();
     const { stage, glass, floor } = this;
     stage.still('cabinet', (still) => this.setCabinet(still));
+    for (const lot of this.lots) if (lot.y > -LOTS[lot.kind].radius - 3) stage.shadow(glass.x + lot.x, floor - 1, LOTS[lot.kind].radius);
     for (const lot of [...this.lots].sort((a, b) => a.y - b.y)) this.drawLot(lot, glass.x + lot.x, floor + lot.y);
-    // La trappe cache ce qui y tombe.
-    this.prop('chute', glass.x + WALL / 2, glass.y + glass.height);
+    // Le verre de la trappe passe devant ce qui y tombe.
+    paintTrap(stage, glass, WALL, RIM);
     if (this.phase === 'aim' && this.isOn) {
       const { tip } = this;
-      for (let y = glass.y + 82; y < floor - 14; y += 9) stage.speck(Math.abs(this.swing) < 0.06 ? '#c4f0b0' : '#8496d8', tip, y, 2);
+      for (let y = glass.y + 86; y < floor - 14; y += 9) stage.speck(Math.abs(this.swing) < 0.06 ? '#c4f0b0' : '#8496d8', tip, y, 2);
     }
     this.drawClaw();
     // Reflets de la vitre.
@@ -404,36 +426,42 @@ export class PlushClaw extends Stand {
       }
       still.fill('rgb(255 255 255 / 9%)', shine);
     }, { x: glass.x + from, y: glass.y, width: lean + glass.width * 0.1 + 5, height: glass.height });
-    // Une ampoule par coup qui reste.
-    for (let i = 0; i < this.rules.tries; i++) this.prop('bulb', stage.width / 2 + (i - (this.rules.tries - 1) / 2) * 20, glass.y - 1, { cell: i < this.tries ? 0 : 1 });
+    // Une ampoule par coup qui reste, au fronton ; au tableau, la manette et ce que le tiroir contient déjà.
+    for (let i = 0; i < this.rules.tries; i++) this.prop('bulb', stage.width / 2 + (i - (this.rules.tries - 1) / 2) * 20, glass.y - 5, { cell: i < this.tries ? 0 : 1 });
+    const panel = glass.y + glass.height + 26;
+    drawControls(stage, { x: glass.x + WALL + 28, y: panel }, clamp(this.speed / 90, -1, 1), this.phase === 'down');
+    const slot = Math.min(30, (glass.width - WALL - 92) / this.rules.prizes);
+    for (let i = 0; i < this.rules.prizes; i++) this.drawSlot(glass.x + glass.width - 10 - (this.rules.prizes - i - 0.5) * slot, panel, this.won[i]);
     // De part et d'autre de la machine ; sur un écran étroit, devant, et tout petits pour ne cacher aucun lot.
     const isWide = glass.x > 90;
-    const side = isWide ? glass.x - 52 : 40;
-    const [ground, scale] = isWide ? [stage.height - 44, 2] : [stage.height - 8, 1];
-    this.watch(this.host, side, ground, this.prize !== null, { scale });
-    this.watch(this.friend, stage.width - side, ground, this.prize !== null, { scale });
+    const side = isWide ? glass.x - 56 : 34;
+    const [ground, scale] = isWide ? [stage.height - 40, 2] : [stage.height - 3, 1];
+    this.watch(this.host, side, ground, this.cheer > 0, { scale });
+    this.watch(this.friend, stage.width - side, ground, this.cheer > 0, { scale });
   }
 
-  /** Une grande caisse de bois vitrée, posée dans le pré. */
+  /** La machine laquée, posée dans le pré. */
   private setCabinet(still: Stage): void {
     const { glass } = this;
-    const { x, y, width: size, height: tall } = glass;
+    const { x, y, width: size } = glass;
     const { width, height } = still;
-    const foot = height - 34;
-    const right = x + size;
-    this.meadow(still, Math.max(y + 28, TOP + 50), width > size + 80 ? [this.decor('planter', x - 40, foot - 60), this.decor('hay_bale', right + 42, foot - 60), this.decor('lantern', x - 62, foot - 110), this.decor('bush', right + 60, foot - 110)] : []);
-    still.fill('rgb(29 20 51 / 27%)', { x: x + 6, y: foot - 4, width: size + 18, height: 12 });
-    still.pave(this.def('plank'), glass);
-    still.fill('rgb(29 20 51 / 30%)', { x, y, width: size, height: 20 });
-    still.fill('#241f33', { x, y: y + 5, width: size, height: 6 });
-    still.fill('#9b9cb8', { x, y: y + 6, width: size, height: 2 });
-    // De la terre au fond, où reposent les lots.
-    still.carpet('path', [{ x: Math.round(x), y: y + tall - 30, width: size, height: 30 }]);
-    still.fill('rgb(29 20 51 / 30%)', { x, y: y + tall - 30, width: size, height: 5 });
-    still.pave(this.def('floor'), { x: x - 6, y: y + tall + 12, width: size + 12, height: foot - y - tall - 12 });
-    still.fill('#3a1f28', { x: x - 6, y: foot - 1, width: size + 12, height: 2 });
-    for (const side of [x - 4, right + 4]) still.pave(this.def('post'), { x: Math.round(side) - 8, y: y - 8, width: 16, height: foot - y + 8 });
-    for (const top of [y - 14, y + tall]) still.pave(this.def('beam'), { x: Math.round(x) - 14, y: top, width: size + 28, height: 14 });
+    const foot = height - 20;
+    const right = x + size + FRAME;
+    this.meadow(still, Math.max(y + 28, TOP + 50), width > size + 110 ? [this.decor('planter', x - 46, foot - 70), this.decor('hay_bale', right + 34, foot - 66), this.decor('lantern', x - 70, foot - 120), this.decor('bush', right + 52, foot - 124)] : []);
+    still.fill('rgb(29 20 51 / 27%)', { x: x - 2, y: foot - 5, width: size + 26, height: 14 });
+    still.fill('rgb(29 20 51 / 27%)', { x: right, y: y + 14, width: 12, height: foot - y - 18 });
+    paintClaw(still, glass, y - 19, foot, WALL);
+  }
+
+  /** Une place du tiroir : vide, ou le lot gagné. */
+  private drawSlot(x: number, y: number, lot: Lot | undefined): void {
+    const { stage } = this;
+    for (const [color, radius] of [['#140d24', 11], ['#4a3c92', 10], ['#221a50', 8]] as const) stage.fill(color, { x: Math.round(x) - radius, y: y - radius, width: radius * 2, height: radius * 2 });
+    if (!lot) return;
+    if (lot.kind === 'plush') {
+      const species = this.species(lot.species);
+      if (species) stage.creature({ species, variant: false, x, y: y + 9, scale: 1, time: 0 });
+    } else this.prop('capsule', x, y + 10, { cell: lot.cell, scale: 0.6 });
   }
 
   /** `x`, `y` : son milieu. */
@@ -441,7 +469,7 @@ export class PlushClaw extends Stand {
     const { radius } = LOTS[kind];
     if (kind !== 'plush') {
       // Un dixième de tour à la fois : les pixels restent nets.
-      this.prop('capsule', x, y + 15.5, { cell, angle: (Math.round(angle / 0.2) * 0.2) || 0, pivot: 0.5 });
+      this.prop('capsule', x, y + 17, { cell, angle: (Math.round(angle / 0.2) * 0.2) || 0, pivot: 0.5 });
       if (kind === 'golden') this.glitter({ x: x - radius, y: y - radius, width: radius * 2, height: radius * 2 }, 3);
       return;
     }
@@ -453,15 +481,18 @@ export class PlushClaw extends Stand {
   private drawClaw(): void {
     const { stage, glass, x, phase, age, swing } = this;
     const { x: gx, y: gy } = this.grip;
-    const top = glass.y + 10;
-    const steps = Math.ceil((gy - 48 - top) / 3);
-    for (let i = 0; i <= steps; i++) stage.speck(i % 2 ? '#cdd2da' : '#6d6c88', lerp(x, gx, i / Math.max(1, steps)), top + i * 3, 3);
-    stage.fill('#241f33', { x: Math.round(x) - 13, y: glass.y + 2, width: 26, height: 12 });
-    stage.fill('#b4753a', { x: Math.round(x) - 12, y: glass.y + 3, width: 24, height: 10 });
-    stage.fill('#ebc172', { x: Math.round(x) - 12, y: glass.y + 3, width: 24, height: 3 });
+    const top = glass.y + 18;
+    const steps = Math.max(1, Math.ceil((gy - 52 - top) / 3));
+    for (let i = 0; i <= steps; i++) stage.speck(i % 2 ? '#cdd2da' : '#6d6c88', lerp(x, gx, i / steps), top + i * 3, 3);
+    // Le chariot, sur son rail.
+    const cab = Math.round(x);
+    for (const [color, inset] of [['#2a1520', 0], ['#a5692a', 1]] as const) stage.fill(color, { x: cab - 15 + inset, y: glass.y + 2 + inset, width: 30 - inset * 2, height: 17 - inset * 2 });
+    stage.fill('#dda13a', { x: cab - 14, y: glass.y + 3, width: 28, height: 10 });
+    stage.fill('#ffe48d', { x: cab - 14, y: glass.y + 3, width: 28, height: 4 });
+    stage.fill('#d9545c', { x: cab - 4, y: glass.y + 8, width: 8, height: 4 });
     if (this.held) this.drawLot({ ...this.held, angle: -swing }, this.palm.x, this.palm.y);
     const cell = this.held ? 1 : phase === 'close' ? (age < 0.1 ? 1 : 2) : phase === 'up' ? 2 : 0;
-    this.prop('claw', gx, gy, { cell, angle: -swing, pivot: 1 });
+    this.prop('claw', gx, gy + 4, { cell, angle: -swing, pivot: 1 });
     // Bon moment pour refermer : le bout des griffes s'allume.
     const found = phase === 'down' ? this.grab() : null;
     if (found) for (const s of [-1, 1]) stage.speck(found.miss < FIRM ? '#8dff9a' : '#ffe873', gx + s * 18, gy - 2, found.miss < FIRM ? 5 : 3);

@@ -141,11 +141,31 @@ const palace = (frame) => {
 };
 
 /** Un tremplin : la rampe de neige damée se relève, et montre sa tranche bleutée. */
-const kicker = () => [
-  { form: (x, y, z) => { const lip = 6 + 20 * Math.min(1, Math.max(0, (z + 40) / 62)) ** 1.8; return Math.max(Math.abs(x) - 40 - (26 - y) * 0.16, y - lip, -y, Math.abs(z + 8) - 30) * 0.7; }, colors: SNOW, base: 2.5, seam: 1.4, paint: (x, y, z, n) => (n[1] > 0.5 ? (z > 15 ? { colors: BLUE, by: 0.8 } : Math.abs(((x + 60) % 6) - 3) < 1 ? -0.5 : 0.5) : { colors: ICE, by: 0.9 + valueNoise(x / 6, y / 3, 3) * 0.9 - (y < 5 ? 0.6 : 0) }) },
-  ...[-1, 1].flatMap((k) => [{ form: stick([k * 45, 0, 20], [k * 45, 34, 20], 1.3), colors: RED, base: 2.6, seam: 0.9 }, { form: (x, y, z) => Math.max((x - k * 45) * -k * -1 - 14 + Math.abs(y - 29) * 1.6, -(x - k * 45) * k, Math.abs(z - 20) - 0.8) * 0.6, colors: RED, base: 2.8, seam: 0.8 }]),
-  drifts([[-42, 18, 12, 6], [42, 18, 12, 6], [-44, -14, 10, 5], [44, -14, 10, 5]]),
-];
+const kicker = () => {
+  const lip = (z) => 5 + 25 * Math.min(1, Math.max(0, (z + 44) / 66)) ** 1.7;
+  const [HALF, FRONT] = [40, 22];
+  return [
+    { form: (x, y, z) => Math.max(Math.abs(x) - HALF - (30 - y) * 0.14, y - lip(z), -y, z - FRONT, -44 - z) * 0.7, colors: SNOW, base: 1.9, seam: 1.4, paint: (x, y, z, n) => {
+      if (n[2] > 0.6) {
+        // La face : de gros blocs de glace appareillés, sous un bandeau rayé.
+        if (y > 24) return Math.floor((x + 60) / 7.5) % 2 ? { colors: RED, by: 0.9 } : { colors: CREAM, by: 1.4 };
+        const row = Math.floor(y / 8.2); const u = (((x + row * 8 + 200) % 16) + 16) % 16; const v = y - row * 8.2;
+        if (u < 1.3 || v < 1.3) return { colors: ICE, by: -1.5 };
+        return { colors: ICE, by: (u < 3 || v > 6.8 ? 1.4 : 0) + ((x + y * 1.4 + 200) % 23 < 3 ? 0.9 : 0) - (y < 8 ? 0.5 : 0) };
+      }
+      // Le dessus : damé, trois chevrons bleus qui montent vers le saut.
+      const w = (z + Math.abs(x) * 0.55 + 60) % 17;
+      if (Math.abs(x) < 17 && z > -34 && z < 17 && w > 1 && w < 6) return { colors: BLUE, by: -0.4 };
+      return Math.floor((x + 100) / 3) % 2 ? -0.35 : 0.25;
+    } },
+    powder(join(...[-1, 1].map((k) => stick([k * (HALF + 3), 3, -40], [k * (HALF + 1), 26, FRONT - 2], 4.4, 4.8))), 2.2, 1.2),
+    ...[-1, 1].flatMap((k) => [
+      { form: stick([k * 49, 0, 18], [k * 49, 44, 18], 1.6), colors: OAK, base: 2.4, seam: 0.9, paint: post }, { form: ball([k * 49, 45.6, 18], 2.6), colors: GOLD, base: 2.7, seam: 0.8 },
+      { form: (x, y, z) => { const t = (x - k * 49) * k; return Math.max(-t, t - 17, Math.abs(y - 36 + t * 0.1) - 7.4 + t * 0.42, Math.abs(z - 18 - Math.sin(t / 3.6) * 1.8) - 1.1) * 0.75; }, colors: RED, base: 2.4, seam: 1, paint: (x) => (Math.abs((x - k * 49) * k - 6) < 1.6 ? { colors: CREAM, by: 0.8 } : 0) },
+    ]),
+    drifts([[-46, 22, 13, 6], [46, 22, 13, 6], [-46, -22, 11, 5], [46, -22, 11, 5], [-16, 25, 11, 3], [20, 25, 12, 3.4]]),
+  ];
+};
 /** Des bosses, à la file sur la piste. */
 const moguls = () => [drifts([[-26, -12, 17, 10], [8, -14, 16, 9], [-8, 4, 18, 11], [27, 3, 16, 10], [-30, 16, 15, 9], [10, 18, 17, 10]])];
 /** Un cygne de glace sur son socle. */

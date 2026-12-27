@@ -3,12 +3,13 @@ import { plural } from '../../core/text';
 import type { Point } from '../../core/types';
 import type { MinigameSetup } from '../minigame';
 import type { Stage } from '../stage';
+import { brass, plaque, plot } from './cabinet';
 import { ROLLERS } from './info';
 import { GOLD, Stand, TOP } from './stand';
 
 const BALLS = 3;
 /** Taille du plateau, et rayon de la bille. */
-const [WIDE, TALL] = [214, 430];
+const [WIDE, TALL] = [214, 408];
 const RADIUS = 7;
 const GRAVITY = 300;
 const MAX_SPEED = 620;
@@ -21,6 +22,11 @@ const FLIPPER = { y: 366, left: 54, right: WIDE - 54, length: 41, radius: 6, res
 const TIRED = 1.2;
 /** Une bille immobile sur un batteur levé n'y reste pas plus longtemps. */
 const ASLEEP = 3;
+/** Le meuble déborde du plateau de chaque côté, et son fronton au-dessus. */
+const [FRAME, ROOF] = [9, 0];
+const LACQUER = ['#0c2f3c', '#12404f', '#1a6b78', '#2c9c9c', '#58c6b8', '#97e3cf'];
+/** Positions dessinées d'un batteur, du repos au coup. */
+const POSES = 9;
 const ROLLER_POINTS = 10;
 const ROLLER_AWAY = 2.2;
 const LANES = [46, 86, 128, 168] as const;
@@ -68,6 +74,8 @@ interface Roller extends Point {
 
 /** Le plateau d'Électrode : deux batteurs, trois Voltorbe, et des Pokémon qui se promènent. */
 export class PinballTable extends Stand {
+  /** Le plateau presque entier : l'image ne glisse qu'à peine. */
+  override readonly sight = { width: 222, height: 372 };
   private ball: Ball | null = null;
   private spare = BALLS;
   private wait = 0.4;
@@ -397,6 +405,8 @@ export class PinballTable extends Stand {
   private viewOf(y: number): number {
     const { height } = this.stage;
     if (TALL + TOP <= height) return -(height + TOP - TALL) / 2;
+    // Presque tout tient : on reste en bas, les batteurs toujours en vue, seule l'enseigne dépasse.
+    if (TALL - height < 45) return TALL - height;
     return clamp(y - (height + TOP) / 2, -TOP, TALL - height);
   }
 
@@ -412,7 +422,7 @@ export class PinballTable extends Stand {
     stage.still('field', (still) => {
       still.ground();
       if (left > 50) still.dress([...this.grove(66), this.decor('lantern', left - 40, 150), this.decor('hay_bale', left / 2 - 12, 190), this.decor('bush', 22, height - 14), this.decor('planter', width - left / 2 + 6, 150), this.decor('stone', width - left / 2 - 14, 200), this.decor('bush', width - 20, height - 10)]);
-      still.fill('rgb(29 20 51 / 27%)', { x: left + WIDE + 4, y: 0, width: 12, height });
+      still.fill('rgb(29 20 51 / 27%)', { x: left + WIDE + FRAME, y: Math.max(0, top + ROOF + 12), width: 12, height });
     });
     if (left > 50) {
       // À leur poste, les gardiens ne sont plus au bord du terrain.
@@ -420,7 +430,7 @@ export class PinballTable extends Stand {
       if (this.isAway('left')) this.watch(this.friend, left / 2, height - 40, isGlad);
       if (this.isAway('right')) this.watch(this.host, width - left / 2, height - 40, isGlad);
     }
-    stage.still('table', (still) => this.drawTable(still, 4), { x: left - 4, y: top, width: WIDE + 8, height: TALL });
+    stage.still('table', (still) => this.drawTable(still, FRAME), { x: left - FRAME, y: top + ROOF, width: WIDE + FRAME * 2, height: TALL - ROOF });
     this.drawLights(left, top);
     for (const [i, x] of LANES.entries()) this.drawLane(x, this.lit[i]!);
     BUMPERS.forEach((bumper, i) => this.drawBumper(bumper, this.bumps[i]!, i));
@@ -428,21 +438,23 @@ export class PinballTable extends Stand {
     const isRiding = this.ball?.climb != null;
     if (!isRiding) this.drawBall();
     // La rampe enjambe le plateau : la bille passe dessous, ou dessus quand elle la monte.
-    const ramp = this.onStage({ x: 180, y: 226 });
+    const ramp = this.onStage({ x: 186, y: 225 });
     this.prop('ramp', ramp.x, ramp.y);
     if (isRiding) this.drawBall();
     else this.drawBall(0.45);
     for (const side of SIDES) this.drawGuard(side);
     for (const side of SIDES) this.drawFlipper(side);
-    if (this.saver > 0 && this.ball) stage.text('Balle protégée', width / 2, this.onStage({ x: 0, y: TALL - 18 }).y, { size: 15, color: '#c4f0b0', alpha: this.saver < 2 ? 0.5 + Math.sin(this.time * 14) * 0.4 : 0.9 });
+    if (this.saver > 0 && this.ball) stage.text('Balle protégée', width / 2, this.onStage({ x: 0, y: TALL - 24 }).y, { size: 15, color: '#c4f0b0', alpha: this.saver < 2 ? 0.5 + Math.sin(this.time * 14) * 0.4 : 0.9 });
   }
 
   /** Le plateau peint : il glisse d'un bloc avec la caméra. */
-  private drawTable(stage: Stage, left: number): void {
+  private drawTable(still: Stage, left: number): void {
+    const stage = still;
     const middle = left + WIDE / 2;
     const at = (side: number, px: number): number => (side ? left + WIDE - px : left + px);
     // Un carré de prairie, sa clairière sous les Voltorbe, un sentier devant les batteurs.
     stage.carpet('ground', [{ x: left + 6, y: 24, width: WIDE - 12, height: TALL - 24 }]);
+    this.mow(stage, left);
     stage.image(stage.clearing(166, 104), middle, 194);
     stage.image(stage.clearing(116, 62), middle, TALL - 6);
     // Une grande Poké Ball tracée à la craie, là où passent les Pokémon.
@@ -485,8 +497,7 @@ export class PinballTable extends Stand {
       // Les angles, comblés de pierres.
       for (const [px, py] of [[13, 56], [22, 47], [35, 41], [49, 38], [12, 68]] as const) stage.item(this.decor('stone', 0, 0).def, at(side, px), py + 4, { scale: 0.5 });
     }
-    stage.pave(this.def('beam'), { x: left - 4, y: 20, width: WIDE + 8, height: 14 });
-    for (const x of [left - 3, left + WIDE - 7]) stage.pave(this.def('post'), { x, y: 24, width: 10, height: TALL - 24 });
+    this.frameUp(stage, left);
     // Glissières, piquets et rebonds.
     for (const side of [0, 1]) {
       const x = side ? left + WIDE - RAIL - 3 : left + RAIL - 3;
@@ -494,7 +505,7 @@ export class PinballTable extends Stand {
       stage.pave(this.def('rope'), { x, y: RAIL_TOP, width: 6, height: 52 });
       for (const y of [RAIL_TOP + 4, 344]) this.prop('peg', x + 3, y + 6, {}, stage);
       stage.shadow(at(side, 54) + 3, 304, 15);
-      this.prop('kicker', at(side, 56), 314, { cell: side * 2 }, stage);
+      this.prop('kicker', at(side, 55), 316, { cell: side * 2 }, stage);
     }
     for (const px of [66, 107, 148]) {
       stage.shadow(left + px + 3, 74, 7);
@@ -502,10 +513,42 @@ export class PinballTable extends Stand {
     }
   }
 
+  /** Le gazon tondu en arcs, un rang clair, un rang sombre. */
+  private mow(stage: Stage, left: number): void {
+    const middle = left + WIDE / 2;
+    for (let y = 28; y < TALL; y += 2)
+      for (let x = left + 8; x < left + WIDE - 8; x += 2) {
+        const ring = Math.floor(Math.hypot(x - middle, (y - TALL) * 1.1) / 21) % 2;
+        if (ring) stage.fill('rgb(18 70 40 / 15%)', { x, y, width: 2, height: 2 });
+      }
+  }
+
+  /** Le meuble : montants laqués, filets d'or, fronton et son enseigne. */
+  private frameUp(stage: Stage, left: number): void {
+    const [from, to] = [left - FRAME, left + WIDE + FRAME];
+    const middle = left + WIDE / 2;
+    const tone = (value: number): string => LACQUER[clamp(Math.round(value), 0, 5)]!;
+    plot(stage, { x: from, y: ROOF, width: to - from, height: TALL - ROOF }, (x, y) => {
+      const rim = Math.min(x - from, to - 1 - x);
+      const inside = rim - FRAME - 8;
+      if (y >= TALL - 13) return rim === 0 || y === TALL - 1 || y === TALL - 13 ? '#0b1c26' : y > TALL - 4 || rim < 3 ? brass(3.4) : y < TALL - 10 ? brass(5) : tone(2.6 - ((x - middle) / WIDE) * 1.2);
+      if (y >= 30 && inside >= 0) return null;
+      if (rim < 4 && y - ROOF < 4 && Math.hypot(4 - rim, 4 - (y - ROOF)) > 4) return null;
+      if (rim === 0 || y === ROOF) return '#0b1c26';
+      const isLeft = x < middle;
+      if (rim < 3 || y < ROOF + 3) return brass(isLeft ? 4 : 2.6);
+      // La tranche tournée vers le plateau : claire en haut, sombre à gauche.
+      if (y > 23 && inside >= -17) return y < 26 ? brass(4.6) : y < 30 ? tone(1) : inside === -1 ? '#0b1c26' : isLeft ? tone(inside < -6 ? 3.4 : 1.2) : tone(inside < -6 ? 2.4 : 3.6);
+      return tone(3 - ((x - middle) / WIDE) * 1.4 + (y < 8 ? 0.8 : 0) + ((x + y) % 5 === 0 && (x - y) % 5 === 0 ? 1 : 0));
+    });
+    plaque(stage, { x: Math.round(middle - 46), y: ROOF, width: 92, height: 26 }, ['#7a1f30', '#c23a48', '#e25c5a', '#ffc2ae']);
+    stage.text('FLIPPER', middle, ROOF + 11, { size: 20, color: '#ffe48d' });
+  }
+
   /** Ce qui s'allume : les rebonds touchés et les ampoules. */
   private drawLights(x: number, y: number): void {
-    for (const side of [0, 1]) if (this.slaps[side]! > 0) this.prop('kicker', x + (side ? WIDE - 56 : 56), y + 314, { cell: side * 2 + 1 });
-    this.bulbs([110, 180, 250].flatMap((at) => [{ x: x + 2, y: y + at }, { x: x + WIDE - 2, y: y + at }]));
+    for (const side of [0, 1]) if (this.slaps[side]! > 0) this.prop('kicker', x + (side ? WIDE - 55 : 55), y + 316, { cell: side * 2 + 1 });
+    this.bulbs([110, 180, 250].flatMap((at) => [{ x: x - 4, y: y + at }, { x: x + WIDE + 4, y: y + at }]));
   }
 
   /** À demi effacée, elle se devine sous la rampe. */
@@ -515,7 +558,7 @@ export class PinballTable extends Stand {
     const { x, y } = this.onStage(ball);
     const lift = ball.climb === null ? 0 : 3 + ball.climb * 7;
     if (lift === 0 && alpha === 1) this.stage.shadow(x + 2, y + 5, 7);
-    this.prop('steel', x, y + 8 - lift, { angle: this.spin, pivot: 0.5, alpha });
+    this.prop('steel', x, y + 9 - lift, { angle: this.spin, pivot: 0.5, alpha });
   }
 
   private isAway(side: Side): boolean {
@@ -535,7 +578,7 @@ export class PinballTable extends Stand {
 
   private drawLane(x: number, isLit: boolean): void {
     const at = this.onStage({ x, y: LANE_Y });
-    this.prop('token', at.x, at.y + 12, { cell: isLit ? 1 : 0 });
+    this.prop('token', at.x, at.y + 15, { cell: isLit ? 1 : 0 });
     if (isLit) this.glitter({ x: at.x - 12, y: at.y - 12, width: 24, height: 24 }, x);
   }
 
@@ -543,7 +586,7 @@ export class PinballTable extends Stand {
     const { stage, time } = this;
     const { x, y } = this.onStage(at);
     stage.shadow(x, y + 12, 20);
-    this.prop('mushroom', x, y + 21, { cell: bump > 0 ? 1 : 0, squash: bump });
+    this.prop('mushroom', x, y + 19, { cell: bump > 0 ? 1 : 0, squash: bump });
     const species = this.species('pokemon_0100');
     if (species) stage.creature({ species, variant: false, x, y: y + 6 - bump * 16, time: time + index * 0.7, scale: 1 });
   }
@@ -557,13 +600,9 @@ export class PinballTable extends Stand {
   }
 
   private drawFlipper(side: Side): void {
-    const def = this.def('flipper');
-    if (!def) return;
     const { x, y } = this.onStage({ x: FLIPPER[side], y: FLIPPER.y });
-    const angle = this.angles[side];
-    const isLeft = side === 'left';
-    // L'image pivote sur son milieu : on la pose à mi-longueur du batteur.
-    const turn = isLeft ? angle : Math.PI - angle;
-    this.prop('flipper', x + Math.cos(turn) * 18, y + Math.sin(turn) * 18 + 9, { angle: turn, pivot: 0.5 });
+    const pose = Math.round(clamp((FLIPPER.rest - this.angles[side]) / (FLIPPER.rest - FLIPPER.up), 0, 1) * (POSES - 1));
+    this.stage.shadow(x + (side === 'left' ? 18 : -14), y + 9, 17);
+    this.prop('flipper', x, y + 38, { cell: (side === 'left' ? 0 : POSES) + pose });
   }
 }

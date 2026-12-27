@@ -1,5 +1,5 @@
 import { createCanvas } from '../assets/pixels';
-import { chance, clamp, distance, pick, randomBetween, valueNoise } from '../core/math';
+import { clamp, distance, pick, randomBetween, valueNoise } from '../core/math';
 import type { Point } from '../core/types';
 
 /** Le pré : `x` part du milieu, `y` du haut de l'écran ; la clôture et son entrée sont en haut. */
@@ -20,18 +20,18 @@ interface Solid extends Point {
   rx: number;
   ry: number;
 }
-type Kind = 'rocks' | 'brook' | 'pond' | 'walls' | 'woods' | 'hay';
+type Kind = 'rocks' | 'brook' | 'pond' | 'walls' | 'heath' | 'hay';
 
 const PASTURES: Record<Kind, { name: string; advice: string }> = {
   rocks: { name: 'L’éboulis', advice: 'Contournez les rochers : personne ne passe à travers' },
   brook: { name: 'Le ruisseau', advice: 'L’eau les arrête : faites-les passer par un pont' },
   pond: { name: 'L’étang', advice: 'Choisissez une rive et faites le tour de l’étang' },
   walls: { name: 'Les vieux murets', advice: 'Cherchez les brèches dans les murets' },
-  woods: { name: 'La sapinière', advice: 'Faufilez-vous entre les troncs' },
+  heath: { name: 'La lande', advice: 'Quelques souches et des cailloux : passez entre eux' },
   hay: { name: 'Les foins', advice: 'Remontez les allées entre les balles de foin' },
 };
 /** Emprise au sol de chaque obstacle : demi-largeur et demi-profondeur. */
-const FOOT: Record<string, readonly [number, number]> = { alp_boulders: [52, 15], alp_rock_big: [29, 11], alp_rock_flat: [25, 9], alp_rock_small: [14, 6], alp_drystone: [17, 7], pine: [9, 5], stump: [14, 6], log: [24, 9], hay_bale: [23, 11], herd_roll: [21, 11], herd_roll_front: [16, 11], reeds: [0, 0] };
+const FOOT: Record<string, readonly [number, number]> = { alp_boulders: [52, 15], alp_rock_big: [29, 11], alp_rock_flat: [25, 9], alp_rock_small: [14, 6], alp_drystone: [17, 7], stump: [14, 6], log: [24, 9], hay_bale: [23, 11], herd_roll: [21, 11], herd_roll_front: [16, 11], reeds: [0, 0] };
 /** Place que prend une bête autour de ses pieds. */
 const BODY = { x: 7, y: 5 } as const;
 const CELL = 8;
@@ -42,7 +42,7 @@ const STEPS = [[1, 0, 2], [-1, 0, 2], [0, 1, 2], [0, -1, 2], [1, 1, 3], [1, -1, 
 const BRIDGE = 24;
 /** Dans une fenêtre très basse, seuls les prés sans grande barrière laissent assez de place. */
 const SHORT = 175;
-const COMPACT: readonly Kind[] = ['rocks', 'woods', 'hay'];
+const COMPACT: readonly Kind[] = ['rocks', 'heath', 'hay'];
 
 type Rgb = readonly [number, number, number];
 const ramp = (colors: string): readonly Rgb[] => colors.split(' ').map((hex) => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)]);
@@ -80,7 +80,7 @@ export class Pasture {
     const isWide = half > 160;
     const isLong = deep - fence > 230;
     const middle = fence + (deep - fence) * 0.52;
-    if (kind === 'rocks') this.scree(isWide);
+    if (kind === 'rocks') this.scatter(isWide ? ['alp_boulders', 'alp_rock_big', 'alp_rock_big', 'alp_rock_flat', 'alp_rock_flat', 'alp_rock_small', 'alp_rock_small'] : ['alp_rock_big', 'alp_rock_big', 'alp_rock_flat', 'alp_rock_small']);
     if (kind === 'brook') {
       this.stream = middle + 2;
       for (const way of [-1, 1]) this.bridges.push({ x: Math.round(way * half * 0.48 + randomBetween(-0.08, 0.08) * half), y: 0 });
@@ -102,21 +102,14 @@ export class Pasture {
         for (let x = -half - 8; x <= half + 8; x += 33) if (!gaps.some((at) => Math.abs(x - at! * half) < gap + 12)) this.add('alp_drystone', x + randomBetween(-1, 1), y);
       });
     }
-    if (kind === 'woods') {
-      const across = isWide ? 6 : 3;
-      for (let row = 0; row < (isLong ? 4 : 3); row++) for (let i = 0; i < across; i++) {
-        const x = ((i + (row % 2 ? 0.78 : 0.28) - across / 2) / across) * 2 * half + randomBetween(-9, 9);
-        const y = fence + (deep - fence) * (0.36 + row * (isLong ? 0.19 : 0.24)) + randomBetween(-7, 7);
-        if (Math.abs(x) < half - 10 && !(row === 0 && Math.abs(x) < 34)) this.add(chance(0.22) ? pick(['stump', 'log'])! : 'pine', x, y, Math.floor(randomBetween(0, 4)));
-      }
-    }
+    if (kind === 'heath') this.scatter(isWide ? ['log', 'log', 'stump', 'stump', 'alp_rock_flat', 'alp_rock_small', 'alp_rock_small'] : ['log', 'stump', 'stump', 'alp_rock_flat', 'alp_rock_small']);
     if (kind === 'hay') {
       const lanes = isWide ? 5 : 3;
-      const rows = isLong ? 5 : 3;
+      const rows = 3;
       for (let i = 1; i < lanes; i++) {
         const x = ((i / lanes) * 2 - 1) * half;
         const skipped = Math.floor(randomBetween(0, rows));
-        for (let row = 0; row < rows; row++) if (row !== skipped) this.add(pick(['herd_roll', 'herd_roll_front', 'herd_roll_front', 'hay_bale'])!, x + randomBetween(-5, 5), fence + (deep - fence) * (isLong ? 0.3 : 0.4) + row * 33 + (i % 2) * 16);
+        for (let row = 0; row < rows; row++) if (row !== skipped) this.add(pick(['herd_roll', 'herd_roll_front', 'herd_roll_front', 'hay_bale'])!, x + randomBetween(-5, 5), fence + (deep - fence) * (isLong ? 0.34 : 0.4) + row * (isLong ? 48 : 33) + (i % 2) * 16);
       }
     }
     if (this.pool) this.plant();
@@ -134,15 +127,15 @@ export class Pasture {
   // ── Ce qui bloque ──────────────────────────────────────────────────────────
 
   private add(id: string, x: number, y: number, cell = 0): void {
-    this.obstacles.push({ id, x: Math.round(x), y: Math.round(y), cell, isTall: id === 'pine' });
+    this.obstacles.push({ id, x: Math.round(x), y: Math.round(y), cell, isTall: false });
     const [rx, ry] = FOOT[id]!;
     // Les pieds de l'image sont au bord avant de l'objet.
     if (rx > 0) this.solids.push({ x: Math.round(x), y: Math.round(y) - ry, rx, ry });
   }
 
-  private scree(isWide: boolean): void {
+  /** Pose chaque obstacle au hasard, sans jamais boucher le passage. */
+  private scatter(wanted: readonly string[]): void {
     const { half, fence, deep } = this.land;
-    const wanted = isWide ? ['alp_boulders', 'alp_boulders', 'alp_rock_big', 'alp_rock_big', 'alp_rock_big', 'alp_rock_flat', 'alp_rock_flat', 'alp_rock_small', 'alp_rock_small'] : ['alp_boulders', 'alp_rock_big', 'alp_rock_flat', 'alp_rock_small', 'alp_rock_small'];
     for (const id of wanted) for (let tries = 0; tries < 60; tries++) {
       const [x, y] = [randomBetween(-half + 20, half - 20), randomBetween(fence + 66, deep + 4)];
       const [rx, ry] = FOOT[id]!;

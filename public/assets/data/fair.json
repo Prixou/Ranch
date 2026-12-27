@@ -1,5 +1,5 @@
 {
-  "_aide": "L'économie de la fête foraine. « money » : le nom de sa monnaie. « medals » : ce que rapporte chaque médaille (none : sans médaille). « entry » : le prix d'une partie aux autres jeux, en pièces du ranch. « claw » : lots et coups par partie à la pince, et chances (de 0 à 1) d'y voir une peluche ou une capsule dorée. « machines » : ce qui se paie en monnaie de la fête avant de jouer (free : offerts la première fois). « feats » : les exploits de chaque jeu, récompensés à chaque partie (bonus). « achievements » : les grands succès, uniques ; « mark » : un exploit précis d'une partie, « stat » : un compte sur toute la partie (golds, feats, plushes, capsules, bought : tous ; plays : « count » parties). « shop » : les décorations en vente (items.json) et leur prix. « capsules » : ce qu'elles contiennent ; exclusive : machine à pièces, small et golden : machine à pinces ; « refund » : ce que rend un objet déjà possédé.",
+  "_aide": "L'économie de la fête foraine. « money » : le nom de sa monnaie. « medals » : ce que rapporte chaque médaille (none : sans médaille). « entry » : le prix d'une partie aux autres jeux, en pièces du ranch. « claw » : lots, coups et lots à sortir au plus par partie à la pince, et chances (de 0 à 1) d'y voir une peluche ou une capsule dorée. « machines » : ce qui se paie en monnaie de la fête avant de jouer (free : offerts la première fois). « feats » : les exploits de chaque jeu, récompensés à chaque partie (bonus). « achievements » : les grands succès, uniques ; « mark » : un exploit précis d'une partie, « stat » : un compte sur toute la partie (golds, feats, plushes, capsules, bought : tous ; plays : « count » parties). « shop » : les décorations en vente (items.json) et leur prix. « capsules » : ce qu'elles contiennent ; exclusive : machine à pièces, small et golden : machine à pinces ; « refund » : ce que rend un objet déjà possédé.",
   "money": { "one": "festidollar", "many": "festidollars" },
   "medals": { "none": 1, "bronze": 2, "silver": 5, "gold": 10 },
   "entry": 30,
@@ -74,7 +74,7 @@
     { "id": "bought", "name": "Le meilleur client", "text": "Acheter 60 décorations différentes à la boutique.", "stat": "bought", "count": 60, "reward": 300 }
   ],
   "refund": 5,
-  "claw": { "items": 10, "tries": 3, "plush": 0.35, "golden": 0.04 },
+  "claw": { "items": 12, "tries": 5, "prizes": 3, "plush": 0.35, "golden": 0.04 },
   "capsules": {
     "exclusive": ["home_globe", "home_gumball", "home_jukebox", "home_luckycat", "home_musicbox"],
     "small": ["decor_flower", "mushrooms", "garden_fence", "stone", "bush", "planter", "home_stool", "home_plant", "home_rug", "home_picture", "tree", "pine", "bench", "home_clock", "home_lights", "fair_bunch", "lantern", "souvenir_shell"],

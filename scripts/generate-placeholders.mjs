@@ -20,7 +20,6 @@ import { ATLAS_FILES } from './decors/atlas.mjs';
 import { surfBoard, surfClouds, surfIsland } from './decors/surf.mjs';
 import { ICONS } from './decors/icons.mjs';
 import { smallHand } from './decors/hand.mjs';
-import { digChest, digFinds, FIND_COUNT, FIND_SIZE } from './decors/treasures.mjs';
 
 // ═════════════════════════════════════════════════════════════════════════════
 // 1. Dessins
@@ -664,21 +663,6 @@ function vineWeb() {
   return image;
 }
 
-/** Fleur des lianes qui propulsent. */
-const vineFlower = () => {
-  const image = new Raster(15, 15);
-  [0, 1, 2, 3, 4].forEach((i) => image.ellipse(7.5 + Math.cos((i / 5) * TAU - TAU / 4) * 3.4, 7.5 + Math.sin((i / 5) * TAU - TAU / 4) * 3.4, 2.7, 2.7, (x, y, u, v) => (u + v < -0.5 ? '#ffe3f0' : u + v > 0.7 ? '#e86fa8' : '#ff9ec8')));
-  image.ellipse(7.5, 7.5, 1.9, 1.9, '#ffe06a').set(7, 7, '#fff8d0');
-  return contour(image);
-};
-
-/** Étoile dorée : le bon endroit pour lâcher. */
-const vineStar = () => {
-  const image = new Raster(21, 21);
-  const points = Array.from({ length: 10 }, (_, i) => [10.5 + Math.cos((i / 10) * TAU - TAU / 4) * (i % 2 ? 4 : 9), 10.9 + Math.sin((i / 10) * TAU - TAU / 4) * (i % 2 ? 4 : 9)]);
-  image.polygon(points, (x, y, u, v) => (u + v < -0.55 ? '#fff6bf' : u + v > 0.5 ? '#f5b13d' : '#ffdb58'));
-  return contour(image);
-};
 
 /** Masse de feuillage : boule à bord festonné, puis virgules de feuilles claires et sombres. */
 function leafMass(image, cx, cy, radius, seed, ramp = FEUILLE) {
@@ -702,76 +686,9 @@ const SABLE = rampe('#c89b6c #dfbd86 #f1dba9 #f9ebc6 #fffae6');
 const FLOTTE = rampe('#77675f #a5917f #cbb8a0 #e6d8c1 #fbf3e2');
 const CORAIL = rampe('#a63d4a #dd5f58 #fb8c72 #ffb896 #ffe2c8');
 
-/** Noix de coco tombée de l'arbre : trois points, et un toupet de fibres. */
-function coconut() {
-  const image = new Raster(16, 18);
-  image.line(8, 3, 6, 0, CACAO[2]).line(8, 3, 8, 0, CACAO[3]).line(8, 3, 11, 1, CACAO[2]);
-  plush(image, [ball(8, 10, 6.6, 6.6)], CACAO, { round: 5 });
-  for (const [x, y, w] of [[4, 8, 2], [9, 5, 3], [5, 13, 3], [11, 11, 2]]) image.rect(x, y, w, 1, CACAO[1]);
-  for (const [x, y] of [[6, 10], [10, 10], [8, 13]]) image.set(x, y, CACAO[0]);
-  return contour(image);
-}
-
 // Le jeu du trésor : pelle, trous, fanions et trouvailles.
 
 const FER = rampe('#5b6786 #8593b3 #b6c3da #dde6f1 #ffffff');
-
-/** Pelle de plage, la lame en bas. */
-function digShovel() {
-  const image = new Raster(26, 52);
-  image.blit(contour(plush(new Raster(26, 52), [limb([13, 9], [13, 20], [13, 34], [1.9, 1.9, 2.1])], BOIS, { round: 3 })));
-  const grip = plush(new Raster(26, 52), [limb([7.5, 3.4], [13, 2.8], [18.5, 3.4], [2, 2, 2]), limb([7.5, 3.4], [8, 8], [13, 10.4], [1.7, 1.6, 1.7]), limb([18.5, 3.4], [18, 8], [13, 10.4], [1.7, 1.6, 1.7])], FRAMBOISE, { round: 3 });
-  image.blit(contour(grip));
-  const blade = new Raster(26, 52);
-  blade.polygon([[6, 32], [20, 32], [20.6, 42], [13, 51], [5.4, 42]], (x, y) => FER[x < 8 ? 3 : x < 13 ? 2 : x < 18 ? 2 : 1]);
-  blade.line(12, 34, 12, 45, FER[1]).line(13, 34, 13, 46, FER[3]).rect(6, 32, 14, 2, FER[3]);
-  image.blit(contour(blade));
-  return image;
-}
-
-/** Bouchon de pêche : rouge dessus, crème dessous, une antenne. */
-function fishFloat() {
-  const image = new Raster(13, 19);
-  image.ellipse(6.5, 11.5, 4.6, 5.4, (x, y, u, v) => (y < 11 ? (u + v < -0.7 ? '#ff9c86' : u > 0.45 ? '#c23a49' : '#e8584f') : y === 11 ? '#7c2340' : u > 0.4 ? '#d9b98a' : '#fff4dc'));
-  image.rect(6, 2, 1, 5, '#ffd76a').rect(6, 1, 1, 1, '#e8584f');
-  return image.outline();
-}
-
-/** Trou creusé : le sable remué fait un bourrelet autour. */
-function digHole() {
-  const image = new Raster(36, 22);
-  const rim = new Raster(36, 22);
-  plush(rim, [ball(9, 12, 7, 5), ball(18, 8.6, 9, 5), ball(27, 12, 7, 5), ball(13, 16.4, 8, 4), ball(23.4, 16.6, 8, 4)], [SABLE[0], SABLE[1], SABLE[2], SABLE[3], SABLE[4]], { round: 5 });
-  image.blit(rim);
-  image.ellipse(18, 12, 10.6, 5.2, '#a9774c').ellipse(18, 12.8, 9.4, 4.2, '#875a41').ellipse(18, 13.6, 7.4, 2.8, '#6b4338');
-  return image;
-}
-
-/** Quatre fanions, du froid au brûlant : un flocon, un nuage de chaleur, une flamme, un brasier. */
-function digFlags() {
-  const colors = [CIEL, SOLEIL, ROUX, ['#8f1f3a', '#c42f45', '#e8484f', '#ff8379', '#ffd5cb']];
-  const signs = [
-    ['.w.w.', 'w.w.w', '.www.', 'w.w.w', '.w.w.'],
-    ['.w..w', 'w..w.', '.w..w', 'w..w.', '.....'],
-    ['..w..', '.ww..', '.www.', 'wwww.', '.ww..'],
-    ['w.w.w', 'www.w', 'wwwww', 'wwwww', '.www.'],
-  ];
-  return sheet(22, 30, 4, 1, (image, column) => {
-    const ramp = colors[column];
-    const part = new Raster(22, 30);
-    part.rect(4, 2, 2, 27, (x) => FLOTTE[x === 4 ? 4 : 1]).ellipse(5, 2, 1.6, 1.6, ramp[1]);
-    part.fill(6, 3, 21, 17, (x, y) => x < 20 && y > 3.6 + Math.sin(x * 0.5) * 0.9 && y < 14.6 + Math.sin(x * 0.5) * 0.9 && !(x > 16 && Math.abs(y - 9 - Math.sin(x * 0.5) * 0.9) < (x - 16) * 1.1), (x, y) => ramp[x < 8 ? 1 : y < 6 ? 3 : 2]);
-    stamp(part, 8, 7, signs[column], { w: column === 1 ? ramp[0] : '#ffffff' });
-    image.blit(contour(part));
-  });
-}
-
-/** Piquet qui tient la corde de la parcelle. */
-function digPeg() {
-  const image = new Raster(9, 17);
-  image.rect(2, 3, 5, 13, (x) => BOIS[[4, 3, 3, 2, 1][x - 2]]).rect(2, 7, 5, 2, (x) => CREME[x > 4 ? 1 : 3]).ellipse(4.5, 3, 2.6, 1.6, BOIS[4]);
-  return contour(image);
-}
 
 /** L'hiver, il n'y a plus que de la neige pour bâtir : un bonhomme en bouée. */
 function snowman() {
@@ -794,18 +711,6 @@ function basket() {
   image.polygon([[3, 8], [37, 8], [31, 24], [9, 24]], (x, y) => ((Math.floor(x / 3) + Math.floor(y / 3)) % 2 ? BOIS[3] : BOIS[2]));
   image.polygon([[28, 8], [37, 8], [31, 24], [26, 24]], (x, y) => ((Math.floor(x / 3) + Math.floor(y / 3)) % 2 ? BOIS[2] : BOIS[1]));
   image.ellipse(20, 8, 18, 5, BOIS[3]).ellipse(20, 8, 15.5, 3.4, BOIS[0]);
-  return contour(image);
-}
-
-/** Pomme de pin, la tête en bas. */
-function pinecone() {
-  const image = new Raster(16, 18);
-  image.fill(2, 2, 14, 17, (x, y) => Math.abs(x - 8) < 5.6 * Math.sin(Math.PI * clamp((y - 0.5) / 16.5, 0, 1) ** 0.8), (x, y) => {
-    const row = Math.floor(y / 3);
-    const scale = (x + (row % 2) * 2) % 4;
-    return y % 3 === 2 ? ECORCE[0] : ECORCE[scale === 0 ? 1 : x < 8 ? 3 : 2];
-  });
-  image.rect(7, 0, 2, 3, ECORCE[1]);
   return contour(image);
 }
 
@@ -1312,8 +1217,6 @@ const IMAGES = {
   'creatures/axolotl_rose/variant.png': [56, 40, () => axolotl(PEAU_LILAS, POSES_AXOLOTL.idle)],
   'creatures/axolotl_rose/icon.png': [32, 32, () => axolotlIcon(PEAU_ROSE)],
   'environment/vine_web.png': [48, 48, vineWeb],
-  'environment/vine_flower.png': [15, 15, vineFlower],
-  'environment/vine_star.png': [21, 21, vineStar],
   // Saisons : le jeu prend l'image de la saison si elle existe, sinon celle de toute l'année.
   'environment/seasons/snowman.png': [50, 44, snowman],
   'weather/raindrop.png': [4, 12, raindrop],
@@ -1328,18 +1231,9 @@ const IMAGES = {
   ...Object.fromEntries(Object.entries(SAISONS).map(([name, draw]) => [`ui/season_${name}.png`, [16, 16, draw]])),
   'items/gift.png': [20, 20, gift],
   'items/basket.png': [40, 26, basket],
-  'items/pinecone.png': [16, 18, pinecone],
-  'items/coconut.png': [16, 18, coconut],
-  'items/dig_shovel.png': [26, 52, digShovel],
-  'items/dig_hole.png': [36, 22, digHole],
-  'items/dig_flags.png': [88, 30, digFlags],
-  'items/dig_peg.png': [9, 17, digPeg],
-  'items/dig_finds.png': [FIND_SIZE * FIND_COUNT, FIND_SIZE, digFinds],
-  'items/dig_chest.png': [204, 64, digChest],
   'items/surf_board.png': [66, 24, surfBoard],
   'items/surf_clouds.png': [336, 44, surfClouds],
   'items/surf_island.png': [220, 86, surfIsland],
-  'items/fish_float.png': [13, 19, fishFloat],
   'items/toy_ball.png': [16, 16, () => beachBall()],
   'items/play_ball.png': [560, 40, growingBall],
   'items/play_hand.png': [16, 16, smallHand],

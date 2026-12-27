@@ -321,7 +321,7 @@ export class CanKnock extends Stand {
     // L'ombre de l'étagère au sol, puis l'étagère pendue à la poutre.
     stage.fill('rgb(29 20 51 / 22%)', { x: x - 88, y: this.yard - 3, width: 190, height: 7 });
     for (const dx of [-85, 85]) stage.pave(this.def('rope'), { x: x + dx - 3, y: this.beam + 13, width: 6, height: ledge - this.beam - 13 });
-    this.prop('shelf', x, ledge + 19);
+    this.prop('shelf', x, ledge + 20);
     const side = clamp(width / 2 - 88, 26, 130);
     this.watch(this.host, side, rest.y + 22, shot !== null && shot.felled > 2, { facing: FACING.right });
     this.watch(this.friend, width - side, rest.y + 22, shot !== null && shot.felled > 2, { facing: 5 });
@@ -365,26 +365,26 @@ export class CanKnock extends Stand {
     const { x, y } = can.isFalling && can.wait <= 0 ? can : this.standing(can);
     if (can.kind === TRAP) {
       const species = this.species('pokemon_0100');
-      this.prop('crate', x, y + 3, { angle: can.angle, pivot: 0.5, alpha: Math.min(1, (LYING - can.landed) * 5) });
-      if (species && !can.isFalling) stage.creature({ species, variant: false, x, y: y - 2, time: this.time + can.column, scale: 1 });
+      this.prop('crate', x, y + 7, { angle: can.angle, pivot: 0.5, alpha: Math.min(1, (LYING - can.landed) * 5) });
+      if (species && !can.isFalling) stage.creature({ species, variant: false, x, y: y - 3, time: this.time + can.column, scale: 1 });
       return;
     }
-    this.prop('can', x, y + 3, { cell: can.kind, angle: can.angle, pivot: 0.5, alpha: Math.min(1, (LYING - can.landed) * 5) });
+    this.prop('can', x, y + 7, { cell: can.kind, angle: can.angle, pivot: 0.5, alpha: Math.min(1, (LYING - can.landed) * 5) });
     if (can.kind === GOLDEN) this.glitter({ x: x - 11, y: y - 25, width: 22, height: 24 }, can.row);
   }
 
   private drawSling(rest: Point): void {
     const { stage, pull } = this;
     const at = { x: rest.x - pull.x * 0.7, y: rest.y + pull.y * 0.5 };
-    this.prop('sling', rest.x, rest.y + 54);
+    this.prop('sling', rest.x, rest.y + 66);
     if (this.balls === 0 || this.shot) return;
     // Deux lanières qui s'affinent en se tendant, puis la poche et la balle.
     const girth = pull.y > 40 ? 3 : 4;
     for (const [color, extra] of [['#4a1a30', 2], ['#d9545c', 0]] as const)
       for (const dx of [-26, 26])
         for (let i = 0; i <= 24; i++) stage.speck(color, lerp(rest.x + dx, at.x + Math.sign(dx) * 9, i / 24), lerp(rest.y + 7, at.y + 5, i / 24), girth + extra);
-    this.prop('softball', at.x, at.y + 12);
-    this.prop('pouch', at.x, at.y + 17);
+    this.prop('softball', at.x, at.y + 13);
+    this.prop('pouch', at.x, at.y + 20);
   }
 
   private drawSight({ x, y }: Point): void {

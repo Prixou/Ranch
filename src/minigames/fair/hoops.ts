@@ -272,14 +272,14 @@ export class HoopShots extends Stand {
     stage.shadow(hoop.x + 6, floor + 12, 24);
     stage.pave(this.def('post'), { x: Math.round(hoop.x) - 8, y: hoop.y + 10, width: 16, height: floor - 2 - hoop.y });
     this.prop('footing', hoop.x, floor + 16);
-    this.prop('board', hoop.x, hoop.y + 24);
-    this.prop('rim', hoop.x, hoop.y + 11, { cell: 0 });
+    this.prop('board', hoop.x, hoop.y + 26);
+    this.prop('rim', hoop.x, hoop.y + 16, { cell: 0 });
     const billow = this.ripple > 0.22 ? 1 : this.ripple > 0 ? 2 : 0;
     this.prop('mesh', hoop.x, hoop.y + 49, { cell: billow });
     const isBehind = ({ age, result }: Shot): boolean => age >= FLIGHT * 0.86 && result !== 'out';
     for (const shot of this.shots) if (isBehind(shot)) this.drawBall(this.positionOf(shot), shot.age, shot.isGolden);
     this.prop('mesh', hoop.x, hoop.y + 49, { cell: 3 + billow });
-    this.prop('rim', hoop.x, hoop.y + 11, { cell: 1 });
+    this.prop('rim', hoop.x, hoop.y + 16, { cell: 1 });
     for (const shot of this.shots) if (!isBehind(shot)) this.drawBall(this.positionOf(shot), shot.age, shot.isGolden);
     if (this.wait > 0.12) return;
     const held = this.grip?.points[this.grip.points.length - 1];
@@ -291,6 +291,6 @@ export class HoopShots extends Stand {
 
   private drawBall({ x, y, scale }: Point & { scale: number }, spin: number, isGolden: boolean): void {
     if (isGolden) for (let i = 0; i < 6; i++) this.stage.speck(i % 2 ? '#fffdf5' : '#ffd84d', x + Math.cos(this.time * 4 + i * 1.05) * 23 * scale, y + Math.sin(this.time * 4 + i * 1.05) * 23 * scale, i % 2 ? 3 : 5);
-    this.prop('basketball', x, y + 18 * scale, { cell: isGolden ? 1 : 0, scale, angle: -spin * 7, pivot: 0.5 });
+    this.prop('basketball', x, y + 20 * scale, { cell: isGolden ? 1 : 0, scale, angle: -spin * 7, pivot: 0.5 });
   }
 }

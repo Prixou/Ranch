@@ -117,21 +117,7 @@ const anemone = (colors) => {
   return image;
 };
 
-// ── Pour les jeux : Anneaux et Danse ─────────────────────────────────────────
-/** Les anneaux à traverser, du plus large au plus étroit ; le dernier porte des étoiles. */
-const HOOPS = [[25, coral, CREAM, 6], [20, blue, null, 6], [15, yellow, null, 5], [18, violet, ramp('#5a1c4a #a03a78 #d766a0 #f398bd #ffc6d4 #fff0ec'), 5]];
-const HOOP = 60;
-/** On passe entre les deux moitiés : celle du fond (haut), puis celle de devant (bas), sans trait à la coupe. */
-const hoops = (isFront) => sheet(HOOP, HOOP, HOOPS.length, 1, (half, kind) => {
-  const image = new Raster(HOOP, HOOP);
-  const [r, colors, stripe, thick] = HOOPS[kind];
-  hoop(image, 30, 30, r, colors, { thick, stripe });
-  if (kind === 3) for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2 + 0.3;
-    pixels(image, Math.round(30 + Math.cos(a) * 16) - 2, Math.round(28 + Math.sin(a) * 16), ['..a..', 'aabaa', '.aba.', '.a.a.'], { a: '#fff3b8', b: '#ffffff' });
-  }
-  cover(half, 0, isFront ? 30 : 0, HOOP, isFront ? HOOP : 30, (x, y) => (image.opaque(x, y) ? image.get(x, y) : null));
-});
+// ── Pour le jeu des anneaux ──────────────────────────────────────────────────
 /** Îlot que l'on survole : le haut-fond, le sable, et un coin d'herbe. */
 const islet = () => {
   const image = new Raster(168, 100);
@@ -155,28 +141,6 @@ const islet = () => {
   [[42, 62], [120, 62], [104, 70]].forEach(([x, y], i) => image.ellipse(x + 2, y + 2, 5 - i, 2.4, '#b98a58').ellipse(x, y, 5 - i, 3, (px, py, u, v) => tone(STONE, 3.6 - u - v * 1.4)));
   return image;
 };
-const ARROW = ['.......a.......', '......aaa......', '.....aaaaa.....', '....aaaaaaa....', '...aaaaaaaaa...', '.....aaaaa.....', '.....aaaaa.....', '.....aaaaa.....', '.....aaaaa.....'];
-/** Un quart de tour vers la droite. */
-const turned = (rows) => Array.from({ length: rows[0].length }, (_, x) => [...rows].reverse().map((row) => row[x]).join(''));
-/** Les quatre dalles en coquille de la piste, éteintes puis allumées : haut, gauche, droite, bas. */
-const PADS = [coral, blue, yellow, green];
-const pads = () => sheet(62, 42, 8, 1, (image, cell) => {
-  const [side, isLit] = [cell % 4, cell > 3];
-  const colors = PADS[side];
-  const [cx, cy] = [31, isLit ? 21 : 18];
-  layer(image, (one) => {
-    for (let d = isLit ? 2 : 6; d >= 0; d--) one.ellipse(cx, cy + d, 28, 15, (x, y, u, v) => {
-      if (d > 0) return colors[1];
-      const r = Math.hypot(u, v);
-      const rib = Math.cos(Math.atan2(v, u) * 12);
-      return tone(colors, (isLit ? 4.4 : 3.1) + (r > 0.86 ? 0.9 : r > 0.62 ? rib * 0.6 : 0) - (u + v) * 0.4);
-    });
-  }, colors[0]);
-  const up = turned(turned(ARROW));
-  const rows = [ARROW, turned(up), turned(ARROW), up][side];
-  pixels(image, Math.round(cx - rows[0].length / 2), Math.round(cy - rows.length / 2), rows, { a: isLit ? '#ffffff' : '#fff6dc' });
-});
-const PLAY = { hoops_back: () => hoops(false), hoops_front: () => hoops(true), sea_islet: islet, dance_pads: pads };
 
 const REEF = { anemone: () => anemone(ramp('#5a1c4a #a03a78 #d766a0 #f398bd #ffc6d4 #fff0ec')), anemone_blue: () => anemone(blue) };
 
@@ -185,7 +149,7 @@ export const ISLES = {
   rope_bridge: bridge,
   dance_ring: danceRing,
   ...REEF,
-  ...PLAY,
+  sea_islet: islet,
 };
 export const ISLES_SNOW = {
   dance_ring_winter: () => danceRing(RING_SNOW),

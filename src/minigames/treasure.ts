@@ -325,11 +325,13 @@ export class TreasureHunt implements Minigame {
     const { steps, error } = CLUES[hole.clue]!;
     const isLost = steps === 0;
     const heading = isLost ? randomBetween(0, TAU) : Math.atan2(target.y - hole.y, target.x - hole.x) + randomBetween(-error, error) * this.tier.error;
+    // Ses pas s'arrêtent toujours avant le trésor : les suivre ne fait jamais aller trop loin.
+    const ahead = Math.min(14 + steps * STRIDE, Math.max(10, distance(hole, target) - 16));
     const along = (length: number): Point => ({ x: clamp(hole.x + Math.cos(heading) * length, -10, plot.width + 10), y: clamp(hole.y + Math.sin(heading) * length, -4, plot.height + 10) });
     this.sniffer.errands = [
       { to: along(-15), speed: RUN },
       { pause: 0.36, mood: 'sniff', heading },
-      ...(isLost ? [{ pause: 1.1, mood: 'puzzled' as const, heading: Math.PI / 2 }] : [{ to: along(14 + steps * STRIDE), speed: TROT, trail: hole }, { pause: 1.4, heading, ...(hole.clue === BURNING ? { mood: 'eager' as const } : {}) }]),
+      ...(isLost ? [{ pause: 1.1, mood: 'puzzled' as const, heading: Math.PI / 2 }] : [{ to: along(ahead), speed: TROT, trail: hole }, { pause: 1.4, heading, ...(hole.clue === BURNING ? { mood: 'eager' as const } : {}) }]),
     ];
     this.sniffer.waited = 0;
   }
@@ -585,7 +587,7 @@ export class TreasureHunt implements Minigame {
   private drawMarks({ holes, treasures }: Plot, x: number, y: number): void {
     const { stage } = this.setup;
     holes.forEach((hole, i) => {
-      stage.item(this.art.hole, x + hole.x, y + hole.y + 11);
+      stage.item(this.art.hole, x + hole.x, y + hole.y + 13);
       const isLast = i === holes.length - 1;
       for (const print of hole.prints) drawPaw(stage.speck.bind(stage), x + print.x, y + print.y, print.angle, isLast);
     });
@@ -718,16 +720,16 @@ export class TreasureHunt implements Minigame {
       stage.fill('rgb(59 39 66 / 72%)', { x: x - SLOT / 2 - 1, y: y - SLOT - 1, width: SLOT + 2, height: SLOT + 2 });
       stage.fill(find === undefined ? 'rgb(255 244 214 / 30%)' : '#fff0cf', { x: x - SLOT / 2, y: y - SLOT, width: SLOT, height: SLOT });
       if (find === undefined) stage.text('?', x, y - SLOT / 2 + 1, { size: 13, color: '#fff0cf', alpha: 0.75 });
-      else this.drawFind(find, x, y - 1, 0.82);
+      else this.drawFind(find, x, y + 1, 0.82);
     }
     const { x, y } = this.slotAt(GOAL);
-    stage.item(this.art.shovel, x + 6, y + 4, { scale: 0.62, angle: 0.24 });
+    stage.item(this.art.shovel, x + 6, y + 4, { scale: 0.5, angle: 0.24 });
     stage.text(`× ${this.strokes}`, x + 18, y - SLOT / 2 + 1, { size: 18, align: 'left', color: this.strokes <= 3 ? '#ff8379' : '#fffdf5' });
   }
 
   private drawFind(find: number, x: number, y: number, scale: number): void {
     if (find === CHEST) this.setup.stage.item(this.art.chest, x, y, { cell: 2, scale: scale * 0.35 });
-    else this.setup.stage.item(this.art.finds, x, y, { cell: find, scale: scale * 0.75 });
+    else this.setup.stage.item(this.art.finds, x, y, { cell: find, scale: scale * 0.6 });
   }
 
   /** Le trésor sort du trou, se laisse admirer, puis file dans sa case. */
@@ -751,10 +753,10 @@ export class TreasureHunt implements Minigame {
     const rise = clamp(phaseTime / 0.28, 0, 1);
     const flight = clamp((phaseTime - 0.85) / (PRIZE_TIME - 0.85), 0, 1) ** 2;
     const [px, py] = [lerp(x, slot.x, flight), lerp(y - rise * 26, slot.y - 1, flight) - Math.sin(flight * Math.PI) * 20];
-    const scale = lerp(0.3 + rise * 0.7 + Math.sin(rise * Math.PI) * 0.35, 1, flight) * lerp(1.35, 0.82, flight);
+    const scale = lerp(0.3 + rise * 0.7 + Math.sin(rise * Math.PI) * 0.35, 1, flight) * lerp(1.35, 0.5, flight);
     if (flight === 0) for (let i = 0; i < 8; i++) {
-      const [angle, length] = [(i / 8) * TAU + this.time * 1.4, 21 + Math.sin(this.time * 8 + i) * 3];
-      stage.speck(SPARKLES[i % 3]!, px + Math.cos(angle) * length, py - 15 + Math.sin(angle) * length * 0.9, i % 2 === 0 ? 3 : 2);
+      const [angle, length] = [(i / 8) * TAU + this.time * 1.4, 27 + Math.sin(this.time * 8 + i) * 3];
+      stage.speck(SPARKLES[i % 3]!, px + Math.cos(angle) * length, py - 20 + Math.sin(angle) * length * 0.9, i % 2 === 0 ? 3 : 2);
     }
     stage.item(this.art.finds, px, py, { cell: prize.find, scale });
   }

@@ -47,7 +47,7 @@ const CELL = { left: 5, right: 6, cracked: 3 } as const;
 const LEANS = 7;
 const WIND_WARNING = 0.9;
 const WIND_TIME = 1.5;
-const DECORS = ['bridge_planks', 'bridge_ropes', 'bridge_posts', 'bridge_pillars', 'bridge_vale', 'bridge_pole', 'climb_wall', 'climb_ledge', 'climb_clouds', 'alp_flowers', 'alp_cairn', 'alp_rock_small', 'alp_rock_big', 'alp_windsock', 'pine', 'bush_rhodo'] as const;
+const DECORS = ['bridge_planks', 'bridge_ropes', 'bridge_flags', 'bridge_posts', 'bridge_pillars', 'bridge_vale', 'climb_wall', 'climb_ledge', 'climb_clouds', 'alp_flowers', 'alp_cairn', 'alp_rock_small', 'alp_rock_big', 'alp_windsock', 'pine', 'bush_rhodo'] as const;
 
 interface Plank {
   d: number;
@@ -486,6 +486,7 @@ export class RopeBridge implements Minigame {
 
   private drawPlanks(): void {
     const { stage } = this.setup;
+    for (const { d } of this.seen()) if (this.spanAt(d - PITCH * 2) !== null) for (const side of [-1, 1]) stage.item(this.decors.bridge_ropes, this.middle + this.swing(d) + side * 26, this.screenY(d) + 22 + side * this.tilt(d), { cell: 2 });
     for (const plank of this.seen()) {
       const { d, gap, isCracked, look } = plank;
       // Une planche fendue tremble avant de céder.
@@ -516,6 +517,9 @@ export class RopeBridge implements Minigame {
         const drop = Math.round(side * tilt * 1.8);
         if (hasCord) stage.item(rope, left, y + 6 + drop, { cell: 1 });
         stage.item(rope, left, y - RAIL + 7 + drop, { cell: 0 });
+        // Des fanions pendent dehors, et claquent quand le vent se lève.
+        const rank = Math.round(d / PITCH - 0.5);
+        if (!hasCord && rank % 4 === 1) stage.item(this.decors.bridge_flags, left + side * 9, y + 9 + drop, { cell: ((rank >> 2) + (side > 0 ? 2 : 0)) % 4 + (Math.floor(this.time * 3 + rank) % 2) * 4 });
       }
     }
   }
@@ -554,8 +558,6 @@ export class RopeBridge implements Minigame {
     }
     const isWalking = !cling && this.endedAt === null && this.time > READY_TIME;
     if (z > -6) stage.shadow(x, y, 10);
-    // Il tient son balancier devant lui : on n'en voit que les bouts, du côté où il pousse.
-    if (isOnRope && !cling) stage.item(this.decors.bridge_pole, x, y - 1, { angle: clamp(this.lean * 0.3 - this.push * 0.22, -0.45, 0.45), pivot: 0.6 });
     const clip = cling && !cling.side && p < 0.6 ? { x: x - 60, y: y - 90, width: 120, height: 91 } : undefined;
     stage.creature({ species: wild.species, variant: wild.record.variant, x, y, z, angle, state: isParty ? 'happy' : isWalking ? 'walk' : 'idle', facing: isParty ? FACING.down : FACING.up, time: this.time * (isWalking ? 1.25 : 1), ...(clip && { clip }) });
     if (this.safe > 0 && Math.sin(this.time * 26) > 0) this.effects.add({ color: '#fffdf5', x: x + randomBetween(-10, 10), y: y - randomBetween(4, 26), vx: 0, vy: 0, life: 0.16 });

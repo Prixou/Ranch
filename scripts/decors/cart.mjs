@@ -50,16 +50,16 @@ const TILTS = [0.48, 0.32, 0.16, 0, -0.16, -0.32, -0.48];
 const shell = (x, y, z) => { const k = 1 + (y - 22) * 0.012; return box([0, 19.5, 0], [24, 9.5, 14.5], 2.4)(x / k, y, z / k) * 0.86; };
 const hollow = box([0, 30, 0], [22, 11, 12.4], 1);
 const plates = (x, y, z) => (y > 27 ? 1.2 : Math.abs(y - 13) < 1.2 ? 0.8 : (Math.abs(((x + 60) % 15) - 7.5) < 0.9 && Math.abs(((y + 3) % 9) - 4) < 0.9 ? 1.2 : valueNoise(x / 4, y / 5, 3) * 0.7));
-const wheels = (z) => ({ form: join(...[-13, 13].map((x) => join(hoop([x, 7, z], 5, 1.8), box([x, 7, z], [4.6, 0.9, 0.9]), box([x, 7, z], [0.9, 4.6, 0.9]), ball([x, 7, z], 2)))), colors: IRON, base: 2.7, seam: 1 });
+const wheels = (z) => ({ form: join(...[-13, 13].map((x) => join(hoop([x, 7, z], 5, 1.8), ball([x, 7, z], 2)))), colors: IRON, base: 2.7, seam: 1 });
 const rear = () => [
   { form: cut(shell, hollow), colors: STEELY, base: 2.1, paint: plates },
   { form: box([0, 20.2, 0], [21.6, 0.8, 12]), colors: RED, base: 1.1, seam: 0.8 },
-  wheels(-14), wheels(14), { form: box([0, 9.4, 0], [21, 1.6, 11]), colors: DARK, base: 1.8 },
+  wheels(-14), { form: box([0, 9.4, 0], [21, 1.6, 11]), colors: DARK, base: 1.8 },
 ];
-/** Devant lui : la paroi proche, ses roues, un liseré rouge et la lanterne à la proue. */
+/** Devant lui : la paroi proche, un liseré rouge et la lanterne à la proue. */
 const near = () => [
   { form: (x, y, z) => Math.max(cut(shell, hollow)(x, y, z), 8 - z), colors: STEELY, base: 2.3, paint: (x, y, z) => (y > 15.4 && y < 20.6 ? { colors: RED, by: 0.3 + (y > 19.6 ? 0.8 : 0) } : plates(x, y, z)) },
-  { form: join(ball([0, 18, 15.6], 3.2)), colors: GOLD, base: 3, seam: 0.8 }, wheels(14),
+  { form: join(ball([0, 18, 15.6], 3.2)), colors: GOLD, base: 3, seam: 0.8 },
   { form: join(stick([24, 26, 6], [32, 30, 6], 1.1), cone([32, 29, 6], 3, 3.6, 1.2), cone([32, 18.6, 6], 1.6, 3.4, 3.4)), colors: IRON, base: 2.6, seam: 0.9 },
   { form: cone([32, 20.4, 6], 8.4, 2.9, 3.1), colors: FLAME, base: 4.4, seam: 0.6, paint: () => 0.4 },
 ];

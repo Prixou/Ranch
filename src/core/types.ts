@@ -650,8 +650,8 @@ export interface FairDef {
   feats: Partial<Record<MinigameId, FeatDef[]>>;
   achievements: AchievementDef[];
   shop: { item: string; price: number }[];
-  /** La pince : nombre de lots et de coups, puis chances qu'une partie contienne une peluche, une capsule dorée. */
-  claw: { items: number; tries: number; plush: number; golden: number };
+  /** La pince : nombre de lots, de coups et de lots que l'on peut sortir, puis chances qu'une partie contienne une peluche, une capsule dorée. */
+  claw: { items: number; tries: number; prizes: number; plush: number; golden: number };
   capsules: Record<CapsuleKind, string[]>;
   /** Ce que rend un objet introuvable en boutique que l'on possède déjà. */
   refund: number;

@@ -1,11 +1,14 @@
+import { pmdDirectionFromVector } from '../assets/pmd';
 import { lerp, valueNoise } from '../core/math';
-import type { ItemDef, Point } from '../core/types';
+import type { ItemDef, Point, SpeciesDef } from '../core/types';
 import { decorOf, type MinigameSetup } from './minigame';
 import type { Prop } from './stage';
 
 /** Largeur des colonnes dont le bord de l'eau est fait. */
 const COLUMN = 3;
 const LACE = '#e9fbfd';
+/** Ce qui pousse au fond, près du bord : place en largeur, distance au sable. */
+const GARDEN = [[0.1, 52, 'coral_red'], [0.24, 92, 'seaweed'], [0.79, 74, 'coral_violet'], [0.9, 46, 'seaweed'], [0.67, 112, 'coral_brain'], [0.34, 58, 'anemone']] as const;
 const SHADES = { calm: '#123f6e', restless: '#7a3b4a', wild: '#b3202c' } as const;
 
 /** La crique vue de haut : la mer et ses ombres, puis le sable et le ponton. */
@@ -30,6 +33,14 @@ export class FishingScene {
       for (let x = 0; x < stage.width; x += COLUMN) deep.rect(x, 0, COLUMN, Math.round(this.shore * (0.46 - i * 0.14) + Math.sin(x * 0.03 + i * 2 + time * 0.3) * 6 + valueNoise(x / 24, i * 5 + 1.5) * 12));
       stage.fill('rgb(20 74 132 / 14%)', deep);
     }
+    // Vers le bord, le sable du fond affleure ; coraux et algues se devinent sous l'eau.
+    const shallows = new Path2D();
+    for (let x = 0; x < stage.width; x += COLUMN) {
+      const top = Math.round(this.shore - 62 + Math.sin(x * 0.026 + 1) * 9 + valueNoise(x / 21, 7.5) * 14);
+      shallows.rect(x, top, COLUMN, this.shore - top + 12);
+    }
+    stage.fill('rgb(120 214 214 / 24%)', shallows);
+    for (const [share, out, id] of GARDEN) stage.item(decorOf(this.setup.content, id), stage.width * share + Math.sin(time * 1.4 + out) * 1.2, this.shore - out, { alpha: 0.42 });
     for (let i = 0; i < 16; i++) {
       const life = (time * 0.22 + i * 0.37) % 1;
       const seed = i * 61 + Math.floor(time * 0.22 + i * 0.37) * 97;
@@ -40,9 +51,16 @@ export class FishingScene {
     }
   }
 
-  /** Ombre d'un poisson : un corps en fuseau et une queue qui bat. */
-  drawShade({ x, y }: Point, size: number, heading: number, time: number, alpha: number, mood: keyof typeof SHADES): void {
+  /** Un poisson sous la surface : sa vraie silhouette, noyée dans l'eau ; en attendant son image, un corps en fuseau et une queue qui bat. */
+  drawShade({ x, y }: Point, size: number, heading: number, time: number, alpha: number, mood: keyof typeof SHADES, species?: SpeciesDef): void {
     const { stage } = this.setup;
+    if (species && stage.sprites.animation(species, 'walk', false).sheet.isPmd) {
+      const [scale, tall] = [Math.max(1, size / 11), stage.sizeOf(species, false).height];
+      const place = { species, variant: false, x, scale, facing: pmdDirectionFromVector(Math.cos(heading), Math.sin(heading)), state: 'walk' as const, time: time * (mood === 'wild' ? 3 : mood === 'restless' ? 2 : 1) };
+      stage.creature({ ...place, y: y + (tall * scale) / 2 + 5, alpha: alpha * 0.22, tint: '#0c2f5c' });
+      stage.creature({ ...place, y: y + (tall * scale) / 2, alpha: alpha * 0.9 });
+      return stage.creature({ ...place, y: y + (tall * scale) / 2, alpha: alpha * (mood === 'calm' ? 0.72 : 0.62), tint: mood === 'calm' ? '#1c5c9c' : SHADES[mood] });
+    }
     const [cos, sin] = [Math.cos(heading), Math.sin(heading) * 0.75];
     const isWild = mood === 'wild';
     const beat = Math.sin(time * (isWild ? 24 : mood === 'restless' ? 15 : 6) + size) * size * (isWild ? 0.4 : 0.2);
@@ -99,21 +117,31 @@ export class FishingScene {
       { def: decorOf(content, 'beach_rock_small'), x: middle + 122, y: shore + 44 },
       { def: decorOf(content, 'palm'), x: middle + 205, y: shore + 52 },
       { def: decorOf(content, 'barrel'), x: middle - 210, y: shore + 46 },
+      { def: decorOf(content, 'seashells'), x: middle - 62, y: shore + 40 },
     ];
     stage.dress(props);
     // Sur un petit écran, le grand récif prendrait la place des poissons.
     const reefs = [[28, 86, 'sea_rock_small'], [stage.width - 34, 128, 'sea_rock_flat']] as const;
+    if (stage.width > 380) stage.item(decorOf(content, 'rowboat'), middle + 118, shore + 4 + Math.round(Math.sin(time * 1.3) * 1.5));
     for (const [x, y, id] of stage.width > 260 ? reefs : reefs.slice(0, 1)) stage.item(decorOf(content, id), x, y);
   }
 
-  /** La canne plie quand la ligne tire. */
+  /** La canne plie quand la ligne tire : poignée de liège, moulinet de laiton, un brin de bambou à bagues qui s'affine. */
   drawRod(hand: Point, tip: Point): void {
-    const { stage } = this.setup;
-    const steps = 26;
+    const { stage, content } = this.setup;
+    const steps = 34;
     const control = { x: hand.x + 12, y: Math.min(hand.y - 34, tip.y - 4) };
     const at = (t: number): Point => ({ x: (1 - t) ** 2 * hand.x + 2 * (1 - t) * t * control.x + t * t * tip.x, y: (1 - t) ** 2 * hand.y + 2 * (1 - t) * t * control.y + t * t * tip.y });
-    for (let i = 0; i <= steps; i++) stage.speck('#4f2c28', at(i / steps).x, at(i / steps).y, i < 8 ? 5 : i < 17 ? 4 : 3);
-    for (let i = 0; i <= steps; i++) stage.speck(i < 7 ? '#d8574f' : i % 6 === 0 ? '#fff4dc' : '#d39a4d', at(i / steps).x, at(i / steps).y, i < 8 ? 3 : i < 17 ? 2 : 1);
+    const size = (i: number): number => (i < 10 ? 5 : i < 22 ? 3 : 2);
+    for (let i = 0; i <= steps; i++) stage.speck('#3a1f28', at(i / steps).x, at(i / steps).y, size(i) + 2);
+    for (let i = 0; i <= steps; i++) {
+      const { x, y } = at(i / steps);
+      const [dark, light] = i < 10 ? (i % 3 === 0 ? ['#a8703c', '#cf9a5c'] : ['#c78f52', '#f0c98c']) : i % 6 === 0 ? ['#b23a40', '#f0766a'] : ['#b9792f', '#f6cf74'];
+      stage.speck(dark!, x, y, size(i));
+      if (i < 22) stage.speck(light!, x - 1, y - 0.5, Math.max(1, size(i) - 3));
+    }
+    const spool = at(11 / steps);
+    stage.item(decorOf(content, 'fish_reel'), spool.x + 4, spool.y + 9);
   }
 
   /** Le viseur : un cercle en tirets qui tourne, et une mire au milieu. */

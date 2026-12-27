@@ -11,13 +11,11 @@ const TREE_GAP = 74;
 /** Demi-largeur de feuillage d'où tombent les fruits. */
 const SPREAD = 104;
 /** Demi-ouverture du panier, large pour une baie, étroite pour une pomme de pin : le doute profite au joueur. */
-const CATCH_WIDTH = 22;
+const CATCH_WIDTH = 25;
 const CONE_WIDTH = 15;
 const BASKET_KEY_SPEED = 230;
 /** Temps que met le panier à rejoindre le doigt ou la souris, en secondes. */
 const BASKET_TIME = 0.035;
-/** Lignes de l'image du panier au-dessus de son bord avant : ce qui y tombe passe derrière l'osier. */
-const BASKET_RIM = 10;
 const PILE_SIZE = 9;
 const GOLDEN = 3;
 /** Baies de l'averse qui ferme la dernière manche. */
@@ -104,9 +102,11 @@ export class BerryCatch implements Minigame {
 
   /** Ce qu'il ne faut pas attraper : une pomme de pin, une noix de coco. */
   private readonly cone: ItemDef | undefined;
+  private readonly wicker: ItemDef | undefined;
 
   constructor(private readonly setup: MinigameSetup) {
     this.cone = decorOf(setup.content, 'pinecone');
+    this.wicker = decorOf(setup.content, 'orchard_basket');
   }
 
   get hint(): string {
@@ -419,19 +419,18 @@ export class BerryCatch implements Minigame {
   /** Fond du panier, baies ramassées, fruits qui tombent, puis l'osier de devant : tout entre dedans. */
   private drawBasket(): void {
     const { stage } = this.setup;
-    const image = stage.sprites.icon('basket');
     const x = this.basket ?? this.middle;
     const y = this.groundY + 1;
     const squash = Math.sin((this.bump / 0.22) * Math.PI) * 0.16;
     const angle = this.tilt;
-    stage.shadow(x, y - 2, 18);
-    stage.image(image, x, y, { angle, squash });
+    stage.shadow(x, y - 2, 22);
+    stage.item(this.wicker, x, y + 6, { angle, squash });
     this.pile.forEach((berry, i) => {
       const [column, row] = i < 5 ? [i - 2, 0] : [i - 6.5, 1];
-      const [dx, dy] = [column * 5.5, -(12 + row * 5) * (1 - squash)];
-      stage.item(berry, x + dx - dy * angle, y + dy + dx * angle, { angle: angle + ((i * 37) % 7) * 0.12 - 0.36, pivot: 0.5, scale: 0.8 });
+      const [dx, dy] = [column * 7.5, -(16 + row * 6) * (1 - squash)];
+      stage.item(berry, x + dx - dy * angle, y + dy + dx * angle, { angle: angle + ((i * 37) % 7) * 0.12 - 0.36, pivot: 0.5, scale: 0.75 });
     });
     for (const fruit of this.fruits) if (fruit.state === 'falling') this.drawFruit(fruit);
-    stage.image(image, x, y, { angle, squash, crop: BASKET_RIM });
+    stage.item(this.wicker, x, y + 6, { angle, squash, cell: 1 });
   }
 }

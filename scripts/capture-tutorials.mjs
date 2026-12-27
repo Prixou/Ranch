@@ -322,24 +322,35 @@ function play({ id, width, height, zoom }) {
           game.time > 1.4 && game.rings.some(({ state: at, age }) => at === 'taken' && age < 0.14) && (seen('coral') || seen('blue')),
           isQuiet && seen('coral') && { x: at.x + 4, y: at.y + 34, arrows: [[at.x - 34, at.y + 6, -1, 0], [at.x + 34, at.y + 6, 1, 0]] },
           isQuiet && seen('gold') && (seen('coral') || seen('blue')) && {},
-          isQuiet && game.multiplier > 1 && game.hurdles.some(({ kind, d }) => kind === 'spire' && game.screenY(d) > 50 && game.screenY(d) < height * 0.6) && {},
+          game.rush > 1 && game.rush < 3.6 && !game.shout && {},
+          isQuiet && game.rush <= 0 && game.multiplier > 1 && game.hurdles.some(({ kind, d }) => kind === 'spire' && game.screenY(d) > 50 && game.screenY(d) < height * 0.6) && {},
         ];
       };
     },
 
     dance() {
-      const next = game.phase === 'reply' && game.steps.find(({ result }) => result === null);
-      if (next) {
-        const { x, y } = game.placeOf(next.side);
-        glide(x, y, 0.5);
-        if (game.phaseTime > next.beat * game.beat - 0.05) game.press({ x, y });
+      const next = game.notes.find(({ kind, result, beat }) => kind !== 'crab' && result === null && beat > game.now - 0.1);
+      const spinning = game.roundel;
+      // En facile, aucun Krabby ne vient : on en glisse un pour sa page.
+      if (game.now > 20 && !state.hasCrab) {
+        const later = game.notes.find(({ kind, result, beat }) => kind === 'step' && result === null && beat > game.now + 3);
+        if (later) state.hasCrab = Boolean((later.kind = 'crab'));
       }
-      return () => [
-        game.phase === 'show' && game.shown === 2 && game.hopAge < 0.16,
-        game.phase === 'show' && game.shown === 3 && game.hopAge > 0.22,
-        game.phase === 'reply' && game.combo > 1 && game.hopAge > 0.02 && game.hopAge < 0.12 && { x: state.x, y: state.y, isPressed: true },
-        next && next.beat > 0 && next.beat * game.beat - game.phaseTime < 0.3 && next.beat * game.beat - game.phaseTime > 0.1 && game.hopAge > 0.2 && { x: state.x, y: state.y },
-      ];
+      if (spinning && Math.random() < 0.3) game.tap('up');
+      if (next && !spinning) {
+        const { x, y } = game.placeOf(next.side);
+        glide(x, y + 8, 0.5);
+        if (next.beat - game.now < 0.04) game.press({ x, y });
+      }
+      return () => {
+        const near = game.notes.filter(({ beat, result }) => result === null && beat > game.now && beat < game.now + 3);
+        return [
+          game.now > 0.5 && near.length > 3 && game.hopAge > 0.2 && { x: state.x, y: state.y },
+          game.combo > 8 && game.hopAge > 0.03 && game.hopAge < 0.1 && { x: state.x, y: state.y, isPressed: true },
+          spinning && spinning.hits > 4 && spinning.hits < game.tier.drum && { x: state.x, y: state.y, isPressed: true },
+          !spinning && near.some(({ kind, beat }) => kind === 'crab' && beat < game.now + 2) && near.some(({ kind }) => kind !== 'crab') && { x: state.x, y: state.y },
+        ];
+      };
     },
 
     smash() {
@@ -462,6 +473,10 @@ function play({ id, width, height, zoom }) {
           state.up = game.time + 0.42;
         }
       }
+      // La page de l'éboulis en dernier : s'il n'en vient pas, on en pose un devant.
+      if (state.taken.length === 4 && !state.taken.includes(2) && rail && !rail.isHigh && !rail.isRamp && rail.to > game.x + 420 && !game.hazards.some(({ x }) => x > game.x && x < game.x + 420)) {
+        game.hazards.push({ kind: 'rubble', x: game.x + 240, y: game.heightOn(rail, game.x + 240), isDone: false });
+      }
       return () => {
         const { x, y } = game.place;
         const flying = !rail && game.hasJumped;
@@ -470,7 +485,7 @@ function play({ id, width, height, zoom }) {
         return [
           game.time > 4 && rail && game.points > 5 && {},
           flying && game.vy < -60 && game.vy > -200 && { x: x + 40, y: height - 70, isPressed: true, arrows: [[x, y - 58, 0, -1]] },
-          flying && stone && stone.x < game.x + 60 && {},
+          flying && stone && stone.x < game.x + 90 && {},
           rail && bats.length === 2 && {},
           rail?.isHigh && game.x > rail.from + 60 && {},
         ];
@@ -690,8 +705,10 @@ function play({ id, width, height, zoom }) {
       const out = game.flock.filter(({ state: at }) => at === 'out');
       const awake = out.filter(({ isAsleep }) => !isAsleep).sort((a, b) => Math.hypot(b.x, b.y - fence) - Math.hypot(a.x, a.y - fence));
       if (state.taken.length === 3 && !game.puppy) game.nextPuppy = 0;
-      if (state.taken.length === 2 && awake.length === 0 && out.length > 0) state.nap = (state.nap ?? 0) + 1;
-      const target = awake[0] ?? out[0];
+      // La page du dormeur en dernier : s'il n'en reste pas, l'un d'eux s'assoupit.
+      const isNapTime = state.taken.length === 5 && !state.taken.includes(3);
+      if (isNapTime && awake.length === out.length && awake[0]) awake[0].isAsleep = true;
+      const target = (isNapTime && out.find(({ isAsleep }) => isAsleep)) || (awake[0] ?? out[0]);
       if (target) {
         const far = Math.hypot(target.x, target.y - fence) || 1;
         const goal = target.isAsleep ? { x: target.x + 12, y: target.y + 10 } : { x: target.x + (target.x / far) * 38, y: target.y + ((target.y - fence) / far) * 38 };
@@ -1055,7 +1072,7 @@ function play({ id, width, height, zoom }) {
         game.combo.count > 1 && game.combo.age < 0.15,
         game.dropped > 1 && game.time - state.tapped < 0.12 && { x: state.x, y: state.y, isPressed: true },
         capsule && game.dropped > 2 && { arrows: [[capsule.x, capsule.y - 40, 0, 1]] },
-        star && star.y > table.y + 60 && { arrows: [[star.x, star.y - 40, 0, 1]] },
+        star && game.dropped > 4 && { arrows: [[star.x, star.y - 40, 0, 1]] },
       ];
     },
 

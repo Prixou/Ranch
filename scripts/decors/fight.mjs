@@ -10,9 +10,12 @@ const bricks = (wide, tall) => (x, y, z, n) => {
   const row = Math.floor(y / tall);
   const along = x + z * 0.5 + (row % 2) * wide * 0.5 + 300;
   const [u, v] = [wrap(along, wide), wrap(y, tall)];
+  // Une brique sur cinq est taillée dans la glace.
+  const isIce = valueNoise(Math.floor(along / wide) * 5.1 + 2, row * 7.7, 12) > 0.42;
   const tone = valueNoise(Math.floor(along / wide) * 3.7, row * 5.3, 2) * 0.8 + valueNoise(x / 3, y / 3, 6) * 0.35;
   if (n[1] > 0.6) return 0.5 + tone * 0.4;
-  if (v < 1.2 || u < 1.2) return -1.7;
+  if (v < 1.3 || u < 1.3) return { colors: SNOW, by: -1.9 };
+  if (isIce) return { colors: ICE, by: 0.6 + (v > tall - 2 || u < 2.6 ? 1.3 : 0) + ((x + y) % 9 < 1.6 ? 0.9 : 0) };
   return tone + (v > tall - 1.6 ? 0.7 : 0);
 };
 /** Un rempart qui se courbe vers nous, haut de `tall(x)` : ses créneaux sont émoussés. */
@@ -30,19 +33,21 @@ const pennant = (x, z, tall, colors) => [
 ];
 
 const wall = () => [
-  { form: rampart(38, 7.5, 9, teeth(25, 34, 25, 6)), colors: SNOW, base: 2, paint: bricks(13, 8.6) },
+  { form: rampart(38, 9.5, 9, teeth(25, 35, 25, 6)), colors: SNOW, base: 1.5, paint: bricks(13, 8.6) },
+  powder(join(...[-24.8, 0.3, 25.3].map((x) => egg([x, 35, -9 * (x / 38) ** 2], [7.4, 2.8, 8.6]))), 2.4, 0.9),
   ...pennant(33, -9, 56, RED),
   drifts([[-27, 2, 17, 6], [-2, 9, 20, 5], [24, 5, 18, 6]]),
 ];
 /** Celui-ci empile des blocs de glace, coiffés de neige. */
 const glacier = () => [
-  { form: join(...[[-27, 0, 12, 11], [-2, 4, 13, 11], [24, 1, 13, 11], [-28, -1, 9, 8, 21], [27, 0, 9, 7, 21]].map(([x, z, w, h, y = 0]) => box([x, y + h, z - 3], [w, h, 8], 2.4))), colors: ICE, base: 2.3, seam: 1.5, paint: (x, y, z, n) => (wrap(x * 0.8 + y, 19) < 3.4 ? 1.2 : 0) + (n[1] > 0.7 ? 0.9 : 0) + grain(x, y, z, 5, 8) * 0.5 },
+  { form: join(...[[-27, 0, 12, 11], [-2, 4, 13, 11], [24, 1, 13, 11], [-28, -1, 9, 8, 21], [27, 0, 9, 7, 21]].map(([x, z, w, h, y = 0]) => box([x, y + h, z - 3], [w, h, 9.6], 2))), colors: ICE, base: 1.7, seam: 1.5, paint: (x, y, z, n) => (wrap(x * 0.8 + y, 19) < 3.4 ? 1.2 : 0) + (n[1] > 0.7 ? 0.9 : 0) + grain(x, y, z, 5, 8) * 0.5 },
   powder(join(egg([-28, 37, -3], [10, 3.6, 8]), egg([27, 35, -2], [10, 3.6, 8]), egg([-3, 22, 1], [13, 2.8, 8]))),
   drifts([[-27, 6, 17, 6], [-1, 11, 20, 4.4], [25, 7, 17, 6]]),
 ];
 /** Notre fort, vu de derrière : le rempart, sa marche pour se hausser, et les munitions. */
 const fort = () => [
-  { form: rampart(62, 9, -16, (x) => (Math.abs(x) < 21 ? 22 : teeth(30, 40, 27, 13.5)(x))), colors: SNOW, base: 2, paint: bricks(15, 9.4) },
+  { form: rampart(62, 10, -16, (x) => (Math.abs(x) < 21 ? 22 : teeth(30, 40, 27, 13.5)(x))), colors: SNOW, base: 1.5, paint: bricks(15, 9.4) },
+  powder(join(...[-59, -33.8, 47.3].map((x) => egg([x, 40, 16 * (x / 62) ** 2], [7.6, 2.8, 9]))), 2.4, 0.9),
   { form: box([0, 5, 14], [19, 5, 8], 2), colors: SNOW, base: 2.6, seam: 1.2, paint: bricks(13, 12) },
   ...pennant(-57, 20, 66, BLUE),
   balls([[-46, 28], [-36, 29], [-41, 35], [-31, 35], [-41, 31, 8], [-35, 32, 7]]),
@@ -50,7 +55,7 @@ const fort = () => [
   drifts([[-60, 24, 11, 5], [60, 24, 12, 5], [26, 18, 8, 3], [-24, 19, 8, 3]]),
 ];
 /** Un tas où l'on finit la tête la première. */
-const heap = () => [powder(join(egg([-4, 0, 0], [19, 13, 12]), egg([10, 0, 4], [13, 9, 9]), egg([-15, 0, 6], [9, 6, 7])), 2.5, 1.2), balls([[20, 10], [-22, 11]], 2.6)];
+const heap = () => [powder(join(egg([-4, 0, 0], [19, 13, 12]), egg([10, 0, 4], [13, 9, 9]), egg([-15, 0, 6], [9, 6, 7])), 1.8, 1.2), balls([[20, 10], [-22, 11]], 2.6)];
 
 const rolling = (size, r) => () => sheet(size, size, 4, 1, (image, frame) => {
   const spin = (frame / 4) * TAU;

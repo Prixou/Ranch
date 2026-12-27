@@ -2,8 +2,8 @@
 import { random, TAU, valueNoise } from './kit.mjs';
 import { ramp } from './art.mjs';
 import { crag } from './alps.mjs';
-import { BLUE, CREAM, DARK, FLAME, flip, GOLD, grain, IRON, OAK, post, RED, STONE, wood } from './gifts.mjs';
-import { ball, both, box, cone, cut, egg, hoop, join, stick, torus } from './solid.mjs';
+import { BLUE, CREAM, DARK, FLAME, flip, GOLD, grain, GREEN, IRON, OAK, post, RED, STONE, TEAL, wood } from './gifts.mjs';
+import { ball, both, box, cone, cut, egg, hoop, join, stick, torus, turn } from './solid.mjs';
 
 export const SNOW = ramp('#6f8bc2 #92add9 #b4cbe9 #d0e0f3 #e6f0fa #f8fcff #ffffff');
 export const ICE = ramp('#2a4a8c #4679c0 #6ca6e0 #97cbf2 #c4e6fb #e9f8ff #ffffff');
@@ -158,17 +158,31 @@ const igloo = () => {
   ];
 };
 /** Un bonhomme de neige coiffé d'un bonnet, son écharpe au vent, qui a pris un air de Polarhume. */
-const pal = () => [
-  powder(ball([0, 12, 0], 15), 2.5, 1.2), powder(ball([0, 33, 1], 11.4), 2.5, 1.4),
-  powder(flip(ball([9, 42, -1], 4)), 2.5, 1),
-  { form: join(ball([-4, 36, 11.4], 1.5), ball([4, 36, 11.4], 1.5), ball([0, 14, 15], 1.4), ball([0, 8, 15], 1.4)), colors: IRON, base: 1.4, seam: 0.8 },
-  { form: stick([0, 32.6, 11], [0.6, 31.6, 18], 1.9, 0.6), colors: FLAME, base: 2.5, seam: 1 },
-  { form: join(torus([0, 25, 0.6], 8.6, 2.7), stick([6, 24, 9], [11, 13, 13], 2.5, 2.8)), colors: RED, base: 2.7, seam: 1.1, paint: (x, y) => (Math.floor((x - y + 60) / 3.4) % 3 === 0 ? { colors: CREAM, by: 0 } : 0) },
-  { form: both(egg([0, 41, 0], [10.4, 10, 10]), (x, y) => 41 - y), colors: BLUE, base: 2.5, seam: 1.2, paint: (x) => (Math.floor(x + 40) % 4 === 0 ? -1 : 0.3) },
-  { form: torus([0, 41.4, 0], 9.8, 2.3), colors: CREAM, base: 3, seam: 1 }, { form: ball([0, 53, 0], 3.4), colors: CREAM, base: 3.4, seam: 1 },
-  { form: flip(join(stick([13, 18, 0], [27, 27, 3], 1.3, 1), stick([22, 24, 2], [27, 21, 4], 0.9))), colors: DARK, base: 2.6, seam: 0.9 },
-  drifts([[-12, 8, 9], [12, 9, 10]]),
-];
+const pal = () => {
+  const face = (x, y, z, n) => {
+    const [u, v] = [Math.abs(x), y - 37];
+    if (z < 6) return soft(x, y, z);
+    if (Math.hypot(x + 6, y - 40.6) < 1.1 || Math.hypot(x - 4, y - 40.6) < 1.1) return '#ffffff';
+    if (Math.hypot((u - 5) / 2, (v - 2.6) / 2.9) < 1) return '#2b2036';
+    if (Math.hypot((u - 8.4) / 2.6, (v + 3) / 1.7) < 1) return '#ffb3b0';
+    return v < -4 && v > -9 && Math.abs(v + 5 + 2.6 * Math.cos(x / 4.4)) < 0.9 && u < 5.4 ? '#4a3346' : soft(x, y, z);
+  };
+  return [
+    powder(egg([0, 13, 0], [17, 15, 16]), 1.9, 1.4),
+    { form: ball([0, 37, 1], 13.4), colors: SNOW, base: 2, seam: 1.4, paint: face },
+    { form: join(ball([0, 17, 15.4], 1.9), ball([0, 9.4, 15.6], 1.9)), colors: BLUE, base: 1.9, seam: 0.7 },
+    { form: stick([0, 36, 13], [2, 35, 23], 2.5, 0.7), colors: FLAME, base: 2.1, seam: 1 },
+    // L'écharpe tricotée : deux tours, et son pan à franges qui pend devant.
+    { form: join(torus([0, 25, 1], 10.6, 3.5), stick([8, 24, 11], [11, 11, 16], 3.2, 3.6), ball([8, 25, 11], 3.8)), colors: RED, base: 2.1, seam: 1.1, paint: (x, y, z) => ((x > 5 && y < 22 ? Math.floor(y / 3) : Math.floor((Math.atan2(z, x) / TAU) * 20)) % 3 === 0 ? { colors: CREAM, by: 0.2 } : 0) },
+    { form: join(...[8.6, 11.4, 14].map((x) => stick([x, 9, 17], [x + 0.6, 5.4, 18], 0.9))), colors: CREAM, base: 2.4, seam: 0.6 },
+    // Le haut-de-forme, un peu de travers, son ruban et son brin de houx.
+    ...[{ form: join(cone([0, 47.4, 0], 2.2, 14.6, 14.2), cone([0, 49, 0], 13, 9, 10.2)), colors: DARK, base: 2, seam: 1.2, paint: (x, y) => (y > 50 && y < 54 ? { colors: RED, by: 0.8 } : 0) }, powder(join(egg([-2, 62.4, 0], [8.4, 2.2, 7.4]), egg([-10, 50, 3], [4.4, 1.6, 5])), 2.6, 0.9), { form: join(ball([5, 52, 8.4], 1.7), ball([7.6, 53.4, 7], 1.6)), colors: RED, base: 3, seam: 0.6 }, { form: join(stick([6, 54, 7], [11, 57, 6], 1.7, 0.5), stick([5, 53, 8], [1, 56.6, 9], 1.6, 0.5)), colors: GREEN, base: 2.6, seam: 0.7 }].map((part) => ({ ...part, form: turn(part.form, 0.13, [0, 1], [0, 47, 0]) })),
+    // Ses bras de bois et ses moufles.
+    { form: flip(join(stick([14, 19, 1], [26, 27, 5], 1.5, 1.2), stick([21, 24, 3], [25, 20, 5], 0.9))), colors: DARK, base: 2.4, seam: 0.9 },
+    { form: flip(join(ball([27.6, 29, 5], 3.8), stick([27, 28, 6], [23.6, 31, 7], 1.7))), colors: TEAL, base: 2.4, seam: 1 },
+    drifts([[-13, 9, 11], [13, 10, 12], [0, 13, 12, 4]]),
+  ];
+};
 /** Un traîneau chargé de couvertures et d'un sac. */
 const sled = () => [
   { form: flip(join(stick([-0, 2, 14], [34, 2, 14], 1.6))), colors: RED, base: 2.5, seam: 1 },

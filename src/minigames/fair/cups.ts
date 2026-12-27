@@ -217,9 +217,9 @@ export class CupShuffle extends Stand {
     const { stage } = this;
     const { x, y } = this.cupAt(cup);
     const lift = this.lift(cup);
-    stage.shadow(x, y, 25);
-    if (cup === this.berry && lift > 2) this.prop('berry', x, y + 4);
+    stage.shadow(x, y + 3, 29);
+    if (cup === this.berry && lift > 2) this.prop('berry', x, y + 8);
     const isWaiting = this.phase === 'asking' ? Math.max(0, Math.sin(this.time * 5 + cup)) * 1.5 : 0;
-    this.prop('cup', x, y + 5 - lift - isWaiting, { angle: lift * 0.006 });
+    this.prop('cup', x, y + 14 - lift - isWaiting, { angle: lift * 0.006 });
   }
 }

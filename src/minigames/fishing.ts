@@ -2,6 +2,7 @@ import { chance, clamp, damp, distance, lerp, pick, randomBetween, weighted } fr
 import { plural } from '../core/text';
 import type { Medal, Point, SpeciesDef } from '../core/types';
 import { Effects } from './effects';
+import { drawTube } from './gauge';
 import { FishingScene } from './fishingScene';
 import { decorOf, drawSignal, judge, READY_TIME, tierOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
 import { FACING } from './stage';
@@ -155,7 +156,7 @@ export class Fishing implements Minigame {
   private get tip(): Point {
     const { x, y } = this.seat;
     const bend = this.phase === 'reeling' ? this.tension * 9 : 0;
-    return { x: x + 27, y: y - this.size.height * 0.5 - 30 + bend };
+    return { x: x + 34, y: y - this.size.height * 0.5 - 42 + bend };
   }
 
   private get water(): { left: number; right: number; top: number; bottom: number } {
@@ -469,7 +470,7 @@ export class Fishing implements Minigame {
     const { stage } = this.setup;
     const { scene, seat, time } = this;
     scene.drawSea(time);
-    for (const fish of this.fishes) scene.drawShade(fish, fish.kind.size, fish.heading, time, Math.min(1, fish.age), this.moodOf(fish));
+    for (const fish of this.fishes) scene.drawShade(fish, fish.kind.size, fish.heading, time, Math.min(1, fish.age), this.moodOf(fish), this.species.get(fish.kind.id));
     if (this.phase === 'idle') this.drawAim();
     for (const { x, y, age, size } of this.rings) scene.drawRing(x, y, size * (0.4 + age), 1 - age / 0.9);
     scene.drawShore(time);
@@ -496,17 +497,17 @@ export class Fishing implements Minigame {
     const shake = this.phase === 'reeling' && this.isFighting ? Math.sin(this.time * 40) * 1.5 : 0;
     stage.shadow(x, y, this.size.width * 0.42);
     stage.creature({ species: wild.species, variant: wild.record.variant, x: x + shake, y, state: isProud ? 'happy' : 'idle', facing: isProud ? FACING.down : FACING.up, time: this.time });
-    this.scene.drawRod({ x: x + 9 + shake, y: y - 5 }, { x: tip.x + shake, y: tip.y });
+    this.scene.drawRod({ x: x + 11 + shake, y: y - 3 }, { x: tip.x + shake, y: tip.y });
     if (!isAway) {
-      this.scene.drawLine(tip, { x: tip.x + Math.sin(this.time * 2) * 2, y: tip.y + 22 }, 0);
-      stage.item(decorOf(content, 'fish_float'), tip.x + Math.sin(this.time * 2) * 2, tip.y + 34);
+      this.scene.drawLine(tip, { x: tip.x + Math.sin(this.time * 2) * 2, y: tip.y + 16 }, 0);
+      stage.item(decorOf(content, 'fish_float'), tip.x + Math.sin(this.time * 2) * 2, tip.y + 36, { scale: 0.8 });
       return;
     }
     const bob = this.phase === 'casting' ? 0 : Math.sin(this.time * 3) * 1.2 + this.dip * 9;
     const hang = this.phase === 'reeling' ? (1 - this.tension) * 14 : 16;
-    this.scene.drawLine(tip, { x: this.float.x, y: this.float.y - 8 + bob }, hang, this.phase === 'reeling' ? this.lineColor : undefined);
+    this.scene.drawLine(tip, { x: this.float.x, y: this.float.y - 17 + bob }, hang, this.phase === 'reeling' ? this.lineColor : undefined);
     // Bouchon enfoncé d'autant qu'on l'attire.
-    if (this.phase !== 'reeling') stage.item(decorOf(content, 'fish_float'), this.float.x, this.float.y + 3 + bob * 0.3, { sink: Math.max(0, bob) });
+    if (this.phase !== 'reeling') stage.item(decorOf(content, 'fish_float'), this.float.x, this.float.y + 3 + bob * 0.3, { sink: Math.max(0, bob), scale: 0.8 });
   }
 
   /** La prise saute au-dessus du ponton, puis retourne à l'eau. */
@@ -571,11 +572,7 @@ export class Fishing implements Minigame {
     const width = Math.min(190, stage.width - 50);
     const [x, y] = [Math.round((stage.width - width) / 2), stage.height - 15];
     const fill = Math.round((width * Math.min(this.points, top)) / top);
-    stage.fill('#3b2742', { x: x - 3, y: y - 3, width: width + 6, height: 12 });
-    stage.fill('#fff0cf', { x: x - 1, y: y - 1, width: width + 2, height: 8 });
-    stage.fill('#d3b98f', { x, y, width, height: 6 });
-    stage.fill('#5fbf6a', { x, y, width: fill, height: 6 });
-    stage.fill('#a7e69a', { x, y, width: fill, height: 2 });
+    drawTube(stage, x, y, width, fill / width, ['#2f8fd0', '#5cc4ee', '#d9f6ff']);
     for (const [medal, needed] of MEDAL_AT) {
       const [cx, isWon] = [x + Math.round((width * needed) / top), this.points >= needed];
       const [dark, light] = MEDAL_COLOR[medal];
@@ -587,6 +584,7 @@ export class Fishing implements Minigame {
         }
         stage.fill(color, disc);
       }
+      stage.fill('rgb(255 255 255 / 70%)', { x: cx - 4, y: y - 2, width: 4, height: 1 });
       stage.text(String(needed), cx + 0.5, y + 4, { size: 12, color: '#fffdf5' });
     }
   }

@@ -261,7 +261,7 @@ export class BalloonPop extends Stand {
       return;
     }
     const tilt = Math.sin(this.time * 1.8 + phase) * 0.1 + this.wind * 0.004;
-    this.prop('balloon', x, y + 36, { cell: kind, angle: tilt, pivot: 0.6, alpha });
+    this.prop('balloon', x, y + 51, { cell: kind, angle: tilt, pivot: 0.6, alpha });
     if (kind >= GOLDEN) this.glitter({ x: x - 14, y: y - 16, width: 28, height: 32 }, Math.round(phase * 9));
   }
 
@@ -274,7 +274,7 @@ export class BalloonPop extends Stand {
     stage.fill('#3a1f28', { x: x - 37, y: y - 1, width: 74, height: 40 });
     stage.fill('#fff4d6', { x: x - 35, y: y + 1, width: 70, height: 36 });
     stage.fill(COLORS[order.kind]![0], { x: x - 35, y: y + 33, width: 70, height: 4 });
-    this.prop('balloon', x - 16, y + 48, { cell: order.kind, pivot: 0.6, scale: 0.75 + bounce * 0.2 });
+    this.prop('balloon', x - 16, y + 54, { cell: order.kind, pivot: 0.6, scale: 0.7 + bounce * 0.2 });
     stage.text(`+${BONUS}`, x + 14, y + 17, { size: 20, color: '#fffdf5' });
   }
 
