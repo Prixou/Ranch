@@ -25,6 +25,7 @@ import { Pokedex } from './save/pokedex';
 import { Roster } from './save/roster';
 import { cleanNickname, createSaveFile, DEFAULT_SETTINGS, parseSaveFile, type SaveFile, type SaveReading, type Settings } from './save/saveFile';
 import { SaveStorage } from './save/storage';
+import { Stage, type Theatre } from './story/stage';
 import { expandRanch, newLand } from './world/expansion';
 import type { Formation } from './world/formation';
 import { FULL_TRUST } from './world/visitors';
@@ -168,6 +169,12 @@ export class Game {
   }
 
   update(dt: number): void {
+    if (this.story) {
+      this.story.update(dt);
+      const { id, volume } = this.story.world.sound;
+      this.audio.ambience(id, volume);
+      return;
+    }
     if (this.isEditing) {
       this.land.settle(dt);
       this.scene.renderer.camera.update(dt);
@@ -193,7 +200,8 @@ export class Game {
 
   render(): void {
     if (this.isCovered) return;
-    if (this.outing) this.outing.render();
+    if (this.story) this.story.render();
+    else if (this.outing) this.outing.render();
     else if (this.house) this.house.render(this.view);
     else this.renderer.draw(this.view);
   }
@@ -206,8 +214,24 @@ export class Game {
   /** Taille du canvas, en pixels physiques. */
   resize(width: number, height: number): void {
     this.renderer.resize(width, height);
+    this.story?.resize(width, height);
     this.outing?.renderer.resize(width, height);
     this.house?.renderer.resize(width, height);
+  }
+
+  // ── Histoire ───────────────────────────────────────────────────────────────
+
+  /** L'histoire en train de se jouer : la partie attend derrière. */
+  private story: Stage | null = null;
+
+  openStory(theatre: Theatre): Stage {
+    this.select(null);
+    return (this.story = new Stage(this.original, this.sprites, this.events, this.diagnostics, this.renderer.canvas, theatre));
+  }
+
+  closeStory(): void {
+    this.story?.leave();
+    this.story = null;
   }
 
   // ── Exploration ────────────────────────────────────────────────────────────

@@ -34,6 +34,10 @@ export interface Walker extends Point {
   /** Orientation sur 8 directions, comme les Pokémon. */
   direction8: number;
   stride: number;
+  /** Hauteur d'un saut, en pixels. */
+  z?: number;
+  /** Il se tait : points déjà affichés dans sa bulle, de 0 à 3. */
+  dots?: number;
   isWalking: boolean;
 }
 
@@ -55,6 +59,8 @@ interface Party {
  */
 export class Partings {
   private parties: Party[] = [];
+  /** Les personnages de l'histoire (src/story), qui suivent leur scénario et rien d'autre. */
+  cast: { people: Walker[]; actors: Actor[] } = { people: [], actors: [] };
 
   constructor(private readonly world: World) {}
 
@@ -85,11 +91,11 @@ export class Partings {
   }
 
   get actors(): Actor[] {
-    return this.parties.map(({ actor }) => actor);
+    return [...this.cast.actors, ...this.parties.map(({ actor }) => actor)];
   }
 
   get people(): Walker[] {
-    return this.parties.flatMap(({ phase, people }) => (phase === 'waiting' ? [] : people));
+    return [...this.cast.people, ...this.parties.flatMap(({ phase, people }) => (phase === 'waiting' ? [] : people))];
   }
 
   /** Au-delà du portail, on s'efface peu à peu sur le chemin. */

@@ -128,6 +128,10 @@ def marcheur(p,d,f):
     tete(t,p,d,y0,P,C)
     if 'sac' in p.get('objet',[]) and not dos:
         Q=pal(p.get('sac','marron'));s0={'S':17,'SE':1-a,'E':8-3*a}[d];b=ep+L_+3;q=rg([(b,s0,s0+5),(b+3,s0,s0+5)]);t.tour(q);peint(t,q,Q,2+(y==b)*1-(y==b+3)*1-(x==s0+5)*1);t.px(X+s0+2,b+1,pal('or')[4]);t.px(X+s0+1,b-1,Q[1]);t.px(X+s0+4,b-1,Q[1])
+    if 'valise' in p.get('objet',[]):# à bout de bras, de l'autre côté que la canne
+        Q=pal('marron');s0={'S':-3,'SE':14+a,'E':3-3*a,'N':16,'NE':0}[d];l=7 if cote else 9;b=ep+L_+2;q=rg([(b,s0,s0+l),(b+6,s0,s0+l)]);t.tour(q)
+        peint(t,q,Q,2+(y==b)*2+(y==b+1)*1-(y==b+6)*1-(x==X+s0+l)*1);t.met(q&((x==X+s0+2)|(x==X+s0+l-2)),Q[0]);[t.px(X+s0+k,b+3,pal('or')[4]) for k in(2,l-2)]
+        [t.px(X+s0+k,b-1,Q[1]) for k in range(3,l-2)]
     if 'canne' in p.get('objet',[]):
         s0={'S':21,'SE':3-a,'E':11-3*a,'N':2,'NE':19}[d]
         for q in range(ep+L_+1,pi+1):t.px(X+s0,q,R['marron'][3 if q%4 else 2])

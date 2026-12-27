@@ -40,6 +40,19 @@ def portrait(rang,gens):
     for i in sorted((0,1),key=lambda i:gens[i]['corps']=='e'):
         q=nette(personne(gens[i]));bas=q.getbbox()[3];image.alpha_composite(q,(4+i*29,max(0,HAUT-4-bas)),(0,max(0,bas-HAUT+4)))
     return image
+def bulle():
+    """La bulle de quelqu'un qui se tait : zéro, un, deux puis trois points."""
+    l,h=36,28;a=np.zeros((h,4*l,4),'u1');y,x=np.mgrid[0:h,0:l]
+    def rond(cx,cy,rx,ry):return ((x-cx)/rx)**2+((y-cy)/ry)**2<1
+    corps=rond(9,10,8.4,8.2)|rond(17.5,9,10,8.8)|rond(26,10,8.4,8.2)|rond(17.5,12.5,13,6.6);queue=rond(17,22,3.2,2.5)|rond(15,26,1.7,1.4)
+    m=corps|queue;bord=m.copy()
+    for dx,dy in((1,0),(-1,0),(0,1),(0,-1)):bord|=np.roll(m,(dy,dx),(0,1))
+    for i in range(4):
+        c=a[:,i*l:(i+1)*l];c[bord]=(74,44,26,255);c[m]=(255,247,226,255)
+        c[m&~np.roll(m,-2,0)]=(222,196,150,255);c[m&~np.roll(m,-1,0)]=(196,162,112,255);c[m&~np.roll(m,1,0)]=(255,255,255,255)
+        for k in range(i):
+            q=rond(9.5+k*8,10.5,2.5,2.5);c[q]=(110,62,34,255);c[q&(y<10)&(x<9.5+k*8)]=(168,104,58,255)
+    return Image.fromarray(a)
 if __name__=='__main__':
     ici=Path(__file__).resolve().parents[2]/'public/assets/ui';planche=Image.new('RGB',(6*L*3,4*HAUT*3));petits=[]
     for j,(rang,familles) in enumerate(FAMILLES.items()):
@@ -53,4 +66,5 @@ if __name__=='__main__':
         for i,d in enumerate(DIRS):
             for pas in range(4):marche.paste(nette(marcheur(qui,d,pas)),((i*4+pas)*32,r*44))
     marche.save(ici/'walkers.png',optimize=True)
+    bulle().save(ici/'thought.png',optimize=True)
     if len(sys.argv)>1:planche.save(sys.argv[1])

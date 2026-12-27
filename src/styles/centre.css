@@ -1146,21 +1146,90 @@ button.land__spot:focus-visible .land__sign {
   border: 3px solid #2a1a0d;
 }
 
-.story[open] {
-  display: grid;
-  gap: 10px;
-  width: min(500px, calc(100vw - 16px));
-}
-
-.story h2,
-.story h3,
-.story p,
-.story .dialog__actions {
+/* L'histoire se joue dans le ranch lui-même : un cadre de cinéma et un rideau. Aucune parole. */
+.story {
+  --bar: clamp(16px, 6dvh, 54px);
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
   margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  user-select: none;
 }
 
-.story .guide__page img {
-  width: clamp(134px, calc((100dvh - 310px) * 1.11), 100%);
+.story::backdrop {
+  background: none;
+}
+
+body:has(> .story[open]) #ui {
+  visibility: hidden;
+}
+
+.story__curtain,
+.story__bars {
+  position: absolute;
+  inset: 0;
+  outline: 0;
+}
+
+.story__curtain {
+  background: #1d120a;
+  transition: opacity 1s linear;
+}
+
+.story__curtain.is-up {
+  opacity: 0;
+}
+
+.story__bars {
+  border: solid #1d120a;
+  border-width: var(--bar) 0;
+}
+
+.story__skip {
+  position: absolute;
+  top: calc(var(--bar) + 10px + env(safe-area-inset-top));
+  right: 14px;
+}
+
+.story__title {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  gap: 18px;
+  padding-bottom: calc(var(--bar) + 9dvh);
+  color: #fff6dc;
+  text-align: center;
+  text-shadow: var(--hem);
+  animation: story-title 1.2s ease-out;
+}
+
+.story__title h2 {
+  color: inherit;
+  font-size: clamp(52px, 13vmin, 110px);
+  line-height: 1;
+}
+
+.story__title .button {
+  text-shadow: none;
+  cursor: pointer;
+}
+
+@keyframes story-title {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
 }
 
 /* Les points restent au milieu, que le bouton dise « Suivant » ou « Compris ! ». */

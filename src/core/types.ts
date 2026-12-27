@@ -213,7 +213,7 @@ export type SoundId = (typeof SOUND_IDS)[number];
 /** Icônes des menus, dessinées dans scripts/decors/icons.mjs. */
 export const MENU_ICONS = ['explore', 'adoptions', 'mail', 'pokemon', 'photos', 'settings', 'feats', 'shop', 'stands', 'home', 'grow', 'walls', 'locked', 'level', 'place', 'turn', 'tidy', 'mow', 'sow'] as const;
 export type MenuIcon = (typeof MENU_ICONS)[number];
-export type UiIcon = `menu_${MenuIcon}` | 'hand' | 'bell' | 'camera' | 'decor' | 'bill' | 'coin' | 'basket' | 'walkers' | FamilySheet;
+export type UiIcon = `menu_${MenuIcon}` | 'hand' | 'bell' | 'camera' | 'decor' | 'bill' | 'coin' | 'basket' | 'walkers' | 'thought' | FamilySheet;
 /** Planche de portraits de familles, une par train de vie. */
 export type FamilySheet = 'familyModest' | 'familyAverage' | 'familyWealthy' | 'familyPatron';
 

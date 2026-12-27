@@ -43,6 +43,12 @@ Une vieille carte au trésor, comme celle d'Explorer : c'est le style choisi par
 - **Titres** en Almendra, **textes** en Bitter. Le pixel (Jersey 10) reste pour ce qui s'écrit dans le décor d'un jeu.
 - Les icônes gardent leur pixel art, dans un sceau rond quand elles ouvrent un menu.
 
+## Les scènes de l'histoire
+
+- **Aucune parole** : la joie se saute, se court, se partage (un ballon, une baie) ; la tristesse marche lentement, se retourne, et se tait (« … » en bulle, un point après l'autre).
+- Un départ s'éteint en long fondu vers le noir ; les saisons passent en fondu enchaîné, sans rideau.
+- Personne n'en cache un autre, et la caméra bouge doucement.
+
 ## Avant de montrer quoi que ce soit
 
 - [ ] Chaque objet a un dessus, un devant, une matière et une ombre.

@@ -13,16 +13,29 @@ const STRIDE = 9;
 /** Quelqu'un d'une famille. La planche montre cinq directions ; celles de gauche se lisent en miroir. */
 export function drawWalker(context: CanvasRenderingContext2D, camera: Camera, sheet: LoadedImage | null, walker: Walker, opacity: number): void {
   if (!sheet || opacity <= 0) return;
-  const { row, direction8, stride, isWalking } = walker;
+  const { row, direction8, stride, isWalking, z = 0 } = walker;
   const isMirrored = direction8 > 4;
   const column = isMirrored ? 8 - direction8 : direction8;
   const pose = isWalking ? Math.floor(stride / STRIDE) % STEPS : 0;
   const [width, height] = [CELL.width * camera.zoom, CELL.height * camera.zoom];
-  const foot = camera.toScreen(walker);
+  const foot = camera.toScreen({ x: walker.x, y: walker.y - z });
   context.save();
   context.globalAlpha = opacity;
   context.translate(Math.round(foot.x), Math.round(foot.y) + MARGIN * camera.zoom);
   if (isMirrored) context.scale(-1, 1);
   context.drawImage(sheet.bitmap, (column * STEPS + pose) * CELL.width, row * CELL.height, CELL.width, CELL.height, -width / 2, -height, width, height);
   context.restore();
+}
+
+/** Une case de la bulle : aucun point, un, deux, puis trois. */
+const BUBBLE = { width: 36, height: 28 } as const;
+/** Du sol à la pointe de la bulle, au-dessus d'un chapeau. */
+const HEAD = 40;
+
+/** La bulle de quelqu'un qui se tait, ses points arrivés un par un. */
+export function drawThought(context: CanvasRenderingContext2D, camera: Camera, sheet: LoadedImage | null, { x, y, dots }: Walker): void {
+  if (!sheet || dots === undefined) return;
+  const { width, height } = BUBBLE;
+  const tip = camera.toScreen({ x, y: y - HEAD });
+  context.drawImage(sheet.bitmap, dots * width, 0, width, height, Math.round(tip.x - (width / 2) * camera.zoom), Math.round(tip.y - height * camera.zoom), width * camera.zoom, height * camera.zoom);
 }

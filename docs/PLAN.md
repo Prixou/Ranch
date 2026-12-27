@@ -46,7 +46,7 @@ Des dessins originaux **dans l'esprit de Stardew Valley**, pour les cartes, les 
 
 Le ranch ouvre **vide** : ni Pokémon, ni arbres, ni visiteurs. Tout se débloque avec la réputation (voir « Les dix niveaux »).
 
-**L'histoire** (écrite par le joueur, racontée en quatre tableaux à l'ouverture, à revoir depuis les Réglages) : plus personne ne venait au ranch, car le grand-père n'arrivait plus à s'en occuper seul ; il peinait déjà à s'occuper de lui, dans son coin reculé. Une fois parti à la retraite, le joueur reprend le ranch et réalise son rêve : rendre heureux humains et Pokémon, en choisissant une famille adaptée à chaque Pokémon rencontré.
+**L'histoire** (écrite par le joueur, jouée à l'ouverture dans le vrai ranch, comme un petit film **sans une parole** : tout se lit dans les gestes ; à revoir depuis les Réglages) : plus personne ne venait au ranch, car le grand-père n'arrivait plus à s'en occuper seul ; il peinait déjà à s'occuper de lui, dans son coin reculé. Une fois parti à la retraite, le joueur reprend le ranch et réalise son rêve : rendre heureux humains et Pokémon, en choisissant une famille adaptée à chaque Pokémon rencontré.
 
 Un **tutoriel** l'emmène aussitôt en forêt, où un Chenipan lui propose la **cueillette de baies**. Une fois amis, ils rentrent ensemble au ranch, et un message indique la suite : les voyageurs. On peut le passer ; il est reproposé tant qu'on n'a rencontré personne.
 
@@ -377,6 +377,6 @@ Ces attractions servent d'inspiration pour le principe ; les règles, les images
 - **Graphismes** : portraits, biomes et animations de mini-jeux seront embellis au fil des versions. Tout est en fichiers PNG, remplaçables sans toucher au code ; la taille d'un biome se règle dans son fichier.
 - **Maison** (achat, PC, intérieur, meubles et agrandissements : **faits**) : la collection personnelle du joueur, avec les 1025 espèces pour but. Huit niveaux, de 3 à 14 Pokémon. Les œufs y sont réservés. **Le PC se débloque avec elle** : avant, un ranch plein (12 places) n'accueille plus personne, il faut d'abord confier un Pokémon. Ceux qui étaient déjà au PC restent visibles et peuvent en sortir.
 - **Fête foraine** : un encens y fait venir des visiteurs au ranch.
-- **La suite de l'histoire** : l'ouverture est faite. Piste à valider : le grand-père, à la retraite, écrit une lettre à chaque niveau.
+- **La suite de l'histoire** : l'ouverture est faite (scénario dans `src/story/scenario.ts`, gestes dans `src/story/stage.ts`). Piste à valider : le grand-père, à la retraite, écrit une lettre à chaque niveau.
 - **Pokéathlon** : équipes de trois, trois épreuves, sur la Vitesse, la Puissance, la Technique, l'Endurance et le Saut. À y mettre : les épreuves du **Pokéathlon de HeartGold** (course de haies, prise de fanions, poussée hors du cercle, casse-blocs, attrape-disques, saut de lampes, relais, chute de l'anneau, boules de neige, balle au but) et un **ballon prisonnier**. Ces qualités sont déjà enregistrées pour chaque Pokémon.
 - **Concours de beauté** : Sang-froid, Beauté, Grâce, Intelligence, Robustesse ; trois manches, quatre rangs, des rubans.

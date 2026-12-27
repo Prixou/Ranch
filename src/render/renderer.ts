@@ -17,7 +17,7 @@ import { lookOf } from './land';
 import type { RoomLayer } from './room';
 import { ShadeLayer } from './shade';
 import { ShadowPainter } from './shadows';
-import { drawWalker } from './walkers';
+import { drawThought, drawWalker } from './walkers';
 import { drawMist, drawParticles, drawSplashes } from './weather';
 
 /** Rotation des jouets par crans : les pixels restent lisibles pendant qu'ils roulent. */
@@ -178,6 +178,7 @@ export class Renderer {
     this.drawBell();
     this.drawClippings();
     this.drawEmotes();
+    for (const walker of world.partings.people) drawThought(context, camera, this.bank.icon('thought'), walker);
     this.drawWishes();
     const target = world.isHunted && placements.find(({ actor }) => actor === hider);
     if (world.guide) drawGuide(context, camera, world.guide, world.time);
