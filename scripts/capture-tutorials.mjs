@@ -31,7 +31,7 @@ const GAMES = {
   slide: { code: 'slide/SnowSlide', wild: 'pokemon_0225', character: 'fast', biome: 'snow', reputation: 9000, seed: 4, isWide: true },
   cart: { code: 'cart/MineCart', wild: 'pokemon_0104', character: 'fast', biome: 'cave', reputation: 9000, seed: 15, isWide: true },
   fight: { code: 'fight/SnowballFight', wild: 'pokemon_0363', character: 'shy', biome: 'snow', reputation: 9000, seed: 5, isWide: true },
-  herd: { code: 'herd/FlockDrive', wild: 'pokemon_0179', character: 'cheerful', biome: 'mountain', reputation: 900, seed: 9 },
+  herd: { code: 'herd/FlockDrive', wild: 'pokemon_0179', character: 'cheerful', biome: 'mountain', reputation: 900, seed: 9, isVast: true },
   surf: { code: 'surf/SurfRide', wild: 'pokemon_0393', character: 'fast', biome: 'beach', reputation: 40, seed: 5 },
   treasure: { code: 'treasure/TreasureHunt', wild: 'pokemon_0054', character: 'curious', biome: 'beach', reputation: 40, seed: 6, extra: 8 },
   skate: { code: 'skate/LakeSkate', wild: 'pokemon_0363', character: 'greedy', biome: 'snow', reputation: 9000, seed: 11, isWide: true },
@@ -45,6 +45,8 @@ const GAMES = {
 };
 /** Un stand de la fête, la Glissade ou le Wagonnet ont besoin de place : on le voit de plus loin, en 800 × 720 lui aussi. */
 const STAND = { width: 268, height: 270, zoom: 3 };
+/** Tout un pré, d'encore plus loin (`isVast`). */
+const FIELD = { zoom: 2, width: 400, height: 390 };
 /** L'ami du ranch, pour la poursuite et la liane. */
 const FRIEND = 'pokemon_0025';
 
@@ -688,15 +690,16 @@ function play({ id, width, height, zoom }) {
         game.lead({ x: state.x - middle, y: state.y });
       }
       return () => {
-        const quiet = game.time > 2.2 && game.pause <= 0;
+        const quiet = game.time > 2.2 && game.pause <= 0 && !game.puppy;
         const lead = awake.find(({ x, y }) => Math.hypot(x - shepherd.x, y - shepherd.y) < 58);
         const sleeper = out.find(({ isAsleep }) => isAsleep);
         return [
-          quiet && awake.length >= 3 && shepherd.y > awake[0].y && {},
+          quiet && game.time > 4 && awake.length >= 3 && awake.every(({ y }) => y > fence + 50 && y < height - 40) && {},
           quiet && lead && shepherd.y > lead.y + 16 && lead.y > fence + 40 && { arrows: [[middle + lead.x, lead.y - 34, (-lead.x / Math.hypot(lead.x, lead.y - fence)) , -(lead.y - fence) / Math.hypot(lead.x, lead.y - fence)]] },
           game.group >= 3 && game.time - game.lastIn > 0.15 && game.time - game.lastIn < 0.6 && {},
           quiet && sleeper && Math.hypot(sleeper.x - shepherd.x, sleeper.y - shepherd.y) < 60 && {},
           game.puppy && game.puppy.wait < 0.6 && game.puppy.wait > 0 && {},
+          quiet && awake.filter((sheep) => game.pasture.bridges.some((one) => Math.hypot(one.x - sheep.x, one.y - sheep.y) < 28)).length >= 2 && {},
         ];
       };
     },
@@ -1083,8 +1086,8 @@ function play({ id, width, height, zoom }) {
 
 const browser = await chromium.launch();
 await Promise.all((process.argv[2] ? [process.argv[2]] : Object.keys(GAMES)).map(async (id) => {
-  const { wild, extra = 0, isWide = false, ...game } = GAMES[id];
-  const { zoom, ...size } = isWide ? STAND : { zoom: ZOOM, width: WIDTH + extra, height: BAR + HEIGHT };
+  const { wild, extra = 0, isWide = false, isVast = false, ...game } = GAMES[id];
+  const { zoom, ...size } = isVast ? FIELD : isWide ? STAND : { zoom: ZOOM, width: WIDTH + extra, height: BAR + HEIGHT };
   const scale = zoom / DENSITY;
   const page = await browser.newPage({ viewport: { width: size.width * scale, height: size.height * scale }, deviceScaleFactor: DENSITY });
   page.on('pageerror', (error) => console.log(id, error.message));

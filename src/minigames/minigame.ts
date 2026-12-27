@@ -208,6 +208,7 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
       ['Par trois, c’est mieux', 'Chaque Wattouat vaut 1 point, le rose 3. Quand trois entrent à la suite, vous gagnez un point de plus.'],
       ['Le dormeur', 'Rien ne le fait bouger de loin : venez tout près pour le réveiller.'],
       ['Rocabot veut jouer', 'Un « ! » annonce d’où il surgit. Foncez vers lui, ou il disperse le troupeau.'],
+      ['Six prés différents', 'Rochers, eau, murets, sapins et foin arrêtent tout le monde. Cherchez les ponts et les passages.'],
     ],
     friend: { question: 'Qui sera votre berger ?', missing: 'Il faut un ami au ranch pour garder le troupeau.', qualities: ['speed', 'technique'] },
     attraction: { wish: 'garder les Wattouat', hard: 'L’orage gronde : le tonnerre disperse le troupeau, Rocabot vient plus souvent, et les Wattouat courent plus vite.', unit: 'point', medalAt: { bronze: 8, silver: 16, gold: 24 }, hardMedalAt: { bronze: 9, silver: 17, gold: 25 } },

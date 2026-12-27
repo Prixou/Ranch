@@ -1,14 +1,15 @@
 import { chance, clamp, damp, distance, pick, randomBetween, TAU } from '../core/math';
 import { plural } from '../core/text';
-import type { AnimState, Direction, ItemDef, Medal, Point, SpeciesDef } from '../core/types';
+import type { AnimState, Direction, Medal, Point, SpeciesDef } from '../core/types';
 import { Effects } from './effects';
 import { decorOf, medalFor, READY_TIME, type Minigame, type MinigameSetup, type Outcome } from './minigame';
+import { Pasture } from './pastures';
 import { FACING, type Prop, type Stage } from './stage';
 
 const HERDING_TIME = 75;
 const PARTY_TIME = 1.8;
 /** Demi-largeur du pré, de l'enclos et de son entrée. */
-const FIELD = 176;
+const FIELD = 212;
 const PEN = 58;
 const GATE = 27;
 /** Profondeur de l'enclos, et place de la bergerie au fond. */
@@ -17,6 +18,8 @@ const DEPTH = 50;
 const DOOR = -12;
 /** Le berger va jusqu'au bord ; le troupeau, non : on peut toujours passer derrière. */
 const MARGIN = { shepherd: 10, sheep: 30 } as const;
+/** Ils arrivent plutôt groupés, même dans un grand pré. */
+const SPREAD = 118;
 /** Au doigt, le berger marche un peu au-dessus : on le voit toujours. */
 const ABOVE_FINGER = 34;
 const SHEPHERD_SPEED = 128;
@@ -39,6 +42,10 @@ const WARNING = 1.1;
 /** En difficile : entre deux coups de tonnerre, et la durée du grondement qui prévient. */
 const THUNDER = { every: [11, 16], rumble: 1.6 } as const;
 const [SHEEP, PUPPY] = ['pokemon_0179', 'pokemon_0744'] as const;
+/** Ils nagent en rond dans l'étang. */
+const SWIMMERS = ['pokemon_0054', 'pokemon_0194'] as const;
+/** Un sapin s'efface devant ce qu'il cache. */
+const FADED = 0.42;
 
 interface Sheep extends Point {
   vx: number;
@@ -63,10 +70,6 @@ interface Puppy extends Point {
   wait: number;
   isBeaten: boolean;
   age: number;
-}
-interface Rock extends Point {
-  def: ItemDef | undefined;
-  radius: number;
 }
 
 const toward = (vx: number, vy: number): number => Math.round(((Math.atan2(vx, vy) + TAU) % TAU) / (TAU / 8)) % 8;
@@ -95,7 +98,9 @@ export class FlockDrive implements Minigame {
   private flash = 9;
   private readonly shepherd = { x: 0, y: 0, facing: FACING.up as number, isMoving: false };
   private aim: Point;
-  private rocks: Rock[] | null = null;
+  private readonly pasture: Pasture;
+  /** Opacité des sapins, dans l'ordre des obstacles. */
+  private readonly veils: number[];
   private readonly isHard: boolean;
   private readonly speed: number;
   private readonly fear: number;
@@ -107,15 +112,18 @@ export class FlockDrive implements Minigame {
     const { stage, content, difficulty } = setup;
     const { qualities } = this.friend.record;
     this.isHard = difficulty > 1;
-    this.speed = SHEPHERD_SPEED + (qualities.speed - 3) * SPEED_GIFT;
-    this.fear = FEAR + (qualities.technique - 3) * FEAR_GIFT;
+    this.speed = SHEPHERD_SPEED * (this.half > 160 ? 1.18 : 1) + (qualities.speed - 3) * SPEED_GIFT;
+    this.fear = FEAR + (this.half > 160 ? 6 : 0) + (qualities.technique - 3) * FEAR_GIFT;
     this.sheep = content.species.get(SHEEP);
     this.dog = content.species.get(PUPPY);
     this.effects = new Effects(stage, { gravity: 90, lift: 26, life: [0.4, 0.8], last: 1, above: 26, rise: 24, ceiling: 44 });
     this.nextPuppy = this.isHard ? 9 : 24;
     this.nextThunder = randomBetween(...THUNDER.every);
     this.shepherd.y = this.fence + (stage.height - this.fence) * 0.3;
-    this.aim = { x: 0, y: this.shepherd.y };
+    this.pasture = new Pasture({ half: this.half, fence: this.fence, height: stage.height, deep: this.deep });
+    this.veils = this.pasture.obstacles.map(() => 1);
+    Object.assign(this.shepherd, this.pasture.nearest(this.shepherd));
+    this.aim = { x: this.shepherd.x, y: this.shepherd.y };
     this.arrive();
   }
 
@@ -125,7 +133,7 @@ export class FlockDrive implements Minigame {
 
   /** La clôture, d'un bord à l'autre du pré ; l'enclos est derrière. */
   private get fence(): number {
-    return Math.round(clamp(this.setup.stage.height * 0.4, 108, 214));
+    return Math.round(clamp(this.setup.stage.height * 0.36, 108, 200));
   }
 
   private get half(): number {
@@ -134,7 +142,7 @@ export class FlockDrive implements Minigame {
 
   /** Jusqu'où ils vont brouter : pas trop loin, même sur un écran tout en hauteur. */
   private get deep(): number {
-    return Math.min(this.setup.stage.height - MARGIN.sheep - 4, this.fence + 185);
+    return Math.min(this.setup.stage.height - MARGIN.sheep - 4, this.fence + 262);
   }
 
   private get outside(): Sheep[] {
@@ -146,6 +154,7 @@ export class FlockDrive implements Minigame {
     if (this.isHard && this.nextThunder < THUNDER.rumble) return 'Ça gronde… le tonnerre va les effrayer !';
     if (this.puppy && !this.puppy.isBeaten) return 'Rocabot veut jouer : foncez vers lui !';
     if (this.pause > 0) return 'Au complet ! Un autre troupeau arrive';
+    if (this.time < 7) return this.pasture.advice;
     if (this.home < 2) return 'Passez derrière eux : ils s’écartent de vous';
     if (this.outside.some(({ isAsleep }) => isAsleep)) return 'Un dormeur ! Allez tout près de lui';
     return 'Faites-les entrer par trois : un point de plus !';
@@ -173,7 +182,7 @@ export class FlockDrive implements Minigame {
 
   private lead({ x, y }: Point): void {
     const edge = this.half - MARGIN.shepherd;
-    this.aim = { x: clamp(x, -edge, edge), y: clamp(y, this.fence + 10, this.setup.stage.height - 6) };
+    this.aim = this.pasture.nearest({ x: clamp(x, -edge, edge), y: clamp(y, this.fence + 10, this.setup.stage.height - 6) });
   }
 
   // ── Le troupeau ────────────────────────────────────────────────────────────
@@ -187,12 +196,17 @@ export class FlockDrive implements Minigame {
     const pink = rank >= 1 && chance(0.55) ? Math.floor(randomBetween(0, count)) : -1;
     const { deep } = this;
     const low = this.fence + (deep - this.fence) * 0.6;
-    const spread = this.half - MARGIN.sheep - 6;
+    const spread = Math.min(this.half - MARGIN.sheep - 6, SPREAD);
     for (let i = 0; i < count; i++) {
-      const goal = { x: clamp(((i + 0.5) / count) * 2 - 1 + randomBetween(-0.2, 0.2), -1, 1) * spread, y: randomBetween(low, deep) };
+      const goal = { x: 0, y: deep };
+      // Une place où l'on arrive tout droit, sans rien traverser.
+      for (let tries = 0; tries < 30; tries++) {
+        Object.assign(goal, { x: clamp(((i + 0.5) / count) * 2 - 1 + randomBetween(-0.2, 0.2) * (1 + tries / 6), -1, 1) * spread, y: randomBetween(tries < 20 ? low : deep, deep + (tries < 20 ? 0 : 20)) });
+        if (this.pasture.isClear({ x: goal.x, y: height + 30 }, goal)) break;
+      }
       const isAsleep = i === sleeper;
       this.flock.push({
-        x: isAsleep ? goal.x : goal.x * 1.1,
+        x: goal.x,
         y: isAsleep ? goal.y : height + randomBetween(14, 50),
         vx: 0,
         vy: 0,
@@ -239,7 +253,17 @@ export class FlockDrive implements Minigame {
       ay += ((sheep.y - dog.y) / (gap || 1)) * push;
       isScared = true;
     }
+    let lean: Point | undefined;
     if (isScared) {
+      lean = this.pasture.home(sheep);
+      const force = Math.hypot(ax, ay) || 1;
+      const [x, y] = [ax / force, ay / force];
+      // Poussés à peu près du bon côté, ils devinent le passage ; un obstacle devant, ils le contournent.
+      if (x * lean.x + y * lean.y > 0.1) {
+        const isBlocked = !this.pasture.isFree(sheep.x + x * 16, sheep.y + y * 12);
+        ax = ax * (isBlocked ? 0.4 : 1) + lean.x * (isBlocked ? 1 : 0.3);
+        ay = ay * (isBlocked ? 0.4 : 1) + lean.y * (isBlocked ? 1 : 0.3);
+      }
       // Effrayés, ils se serrent les uns contre les autres, et l'entrée les attire quand ils y arrivent.
       const mates = this.outside.filter((other) => other !== sheep && !other.isAsleep && distance(other, sheep) < 70);
       if (mates.length > 0) {
@@ -264,7 +288,11 @@ export class FlockDrive implements Minigame {
     } else {
       sheep.rest -= dt;
       // Un pas de côté pour brouter, plutôt vers le bas : sans berger, l'enclos ne les intéresse pas.
-      if (sheep.rest <= 0) sheep.goal = this.inField({ x: sheep.x + randomBetween(-34, 34), y: sheep.y + randomBetween(-14, 30) });
+      if (sheep.rest <= 0) {
+        const goal = this.inField({ x: sheep.x + randomBetween(-34, 34), y: sheep.y + randomBetween(-14, 30) });
+        if (this.pasture.isClear(sheep, goal)) sheep.goal = goal;
+        else sheep.rest = 0.5;
+      }
     }
     // Près d'un bord, il se dégage : on ne peut pas l'y coincer.
     const edge = this.half - MARGIN.sheep;
@@ -286,8 +314,7 @@ export class FlockDrive implements Minigame {
       sheep.vx = damp(sheep.vx, ax * limit * top, 6, dt);
       sheep.vy = damp(sheep.vy, ay * limit * top, 6, dt);
     }
-    sheep.x += sheep.vx * dt;
-    sheep.y += sheep.vy * dt;
+    this.pasture.glide(sheep, sheep.vx * dt, sheep.vy * dt, lean);
     this.contain(sheep);
     if (Math.hypot(sheep.vx, sheep.vy) > 7) sheep.facing = toward(sheep.vx, sheep.vy);
     if (sheep.y < this.fence - 3) this.welcome(sheep);
@@ -298,15 +325,8 @@ export class FlockDrive implements Minigame {
     return { x: clamp(x, -edge, edge), y: clamp(y, this.fence + 26, this.deep) };
   }
 
-  /** Les rochers, les bords du pré et la clôture ; on ne la passe que par l'entrée. */
+  /** Les bords du pré et la clôture ; on ne la passe que par l'entrée. */
   private contain(body: Point): void {
-    for (const rock of this.rocks ?? []) {
-      const gap = Math.hypot(body.x - rock.x, (body.y - rock.y) * 1.5) || 1;
-      if (gap >= rock.radius + 8) continue;
-      const out = (rock.radius + 8 - gap) / gap;
-      body.x += (body.x - rock.x) * out || 1;
-      body.y += (body.y - rock.y) * out;
-    }
     const edge = this.half - MARGIN.sheep + 6;
     body.x = clamp(body.x, -edge, edge);
     if (Math.abs(body.x) > GATE - 6 && body.y < this.fence + 14) {
@@ -356,7 +376,7 @@ export class FlockDrive implements Minigame {
     this.time += dt;
     this.flash += dt;
     this.effects.update(dt);
-    this.rocks ??= this.placeRocks();
+    this.veil(dt);
     if (this.outcome) return;
     this.walk(dt);
     for (const sheep of this.flock) if (sheep.state !== 'out') this.settle(sheep, dt);
@@ -388,10 +408,12 @@ export class FlockDrive implements Minigame {
     const gap = distance(shepherd, aim);
     shepherd.isMoving = gap > 3;
     if (!shepherd.isMoving || this.time < READY_TIME * 0.5) return;
+    // Le chemin contourne tout seul l'eau, les murets et les rochers.
+    const next = this.pasture.route(shepherd, aim);
+    const reach = distance(shepherd, next) || 1;
     const step = Math.min(gap, this.speed * dt);
-    const [dx, dy] = [(aim.x - shepherd.x) / gap, (aim.y - shepherd.y) / gap];
-    shepherd.x += dx * step;
-    shepherd.y += dy * step;
+    const [dx, dy] = [(next.x - shepherd.x) / reach, (next.y - shepherd.y) / reach];
+    this.pasture.glide(shepherd, dx * step, dy * step);
     shepherd.facing = toward(dx, dy);
   }
 
@@ -401,8 +423,7 @@ export class FlockDrive implements Minigame {
       this.nextPuppy -= dt;
       if (this.nextPuppy > 0 || this.outside.length === 0 || this.timeLeft < 5) return;
       const way = pick([1, -1] as const)!;
-      const herd = this.outside;
-      this.puppy = { way, x: -way * (this.half + 20), y: clamp(herd.reduce((sum, { y }) => sum + y, 0) / herd.length, this.fence + 40, this.setup.stage.height - 24), wait: WARNING, isBeaten: false, age: 0 };
+      this.puppy = { way, x: -way * (this.half + 20), y: this.dashRow(), wait: WARNING, isBeaten: false, age: 0 };
       this.setup.play('pickup', 0.7, 0.6);
       return;
     }
@@ -416,10 +437,30 @@ export class FlockDrive implements Minigame {
       this.effects.say('Ouste !', '#94c8f3', 17, this.at(puppy));
       this.setup.play('drop', 1.5, 0.6);
     }
-    puppy.x += puppy.way * PUPPY_SPEED * (puppy.isBeaten ? 1.7 : 1) * dt;
+    this.pasture.glide(puppy, puppy.way * PUPPY_SPEED * (puppy.isBeaten ? 1.7 : 1) * dt, 0);
     if (Math.abs(puppy.x) < this.half + 24) return;
     this.puppy = null;
     this.nextPuppy = this.isHard ? randomBetween(8, 12) : randomBetween(13, 18);
+  }
+
+  /** Rocabot traverse à hauteur du troupeau, là où rien ne lui barre la route. */
+  private dashRow(): number {
+    const herd = this.outside;
+    const middle = herd.reduce((sum, { y }) => sum + y, 0) / herd.length;
+    const [top, bottom] = [this.fence + 40, this.setup.stage.height - 24];
+    for (let off = 0; off < bottom - top; off += 6) for (const y of [middle - off, middle + off]) {
+      if (y >= top && y <= bottom && this.pasture.isClear({ x: -this.half, y }, { x: this.half, y })) return y;
+    }
+    return bottom;
+  }
+
+  /** Les sapins s'effacent peu à peu devant le berger et les Wattouat. */
+  private veil(dt: number): void {
+    this.pasture.obstacles.forEach((tree, i) => {
+      if (!tree.isTall) return;
+      const isHiding = [this.shepherd, ...this.outside].some(({ x, y }) => y < tree.y && y > tree.y - 112 && Math.abs(x - tree.x) < 44 - (tree.y - y) * 0.2);
+      this.veils[i] = damp(this.veils[i]!, isHiding ? FADED : 1, 8, dt);
+    });
   }
 
   private rumble(dt: number): void {
@@ -450,19 +491,8 @@ export class FlockDrive implements Minigame {
     return { x: this.setup.stage.width / 2 + x, y };
   }
 
-  /** Quelques rochers et buissons à contourner, jamais devant l'entrée. */
-  private placeRocks(): Rock[] {
-    const { stage, content } = this.setup;
-    const rocks: Rock[] = [];
-    const count = clamp(Math.round((this.half * (stage.height - this.fence)) / 11000), 2, 5) + (this.isHard ? 1 : 0);
-    for (let tries = 0; rocks.length < count && tries < 200; tries++) {
-      const [id, radius] = pick([['alp_rock_flat', 24], ['alp_rock_small', 14], ['bush_blueberry', 15], ['bush_rhodo', 16]] as const)!;
-      const [x, y] = [randomBetween(-this.half + 56, this.half - 56), randomBetween(this.fence + 62, stage.height - 46)];
-      if (Math.abs(x) < GATE + 14 && y < this.fence + 96) continue;
-      if (rocks.some((other) => Math.hypot(other.x - x, other.y - y) < other.radius + radius + 44)) continue;
-      rocks.push({ def: decorOf(content, id), radius, x, y });
-    }
-    return rocks;
+  private get obstacles(): Prop[] {
+    return this.pasture.obstacles.map(({ id, x, y, cell }) => ({ def: decorOf(this.setup.content, id), x: this.setup.stage.width / 2 + x, y, cell }));
   }
 
   /** Tout ce qui ne bouge pas, au fond : la montagne, la bergerie, les côtés de l'enclos. */
@@ -481,7 +511,7 @@ export class FlockDrive implements Minigame {
       for (let y = fence - DEPTH + 20; y < fence; y += 23) put('alp_drystone_side', middle + side * PEN, y);
     }
     // Au bord du pré, sur un grand écran, la forêt reprend.
-    for (let y = fence + 34, i = 0; y < stage.height + 60; y += 27, i++) for (const side of [-1, 1]) for (let x = this.half + 26 + (i % 2) * 14; x < middle + 30; x += 40) put('pine', middle + side * x, y + ((i * 5 + x) % 7), (i + Math.round(x)) % 4);
+    for (let y = fence + 34, i = 0; y < stage.height + 60; y += 27, i++) for (const side of [-1, 1]) for (let x = this.half + 26 + (i % 2) * 14; x < middle + 30; x += 40) if (![-6, 0, 6, 14].some((off) => this.pasture.isWet(side * x, y + off))) put('pine', middle + side * x, y + ((i * 5 + x) % 7), (i + Math.round(x)) % 4);
     return props.sort((a, b) => a.y - b.y);
   }
 
@@ -501,6 +531,8 @@ export class FlockDrive implements Minigame {
     const middle = stage.width / 2;
     const { fence } = this;
     stage.ground();
+    const water = this.pasture.paintWater(Math.ceil(stage.width), Math.ceil(stage.height));
+    if (water) stage.slice(water, { x: 0, y: 0, width: water.width, height: water.height }, 0, 0);
     // L'entrée est toute piétinée.
     const mud = stage.clearing(PEN * 2 - 22, DEPTH + 40);
     stage.image(mud, middle, fence + 34);
@@ -510,20 +542,27 @@ export class FlockDrive implements Minigame {
       const x = ((i * 97.3) % (this.half * 2 - 16)) - this.half + 8;
       const y = fence + 22 + ((i * 61.7) % Math.max(1, stage.height - fence - 26));
       if (Math.abs(x) < 52 && y < fence + 62) continue;
+      if ([-14, -8, 0, 5].some((off) => this.pasture.isWet(x - 8, y + off) || this.pasture.isWet(x + 8, y + off))) continue;
       stage.item(i % 5 === 4 ? grass : flowers, middle + x, y, { cell: i % 5 === 4 ? 0 : i % 5 });
     }
-    stage.cast([...this.backdrop, ...this.walls, ...(this.rocks ?? []).map(({ def, x, y }) => ({ def, x: middle + x, y }))]);
+    const bridge = decorOf(content, 'herd_bridge');
+    const bridges = this.pasture.bridges.map(({ x, y }) => ({ def: bridge, x: middle + x, y: y + 34 }));
+    const lily = decorOf(content, 'lily_pad');
+    const { pool } = this.pasture;
+    if (pool) [[-0.5, 0.1], [0.42, 0.48], [0.5, -0.3]].forEach(([dx, dy], cell) => stage.item(lily, middle + pool.x + dx! * pool.rx, pool.y + dy! * pool.ry + 9, { cell }));
+    stage.cast([...this.backdrop, ...this.walls, ...this.obstacles, ...bridges]);
+    for (const { def, x, y } of bridges) stage.item(def, x, y);
     for (const { def, x, y, cell } of this.backdrop) stage.item(def, x, y, { cell });
   }
 
   draw(): void {
     const { stage } = this.setup;
     const { width, height } = stage;
-    this.rocks ??= this.placeRocks();
     stage.still('herd', (still) => this.paintField(still));
 
     const layers: { y: number; paint: () => void }[] = this.walls.map(({ def, x, y }) => ({ y, paint: () => void stage.item(def, x, y) }));
-    for (const { def, x, y } of this.rocks) layers.push({ y, paint: () => void stage.item(def, width / 2 + x, y) });
+    this.obstacles.forEach(({ def, x, y, cell }, i) => layers.push({ y, paint: () => void stage.item(def, x, y, { cell, alpha: this.veils[i]! }) }));
+    if (this.pasture.pool) SWIMMERS.forEach((id, i) => layers.push({ y: this.pasture.pool!.y, paint: () => this.drawSwimmer(id, i) }));
     for (const sheep of this.flock) layers.push({ y: sheep.y, paint: () => this.drawSheep(sheep) });
     if (this.puppy && this.puppy.wait <= 0) layers.push({ y: this.puppy.y, paint: () => this.drawPuppy() });
     const { shepherd } = this;
@@ -543,7 +582,11 @@ export class FlockDrive implements Minigame {
     if (this.isHard) this.drawStorm();
     if (this.puppy && this.puppy.wait > 0) this.drawWarning(this.puppy);
     this.effects.drawShouts();
-    if (this.time < READY_TIME) stage.text('Prêt ?', width / 2, this.fence + (height - this.fence) * 0.45, { size: 26, color: '#ffe873' });
+    if (this.time < READY_TIME) {
+      const y = this.fence + (height - this.fence) * 0.45;
+      stage.text(this.pasture.name, width / 2, y - 24, { size: 17 });
+      stage.text('Prêt ?', width / 2, y, { size: 26, color: '#ffe873' });
+    }
   }
 
   private drawSheep(sheep: Sheep): void {
@@ -557,6 +600,18 @@ export class FlockDrive implements Minigame {
     stage.creature({ species: this.sheep, variant: sheep.isPink, ...at, z: Math.sin((sheep.hop / 0.5) * Math.PI) * 12 + (isParty ? Math.abs(Math.sin(this.time * 6 + sheep.phase)) * 7 : 0), state, facing: sheep.facing, time: this.time * (isMoving ? 1.3 : 1) + sheep.phase });
     if (sheep.isAsleep) stage.emote('zzz', at.x + 9, at.y - 24 + Math.sin(this.time * 2) * 2);
     else if (sheep.scare > 0) stage.emote('surprise', at.x, at.y - 28);
+  }
+
+  /** Un baigneur fait lentement le tour de l'étang, l'eau à mi-corps. */
+  private drawSwimmer(id: string, i: number): void {
+    const { stage, content } = this.setup;
+    const species = content.species.get(id);
+    const { pool } = this.pasture;
+    if (!species || !pool) return;
+    const angle = this.time * 0.22 + i * Math.PI;
+    const at = this.at({ x: pool.x + Math.cos(angle) * pool.rx * 0.52, y: pool.y + 9 + Math.sin(angle) * pool.ry * 0.36 });
+    stage.creature({ species, variant: false, ...at, z: Math.sin(this.time * 2 + i) * 0.8, state: 'walk', facing: toward(-Math.sin(angle), Math.cos(angle) * 0.6), time: this.time * 0.7, clip: { x: at.x - 40, y: at.y - 80, width: 80, height: 74 } });
+    for (const [dx, wide] of [[-9, 6], [3, 7]] as const) stage.fill('#d6f2fb', { x: Math.round(at.x + dx), y: Math.round(at.y - 6), width: wide, height: 1 });
   }
 
   private drawPuppy(): void {

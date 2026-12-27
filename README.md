@@ -76,7 +76,7 @@ Vous recevez en même temps une **pelle**, et les Pokémon curieux proposent des
 
 Au niveau 5, on grimpe aux **alpages** : trois terrasses fleuries reliées par des escaliers de pierre, une cascade, un chalet, du foin et vingt espèces. Chacun a ses trois jeux. Dans la neige : la **Glissade**, une descente en luge de porte en porte, les **Boules de neige**, d'un fort à l'autre, et le **Patinage**, où l'on libère des baies en traçant des boucles sur la glace. Dans la grotte : le **Wagonnet**, qui saute de voie en voie, la **Lampe**, pour ramener des petits perdus dans le noir, et l'**Écho des cristaux**, qu'une voix fait chanter. Au volcan : le **Bras de fer**, tête contre tête dans le cercle, **Le sol est en lave**, de colonne en colonne, et le **Casse-briques**, à la boule de lave.
 
-**Au niveau 7, la montagne s'agrandit** : un col avec ses drapeaux et son arche, une bergerie et son enclos, un éboulis plein de cristaux, et huit espèces de plus. Pharamp y propose une attraction, le **Troupeau de Wattouat** : votre ami devient berger et pousse les Wattouat jusque dans l'enclos.
+**Au niveau 7, la montagne s'agrandit** : un col avec ses drapeaux et son arche, une bergerie et son enclos, un éboulis plein de cristaux, et huit espèces de plus. Pharamp y propose une attraction, le **Troupeau de Wattouat** : votre ami devient berger et pousse les Wattouat jusque dans l'enclos, à travers six prés différents : rochers, ruisseau, étang, murets, sapins ou balles de foin.
 
 **Au niveau 9, elle s'ouvre jusqu'au sommet** : deux escaliers franchissent la falaise et mènent à la neige éternelle, avec son lac, son temple de glace, son refuge et huit espèces de plus, dont Griknot et Draby. Le troupeau se joue alors aussi sous l'orage.
 

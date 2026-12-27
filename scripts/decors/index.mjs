@@ -30,6 +30,7 @@ import { BRIDGE } from './bridge.mjs';
 import { SLIDE } from './slide.mjs';
 import { CART } from './cart.mjs';
 import { FIGHT, FIGHT_WARES } from './fight.mjs';
+import { PASTURE } from './pasture.mjs';
 import { SKATE, SKATE_WARES } from './skate.mjs';
 import { LAMP, LAMP_WARES } from './lamp.mjs';
 import { EMBERS } from './embers.mjs';
@@ -176,7 +177,7 @@ const seasons = {
 };
 
 /** Les décorations de la boutique, chacune avec ses côtés, ses hivers et ses ombres. */
-const wares = [...GARDEN, ...HOME, ...SALON, ...CLASSICS, ...RIDES, ...CHARMS, ...ROCKERY, ...ALPS, ...PASS, ...SUMMIT, ...CAVERNS, ...FROST, ...FIGHT_WARES, ...SKATE_WARES, ...LAMP_WARES, ...VOLCANO].map((ware) => ({ ware, views: ware.draw ? null : build(ware) }));
+const wares = [...GARDEN, ...HOME, ...SALON, ...CLASSICS, ...RIDES, ...CHARMS, ...ROCKERY, ...ALPS, ...PASS, ...PASTURE, ...SUMMIT, ...CAVERNS, ...FROST, ...FIGHT_WARES, ...SKATE_WARES, ...LAMP_WARES, ...VOLCANO].map((ware) => ({ ware, views: ware.draw ? null : build(ware) }));
 const waresOf = (key) => Object.assign({}, ...wares.map(({ ware, views }) => (views ? views[key](ware.id) : key === 'images' ? { [ware.id]: ware.draw } : {})));
 
 const within = (folder, drawings) => Object.fromEntries(Object.entries(drawings).map(([id, draw]) => [`${folder}${id}.png`, draw]));
