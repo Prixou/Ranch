@@ -23,8 +23,8 @@ const RARE_SPECIES_WISH = { ordinary: 0.02, picky: 0.08 } as const;
 const TYPE_SHARE = 0.4;
 /** La couleur est une envie parmi d'autres : elle revient moins souvent que l'allure. */
 const COLOURS: readonly string[] = ['bleu', 'brun', 'vert', 'rose', 'violet', 'rouge', 'blanc', 'jaune'];
-/** La troisième étoile est difficile à décrocher : elle rapporte en conséquence. */
-const STAR_BONUS = [0, 1, 2, 6] as const;
+/** Le don suit les étoiles : une adoption bâclée rapporte peu, une adoption parfaite est une belle somme. */
+export const STAR_BONUS = [0, 0.5, 1, 8] as const;
 /** Une adoption réussie fait bien plus parler d'elle qu'une adoption hâtive. */
 const STAR_RENOWN = [0, 1, 4, 24] as const;
 const RARITY_BONUS: Record<Rarity, { donation: number; reputation: number }> = {

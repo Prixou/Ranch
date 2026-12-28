@@ -71,7 +71,7 @@ Le bronze suffit. L'or rapporte quelques pièces. Une défaite rapproche quand m
 
 **Qui vit où** : les 423 Pokémon de base (première forme de chaque famille, bébés compris) sont tous à rencontrer, chacun dans **un seul lieu** et à un seul niveau : forêt 89, montagne 77, grotte 74, plage 70, volcan 58, neige 55. Une évolution ne se rencontre jamais dehors : elle s'obtient en faisant évoluer. Légendaires, fabuleux, Ultra-Chimères et Paradoxes sont mis de côté. Raretés : 186 courants, 167 peu courants, 70 rares (starters, fossiles, petits dragons, grands favoris). Listes dans `biome_*.json` ; la rareté y est la même que dans `creatures.json`.
 
-**La rareté saute aux yeux** : la fiche d'un Pokémon sauvage s'ouvre sur un écriteau sculpté (trèfle : commun ; saphir : peu commun ; étoile d'or : rare ; couronne : légendaire) (sans pourcentage), et son portrait est dans un cadre de la même couleur (`src/ui/rarity.ts`, `scripts/decors/rarity.mjs`).
+**La rareté saute aux yeux** : la fiche d'un Pokémon sauvage s'ouvre sur un écriteau sculpté (trèfle : commun ; saphir : peu commun ; étoile d'or : rare ; couronne : légendaire), sans pourcentage, et son portrait est dans un cadre de la même couleur (`src/ui/rarity.ts`, `scripts/decors/rarity.mjs`).
 
 **Il change parfois d'envie** : un Pokémon qui demande plusieurs victoires (peu commun, rare, légendaire) a **30 % de chances**, après chaque partie, gagnée ou perdue, de proposer un autre jeu du lieu (`CHANGE_OF_MIND` dans `src/ui/playground.ts`). Il s'en souvient d'une visite à l'autre.
 
@@ -138,7 +138,7 @@ Une lettre contient parfois un cadeau : 4, 7 ou 12 % de chances selon les étoil
 | Aisée | jamais (dès le niveau 6) | 8 % | 400 à 700 |
 | Mécène | jamais (dès le niveau 7) | 4 % | 900 à 1 500 |
 
-Le don est multiplié par 1, 2 ou 6 selon les étoiles, et par 1, 1,5 ou 3 selon la rareté. Un shiny (1 chance sur 8192 au départ, voir les Charmes Chroma) multiplie encore le don par 8, et la réputation par 10. Le portrait et le message laissent deviner la famille, jamais le montant. Une fois l'adieu fait, les pièces s'envolent en tournant vers le porte-monnaie, et des étoiles vers la réputation (`src/ui/rewards.ts`).
+Le don est multiplié par ½, 1 ou 8 selon les étoiles (`STAR_BONUS`, affiché sur la demande et au choix du Pokémon), et par 1, 1,5 ou 3 selon la rareté. Un shiny (1 chance sur 8192 au départ, voir les Charmes Chroma) multiplie encore le don par 8, et la réputation par 10. Le portrait et le message laissent deviner la famille, jamais le montant. Une fois l'adieu fait, les pièces s'envolent en tournant vers le porte-monnaie, et des étoiles vers la réputation (`src/ui/rewards.ts`).
 
 ### Charmes Chroma
 

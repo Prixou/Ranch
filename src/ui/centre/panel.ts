@@ -13,7 +13,7 @@ import { expansionButton } from '../expansion';
 import { charmGoal } from '../charm';
 import { houseGoal } from '../house';
 import { milestonesOf, renownBar, showRenown } from '../renown';
-import { chooseCompanion, stars, wishOf } from './confide';
+import { chooseCompanion, donationTimes, stars, wishOf } from './confide';
 import { familyPortrait } from './family';
 import { Postcards } from './postcard';
 
@@ -164,7 +164,7 @@ export class CentrePanel {
         // La troisième étoile se montre dès le début, même avant d'avoir de quoi la gagner.
         criterion(`Bonheur : ${target} sur 100`, sources.join(', ') || 'pas encore possible', sources.length === 0),
       ),
-      h('p', { class: 'request__demand' }, 'Une étoile par souhait exaucé : plus il y en a, plus elle donne.'),
+      h('p', { class: 'request__demand' }, 'Son don :', ...[1, 2, 3].map((count) => h('span', {}, stars(count, count), ` ${donationTimes(count)}`))),
       h(
         'div',
         { class: 'request__actions' },

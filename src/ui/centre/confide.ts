@@ -1,5 +1,5 @@
 import type { Adoption } from '../../centre/centre';
-import { matchOf, MAX_STARS, reputationFor, SHINY_BONUS, SHINY_RENOWN } from '../../centre/families';
+import { matchOf, MAX_STARS, reputationFor, SHINY_BONUS, SHINY_RENOWN, STAR_BONUS } from '../../centre/families';
 import { CHARACTER_INFO, happinessText } from '../../centre/nature';
 import { progressOf } from '../../centre/reputation';
 import { plural } from '../../core/text';
@@ -14,6 +14,9 @@ import { familyPortrait } from './family';
 
 export const stars = (count: number, total: number): HTMLElement =>
   h('span', { class: 'stars', attrs: { role: 'img', 'aria-label': `${plural(count, 'étoile')} sur ${total}` } }, '★'.repeat(count), h('span', { class: 'stars__empty' }, '★'.repeat(total - count)));
+
+/** Ce que ce nombre d'étoiles fait du don. */
+export const donationTimes = (count: number): string => `×${STAR_BONUS[count] === 0.5 ? '½' : (STAR_BONUS[count] ?? 0)}`;
 
 /** Ce que la famille veut à tout prix, en clair. */
 export function wishOf(game: Game, { wish: { kind, value } }: RequestRecord): string {
@@ -41,7 +44,7 @@ export function chooseCompanion(game: Game, request: RequestRecord): Promise<voi
       'dialog',
       { class: 'dialog companions', attrs: { 'aria-labelledby': 'companions-title' } },
       h('h2', { id: 'companions-title' }, `Pour la famille ${request.family}`),
-      h('p', { class: 'dialog__details' }, candidates.length > 0 ? `${wishOf(game, request)} est indispensable. Plus il y a d’étoiles, plus le don sera généreux.` : 'Le ranch est vide : allez d’abord explorer.'),
+      h('p', { class: 'dialog__details' }, candidates.length > 0 ? `${wishOf(game, request)} est indispensable. Le don dépend des étoiles.` : 'Le ranch est vide : allez d’abord explorer.'),
       h(
         'ul',
         { class: 'companions__list' },
@@ -59,7 +62,7 @@ export function chooseCompanion(game: Game, request: RequestRecord): Promise<voi
                 h('strong', {}, `${record.variant ? '✨ ' : ''}${record.nickname}`),
                 h('span', { class: 'companion__ticks' }, tick(match.wish, answerTo(request, species)), tick(match.character, CHARACTER_INFO[record.character].label), tick(match.happiness, `${happinessText(record.happiness)}/${request.target}`)),
               ),
-              h('span', { class: 'companion__worth' }, stars(match.stars, MAX_STARS), match.wish && h('span', {}, `Réputation +${reputationFor(request.wealth, match.stars, game.rarityOf(species), record.variant)}`)),
+              h('span', { class: 'companion__worth' }, stars(match.stars, MAX_STARS), match.wish && h('span', {}, `Don ${donationTimes(match.stars)}`), match.wish && h('span', {}, `Réputation +${reputationFor(request.wealth, match.stars, game.rarityOf(species), record.variant)}`)),
             ),
           ),
         ),
