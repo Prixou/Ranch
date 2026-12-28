@@ -127,8 +127,8 @@ export class Centre {
 
   /** Confie un Pokémon ; `null` si la famille n'y retrouve rien de ce qu'elle cherchait. */
   confide(request: RequestRecord, record: CreatureRecord, species: SpeciesDef, rarity: Rarity): Adoption | null {
-    const { stars, isAccepted } = matchOf(request, record, species);
-    if (!isAccepted || !this.requests.includes(request)) return null;
+    const { stars, wish } = matchOf(request, record, species);
+    if (!wish || !this.requests.includes(request)) return null;
     const donation = drawDonation(request.wealth, stars, rarity, record.variant);
     const reputation = reputationFor(request.wealth, stars, rarity, record.variant);
     const { level } = this;

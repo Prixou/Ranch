@@ -4,14 +4,14 @@ import { TEMPERAMENT_INFO } from './nature';
 import { COSY, happinessLimitOf, MAX_LEVEL } from './reputation';
 
 /**
- * Chances de voir venir chaque famille, au premier puis au dernier niveau de réputation, ce qu'elle donne au centre, les étoiles qu'elle exige
+ * Chances de voir venir chaque famille, au premier puis au dernier niveau de réputation, ce qu'elle donne au centre
  * et combien elle fait parler de vous. Les deux dernières sont rares : elles veulent un Pokémon comblé (`happiness`), et ne viennent qu'une fois que c'est possible.
  */
-const MEANS: Record<Wealth, { chance: readonly [number, number]; donation: readonly [number, number]; demands: number; renown: number; happiness?: number }> = {
-  modest: { chance: [60, 38], donation: [60, 120], demands: 1, renown: 1 },
-  average: { chance: [40, 50], donation: [120, 220], demands: 2, renown: 1 },
-  wealthy: { chance: [5, 8], donation: [400, 700], demands: 2, renown: 2, happiness: 90 },
-  patron: { chance: [2, 4], donation: [900, 1500], demands: 3, renown: 4, happiness: 95 },
+const MEANS: Record<Wealth, { chance: readonly [number, number]; donation: readonly [number, number]; renown: number; happiness?: number }> = {
+  modest: { chance: [60, 38], donation: [60, 120], renown: 1 },
+  average: { chance: [40, 50], donation: [120, 220], renown: 1 },
+  wealthy: { chance: [5, 8], donation: [400, 700], renown: 2, happiness: 90 },
+  patron: { chance: [2, 4], donation: [900, 1500], renown: 4, happiness: 95 },
 };
 /** Les autres familles demandent presque tout ce qu'on peut atteindre à ce moment-là, sans dépasser ce plafond ; au premier niveau, ce que donnent les caresses. */
 const ORDINARY = { share: 0.9, max: 80 } as const;
@@ -37,8 +37,6 @@ const RARITY_BONUS: Record<Rarity, { donation: number; reputation: number }> = {
 export const SHINY_BONUS = 8;
 /** Et tout le monde parle de cette adoption-là : une seule en vaut dix en réputation. */
 export const SHINY_RENOWN = 10;
-/** Une famille modeste donne peu, mais parle de vous autour d'elle. */
-const WORD_OF_MOUTH = 1;
 
 const NAMES = ['Aubépin', 'Belorme', 'Castagne', 'Dufour', 'Esteban', 'Fontanel', 'Garrigue', 'Hirondel', 'Jolivet', 'Kerlann', 'Lavigne', 'Marchais', 'Noisel', 'Okoye', 'Pervenche', 'Quintin', 'Rosier', 'Sabatier', 'Tamura', 'Valois', 'Benali', 'Costa', 'Delmas', 'Nguyen', 'Moreau', 'Sorbier', 'Tilleul', 'Morvan'];
 
@@ -76,10 +74,9 @@ function drawWish({ id, types, traits }: SpeciesDef, isRare: boolean, wealth: We
   return type && (!trait || chance(TYPE_SHARE)) ? { kind: 'type', value: type } : { kind: 'trait', value: trait! };
 }
 
-/** Compose une demande à laquelle on peut réellement répondre. Au premier niveau, une étoile suffit à toutes les familles. */
+/** Compose une demande à laquelle on peut réellement répondre. */
 export function composeRequest({ drawSpecies, rarityOf }: { drawSpecies: (isPicky: boolean) => SpeciesDef | undefined; rarityOf: (species: SpeciesDef) => Rarity }, level: number, others: readonly RequestRecord[]): RequestRecord | null {
   const wealth = drawWealth(level);
-  const { demands } = MEANS[wealth];
   const species = drawSpecies(isPicky(wealth));
   if (!species) return null;
   const wish = drawWish(species, rarityOf(species) === 'rare', wealth);
@@ -92,8 +89,6 @@ export function composeRequest({ drawSpecies, rarityOf }: { drawSpecies: (isPick
     temperament: pick(TEMPERAMENTS)!,
     target: targetFor(wealth, level),
     message: `${pick(GREETINGS[wealth])} ${pick(NEEDS)}`,
-    // Un shiny est déjà un exploit : elle passe sur le reste, à une étoile près.
-    demands: level > 1 ? Math.min(demands, wish.kind === 'shiny' ? 2 : MAX_STARS) : 1,
   };
 }
 
@@ -107,13 +102,12 @@ export function askHappiness(message: string): string {
 export const MAX_STARS = 3;
 
 export interface Match {
+  /** La seule indispensable : sans elle, la famille refuse. */
   wish: boolean;
   character: boolean;
   happiness: boolean;
   /** Une par critère rempli. */
   stars: number;
-  /** Elle retrouve ce dont elle avait envie, et assez d'étoiles. */
-  isAccepted: boolean;
 }
 
 export function grants({ kind, value }: Wish, { id, types, traits }: SpeciesDef, isShiny: boolean): boolean {
@@ -122,14 +116,14 @@ export function grants({ kind, value }: Wish, { id, types, traits }: SpeciesDef,
   return (kind === 'type' ? types : traits).includes(value);
 }
 
-export function matchOf({ wish, temperament, target, demands }: RequestRecord, record: CreatureRecord, species: SpeciesDef): Match {
+export function matchOf({ wish, temperament, target }: RequestRecord, record: CreatureRecord, species: SpeciesDef): Match {
   const match = {
     wish: grants(wish, species, record.variant),
     character: TEMPERAMENT_INFO[temperament].characters.includes(record.character),
     happiness: record.happiness >= target,
   };
   const stars = Number(match.wish) + Number(match.character) + Number(match.happiness);
-  return { ...match, stars, isAccepted: match.wish && stars >= demands };
+  return { ...match, stars };
 }
 
 /** Don au centre, au hasard dans les moyens de la famille. */
@@ -139,4 +133,4 @@ export function drawDonation(wealth: Wealth, stars: number, rarity: Rarity, isSh
 }
 
 export const reputationFor = (wealth: Wealth, stars: number, rarity: Rarity, isShiny: boolean): number =>
-  (STAR_RENOWN[stars] ?? 0) * MEANS[wealth].renown * RARITY_BONUS[rarity].reputation * (isShiny ? SHINY_RENOWN : 1) + (wealth === 'modest' ? WORD_OF_MOUTH : 0);
+  (STAR_RENOWN[stars] ?? 0) * MEANS[wealth].renown * RARITY_BONUS[rarity].reputation * (isShiny ? SHINY_RENOWN : 1);

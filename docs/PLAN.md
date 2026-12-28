@@ -115,13 +115,13 @@ Une gamelle près de l'auberge donne la nourriture de base, sans rien rapporter 
 
 Le tableau accueille **trois familles au plus**. Il est plein au tout début ; ensuite, une famille arrive à la fois, en temps réel, même jeu fermé : environ toutes les 8 minutes au niveau 1, toutes les 4 au niveau 10 (`families` dans `ranch_config.json`). Confier un Pokémon ou **décliner** une famille laisse sa place vide jusqu'à l'arrivée suivante. Personne ne se lasse d'attendre.
 
-Une étoile par critère : l'espèce ou le type (l'envie, **indispensable**), le caractère, le bonheur. Chaque famille en exige un minimum : une pour les modestes, deux pour les moyennes et les aisées, trois pour les mécènes ; une seule pour toutes au niveau 1.
+Une étoile par critère : l'espèce ou le type (l'envie, **indispensable**), le caractère, le bonheur. **Aucun minimum d'étoiles** : seule l'envie est indispensable, le reste ne change que la récompense.
 
 **L'envie** : le plus souvent une allure (« un Pokémon mignon », grand, petit, costaud, à quatre pattes, ou une couleur) ou un type ; une espèce précise 8 fois sur 100, 2 seulement si elle est rare. Les allures sont le champ `traits` de `creatures.json` : taille, poids, forme et couleur du Pokédex, et « mignon » choisi à la main.
 
 **Le bonheur** : 40 au niveau 1, que les caresses suffisent à atteindre ; ensuite 90 % de la limite du moment, 80 au plus. La troisième étoile reste donc un effort à tous les niveaux.
 
-**Les familles rares** (aisées et mécènes) ne viennent qu'aux niveaux 6 et 7, environ une fois sur dix. Elles veulent 90 ou 95 de bonheur, une espèce précise presque une fois sur deux (8 fois sur 100 si elle est rare), et un mécène sur vingt ne jure que par un **shiny** (deux étoiles lui suffisent alors). Une étiquette « Visite rare » les signale. Tout se règle dans `MEANS` (`src/centre/families.ts`). L'adoption est définitive. Un légendaire ne se confie pas.
+**Les familles rares** (aisées et mécènes) ne viennent qu'aux niveaux 6 et 7, environ une fois sur dix. Elles veulent 90 ou 95 de bonheur, une espèce précise presque une fois sur deux (8 fois sur 100 si elle est rare), et un mécène sur vingt ne jure que par un **shiny**. Une étiquette « Visite rare » les signale. Tout se règle dans `MEANS` (`src/centre/families.ts`). L'adoption est définitive. Un légendaire ne se confie pas.
 
 ### Boîte aux lettres
 
@@ -156,7 +156,7 @@ Trois charmes, à obtenir dans n'importe quel ordre. Chacun double les chances d
 
 ### Réputation
 
-Une adoption vaut 1, 4 ou 24 points selon ses étoiles, ×2 pour un Pokémon peu courant, ×4 pour un rare, et encore ×2 chez une famille aisée ou ×4 chez un mécène. Un shiny multiplie ces points par 10 (`SHINY_RENOWN`). Une famille modeste ajoute 1 point. La réputation ne baisse jamais, et **seules les adoptions en rapportent**, dès l'auberge. Le Pokédex aura ses propres récompenses. Le dernier niveau demande une cinquantaine d'heures, que l'on confie vite ou que l'on soigne chaque adoption (parties simulées avec les vraies règles).
+Une adoption vaut 1, 4 ou 24 points selon ses étoiles, ×2 pour un Pokémon peu courant, ×4 pour un rare, et encore ×2 chez une famille aisée ou ×4 chez un mécène. Un shiny multiplie ces points par 10 (`SHINY_RENOWN`). La réputation ne baisse jamais, et **seules les adoptions en rapportent**, dès l'auberge. Le Pokédex aura ses propres récompenses. Le dernier niveau demande une cinquantaine d'heures, que l'on confie vite ou que l'on soigne chaque adoption (parties simulées avec les vraies règles).
 
 **L'équilibre voulu** : soigner ses adoptions va au moins aussi vite que les bâcler, et l'on gagne environ 100 000 à 150 000 pièces jusqu'au niveau 10, pour 105 500 pièces d'achats (maison et ses agrandissements, terrains du ranch). Ensuite, le Charme Chroma. À resimuler après tout changement des dons, des étoiles ou des prix.
 

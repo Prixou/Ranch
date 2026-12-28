@@ -144,7 +144,7 @@ export class CentrePanel {
 
   private request(request: RequestRecord): HTMLElement {
     const { game } = this;
-    const { wish, temperament, target, family, demands, wealth } = request;
+    const { wish, temperament, target, family, wealth } = request;
     const { label, characters } = TEMPERAMENT_INFO[temperament];
     const isRare = isPicky(wealth);
     // Un trait se comprend mieux avec quelques têtes connues.
@@ -154,7 +154,7 @@ export class CentrePanel {
     return h(
       'li',
       { class: `request${isRare ? ' is-rare' : ''}` },
-      isRare && h('p', { class: 'request__rare' }, 'Visite rare : très exigeante, très généreuse'),
+      isRare && h('p', { class: 'request__rare' }, 'Visite rare : très généreuse'),
       h('div', { class: 'request__head' }, familyPortrait(this.game, request.look, request.wealth), h('div', {}, h('h3', {}, game.centre.hasHouse ? `Famille ${family}` : `Famille ${family}, en voyage`), h('p', { class: 'request__message' }, `« ${request.message} »`))),
       h(
         'ul',
@@ -164,7 +164,7 @@ export class CentrePanel {
         // La troisième étoile se montre dès le début, même avant d'avoir de quoi la gagner.
         criterion(`Bonheur : ${target} sur 100`, sources.join(', ') || 'pas encore possible', sources.length === 0),
       ),
-      h('p', { class: 'request__demand' }, stars(demands, demands), demands > 1 ? `Il lui faut au moins ${demands} étoiles.` : 'Une étoile lui suffit.'),
+      h('p', { class: 'request__demand' }, 'Une étoile par souhait exaucé : plus il y en a, plus elle donne.'),
       h(
         'div',
         { class: 'request__actions' },

@@ -35,13 +35,13 @@ export function chooseCompanion(game: Game, request: RequestRecord): Promise<voi
       .in('active')
       .map((record) => ({ record, species: game.speciesOf(record), match: matchOf(request, record, game.speciesOf(record)) }))
       .filter(({ species }) => game.rarityOf(species) !== 'legendary')
-      .sort((a, b) => Number(b.match.isAccepted) - Number(a.match.isAccepted) || b.match.stars - a.match.stars);
+      .sort((a, b) => Number(b.match.wish) - Number(a.match.wish) || b.match.stars - a.match.stars);
     const tick = (isMet: boolean, label: string): HTMLElement => h('span', { class: `tick${isMet ? ' is-met' : ''}` }, `${isMet ? '★' : '☆'} ${label}`);
     const dialog = h(
       'dialog',
       { class: 'dialog companions', attrs: { 'aria-labelledby': 'companions-title' } },
       h('h2', { id: 'companions-title' }, `Pour la famille ${request.family}`),
-      h('p', { class: 'dialog__details' }, candidates.length > 0 ? `${wishOf(game, request)} est indispensable${request.demands > 1 ? `, avec au moins ${request.demands} étoiles` : ''}. Plus il y a d’étoiles, plus le don sera généreux.` : 'Le ranch est vide : allez d’abord explorer.'),
+      h('p', { class: 'dialog__details' }, candidates.length > 0 ? `${wishOf(game, request)} est indispensable. Plus il y a d’étoiles, plus le don sera généreux.` : 'Le ranch est vide : allez d’abord explorer.'),
       h(
         'ul',
         { class: 'companions__list' },
@@ -51,7 +51,7 @@ export function chooseCompanion(game: Game, request: RequestRecord): Promise<voi
             {},
             h(
               'button',
-              { type: 'button', class: 'companion', disabled: !match.isAccepted, on: { click: () => (dialog.close(), void confirm(game, request, record, match.stars)) } },
+              { type: 'button', class: 'companion', disabled: !match.wish, on: { click: () => (dialog.close(), void confirm(game, request, record, match.stars)) } },
               speciesPortrait(game, species, record.variant, 56),
               h(
                 'span',
@@ -59,7 +59,7 @@ export function chooseCompanion(game: Game, request: RequestRecord): Promise<voi
                 h('strong', {}, `${record.variant ? '✨ ' : ''}${record.nickname}`),
                 h('span', { class: 'companion__ticks' }, tick(match.wish, answerTo(request, species)), tick(match.character, CHARACTER_INFO[record.character].label), tick(match.happiness, `${happinessText(record.happiness)}/${request.target}`)),
               ),
-              h('span', { class: 'companion__worth' }, stars(match.stars, MAX_STARS), match.isAccepted && h('span', {}, `Réputation +${reputationFor(request.wealth, match.stars, game.rarityOf(species), record.variant)}`)),
+              h('span', { class: 'companion__worth' }, stars(match.stars, MAX_STARS), match.wish && h('span', {}, `Réputation +${reputationFor(request.wealth, match.stars, game.rarityOf(species), record.variant)}`)),
             ),
           ),
         ),

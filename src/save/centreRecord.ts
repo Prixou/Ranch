@@ -44,7 +44,6 @@ export function readCentre(value: unknown, readRecord: (entry: JsonObject) => Cr
           // L'ancienne jauge de confiance est devenue le bonheur.
           target: target < LOWEST_TARGET ? highest : Math.min(target, highest),
           temperament: oneOf(TEMPERAMENTS, entry.temperament),
-          demands: whole(entry.demands, 1, 3) || 1,
           message: askHappiness(text(entry.message)),
         },
       ];

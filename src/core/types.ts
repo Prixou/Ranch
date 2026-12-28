@@ -725,8 +725,6 @@ export interface RequestRecord {
   /** Le bonheur qu'il faut pour la troisième étoile, sur 100. */
   target: number;
   message: string;
-  /** Étoiles qu'il lui faut pour accepter ; l'envie est toujours obligatoire. */
-  demands: number;
 }
 
 /** Pokémon confié à une famille. */
