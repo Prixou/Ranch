@@ -1,5 +1,5 @@
 // Les buissons : des dômes de touffes de feuilles qui se chevauchent, éclairés d'en haut à gauche, chacun avec son port, son vert, ses fleurs ou ses baies, aux quatre saisons.
-import { Raster, clamp, lerp, random, TAU } from './kit.mjs';
+import { Raster, clamp, random, TAU } from './kit.mjs';
 import { BARK, LEAF, pixels, ramp } from './art.mjs';
 import { Shade, shadeSheet } from './shade.mjs';
 import { treeSheet } from './trees.mjs';

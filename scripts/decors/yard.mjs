@@ -250,36 +250,6 @@ const trampoline = ({ green = true } = {}) => {
 
 // ── Souvenirs ────────────────────────────────────────────────────────────────
 
-/** Un grand bénitier entrouvert sur sa perle, à demi pris dans le sable. */
-const shell = () => {
-  const image = new Raster(46, 42);
-  const SAND = ramp('#7a5230 #b98a52 #dcb377 #f0d29a #fbe8c0 #fff6df');
-  layer(image, (one) => one.ellipse(23, 36, 21, 5.4, (x, y, u, v) => tone(SAND, 3.4 - u - v * 0.9 + (hash(x, y) - 0.5) * 1.3)), SAND[0]);
-  // La valve du haut : douze côtes en éventail, et des stries de croissance.
-  layer(image, (one) => cover(one, 2, 1, 44, 34, (x, y) => {
-    const [dx, dy] = [x + 0.5 - 23, y + 0.5 - 31];
-    const a = Math.atan2(dx, -dy);
-    const d = Math.hypot(dx * 0.98, dy * 0.93);
-    const rib = (a / Math.PI) * 13 + 20;
-    const f = rib - Math.floor(rib);
-    if (Math.abs(a) > 1.45 || d > 25.5 + Math.sin(f * Math.PI) * 2.4 || d < 2) return null;
-    const band = Math.sin(d * 0.85) > 0.72 ? -0.7 : 0;
-    return tone(d > 23 ? CREAM : pink, (d > 23 ? 3.8 : 2.4 + d / 15) + (f < 0.16 ? -1.8 : f < 0.5 ? 0.8 : -0.1) + band - a * 0.75);
-  }), pink[0]);
-  // La valve du bas, sa nacre, sa perle.
-  layer(image, (one) => {
-    for (let k = 6; k >= 0; k--) one.ellipse(23, 29 + k, 17.5 - k * 0.9, 6 - k * 0.2, (x, y, u) => tone(pink, 2.4 - u * 0.9 + ((x + 60) % 5 === 0 ? -1 : (x + 60) % 5 === 1 ? 0.7 : 0) - k * 0.12));
-    one.ellipse(23, 29, 17.5, 6, (x, y, u, v) => tone(CREAM, 4.4 - u * 0.5 - v * 0.6));
-    one.ellipse(23, 29.4, 14.6, 4.4, (x, y, u, v) => mix(mix('#c98ac4', '#f7bcd8', clamp(0.5 + u * 0.6, 0, 1)), '#bfe7f2', clamp(v * 0.6 + valueNoise(x / 4, y / 2, 3) * 0.5, 0, 0.8)));
-  }, pink[0]);
-  image.ellipse(25, 31, 6, 2, '#8a4a84aa');
-  layer(image, (one) => one.ellipse(23, 26.5, 5.2, 5.2, (x, y, u, v) => mix('#9fa7d6', '#fffdf6', clamp(0.68 - (u + v) * 0.5, 0, 1))), '#5b4a78');
-  image.set(21, 24, '#ffffff').set(20, 25, '#ffffff').set(21, 25, '#ffffff');
-  pixels(image, 4, 33, ['..a..', 'aabaa', '.aba.', '.a.a.'], { a: orange[3], b: orange[4] });
-  for (const [x, y] of [[36, 37], [39, 35], [12, 38]]) image.set(x, y, CREAM[5]).set(x + 1, y, CREAM[2]);
-  return image;
-};
-
 /** Un tournesol plus haut que nous, et son bouton. */
 const sunflower = () => {
   const image = new Raster(48, 78);
@@ -463,46 +433,17 @@ const hive = () =>
     return image;
   });
 
-/** Un gros coussin capitonné, posé à plat, brodé d'un cœur. */
-const cushion = () => {
-  const image = new Raster(52, 33);
-  const inside = (u, v) => Math.abs(u) ** 2.7 + Math.abs(v) ** 2.7;
-  for (const [x, y] of [[4, 12], [47, 12], [4, 26], [47, 26]]) layer(image, (one) => one.ellipse(x, y, 2.6, 3, orb(GILT, 3.8, x, 0.4)));
-  layer(image, (one) => {
-    for (let k = 6; k >= 0; k--)
-      cover(one, 1, 0, 51, 33, (x, y) => {
-        const [u, v] = [(x + 0.5 - 26) / 22.4, (y + 0.5 - 14 - k) / 12.4];
-        const d = inside(u, v);
-        if (d > 1) return null;
-        if (k > 0) return k === 3 ? tone(gold, 3.4 - u) : tone(violet, 2.5 - u * 0.8 - k * 0.12 + ((x + 60) % 7 === 0 ? -0.7 : 0));
-        // Le capiton : des losanges bombés, un bouton à chaque croisée.
-        const [p, q] = [(u + v * 0.9) * 1.8 + 6, (u - v * 0.9) * 1.8 + 6];
-        const [f, g] = [Math.abs((p % 1) - 0.5) * 2, Math.abs((q % 1) - 0.5) * 2];
-        const deep = Math.max(f, g);
-        return tone(violet, 3.9 - (u + v) * 0.6 - (deep > 0.88 ? 1.7 : deep > 0.7 ? 0.5 : -0.3) - (d > 0.8 ? 0.8 : 0));
-      });
-  }, violet[0]);
-  layer(image, (one) => cover(one, 14, 5, 38, 25, (x, y) => {
-    const [u, v] = [(x + 0.5 - 26) / 9.6, (14 - y - 0.5) / 7.6];
-    return (u * u + v * v - 0.72) ** 3 - u * u * v * v * v > 0 ? null : tone(coral, 3.6 - u * 0.9 + v * 0.8);
-  }), coral[0]);
-  image.set(21, 11, '#ffffff').set(22, 10, '#ffffff').set(21, 12, '#ffd0d0');
-  return image;
-};
-
 export const YARD = {
   yard_fountain: fountain(),
   gold_fountain: fountain(GILT, false),
   yard_statue: statue(),
   gold_statue: statue(GILT, false),
   yard_trampoline: () => trampoline(),
-  souvenir_shell: shell,
   souvenir_sunflower: sunflower,
   souvenir_pinwheel: mill,
   souvenir_totem: totem,
   souvenir_brazier: brazier,
   souvenir_hive: hive,
-  souvenir_cushion: cushion,
 };
 export const YARD_SNOW = {
   yard_statue_winter: () => snowOn(statue(ROCKS, false)()),
@@ -514,11 +455,9 @@ export const YARD_SHADOWS = {
   yard_fountain: cast((s) => s.drum(0, 22, 53, 0, 18, 53, 0.4).drum(0, 22, 27, 44, 52, 27, 0.4).drum(0, 22, 7, 0, 84), (t) => t.drum(0, 22, 53, 0, 1, 53, 0.4)),
   yard_statue: cast((s) => s.box([-25, 25], [2, 14], [0, 10]).box([-19, 19], [4, 12], [10, 26]).ball(0, 8, 46, 20, 20), (t) => t.box([-25, 25], [1, 13], [0, 1])),
   yard_trampoline: cast((s) => s.drum(0, 24, 43, 13, 22, 43, 0.58), (t) => { for (const [x, y] of TRAMPOLINE_FEET) t.box([x - 3, x + 3], [23 - y, 26 - y], [0, 13]); return t; }),
-  souvenir_shell: cast((s) => s.ball(0, 7, 17, 18, 17, 0.4), (t) => t.drum(0, 6, 20, 0, 1, 20, 0.26)),
   souvenir_sunflower: cast((s) => s.bar([0, 4, 0], [0, 4, 54], 2).solid([[-17, 4, 58], [-10, 4, 44], [10, 4, 44], [17, 4, 58], [10, 4, 74], [-10, 4, 74]]).solid([[-17, 4, 18], [0, 4, 10], [17, 4, 15], [0, 4, 16]]), (t) => t.drum(0, 5, 13, 0, 1, 13, 0.3)),
   souvenir_pinwheel: cast((s) => s.drum(0, 8, 15, 0, 12, 13).drum(0, 8, 12, 12, 42, 8).drum(0, 8, 13, 40, 58, 1).ball(0, 5, 48, 24, 24, 0.12), (t) => t.drum(0, 7, 15, 0, 1)),
   souvenir_totem: cast((s) => s.drum(0, 7, 14, 0, 66, 12).solid([[-28, 7, 66], [-8, 7, 54], [8, 7, 54], [28, 7, 66], [28, 7, 74], [-28, 7, 74]]), (t) => t.drum(0, 6, 15, 0, 1)),
   souvenir_brazier: cast((s) => s.drum(0, 9, 19, 0, 6, 17).drum(0, 9, 8, 20, 36, 17), (t) => t.drum(0, 8, 19, 0, 1)),
   souvenir_hive: cast((s) => s.box([-22, 22], [6, 20], [10, 14]).drum(0, 14, 17, 14, 46, 6), (t) => { for (const [x, d] of [[-18, 2], [15, 2], [-14, 7], [14, 7]]) t.box([x - 2, x + 3], [d, d + 3], [0, 1]); return t; }),
-  souvenir_cushion: cast((s) => s.mound(0, 13, [23, 12], [21, 11], 8), (t) => t.mound(0, 12, [23, 12], [22, 11], 1)),
 };

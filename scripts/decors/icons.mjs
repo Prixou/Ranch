@@ -2,7 +2,7 @@
 import { TAU } from './kit.mjs';
 import { ramp } from './art.mjs';
 import { PAINT } from './fair.mjs';
-import { ball, both, box, carve, cone, cut, egg, facing, hoop, join, stick, torus, turn } from './solid.mjs';
+import { ball, both, box, carve, cone, cut, egg, facing, hoop, join, stick, turn } from './solid.mjs';
 
 /** Côté d'un dessin de menu, et d'un outil. */
 const [SIZE, TOOL] = [48, 24];

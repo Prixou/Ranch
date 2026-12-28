@@ -2,7 +2,7 @@
 import { clamp, cover, lerp, random, sheet, TAU, valueNoise } from './kit.mjs';
 import { LEAF, ramp } from './art.mjs';
 import { snowOn } from './plants.mjs';
-import { ball, both, box, carve, castOf, cone, cut, egg, hoop, join, stick, torus, turn } from './solid.mjs';
+import { ball, box, carve, castOf, cone, cut, egg, join, stick, torus, turn } from './solid.mjs';
 
 const CORAL = ramp('#5a1c2e #97303c #cf4a48 #ec6e5e #fb9c84 #ffc7b0 #ffe6d6');
 const VIOLET = ramp('#33205a #5a3a92 #8459c0 #a982de #cbb0f0 #e8daf9 #fbf5ff');
@@ -155,25 +155,6 @@ const beacon = () => [
   { form: join(ball([0, 37.4, 0], 1.1)), colors: IRON, base: 2.4 },
 ];
 const buoy = afloat(beacon, [40, 54], 44, [14, 7.6], 0.09);
-
-// ── Le seau et sa pelle ──────────────────────────────────────────────────────
-const pailParts = (colors) => {
-  const lean = (form) => turn(form, 0.14, [0, 1], [-6, 0, 0]);
-  const wall = cut(cone([-6, 0, 0], 20, 7.6, 11), cone([-6, 3, 0], 30, 6.6, 11.6));
-  return [
-    { form: lean(wall), colors: BLUE, base: 2.4, paint: (x, y, z) => { const h = y - (x + 6) * 0.14; const star = Math.hypot(x + 7.5, (h - 10) * 1.05); const a = Math.atan2(h - 10, x + 7.5); return h > 3.4 && h < 5.4 ? { colors: CREAM, by: 0.4 } : z > 4 && star < 3.6 + Math.cos(a * 5 - Math.PI / 2) * 1.5 ? { colors: GOLD, by: 0.9 } : 0; } },
-    { form: lean(torus([-6, 20, 0], 11, 1.3)), colors: BLUE, base: 3.1, seam: 1 },
-    { form: lean(egg([-6, 16.4, 0], [10, 6.6, 10])), colors, base: 2.4, spread: 0.7, seam: 1, paint: (x, y, z) => grain(x, y, z, 2, 3) * 0.9 },
-    // L'anse de fil, rabattue vers nous.
-    { form: lean(turn(both(hoop([-6, 20, 0], 12, 0.8), (x, y) => 19 - y), 1.16, [1, 2], [0, 20, 0])), colors: CREAM, base: 3, seam: 1 },
-    { form: join(stick([15, 6, 2], [19.5, 26, -1], 1.7, 1.5), stick([15.6, 27.4, -1], [23.6, 25.4, -1], 1.7)), colors: GOLD, base: 2.5 },
-    { form: both(egg([14, 3, 3], [6.4, 10, 3]), (x, y, z) => -(z - 2 - ((x - 14) ** 2) / 24)), colors: CORAL, base: 2.5 },
-    heap(15, 4, 11, 4.4, 7, colors),
-    heap(-7, 3, 13, 2.4, 9, colors),
-  ];
-};
-const pail = (snow = false) => carve(56, 48, pailParts(snow ? SNOWY : SANDY), { cx: 26, foot: 39 });
-
 
 // ── La chaise du maître-nageur ───────────────────────────────────────────────
 const YAW = 0.42;
@@ -362,21 +343,19 @@ export const SEASIDE = {
   swim_ring: swimRing,
   swim_ring_blue: laprasRing,
   buoy,
-  bucket: () => pail(),
   lifeguard_chair: chair,
   deckchair: lounger(false),
   surf_star: star,
   beach_torch: torch,
   shipwreck: () => wreck(),
 };
-export const SEASIDE_SNOW = { deckchair_winter: () => snowOn(lounger(true)(), 1), bucket_winter: () => pail(true), shipwreck_winter: () => snowOn(wreck(true), 2), lifeguard_chair_winter: () => snowOn(chair(), 3), giant_clam_winter: () => snowOn(clam(), 2) };
+export const SEASIDE_SNOW = { deckchair_winter: () => snowOn(lounger(true)(), 1), shipwreck_winter: () => snowOn(wreck(true), 2), lifeguard_chair_winter: () => snowOn(chair(), 3), giant_clam_winter: () => snowOn(clam(), 2) };
 export const SEASIDE_SHADOWS = {
   coral: shadowOf(CORALS.coral_red, 56, 46, 29, 58, { wide: 26, tall: 34, deep: 18 }),
   giant_clam: shadowOf(clamParts(), 66, 54, 36, 72, { wide: 34, tall: 50, deep: 30 }),
   swim_ring: shadowOf(lifebuoy(), 48, 32, 35, 70, { wide: 32, tall: 14, deep: 32 }),
   buoy: shadowOf(beacon(), 54, 44, 20, 40, { wide: 16, tall: 40, deep: 16 }),
   deckchair: shadowOf(loungerParts(), LOUNGER.height, LOUNGER.foot, LOUNGER.cx, LOUNGER.width, { wide: 28, tall: 44, deep: 28, pose: loungerPose }),
-  bucket: shadowOf(pailParts(SANDY), 48, 39, 26, 56, { wide: 26, tall: 32, deep: 18 }),
   lifeguard_chair: shadowOf(chairParts(), 132, 118, 42, 86, { wide: 34, tall: 110, deep: 34, pose: chairPose }),
   beach_torch: shadowOf(torchParts(), 104, 96, 20, 40, { wide: 14, tall: 66, deep: 14 }),
   shipwreck: shadowOf(wreckParts(false), 150, 116, 108, 226, { wide: 116, tall: 86, deep: 60, step: 2, pose: wreckPose }),

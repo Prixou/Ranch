@@ -4,7 +4,7 @@ import { LEAF, ramp, WOOD } from './art.mjs';
 import { CREAM, PAINT } from './fair.mjs';
 import { cartParts, chairParts, ponyParts } from './gifts.mjs';
 import { snowOn } from './plants.mjs';
-import { ball, box, carve, castOf, cone, facing, join, stick, turn } from './solid.mjs';
+import { ball, box, carve, castOf, cone, facing, join, stick, turn, vanishing } from './solid.mjs';
 import { OAK } from './yard.mjs';
 
 const { coral, blue, yellow, violet, pink, teal, orange } = PAINT;
@@ -22,7 +22,7 @@ const pillow = ([x, y, z], colors, lean) => {
 };
 
 /** Le canapé capitonné : dossier cintré, deux coussins, accoudoirs roulés. */
-const sofaParts = () => {
+export const sofaParts = () => {
   const crest = (x) => 44 - Math.abs(x / 45) ** 2.4 * 5;
   const stuff = (x, y, z) => valueNoise(x / 6 + y / 5, z / 6 + y / 7, 3) * 0.5;
   return [
@@ -47,7 +47,7 @@ const sofaParts = () => {
 };
 
 /** Le lit : tête cintrée, oreillers, édredon en patchwork. */
-const bedParts = () => {
+export const bedParts = () => {
   const quilt = [blue, yellow, pink, teal, orange, violet];
   const crest = (x) => 56 - (x / 32) ** 2 * 8;
   const slats = (x, y, z) => { const k = (x + 80) % 8; return (k < 1 ? -1.7 : k < 2 ? 0.7 : 0) + post(x, y, z); };
@@ -71,6 +71,7 @@ const bedParts = () => {
     { form: box([0, 17, 0], [31, 6, 47], 2), colors: CREAM, base: 3, seam: 1 },
     { form: flip(box([15.4, 25, -36], [14.6, 4.6, 10], 4)), colors: CREAM, base: 3.4, seam: 1, paint: (x, y, z) => valueNoise(x / 5, z / 5, 4) * 0.6 },
     { form: (x, y, z) => box([0, 17, 13], [34.4, 8.6, 35.6], 3.6)(x, y, z) + Math.max(0, 14 - y) * 0.02 * Math.sin((x + z) / 3), colors: blue, base: 1.9, seam: 1, paint: (x, y, z) => (z < -17 ? { colors: CREAM, by: 0.8 } : patch(x, y, z)) },
+    { form: join(flip(ball([2.6, 47.4, -47], 3.4)), stick([0, 44.4, -47], [0, 41, -47], 2.9, 0.7)), colors: coral, base: 2.8, seam: 0.8 },
     { form: join(...[-34, 34].flatMap((x) => [ball([x, 54, -50], 4.6), ball([x, 23, 50], 4)])), colors: BRASS, base: 2.9, seam: 1 },
   ];
 };
@@ -90,6 +91,9 @@ const benchParts = (grass) => {
 };
 
 // ── Du volume à l'image ──────────────────────────────────────────────────────
+/** Les meubles du salon fuient vers le fond, comme leur face. */
+const NEAR = /^(home_|gift_armchair)/;
+const SEEN = { plunge: 0.62, punch: 0.3, mellow: 0.6, away: 220, front: 28 };
 const [W, H, FOOT] = [160, 190, 140];
 const views = new Map();
 /** Une vue, rognée au plus juste : l'axe du meuble reste au milieu, et son point le plus proche de nous touche le bas. */
@@ -97,7 +101,7 @@ const viewOf = (key, parts, side) => {
   const id = `${key}_${side}`;
   if (views.has(id)) return views.get(id);
   const turned = facing(parts(), YAW[side]);
-  const full = carve(W, H, turned, { foot: FOOT, reach: 210 });
+  const full = carve(W, H, turned, { foot: FOOT, reach: 210, ...(NEAR.test(key) ? { ...SEEN, lens: vanishing({ cx: W / 2, foot: FOOT, ...SEEN }) } : {}) });
   let [half, top, low] = [0, H, 0];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (full.get(x, y)[3] > 0) [half, top, low] = [Math.max(half, W / 2 - x, x + 1 - W / 2), Math.min(top, y), Math.max(low, y + 1)];
   const image = new Raster(half * 2, low - top);

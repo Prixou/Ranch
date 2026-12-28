@@ -1,5 +1,5 @@
 // Au large de la plage : le long ponton, les îlots et leurs trouvailles, puis le récif que la marée découvre.
-import { Raster, cover, sheet, valueNoise } from './kit.mjs';
+import { Raster, cover, valueNoise } from './kit.mjs';
 import { LEAF, pixels, ramp } from './art.mjs';
 import { layer } from './objects.mjs';
 import { Shade } from './shade.mjs';

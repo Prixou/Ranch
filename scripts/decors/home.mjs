@@ -1,10 +1,11 @@
 // Les meubles et bibelots de la maison en vente à la boutique, sculptés en volume ; puis ce qui s'accroche, se déroule ou se colle.
 import { clamp, cover, Raster, TAU, valueNoise } from './kit.mjs';
 import { hash } from './build.mjs';
-import { foliage, pixels, ramp } from './art.mjs';
+import { pixels, ramp } from './art.mjs';
 import { layer } from './objects.mjs';
 import { CLAY, SAND, shrub, VIOLET, WATER } from './garden.mjs';
 import { blossoms, BLUE, CREAM, DARK, FLAME, flip, GOLD, GREEN, IRON, OAK, PINK, post, RED, TEAL, wood } from './gifts.mjs';
+import { dresser, fridge, sink, stove, thick, wardrobe } from './interior.mjs';
 import { ball, both, box, cone, cut, egg, hoop, join, stick, torus, turn } from './solid.mjs';
 
 const NIGHT = ramp('#15121f #262234 #3a354c #565069 #7d7890 #b3b0c0 #e8e6ee');
@@ -57,44 +58,6 @@ const desk = () => [
 ];
 
 // ── Rangements et cuisine ────────────────────────────────────────────────────
-const dresser = (colors, top) => () => [
-  legs(17, 7, 5),
-  { form: box([0, 17, 0], [21, 13, 10], 0.8), colors, base: 2.1, seam: 1, paint: (x, y, z, n) => (n[2] < 0.6 ? wood(x, y, z) : line(y - 12.4, y - 20.8, Math.abs(x) - 18.6) ? -1.7 : [8, 16.6, 25].some((h) => Math.hypot(Math.abs(x) - 8, y - h) < 1.3) ? { colors: GOLD, by: 1.2 } : wood(x, y, z)) },
-  { form: box([0, 31, 0], [22.6, 1.5, 11.4], 0.6), colors: top, base: 2.6, seam: 1, paint: wood },
-  { form: join(cone([-12, 32, 0], 6, 2.4, 3.6)), colors: PINK, base: 2.6, seam: 1 },
-  ...blossoms([[-14, 40, 1, CREAM, 2.5], [-10, 40.6, 1, GOLD, 2.4], [-12, 43, 0, CREAM, 2.4]]),
-  { form: turn(box([10, 38, 0], [5.4, 6, 0.9], 0.4), 0.16, [1, 2], [10, 33, 0]), colors: GOLD, base: 2.4, seam: 1, paint: (x, y, z, n) => (n[2] > 0.6 && Math.max(Math.abs(x - 10) - 4, Math.abs(y - 38) - 4.6) < 0 ? (Math.hypot(x - 10, y - 37) < 2.6 ? { colors: GOLD, by: 1.6 } : { colors: BLUE, by: 1.4 }) : 0) },
-];
-const wardrobe = () => [
-  legs(17, 7, 4, 2),
-  { form: box([0, 34, 0], [22, 30, 11], 0.8), colors: OAK, base: 2.2, seam: 1, paint: (x, y, z, n) => (n[2] < 0.6 ? wood(x, y, z) : line(x) || line(y - 15) || (y > 19 && y < 60 && line(Math.max(Math.abs(Math.abs(x) - 11) - 7, Math.abs(y - 39.6) - 17))) ? -1.7 : y > 19 && Math.hypot(Math.abs(x) - 2.6, y - 36) < 1.3 ? { colors: GOLD, by: 1.4 } : Math.hypot(Math.abs(x) - 9, y - 9.6) < 1.3 ? { colors: GOLD, by: 1.4 } : Math.hypot(Math.abs(x) - 11, y - 45) < 4 ? { colors: Math.cos(Math.atan2(y - 45, Math.abs(x) - 11) * 5) > 0 ? RED : CREAM, by: 0.4 } : wood(x, y, z)) },
-  { form: join(box([0, 65, 0], [23.6, 1.3, 12.6], 0.6), box([0, 67.6, 0], [25, 1.3, 13.8], 0.6)), colors: OAK, base: 2.6, seam: 1, paint: (x, y, z, n) => (n[1] > 0.6 ? wood(x, z, y) - 0.4 : 0.5) },
-  { form: both((x, y, z) => (Math.hypot(x / 15, (y - 68) / 7.6) - 1) * 7, box([0, 72, 12.4], [16, 5, 1.2])), colors: OAK, base: 3, seam: 1, paint: (x, y) => (Math.hypot(x, y - 71.4) < 2 ? { colors: RED, by: 0.6 } : Math.hypot(x / 15, (y - 68) / 7.6) > 0.8 ? 0.8 : 0) },
-  { form: box([5, 72, -3], [12, 3.6, 6], 1), colors: BLUE, base: 2.4, seam: 1, paint: (x, y, z) => (Math.abs(Math.abs(x - 5) - 7) < 1.2 ? { colors: OAK, by: 0.6 } : 0) },
-];
-const stove = () => [
-  { form: box([0, 15, 0], [18, 15, 13], 0.8), colors: CREAM, base: 2, paint: (x, y, z, n) => (n[2] < 0.6 ? 0 : Math.max(Math.abs(x) - 13, Math.abs(y - 12) - 7) < 0 ? (Math.max(Math.abs(x) - 10, Math.abs(y - 11) - 4.4) < 0 ? { colors: FLAME, by: 0.6 - Math.abs(x) * 0.1 } : { colors: NIGHT, by: 0 }) : y > 21 && y < 26 && Math.abs(((x + 40) % 8) - 4) < 1.7 ? { colors: RED, by: 0.6 } : 0) },
-  { form: stick([-12, 20, 14], [12, 20, 14], 1), colors: IRON, base: 3, seam: 1 },
-  { form: box([0, 30.6, 0], [18.8, 1, 13.6], 0.4), colors: NIGHT, base: 2, seam: 1, paint: (x, y, z, n) => (n[1] > 0.6 && Math.abs(Math.hypot(Math.abs(x) - 9, Math.abs(z) - 5.6) - 3.6) < 0.7 ? { colors: FLAME, by: 0.6 } : 0) },
-  { form: box([0, 36, -12.4], [18, 5, 1.4], 0.6), colors: CREAM, base: 2.6, seam: 1 },
-  { form: join(cone([-9, 32, 4], 6.4, 5.6, 6), flip(ball([0, 0, 0], 0.1)), stick([-17, 37, 4], [-1, 37, 4], 1)), colors: RED, base: 2.4, seam: 1 },
-  { form: join(cone([-9, 38.4, 4], 1.4, 5.4, 4), ball([-9, 41, 4], 1.5)), colors: GOLD, base: 2.6, seam: 1 },
-  { form: join(egg([9, 36, -3], [5, 4.4, 5]), stick([13, 36, -3], [17, 40, -3], 1.2, 0.8), hoop([9, 40, -3], 3.6, 0.8)), colors: TEAL, base: 2.6, seam: 1 },
-];
-const fridge = (colors) => () => [
-  { form: box([0, 32, 0], [16, 31, 12], 3), colors, base: 2.1, paint: (x, y, z, n) => (n[2] > 0.6 && line(y - 42) ? -1.8 : n[2] > 0.6 && Math.hypot(x - 6, y - 28) < 2 ? { colors: RED, by: 0.6 } : n[2] > 0.6 && Math.max(Math.abs(x - 3) - 3, Math.abs(y - 21) - 3.4) < 0 ? { colors: CREAM, by: 0.8 } : 0) },
-  { form: join(stick([-11, 46, 13], [-11, 54, 13], 1.2), stick([-11, 28, 13], [-11, 38, 13], 1.2)), colors: IRON, base: 3.2, seam: 1 },
-  { form: flip(box([10, 0.8, 4], [2.4, 1.6, 5])), colors: NIGHT, base: 2 },
-  { form: cut(cone([3, 63, 1], 5, 4, 6), cone([3, 65, 1], 6, 4.6)), colors: OAK, base: 2.6, seam: 1 },
-  { form: join(ball([1, 68, 2], 2.6), ball([5, 68, 2], 2.6)), colors: RED, base: 2.6, seam: 1 },
-];
-const sink = () => [
-  { form: box([0, 14, 0], [24, 14, 12], 0.6), colors: TEAL, base: 2, paint: (x, y, z, n) => (n[2] < 0.6 ? 0 : line(x - 8, x + 8, y - 21.4) || y < 2.4 ? -1.5 : Math.hypot(((x + 24) % 16) - 13, y - 17) < 1.2 ? { colors: GOLD, by: 1.2 } : 0) },
-  { form: cut(box([0, 29, 0], [25.4, 1.7, 13.4], 0.5), box([-6, 31, 1], [11, 5, 8], 1)), colors: CREAM, base: 2.5, seam: 1 },
-  { form: box([-6, 27.4, 1], [11, 0.6, 8]), colors: WATER, base: 1.8, seam: 0.6, paint: (x, y, z) => (Math.hypot(x + 8, z - 3) < 3.4 || Math.hypot(x + 2, z) < 2.6 ? { colors: CREAM, by: 2 } : 0) },
-  { form: join(stick([-6, 30, -9.6], [-6, 40, -9.6], 1.3), stick([-6, 40, -9.6], [-6, 38, -2], 1.3)), colors: IRON, base: 3, seam: 1 },
-  ...at(3, (i) => ({ form: cone([13 + (i % 2) * 5, 30.6, -4 + i * 4], 5 + i, 2, 2.6), colors: [PINK, GOLD, BLUE][i], base: 2.6, seam: 1 })),
-];
 const tub = () => [
   { form: flip(join(egg([17, 2.4, 9], [2.4, 2.8, 2.4]), egg([17, 2.4, -9], [2.4, 2.8, 2.4]))), colors: GOLD, base: 2.6 },
   { form: cut(egg([0, 17, 0], [31, 15, 17]), box([0, 34, 0], [40, 12, 24])), colors: CREAM, base: 2.2, seam: 1, paint: (x, y, z) => (y < 11 ? { colors: PINK, by: 0.4 } : 0) },
@@ -268,68 +231,10 @@ const cloud = (u, v) => Math.min(Math.hypot(u + 24, v - 8) - 20, Math.hypot(u, v
 const leaf = (u, v) => { const [a, b] = [(u + v) * 0.707, (u - v) * 0.707]; return Math.abs(b) - (1 - (a / 50) ** 2) * 26; };
 
 // ── Aux murs ─────────────────────────────────────────────────────────────────
-const LIT = (colors, u, v) => colors[clamp(Math.round(3.2 - u * 0.8 - v * 1), 0, 6)];
-const framed = (w, h, colors, view) => () => {
-  const image = new Raster(w, h + 2);
-  layer(image, (one) => cover(one, 1, 1, w - 1, h - 1, (x, y) => {
-    const edge = Math.min(x - 1, w - 2 - x, y - 1, h - 2 - y);
-    if (edge > 4) return view(x - 5, y - 5, w - 11, h - 11);
-    if (edge === 4) return colors[0];
-    return colors[edge === 0 ? 2 : y - 1 === edge || x - 1 === edge ? 5 : h - 2 - y === edge ? 2 : 3];
-  }));
-  for (let x = 3; x < w - 1; x++) image.set(x, h, '#3b274255').set(x, h + 1, '#3b274230');
-  return image;
-};
-const sea = (x, y, w, h) => (y > h * 0.55 ? ((x + y * 3) % 9 < 3 && y % 3 === 0 ? '#c8f0fa' : y > h * 0.86 ? '#f3dc9e' : y > h * 0.72 ? '#4fb6dc' : '#2f8fc8') : Math.hypot(x - w * 0.72, y - h * 0.3) < 4.4 ? '#fff0a8' : Math.abs(x - w * 0.32) < (y - h * 0.18) * 0.4 && y < h * 0.5 ? '#ffffff' : Math.abs(x - w * 0.32) < 6 && y > h * 0.5 ? '#b0503c' : y < h * 0.3 ? '#8fd4f4' : '#bfe8f8');
-const woods = (x, y, w, h) => { const ridge = h * 0.42 + Math.sin(x / 4) * 3; const tree = Math.abs(((x + 2) % 11) - 5) < (y - h * 0.4) * 0.34 && y < h * 0.8; return tree ? (x % 11 < 6 ? '#4a9c4c' : '#2c7440') : y > h * 0.76 ? '#7fc050' : y > ridge ? '#8fb7a4' : Math.hypot(x - 7, y - 6) < 3.4 ? '#fff3b0' : '#ffd9a6'; };
-const ballArt = (x, y, w, h) => { const [u, v] = [(x + 0.5 - w / 2) / (h * 0.38), (y + 0.5 - h / 2) / (h * 0.38)]; const d = Math.hypot(u, v); return d > 1 ? ((x + y) % 8 < 4 ? '#ffe9a8' : '#ffdf8c') : d < 0.18 ? '#ffffff' : d < 0.32 || Math.abs(v) < 0.1 || d > 0.92 ? '#3b2742' : v < 0 ? LIT(RED, u, v) : LIT(CREAM, u, v); };
-const map = (x, y, w, h) => { const land = valueNoise(x / 7, y / 6, 14) + valueNoise(x / 3, y / 3, 4) * 0.25 - Math.hypot((x - w / 2) / w, (y - h / 2) / h) * 0.9; const path = Math.abs(y - h * 0.5 - Math.sin(x / 6) * 5) < 0.8 && x % 4 < 2; return path ? '#c2385a' : (x === 8 || x === 9) && y > 7 && y < 12 ? '#c2385a' : land > -0.1 ? (land > 0.25 ? '#8fb56a' : '#b7cf83') : land > -0.2 ? '#8a6a4c' : '#f0dcae'; };
-const mirror = () => {
-  const image = new Raster(34, 46);
-  layer(image, (one) => {
-    one.ellipse(17, 22, 15.6, 20.6, (x, y, u, v) => (Math.hypot(u, v) > 0.78 ? LIT(GOLD, u * 1.4, v * 1.4) : null));
-    one.ellipse(17, 22, 12.2, 16.4, (x, y, u, v) => ((x + y) % 17 < 4 || (x + y) % 17 === 6 ? '#ffffff' : v < -0.2 ? '#cfeaf4' : '#a9d3e6'));
-  });
-  pixels(image, 13, 0, ['...a....', '.abbba..', 'abcccba.', '.abbba..'], { a: GOLD[2], b: GOLD[4], c: RED[3] });
-  return image;
-};
-const wallShelf = () => {
-  const image = new Raster(58, 36);
-  layer(image, (one) => cover(one, 1, 24, 57, 29, (x, y) => (y < 26 ? OAK[5] : OAK[x % 9 === 0 ? 2 : 3])));
-  layer(image, (one) => { for (const x of [8, 47]) one.polygon([[x, 29], [x + 4, 29], [x + 2, 35]], OAK[3]); });
-  for (const [x, w, h, colors] of [[4, 4, 14, RED], [9, 5, 17, BLUE], [15, 4, 13, GOLD], [20, 5, 16, GREEN]]) layer(image, (one) => cover(one, x, 24 - h, x + w, 24, (px, y) => (y === 24 - h + 3 ? CREAM[4] : colors[px === x ? 4 : 3])));
-  layer(image, (one) => { one.ellipse(33, 18.4, 5, 5.2, (x, y, u, v) => (Math.abs(v) < 0.14 ? NIGHT[1] : v < 0 ? LIT(RED, u, v) : LIT(CREAM, u, v))); });
-  layer(image, (one) => cover(one, 43, 17, 52, 24, (x, y) => (y < 19 ? OAK[4] : OAK[3])));
-  layer(image, (one) => foliage(one, [[44, 12, 4.4, 4], [51, 12, 4.4, 4], [47.5, 9, 5, 4.4]], GREEN, 3, { gap: 2.2 }), GREEN[0]);
-  return image;
-};
-const sconce = (colors) => () => {
-  const image = new Raster(26, 34);
-  layer(image, (one) => { one.ellipse(13, 24, 5, 7, (x, y, u, v) => LIT(GOLD, u, v)); one.stroke([13, 25], [13, 20], [13, 16], 2, 2, GOLD[4]); });
-  layer(image, (one) => cover(one, 2, 2, 24, 17, (x, y) => { const half = 6 + (y - 2) * 0.36; const u = (x + 0.5 - 13) / half; return Math.abs(u) > 1 ? null : y < 4 || y > 14 ? colors[4] : y % 40 && Math.abs(u) < 0.45 ? '#fffbe0' : CREAM[u > 0.6 ? 3 : 4]; }));
-  return image;
-};
-const pennants = () => {
-  const image = new Raster(84, 26);
-  const sag = (x) => 3 + Math.sin((x / 84) * Math.PI) * 6;
-  [RED, GOLD, BLUE, GREEN, PINK, VIOLET].forEach((colors, i) => layer(image, (one) => { const x0 = 4 + i * 13; cover(one, x0, 0, x0 + 12, 26, (x, y) => { const v = y - sag(x); const u = Math.abs(x + 0.5 - x0 - 6); return v < 0 || u > 5.8 - v * 0.38 ? null : v < 3 ? CREAM[4] : colors[x < x0 + 6 ? 4 : 3]; }); }));
-  for (let x = 0; x < 84; x++) image.set(x, Math.round(sag(x)), OAK[1]);
-  return image;
-};
-const ivyShelf = () => {
-  const image = new Raster(44, 52);
-  layer(image, (one) => cover(one, 11, 10, 33, 22, (x, y) => (Math.abs(x + 0.5 - 22) > 10.6 - (y - 10) * 0.24 ? null : y < 13 ? CREAM[5] : CREAM[x < 18 ? 4 : x > 28 ? 2 : 3])));
-  layer(image, (one) => {
-    // Une touffe qui déborde, et des lianes de longueurs inégales.
-    foliage(one, [[12, 9, 6, 5], [32, 9, 6, 5], [22, 6.6, 9, 4.6], ...[[9, 34], [15, 24], [29, 27], [35, 42]].flatMap(([x, end]) => Array.from({ length: Math.ceil((end - 12) / 4) }, (_, i) => [x + Math.sin(i + x) * 1.2, 13 + i * 4, 3.4 - i * 0.12, 3]))], GREEN, 4, { gap: 2.4 });
-  }, GREEN[0]);
-  return image;
-};
 
 // ── Papiers peints et sols : des carreaux à répéter ──────────────────────────
 const tile = (paint) => () => cover(new Raster(32, 32), 0, 0, 32, 32, paint);
 const mod = (value, by) => ((value % by) + by) % by;
-const planks = (x, y) => { const row = y >> 3; const seam = mod(x + row * 11, 32) === 0 || y % 8 === 7; return seam ? '#8a5a3c' : y % 8 === 0 ? '#d9a36c' : valueNoise(x / 6, y / 1.4 + row * 7, 3) > 0.3 ? '#b87c50' : '#c68a5a'; };
 export const WALLPAPERS = {
   wall_stripes: ['Papier peint rayé', tile((x) => (x % 16 < 8 ? (x % 16 === 0 || x % 16 === 7 ? '#8cc3ae' : '#a8d8c4') : '#f3f0dc'))],
   wall_stars: ['Papier peint étoilé', tile((x, y) => { const [i, j] = [x >> 4, y >> 4]; const [u, v] = [Math.abs((x % 16) - 8), Math.abs((y % 16) - 8)]; const big = (i + j) % 2; return u + v < (big ? 4 : 2) && Math.min(u, v) < (big ? 2 : 1) ? '#ffe48d' : (x * 7 + y * 13) % 61 === 0 ? '#8f8fd0' : '#3f4486'; })],
@@ -350,7 +255,6 @@ const tints = (id, name, price, make, box, more, list) => list.map(([suffix, lab
 /** Ce qui est dessiné à plat : un tapis, un cadre, un papier peint. */
 const drawn = (id, name, price, draw, more) => ({ id, name, price, draw, room: 'house', ...more });
 const RUG = { flat: true };
-const WALL = { mount: 'wall' };
 
 export const HOME = [
   ...tints('armchair', 'Fauteuil', 35, armchair, [40, 26], { deep: 1.2, turns: 20, use: { action: 'nap', types: ['Normal'], spots: [{ x: 0, z: 18 }] } }, [['red', 'rouge', RED], ['green', 'vert', TEAL], ['violet', 'violet', VIOLET]]),
@@ -384,21 +288,11 @@ export const HOME = [
   w('umbrella_stand', 'Porte-parapluies', 20, umbrellas, [16, 10]),
   w('book_pile', 'Pile de livres', 14, books, [26, 14], { deep: 1.2, use: { action: 'admire', types: ['Psy'] } }),
   w('candelabra', 'Chandelier', 30, candles, [18, 8], { glow: 70, lamps: [{ x: 0, y: -36 }], use: { action: 'admire', types: ['Spectre', 'Feu'] } }),
-  drawn('rug_star', 'Tapis étoile', 22, rug(100, 100, starAt(48, 27), (u, v, d) => (d < -9 && d > -13 ? { colors: CREAM, by: 1 } : { colors: GOLD, by: d < -13 ? 0.8 : 0 })), RUG),
-  drawn('rug_heart', 'Tapis cœur', 22, rug(100, 92, heart(38), (u, v, d) => (heart(27)(u, v) < 0 ? { colors: PINK, by: 1 } : { colors: RED, by: 0 })), RUG),
-  drawn('rug_cloud', 'Tapis nuage', 20, rug(96, 76, cloud, (u, v, d) => ({ colors: BLUE, by: d < -8 ? 2 : 1 })), RUG),
-  drawn('rug_leaf', 'Tapis feuille', 20, rug(88, 88, leaf, (u, v) => (Math.abs(u - v) < 2 || (Math.abs((((u + v) * 0.7 - Math.abs(u - v) * 0.7 + 200) % 14) - 7) < 1.1) ? { colors: GREEN, by: 2 } : { colors: GREEN, by: 0 })), RUG),
-  drawn('rug_ball', 'Tapis Poké Ball', 26, rug(100, 100, (u, v) => Math.hypot(u, v) - 48, (u, v) => { const d = Math.hypot(u, v); return d < 8 ? { colors: CREAM, by: 1.4 } : d < 14 || Math.abs(v) < 4 ? { colors: NIGHT, by: -1.4 } : v < 0 ? { colors: RED, by: 0 } : { colors: CREAM, by: 0.8 }; }), RUG),
-  drawn('picture_sea', 'Tableau de la mer', 18, framed(44, 32, GOLD, sea), WALL),
-  drawn('picture_woods', 'Tableau de la forêt', 18, framed(44, 32, OAK, woods), WALL),
-  drawn('picture_ball', 'Tableau Poké Ball', 18, framed(32, 32, BLUE, ballArt), WALL),
-  drawn('wall_map', 'Carte au trésor', 24, framed(52, 36, DARK, map), WALL),
-  drawn('wall_mirror', 'Miroir doré', 30, mirror, WALL),
-  drawn('wall_shelf', 'Étagère murale', 26, wallShelf, WALL),
-  drawn('sconce_red', 'Applique rouge', 22, sconce(RED), { ...WALL, glow: 64 }),
-  drawn('sconce_blue', 'Applique bleue', 22, sconce(BLUE), { ...WALL, glow: 64 }),
-  drawn('wall_pennants', 'Fanions en guirlande', 18, pennants, WALL),
-  drawn('wall_ivy', 'Plante suspendue', 18, ivyShelf, WALL),
+  drawn('rug_star', 'Tapis étoile', 22, thick(rug(100, 100, starAt(48, 27), (u, v, d) => (d < -9 && d > -13 ? { colors: CREAM, by: 1 } : { colors: GOLD, by: d < -13 ? 0.8 : 0 }))), RUG),
+  drawn('rug_heart', 'Tapis cœur', 22, thick(rug(100, 92, heart(38), (u, v, d) => (heart(27)(u, v) < 0 ? { colors: PINK, by: 1 } : { colors: RED, by: 0 }))), RUG),
+  drawn('rug_cloud', 'Tapis nuage', 20, thick(rug(96, 76, cloud, (u, v, d) => ({ colors: BLUE, by: d < -8 ? 2 : 1 }))), RUG),
+  drawn('rug_leaf', 'Tapis feuille', 20, thick(rug(88, 88, leaf, (u, v) => (Math.abs(u - v) < 2 || (Math.abs((((u + v) * 0.7 - Math.abs(u - v) * 0.7 + 200) % 14) - 7) < 1.1) ? { colors: GREEN, by: 2 } : { colors: GREEN, by: 0 }))), RUG),
+  drawn('rug_ball', 'Tapis Poké Ball', 26, thick(rug(100, 100, (u, v) => Math.hypot(u, v) - 48, (u, v) => { const d = Math.hypot(u, v); return d < 8 ? { colors: CREAM, by: 1.4 } : d < 14 || Math.abs(v) < 4 ? { colors: NIGHT, by: -1.4 } : v < 0 ? { colors: RED, by: 0 } : { colors: CREAM, by: 0.8 }; })), RUG),
   ...Object.entries(WALLPAPERS).map(([id, [name, draw]]) => drawn(id, name, 45, draw, { mount: 'wallpaper' })),
   ...Object.entries(FLOORS).map(([id, [name, draw]]) => drawn(id, name, 45, draw, { mount: 'floor' })),
 ];

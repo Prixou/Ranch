@@ -1,7 +1,6 @@
 // Le verger : l'arbre de chacune des trois baies.
-import { Raster, clamp, random } from './kit.mjs';
+import { Raster, random } from './kit.mjs';
 import { LEAF, outline, pixels, ramp } from './art.mjs';
-import { layer } from './objects.mjs';
 import { bole, crown, foot, limbs, shaded } from './trees.mjs';
 
 // ── Les arbres ───────────────────────────────────────────────────────────────

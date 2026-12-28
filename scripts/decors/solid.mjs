@@ -49,6 +49,21 @@ export const turn = (one, angle, [a, b], at = [0, 0, 0]) => {
   };
 };
 
+/**
+ * Un objet de face qui fuit vers le fond : ses dessus se resserrent, ses montants restent droits.
+ * `away` : la distance d'où on le regarde ; plus elle est courte, plus il fuit. `front` : la profondeur qui garde sa vraie largeur.
+ */
+export const vanishing = ({ cx, foot, plunge, away, front = 14, reach = 260 }) => {
+  const [LOW, HIGH] = [Math.sin(plunge), Math.cos(plunge)];
+  return (px, py) => {
+    const [sx, sy] = [px - cx, foot - py];
+    const z = reach * HIGH - sy * LOW;
+    const pull = (sx * HIGH) / away;
+    const long = Math.hypot(pull, 1);
+    return [[sx * (1 - (z - front) / away), sy * HIGH + reach * LOW, z], [pull / long, -LOW / long, -HIGH / long]];
+  };
+};
+
 /** Allonge un objet vers le fond et vers nous, avec ce qui est peint dessus. */
 export const deepen = (parts, k) => parts.map(({ form, paint, ...part }) => ({ ...part, form: (x, y, z) => form(x, y, z / k), paint: paint && ((x, y, z, n) => paint(x, y, z / k, n)) }));
 
@@ -63,9 +78,10 @@ export const facing = (parts, yaw) => {
  * Une scène : des morceaux `{ form, colors, paint?, base?, soft?, seam? }`. `paint(x, y, z, normale)` rend un écart de ton, une
  * couleur, ou `{ colors, by }` ; `soft` : ni contour ni trait, pour le sable. Tout ce qui passe sous le sol (y < 0) disparaît.
  * `lens(px, py)` : une vraie perspective, `[départ, direction]` du regard en ce point ; `keep(morceau)` : ne garde que ces morceaux, les autres cachent toujours.
+ * `mellow` : la lumière glisse sur tout l'objet, du coin haut gauche jusqu'au pied droit, plus sombre près du sol.
  * `plunge` : de combien la vue plonge ; `punch` : de combien les dessus s'éclairent et les faces s'assombrissent.
  */
-export function carve(width, height, parts, { cx = width / 2, foot = height - 2, reach = 140, ink = INK, spread = 1, pose = null, plunge = PLUNGE, punch = 0, lens = null, keep = null } = {}) {
+export function carve(width, height, parts, { cx = width / 2, foot = height - 2, reach = 140, ink = INK, spread = 1, pose = null, plunge = PLUNGE, punch = 0, lens = null, keep = null, mellow = 0 } = {}) {
   const [LOW, HIGH] = [Math.sin(plunge), Math.cos(plunge)];
   const placed = pose ? parts.map((part) => ({ ...part, form: pose(part.form) })) : parts;
   const nearest = (x, y, z) => {
@@ -114,7 +130,7 @@ export function carve(width, height, parts, { cx = width / 2, foot = height - 2,
           if (typeof own === 'string') tones[at(px, py)] = own;
           else {
             const { colors, by } = typeof own === 'object' ? { colors: part.colors, by: 0, ...own } : { colors: part.colors, by: own };
-            const light = (part.base ?? 2.1) + Math.max(-0.35, facing) * 2.5 * spread * (0.35 + 0.65 * lit) - (1 - lit) * 0.5 - (1 - open) * 1.1 + punch * (Math.max(0, n[1]) * 1.6 - 0.75) + by;
+            const light = (part.base ?? 2.1) + Math.max(-0.35, facing) * 2.5 * spread * (0.35 + 0.65 * lit) - (1 - lit) * 0.5 - (1 - open) * 1.1 + mellow * (clamp((y - x) / 60, -0.7, 0.7) - Math.max(0, 1 - y / 7) * 0.9) + punch * (Math.max(0, n[1]) * 1.6 - 0.75) + by;
             tones[at(px, py)] = colors[clamp(Math.round(light), facing > 0 ? 1 : 0, colors.length - 1)];
             shades[at(px, py)] = { colors, light };
             side[at(px, py)] = n[1] > 0.8 ? 1 : n[2] > 0.8 ? 2 : 0;

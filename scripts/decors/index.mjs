@@ -19,7 +19,7 @@ import { HOME } from './home.mjs';
 import { heartSign, lodge, moonSign } from './lodge.mjs';
 import * as P from './objects.mjs';
 import { ferns, flowers, lilyPads, reeds, snowOn, tallGrass } from './plants.mjs';
-import { GIFTS, GIFTS_SHADOWS, GIFTS_SNOW } from './gifts.mjs';
+import { cartParts, chairParts, GIFTS, GIFTS_SHADOWS, GIFTS_SNOW } from './gifts.mjs';
 import { ORCHARD, ORCHARD_SEASONS } from './orchard.mjs';
 import { PHOTOS, PHOTO_SHADOWS } from './photos.mjs';
 import { SHADOWS } from './shadows.mjs';
@@ -49,10 +49,12 @@ import { RIDES } from './rides.mjs';
 import { ROCKERY } from './rocks.mjs';
 import { SEASIDE, SEASIDE_SHADOWS, SEASIDE_SNOW } from './seaside.mjs';
 import * as B from './shore.mjs';
-import { TURNS, TURNS_SEASONS, TURNS_SHADOWS } from './turns.mjs';
+import { bedParts, sofaParts, TURNS, TURNS_SEASONS, TURNS_SHADOWS } from './turns.mjs';
 import * as T from './trees.mjs';
 import { VINES } from './vines.mjs';
 import { lakeIce, water } from './water.mjs';
+import { FURNITURE, HANGINGS, thick } from './interior.mjs';
+import { STRAND } from './strand.mjs';
 import { build } from './workshop.mjs';
 
 const { blue, green, violet } = B.TINTS;
@@ -112,14 +114,10 @@ const year = {
   palm_dwarf: () => B.palm(undefined, { shape: B.DWARF_SHAPE }),
   oyat: () => B.dune(),
   tide_pool: () => B.tidePool(),
-  starfish: () => B.starfish(),
-  starfish_violet: () => B.starfish(violet),
-  seashells: B.shells,
   seaweed: B.seaweed,
-  towel: () => B.towel(),
-  towel_blue: () => B.towel(blue),
-  towel_green: () => B.towel(green),
-  sandcastle: B.sandcastle,
+  towel: thick(() => B.towel(), 2),
+  towel_blue: thick(() => B.towel(blue), 2),
+  towel_green: thick(() => B.towel(green), 2),
   boardwalk: B.boardwalk,
   pier: () => B.seaPier(),
   ...FLOOR,
@@ -153,6 +151,7 @@ const seasons = {
       [`sea_rock_${kind}_winter`, () => B.beachRock(kind, { foam: true, snow: true })],
     ]),
   ),
+  snowman: () => waresOf('images').snowman(),
   lily_pad_autumn: () => lilyPads(ramp('#40221f #734020 #a96420 #d38d26 #ebb236 #f8d254'), false),
   lily_pad_winter: () => lilyPads(ramp('#6f9cc8 #9cc4e2 #bfdcf0 #d9ecf8 #eef7fd #ffffff'), false),
   reeds_autumn: () => reeds(ramp('#40221f #6d4426 #94652f #b98a3d #d9ad53 #efcd76 #fff0a8')),
@@ -182,8 +181,11 @@ const seasons = {
   beach_sea_winter: () => water(ramp('#3b7bab #4a8cba #609fc9 #93c3df #e2f2f9')),
 };
 
-/** Les décorations de la boutique, chacune avec ses côtés, ses hivers et ses ombres. */
-const wares = [...GARDEN, ...HOME, ...SALON, ...CLASSICS, ...RIDES, ...CHARMS, ...ROCKERY, ...ALPS, ...PASS, ...PASTURE, ...SUMMIT, ...CAVERNS, ...FROST, ...FIGHT_WARES, ...SKATE_WARES, ...LAMP_WARES, ...VOLCANO, ...PRIZES].map((ware) => ({ ware, views: ware.draw ? null : build(ware) }));
+/** La face des meubles qui se tournent, tirée des mêmes volumes que leurs côtés. */
+const FRONTS = Object.entries({ home_sofa: sofaParts, home_bed: bedParts, gift_armchair: chairParts, gift_cart: cartParts }).map(([id, parts]) => ({ id, parts: () => parts(), view: { plunge: 0.62, punch: 0.3 }, snow: id === 'gift_cart' ? 2 : 0, near: id === 'home_bed' ? { away: 340, front: 48 } : { away: 160, front: 18 } }));
+/** Les décorations de la boutique, chacune avec ses côtés, ses hivers et ses ombres ; vues de près, elles fuient vers le fond. */
+const near = (wares) => wares.map((ware) => ({ near: !/^(fair_wheel|ring_gate|sign)$/.test(ware.id), ...ware }));
+const wares = [...STRAND, ...HANGINGS, ...near([...GARDEN, ...HOME, ...SALON, ...CLASSICS, ...FURNITURE, ...FRONTS]), ...RIDES, ...CHARMS, ...ROCKERY, ...ALPS, ...PASS, ...PASTURE, ...SUMMIT, ...CAVERNS, ...FROST, ...FIGHT_WARES, ...SKATE_WARES, ...LAMP_WARES, ...VOLCANO, ...PRIZES].map((ware) => ({ ware, views: ware.draw ? null : build(ware) }));
 const waresOf = (key) => Object.assign({}, ...wares.map(({ ware, views }) => (views ? views[key](ware.id) : key === 'images' ? { [ware.id]: ware.draw } : {})));
 
 const within = (folder, drawings) => Object.fromEntries(Object.entries(drawings).map(([id, draw]) => [`${folder}${id}.png`, draw]));

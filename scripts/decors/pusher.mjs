@@ -1,8 +1,8 @@
 // La machine à pièces de Miaouss : l'intérieur vu en vraie perspective, le meuble laqué, et tout ce qui roule dedans. Tout est sculpté en volume.
-import { clamp, sheet, TAU, valueNoise } from './kit.mjs';
+import { sheet, TAU, valueNoise } from './kit.mjs';
 import { ramp } from './art.mjs';
 import { CREAM, PAINT } from './fair.mjs';
-import { ball, both, box, carve, cone, cut, egg, hoop, join, stick, torus, turn } from './solid.mjs';
+import { ball, both, box, carve, cone, cut, egg, join, stick, torus, turn } from './solid.mjs';
 
 const { coral, blue, yellow, violet, pink, teal, orange, gold, green } = PAINT;
 const STEEL = ramp('#241f33 #45425c #6d6c88 #9d9fb4 #cdd2da #f1f3f6');

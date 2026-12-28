@@ -3,6 +3,7 @@ import { TAU, valueNoise } from './kit.mjs';
 import { hash } from './build.mjs';
 import { ramp } from './art.mjs';
 import { blossoms, BLUE, CREAM, DARK, FLAME, flip, GOLD, grain, GREEN, IRON, OAK, PINK, post, RED, ROOF, STONE, TEAL, wood } from './gifts.mjs';
+import { snowman } from './strand.mjs';
 import { ball, both, box, cone, cut, egg, hoop, join, stick, torus, turn } from './solid.mjs';
 
 export const VIOLET = ramp('#2f1a55 #54308a #7d4fc0 #a57de0 #c9acf4 #e6d6ff #faf5ff');
@@ -110,12 +111,30 @@ const fireflies = () => [
 ];
 
 // ── Pique-nique et repos ─────────────────────────────────────────────────────
-const cloth = (colors) => () => [
-  { form: (x, y, z) => box([0, 0.6, 0], [31, 0.9, 38], 0.4)(x, y, z) - Math.max(0, valueNoise(x / 9, z / 9, 4)) * 0.5, colors: CREAM, base: 2, soft: false, paint: (x, y, z) => { const [a, b] = [Math.floor((x + 98) / 7) % 2, Math.floor((z + 130) / 10) % 2]; const edge = Math.max(Math.abs(x) - 28.6, Math.abs(z) - 34.4) > 0; return edge ? { colors, by: 0.8 } : a && b ? { colors, by: 0.2 } : a || b ? { colors, by: 1.6 } : 1; } },
-  { form: cut(egg([17, 4, -18], [9, 8, 8]), box([17, 14, -18], [12, 6, 12])), colors: OAK, base: 2.6, seam: 1, paint: (x, y, z) => ((Math.floor(x / 2) + Math.floor(y / 2)) % 2 ? 0.7 : -0.7) },
-  { form: hoop([17, 7, -18], 7.6, 1), colors: DARK, base: 2.8, seam: 1 },
-  { form: join(ball([14, 9, -17], 3), ball([20, 9, -16], 3)), colors: RED, base: 2.6, seam: 1 },
-];
+/** La nappe : elle ondule sur l'herbe, ses bords festonnent, un coin s'est replié. */
+const cloth = (colors) => () => {
+  const wave = (x, z) => 1.7 + Math.sin(x * 0.21 + z * 0.07) * 0.9 + Math.sin(z * 0.19 - x * 0.05) * 0.8;
+  const hem = (x, z) => Math.max(Math.abs(x) - 30.4 - Math.sin(z * 0.42) * 0.7, Math.abs(z) - 37.4 - Math.sin(x * 0.42) * 0.7);
+  const corner = (x, z) => (z - x - 51) * 0.7;
+  const check = (x, z) => {
+    const [a, b] = [Math.floor((x + 98) / 7) % 2, Math.floor((z + 130) / 10) % 2];
+    return hem(x, z) > -2.4 ? { colors, by: 0.3 } : a && b ? { colors, by: -0.1 } : a || b ? { colors, by: 1.5 } : { colors: CREAM, by: 0.9 };
+  };
+  const slope = (x, z) => (Math.cos(x * 0.21 + z * 0.07) * 0.8 + Math.cos(z * 0.19 - x * 0.05)) * 0.55;
+  return [
+    { form: (x, y, z) => Math.max(hem(x, z), corner(x, z), y - wave(x, z), -y) * 0.8, colors: CREAM, base: 1.9, paint: (x, y, z, n) => { if (n[1] < 0.5) return { colors, by: -0.6 }; const one = check(x, z); return { ...one, by: one.by + slope(x, z) }; } },
+    // Le coin rabattu montre l'envers.
+    { form: (x, y, z) => Math.max(corner(x, z) - 0.4, (Math.abs(z + x - 7) - 16.4) * 0.7 - corner(x, z), Math.abs(y - 3.8 - corner(x, z) * 0.1) - 1.1) * 0.7, colors, base: 2.7, seam: 1 },
+    { form: cut(egg([17, 5, -18], [9, 8, 8]), box([17, 15, -18], [12, 6, 12])), colors: OAK, base: 2.6, seam: 1, paint: (x, y, z) => ((Math.floor(x / 2) + Math.floor(y / 2)) % 2 ? 0.7 : -0.7) },
+    { form: hoop([17, 8, -18], 7.6, 1), colors: DARK, base: 2.8, seam: 1 },
+    { form: join(ball([14, 10, -17], 3), ball([20, 10, -16], 3)), colors: RED, base: 2.6, seam: 1 },
+    // Un goûter servi : une assiette de tartines, une limonade.
+    { form: cone([-15, 2, -18], 1.6, 6, 7.4), colors: CREAM, base: 3, seam: 1, paint: (x, y, z) => (Math.hypot(x + 15, z + 18) > 6.2 ? { colors: BLUE, by: 0.6 } : 0) },
+    { form: join(turn(box([-17, 5, -17], [3.4, 1.2, 3], 0.8), 0.3, [0, 2], [-17, 5, -17]), turn(box([-12.6, 5.6, -19], [3.2, 1.2, 3], 0.8), -0.5, [0, 2], [-12.6, 5, -19])), colors: OAK, base: 3.2, seam: 1, paint: (x, y, z, n) => (n[1] > 0.7 ? { colors: RED, by: 0.8 } : 0) },
+    { form: join(cone([1, 2, -26], 9, 2.9, 2.7), cone([1, 11, -26], 4, 2.6, 1.1)), colors: TEAL, base: 2.9, seam: 1, paint: (x, y) => (y > 4.6 && y < 8.6 ? { colors: CREAM, by: 1 } : 0) },
+    { form: ball([1, 15.6, -26], 1.5), colors: GOLD, base: 3, seam: 1 },
+  ];
+};
 const picnicTable = () => [
   { form: join(...at(4, (i) => box([0, 24, -9.6 + i * 6.4], [31, 1.3, 2.9], 0.4))), colors: OAK, base: 2.5, seam: 0.8, paint: wood },
   { form: join(box([0, 12.6, -23], [31, 1.3, 4], 0.4), box([0, 12.6, 23], [31, 1.3, 4], 0.4)), colors: OAK, base: 2.4, seam: 1, paint: wood },
@@ -283,14 +302,6 @@ const pool = (a, b) => (frame) => [
 ];
 
 // ── Saisons et récoltes ──────────────────────────────────────────────────────
-const snowman = () => [
-  { form: join(ball([0, 11, 0], 12.6), ball([0, 28, 0], 9.6), ball([0, 42, 0], 7.6)), colors: SNOW, base: 2.6 },
-  { form: join(torus([0, 36, 0], 6.8, 2.2), stick([5, 35, 6], [8, 25, 9], 2, 2.3)), colors: RED, base: 2.4, seam: 1, paint: (x, y) => (Math.floor((x + y + 60) / 3) % 2 ? { colors: CREAM, by: 0.6 } : 0) },
-  { form: join(cone([0, 47, 0], 1.6, 9.6), cone([0, 48, 0], 9, 6.4, 6.8)), colors: NIGHT, base: 2.2, seam: 1, paint: (x, y) => (y > 48.6 && y < 51.6 ? { colors: RED, by: 0.6 } : 0) },
-  { form: stick([0, 42, 7], [1.6, 41, 14], 1.8, 0.4), colors: PUMPKIN, base: 2.8, seam: 1 },
-  { form: join(flip(ball([2.9, 44, 6.6], 1.2)), ball([0, 31, 9.4], 1.2), ball([0, 26, 9.6], 1.2)), colors: NIGHT, base: 0.4, seam: 0.8 },
-  { form: flip(join(stick([8, 30, 0], [19, 37, 1], 1.1), stick([15, 34.6, 1], [16, 39, 1], 0.8))), colors: DARK, base: 2.6, seam: 1 },
-];
 const gourd = ([cx, cy, cz], r, face) => {
   const groove = (x, z) => Math.cos(Math.atan2(z - cz, x - cx) * 9);
   return [
@@ -353,7 +364,7 @@ export const GARDEN = [
   w('lamp_stone', 'Lanterne de pierre', 40, stonelamp, [24, 10], { glow: 74, lamps: [{ x: 0, y: -28 }], snow: 3, use: { action: 'admire', types: ['Roche', 'Spectre'] } }),
   ...tints('lampion', 'Lampion', 22, lampion, [12, 6], { glow: 72, lamps: [{ x: 7, y: -34 }], snow: 1 }, [['red', 'rouge', RED], ['gold', 'jaune', GOLD], ['blue', 'bleu', BLUE]]),
   w('firefly_jar', 'Bocal à lucioles', 28, fireflies, [18, 8], { room: 'any', glow: 62, lamps: [{ x: 0, y: -10 }], use: { action: 'admire', types: ['Insecte', 'Électrik'] } }),
-  ...tints('picnic', 'Nappe de pique-nique', 18, cloth, null, { flat: true, use: { action: 'nap', spots: [{ x: -10, y: -10 }] } }, [['red', 'rouge', RED], ['blue', 'bleue', BLUE], ['green', 'verte', TEAL]]),
+  ...tints('picnic', 'Nappe de pique-nique', 18, cloth, null, { flat: true, near: { away: 250 }, use: { action: 'nap', spots: [{ x: -10, y: -10 }] } }, [['red', 'rouge', RED], ['blue', 'bleue', BLUE], ['green', 'verte', TEAL]]),
   w('picnic_table', 'Table de pique-nique', 45, picnicTable, [62, 34], { deep: 1.35, snow: 2, use: { action: 'eat', spots: [{ x: -12, y: 3 }, { x: 13, y: 3 }] } }),
   ...tints('garden_chair', 'Chaise de jardin', 18, chair, [22, 14], { deep: 1.2, turns: 14, snow: 2, use: SIT(14) }, [['red', 'rouge', RED], ['blue', 'bleue', BLUE], ['green', 'verte', TEAL]]),
   w('tea_table', 'Table à thé', 30, teaTable, [34, 16], { room: 'any', use: { action: 'admire', types: ['Fée', 'Normal'] } }),

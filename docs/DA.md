@@ -21,6 +21,8 @@ Du pixel art à la Stardew Valley, vu d'un peu au-dessus : des objets que l'on p
 2. Chaque partie a sa rampe, son ton de base, et un `paint` qui donne la matière : `wood`, `post`, `grain`…
 3. Le dessin entre dans `scripts/decors/index.mjs`, l'objet dans `public/assets/data/items.json`, et son ombre se calcule sur la même sculpture (`castOf`).
 4. `stage.fill` ne sert qu'aux lueurs, aux reflets et au sol. **Une chose que l'on touche, que l'on attrape ou que l'on évite a toujours sa vraie image.** Les jauges passent par `drawTube`.
+5. **Un meuble ou un objet de la boutique fuit vers le fond** (`near` dans `workshop.mjs`, `vanishing` et `mellow` dans `solid.mjs`) : de face, ses côtés restent droits, son dessus se resserre au loin, et la lumière glisse en biais sur lui. Sans cela, un plateau vu de dessus redevient un rectangle plat. Seuls les pavés, les haies et ce qui se pose bord à bord restent droits.
+6. **Une façade a du relief** : tiroirs, portes et panneaux ressortent (`panels` dans `interior.mjs`), avec moulure, bouton et pied ; jamais de simples traits peints. Ce qui est au mur a une épaisseur et une ombre sur le mur (`hung`) ; un tapis ou une serviette, une tranche et des plis (`thick`) ; une petite chose posée à plat, une ombre qui ne fait que déborder (`laid`).
 
 ## Dans un mini-jeu
 

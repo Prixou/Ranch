@@ -4,7 +4,7 @@ import { Raster, lerp, random } from './kit.mjs';
 import { flowers, lilyPads, reeds, tallGrass, ferns } from './plants.mjs';
 import { LEAF } from './art.mjs';
 import { DOCK, dock } from './objects.mjs';
-import { DWARF_SHAPE, PALM_SHAPE, boardwalk, dune, frondAt, seaPier, seaweed, shells, starfish, TIDE_ROCKS, tidePool, towel } from './shore.mjs';
+import { DWARF_SHAPE, PALM_SHAPE, boardwalk, dune, frondAt, seaPier, seaweed, TIDE_ROCKS, tidePool, towel } from './shore.mjs';
 import { SHAPES } from './orchard.mjs';
 import { CANOPY, clumps, MAPLE, OAK, SKIRTS } from './trees.mjs';
 import { FLAT, SUN, Shade, ring, shadeSheet } from './shade.mjs';
@@ -287,7 +287,6 @@ const bench = () => {
 
 // ── Souvenirs ────────────────────────────────────────────────────────────────
 
-const snowman = () =>
   new Shade(120)
     .ball(0, 9, 10, 17, 10)
     .ball(0, 9, 24, 9, 9)
@@ -338,20 +337,6 @@ const chest = () =>
 
 const flatOn = (image, thick) => new Shade(200).slab(image, thick).without(image);
 const flatSheet = (sheet, width, thick) => shadeSheet(cells(sheet, width).map((one) => flatOn(one, thick)));
-const sandcastle = () => {
-  const s = new Shade(160).mound(0, 12, [30, 9], [27, 7], 3);
-  s.drum(0, 28, 9.6, 0, 24, 9.4)
-    .drum(-21, 15, 8.8, 0, 17, 8.4)
-    .drum(21, 15, 8.8, 0, 17, 8.4)
-    .box([-22, 22], [12, 26], [0, 15])
-    .bar([1, 28, 22], [1, 28, 37], 1)
-    .solid([
-      [2, 28, 37],
-      [2, 28, 30],
-      [13, 28, 33],
-    ]);
-  return s.soften(1);
-};
 
 const tideRocks = () => {
   const s = new Shade(160);
@@ -441,10 +426,7 @@ export const SHADOWS = {
       [31, 25, 7, 5, 3],
     ]).image(),
   towel: () => flatOn(towel(), 1).image(),
-  sandcastle: () => sandcastle().image(),
   tide_pool: () => tideRocks().image(),
-  starfish: () => flatOn(starfish(), 2).image(),
-  seashells: () => flatOn(shells(), 3).image(),
   seaweed: () => flatSheet(seaweed(), 50, 2),
   boardwalk: () => planks().image(),
   pier: () => pierShadow().image(),
@@ -453,5 +435,4 @@ export const SHADOWS = {
   dig_peg: () => peg().image(),
   dig_chest: chest,
   bench: () => bench().image(),
-  snowman: () => snowman().image(),
 };

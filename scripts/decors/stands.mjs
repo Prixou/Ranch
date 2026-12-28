@@ -3,7 +3,7 @@ import { Raster, clamp, cover, INK, lerp, mix, sheet, TAU, valueNoise } from './
 import { WOOD, pixels, ramp } from './art.mjs';
 import { boards, hash } from './build.mjs';
 import { layer } from './objects.mjs';
-import { awning, ball, bulbs, CREAM, medallion, PAINT, SIGNS } from './fair.mjs';
+import { awning, ball, CREAM, medallion, PAINT, SIGNS } from './fair.mjs';
 
 const { coral, blue, green, yellow, violet, pink, teal, orange, navy, gold } = PAINT;
 const IRON = ramp('#241f33 #45425c #6d6c88 #9d9fb4 #cdd2da #f1f3f6');

@@ -1,7 +1,7 @@
 // Les fruits du verger, la pomme de pin, le panier et les lianes : ronds, charnus, sculptés comme le reste.
 import { clamp, sheet, TAU, valueNoise } from './kit.mjs';
 import { ramp } from './art.mjs';
-import { ball, both, box, carve, castOf, cone, cut, egg, join, stick, torus, turn } from './solid.mjs';
+import { ball, both, box, carve, castOf, cone, cut, egg, join, stick, torus } from './solid.mjs';
 import { plump } from './toys.mjs';
 
 const LEAFY = ramp('#164a3c #1f6b3a #30893a #52a843 #84c74f #bfe66f');

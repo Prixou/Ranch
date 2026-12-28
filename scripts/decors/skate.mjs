@@ -3,7 +3,7 @@ import { mix, rgba, sheet, valueNoise } from './kit.mjs';
 import { starry } from './digs.mjs';
 import { blueberry, strawberry } from './fruits.mjs';
 import { ramp } from './art.mjs';
-import { BLUE, GOLD, GREEN, OAK, post, RED, wood } from './gifts.mjs';
+import { BLUE, OAK, post, RED, wood } from './gifts.mjs';
 import { box, carve, egg, join, stick } from './solid.mjs';
 import { drifts, ICE, powder, SNOW } from './summit.mjs';
 

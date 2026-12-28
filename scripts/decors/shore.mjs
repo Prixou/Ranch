@@ -2,7 +2,7 @@
 import { Raster, clamp, lerp, random, sheet, valueNoise, cover, INK } from './kit.mjs';
 import { LEAF, WOOD, outline, pixels, ramp } from './art.mjs';
 import { shade } from './build.mjs';
-import { ledge, plane, square } from './lodge.mjs';
+import { square } from './lodge.mjs';
 import { strandedCoral } from './seaside.mjs';
 import { layer, ROCKS, pile, rock } from './objects.mjs';
 
@@ -302,57 +302,6 @@ export function dune(colors = ramp('#2c4a36 #4a7440 #6f9a48 #98bb58 #bfd672 #e4e
 }
 
 
-export function sandcastle() {
-  const SAND = ramp('#8a5c34 #b98548 #dcae69 #f0cd8c #fbe6b4 #fff6d6');
-  const image = new Raster(68, 66);
-  image.ellipse(34, 54, 31, 10, (x, y, u, v) => SAND[valueNoise(x / 3, y / 2, 3) > 0.2 ? 3 : v > 0.3 ? 1 : 2]);
-  const tower = (cx, base, r, h) =>
-    layer(
-      image,
-      (one) => {
-        cover(one, cx - r - 2, base - h - 2, cx + r + 3, base + r, (x, y) => {
-          const t = (y - base + h) / h;
-          const half = r * lerp(0.86, 1.1, clamp(t, 0, 1));
-          const u = (x + 0.5 - cx) / half;
-          if (Math.abs(u) > 1 || y < base - h) return null;
-          if (y > base + Math.sqrt(1 - u * u) * r * 0.45) return null;
-          return SAND[clamp(Math.round(3.1 - u * 1.5 + valueNoise(x / 2, y / 2, 6) * 0.7), 1, 4)];
-        });
-        one.ellipse(cx, base - h, r * 1.02, r * 0.5, (x, y, u, v) => SAND[u * u + v * v > 0.5 ? 5 : 2]);
-        for (let i = 0; i < 6; i++) {
-          const a = (i / 6) * Math.PI * 2 + 0.3;
-          const [x, y] = [Math.round(cx + Math.cos(a) * r * 0.84), Math.round(base - h + Math.sin(a) * r * 0.42)];
-          cover(one, x - 1, y - 4, x + 2, y + 1, (px, py) => SAND[py === y - 4 ? 5 : px === x + 1 ? 2 : 4]);
-        }
-      },
-      SAND[0],
-    );
-  tower(34, 38, 9, 22);
-  layer(image, (one) => cover(one, 12, 38, 56, 55, (x, y) => SAND[y < 41 ? 5 : clamp(Math.round(3 + valueNoise(x / 2, y / 2, 2) * 0.8 - (x > 44 ? 1 : 0)), 2, 4)]), SAND[0]);
-  tower(13, 51, 8, 15);
-  tower(55, 51, 8, 15);
-  cover(image, 29, 44, 39, 55, (x, y) => ((x - 33.5) ** 2 / 25 + (y - 49) ** 2 / 25 <= 1 || y > 49 ? '#6d3f2c' : null));
-  layer(image, (one) => {
-    cover(one, 34, 2, 36, 14, () => BLEACH[3]);
-    one.polygon(
-      [
-        [36, 2],
-        [47, 5.5],
-        [36, 9],
-      ],
-      (x) => TINTS.coral[x < 40 ? 4 : 3],
-    );
-  });
-  for (const [x, y] of [
-    [22, 47],
-    [45, 46],
-    [12, 45],
-  ])
-    pixels(image, x, y, ['.a.', 'aba'], { a: '#ff9db0', b: '#e8446a' });
-  return image;
-}
-
-
 /** Rochers autour de la mare : place, taille et hauteur. */
 export const TIDE_ROCKS = [[10, 22, 8, 5, 4], [22, 11, 8, 5, 5], [62, 12, 9, 5.4, 5], [72, 26, 7, 4.6, 4], [64, 41, 9, 5.6, 6], [40, 46, 8, 4.4, 3], [16, 39, 9, 5.4, 5]];
 export function tidePool({ rocksOnly = false } = {}) {
@@ -408,36 +357,7 @@ function star(image, cx, cy, r, tint) {
   );
 }
 
-export function starfish(tint = TINTS.coral) {
-  const image = new Raster(24, 22);
-  return star(image, 12, 11, 9, tint);
-}
 
-export function shells() {
-  const image = new Raster(30, 20);
-  const shell = (cx, cy, r, P) =>
-    layer(
-      image,
-      (one) => {
-        one.fill(
-          cx - r,
-          cy - r,
-          cx + r,
-          cy + r * 0.7,
-          (px, py) => ((px - cx) / r) ** 2 + ((py - cy) / (r * 0.86)) ** 2 <= 1 && py < cy + r * 0.62,
-          (x, y, u, v) => {
-            const a = Math.atan2(y - cy - r * 0.6, x + 0.5 - cx);
-            return P[Math.floor((a + Math.PI) * 4.4) % 2 ? 4 : v < -0.3 ? 5 : 3];
-          },
-        );
-        cover(one, cx - 2, cy + r * 0.4, cx + 2, cy + r * 0.4 + 3, () => P[2]);
-      },
-      P[0],
-    );
-  shell(10, 9, 8, ramp('#7a2c50 #b84a78 #e27aa0 #f3a2bd #fbcbd9 #ffeef2'));
-  shell(22, 13, 5.4, ramp('#8b6a50 #c09a72 #e0c094 #f3dcb4 #fbeed2 #ffffff'));
-  return image;
-}
 
 const GOLD = ramp('#26301f #46512a #6b7a2f #93a53b #bccb55 #eaf08f');
 const DEEP = ramp('#0f3036 #17503f #24764a #41a04d #79c65a #c4ea80');
@@ -525,8 +445,6 @@ export function seaweed() {
     }
   });
 }
-
-
 
 /** Promenade : lattes de bois blanchi entre deux longrines, qui se raccordent en hauteur. */
 export function boardwalk() {

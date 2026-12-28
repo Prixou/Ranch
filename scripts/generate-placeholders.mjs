@@ -690,21 +690,6 @@ const CORAIL = rampe('#a63d4a #dd5f58 #fb8c72 #ffb896 #ffe2c8');
 
 const FER = rampe('#5b6786 #8593b3 #b6c3da #dde6f1 #ffffff');
 
-/** L'hiver, il n'y a plus que de la neige pour bâtir : un bonhomme en bouée. */
-function snowman() {
-  const image = new Raster(50, 44);
-  image.ellipse(25, 40, 17, 3.4, NEIGE[2]);
-  image.stroke([13, 24], [9, 19], [6, 15], 1.3, 0.8, BOIS[1]).stroke([37, 24], [41, 20], [45, 18], 1.3, 0.8, BOIS[1]);
-  image.blit(contour(plush(new Raster(50, 44), [ball(25, 31, 12.6, 10.4), ball(25, 14.6, 8.8, 8.4)], ['#9db4cf', NEIGE[2], NEIGE[1], NEIGE[0], '#ffffff'], { round: 8, melt: 1 })));
-  // Bouée autour du ventre.
-  const ring = new Raster(50, 44);
-  ring.fill(10, 22, 40, 36, (x, y) => ((x - 25) / 14) ** 2 + ((y - 28) / 5) ** 2 <= 1 && !(((x - 25) / 11) ** 2 + ((y - 25.4) / 3) ** 2 <= 1), (x, y) => (Math.floor(x / 4) % 2 ? CORAIL[y > 29 ? 1 : 2] : CREME[y > 29 ? 2 : 4]));
-  image.blit(contour(ring));
-  for (const x of [22, 27]) image.rect(x, 12, 2, 2, CACAO[0]);
-  image.polygon([[25, 15], [33, 16.6], [25, 18]], (x, y) => CORAIL[y < 17 ? 2 : 1]);
-  return image;
-}
-
 /** Panier d'osier à fond rond, l'ouverture vue de trois quarts. */
 function basket() {
   const image = new Raster(40, 26);
@@ -1218,7 +1203,6 @@ const IMAGES = {
   'creatures/axolotl_rose/icon.png': [32, 32, () => axolotlIcon(PEAU_ROSE)],
   'environment/vine_web.png': [48, 48, vineWeb],
   // Saisons : le jeu prend l'image de la saison si elle existe, sinon celle de toute l'année.
-  'environment/seasons/snowman.png': [50, 44, snowman],
   'weather/raindrop.png': [4, 12, raindrop],
   'weather/splash.png': [36, 5, splash],
   'weather/snowflake.png': [28, 7, () => flock(7, FLOCONS, { w: '#ffffff' })],
