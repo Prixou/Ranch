@@ -10,6 +10,8 @@ import { GOLD, Stand, TOP } from './stand';
 const SPEED = 190;
 /** Longueur du câble qui compte pour le balancement. */
 const CABLE = 46;
+/** Au plus, ce qu'elle attend au-dessus de la trappe avant de lâcher : le temps de ne plus se balancer. */
+const POISE = 1.6;
 const TIMES = { close: 0.24, up: 0.6, carry: 0.6, open: 0.3 } as const;
 /** Descente : vive, puis lente à l'approche du tas. */
 const [FAST, SLOW] = [210, 74];
@@ -27,6 +29,9 @@ const GRAVITY = 900;
 const STEP = 1 / 120;
 /** Trappe : son bord droit, et sa hauteur. */
 const [WALL, RIM] = [64, 54];
+/** Au plus, ce qu'un recalage déplace un lot en un pas, et l'élan qu'il peut lui donner : il se dégage, il ne bondit pas. */
+const NUDGE = 1.6;
+const FLING = 70;
 /** Temps laissé au tas pour s'écrouler avant la suite. */
 const SETTLE = 0.8;
 /** Couleurs des capsules ordinaires ; la dorée est la dernière. */
@@ -145,6 +150,7 @@ export class PlushClaw extends Stand {
     const { lots, glass } = this;
     const right = glass.width - 4;
     const before = lots.map(({ x, y }) => ({ x, y }));
+    const speeds = lots.map(({ vx }) => vx);
     for (const lot of lots) {
       lot.vy += GRAVITY * STEP;
       lot.x += lot.vx * STEP;
@@ -166,11 +172,12 @@ export class PlushClaw extends Stand {
       for (const lot of lots) {
         const { radius } = LOTS[lot.kind];
         if (this.phase === 'down') this.shove(lot, radius);
-        const isInTrap = !isSetup && lot.x < WALL - 3;
-        if (lot.y > -RIM) lot.x = isInTrap ? clamp(lot.x, radius + 5, Math.max(radius + 5, WALL - 5 - radius)) : Math.max(lot.x, WALL + radius);
+        // La cloison de la trappe, arrondie en haut : un lot posé sur son bord bascule du côté où il penche.
+        if (isSetup) lot.x = Math.max(lot.x, WALL + radius);
         else {
-          // Le bord de la trappe : un lot posé dessus finit par basculer d'un côté.
-          const [dx, dy] = [lot.x - (WALL - 3), lot.y + RIM];
+          const from = before[lots.indexOf(lot)]!;
+          const side = (from.y > -RIM ? from.x : lot.x) < WALL - 3 ? -1 : 1;
+          const [dx, dy] = [from.y > -RIM ? Math.max(0.1, (lot.x - WALL + 3) * side) * side : lot.x - WALL + 3, Math.min(0, lot.y + RIM)];
           const gap = Math.hypot(dx, dy) || 0.01;
           if (gap < radius) {
             lot.x += (dx / gap || 0.1) * (radius - gap);
@@ -183,9 +190,20 @@ export class PlushClaw extends Stand {
     }
     lots.forEach((lot, i) => {
       const { x, y } = before[i]!;
+      if (!isSetup) {
+        // Coincé dans un autre lot ou contre un bord, il s'en écarte peu à peu.
+        const limit = Math.hypot(lot.vx, lot.vy) * STEP + NUDGE;
+        const moved = Math.hypot(lot.x - x, lot.y - y);
+        if (moved > limit) [lot.x, lot.y] = [lerp(x, lot.x, limit / moved), lerp(y, lot.y, limit / moved)];
+      }
       const isResting = lot.vy > 0 && (lot.y - y) / STEP < lot.vy * 0.6;
       lot.vx = ((lot.x - x) / STEP) * (isResting ? (isSetup ? 0.99 : 0.93) : 0.998) + (isSetup && isResting ? randomBetween(-7, 7) : 0);
       lot.vy = (lot.y - y) / STEP;
+      if (!isSetup) {
+        // Un choc transmet l'élan, il n'en invente pas.
+        const most = Math.max(FLING, Math.abs(speeds[i]!) * 1.05);
+        [lot.vx, lot.vy] = [clamp(lot.vx, -most, most), Math.max(lot.vy, -FLING)];
+      }
       // Sans ce seuil, un tas au repos frémirait sans fin.
       if (isResting && Math.hypot(lot.vx, lot.vy) < 9) lot.vx = lot.vy = 0;
       if (lot.vx === 0 && lot.vy === 0) [lot.x, lot.y] = [lerp(x, lot.x, 0.35), lerp(y, lot.y, 0.35)];
@@ -328,6 +346,9 @@ export class PlushClaw extends Stand {
     if (this.phase === 'close') return this.enter('up');
     if (this.phase === 'up' && this.held) return this.enter('carry');
     if (this.phase === 'carry' && this.held) {
+      const x = this.palm.x - this.glass.x;
+      const { radius } = LOTS[this.held.kind];
+      if (this.age < POISE && (Math.abs(this.swing) > 0.1 || x < radius + 6 || x > WALL - radius - 6)) return;
       this.let(0);
       return this.enter('open');
     }
@@ -344,7 +365,8 @@ export class PlushClaw extends Stand {
   /** Lâche ce qu'elle tient, avec son élan. */
   private let(vx: number): void {
     const { x, y } = this.palm;
-    this.lots.push({ ...this.held!, x: x - this.glass.x, y: y - this.floor, vx, vy: 0 });
+    const { radius } = LOTS[this.held!.kind];
+    this.lots.push({ ...this.held!, x: clamp(x - this.glass.x, radius + 5, this.glass.width - radius - 5), y: y - this.floor, vx, vy: 0 });
     this.held = null;
   }
 

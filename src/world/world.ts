@@ -4,9 +4,10 @@ import { switchState, think } from '../ai/brain';
 import { isStanding, type Leisure } from '../ai/leisure';
 import type { SpriteBank } from '../assets/bank';
 import { mapScale } from '../assets/sheet';
+import { newCreature } from '../centre/nature';
 import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
-import { chance, clamp, damp, distance, randomBetween, TAU } from '../core/math';
+import { chance, clamp, createUid, damp, distance, randomBetween, TAU } from '../core/math';
 import type { Print } from '../outing/trail';
 import type { CreatureRecord, DecorDef, DecorRecord, EmoteKind, Feature, FoodDef, GameContent, ItemDef, Point, RanchConfig, Rect, SoundId, ToyDef, SpeciesDef } from '../core/types';
 import type { Diagnostics } from '../data/diagnostics';
@@ -23,6 +24,7 @@ import { GRAVITY, launchTowards, stepBody, type Body, type Material } from './ph
 import { Sky } from './sky';
 import { Terrain } from './terrain';
 import { Partings } from './partings';
+import { Rink } from './rink';
 import { PETTABLE_TRUST, Visitors } from './visitors';
 import { Wishes } from './wishes';
 import { Food, FOOD_BITES, Toy, turned, type Clipping, type DecorInstance, type Emote } from './things';
@@ -106,6 +108,8 @@ export class World {
   readonly wishes = new Wishes(this);
   /** Familles venues chercher le Pokémon qu'on leur a confié. */
   readonly partings = new Partings(this);
+  /** Les autos de la fête foraine. */
+  readonly rink = new Rink();
   /** Endroit qui attend le joueur : un « ! » sautille au-dessus. */
   notice: Point | null = null;
   /** Endroit que regarde le joueur, si on le connaît : ses meilleures amies viennent l'y rejoindre. */
@@ -219,6 +223,7 @@ export class World {
     this.gifts.update(dt);
     this.wishes.update(dt);
     this.partings.update(dt);
+    if (this.rink.at) this.rink.update(dt);
     for (const host of this.hosts) host.animate(dt, 0);
     if (this.bellCall && this.time > this.bellCall.endsAt + 3) this.bellCall = null;
   }
@@ -675,6 +680,12 @@ export class World {
     this.terrain = new Terrain(this.content.ranch);
     this.decor = this.garden.furnish(placeDecor(this.content, this.sprites, this.terrain, this.diagnostics), this.content.items);
     this.terrain.block(colliders(this.decor));
+    this.rink.settle(this.decor, (speciesId) => {
+      const record = newCreature({ uid: createUid('r'), speciesId, nickname: '' });
+      const species = this.speciesOf(record);
+      void this.sprites.whenReady(species, false);
+      return new Actor(record, species);
+    });
     if (!this.terrain.hasWalkableArea) {
       this.diagnostics.error(RANCH_FILE, 'aucun endroit praticable : vérifiez « walkableZones » et « obstacles ». Toute la carte est ouverte en attendant');
       this.terrain.openEverything();

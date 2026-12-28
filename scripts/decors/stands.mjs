@@ -95,39 +95,6 @@ const mallet = () => {
 
 // ── Les auto-tamponneuses ────────────────────────────────────────────────────
 
-const CARS = [coral, blue, green, violet, orange, gold];
-/** Une auto vue de haut, huit caps pour chaque couleur ; `front` : seulement ce qui passe devant le pilote. */
-const cars = (front) => () =>
-  sheet(52, 46, 8 * CARS.length, 1, (image, frame) => {
-    const tint = CARS[Math.floor(frame / 8)];
-    const a = ((frame % 8) / 8) * TAU;
-    // 0 : vers nous, puis dans le sens des planches de Pokémon (2 : à droite).
-    const [hx, hy] = [Math.sin(a), Math.cos(a)];
-    const [cx, cy] = [26, 26];
-    const whole = new Raster(52, 46);
-    layer(whole, (one) => {
-      for (let k = 7; k >= 0; k--) one.ellipse(cx, cy + k, 23, 15.5, (x, y, u, v) => (k > 0 ? tone(IRON, 1.6 - u * 0.8) : tone(IRON, 3.2 - u * 0.8 - v)));
-      for (let k = 0; k < 6; k++) one.ellipse(cx, cy - k, 19.4 - k * 0.3, 12.6 - k * 0.2, (x, y, u, v) => (k < 5 ? tone(tint, 2 - u * 1.2) : tone(tint, 3.5 - u * 0.7 - v * 0.9)));
-      // Bande claire sur le capot, siège, creux du pilote.
-      for (let k = 6; k < 18; k++) one.ellipse(cx + hx * k, cy - 5 + hy * k * 0.62, 2.4, 1.8, CREAM[4]);
-      one.ellipse(cx - hx * 2, cy - 6 - hy * 1.4, 11.4, 7.4, tint[0]);
-    });
-    layer(whole, (one) => {
-      const [sx, sy] = [cx - hx * 12.5, cy - 7 - hy * 8];
-      for (let k = 0; k < 7; k++) one.ellipse(sx, sy - k, 4 + Math.abs(hy) * 5, 2.6 + Math.abs(hx) * 3, tone(tint, k < 6 ? 2 : 4.4));
-    });
-    for (const s of [-1, 1]) {
-      const [x, y] = [Math.round(cx + hx * 16 - hy * s * 7), Math.round(cy - 4 + hy * 10 + hx * s * 4.6)];
-      if (hy > -0.5) pixels(whole, x - 1, y - 1, ['ab', 'bc'], { a: '#ffffff', b: '#ffe48d', c: '#f0a63c' });
-    }
-    for (let y = 0; y < 46; y++)
-      for (let x = 0; x < 52; x++) {
-        if (!whole.opaque(x, y)) continue;
-        const [ox, oy] = [(x + 0.5 - cx + hx * 2) / 11.4, (y + 0.5 - cy + 6 + hy * 1.4) / 7.4];
-        const isBefore = y > cy - 6 - hy * 1.4 && ox * ox + oy * oy >= 1;
-        if (!front || isBefore) image.set(x, y, whole.get(x, y));
-      }
-  });
 /** Couronne de qui mène la course. */
 const crown = () => {
   const image = new Raster(18, 13);
@@ -300,7 +267,7 @@ export const STANDS = {
   play_sign: sign,
   play_chute: chute,
   play_burrow: burrow(false), play_lip: burrow(true), play_canopy: canopy(108, 9), play_canopy_wide: canopy(168, 13), play_mallet: mallet,
-  play_car: cars(false), play_car_front: cars(true), play_bolt: bolt, play_crown: crown,
+  play_bolt: bolt, play_crown: crown,
   play_beam: beam, play_post: post, play_rope: rope, play_pennant: pennants,
   play_dart: darts, play_plank: plank, play_sheet: sheetCloth, play_slab: slab, play_bull: bull,
   play_tower: tower,

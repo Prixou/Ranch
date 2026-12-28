@@ -19,6 +19,8 @@ const POINTS = { front: 0, side: 1, back: 3 } as const;
 /** Demi-angle de l'avant, étroit, et de l'arrière, large ; le reste, ce sont les côtés. */
 const FRONT = Math.PI / 5;
 const BACK = Math.PI / 2.8;
+/** Durée du sursaut des autos qui se cognent. */
+const JOLT = 0.22;
 /** Le coup de boost : son élan, sa durée, et le temps qu'il met à revenir. */
 const DASH = { speed: 330, time: 0.32, charge: 2 } as const;
 /** Une auto à cette distance et dans cet angle attire le boost du joueur. */
@@ -56,6 +58,8 @@ interface Car extends Point {
   points: number;
   /** Place au tableau, qui glisse d'un rang à l'autre ; éclat d'un point gagné ou perdu. */
   slot: number;
+  /** Petit sursaut au moment d'un choc, en secondes restantes. */
+  jolt: number;
   flash: number;
 }
 
@@ -83,7 +87,7 @@ export class BumperCars extends Stand {
   constructor(setup: MinigameSetup) {
     super(setup, 'bumper', PLAY_TIME);
     const { x, y, width, height } = this.arena;
-    const at = (u: number, v: number, color: number, driver: Player | null): Car => ({ x: x + width * u, y: y + height * v, driver, color, vx: 0, vy: 0, angle: randomBetween(0, TAU), spin: 0, mercy: 0, goal: { x: x + width / 2, y: y + height / 2 }, patience: randomBetween(0, 1), prey: null, last: null, top: FAST, turbo: 0, dash: 0, charge: 0, points: 0, slot: 0, flash: 0 });
+    const at = (u: number, v: number, color: number, driver: Player | null): Car => ({ x: x + width * u, y: y + height * v, driver, color, vx: 0, vy: 0, angle: randomBetween(0, TAU), spin: 0, mercy: 0, goal: { x: x + width / 2, y: y + height / 2 }, patience: randomBetween(0, 1), prey: null, last: null, top: FAST, turbo: 0, dash: 0, charge: 0, points: 0, jolt: 0, slot: 0, flash: 0 });
     this.me = { ...at(0.5, 0.82, 0, this.friend), angle: -Math.PI / 2 };
     const spots: readonly [number, number][] = [[0.2, 0.2], [0.8, 0.22], [0.5, 0.36], [0.18, 0.56], [0.82, 0.58]];
     this.cars = [this.me, ...spots.map(([u, v], i) => at(u, v, 1 + i, this.driver(DRIVERS[i]!)))];
@@ -195,6 +199,7 @@ export class BumperCars extends Stand {
       car.turbo = Math.max(0, car.turbo - dt);
       car.flash = Math.max(0, car.flash - dt);
       car.dash = Math.max(0, car.dash - dt);
+      car.jolt = Math.max(0, car.jolt - dt);
       car.charge = Math.max(0, car.charge - dt);
       if (car.spin > 0) {
         car.spin -= dt;
@@ -320,6 +325,7 @@ export class BumperCars extends Stand {
     b.vx += nx * backB;
     b.vy += ny * backB;
     a.dash = b.dash = 0;
+    if (shock > SHOCK) a.jolt = b.jolt = JOLT;
   }
 
   /** Par où `car` est-elle touchée ? */
@@ -391,7 +397,7 @@ export class BumperCars extends Stand {
       const { x, y } = this.target;
       for (const [dx, dy] of [[-6, 0], [6, 0], [0, -6], [0, 6]] as const) stage.speck('#fffdf5', x + dx, y + dy, 3);
     }
-    for (const car of this.cars) stage.shadow(car.x, car.y + 4, 21);
+    for (const car of this.cars) stage.shadow(car.x, car.y + 4, 24);
     for (const car of [...this.cars].sort((a, b) => a.y - b.y)) this.drawCar(car);
     for (const car of this.cars) this.drawSigns(car);
     stage.pave(this.def('beam'), { x: Math.round(arena.x) - 6, y: arena.y + arena.height - 5, width: arena.width + 12, height: 14 });
@@ -448,16 +454,17 @@ export class BumperCars extends Stand {
   private drawCar(car: Car): void {
     const { stage, time } = this;
     const heading = ((Math.round((Math.PI / 2 - car.angle) / (Math.PI / 4)) % 8) + 8) % 8;
-    const cell = car.color * 8 + heading;
+    // Seize caps : l'auto tourne sans à-coups.
+    const cell = car.color * 16 + (((Math.round((Math.PI / 2 - car.angle) / (Math.PI / 8)) % 16) + 16) % 16);
     if (car === this.me && car.mercy > MERCY - 0.9 && car.spin <= 0 && Math.floor(time * 12) % 2) return;
-    const y = car.y + 13;
+    const y = car.y + 15 - Math.sin((car.jolt / JOLT) * Math.PI) * 4;
     this.prop('car', car.x, y, { cell });
-    if (car.driver) stage.creature({ species: car.driver.species, variant: car.driver.record.variant, x: car.x, y: y - 14, time, facing: heading, scale: 1 });
+    if (car.driver) stage.creature({ species: car.driver.species, variant: car.driver.record.variant, x: car.x - Math.cos(car.angle) * 3, y: y - 25 - Math.sin(car.angle) * 2 - (car.jolt > 0 ? 2 : 0), time, facing: heading, scale: 1 });
     this.prop('car_front', car.x, y, { cell });
     const isLeading = car.points > 0 && car === this.ranking[0];
-    if (isLeading) this.prop('crown', car.x, car.y - 21);
-    if (car === this.me) stage.text('▼', car.x, car.y - (isLeading ? 44 : 34) + Math.sin(time * 5) * 2, { size: 14, color: '#ffe873' });
-    if (car.spin > 0) for (let i = 0; i < 3; i++) stage.speck('#ffe873', car.x + Math.cos(time * 8 + i * 2.1) * 14, car.y - 28 + Math.sin(time * 8 + i * 2.1) * 4, 3);
+    if (isLeading) this.prop('crown', car.x, car.y - 34);
+    if (car === this.me) stage.text('▼', car.x, car.y - (isLeading ? 58 : 47) + Math.sin(time * 5) * 2, { size: 14, color: '#ffe873' });
+    if (car.spin > 0) for (let i = 0; i < 3; i++) stage.speck('#ffe873', car.x + Math.cos(time * 8 + i * 2.1) * 14, car.y - 40 + Math.sin(time * 8 + i * 2.1) * 4, 3);
   }
 
   /** Au-dessus de toutes les autos : la jauge du boost, et le « ! » de qui chasse le joueur. */
@@ -467,7 +474,7 @@ export class BumperCars extends Stand {
     if (car === this.me && this.isOn) {
       // La jauge du boost, sous l'auto.
       const full = 1 - car.charge / DASH.charge;
-      const [left, top] = [Math.round(car.x) - 13, Math.round(car.y) + 17];
+      const [left, top] = [Math.round(car.x) - 13, Math.round(car.y) + 18];
       stage.fill('#3a1f28', { x: left - 1, y: top - 1, width: 28, height: 5 });
       stage.fill('#6b3f2e', { x: left, y: top, width: 26, height: 3 });
       stage.fill(full >= 1 ? '#5bd6c4' : '#f0a63c', { x: left, y: top, width: Math.round(26 * full), height: 3 });
@@ -475,7 +482,7 @@ export class BumperCars extends Stand {
     }
     if (!this.isHunting(car)) return;
     // Une petite bulle, qui sautille.
-    const [x, y] = [Math.round(car.x), Math.round(car.y - (isLeading ? 58 : 46) - Math.abs(Math.sin(time * 9)) * 3)];
+    const [x, y] = [Math.round(car.x), Math.round(car.y - (isLeading ? 70 : 58) - Math.abs(Math.sin(time * 9)) * 3)];
     stage.fill('#3a1f28', { x: x - 8, y: y - 9, width: 16, height: 18 });
     stage.fill('#3a1f28', { x: x - 3, y: y + 9, width: 6, height: 3 });
     stage.fill('#fffdf5', { x: x - 7, y: y - 8, width: 14, height: 16 });

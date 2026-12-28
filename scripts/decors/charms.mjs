@@ -78,26 +78,8 @@ const cart = () => {
 
 // ── Les autos tamponneuses ───────────────────────────────────────────────────
 const [HX, HZ] = [112, 80];
-const BIG = 1.36;
-/** Une auto : `[x, z, cap, couleur]`, son boudin, sa coque, son siège et sa perche. */
-const kart = ([cx, cz, yaw, colors]) => {
-  const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
-  const own = (x, z) => [(x - cx) * c + (z - cz) * s, (z - cz) * c - (x - cx) * s];
-  const put = (form) => (x, y, z) => { const far = Math.max(Math.hypot(x - cx, z - cz) - 27, y - 58); if (far > 2) return far; const [u, v] = own(x, z); return form(u / BIG, (y - 7) / BIG, v / BIG) * BIG; };
-  const face = (paint) => (x, y, z, n) => { const [u, v] = own(x, z); return paint(u / BIG, (y - 7) / BIG, v / BIG, n); };
-  return [
-    { form: put((u, y, v) => Math.hypot(Math.max(0, Math.hypot(u * 0.82, v) - 11.6), y - 5) - 4.4), colors: IRON, base: 1.9, seam: 1.2, paint: face((u, y) => (Math.abs(y - 5) < 1 ? { colors: CREAM, by: 0 } : 0)) },
-    { form: put(cut(egg([0, 8, 0], [16, 9, 11.4]), egg([-3, 16.6, 0], [8, 7.4, 7.6]))), colors, base: 1.5, seam: 1.2, paint: face((u, y, v) => (Math.hypot((u + 3) / 8.6, (y - 16.6) / 8, v / 8.2) < 1 ? { colors: NIGHT, by: 0 } : Math.abs(v) < 2.4 && u > 4 ? { colors: CREAM, by: 1 } : 0)) },
-    { form: put(join(egg([-9.6, 16, 0], [3, 7, 7.6]))), colors: OAK, base: 2.3, seam: 1, paint: face((u, y) => (y > 20 ? { colors: GOLD, by: 0.4 } : 0)) },
-    { form: put(join(ball([14.4, 10.4, 5], 2), ball([14.4, 10.4, -5], 2))), colors: GOLD, base: 4.2, seam: 0.8 },
-    { form: put(turn(torus([4.4, 17, 0], 3, 0.9), 0.6, [0, 1], [4.4, 17, 0])), colors: NIGHT, base: 2.8, seam: 0.8 },
-    { form: put(join(stick([-13, 12, 0], [-15, 33, 0], 0.8), ball([-15, 33, 0], 1.6))), colors: IRON, base: 3.2, seam: 0.8 },
-  ];
-};
 const bumper = (frame) => {
-  // Deux autos se cherchent, se cognent et repartent ; la troisième dérape derrière.
-  const t = (frame / 8) * TAU;
-  const rush = Math.abs(Math.cos(t / 2)) ** 0.8;
+  // Seules les ampoules clignotent : les autos roulent pour de vrai (src/world/rink.ts).
   const tray = (hx, hz, r) => (x, z) => Math.hypot(Math.max(0, Math.abs(x) - hx + r), Math.max(0, Math.abs(z) - hz + r)) - r;
   const [rink, deck] = [tray(HX, HZ, 18), tray(HX - 8, HZ - 8, 12)];
   const roll = (y0, thick) => (x, y, z) => Math.hypot(rink(x, z) + 4, y - y0) - thick;
@@ -116,9 +98,6 @@ const bumper = (frame) => {
       return ((i + j) % 2 ? 0.2 : -0.6) + (mod(x - z * 0.7 + 300, 74) < 6 ? 0.9 : 0) - (deck(x, z) > -9 ? 0.6 : 0);
     } },
     { form: join(roll(13, 5.4), roll(21.6, 4)), colors: RED, base: 1.6, seam: 1.2, paint: (x, y, z) => { const run = Math.abs(z) > HZ - 20 ? x : z; const k = mod(run + 400, 24); return k < 1.4 ? -1.6 : y > 17.6 ? { colors: CREAM, by: 0.2 } : mod(run + 400, 48) < 24 ? { colors: ORANGE, by: 0.2 } : 0; } },
-    ...kart([-23 - rush * 36, 30 - rush * 10, 0.2, RED]),
-    ...kart([24 + rush * 36, 30 + rush * 4, Math.PI - 0.2, GOLD]),
-    ...kart([Math.sin(t) * 26 + 8, -27 + Math.cos(t) * 5, Math.cos(t) * 0.7 + (Math.PI / 2) * 0.2, TEAL]),
     ...[...posts.flatMap(([x, z]) => [
       { form: join(cone([x, 0, z], 6, 9, 7.4), torus([x, 27, z], 5, 1.4)), colors: GOLD, base: 2.6, seam: 1.2 },
       { form: cone([x, 5, z], 50, 4.4), colors: RED, base: 2.4, seam: 1.2, paint: (px, y, pz) => (mod(y + around(px - x, pz - z) * 11, 11) < 5.5 ? { colors: CREAM, by: 0.4 } : 0.2) },
@@ -268,7 +247,7 @@ const [LOWER, EASY] = [{ plunge: 0.5, punch: 0.6, reach: 170 }, { plunge: 0.62, 
 export const CHARMS = [
   { id: 'fair_bunch', parts: bunch, frames: 6, view: LOWER },
   { id: 'fair_cart', parts: cart, snow: 2, view: { plunge: 0.42, punch: 0.6, reach: 170 } },
-  { id: 'fair_bumper', parts: bumper, frames: 8, snow: 2, girth: 84, view: { plunge: 0.86, punch: 0.6, reach: 200 } },
+  { id: 'fair_bumper', parts: bumper, frames: 2, snow: 2, girth: 84, view: { plunge: 0.86, punch: 0.6, reach: 200 } },
   { id: 'alp_trough', parts: trough, frames: 4, snow: 2, view: EASY },
   { id: 'souvenir_crystal', parts: crystal, view: LOWER },
   { id: 'souvenir_orb', parts: orb, frames: 6, view: LOWER },

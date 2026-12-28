@@ -9,6 +9,7 @@ import { LEAF, NEEDLE, ramp } from './art.mjs';
 import { BRICK, SLATE } from './build.mjs';
 import { BOOTHS, BOOTHS_SHADOWS, BOOTHS_SNOW } from './booths.mjs';
 import { FAIR } from './fair.mjs';
+import { DODGEM } from './dodgem.mjs';
 import { STANDS } from './stands.mjs';
 import { PRIZES } from './prizes.mjs';
 import { PUSHER } from './pusher.mjs';
@@ -194,7 +195,7 @@ export const DECORS = {
   ...within('environment/', { ...year, ...BUSHES, ...FAIR, ...BOOTHS, ...FURNISH, ...PARLOR, ...YARD, ...WILDS, ...ISLES, ...PARTY, ...SEASIDE, ...GIFTS, ...TURNS, ...ORCHARD, ...ALPS_PLAY, ...CLIMB, ...BRIDGE, ...SLIDE, ...CART, ...FIGHT, ...SKATE, ...LAMP, ...EMBERS, ...DYED, ...VINES, ...waresOf('images') }),
   ...within('environment/seasons/', { ...seasons, ...BUSHES_SEASONS, ...BOOTHS_SNOW, ...YARD_SNOW, ...WILDS_SEASONS, ...ISLES_SNOW, ...SEASIDE_SNOW, ...GIFTS_SNOW, ...TURNS_SEASONS, ...ORCHARD_SEASONS, ...ALPS_SEASONS, ...waresOf('winters') }),
   ...within('environment/shadows/', { ...SHADOWS, ...BUSHES_SHADOWS, ...BOOTHS_SHADOWS, ...FURNISH_SHADOWS, ...YARD_SHADOWS, ...WILDS_SHADOWS, ...ISLES_SHADOWS, ...SEASIDE_SHADOWS, ...GIFTS_SHADOWS, ...TURNS_SHADOWS, ...waresOf('shadows') }),
-  ...within('items/', { ...STANDS, ...TOYS, ...PUSHER, ...DIGS, ...FRUITS }),
+  ...within('items/', { ...STANDS, ...DODGEM, ...TOYS, ...PUSHER, ...DIGS, ...FRUITS }),
   'ui/bill.png': bill,
   ...within('photos/', PHOTOS),
   ...within('photos/ombres/', PHOTO_SHADOWS),

@@ -36,6 +36,8 @@ const WALKER_SHADOW = 9;
 /** Ombres portées à la nuit noire, par rapport au plein soleil ; elles pâlissent dès que le ciel se couvre. */
 const NIGHT_SHADE = 0.5;
 const FULL_SUN = 0.6;
+/** Planche des autos tamponneuses : ses caps par couleur, et ce qui dépasse sous le milieu de l'auto. */
+const CAR = { turns: 16, foot: 19 } as const;
 /** Lueur d'une fenêtre autour d'elle, en pixels. */
 const WINDOW_GLOW = 40;
 /** Couleurs d'une lueur, du cœur au bord : une lanterne, ou ce qui luit tout seul. */
@@ -238,6 +240,7 @@ export class Renderer {
         },
       });
     }
+    this.addRink(drawables);
     for (const food of world.foods) {
       const sheet = bank.item(food.def);
       const size = 0.55 + 0.45 * (food.bitesLeft / FOOD_BITES);
@@ -276,6 +279,29 @@ export class Renderer {
     const walkers = bank.icon('walkers');
     for (const walker of world.partings.people) drawables.push({ depth: walker.y, draw: () => drawWalker(context, camera, walkers, walker, world.partings.opacityAt(walker)) });
     return drawables.sort((a, b) => a.depth - b.depth);
+  }
+
+  /** Les autos de la piste : elles passent devant elle, et derrière qui se promène au bord. */
+  private addRink(drawables: Drawable[]): void {
+    const { context, camera, shadows, world, bank } = this;
+    const { rink } = world;
+    const [back, front] = ['play_car', 'play_car_front'].map((id) => world.decorDef(id));
+    if (!rink.at || !back || !front) return;
+    for (const car of rink.cars) {
+      const { x, y } = rink.placeOf(car);
+      const cell = car.color * CAR.turns + ((Math.round(((Math.PI / 2 - car.angle) / (Math.PI * 2)) * CAR.turns) % CAR.turns) + CAR.turns) % CAR.turns;
+      const box = this.itemBox(bank.item(back), back, x, y + CAR.foot - rink.liftOf(car));
+      if (!this.isOnScreen(box)) continue;
+      drawables.push({
+        depth: rink.at.y + 0.01 + (y - rink.at.y) / 10000,
+        draw: () => {
+          shadows.draw(context, camera, x, y + 7, 25);
+          this.drawFrame(bank.item(back), box, cell);
+          drawActor(context, car.driver, placeActor(car.driver, bank, camera), world.time);
+          this.drawFrame(bank.item(front), box, cell);
+        },
+      });
+    }
   }
 
   /** Cadre à l'écran d'un objet ancré en bas au centre sur le point du monde (x, y). */

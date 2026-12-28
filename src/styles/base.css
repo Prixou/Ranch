@@ -52,6 +52,8 @@ body {
   height: 100%;
   margin: 0;
   overflow: hidden;
+  /* Pas d’éclair bleu ou gris à chaque toucher, sur téléphone. */
+  -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
   background: #7ba85a;
   color: var(--ink);
