@@ -350,7 +350,7 @@ export interface EggsConfig {
   shinyBoost: number;
 }
 
-/** Ce qui s'obtient en cours de partie. `company` : les liens entre pensionnaires remplissent leurs jauges ; `charm` : un Charme Chroma. */
+/** Ce qui s'obtient en cours de partie. `company` : les discussions entre pensionnaires les rendent un peu plus heureux ; `charm` : un Charme Chroma. */
 export const FEATURES = ['food', 'toy', 'shovel', 'decor', 'company', 'gifts', 'charm', 'pc'] as const;
 export type Feature = (typeof FEATURES)[number];
 
@@ -699,10 +699,6 @@ export type MinigameId = (typeof MINIGAMES)[number];
 export const MEDALS = ['bronze', 'silver', 'gold'] as const;
 export type Medal = (typeof MEDALS)[number];
 
-/** Les jauges qui préparent à l'adoption. La confiance, elle, ne concerne que les Pokémon sauvages. */
-export const GAUGES = ['happiness', 'sociability'] as const;
-export type Gauge = (typeof GAUGES)[number];
-
 export const WEALTHS = ['modest', 'average', 'wealthy', 'patron'] as const;
 export type Wealth = (typeof WEALTHS)[number];
 
@@ -928,10 +924,10 @@ export interface CreatureRecord {
   comforts?: { day: number; count: number };
   /** De 0 (épuisée) à 1 (en pleine forme). */
   energy: number;
-  /** De 0 à 100 : soins, repas et jeux. */
+  /** De 0 à 100, avec ses décimales : soins, jeux et compagnie. C'est lui qui prépare à l'adoption. */
   happiness: number;
-  /** De 0 à 100 : temps passé avec les autres. */
-  sociability: number;
+  /** Ce que chaque joie lui apporte, de 0,5 à 1,5 fois le gain normal. Ne se montre jamais au joueur. */
+  zest: number;
   character: Character;
   qualities: Qualities;
   location: CreatureLocation;

@@ -170,8 +170,9 @@ function readRecord(entry: JsonObject): CreatureRecord | null {
     ...(isObject(entry.pets) && { pets: { day: number(entry.pets.day, 0, 0, 1e9), count: number(entry.pets.count, 0, 0, 1000) } }),
     ...(isObject(entry.plays) && { plays: { day: number(entry.plays.day, 0, 0, 1e9), count: number(entry.plays.count, 0, 0, 1000) } }),
     energy: number(entry.energy, 0.8, 0, 1),
-    happiness: number(entry.happiness, nature.happiness, 0, 100),
-    sociability: number(entry.sociability, nature.sociability, 0, 100),
+    // La sociabilité d'une ancienne partie a rejoint le bonheur : on garde la plus haute des deux.
+    happiness: Math.max(number(entry.happiness, nature.happiness, 0, 100), number(entry.sociability, 0, 0, 100)),
+    zest: number(entry.zest, nature.zest, 0.5, 1.5),
     character: nature.character,
     qualities: { ...nature.qualities, ...Object.fromEntries(QUALITIES.filter((name) => name in qualities).map((name) => [name, Math.round(number(qualities[name], 3, 1, 5))])) },
     location: entry.location === 'reserve' ? 'reserve' : 'active',

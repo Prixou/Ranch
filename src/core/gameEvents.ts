@@ -10,8 +10,8 @@ export interface GameEvents {
   rosterChanged: undefined;
   /** La confiance d'un visiteur a changé. */
   friendshipChanged: { uid: string; before: number };
-  /** Le bonheur ou la sociabilité d'une créature a changé. */
-  gaugesChanged: { uid: string; before: number };
+  /** Le bonheur d'une créature a changé. */
+  happinessChanged: { uid: string; before: number };
   /** Argent, réputation, demandes, album ou lettres. */
   centreChanged: undefined;
   /** Festidollars, tickets, succès ou objets de la fête. */

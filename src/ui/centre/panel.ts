@@ -1,5 +1,5 @@
 import { isPicky } from '../../centre/families';
-import { CHARACTER_INFO, GAUGE_LABEL, TEMPERAMENT_INFO } from '../../centre/nature';
+import { CHARACTER_INFO, TEMPERAMENT_INFO } from '../../centre/nature';
 import { progressOf } from '../../centre/reputation';
 import { plural } from '../../core/text';
 import type { RequestRecord } from '../../core/types';
@@ -162,7 +162,7 @@ export class CentrePanel {
         criterion(wishOf(game, request), examples.length > 0 ? `indispensable, comme ${examples.join(', ')}` : 'indispensable'),
         criterion(`Caractère ${label}`, characters.map((character) => CHARACTER_INFO[character].label).join(', ')),
         // La troisième étoile se montre dès le début, même avant d'avoir de quoi la gagner.
-        criterion(`${GAUGE_LABEL.happiness} : ${target} sur 100`, sources.join(', ') || 'pas encore possible', sources.length === 0),
+        criterion(`Bonheur : ${target} sur 100`, sources.join(', ') || 'pas encore possible', sources.length === 0),
       ),
       h('p', { class: 'request__demand' }, stars(demands, demands), demands > 1 ? `Il lui faut au moins ${demands} étoiles.` : 'Une étoile lui suffit.'),
       h(

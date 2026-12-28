@@ -20,6 +20,6 @@ export class Gauge {
     setText(this.label, label);
     this.value.style.width = `${percent}%`;
     this.element.classList.toggle('is-ready', isReady);
-    this.element.setAttribute('aria-label', `${label} : ${Math.round(percent)} sur 100${isReady ? ', prêt pour l’adoption' : ''}`);
+    this.element.setAttribute('aria-label', `${label} : ${Math.floor(percent)} sur 100${isReady ? ', prêt pour l’adoption' : ''}`);
   }
 }

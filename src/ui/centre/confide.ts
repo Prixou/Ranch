@@ -1,6 +1,6 @@
 import type { Adoption } from '../../centre/centre';
 import { matchOf, MAX_STARS, reputationFor, SHINY_BONUS, SHINY_RENOWN } from '../../centre/families';
-import { CHARACTER_INFO, GAUGE_LABEL } from '../../centre/nature';
+import { CHARACTER_INFO, happinessText } from '../../centre/nature';
 import { progressOf } from '../../centre/reputation';
 import { plural } from '../../core/text';
 import type { CreatureRecord, RequestRecord, SpeciesDef } from '../../core/types';
@@ -57,7 +57,7 @@ export function chooseCompanion(game: Game, request: RequestRecord): Promise<voi
                 'span',
                 { class: 'companion__text' },
                 h('strong', {}, `${record.variant ? '✨ ' : ''}${record.nickname}`),
-                h('span', { class: 'companion__ticks' }, tick(match.wish, answerTo(request, species)), tick(match.character, CHARACTER_INFO[record.character].label), tick(match.happiness, `${GAUGE_LABEL.happiness} ${Math.round(record.happiness)}/${request.target}`)),
+                h('span', { class: 'companion__ticks' }, tick(match.wish, answerTo(request, species)), tick(match.character, CHARACTER_INFO[record.character].label), tick(match.happiness, `${happinessText(record.happiness)}/${request.target}`)),
               ),
               h('span', { class: 'companion__worth' }, stars(match.stars, MAX_STARS), match.isAccepted && h('span', {}, `Réputation +${reputationFor(request.wealth, match.stars, game.rarityOf(species), record.variant)}`)),
             ),

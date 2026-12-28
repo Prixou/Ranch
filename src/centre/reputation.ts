@@ -11,6 +11,10 @@ export const happinessLimitOf = (level: number): number => HAPPINESS_LIMITS[leve
 /** Bonheur que donnent les petites attentions, caresses, décorations et discussions ; au-delà, il faut jouer ensemble. */
 export const COSY = 40;
 
+/** Plus il est heureux, plus il est difficile de le rendre plus heureux encore : ce qui reste du gain à partir de ce bonheur. */
+const CONTENTMENT = [[85, 0.35], [70, 0.5], [50, 0.75], [0, 1]] as const;
+export const contented = (joy: number, happiness: number): number => Math.max(1, Math.round(joy * CONTENTMENT.find(([from]) => happiness >= from)![1]));
+
 /** De quoi être tout de suite au dernier niveau. */
 export const TOP_REPUTATION = THRESHOLDS[MAX_LEVEL - 1]!;
 
@@ -33,7 +37,7 @@ export const FEATURE_INFO: Record<Feature, { label: string; short: string; news:
   toy: { label: 'La balle', short: 'balle', news: 'Voici la balle ! Lancez-la au ranch : vos Pokémon adorent jouer avec, et cela leur fait un peu de bien. En forêt, les plus joueurs vous proposeront des échanges.' },
   shovel: { label: 'La pelle', short: 'pelle', news: 'Voici une pelle ! Les Pokémon curieux vous proposeront désormais des chasses au trésor.' },
   decor: { label: 'Les décorations', short: 'décorations', news: 'L’outil Décorer est à vous : posez au ranch les décorations achetées à la boutique de la fête foraine.' },
-  company: { label: 'Les liens entre Pokémon, et la cloche', short: 'compagnie', news: 'Vos Pokémon se lient entre eux : leurs discussions les rendent plus sociables. Et voici la cloche : sonnez-la pour réunir tout le monde, avant une photo par exemple.' },
+  company: { label: 'Les liens entre Pokémon, et la cloche', short: 'compagnie', news: 'Vos Pokémon se lient entre eux : leurs discussions les rendent un peu plus heureux. Et voici la cloche : sonnez-la pour réunir tout le monde, avant une photo par exemple.' },
   gifts: { label: 'Les cadeaux', short: 'cadeaux', news: 'Vos meilleurs amis vous apporteront parfois un cadeau.' },
   charm: { label: 'Un Charme Chroma', short: 'Charme Chroma', news: 'Tout le monde connaît votre centre : on vous offre un Charme Chroma ! Les shiny sont deux fois plus fréquents.' },
   pc: { label: 'Le PC', short: 'PC', news: 'Le PC est installé dans la maison : il garde autant de Pokémon que vous voulez, même quand le ranch est plein.' },

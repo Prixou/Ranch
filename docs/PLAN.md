@@ -97,15 +97,15 @@ Avant la première partie de chaque mini-jeu, un **tutoriel en pages** donne le 
 
 ## Préparer et confier
 
-Deux jauges : **bonheur** (les jeux) et **sociabilité** (la balle et la compagnie des autres). Elles ne baissent jamais. La confiance ne concerne plus que les Pokémon sauvages, le temps de devenir amis.
+Une seule jauge : le **bonheur** (les jeux, la balle, la compagnie des autres). Il ne baisse jamais. L'ancienne sociabilité l'a rejoint : la plus haute des deux a été gardée. La confiance ne concerne plus que les Pokémon sauvages, le temps de devenir amis.
 
-**Les familles ne demandent que du bonheur.** La sociabilité se voit encore sur la fiche, mais plus personne ne la réclame : son rôle reste à trouver.
+**Chaque Pokémon devient heureux à sa vitesse** : une valeur tirée une fois pour toutes, de ×0,5 à ×1,5 (`zest`, `drawZest` dans `src/centre/nature.ts`), multiplie tout ce qu'il gagne. La plupart sont autour de ×1, un sur cent environ est sous ×0,6 ou au-dessus de ×1,4. **Elle ne se montre jamais au joueur.** Le bonheur garde donc ses décimales ; à l'écran, il s'arrondit vers le bas.
 
 Le bonheur est une affaire de longue haleine :
 
-- **Il ne monte pas tout seul** : caresses (2 points, 4 fois par jour du jeu et par Pokémon : `petsPerDay`), décorations et discussions remplissent un peu les jauges, jusqu'à 40 seulement (`COSY` dans `src/centre/reputation.ts`). On peut caresser autant que l'on veut, mais les suivantes ne comptent pas. Au-delà, il faut jouer avec lui.
+- **Il ne monte pas tout seul** : caresses (2 points, 4 fois par jour du jeu et par Pokémon : `petsPerDay`), décorations et discussions le rendent un peu plus heureux, jusqu'à 40 seulement (`COSY` dans `src/centre/reputation.ts`). On peut caresser autant que l'on veut, mais les suivantes ne comptent pas. Au-delà, il faut jouer avec lui.
 - **Il a une limite par niveau de réputation** : 50, 55, 60, 70, 80, 90, 95, puis 100 à partir du niveau 8 (`HAPPINESS_LIMITS` dans `src/centre/reputation.ts`).
-- **Il monte de moins en moins vite** : un quart de moins à partir de 50, la moitié à partir de 70, un tiers à partir de 85 (`CONTENTMENT` dans `src/game.ts`). De 15 à 90, il faut environ 34 parties à la médaille d'argent.
+- **Il monte de moins en moins vite** : un quart de moins à partir de 50, la moitié à partir de 70, un tiers à partir de 85 (`CONTENTMENT` dans `src/centre/reputation.ts`). De 15 à 90, il faut environ 34 parties à la médaille d'argent.
 
 Une gamelle près de l'auberge donne la nourriture de base, sans rien rapporter : il n'y a pas de faim. Les nourritures spéciales sont un bonus de bonheur, limité par Pokémon et par jour (3 au départ) ; l'outil Nourriture reste caché jusqu'à leur arrivée. Balle, décorations, liens entre pensionnaires sont prêts mais **absents au début** : ils s'obtiendront avec la réputation (`unlocks` dans `ranch_config.json`). Les cadeaux apportés par les pensionnaires sont **mis de côté** (`gifts.enabled`).
 
@@ -165,7 +165,7 @@ Elle se voit partout : l'écriteau sous le nom du ranch montre le niveau et les 
 | Niveau | Points | Lieux | Nouveautés | Mini-jeux |
 | --- | --- | --- | --- | --- |
 | 1 | 0 | **Forêt 1** | Auberge, 12 places | Poursuite, cache-cache, baie perchée (faits) |
-| 2 | 10 | **Forêt 2** (faite) | Balle au ranch, un petit coup de pouce aux trois jauges (faite) | Liane, Balle (faites) |
+| 2 | 10 | **Forêt 2** (faite) | Balle au ranch, un petit coup de pouce au bonheur (faite) | Liane, Balle (faites) |
 | 3 | 40 | **Plage 1** (faite) | **Maison et PC** (3 000 pièces, faits), 24 places (1 500, faites) | Trésor (fait) |
 | 4 | 110 | **Fête foraine 1**, **plage 2** (faites) | Décorations et arbres ✔ | Six stands, Danse, Anneaux (faits) |
 | 5 | 250 | **Montagne 1**, forêt 3 (faites) | Œufs dans la maison, liens et cloche (faits) | Liane en difficile (faite), Casse-rochers, Escalade, Pont de corde (faits) |
@@ -324,7 +324,7 @@ Médailles : 1, 3 et 5 trésors. Réglé avec un joueur simulé : au hasard rien
 
 **Un même mini-jeu, un décor par lieu** : la poursuite, la baie perchée, la balle et le trésor prennent les couleurs du lieu où l'on joue (cocotiers, promenade en planches, noix de coco…). C'est la ligne `scenery` du fichier du biome, sans une ligne de code. Le cache-cache, lui, se joue sur la carte même.
 
-**Balle au ranch** : une partie dure une dizaine de secondes et ajoute 1 point à chacune des trois jauges, au plus trois fois par Pokémon et par jour du ranch (10 minutes) : un petit coup de pouce, l'essentiel doit venir des mini-jeux. La fiche dit s'il a encore envie d'y jouer. Réglages : `playsPerDay` dans `ranch_config.json`, `playEnded` dans `src/world/world.ts`.
+**Balle au ranch** : une partie dure une dizaine de secondes et ajoute 2 points de bonheur (moins s'il est déjà très heureux), au plus trois fois par Pokémon et par jour du ranch (10 minutes) : un petit coup de pouce, l'essentiel doit venir des mini-jeux. La fiche dit s'il a encore envie d'y jouer. Réglages : `playsPerDay` dans `ranch_config.json`, `playEnded` dans `src/world/world.ts`.
 
 **Envies** : au ranch, un pensionnaire à la fois porte un point d'exclamation, « X veut faire de la liane ! ». Seules les attractions débloquées comptent, et toute nouvelle attraction s'y ajoute d'elle-même. Une envie toutes les 1 à 2 minutes et demie, qui passe au bout de 5 ; y répondre double le bonheur gagné. Réglages : `src/world/wishes.ts`.
 

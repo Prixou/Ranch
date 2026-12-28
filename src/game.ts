@@ -10,7 +10,7 @@ import { chance, createUid, distance, pick } from './core/math';
 import { enumerate, plural } from './core/text';
 import { FEATURES, RARITIES, type AttractionDef, type BiomeDef, type CreatureLocation, type CreatureRecord, type DecorDef, type DecorRecord, type ExpansionDef, type Feature, type FoodDef, type GameContent, type HomeDef, type HomeRecord, type Medal, type MinigameId, type Point, type Rarity, type SpeciesDef, type ToyDef, type WildRecord, type Wish } from './core/types';
 import { grants } from './centre/families';
-import { COSY, FEATURE_INFO, happinessLimitOf, TOP_REPUTATION } from './centre/reputation';
+import { contented, COSY, FEATURE_INFO, happinessLimitOf, TOP_REPUTATION } from './centre/reputation';
 import { habitatOf } from './data/biomes';
 import { loadContent } from './data/content';
 import { Diagnostics } from './data/diagnostics';
@@ -39,8 +39,6 @@ const AUTOSAVE_INTERVAL_MS = 10_000;
 export const LURE_PRICE = 1;
 /** Bonheur que donne une partie d'attraction, selon la médaille. */
 const JOY: Record<Medal | 'none', number> = { none: 1, bronze: 2, silver: 3, gold: 5 };
-/** Plus il est heureux, plus il est difficile de le rendre plus heureux encore : ce qui reste du gain à partir de ce bonheur. */
-const CONTENTMENT = [[85, 0.35], [70, 0.5], [50, 0.75], [0, 1]] as const;
 /** En difficile, un ami y prend plus de plaisir. */
 const HARD_JOY = 1.5;
 /** La boîte aux lettres du portail, vide puis pleine. */
@@ -304,7 +302,7 @@ export class Game {
   }
 
   /** Fin d'une partie : l'ami qui a joué est plus heureux, deux fois plus s'il en avait envie ; à la fête, on gagne aussi quelques festidollars. */
-  enjoyAttraction(game: MinigameId, friendUid: string, outcome: Outcome, isHard = false): { happiness: number; hadWish: boolean; isRecord: boolean; takings: Takings | null } {
+  enjoyAttraction(game: MinigameId, friendUid: string, outcome: Outcome, isHard = false): { happiness: number; isHappier: boolean; hadWish: boolean; isRecord: boolean; takings: Takings | null } {
     const { medal, points = 0 } = outcome;
     const takings = this.fair.collect(game, outcome);
     // Les machines donnent des lots : ni points ni médaille.
@@ -312,14 +310,13 @@ export class Game {
     const isRecord = !isMachine && this.centre.score(game, medal, points, isHard);
     const joy = isMachine ? (takings?.prizes.length ? 'silver' : 'none') : (medal ?? 'none');
     const actor = this.world.findActor(friendUid);
-    if (!actor) return { happiness: 0, hadWish: false, isRecord, takings };
+    if (!actor) return { happiness: 0, isHappier: false, hadWish: false, isRecord, takings };
     const hadWish = actor.wish === game;
     const before = actor.record.happiness;
-    const share = CONTENTMENT.find(([from]) => before >= from)![1];
-    this.world.nurture(actor, { happiness: Math.max(1, Math.round(JOY[joy] * (hadWish ? 2 : 1) * (isHard ? HARD_JOY : 1) * share)) });
+    this.world.nurture(actor, contented(JOY[joy] * (hadWish ? 2 : 1) * (isHard ? HARD_JOY : 1), before));
     if (hadWish) actor.wish = null;
     this.save();
-    return { happiness: actor.record.happiness - before, hadWish, isRecord, takings };
+    return { happiness: Math.floor(actor.record.happiness) - Math.floor(before), isHappier: actor.record.happiness > before, hadWish, isRecord, takings };
   }
 
   explore(biome: BiomeDef): void {
@@ -1184,7 +1181,7 @@ export class Game {
 
   /** Suit les évolutions, les œufs et les naissances. */
   private watchFamilies(): void {
-    this.events.on('gaugesChanged', ({ uid, before }) => {
+    this.events.on('happinessChanged', ({ uid, before }) => {
       const record = this.roster.find(uid);
       if (!record || record.happiness <= before) return;
       const needed = this.evolutionHappiness(record.speciesId);

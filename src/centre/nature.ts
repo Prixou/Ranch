@@ -1,5 +1,5 @@
 import { clamp, pick, randomBetween } from '../core/math';
-import { CHARACTERS, QUALITIES, type Habitat, type Character, type CreatureRecord, type Feature, type Gauge, type MinigameId, type Qualities, type Temperament } from '../core/types';
+import { CHARACTERS, QUALITIES, type Habitat, type Character, type CreatureRecord, type Feature, type MinigameId, type Qualities, type Temperament } from '../core/types';
 
 interface CharacterInfo {
   label: string;
@@ -43,20 +43,24 @@ export const TEMPERAMENT_INFO: Record<Temperament, { label: string; characters: 
   warm: { label: 'chaleureux', characters: ['cheerful', 'greedy', 'playful'] },
 };
 
-export const GAUGE_LABEL: Record<Gauge, string> = { happiness: 'Bonheur', sociability: 'Sociabilité' };
-/** Ce qui rend heureux, dans l'ordre où on l'obtient (voir World.nurture). */
-export const JOYS: readonly Feature[] = ['food', 'toy', 'decor'];
-/** Jauge assez remplie pour rassurer presque toutes les familles. */
+/** Ce qui rend heureux sans limite de `COSY`, dans l'ordre où on l'obtient (voir World.nurture). */
+export const JOYS: readonly Feature[] = ['food', 'toy'];
+/** Le bonheur tel qu'il s'écrit : jamais plus haut qu'il n'est vraiment. */
+export const happinessText = (happiness: number): string => `Bonheur ${Math.floor(happiness)}`;
+/** Assez heureux pour rassurer presque toutes les familles. */
 export const READY_LEVEL = 80;
 
 export const QUALITY_LABEL: Record<keyof Qualities, string> = { speed: 'Vitesse', power: 'Puissance', technique: 'Technique', stamina: 'Endurance', jump: 'Saut' };
 
-export type Nature = Pick<CreatureRecord, 'character' | 'qualities' | 'happiness' | 'sociability'>;
+export type Nature = Pick<CreatureRecord, 'character' | 'qualities' | 'happiness' | 'zest'>;
+
+/** Presque tous sont autour de 1 ; à peine un sur cent descend sous 0,6 ou dépasse 1,4. */
+export const drawZest = (): number => Math.round((0.5 + (Math.random() + Math.random() + Math.random()) / 3) * 100) / 100;
 
 /** Caractère et qualités d'un Pokémon qu'on rencontre pour la première fois. */
 export function newNature(character: Character = pick(CHARACTERS)!): Nature {
   const qualities = Object.fromEntries(QUALITIES.map((name) => [name, clamp(Math.round(randomBetween(0.6, 4.4)) + (CHARACTER_INFO[character].gift === name ? 1 : 0), 1, 5)])) as Qualities;
-  return { character, qualities, happiness: Math.round(randomBetween(10, 25)), sociability: Math.round(randomBetween(10, 25)) };
+  return { character, qualities, happiness: Math.round(randomBetween(10, 25)), zest: drawZest() };
 }
 
 /** Fiche d'un Pokémon qui entre dans la partie ; `traits` : ce que l'on en sait déjà. */

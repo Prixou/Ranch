@@ -48,7 +48,7 @@ export class House {
   ) {
     const bus = new EventBus<GameEvents>();
     bus.on('sound', (sound) => events.emit('sound', sound));
-    bus.on('gaugesChanged', (change) => events.emit('gaugesChanged', change));
+    bus.on('happinessChanged', (change) => events.emit('happinessChanged', change));
     bus.on('friendshipChanged', (change) => events.emit('friendshipChanged', change));
     bus.on('decorTried', (trial) => events.emit('decorTried', trial));
     this.world = new World({ ...content, ranch: roomOf(content, home.level) }, sprites, bus, diagnostics, stock);

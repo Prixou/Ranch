@@ -50,7 +50,7 @@ const GREETINGS: Record<Wealth, readonly string[]> = {
   patron: ['Le domaine compte douze fontaines, et personne pour y jouer.', 'Mon chauffeur attend, mais je prendrai tout mon temps.', 'J’admire votre travail, et je tiens à le soutenir.'],
 };
 const NEEDS = ['Nous cherchons un compagnon heureux de vivre.', 'L’important, c’est qu’il ait le sourire.', 'Il faudra qu’il aime les câlins.'];
-/** Ce que disaient les familles quand elles ne demandaient rien, ou un Pokémon sociable. */
+/** Ce que disaient les familles quand elles ne demandaient rien, ou un Pokémon qui aime la compagnie. */
 const OLD_NEEDS = ['Le reste, nous l’apprendrons ensemble.', 'Nous prendrons le temps de faire connaissance.', 'Il y a du monde chez nous : il devra aimer la compagnie.', 'Il partagera la maison avec d’autres Pokémon.'];
 
 /** Une famille rare : elle demande beaucoup, et récompense bien mieux. */

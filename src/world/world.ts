@@ -5,7 +5,7 @@ import { isStanding, type Leisure } from '../ai/leisure';
 import type { SpriteBank } from '../assets/bank';
 import { mapScale } from '../assets/sheet';
 import { newCreature } from '../centre/nature';
-import { COSY } from '../centre/reputation';
+import { contented, COSY } from '../centre/reputation';
 import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { chance, clamp, createUid, damp, distance, randomBetween, TAU } from '../core/math';
@@ -68,6 +68,8 @@ export interface BellCall extends Point {
 
 /** Ce qu'apporte une caresse, les premières fois de la journée. */
 const PET_JOY = 2;
+/** Et une partie de balle. */
+const PLAY_JOY = 2;
 
 /** La zone où se cache celui que l'on cherche. */
 export interface Lair extends Point {
@@ -337,7 +339,7 @@ export class World {
     const count = record.pets?.day === day ? record.pets.count : 0;
     if (visit || record.happiness >= COSY || count >= this.content.ranch.limits.petsPerDay) return;
     record.pets = { day, count: count + 1 };
-    this.nurture(actor, { happiness: Math.min(PET_JOY, COSY - record.happiness) });
+    this.nurture(actor, PET_JOY, COSY);
   }
 
   lift(actor: Actor): void {
@@ -354,13 +356,13 @@ export class World {
     switchState(actor, this, 'falling', { slot: this.terrain.nearestWalkable(actor, this.canSwim(actor.species)) });
   }
 
-  /** Soins, jeux et compagnie : ce qui prépare une créature du ranch à rejoindre une famille. Une jauge déjà au-dessus de sa limite ne redescend pas. */
-  nurture({ record, visit, uid }: Actor, { happiness = 0, sociability = 0 }: { happiness?: number; sociability?: number }): void {
+  /** Soins, jeux et compagnie : ce qui prépare une créature du ranch à rejoindre une famille. Chacune en profite plus ou moins vite (`zest`), et un bonheur déjà au-dessus de sa limite ne redescend pas. */
+  nurture({ record, visit, uid }: Actor, joy: number, upTo = this.happinessLimit): void {
     if (visit) return;
-    const before = { happiness: record.happiness, sociability: record.sociability };
-    record.happiness = Math.max(before.happiness, Math.min(this.happinessLimit, before.happiness + happiness));
-    record.sociability = Math.min(100, before.sociability + sociability);
-    if (record.happiness !== before.happiness || record.sociability !== before.sociability) this.events.emit('gaugesChanged', { uid, before: before.happiness });
+    const before = record.happiness;
+    const after = Math.round((before + joy * record.zest) * 100) / 100;
+    record.happiness = Math.max(before, Math.min(this.happinessLimit, upTo, after));
+    if (record.happiness !== before) this.events.emit('happinessChanged', { uid, before });
   }
 
   /** Fait prendre à une créature la forme qu'elle attendait. */
@@ -379,7 +381,7 @@ export class World {
 
   /** Fin d'une conversation : une créature du ranch rassure un visiteur, ou un couple trouve un œuf. */
   chatEnded(a: Actor, b: Actor): void {
-    if (this.unlocked.has('company')) for (const friend of [a, b]) if (friend.record.sociability < COSY) this.nurture(friend, { sociability: 1 });
+    if (this.unlocked.has('company')) for (const friend of [a, b]) this.nurture(friend, 1, COSY);
     if (a.visit && !b.visit) this.visitors.trust(a, b.record.happiness * VOUCHING);
     else if (b.visit && !a.visit) this.visitors.trust(b, a.record.happiness * VOUCHING);
     else this.nursery.chatEnded(a, b);
@@ -391,7 +393,7 @@ export class World {
 
   /** Une créature a fini de profiter d'une décoration ; si c'est le joueur qui l'a posée, elle lui en sait gré. */
   leisureEnded(actor: Actor, { def, decor }: Leisure): void {
-    // La gamelle nourrit, rien de plus : ses repas ne remplissent aucune jauge.
+    // La gamelle nourrit, rien de plus : ses repas ne rendent pas plus heureux.
     if (def.use?.action === 'eat' || !this.unlocked.has('decor')) return;
     const own = this.decor.find((other) => other.def.id === def.id && other.x === decor.x && other.y === decor.y)?.own;
     if (!own || actor.visit) return;
@@ -401,7 +403,7 @@ export class World {
     const count = record.comforts?.day === day ? record.comforts.count : 0;
     if (count >= this.content.ranch.limits.comfortsPerDay) return;
     record.comforts = { day, count: count + 1 };
-    if (record.happiness < COSY) this.nurture(actor, { happiness: 1 });
+    this.nurture(actor, 1, COSY);
     const isFavorite = def.use?.types.some((type) => actor.species.types.includes(type)) ?? false;
     if (isFavorite) this.emote(actor, 'heart', 3);
   }
@@ -483,7 +485,7 @@ export class World {
     if (actor.visit) this.visitors.feed(actor, isFavorite);
     else {
       actor.record.treats = { day: this.clock.day, count: this.treatsToday(actor.record) + 1 };
-      this.nurture(actor, { happiness: food.def.happiness * (isFavorite ? FAVORITE_BONUS : 1) });
+      this.nurture(actor, food.def.happiness * (isFavorite ? FAVORITE_BONUS : 1));
     }
     this.emote(actor, 'heart', isFavorite ? 4 : 1);
     if (isFavorite) this.emote(actor, 'music');
@@ -545,7 +547,7 @@ export class World {
     return Math.max(0, this.content.ranch.limits.playsPerDay - (plays?.day === this.clock.day ? plays.count : 0));
   }
 
-  /** Fin d'une partie de balle : les premières de la journée remplissent un peu les jauges, ensuite on joue pour le plaisir. */
+  /** Fin d'une partie de balle : les premières de la journée le rendent un peu plus heureux, ensuite on joue pour le plaisir. */
   playEnded(actor: Actor): void {
     const { record, visit } = actor;
     const left = this.playsLeft(record);
@@ -553,7 +555,7 @@ export class World {
     if (visit) this.visitors.trust(actor, VISITOR_WARMTH);
     else if (left > 0) {
       record.plays = { day: this.clock.day, count: this.content.ranch.limits.playsPerDay - left + 1 };
-      this.nurture(actor, { happiness: 1, sociability: 2 });
+      this.nurture(actor, contented(PLAY_JOY, record.happiness));
     }
   }
 

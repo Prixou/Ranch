@@ -1,4 +1,4 @@
-import { CHARACTER_INFO, GAUGE_LABEL, gameOf, newCreature, QUALITY_LABEL, READY_LEVEL } from '../centre/nature';
+import { CHARACTER_INFO, gameOf, happinessText, newCreature, QUALITY_LABEL, READY_LEVEL } from '../centre/nature';
 import type { BiomeDef, Character, CreatureRecord, Direction, MachineDef, Medal, MinigameId, PusherRecord, Rarity, SpeciesDef, WildRecord } from '../core/types';
 import { dressed } from '../data/biomes';
 import { LURE_PRICE, type Game } from '../game';
@@ -398,10 +398,10 @@ export class Playground {
     const { game, gameId } = this;
     const friend = game.roster.find(this.friendUid);
     if (!friend) return this.dialog.close();
-    const { happiness, hadWish, isRecord, takings } = game.enjoyAttraction(gameId, friend.uid, outcome, this.difficulty > 1);
+    const { happiness, isHappier, hadWish, isRecord, takings } = game.enjoyAttraction(gameId, friend.uid, outcome, this.difficulty > 1);
     const hasWon = medal !== null || (takings?.prizes.length ?? 0) > 0;
     const gauge = new Gauge();
-    gauge.set(`${GAUGE_LABEL.happiness} ${Math.round(friend.happiness)}`, friend.happiness, friend.happiness >= READY_LEVEL);
+    gauge.set(happinessText(friend.happiness), friend.happiness, friend.happiness >= READY_LEVEL);
     game.audio.play(hasWon ? 'evolve' : 'pet', { volume: 0.7 });
     this.showCard(
       medal === null && hasWon ? h('h2', {}, 'Gagné !') : game.fair.leftIn(gameId) > 0 ? h('h2', {}, 'À tout à l’heure !') : gameId === 'pusher' ? h('h2', {}, 'Le gobelet est vide') : this.medal(medal),
@@ -409,7 +409,7 @@ export class Playground {
       isRecord && h('p', {}, h('strong', {}, 'Nouveau record !')),
       takings && (hasWon || takings.feats.length + takings.reached.length + takings.medal > 0) && this.takings(takings),
       speciesPortrait(game, game.speciesOf(friend), friend.variant, takings ? 72 : 120),
-      h('p', {}, happiness > 0 ? `${friend.nickname} est plus heureux : +${happiness}${hadWish ? ', deux fois plus car il en avait envie !' : '.'}` : describeLimit(game, friend) || `${friend.nickname} est déjà comblé.`),
+      h('p', {}, happiness > 0 ? `${friend.nickname} est plus heureux : +${happiness}${hadWish ? ', deux fois plus car il en avait envie !' : '.'}` : isHappier ? `${friend.nickname} est un peu plus heureux.` : describeLimit(game, friend) || `${friend.nickname} est déjà comblé.`),
       h('div', { class: 'profile__gauges' }, gauge.element),
       h('div', { class: 'dialog__actions' }, button('Terminé', () => this.dialog.close()), this.againButton()),
     );
@@ -522,7 +522,7 @@ export class Playground {
               {},
               `${record.nickname}${this.isKeen(record) ? ' !' : ''}`,
               friend.qualities.length > 0 && h('small', {}, friend.qualities.map((name) => `${QUALITY_LABEL[name]} ${record.qualities[name]}`).join(' · ')),
-              attraction && h('small', {}, this.isKeen(record) ? 'En a très envie' : `Bonheur ${record.happiness} %`),
+              attraction && h('small', {}, this.isKeen(record) ? 'En a très envie' : happinessText(record.happiness)),
             ),
           ),
         ),
