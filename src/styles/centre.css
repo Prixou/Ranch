@@ -1179,23 +1179,13 @@ button.land__spot:focus-visible .land__sign {
   text-shadow: var(--hem);
 }
 
-.rarity__text {
-  position: absolute;
-  inset: 0 40px 4px 96px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  white-space: nowrap;
-}
-
 .rarity strong {
-  font: 400 26px/1 var(--font-title);
-}
-
-.rarity span {
-  font-size: 14px;
-  font-weight: 800;
+  position: absolute;
+  inset: 0 40px 4px 92px;
+  display: grid;
+  place-items: center;
+  font: 400 28px/1 var(--font-title);
+  white-space: nowrap;
 }
 
 .rarity--rare,

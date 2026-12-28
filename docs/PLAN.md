@@ -71,7 +71,7 @@ Le bronze suffit. L'or rapporte quelques pièces. Une défaite rapproche quand m
 
 **Qui vit où** : les 423 Pokémon de base (première forme de chaque famille, bébés compris) sont tous à rencontrer, chacun dans **un seul lieu** et à un seul niveau : forêt 89, montagne 77, grotte 74, plage 70, volcan 58, neige 55. Une évolution ne se rencontre jamais dehors : elle s'obtient en faisant évoluer. Légendaires, fabuleux, Ultra-Chimères et Paradoxes sont mis de côté. Raretés : 186 courants, 167 peu courants, 70 rares (starters, fossiles, petits dragons, grands favoris). Listes dans `biome_*.json` ; la rareté y est la même que dans `creatures.json`.
 
-**La rareté saute aux yeux** : la fiche d'un Pokémon sauvage s'ouvre sur un écriteau sculpté (trèfle : commun ; saphir : peu commun ; étoile d'or : rare ; couronne : légendaire), avec la chance de le croiser, et son portrait est dans un cadre de la même couleur (`src/ui/rarity.ts`, `scripts/decors/rarity.mjs`).
+**La rareté saute aux yeux** : la fiche d'un Pokémon sauvage s'ouvre sur un écriteau sculpté (trèfle : commun ; saphir : peu commun ; étoile d'or : rare ; couronne : légendaire) (sans pourcentage), et son portrait est dans un cadre de la même couleur (`src/ui/rarity.ts`, `scripts/decors/rarity.mjs`).
 
 **Il change parfois d'envie** : un Pokémon qui demande plusieurs victoires (peu commun, rare, légendaire) a **30 % de chances**, après chaque partie, gagnée ou perdue, de proposer un autre jeu du lieu (`CHANGE_OF_MIND` dans `src/ui/playground.ts`). Il s'en souvient d'une visite à l'autre.
 
