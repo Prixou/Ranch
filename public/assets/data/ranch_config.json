@@ -171,6 +171,11 @@
     "before": [{ "item": "inn", "x": 9.3, "y": 9.6 }],
     "after": [{ "item": "centre", "x": 9.3, "y": 9.6 }, { "item": "mailbox", "x": 15.8, "y": 22.05 }]
   },
+  "charm": {
+    "_aide": "Le Charme Chroma qui s'achète (cost, en pièces) au niveau de réputation demandé (reputation, de 1 à 10) : il double encore les chances de shiny.",
+    "cost": 50000,
+    "reputation": 10
+  },
   "families": {
     "_aide": "Familles qui viennent adopter. board : combien attendent au plus ; minutes : temps réel entre deux arrivées, au niveau 1 (first) puis au niveau 10 (last), à 25 % près. Une place qui se libère reste vide jusque-là.",
     "board": 3,

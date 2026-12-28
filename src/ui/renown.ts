@@ -16,17 +16,18 @@ export interface Milestone {
 
 /** Tout ce que la réputation apporte, du premier niveau au dernier. */
 export function milestonesOf(game: Game): Milestone[] {
-  const { unlocks, house, expansions, limits } = game.content.ranch;
+  const { unlocks, house, charm, expansions, limits } = game.content.ranch;
   const features = FEATURES.map((feature) => ({ level: unlocks[feature] ?? 0, label: FEATURE_INFO[feature].label, isReady: true }));
   const places = game.content.biomes.flatMap(({ name, levels }) => levels.map(({ reputation }, i) => ({ level: reputation, label: i === 0 ? name : `${name} s’agrandit`, isReady: true })));
   const home = { level: house.reputation ?? 0, label: `La maison, à acheter ${amount(game.priceOf(house))} pièces`, isReady: true, isHouse: true };
+  const second = { level: charm.reputation, label: `Un second Charme Chroma, à acheter ${amount(game.priceOf(charm))} pièces`, isReady: true };
   // Le ranch affiché compte déjà les terrains achetés : on repart de ses places du début.
   let seats = expansions.slice(0, game.world.garden.expansions).reduce((count, { activeCreatures }) => count - activeCreatures, limits.activeCreatures);
   const grounds = expansions.map((ground) => ({ level: ground.reputation ?? 0, label: `${ground.name}, pour ${(seats += ground.activeCreatures)} places au ranch (${amount(game.priceOf(ground))} pièces)`, isReady: true }));
   const joys = Array.from({ length: MAX_LEVEL }, (_, i) => i + 1)
     .filter((level) => level > 1 && happinessLimitOf(level) > happinessLimitOf(level - 1))
     .map((level) => ({ level, label: `Vos Pokémon peuvent atteindre ${happinessLimitOf(level)} de bonheur`, isReady: true }));
-  return [...places, ...features, home, ...grounds, ...joys, ...MILESTONES].filter(({ level }) => level > 0).sort((a, b) => a.level - b.level);
+  return [...places, ...features, second, home, ...grounds, ...joys, ...MILESTONES].filter(({ level }) => level > 0).sort((a, b) => a.level - b.level);
 }
 
 /** Barre du niveau en cours. `from` : points d'où elle part pour se remplir sous les yeux du joueur. */

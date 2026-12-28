@@ -66,6 +66,7 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics, file = 
   const files = map.child('tiles');
   const limits = root.child('limits');
   const house = root.child('house');
+  const charm = root.child('charm');
   // Débord permis autour de la carte.
   const across = { min: -cols, max: cols * 2 };
   const down = { min: -rows, max: rows * 2 };
@@ -127,6 +128,7 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics, file = 
       photos: limits.number('photos', 100, { min: 0, max: 1000, integer: true }),
     },
     expansions: readExpansions(root, cols, rows, tileSize),
+    charm: { cost: charm.number('cost', 50000, { min: 0, max: 1e6, integer: true }), reputation: charm.number('reputation', 10, { min: 1, max: MAX_LEVEL, integer: true }) },
     house: { cost: house.number('cost', 3000, { min: 0, max: 1e6, integer: true }), reputation: house.number('reputation', 1, { min: 1, max: MAX_LEVEL, integer: true }), before: readPlacements(house, 'before', tileSize), after: readPlacements(house, 'after', tileSize) },
     families: readFamilies(root.child('families')),
     mail: readMail(root.child('mail')),

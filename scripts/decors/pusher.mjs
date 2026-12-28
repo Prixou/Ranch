@@ -219,6 +219,18 @@ const ticket = lots(42, 34, [0], () => {
     { form: lean((x, y, z) => Math.max(-5.6 + Math.hypot(x, y - 8) * (1 + 0.42 * Math.cos(Math.atan2(y - 8, x) * 5 - Math.PI / 2 + Math.PI)), Math.abs(z - 1.4) - 1.6) * 0.5), colors: CREAM, base: 3.4, seam: 1 },
   ];
 }, { foot: 25, plunge: 0.5 });
+/** Le Charme Chroma : un médaillon d'or bombé, son étoile de nacre, trois gemmes serties, et son cordon violet. */
+const charm = lots(46, 56, [0], () => {
+  const gem = (angle) => [Math.cos(angle) * 11.4, 16 + Math.sin(angle) * 11.4, 3.4];
+  const arms = Array.from({ length: 5 }, (_, i) => { const a = (i / 5) * TAU + Math.PI / 2; return stick([0, 16, 3], [Math.cos(a) * 9.4, 16 + Math.sin(a) * 9.4, 3.4], 3.2, 0.9); });
+  return [
+    { form: join(egg([0, 16, 0], [14.6, 14.6, 4.6]), (x, y, z) => torus([0, 0, 0], 14.6, 2.1)(x, z, y - 16)), colors: gold, base: 2.6, paint: (x, y) => { const r = Math.hypot(x, y - 16); return r > 13.4 && r < 14.2 ? -1.3 : 0; } },
+    { form: join(egg([0, 16, 4], [4.2, 4.2, 3.2]), ...arms), colors: CREAM, base: 3.3, seam: 1 },
+    ...[[coral, -Math.PI / 2], [blue, Math.PI * 0.3], [green, Math.PI * 0.7]].map(([tint, angle]) => ({ form: ball(gem(angle), 2.5), colors: tint, base: 3, seam: 1, paint: (x, y, z, n) => (Math.hypot(n[0] + 0.45, n[1] - 0.55) < 0.35 ? '#ffffff' : 0) })),
+    { form: (x, y, z) => torus([0, 0, 0], 3.6, 1.5)(x, z, y - 33.6), colors: gold, base: 3 },
+    { form: join(stick([0, 35, 0], [-6, 45, 0], 1.7), stick([-6, 45, 0], [0, 49.6, 0], 1.7), stick([0, 49.6, 0], [6, 45, 0], 1.7), stick([6, 45, 0], [0, 35, 0], 1.7)), colors: violet, base: 2.8, paint: (x, y) => (mod(y + x * 0.6, 4) < 1.3 ? 0.9 : 0) },
+  ];
+}, { foot: 53, plunge: 0.12 });
 /** Un anneau de laiton sur le fond : éteint, puis allumé. */
 const ring = lots(38, 28, [false, true], (isLit) => [
   { form: torus([0, 6, 0], 11.4, 2.1), colors: isLit ? yellow : STEEL, base: isLit ? 3 : 2, paint: (x, y, z) => (mod((Math.atan2(z, x) / TAU) * 8, 1) < 0.24 ? { colors: isLit ? CREAM : gold, by: 0.8 } : 0) },
@@ -252,6 +264,6 @@ const key = (w, h, tint, half) => lots(w, h, [0, 1], (isDown) => [
 /** Identifiant → dessin, dans items/. */
 export const PUSHER = {
   play_den: interior(false), play_den_front: interior(true), play_ram: ram, play_casing: casing,
-  play_chip: coins, play_gem: gem, play_medal: medal(26, 24, 1, true), play_medal_small: medal(16, 18, 0.62, false), play_pod: capsule, play_lucky: lucky, play_ticket: ticket,
+  play_chip: coins, play_gem: gem, play_medal: medal(26, 24, 1, true), play_medal_small: medal(16, 18, 0.62, false), play_pod: capsule, play_lucky: lucky, play_charm: charm, play_ticket: ticket,
   play_ring: ring, play_nozzle: spout, play_symbol: symbol, play_go: key(102, 38, yellow, 48), play_ten: key(46, 38, coral, 20),
 };

@@ -493,6 +493,8 @@ export interface RanchConfig {
   rooms?: { areas: Rect[]; passages: Rect[] };
   limits: { activeCreatures: number; treatsPerDay: number; playsPerDay: number; comfortsPerDay: number; foods: number; toys: number; decor: number; photos: number };
   expansions: ExpansionDef[];
+  /** Le Charme Chroma qui s'achète, une fois la réputation assez grande. */
+  charm: { cost: number; reputation: number };
   /** Maison à acheter, niveau de réputation qu'elle demande, et bâtiments du ranch avant (l'auberge) puis après. */
   house: { cost: number; reputation: number; before: DecorPlacement[]; after: DecorPlacement[] };
   /** Les familles qui viennent : combien attendent au tableau, et minutes entre deux arrivées, au premier puis au dernier niveau de réputation. */
@@ -871,6 +873,8 @@ export interface CentreRecord {
   money: number;
   /** Maison achetée : l'auberge est devenue un vrai centre d'adoption. */
   hasHouse: boolean;
+  /** Charme Chroma acheté. */
+  hasCharm: boolean;
   reputation: number;
   requests: RequestRecord[];
   album: ConfidedRecord[];

@@ -26,6 +26,7 @@ export function readCentre(value: unknown, readRecord: (entry: JsonObject) => Cr
   return {
     money: whole(value.money),
     hasHouse: value.hasHouse === true,
+    hasCharm: value.hasCharm === true,
     reputation: whole(value.reputation),
     requests: objects(value.requests).flatMap((entry) => {
       const wish = isObject(entry.wish) ? entry.wish : {};

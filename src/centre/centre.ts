@@ -36,6 +36,7 @@ export class Centre {
   money = 0;
   /** Avant la maison, on tient une auberge : la réputation grandit déjà, mais personne n'écrit. */
   hasHouse = false;
+  hasCharm = false;
   reputation = 0;
   requests: RequestRecord[] = [];
   album: ConfidedRecord[] = [];
@@ -59,13 +60,13 @@ export class Centre {
   ) {}
 
   restore(saved: CentreRecord | null): void {
-    const { money = 0, hasHouse = false, reputation = 0, requests = [], album = [], letters = [], nextFamilyAt = null, postmanWaits = 0, keepsakes = [], medals = {}, records = {}, hardRecords = {}, biomes = {} } = saved ?? {};
-    Object.assign(this, structuredClone({ money, hasHouse, reputation, requests, album, letters, nextFamilyAt, postmanWaits, keepsakes, medals, records, hardRecords, biomes }));
+    const { money = 0, hasHouse = false, hasCharm = false, reputation = 0, requests = [], album = [], letters = [], nextFamilyAt = null, postmanWaits = 0, keepsakes = [], medals = {}, records = {}, hardRecords = {}, biomes = {} } = saved ?? {};
+    Object.assign(this, structuredClone({ money, hasHouse, hasCharm, reputation, requests, album, letters, nextFamilyAt, postmanWaits, keepsakes, medals, records, hardRecords, biomes }));
   }
 
   snapshot(): Omit<CentreRecord, 'fair' | 'home'> {
-    const { money, hasHouse, reputation, requests, album, letters, nextFamilyAt, postmanWaits, keepsakes, medals, records, hardRecords, biomes } = this;
-    return { money, hasHouse, reputation, requests, album, letters, nextFamilyAt, postmanWaits, keepsakes, medals, records, hardRecords, biomes };
+    const { money, hasHouse, hasCharm, reputation, requests, album, letters, nextFamilyAt, postmanWaits, keepsakes, medals, records, hardRecords, biomes } = this;
+    return { money, hasHouse, hasCharm, reputation, requests, album, letters, nextFamilyAt, postmanWaits, keepsakes, medals, records, hardRecords, biomes };
   }
 
   get level(): number {

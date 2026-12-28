@@ -10,8 +10,8 @@ import { happinessLimitOf, MAX_LEVEL } from './reputation';
 const MEANS: Record<Wealth, { chance: readonly [number, number]; donation: readonly [number, number]; demands: number; renown: number; happiness?: number }> = {
   modest: { chance: [60, 38], donation: [60, 120], demands: 1, renown: 1 },
   average: { chance: [40, 50], donation: [120, 220], demands: 2, renown: 1 },
-  wealthy: { chance: [5, 8], donation: [900, 1500], demands: 2, renown: 2, happiness: 90 },
-  patron: { chance: [2, 4], donation: [2500, 4000], demands: 3, renown: 4, happiness: 95 },
+  wealthy: { chance: [5, 8], donation: [400, 700], demands: 2, renown: 2, happiness: 90 },
+  patron: { chance: [2, 4], donation: [900, 1500], demands: 3, renown: 4, happiness: 95 },
 };
 /** Les autres familles demandent presque tout ce qu'on peut atteindre à ce moment-là, sans dépasser ce plafond. */
 const ORDINARY = { share: 0.9, max: 80 } as const;
@@ -23,14 +23,14 @@ const TYPE_SHARE = 0.4;
 /** La couleur est une envie parmi d'autres : elle revient moins souvent que l'allure. */
 const COLOURS: readonly string[] = ['bleu', 'brun', 'vert', 'rose', 'violet', 'rouge', 'blanc', 'jaune'];
 /** La troisième étoile est difficile à décrocher : elle rapporte en conséquence. */
-const STAR_BONUS = [0, 1, 2, 4] as const;
+const STAR_BONUS = [0, 1, 2, 6] as const;
 /** Une adoption réussie fait bien plus parler d'elle qu'une adoption hâtive. */
-const STAR_RENOWN = [0, 2, 5, 14] as const;
+const STAR_RENOWN = [0, 1, 4, 24] as const;
 const RARITY_BONUS: Record<Rarity, { donation: number; reputation: number }> = {
   common: { donation: 1, reputation: 1 },
-  uncommon: { donation: 2, reputation: 2 },
-  rare: { donation: 5, reputation: 4 },
-  legendary: { donation: 5, reputation: 4 },
+  uncommon: { donation: 1.5, reputation: 2 },
+  rare: { donation: 3, reputation: 4 },
+  legendary: { donation: 3, reputation: 4 },
 };
 /** Un shiny est rarissime : sa famille donne en conséquence. */
 export const SHINY_BONUS = 8;

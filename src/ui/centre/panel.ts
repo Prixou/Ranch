@@ -10,6 +10,7 @@ import { coins } from '../coins';
 import { menuIcon } from '../iconButton';
 import { panelHead } from '../panelHead';
 import { expansionButton } from '../expansion';
+import { charmGoal } from '../charm';
 import { houseGoal } from '../house';
 import { milestonesOf, renownBar, showRenown } from '../renown';
 import { chooseCompanion, stars, wishOf } from './confide';
@@ -110,6 +111,7 @@ export class CentrePanel {
     const { level, gained, needed } = progressOf(game.centre.reputation);
     const next = milestonesOf(game).filter((milestone) => milestone.level > level && !milestone.isHouse);
     const upcoming = next.filter((milestone) => milestone.level === next[0]?.level);
+    const charm = charmGoal(game);
     const goal = hasHouse ? expansionButton(game) : houseGoal(game, () => this.toggle(false));
     return [
       h(
@@ -120,6 +122,7 @@ export class CentrePanel {
       ),
       upcoming.length > 0 && h('ul', { class: 'centre__gifts', attrs: { 'aria-label': `Au niveau ${upcoming[0]!.level}` } }, h('li', {}, h('strong', {}, `Au niveau ${upcoming[0]!.level}`)), ...upcoming.map(({ label, isReady }) => h('li', {}, `${label}${isReady ? '' : ' (bientôt dans le jeu)'}`))),
       ...(goal ? [goal] : []),
+      ...(charm ? [charm] : []),
       button('Voir tous les niveaux', () => showRenown(game), 'button button--quiet button--small'),
     ].filter((node) => node !== false);
   }

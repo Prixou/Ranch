@@ -129,10 +129,10 @@ Une lettre contient parfois un cadeau : 4, 7 ou 12 % de chances selon les étoil
 | --- | --- | --- | --- |
 | Modeste | 60 % | 38 % | 60 à 120 |
 | Moyenne | 40 % | 50 % | 120 à 220 |
-| Aisée | jamais (dès le niveau 6) | 8 % | 900 à 1 500 |
-| Mécène | jamais (dès le niveau 7) | 4 % | 2 500 à 4 000 |
+| Aisée | jamais (dès le niveau 6) | 8 % | 400 à 700 |
+| Mécène | jamais (dès le niveau 7) | 4 % | 900 à 1 500 |
 
-Le don est multiplié par 1, 2 ou 4 selon les étoiles, et par 1, 2 ou 5 selon la rareté. Un shiny (1 chance sur 8192 au départ, voir les Charmes Chroma) multiplie encore le don par 8, et la réputation par 10. Le portrait et le message laissent deviner la famille, jamais le montant. Une fois l'adieu fait, les pièces s'envolent en tournant vers le porte-monnaie, et des étoiles vers la réputation (`src/ui/rewards.ts`).
+Le don est multiplié par 1, 2 ou 6 selon les étoiles, et par 1, 1,5 ou 3 selon la rareté. Un shiny (1 chance sur 8192 au départ, voir les Charmes Chroma) multiplie encore le don par 8, et la réputation par 10. Le portrait et le message laissent deviner la famille, jamais le montant. Une fois l'adieu fait, les pièces s'envolent en tournant vers le porte-monnaie, et des étoiles vers la réputation (`src/ui/rewards.ts`).
 
 ### Charmes Chroma
 
@@ -142,7 +142,7 @@ Trois charmes, à obtenir dans n'importe quel ordre. Chacun double les chances d
 | --- | --- | --- |
 | Réputation | Niveau 10 (`unlocks.charm` dans `ranch_config.json`) | **fait** |
 | Fête foraine | Le lot le plus difficile à gagner | avec la fête foraine |
-| Le troisième | À décider | à venir |
+| Le troisième | À acheter au centre, 50 000 pièces, au niveau 10 (`charm` dans `ranch_config.json`) | **fait** |
 
 | Charmes | 0 | 1 | 2 | 3 |
 | --- | --- | --- | --- | --- |
@@ -150,7 +150,9 @@ Trois charmes, à obtenir dans n'importe quel ordre. Chacun double les chances d
 
 ### Réputation
 
-Une adoption vaut 2, 5 ou 14 points selon ses étoiles, ×2 pour un Pokémon peu courant, ×4 pour un rare, et encore ×2 chez une famille aisée ou ×4 chez un mécène. Un shiny multiplie ces points par 10 (`SHINY_RENOWN`). Une famille modeste ajoute 1 point. La réputation ne baisse jamais, et **seules les adoptions en rapportent**, dès l'auberge. Le Pokédex aura ses propres récompenses. Le dernier niveau demande environ 300 adoptions, soit une trentaine d'heures (estimation d'avant le bonheur lent, à refaire quand on équilibrera l'économie).
+Une adoption vaut 1, 4 ou 24 points selon ses étoiles, ×2 pour un Pokémon peu courant, ×4 pour un rare, et encore ×2 chez une famille aisée ou ×4 chez un mécène. Un shiny multiplie ces points par 10 (`SHINY_RENOWN`). Une famille modeste ajoute 1 point. La réputation ne baisse jamais, et **seules les adoptions en rapportent**, dès l'auberge. Le Pokédex aura ses propres récompenses. Le dernier niveau demande une cinquantaine d'heures, que l'on confie vite ou que l'on soigne chaque adoption (parties simulées avec les vraies règles).
+
+**L'équilibre voulu** : soigner ses adoptions va au moins aussi vite que les bâcler, et l'on gagne environ 100 000 à 150 000 pièces jusqu'au niveau 10, pour 105 500 pièces d'achats (maison et ses agrandissements, terrains du ranch). Ensuite, le Charme Chroma. À resimuler après tout changement des dons, des étoiles ou des prix.
 
 Elle se voit partout : l'écriteau sous le nom du ranch montre le niveau et les points qui manquent, il fête chaque gain, et l'ouvrir déroule le chemin des dix niveaux.
 

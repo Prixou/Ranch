@@ -240,9 +240,9 @@ export class Game {
     return this.settings.sandbox || (reputation !== null && this.centre.level >= reputation);
   }
 
-  /** Charmes Chroma obtenus. Celui de la réputation est le premier ; la suite est dans docs/PLAN.md. */
+  /** Charmes Chroma obtenus : celui de la réputation, et celui que l'on achète. Le dernier est dans docs/PLAN.md. */
   get charms(): number {
-    return this.has('charm') ? 1 : 0;
+    return Number(this.has('charm')) + Number(this.centre.hasCharm);
   }
 
   /** Chances qu'un Pokémon de cette espèce soit shiny : chaque charme les double. */
@@ -819,6 +819,18 @@ export class Game {
     this.toast('Vous voilà chez vous, avec un PC ! La maison vous attend dans Explorer. Et l’auberge devient un centre d’adoption.', 'rare');
     this.events.emit('centreChanged', undefined);
     this.events.emit('rosterChanged', undefined);
+    this.save();
+    return true;
+  }
+
+  buyCharm(): boolean {
+    const { centre, world } = this;
+    const { charm } = this.original.ranch;
+    if (centre.hasCharm || !this.isOpen(charm) || !centre.spend(this.priceOf(charm))) return false;
+    centre.hasCharm = true;
+    world.playSound('evolve');
+    this.toast('Un Charme Chroma de plus ! Les shiny sont encore deux fois plus fréquents.', 'rare');
+    this.events.emit('centreChanged', undefined);
     this.save();
     return true;
   }

@@ -1525,6 +1525,10 @@ body:has(> .story[open]) #ui {
   gap: 10px;
 }
 
+.centre__goal .centre__next {
+  flex: 1;
+}
+
 /* ── Réputation ────────────────────────────────────────────────────────────── */
 
 .renown {
