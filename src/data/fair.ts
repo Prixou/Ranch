@@ -40,6 +40,12 @@ export function readFair(json: unknown, diagnostics: Diagnostics): FairDef {
       reward: one.number('reward', 50, PRICE),
     })),
     shop: root.children('shop').map((one) => ({ item: one.text('item', ''), price: one.number('price', 10, PRICE) })),
+    aisles: root.children('aisles').map((aisle) => ({
+      id: aisle.text('id', ''),
+      name: aisle.text('name', ''),
+      icon: aisle.text('icon', ''),
+      shelves: aisle.children('shelves').map((shelf) => ({ name: shelf.text('name', ''), note: shelf.text('note', ''), items: shelf.texts('items'), isTickets: shelf.flag('tickets', false) })),
+    })),
     claw: {
       items: claw.number('items', 10, { min: 1, max: 14, integer: true }),
       tries: claw.number('tries', 3, { min: 1, max: 9, integer: true }),
@@ -59,6 +65,9 @@ export function readFair(json: unknown, diagnostics: Diagnostics): FairDef {
 }
 
 /** Signale les objets de la boutique ou des capsules absents de items.json. */
-export function checkFair({ shop, capsules }: FairDef, { decorations }: ItemCatalog, diagnostics: Diagnostics): void {
+export function checkFair({ shop, aisles, capsules }: FairDef, { decorations }: ItemCatalog, diagnostics: Diagnostics): void {
   for (const id of [...shop.map(({ item }) => item), ...CAPSULES.flatMap((kind) => capsules[kind])]) if (!decorations.has(id)) diagnostics.warn(FAIR_FILE, `aucune décoration « ${id} » dans items.json${suggestion(id, decorations.keys())}`);
+  const shown = new Set(aisles.flatMap(({ shelves }) => shelves.flatMap(({ items }) => items)));
+  for (const { item } of shop) if (!shown.has(item)) diagnostics.warn(FAIR_FILE, `« ${item} » est en vente mais n'est sur aucune étagère`);
+  for (const id of shown) if (!shop.some(({ item }) => item === id)) diagnostics.warn(FAIR_FILE, `« ${id} » est sur une étagère mais n'a pas de prix`);
 }

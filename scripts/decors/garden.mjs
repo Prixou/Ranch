@@ -2,7 +2,7 @@
 import { TAU, valueNoise } from './kit.mjs';
 import { hash } from './build.mjs';
 import { ramp } from './art.mjs';
-import { blossoms, BLUE, CREAM, DARK, FLAME, flip, GOLD, grain, GREEN, IRON, OAK, PINK, post, RED, ROOF, STONE, TEAL, wood } from './gifts.mjs';
+import { blossoms, BLUE, CREAM, DARK, FLAME, flip, GOLD, grain, GREEN, IRON, OAK, PINK, post, RED, STONE, TEAL, wood } from './gifts.mjs';
 import { snowman } from './strand.mjs';
 import { ball, both, box, cone, cut, egg, hoop, join, stick, torus, turn } from './solid.mjs';
 
@@ -23,14 +23,7 @@ const at = (n, make) => Array.from({ length: n }, (_, i) => make(i));
 const around = (n, r, make, from = 0) => at(n, (i) => make(Math.cos(((i + from) / n) * TAU) * r, Math.sin(((i + from) / n) * TAU) * r, i));
 const stripes = (step, a, b, key = (x) => x) => (x, y, z) => ({ colors: Math.floor(key(x, y, z) / step + 100) % 2 ? a : b });
 
-// ── Chemins et parterres ─────────────────────────────────────────────────────
-const pebble = (x, y, z) => valueNoise(x / 3, z / 5, 6) * 0.9;
-const slabs = () => [[-8, -20, 8, 11], [9, -17, 7, 12], [-9, 6, 7, 13], [7, 9, 9, 12], [-7, 26, 8, 6], [10, 27, 6, 5]].map(([x, z, rx, rz], i) => ({ form: both(egg([x, -1, z], [rx, 4, rz]), box([x, 0, z], [20, 1.8, 30])), colors: STONE, base: 1.5 + (i % 2) * 0.3, seam: 1, paint: (px, y, pz) => (valueNoise(px / 2.6, pz / 4, 9) > 0.55 ? { colors: GREEN, by: 0.4 } : pebble(px, y, pz)) }));
-const slices = () => [[-8, -20, 8.4], [9, -14, 7], [-6, 8, 7.4], [8.6, 14, 8], [-9, 27, 5.4]].map(([x, z, r]) => ({ form: cone([x, 0, z], 2.4, r + 0.6, r), colors: OAK, base: 2, seam: 1, paint: (px, y, pz, n) => { const d = Math.hypot(px - x, pz - z); return n[1] < 0.6 ? -1 : d > r - 1.4 ? { colors: DARK, by: 0 } : d % 2.6 < 0.8 ? -0.9 : 0.8; } }));
-const bricks = () => [{ form: box([0, 0, 0], [16, 1.6, 31], 0.2), colors: ROOF, base: 1.4, paint: (x, y, z) => { const row = Math.floor((z + 60) / 7.6); const k = (z + 60) % 7.6; const u = (((x + 64 + (row % 2) * 5.4) % 10.8) + 10.8) % 10.8; return k < 1.7 || u < 1 ? { colors: SAND, by: -0.6 } : hash(row, Math.floor((x + 64 + (row % 2) * 5.4) / 10.8), 3) * 1.4 - 0.6; } }];
-const gravel = () => [{ form: box([0, 0, 0], [16, 1.4, 31], 0.2), colors: SAND, base: 1.4, paint: (x, y, z) => { const n = hash(Math.floor(x / 1.6), Math.floor(z / 2.8), 4); return n > 0.8 ? { colors: STONE, by: 0.8 } : n < 0.22 ? -1.4 : (n - 0.5) * 1.2; } }];
-const petals = () => at(46, (i) => { const [a, b] = [hash(i, 3, 5), hash(i, 7, 9)]; return { form: egg([(a - 0.5) * 30, 0.4, (b - 0.5) * 60], [2 + a, 0.9, 2.6 + b]), colors: [PINK, CREAM, PINK, VIOLET][i % 4], base: 2.6 + (i % 2) * 0.6, soft: true }; });
-
+// ── Parterres ────────────────────────────────────────────────────────────────
 const trough = () => [
   { form: cut(box([0, 5, 0], [23, 5.4, 9], 0.8), box([0, 10, 0], [21, 4, 7])), colors: OAK, base: 2.4, paint: (x, y, z) => (Math.abs(y - 5.4) < 0.5 ? -1.4 : wood(x, y, z)) },
   { form: box([0, 6.6, 0], [21, 2, 7]), colors: DIRT, base: 2, seam: 1 },
@@ -334,16 +327,10 @@ const vane = () => [
 
 const SIT = (z) => ({ action: 'sit', spots: [{ x: 0, z }] });
 const w = (id, name, price, parts, box, more = {}) => ({ id, name, price, parts, box, ...more });
-const path = (id, name, price, parts) => w(id, name, price, parts, null, { flat: true, grid: 32 });
 const tints = (id, name, price, make, box, more, list) => list.map(([suffix, label, ...colors]) => w(`${id}_${suffix}`, `${name} ${label}`, price, make(...colors), box, more));
 
 /** Une entrée par décoration : nom, prix à la boutique de la fête, volumes, place au sol, et ce que les Pokémon en font. */
 export const GARDEN = [
-  path('path_slabs', 'Pas japonais', 4, slabs),
-  path('path_logs', 'Chemin de rondins', 4, slices),
-  path('path_bricks', 'Chemin de briques', 5, bricks),
-  path('path_gravel', 'Allée de gravier', 3, gravel),
-  path('path_petals', 'Chemin de pétales', 6, petals),
   w('bed_tulips', 'Bac de tulipes', 14, tulips, [46, 16], { deep: 1.5, use: { action: 'sniff', types: ['Plante', 'Insecte'] } }),
   w('bed_daisies', 'Bac de marguerites', 14, daisies, [46, 16], { deep: 1.5, use: { action: 'sniff', types: ['Plante', 'Fée'] } }),
   w('bed_lavender', 'Bac de lavande', 16, lavender, [46, 16], { deep: 1.5, use: { action: 'sniff', types: ['Poison', 'Insecte'] } }),

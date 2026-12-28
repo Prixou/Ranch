@@ -87,6 +87,7 @@ function readDecor(reader: Reader, base: ItemDef): DecorDef {
     turns: [],
     isFixed: reader.flag('fixed', false),
     isFlat: reader.flag('flat', false),
+    isJoined: reader.flag('joins', false),
     isLoose: reader.flag('loose', false),
     collider,
     room: reader.choice('room', ['ranch', 'house', 'any'], 'ranch'),

@@ -1743,7 +1743,51 @@ body:has(> .story[open]) #ui {
   font-weight: 700;
 }
 
-/* Une dizaine de rayons : serrés, ils tiennent en trois lignes sur un téléphone. */
+/* Les trois grands rayons de la boutique : des portes larges, chacune avec son image. */
+.aisles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.aisle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 62px;
+  padding: 4px 8px 8px;
+  border: 1px solid transparent;
+  border-image: var(--plate-button);
+  background: none;
+  color: var(--ink);
+  font: 400 22px/1 var(--font-title);
+  cursor: pointer;
+}
+
+.aisle:hover {
+  filter: brightness(1.05);
+}
+
+.aisle[aria-pressed='true'] {
+  border-image: var(--plate-honey);
+}
+
+@media (max-width: 480px) {
+  .aisle {
+    flex-direction: column;
+    gap: 1px;
+    min-height: 0;
+    padding: 0 0 5px;
+    font-size: 16px;
+  }
+
+  .aisle .icon {
+    height: 34px;
+  }
+}
+
+/* Leurs étagères : serrées, elles tiennent en trois lignes sur un téléphone. */
 .fair .choices .choice {
   min-height: 34px;
   padding: 1px 9px 5px;
@@ -1767,6 +1811,12 @@ body:has(> .story[open]) #ui {
   padding: 3px;
   overflow-y: auto;
   align-content: start;
+}
+
+@media (max-width: 480px) {
+  .shop .fair__list {
+    height: min(calc(100dvh - 492px), 420px);
+  }
 }
 
 .wares {

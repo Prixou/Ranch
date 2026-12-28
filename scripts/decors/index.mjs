@@ -16,6 +16,7 @@ import { PUSHER } from './pusher.mjs';
 import { TOYS } from './toys.mjs';
 import { FLOOR, MUD, planks, puddle, SEASONED_FLOOR, SEAWATER } from './ground.mjs';
 import { GARDEN } from './garden.mjs';
+import { PAVING, PAVING_SNOW } from './paving.mjs';
 import { HOME } from './home.mjs';
 import { heartSign, lodge, moonSign } from './lodge.mjs';
 import * as P from './objects.mjs';
@@ -192,8 +193,8 @@ const within = (folder, drawings) => Object.fromEntries(Object.entries(drawings)
 
 /** Chemin dans public/assets/ → dessin. */
 export const DECORS = {
-  ...within('environment/', { ...year, ...BUSHES, ...FAIR, ...BOOTHS, ...FURNISH, ...PARLOR, ...YARD, ...WILDS, ...ISLES, ...PARTY, ...SEASIDE, ...GIFTS, ...TURNS, ...ORCHARD, ...ALPS_PLAY, ...CLIMB, ...BRIDGE, ...SLIDE, ...CART, ...FIGHT, ...SKATE, ...LAMP, ...EMBERS, ...DYED, ...VINES, ...waresOf('images') }),
-  ...within('environment/seasons/', { ...seasons, ...BUSHES_SEASONS, ...BOOTHS_SNOW, ...YARD_SNOW, ...WILDS_SEASONS, ...ISLES_SNOW, ...SEASIDE_SNOW, ...GIFTS_SNOW, ...TURNS_SEASONS, ...ORCHARD_SEASONS, ...ALPS_SEASONS, ...waresOf('winters') }),
+  ...within('environment/', { ...year, ...BUSHES, ...FAIR, ...BOOTHS, ...FURNISH, ...PARLOR, ...YARD, ...WILDS, ...ISLES, ...PARTY, ...SEASIDE, ...GIFTS, ...TURNS, ...ORCHARD, ...ALPS_PLAY, ...CLIMB, ...BRIDGE, ...SLIDE, ...CART, ...FIGHT, ...SKATE, ...LAMP, ...EMBERS, ...DYED, ...VINES, ...PAVING, ...waresOf('images') }),
+  ...within('environment/seasons/', { ...seasons, ...BUSHES_SEASONS, ...BOOTHS_SNOW, ...YARD_SNOW, ...WILDS_SEASONS, ...ISLES_SNOW, ...SEASIDE_SNOW, ...GIFTS_SNOW, ...TURNS_SEASONS, ...ORCHARD_SEASONS, ...ALPS_SEASONS, ...PAVING_SNOW, ...waresOf('winters') }),
   ...within('environment/shadows/', { ...SHADOWS, ...BUSHES_SHADOWS, ...BOOTHS_SHADOWS, ...FURNISH_SHADOWS, ...YARD_SHADOWS, ...WILDS_SHADOWS, ...ISLES_SHADOWS, ...SEASIDE_SHADOWS, ...GIFTS_SHADOWS, ...TURNS_SHADOWS, ...waresOf('shadows') }),
   ...within('items/', { ...STANDS, ...DODGEM, ...TOYS, ...PUSHER, ...DIGS, ...FRUITS }),
   'ui/bill.png': bill,

@@ -131,6 +131,8 @@ export interface DecorDef extends ItemDef {
   isFixed: boolean;
   /** Étalé au sol (serviette, étoile de mer) : on marche dessus, et rien ne passe jamais derrière. */
   isFlat: boolean;
+  /** Un morceau de chemin : il se raccorde à ses semblables des cases voisines. */
+  isJoined: boolean;
   /** Chacun bouge à son propre rythme (flamme, bouée), au lieu de suivre ses semblables. */
   isLoose: boolean;
   /** Emprise au sol infranchissable, mesurée depuis le pied du décor. */
@@ -641,6 +643,15 @@ export interface MachineDef {
 export const CAPSULES = ['exclusive', 'small', 'golden', 'series'] as const;
 export type CapsuleKind = (typeof CAPSULES)[number];
 
+export interface AisleDef {
+  id: string;
+  name: string;
+  /** L'objet qui sert d'image au rayon. */
+  icon: string;
+  /** `isTickets` : on y vend aussi les tickets des machines. */
+  shelves: { name: string; note: string; items: string[]; isTickets: boolean }[];
+}
+
 export interface FairDef {
   money: { one: string; many: string };
   medals: Record<Medal | 'none', number>;
@@ -650,6 +661,8 @@ export interface FairDef {
   feats: Partial<Record<MinigameId, FeatDef[]>>;
   achievements: AchievementDef[];
   shop: { item: string; price: number }[];
+  /** Les grands rayons de la boutique, puis leurs étagères. Un objet qui va partout peut être sur deux étagères. */
+  aisles: AisleDef[];
   /** La pince : nombre de lots, de coups et de lots que l'on peut sortir, puis chances qu'une partie contienne une peluche, une capsule dorée. */
   claw: { items: number; tries: number; prizes: number; plush: number; golden: number };
   capsules: Record<CapsuleKind, string[]>;

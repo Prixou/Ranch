@@ -15,6 +15,7 @@ import { GroundLayer } from './ground';
 import type { Terrain } from '../world/terrain';
 import { lookOf } from './land';
 import type { RoomLayer } from './room';
+import { Paths } from './paths';
 import { ShadeLayer } from './shade';
 import { ShadowPainter } from './shadows';
 import { drawThought, drawWalker } from './walkers';
@@ -191,12 +192,14 @@ export class Renderer {
 
   /** Ce qui est étalé sur le sol, sous les ombres et sous les pas. */
   private drawFlatDecor(): void {
+    const paths = new Paths(this.world.decor);
     for (const decor of this.world.decor) {
       const { def, x, y } = decor;
       if (!isBackground(def)) continue;
       const sheet = this.bank.item(def);
       const box = this.itemBox(sheet, def, x, y);
-      if (this.isOnScreen(box)) this.drawFrame(sheet, box, this.frameOf(sheet, decor));
+      if (!this.isOnScreen(box)) continue;
+      for (const frame of def.isJoined ? paths.framesOf(decor) : [this.frameOf(sheet, decor)]) this.drawFrame(sheet, box, frame);
     }
   }
 

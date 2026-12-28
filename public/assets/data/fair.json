@@ -83,6 +83,36 @@
     "golden": ["gold_statue", "gold_fountain", "gold_luckycat"],
     "series": ["prize_pusher", "prize_piggy", "prize_koban"]
   },
+  "aisles": [
+    { "id": "house", "name": "Maison", "icon": "home_sofa", "shelves": [
+      { "name": "Meubles", "note": "Pour l’intérieur de votre maison.", "items": ["home_sofa", "armchair_red", "armchair_green", "armchair_violet", "home_table", "table_round", "table_cloth", "table_low", "tea_table", "chair_red", "chair_blue", "chair_gold", "home_stool", "home_shelf", "dresser_oak", "dresser_blue", "wardrobe", "desk", "home_bed", "home_fireplace", "coat_rack", "umbrella_stand"] },
+      { "name": "Cuisine et bain", "note": "Pour cuisiner, et pour se laver après.", "items": ["stove", "fridge_mint", "fridge_pink", "sink", "bathtub", "crate_red", "crate_blue", "crate_gold"] },
+      { "name": "Tapis et coussins", "note": "Tout ce qui est moelleux. Vos Pokémon adorent.", "items": ["home_rug", "home_mat", "rug_star", "rug_heart", "rug_cloud", "rug_leaf", "rug_ball", "cushion_red", "cushion_blue", "cushion_gold", "cushion_violet", "home_basket"] },
+      { "name": "Lumières", "note": "Pour les soirées à la maison.", "items": ["home_lamp", "bedlamp_blue", "bedlamp_red", "bedlamp_violet", "candelabra", "firefly_jar", "jack_lantern"] },
+      { "name": "Plantes", "note": "Un peu de vert à l’intérieur.", "items": ["home_plant", "vase_blue", "vase_red", "vase_violet", "planter", "pot_geranium", "pot_cactus", "pot_fern", "pot_bonsai", "watering_can"] },
+      { "name": "Loisirs", "note": "De quoi s’amuser, pour eux comme pour vous.", "items": ["television", "piano", "guitar", "gramophone", "aquarium", "telescope", "easel", "book_pile", "toy_chest", "toy_blocks", "toy_train", "ball_pit"] },
+      { "name": "Au mur", "note": "À accrocher au mur de votre maison.", "items": ["home_picture", "home_clock", "home_window", "home_lights", "picture_sea", "picture_woods", "picture_ball", "wall_map", "wall_mirror", "wall_shelf", "sconce_red", "sconce_blue", "wall_pennants", "wall_ivy"] },
+      { "name": "Papiers peints", "note": "À choisir dans votre maison, autant de fois que vous voulez.", "items": ["wall_sky", "wall_leaf", "wall_rose", "wall_stripes", "wall_stars", "wall_bricks", "wall_planks", "wall_pokeball"] },
+      { "name": "Sols", "note": "À choisir dans votre maison, autant de fois que vous voulez.", "items": ["floor_light", "floor_tiles", "floor_carpet", "floor_chess", "floor_stone", "floor_tatami", "floor_grass", "floor_herringbone"] }
+    ] },
+    { "id": "inn", "name": "Auberge", "icon": "kennel_red", "shelves": [
+      { "name": "Fleurs", "note": "À planter où vous voulez, autour de l’auberge.", "items": ["decor_flower", "planter", "bed_tulips", "bed_daisies", "bed_lavender", "bed_pansies", "pot_geranium", "pot_cactus", "pot_fern", "pot_bonsai", "rose_arch_pink", "rose_arch_red", "rose_arch_gold", "reeds", "lily_pad"] },
+      { "name": "Buissons", "note": "Du feuillu, du fleuri et du taillé.", "items": ["bush", "bush_hydrangea_blue", "bush_hydrangea_pink", "bush_snowball", "bush_rose", "bush_rose_white", "bush_lilac", "bush_rhodo", "bush_broom", "bush_holly", "bush_blueberry", "bush_maple", "hedge", "hedge_bloom", "topiary_balls", "topiary_spiral", "topiary_ears", "topiary_bird", "fern"] },
+      { "name": "Arbres et rochers", "note": "Pour faire de l’ombre, ou un coin sauvage.", "items": ["tree", "pine", "berry_tree", "berry_tree_blue", "berry_tree_gold", "log", "stump", "mushrooms", "stone", "moss_rock", "old_pillar"] },
+      { "name": "Chemins", "note": "Posés côte à côte, ils se raccordent tout seuls.", "items": ["path_slabs", "path_logs", "path_bricks", "path_gravel", "path_petals", "garden_fence"] },
+      { "name": "Lumières", "note": "Elles s’allument à la tombée du jour.", "items": ["lantern", "streetlamp_black", "streetlamp_white", "lamp_stone", "campfire", "beach_torch", "glow_mushrooms", "firefly_jar", "jack_lantern"] },
+      { "name": "Repos", "note": "Vos Pokémon s’en servent, et en ressortent un peu plus heureux.", "items": ["bench", "picnic_table", "tea_table", "garden_chair_red", "garden_chair_blue", "garden_chair_green", "picnic_red", "picnic_blue", "picnic_green", "hammock_red", "hammock_blue", "hammock_green", "tent_red", "tent_blue", "tent_green", "kennel_red", "kennel_blue", "kennel_gold"] },
+      { "name": "Jeux", "note": "De quoi s’amuser, pour eux comme pour vous.", "items": ["yard_trampoline", "slide_red", "slide_blue", "seesaw", "sandpit", "pool_blue", "pool_pink", "ball_pit", "snowman"] },
+      { "name": "Jardin et ferme", "note": "Les petites choses qui font une auberge vivante.", "items": ["yard_fountain", "birdbath", "sundial", "scarecrow", "barrow", "windmill", "water_pump", "milk_can", "weather_vane", "watering_can", "crate_red", "crate_blue", "crate_gold", "woodpile", "barrel", "hay_bale", "pumpkins"] },
+      { "name": "Plage", "note": "Les vacances sans quitter l’auberge.", "items": ["parasol", "parasol_blue", "parasol_yellow", "deckchair", "towel", "towel_blue", "towel_green", "sandcastle", "bucket", "swim_ring", "swim_ring_blue", "rowboat", "lifeguard_chair", "beach_cabin", "beach_cabin_blue", "beach_cabin_green", "palm", "palm_dwarf", "starfish", "seashells", "giant_clam", "coral_red", "coral_violet", "anemone"] }
+    ] },
+    { "id": "fair", "name": "Fête foraine", "icon": "fair_bunch", "shelves": [
+      { "name": "Tickets", "note": "Pour les deux machines du fond de la fête.", "tickets": true, "items": [] },
+      { "name": "Air de fête", "note": "Un peu de la fête à rapporter à l’auberge.", "items": ["fair_bunch", "fair_cart", "yard_flags", "lampion_red", "lampion_gold", "lampion_blue"] },
+      { "name": "Souvenirs", "note": "Des trouvailles que l’on ne voit qu’ici.", "items": ["souvenir_sunflower", "souvenir_pinwheel", "souvenir_totem", "souvenir_brazier", "souvenir_hive", "souvenir_shell", "souvenir_cushion", "souvenir_crystal", "souvenir_spark", "souvenir_orb"] },
+      { "name": "Grandes Balls", "note": "Énormes, et impossibles à lancer.", "items": ["yard_statue", "giant_poke", "giant_great", "giant_ultra", "giant_master", "giant_premier"] }
+    ] }
+  ],
   "shop": [
     { "item": "decor_flower", "price": 5 },
     { "item": "mushrooms", "price": 6 },

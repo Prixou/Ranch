@@ -1,12 +1,12 @@
 import { plural } from '../core/text';
-import type { AchievementDef, DecorShelf, MinigameId } from '../core/types';
+import type { AchievementDef, MinigameId } from '../core/types';
 import type { Prize } from '../centre/fair';
 import type { Game } from '../game';
 import { button, h } from './dom';
 import { imageIcon, decorIcon, sheetIcon, speciesPortrait } from './images';
-import { SHELF_NAMES } from './shelves';
 
 const ITEM_SIZE = 64;
+const AISLE_SIZE = 48;
 
 /** Une somme en festidollars, précédée d'un billet. */
 export function bills(game: Game, value: number, prefix = ''): HTMLElement {
@@ -45,33 +45,17 @@ function fairDialog(game: Game, title: string, className: string, content: (dial
 
 // ── Boutique ─────────────────────────────────────────────────────────────────
 
-type Shelf = 'tickets' | DecorShelf;
-const SHELVES: Record<Shelf, string> = { ...SHELF_NAMES, tickets: 'Tickets' };
-/** Un mot sur le rayon, sinon : `USUAL`. */
-const NOTES: Partial<Record<Shelf, string>> = {
-  cosy: 'Vos Pokémon s’en servent, et en ressortent un peu plus heureux.',
-  play: 'De quoi s’amuser, pour eux comme pour vous.',
-  furniture: 'Pour l’intérieur de votre maison.',
-  wall: 'À accrocher au mur de votre maison.',
-  paper: 'À choisir dans votre maison, autant de fois que vous voulez.',
-  tickets: 'Pour les deux machines du fond de la fête.',
-};
-const USUAL = 'À poser où vous voulez avec l’outil Décorer.';
-const INDOORS: ReadonlySet<Shelf> = new Set(['furniture', 'wall', 'paper']);
-
-let shelf: Shelf = 'nature';
+/** Le grand rayon ouvert, et l'étagère que l'on regardait dans chacun. */
+let open = 'inn';
+const looked = new Map<string, number>();
 
 export function openShop(game: Game): void {
   const { fair } = game;
   const { decorations } = game.content.items;
   const keeper = game.content.species.get(game.outing?.biome.shop?.host ?? '');
-  const goods = fair.def.shop.flatMap(({ item, price }) => {
-    const def = decorations.get(item);
-    return def ? [{ item, price, def }] : [];
-  });
+  const goods = new Map(fair.def.shop.flatMap(({ item, price }) => { const def = decorations.get(item); return def ? [[item, { item, price, def }] as const] : []; }));
   const machines = (Object.keys(fair.def.machines) as MinigameId[]).filter((id) => game.attractions.some(({ attraction }) => attraction.game === id));
-  const shelves = (Object.keys(SHELVES) as Shelf[]).filter((id) => (id === 'tickets' ? machines.length > 0 : goods.some(({ def }) => def.shelf === id)));
-  if (!shelves.includes(shelf)) shelf = shelves[0]!;
+  const aisles = fair.def.aisles.map((aisle) => ({ ...aisle, shelves: aisle.shelves.filter(({ items, isTickets }) => items.length > 0 || (isTickets && machines.length > 0)) }));
   const ware = (key: string, name: string, icon: HTMLElement, price: number, owned: string, isSold: boolean, buy: () => boolean): HTMLElement => {
     const cost = fair.priceOf(price);
     const card = h(
@@ -96,20 +80,39 @@ export function openShop(game: Game): void {
     );
     return card;
   };
-  fairDialog(game, 'La boutique', 'shop', (dialog) => [
-    h('div', { class: 'play__head' }, keeper && speciesPortrait(game, keeper, false, 64), h('div', {}, h('h2', {}, 'La boutique'), purse(game))),
-    h('div', { class: 'choices', attrs: { role: 'group', 'aria-label': 'Rayons' } }, ...shelves.map((id) => h('button', { type: 'button', class: 'choice', attrs: { 'aria-pressed': String(id === shelf), 'data-key': `rayon-${id}` }, on: { click: () => { shelf = id; dialog.dispatchEvent(new Event('redraw')); } } }, SHELVES[id]))),
-    h('p', { class: 'play__small' }, (NOTES[shelf] ?? USUAL) + (INDOORS.has(shelf) && !game.centre.hasHouse ? ' Achetez d’abord la maison ; ce que vous prenez ici vous y attendra.' : '')),
-    h('div', { class: 'wares fair__list' }, ...(shelf === 'tickets'
-      ? machines.map((id) => {
+  fairDialog(game, 'La boutique', 'shop', (dialog) => {
+    const aisle = aisles.find(({ id }) => id === open) ?? aisles[0]!;
+    const rank = Math.min(looked.get(aisle.id) ?? 0, aisle.shelves.length - 1);
+    const shelf = aisle.shelves[rank]!;
+    const show = (id: string, at?: number): void => {
+      open = id;
+      if (at !== undefined) looked.set(id, at);
+      const list = dialog.querySelector('.fair__list');
+      if (list) list.scrollTop = 0;
+      dialog.dispatchEvent(new Event('redraw'));
+    };
+    const door = ({ id, name, icon }: (typeof aisles)[number]): HTMLElement => {
+      const def = decorations.get(icon);
+      return h('button', { type: 'button', class: 'aisle', attrs: { 'aria-pressed': String(id === aisle.id), 'data-key': `rayon-${id}` }, on: { click: () => show(id) } }, def && decorIcon(game, def, AISLE_SIZE), h('span', {}, name));
+    };
+    const isEarly = aisle.id === 'house' && !game.centre.hasHouse;
+    return [
+      h('div', { class: 'play__head' }, keeper && speciesPortrait(game, keeper, false, 64), h('div', {}, h('h2', {}, 'La boutique'), purse(game))),
+      h('div', { class: 'aisles', attrs: { role: 'group', 'aria-label': 'Rayons' } }, ...aisles.map(door)),
+      h('div', { class: 'choices', attrs: { role: 'group', 'aria-label': aisle.name } }, ...aisle.shelves.map(({ name }, i) => h('button', { type: 'button', class: 'choice', attrs: { 'aria-pressed': String(i === rank), 'data-key': `etagere-${i}` }, on: { click: () => show(aisle.id, i) } }, name))),
+      h('p', { class: 'play__small' }, shelf.note + (isEarly ? ' Achetez d’abord la maison ; ce que vous prenez ici vous y attendra.' : '')),
+      h('div', { class: 'wares fair__list' },
+        ...(shelf.isTickets ? machines : []).map((id) => {
           const machine = fair.machineOf(id)!;
           return ware(id, machine.label, speciesPortrait(game, game.content.species.get(game.attractions.find(({ attraction }) => attraction.game === id)!.attraction.host)!, false, ITEM_SIZE), machine.price, plural(fair.tokensOf(id), 'd’avance', 'd’avance'), false, () => fair.buyToken(id));
-        })
-      : goods.filter(({ def }) => def.shelf === shelf).map(({ item, price, def }) => {
+        }),
+        ...shelf.items.flatMap((id) => goods.get(id) ?? []).map(({ item, price, def }) => {
           const stock = game.world.garden.stockOf(item);
           return ware(item, def.name, decorIcon(game, def, ITEM_SIZE), price, stock > 0 ? `${stock} à poser` : '', fair.isSoldOut(def), () => fair.buy({ item, price }));
-        }))),
-  ]);
+        }),
+      ),
+    ];
+  });
 }
 
 // ── Grands succès ────────────────────────────────────────────────────────────
