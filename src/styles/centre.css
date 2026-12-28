@@ -229,7 +229,8 @@
   box-shadow: 0 0 0 2px var(--paper-line), 2px 4px 0 2px rgb(90 50 38 / 18%);
 }
 
-.snapshot canvas {
+.snapshot canvas,
+.snapshot img {
   display: block;
   width: 100%;
   aspect-ratio: 128 / 90;
@@ -243,6 +244,64 @@
 
 .memory strong {
   font: 400 20px/1.1 var(--font-title);
+}
+
+/* ── Lettre de papi ────────────────────────────────────────────────────────── */
+
+.papi .snapshot {
+  max-width: 300px;
+  padding-bottom: 7px;
+  rotate: -1.2deg;
+}
+
+.papi figcaption {
+  padding-top: 5px;
+  color: #6b4a35;
+  font: 400 17px/1.1 var(--font-title);
+  text-align: center;
+}
+
+.papi__text {
+  display: grid;
+  gap: 10px;
+  font-size: 15px;
+}
+
+.papi__name {
+  font: 400 26px/1.1 var(--font-title);
+  text-align: right;
+}
+
+.papi__envelope {
+  gap: 8px;
+  padding: 34px 16px 30px;
+  animation: papi-arrives 0.7s ease-out;
+}
+
+.papi__envelope :is(img, canvas) {
+  scale: 1.6;
+  margin: 12px 0 18px;
+}
+
+.papi__envelope strong {
+  font-size: 28px;
+}
+
+.papi:has(.papi__envelope) {
+  width: min(380px, calc(100vw - 24px));
+}
+
+/* Une lettre se lit jusqu'à la signature : le bouton vient après. */
+.mail.papi .dialog__actions {
+  position: static;
+  background: none;
+}
+
+@keyframes papi-arrives {
+  from {
+    opacity: 0;
+    translate: 0 -40px;
+  }
 }
 
 /* ── Boîte aux lettres ─────────────────────────────────────────────────────── */

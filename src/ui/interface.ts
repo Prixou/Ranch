@@ -27,6 +27,7 @@ import { bindShortcuts } from './shortcuts';
 import { Toasts } from './toasts';
 import { Toolbar } from './toolbar';
 import { VisitorList } from './visitorList';
+import { openPapiLetter } from './letter';
 import { tellStory } from './story';
 import { welcome } from './welcome';
 import { ZoomControls } from './zoomControls';
@@ -162,7 +163,7 @@ export class Interface {
       if (game.isFirstVisit || game.isConverted || game.isNewcomer) welcome(game, () => menu.open(creatures, () => creatures.show('reserve')));
     };
     if (game.settings.knowsStory) greet();
-    else tellStory(game, greet);
+    else tellStory(game, () => openPapiLetter(game, { isSealed: true, next: greet }));
   }
 
   update(dt: number): void {

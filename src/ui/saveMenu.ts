@@ -7,6 +7,7 @@ import { panelHead } from './panelHead';
 import { plural } from '../core/text';
 import { STAGE_GAMES, type StageGameId } from '../minigames/catalogue';
 import { MINIGAME_INFO } from '../minigames/minigame';
+import { openPapiLetter } from './letter';
 import { tellStory } from './story';
 import { welcome } from './welcome';
 
@@ -47,6 +48,7 @@ export class SaveMenu {
       this.weatherHint,
       this.skyChoices,
       button('Revoir l’histoire', () => (this.toggle(false), tellStory(this.game)), 'button button--quiet'),
+      button('Relire la lettre de papi', () => (this.toggle(false), openPapiLetter(this.game)), 'button button--quiet'),
       h('h3', { class: 'popup__title' }, 'Votre partie'),
       this.status,
       button('Exporter la sauvegarde (.json)', () => void this.export()),
@@ -176,7 +178,7 @@ export class SaveMenu {
     });
     if (!confirmed) return;
     this.game.startOver();
-    tellStory(this.game, () => welcome(this.game));
+    tellStory(this.game, () => openPapiLetter(this.game, { isSealed: true, next: () => welcome(this.game) }));
   }
 
   private async import(): Promise<void> {

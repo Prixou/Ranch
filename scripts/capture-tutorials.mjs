@@ -1162,6 +1162,8 @@ await Promise.all((process.argv[2] ? [process.argv[2]] : Object.keys(GAMES)).map
   await page.goto(URL_PAGE);
   await page.waitForFunction(() => window.ranch?.roster);
   await page.getByRole('button', { name: 'Passer', exact: true }).click();
+  await page.getByText('Une lettre de papi').click();
+  await page.getByText('Garder la lettre').click();
   await page.getByText('Passer le tuto').click();
   await page.waitForTimeout(1200);
   await page.evaluate(addHand, size);
