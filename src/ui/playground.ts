@@ -1,9 +1,9 @@
-import { CHARACTER_INFO, gameOf, happinessText, newCreature, QUALITY_LABEL, READY_LEVEL } from '../centre/nature';
-import type { BiomeDef, Character, CreatureRecord, Direction, MachineDef, Medal, MinigameId, PusherRecord, Rarity, SpeciesDef, WildRecord } from '../core/types';
+import { CHARACTER_INFO, gameOf, gamesIn, happinessText, newCreature, QUALITY_LABEL, READY_LEVEL } from '../centre/nature';
+import type { BiomeDef, Character, CreatureRecord, Direction, MachineDef, Medal, MinigameId, PusherRecord, SpeciesDef, WildRecord } from '../core/types';
 import { dressed } from '../data/biomes';
 import { LURE_PRICE, type Game } from '../game';
 import type { Takings } from '../centre/fair';
-import { pick } from '../core/math';
+import { chance, pick } from '../core/math';
 import { plural } from '../core/text';
 import { startMinigame, type StageGameId } from '../minigames/catalogue';
 import { HARD, medalFor, medalsOf, MEDAL_LABEL, MINIGAME_INFO, TIER_LABEL, tierOf, type Minigame, type Outcome } from '../minigames/minigame';
@@ -21,8 +21,10 @@ import { bills, featList, openShop, prizeCard } from './fair';
 import { hearts } from './hearts';
 import { sheetIcon, speciesPortrait } from './images';
 import { illustratedPages } from './pages';
+import { rarityBanner, rarityPortrait } from './rarity';
 
-const RARITY_LABEL: Record<Rarity, string> = { common: 'courant', uncommon: 'peu courant', rare: 'rare', legendary: 'légendaire' };
+/** Chance qu'un Pokémon qui demande plusieurs victoires ait envie d'un autre jeu pour la partie suivante. */
+const CHANGE_OF_MIND = 0.3;
 /** Évite qu'une image lente ne fasse traverser un obstacle. */
 const MAX_STEP = 1 / 60;
 /** Les flèches, pour les jeux qui se servent des quatre. */
@@ -172,7 +174,7 @@ export class Playground {
     outing.isPaused = true;
     const { creature } = encounter;
     game.pokedex.see(creature.speciesId);
-    this.gameId = this.gameFor(creature);
+    this.gameId = this.gameFor(encounter);
     this.difficulty = outing.difficultyOf(encounter);
     this.showIntro();
     this.dialog.showModal();
@@ -180,14 +182,30 @@ export class Playground {
   }
 
   /** Sans ami au ranch, impossible de courir : les fonceurs proposent autre chose, toujours la même chose. */
-  private gameFor({ character, uid }: CreatureRecord): MinigameId {
+  private gameFor({ creature: { character, uid }, game: wished }: WildRecord): MinigameId {
     const { game } = this;
+    if (wished && this.playable().includes(wished)) return wished;
     const { games, extras } = game.outing!.biome;
     const has = game.has.bind(game);
     if (game.roster.in('active').length > 0) return gameOf(character, { games, extras }, has);
     // Un uid pair ou impair partage les fonceurs entre les deux autres jeux.
     const rest = uid.charCodeAt(uid.length - 1) % 2 === 0 ? games : [...games].reverse();
     return gameOf(character, { games: MINIGAME_INFO[gameOf(character, { games, extras }, has)].friend ? rest : games, extras }, has, (id) => !MINIGAME_INFO[id].friend);
+  }
+
+  /** Les jeux possibles ici, maintenant ; sans ami au ranch, pas de course. */
+  private playable(): MinigameId[] {
+    const { game } = this;
+    const hasFriend = game.roster.in('active').length > 0;
+    return gamesIn(game.outing!.biome, game.has.bind(game), (id) => hasFriend || !MINIGAME_INFO[id].friend);
+  }
+
+  /** Entre deux parties, il a parfois envie d'autre chose. Vrai s'il change de jeu. */
+  private changeMind(encounter: WildRecord): boolean {
+    const others = this.playable().filter((id) => id !== this.gameId);
+    if (WINS_NEEDED[this.game.outing!.rarityOf(encounter.creature.speciesId)] === 1 || others.length === 0 || !chance(CHANGE_OF_MIND)) return false;
+    this.gameId = encounter.game = pick(others)!;
+    return true;
   }
 
   /** Le jeu qu'il proposerait avec un ami au ranch. */
@@ -210,13 +228,14 @@ export class Playground {
     const isFull = !game.canWelcome;
     play.disabled = !canPlay || isFull;
     this.showCard(
-      h('div', { class: 'play__head' }, speciesPortrait(game, species, creature.variant, 96), h('div', {}, h('h2', {}, `${creature.variant ? '✨ ' : ''}${species.name}`), h('p', {}, `${capital(CHARACTER_INFO[creature.character].label)}, ${RARITY_LABEL[rarity]}`), hearts(creature.friendship), h('p', { class: 'play__small' }, needed === 1 ? 'Une victoire suffit pour devenir amis.' : `${needed} victoires pour devenir amis.`))),
+      rarityBanner(game, rarity),
+      h('div', { class: 'play__head' }, rarityPortrait(game, species, creature, rarity), h('div', {}, h('h2', {}, `${creature.variant ? '✨ ' : ''}${species.name}`), h('p', {}, `Caractère ${CHARACTER_INFO[creature.character].label}`), hearts(creature.friendship), h('p', { class: 'play__small' }, needed === 1 ? 'Une victoire suffit pour devenir amis.' : `${encounter.wins > 0 ? 'Encore ' : ''}${plural(Math.max(1, needed - encounter.wins), 'victoire')} pour devenir amis.`))),
       h('h3', {}, `Il propose : ${title.toLocaleLowerCase('fr')}`),
       h('p', {}, `${goal} `, this.helpButton(() => this.showIntro())),
       tiers && h('p', { class: 'play__small' }, h('strong', {}, TIER_LABEL[tier]), ` : ${tiers[tier]}`),
       friend && h('p', { class: 'play__small' }, describeChase(species, creature.character, game.outing.biome.scenery)),
       friend && this.friendPicker(),
-      gameId !== this.favoriteOf(creature.character) && h('p', { class: 'play__small' }, 'Il aurait aimé être poursuivi : revenez avec un ami au ranch.'),
+      !encounter.game && gameId !== this.favoriteOf(creature.character) && h('p', { class: 'play__small' }, 'Il aurait aimé être poursuivi : revenez avec un ami au ranch.'),
       best && h('p', { class: 'play__small' }, `Votre record : ${MEDAL_LABEL[best].toLocaleLowerCase('fr')}`),
       this.acquaintance(species),
       isFull && h('p', { class: 'play__warning' }, `Votre ranch est complet (${game.activeLimit} places). Confiez d’abord un Pokémon à une famille, dans Adoptions, puis revenez le voir.`),
@@ -600,15 +619,17 @@ export class Playground {
       return;
     }
     this.difficulty = game.outing.difficultyOf(encounter);
+    const hasChanged = this.changeMind(encounter);
     this.showCard(
       this.medal(medal),
       h('p', {}, summary),
       speciesPortrait(game, species, creature.variant, 96),
       hearts(creature.friendship),
       h('p', {}, medal ? `${species.name} s’est bien amusé, et veut déjà rejouer.` : `Pas grave ! ${species.name} vous aime quand même un peu plus.`),
+      hasChanged && h('p', { class: 'play__change' }, `Il a envie de changer de jeu : ${MINIGAME_INFO[this.gameId].title.toLocaleLowerCase('fr')} !`),
       loot,
       reward > 0 && h('p', { class: 'play__small' }, `+${reward} pièces pour la médaille d’or`),
-      h('div', { class: 'dialog__actions' }, button('Plus tard', () => this.dialog.close()), button(medal ? 'Continuer' : 'Réessayer', () => this.showIntro(), 'button button--primary')),
+      h('div', { class: 'dialog__actions' }, button('Plus tard', () => this.dialog.close()), button(medal || hasChanged ? 'Continuer' : 'Réessayer', () => this.showIntro(), 'button button--primary')),
     );
     game.save();
   }
@@ -649,5 +670,3 @@ export class Playground {
     if (this.game.outing) this.game.outing.isPaused = false;
   }
 }
-
-const capital = (text: string): string => text.charAt(0).toLocaleUpperCase('fr') + text.slice(1);

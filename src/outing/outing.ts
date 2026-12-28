@@ -17,7 +17,7 @@ import { World } from '../world/world';
 import { Search } from './search';
 
 /** Part de chaque rareté parmi les Pokémon croisés. */
-const RARITY_ODDS: Record<Rarity, number> = { common: 80, uncommon: 17, rare: 3, legendary: 0 };
+export const RARITY_ODDS: Record<Rarity, number> = { common: 80, uncommon: 17, rare: 3, legendary: 0 };
 /** Mini-jeux à gagner pour devenir amis. */
 export const WINS_NEEDED: Record<Rarity, number> = { common: 1, uncommon: 2, rare: 3, legendary: 5 };
 /** Difficulté du premier mini-jeu ; chaque victoire en ajoute un cran. */

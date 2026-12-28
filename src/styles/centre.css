@@ -1166,6 +1166,75 @@ button.land__spot:focus-visible .land__sign {
   gap: 4px;
 }
 
+/* La rareté d'un Pokémon sauvage : un écriteau sculpté, et le cadre de son portrait. */
+.picture {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.rarity {
+  position: relative;
+  justify-self: center;
+  color: var(--paper-light);
+  text-shadow: var(--hem);
+}
+
+.rarity__text {
+  position: absolute;
+  inset: 0 40px 4px 96px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.rarity strong {
+  font: 400 26px/1 var(--font-title);
+}
+
+.rarity span {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.rarity--rare,
+.rarity--legendary {
+  animation: rarity 0.45s steps(6);
+}
+
+@keyframes rarity {
+  from {
+    scale: 0.7;
+  }
+
+  60% {
+    scale: 1.08;
+  }
+}
+
+.niche {
+  position: relative;
+  display: grid;
+  width: 124px;
+}
+
+.niche > * {
+  grid-area: 1 / 1;
+  place-self: center;
+}
+
+.play__change {
+  color: var(--berry);
+  font: 400 21px/1.15 var(--font-title);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rarity {
+    animation: none;
+  }
+}
+
 /* Toutes les pages occupent la même case : la fenêtre garde sa taille de l'une à l'autre. */
 .guide {
   display: grid;

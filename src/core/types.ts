@@ -769,6 +769,8 @@ export interface WildRecord {
   creature: CreatureRecord;
   /** Mini-jeux déjà gagnés avec lui. */
   wins: number;
+  /** Il a changé d'envie : le jeu qu'il propose maintenant, au lieu de celui de son caractère. */
+  game?: MinigameId;
   /** Heure réelle à laquelle il changera de coin ; 0 dans les anciennes parties. */
   leavesAt: number;
 }

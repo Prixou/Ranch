@@ -1,17 +1,17 @@
-import type { Rarity, SpeciesDef } from '../../core/types';
+import type { SpeciesDef } from '../../core/types';
 import { enumerate, plural } from '../../core/text';
 import type { Game } from '../../game';
 import { FAMILIAR_AFTER } from '../../save/pokedex';
 import type { Moment } from '../../world/visitors';
 import { button, h, setText } from '../dom';
 import { speciesPortrait } from '../images';
+import { RARITY_LABEL } from '../rarity';
 
 const PORTRAIT_SIZE = 64;
 const PAGE_SIZE = 48;
 /** Charmes Chroma prévus dans le jeu. */
 const MAX_CHARMS = 3;
 const MOMENT_LABEL: Record<Moment, string> = { day: 'Vient surtout le jour', night: 'Vient surtout la nuit', any: 'Vient à toute heure' };
-const RARITY_LABEL: Record<Rarity, string> = { common: 'Courant', uncommon: 'Peu courant', rare: 'Rare', legendary: 'Légendaire' };
 
 const normalize = (text: string): string => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 

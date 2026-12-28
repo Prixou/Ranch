@@ -118,7 +118,7 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
     rules: [
       ['Suivez ses traces', 'Faites glisser la carte dans le sens de la flèche jaune : ses pas mènent à un cercle de craie. Il est caché dedans !'],
       ['Touchez la cachette où ça bouge', 'Une cachette vide vous fait perdre trois secondes.'],
-      ['Il s’enfuit !', 'Touchez-le pendant qu’il court. Chaque fuite le fatigue ; les moins courants accélèrent si vous les ratez de peu.'],
+      ['Il s’enfuit !', 'Touchez-le pendant qu’il court. Chaque fuite le fatigue ; les plus rares accélèrent si vous les ratez de peu.'],
       ['Trop tard ?', 'Touchez la cachette où il vient d’entrer, et il repart. Une seule prise suffit pour gagner.'],
     ],
     tiers: ['Il court doucement et se montre souvent.', 'Il court plus vite et se montre moins.', 'Il file comme une flèche, fait des demi-tours et ne se montre qu’un instant.'],

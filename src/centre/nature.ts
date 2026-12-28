@@ -27,9 +27,14 @@ export const CHARACTER_INFO: Record<Character, CharacterInfo> = {
 /** Jeux qui demandent une nouveauté du ranch. */
 const NEEDS: Partial<Record<MinigameId, Feature>> = { ball: 'toy', treasure: 'shovel' };
 
+const isKnown = (game: MinigameId, has: (feature: Feature) => boolean): boolean => !NEEDS[game] || has(NEEDS[game]);
+
+/** Tous les jeux que l'on peut proposer dans un lieu ; `can` écarte ceux qui sont impossibles pour l'instant. */
+export const gamesIn = ({ games, extras }: Pick<Habitat, 'games' | 'extras'>, has: (feature: Feature) => boolean, can: (game: MinigameId) => boolean): MinigameId[] => [...games, ...extras].filter((game) => can(game) && isKnown(game, has));
+
 /** Ce que ce caractère propose dans un lieu ; `can` écarte les jeux impossibles pour l'instant. */
 export function gameOf(character: Character, { games, extras }: Pick<Habitat, 'games' | 'extras'>, has: (feature: Feature) => boolean, can: (game: MinigameId) => boolean = () => true): MinigameId {
-  const isOpen = (game: MinigameId): boolean => can(game) && (!NEEDS[game] || has(NEEDS[game]));
+  const isOpen = (game: MinigameId): boolean => can(game) && isKnown(game, has);
   const { taste, extra } = CHARACTER_INFO[character];
   if (extra && extras.includes(extra) && isOpen(extra)) return extra;
   const wished = games[taste % games.length]!;
