@@ -2,13 +2,13 @@ import type { Game } from '../game';
 import { button, h } from './dom';
 import { menuIcon } from './iconButton';
 
-/** Après son départ, il raconte ce que les scènes ont montré sans un mot, et passe la main. */
+/** Il part en maison de retraite et offre l'auberge : une lettre de grand-père, pas un résumé du jeu. */
 const TEXT = [
   'Coucou,',
-  'Si tu lis ces mots, c’est que j’ai pris ma retraite. Évoli est avec moi, bien sûr : nous avons trouvé un petit coin tranquille, loin de tout.',
-  'Tu te souviens de l’auberge pleine de rires ? Avec les années, je n’arrivais plus à m’en occuper seul, et plus personne ne venait. Alors j’ai cherché une bonne famille pour chacun de mes Pokémon. Ils sont heureux, et c’est tout ce qui compte.',
-  'La Clairière est à toi, maintenant. Je connais ton rêve : rendre heureux les humains et les Pokémon, en trouvant à chacun la famille qui lui va. Je n’ai jamais connu de plus belle idée.',
-  'Commence par la forêt : ton premier ami t’y attend sûrement. Et prends soin de la vieille maison.',
+  'Ça y est, je prends ma retraite. Je me fais vieux, tu sais : tenir l’auberge et m’occuper de moi, tout seul, je n’y arrivais plus.',
+  'Alors je suis parti en maison de retraite. Ne t’inquiète pas : on y est bien, et ils ont accepté Évoli. Il dort déjà au pied de mon lit.',
+  'Fermer l’auberge pour toujours, je n’ai pas pu. Elle est à toi, maintenant : je te l’offre. J’espère que tu en feras bon usage.',
+  'Prends bien soin de toi. Je t’embrasse fort.',
 ];
 
 /** La lettre du grand-père : une enveloppe à ouvrir la première fois, puis `next` ; ensuite, on la relit depuis les Réglages. */
