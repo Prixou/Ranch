@@ -122,17 +122,33 @@ function readTurn(reader: Reader, def: DecorDef): DecorDef {
   const collider = reader.has('collider') ? { width: size.number('width', 16, { min: 0, max: 4096 }), height: size.number('height', 8, { min: 0, max: 4096 }) } : def.collider;
   return {
     ...def,
-    sprite: { ...def.sprite, file: seen(def.sprite.file) },
+    sprite: { ...def.sprite, file: seen(def.sprite.file), ...(reader.has('frameWidth') && { frameWidth: reader.number('frameWidth', 16, FRAME), frameHeight: reader.number('frameHeight', 16, FRAME) }) },
     seasonal: Object.fromEntries(Object.entries(def.seasonal).map(([season, file]) => [season, seen(file)])),
     shadow: def.shadow && seen(def.shadow),
     collider,
-    use: def.use && { ...def.use, spots: reader.has('spots') ? readSpots(reader) : around({ collider }) },
+    use: def.use && { ...def.use, spots: reader.has('spots') ? readSpots(reader) : around({ collider }), ...(reader.has('sway') && { sway: readSway(reader) }) },
   };
 }
 
-function readSpots(reader: Reader): UseSpot[] {
-  const offset = { min: -200, max: 200 };
-  return reader.children('spots').map((spot) => ({ x: spot.number('x', 0, offset), y: spot.number('y', 1, offset), z: spot.number('z', 0, { min: 0, max: 200 }) }));
+/** Dimensions acceptées pour l'image d'un objet, et écarts acceptés autour de son pied. */
+const FRAME = { min: 1, max: 4096, integer: true };
+const OFFSET = { min: -200, max: 200 };
+
+function readSpots(reader: Reader, key = 'spots'): UseSpot[] {
+  return reader.children(key).map((spot) => ({ x: spot.number('x', 0, OFFSET), y: spot.number('y', 1, OFFSET), z: spot.number('z', 0, { min: 0, max: 200 }) }));
+}
+
+function readSway(reader: Reader): DecorUse['sway'] {
+  if (!reader.has('sway')) return null;
+  const sway = reader.child('sway');
+  return { x: sway.number('x', 0, OFFSET), z: sway.number('z', 0, OFFSET), angle: sway.number('angle', 0, { min: -2, max: 2 }) };
+}
+
+function readTrack(reader: Reader): DecorUse['track'] {
+  if (!reader.has('track')) return null;
+  const track = reader.child('track');
+  const [climb, glide] = [readSpots(track, 'climb'), readSpots(track, 'glide')];
+  return climb.length > 0 && glide.length > 1 ? { climb, glide } : null;
 }
 
 function readUse(reader: Reader, collider: DecorDef['collider']): DecorUse {
@@ -143,6 +159,10 @@ function readUse(reader: Reader, collider: DecorDef['collider']): DecorUse {
     appeal: reader.number('appeal', 1, { min: 0, max: 100 }),
     isShelter: reader.flag('shelter', false),
     spots: spots.length > 0 ? spots : around({ collider }),
+    track: readTrack(reader),
+    sway: readSway(reader),
+    dip: reader.number('dip', 0, { min: 0, max: 64 }),
+    filling: reader.choice('filling', ['straw', 'balls'], 'straw'),
   };
 }
 

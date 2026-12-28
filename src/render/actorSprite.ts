@@ -3,6 +3,7 @@ import { clamp } from '../core/math';
 import { mapScale, type SpriteSheet } from '../assets/sheet';
 import type { Point, Rect } from '../core/types';
 import type { Actor } from '../world/actor';
+import { CRUMBS, type Filling } from '../world/things';
 import type { Camera } from './camera';
 import { proceduralDeformation, type Deformation } from './motion';
 
@@ -29,6 +30,8 @@ const UNDERWATER = 0.3;
 /** Creux de la ligne d'eau devant le corps, et largeur des bandes qui la dessinent, en pixels de l'image. */
 const WATERLINE_BULGE = 3;
 const STRIP = 2;
+/** Dans la paille, le bord monte et descend brin par brin. */
+const BITES = [0, -2, 1, -1, 2, -3, 0, 1, -2, 0, 2, -1];
 
 /** `depth` : profondeur de l'eau à ses pieds, de 0 à 1 (voir Terrain.depthAt). */
 export function placeActor(actor: Actor, bank: SpriteBank, camera: Camera, depth = 0): PlacedSprite {
@@ -45,7 +48,7 @@ export function placeActor(actor: Actor, bank: SpriteBank, camera: Camera, depth
   const foot = { x: Math.round(ground.x), y: Math.round(ground.y) };
   const offsetY = isPmd || (species.autoOffsetY && !sheet.isMissing) ? sheet.bottomMargin : species.offsetY;
   const body = sheet.visibleArea.height * mapScale(species, sheet);
-  const sunk = depth === 0 || actor.perch !== null ? 0 : Math.max(0, Math.round(depth * MAX_SUNK * body - actor.z - deformation.lift)) * camera.zoom;
+  const sunk = actor.dip ? Math.round(actor.dip.depth) * camera.zoom : depth === 0 || actor.perch !== null ? 0 : Math.max(0, Math.round(depth * MAX_SUNK * body - actor.z - deformation.lift)) * camera.zoom;
   const isBackSprite = !isPmd && species.dex !== null && actor.direction === 'up' && !fallback;
   return {
     sheet,
@@ -76,9 +79,9 @@ export function drawActor(context: CanvasRenderingContext2D, actor: Actor, sprit
     context.rotate(actor.tilt);
     context.translate(0, grip);
   }
-  if (deformation.lean !== 0) context.rotate(deformation.lean * actor.facing);
+  if (deformation.lean !== 0 || actor.lean !== 0) context.rotate(deformation.lean * actor.facing + actor.lean);
   context.scale(flip ? -scaleX : scaleX, scaleY);
-  if (sprite.sunk > 0) drawWading(context, sprite);
+  if (sprite.sunk > 0) drawWading(context, sprite, actor.dip?.into ?? 'water');
   else context.drawImage(sheet.image, source.x, source.y, source.width, source.height, box.x - foot.x, box.y - foot.y, box.width, box.height);
   if (actor.glow > 0 && !sheet.isMissing) {
     context.globalAlpha = actor.glow;
@@ -92,15 +95,16 @@ export function drawActor(context: CanvasRenderingContext2D, actor: Actor, sprit
   if (sheet.isMissing) drawMissingLabel(context, sheet.path, box);
 }
 
-/** Dans l'eau : le bas du corps se devine sous la surface, qui épouse sa rondeur. L'origine du contexte est au point de contact. */
-function drawWading(context: CanvasRenderingContext2D, { sheet, source, foot, box, sunk }: PlacedSprite): void {
+/** Dans l'eau : le bas du corps se devine sous la surface, qui épouse sa rondeur ; dans la paille ou le sable, il disparaît. L'origine du contexte est au point de contact. */
+function drawWading(context: CanvasRenderingContext2D, { sheet, source, foot, box, sunk }: PlacedSprite, into: Filling): void {
   const scale = box.height / source.height;
   const [left, top] = [box.x - foot.x, box.y - foot.y + sunk];
   const { x, width } = sheet.visibleArea;
   for (let column = x; column < x + width; column += STRIP) {
     const u = (column + STRIP / 2 - x - width / 2) / (width / 2);
     // Ligne de l'image où affleure la surface.
-    const line = clamp(Math.round(-top / scale + WATERLINE_BULGE * Math.sqrt(Math.max(0, 1 - u * u)) - 1), 0, source.height);
+    const [bite, crumb] = into === 'straw' || into === 'sand' ? [BITES[(column / STRIP) % BITES.length]! * (into === 'straw' ? 1 : 0.5), CRUMBS[into][(column * 7) % 4]!] : [0, null];
+    const line = clamp(Math.round(-top / scale + WATERLINE_BULGE * Math.sqrt(Math.max(0, 1 - u * u)) - 1 + bite), 0, source.height);
     const piece = (from: number, to: number): void => {
       // Des bords entiers : à une échelle à virgule, les bandes laisseraient voir leurs raccords.
       const [x0, x1] = [Math.round(left + column * scale), Math.round(left + (column + STRIP) * scale)];
@@ -108,6 +112,13 @@ function drawWading(context: CanvasRenderingContext2D, { sheet, source, foot, bo
       if (to > from) context.drawImage(sheet.image, source.x + column, source.y + from, STRIP, to - from, x0, y0, x1 - x0, y1 - y0);
     };
     piece(0, line);
+    if (crumb && line > 2 && line < source.height && Math.abs(u) < 1.05) {
+      // Un brin sur deux remonte devant lui.
+      context.fillStyle = crumb;
+      const high = into === 'straw' ? 3 + ((column * 5) % 3) : 1;
+      context.fillRect(Math.round(left + (column + ((column / STRIP) % 2)) * scale), Math.round(top + (line - high + 1) * scale), Math.max(1, Math.round(scale)), Math.round(high * scale));
+    }
+    if (into !== 'water') continue;
     context.globalAlpha = UNDERWATER;
     piece(line, source.height);
     context.globalAlpha = 0.8;

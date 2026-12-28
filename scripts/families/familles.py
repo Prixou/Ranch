@@ -43,19 +43,28 @@ def portrait(rang,gens):
 def seul(rang,qui):
     """Portrait d'une personne seule, de la tête aux pieds."""
     image=ombre(piece(rang),35,HAUT-6,13);q=nette(personne(qui));bas=q.getbbox()[3];image.alpha_composite(q,((L-q.width)//2+3,max(0,HAUT-4-bas)),(0,max(0,bas-HAUT+4)));return image
-def bulle():
-    """La bulle de quelqu'un qui se tait : zéro, un, deux puis trois points."""
-    l,h=36,28;a=np.zeros((h,4*l,4),'u1');y,x=np.mgrid[0:h,0:l]
-    def rond(cx,cy,rx,ry):return ((x-cx)/rx)**2+((y-cy)/ry)**2<1
-    corps=rond(9,10,8.4,8.2)|rond(17.5,9,10,8.8)|rond(26,10,8.4,8.2)|rond(17.5,12.5,13,6.6);queue=rond(17,22,3.2,2.5)|rond(15,26,1.7,1.4)
-    m=corps|queue;bord=m.copy()
+def nuage(l,h,n,formes):
+    """Une bulle de pensée, en n cases : crème, ourlée de brun, plus sombre en bas."""
+    a=np.zeros((h,n*l,4),'u1');y,x=np.mgrid[0:h,0:l]
+    m=np.zeros((h,l),bool)
+    for cx,cy,rx,ry in formes:m|=((x-cx)/rx)**2+((y-cy)/ry)**2<1
+    bord=m.copy()
     for dx,dy in((1,0),(-1,0),(0,1),(0,-1)):bord|=np.roll(m,(dy,dx),(0,1))
-    for i in range(4):
+    for i in range(n):
         c=a[:,i*l:(i+1)*l];c[bord]=(74,44,26,255);c[m]=(255,247,226,255)
         c[m&~np.roll(m,-2,0)]=(222,196,150,255);c[m&~np.roll(m,-1,0)]=(196,162,112,255);c[m&~np.roll(m,1,0)]=(255,255,255,255)
+    return a,x,y
+def bulle():
+    """La bulle de quelqu'un qui se tait : zéro, un, deux puis trois points."""
+    l=36;a,x,y=nuage(l,28,4,[(9,10,8.4,8.2),(17.5,9,10,8.8),(26,10,8.4,8.2),(17.5,12.5,13,6.6),(17,22,3.2,2.5),(15,26,1.7,1.4)])
+    for i in range(4):
+        c=a[:,i*l:(i+1)*l]
         for k in range(i):
-            q=rond(9.5+k*8,10.5,2.5,2.5);c[q]=(110,62,34,255);c[q&(y<10)&(x<9.5+k*8)]=(168,104,58,255)
+            q=((x-9.5-k*8)/2.5)**2+((y-10.5)/2.5)**2<1;c[q]=(110,62,34,255);c[q&(y<10)&(x<9.5+k*8)]=(168,104,58,255)
     return Image.fromarray(a)
+def envie():
+    """La bulle d'un Pokémon qui a une envie : le jeu dessine dedans ce qu'il voudrait."""
+    return Image.fromarray(nuage(48,44,1,[(12.5,15,11.4,11.6),(23.5,13.4,14,12.2),(34.5,15,11.4,11.6),(23.5,19.6,19.4,9),(23,33.4,3.6,2.7),(20.6,39,2,1.7)])[0])
 if __name__=='__main__':
     ici=Path(__file__).resolve().parents[2]/'public/assets/ui';planche=Image.new('RGB',(6*L*3,4*HAUT*3));petits=[]
     for j,(rang,familles) in enumerate(FAMILLES.items()):
@@ -74,5 +83,5 @@ if __name__=='__main__':
         for i,d in enumerate(DIRS):
             for pas in range(4):marche.paste(nette(marcheur(qui,d,pas)),((i*4+pas)*32,r*44))
     marche.save(ici/'walkers.png',optimize=True)
-    bulle().save(ici/'thought.png',optimize=True)
+    bulle().save(ici/'thought.png',optimize=True);envie().save(ici/'wish.png',optimize=True)
     if len(sys.argv)>1:planche.save(sys.argv[1])

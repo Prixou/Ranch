@@ -3,7 +3,7 @@ import { clamp } from '../core/math';
 import type { Game } from '../game';
 import type { InputController } from '../input/controller';
 import { MINIGAME_INFO } from '../minigames/minigame';
-import { describeActivity, describeWish } from './creatures/mood';
+import { describeActivity, describeFancy, describeWish } from './creatures/mood';
 import { h, setText } from './dom';
 import { hearts, updateHearts } from './hearts';
 
@@ -32,11 +32,12 @@ export class NameTag {
     const isWild = actor.visit !== null || outing !== null;
     // Celui qui tient une attraction n'est pas à apprivoiser.
     const attraction = outing?.attractionOf(actor.uid) ?? null;
-    const isGuest = outing !== null && !attraction && !outing.find(actor.uid);
+    const isStroller = outing !== null && !attraction && !outing.find(actor.uid);
+    const { fancy } = world.guests;
     this.element.classList.toggle('is-rare', actor.record.variant);
-    setText(this.name, `${actor.record.variant ? '✨ ' : ''}${actor.record.nickname}${isWild && !attraction && !isGuest ? ' sauvage' : ''}`);
-    setText(this.activity, attraction ? `attraction : ${MINIGAME_INFO[attraction].title.toLocaleLowerCase('fr')}` : isGuest ? 'se promène à la fête' : outing ? `${CHARACTER_INFO[actor.record.character].label}, ${describeActivity(actor)}` : actor.wish ? describeWish(actor.wish) : describeActivity(actor));
-    this.gauge.hidden = attraction !== null || isGuest;
+    setText(this.name, `${actor.record.variant ? '✨ ' : ''}${actor.record.nickname}${isWild && !attraction && !isStroller ? ' sauvage' : ''}`);
+    setText(this.activity, attraction ? `attraction : ${MINIGAME_INFO[attraction].title.toLocaleLowerCase('fr')}` : isStroller ? 'se promène à la fête' : actor.isGuest && fancy ? describeFancy(this.game, fancy).want : outing ? `${CHARACTER_INFO[actor.record.character].label}, ${describeActivity(actor)}` : actor.wish ? describeWish(actor.wish) : describeActivity(actor));
+    this.gauge.hidden = attraction !== null || isStroller || actor.isGuest;
     if (isWild) updateHearts(this.gauge, actor.record.friendship, 'Confiance');
     else updateHearts(this.gauge, actor.record.happiness);
 

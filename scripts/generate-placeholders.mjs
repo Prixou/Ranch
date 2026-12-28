@@ -1142,6 +1142,48 @@ const SOUNDS = {
       return crack * 0.4 + (peep(0.3) + peep(0.5)) * 0.32;
     });
   },
+  // Une patte dans l'eau : « plouf », puis des gouttes.
+  'audio/splash.wav': () => {
+    const noise = random(81);
+    const [plunge, drip] = [sweep(420, 150, 0.16), sweep(620, 1250, 0.07)];
+    let [low, soft] = [0, 0];
+    return synth(0.52, (t) => {
+      low += (noise() * 2 - 1 - low) * 0.34;
+      soft += (low - soft) * 0.08;
+      const drops = [[0.17, 0.16], [0.27, 0.12], [0.36, 0.07]].reduce((sum, [from, gain]) => sum + (t < from || t > from + 0.07 ? 0 : drip(t - from) * gain * Math.sin((Math.PI * (t - from)) / 0.07)), 0);
+      return plunge(t) * 0.3 * pluck(t, 0.006, 0.05) + (low - soft) * 0.62 * pluck(t, 0.012, 0.11) + drops;
+    });
+  },
+  // Paille ou feuillage que l'on remue.
+  'audio/rustle.wav': () => {
+    const noise = random(82);
+    let previous = 0;
+    return synth(0.42, (t) => {
+      const white = noise() * 2 - 1;
+      const dry = white - previous * 0.8;
+      previous = white;
+      const rubs = pluck(t, 0.03, 0.05) + pluck(t - 0.12, 0.02, 0.04) * 0.8 + pluck(t - 0.22, 0.03, 0.06) * 0.6;
+      return dry * 0.16 * rubs * (0.6 + 0.4 * Math.sin(TAU * 38 * t));
+    });
+  },
+  // Une toile qui renvoie en l'air.
+  'audio/boing.wav': () => {
+    let phase = 0;
+    return synth(0.34, (t) => {
+      phase += (170 + 210 * (1 - Math.exp(-t / 0.09)) + Math.sin(TAU * 17 * t) * 26) / SAMPLE_RATE;
+      return (Math.sin(TAU * phase) * 0.34 + Math.sin(TAU * phase * 2) * 0.09) * pluck(t, 0.008, 0.12);
+    });
+  },
+  // Une corde ou une charnière de bois qui travaille.
+  'audio/creak.wav': () => {
+    const noise = random(83);
+    let [phase, low] = [0, 0];
+    return synth(0.44, (t) => {
+      phase += (250 + 70 * Math.sin(t * 9) + noise() * 60) / SAMPLE_RATE;
+      low += ((phase % 1) * 2 - 1 - low) * 0.3;
+      return low * 0.2 * Math.sin(Math.PI * Math.min(1, t / 0.42)) ** 0.7 * (0.55 + 0.45 * Math.sin(TAU * 31 * t));
+    });
+  },
   // Clochette de laiton, deux tintements.
   'audio/bell.wav': () => {
     const partials = [[0.5, 0.16, 1.1], [1, 0.34, 0.8], [1.19, 0.12, 0.55], [1.56, 0.12, 0.42], [2, 0.16, 0.36], [2.66, 0.09, 0.22], [3.76, 0.05, 0.12]];

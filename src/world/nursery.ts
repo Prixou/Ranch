@@ -128,8 +128,8 @@ export class Nursery {
     return this.content.ranch.eggs;
   }
 
-  private isReady({ visit, evolvesInto, record, species }: Actor): boolean {
-    return !visit && !evolvesInto && species.rarity !== 'legendary' && !species.isShelved && this.content.species.has(species.id) && record.happiness >= this.config.happiness;
+  private isReady({ isResident, evolvesInto, record, species }: Actor): boolean {
+    return isResident && !evolvesInto && species.rarity !== 'legendary' && !species.isShelved && this.content.species.has(species.id) && record.happiness >= this.config.happiness;
   }
 
   /** Un type en commun suffit ; sans types, il faut la même espèce. */

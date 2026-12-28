@@ -1,5 +1,5 @@
 import type { Egg, Parcel } from '../world/things';
-import type { DecorDef, MinigameId, SeasonDef, SoundId, SpeciesDef, WeatherDef } from './types';
+import type { DecorDef, MinigameId, Point, SeasonDef, SoundId, SpeciesDef, WeatherDef } from './types';
 
 export type ToastTone = 'info' | 'warning' | 'rare';
 
@@ -57,6 +57,10 @@ export interface GameEvents {
   /** Sa jauge de confiance vient de se remplir : on peut l'accueillir. */
   visitorTrusts: { uid: string };
   visitorLeft: { uid: string };
+  /** Un Pokémon en pension arrive ou repart, a une envie, ou vient d'être comblé. */
+  guestChanged: undefined;
+  /** Des pièces gagnées au ranch, à cet endroit. */
+  coinsEarned: { amount: number; from: Point };
   selectionChanged: { uid: string | null };
   toolChanged: undefined;
   settingsChanged: undefined;

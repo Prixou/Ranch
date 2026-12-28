@@ -1,7 +1,7 @@
 import { plural } from '../../core/text';
 import { activityOf } from '../../ai/brain';
 import type { Game } from '../../game';
-import type { CreatureRecord, MinigameId } from '../../core/types';
+import type { CreatureRecord, Fancy, MinigameId } from '../../core/types';
 import { MINIGAME_INFO } from '../../minigames/minigame';
 import type { Actor } from '../../world/actor';
 import { FULL_TRUST, PETTABLE_TRUST } from '../../world/visitors';
@@ -11,6 +11,22 @@ export const describeActivity = (actor: Actor | undefined): string => (actor ? a
 
 /** Son envie du moment : « veut faire de la liane ». */
 export const describeWish = (game: MinigameId): string => `veut ${MINIGAME_INFO[game].attraction?.wish ?? 'jouer'}`;
+
+/** L'envie d'un Pokémon en pension, et comment la combler. */
+export function describeFancy(game: Game, fancy: Fancy): { want: string; how: string } {
+  switch (fancy.kind) {
+    case 'place':
+      return { want: `Envie : ${(game.world.decorDef(fancy.item)?.name ?? 'jouer').toLocaleLowerCase('fr')}`, how: 'Portez-le jusque-là.' };
+    case 'friend': {
+      const name = game.recordOf(fancy.uid)?.nickname ?? 'un ami';
+      return { want: `Envie : voir ${name}`, how: `Portez-le près de ${name}.` };
+    }
+    case 'ball':
+      return { want: 'Envie : jouer à la balle', how: 'Lancez-la près de lui.' };
+    case 'pet':
+      return { want: 'Envie : une caresse', how: 'Un peu de tendresse, et le voilà heureux.' };
+  }
+}
 
 /** Sa forme du moment, ou les gourmandises qu'on peut encore lui offrir. */
 export function describeNeed({ world }: Game, record: CreatureRecord): string {

@@ -35,7 +35,7 @@ export class Wishes {
     }
     if (this.countdown > 0) return;
     const game = pick(this.games);
-    const willing = world.actors.filter(({ visit, mood, isAloft, record }) => !visit && !isAloft && mood !== 'sleep' && record.happiness < world.happinessLimit);
+    const willing = world.actors.filter(({ isResident, mood, isAloft, record }) => isResident && !isAloft && mood !== 'sleep' && record.happiness < world.happinessLimit);
     const actor = game && pick(willing);
     this.countdown = actor ? PATIENCE : FIRST_PAUSE;
     if (!actor) return;

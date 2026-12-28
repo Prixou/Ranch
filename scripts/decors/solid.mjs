@@ -158,6 +158,12 @@ export function carve(width, height, parts, { cx = width / 2, foot = height - 2,
   return image;
 }
 
+/** Ce qui se balance range d'abord son dessin au repos, celui des vignettes, puis les autres d'un bout à l'autre : de l'image à sa place dans la course, de -1 à 1. */
+export const poseAt = (image, poses) => {
+  const middle = (poses - 1) / 2;
+  return ((image === 0 ? middle : image <= middle ? image - 1 : image) - middle) / middle;
+};
+
 /** L'ombre portée de la même scène, relevée point par point. */
 export function castOf(parts, { cx = 0, foot = 2, wide = 70, tall = 80, deep = 40, step = 1.5, pose = null, plunge = PLUNGE } = {}) {
   const LOW = Math.sin(plunge);

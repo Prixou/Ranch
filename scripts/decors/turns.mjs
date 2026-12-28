@@ -1,8 +1,8 @@
 // Les meubles que l'on peut tourner : leurs côtés et leur dos, sculptés d'après la vue de face.
-import { Raster, valueNoise } from './kit.mjs';
+import { Raster, sheet, valueNoise } from './kit.mjs';
 import { LEAF, ramp, WOOD } from './art.mjs';
 import { CREAM, PAINT } from './fair.mjs';
-import { cartParts, chairParts, ponyParts } from './gifts.mjs';
+import { cartParts, chairParts, ponyParts, ponyRocking, ROCK } from './gifts.mjs';
 import { snowOn } from './plants.mjs';
 import { ball, box, carve, castOf, cone, facing, join, stick, turn } from './solid.mjs';
 import { OAK } from './yard.mjs';
@@ -112,8 +112,16 @@ const SIDES = Object.keys(YAW);
 const pieces = { home_sofa: sofaParts, home_bed: bedParts, gift_armchair: chairParts, gift_pony: ponyParts, gift_cart: cartParts, bench: () => benchParts(LEAF.summer) };
 const each = (ids, draw) => Object.fromEntries(ids.flatMap((id) => SIDES.map((side) => draw(id, side))));
 
+/** Le Ponyta à bascule se balance, de quelque côté qu'on le regarde. */
+const rocking = (side) => {
+  const poses = Array.from({ length: ROCK.poses }, (_, i) => carve(W, H, facing(ponyRocking(i), YAW[side]), { foot: FOOT, reach: 210 }));
+  let [half, top, low] = [0, H, 0];
+  for (const pose of poses) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (pose.get(x, y)[3] > 0) [half, top, low] = [Math.max(half, W / 2 - x, x + 1 - W / 2), Math.min(top, y), Math.max(low, y + 1)];
+  return sheet(half * 2, low - top, ROCK.poses, 1, (image, i) => image.blit(poses[i], half - W / 2, -top));
+};
+
 /** Identifiant et côté → dessin, dans environment/. */
-export const TURNS = each(Object.keys(pieces), (id, side) => [`${id}_${side}`, () => viewOf(id, pieces[id], side).image]);
+export const TURNS = { ...each(Object.keys(pieces), (id, side) => [`${id}_${side}`, () => viewOf(id, pieces[id], side).image]), ...each(['gift_pony'], (id, side) => [`${id}_${side}`, () => rocking(side)]) };
 export const TURNS_SEASONS = {
   ...each(['gift_cart'], (id, side) => [`${id}_${side}_winter`, () => snowOn(viewOf(id, pieces[id], side).snowed(), 3)]),
   ...each(['bench'], (id, side) => [`${id}_${side}_autumn`, () => viewOf('bench_dry', () => benchParts(DRY), side).image]),

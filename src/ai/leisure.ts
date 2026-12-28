@@ -1,5 +1,6 @@
 import { clamp, distance, weighted } from '../core/math';
-import type { DecorDef, LeisureAction, Point, UseSpot } from '../core/types';
+import { GAME_ACTIONS, type DecorDef, type GameAction, type LeisureAction, type Point, type UseSpot } from '../core/types';
+import { mapScale } from '../assets/sheet';
 import type { Actor } from '../world/actor';
 import type { DecorInstance } from '../world/things';
 import type { World } from '../world/world';
@@ -31,7 +32,23 @@ export interface Leisure {
   height: number;
   /** Quelqu'un a besoin d'elle (une baie à manger) : elle s'arrête là. */
   isOver: boolean;
+  /** Où elle retombe quand le joueur la pose dessus : elle n'a pas à s'y rendre. */
+  landing: UseSpot | null;
+  /** Une caresse pendant le jeu l'encourage. */
+  isCheered: boolean;
+  /** Mémoire d'un jeu : son étape et le temps qu'elle a duré, les tours déjà faits, et ce que chaque étape veut retenir. */
+  phase: string;
+  since: number;
+  rounds: number;
+  count: number;
+  span: number;
+  from: Point;
 }
+
+/** Largeur au-delà de laquelle un Pokémon ne tient pas sur ce jeu, en pixels du monde. */
+const WIDEST: Record<GameAction, number> = { slide: 38, bounce: 50, splash: 42, dive: 50, dig: 50, swing: 36, seesaw: 38 };
+
+export const isGame = (action: LeisureAction | undefined): action is GameAction => (GAME_ACTIONS as readonly string[]).includes(action ?? '');
 
 /** Ce que fait une créature selon l'usage de la décoration. */
 export const ACTIONS: Record<LeisureAction, { label: string; duration: [number, number] }> = {
@@ -45,6 +62,13 @@ export const ACTIONS: Record<LeisureAction, { label: string; duration: [number, 
   eat: { label: 'mange à la gamelle', duration: [6, 9] },
   hide: { label: 'joue à cache-cache', duration: [8, 13] },
   shelter: { label: 's’abrite de la pluie', duration: [16, 30] },
+  slide: { label: 'fait du toboggan', duration: [18, 32] },
+  bounce: { label: 'saute, saute, saute', duration: [9, 16] },
+  splash: { label: 'barbote', duration: [14, 24] },
+  dive: { label: 'plonge et replonge', duration: [12, 20] },
+  dig: { label: 'creuse dans le sable', duration: [10, 17] },
+  swing: { label: 'se balance', duration: [12, 22] },
+  seesaw: { label: 'fait de la bascule', duration: [16, 28] },
 };
 
 /** Choisit une décoration dont profiter ; `forSleep` ne garde que les endroits où dormir. */
@@ -56,7 +80,7 @@ export function findLeisure(world: World, self: Actor, forSleep = false): Leisur
   const byDistance = world.decor.filter((decor) => decor.def.use && distance(decor, self) < reach && world.terrain.isLand(decor.x, decor.y) && world.isAtEase(self.species, decor)).sort((a, b) => distance(a, self) - distance(b, self));
   for (const decor of byDistance) {
     const { def } = decor;
-    if (nearest.has(def.id) || (forSleep && !isBed(world, def))) continue;
+    if (nearest.has(def.id) || (forSleep && !isBed(world, def)) || world.guests.isLongingFor(self, def.id)) continue;
     const leisure = reserve(world, self, decor);
     if (leisure) nearest.set(def.id, { leisure, weight: (leisure.action === 'shelter' ? SHELTER_APPEAL : appeal(world, self, def)) / (1 + distance(decor, self) / 200) });
   }
@@ -69,8 +93,8 @@ export const wantsShelter = (world: World, { species }: Actor): boolean => world
 /** On dort sur un lit à toute heure, et près d'un feu la nuit. */
 const isBed = (world: World, { use }: DecorDef): boolean => use?.action === 'nap' || (use?.action === 'warm' && world.isNightTime);
 
-/** Une place libre et accessible, au hasard, de cette décoration. */
-export function reserve(world: World, self: Actor, decor: DecorInstance): Leisure | null {
+/** Une place libre et accessible de cette décoration : au hasard, ou la plus proche de `near`. */
+export function reserve(world: World, self: Actor, decor: DecorInstance, near?: Point): Leisure | null {
   const { def } = decor;
   if (!def.use) return null;
   const action = def.use.isShelter && wantsShelter(world, self) ? 'shelter' : def.use.action;
@@ -78,21 +102,30 @@ export function reserve(world: World, self: Actor, decor: DecorInstance): Leisur
   const { hitboxRadius } = self.species;
   const isSmall = hitboxRadius <= SMALL_ENOUGH;
   if (action === 'hide' && !isSmall) return null;
+  if (isGame(action) && widthOf(world, self) > WIDEST[action]) return null;
   // Trop grande pour s'installer dessus, elle se met devant.
   const spots = isSmall || def.use.spots.every(({ z }) => z === 0) ? def.use.spots : around(def);
   const start = Math.floor(Math.random() * spots.length);
-  for (let turn = 0; turn < spots.length; turn++) {
-    const index = (start + turn) % spots.length;
+  const order = spots.map((_, turn) => (start + turn) % spots.length);
+  const gap = (index: number): number => (near ? Math.abs(decor.x + spots[index]!.x - near.x) : 0);
+  for (const index of order.sort((a, b) => gap(a) - gap(b))) {
     const spot = spots[index]!;
     if (world.actors.some(({ leisure }) => leisure?.index === index && isAt(leisure, decor))) continue;
     const place = settle(world, decor, spot, Math.max(0, hitboxRadius - 10), action === 'hide');
-    if (place) return { def, action, decor: { x: decor.x, y: decor.y }, index, ...place, isOver: false };
+    if (place) return { def, action, decor: { x: decor.x, y: decor.y }, index, ...place, isOver: false, landing: null, isCheered: false, phase: '', since: 0, rounds: 0, count: -1, span: 0, from: { x: 0, y: 0 } };
   }
   return null;
 }
 
-/** Vrai tant que la décoration réservée se trouve toujours là. */
-export const isStanding = (world: World, leisure: Leisure): boolean => world.decor.some((decor) => decor.def === leisure.def && isAt(leisure, decor));
+/** Largeur visible d'une créature de face, en pixels du monde. */
+export const widthOf = (world: World, self: Actor): number => {
+  const { sheet } = world.poseOf(self);
+  return sheet.visibleArea.width * mapScale(self.species, sheet);
+};
+
+/** La décoration réservée, tant qu'elle se trouve toujours là. */
+export const pieceOf = (world: World, leisure: Leisure): DecorInstance | undefined => world.decor.find((decor) => decor.def === leisure.def && isAt(leisure, decor));
+export const isStanding = (world: World, leisure: Leisure): boolean => pieceOf(world, leisure) !== undefined;
 
 /** Places par défaut : à gauche, à droite et devant. */
 export function around({ collider }: Pick<DecorDef, 'collider'>): UseSpot[] {
@@ -134,6 +167,9 @@ function appeal(world: World, { species, record }: Actor, { use, glow }: DecorDe
       return taste * (world.sky.isCold ? 3 : isDark ? 2.5 : 0.6);
     case 'admire':
       return taste * (glow > 0 && isDark ? 2 : 1);
+    case 'splash':
+      // L'hiver, seuls les plus vaillants se baignent encore.
+      return taste * (world.sky.season?.id === 'winter' ? 0.2 : 1);
     default:
       return taste;
   }

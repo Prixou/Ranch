@@ -160,7 +160,10 @@ export interface DecorDef extends ItemDef {
   use: DecorUse | null;
 }
 
-export const LEISURE_ACTIONS = ['nap', 'sit', 'warm', 'dance', 'admire', 'sniff', 'snack', 'eat', 'hide', 'shelter'] as const;
+/** Les jeux du ranch : là, l'objet bouge avec celui qui s'en sert. */
+export const GAME_ACTIONS = ['slide', 'bounce', 'splash', 'dive', 'dig', 'swing', 'seesaw'] as const;
+export type GameAction = (typeof GAME_ACTIONS)[number];
+export const LEISURE_ACTIONS = ['nap', 'sit', 'warm', 'dance', 'admire', 'sniff', 'snack', 'eat', 'hide', 'shelter', ...GAME_ACTIONS] as const;
 export type LeisureAction = (typeof LEISURE_ACTIONS)[number];
 
 export interface DecorUse {
@@ -172,6 +175,13 @@ export interface DecorUse {
   /** On vient aussi s'y abriter de la pluie. */
   isShelter: boolean;
   spots: UseSpot[];
+  /** Un toboggan : ses marches, puis sa pente. */
+  track: { climb: UseSpot[]; glide: UseSpot[] } | null;
+  /** Ce qui bouge sous celui qui joue : au bout de la course, de combien sa place s'écarte et monte, et comme il penche. */
+  sway: { x: number; z: number; angle: number } | null;
+  /** De combien il s'y enfonce, et ce que contient un tas où l'on plonge. */
+  dip: number;
+  filling: 'straw' | 'balls';
 }
 
 /** Place d'une créature, en pixels depuis le pied de la décoration ; `z` : hauteur de l'assise. */
@@ -209,13 +219,13 @@ export type SoilKind = (typeof SOIL_KINDS)[number];
 export const EMOTES = ['heart', 'zzz', 'music', 'surprise'] as const;
 export type EmoteKind = (typeof EMOTES)[number];
 
-export const SOUND_IDS = ['pet', 'pickup', 'drop', 'eat', 'bell', 'evolve', 'hatch', 'rain', 'wind', 'thunder', 'waves'] as const;
+export const SOUND_IDS = ['pet', 'pickup', 'drop', 'eat', 'bell', 'evolve', 'hatch', 'rain', 'wind', 'thunder', 'waves', 'splash', 'rustle', 'boing', 'creak'] as const;
 export type SoundId = (typeof SOUND_IDS)[number];
 
 /** Icônes des menus, dessinées dans scripts/decors/icons.mjs. */
 export const MENU_ICONS = ['explore', 'adoptions', 'mail', 'pokemon', 'photos', 'settings', 'feats', 'shop', 'stands', 'home', 'grow', 'walls', 'locked', 'level', 'place', 'turn', 'tidy', 'mow', 'sow'] as const;
 export type MenuIcon = (typeof MENU_ICONS)[number];
-export type UiIcon = `menu_${MenuIcon}` | 'hand' | 'bell' | 'camera' | 'decor' | 'bill' | 'coin' | 'basket' | 'walkers' | 'thought' | 'friends' | FamilySheet;
+export type UiIcon = `menu_${MenuIcon}` | 'hand' | 'bell' | 'camera' | 'decor' | 'bill' | 'coin' | 'basket' | 'walkers' | 'thought' | 'wish' | 'friends' | FamilySheet;
 /** Planche de portraits de familles, une par train de vie. */
 export type FamilySheet = 'familyModest' | 'familyAverage' | 'familyWealthy' | 'familyPatron';
 
@@ -511,7 +521,7 @@ export interface RanchConfig {
   /** Maison à acheter, niveau de réputation qu'elle demande, et bâtiments du ranch avant (l'auberge) puis après. */
   house: { cost: number; reputation: number; before: DecorPlacement[]; after: DecorPlacement[] };
   /** Travaux de l'auberge : combien de Pokémon il faut pour chaque étape, et les bâtiments du ranch avant la première, avant la deuxième… ; ensuite, `house.before`. */
-  renovation: { steps: number[]; looks: DecorPlacement[][] };
+  renovation: { steps: number[]; looks: DecorPlacement[][]; playground: { from: number; decor: DecorPlacement[] } };
   /** Les familles qui viennent : combien attendent au tableau, et minutes entre deux arrivées, au premier puis au dernier niveau de réputation. */
   families: { board: number; minutes: [number, number] };
   mail: MailConfig;
@@ -915,6 +925,8 @@ export interface DaysRecord {
   memories: number;
   /** L'enfant d'à côté nous a donné sa balle. */
   hasBall: boolean;
+  /** L'aire de jeu a trouvé sa place parmi les décorations du joueur. */
+  hasPlayground: boolean;
   /** Dernier niveau pour lequel papi a écrit. */
   papi: number;
   /** Ce qui est déjà arrivé : quel jour pour la dernière fois, et combien de fois. */
@@ -971,6 +983,25 @@ export interface CreatureRecord {
 export interface VisitRecord {
   creature: CreatureRecord;
   staysFor: number;
+}
+
+/** Ce qui ferait plaisir à un Pokémon en pension : un objet du ranch où l'installer, un copain, la balle ou une caresse. */
+export type Fancy = { kind: 'place'; item: string } | { kind: 'friend'; uid: string } | { kind: 'ball' } | { kind: 'pet' };
+
+/** Un Pokémon laissé en pension à l'auberge, pour la journée. */
+export interface StayRecord {
+  creature: CreatureRecord;
+  /** Qui l'a laissé : sa ligne sur la planche des marcheurs. */
+  owner: number;
+  /** Jour de son arrivée, et heure où l'on revient le chercher. */
+  day: number;
+  until: number;
+  /** Prix de la journée, et ce qu'ajoute chaque envie comblée. */
+  fee: number;
+  tip: number;
+  fancy: Fancy | null;
+  /** Envies déjà comblées : l'objet, ou leur genre. */
+  granted: string[];
 }
 
 /** Visiteur reparti avant d'être apprivoisé, avec la confiance qu'il gardait. */

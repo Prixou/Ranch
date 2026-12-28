@@ -52,6 +52,7 @@ const UI_ICONS: Record<UiIcon, string> = {
   familyPatron: 'ui/families_patron.png',
   walkers: 'ui/walkers.png',
   thought: 'ui/thought.png',
+  wish: 'ui/wish.png',
   friends: 'ui/friends.png',
 };
 
@@ -253,7 +254,8 @@ const readPlacements = (reader: Reader, key: string, tileSize: number): DecorPla
 function readRenovation(reader: Reader, tileSize: number): RanchConfig['renovation'] {
   const stages = reader.children('stages');
   const after = readPlacements(reader, 'after', tileSize);
-  return { steps: stages.map((stage, i) => stage.number('pokemon', i + 1, { min: 1, max: 1000, integer: true })), looks: [...stages.map((stage) => readPlacements(stage, 'before', tileSize)), ...(after.length > 0 ? [after] : [])] };
+  const playground = reader.child('playground');
+  return { steps: stages.map((stage, i) => stage.number('pokemon', i + 1, { min: 1, max: 1000, integer: true })), looks: [...stages.map((stage) => readPlacements(stage, 'before', tileSize)), ...(after.length > 0 ? [after] : [])], playground: { from: playground.number('from', 0, { min: 0, max: 100, integer: true }), decor: readPlacements(playground, 'decor', tileSize) } };
 }
 
 function readArea(reader: Reader, tileSize: number): Area {

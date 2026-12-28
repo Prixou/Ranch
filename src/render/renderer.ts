@@ -3,10 +3,11 @@ import { createCanvas } from '../assets/pixels';
 import type { SpriteSheet } from '../assets/sheet';
 import { clamp, lerp } from '../core/math';
 import type { DecorDef, EmoteKind, ItemDef, LightKind, Point, Rect } from '../core/types';
-import { FOOD_BITES, type DecorInstance } from '../world/things';
+import { FOOD_BITES, poseFrame, type DecorInstance } from '../world/things';
 import type { World } from '../world/world';
 import { drawActor, drawMissingLabel, placeActor } from './actorSprite';
 import { Camera } from './camera';
+import { drawFancy } from './fancy';
 import { drawGuide, drawLair, drawPrints, drawTracks } from './prints';
 import { drawTarget } from './target';
 import { FallsLayer } from './falls';
@@ -55,7 +56,7 @@ const EMOTE_TEXT: Record<EmoteKind, string> = { heart: '♥', zzz: 'Zzz', music:
 /** Aperçu de l'objet que l'outil courant s'apprête à lancer. */
 export interface ToolPreview {
   image: SpriteSheet;
-  item: Pick<ItemDef, 'scale' | 'offsetY' | 'shadowRadius' | 'shadow' | 'seasonalShadow'>;
+  item: ItemDef;
   ground: Point;
   /** Hauteur à laquelle l'objet flotte sous le curseur, en pixels du monde. */
   lift?: number;
@@ -84,6 +85,8 @@ interface Drawable {
 /** Hauteur d'une petite plante que l'on piétine, et ce dont elle recule alors derrière les créatures, en pixels du monde. */
 const LOW = 20;
 const UNDERFOOT = 12;
+/** La vague de balles descend d'autant sous la surface : elle cache la coupe de celui qui s'y enfonce. */
+const COVER_DROP = 8;
 /** Rayon de l'ombre d'une créature, d'après ce qu'on voit d'elle. */
 const shadowRadiusOf = ({ species }: World['actors'][number], { sheet }: ReturnType<typeof placeActor>): number => (sheet.isPmd ? Math.max(8, Math.round(sheet.visibleArea.width * species.size * 0.44)) : species.shadowRadius * species.size);
 
@@ -190,6 +193,7 @@ export class Renderer {
     this.drawClippings();
     this.drawEmotes();
     for (const walker of world.partings.people) drawThought(context, camera, this.bank.icon('thought'), walker);
+    drawFancy(context, camera, this.bank, world, this.calm.matches);
     this.drawWishes();
     const target = world.isHunted && placements.find(({ actor }) => actor === hider);
     if (world.guide) drawGuide(context, camera, world.guide, world.time);
@@ -219,7 +223,7 @@ export class Renderer {
     for (const { actor, sprite } of placements) {
       const shadowRadius = shadowRadiusOf(actor, sprite);
       if (actor.uid === view.selectedUid) shadows.drawRing(context, camera, actor.x, actor.y, shadowRadius + 5);
-      if (sprite.sunk > 0) {
+      if (sprite.sunk > 0 && !actor.dip) {
         // En mouvement, les ronds se succèdent plus vite.
         const pace = actor.speed > 5 ? 1.5 : 0.6;
         for (const delay of [0, 0.5]) shadows.drawRipple(context, camera, actor.x, actor.y + 1, shadowRadius, (world.time * pace + actor.phase + delay) % 1);
@@ -282,11 +286,14 @@ export class Renderer {
       drawables.push({
         depth: actor.depth,
         draw: () => {
-          // Perchée, son ombre tombe sur ce qui la porte.
-          if (actor.perch) shadows.draw(context, camera, actor.x, actor.y - actor.perch, shadowRadiusOf(actor, sprite) * 0.9, actor.z - actor.perch + sprite.deformation.lift);
+          // Perchée, son ombre tombe sur ce qui la porte ; dans un baquet, l'eau s'écarte autour d'elle.
+          if (actor.dip?.into === 'water') for (const delay of [0, 0.5]) shadows.drawRipple(context, camera, actor.x, actor.y - (actor.perch ?? 0) + 1, shadowRadiusOf(actor, sprite) * 0.8, (world.time * 0.7 + actor.phase + delay) % 1);
+          else if (actor.perch && !actor.dip) shadows.draw(context, camera, actor.x, actor.y - actor.perch, shadowRadiusOf(actor, sprite) * 0.9, actor.z - actor.perch + sprite.deformation.lift);
           if (leaving.has(actor)) context.globalAlpha = world.partings.opacityAt(actor);
           drawActor(context, actor, sprite, world.time);
           context.globalAlpha = 1;
+          const cover = actor.dip?.into === 'balls' && actor.dip.depth < sprite.sheet.visibleArea.height ? world.decorDef('ball_wave') : undefined;
+          if (cover) this.drawFrame(bank.item(cover), this.itemBox(bank.item(cover), cover, actor.x, actor.y - (actor.perch ?? 0) + COVER_DROP), 0);
         },
       });
     }
@@ -363,6 +370,7 @@ export class Renderer {
 
   /** Un décor animé (grande roue, manège) tourne ; les autres gardent leur dessin. */
   private frameOf(sheet: SpriteSheet, decor: DecorInstance): number {
+    if (decor.def.use?.sway) return poseFrame(decor, sheet.frameCount);
     return sheet.def.fps > 0 && !this.calm.matches ? sheet.frameAt(this.world.time + (decor.def.isLoose ? ((decor.x * 7 + decor.y * 3) % 97) / 11 : 0)) : sheet.variantOf(decor);
   }
 
@@ -529,9 +537,15 @@ export class Renderer {
     const { context, camera, world } = this;
     const size = Math.max(1, Math.round(camera.zoom));
     const tints = world.sky.season?.id === 'winter' ? ['#dfeef0', '#a9c4c4', '#7fa39a'] : world.sky.season?.id === 'autumn' ? ['#d9b04a', '#b3812f', '#8a9a3a'] : ['#8fd05a', '#5fae45', '#3f8a3c'];
-    for (const { x, y, z, vx, tint, age, life } of world.clippings) {
+    for (const { x, y, z, vx, tint, age, life, color } of world.clippings) {
       const at = camera.toScreen({ x, y: y - z });
       context.globalAlpha = Math.min(1, (life - age) / 0.2);
+      if (color) {
+        // Une goutte, un grain ou un brin : un ou deux pixels, dans un sens ou dans l'autre.
+        context.fillStyle = color;
+        context.fillRect(Math.round(at.x), Math.round(at.y), size * (tint % 3 === 0 ? 2 : 1), size * (tint % 3 === 1 ? 2 : 1));
+        continue;
+      }
       context.fillStyle = tints[tint % tints.length]!;
       const isLying = z === 0 || Math.floor(age * 12 + tint) % 2 === 0;
       context.fillRect(Math.round(at.x), Math.round(at.y), size * (isLying ? 3 : 1), size * (isLying ? 1 : 3));
@@ -572,7 +586,7 @@ export class Renderer {
     const image = this.bank.emote('surprise');
     const spots = [...world.actors, ...world.hosts].flatMap((actor) => (actor.wish ? [{ x: actor.x, y: actor.y - actor.z - world.headHeight(actor) - 1 }] : []));
     if (world.notice) spots.push(world.notice);
-    if (world.hint) spots.push(this.withinView(world.hint));
+    for (const goal of [world.hint, world.guests.goal]) if (goal) spots.push(this.withinView(goal));
     const hop = this.calm.matches ? 0 : Math.abs(Math.sin(world.time * 3.4)) * 4;
     for (const { x, y } of spots) {
       const at = camera.toScreen({ x, y: y - hop });
@@ -633,10 +647,11 @@ export class Renderer {
     }
     const shadow = this.bank.shadow(item);
     if (shadow) {
-      const [width, height] = [(shadow.width / image.frameCount) * item.scale, shadow.height * item.scale];
+      const single = shadow.width / this.bank.shadowCount(item);
+      const [width, height] = [single * item.scale, shadow.height * item.scale];
       const corner = camera.toScreen({ x: Math.round(ground.x - width / 2), y: Math.round(ground.y + item.offsetY * item.scale - height / 2) });
       context.globalAlpha = 0.5;
-      context.drawImage(shadow.bitmap, 0, 0, shadow.width / image.frameCount, shadow.height, Math.round(corner.x), Math.round(corner.y), width * camera.zoom, height * camera.zoom);
+      context.drawImage(shadow.bitmap, 0, 0, single, shadow.height, Math.round(corner.x), Math.round(corner.y), width * camera.zoom, height * camera.zoom);
     } else {
       shadows.draw(context, camera, ground.x, ground.y, Math.max(5, item.shadowRadius));
     }

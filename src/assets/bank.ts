@@ -4,6 +4,7 @@ import {
   TILE_KINDS,
   type AnimKey,
   type AnimState,
+  type DecorDef,
   type Direction,
   type EmoteKind,
   type GameContent,
@@ -347,6 +348,12 @@ export class SpriteBank {
   /** Ombre au sol d'un objet, une case par dessin de sa planche ; `null` s'il n'en a pas à lui. */
   shadow({ shadow, seasonalShadow }: Pick<ItemDef, 'shadow' | 'seasonalShadow'>): LoadedImage | null {
     return this.optional((this.season && seasonalShadow[this.season]) || shadow);
+  }
+
+  /** Combien d'ombres tient cette image : un décor animé ou qui se balance n'en a qu'une, un décor en plusieurs dessins a la sienne pour chacun. */
+  shadowCount(def: ItemDef & Partial<Pick<DecorDef, 'use'>>): number {
+    const sheet = this.item(def);
+    return sheet.def.fps > 0 || def.use?.sway ? 1 : sheet.frameCount;
   }
 
   emote(kind: EmoteKind): LoadedImage | null {

@@ -107,8 +107,20 @@ export class Parcel extends Thing {
   }
 }
 
-/** Brin d'herbe coupée ; `tint` choisit sa couleur. */
+/** Ce dans quoi on s'enfonce : l'eau laisse deviner le corps, un siège le coupe net, la paille et le sable le mordent brin par brin, et des balles roulent devant lui. */
+export type Filling = 'water' | 'seat' | 'straw' | 'sand' | 'balls';
+/** Ce qui en vole quand on remue, du plus clair au plus sombre. */
+export const CRUMBS: Record<Filling, readonly string[]> = {
+  water: ['#ffffff', '#bfe9f6', '#7fc9e8', '#4fa3d1'],
+  seat: ['#8fd05a', '#5fae45', '#3f8a3c'],
+  straw: ['#fff0b0', '#f3d27a', '#e0b04e', '#b98235'],
+  sand: ['#fdf3d0', '#eccf8d', '#d9b26c', '#b98d50'],
+  balls: ['#e5533e', '#3f7fd0', '#f2c53d', '#5fae45'],
+};
+
+/** Brin d'herbe coupée ; `tint` choisit sa couleur. Une `color` en fait une goutte, un grain de sable ou un brin de paille. */
 export interface Clipping extends Point {
+  color?: string;
   z: number;
   vx: number;
   vz: number;
@@ -150,4 +162,20 @@ export interface DecorInstance extends Point {
   growth?: number[];
   /** Temps restant du frémissement de son feuillage, en secondes. */
   rustle?: number;
+  /** Où en est ce qui bouge sous les joueurs, et à quelle vitesse : de -1 à 1 pour un balancement, de 0 à 1 pour une toile qui se creuse. */
+  pose?: number;
+  pace?: number;
 }
+
+/** Dessin d'un objet qui bouge : une toile se creuse d'un dessin à l'autre, une bascule va d'un bout à l'autre, et une balançoire commence par son repos. */
+export function poseFrame(decor: DecorInstance, count: number): number {
+  const { action } = decor.def.use ?? {};
+  const pose = poseOf(decor);
+  if (action === 'bounce') return Math.round(pose * (count - 1));
+  const [rank, middle] = [Math.round(((pose + 1) / 2) * (count - 1)), (count - 1) / 2];
+  if (action === 'seesaw' || rank > middle) return rank;
+  return rank === middle ? 0 : rank + 1;
+}
+
+/** Une bascule au repos penche toujours d'un côté. */
+export const poseOf = ({ def, pose }: DecorInstance): number => Math.min(1, Math.max(-1, pose ?? (def.use?.action === 'seesaw' ? -1 : 0)));

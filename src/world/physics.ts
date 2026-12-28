@@ -28,11 +28,11 @@ export interface Material {
   carry: number;
 }
 
-/** Donne à `body` la vitesse qui le fait retomber exactement sur `target` après `seconds`. */
-export function launchTowards(body: Body, target: Point, seconds: number): void {
+/** Donne à `body` la vitesse qui le fait retomber exactement sur `target` après `seconds`, à la hauteur `floor`. */
+export function launchTowards(body: Body, target: Point, seconds: number, floor = 0): void {
   body.vx = (target.x - body.x) / seconds;
   body.vy = (target.y - body.y) / seconds;
-  body.vz = GRAVITY * seconds * 0.5 - body.z / seconds;
+  body.vz = GRAVITY * seconds * 0.5 - (body.z - floor) / seconds;
 }
 
 export type Contact = 'air' | 'bounce' | 'ground';

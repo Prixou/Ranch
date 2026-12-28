@@ -1,11 +1,12 @@
-import { chance, distance, randomBetween } from '../core/math';
+import { chance, distance } from '../core/math';
 import type { Actor } from '../world/actor';
 import type { Food } from '../world/things';
 import { FULL_TRUST } from '../world/visitors';
 import type { World } from '../world/world';
 import { biteReach } from './behaviours/eat';
 import { isAvailable, switchState } from './brain';
-import { findLeisure, reserve, wantsShelter } from './leisure';
+import { startChat } from './chat';
+import { findLeisure, pieceOf, reserve, wantsShelter } from './leisure';
 
 const INTERVAL = 0.35;
 const FOOD_WAKE_UP_DELAY = 1.6;
@@ -31,6 +32,10 @@ const LEISURE_RETRY = 12;
 const NOVELTY_DELAY = 1.5;
 const NOVELTY_LIFE = 90;
 const NOVELTY_RADIUS = 520;
+/** Seul sur une bascule, on s'ennuie : un copain finit par monter de l'autre côté. */
+const PARTNER_CHANCE = 0.2;
+const PARTNER_RADIUS = 460;
+const PARTNER_TIME = 20;
 
 /**
  * Metteur en scène : propose régulièrement des activités aux créatures disponibles.
@@ -48,6 +53,7 @@ export class Director {
     this.introduceFriends(world);
     this.appointBrooders(world);
     this.showNovelties(world);
+    this.fillSeesaws(world);
     this.offerLeisure(world);
   }
 
@@ -82,9 +88,10 @@ export class Director {
     for (const toy of world.toys) {
       if (toy.idleFor > TOY_BOREDOM) continue;
       let players = world.actors.filter((actor) => actor.mind.state === 'play' && actor.mind.targetId === toy.id).length;
-      for (const actor of world.actors) {
-        if (players >= PLAYERS_PER_TOY) break;
-        if (!isAvailable(actor) || actor.mind.playCooldown > 0 || distance(actor, toy) > PLAY_RADIUS || !chance(0.5)) continue;
+      const eager = world.actors.find((actor) => world.guests.wantsBall(actor));
+      for (const actor of eager ? [eager, ...world.actors] : world.actors) {
+        if (players >= PLAYERS_PER_TOY && actor !== eager) break;
+        if (!isAvailable(actor) || distance(actor, toy) > PLAY_RADIUS || (actor !== eager && (actor.mind.playCooldown > 0 || !chance(0.5)))) continue;
         switchState(actor, world, 'play', { targetId: toy.id });
         players++;
       }
@@ -99,7 +106,7 @@ export class Director {
         const b = strollers[j]!;
         if (!isAvailable(a) || !isAvailable(b)) continue;
         if (distance(a, b) > a.species.hitboxRadius + b.species.hitboxRadius + MEETING_GAP) continue;
-        if (chance(0.6) && world.terrain.isLineFree(a, b)) this.startChat(world, a, b);
+        if (chance(0.6) && !world.guests.isMissing(a, b) && world.terrain.isLineFree(a, b)) startChat(world, a, b);
       }
     }
   }
@@ -108,7 +115,7 @@ export class Director {
   private appointBrooders(world: World): void {
     for (const egg of world.nursery.eggs) {
       if (egg.isHatching || !chance(BROOD_CHANCE) || world.nursery.broodersOf(egg).length > 0) continue;
-      const free = world.actors.filter((actor) => isAvailable(actor) && !actor.visit && actor.species.speed > 0);
+      const free = world.actors.filter((actor) => isAvailable(actor) && actor.isResident && actor.species.speed > 0);
       const keeper = free.find(({ uid }) => egg.parents.includes(uid)) ?? free.find(({ record }) => record.happiness >= BROOD_HAPPINESS);
       if (keeper) switchState(keeper, world, 'brood', { targetId: egg.id });
     }
@@ -125,13 +132,30 @@ export class Director {
         novelties.delete(record);
         continue;
       }
-      const tester = world.actors.filter((actor) => canRelax(actor) && distance(actor, decor) < NOVELTY_RADIUS).sort((a, b) => distance(a, decor) - distance(b, decor))[0];
+      const tester = world.actors.filter((actor) => canRelax(actor) && !world.guests.isLongingFor(actor, decor.def.id) && distance(actor, decor) < NOVELTY_RADIUS).sort((a, b) => distance(a, decor) - distance(b, decor))[0];
       const leisure = tester && reserve(world, tester, decor);
       if (!tester || !leisure) continue;
       novelties.delete(record);
       tester.leisure = leisure;
       switchState(tester, world, 'enjoy');
       world.announceTrial(tester, decor.def);
+    }
+  }
+
+  private fillSeesaws(world: World): void {
+    for (const { mind, leisure } of world.actors) {
+      if (leisure?.action !== 'seesaw' || !mind.isSettled || leisure.isOver || !chance(PARTNER_CHANCE)) continue;
+      const decor = pieceOf(world, leisure);
+      const isPaired = world.actors.filter((other) => other.leisure?.decor.x === leisure.decor.x && other.leisure.decor.y === leisure.decor.y).length > 1;
+      if (!decor || isPaired) continue;
+      for (const friend of world.actors.filter((actor) => canRelax(actor) && !world.guests.isLongingFor(actor, decor.def.id) && distance(actor, decor) < PARTNER_RADIUS).sort((a, b) => distance(a, decor) - distance(b, decor))) {
+        friend.leisure = reserve(world, friend, decor);
+        if (!friend.leisure) continue;
+        switchState(friend, world, 'enjoy');
+        // Ils ont le temps d'en profiter à deux.
+        mind.duration = Math.max(mind.duration, mind.time + PARTNER_TIME);
+        break;
+      }
     }
   }
 
@@ -149,14 +173,6 @@ export class Director {
     }
   }
 
-  private startChat(world: World, a: Actor, b: Actor): void {
-    switchState(a, world, 'socialize', { targetId: b.uid });
-    switchState(b, world, 'socialize', { targetId: a.uid });
-    a.mind.duration = b.mind.duration = randomBetween(3, 5);
-    // Répliques alternées.
-    a.mind.timer = 0.25;
-    b.mind.timer = 0.8;
-  }
 }
 
 const canRelax = (actor: Actor): boolean => isAvailable(actor) && !actor.visit && !actor.evolvesInto && actor.species.speed > 0;

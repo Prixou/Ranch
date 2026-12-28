@@ -1,8 +1,8 @@
 // La boîte aux lettres du portail, et les meubles que seules les familles offrent, sculptés en volume.
-import { clamp, cover, lerp, Raster, TAU, valueNoise } from './kit.mjs';
+import { clamp, cover, lerp, Raster, sheet, TAU, valueNoise } from './kit.mjs';
 import { LEAF, ramp } from './art.mjs';
 import { snowOn } from './plants.mjs';
-import { ball, both, box, carve, castOf, cone, cut, egg, hoop, join, stick, turn } from './solid.mjs';
+import { ball, both, box, carve, castOf, cone, cut, egg, hoop, join, poseAt, stick, turn } from './solid.mjs';
 
 export const OAK = ramp('#2f1722 #562d28 #7d4730 #a4653a #c78949 #e2b063 #f5d694');
 export const DARK = ramp('#2a161f #452428 #6a3830 #8d4f3a #b06c48 #cf925f #ebbd86');
@@ -188,6 +188,8 @@ export const chairParts = () => {
 
 // ── Le Ponyta à bascule ──────────────────────────────────────────────────────
 const PONY = { width: 74, height: 78, foot: 62, cx: 34 };
+/** Il se balance : ses dessins, d'arrière en avant, et l'angle au bout de sa course. */
+export const ROCK = { poses: 5, reach: 0.12, radius: 62, room: 10 };
 export const ponyParts = () => {
   const rocker = (z) => (x, y, pz) => Math.max(Math.abs(Math.hypot(x, y - 62) - 60.4) - 1.7, Math.abs(pz - z) - 1.8, Math.abs(x) - 29, y - 16) * 0.8;
   const leg = (x0, x1, z) => stick([x0, 25, z * 0.7], [x1, 5.4, z], 2.9, 2.1);
@@ -207,7 +209,18 @@ export const ponyParts = () => {
     { form: stick([25.4, 43, 4.6], [18, 44, 8], 0.7), colors: RED, base: 2.8, seam: 1 },
   ];
 };
-const pony = () => carve(PONY.width, PONY.height, ponyParts(), { ...PONY, reach: 150 });
+/** Un objet qui roule sur ses arceaux, sans glisser. */
+const rolled = (parts, a, R) => {
+  const [c, s] = [Math.cos(a), Math.sin(a)];
+  const back = (x, y, z) => { const [u, v] = [x + R * a, y - R]; return [u * c + v * s, v * c - u * s + R, z]; };
+  return parts.map(({ form, paint, ...part }) => ({ ...part, form: (x, y, z) => form(...back(x, y, z)), paint: paint && ((x, y, z, n) => paint(...back(x, y, z), n)) }));
+};
+/** Le Ponyta à ce moment de son balancement. */
+export const ponyRocking = (i) => rolled(ponyParts(), -ROCK.reach * poseAt(i, ROCK.poses), ROCK.radius);
+const pony = () => {
+  const [width, cx] = [PONY.width + ROCK.room * 2, PONY.cx + ROCK.room];
+  return sheet(width, PONY.height, ROCK.poses, 1, (image, i) => image.blit(carve(width, PONY.height, ponyRocking(i), { ...PONY, cx, reach: 150 }), 0, 0));
+};
 
 // ── L'horloge de grand-mère ──────────────────────────────────────────────────
 export const clockParts = () => {

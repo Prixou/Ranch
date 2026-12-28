@@ -1713,6 +1713,36 @@ body:has(> .story.is-memory) .ranch {
   flex: none;
 }
 
+/* Pokémon en pension : ce dont il a envie, et ce que vaudra sa journée. */
+.boarding {
+  display: grid;
+  gap: 6px;
+}
+
+.boarding[hidden],
+.boarding__picture[hidden] {
+  display: none;
+}
+
+.boarding .profile__wish {
+  justify-content: flex-start;
+}
+
+.boarding .profile__wish p {
+  display: grid;
+  gap: 2px;
+}
+
+.boarding__picture {
+  display: grid;
+  flex: none;
+}
+
+.boarding__tally {
+  font-size: 14px;
+  font-weight: 700;
+}
+
 .profile__gauges {
   display: grid;
   gap: 4px;

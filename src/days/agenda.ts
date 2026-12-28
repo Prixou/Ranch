@@ -13,7 +13,11 @@ export interface Happening {
   readonly slot: Slot;
   /** De quelle heure à quelle heure ; elle commence dans la première partie, à un moment différent chaque jour. */
   readonly hours: readonly [from: number, to: number];
-  /** Une visite que l'on attend : elle n'a pas besoin que le ranch soit calme depuis longtemps. */
+  /** Son heure du jour, quand on la connaît d'avance. */
+  opensAt?(game: Game): number;
+  /** Jours entre deux fois, au moins. */
+  readonly every?: number;
+  /** Une visite que l'on attend : elle passe avant les autres, et n'a pas besoin que le ranch soit calme depuis longtemps. */
   readonly isRoutine?: boolean;
   canHappen(game: Game): boolean;
   play(live: Live): Action;
@@ -21,16 +25,20 @@ export interface Happening {
   settle?(game: Game): void;
 }
 
+const SLOTS: readonly Slot[] = ['morning', 'midday', 'evening'];
 /** Part de ses heures pendant laquelle une chose peut commencer. */
 const ONSET = 0.45;
+/** Plus long que toute attente : ce qui n'est encore jamais arrivé vient d'abord. */
+const NEVER = 1e6;
 
-export const NEW_DAYS: DaysRecord = { repairs: 0, memories: 0, hasBall: false, papi: 1, seen: {} };
+export const NEW_DAYS: DaysRecord = { repairs: 0, memories: 0, hasBall: false, hasPlayground: false, papi: 1, seen: {} };
 
 /** Le fil des jours : ce qui est déjà arrivé au ranch, et ce qui peut arriver maintenant. */
 export class Agenda implements DaysRecord {
   repairs = 0;
   memories = 0;
   hasBall = false;
+  hasPlayground = false;
   papi = 1;
   seen: DaysRecord['seen'] = {};
 
@@ -39,8 +47,8 @@ export class Agenda implements DaysRecord {
   }
 
   snapshot(): DaysRecord {
-    const { repairs, memories, hasBall, papi, seen } = this;
-    return { repairs, memories, hasBall, papi, seen };
+    const { repairs, memories, hasBall, hasPlayground, papi, seen } = this;
+    return { repairs, memories, hasBall, hasPlayground, papi, seen };
   }
 
   note(id: string, day: number): void {
@@ -56,14 +64,24 @@ export class Agenda implements DaysRecord {
     return today - (this.seen[id]?.day ?? -Infinity);
   }
 
-  /** Ce qui doit arriver maintenant, dans l'ordre de la liste ; un moment déjà pris reste tranquille jusqu'au suivant. */
+  /** Ce qui doit arriver maintenant ; un moment déjà pris reste tranquille jusqu'au suivant. */
   next(game: Game, happenings: readonly Happening[]): Happening | undefined {
     const { hour, day } = game.world.clock;
-    return happenings.find((happening) => {
-      const { id, slot, hours } = happening;
-      if (happenings.some((other) => other.slot === slot && this.since(other.id, day) === 0)) return false;
-      return hour >= startOf(id, day, hours) && hour < hours[1] && happening.canHappen(game);
-    });
+    for (const slot of SLOTS) {
+      const own = happenings.filter((happening) => happening.slot === slot);
+      if (own.some(({ id }) => this.since(id, day) === 0)) continue;
+      const [first] = own
+        .filter(({ id, hours, every = 1 }) => hour < hours[1] && this.since(id, day) >= every)
+        .filter((happening) => happening.canHappen(game))
+        .sort((a, b) => this.priority(b, day) - this.priority(a, day));
+      if (first && hour >= (first.opensAt?.(game) ?? startOf(first.id, day, first.hours))) return first;
+    }
+    return undefined;
+  }
+
+  /** Une visite attendue passe avant tout ; sinon, celle que l'on n'a pas vue depuis le plus longtemps. */
+  private priority({ id, every = 1, isRoutine }: Happening, day: number): number {
+    return isRoutine ? NEVER * 2 : Math.min(NEVER, this.since(id, day) / every);
   }
 }
 

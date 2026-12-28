@@ -208,7 +208,8 @@ const pixelAt = (rows, x, y) => rows[y]?.[x] === 'a';
 
 /** Où les pieds du trampoline touchent le sol : en rond sous le boudin, ceux de devant plus bas que ceux de derrière. */
 const TRAMPOLINE_FEET = [200, 340, 160, 20, 122, 58].map((angle) => [Math.cos((angle / 360) * TAU) * 35, Math.sin((angle / 360) * TAU) * 20.5]);
-const trampoline = ({ green = true } = {}) => {
+/** `sink` : de combien la toile se creuse sous celui qui rebondit, en pixels. */
+const trampoline = ({ green = true, sink = 0 } = {}) => {
   const image = new Raster(92, 76);
   const ground = 50;
   const steel = ({ u, h }) => tone(IRON, h < 2 ? 1 + round(u) * 1.6 : h < 4 ? 4.4 + round(u) : h > 13 ? 1.4 : 2.7 + round(u) * 3);
@@ -240,13 +241,20 @@ const trampoline = ({ green = true } = {}) => {
     const d = Math.hypot(u, v);
     const thread = (x + y) % 3 === 0 ? 0.55 : (x - y + 90) % 3 === 0 ? -0.35 : 0;
     if (d > 0.93) return navy[0];
+    // Creusée, la toile glisse vers le bas : le fond s'assombrit, le bord de devant prend la lumière.
+    const low = (v * 15.6 - sink * (1 - d * d)) / 15.6;
+    const deep = Math.hypot(u, low);
+    const shade = sink ? (v < 0 ? -sink * 0.22 : sink * 0.12) * (1 - Math.abs(u)) : 0;
     // Une Poké Ball imprimée au milieu.
-    if (d < 0.5 && (d > 0.42 || (Math.abs(v) < 0.08 && d > 0.16) || (d < 0.17 && d > 0.1))) return tone(teal, 3.2 + thread);
-    return tone(navy, 2.2 + d * d * 1.2 + (u + v > 0.5 ? 0.5 : 0) - (u + v < -0.6 ? 0.9 : 0) + thread);
+    if (deep < 0.5 && (deep > 0.42 || (Math.abs(low) < 0.08 && deep > 0.16) || (deep < 0.17 && deep > 0.1))) return tone(teal, 3.2 + thread + shade);
+    return tone(navy, 2.2 + d * d * 1.2 + (u + v > 0.5 ? 0.5 : 0) - (u + v < -0.6 ? 0.9 : 0) + thread + shade);
   });
   if (green) grass(image, [[22, 73], [72, 72], [46, 75], [8, 60]]);
   return image;
 };
+
+/** Au repos, puis de plus en plus creusé. */
+const springs = (options = {}, dress = (image) => image) => sheet(92, 76, 3, 1, (image, i) => image.blit(dress(trampoline({ ...options, sink: i * 3.4 })), 0, 0));
 
 // ── Souvenirs ────────────────────────────────────────────────────────────────
 
@@ -438,7 +446,7 @@ export const YARD = {
   gold_fountain: fountain(GILT, false),
   yard_statue: statue(),
   gold_statue: statue(GILT, false),
-  yard_trampoline: () => trampoline(),
+  yard_trampoline: () => springs(),
   souvenir_sunflower: sunflower,
   souvenir_pinwheel: mill,
   souvenir_totem: totem,
@@ -447,7 +455,7 @@ export const YARD = {
 };
 export const YARD_SNOW = {
   yard_statue_winter: () => snowOn(statue(ROCKS, false)()),
-  yard_trampoline_winter: () => snowOn(trampoline({ green: false }), 1),
+  yard_trampoline_winter: () => springs({ green: false }, (image) => snowOn(image, 1)),
 };
 
 const cast = (draw, touch) => () => draw(new Shade()).soften(1).touch(touch).image();

@@ -263,24 +263,6 @@ const slide = (colors) => () => {
     { form: join(stick([14, 0, -8], [14, 6, -8], 1.6), stick([14, 0, 8], [14, 6, 8], 1.6)), colors: GOLD, base: 2.2, seam: 1 },
   ];
 };
-const seesaw = () => {
-  const lean = (form) => turn(form, 0.2, [0, 1], [0, 13, 0]);
-  return [
-    { form: (x, y, z) => Math.max(Math.abs(x) * 0.8 + y * 0.6 - 8.4, Math.abs(z) - 7, -y), colors: TEAL, base: 2.2 },
-    { form: lean(box([0, 14, 0], [36, 1.6, 5], 0.8)), colors: RED, base: 2.5, seam: 1, paint: (x) => (Math.floor((x + 72) / 9) % 2 ? { colors: GOLD, by: 0 } : 0) },
-    { form: lean(flip(join(stick([21, 15, -4], [21, 23, -4], 1.1), stick([21, 15, 4], [21, 23, 4], 1.1), stick([21, 23, -4], [21, 23, 4], 1.2)))), colors: IRON, base: 3, seam: 1 },
-    { form: lean(flip(egg([30, 17, 0], [5.4, 2.4, 5.4]))), colors: BLUE, base: 2.6, seam: 1 },
-    { form: ball([0, 13, 7], 2.2), colors: GOLD, base: 3, seam: 1 },
-  ];
-};
-const sandpit = () => [
-  { form: cut(box([0, 4, 0], [34, 4, 30], 1), box([0, 6, 0], [30, 6, 26])), colors: OAK, base: 2.4, paint: wood },
-  { form: (x, y, z) => box([0, 1.6, 0], [30, 2.6, 26])(x, y, z) - valueNoise(x / 8, z / 9, 3) * 1.1, colors: SAND, base: 2, soft: true, paint: (x, y, z) => (hash(Math.floor(x), Math.floor(z), 2) > 0.86 ? -0.9 : valueNoise(x / 6, z / 8, 9) * 0.8) },
-  { form: join(cone([-13, 2, -8], 11, 8, 5.6), cone([-13, 13, -8], 5, 4, 3.4), ...around(5, 4.6, (x, z) => box([-13 + x, 13.6, -8 + z], [1.1, 1.8, 1.1]))), colors: OAK, base: 3.4, seam: 1 },
-  { form: join(stick([-13, 17, -8], [-13, 25, -8], 0.6), box([-10.4, 23.4, -8], [2.6, 1.8, 0.6])), colors: RED, base: 2.8, seam: 1 },
-  { form: cut(cone([13, 3, 6], 10, 4.8, 6.2), cone([13, 6, 6], 9, 4, 5)), colors: BLUE, base: 2.4, seam: 1, paint: (x, y) => (Math.abs(y - 8) < 1 ? { colors: GOLD, by: 0.6 } : 0) },
-  { form: join(stick([-2, 5, 14], [6, 5, 12], 1.1), egg([-5, 5, 14.6], [3.8, 1.2, 3])), colors: RED, base: 2.6, seam: 1 },
-];
 const BALLS = [RED, BLUE, GOLD, GREEN, PINK, VIOLET];
 const ballpit = () => [
   { form: cut(cone([0, 0, 0], 13, 29, 29), cone([0, 3, 0], 14, 25)), colors: CREAM, base: 2.3, paint: (x, y, z, n) => (n[1] > 0.6 ? 0.6 : { colors: BALLS[(Math.floor((Math.atan2(z, x) / TAU) * 12 + 24) % 2) * 2 + 1], by: 0.2 }) },
@@ -367,8 +349,6 @@ export const GARDEN = [
   ...tints('tent', 'Tente', 70, tent, [58, 30], { deep: 1.25, snow: 3, use: { action: 'shelter', shelter: true, spots: [{ x: 0, y: 7 }] } }, [['red', 'rouge', RED], ['blue', 'bleue', BLUE], ['green', 'verte', TEAL]]),
   ...tints('kennel', 'Niche', 45, kennel, [36, 26], { deep: 1.3, snow: 4, use: { action: 'shelter', shelter: true, spots: [{ x: 0, y: 7 }] } }, [['red', 'rouge', RED], ['blue', 'bleue', BLUE], ['gold', 'jaune', GOLD]]),
   ...tints('slide', 'Toboggan', 80, slide, [58, 18], { deep: 1.6, snow: 2, use: { action: 'dance', types: ['Normal', 'Eau'] } }, [['red', 'rouge', RED], ['blue', 'bleu', BLUE]]),
-  w('seesaw', 'Balançoire à bascule', 50, seesaw, [66, 10], { deep: 1.7, snow: 2, use: { action: 'dance', types: ['Normal', 'Combat'] } }),
-  w('sandpit', 'Bac à sable', 45, sandpit, [68, 32], { snow: 0, use: { action: 'dance', types: ['Sol', 'Roche'] } }),
   w('ball_pit', 'Bassin de balles', 65, ballpit, [58, 30], { room: 'any', use: { action: 'dance', types: ['Normal', 'Fée'], spots: [{ x: 0, y: 1, z: 12 }] } }),
   ...tints('pool', 'Piscine gonflable', 70, pool, [64, 34], { frames: 4, fps: 5, use: { action: 'admire', types: ['Eau', 'Glace'], spots: [{ x: 12, y: 1, z: 14 }] } }, [['blue', 'bleue', BLUE, CREAM], ['pink', 'rose', PINK, GOLD]]),
   w('snowman', 'Bonhomme de neige', 35, snowman, [26, 12], { use: { action: 'admire', types: ['Glace'] } }),

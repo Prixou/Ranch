@@ -2,7 +2,7 @@ import type { Portrait } from '../assets/bank';
 import type { LoadedImage } from '../assets/loader';
 import { showRemoteSprite } from '../assets/remoteSprites';
 import type { SpriteSheet } from '../assets/sheet';
-import type { DecorDef, SpeciesDef } from '../core/types';
+import type { DecorDef, Fancy, SpeciesDef } from '../core/types';
 import type { Game } from '../game';
 import { pokemonSpriteUrl } from '../data/species';
 import { h } from './dom';
@@ -76,6 +76,17 @@ export function sheetPicture(sheet: SpriteSheet, scale: number): HTMLCanvasEleme
   canvas.style.width = `${area.width * scale}px`;
   canvas.getContext('2d')?.drawImage(sheet.image, area.x, area.y, area.width, area.height, 0, 0, area.width, area.height);
   return canvas;
+}
+
+/** Ce dont un Pokémon en pension a envie. */
+export function fancyIcon(game: Game, fancy: Fancy, size: number): HTMLElement {
+  if (fancy.kind === 'pet') return imageIcon(game.sprites.icon('hand'), size);
+  if (fancy.kind === 'friend') {
+    const friend = game.recordOf(fancy.uid);
+    return friend ? speciesPortrait(game, game.speciesOf(friend), friend.variant, size) : h('span');
+  }
+  const def = fancy.kind === 'ball' ? game.world.ballDef : game.world.decorDef(fancy.item);
+  return def ? sheetIcon(game.sprites.item(def), size) : h('span');
 }
 
 export function sheetIcon(sheet: SpriteSheet, size: number): HTMLCanvasElement {

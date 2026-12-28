@@ -166,8 +166,7 @@ export class ShadeLayer {
     const foot = Math.round(y + def.offsetY * def.scale);
     const image = this.bank.shadow(def);
     const radius = def.shadowRadius * def.scale;
-    const frames = image && this.bank.item(def).def.fps <= 0 ? this.bank.item(def).frameCount : 1;
-    const [width, height] = image ? [(image.width / frames) * def.scale, image.height * def.scale] : [radius * 2.5, radius];
+    const [width, height] = image ? [(image.width / this.bank.shadowCount(def)) * def.scale, image.height * def.scale] : [radius * 2.5, radius];
     return { x: Math.floor(Math.round(x) - width / 2) - 1, y: Math.floor(foot - height / 2) - 1, width: Math.ceil(width) + 3, height: Math.ceil(height) + 3 };
   }
 
@@ -181,12 +180,11 @@ export class ShadeLayer {
         this.castOval(context, Math.round(x), foot, def.shadowRadius * def.scale);
         continue;
       }
-      const sheet = bank.item(def);
       const mask = this.ink.mask(image.bitmap);
-      // Un décor animé n'a qu'une ombre ; un décor en plusieurs dessins a la sienne pour chacun.
-      const width = mask.width / (sheet.def.fps > 0 ? 1 : sheet.frameCount);
+      const count = bank.shadowCount(def);
+      const width = mask.width / count;
       const size = { width: width * def.scale, height: mask.height * def.scale };
-      context.drawImage(mask, width * sheet.variantOf(item), 0, width, mask.height, Math.round(x) - size.width / 2, foot - size.height / 2, size.width, size.height);
+      context.drawImage(mask, count > 1 ? width * bank.item(def).variantOf(item) : 0, 0, width, mask.height, Math.round(x) - size.width / 2, foot - size.height / 2, size.width, size.height);
     }
   }
 

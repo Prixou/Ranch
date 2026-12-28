@@ -9,6 +9,7 @@ import { confirmDialog } from '../dialogs';
 import { button, h, longDate, setText } from '../dom';
 import { hearts, updateHearts } from '../hearts';
 import { sheetIcon, speciesPortrait } from '../images';
+import { Boarding } from './boarding';
 import { chooseEvolution } from './evolution';
 import { describeActivity, describeEvolution, describeLimit, describeNeed, describeTrust, describeWish } from './mood';
 
@@ -41,6 +42,8 @@ export class ProfileCard {
   /** Attraction dont il a envie, et comment y aller. */
   private readonly wishText = h('strong');
   private readonly wish = h('div', { class: 'profile__wish', hidden: true }, this.wishText, button('Allons-y !', () => this.grantWish(), 'button button--primary button--small'));
+  /** Ce qui remplace tout le reste pour un Pokémon en pension. */
+  private readonly boarding: Boarding;
   private readonly happiness = new Gauge();
   private readonly readiness = h('div', { class: 'profile__gauges' }, this.happiness.element);
   private readonly nature = h('p', { class: 'profile__nature' });
@@ -55,6 +58,7 @@ export class ProfileCard {
   readonly element: HTMLElement;
 
   constructor(private readonly game: Game) {
+    this.boarding = new Boarding(game);
     this.nickname.addEventListener('change', () => this.rename());
     this.nickname.addEventListener('input', () => this.fitNickname());
     this.nickname.addEventListener('keydown', (event) => {
@@ -69,6 +73,7 @@ export class ProfileCard {
       this.wild,
       h('div', { class: 'profile__head' }, this.portrait, h('div', { class: 'profile__identity' }, this.species, this.gauge, this.rare, this.advice)),
       this.wish,
+      this.boarding.element,
       this.mood,
       this.readiness,
       this.nature,
@@ -103,7 +108,8 @@ export class ProfileCard {
     const actor = this.game.world.findActor(record.uid);
     this.wish.hidden = !actor?.wish;
     if (actor?.wish) setText(this.wishText, `${record.nickname} ${describeWish(actor.wish)} !`);
-    if (!actor?.visit) {
+    if (actor?.isGuest) this.boarding.update();
+    else if (!actor?.visit) {
       setText(this.activity, describeActivity(actor));
       setText(this.need, describeNeed(this.game, record));
       this.evolveButton.disabled = !!actor?.evolvesInto;
@@ -123,16 +129,23 @@ export class ProfileCard {
     return this.game.world.findActor(this.game.view.selectedUid)?.visit != null;
   }
 
+  /** En pension : ce Pokémon a déjà quelqu'un, qui revient ce soir. */
+  private get isGuest(): boolean {
+    return this.game.world.findActor(this.game.view.selectedUid)?.isGuest === true;
+  }
+
   private render(): void {
     const { game, record } = this;
     this.element.hidden = !record;
     if (!record) return;
-    const { isWild } = this;
+    const { isWild, isGuest } = this;
+    const isOurs = !isWild && !isGuest;
     const species = game.speciesOf(record);
-    this.nickname.hidden = isWild;
-    this.wild.hidden = !isWild;
-    setText(this.wild, `${record.nickname} sauvage`);
-    this.wild.classList.toggle('is-long', record.nickname.length + 8 > LONG_NICKNAME);
+    this.nickname.hidden = !isOurs;
+    this.wild.hidden = isOurs;
+    const name = isWild ? `${record.nickname} sauvage` : record.nickname;
+    setText(this.wild, name);
+    this.wild.classList.toggle('is-long', name.length > LONG_NICKNAME);
     // Ne pas écraser un surnom en cours de saisie.
     if (document.activeElement !== this.nickname) this.showNickname(record.nickname);
     const labelTypes = species.types.length > 0 ? species.types.join(' / ') : species.category;
@@ -141,14 +154,17 @@ export class ProfileCard {
     this.rare.hidden = !record.variant;
     this.portrait.classList.toggle('is-shiny', record.variant);
     setText(this.description, species.description);
-    this.description.hidden = isWild || species.description === '';
-    this.mood.hidden = this.since.hidden = this.readiness.hidden = this.nature.hidden = isWild;
+    this.description.hidden = !isOurs || species.description === '';
+    this.mood.hidden = this.since.hidden = this.readiness.hidden = this.nature.hidden = !isOurs;
+    this.boarding.element.hidden = !isGuest;
+    if (isGuest) this.boarding.update();
     setText(this.nature, `Caractère ${CHARACTER_INFO[record.character].label} · ${species.traits.length > 0 ? `${enumerate(species.traits)} · ` : ''}${QUALITIES.map((name) => `${QUALITY_LABEL[name]} ${record.qualities[name]}`).join(', ')}`);
     this.renderPortrait();
-    this.renderFavorite(species.favoriteFood);
+    this.renderFavorite(isGuest ? null : species.favoriteFood);
     setText(this.since, `Au ranch depuis le ${longDate(new Date(record.adoptedAt))}`);
     this.welcomeButton.hidden = !isWild;
-    this.moveButton.hidden = isWild || (record.location === 'active' && !this.game.has('pc'));
+    this.moveButton.hidden = !isOurs || (record.location === 'active' && !this.game.has('pc'));
+    this.releaseButton.hidden = isGuest;
     this.releaseButton.disabled = false;
     setText(this.releaseButton, isWild ? 'Laisser repartir' : 'Relâcher…');
     this.renderTrust();
@@ -163,8 +179,14 @@ export class ProfileCard {
   }
 
   private renderTrust(): void {
-    const { record, isWild } = this;
+    const { record, isWild, isGuest } = this;
     if (!record) return;
+    if (isGuest) {
+      this.gauge.hidden = this.evolveButton.hidden = true;
+      this.petButton.hidden = this.advice.hidden = false;
+      setText(this.advice, 'En pension pour la journée : son voyageur revient ce soir.');
+      return;
+    }
     this.renderHappiness();
     // Au ranch, le bonheur a déjà sa jauge.
     this.gauge.hidden = !isWild;

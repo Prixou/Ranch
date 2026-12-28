@@ -184,6 +184,11 @@ export class Centre {
     return true;
   }
 
+  earn(amount: number): void {
+    this.money += amount;
+    this.changed();
+  }
+
   /** Note une médaille ; l'or rapporte quelques pièces, renvoyées. */
   award(game: MinigameId, medal: Medal, difficulty: number): number {
     this.keepMedal(game, medal);

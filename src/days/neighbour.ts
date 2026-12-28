@@ -20,7 +20,7 @@ const lostBall: Omit<Happening, 'hours' | 'canHappen'> = { id: 'lostBall', slot:
 
 /** La toute première fois, il n'attend pas midi : quelqu'un entre en scène dès le premier ami. */
 export const firstBall: Happening = { ...lostBall, hours: [6.5, 19], canHappen: ({ agenda, roster }) => agenda.timesOf('lostBall') === 0 && roster.in('active').length > 0 };
-export const nextBall: Happening = { ...lostBall, hours: [11.5, 18], canHappen: ({ agenda, world }) => agenda.timesOf('lostBall') > 0 && agenda.since('lostBall', world.clock.day) >= COMES_BACK };
+export const nextBall: Happening = { ...lostBall, hours: [11.5, 18], every: COMES_BACK, canHappen: ({ agenda }) => agenda.timesOf('lostBall') > 0 };
 
 function* play(live: Live): Action {
   const { world, game } = live;

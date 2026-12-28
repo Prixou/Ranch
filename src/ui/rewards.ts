@@ -1,4 +1,5 @@
 import { clamp } from '../core/math';
+import type { Point } from '../core/types';
 import type { Game } from '../game';
 import { h } from './dom';
 import { imageIcon } from './images';
@@ -11,10 +12,11 @@ const PAUSE = 55;
 const FLIGHT = 950;
 const COIN = 32;
 
-/** Après une adoption, les pièces filent en tournant vers le porte-monnaie, et des étoiles vers la réputation. */
+/** Après une adoption, les pièces filent en tournant vers le porte-monnaie, et des étoiles vers la réputation. Celles d'un voyageur partent de lui. */
 export class Rewards {
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)');
   private due: { points: number; donation: number } | null = null;
+  private paid: { amount: number; from: Point }[] = [];
 
   constructor(
     private readonly game: Game,
@@ -26,21 +28,41 @@ export class Rewards {
       nameplate.hold(donation);
       this.due = { points: points + (this.due?.points ?? 0), donation: donation + (this.due?.donation ?? 0) };
     });
+    game.events.on('coinsEarned', (coins) => {
+      nameplate.hold(coins.amount);
+      this.paid.push(coins);
+    });
   }
 
   /** L'envol attend que l'on ait dit au revoir : les fenêtres cachent le porte-monnaie. */
   update(): void {
-    if (!this.due || document.querySelector('dialog[open]')) return;
+    if (!(this.due || this.paid.length > 0) || document.querySelector('dialog[open]')) return;
+    for (const { amount, from } of this.paid) this.pay(amount, this.onScreen(from));
+    this.paid = [];
+    if (!this.due) return;
     const { points, donation } = this.due;
     this.due = null;
-    const { game, nameplate, renown } = this;
-    const pieces = clamp(Math.round(6 + donation / 60), 6, 24);
+    const { game, renown } = this;
+    this.pay(donation);
+    this.fly(clamp(points, 1, 9), renown.target, 'reward__star', () => menuIcon(game, 'level', 28), (index) => index === 0 && renown.receive());
+  }
+
+  private pay(amount: number, from?: Point): void {
+    const { game, nameplate } = this;
+    const pieces = clamp(Math.round(6 + amount / 60), 6, 24);
     this.fly(pieces, this.inSight(nameplate.target), 'reward__coin', () => imageIcon(game.sprites.icon('coin'), COIN), (index) => {
       // La dernière apporte tout ce qui reste.
-      nameplate.receive(index === pieces - 1 ? donation : Math.floor(donation / pieces));
+      nameplate.receive(index === pieces - 1 ? amount - Math.floor(amount / pieces) * (pieces - 1) : Math.floor(amount / pieces));
       if (index % 2 === 0) game.audio.play('pickup', { pitch: 1.5 + index * 0.03, volume: 0.25 });
-    });
-    this.fly(clamp(points, 1, 9), renown.target, 'reward__star', () => menuIcon(game, 'level', 28), (index) => index === 0 && renown.receive());
+    }, from);
+  }
+
+  /** Un endroit du ranch, en pixels de la page ; au bord de l'écran s'il est hors de vue. */
+  private onScreen(place: Point): Point {
+    const { camera, canvas } = this.game.renderer;
+    const ratio = canvas.width / Math.max(1, canvas.clientWidth);
+    const { x, y } = camera.toScreen(place);
+    return { x: clamp(x / ratio, 0, innerWidth), y: clamp(y / ratio, 0, innerHeight) };
   }
 
   /** Au téléphone, le panneau des adoptions recouvre le porte-monnaie : on vise alors le sien. */
@@ -54,10 +76,9 @@ export class Rewards {
     return isCovered ? stand : target;
   }
 
-  /** Une gerbe part du milieu de l'écran, puis chacun file vers `target`. */
-  private fly(count: number, target: Element | null, className: string, draw: () => HTMLElement, land: (index: number) => void): void {
+  /** Une gerbe part du milieu de l'écran, ou de `from`, puis chacun file vers `target`. */
+  private fly(count: number, target: Element | null, className: string, draw: () => HTMLElement, land: (index: number) => void, from: Point = { x: innerWidth / 2, y: innerHeight / 2 }): void {
     const goal = target?.getBoundingClientRect();
-    const from = { x: innerWidth / 2, y: innerHeight / 2 };
     for (let index = 0; index < count; index++) {
       if (this.calm.matches || !goal || goal.width === 0) {
         land(index);

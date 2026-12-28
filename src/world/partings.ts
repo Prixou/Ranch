@@ -37,6 +37,12 @@ const RANKS: readonly Wealth[] = ['modest', 'average', 'wealthy', 'patron'];
 const FAMILIES = 6;
 const PEOPLE = 2;
 
+/** Les lignes d'une famille sur la planche des marcheurs : une par personne. */
+export function familyRows(look: number, wealth: Wealth): number[] {
+  const family = RANKS.indexOf(wealth) * FAMILIES + (Math.abs(Math.floor(look)) % FAMILIES);
+  return Array.from({ length: PEOPLE }, (_, i) => family * PEOPLE + i);
+}
+
 /** Quelqu'un d'une famille, à pied dans le ranch. */
 export interface Walker extends Point {
   /** Sa ligne sur la planche des marcheurs. */
@@ -104,8 +110,7 @@ export class Partings {
     const inside = terrain.nearestWalkable({ x: gate.x, y: gate.y - 44 });
     const path = terrain.findPath(inside, meeting) ?? [meeting];
     const route = [{ x: gate.x, y: gate.y + ROAD }, inside, ...path];
-    const family = RANKS.indexOf(wealth) * FAMILIES + (Math.abs(Math.floor(look)) % FAMILIES);
-    const people = Array.from({ length: PEOPLE }, (_, i) => ({ x: gate.x + i * BESIDE, y: gate.y + ROAD, row: family * PEOPLE + i, direction8: 4, stride: 0, isWalking: false }));
+    const people = familyRows(look, wealth).map((row, i) => ({ x: gate.x + i * BESIDE, y: gate.y + ROAD, row, direction8: 4, stride: 0, isWalking: false }));
     Object.assign(actor, { z: 0, vx: 0, vy: 0, perch: null, isSought: false, wish: null, mood: 'idle' });
     this.parties.push({ actor, people, direct: route, route, length: lengthOf(route), visits: [], phase: 'waiting', at: 0, time: 0 });
   }

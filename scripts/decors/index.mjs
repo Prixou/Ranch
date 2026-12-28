@@ -60,6 +60,8 @@ import { FURNITURE, HANGINGS, thick } from './interior.mjs';
 import { STRAND } from './strand.mjs';
 import { ALMOST, RUIN, STARTED, TIRED } from './renovation.mjs';
 import { WORKS, WORKS_SEASONS, WORKS_SHADOWS } from './works.mjs';
+import { PLAYGROUND } from './playground.mjs';
+import { VISITS } from './visits.mjs';
 import { build } from './workshop.mjs';
 
 const { blue, green, violet } = B.TINTS;
@@ -191,7 +193,7 @@ const seasons = {
 /** La face des meubles qui se tournent, tirée des mêmes volumes que leurs côtés. */
 const FRONTS = Object.entries({ home_sofa: sofaParts, home_bed: bedParts, gift_armchair: chairParts, gift_cart: cartParts }).map(([id, parts]) => ({ id, parts: () => parts(), view: {}, snow: id === 'gift_cart' ? 2 : 0 }));
 /** Les décorations de la boutique, chacune avec ses côtés, ses hivers et ses ombres. */
-const wares = [...STRAND, ...HANGINGS, ...GARDEN, ...HOME, ...SALON, ...CLASSICS, ...FURNITURE, ...FRONTS, ...RIDES, ...CHARMS, ...ROCKERY, ...ALPS, ...PASS, ...PASTURE, ...SUMMIT, ...CAVERNS, ...FROST, ...FIGHT_WARES, ...SKATE_WARES, ...LAMP_WARES, ...VOLCANO, ...PRIZES].map((ware) => ({ ware, views: ware.draw ? null : build(ware) }));
+const wares = [...STRAND, ...HANGINGS, ...GARDEN, ...PLAYGROUND, ...VISITS, ...HOME, ...SALON, ...CLASSICS, ...FURNITURE, ...FRONTS, ...RIDES, ...CHARMS, ...ROCKERY, ...ALPS, ...PASS, ...PASTURE, ...SUMMIT, ...CAVERNS, ...FROST, ...FIGHT_WARES, ...SKATE_WARES, ...LAMP_WARES, ...VOLCANO, ...PRIZES].map((ware) => ({ ware, views: ware.draw ? null : build(ware) }));
 const waresOf = (key) => Object.assign({}, ...wares.map(({ ware, views }) => (views ? views[key](ware.id) : key === 'images' ? { [ware.id]: ware.draw } : {})));
 
 const within = (folder, drawings) => Object.fromEntries(Object.entries(drawings).map(([id, draw]) => [`${folder}${id}.png`, draw]));

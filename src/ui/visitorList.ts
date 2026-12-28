@@ -1,20 +1,22 @@
+import type { Fancy } from '../core/types';
 import type { Game } from '../game';
 import type { Actor } from '../world/actor';
 import type { Egg, Parcel } from '../world/things';
 import { h, setText, syncChildren } from './dom';
 import { hearts, updateHearts } from './hearts';
-import { sheetIcon, speciesPortrait } from './images';
+import { fancyIcon, sheetIcon, speciesPortrait } from './images';
 
 const PORTRAIT_SIZE = 40;
+const FANCY_SIZE = 32;
 
 interface Chip {
   readonly element: HTMLElement;
   update(): void;
 }
 
-/** Sous l'enseigne : les visiteurs, les œufs et les cadeaux du moment. Un clic amène la vue sur eux. */
+/** Sous l'enseigne : le Pokémon en pension, les visiteurs, les œufs et les cadeaux du moment. Un clic amène la vue sur eux. */
 export class VisitorList {
-  readonly element = h('div', { class: 'visitors', hidden: true, attrs: { role: 'group', 'aria-label': 'Visiteurs, œufs et cadeaux' } });
+  readonly element = h('div', { class: 'visitors', hidden: true, attrs: { role: 'group', 'aria-label': 'Pension, visiteurs, œufs et cadeaux' } });
   private readonly cards = new Map<string, Chip>();
 
   constructor(private readonly game: Game) {
@@ -24,8 +26,10 @@ export class VisitorList {
 
   update(): void {
     const { game } = this;
-    const { visitors, nursery, gifts } = game.world;
+    const { visitors, nursery, gifts, guests } = game.world;
+    const { actor: guest } = guests;
     const chips = [
+      ...(guest ? [this.chip(guest.uid, () => new GuestChip(game, guest))] : []),
       ...visitors.actors.map((actor) => this.chip(actor.uid, () => new VisitorChip(game, actor))),
       ...nursery.eggs.map((egg) => this.chip(egg.id, () => new EggChip(game, egg))),
       ...gifts.parcels.filter(({ carrierUid }) => !carrierUid).map((parcel) => this.chip(parcel.id, () => new ParcelChip(game, parcel))),
@@ -65,6 +69,35 @@ class VisitorChip {
     const { record } = this.actor;
     setText(this.name, `${record.nickname} sauvage`);
     updateHearts(this.gauge, record.friendship, 'Confiance');
+  }
+}
+
+/** Le Pokémon laissé par un voyageur, avec l'image de ce dont il a envie. */
+class GuestChip implements Chip {
+  private readonly mood = h('span', { class: 'visitor__from' });
+  private readonly fancy = h('span', { class: 'visitor__fancy' });
+  private shown: Fancy | null = null;
+  readonly element: HTMLButtonElement;
+
+  constructor(
+    private readonly game: Game,
+    { uid, record }: Actor,
+  ) {
+    this.element = h(
+      'button',
+      { type: 'button', class: 'visitor', title: 'Aller voir ce Pokémon en pension', on: { click: () => (game.locate(uid), game.select(uid)) } },
+      speciesPortrait(game, game.speciesOf(record), record.variant, PORTRAIT_SIZE),
+      h('span', { class: 'visitor__text' }, h('strong', { class: 'visitor__name' }, record.nickname), this.mood),
+      this.fancy,
+    );
+  }
+
+  update(): void {
+    const { fancy } = this.game.world.guests;
+    setText(this.mood, fancy ? 'a une envie' : 'en pension');
+    if (fancy === this.shown) return;
+    this.shown = fancy;
+    this.fancy.replaceChildren(...(fancy ? [fancyIcon(this.game, fancy, FANCY_SIZE)] : []));
   }
 }
 

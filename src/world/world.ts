@@ -1,7 +1,8 @@
 import { Director } from '../ai/director';
 import { REUNION_DURATION } from '../ai/behaviours/gather';
 import { switchState, think } from '../ai/brain';
-import { isStanding, type Leisure } from '../ai/leisure';
+import { settleToy } from '../ai/behaviours/games';
+import { isGame, isStanding, reserve, type Leisure } from '../ai/leisure';
 import type { SpriteBank } from '../assets/bank';
 import { mapScale } from '../assets/sheet';
 import { newCreature } from '../centre/nature';
@@ -10,7 +11,7 @@ import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { chance, clamp, createUid, damp, distance, randomBetween, TAU } from '../core/math';
 import type { Print } from '../outing/trail';
-import type { CreatureRecord, DecorDef, DecorRecord, EmoteKind, Feature, FoodDef, GameContent, ItemDef, Point, RanchConfig, Rect, SoundId, ToyDef, SpeciesDef } from '../core/types';
+import type { CreatureRecord, DecorDef, DecorRecord, EmoteKind, Feature, FoodDef, GameContent, ItemDef, LeisureAction, Point, RanchConfig, Rect, SoundId, ToyDef, SpeciesDef } from '../core/types';
 import type { Diagnostics } from '../data/diagnostics';
 import { RANCH_FILE } from '../data/ranch';
 import { unknownSpecies } from '../data/species';
@@ -19,6 +20,7 @@ import { DayClock } from './clock';
 import { colliders, placeDecor } from './decor';
 import { Garden } from './garden';
 import { Gifts } from './gifts';
+import { Guests } from './guests';
 import { arrangeFormation, assignSlots, type Formation } from './formation';
 import { Nursery } from './nursery';
 import { GRAVITY, launchTowards, stepBody, type Body, type Material } from './physics';
@@ -70,6 +72,8 @@ export interface BellCall extends Point {
 
 /** Ce qu'apporte une caresse, les premières fois de la journée. */
 const PET_JOY = 2;
+/** Ce que l'on regarde ou renifle : y lâcher quelqu'un ne l'y installe pas. */
+const WATCHED: ReadonlySet<LeisureAction> = new Set(['admire', 'sniff', 'snack', 'shelter']);
 /** Et une partie de balle. */
 const PLAY_JOY = 2;
 
@@ -109,6 +113,8 @@ export class World {
   readonly nursery: Nursery;
   readonly garden: Garden;
   readonly gifts: Gifts;
+  /** Les Pokémon que des voyageurs laissent en pension. */
+  readonly guests: Guests;
   readonly sky: Sky;
   readonly wishes = new Wishes(this);
   /** Familles venues chercher le Pokémon qu'on leur a confié. */
@@ -149,6 +155,7 @@ export class World {
     this.nursery = new Nursery(this, events, content, sprites);
     this.garden = new Garden(this, events, stock);
     this.gifts = new Gifts(this, events, content);
+    this.guests = new Guests(this, events, sprites);
     this.build();
   }
 
@@ -159,6 +166,7 @@ export class World {
     this.clock.configure(content.ranch.dayNight);
     this.sky.configure(content.ranch, content.ranch.climate);
     this.visitors.configure(content, sprites);
+    this.guests.configure(sprites);
     this.build();
     this.nursery.configure(content, sprites);
     this.gifts.configure(content);
@@ -227,6 +235,7 @@ export class World {
     this.nursery.update(dt);
     this.garden.update(dt, dt * this.sky.growth);
     this.gifts.update(dt);
+    this.guests.update(dt);
     this.wishes.update(dt);
     this.partings.update(dt);
     if (this.rink.at) this.rink.update(dt);
@@ -310,6 +319,7 @@ export class World {
     this.visitors.reset();
     this.nursery.reset();
     this.gifts.reset();
+    this.guests.reset();
     this.wishes.reset();
     this.partings.clear();
     this.hint = null;
@@ -327,21 +337,23 @@ export class World {
     }
     this.emote(actor, 'heart', 4);
     this.comfort(actor);
+    this.guests.petted(actor);
     // Les petites créatures ont une voix plus aiguë.
     this.playSound('pet', clamp(16 / actor.species.hitboxRadius, 0.75, 1.35));
     // Bien installée sur une décoration, elle savoure sans se lever.
     if (actor.mind.state === 'enjoy' && actor.mind.isSettled) {
-      if (actor.mood !== 'sleep') actor.hop(90);
+      if (isGame(actor.leisure?.action)) actor.leisure!.isCheered = true;
+      else if (actor.mood !== 'sleep') actor.hop(90);
       return;
     }
     switchState(actor, this, 'happy');
   }
 
   private comfort(actor: Actor): void {
-    const { record, visit } = actor;
+    const { record, isResident } = actor;
     const { halfDay: day } = this.clock;
     const count = record.pets?.day === day ? record.pets.count : 0;
-    if (visit || record.happiness >= COSY || count >= this.content.ranch.limits.petsPerDay) return;
+    if (!isResident || record.happiness >= COSY || count >= this.content.ranch.limits.petsPerDay) return;
     record.pets = { day, count: count + 1 };
     this.nurture(actor, PET_JOY, COSY);
   }
@@ -355,14 +367,42 @@ export class World {
     actor.mind.slot = { x: clamp(ground.x, 0, this.terrain.width), y: clamp(ground.y, 0, this.terrain.height) };
   }
 
-  /** Repose la créature ; au-dessus de l'eau ou hors de l'enclos, elle rejoint le bord le plus proche. */
+  /** Repose la créature ; au-dessus de l'eau ou hors de l'enclos, elle rejoint le bord le plus proche. Lâchée sur un jeu, un lit ou un banc, elle s'y installe aussitôt. */
   release(actor: Actor): void {
+    const leisure = this.seatUnder(actor) ?? this.guests.seatFor(actor);
+    this.guests.dropped(actor);
+    if (leisure) {
+      // En haut du toboggan, il n'y a plus qu'à glisser.
+      const top = leisure.def.use?.track?.glide[0];
+      const { x, y } = leisure.decor;
+      const landing = top ? { x: x + top.x, y: y + top.y, z: top.z } : { ...leisure.seat, z: leisure.height };
+      actor.leisure = { ...leisure, landing, phase: top ? 'top' : '' };
+      switchState(actor, this, 'falling', { slot: landing });
+      return;
+    }
     switchState(actor, this, 'falling', { slot: this.terrain.nearestWalkable(actor, this.canSwim(actor.species)) });
   }
 
+  /** La place libre sous une créature que l'on tient, sur un objet où l'on s'installe. */
+  private seatUnder(actor: Actor): Leisure | null {
+    if (actor.species.speed === 0 || actor.evolvesInto) return null;
+    const feet = { x: actor.x, y: actor.y - actor.z };
+    const isUnder = ({ def, x, y }: DecorInstance): boolean => {
+      const { width, height } = def.collider ?? { width: 20, height: 12 };
+      const isOver = Math.abs(actor.x - x) < width / 2 + 6 && actor.y > y - height - 8 && actor.y < y + 14;
+      return isOver || [0, 7, 14].some((up) => this.isDrawnAt(def, { x, y }, { x: feet.x, y: feet.y - up }));
+    };
+    const pieces = this.decor.filter((decor) => decor.def.use && !WATCHED.has(decor.def.use.action) && isUnder(decor)).sort((a, b) => b.y - a.y);
+    for (const decor of pieces) {
+      const leisure = reserve(this, actor, decor, actor);
+      if (leisure) return leisure;
+    }
+    return null;
+  }
+
   /** Soins, jeux et compagnie : ce qui prépare une créature du ranch à rejoindre une famille. Chacune en profite plus ou moins vite (`zest`), et un bonheur déjà au-dessus de sa limite ne redescend pas. */
-  nurture({ record, visit, uid }: Actor, joy: number, upTo = this.happinessLimit): void {
-    if (visit) return;
+  nurture({ record, isResident, uid }: Actor, joy: number, upTo = this.happinessLimit): void {
+    if (!isResident) return;
     const before = record.happiness;
     const after = Math.round((before + joy * record.zest) * 100) / 100;
     record.happiness = Math.max(before, Math.min(this.happinessLimit, upTo, after));
@@ -400,7 +440,7 @@ export class World {
     // La gamelle nourrit, rien de plus : ses repas ne rendent pas plus heureux.
     if (def.use?.action === 'eat' || !this.unlocked.has('decor')) return;
     const own = this.decor.find((other) => other.def.id === def.id && other.x === decor.x && other.y === decor.y)?.own;
-    if (!own || actor.visit) return;
+    if (!own || !actor.isResident) return;
     const { record } = actor;
     const { halfDay: day } = this.clock;
     // Un peu de bien-être, quelques fois par demi-journée : l'essentiel se gagne en jouant.
@@ -538,6 +578,7 @@ export class World {
 
   /** Coup de museau : le jouet repart à l'opposé de la créature, avec un peu de fantaisie. */
   kick(toy: Toy, actor: Actor): void {
+    this.guests.played(actor);
     const angle = Math.atan2(toy.y - actor.y, toy.x - actor.x) + randomBetween(-0.7, 0.7);
     const strength = randomBetween(130, 230);
     toy.vx = Math.cos(angle) * strength;
@@ -626,6 +667,15 @@ export class World {
     for (let i = 0; i < 5; i++) this.clippings.push({ x: x + randomBetween(-7, 7), y, z: randomBetween(3, 12), vx: randomBetween(-34, 34), vz: randomBetween(40, 95), age: 0, life: randomBetween(0.5, 0.9), tint: i });
   }
 
+  /** Des gouttes, du sable ou de la paille qui volent ; `side` les pousse d'un côté. */
+  spray({ x, y }: Point, height: number, colors: readonly string[], { count = 8, power = 90, spread = 10, side = 0 } = {}): void {
+    if (this.clippings.length > 160) return;
+    for (let i = 0; i < count; i++) {
+      const across = randomBetween(-1, 1);
+      this.clippings.push({ x: x + across * spread, y: y + randomBetween(0, 3), z: height + randomBetween(0, 4), vx: side + across * power * 0.6, vz: power * randomBetween(0.6, 1.15), age: 0, life: randomBetween(0.45, 0.8), tint: i, color: colors[i % colors.length] });
+    }
+  }
+
   /** Quelques mots qui montent d'un point du sol. */
   say(text: string, { x, y }: Point, height: number): void {
     this.emotes.push({ kind: 'surprise', text, x, y, z: height, age: 0, life: 1.6, rise: 14, drift: 0, phase: 0 });
@@ -633,6 +683,11 @@ export class World {
 
   foodDef(id: string): FoodDef | undefined {
     return this.content.items.foods.find((food) => food.id === id);
+  }
+
+  /** La balle du ranch. */
+  get ballDef(): ToyDef | undefined {
+    return this.content.items.toys[0];
   }
 
   decorDef(id: string): DecorDef | undefined {
@@ -643,6 +698,11 @@ export class World {
   defOf({ item, turn }: DecorRecord): DecorDef | undefined {
     const def = this.decorDef(item);
     return def && turned(def, turn);
+  }
+
+  /** Nombre de dessins d'un objet. */
+  framesOf(def: ItemDef): number {
+    return this.sprites.item(def).frameCount;
   }
 
   /** Cadre occupé par l'image d'un objet posé en `at`, en pixels du monde. */
@@ -690,7 +750,10 @@ export class World {
       if (blade.z > 0) blade.x += blade.vx * dt;
     }
     if (this.clippings.length > 0) this.clippings = this.clippings.filter(({ age, life }) => age < life);
-    for (const decor of this.decor) if (decor.rustle) decor.rustle = Math.max(0, decor.rustle - dt);
+    for (const decor of this.decor) {
+      if (decor.rustle) decor.rustle = Math.max(0, decor.rustle - dt);
+      settleToy(decor, dt);
+    }
   }
 
   playSound(id: SoundId, pitch = 1, volume = 1): void {
@@ -702,6 +765,7 @@ export class World {
   private build(): void {
     this.terrain = new Terrain(this.content.ranch);
     this.decor = this.garden.furnish(placeDecor(this.content, this.sprites, this.terrain, this.diagnostics), this.content.items);
+    if (this.guests.bag) this.decor.push(this.guests.bag);
     this.terrain.block(colliders(this.decor));
     this.rink.settle(this.decor, (speciesId) => {
       const record = newCreature({ uid: createUid('r'), speciesId, nickname: '' });
@@ -715,7 +779,7 @@ export class World {
     }
   }
 
-  private speciesOf(record: CreatureRecord) {
+  speciesOf(record: CreatureRecord): SpeciesDef {
     return this.content.species.get(record.speciesId) ?? unknownSpecies(record.speciesId);
   }
 

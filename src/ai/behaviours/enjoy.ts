@@ -1,9 +1,10 @@
 import { chance, lerp, randomBetween } from '../../core/math';
 import type { Actor } from '../../world/actor';
 import type { World } from '../../world/world';
-import { ACTIONS, isStanding, type Leisure } from '../leisure';
+import { ACTIONS, isGame, pieceOf, type Leisure } from '../leisure';
 import { followCourse, runningPace, setCourse } from '../locomotion';
 import type { Behaviour, StateId } from '../states';
+import { GAMES } from './games';
 
 /** Durée et hauteur du bond pour s'installer. */
 const JUMP_TIME = 0.42;
@@ -19,13 +20,15 @@ export const enjoy: Behaviour = {
   enter(self, world) {
     self.mood = 'idle';
     const { leisure } = self;
-    if (!leisure || !setCourse(self, world, leisure.approach)) return;
+    if (!leisure || (!leisure.landing && !setCourse(self, world, leisure.approach))) return;
     const { duration } = ACTIONS[leisure.action];
     self.mind.duration = randomBetween(...duration) * (isRestful(leisure) && world.isNightTime ? 2 : 1);
+    self.mind.isSettled = leisure.landing !== null;
   },
   update(self, world, dt) {
     const { mind, leisure } = self;
-    if (!leisure || mind.duration === 0 || !isStanding(world, leisure)) return stepDown(self, world);
+    const piece = leisure && pieceOf(world, leisure);
+    if (!leisure || mind.duration === 0 || !piece) return stepDown(self, world);
     if (!mind.isSettled) {
       const progress = followCourse(self, dt, runningPace(self, 1.1, 45));
       if (progress === 'moving' && mind.time < PATIENCE) return null;
@@ -42,6 +45,13 @@ export const enjoy: Behaviour = {
       return null;
     }
     mind.timer -= dt;
+    if (isGame(leisure.action)) {
+      leisure.since += dt;
+      const canStop = GAMES[leisure.action](self, leisure, piece, world, dt);
+      if (!canStop || (!leisure.isOver && mind.time < mind.duration)) return null;
+      world.leisureEnded(self, leisure);
+      return stepDown(self, world);
+    }
     const isDue = mind.timer <= 0;
     pastime(self, leisure, world, dt, isDue);
     // Une dormeuse se réveille reposée, pas à heure fixe.
@@ -55,6 +65,8 @@ export const enjoy: Behaviour = {
     const isPatient = self.leisure?.action !== 'shelter' || !world.sky.isWet;
     self.leisure = null;
     self.perch = null;
+    self.dip = null;
+    self.lean = 0;
     self.mind.leisureCooldown = isPatient ? randomBetween(35, 80) : randomBetween(2, 6);
   },
 };

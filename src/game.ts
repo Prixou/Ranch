@@ -1,3 +1,4 @@
+import { isPushable, nudge } from './ai/behaviours/games';
 import { Centre, type Adoption } from './centre/centre';
 import { Fair, type Takings } from './centre/fair';
 import { JOYS, newCreature } from './centre/nature';
@@ -30,6 +31,8 @@ import { SaveStorage } from './save/storage';
 import { Stage, type Theatre } from './story/stage';
 import { expandRanch, newLand } from './world/expansion';
 import type { Formation } from './world/formation';
+import type { Actor } from './world/actor';
+import { dueFor } from './world/guests';
 import { FULL_TRUST } from './world/visitors';
 import { turned, type DecorInstance, type Egg } from './world/things';
 import { World } from './world/world';
@@ -52,6 +55,9 @@ const NOON = 12;
 /** Après autant d'heures réelles d'absence, on retrouve le ranch au matin du jour suivant. */
 const ABSENCE = 6;
 const MORNING = 7;
+/** Un voyageur revient chercher son Pokémon le soir, et jamais avant ce nombre d'heures. */
+const EVENING = 18.5;
+const STAY = 6;
 /** Marge autour d'elle, en pixels du monde. */
 const FINGER = 12;
 
@@ -196,6 +202,8 @@ export class Game {
     this.centre.update(dt);
     // Le facteur n'a trouvé personne ce matin : il a laissé le courrier.
     if (this.world.clock.hour >= NOON && !this.live) this.receiveMail();
+    // Son voyageur est passé hier soir, pendant qu'on était loin d'ici.
+    if (!this.live && (this.world.guests.stay?.day ?? Infinity) < this.world.clock.day) this.closeStay();
     const { id, volume } = this.scene.world.sound;
     this.audio.ambience(id, volume);
     if (this.outing) {
@@ -289,6 +297,40 @@ export class Game {
     live?.interrupt();
   }
 
+  /** Devant la porte de l'auberge : où s'arrête un voyageur, et où il pose son bagage. */
+  get porch(): { door: Point; bag: Point } {
+    const { x, y } = this.original.ranch.spawn;
+    return { door: { x, y: y - 14 }, bag: { x: x + 33, y: y - 26 } };
+  }
+
+  /** Le Pokémon du voyageur qui s'est présenté s'installe pour la journée ; `null` s'il est déjà là. */
+  openStay(at: Point = this.porch.door): Actor | null {
+    const { guests, clock } = this.world;
+    const { next } = guests;
+    if (!next) return null;
+    Object.assign(next, { day: clock.day, until: Math.max(EVENING, clock.hour + STAY) });
+    next.creature.position = { x: at.x, y: at.y };
+    this.pokedex.see(next.creature.speciesId);
+    const actor = guests.settleIn(next, this.porch.bag);
+    this.save();
+    return actor;
+  }
+
+  /** On est venu le rechercher, et l'on paie sa journée ; `payer` : d'où viennent les pièces. Sinon, un mot le raconte. */
+  closeStay(payer?: Point): void {
+    const stay = this.world.guests.checkOut();
+    if (!stay) return;
+    const { uid, nickname } = stay.creature;
+    if (this.view.selectedUid === uid) this.select(null);
+    const amount = dueFor(stay);
+    this.centre.earn(amount);
+    if (payer) {
+      this.events.emit('coinsEarned', { amount, from: payer });
+      this.world.say(`+${amount}`, payer, 50);
+    } else this.toast(`${nickname} est reparti avec son voyageur, qui laisse ${amount} pièces.`, 'rare');
+    this.save();
+  }
+
   /** Pokémon accueillis depuis le début, encore là ou déjà confiés. */
   get welcomed(): number {
     return this.roster.all.length + this.centre.album.length;
@@ -311,7 +353,7 @@ export class Game {
   /** Le ranch du joueur, à cette étape des travaux. */
   ranchAt(step: number): RanchConfig {
     const { house, renovation } = this.original.ranch;
-    return this.ranchWith(renovation.looks[step] ?? house.before);
+    return this.ranchWith([...(renovation.looks[step] ?? house.before), ...(step >= renovation.playground.from ? renovation.playground.decor : [])]);
   }
 
   private ranchWith(buildings: readonly DecorPlacement[]): RanchConfig {
@@ -557,7 +599,9 @@ export class Game {
 
   /** Quelques espèces déjà vues qui répondent à une envie, pour s'en faire une idée. */
   examplesOf(wish: Wish): string[] {
-    return [...this.content.species.values()].filter((species) => this.pokedex.hasSeen(species.id) && grants(wish, species, false)).slice(0, 3).map(({ name }) => name);
+    const { pokedex } = this;
+    const nearby = new Set(this.content.biomes.flatMap((biome) => biome.species.filter(({ level }) => level <= this.levelOf(biome)).map(({ id }) => id)));
+    return [...this.content.species.values()].filter((species) => (pokedex.hasMet(species.id) || (pokedex.hasSeen(species.id) && nearby.has(species.id))) && grants(wish, species, false)).slice(0, 3).map(({ name }) => name);
   }
 
   /** Les familles demandent surtout ce qui se trouve dans les biomes ouverts, parfois une espèce que le joueur possède déjà. */
@@ -1027,10 +1071,19 @@ export class Game {
     this.save();
   }
 
-  /** Ce qui répond quand on le touche : la boîte aux lettres et l'auberge en travaux au ranch, la porte et le PC de la maison. */
-  fixtureAt(point: Point): 'door' | 'pc' | 'mailbox' | 'works' | null {
-    if (this.house) return this.house.fixtureAt(point);
+  /** Une balançoire ou un trampoline que personne n'occupe : on peut lui donner un petit élan. */
+  private idleToyAt(point: Point): DecorInstance | undefined {
+    const { land } = this;
+    return land.decor.find((decor) => isPushable(decor) && land.isDrawnAt(decor.def, decor, point) && !land.actors.some(({ leisure }) => leisure?.decor.x === decor.x && leisure.decor.y === decor.y));
+  }
+
+  /** Ce qui répond quand on le touche : la boîte aux lettres et l'auberge en travaux au ranch, la porte et le PC de la maison, et partout les jeux libres. */
+  fixtureAt(point: Point): 'door' | 'pc' | 'mailbox' | 'works' | 'toy' | null {
     if (this.outing) return null;
+    return (this.house ? this.house.fixtureAt(point) : this.buildingAt(point)) ?? (this.idleToyAt(point) ? 'toy' : null);
+  }
+
+  private buildingAt(point: Point): 'mailbox' | 'works' | null {
     // Une petite boîte, un doigt épais : on vise large.
     const isOn = (decor: DecorInstance, margin: number): boolean => {
       const { x, y, width, height } = this.world.boundsOf(decor.def, decor);
@@ -1054,6 +1107,7 @@ export class Game {
     else if (fixture === 'pc') this.events.emit('pcOpened', undefined);
     else if (fixture === 'mailbox') this.events.emit('mailboxOpened', undefined);
     else if (fixture === 'works') this.toast(this.worksNews);
+    else if (fixture === 'toy') nudge(this.idleToyAt(point)!, point, this.land);
     return fixture !== null;
   }
 
@@ -1070,10 +1124,16 @@ export class Game {
 
   /** Applique au monde les travaux, les agrandissements et la maison. */
   private layOutRanch(): void {
-    this.content = { ...this.original, ranch: this.centre.hasHouse ? this.ranchWith(this.original.ranch.house.after) : this.ranchAt(this.agenda.repairs) };
+    const { house, renovation: { playground } } = this.original.ranch;
+    this.content = { ...this.original, ranch: this.centre.hasHouse ? this.ranchWith([...house.after, ...playground.decor]) : this.ranchAt(this.agenda.repairs) };
     this.world.sky.configure(this.content.ranch);
     this.centre.season = this.sprites.season = this.world.sky.season?.id ?? null;
     this.world.applyContent(this.content, this.sprites);
+    // La première fois, l'aire de jeu s'installe là où le joueur n'a encore rien posé ; le reste l'attend dans sa réserve.
+    if (!this.agenda.hasPlayground && (this.centre.hasHouse || this.agenda.repairs >= playground.from)) {
+      this.agenda.hasPlayground = true;
+      this.world.garden.giveWay(new Set(playground.decor.map(({ item }) => item)));
+    }
     this.updateUnlocks();
     this.raiseFlag();
     this.renderer.refresh(this.sprites);
@@ -1164,6 +1224,7 @@ export class Game {
       creatures: this.roster.all,
       pokedex: this.pokedex.snapshot(),
       visitors: this.world.visitors.snapshot(),
+      guest: this.world.guests.stay,
       acquaintances: this.world.visitors.acquaintances,
       eggs: this.world.nursery.snapshot(),
       garden: this.world.garden.snapshot(),
@@ -1296,6 +1357,7 @@ export class Game {
     if (this.startupFailures.length === 0) this.roster.in('active').slice(this.activeLimit).forEach((record) => (record.location = 'reserve'));
     for (const record of this.roster.in('active')) this.world.addActor(record);
     this.world.visitors.restore(save?.visitors ?? []);
+    this.world.guests.restore(save?.guest ?? null, this.porch.bag);
     this.world.visitors.acquaintances = save?.acquaintances ?? [];
     this.world.nursery.restore(save?.eggs ?? []);
     this.world.gifts.restore(save?.gifts ?? []);
@@ -1317,6 +1379,11 @@ export class Game {
 
   /** Annonce les allées et venues des visiteurs, et les note au Pokédex. */
   private greetVisitors(): void {
+    // Le tout premier client de l'auberge : on apprend à lire sa bulle.
+    this.events.on('guestChanged', () => {
+      const { stay } = this.world.guests;
+      if (stay?.fancy && stay.granted.length === 0 && this.agenda.timesOf('guest') === 1) this.toast(`${stay.creature.nickname} a une envie : portez-le là où sa bulle le montre !`, 'rare');
+    });
     this.events.on('visitorArrived', ({ uid, byWater, isReturning }) => {
       const record = this.recordOf(uid);
       if (!record) return;

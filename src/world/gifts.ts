@@ -147,7 +147,7 @@ export class Gifts {
   private chooseGiver(): Actor | undefined {
     if (this.content.items.gifts.length === 0) return undefined;
     const friends = this.world.actors.filter(
-      (actor) => isAvailable(actor) && !actor.visit && !actor.evolvesInto && !actor.isAloft && actor.mind.state !== 'sleep' && actor.species.speed > 0 && actor.record.happiness >= this.config.happiness,
+      (actor) => isAvailable(actor) && actor.isResident && !actor.evolvesInto && !actor.isAloft && actor.mind.state !== 'sleep' && actor.species.speed > 0 && actor.record.happiness >= this.config.happiness,
     );
     const others = friends.filter(({ uid }) => uid !== this.lastGiver);
     const candidates = others.length > 0 ? others : friends;

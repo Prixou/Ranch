@@ -2,7 +2,7 @@ import { clamp, createUid } from '../core/math';
 import { newNature } from '../centre/nature';
 import { levelOf, MAX_LEVEL } from '../centre/reputation';
 import { CHARACTERS, MINIGAMES, QUALITIES } from '../core/types';
-import type { Acquaintance, CentreRecord, CreatureRecord, DaysRecord, EggRecord, GardenRecord, GiftRecord, MinigameId, Point, SkyRecord, VisitRecord } from '../core/types';
+import type { Acquaintance, CentreRecord, CreatureRecord, DaysRecord, EggRecord, Fancy, GardenRecord, GiftRecord, MinigameId, Point, SkyRecord, StayRecord, VisitRecord } from '../core/types';
 import { parseJson } from '../data/json';
 import { isObject, type JsonObject } from '../data/reader';
 import { FORMATIONS, type Formation } from '../world/formation';
@@ -50,6 +50,8 @@ export interface SaveFile {
   creatures: CreatureRecord[];
   pokedex: PokedexRecord;
   visitors: VisitRecord[];
+  /** Le Pokémon en pension à l'auberge. */
+  guest: StayRecord | null;
   acquaintances: Acquaintance[];
   eggs: EggRecord[];
   garden: GardenRecord;
@@ -121,6 +123,7 @@ export function parseSaveFile(text: string): SaveReading {
     creatures: [...creatures.values()],
     pokedex: readPokedex(json.pokedex),
     visitors: readVisitors(json.visitors, creatures),
+    guest: readStay(json.guest, creatures),
     acquaintances: readAcquaintances(json.acquaintances),
     eggs: readEggs(json.eggs),
     garden: readGarden(json.garden),
@@ -139,7 +142,7 @@ function readDays(value: unknown): DaysRecord | null {
   if (!isObject(value)) return null;
   const count = (key: string, min = 0): number => Math.floor(number(value[key], min, min, 1e6));
   const seen = Object.entries(isObject(value.seen) ? value.seen : {}).flatMap(([id, one]) => (isObject(one) ? [[id, { day: Math.floor(number(one.day, 0, 0, 1e6)), times: Math.floor(number(one.times, 0, 0, 1e6)) }]] : []));
-  return { repairs: count('repairs'), memories: count('memories'), hasBall: value.hasBall === true, papi: count('papi', 1), seen: Object.fromEntries(seen) };
+  return { repairs: count('repairs'), memories: count('memories'), hasBall: value.hasBall === true, hasPlayground: value.hasPlayground === true, papi: count('papi', 1), seen: Object.fromEntries(seen) };
 }
 
 /** `null` pour une partie d'avant les saisons : elle commence la première le jour même. */
@@ -214,6 +217,22 @@ function readVisitors(value: unknown, residents: ReadonlyMap<string, CreatureRec
     known.add(creature.uid);
     return [{ creature: { ...creature, location: 'active' as const }, staysFor: number(entry.staysFor, 120, 0, 86400) }];
   });
+}
+
+function readStay(value: unknown, residents: ReadonlyMap<string, CreatureRecord>): StayRecord | null {
+  const creature = isObject(value) && isObject(value.creature) ? readRecord(value.creature) : null;
+  if (!isObject(value) || !creature || residents.has(creature.uid)) return null;
+  const count = (key: string, max: number): number => Math.floor(number(value[key], 0, 0, max));
+  const granted = Array.isArray(value.granted) ? value.granted.filter((key): key is string => typeof key === 'string') : [];
+  return { creature: { ...creature, location: 'active' }, owner: count('owner', 47), day: count('day', 1e6), until: number(value.until, 18.5, 0, 24), fee: count('fee', 1e4), tip: count('tip', 1e4), fancy: readFancy(value.fancy), granted };
+}
+
+function readFancy(value: unknown): Fancy | null {
+  if (!isObject(value)) return null;
+  const { kind, item, uid } = value;
+  if (kind === 'place') return typeof item === 'string' ? { kind, item } : null;
+  if (kind === 'friend') return typeof uid === 'string' ? { kind, uid } : null;
+  return kind === 'ball' || kind === 'pet' ? { kind } : null;
 }
 
 function readAcquaintances(value: unknown): Acquaintance[] {

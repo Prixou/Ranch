@@ -3,6 +3,7 @@ import { pmdDirectionFromVector } from '../assets/pmd';
 import type { Leisure } from '../ai/leisure';
 import type { StateId } from '../ai/states';
 import type { Body } from './physics';
+import type { Filling } from './things';
 import type { Visit } from './visitors';
 
 /** Raideur et amortissement du ressort d'écrasement (effet « gelée » à l'atterrissage). */
@@ -52,6 +53,8 @@ export class Actor implements Body {
   soaring = false;
   /** Renseigné tant que la créature est un visiteur sauvage. */
   visit: Visit | null = null;
+  /** En pension pour la journée : quelqu'un reviendra le chercher ce soir. */
+  isGuest = false;
   /** Attraction dont elle a envie, ou qu'elle tient : un point d'exclamation la signale. */
   wish: MinigameId | null = null;
   /** Forme qu'elle s'apprête à prendre ; son évolution commence dès qu'elle a les pattes au sol. */
@@ -60,6 +63,10 @@ export class Actor implements Body {
   leisure: Leisure | null = null;
   /** Hauteur à laquelle elle est installée sur une décoration ; `null` = au sol. */
   perch: number | null = null;
+  /** De combien il s'enfonce dans l'objet où il joue, et dans quoi. */
+  dip: { depth: number; into: Filling } | null = null;
+  /** Il penche avec ce qui le porte, en radians. */
+  lean = 0;
   /** On le suit des yeux : ce qui passe devant lui devient translucide. */
   isSought = false;
   /** Éclat blanc qui recouvre la créature, de 0 à 1 ; il s'éteint de lui-même. */
@@ -117,6 +124,11 @@ export class Actor implements Body {
 
   get uid(): string {
     return this.record.uid;
+  }
+
+  /** Il vit au ranch : ni sauvage, ni en pension. */
+  get isResident(): boolean {
+    return this.visit === null && !this.isGuest;
   }
 
   get isGrounded(): boolean {
