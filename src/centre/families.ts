@@ -58,6 +58,9 @@ const OLD_NEEDS = ['Le reste, nous l’apprendrons ensemble.', 'Nous prendrons l
 /** Une famille rare : elle demande beaucoup, et récompense bien mieux. */
 export const isPicky = (wealth: Wealth): boolean => MEANS[wealth].happiness !== undefined;
 
+/** Ce qu'il faut atteindre dans la jauge demandée, à ce niveau de réputation. */
+export const targetFor = (wealth: Wealth, level: number): number => MEANS[wealth].happiness ?? Math.min(ORDINARY.max, Math.round((happinessLimitOf(level) * ORDINARY.share) / 5) * 5);
+
 /** Tire le milieu d'une famille ; les plus fortunées attendent qu'on puisse vraiment combler un Pokémon. */
 function drawWealth(level: number): Wealth {
   const progress = clamp((level - 1) / (MAX_LEVEL - 1), 0, 1);
@@ -77,7 +80,7 @@ function drawWish({ id, types, traits }: SpeciesDef, wealth: Wealth): Wish {
 /** Compose une demande à laquelle on peut réellement répondre. La jauge peut être hors de portée au début (`canFill`) : la famille se contente alors d'une étoile. */
 export function composeRequest({ drawSpecies, canFill }: { drawSpecies: (isPicky: boolean) => SpeciesDef | undefined; canFill: (gauge: Gauge) => boolean }, level: number, others: readonly RequestRecord[]): RequestRecord | null {
   const wealth = drawWealth(level);
-  const { demands, happiness } = MEANS[wealth];
+  const { demands } = MEANS[wealth];
   const species = drawSpecies(isPicky(wealth));
   if (!species) return null;
   const gauge = isPicky(wealth) ? 'happiness' : pick(GAUGES)!;
@@ -90,7 +93,7 @@ export function composeRequest({ drawSpecies, canFill }: { drawSpecies: (isPicky
     wish,
     temperament: pick(TEMPERAMENTS)!,
     gauge,
-    target: happiness ?? Math.min(ORDINARY.max, Math.round((happinessLimitOf(level) * ORDINARY.share) / 5) * 5),
+    target: targetFor(wealth, level),
     message: `${pick(GREETINGS[wealth])} ${pick(NEEDS[gauge])}`,
     // Un shiny est déjà un exploit : elle passe sur le reste, à une étoile près.
     demands: canFill(gauge) ? Math.min(demands, wish.kind === 'shiny' ? 2 : MAX_STARS) : 1,

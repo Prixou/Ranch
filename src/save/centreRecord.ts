@@ -1,10 +1,14 @@
 import { createUid } from '../core/math';
-import { askGauge } from '../centre/families';
+import { askGauge, targetFor } from '../centre/families';
+import { levelOf } from '../centre/reputation';
 import { CAPSULES, GAUGES, MEDALS, MINIGAMES, TEMPERAMENTS, WEALTHS, WISHES, CHARACTERS, type CapsuleKind, type CentreRecord, type CreatureRecord, type DecorRecord, type FairRecord, type HomeRecord, type LetterGift, type Medal, type MinigameId, type PusherRecord } from '../core/types';
 import { isObject, type JsonObject } from '../data/reader';
 
 const MAX_AMOUNT = 1e9;
 const MAX_DATE = 8.64e15;
+
+/** Aucune famille ne demande moins : en dessous, c'est une demande d'avant les exigences, relue à 1 par erreur. */
+const LOWEST_TARGET = 40;
 
 const oneOf = <Option extends string>(options: readonly Option[], value: unknown): Option => options.find((option) => option === value) ?? options[0]!;
 const text = (value: unknown, fallback = ''): string => (typeof value === 'string' ? value.slice(0, 600) : fallback);
@@ -26,15 +30,17 @@ export function readCentre(value: unknown, readRecord: (entry: JsonObject) => Cr
     requests: objects(value.requests).flatMap((entry) => {
       const wish = isObject(entry.wish) ? entry.wish : {};
       if (typeof wish.value !== 'string' || typeof entry.family !== 'string') return [];
+      const wealth = oneOf(WEALTHS, entry.wealth);
+      const target = whole(entry.target, 0, 100);
       return [
         {
           id: text(entry.id) || createUid('f'),
           family: text(entry.family),
           look: whole(entry.look),
-          wealth: oneOf(WEALTHS, entry.wealth),
+          wealth,
           wish: { kind: WISHES.find((kind) => kind === wish.kind) ?? 'type', value: wish.value },
-          // Avant que chaque famille n'ait son exigence, toutes demandaient 60. L'ancienne jauge de confiance est devenue le bonheur.
-          target: whole(entry.target, 1, 100) || 60,
+          // L'ancienne jauge de confiance est devenue le bonheur.
+          target: target < LOWEST_TARGET ? targetFor(wealth, levelOf(whole(value.reputation))) : target,
           temperament: oneOf(TEMPERAMENTS, entry.temperament),
           demands: whole(entry.demands, 1, 3) || 1,
           ...(entry.gauge === null ? askGauge(text(entry.message)) : { gauge: oneOf(GAUGES, entry.gauge), message: text(entry.message) }),
