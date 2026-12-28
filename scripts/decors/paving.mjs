@@ -197,7 +197,7 @@ function paveStones(put, { cx, cy, depth, isSnowy }) {
 }
 const slabs = { over: paveStones, round: 9 };
 
-// ── Rondins : des rondelles calées dans l'écorce broyée ──────────────────────
+// ── Rondins : des rondelles posées dans l'herbe ──────────────────────────────
 const slice = ({ x, y, r, i }) => {
   const [a, split] = [hash(i, 2, 7) * TAU, hash(i, 4, 8) * TAU];
   const [ox, oy] = [(hash(i, 6, 9) - 0.5) * 0.24, (hash(i, 8, 9) - 0.5) * 0.24];
@@ -217,28 +217,16 @@ const slice = ({ x, y, r, i }) => {
     },
   });
 };
-/** Des copeaux dans tous les sens, chacun avec son bord clair et son ombre. */
-const chips = (x, y, depth, isSnowy) => {
-  const ragged = depth + seamless(x, y, 4, 3) * 1.8 - 1.4;
-  if (ragged < 0) return null;
-  let [best, next, id] = [99, 99, 0];
-  const size = 4;
-  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
-    const [gx, gy] = [Math.floor(x / size) + i, Math.floor(y / size) + j];
-    const [kx, ky] = [wrap(gx * size) / size, wrap(gy * size) / size];
-    const lean = hash(kx, ky, 3) * Math.PI;
-    const [dx, dy] = [x + 0.5 - (gx + 0.2 + hash(kx, ky, 1) * 0.6) * size, y + 0.5 - (gy + 0.2 + hash(kx, ky, 2) * 0.6) * size];
-    const d = Math.hypot((dx * Math.cos(lean) + dy * Math.sin(lean)) * 0.62, (dy * Math.cos(lean) - dx * Math.sin(lean)) * 1.5);
-    if (d < best) [best, next, id] = [d, best, kx * 31 + ky + (dx * 0.5 + dy < -0.6 ? 0.5 : 0)];
-    else if (d < next) next = d;
+/** Entre les rondelles, l'herbe : quelques touffes repoussent, et un copeau traîne çà et là. */
+const regrown = (put, { cx, cy, depth, laid, isSnowy }) => {
+  const isFree = (x, y, room) => depth(x, y) > 2 && !laid.some((one) => Math.hypot((x - one.x) / (one.rx + room), (y + 1 - one.y) / (one.ry + room)) < 1);
+  for (let i = 0; i < 26; i++) {
+    const [x, y] = [Math.floor(2 + hash(i * 7 + 3, cx + 43, cy) * 28), Math.floor(4 + hash(cy + 9, i * 13 + cx, 61) * 26)];
+    if (i % 3 === 0 && isFree(x, y, 2.4)) tuft(put, x, y, i + 1, isSnowy);
+    else if (!isSnowy && isFree(x, y, 1.6)) { put(x, y, MULCH[5]); put(x + 1, y, MULCH[4]); put(x + (i % 2), y + 1, MULCH[2]); }
   }
-  const own = Math.floor(id);
-  if (isSnowy && seamless(x, y, 7, 12) > 0.12) return FROST[seamless(x, y, 4, 2) > 0.1 ? 3 : 2];
-  if (ragged < 1) return MULCH[1];
-  if (next - best < 0.42) return MULCH[1];
-  return tone(MULCH, 2.5 + hash(own, 5, 5) * 1.7 + (id % 1 ? 0.8 : 0));
 };
-const logs = { ground: chips, pieces: scatter(17, [[9, 4, true], [6.6, 4, true], [6.8, 6], [4.6, 12], [3, 12]], 1.2, slice), round: 10 };
+const logs = { pieces: scatter(17, [[9, 4, true], [6.6, 4, true], [6.8, 6], [4.6, 10], [3, 8]], 1.6, slice), over: regrown, round: 10 };
 
 // ── Briques : posées en damier, deux par deux, jamais tout à fait pareilles ──
 const WEAVE = at(16, (i) => [i % 4, i >> 2]).flatMap(([i, j]) => at(2, (k) => {
@@ -310,7 +298,7 @@ const curb = {
 const pebbles = scatter(23, [[2.7, 9]], 6, ({ x, y, r, i }) => piece({ x, y, rx: r, ry: r * 0.8, thick: 1, dome: 1.4, colors: [SLATEY, WARM, FLAGSTONE][i % 3], base: 4.1 }));
 const gravel = { ground: gravelly, pieces: pebbles, curb, round: 8 };
 
-// ── Pétales : un tapis tombé de l'arbre, plus épais au milieu ────────────────
+// ── Pétales : tombés de l'arbre, l'herbe se voit entre eux ────────────────
 const PETAL = [
   [[0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 0], [2, 1, 0], [1, 2, -1], [2, 2, -1]],
   [[2, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 0], [2, 1, 0], [0, 2, 0], [1, 2, -1]],
@@ -334,8 +322,8 @@ function petalled(put, { mask, cx, cy, depth, isSnowy }) {
       if (far > hash(i, seed, 3) * fall && x > (mask & W ? -9 : -2) && y > (mask & N ? -9 : -2)) drop(i + seed, x, y, seed > 60);
     }
   };
-  sow(420, 50, 9);
-  sow(270, 70, 10);
+  sow(110, 50, 11);
+  sow(150, 70, 11);
   for (const [i, x, y] of [[0, 9, 11], [1, 22, 20]]) {
     const turn = ((cx + cy * 2) >> 5) + i;
     const [bx, by] = [x + (turn % 3) * 2 - 2, y + ((turn * 5) % 7) - 3];
