@@ -57,7 +57,7 @@ export function chooseCompanion(game: Game, request: RequestRecord): Promise<voi
                 'span',
                 { class: 'companion__text' },
                 h('strong', {}, `${record.variant ? '✨ ' : ''}${record.nickname}`),
-                h('span', { class: 'companion__ticks' }, tick(match.wish, answerTo(request, species)), tick(match.character, CHARACTER_INFO[record.character].label), tick(match.gauge, `${GAUGE_LABEL[request.gauge]} ${Math.round(record[request.gauge])}/${request.target}`)),
+                h('span', { class: 'companion__ticks' }, tick(match.wish, answerTo(request, species)), tick(match.character, CHARACTER_INFO[record.character].label), tick(match.happiness, `${GAUGE_LABEL.happiness} ${Math.round(record.happiness)}/${request.target}`)),
               ),
               h('span', { class: 'companion__worth' }, stars(match.stars, MAX_STARS), match.isAccepted && h('span', {}, `Réputation +${reputationFor(request.wealth, match.stars, game.rarityOf(species), record.variant)}`)),
             ),

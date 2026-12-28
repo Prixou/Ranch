@@ -99,23 +99,25 @@ Avant la première partie de chaque mini-jeu, un **tutoriel en pages** donne le 
 
 Deux jauges : **bonheur** (les jeux) et **sociabilité** (la balle et la compagnie des autres). Elles ne baissent jamais. La confiance ne concerne plus que les Pokémon sauvages, le temps de devenir amis.
 
+**Les familles ne demandent que du bonheur.** La sociabilité se voit encore sur la fiche, mais plus personne ne la réclame : son rôle reste à trouver.
+
 Le bonheur est une affaire de longue haleine :
 
-- **Il ne monte pas tout seul** : décorations et discussions remplissent un peu les jauges, jusqu'à 40 seulement (`COSY` dans `src/world/world.ts`). Au-delà, il faut jouer avec lui.
+- **Il ne monte pas tout seul** : caresses (2 points, 4 fois par jour du jeu et par Pokémon : `petsPerDay`), décorations et discussions remplissent un peu les jauges, jusqu'à 40 seulement (`COSY` dans `src/centre/reputation.ts`). On peut caresser autant que l'on veut, mais les suivantes ne comptent pas. Au-delà, il faut jouer avec lui.
 - **Il a une limite par niveau de réputation** : 50, 55, 60, 70, 80, 90, 95, puis 100 à partir du niveau 8 (`HAPPINESS_LIMITS` dans `src/centre/reputation.ts`).
 - **Il monte de moins en moins vite** : un quart de moins à partir de 50, la moitié à partir de 70, un tiers à partir de 85 (`CONTENTMENT` dans `src/game.ts`). De 15 à 90, il faut environ 34 parties à la médaille d'argent.
 
- Les caresses ne les remplissent pas. Une gamelle près de l'auberge donne la nourriture de base, sans rien rapporter : il n'y a pas de faim. Les nourritures spéciales sont un bonus de bonheur, limité par Pokémon et par jour (3 au départ) ; l'outil Nourriture reste caché jusqu'à leur arrivée. Balle, décorations, liens entre pensionnaires sont prêts mais **absents au début** : ils s'obtiendront avec la réputation (`unlocks` dans `ranch_config.json`). Les cadeaux apportés par les pensionnaires sont **mis de côté** (`gifts.enabled`).
+Une gamelle près de l'auberge donne la nourriture de base, sans rien rapporter : il n'y a pas de faim. Les nourritures spéciales sont un bonus de bonheur, limité par Pokémon et par jour (3 au départ) ; l'outil Nourriture reste caché jusqu'à leur arrivée. Balle, décorations, liens entre pensionnaires sont prêts mais **absents au début** : ils s'obtiendront avec la réputation (`unlocks` dans `ranch_config.json`). Les cadeaux apportés par les pensionnaires sont **mis de côté** (`gifts.enabled`).
 
 Le tableau accueille **trois familles au plus**. Il est plein au tout début ; ensuite, une famille arrive à la fois, en temps réel, même jeu fermé : environ toutes les 8 minutes au niveau 1, toutes les 4 au niveau 10 (`families` dans `ranch_config.json`). Confier un Pokémon ou **décliner** une famille laisse sa place vide jusqu'à l'arrivée suivante. Personne ne se lasse d'attendre.
 
-Une étoile par critère : l'espèce ou le type (l'envie, **indispensable**), le caractère, la jauge qui compte pour la famille. Chaque famille en exige un minimum : une pour les modestes, deux pour les moyennes et les aisées, trois pour les mécènes ; une seule tant que rien ne permet encore de remplir la jauge demandée.
+Une étoile par critère : l'espèce ou le type (l'envie, **indispensable**), le caractère, le bonheur. Chaque famille en exige un minimum : une pour les modestes, deux pour les moyennes et les aisées, trois pour les mécènes ; une seule pour toutes au niveau 1.
 
-**L'envie** : le plus souvent une allure (« un Pokémon mignon », grand, petit, costaud, à quatre pattes, ou une couleur) ou un type ; une espèce précise 8 fois sur 100. Les allures sont le champ `traits` de `creatures.json` : taille, poids, forme et couleur du Pokédex, et « mignon » choisi à la main.
+**L'envie** : le plus souvent une allure (« un Pokémon mignon », grand, petit, costaud, à quatre pattes, ou une couleur) ou un type ; une espèce précise 8 fois sur 100, 2 seulement si elle est rare. Les allures sont le champ `traits` de `creatures.json` : taille, poids, forme et couleur du Pokédex, et « mignon » choisi à la main.
 
-**La jauge** : 90 % de la limite de bonheur du moment, 80 au plus. La troisième étoile reste donc un effort à tous les niveaux.
+**Le bonheur** : 40 au niveau 1, que les caresses suffisent à atteindre ; ensuite 90 % de la limite du moment, 80 au plus. La troisième étoile reste donc un effort à tous les niveaux.
 
-**Les familles rares** (aisées et mécènes) ne viennent qu'aux niveaux 6 et 7, environ une fois sur dix. Elles veulent 90 ou 95 de bonheur, une espèce précise presque une fois sur deux, et un mécène sur huit ne jure que par un **shiny** (deux étoiles lui suffisent alors). Une étiquette « Visite rare » les signale. Tout se règle dans `MEANS` (`src/centre/families.ts`). L'adoption est définitive. Un légendaire ne se confie pas.
+**Les familles rares** (aisées et mécènes) ne viennent qu'aux niveaux 6 et 7, environ une fois sur dix. Elles veulent 90 ou 95 de bonheur, une espèce précise presque une fois sur deux (8 fois sur 100 si elle est rare), et un mécène sur vingt ne jure que par un **shiny** (deux étoiles lui suffisent alors). Une étiquette « Visite rare » les signale. Tout se règle dans `MEANS` (`src/centre/families.ts`). L'adoption est définitive. Un légendaire ne se confie pas.
 
 ### Boîte aux lettres
 

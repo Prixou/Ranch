@@ -1,7 +1,7 @@
 import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { createUid, lerp, pick, randomBetween } from '../core/math';
-import { MEDALS, type CentreRecord, type ConfidedRecord, type CreatureRecord, type Gauge, type LetterRecord, type Medal, type MinigameId, type RanchConfig, type Rarity, type RequestRecord, type SpeciesDef, type WildGroup } from '../core/types';
+import { MEDALS, type CentreRecord, type ConfidedRecord, type CreatureRecord, type LetterRecord, type Medal, type MinigameId, type RanchConfig, type Rarity, type RequestRecord, type SpeciesDef, type WildGroup } from '../core/types';
 import { composeRequest, drawDonation, matchOf, MAX_STARS, reputationFor } from './families';
 import { drawGift, letterToWrite, nextLetterAt, postmanReturnsAt, writeLetter } from './letters';
 import { levelOf, MAX_LEVEL } from './reputation';
@@ -18,8 +18,7 @@ interface Surroundings {
   rules: () => Pick<RanchConfig, 'families' | 'mail'>;
   /** Tire une espèce que le joueur peut trouver ; peu courante si `isPicky`. */
   drawSpecies: (isPicky: boolean) => SpeciesDef | undefined;
-  /** Vrai si l'on a de quoi remplir cette jauge. */
-  canFill: (gauge: Gauge) => boolean;
+  rarityOf: (species: SpeciesDef) => Rarity;
 }
 
 export interface Adoption {

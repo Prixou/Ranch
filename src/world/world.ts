@@ -5,6 +5,7 @@ import { isStanding, type Leisure } from '../ai/leisure';
 import type { SpriteBank } from '../assets/bank';
 import { mapScale } from '../assets/sheet';
 import { newCreature } from '../centre/nature';
+import { COSY } from '../centre/reputation';
 import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { chance, clamp, createUid, damp, distance, randomBetween, TAU } from '../core/math';
@@ -65,8 +66,8 @@ export interface BellCall extends Point {
   places: ReadonlyMap<Actor, Point>;
 }
 
-/** Les aménagements et la compagnie remplissent un peu les jauges, jusque-là seulement : ensuite, il faut jouer avec lui. */
-const COSY = 40;
+/** Ce qu'apporte une caresse, les premières fois de la journée. */
+const PET_JOY = 2;
 
 /** La zone où se cache celui que l'on cherche. */
 export interface Lair extends Point {
@@ -308,7 +309,7 @@ export class World {
     this.partings.clear();
   }
 
-  /** Un simple geste tendre : il ne remplit aucune jauge. */
+  /** Un geste tendre, autant que l'on veut : les premiers de la journée le rendent un peu plus heureux, sans dépasser `COSY`. */
   pet(actor: Actor): void {
     if (actor.isAloft || actor.evolvesInto || actor.visit?.isLeaving) return;
     if (actor.visit && actor.record.friendship < PETTABLE_TRUST) {
@@ -319,6 +320,7 @@ export class World {
       return;
     }
     this.emote(actor, 'heart', 4);
+    this.comfort(actor);
     // Les petites créatures ont une voix plus aiguë.
     this.playSound('pet', clamp(16 / actor.species.hitboxRadius, 0.75, 1.35));
     // Bien installée sur une décoration, elle savoure sans se lever.
@@ -327,6 +329,15 @@ export class World {
       return;
     }
     switchState(actor, this, 'happy');
+  }
+
+  private comfort(actor: Actor): void {
+    const { record, visit } = actor;
+    const { day } = this.clock;
+    const count = record.pets?.day === day ? record.pets.count : 0;
+    if (visit || record.happiness >= COSY || count >= this.content.ranch.limits.petsPerDay) return;
+    record.pets = { day, count: count + 1 };
+    this.nurture(actor, { happiness: Math.min(PET_JOY, COSY - record.happiness) });
   }
 
   lift(actor: Actor): void {

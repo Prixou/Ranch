@@ -1,6 +1,6 @@
 import { Centre, type Adoption } from './centre/centre';
 import { Fair, type Takings } from './centre/fair';
-import { GAUGE_SOURCES, newCreature } from './centre/nature';
+import { JOYS, newCreature } from './centre/nature';
 import { AudioManager } from './assets/audio';
 import { SpriteBank } from './assets/bank';
 import { AssetLoader } from './assets/loader';
@@ -8,9 +8,9 @@ import { EventBus } from './core/events';
 import type { GameEvents, ToastTone } from './core/gameEvents';
 import { chance, createUid, distance, pick } from './core/math';
 import { enumerate, plural } from './core/text';
-import { FEATURES, RARITIES, type AttractionDef, type BiomeDef, type CreatureLocation, type CreatureRecord, type DecorDef, type DecorRecord, type ExpansionDef, type Feature, type FoodDef, type GameContent, type Gauge, type HomeDef, type HomeRecord, type Medal, type MinigameId, type Point, type Rarity, type SpeciesDef, type ToyDef, type WildRecord, type Wish } from './core/types';
+import { FEATURES, RARITIES, type AttractionDef, type BiomeDef, type CreatureLocation, type CreatureRecord, type DecorDef, type DecorRecord, type ExpansionDef, type Feature, type FoodDef, type GameContent, type HomeDef, type HomeRecord, type Medal, type MinigameId, type Point, type Rarity, type SpeciesDef, type ToyDef, type WildRecord, type Wish } from './core/types';
 import { grants } from './centre/families';
-import { FEATURE_INFO, happinessLimitOf, TOP_REPUTATION } from './centre/reputation';
+import { COSY, FEATURE_INFO, happinessLimitOf, TOP_REPUTATION } from './centre/reputation';
 import { habitatOf } from './data/biomes';
 import { loadContent } from './data/content';
 import { Diagnostics } from './data/diagnostics';
@@ -118,7 +118,7 @@ export class Game {
     public startupFailures: readonly string[],
   ) {
     this.original = content;
-    this.centre = new Centre(events, { rules: () => this.original.ranch, drawSpecies: (isPicky) => this.drawWishedSpecies(isPicky), canFill: (gauge) => this.sourcesOf(gauge).length > 0 });
+    this.centre = new Centre(events, { rules: () => this.original.ranch, drawSpecies: (isPicky) => this.drawWishedSpecies(isPicky), rarityOf: (species) => this.rarityOf(species) });
     this.world = new World(content, sprites, events, diagnostics);
     this.fair = new Fair({ content: () => this.content, medals: () => this.centre.medals, store: (id) => this.world.garden.receiveSouvenir(id), isFree: () => this.settings.sandbox }, events);
     this.renderer = new Renderer(canvas, this.world, sprites);
@@ -455,11 +455,11 @@ export class Game {
     this.save();
   }
 
-  /** Ce que le joueur a déjà pour remplir une jauge, en quelques mots. */
-  sourcesOf(gauge: Gauge): string[] {
-    const features = GAUGE_SOURCES[gauge].filter((feature) => this.has(feature)).map((feature) => FEATURE_INFO[feature].short);
-    const games = gauge === 'happiness' ? [...new Set(this.attractions.map(({ biome, attraction }) => (biome.species.length > 0 ? MINIGAME_INFO[attraction.game].title : biome.name).toLocaleLowerCase('fr')))] : [];
-    return [...features, ...games];
+  /** Ce que le joueur a déjà pour rendre un Pokémon heureux à ce point, en quelques mots. */
+  joysFor(target: number): string[] {
+    const features = JOYS.filter((feature) => this.has(feature)).map((feature) => FEATURE_INFO[feature].short);
+    const games = [...new Set(this.attractions.map(({ biome, attraction }) => (biome.species.length > 0 ? MINIGAME_INFO[attraction.game].title : biome.name).toLocaleLowerCase('fr')))];
+    return [...(target <= COSY ? ['caresses'] : []), ...features, ...games];
   }
 
   /** Quelques espèces déjà vues qui répondent à une envie, pour s'en faire une idée. */

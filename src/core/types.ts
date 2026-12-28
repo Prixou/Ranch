@@ -491,7 +491,7 @@ export interface RanchConfig {
   indoorWall: number;
   /** Les pièces de la maison et leurs ouvertures ; rien dehors. */
   rooms?: { areas: Rect[]; passages: Rect[] };
-  limits: { activeCreatures: number; treatsPerDay: number; playsPerDay: number; comfortsPerDay: number; foods: number; toys: number; decor: number; photos: number };
+  limits: { activeCreatures: number; treatsPerDay: number; playsPerDay: number; petsPerDay: number; comfortsPerDay: number; foods: number; toys: number; decor: number; photos: number };
   expansions: ExpansionDef[];
   /** Le Charme Chroma qui s'achète, une fois la réputation assez grande. */
   charm: { cost: number; reputation: number };
@@ -726,9 +726,7 @@ export interface RequestRecord {
   wealth: Wealth;
   wish: Wish;
   temperament: Temperament;
-  /** Jauge qui compte pour elle : la troisième étoile, même si l'on n'a encore rien pour la remplir. */
-  gauge: Gauge;
-  /** Ce que cette jauge doit atteindre, sur 100. */
+  /** Le bonheur qu'il faut pour la troisième étoile, sur 100. */
   target: number;
   message: string;
   /** Étoiles qu'il lui faut pour accepter ; l'envie est toujours obligatoire. */
@@ -924,6 +922,8 @@ export interface CreatureRecord {
   treats: { day: number; count: number };
   /** Parties de balle qui ont compté, et le jour du ranch où elles ont eu lieu. */
   plays?: { day: number; count: number };
+  /** Caresses du jour qui lui ont fait du bien. */
+  pets?: { day: number; count: number };
   /** Fois où un aménagement du joueur l'a rendue plus heureuse aujourd'hui. */
   comforts?: { day: number; count: number };
   /** De 0 (épuisée) à 1 (en pleine forme). */

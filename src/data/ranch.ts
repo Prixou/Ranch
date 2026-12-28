@@ -122,6 +122,7 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics, file = 
       foods: limits.number('foods', 24, { min: 1, max: 200, integer: true }),
       treatsPerDay: limits.number('treatsPerDay', 3, { min: 0, max: 100, integer: true }),
       playsPerDay: limits.number('playsPerDay', 3, { min: 0, max: 100, integer: true }),
+      petsPerDay: limits.number('petsPerDay', 4, { min: 0, max: 100, integer: true }),
       comfortsPerDay: limits.number('comfortsPerDay', 4, { min: 0, max: 100, integer: true }),
       toys: limits.number('toys', 3, { min: 1, max: 30, integer: true }),
       decor: limits.number('decor', 120, { min: 0, max: 1000, integer: true }),

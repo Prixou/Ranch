@@ -167,6 +167,7 @@ function readRecord(entry: JsonObject): CreatureRecord | null {
     friendship: number(entry.friendship, 0, 0, 100),
     treats: isObject(entry.treats) ? { day: number(entry.treats.day, 0, 0, 1e9), count: number(entry.treats.count, 0, 0, 1000) } : { day: 0, count: 0 },
     ...(isObject(entry.comforts) && { comforts: { day: number(entry.comforts.day, 0, 0, 1e9), count: number(entry.comforts.count, 0, 0, 1000) } }),
+    ...(isObject(entry.pets) && { pets: { day: number(entry.pets.day, 0, 0, 1e9), count: number(entry.pets.count, 0, 0, 1000) } }),
     ...(isObject(entry.plays) && { plays: { day: number(entry.plays.day, 0, 0, 1e9), count: number(entry.plays.count, 0, 0, 1000) } }),
     energy: number(entry.energy, 0.8, 0, 1),
     happiness: number(entry.happiness, nature.happiness, 0, 100),

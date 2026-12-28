@@ -144,12 +144,12 @@ export class CentrePanel {
 
   private request(request: RequestRecord): HTMLElement {
     const { game } = this;
-    const { wish, temperament, gauge, target, family, demands, wealth } = request;
+    const { wish, temperament, target, family, demands, wealth } = request;
     const { label, characters } = TEMPERAMENT_INFO[temperament];
     const isRare = isPicky(wealth);
     // Un trait se comprend mieux avec quelques têtes connues.
     const examples = wish.kind === 'trait' ? game.examplesOf(wish) : [];
-    const sources = game.sourcesOf(gauge);
+    const sources = game.joysFor(target);
     const criterion = (name: string, detail: string, isLocked = false): HTMLElement => h('li', { class: isLocked ? 'is-locked' : '' }, h('strong', {}, name), detail && h('span', {}, detail));
     return h(
       'li',
@@ -162,7 +162,7 @@ export class CentrePanel {
         criterion(wishOf(game, request), examples.length > 0 ? `indispensable, comme ${examples.join(', ')}` : 'indispensable'),
         criterion(`Caractère ${label}`, characters.map((character) => CHARACTER_INFO[character].label).join(', ')),
         // La troisième étoile se montre dès le début, même avant d'avoir de quoi la gagner.
-        criterion(`${GAUGE_LABEL[gauge]} : ${target} sur 100`, sources.join(', ') || 'pas encore possible', sources.length === 0),
+        criterion(`${GAUGE_LABEL.happiness} : ${target} sur 100`, sources.join(', ') || 'pas encore possible', sources.length === 0),
       ),
       h('p', { class: 'request__demand' }, stars(demands, demands), demands > 1 ? `Il lui faut au moins ${demands} étoiles.` : 'Une étoile lui suffit.'),
       h(

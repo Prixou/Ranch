@@ -1,7 +1,7 @@
 import { chance, clamp, createUid, lerp, pick, randomBetween, weighted } from '../core/math';
-import { GAUGES, TEMPERAMENTS, WEALTHS, type CreatureRecord, type Gauge, type Rarity, type RequestRecord, type SpeciesDef, type Wealth, type Wish } from '../core/types';
+import { TEMPERAMENTS, WEALTHS, type CreatureRecord, type Rarity, type RequestRecord, type SpeciesDef, type Wealth, type Wish } from '../core/types';
 import { TEMPERAMENT_INFO } from './nature';
-import { happinessLimitOf, MAX_LEVEL } from './reputation';
+import { COSY, happinessLimitOf, MAX_LEVEL } from './reputation';
 
 /**
  * Chances de voir venir chaque famille, au premier puis au dernier niveau de réputation, ce qu'elle donne au centre, les étoiles qu'elle exige
@@ -13,12 +13,13 @@ const MEANS: Record<Wealth, { chance: readonly [number, number]; donation: reado
   wealthy: { chance: [5, 8], donation: [400, 700], demands: 2, renown: 2, happiness: 90 },
   patron: { chance: [2, 4], donation: [900, 1500], demands: 3, renown: 4, happiness: 95 },
 };
-/** Les autres familles demandent presque tout ce qu'on peut atteindre à ce moment-là, sans dépasser ce plafond. */
+/** Les autres familles demandent presque tout ce qu'on peut atteindre à ce moment-là, sans dépasser ce plafond ; au premier niveau, ce que donnent les caresses. */
 const ORDINARY = { share: 0.9, max: 80 } as const;
 /** Chance qu'un mécène ne jure que par un shiny. */
-const SHINY_WISH = 0.12;
-/** Chance de vouloir une espèce précise, puis part des types parmi les autres envies. */
+const SHINY_WISH = 0.05;
+/** Chance de vouloir une espèce précise ; bien plus faible si elle est rare, car il faut alors des dizaines de sorties. Puis part des types parmi les autres envies. */
 const SPECIES_WISH = { ordinary: 0.08, picky: 0.45 } as const;
+const RARE_SPECIES_WISH = { ordinary: 0.02, picky: 0.08 } as const;
 const TYPE_SHARE = 0.4;
 /** La couleur est une envie parmi d'autres : elle revient moins souvent que l'allure. */
 const COLOURS: readonly string[] = ['bleu', 'brun', 'vert', 'rose', 'violet', 'rouge', 'blanc', 'jaune'];
@@ -48,18 +49,15 @@ const GREETINGS: Record<Wealth, readonly string[]> = {
   wealthy: ['Notre verger est bien grand pour nous seuls.', 'La véranda est prête, avec ses coussins brodés.', 'Nous venons de loin, on nous a dit du bien de vous.'],
   patron: ['Le domaine compte douze fontaines, et personne pour y jouer.', 'Mon chauffeur attend, mais je prendrai tout mon temps.', 'J’admire votre travail, et je tiens à le soutenir.'],
 };
-const NEEDS: Record<Gauge, readonly string[]> = {
-  happiness: ['Nous cherchons un compagnon heureux de vivre.', 'L’important, c’est qu’il ait le sourire.', 'Il faudra qu’il aime les câlins.'],
-  sociability: ['Il y a du monde chez nous : il devra aimer la compagnie.', 'Il partagera la maison avec d’autres Pokémon.'],
-};
-/** Ce que disaient les familles quand elles ne demandaient pas encore de jauge. */
-const OLD_NEEDS = ['Le reste, nous l’apprendrons ensemble.', 'Nous prendrons le temps de faire connaissance.'];
+const NEEDS = ['Nous cherchons un compagnon heureux de vivre.', 'L’important, c’est qu’il ait le sourire.', 'Il faudra qu’il aime les câlins.'];
+/** Ce que disaient les familles quand elles ne demandaient rien, ou un Pokémon sociable. */
+const OLD_NEEDS = ['Le reste, nous l’apprendrons ensemble.', 'Nous prendrons le temps de faire connaissance.', 'Il y a du monde chez nous : il devra aimer la compagnie.', 'Il partagera la maison avec d’autres Pokémon.'];
 
 /** Une famille rare : elle demande beaucoup, et récompense bien mieux. */
 export const isPicky = (wealth: Wealth): boolean => MEANS[wealth].happiness !== undefined;
 
-/** Ce qu'il faut atteindre dans la jauge demandée, à ce niveau de réputation. */
-export const targetFor = (wealth: Wealth, level: number): number => MEANS[wealth].happiness ?? Math.min(ORDINARY.max, Math.round((happinessLimitOf(level) * ORDINARY.share) / 5) * 5);
+/** Le bonheur demandé, à ce niveau de réputation. */
+export const targetFor = (wealth: Wealth, level: number): number => MEANS[wealth].happiness ?? (level === 1 ? COSY : Math.min(ORDINARY.max, Math.round((happinessLimitOf(level) * ORDINARY.share) / 5) * 5));
 
 /** Tire le milieu d'une famille ; les plus fortunées attendent qu'on puisse vraiment combler un Pokémon. */
 function drawWealth(level: number): Wealth {
@@ -69,22 +67,22 @@ function drawWealth(level: number): Wealth {
 }
 
 /** Une envie à laquelle répond au moins cette espèce : le plus souvent une allure ou un type, rarement elle seule. */
-function drawWish({ id, types, traits }: SpeciesDef, wealth: Wealth): Wish {
+function drawWish({ id, types, traits }: SpeciesDef, isRare: boolean, wealth: Wealth): Wish {
   if (wealth === 'patron' && chance(SHINY_WISH)) return { kind: 'shiny', value: 'shiny' };
   const type = pick(types);
   const trait = weighted(traits, (one) => (COLOURS.includes(one) ? 1 : 2));
-  if (chance(isPicky(wealth) ? SPECIES_WISH.picky : SPECIES_WISH.ordinary) || (!type && !trait)) return { kind: 'species', value: id };
+  const wish = isRare ? RARE_SPECIES_WISH : SPECIES_WISH;
+  if (chance(isPicky(wealth) ? wish.picky : wish.ordinary) || (!type && !trait)) return { kind: 'species', value: id };
   return type && (!trait || chance(TYPE_SHARE)) ? { kind: 'type', value: type } : { kind: 'trait', value: trait! };
 }
 
-/** Compose une demande à laquelle on peut réellement répondre. La jauge peut être hors de portée au début (`canFill`) : la famille se contente alors d'une étoile. */
-export function composeRequest({ drawSpecies, canFill }: { drawSpecies: (isPicky: boolean) => SpeciesDef | undefined; canFill: (gauge: Gauge) => boolean }, level: number, others: readonly RequestRecord[]): RequestRecord | null {
+/** Compose une demande à laquelle on peut réellement répondre. Au premier niveau, une étoile suffit à toutes les familles. */
+export function composeRequest({ drawSpecies, rarityOf }: { drawSpecies: (isPicky: boolean) => SpeciesDef | undefined; rarityOf: (species: SpeciesDef) => Rarity }, level: number, others: readonly RequestRecord[]): RequestRecord | null {
   const wealth = drawWealth(level);
   const { demands } = MEANS[wealth];
   const species = drawSpecies(isPicky(wealth));
   if (!species) return null;
-  const gauge = isPicky(wealth) ? 'happiness' : pick(GAUGES)!;
-  const wish = drawWish(species, wealth);
+  const wish = drawWish(species, rarityOf(species) === 'rare', wealth);
   return {
     id: createUid('f'),
     family: pick(NAMES.filter((name) => !others.some(({ family }) => family === name)))!,
@@ -92,28 +90,26 @@ export function composeRequest({ drawSpecies, canFill }: { drawSpecies: (isPicky
     wealth,
     wish,
     temperament: pick(TEMPERAMENTS)!,
-    gauge,
     target: targetFor(wealth, level),
-    message: `${pick(GREETINGS[wealth])} ${pick(NEEDS[gauge])}`,
+    message: `${pick(GREETINGS[wealth])} ${pick(NEEDS)}`,
     // Un shiny est déjà un exploit : elle passe sur le reste, à une étoile près.
-    demands: canFill(gauge) ? Math.min(demands, wish.kind === 'shiny' ? 2 : MAX_STARS) : 1,
+    demands: level > 1 ? Math.min(demands, wish.kind === 'shiny' ? 2 : MAX_STARS) : 1,
   };
 }
 
-/** Une demande d'avant la troisième étoile n'avait pas de jauge : la famille en choisit une, et change de phrase. */
-export function askGauge(message: string): Pick<RequestRecord, 'gauge' | 'message'> {
-  const gauge = pick(GAUGES)!;
+/** Toutes les familles demandent du bonheur : celles d'une ancienne partie changent de phrase. */
+export function askHappiness(message: string): string {
   const old = OLD_NEEDS.find((text) => message.endsWith(text));
-  return { gauge, message: old ? message.slice(0, -old.length) + pick(NEEDS[gauge])! : message };
+  return old ? message.slice(0, -old.length) + pick(NEEDS)! : message;
 }
 
-/** Une étoile par critère : l'envie, le caractère et la jauge. */
+/** Une étoile par critère : l'envie, le caractère et le bonheur. */
 export const MAX_STARS = 3;
 
 export interface Match {
   wish: boolean;
   character: boolean;
-  gauge: boolean;
+  happiness: boolean;
   /** Une par critère rempli. */
   stars: number;
   /** Elle retrouve ce dont elle avait envie, et assez d'étoiles. */
@@ -126,13 +122,13 @@ export function grants({ kind, value }: Wish, { id, types, traits }: SpeciesDef,
   return (kind === 'type' ? types : traits).includes(value);
 }
 
-export function matchOf({ wish, temperament, gauge, target, demands }: RequestRecord, record: CreatureRecord, species: SpeciesDef): Match {
+export function matchOf({ wish, temperament, target, demands }: RequestRecord, record: CreatureRecord, species: SpeciesDef): Match {
   const match = {
     wish: grants(wish, species, record.variant),
     character: TEMPERAMENT_INFO[temperament].characters.includes(record.character),
-    gauge: record[gauge] >= target,
+    happiness: record.happiness >= target,
   };
-  const stars = Number(match.wish) + Number(match.character) + Number(match.gauge);
+  const stars = Number(match.wish) + Number(match.character) + Number(match.happiness);
   return { ...match, stars, isAccepted: match.wish && stars >= demands };
 }
 

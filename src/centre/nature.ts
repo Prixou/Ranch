@@ -44,11 +44,8 @@ export const TEMPERAMENT_INFO: Record<Temperament, { label: string; characters: 
 };
 
 export const GAUGE_LABEL: Record<Gauge, string> = { happiness: 'Bonheur', sociability: 'Sociabilité' };
-/** Ce qui remplit chaque jauge, dans l'ordre où on l'obtient (voir World.nurture). */
-export const GAUGE_SOURCES: Record<Gauge, readonly Feature[]> = {
-  happiness: ['food', 'toy', 'decor'],
-  sociability: ['toy', 'company'],
-};
+/** Ce qui rend heureux, dans l'ordre où on l'obtient (voir World.nurture). */
+export const JOYS: readonly Feature[] = ['food', 'toy', 'decor'];
 /** Jauge assez remplie pour rassurer presque toutes les familles. */
 export const READY_LEVEL = 80;
 
