@@ -13,6 +13,8 @@ const MAX_LETTERS = 80;
 const GOLD_REWARD = 15;
 /** Secondes entre deux coups d'œil à la route : une famille, le facteur. */
 const ROAD_CHECK = 5;
+/** Le tableau est vide : la prochaine famille arrive au plus tard dans ce délai. */
+const EMPTY_WAIT = 30_000;
 
 interface Surroundings {
   rules: () => Pick<RanchConfig, 'families' | 'mail'>;
@@ -52,6 +54,8 @@ export class Centre {
   /** Familles arrivées depuis que le joueur a regardé le tableau. */
   newcomers = 0;
   private roadCheck = ROAD_CHECK;
+  /** La dernière famille du tableau a été déclinée, et non comblée. */
+  private wasDeclined = false;
 
   constructor(
     private readonly events: EventBus<GameEvents>,
@@ -86,24 +90,26 @@ export class Centre {
     // L'horloge de l'appareil a pu reculer.
     if (this.nextFamilyAt !== null) this.nextFamilyAt = Math.min(this.nextFamilyAt, now + longest);
     const isOpening = this.requests.length === 0 && this.album.length === 0 && this.nextFamilyAt === null;
+    if (!isOpening) this.hurry();
     let newcomer: RequestRecord | null = null;
     while (this.requests.length < board && (isOpening || now >= (this.nextFamilyAt ??= now + this.familyDelay()))) {
-      const request = this.compose();
+      const request = this.compose(this.wasDeclined && this.requests.length === 0);
       if (!request) break;
+      this.wasDeclined = false;
       this.requests.push(request);
       newcomer = request;
       if (this.nextFamilyAt !== null) this.nextFamilyAt += this.familyDelay();
-    }
-    // Il y a toujours quelqu'un au tableau : la suivante garde son heure, celle-ci vient en plus.
-    if (this.requests.length === 0) {
-      newcomer = this.compose(true);
-      if (newcomer) this.requests.push(newcomer);
     }
     if (this.requests.length >= board) this.nextFamilyAt = null;
     if (!newcomer) return;
     this.changed();
     if (!isOpening) this.newcomers++;
     if (!isOpening) this.events.emit('familyArrived', { family: newcomer.family });
+  }
+
+  /** Plus personne au tableau : la prochaine famille presse le pas. */
+  private hurry(): void {
+    if (this.requests.length === 0) this.nextFamilyAt = Math.min(this.nextFamilyAt ?? Infinity, Date.now() + EMPTY_WAIT);
   }
 
   /** Plus le centre est connu, plus les familles se succèdent. */
@@ -125,12 +131,13 @@ export class Centre {
     return request;
   }
 
-  /** Une famille s'en va, seule ou avec un ami : sa place reste vide jusqu'à l'arrivée de la suivante, sauf si c'était la dernière. */
-  dismiss(id: string): void {
+  /** Une famille s'en va, seule ou avec un ami : sa place reste vide jusqu'à l'arrivée de la suivante. */
+  dismiss(id: string, isDeclined = true): void {
     this.requests = this.requests.filter((request) => request.id !== id);
     this.nextFamilyAt ??= Date.now() + this.familyDelay();
+    this.wasDeclined = isDeclined;
+    this.hurry();
     this.changed();
-    if (this.requests.length === 0) this.welcomeFamilies();
   }
 
   /** Confie un Pokémon ; `null` si la famille n'y retrouve rien de ce qu'elle cherchait. */
@@ -159,7 +166,7 @@ export class Centre {
       letters: 0,
       nextLetterAt: nextLetterAt(0, now),
     });
-    this.dismiss(request.id);
+    this.dismiss(request.id, false);
     this.events.emit('renownEarned', { points: reputation, donation });
     return { request, stars, donation, reputation, newLevel: this.level > level ? this.level : null };
   }
