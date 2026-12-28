@@ -57,6 +57,7 @@ export function readFair(json: unknown, diagnostics: Diagnostics): FairDef {
     pusher: {
       pods: [pusher.number('blue', 5, PRICE), pusher.number('red', 10, PRICE), pusher.number('golden', 25, PRICE)],
       ticket: pusher.number('ticket', 0.14, { min: 0, max: 1 }),
+      bucket: pusher.number('bucket', 50, { min: 1, max: 999, integer: true }),
     },
     refund: root.number('refund', 5, PRICE),
   };

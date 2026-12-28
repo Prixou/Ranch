@@ -17,6 +17,9 @@ const TOP_LEVEL = 2;
 /** Vitesse à laquelle une pièce qui ne repose que sur une autre finit par glisser. */
 const SLIP = 16;
 
+/** À chaque poussée, les étages du dessus glissent sur ceux du dessous : cette part de la course, par étage. */
+const GLIDE = 0.04;
+
 /** Places de travail : plus de pièces que la machine n'en contiendra jamais. */
 const ROOM = 1000;
 const [X, Z, R] = [new Float64Array(ROOM), new Float64Array(ROOM), new Float64Array(ROOM)];
@@ -146,6 +149,7 @@ export class PusherTable {
       if (one.isUp && one.drop <= 0) one.z += shift;
     }
     this.carry(dt);
+    if (shift > 0) for (const one of pieces) if (one.level > 0 && !one.isUp && one.drop <= 0) one.z += shift * GLIDE * one.level;
     // Quand le poussoir recule, presque rien ne bouge : moins de passages suffisent.
     this.settle(plate, isWalled, false, shift > 0 ? PASSES : CALM);
     // Le plateau est bombé : en avançant, les pièces glissent vers les côtés ; les gros lots, trop lourds, vont tout droit.

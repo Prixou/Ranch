@@ -283,8 +283,9 @@ export class Playground {
     const tokens = fair.tokensOf(gameId);
     const hasFriend = this.proposeFriend();
     const left = fair.leftIn(gameId);
+    const isPusher = gameId === 'pusher';
     const play = machine && tokens === 0 && left === 0 ? this.tokenButton(machine) : this.playButton(() => this.showBooth());
-    if (left > 0) play.textContent = 'Reprendre';
+    if (left > 0 && fair.pusher) play.textContent = 'Reprendre';
     const entry = game.entryOf(gameId);
     const missing = entry - game.centre.money;
     if (entry > 0) play.append(coins(game, entry));
@@ -299,23 +300,31 @@ export class Playground {
       featList(game, gameId),
       entry > 0 && h('p', { class: 'fair__purse' }, 'La partie se paie en pièces · en poche : ', coins(game, game.centre.money)),
       missing > 0 && h('p', { class: 'play__warning' }, `Il vous manque ${plural(missing, 'pièce')} : les familles en donnent à chaque adoption.`),
-      left > 0 && h('p', {}, h('strong', {}, `Votre machine vous attend, avec ${plural(left, 'pièce')} dans le gobelet.`)),
-      machine && h('p', { class: 'fair__purse' }, `${plural(tokens, machine.name, machine.many)} · en poche : `, bills(game, fair.money)),
+      left > 0 && h('p', {}, h('strong', {}, `${plural(left, 'pièce')} à jouer${tokens > 0 ? `, ${tokens > 1 ? `vos ${tokens} seaux compris` : 'votre seau compris'}` : ', et votre machine comme vous l’avez laissée'}.`)),
+      machine && h('p', { class: 'fair__purse' }, isPusher ? `Un seau : ${fair.def.pusher.bucket} pièces · en poche : ` : `${plural(tokens, machine.name, machine.many)} · en poche : `, bills(game, fair.money)),
       machine && tokens === 0 && left === 0 && fair.priceOf(machine.price) > fair.money && h('p', { class: 'play__warning' }, `Il vous manque ${fair.sum(fair.priceOf(machine.price) - fair.money)} : gagnez-en aux autres stands.`),
       medalAt && record !== undefined && h('p', { class: 'play__small' }, `Votre record : ${plural(record, unit)}${medal ? `, ${MEDAL_LABEL[medal].toLocaleLowerCase('fr')}` : ''}`),
-      h('div', { class: 'dialog__actions' }, button('Plus tard', () => this.dialog.close()), play),
+      h('div', { class: 'dialog__actions' }, button('Plus tard', () => this.dialog.close()), isPusher && machine && left > 0 && this.tokenButton(machine, 'button'), play),
     );
   }
 
+  /** Après une partie : on rejoue ; à la machine à pièces, on rachète un seau dès que le gobelet est vide. */
+  private againButton(): HTMLButtonElement {
+    const { fair } = this.game;
+    const machine = this.gameId === 'pusher' ? fair.machineOf('pusher') : undefined;
+    const isLeft = fair.leftIn(this.gameId) > 0;
+    return machine && !isLeft ? this.tokenButton(machine) : button(isLeft ? 'Reprendre' : 'Rejouer', () => this.showBooth(), 'button button--primary');
+  }
+
   /** Sans ticket, on ne joue pas : on en achète un ici même. */
-  private tokenButton({ name, price }: MachineDef): HTMLButtonElement {
+  private tokenButton({ name, price }: MachineDef, look = 'button button--primary'): HTMLButtonElement {
     const { game, gameId } = this;
     const { fair } = game;
     const buy = button(`Acheter un ${name}`, () => {
       if (!fair.buyToken(gameId)) return;
       game.audio.play('pickup', { pitch: 1.3 });
       this.showBooth();
-    }, 'button button--primary');
+    }, look);
     buy.append(bills(game, fair.priceOf(price)));
     buy.disabled = fair.priceOf(price) > fair.money;
     return buy;
@@ -395,14 +404,14 @@ export class Playground {
     gauge.set(`${GAUGE_LABEL.happiness} ${Math.round(friend.happiness)}`, friend.happiness, friend.happiness >= READY_LEVEL);
     game.audio.play(hasWon ? 'evolve' : 'pet', { volume: 0.7 });
     this.showCard(
-      medal === null && hasWon ? h('h2', {}, 'Gagné !') : game.fair.leftIn(gameId) > 0 ? h('h2', {}, 'À tout à l’heure !') : this.medal(medal),
+      medal === null && hasWon ? h('h2', {}, 'Gagné !') : game.fair.leftIn(gameId) > 0 ? h('h2', {}, 'À tout à l’heure !') : gameId === 'pusher' ? h('h2', {}, 'Le gobelet est vide') : this.medal(medal),
       h('p', {}, summary),
       isRecord && h('p', {}, h('strong', {}, 'Nouveau record !')),
       takings && (hasWon || takings.feats.length + takings.reached.length + takings.medal > 0) && this.takings(takings),
       speciesPortrait(game, game.speciesOf(friend), friend.variant, takings ? 72 : 120),
       h('p', {}, happiness > 0 ? `${friend.nickname} est plus heureux : +${happiness}${hadWish ? ', deux fois plus car il en avait envie !' : '.'}` : describeLimit(game, friend) || `${friend.nickname} est déjà comblé.`),
       h('div', { class: 'profile__gauges' }, gauge.element),
-      h('div', { class: 'dialog__actions' }, button('Terminé', () => this.dialog.close()), button(game.fair.leftIn(gameId) > 0 ? 'Reprendre' : 'Rejouer', () => this.showBooth(), 'button button--primary')),
+      h('div', { class: 'dialog__actions' }, button('Terminé', () => this.dialog.close()), this.againButton()),
     );
   }
 

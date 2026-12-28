@@ -76,7 +76,7 @@
   ],
   "refund": 5,
   "claw": { "items": 12, "tries": 5, "prizes": 3, "plush": 0.35, "golden": 0.04 },
-  "pusher": { "blue": 5, "red": 10, "golden": 25, "ticket": 0.14 },
+  "pusher": { "blue": 5, "red": 10, "golden": 25, "ticket": 0.14, "bucket": 50 },
   "capsules": {
     "exclusive": ["home_globe", "home_gumball", "home_jukebox", "home_luckycat", "home_musicbox"],
     "small": ["decor_flower", "mushrooms", "garden_fence", "stone", "bush", "planter", "home_stool", "home_plant", "home_rug", "home_picture", "tree", "pine", "bench", "home_clock", "home_lights", "fair_bunch", "lantern", "souvenir_shell"],

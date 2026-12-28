@@ -666,8 +666,8 @@ export interface FairDef {
   /** La pince : nombre de lots, de coups et de lots que l'on peut sortir, puis chances qu'une partie contienne une peluche, une capsule dorée. */
   claw: { items: number; tries: number; prizes: number; plush: number; golden: number };
   capsules: Record<CapsuleKind, string[]>;
-  /** La machine à pièces : ce que valent ses capsules (bleue, rouge, dorée), en monnaie de la fête, et la chance qu'un lot remis soit un ticket d'or. */
-  pusher: { pods: number[]; ticket: number };
+  /** La machine à pièces : les pièces d'un seau (bucket), ce que valent ses capsules (bleue, rouge, dorée), en monnaie de la fête, et la chance qu'un lot remis soit un ticket d'or. */
+  pusher: { pods: number[]; ticket: number; bucket: number };
   /** Ce que rend un objet introuvable en boutique que l'on possède déjà. */
   refund: number;
 }

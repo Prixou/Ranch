@@ -7,13 +7,11 @@ import { DEN, DEPTH, FLOOR, LAMPS, RAM, REEL, SCREENS, seen, SIZES, TALL, TEN, W
 import { GEM, GOLDEN, MEDAL, mostMissing, newPiece, type Piece, PLAIN, POD, PusherTable, radiusOf, STAR, TICKET } from './pusherTable';
 import { GOLD, Stand, TOP } from './stand';
 
-/** Un seau, et le temps entre deux pièces versées. */
-const BUCKET = 50;
+/** Le temps entre deux pièces versées. */
 const PAUSE = 0.24;
-/** Aller-retour du poussoir, sa course ordinaire, et celle d'un grand coup. */
+/** Aller-retour du poussoir, et sa course. */
 const PERIOD = 2.3;
-const [NEAR, FAR, HUGE] = [22, 50, 84];
-const BIG_PUSHES = 4;
+const [NEAR, FAR] = [22, 50];
 /** Aller-retour du bec, en secondes, et chute d'une pièce jusqu'au poussoir. */
 const SWEEP = 5.4;
 const FALL = 0.5;
@@ -37,7 +35,7 @@ const RESTOCK = 14;
 const WORTH: Readonly<Record<number, number>> = { [PLAIN]: 1, [GOLDEN]: 3, [GEM]: 6 };
 /** Cagnotte : ce qu'elle vaut au départ et au plus. */
 const [POT, POT_MAX] = [20, 50];
-const WALL_TIME = 25;
+const WALL_TIME = 10;
 const MEDALS = 8;
 /** Moments où s'arrêtent les trois rouleaux ; le dernier se fait attendre quand les deux premiers vont ensemble. */
 const STOPS = [0.8, 1.3, 1.9] as const;
@@ -50,16 +48,15 @@ const REAL_PLAY = 25;
 
 /** Les symboles des rouleaux, dans l'ordre de leur planche, et ce que valent trois pareils. */
 const PRIZES = [
-  { name: 'Pluie de pièces !', weight: 24 },
+  { name: 'Pluie de pièces !', weight: 30 },
   { name: 'LE GROS LOT !', weight: 5 },
   { name: 'Les côtés se ferment !', weight: 17 },
-  { name: 'Grands coups de poussoir !', weight: 15 },
   { name: 'Une médaille arrive !', weight: 10 },
   { name: 'Une capsule arrive !', weight: 8 },
 ] as const;
-const [RAIN, JACKPOT, SHIELD, SPRING, BADGE, CAPSULE] = [0, 1, 2, 3, 4, 5];
+const [RAIN, JACKPOT, SHIELD, BADGE, CAPSULE] = [0, 1, 2, 3, 4];
 /** Le reste du temps, deux symboles pareils : une petite pluie. */
-const PAIR = 38;
+const PAIR = 47;
 const POD_NAMES = ['Capsule bleue', 'Capsule rouge', 'CAPSULE DORÉE'] as const;
 
 interface Falling extends Piece {
@@ -81,7 +78,7 @@ export class CoinPusher extends Stand {
   override readonly sight = { width: WIDE, height: TALL + TOP, least: 300 };
   private readonly table = new PusherTable();
   private falling: Falling[] = [];
-  private cup = BUCKET;
+  private cup: number;
   private pot = POT;
   private charge = 0;
   private medals = new Set<number>();
@@ -100,7 +97,6 @@ export class CoinPusher extends Stand {
   private combo = { count: 0, age: 0 };
   private phase = 0;
   private plate = NEAR;
-  private bigPushes = 0;
   private walls = 0;
   private ring = { at: 1, age: 0, glow: 0 };
   private spin: Spin | null = null;
@@ -113,6 +109,8 @@ export class CoinPusher extends Stand {
   constructor(setup: MinigameSetup) {
     super(setup, 'pusher');
     const saved = setup.pusher;
+    // Le gobelet a déjà reçu tous les seaux achetés ; un essai en a un.
+    this.cup = saved?.cup ?? setup.content.fair.pusher.bucket;
     if (saved) {
       this.table.restore(saved.pieces);
       this.pot = Math.max(POT, saved.pot);
@@ -121,9 +119,8 @@ export class CoinPusher extends Stand {
       this.won = [...saved.won];
       this.purse = saved.purse;
       this.poured = saved.poured;
-      if (saved.cup > 0) this.cup = saved.cup;
     }
-    if (this.table.pieces.length === 0) this.table.fill(FAR, (at) => plateAt(at, FAR));
+    if (this.table.pieces.length === 0) this.table.fill(FAR, plateAt);
     this.keep();
   }
 
@@ -158,7 +155,7 @@ export class CoinPusher extends Stand {
 
   protected get advice(): string {
     if (this.spin) return this.reels[0] === this.reels[1] && this.spin.age > STOPS[1] ? 'Encore un pareil…' : 'Les rouleaux tournent !';
-    if (this.cup === 0) return this.falling.length > 0 || this.rain.length > 0 ? 'Ça tombe encore !' : 'Dernière pièce… poussez !';
+    if (this.cup === 0) return this.falling.length > 0 || this.rain.length > 0 ? 'Ça tombe encore !' : 'Plus de pièces… Les dernières poussées !';
     if (this.walls > 0) return `Côtés fermés : encore ${Math.ceil(this.walls)} s`;
     return this.visit.poured === 0 ? 'Touchez, ou maintenez pour verser' : 'Visez l’anneau allumé !';
   }
@@ -170,8 +167,8 @@ export class CoinPusher extends Stand {
   protected override get summary(): string {
     const { coins, medals } = this.visit;
     const gains = [coins > 0 && plural(coins, 'pièce regagnée', 'pièces regagnées'), medals > 0 && plural(medals, 'nouvelle médaille', 'nouvelles médailles')].filter(Boolean).join(' et ');
-    const cup = this.cup > 0 ? `Il vous reste ${plural(this.cup, 'pièce')} dans le gobelet. ` : '';
-    return `${gains ? `${gains}. ` : ''}${cup}La machine reste comme vous la laissez : tout sera là à votre retour.`;
+    const cup = this.cup > 0 ? `Il vous reste ${plural(this.cup, 'pièce')} dans le gobelet. La machine reste comme vous la laissez : tout sera là à votre retour.` : 'La machine reste comme elle est : rachetez un seau, et vous reprenez là où vous en étiez.';
+    return `${gains ? `${gains}. ` : ''}${cup}`;
   }
 
   protected override get prizes(): Pick<Outcome, 'capsules' | 'purse'> {
@@ -299,16 +296,14 @@ export class CoinPusher extends Stand {
     this.falling = this.falling.filter(({ age, y }) => age < 0.5 && y > 4);
     if (isOn && (this.keepIn -= dt) <= 0) this.keep();
     const isBusy = this.cup > 0 || this.spin !== null || this.spins > 0 || this.rain.length > 0;
-    if (isBusy) this.rest = LAST_PUSHES + (this.bigPushes > 0 ? PERIOD * this.bigPushes : 0);
-    else if (isOn && (this.rest -= dt) <= 0) this.end();
+    if (isBusy) this.rest = LAST_PUSHES;
+    // Rien ne se termine : sans pièces, on s'en va, et la machine attend le prochain seau.
+    else if (isOn && !this.outcome && (this.rest -= dt) <= 0) this.finish();
   }
 
   private pushPlate(dt: number): void {
-    const turn = this.phase;
     this.phase = (this.phase + dt / PERIOD) % 1;
-    if (this.phase < turn && this.bigPushes > 0) this.bigPushes--;
-    const far = this.bigPushes > 0 ? HUGE : FAR;
-    const wanted = plateAt(this.phase, far);
+    const wanted = plateAt(this.phase);
     const shift = wanted - this.plate;
     this.plate = wanted;
     for (const one of this.table.pieces) {
@@ -396,7 +391,6 @@ export class CoinPusher extends Stand {
       this.shower(this.pot);
       this.pot = POT;
     } else if (a === SHIELD) this.walls = WALL_TIME;
-    else if (a === SPRING) this.bigPushes = BIG_PUSHES;
     else if (a === BADGE) this.restock(MEDAL);
     else this.rain.push({ kind: POD, sort: chance(0.1) ? 2 : chance(0.5) ? 1 : 0, x: randomBetween(-50, 50), in: 0.2 });
   }
@@ -670,7 +664,7 @@ export class CoinPusher extends Stand {
 }
 
 /** Avancée du poussoir à ce moment de son aller-retour. */
-const plateAt = (phase: number, far: number): number => lerp(NEAR, far, (1 - Math.cos(phase * Math.PI * 2)) / 2);
+const plateAt = (phase: number): number => lerp(NEAR, FAR, (1 - Math.cos(phase * Math.PI * 2)) / 2);
 
 /** Moment de la chute où une pièce passe à la hauteur des anneaux ; celles de la pluie partent d'en dessous. */
 const RING_DROP = FALL * ((RINGS - FLOOR - RAM.rise) / ((MOUTH - FLOOR - RAM.rise) * 0.96)) ** (1 / 1.7);

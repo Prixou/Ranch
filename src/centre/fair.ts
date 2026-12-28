@@ -98,9 +98,9 @@ export class Fair {
     return this.tokens[game] ?? this.machineOf(game)?.free ?? 0;
   }
 
-  /** Pièces laissées dans le gobelet : on reprend la partie là où elle en était, sans rien payer. */
+  /** Tout ce que l'on a à jouer à la machine à pièces : le gobelet, et chaque seau acheté. */
   leftIn(game: MinigameId): number {
-    return game === 'pusher' ? (this.pusher?.cup ?? 0) : 0;
+    return game === 'pusher' ? (this.pusher?.cup ?? 0) + this.tokensOf(game) * this.def.pusher.bucket : 0;
   }
 
   buyToken(game: MinigameId): boolean {
@@ -111,12 +111,22 @@ export class Fair {
     return true;
   }
 
-  /** La partie commence : un ticket de moins, si ce jeu en demande. */
+  /** La partie commence : un ticket de moins, si ce jeu en demande. La machine à pièces, elle, prend tous les seaux d'un coup. */
   useToken(game: MinigameId): boolean {
-    if (!this.machineOf(game) || this.leftIn(game) > 0) return true;
+    if (!this.machineOf(game)) return true;
+    if (game === 'pusher') return this.pourBuckets();
     const left = this.tokensOf(game);
     if (left === 0) return false;
     this.tokens[game] = left - 1;
+    this.changed();
+    return true;
+  }
+
+  private pourBuckets(): boolean {
+    const cup = this.leftIn('pusher');
+    if (cup === 0) return false;
+    this.pusher = { ...(this.pusher ?? { pieces: [], pot: 0, charge: 0, medals: [], won: [], purse: 0, poured: 0 }), cup };
+    this.tokens.pusher = 0;
     this.changed();
     return true;
   }

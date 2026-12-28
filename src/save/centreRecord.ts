@@ -108,7 +108,7 @@ function readPusher(value: unknown): PusherRecord | null {
   if (!isObject(value)) return null;
   const pieces = Array.isArray(value.pieces) && value.pieces.length % 4 === 0 && value.pieces.length <= 4000 && value.pieces.every((one) => Number.isInteger(one) && Math.abs(one as number) < 1e4) ? (value.pieces as number[]) : [];
   const medals = Array.isArray(value.medals) ? value.medals.filter((one): one is number => Number.isInteger(one) && (one as number) >= 0 && (one as number) < 8) : [];
-  return { pieces, cup: whole(value.cup, 0, 9999), pot: typeof value.pot === 'number' && value.pot > 0 ? Math.min(999, value.pot) : 0, charge: whole(value.charge, 0, 99), medals: [...new Set(medals)], won: texts(value.won).filter((kind): kind is CapsuleKind => (CAPSULES as readonly string[]).includes(kind)), purse: whole(value.purse, 0, 9999), poured: whole(value.poured) };
+  return { pieces, cup: whole(value.cup, 0, 1e6), pot: typeof value.pot === 'number' && value.pot > 0 ? Math.min(999, value.pot) : 0, charge: whole(value.charge, 0, 99), medals: [...new Set(medals)], won: texts(value.won).filter((kind): kind is CapsuleKind => (CAPSULES as readonly string[]).includes(kind)), purse: whole(value.purse, 0, 1e6), poured: whole(value.poured) };
 }
 
 function readHome(value: unknown): HomeRecord | null {

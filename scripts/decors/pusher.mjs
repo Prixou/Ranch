@@ -234,12 +234,11 @@ const spout = lots(46, 40, [0], () => [
 
 // ── Les rouleaux et le pupitre ───────────────────────────────────────────────
 
-/** Les symboles : pluie de pièces, étoile du gros lot, bouclier des parois, ressort du grand coup, médaille, capsule. */
+/** Les symboles : pluie de pièces, étoile du gros lot, bouclier des parois, médaille, capsule. */
 const SYMBOLS = [
   () => [{ form: join(...[[-4, 2, 1], [4, 2.4, 2], [0, 7, 0]].map(([x, y, z]) => cone([x, y, z], 3.4, 6.4))), colors: gold, base: 3, paint: (x, y, z, n) => (n[1] > 0.6 ? 0.9 : 0) }],
   () => { const arms = Array.from({ length: 5 }, (_, i) => { const a = (i / 5) * TAU + Math.PI / 2; return stick([0, 9.4, 0], [Math.cos(a) * 8, 9.4 + Math.sin(a) * 8, 0], 4, 1.6); }); return [{ form: join(egg([0, 9.4, 0], [5.8, 5.8, 4]), ...arms), colors: yellow, base: 3.1 }]; },
   () => [{ form: (x, y, z) => Math.max((Math.abs(x) - (y > 9 ? 7.6 : 7.6 * Math.sqrt(Math.max(0, y - 0.4) / 8.6))) * 0.7, y - 17, 0.4 - y, Math.abs(z) - 2.6 + Math.abs(x) * 0.18), colors: blue, base: 2.8, paint: (x, y) => (Math.abs(x) < 1.6 || Math.abs(y - 11) < 1.6 ? { colors: CREAM, by: 1 } : 0) }],
-  () => [{ form: join(box([-6.6, 9, 0], [2, 8, 3], 1), box([6.4, 9, 0], [1.6, 6, 3], 1), ...[0, 1, 2].map((i) => stick([-5 + i * 3.6, 4.6, 0], [-3.2 + i * 3.6, 13.4, 0], 1.3)), ...[0, 1].map((i) => stick([-3.2 + i * 3.6, 13.4, 0], [-1.4 + i * 3.6, 4.6, 0], 1.3))), colors: STEEL, base: 2.8, paint: (x) => (Math.abs(x) > 4.6 ? { colors: x < 0 ? coral : gold, by: 0.6 } : 0) }],
   () => [{ form: join(both((x, y) => Math.hypot(x, y - 7) - 6.6, (x, y, z) => Math.abs(z) - 2)), colors: orange, base: 3, paint: (x, y, z, n) => (n[2] > 0.5 && star(x, y - 7, 4.6) ? '#fffdf5' : 0) }, { form: join(stick([-4, 18, -1], [0, 12, -1], 1.9), stick([4, 18, -1], [0, 12, -1], 1.9)), colors: violet, base: 2.8 }],
   () => [{ form: ball([0, 9, 0], 8), colors: coral, base: 2.7, paint: (x, y, z, n) => (y < 9 ? 0 : Math.hypot(n[0] + 0.5, n[1] - 0.6) < 0.22 ? '#ffffff' : { colors: CREAM, by: 1 }) }, { form: torus([0, 9, 0], 7.9, 1.2), colors: gold, base: 3 }],
 ];
