@@ -75,7 +75,7 @@ export class Partings {
     const route = [{ x: gate.x, y: gate.y + ROAD }, inside, ...path];
     const family = RANKS.indexOf(wealth) * FAMILIES + (Math.abs(Math.floor(look)) % FAMILIES);
     const people = Array.from({ length: PEOPLE }, (_, i) => ({ x: gate.x + i * BESIDE, y: gate.y + ROAD, row: family * PEOPLE + i, direction8: 4, stride: 0, isWalking: false }));
-    Object.assign(actor, { z: 0, vx: 0, vy: 0, perch: null, isInFront: false, wish: null, mood: 'idle' });
+    Object.assign(actor, { z: 0, vx: 0, vy: 0, perch: null, isSought: false, wish: null, mood: 'idle' });
     this.parties.push({ actor, people, route, length: lengthOf(route), phase: 'waiting', at: 0, time: 0 });
   }
 

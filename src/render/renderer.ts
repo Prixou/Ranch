@@ -26,6 +26,8 @@ const SPIN_STEP = Math.PI / 8;
 const BELL_SWING_DURATION = 2.4;
 /** Durée du fondu d'une saison à l'autre. */
 const SEASON_FADE = 1.8;
+/** Le feuillage qui passe devant celui que l'on suit : ce qu'il en reste, et sa vitesse pour s'éclaircir. Une touffe plus basse que `tall` ne compte que si elle lui couvre la tête. */
+const THIN = { alpha: 0.4, pace: 7, tall: 60 } as const;
 const FLASH_OPACITY = 0.2;
 /** Maturité à partir de laquelle une baie se voit sur l'arbre. */
 const SPROUT = 0.12;
@@ -102,6 +104,10 @@ export class Renderer {
   /** Dernière image de la saison passée, qui s'efface peu à peu. */
   private veil: { image: HTMLCanvasElement; since: number; seconds: number } | null = null;
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  /** Les décors éclaircis, et ce qu'il en reste. */
+  private readonly thinned = new Map<DecorInstance, number>();
+  private thinnedAt = 0;
 
   constructor(
     readonly canvas: HTMLCanvasElement,
@@ -227,6 +233,7 @@ export class Renderer {
     const { context, camera, shadows, world, bank } = this;
     const drawables: Drawable[] = [];
 
+    this.thinOut();
     for (const decor of world.decor) {
       const { def, x, y } = decor;
       if (isBackground(def)) continue;
@@ -238,8 +245,10 @@ export class Renderer {
         depth: !def.collider && sheet.frameHeight * def.scale < LOW ? y - UNDERFOOT : y,
         draw: () => {
           const shaken = decor.rustle ? { ...box, x: box.x + Math.round(Math.sin(world.time * 46) * 1.8 * this.camera.zoom) } : box;
+          context.globalAlpha = this.thinned.get(decor) ?? 1;
           this.drawFrame(sheet, shaken, this.frameOf(sheet, decor));
           this.drawFruits(decor, shaken);
+          context.globalAlpha = 1;
         },
       });
     }
@@ -282,6 +291,27 @@ export class Renderer {
     const walkers = bank.icon('walkers');
     for (const walker of world.partings.people) drawables.push({ depth: walker.y, draw: () => drawWalker(context, camera, walkers, walker, world.partings.opacityAt(walker)) });
     return drawables.sort((a, b) => a.depth - b.depth);
+  }
+
+  /** Pendant sa course, il passe vraiment derrière les arbres : ceux qui le cachent s'éclaircissent, le temps de le laisser voir. */
+  private thinOut(): void {
+    const { world, thinned } = this;
+    const step = clamp(world.time - this.thinnedAt, 0, 0.1) * THIN.pace;
+    this.thinnedAt = world.time;
+    const { hider } = world;
+    const covers = new Set<DecorInstance>();
+    if (hider?.isSought) {
+      const height = world.headHeight(hider);
+      const marks = [0.15, 0.5, 0.85].flatMap((up) => [-7, 0, 7].map((side) => ({ x: hider.x + side, y: hider.y - hider.z - height * up })));
+      const head = { x: hider.x, y: hider.y - hider.z - height * 0.8 };
+      for (const decor of world.decor) if (decor.y > hider.y && Math.abs(decor.x - hider.x) < 160 && (world.isDrawnAt(decor.def, decor, head) || (world.boundsOf(decor.def, decor).height > THIN.tall && marks.some((mark) => world.isDrawnAt(decor.def, decor, mark))))) covers.add(decor);
+    }
+    for (const decor of covers) if (!thinned.has(decor)) thinned.set(decor, 1);
+    for (const [decor, alpha] of thinned) {
+      const next = covers.has(decor) ? Math.max(THIN.alpha, alpha - step) : alpha + step;
+      if (next >= 1) thinned.delete(decor);
+      else thinned.set(decor, next);
+    }
   }
 
   /** Les autos de la piste : elles passent devant elle, et derrière qui se promène au bord. */

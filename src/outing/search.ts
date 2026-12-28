@@ -324,7 +324,7 @@ export class Search {
     }
     this.flight = null;
     this.enter('over');
-    Object.assign(hider, { z: 0, vx: 0, vy: 0, direction: 'down', direction8: FACING.down, mood: 'idle', isInFront: true });
+    Object.assign(hider, { z: 0, vx: 0, vy: 0, direction: 'down', direction8: FACING.down, mood: 'idle', isSought: true });
     world.hider = hider;
     world.emote(hider, 'music');
     this.camera.glideTo(hider);
@@ -336,7 +336,7 @@ export class Search {
     this.isFlushed = true;
     this.isReleased = false;
     hideout.rustle = 0.5;
-    Object.assign(hider, { ...this.footOf(hideout), z: 0, vx: 0, vy: 0, direction: 'down', direction8: FACING.down, mood: 'idle', isInFront: true });
+    Object.assign(hider, { ...this.footOf(hideout), z: 0, vx: 0, vy: 0, direction: 'down', direction8: FACING.down, mood: 'idle', isSought: true });
     world.hider = hider;
     world.emote(hider, 'surprise');
     this.play('drop', 1.6, 0.8);
@@ -408,7 +408,7 @@ export class Search {
     }
     this.flight = null;
     if (this.hideout) this.hideout.rustle = 0.5;
-    Object.assign(hider, { vx: 0, vy: 0, isInFront: false });
+    Object.assign(hider, { vx: 0, vy: 0, isSought: false });
     world.hider = null;
     this.checked.clear();
     this.nextClue = LIE_LOW;
@@ -422,8 +422,7 @@ export class Search {
     this.missed = 0;
     this.flight = null;
     this.enter('caught');
-    // Même attrapé derrière un sapin, on veut le voir.
-    Object.assign(hider, { vx: 0, vy: 0, direction: 'down', direction8: FACING.down, mood: 'happy', isInFront: true });
+    Object.assign(hider, { vx: 0, vy: 0, direction: 'down', direction8: FACING.down, mood: 'happy', isSought: true });
     this.play('pet', 1.3);
     world.emote(hider, 'heart', 3);
     this.camera.glideTo(hider);

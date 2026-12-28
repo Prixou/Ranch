@@ -60,8 +60,8 @@ export class Actor implements Body {
   leisure: Leisure | null = null;
   /** Hauteur à laquelle elle est installée sur une décoration ; `null` = au sol. */
   perch: number | null = null;
-  /** Dessinée devant tout le décor. */
-  isInFront = false;
+  /** On le suit des yeux : ce qui passe devant lui devient translucide. */
+  isSought = false;
   /** Éclat blanc qui recouvre la créature, de 0 à 1 ; il s'éteint de lui-même. */
   glow = 0;
   /** Vitesse demandée par le comportement, remise à zéro à chaque pas. */
@@ -134,7 +134,7 @@ export class Actor implements Body {
    */
   get depth(): number {
     const isLeaping = this.mind.state === 'falling' && this.speed > LEAP_SPEED;
-    return this.isInFront || this.mind.state === 'held' || isLeaping ? Infinity : this.y;
+    return this.mind.state === 'held' || isLeaping ? Infinity : this.y;
   }
 
   get speed(): number {
