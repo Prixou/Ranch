@@ -11,7 +11,9 @@ import { GOLD, Stand, TOP } from './stand';
 const PAUSE = 0.24;
 /** Aller-retour du poussoir, et sa course. */
 const PERIOD = 2.3;
-const [NEAR, FAR] = [22, 50];
+const [NEAR, FAR] = [36, 64];
+/** Les pièces tombent tout au fond, contre la paroi, loin du bord du poussoir. */
+const BACK = 8;
 /** Aller-retour du bec, en secondes, et chute d'une pièce jusqu'au poussoir. */
 const SWEEP = 5.4;
 const FALL = 0.5;
@@ -264,7 +266,7 @@ export class CoinPusher extends Stand {
   }
 
   private drop(kind: number, sort: number, x: number, time: number): void {
-    const one = newPiece(kind, sort, x, 13, true, time);
+    const one = newPiece(kind, sort, x, BACK, true, time);
     this.table.pieces.push(one);
   }
 
@@ -336,7 +338,7 @@ export class CoinPusher extends Stand {
     ring.glow = 0.5;
     ring.age = RING_TIME - 0.5;
     this.charge += RING_BONUS;
-    const at = this.at(x, RINGS, 13);
+    const at = this.at(x, RINGS, BACK);
     this.effects.burst(GOLD, at, 14, 110);
     this.effects.say('Dans l’anneau !', '#ffe873', 17, { x: at.x, y: at.y - 8 });
     this.play('bell', 1.6, 0.4);
@@ -570,7 +572,7 @@ export class CoinPusher extends Stand {
   }
 
   private drawSpout(): void {
-    const at = this.at(this.aim, MOUTH, 13);
+    const at = this.at(this.aim, MOUTH, BACK);
     const isOut = this.cup > 0 && this.wait <= 0.08;
     if (isOut) this.prop('chip', at.x, at.y + 11, { cell: 1 });
     this.prop('nozzle', at.x, at.y + 4, { squash: this.wait > PAUSE - 0.12 ? 0.12 : 0 });
@@ -579,7 +581,7 @@ export class CoinPusher extends Stand {
   private drawRings(): void {
     const { ring, time } = this;
     RING_AT.forEach((x, i) => {
-      const at = this.at(x, RINGS, 13);
+      const at = this.at(x, RINGS, BACK);
       const isLit = i === ring.at && (ring.glow <= 0 || Math.floor(time * 14) % 2 === 0);
       if (isLit) {
         for (const radius of [22, 15]) {

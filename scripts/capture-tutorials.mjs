@@ -1087,7 +1087,7 @@ function play({ id, width, height, zoom }) {
       glide(corner.x + 113, corner.y + 316, 0.6);
       const capsule = table.pieces.find(({ kind, sort }) => kind === 4 && sort === 1);
       const medal = table.pieces.find(({ kind, sort }) => kind === 5 && sort === 5);
-      const lit = spot([-56, 0, 56][ring.at], 13);
+      const lit = spot([-56, 0, 56][ring.at], 8);
       const [pod, badge] = [capsule, medal].map((one) => one && spot(one.x, one.z));
       return () => [
         pod && game.poured > 0 && { arrows: [[pod.x, pod.y - 34, 0, 1]] },

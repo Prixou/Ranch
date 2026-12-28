@@ -89,7 +89,7 @@ export class PusherTable {
     for (const [kind, sort, from, to] of lots) this.pieces.push(newPiece(kind, sort, ...spot(from, to)));
     for (let i = 0; i < 5; i++) this.pieces.push(newPiece(GEM, i % 3, ...spot(plate + 8, 160)));
     for (let i = 0; i < 360; i++) this.pieces.push(newPiece(i % 16 === 0 ? GOLDEN : PLAIN, i % 3, ...spot(plate + 6, 166)));
-    for (let i = 0; i < 50; i++) this.pieces.push(newPiece(PLAIN, i % 3, randomBetween(-90, 90), randomBetween(6, 20), true));
+    for (let i = 0; i < 90; i++) this.pieces.push(newPiece(PLAIN, i % 3, randomBetween(-90, 90), randomBetween(6, 34), true));
     for (let i = 0; i < 90; i++) this.settle(plate, true, true);
     // Puis le dessus du tas, jeté par poignées.
     for (let i = 0; i < 180; i++) {
