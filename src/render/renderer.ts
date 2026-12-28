@@ -51,7 +51,7 @@ const FIERY: Halo = ['255 150 60', '240 90 30', '200 40 20'];
 const LAVA_GLOW = 62;
 const HALOS: Record<LightKind, Halo> = { warm: WARM, cool: ['130 250 232', '70 190 220', '40 120 220'], violet: ['214 160 255', '160 100 240', '110 60 210'] };
 /** Remplace une émote dont le PNG manque. */
-const EMOTE_TEXT: Record<EmoteKind, string> = { heart: '♥', zzz: 'Zzz', music: '♪', surprise: '!' };
+const EMOTE_TEXT: Record<EmoteKind, string> = { heart: '♥', zzz: 'Zzz', music: '♪', surprise: '!', sulk: '#', tear: '…' };
 
 /** Aperçu de l'objet que l'outil courant s'apprête à lancer. */
 export interface ToolPreview {

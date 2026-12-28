@@ -1,3 +1,5 @@
+import { isAvailable, switchState } from '../ai/brain';
+import { setCourse } from '../ai/locomotion';
 import { distance } from '../core/math';
 import type { Point } from '../core/types';
 import type { Game } from '../game';
@@ -35,7 +37,8 @@ export class Live extends Acting {
   protected override empty(): void {
     super.empty();
     const { world } = this;
-    world.hint = null;
+    world.hint = world.care = null;
+    for (const actor of world.actors) this.free(actor);
     world.toys = world.toys.filter(({ isBorrowed }) => !isBorrowed);
   }
 
@@ -62,6 +65,33 @@ export class Live extends Acting {
   *bounce(ball: Toy): Action {
     Object.assign(ball, { isHeld: false, idleFor: 0, vx: -22, vy: 12, vz: 130 });
     yield* this.wait(0.7);
+  }
+
+  // ── Pokémon du ranch ───────────────────────────────────────────────────────
+
+  /** Il laisse ses occupations, dès qu'il est disponible, et ne suit plus que la scène ; faux tant qu'il fait autre chose. `isAsleep` : on le réveille. */
+  borrow(actor: Actor, isAsleep = false): boolean {
+    if (actor.mind.state !== 'fret' && (isAsleep || isAvailable(actor))) switchState(actor, this.world, 'fret');
+    return actor.mind.state === 'fret';
+  }
+
+  /** Il reprend sa journée, d'un bond s'il était perché. */
+  free(actor: Actor): void {
+    if (actor.mind.state === 'fret') switchState(actor, this.world, actor.z > 1 ? 'falling' : 'idle');
+  }
+
+  /** Il est toujours au ranch : ni adopté, ni parti au PC entre-temps. */
+  has(actor: Actor): boolean {
+    return this.world.actors.includes(actor);
+  }
+
+  /** Il va jusque-là à cette allure, en contournant ce qui gêne ; on n'attend plus s'il est bloqué ou si on le soulève. */
+  *send(actor: Actor, to: Point, pace = 1): Action {
+    const { mind } = actor;
+    if (mind.state !== 'fret') return;
+    setCourse(actor, this.world, this.world.terrain.nearestWalkable(to));
+    mind.duration = pace;
+    while (mind.state === 'fret' && mind.path.length > 0) yield;
   }
 
   /** Les Pokémon du ranch éveillés les plus proches. */

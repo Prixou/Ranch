@@ -38,6 +38,8 @@ const TOY_CARRY = 110;
 const MAX_FLING_SPEED = 620;
 /** Autour de la balle que quelqu'un attend, un toucher à cette distance compte : elle roule, et les Pokémon la poussent. */
 const LOST_TOY_REACH = 18;
+/** Pixels ajoutés autour d'un Pokémon qui a besoin de nous : un doigt est épais, et il bouge. */
+const CARE_MARGIN = 9;
 /** Un jouet lâché hors de l'enclos rejoint la rive en suivant l'élan du geste pendant ce temps. */
 const FLING_REACH = 0.5;
 /** Confiance que gagne un visiteur à chaque partie de balle. */
@@ -61,6 +63,18 @@ const SURF_VOLUME = 0.75;
 export interface Track extends Point {
   /** Instant où elle a fini de s'effacer. */
   fadesAt: number;
+}
+
+/** Un petit souci, qui se règle du bout du doigt. */
+export interface Care {
+  /** Ceux qu'il concerne : on les attrape facilement, même au milieu des autres. */
+  readonly actors: readonly Actor[];
+  petted(actor: Actor): void;
+  /** On vient de le reposer. */
+  dropped?(actor: Actor): void;
+  /** L'endroit du décor qu'il faut toucher, et ce qui se passe alors. */
+  isTarget?(point: Point): boolean;
+  tapped?(): void;
 }
 
 export interface BellCall extends Point {
@@ -124,6 +138,8 @@ export class World {
   /** Endroits qui attendent le joueur, la boîte aux lettres pleine et ce qu'une visite lui demande : un « ! » sautille au-dessus. */
   notice: Point | null = null;
   hint: Point | null = null;
+  /** Le petit souci du moment : ce que le joueur touche passe d'abord par là. */
+  care: Care | null = null;
   /** Endroit que regarde le joueur, si on le connaît : ses meilleures amies viennent l'y rejoindre. */
   attention: Point | null = null;
   /** Nouveautés déjà obtenues par le joueur ; les autres n'ont encore aucun effet. */
@@ -328,6 +344,10 @@ export class World {
   /** Un geste tendre, autant que l'on veut : les premiers de la journée le rendent un peu plus heureux, sans dépasser `COSY`. */
   pet(actor: Actor): void {
     if (actor.isAloft || actor.evolvesInto || actor.visit?.isLeaving) return;
+    if (this.care?.actors.includes(actor)) {
+      this.care.petted(actor);
+      return;
+    }
     if (actor.visit && actor.record.friendship < PETTABLE_TRUST) {
       // Encore méfiant : un petit bond de surprise, sans rancune.
       this.emote(actor, 'surprise');
@@ -371,6 +391,7 @@ export class World {
   release(actor: Actor): void {
     const leisure = this.seatUnder(actor) ?? this.guests.seatFor(actor);
     this.guests.dropped(actor);
+    if (this.care?.actors.includes(actor)) this.care.dropped?.(actor);
     if (leisure) {
       // En haut du toboggan, il n'y a plus qu'à glisser.
       const top = leisure.def.use?.track?.glide[0];
@@ -461,15 +482,19 @@ export class World {
     return this.actors.find((actor) => actor.uid === uid) ?? this.hosts.find((host) => host.uid === uid);
   }
 
-  /** Créature sous un point du monde ; la plus proche de l'écran l'emporte. */
+  /** Créature sous un point du monde ; celle qui attend notre aide d'abord, sinon la plus proche de l'écran. */
   actorAt(point: Point, tolerance = 0): Actor | null {
-    let found: Actor | null = null;
-    for (const actor of [...this.actors, ...this.hosts]) {
-      const radius = actor.species.hitboxRadius;
-      const center = { x: actor.x, y: actor.y - actor.z - radius };
-      if (distance(point, center) <= radius + tolerance && (!found || actor.y > found.y)) found = actor;
-    }
-    return found;
+    const top = (actors: readonly Actor[], margin: number): Actor | null => {
+      let found: Actor | null = null;
+      for (const actor of actors) {
+        const radius = actor.species.hitboxRadius;
+        const center = { x: actor.x, y: actor.y - actor.z - radius };
+        if (distance(point, center) <= radius + margin && (!found || actor.y > found.y)) found = actor;
+      }
+      return found;
+    };
+    const needy = this.actors.filter((actor) => this.care?.actors.includes(actor));
+    return top(needy, tolerance + CARE_MARGIN) ?? top([...this.actors, ...this.hosts], tolerance);
   }
 
   // ── Cloche ─────────────────────────────────────────────────────────────────
@@ -898,6 +923,7 @@ function pushWeight(actor: Actor): number {
     case 'eat':
     case 'evolve':
     case 'brood':
+    case 'fret':
       return 0;
     case 'enjoy':
       return actor.mind.isSettled ? 0 : 1;

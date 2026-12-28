@@ -31,7 +31,7 @@ const BAG = 'guest_bag';
 const keyOf = (fancy: Fancy): string => (fancy.kind === 'place' ? fancy.item : fancy.kind);
 
 /** Porté, il se trouve là où tombe son ombre, mais on le voit plus haut : on le pose aux deux endroits. */
-const placesOf = ({ x, y, z }: Actor): Point[] => [{ x, y }, { x, y: y - z }];
+export const placesOf = ({ x, y, z }: Actor): Point[] => [{ x, y }, { x, y: y - z }];
 
 /** Ce que vaut son séjour, envies comblées comprises. */
 export const dueFor = ({ fee, tip, granted }: StayRecord): number => fee + tip * granted.length;

@@ -142,6 +142,16 @@ const balloons = () => sheet(40, 68, 7, 1, (image, i) => {
   image.blit(carve(40, 68, rich(balloon(tint, i)), { ...VIEW, foot: 54.5, plunge: 0.36 }));
 });
 
+/** Ceux qui s'échappent de la fête, à la taille des Pokémon du ranch : une couleur par case, la ficelle dessous. */
+const STRAYS = [coral, blue, yellow, pink, violet];
+const strays = () => sheet(24, 46, STRAYS.length, 1, (image, i) => {
+  for (let y = 24; y < 45; y++) image.set(Math.round(12 + Math.sin((y - 24) * 0.42) * 1.6 * Math.min(1, (y - 24) / 6)), y, STRING[y % 4 === 3 ? 1 : 0]);
+  image.blit(carve(24, 46, rich([
+    { form: (x, y, z) => egg([0, 22, 0], [8.8, y < 22 ? 11.4 : 9.4, 8.8])(x, y, z) * 0.85, colors: STRAYS[i], base: 2.7, paint: (x, y, z, n) => (Math.hypot((n[0] + 0.48) * 1.2, (n[1] - 0.6) * 0.9) < 0.24 ? STRAYS[i][5] : n[0] > 0.5 && n[1] < 0.1 && n[2] > 0 ? 1.1 : 0) },
+    { form: cone([0, 8.4, 0], 3.6, 2.2, 0.9), colors: STRAYS[i], base: 2.4 },
+  ]), { ...VIEW, foot: 33, plunge: 0.36 }));
+});
+
 // ── Les trois gobelets ───────────────────────────────────────────────────────
 
 /** Un gobelet de magicien : émail bleu nuit, côtes bombées, cerclages d'or et une étoile en relief. */
@@ -437,7 +447,7 @@ const gauge = () => sheet(64, 216, 4, 1, (image, layer) => {
 
 /** Identifiant → dessin, dans items/. */
 export const TOYS = {
-  play_claw: claw, play_capsule: capsule, play_can: can, play_crate: crate, play_shelf: shelf, play_sling: sling, play_pouch: pouch, play_softball: softball, play_balloon: balloons,
+  play_claw: claw, play_capsule: capsule, play_can: can, play_crate: crate, play_shelf: shelf, play_sling: sling, play_pouch: pouch, play_softball: softball, play_balloon: balloons, stray_balloon: strays,
   play_cup: cup, play_berry: berry, play_mushroom: mushroom, play_flipper: flipper, play_ramp: climb, play_kicker: kicker, play_peg: peg, play_token: token, play_steel: steel,
   play_bell: bronze, play_hammer: hammer, play_belfry: belfry, play_pad: pad, play_target: target, play_puck: puck, play_gauge: gauge,
   play_coin: coin, play_spout: spout, play_nugget: nugget, play_rim: rim, play_board: board, play_basketball: basketball,

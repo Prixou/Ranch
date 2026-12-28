@@ -320,6 +320,7 @@
     { "id": "photo_tripod", "fixed": true, "name": "Appareil photo sur trépied", "file": "environment/photo_tripod.png", "scale": 1, "offsetY": 0, "shadowRadius": 0, "shadow": "environment/shadows/photo_tripod.png", "collider": { "width": 16, "height": 10 } },
     { "id": "guest_bag", "fixed": true, "name": "Affaires d’un voyageur", "file": "environment/guest_bag.png", "scale": 1, "offsetY": 0, "shadowRadius": 0, "shadow": "environment/shadows/guest_bag.png" },
     { "id": "worry_pail", "fixed": true, "name": "Seau", "file": "environment/worry_pail.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
+    { "id": "stray_balloon", "fixed": true, "name": "Ballon échappé de la fête", "file": "items/stray_balloon.png", "mode": "strip", "frameWidth": 24, "frameHeight": 46, "fps": 0, "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "tip_coin", "fixed": true, "name": "Pièce", "file": "ui/coin.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "envelope", "fixed": true, "name": "Lettre", "file": "environment/envelope.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "hammer", "fixed": true, "name": "Marteau", "file": "environment/hammer.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },

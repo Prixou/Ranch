@@ -216,7 +216,7 @@ export type TileKind = (typeof TILE_KINDS)[number];
 export const SOIL_KINDS = [...TILE_KINDS, 'rock', 'spring'] as const;
 export type SoilKind = (typeof SOIL_KINDS)[number];
 
-export const EMOTES = ['heart', 'zzz', 'music', 'surprise'] as const;
+export const EMOTES = ['heart', 'zzz', 'music', 'surprise', 'sulk', 'tear'] as const;
 export type EmoteKind = (typeof EMOTES)[number];
 
 export const SOUND_IDS = ['pet', 'pickup', 'drop', 'eat', 'bell', 'evolve', 'hatch', 'rain', 'wind', 'thunder', 'waves', 'splash', 'rustle', 'boing', 'creak'] as const;

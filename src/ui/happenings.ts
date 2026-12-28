@@ -120,6 +120,7 @@ export function replaysOf(game: Game): { name: string; own: Replay[] }[] {
   const fair = game.content.biomes.find(({ id }) => id === FAIR);
   return [
     { name: 'Au ranch', own: [visit('Le facteur', 'postman'), visit('La balle perdue', 'lostBall'), visit('Un client à l’auberge', 'guest')] },
+    { name: 'Les petits soucis', own: [visit('Le seau sur la tête', 'pail'), visit('Le ballon dans l’arbre', 'balloon'), visit('La dispute', 'quarrel'), visit('Le mauvais rêve', 'sleepless'), visit('Sur le toit', 'roof')] },
     { name: 'À la fête foraine', own: fair ? [scene('La balle gagnée', () => wonBallScene(game, fair))] : [] },
     { name: 'Les travaux de l’auberge', own: ['Les planches', 'Le toit', 'La fête'].map((title, step) => scene(title, () => worksScene(game, step))) },
     { name: 'Les souvenirs de papi', own: ['Un soir de pluie', 'Autour du feu', 'La photo'].map((title, i) => scene(title, () => MEMORIES[i]!)) },

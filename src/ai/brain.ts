@@ -9,6 +9,7 @@ import { enjoy } from './behaviours/enjoy';
 import { evolve } from './behaviours/evolve';
 import { falling } from './behaviours/falling';
 import { follow } from './behaviours/follow';
+import { fret } from './behaviours/fret';
 import { gather } from './behaviours/gather';
 import { happy } from './behaviours/happy';
 import { held } from './behaviours/held';
@@ -21,7 +22,7 @@ import { ACTIONS } from './leisure';
 import { updateNeeds } from './needs';
 import type { Behaviour, StateId } from './states';
 
-const BEHAVIOURS: Record<StateId, Behaviour> = { idle, wander, sleep, eat, play, socialize, gather, happy, held, falling, depart, evolve, brood, follow, bring, enjoy };
+const BEHAVIOURS: Record<StateId, Behaviour> = { idle, wander, sleep, eat, play, socialize, gather, happy, held, falling, depart, evolve, brood, follow, bring, enjoy, fret };
 
 export interface Intent {
   targetId?: string;

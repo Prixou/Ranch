@@ -327,7 +327,9 @@
     "heart": "ui/emote_heart.png",
     "zzz": "ui/emote_zzz.png",
     "music": "ui/emote_music.png",
-    "surprise": "ui/emote_surprise.png"
+    "surprise": "ui/emote_surprise.png",
+    "sulk": "ui/emote_sulk.png",
+    "tear": "ui/emote_tear.png"
   },
   "sounds": {
     "pet": "audio/pet.wav",

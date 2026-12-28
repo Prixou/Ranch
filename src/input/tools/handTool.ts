@@ -66,9 +66,10 @@ export class HandTool implements Tool {
       if (!game.house && isOverReserve(point.client) && game.transfer(target.uid, 'reserve')) return;
       game.land.release(target);
     } else if (target) {
+      const isHelp = game.land.care?.actors.includes(target);
       game.land.pet(target);
-      // La fiche se lit au ranch ; à la maison, on câline.
-      if (!game.house) game.select(target.uid);
+      // La fiche se lit au ranch ; à la maison, on câline, et qui a un souci attend mieux que d'être lu.
+      if (!game.house && !isHelp) game.select(target.uid);
     } else if (toy) {
       // Un simple clic sur la balle la fait sautiller sur place.
       game.land.flingToy(toy, isLifted ? this.velocity.current : { x: 0, y: 0 });
@@ -81,7 +82,9 @@ export class HandTool implements Tool {
 
   /** Clic sur un arbre : on cueille ses baies ; dans la maison, sur la porte ou le PC : on s'en sert ; dans le vide, on referme la fiche de la créature sélectionnée. */
   click(point: PointerPoint): void {
-    if (this.game.land.garden.harvestAt(point.world) === 0 && !this.game.useFixture(point.world)) this.game.select(null);
+    const { care } = this.game.land;
+    if (care?.isTarget?.(point.world)) care.tapped?.();
+    else if (this.game.land.garden.harvestAt(point.world) === 0 && !this.game.useFixture(point.world)) this.game.select(null);
   }
 
   cancel(): void {
@@ -96,7 +99,7 @@ export class HandTool implements Tool {
     if (this.isLifted) return 'grabbing';
     const { land: world } = this.game;
     if (!point) return 'default';
-    if (world.gifts.at(point.world) || world.lostToyAt(point.world)) return 'pointer';
+    if (world.gifts.at(point.world) || world.lostToyAt(point.world) || world.care?.isTarget?.(point.world)) return 'pointer';
     if (world.actorAt(point.world, 3) || world.toyAt(point.world)) return 'grab';
     return world.nursery.at(point.world) || world.garden.treeAt(point.world) || this.game.fixtureAt(point.world) ? 'pointer' : 'default';
   }
