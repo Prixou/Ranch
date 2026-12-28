@@ -1,4 +1,5 @@
 import type { LoadedImage } from '../assets/loader';
+import type { Rect } from '../core/types';
 import type { Walker } from '../world/partings';
 import type { Camera } from './camera';
 
@@ -10,20 +11,26 @@ const MARGIN = 3;
 /** Distance d'un pas, en pixels du monde. */
 const STRIDE = 9;
 
-/** Quelqu'un d'une famille. La planche montre cinq directions ; celles de gauche se lisent en miroir. */
-export function drawWalker(context: CanvasRenderingContext2D, camera: Camera, sheet: LoadedImage | null, walker: Walker, opacity: number): void {
-  if (!sheet || opacity <= 0) return;
-  const { row, direction8, stride, isWalking, z = 0 } = walker;
+/** Sa case sur la planche. Elle montre cinq directions ; celles de gauche se lisent en miroir. */
+export function walkerCell({ row, direction8, stride, isWalking }: Pick<Walker, 'row' | 'direction8' | 'stride' | 'isWalking'>): { cell: Rect; margin: number; isMirrored: boolean } {
   const isMirrored = direction8 > 4;
   const column = isMirrored ? 8 - direction8 : direction8;
   const pose = isWalking ? Math.floor(stride / STRIDE) % STEPS : 0;
+  return { cell: { x: (column * STEPS + pose) * CELL.width, y: row * CELL.height, ...CELL }, margin: MARGIN, isMirrored };
+}
+
+/** Quelqu'un d'une famille, ou de passage. */
+export function drawWalker(context: CanvasRenderingContext2D, camera: Camera, sheet: LoadedImage | null, walker: Walker, opacity: number): void {
+  if (!sheet || opacity <= 0) return;
+  const { z = 0 } = walker;
+  const { cell, isMirrored } = walkerCell(walker);
   const [width, height] = [CELL.width * camera.zoom, CELL.height * camera.zoom];
   const foot = camera.toScreen({ x: walker.x, y: walker.y - z });
   context.save();
   context.globalAlpha = opacity;
   context.translate(Math.round(foot.x), Math.round(foot.y) + MARGIN * camera.zoom);
   if (isMirrored) context.scale(-1, 1);
-  context.drawImage(sheet.bitmap, (column * STEPS + pose) * CELL.width, row * CELL.height, CELL.width, CELL.height, -width / 2, -height, width, height);
+  context.drawImage(sheet.bitmap, cell.x, cell.y, cell.width, cell.height, -width / 2, -height, width, height);
   context.restore();
 }
 

@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 import numpy as np
 from PIL import Image
-from distribution import FAMILLES, GRAND_PERE
+from distribution import FAMILLES, GENS, GRAND_PERE
 from marcheurs import DIRS, marcheur
 from portraits import personne
 
@@ -40,6 +40,9 @@ def portrait(rang,gens):
     for i in sorted((0,1),key=lambda i:gens[i]['corps']=='e'):
         q=nette(personne(gens[i]));bas=q.getbbox()[3];image.alpha_composite(q,(4+i*29,max(0,HAUT-4-bas)),(0,max(0,bas-HAUT+4)))
     return image
+def seul(rang,qui):
+    """Portrait d'une personne seule, de la tête aux pieds."""
+    image=ombre(piece(rang),35,HAUT-6,13);q=nette(personne(qui));bas=q.getbbox()[3];image.alpha_composite(q,((L-q.width)//2+3,max(0,HAUT-4-bas)),(0,max(0,bas-HAUT+4)));return image
 def bulle():
     """La bulle de quelqu'un qui se tait : zéro, un, deux puis trois points."""
     l,h=36,28;a=np.zeros((h,4*l,4),'u1');y,x=np.mgrid[0:h,0:l]
@@ -59,7 +62,12 @@ if __name__=='__main__':
         bande=Image.new('RGBA',(6*L,HAUT))
         for i,gens in enumerate(familles):bande.paste(portrait(rang,gens),(i*L,0));petits+=gens
         bande.save(ici/f'families_{rang}.png',optimize=True);planche.paste(bande.convert('RGB').resize((6*L*3,HAUT*3),0),(0,j*HAUT*3))
-    petits+=GRAND_PERE
+    petits+=GRAND_PERE+GENS
+    # ceux de l'histoire, dans l'ordre de src/story/cast.ts : papi, le facteur, l'enfant d'à côté, la photographe, Lucette
+    amis=[('average',GRAND_PERE[1]),('modest',GENS[0])]+list(zip(('modest','wealthy','average'),GENS[-3:]))
+    bande=Image.new('RGBA',(len(amis)*L,HAUT))
+    for i,(rang,qui) in enumerate(amis):bande.paste(seul(rang,qui),(i*L,0))
+    bande.save(ici/'friends.png',optimize=True)
     # une ligne par personne : cinq directions de quatre pas, la gauche se lit en miroir
     marche=Image.new('RGBA',(20*32,len(petits)*44))
     for r,qui in enumerate(petits):

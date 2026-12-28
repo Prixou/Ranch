@@ -164,8 +164,20 @@
       "legendary": { "chance": 2, "trustPerMeal": 10 }
     }
   },
+  "renovation": {
+    "_aide": "Travaux de l'auberge. stages : chaque étape se joue quand le ranch a accueilli assez de Pokémon (pokemon, ceux que l'on a confiés compris) ; before : ce que l'on voit jusque-là. after : une fois tout fini. Les souvenirs de papi, eux, se passent devant house.before.",
+    "stages": [
+      { "pokemon": 2, "before": [{ "item": "inn_old", "x": 9.3, "y": 9.6 }, { "item": "mailbox_old", "x": 15.8, "y": 22.05 },
+        { "item": "tall_grass", "x": 6.48, "y": 10.53 }, { "item": "tall_grass", "x": 14.74, "y": 10.55 }, { "item": "tall_grass", "x": 16.12, "y": 10.68 }, { "item": "tall_grass", "x": 12.44, "y": 10.71 }, { "item": "tall_grass", "x": 13.91, "y": 10.79 }, { "item": "tall_grass", "x": 5.4, "y": 10.83 }, { "item": "tall_grass", "x": 12.89, "y": 10.9 }, { "item": "tall_grass", "x": 15.35, "y": 10.95 }, { "item": "tall_grass", "x": 8.3, "y": 11.03 }, { "item": "tall_grass", "x": 10.41, "y": 11.08 }, { "item": "tall_grass", "x": 6.4, "y": 11.13 }, { "item": "tall_grass", "x": 14.75, "y": 11.2 }, { "item": "tall_grass", "x": 7.33, "y": 11.3 }, { "item": "tall_grass", "x": 15.39, "y": 11.4 }, { "item": "tall_grass", "x": 8.3, "y": 11.43 }, { "item": "tall_grass", "x": 13.89, "y": 11.46 }, { "item": "tall_grass", "x": 12.68, "y": 11.46 }, { "item": "tall_grass", "x": 4.89, "y": 11.51 }, { "item": "tall_grass", "x": 11.03, "y": 11.53 }, { "item": "tall_grass", "x": 11.61, "y": 11.56 }, { "item": "tall_grass", "x": 14.43, "y": 11.62 }, { "item": "tall_grass", "x": 7.42, "y": 11.7 }, { "item": "tall_grass", "x": 6.51, "y": 11.73 }, { "item": "tall_grass", "x": 10.56, "y": 11.74 }, { "item": "tall_grass", "x": 5.41, "y": 11.79 }, { "item": "tall_grass", "x": 15.6, "y": 11.92 }, { "item": "tall_grass", "x": 11.9, "y": 12.06 }, { "item": "tall_grass", "x": 13.48, "y": 12.08 }, { "item": "tall_grass", "x": 8.13, "y": 12.09 }, { "item": "tall_grass", "x": 5.04, "y": 12.24 }, { "item": "tall_grass", "x": 10.43, "y": 12.26 }, { "item": "tall_grass", "x": 14.62, "y": 12.29 }, { "item": "tall_grass", "x": 12.94, "y": 12.39 }, { "item": "tall_grass", "x": 5.68, "y": 12.42 }, { "item": "tall_grass", "x": 6.73, "y": 12.45 }, { "item": "tall_grass", "x": 10.9, "y": 12.5 }, { "item": "tall_grass", "x": 12.07, "y": 12.5 }, { "item": "tall_grass", "x": 8.14, "y": 12.86 }, { "item": "tall_grass", "x": 13.63, "y": 13.05 }, { "item": "tall_grass", "x": 11.89, "y": 13.11 }, { "item": "tall_grass", "x": 12.58, "y": 13.12 }, { "item": "tall_grass", "x": 10.48, "y": 13.18 }, { "item": "tall_grass", "x": 6.38, "y": 13.21 }, { "item": "tall_grass", "x": 7.81, "y": 13.22 }, { "item": "tall_grass", "x": 14.98, "y": 13.27 }, { "item": "tall_grass", "x": 16.41, "y": 13.3 },
+        { "item": "tall_grass", "x": 13.39, "y": 6.8 }, { "item": "tall_grass", "x": 14.33, "y": 7.21 }, { "item": "tall_grass", "x": 15.88, "y": 7.55 }, { "item": "tall_grass", "x": 15.41, "y": 7.91 }, { "item": "tall_grass", "x": 12.94, "y": 8.04 }, { "item": "tall_grass", "x": 15.77, "y": 8.58 }, { "item": "tall_grass", "x": 15.83, "y": 9.4 }, { "item": "tall_grass", "x": 12.79, "y": 9.48 }, { "item": "tall_grass", "x": 15.05, "y": 9.6 }, { "item": "tall_grass", "x": 14.8, "y": 21.52 }, { "item": "tall_grass", "x": 16.64, "y": 21.62 }, { "item": "tall_grass", "x": 14.77, "y": 22.07 }, { "item": "tall_grass", "x": 16.6, "y": 22.28 }, { "item": "tall_grass", "x": 14.42, "y": 22.37 }, { "item": "tall_grass", "x": 16.9, "y": 22.66 }, { "item": "tall_grass", "x": 14.79, "y": 22.76 }] },
+      { "pokemon": 5, "before": [{ "item": "inn_started", "x": 9.3, "y": 9.6 }, { "item": "works_bench", "x": 13.8, "y": 7.4 }, { "item": "mailbox", "x": 15.8, "y": 22.05 },
+        { "item": "tall_grass", "x": 6.48, "y": 10.53 }, { "item": "tall_grass", "x": 13.91, "y": 10.79 }, { "item": "tall_grass", "x": 7.33, "y": 11.3 }, { "item": "tall_grass", "x": 12.68, "y": 11.46 }, { "item": "tall_grass", "x": 14.43, "y": 11.62 }, { "item": "tall_grass", "x": 5.41, "y": 11.79 }, { "item": "tall_grass", "x": 12.94, "y": 12.39 }, { "item": "tall_grass", "x": 14.98, "y": 13.27 }] },
+      { "pokemon": 8, "before": [{ "item": "inn_almost", "x": 9.3, "y": 9.6 }, { "item": "works_paint", "x": 13.7, "y": 7.4 }, { "item": "mailbox", "x": 15.8, "y": 22.05 }] }
+    ],
+    "after": [{ "item": "inn", "x": 9.3, "y": 9.6 }, { "item": "mailbox", "x": 15.8, "y": 22.05 }]
+  },
   "house": {
-    "_aide": "La maison à acheter (cost, en pièces) une fois la réputation assez grande (reputation, de 1 à 10). before : bâtiments tant qu'elle ne l'est pas (l'auberge) ; after : ensuite (le centre d'adoption). La maison ne se voit pas au ranch : on y entre par « Explorer ».",
+    "_aide": "La maison à acheter (cost, en pièces) une fois la réputation assez grande (reputation, de 1 à 10). before : l'auberge du temps de papi (ses travaux sont dans renovation) ; after : une fois la maison achetée (le centre d'adoption). La maison ne se voit pas au ranch : on y entre par « Explorer ».",
     "cost": 3000,
     "reputation": 3,
     "before": [{ "item": "inn", "x": 9.3, "y": 9.6 }],
@@ -182,9 +194,8 @@
     "minutes": { "first": 8, "last": 4 }
   },
   "mail": {
-    "_aide": "Boîte aux lettres du portail. box : lettres fermées au plus ; hours : heures réelles entre deux lettres ; giftChance : chance qu'une lettre contienne un cadeau (de 0 à 1) selon les étoiles de l'adoption ; furnitureShare : part de ces cadeaux qui sont un meuble de la liste furniture, introuvable ailleurs, les autres étant des pièces (coins).",
+    "_aide": "Boîte aux lettres du portail, où le facteur dépose une lettre au plus chaque matin du ranch. box : lettres fermées au plus ; giftChance : chance qu'une lettre contienne un cadeau (de 0 à 1) selon les étoiles de l'adoption ; furnitureShare : part de ces cadeaux qui sont un meuble de la liste furniture, introuvable ailleurs, les autres étant des pièces (coins).",
     "box": 8,
-    "hours": { "min": 8, "max": 16 },
     "giftChance": { "one": 0.04, "two": 0.07, "three": 0.12 },
     "furnitureShare": 0.6,
     "furniture": ["gift_well", "gift_birdhouse", "gift_swing", "gift_cart", "gift_armchair", "gift_pony", "gift_clock", "gift_quilt"],
@@ -218,9 +229,10 @@
     "shinyBoost": 4
   },
   "unlocks": {
-    "_aide": "Nouveautés absentes au début du jeu : niveau de réputation (1 à 10) qui les donne, ou null pour les mettre de côté (c'est encore le cas des baies à lancer et des cadeaux ; niveaux prévus dans docs/PLAN.md). « toy » : la balle au ranch, et le jeu de la balle avec les Pokémon joueurs. « shovel » : la pelle, et le jeu du trésor avec les curieux. « company » : la compagnie des autres rend un peu plus heureux, et la cloche les réunit ; « charm » : un Charme Chroma, qui double les chances de shiny ; « pc » : le PC, prévu avec la maison (sans lui, un ranch plein n'accueille plus personne). Le bac à sable donne tout.",
+    "_aide": "Nouveautés absentes au début du jeu : niveau de réputation (1 à 10) qui les donne, ou null pour les mettre de côté (c'est encore le cas des baies à lancer et des cadeaux ; niveaux prévus dans docs/PLAN.md). « toy » : la balle au ranch, que l'enfant d'à côté donne à la fête foraine ; « ballgame » : le jeu de la balle avec les Pokémon joueurs. « shovel » : la pelle, et le jeu du trésor avec les curieux. « company » : la compagnie des autres rend un peu plus heureux, et la cloche les réunit ; « charm » : un Charme Chroma, qui double les chances de shiny ; « pc » : le PC, prévu avec la maison (sans lui, un ranch plein n'accueille plus personne). Le bac à sable donne tout.",
     "food": null,
-    "toy": 2,
+    "toy": null,
+    "ballgame": 2,
     "shovel": 3,
     "decor": 4,
     "company": 5,
@@ -242,7 +254,7 @@
   "nicknames": [],
   "dayNight": {
     "enabled": true,
-    "dayLengthSeconds": 600,
+    "dayLengthSeconds": 1200,
     "startHour": 9,
     "night": { "from": 21.5, "to": 6 },
     "tints": [
@@ -261,7 +273,7 @@
   "seasons": {
     "_aide": "« days » : durée d'une saison en jours du ranch. « tiles » : le sol du ranch ; « repaint » : image à remplacer → image de saison, pour les biomes. « weather » : part relative de chaque temps. « drift » flotte dans l'air en temps normal, « gust » quand le vent se lève.",
     "enabled": true,
-    "days": 3,
+    "days": 7,
     "list": [
       { "id": "spring", "name": "Printemps", "message": "Les arbres se couvrent de fleurs.", "types": ["Plante", "Fée"],
         "tiles": { "ground": "environment/seasons/ground_tile_spring.png" }, "repaint": { "environment/forest_ground_tile.png": "environment/seasons/forest_ground_spring.png", "environment/alp_ground_tile.png": "environment/seasons/alp_ground_spring.png", "environment/beach_dune_tile.png": "environment/seasons/beach_dune_spring.png" },

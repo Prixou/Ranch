@@ -85,7 +85,7 @@ async function confirm(game: Game, request: RequestRecord, record: CreatureRecor
     title: `Confier ${record.nickname} ?`,
     details: [
       stars(count, MAX_STARS),
-      h('p', {}, `${record.nickname} partira pour toujours avec la famille ${request.family}.${game.centre.hasHouse ? ' Elle vous écrira pour donner des nouvelles.' : ''}`),
+      h('p', {}, `${record.nickname} partira pour toujours avec la famille ${request.family}.${game.hasMailbox ? ' Elle vous écrira pour donner des nouvelles.' : ''}`),
       record.variant && h('p', { class: 'farewell__shiny' }, `✨ Il est shiny : la famille donnera ${SHINY_BONUS} fois plus, et votre réputation grandira ${SHINY_RENOWN} fois plus.`),
       isLast && h('p', {}, `C’est votre seul ${species.name}. Son espèce reste au Pokédex, et vous pourrez en rencontrer d’autres.`),
     ],

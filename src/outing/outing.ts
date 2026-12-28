@@ -45,7 +45,7 @@ const NEWCOMERS = 4;
 export class Outing {
   readonly world: World;
   readonly renderer: Renderer;
-  /** Vrai pendant un mini-jeu : la forêt retient son souffle. */
+  /** Vrai pendant un mini-jeu : la forêt retient son souffle, seule l'heure continue de tourner. */
   isPaused = false;
   /** Partie de cache-cache en cours sur la carte. */
   search: Search | null = null;
@@ -104,17 +104,16 @@ export class Outing {
 
   update(dt: number): void {
     this.renderer.camera.update(dt);
+    // L'heure tourne aussi pendant qu'on joue, mais personne n'arrive ni ne va se coucher.
+    if (this.isPaused) this.world.clock.advance(dt);
+    else this.world.update(dt);
+    this.clock.hour = this.world.clock.hour;
+    this.clock.day = this.world.clock.day;
     if (this.isPaused) return;
-    const { hour, day } = this.world.clock;
-    this.world.update(dt);
     if (this.search) {
-      // Pendant le jeu, le temps s'arrête : personne n'arrive ni ne va se coucher.
-      Object.assign(this.world.clock, { hour, day });
       this.search.update(dt);
       return;
     }
-    this.clock.hour = this.world.clock.hour;
-    this.clock.day = this.world.clock.day;
     if (this.clock.isNight !== this.wasNight) {
       this.wasNight = this.clock.isNight;
       if (!this.wasNight) this.sendToBed();

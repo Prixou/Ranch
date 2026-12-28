@@ -14,13 +14,13 @@ const at = (n, make) => Array.from({ length: n }, (_, i) => make(i));
 const leafy = (x, y, z, n = [0, 0.4, 0]) => valueNoise((x + z * 0.5) / 1.9, (y - z * 0.5) / 1.6, 3) * 0.95 + n[1] * 1.1 - 0.1 - Math.max(0, n[0]) * 0.8;
 const bush = (form, base = 2.3) => ({ form: (x, y, z) => form(x, y, z) - valueNoise(x / 3 + z / 4, y / 3 - z / 4, 7) * 0.8, colors: GREEN, base, seam: 1.2, paint: leafy });
 const cloth = (x, y, z) => valueNoise(x / 6 + y / 5, z / 6 + y / 7, 3) * 0.6;
-const feet = (x, z, h = 5, colors = OAK) => ({ form: flip(join(egg([x, h * 0.45, z], [2.8, h * 0.6, 2.8]), egg([x, h * 0.45, -z], [2.8, h * 0.6, 2.8]))), colors, base: 2.6 });
+export const feet = (x, z, h = 5, colors = OAK) => ({ form: flip(join(egg([x, h * 0.45, z], [2.8, h * 0.6, 2.8]), egg([x, h * 0.45, -z], [2.8, h * 0.6, 2.8]))), colors, base: 2.6 });
 /** Une façade en relief : chaque panneau `[x, y, demi-largeur, demi-hauteur]` ressort, avec sa moulure creuse. */
-const panels = (list, z, colors, base = 2.7) => ({
+export const panels = (list, z, colors, base = 2.7) => ({
   form: join(...list.map(([x, y, w, h]) => box([x, y, z], [w, h, 1.7], 1.4))), colors, base, seam: 0.7,
   paint: (px, py, pz) => { const one = list.find(([x, y, w, h]) => Math.abs(px - x) <= w + 0.6 && Math.abs(py - y) <= h + 0.6); if (!one) return 0; const [x, y, w, h] = one; const edge = Math.min(w - Math.abs(px - x), h - Math.abs(py - y)); return edge > 1.9 && edge < 2.9 && h > 4 ? (px < x - w + 3 || py > y + h - 3 ? -1.5 : 1) : wood(px, py, pz) * 0.9; },
 });
-const knobs = (list, z, r = 1.5) => ({ form: join(...list.map(([x, y]) => ball([x, y, z], r))), colors: GOLD, base: 3, seam: 0.8 });
+export const knobs = (list, z, r = 1.5) => ({ form: join(...list.map(([x, y]) => ball([x, y, z], r))), colors: GOLD, base: 3, seam: 0.8 });
 
 // ── Rangements ───────────────────────────────────────────────────────────────
 export const dresser = (colors, top) => () => [
@@ -229,9 +229,10 @@ const cuckoo = () => [
   { form: join(egg([-5, 3.2, 5], [1.9, 3.2, 1.9]), egg([5, 6.4, 5], [1.9, 3.2, 1.9])), colors: OAK, base: 2.8, seam: 1, paint: (x, y) => (Math.floor(y * 0.9 + x * 0.6 + 20) % 2 ? -1 : 0.6) },
 ];
 /** La fenêtre : un vrai encadrement, un rebord fleuri, des rideaux qui tombent en plis. */
-const casement = () => [
-  { form: cut(box([0, 28, 1], [19, 19, 3], 0.6), box([-8.2, 28, 4], [7, 15.6, 6]), box([8.2, 28, 4], [7, 15.6, 6])), colors: OAK, base: 2.8, paint: post },
-  { form: box([0, 28, -0.6], [17, 17, 1]), colors: BLUE, base: 2, seam: 0.8, paint: (x, y) => { const hill = 20 + Math.sin(x / 5) * 2.2; return y < hill ? (y > hill - 2 ? '#8fd062' : '#5fae48') : Math.hypot((x + 9) / 5, (y - 36) / 2) < 1 || Math.hypot((x - 9) / 4, (y - 31) / 1.6) < 1 ? '#ffffff' : (x + y * 1.4 + 60) % 34 < 3 ? '#e4f7fd' : { colors: WATER, by: 1.9 - (y - 16) * 0.05 }; } },
+/** `isOpen` : rien derrière les carreaux, on voit au travers. */
+export const casement = (isOpen = false) => [
+  { form: cut(box([0, 28, 1], [19, 19, 3], 0.6), flip(box([8.2, 28, 4], [7, 15.6, isOpen ? 20 : 6]))), colors: OAK, base: 2.8, paint: post },
+  ...(isOpen ? [] : [{ form: box([0, 28, -0.6], [17, 17, 1]), colors: BLUE, base: 2, seam: 0.8, paint: (x, y) => { const hill = 20 + Math.sin(x / 5) * 2.2; return y < hill ? (y > hill - 2 ? '#8fd062' : '#5fae48') : Math.hypot((x + 9) / 5, (y - 36) / 2) < 1 || Math.hypot((x - 9) / 4, (y - 31) / 1.6) < 1 ? '#ffffff' : (x + y * 1.4 + 60) % 34 < 3 ? '#e4f7fd' : { colors: WATER, by: 1.9 - (y - 16) * 0.05 }; } }]),
   { form: join(box([0, 28, 2], [17, 1.1, 1.6], 0.4)), colors: OAK, base: 3, seam: 0.8 },
   { form: box([0, 8, 4.6], [22, 1.6, 6], 0.8), colors: OAK, base: 3, seam: 1, paint: wood },
   // Les rideaux, retenus par une embrasse.
@@ -307,7 +308,7 @@ export const thick = (draw, depth = 3) => () => {
 const WALL = { view: { plunge: 0.34, punch: 0.6, mellow: 0.6 }, flat: true, hung: true };
 export const HANGINGS = [
   ['home_picture', frame(44, 36, GOLD, ART.valley)], ['picture_sea', frame(44, 36, GOLD, ART.sea)], ['picture_woods', frame(44, 36, OAK, ART.woods)], ['picture_ball', frame(34, 34, BLUE, ART.ball)], ['wall_map', frame(54, 40, DARK, ART.map)],
-  ['home_clock', cuckoo], ['home_window', casement], ['wall_mirror', lookingGlass], ['wall_shelf', wallShelf], ['sconce_red', sconce(RED)], ['sconce_blue', sconce(BLUE)], ['wall_pennants', bunting], ['wall_ivy', hangingPlant],
+  ['home_clock', cuckoo], ['home_window', () => casement()], ['wall_mirror', lookingGlass], ['wall_shelf', wallShelf], ['sconce_red', sconce(RED)], ['sconce_blue', sconce(BLUE)], ['wall_pennants', bunting], ['wall_ivy', hangingPlant],
 ].map(([id, parts]) => ({ id, parts, ...WALL }));
 export const FURNITURE = [
   { id: 'home_stool', parts: stool }, { id: 'home_basket', parts: basket }, { id: 'home_plant', parts: plant, view: { plunge: 0.6, punch: 0.6 } }, { id: 'home_lamp', parts: lamp, view: { plunge: 0.5, punch: 0.6 } },

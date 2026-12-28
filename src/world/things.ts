@@ -43,6 +43,10 @@ export class Food extends Thing {
 
 export class Toy extends Thing {
   isHeld = false;
+  /** Le jouet de quelqu'un d'autre : il ne suit que la scène en cours, et ne compte pas parmi les nôtres. */
+  isBorrowed = false;
+  /** Ce qui arrive quand le joueur le relance avec cet élan ; vrai si son propriétaire le récupère. */
+  giveBack: ((velocity: Point) => boolean) | null = null;
   /** Secondes depuis la dernière impulsion : un jouet oublié n'attire plus personne. */
   idleFor = 0;
   /** Rotation affichée quand il roule, en radians. */

@@ -10,7 +10,7 @@ export function welcome(game: Game, openPc: () => void = () => {}): void {
   const friends = game.roster.in(isConverted ? 'reserve' : 'active').slice(0, 4);
   const intro: Child[] = isConverted
     ? [h('p', {}, 'La Clairière est devenue une auberge pour Pokémon ! Tous vos Pokémon sont au PC, avec leurs cœurs et leurs surnoms. Faites revenir au ranch ceux que vous voulez.')]
-    : [h('p', {}, 'L’auberge de papi est à vous. Vous y logez avec les Pokémon de passage, le temps d’économiser pour votre propre maison.')];
+    : [h('p', {}, 'L’auberge de papi est à vous, mais elle a bien souffert ! Plus vous accueillerez de Pokémon, plus ils seront nombreux à vous aider à la réparer.')];
   const dialog = h(
     'dialog',
     { class: 'dialog', attrs: { 'aria-labelledby': 'welcome-title' } },

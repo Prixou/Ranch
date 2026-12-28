@@ -79,6 +79,8 @@ async function prepare({ id, code, character, biome, reputation, at, seed, frien
   ranch.changeSettings({ learnedGames: [id], sandbox: true });
   ranch.adopt(friend, false);
   ranch.changeSettings({ sandbox: false });
+  // Ni travaux, ni balle à gagner : rien n'interrompt la partie.
+  Object.assign(ranch.agenda, { repairs: 3, memories: 3, hasBall: true });
   ranch.centre.reputation = reputation;
   // De quoi payer la partie.
   ranch.centre.money = Math.max(ranch.centre.money, 1000);

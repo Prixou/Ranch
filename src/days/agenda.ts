@@ -1,0 +1,74 @@
+import { lerp, seededRandom } from '../core/math';
+import type { DaysRecord } from '../core/types';
+import type { Game } from '../game';
+import type { Action } from '../story/acting';
+import type { Live } from './live';
+
+/** Trois moments par jour, et une seule petite chose à chacun : de quoi ne pas s'ennuyer, sans jamais submerger le joueur. */
+export type Slot = 'morning' | 'midday' | 'evening';
+
+/** Une petite chose qui arrive au ranch, au milieu des Pokémon. */
+export interface Happening {
+  readonly id: string;
+  readonly slot: Slot;
+  /** De quelle heure à quelle heure ; elle commence dans la première partie, à un moment différent chaque jour. */
+  readonly hours: readonly [from: number, to: number];
+  /** Une visite que l'on attend : elle n'a pas besoin que le ranch soit calme depuis longtemps. */
+  readonly isRoutine?: boolean;
+  canHappen(game: Game): boolean;
+  play(live: Live): Action;
+  /** Ce qui reste à faire si l'on part avant la fin. */
+  settle?(game: Game): void;
+}
+
+/** Part de ses heures pendant laquelle une chose peut commencer. */
+const ONSET = 0.45;
+
+export const NEW_DAYS: DaysRecord = { repairs: 0, memories: 0, hasBall: false, papi: 1, seen: {} };
+
+/** Le fil des jours : ce qui est déjà arrivé au ranch, et ce qui peut arriver maintenant. */
+export class Agenda implements DaysRecord {
+  repairs = 0;
+  memories = 0;
+  hasBall = false;
+  papi = 1;
+  seen: DaysRecord['seen'] = {};
+
+  restore(saved: DaysRecord): void {
+    Object.assign(this, structuredClone(saved));
+  }
+
+  snapshot(): DaysRecord {
+    const { repairs, memories, hasBall, papi, seen } = this;
+    return { repairs, memories, hasBall, papi, seen };
+  }
+
+  note(id: string, day: number): void {
+    this.seen[id] = { day, times: this.timesOf(id) + 1 };
+  }
+
+  timesOf(id: string): number {
+    return this.seen[id]?.times ?? 0;
+  }
+
+  /** Jours passés depuis la dernière fois ; `Infinity` si ce n'est jamais arrivé. */
+  since(id: string, today: number): number {
+    return today - (this.seen[id]?.day ?? -Infinity);
+  }
+
+  /** Ce qui doit arriver maintenant, dans l'ordre de la liste ; un moment déjà pris reste tranquille jusqu'au suivant. */
+  next(game: Game, happenings: readonly Happening[]): Happening | undefined {
+    const { hour, day } = game.world.clock;
+    return happenings.find((happening) => {
+      const { id, slot, hours } = happening;
+      if (happenings.some((other) => other.slot === slot && this.since(other.id, day) === 0)) return false;
+      return hour >= startOf(id, day, hours) && hour < hours[1] && happening.canHappen(game);
+    });
+  }
+}
+
+/** L'heure tirée pour ce jour-là : toujours la même si l'on recharge la partie. */
+function startOf(id: string, day: number, [from, to]: Happening['hours']): number {
+  const seed = [...id].reduce((sum, letter) => sum * 31 + letter.charCodeAt(0), day * 7919) % 2147483647;
+  return lerp(from, from + (to - from) * ONSET, seededRandom(seed)());
+}

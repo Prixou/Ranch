@@ -33,8 +33,9 @@ export function progressOf(points: number): { level: number; gained: number; nee
 
 /** Nom de chaque nouveauté dans le panneau, nom court dans une liste, et message quand on l'obtient. */
 export const FEATURE_INFO: Record<Feature, { label: string; short: string; news: string }> = {
-  food: { label: 'Des baies à lancer', short: 'baies à lancer', news: 'Des baies à lancer ! Elles rendent vos Pokémon plus heureux ; chacun en accepte quelques-unes par jour.' },
-  toy: { label: 'La balle', short: 'balle', news: 'Voici la balle ! Lancez-la au ranch : vos Pokémon adorent jouer avec, et cela leur fait un peu de bien. En forêt, les plus joueurs vous proposeront des échanges.' },
+  food: { label: 'Des baies à lancer', short: 'baies à lancer', news: 'Des baies à lancer ! Elles rendent vos Pokémon plus heureux ; chacun en accepte quelques-unes, puis il faut attendre un peu.' },
+  toy: { label: 'La balle', short: 'balle', news: 'Voici la balle ! Lancez-la au ranch : vos Pokémon adorent jouer avec, et cela leur fait un peu de bien.' },
+  ballgame: { label: 'Le jeu de la balle', short: 'jeu de la balle', news: 'Les Pokémon les plus joueurs vous proposeront désormais des échanges de balle.' },
   shovel: { label: 'La pelle', short: 'pelle', news: 'Voici une pelle ! Les Pokémon curieux vous proposeront désormais des chasses au trésor.' },
   decor: { label: 'Les décorations', short: 'décorations', news: 'L’outil Décorer est à vous : posez au ranch les décorations achetées à la boutique de la fête foraine.' },
   company: { label: 'Les liens entre Pokémon, et la cloche', short: 'compagnie', news: 'Vos Pokémon se lient entre eux : leurs discussions les rendent un peu plus heureux. Et voici la cloche : sonnez-la pour réunir tout le monde, avant une photo par exemple.' },

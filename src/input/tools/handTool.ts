@@ -30,8 +30,10 @@ export class HandTool implements Tool {
     this.isLifted = false;
     // Un paquet passe avant tout : son porteur se tient souvent juste derrière.
     this.parcel = world.gifts.at(point.world);
-    this.target = this.parcel ? null : world.actorAt(point.world, 3);
-    this.toy = this.parcel || this.target ? null : world.toyAt(point.world);
+    // La balle que l'on attend de nous aussi : les Pokémon jouent tout autour.
+    const lost = this.parcel ? null : world.lostToyAt(point.world);
+    this.target = this.parcel || lost ? null : world.actorAt(point.world, 3);
+    this.toy = lost ?? (this.parcel || this.target ? null : world.toyAt(point.world));
     this.egg = this.parcel || this.target || this.toy ? null : world.nursery.at(point.world);
     this.velocity.reset(point);
     return this.target !== null || this.toy !== null || this.egg !== null || this.parcel !== null;
@@ -94,7 +96,7 @@ export class HandTool implements Tool {
     if (this.isLifted) return 'grabbing';
     const { land: world } = this.game;
     if (!point) return 'default';
-    if (world.gifts.at(point.world)) return 'pointer';
+    if (world.gifts.at(point.world) || world.lostToyAt(point.world)) return 'pointer';
     if (world.actorAt(point.world, 3) || world.toyAt(point.world)) return 'grab';
     return world.nursery.at(point.world) || world.garden.treeAt(point.world) || this.game.fixtureAt(point.world) ? 'pointer' : 'default';
   }

@@ -1,10 +1,11 @@
-// Ce qui meuble les photos d'album : les maisons des familles, et l'ombre de chaque meuble.
+// Ce qui meuble les photos des lettres : les maisons des familles, et tout ce que l'on ne voit que là.
 import { Raster, valueNoise, cover, INK } from './kit.mjs';
 import { LEAF, WOOD, outline, ramp } from './art.mjs';
 import { BLOOMS, PLANK, PLASTER, STONE, archDoor, boards, shade, stones, windowPane } from './build.mjs';
 import { chimneyTop, hedge, ledge, plane } from './lodge.mjs';
 import { snowOn } from './plants.mjs';
 import { Shade } from './shade.mjs';
+import { SNAPSHOTS, SNAPSHOT_SHADOWS } from './snapshots.mjs';
 
 const ROSE = ramp('#5a1433 #8d2347 #bb3a5e #dd5876 #f0808f #faabaa #ffd6cb');
 const PLUM = ramp('#2b1740 #46285f #60397e #7d529c #9b71b8 #bd96d4 #dfbfec');
@@ -63,7 +64,7 @@ function cottage(wall, roof, leaf = LEAF.summer) {
   return image;
 }
 
-export const PHOTOS = Object.fromEntries(
+const COTTAGES = Object.fromEntries(
   [
     ['maison', PLASTER, ROSE],
     ['maison_bleue', SKY, PLUM],
@@ -73,12 +74,7 @@ export const PHOTOS = Object.fromEntries(
     [`${name}_winter`, () => snowOn(cottage(wall, SNOW, LEAF.snow), 2)],
   ]),
 );
-
-const table = () => {
-  const s = new Shade(120).box([-31, 31], [1, 14], [12, 24]);
-  for (const x of [-23, 23]) for (const d of [2, 12]) s.bar([x, d, 0], [x, d, 13], 2);
-  return s;
-};
+export const PHOTOS = { ...SNAPSHOTS, ...COTTAGES };
 
 const house = () =>
   new Shade(160)
@@ -96,27 +92,4 @@ const house = () =>
     .mound(34, 6, [9, 4], [7, 3], 12);
 
 /** Ombre de ce qui se pose dans une photo, repérée depuis le milieu de sa base. */
-export const PHOTO_SHADOWS = Object.fromEntries(
-  Object.entries({
-    maison: house,
-    maison_bleue: house,
-    canape: () =>
-      new Shade(120)
-        .box([-33, 33], [1, 15], [3, 19])
-        .box([-28, 28], [12, 16], [3, 33])
-        .box([-33, -24], [1, 15], [3, 25])
-        .box([24, 33], [1, 15], [3, 25])
-        .box([-30, 30], [2, 4], [0, 4]),
-    lit: () => new Shade(120).box([-26, 24], [4, 22], [2, 18]).box([-32, -24], [4, 22], [2, 27]).box([22, 32], [4, 22], [2, 40]),
-    commode: () => new Shade(120).box([-19, 19], [2, 13], [0, 37]),
-    commode_ouverte: () => new Shade(120).box([-19, 19], [0, 13], [0, 38]),
-    table,
-    gateau: () => table().box([-17, 17], [3, 11], [24, 27]).box([-13, 3], [4, 10], [26, 37]),
-    boite_lettres: () => new Shade(80).box([-1, 2], [1, 3], [0, 16]).box([-8, 8], [0, 7], [14, 27]),
-    arrosoir: () => new Shade(80).drum(0, 4, 6, 0, 12).bar([5, 4, 5], [11, 4, 16], 1.4).bar([-6, 4, 5], [-11, 4, 15], 1.4),
-    aspirateur: () =>
-      new Shade(120).ball(-9, 6, 11, 12, 9).bar([-7, 6, 16], [0, 6, 37], 1.2).bar([0, 6, 37], [14, 4, 22], 1.2).bar([14, 4, 22], [17, 3, 4], 1.2).box([11, 22], [1, 4], [0, 4]),
-    coussin: () => new Shade(80).mound(0, 7, [22, 7], [20, 5], 7),
-    doudou: () => new Shade(80).ball(0, 3, 6, 6, 6).ball(0, 3, 14, 7, 6),
-  }).map(([name, draw]) => [name, () => draw().soften(1).image()]),
-);
+export const PHOTO_SHADOWS = { ...SNAPSHOT_SHADOWS, ...Object.fromEntries(['maison', 'maison_bleue'].map((name) => [name, () => house().soften(1).image()])) };

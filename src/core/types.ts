@@ -215,7 +215,7 @@ export type SoundId = (typeof SOUND_IDS)[number];
 /** Icônes des menus, dessinées dans scripts/decors/icons.mjs. */
 export const MENU_ICONS = ['explore', 'adoptions', 'mail', 'pokemon', 'photos', 'settings', 'feats', 'shop', 'stands', 'home', 'grow', 'walls', 'locked', 'level', 'place', 'turn', 'tidy', 'mow', 'sow'] as const;
 export type MenuIcon = (typeof MENU_ICONS)[number];
-export type UiIcon = `menu_${MenuIcon}` | 'hand' | 'bell' | 'camera' | 'decor' | 'bill' | 'coin' | 'basket' | 'walkers' | 'thought' | FamilySheet;
+export type UiIcon = `menu_${MenuIcon}` | 'hand' | 'bell' | 'camera' | 'decor' | 'bill' | 'coin' | 'basket' | 'walkers' | 'thought' | 'friends' | FamilySheet;
 /** Planche de portraits de familles, une par train de vie. */
 export type FamilySheet = 'familyModest' | 'familyAverage' | 'familyWealthy' | 'familyPatron';
 
@@ -359,8 +359,8 @@ export interface EggsConfig {
   shinyBoost: number;
 }
 
-/** Ce qui s'obtient en cours de partie. `company` : les discussions entre pensionnaires les rendent un peu plus heureux ; `charm` : un Charme Chroma. */
-export const FEATURES = ['food', 'toy', 'shovel', 'decor', 'company', 'gifts', 'charm', 'pc'] as const;
+/** Ce qui s'obtient en cours de partie. `toy` : la balle, que donne l'enfant d'à côté ; `ballgame` : le jeu de la balle des Pokémon joueurs ; `company` : les discussions entre pensionnaires les rendent un peu plus heureux ; `charm` : un Charme Chroma. */
+export const FEATURES = ['food', 'toy', 'ballgame', 'shovel', 'decor', 'company', 'gifts', 'charm', 'pc'] as const;
 export type Feature = (typeof FEATURES)[number];
 
 export interface GiftsConfig {
@@ -432,10 +432,8 @@ export interface WeatherDef {
 
 /** Le courrier des familles, et les cadeaux qu'il contient parfois. */
 export interface MailConfig {
-  /** Lettres fermées que la boîte peut contenir : au-delà, le facteur attend. */
+  /** Lettres fermées que la boîte peut contenir : au-delà, le facteur garde les autres. */
   box: number;
-  /** Heures réelles entre deux lettres. */
-  hours: [number, number];
   /** Chance qu'une lettre contienne un cadeau, selon les étoiles de l'adoption : une, deux, puis trois. */
   giftChance: number[];
   /** Part des cadeaux qui sont un meuble ; les autres sont des pièces. */
@@ -512,6 +510,8 @@ export interface RanchConfig {
   charm: { cost: number; reputation: number };
   /** Maison à acheter, niveau de réputation qu'elle demande, et bâtiments du ranch avant (l'auberge) puis après. */
   house: { cost: number; reputation: number; before: DecorPlacement[]; after: DecorPlacement[] };
+  /** Travaux de l'auberge : combien de Pokémon il faut pour chaque étape, et les bâtiments du ranch avant la première, avant la deuxième… ; ensuite, `house.before`. */
+  renovation: { steps: number[]; looks: DecorPlacement[][] };
   /** Les familles qui viennent : combien attendent au tableau, et minutes entre deux arrivées, au premier puis au dernier niveau de réputation. */
   families: { board: number; minutes: [number, number] };
   mail: MailConfig;
@@ -757,19 +757,23 @@ export interface ConfidedRecord {
   maxStars: number;
   donation: number;
   confidedAt: number;
-  /** Lettres déjà envoyées, et date de la prochaine ; `null` quand la famille a tout raconté. */
+  /** Jour du ranch où il est parti ; absent pour une adoption d'avant les journées. */
+  confidedOn?: number;
+  /** Lettres déjà envoyées, et jour du ranch de la prochaine ; `null` quand la famille a tout raconté. */
   letters: number;
   nextLetterAt: number | null;
 }
 
 export interface LetterRecord {
   id: string;
-  /** Pokémon confié dont elle parle. */
+  /** Pokémon confié dont elle parle ; « papi » pour une lettre de papi. */
   uid: string;
   text: string;
   /** Saison de la photo jointe ; `null` pour les lettres d'avant les saisons. */
   season: string | null;
   sentAt: number;
+  /** Jour du ranch où le facteur l'a déposée ; absent pour une lettre d'avant les journées. */
+  day?: number;
   isRead: boolean;
   /** Cadeau glissé dans l'enveloppe, donné à l'ouverture. */
   gift: LetterGift | null;
@@ -890,8 +894,6 @@ export interface CentreRecord {
   letters: LetterRecord[];
   /** Quand la prochaine famille arrivera ; `null` tant que le tableau est plein. */
   nextFamilyAt: number | null;
-  /** Le facteur ne repasse pas avant : la boîte était pleine. */
-  postmanWaits: number;
   /** Meubles exclusifs déjà reçus. */
   keepsakes: string[];
   medals: Partial<Record<MinigameId, Medal>>;
@@ -903,6 +905,20 @@ export interface CentreRecord {
   fair: FairRecord | null;
   home: HomeRecord | null;
   biomes: Record<string, WildGroup>;
+}
+
+/** Le fil des jours au ranch, tel qu'il est sauvegardé (src/days). */
+export interface DaysRecord {
+  /** Travaux de l'auberge déjà faits. */
+  repairs: number;
+  /** Souvenirs de papi déjà vus : un après chaque étape des travaux. */
+  memories: number;
+  /** L'enfant d'à côté nous a donné sa balle. */
+  hasBall: boolean;
+  /** Dernier niveau pour lequel papi a écrit. */
+  papi: number;
+  /** Ce qui est déjà arrivé : quel jour pour la dernière fois, et combien de fois. */
+  seen: Record<string, { day: number; times: number }>;
 }
 
 /** Le ciel tel qu'il est sauvegardé. */
@@ -929,13 +945,13 @@ export interface CreatureRecord {
   variant: boolean;
   /** De 0 à 100. */
   friendship: number;
-  /** Gourmandises reçues, et le jour du ranch où elles l'ont été : leur nombre par jour est limité. */
+  /** Gourmandises reçues, et la demi-journée du ranch où elles l'ont été (DayClock.halfDay) : leur nombre est limité. */
   treats: { day: number; count: number };
-  /** Parties de balle qui ont compté, et le jour du ranch où elles ont eu lieu. */
+  /** Parties de balle qui ont compté, et la demi-journée où elles ont eu lieu. */
   plays?: { day: number; count: number };
-  /** Caresses du jour qui lui ont fait du bien. */
+  /** Caresses de la demi-journée qui lui ont fait du bien. */
   pets?: { day: number; count: number };
-  /** Fois où un aménagement du joueur l'a rendue plus heureuse aujourd'hui. */
+  /** Fois où un aménagement du joueur l'a rendue plus heureuse dans la demi-journée. */
   comforts?: { day: number; count: number };
   /** De 0 (épuisée) à 1 (en pleine forme). */
   energy: number;

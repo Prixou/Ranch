@@ -1,11 +1,14 @@
 import { createUid } from '../core/math';
 import { askHappiness, targetFor } from '../centre/families';
+import { nextLetterOn } from '../centre/letters';
 import { levelOf } from '../centre/reputation';
 import { CAPSULES, MEDALS, MINIGAMES, TEMPERAMENTS, WEALTHS, WISHES, CHARACTERS, type CapsuleKind, type CentreRecord, type CreatureRecord, type DecorRecord, type FairRecord, type HomeRecord, type LetterGift, type Medal, type MinigameId, type PusherRecord } from '../core/types';
 import { isObject, type JsonObject } from '../data/reader';
 
 const MAX_AMOUNT = 1e9;
 const MAX_DATE = 8.64e15;
+/** Au-delà, ce n'est pas un jour du ranch : une lettre d'avant les journées, promise à une date réelle. */
+const MAX_DAY = 1e6;
 
 /** Aucune famille ne demande moins : en dessous, c'est une demande d'avant les exigences, relue à 1 par erreur. */
 const LOWEST_TARGET = 40;
@@ -18,8 +21,8 @@ const scores = (value: unknown): Partial<Record<MinigameId, number>> => Object.f
 const texts = (value: unknown): string[] => (Array.isArray(value) ? value.filter((one): one is string => typeof one === 'string') : []);
 const objects = (value: unknown): JsonObject[] => (Array.isArray(value) ? value.filter(isObject) : []);
 
-/** Relit le centre d'une sauvegarde ; `null` pour une partie d'avant son ouverture. */
-export function readCentre(value: unknown, readRecord: (entry: JsonObject) => CreatureRecord | null): CentreRecord | null {
+/** Relit le centre d'une sauvegarde, au jour du ranch `today` ; `null` pour une partie d'avant son ouverture. */
+export function readCentre(value: unknown, today: number, readRecord: (entry: JsonObject) => CreatureRecord | null): CentreRecord | null {
   if (!isObject(value)) return null;
   const medals: Partial<Record<MinigameId, Medal>> = {};
   if (isObject(value.medals)) for (const game of MINIGAMES) if (MEDALS.includes(value.medals[game] as Medal)) medals[game] = value.medals[game] as Medal;
@@ -64,16 +67,16 @@ export function readCentre(value: unknown, readRecord: (entry: JsonObject) => Cr
           maxStars: entry.maxStars === 2 ? 2 : 3,
           donation: whole(entry.donation),
           confidedAt: whole(entry.confidedAt, Date.now(), MAX_DATE),
+          ...(typeof entry.confidedOn === 'number' && { confidedOn: whole(entry.confidedOn, 1, MAX_DAY) }),
           letters: whole(entry.letters, 0, 100),
-          nextLetterAt: typeof entry.nextLetterAt === 'number' ? whole(entry.nextLetterAt, 0, MAX_DATE) : null,
+          nextLetterAt: typeof entry.nextLetterAt !== 'number' ? null : entry.nextLetterAt > MAX_DAY ? nextLetterOn(whole(entry.letters, 0, 100), today) : whole(entry.nextLetterAt),
         },
       ];
     }),
     nextFamilyAt: typeof value.nextFamilyAt === 'number' ? whole(value.nextFamilyAt, 0, MAX_DATE) : null,
-    postmanWaits: whole(value.postmanWaits, 0, MAX_DATE),
     keepsakes: texts(value.keepsakes),
     letters: objects(value.letters).flatMap((entry) =>
-      typeof entry.uid === 'string' ? [{ id: text(entry.id) || createUid('l'), uid: entry.uid, text: text(entry.text), season: text(entry.season) || null, sentAt: whole(entry.sentAt, Date.now(), MAX_DATE), isRead: entry.isRead === true, gift: readGift(entry.gift) }] : [],
+      typeof entry.uid === 'string' ? [{ id: text(entry.id) || createUid('l'), uid: entry.uid, text: text(entry.text), season: text(entry.season) || null, sentAt: whole(entry.sentAt, Date.now(), MAX_DATE), ...(typeof entry.day === 'number' && { day: whole(entry.day, 1, MAX_DAY) }), isRead: entry.isRead === true, gift: readGift(entry.gift) }] : [],
     ),
     medals,
     records: scores(value.records),

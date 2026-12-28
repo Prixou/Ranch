@@ -290,6 +290,18 @@ export class Renderer {
         },
       });
     }
+    for (const prop of world.partings.cast.props) {
+      const sheet = bank.item(prop.def);
+      const box = this.itemBox(sheet, prop.def, prop.x, prop.y - prop.z);
+      drawables.push({
+        depth: prop.depth ?? prop.y,
+        draw: () => {
+          context.globalAlpha = prop.opacity ?? 1;
+          this.drawFrame(sheet, box, prop.frame ?? sheet.frameAt(world.time), prop.angle);
+          context.globalAlpha = 1;
+        },
+      });
+    }
     const walkers = bank.icon('walkers');
     for (const walker of world.partings.people) drawables.push({ depth: walker.y, draw: () => drawWalker(context, camera, walkers, walker, world.partings.opacityAt(walker)) });
     return drawables.sort((a, b) => a.depth - b.depth);
@@ -560,6 +572,7 @@ export class Renderer {
     const image = this.bank.emote('surprise');
     const spots = [...world.actors, ...world.hosts].flatMap((actor) => (actor.wish ? [{ x: actor.x, y: actor.y - actor.z - world.headHeight(actor) - 1 }] : []));
     if (world.notice) spots.push(world.notice);
+    if (world.hint) spots.push(this.withinView(world.hint));
     const hop = this.calm.matches ? 0 : Math.abs(Math.sin(world.time * 3.4)) * 4;
     for (const { x, y } of spots) {
       const at = camera.toScreen({ x, y: y - hop });
@@ -571,6 +584,13 @@ export class Renderer {
       const [width, height] = [Math.round(image.width * scale), Math.round(image.height * scale)];
       context.drawImage(image.bitmap, Math.round(at.x - width / 2), Math.round(at.y - height), width, height);
     }
+  }
+
+  /** Le même endroit, ou le bord de l'écran le plus proche quand il est hors de vue : on sait de quel côté chercher. */
+  private withinView({ x, y }: Point): Point {
+    const view = this.camera.visibleArea();
+    const [side, above, below] = [view.width * 0.06, view.height * 0.2, view.height * 0.22];
+    return { x: clamp(x, view.x + side, view.x + view.width - side), y: clamp(y, view.y + above, view.y + view.height - below) };
   }
 
   private drawEmoteText(text: string, at: Point): void {

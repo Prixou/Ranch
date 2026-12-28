@@ -208,4 +208,11 @@ def canne(t,p,X,ep,ta,en,pi,xb):
 def livre(t,p,X,ep,ta,en,pi,xb):
     m=t.rangs([(ta-4,X+7,X+14),(ta+3,X+7,X+14)]);bloc(t,m,R[p.get('livre','rouge')],0);t.met(t.rangs([(ta+3,X+7,X+14)]),R['creme'][3])
     q=t.rangs([(ta-1,xb-2,xb+2),(ta+2,xb-2,xb+1)]);t.tour(q);t.met(q,R[p['peau']][2])
-OBJ={'sac':sac,'canne':canne,'livre':livre}
+def appareil(t,p,X,ep,ta,en,pi,xb):# pendu à son cou, l'objectif devant
+    b=ep+13
+    for i in range(b-ep-1):t.px(X+9+i*2//(b-ep),ep+1+i,R['marron'][1]);t.px(X+18-i*2//(b-ep),ep+1+i,R['marron'][1])
+    m=t.rangs([(b,X+9,X+18),(b+6,X+9,X+18)]);t.tour(m);t.met(m,R['gris'][2]);t.met(t.rangs([(b,X+9,X+18),(b+1,X+9,X+18)]),R['gris'][3]);t.met(t.rangs([(b+6,X+9,X+18)]),R['gris'][1])
+    for j,l in enumerate((1,2,2,1)):
+        for i in range(-l,l+1):t.px(X+13+i,b+1+j+1,K if abs(i)==l or j in(0,3) else R['bleu'][3 if i<0 and j<2 else 2])
+    t.px(X+17,b+1,R['or'][3]);t.px(X+10,b-1,R['rouge'][3]);t.px(X+11,b-1,R['rouge'][3])
+OBJ={'sac':sac,'canne':canne,'livre':livre,'appareil':appareil}

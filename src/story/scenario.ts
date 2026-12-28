@@ -1,14 +1,9 @@
 import type { Actor } from '../world/actor';
 import type { Walker } from '../world/partings';
 import type { Toy } from '../world/things';
-import { at, type Action, type Stage } from './stage';
-
-/** Lignes de la planche des marcheurs (scripts/families/distribution.py). */
-const ROWS = { elder: 48, retired: 49, packed: 50 } as const;
-/** Les familles des adieux : la première ligne de chacune. */
-const FAMILIES = { summer: 30, autumn: 18, winter: 0, spring: 20 } as const;
-/** Évoli est le Pokémon de cœur du grand-père : il ne le quitte jamais. */
-export const FRIENDS = { evoli: 'pokemon_0133', pikachu: 'pokemon_0025', bulbizarre: 'pokemon_0001', marill: 'pokemon_0183', roucool: 'pokemon_0016' } as const;
+import { at, type Action } from './acting';
+import { FRIENDS, ROWS } from './cast';
+import type { Stage } from './stage';
 
 const DOOR = at(9.4, 10.3);
 const INN = at(12.7, 10.3);
@@ -229,24 +224,25 @@ function* theYears(stage: Stage): Action {
     yield* stage.wait(2.6);
     return people;
   };
-  const first = family(FAMILIES.summer);
+  const first = family(ROWS.bulbizarreHome);
   yield* stage.curtain(false, 1.5);
   yield* depart(bulbizarre, first);
-  yield* depart(pikachu, yield* pass('autumn', 0, FAMILIES.autumn));
+  yield* depart(pikachu, yield* pass('autumn', 0, ROWS.pikachuHome));
   elder = stage.recast(elder, ROWS.retired);
-  yield* depart(roucool, yield* pass('winter', 1, FAMILIES.winter));
-  yield* depart(marill, yield* pass('spring', 2, FAMILIES.spring));
+  yield* depart(roucool, yield* pass('winter', 1, ROWS.roucoolHome));
+  yield* depart(marill, yield* pass('spring', 2, ROWS.marillHome));
   stage.gate(false);
   elder.direction8 = 0;
   yield* stage.wait(1.2);
   yield* stage.curtain(true, 1.5);
 }
 
-/** Un soir de pluie. L'herbe est partout, et il est seul avec Évoli. */
+/** Un soir de pluie. L'auberge se fatigue, l'herbe est partout, et il est seul avec Évoli. */
 function* aloneTogether(stage: Stage): Action {
   const { world } = stage;
   stage.cut('autumn', 18.4, INN, 'rain');
   stage.remove('bowl');
+  stage.swap('inn', 'inn_tired');
   stage.grow('tall_grass', WILD[3]!);
   const old = stage.person(ROWS.retired, DOOR);
   const evoli = stage.friend(FRIENDS.evoli, at(8.3, 10.9), old);

@@ -5,7 +5,7 @@ import type { Reader } from './reader';
 /** Lit « seasons » : sans cette rubrique, le ranch garde le même aspect toute l'année. */
 export function readSeasons(reader: Reader): RanchConfig['seasons'] {
   const list = identified(reader, readSeason);
-  return { enabled: reader.flag('enabled', true) && list.length > 0, days: reader.number('days', 3, { min: 1, max: 1000, integer: true }), list };
+  return { enabled: reader.flag('enabled', true) && list.length > 0, days: reader.number('days', 7, { min: 1, max: 1000, integer: true }), list };
 }
 
 /** Lit « weather » : le premier temps de la liste est celui des nouvelles parties. */

@@ -119,7 +119,7 @@ export function square(image, x, y, w, h, colors = WOOD) {
   return image;
 }
 
-function railing(image, x0, x1, y, { height = 15, every = 22 } = {}) {
+export function railing(image, x0, x1, y, { height = 15, every = 22 } = {}) {
   const count = Math.max(1, Math.round((x1 - x0) / every));
   for (const dy of [height - 5, height - 11])
     cover(image, x0, y - dy - 1, x1, y - dy + 4, (x, py) => {
@@ -230,8 +230,11 @@ export const hedge = (image, list, colors) => {
   return image;
 };
 
-/** Neige sur tout ce qui regarde le ciel : toits, terrasse, marches. */
-export function lodge({ roof = SLATE, emblem, leaf = LEAF.summer, wall = PLANK, gableWall = PLASTER, bloom = '#ff9cc0' } = {}) {
+/** Repères du bâtiment, pour ce que l'on y ajoute (scripts/decors/renovation.mjs). */
+export const LODGE = { L: 30, R: 178, cx: 104, ridge: 42, eave: 120, base: 176, front: 206, wingBase: 190, apex: 84, wingEave: 140, half: 45 };
+
+/** `works` : l'état des lieux tant que les travaux ne sont pas finis, dessiné couche après couche. */
+export function lodge({ roof = SLATE, emblem, leaf = LEAF.summer, wall = PLANK, gableWall = PLASTER, bloom = '#ff9cc0', works = null } = {}) {
   const image = new Raster(208, 232);
   const [L, R, cx] = [30, 178, 104];
   const [backTop, ridge, eave, base, front] = [28, 42, 120, 176, 206];
@@ -272,6 +275,7 @@ export function lodge({ roof = SLATE, emblem, leaf = LEAF.summer, wall = PLANK, 
     [1, R + 1, R + 13],
   ])
     ledge(image, [x0, ridge], [x1, eave + 2], 5, WOOD, { light: side < 0 ? 6 : 3 });
+  works?.roof?.(image, leaf);
   chimneyTop(image, R - 32, 18, 18, 46);
   shade(image, R - 13, 52, R - 2, 76, 0.32, (x, y) => x - (R - 13) < (y - 50) * 0.7);
   // Mur du fond, dans l'ombre de l'avant-toit.
@@ -286,10 +290,14 @@ export function lodge({ roof = SLATE, emblem, leaf = LEAF.summer, wall = PLANK, 
     return k === 0 ? WOOD[6] : k === 1 ? WOOD[5] : k < 4 ? WOOD[4] : k === 4 ? WOOD[2] : INK;
   });
   shade(image, L, eave + 6, R, eave + 16, 0.46);
-  for (const x of [L + 11, R - 30])
-    windowPane(image, x, eave + 18, 19, 21, { box: leaf === LEAF.snow ? [['#ffffff', '#ebf5fc', '#cfe2f3']] : BLOOMS, leaf });
+  for (const [i, x] of [L + 11, R - 30].entries()) {
+    const box = leaf === LEAF.snow ? [['#ffffff', '#ebf5fc', '#cfe2f3']] : BLOOMS;
+    windowPane(image, x, eave + 18, 19, 21, works?.window?.(i, leaf) ?? { box, leaf });
+  }
+  works?.wall?.(image, leaf);
   // Terrasse.
   deck(image, L - 9, base, R + 9, front);
+  works?.deck?.(image, leaf);
   shade(image, L - 9, base, R + 9, base + 5, 0.34);
   // L'aile : son toit, son pignon et la porte.
   const wingBase = base + 14;
@@ -315,24 +323,33 @@ export function lodge({ roof = SLATE, emblem, leaf = LEAF.summer, wall = PLANK, 
     const v = lerp(ridge + 10, wingEave - 22, t);
     return y < v - 1 && y > v - 9 - t * 3;
   });
-  emblem?.(image, cx, apex);
-  archDoor(image, cx - 12, wingBase - 41, 24, 41, PLANK);
+  works?.gable?.(image, leaf);
+  if (works?.emblem) works.emblem(image, emblem);
+  else emblem?.(image, cx, apex);
+  archDoor(image, cx - 12, wingBase - 41, 24, 41, PLANK, { lit: works?.isLit ?? true });
   wallLamp(image, cx - 25, wingBase - 34);
   wallLamp(image, cx + 20, wingBase - 34);
   shade(image, cx - wallHalf - 2, wingBase, cx + wallHalf + 6, wingBase + 4, 0.34);
   // Paillasson.
-  cover(image, cx - 10, wingBase + 3, cx + 10, wingBase + 11, (x, y) =>
-    x === cx - 10 || x === cx + 9 || y === wingBase + 3 || y === wingBase + 10 ? '#7c2f3a' : (x + y) % 3 === 0 ? '#c9553f' : '#e07a4e',
-  );
+  if (!works?.isBare)
+    cover(image, cx - 10, wingBase + 3, cx + 10, wingBase + 11, (x, y) =>
+      x === cx - 10 || x === cx + 9 || y === wingBase + 3 || y === wingBase + 10 ? '#7c2f3a' : (x + y) % 3 === 0 ? '#c9553f' : '#e07a4e',
+    );
+  works?.front?.(image, leaf);
   barrel(image, L + 2, front - 7, { rx: 8, h: 15, fill: (x, y, u, v) => LEAF.summer[2] });
   hedge(image, [[L + 2, front - 25, 9, 6, 4]], leaf);
   if (leaf !== LEAF.snow) sprinkle(image, 5, 5, ['ab', 'bc'], { a: BLOOMS[0][0], b: BLOOMS[0][1], c: BLOOMS[0][2] }, (x, y) => x < L + 12 && y < front - 18 && y > front - 32);
   square(image, R - 14, front - 24, 15, 19, PLANK);
   cover(image, R - 14, front - 11, R + 1, front - 9, () => PLANK[1]);
-  railing(image, L - 9, cx - 20, front + 2);
-  railing(image, cx + 20, R + 9, front + 2);
+  if (works?.railings) works.railings(image, leaf);
+  else {
+    railing(image, L - 9, cx - 20, front + 2);
+    railing(image, cx + 20, R + 9, front + 2);
+  }
   stairs(image, cx, front, 17, 3);
+  works?.end?.(image, leaf);
   outline(image, INK);
+  if (works?.plants) return works.plants(image, leaf);
   hedge(
     image,
     [

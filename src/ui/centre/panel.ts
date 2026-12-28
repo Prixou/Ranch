@@ -154,7 +154,7 @@ export class CentrePanel {
               { class: 'memory' },
               // La dernière photo reçue de lui.
               this.postcards.create(entry, letters.filter(({ uid }) => uid === entry.uid).at(-1)),
-              h('div', {}, h('strong', {}, `${entry.variant ? '✨ ' : ''}${entry.nickname}`), h('p', { class: 'centre__next' }, `Famille ${entry.family}, le ${longDate(new Date(entry.confidedAt))}`), stars(entry.stars, entry.maxStars)),
+              h('div', {}, h('strong', {}, `${entry.variant ? '✨ ' : ''}${entry.nickname}`), h('p', { class: 'centre__next' }, `Famille ${entry.family}, ${entry.confidedOn ? `jour ${entry.confidedOn}` : `le ${longDate(new Date(entry.confidedAt))}`}`), stars(entry.stars, entry.maxStars)),
             ),
           )
         : [h('li', { class: 'creatures__empty' }, 'L’album gardera le souvenir de chaque Pokémon confié.')]),

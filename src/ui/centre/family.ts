@@ -1,5 +1,6 @@
 import type { FamilySheet, Wealth } from '../../core/types';
 import type { Game } from '../../game';
+import { PORTRAITS } from '../../story/cast';
 import { h } from '../dom';
 
 const SHEETS: Record<Wealth, FamilySheet> = { modest: 'familyModest', average: 'familyAverage', wealthy: 'familyWealthy', patron: 'familyPatron' };
@@ -8,8 +9,13 @@ const WIDTH = 64;
 const FACES = { top: 8, height: 48 } as const;
 
 /** Portrait d'une famille, toujours le même pour un même `look`. Chaque train de vie a sa planche. */
-export function familyPortrait(game: Game, look: number, wealth: Wealth, isSmall = false): HTMLCanvasElement {
-  const sheet = game.sprites.icon(SHEETS[wealth]);
+export const familyPortrait = (game: Game, look: number, wealth: Wealth, isSmall = false): HTMLCanvasElement => portrait(game, SHEETS[wealth], look, isSmall);
+
+/** Portrait de quelqu'un de l'histoire. */
+export const friendPortrait = (game: Game, friend: keyof typeof PORTRAITS, isSmall = false): HTMLCanvasElement => portrait(game, 'friends', PORTRAITS[friend], isSmall);
+
+function portrait(game: Game, name: FamilySheet | 'friends', look: number, isSmall: boolean): HTMLCanvasElement {
+  const sheet = game.sprites.icon(name);
   const { top, height } = isSmall ? FACES : { top: 0, height: sheet?.height ?? 92 };
   const canvas = h('canvas', { class: `family__portrait${isSmall ? ' is-small' : ''}`, width: WIDTH, height, attrs: { 'aria-hidden': 'true' } });
   const count = sheet ? Math.max(1, Math.floor(sheet.width / WIDTH)) : 1;

@@ -128,6 +128,12 @@ def marcheur(p,d,f):
     tete(t,p,d,y0,P,C)
     if 'sac' in p.get('objet',[]) and not dos:
         Q=pal(p.get('sac','marron'));s0={'S':17,'SE':1-a,'E':8-3*a}[d];b=ep+L_+3;q=rg([(b,s0,s0+5),(b+3,s0,s0+5)]);t.tour(q);peint(t,q,Q,2+(y==b)*1-(y==b+3)*1-(x==s0+5)*1);t.px(X+s0+2,b+1,pal('or')[4]);t.px(X+s0+1,b-1,Q[1]);t.px(X+s0+4,b-1,Q[1])
+    if 'appareil' in p.get('objet',[]) and not dos:# pendu à son cou, l'objectif devant
+        Q=pal('gris');s0={'S':8,'SE':10,'E':13}[d];b=ep+4;l=6 if not cote else 3
+        for i in range(3):t.px(X+s0+(i==2),ep+1+i,pal('marron')[1]);t.px(X+s0+l-(i==2),ep+1+i,pal('marron')[1]) if not cote else 0
+        q=rg([(b,s0,s0+l),(b+4,s0,s0+l)]);t.tour(q);peint(t,q,Q,3+(y==b)*1-(y==b+3)*1-(y==b+4)*2);t.met(q&(y>b+1)&(y<b+4),pal('noir')[2]);k=s0+(2 if not cote else l-1)
+        for i,j,c in((0,1,1),(1,1,2),(2,1,1),(0,2,3),(1,2,4),(2,2,2),(0,3,1),(1,3,2),(2,3,1)):t.px(X+k+i,b+j,pal('bleu')[c]) if not cote or i<2 else 0
+        t.px(X+s0+l-1 if not cote else X+s0+1,b-1,pal('rouge')[3])
     if 'valise' in p.get('objet',[]):# à bout de bras, de l'autre côté que la canne
         Q=pal('marron');s0={'S':-3,'SE':14+a,'E':3-3*a,'N':16,'NE':0}[d];l=7 if cote else 9;b=ep+L_+2;q=rg([(b,s0,s0+l),(b+6,s0,s0+l)]);t.tour(q)
         peint(t,q,Q,2+(y==b)*2+(y==b+1)*1-(y==b+6)*1-(x==X+s0+l)*1);t.met(q&((x==X+s0+2)|(x==X+s0+l-2)),Q[0]);[t.px(X+s0+k,b+3,pal('or')[4]) for k in(2,l-2)]
@@ -188,6 +194,12 @@ def tete(t,p,d,Y,P,C):
         cr=rg((COURTS if (n in('courte','epis') or fr=='epis') and not coiffe else LISSES)[d]);cr|=rg(LISSES[d][:5])
         if n=='epis' and not coiffe:cr|=rg([(-2,12,13)])|rg([(0,4,5)])|rg([(-1,17,17),(0,17,18)])
         if n=='afro':cr=(np.hypot(x-11.5,(y-4.5)*1.05)<9.3)&(y<12)&~((np.abs(np.arctan2(y-4.5,x-11.5)*4%1-.5)<.12)&(np.hypot(x-11.5,(y-4.5)*1.05)>8.5))
+        if n=='permanente':
+            # une mise en plis : des boucles rondes, serrées autour de la tête
+            bc=[(11.5+6.6*np.cos(a),5+6*np.sin(a)) for a in np.linspace(np.pi*.86,np.pi*2.14,9)]+[(11.5+3.2*np.cos(a),4.4+3*np.sin(a)) for a in np.linspace(np.pi*.8,np.pi*2.2,6)]+[(11.5,5)]
+            if d in('N','NE'):bc+=[(6.5,9),(9.8,8.6),(13.2,8.6),(16.5,9)]
+            bd=np.stack([np.hypot(x-a,y-b) for a,b in bc]);bq=bd.argmin(0);bx=x-np.array([a for a,_ in bc])[bq];by=y-np.array([b for _,b in bc])[bq]
+            cr=(bd.min(0)<2.5)|((np.hypot(x-11.5,y-5)<6.4)&(y<12))
         h=cr.copy()
         if not dos:
             F=FRANGES[fr];c0={'S':7,'SE':9,'E':11}[d];la={'S':10,'SE':9,'E':8}[d]
@@ -196,7 +208,7 @@ def tete(t,p,d,Y,P,C):
                 h&=~((x==c0+i)&(y>=b)&(y<14))
             if d=='S':h&=~((y>=12)&(x>6)&(x<17))
             if not long:h&=~((y>9)&(x>(9 if d!='S' else 6))&(d!='S'))
-            if n in('courte','epis','afro') and d=='S':h&=~(y>10)
+            if n in('courte','epis','afro','permanente') and d=='S':h&=~(y>10)
         elif d=='NE':h&=~vis
     m=vis|(cr if chauve else h);t.tour(m,K,~D if long else None)
     # le visage : une joue rosée, l'ombre de la frange, la mâchoire
@@ -206,6 +218,7 @@ def tete(t,p,d,Y,P,C):
         if n=='tempes':z={'S':((x<7)|(x>16)),'SE':x<9,'E':x<11,'NE':x<15,'N':x<99}[d]&cr&(y>5);t.tour(z,K,~t.a);pend(z)
     else:
         if n=='afro':g=np.random.default_rng(5).random((H,W));peint(t,h,C,2+(g>.72)*1+((g>.85)&(x<12)&(y<5))*1-(g<.25)*1-(x>16)*1-(y>8)*1)
+        elif n=='permanente':peint(t,h,C,2+((bx+by<-.6)&(np.hypot(bx+.7,by+.7)<1.5))*1-(bx+by>1.7)*1-((bd.min(0)>2.1)|(x>16))*1)
         else:meches(h|(D&~vis) if long else h)
         if n=='chignon' and dos:# vu de dos, il est posé sur l'arrière du crâne, avec son ombre sur les cheveux
             c0={'N':11.5,'NE':9}[d];b_=(((x-c0)/3.6)**2+((y-.5)/3.4)**2<1);z=dec(b_,0,2)&h&~b_;t.met(z,C[0]);t.tour(b_)
@@ -213,7 +226,7 @@ def tete(t,p,d,Y,P,C):
         if n=='queue' and dos:t.tour(D);pend(D)# de dos, elle passe devant
         if not dos:t.met(dec(h,0,1)&vis&~h,P[1])
     libre=vis&~h
-    if not long and n!='afro' and not dos:
+    if not long and n not in('afro','permanente') and not dos:
         for a in((6,17) if d=='S' else (10,) if d=='E' else (8,)):t.px(X+a,Y+9,P[2]);t.px(X+a,Y+10,P[2 if a<12 else 1]);t.px(X+a,Y+11,P[0]) if d!='S' else 0
     # les yeux : trois pixels de haut, le blanc du côté des tempes
     oe=pal(p['yeux']);Z={'S':((9,8),(14,15)),'SE':((12,11),(16,None)),'E':((15,14),)}.get(d,());bl=mix((255,255,255),P[3],.18)

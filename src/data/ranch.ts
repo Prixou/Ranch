@@ -52,6 +52,7 @@ const UI_ICONS: Record<UiIcon, string> = {
   familyPatron: 'ui/families_patron.png',
   walkers: 'ui/walkers.png',
   thought: 'ui/thought.png',
+  friends: 'ui/friends.png',
 };
 
 /**
@@ -136,6 +137,7 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics, file = 
     expansions: readExpansions(root, cols, rows, tileSize),
     charm: { cost: charm.number('cost', 50000, { min: 0, max: 1e6, integer: true }), reputation: charm.number('reputation', 10, { min: 1, max: MAX_LEVEL, integer: true }) },
     house: { cost: house.number('cost', 3000, { min: 0, max: 1e6, integer: true }), reputation: house.number('reputation', 1, { min: 1, max: MAX_LEVEL, integer: true }), before: readPlacements(house, 'before', tileSize), after: readPlacements(house, 'after', tileSize) },
+    renovation: readRenovation(root.child('renovation'), tileSize),
     families: readFamilies(root.child('families')),
     mail: readMail(root.child('mail')),
     visitors: readVisitors(root.child('visitors')),
@@ -248,6 +250,12 @@ const readGrounds = (reader: Reader, tileSize: number): GroundPatch[] => reader.
 const readPlacements = (reader: Reader, key: string, tileSize: number): DecorPlacement[] =>
   reader.children(key).map((place) => ({ item: place.text('item', ''), x: place.number('x', 0) * tileSize, y: place.number('y', 0) * tileSize }));
 
+function readRenovation(reader: Reader, tileSize: number): RanchConfig['renovation'] {
+  const stages = reader.children('stages');
+  const after = readPlacements(reader, 'after', tileSize);
+  return { steps: stages.map((stage, i) => stage.number('pokemon', i + 1, { min: 1, max: 1000, integer: true })), looks: [...stages.map((stage) => readPlacements(stage, 'before', tileSize)), ...(after.length > 0 ? [after] : [])] };
+}
+
 function readArea(reader: Reader, tileSize: number): Area {
   return {
     shape: reader.choice('shape', ['rect', 'ellipse'], 'rect'),
@@ -351,7 +359,6 @@ function readMail(reader: Reader): MailConfig {
   const chance = reader.child('giftChance');
   return {
     box: reader.number('box', 8, { min: 1, max: 50, integer: true }),
-    hours: readSpan(reader.child('hours'), [8, 16]),
     giftChance: ['one', 'two', 'three'].map((key) => chance.number(key, 0, { min: 0, max: 1 })),
     furnitureShare: reader.number('furnitureShare', 0.6, { min: 0, max: 1 }),
     furniture: reader.texts('furniture'),
@@ -385,7 +392,7 @@ function readDayNight(reader: Reader): DayNightConfig {
   const night = reader.child('night');
   return {
     enabled: reader.flag('enabled', true),
-    dayLengthSeconds: reader.number('dayLengthSeconds', 600, { min: 10, max: 86400 }),
+    dayLengthSeconds: reader.number('dayLengthSeconds', 1200, { min: 10, max: 86400 }),
     startHour: reader.number('startHour', 9, hour),
     nightFrom: night.number('from', 21, hour),
     nightTo: night.number('to', 6, hour),

@@ -23,10 +23,10 @@ Le joueur est un humain que l'on ne voit jamais : tout se joue à la main, à la
 
 ## Deux chapitres
 
-1. **L'auberge.** Le joueur y loge, avec les Pokémon de passage (12 places, sans PC). Des **voyageurs** les adoptent, et leurs dons paient la maison. La réputation grandit déjà, mais personne n'écrit encore.
-2. **La maison et le centre.** Au **niveau 3**, pour 3 000 pièces, la maison s'ouvre dans « Explorer » et apporte le **PC** ; elle ne se voit pas au ranch. L'auberge devient le **centre d'adoption** : elle change d'apparence, et les familles écrivent, y compris celles rencontrées à l'auberge. Les récompenses mises de côté s'y rattacheront peu à peu.
+1. **L'auberge.** Le joueur y loge, avec les Pokémon de passage (12 places, sans PC). Elle est en triste état : on la remet debout (voir « Une journée au ranch »). Des **voyageurs** adoptent les Pokémon, et leurs dons paient la maison. La réputation grandit déjà, et les familles écrivent dès que la boîte aux lettres est réparée.
+2. **La maison et le centre.** Au **niveau 3**, pour 3 000 pièces, la maison s'ouvre dans « Explorer » et apporte le **PC** ; elle ne se voit pas au ranch. L'auberge devient le **centre d'adoption** : elle change d'apparence. Les récompenses mises de côté s'y rattacheront peu à peu.
 
-Prix et bâtiments : `house` dans `ranch_config.json`. Des pensionnaires payants pourront s'ajouter à l'auberge plus tard.
+Prix et bâtiments : `house` dans `ranch_config.json`.
 
 ## Le style graphique
 
@@ -46,13 +46,41 @@ Des dessins originaux **dans l'esprit de Stardew Valley**, pour les cartes, les 
 
 Le ranch ouvre **vide** : ni Pokémon, ni arbres, ni visiteurs. Tout se débloque avec la réputation (voir « Les dix niveaux »).
 
-**L'histoire** (écrite par le joueur, jouée à l'ouverture dans le vrai ranch, comme un petit film **sans une parole** : tout se lit dans les gestes, dans plusieurs coins du ranch (portail, auberge, pré, mare, ponton) ; chaque Pokémon part au portail avec sa famille, **Évoli, le Pokémon de cœur du grand-père, ne le quitte jamais**, et le film finit sur leur départ, puis le titre sur fond noir ; vient alors **la lettre de papi** (`src/ui/letter.ts`), qui explique la situation, avec une photo des beaux jours (`scripts/capture-letter.mjs`), à relire depuis les Réglages ; à revoir depuis les Réglages) : plus personne ne venait au ranch, car le grand-père n'arrivait plus à s'en occuper seul ; il peinait déjà à s'occuper de lui, dans son coin reculé. Une fois parti à la retraite, le joueur reprend le ranch et réalise son rêve : rendre heureux humains et Pokémon, en choisissant une famille adaptée à chaque Pokémon rencontré.
+**L'histoire** (écrite par le joueur, jouée à l'ouverture dans le vrai ranch, comme un petit film **sans une parole** : tout se lit dans les gestes, dans plusieurs coins du ranch (portail, auberge, pré, mare, ponton) ; chaque Pokémon part au portail avec sa famille, **Évoli, le Pokémon de cœur du grand-père, ne le quitte jamais**, et le film finit sur leur départ, puis le titre sur fond noir ; vient alors **la lettre de papi** (`src/ui/letter.ts`), qui explique la situation, avec une photo des beaux jours (`scripts/capture-letter.mjs`), à relire depuis les Réglages) : plus personne ne venait au ranch, car le grand-père n'arrivait plus à s'en occuper seul ; il peinait déjà à s'occuper de lui, dans son coin reculé. Une fois parti à la retraite, le joueur reprend le ranch et réalise son rêve : rendre heureux humains et Pokémon, en choisissant une famille adaptée à chaque Pokémon rencontré.
 
 Un **tutoriel** l'emmène aussitôt en forêt, où un Chenipan lui propose la **cueillette de baies**. Une fois amis, ils rentrent ensemble au ranch, et un message indique la suite : les voyageurs. On peut le passer ; il est reproposé tant qu'on n'a rencontré personne.
 
+## Une journée au ranch
+
+**Une journée dure 20 minutes réelles** (`clock.dayLengthSeconds`), **une saison 7 jours** (`sky.json`), soit un peu plus de deux heures : le facteur passe assez souvent, la nuit ne dure que 7 minutes. L'horloge n'avance que dans le jeu, y compris pendant les sorties et les mini-jeux. Une partie commence à 9 h ; une longue absence se finit au matin.
+
+**Trois petites choses par jour, au plus** : une le matin, une à la mi-journée, une le soir (`src/days/agenda.ts`). Jamais deux à la fois, au moins une minute et demie de calme entre deux, et rien pendant une fenêtre, une sortie, un tutoriel ou une fête de niveau (`src/ui/happenings.ts`). Un « ! » suffit à les signaler : pas de liste de quêtes, et rien à perdre si l'on n'est pas là. Une nouveauté = un fichier dans `src/days/`, ajouté à `HAPPENINGS`. Les scènes et les petites choses se jouent **sans une parole**, comme le film.
+
+| Quand | Quoi | État |
+| --- | --- | --- |
+| Matin | **Le facteur et son Cadoizo** : ils passent le portail et déposent la lettre du jour, s'il y en a une | **fait** |
+| Mi-journée | **L'enfant d'à côté** : sa balle passe par-dessus la clôture, on la lui renvoie ; il revient tous les trois jours au plus tôt. Sans réponse, un Pokémon la lui rapporte | **fait** |
+| Mi-journée | Les clients de l'auberge (dès la chambre d'amis réparée) | à venir |
+| Soir | Les petits soucis des Pokémon | à venir |
+
+**L'auberge se répare** (`renovation` dans `ranch_config.json`) selon le nombre de Pokémon accueillis en tout, ceux que l'on a confiés compris. À chaque étape, les Pokémon du ranch se mettent au travail (`src/story/works.ts`), puis un **souvenir de papi** se rejoue au même endroit (`src/story/memories.ts`), et une page dit ce qui change.
+
+| Pokémon accueillis | L'auberge | Ce qui s'ouvre | Le souvenir |
+| --- | --- | --- | --- |
+| 0 | Volets cloués, toit crevé, herbes hautes, boîte aux lettres par terre | | |
+| 2 | Les planches : la porte rouvre, une bâche sur le toit | La boîte aux lettres et le facteur | Un soir de pluie |
+| 5 | Le toit : tuiles neuves, fenêtres allumées | La chambre d'amis, pour les futurs clients | La photo |
+| 8 | La fête : peinture, fleurs et lampions | L'auberge est finie | La fête |
+
+**La balle** ne s'obtient plus au niveau 2 : l'enfant d'à côté la gagne au chamboule-tout de la **fête foraine** et l'offre à l'un de nos Pokémon, à notre première visite (`src/story/wonBall.ts`). Une partie d'avant garde la sienne, et les travaux que ses Pokémon ont déjà mérités sont faits.
+
+Toutes les scènes se revoient dans les Réglages, « Revoir une scène ».
+
+**La suite, dans l'ordre** : les clients de l'auberge, de quoi occuper les Pokémon au ranch, les petits soucis ; puis les quatre amis de papi (Marill, Bulbizarre, Pikachu, Roucool), la photographe et son journal, les familles qui repassent (leur Pokémon vient s'amuser), des adoptions différentes ; enfin les rendez-vous de saison et la fête des retrouvailles, au niveau 10. **Mis de côté** (le joueur n'est pas emballé) : les rencontres pendant les sorties.
+
 ## Le ciel
 
-**Saisons** (trois jours du ranch chacune) : les mêmes au ranch et dans les biomes. **Météo** (pluie, orage, vent, neige, brume) : seulement en promenade ; au ranch, il fait toujours beau (`isCalm`, `src/world/sky.ts`). Chaque espèce a son temps et sa saison préférés : elle se montre alors plus souvent en promenade, sans que les rares deviennent plus courantes. Sous la pluie, les baies poussent deux fois plus vite.
+**Saisons** (sept jours du ranch chacune) : les mêmes au ranch et dans les biomes. **Météo** (pluie, orage, vent, neige, brume) : seulement en promenade ; au ranch, il fait toujours beau (`isCalm`, `src/world/sky.ts`). Chaque espèce a son temps et sa saison préférés : elle se montre alors plus souvent en promenade, sans que les rares deviennent plus courantes. Sous la pluie, les baies poussent deux fois plus vite.
 
 L'outil Photo range les clichés dans un **album**, gardé par le navigateur (100 au plus).
 
@@ -111,7 +139,7 @@ Le bonheur est une affaire de longue haleine :
 - **Il a une limite par niveau de réputation** : 50, 55, 60, 70, 80, 90, 95, puis 100 à partir du niveau 8 (`HAPPINESS_LIMITS` dans `src/centre/reputation.ts`).
 - **Il monte de moins en moins vite** : un quart de moins à partir de 50, la moitié à partir de 70, un tiers à partir de 85 (`CONTENTMENT` dans `src/centre/reputation.ts`). De 15 à 90, il faut environ 34 parties à la médaille d'argent.
 
-Une gamelle près de l'auberge donne la nourriture de base, sans rien rapporter : il n'y a pas de faim. Les nourritures spéciales sont un bonus de bonheur, limité par Pokémon et par jour (3 au départ) ; l'outil Nourriture reste caché jusqu'à leur arrivée. Balle, décorations, liens entre pensionnaires sont prêts mais **absents au début** : ils s'obtiendront avec la réputation (`unlocks` dans `ranch_config.json`). Les cadeaux apportés par les pensionnaires sont **mis de côté** (`gifts.enabled`).
+Une gamelle près de l'auberge donne la nourriture de base, sans rien rapporter : il n'y a pas de faim. Les nourritures spéciales sont un bonus de bonheur, limité par Pokémon et par jour (3 au départ) ; l'outil Nourriture reste caché jusqu'à leur arrivée. Décorations et liens entre pensionnaires sont **absents au début** : ils s'obtiennent avec la réputation (`unlocks` dans `ranch_config.json`) ; la balle, à la fête foraine. Les cadeaux apportés par les pensionnaires sont **mis de côté** (`gifts.enabled`).
 
 Le tableau accueille **trois familles au plus**. Il est plein au tout début ; ensuite, une famille arrive à la fois, en temps réel, même jeu fermé : environ toutes les 8 minutes au niveau 1, toutes les 4 au niveau 10 (`families` dans `ranch_config.json`). Confier un Pokémon ou **décliner** une famille laisse sa place vide jusqu'à l'arrivée suivante, mais le tableau ne reste jamais vide longtemps : **s'il n'y a plus personne, la prochaine famille arrive en 30 secondes** (`EMPTY_WAIT` ; jamais une famille rare après un refus, pour qu'on n'en cherche pas une en déclinant en boucle). Personne ne se lasse d'attendre.
 
@@ -129,7 +157,7 @@ Une étoile par critère : l'envie (allure, type, espèce), le caractère, le bo
 
 ### Boîte aux lettres
 
-Elle se dresse au portail dès que l'on a la maison. Chaque famille écrit quatre lettres, de plus en plus espacées, avec une photo du Pokémon dans le lieu que raconte le texte. Le facteur en apporte une toutes les 8 à 16 heures réelles, même jeu fermé. Un « ! » sautille au-dessus de la boîte tant qu'il reste une lettre fermée. Elle en contient **8** : pleine, le facteur attend que l'on en ouvre une.
+Elle se dresse au portail dès la première étape des travaux. Le **facteur** passe chaque matin et dépose **une lettre au plus** ; s'il n'a rien, il dit bonjour. Chaque famille écrit quatre lettres : le lendemain, puis 4 à 6, 10 à 14 et 20 à 28 jours du ranch après la précédente (`DELAYS` dans `src/centre/letters.ts`), avec une photo du Pokémon dans le lieu que raconte le texte. **Papi** écrit à chaque nouveau niveau, de 2 à 10 : des nouvelles de lui et d'Évoli, jamais une explication du jeu. Le facteur signe la toute première. Un « ! » sautille au-dessus de la boîte tant qu'il reste une lettre fermée. Elle en contient **8** : pleine, le facteur attend que l'on en ouvre une.
 
 Une lettre contient parfois un cadeau : 4, 7 ou 12 % de chances selon les étoiles de l'adoption. Six fois sur dix, c'est un des huit meubles **introuvables ailleurs** (ranch : puits aux souhaits, nichoir, balancelle, charrette fleurie ; maison : fauteuil à oreilles, Ponyta à bascule, horloge, courtepointe), sans doublon avant de les avoir tous ; sinon, 150 à 400 pièces. Tout se règle dans `mail` (`ranch_config.json`).
 
@@ -175,9 +203,9 @@ Elle se voit partout : l'écriteau sous le nom du ranch montre le niveau et les 
 | Niveau | Points | Lieux | Nouveautés | Mini-jeux |
 | --- | --- | --- | --- | --- |
 | 1 | 0 | **Forêt 1** | Auberge, 12 places | Poursuite, cache-cache, baie perchée (faits) |
-| 2 | 10 | **Forêt 2** (faite) | Balle au ranch, un petit coup de pouce au bonheur (faite) | Liane, Balle (faites) |
+| 2 | 10 | **Forêt 2** (faite) | Une lettre de papi, comme à chaque niveau (faite) | Liane, Balle (faites) |
 | 3 | 40 | **Plage 1** (faite) | **Maison et PC** (3 000 pièces, faits), 24 places (1 500, faites) | Trésor (fait) |
-| 4 | 110 | **Fête foraine 1**, **plage 2** (faites) | Décorations et arbres ✔ | Six stands, Danse, Anneaux (faits) |
+| 4 | 110 | **Fête foraine 1**, **plage 2** (faites) | Décorations et arbres ✔, la balle de l'enfant d'à côté (faite) | Six stands, Danse, Anneaux (faits) |
 | 5 | 250 | **Montagne 1**, forêt 3 (faites) | Œufs dans la maison, liens et cloche (faits) | Liane en difficile (faite), Casse-rochers, Escalade, Pont de corde (faits) |
 | 6 | 480 | **Grotte 1** (faite), plage 3 (faite), **fête foraine 2** (faite) | 40 places (6 000) (faites), visites surprises (encens) | Trois stands de plus, Anneaux en difficile (faits), Approche |
 | 7 | 820 | **Neige 1** (faite), montagne 2 (faite) | Nourritures spéciales | Coup de main, Troupeau de Wattouat (fait) |
@@ -395,6 +423,5 @@ Ces attractions servent d'inspiration pour le principe ; les règles, les images
 - **Graphismes** : portraits, biomes et animations de mini-jeux seront embellis au fil des versions. Tout est en fichiers PNG, remplaçables sans toucher au code ; la taille d'un biome se règle dans son fichier.
 - **Maison** (achat, PC, intérieur, meubles et agrandissements : **faits**) : la collection personnelle du joueur, avec les 1025 espèces pour but. Huit niveaux, de 3 à 14 Pokémon. Les œufs y sont réservés. **Le PC se débloque avec elle** : avant, un ranch plein (12 places) n'accueille plus personne, il faut d'abord confier un Pokémon. Ceux qui étaient déjà au PC restent visibles et peuvent en sortir.
 - **Fête foraine** : un encens y fait venir des visiteurs au ranch.
-- **La suite de l'histoire** : l'ouverture est faite (scénario dans `src/story/scenario.ts`, gestes dans `src/story/stage.ts`). Piste à valider : le grand-père, à la retraite, écrit une lettre à chaque niveau.
 - **Pokéathlon** : équipes de trois, trois épreuves, sur la Vitesse, la Puissance, la Technique, l'Endurance et le Saut. À y mettre : les épreuves du **Pokéathlon de HeartGold** (course de haies, prise de fanions, poussée hors du cercle, casse-blocs, attrape-disques, saut de lampes, relais, chute de l'anneau, boules de neige, balle au but) et un **ballon prisonnier**. Ces qualités sont déjà enregistrées pour chaque Pokémon.
 - **Concours de beauté** : Sang-froid, Beauté, Grâce, Intelligence, Robustesse ; trois manches, quatre rangs, des rubans.

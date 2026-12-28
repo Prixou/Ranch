@@ -403,6 +403,28 @@ export class Stage {
     this.context.drawImage(image, source.x, source.y, source.width, source.height, this.snap(x), this.snap(y), source.width, source.height);
   }
 
+  /** Une case d'une planche, par le milieu de sa base ; `isFlipped` : vue en miroir. */
+  figure(sheet: LoadedImage | null, source: Rect, x: number, y: number, isFlipped = false): void {
+    if (!sheet) return;
+    const { context } = this;
+    context.save();
+    context.translate(this.snap(x), this.snap(y - source.height));
+    if (isFlipped) context.scale(-1, 1);
+    context.drawImage(sheet.bitmap, source.x, source.y, source.width, source.height, -source.width / 2, 0, source.width, source.height);
+    context.restore();
+  }
+
+  /** Ce que `paint` dessine ne dépasse pas de ce cadre. */
+  within({ x, y, width, height }: Rect, paint: () => void): void {
+    const { context } = this;
+    context.save();
+    context.beginPath();
+    context.rect(x, y, width, height);
+    context.clip();
+    paint();
+    context.restore();
+  }
+
   /** Petit carré de couleur : feuille, éclat, poussière. */
   speck(color: string, x: number, y: number, size: number): void {
     this.context.fillStyle = color;

@@ -660,10 +660,6 @@ h3.popup__title {
     width: min(440px, calc(100vw - 16px));
   }
 
-  .nameplate__time {
-    display: none;
-  }
-
   .visitor {
     padding-right: 6px;
   }

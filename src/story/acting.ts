@@ -1,0 +1,342 @@
+import { pmdDirectionFromVector } from '../assets/pmd';
+import { newCreature } from '../centre/nature';
+import { clamp, distance } from '../core/math';
+import type { GameContent, ItemDef, Point, ToyDef } from '../core/types';
+import { Actor } from '../world/actor';
+import type { Prop, Walker } from '../world/partings';
+import { Food, Toy } from '../world/things';
+import type { World } from '../world/world';
+
+/** Une action de la scène : elle rend la main à chaque instant, jusqu'à ce qu'elle soit finie. */
+export type Action<T = void> = Generator<void, T, void>;
+
+const TILE = 32;
+/** Un saut de quelqu'un : hauteur en pixels, durée en secondes. */
+const JUMP = { height: 9, seconds: 0.36 };
+const GRAVITY = 520;
+const NEW_BALL = 'ball_new';
+/** Images de la planche « dust ». */
+const PUFFS = 7;
+
+/** La file des coureurs, en pixels : le premier derrière le meneur, l'écart, le pas de côté ; et leur vitesse au plus. */
+const FILE = { first: 40, gap: 25, side: 9, speed: 150 };
+
+/** Le point situé à cette distance le long d'une suite de pas, et le sens de la marche à cet endroit. */
+function trace(steps: readonly Point[], length: number): { spot: Point; heading: Point } {
+  let left = length;
+  for (let i = 1; i < steps.length; i++) {
+    const [to, from] = [steps[i - 1]!, steps[i]!];
+    const gap = distance(to, from);
+    if (gap === 0 || (gap < left && i < steps.length - 1)) {
+      left -= gap;
+      continue;
+    }
+    const heading = { x: (to.x - from.x) / gap, y: (to.y - from.y) / gap };
+    return { spot: { x: to.x - heading.x * left, y: to.y - heading.y * left }, heading };
+  }
+  return { spot: steps[0]!, heading: { x: 1, y: 0 } };
+}
+
+export const at = (x: number, y: number): Point => ({ x: x * TILE, y: y * TILE });
+
+/** De quoi jouer une scène sans un mot, dans n'importe quel monde : des gens qui marchent, des Pokémon, un ballon, quelques accessoires. */
+export class Acting {
+  /** Secondes écoulées depuis l'image précédente. */
+  dt = 0;
+  private script: Action | null = null;
+  /** Ce qui se joue en fond, sans que le scénario l'attende. */
+  private asides: Action[] = [];
+
+  constructor(
+    readonly world: World,
+    protected readonly content: GameContent,
+  ) {}
+
+  play(script: Action): void {
+    this.script = script;
+  }
+
+  /** Vrai une fois le scénario arrivé au bout. */
+  get isOver(): boolean {
+    return this.script === null;
+  }
+
+  protected advance(dt: number): void {
+    if (dt <= 0) return;
+    this.dt = dt;
+    this.asides = this.asides.filter((aside) => !aside.next().done);
+    if (this.script?.next().done) this.script = null;
+    for (const actor of this.friends) this.breathe(actor);
+  }
+
+  /** Plus personne, et plus rien en fond. */
+  protected empty(): void {
+    Object.assign(this.world.partings.cast, { people: [], actors: [], props: [] });
+  }
+
+  // ── Personnages ────────────────────────────────────────────────────────────
+
+  get friends(): Actor[] {
+    return this.world.partings.cast.actors;
+  }
+
+  person(row: number, spot: Point, direction8 = 0): Walker {
+    const person: Walker = { ...spot, row, direction8, stride: 0, isWalking: false };
+    this.world.partings.cast.people.push(person);
+    return person;
+  }
+
+  /** La même personne, plus âgée ou chargée d'une valise. */
+  recast(person: Walker, row: number): Walker {
+    this.dismiss(person);
+    return this.person(row, { x: person.x, y: person.y }, person.direction8);
+  }
+
+  friend(speciesId: string, spot: Point, lookAt?: Point, variant = false): Actor {
+    const species = this.content.species.get(speciesId) ?? [...this.content.species.values()][0]!;
+    const actor = Object.assign(new Actor(newCreature({ uid: `story-${speciesId}-${this.friends.length}`, speciesId: species.id, nickname: species.name, variant }), species), { x: spot.x, y: spot.y });
+    if (lookAt) actor.face(lookAt);
+    this.friends.push(actor);
+    return actor;
+  }
+
+  dismiss(who: Walker | Actor): void {
+    const { cast } = this.world.partings;
+    cast.people = cast.people.filter((person) => person !== who);
+    cast.actors = cast.actors.filter((actor) => actor !== who);
+  }
+
+  look(who: Walker | Actor, point: Point): void {
+    if (who instanceof Actor) who.face(point);
+    else who.direction8 = pmdDirectionFromVector(point.x - who.x, point.y - who.y);
+  }
+
+  /** Marche jusqu'à ces points, l'un après l'autre, en contournant ce qui gêne ; `isStraight` : tout droit. */
+  *walk(who: Walker | Actor, speed: number, spots: readonly Point[], isStraight = false): Action {
+    const { terrain } = this.world;
+    for (const spot of spots) {
+      const path = isStraight ? [spot] : [...(terrain.findPath(who, terrain.nearestWalkable(spot)) ?? []), spot];
+      for (const step of path) {
+        for (;;) {
+          const gap = distance(who, step);
+          const move = Math.min(gap, speed * this.dt);
+          if (gap < 0.5) break;
+          const [dx, dy] = [((step.x - who.x) / gap) * move, ((step.y - who.y) / gap) * move];
+          who.x += dx;
+          who.y += dy;
+          if (who instanceof Actor) {
+            Object.assign(who, { vx: dx / this.dt, vy: dy / this.dt });
+            who.faceMovement();
+          } else {
+            who.direction8 = pmdDirectionFromVector(dx, dy);
+            Object.assign(who, { isWalking: true, stride: who.stride + move });
+          }
+          yield;
+        }
+      }
+    }
+    if (who instanceof Actor) Object.assign(who, { vx: 0, vy: 0 });
+    else Object.assign(who, { isWalking: false, stride: 0 });
+  }
+
+  /** Suit quelqu'un à cette distance, tant que `isGoing` le dit ; `side` : de combien il se tient sur sa droite. */
+  *follow(who: Actor, leader: Point, gap: number, speed: number, isGoing: () => boolean, side = 0): Action {
+    while (isGoing()) {
+      const goal = { x: leader.x + side, y: leader.y };
+      const away = distance(who, goal);
+      if (away > gap) {
+        const move = Math.min(away - gap, speed * this.dt);
+        const [dx, dy] = [((goal.x - who.x) / away) * move, ((goal.y - who.y) / away) * move];
+        Object.assign(who, { x: who.x + dx, y: who.y + dy, vx: dx / this.dt, vy: dy / this.dt });
+        if (move > speed * this.dt * 0.2) who.faceMovement();
+      } else Object.assign(who, { vx: 0, vy: 0 });
+      yield;
+    }
+    Object.assign(who, { vx: 0, vy: 0 });
+  }
+
+  /** Court à la file sur les pas de quelqu'un, un peu à droite, un peu à gauche, sans jamais lui marcher sur les pieds. */
+  *trail(actors: readonly Actor[], leader: Point, isGoing: () => boolean): Action {
+    // Les derniers pas du meneur, du plus récent au plus ancien ; il arrive de la gauche.
+    const steps: Point[] = [{ x: leader.x, y: leader.y }, { x: leader.x - 400, y: leader.y }];
+    let isFirst = true;
+    while (isGoing()) {
+      if (distance(leader, steps[0]!) > 4) steps.unshift({ x: leader.x, y: leader.y });
+      for (const [i, actor] of actors.entries()) {
+        const { spot, heading } = trace([leader, ...steps], FILE.first + i * FILE.gap);
+        const side = i % 2 === 0 ? FILE.side : -FILE.side;
+        const goal = { x: spot.x - heading.y * side, y: spot.y + heading.x * side };
+        const away = distance(actor, goal);
+        const move = isFirst ? away : Math.min(away, FILE.speed * this.dt);
+        const [dx, dy] = away > 0.01 ? [((goal.x - actor.x) / away) * move, ((goal.y - actor.y) / away) * move] : [0, 0];
+        Object.assign(actor, { x: actor.x + dx, y: actor.y + dy, vx: isFirst ? 1 : dx / this.dt, vy: isFirst ? 0 : dy / this.dt });
+        actor.faceMovement();
+      }
+      isFirst = false;
+      steps.length = Math.min(steps.length, 90);
+      yield;
+    }
+  }
+
+  /** De petits bonds, chacun à son moment, tant que `isGoing` le dit. */
+  *frolic(actors: readonly Actor[], isGoing: () => boolean): Action {
+    while (isGoing()) {
+      const actor = actors[Math.floor(Math.random() * actors.length)];
+      actor?.hop(90 + Math.random() * 40);
+      yield* this.wait(0.35 + Math.random() * 0.5);
+    }
+  }
+
+  /** Des sauts de joie, sur place. */
+  *jump(person: Walker, count = 1): Action {
+    for (let i = 0; i < count; i++) {
+      for (let time = 0; time < JUMP.seconds; time += this.dt) {
+        const t = time / JUMP.seconds;
+        person.z = JUMP.height * 4 * t * (1 - t);
+        yield;
+      }
+      person.z = 0;
+      yield* this.wait(0.07);
+    }
+  }
+
+  /** Se tourne peu à peu, un huitième de tour à la fois, par le plus court. */
+  *turn(person: Walker, direction8: number, seconds: number): Action {
+    const gap = ((direction8 - person.direction8 + 12) % 8) - 4;
+    for (let i = 0; i < Math.abs(gap); i++) {
+      person.direction8 = (person.direction8 + Math.sign(gap) + 8) % 8;
+      yield* this.wait(seconds / Math.abs(gap));
+    }
+  }
+
+  // ── Ballon et baies ────────────────────────────────────────────────────────
+
+  /** Le ballon de l'enfant d'à côté : l'ancien, qui sera un jour le nôtre, ou celui qu'il gagne à la fête. */
+  ball(spot: Point, isNew = false): Toy {
+    const [def] = this.content.items.toys as [ToyDef];
+    const { id, sprite, hueShift } = (isNew && this.world.decorDef(NEW_BALL)) || def;
+    const toy = Object.assign(new Toy({ ...def, id, sprite, hueShift }, spot), spot);
+    // Tenu, il ne suit que le scénario.
+    toy.isHeld = true;
+    this.world.toys.push(toy);
+    return toy;
+  }
+
+  /** Envoie le ballon jusque-là, en cloche, avec un petit rebond à l'arrivée. */
+  *toss(ball: Toy, to: Point, height = 34, seconds = 0.75): Action {
+    const from = { x: ball.x, y: ball.y };
+    const spin = Math.sign(to.x - from.x) * 7;
+    this.world.playSound('pickup', 1.2, 0.7);
+    for (let time = 0; time < seconds; time += this.dt) {
+      const t = time / seconds;
+      Object.assign(ball, { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t, z: 8 * (1 - t) + height * 4 * t * (1 - t) });
+      ball.angle += spin * this.dt;
+      yield;
+    }
+    Object.assign(ball, { ...to, z: 0 });
+    this.world.playSound('drop', 1.4, 0.5);
+  }
+
+  /** Lance une baie à quelqu'un, qui la croque en trois fois. */
+  *feed(friend: Actor, from: Point, rank: number): Action {
+    const defs = [...this.content.items.foods.values()];
+    const food = Object.assign(new Food(defs[rank % defs.length]!, from), { z: 30 });
+    this.world.foods.push(food);
+    const to = { x: friend.x + Math.sign(from.x - friend.x) * 14, y: friend.y + 3 };
+    for (let time = 0; time < 0.6; time += this.dt) {
+      const t = time / 0.6;
+      Object.assign(food, { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t, z: 24 * (1 - t) + 80 * t * (1 - t), vz: 0 });
+      yield;
+    }
+    Object.assign(food, { ...to, z: 0, vx: 0, vy: 0 });
+    this.look(friend, food);
+    while (food.bitesLeft > 1) {
+      yield* this.wait(0.45);
+      food.bitesLeft--;
+      friend.jolt(3);
+      this.world.playSound('eat', 1.1, 0.4);
+    }
+    yield* this.wait(0.4);
+    this.world.foods = this.world.foods.filter((other) => other !== food);
+    this.world.emote(friend, 'heart', 2);
+    friend.hop(110);
+  }
+
+  // ── Accessoires ────────────────────────────────────────────────────────────
+
+  /** Pose un accessoire, qui ne suit que le scénario ; `null` si son dessin manque. */
+  prop(item: string, spot: Point & { z?: number }, changes: Partial<Prop> = {}): Prop {
+    const def: ItemDef = this.world.decorDef(item) ?? [...this.content.items.decorations.values()][0]!;
+    const prop: Prop = { def, x: spot.x, y: spot.y, z: spot.z ?? 0, angle: 0, ...changes };
+    this.world.partings.cast.props.push(prop);
+    return prop;
+  }
+
+  drop(prop: Prop): void {
+    const { cast } = this.world.partings;
+    cast.props = cast.props.filter((other) => other !== prop);
+  }
+
+  /** Un petit nuage de poussière, qui passe devant tout le reste. */
+  puff(spot: Point & { z?: number }, seconds = 0.7, delay = 0): void {
+    this.aside(
+      (function* (acting: Acting): Action {
+        yield* acting.wait(delay);
+        const cloud = acting.prop('dust', spot, { frame: 0, depth: 1e5 });
+        for (let time = 0; time < seconds; time += acting.dt) {
+          // Il gonfle vite, reste un peu, puis se défait.
+          const t = time / seconds;
+          cloud.frame = Math.min(PUFFS - 1, Math.floor(t < 0.25 ? (t / 0.25) * 3 : t < 0.6 ? 3 : 4 + ((t - 0.6) / 0.4) * (PUFFS - 4)));
+          yield;
+        }
+        acting.drop(cloud);
+      })(this),
+    );
+  }
+
+  /** Porté sur la tête, tant que `isGoing` le dit. */
+  *carry(who: Actor, prop: Prop, isGoing: () => boolean): Action {
+    while (isGoing()) {
+      Object.assign(prop, { x: who.x, y: who.y + 0.5, z: this.world.headHeight(who) + who.z - 3 });
+      yield;
+    }
+  }
+
+  // ── Déroulement ────────────────────────────────────────────────────────────
+
+  *wait(seconds: number): Action {
+    for (let left = seconds; left > 0; left -= this.dt) yield;
+  }
+
+  /** Plusieurs actions à la fois, jusqu'à la fin de la dernière. */
+  *together(...actions: Action[]): Action {
+    let going = actions;
+    while ((going = going.filter((action) => !action.next().done)).length > 0) yield;
+  }
+
+  /** Lance une action en fond, sans l'attendre. */
+  aside(action: Action): void {
+    this.asides.push(action);
+  }
+
+  /** Répète une action avec son avancement, de 0 à 1, qui part et arrive doucement. */
+  *during(seconds: number, act: (progress: number) => void): Action {
+    for (let time = 0; time < seconds; time += this.dt) {
+      const t = clamp(time / seconds, 0, 1);
+      act(t * t * (3 - 2 * t));
+      yield;
+    }
+    act(1);
+  }
+
+  /** Un personnage n'a pas de vie propre ici : ses bonds retombent, ses images défilent. */
+  private breathe(actor: Actor): void {
+    const { dt } = this;
+    if (!actor.isGrounded || actor.vz > 0) {
+      actor.vz -= GRAVITY * dt;
+      actor.z = Math.max(0, actor.z + actor.vz * dt);
+      if (actor.z === 0) actor.vz = 0;
+    }
+    actor.animate(dt, 0);
+  }
+}

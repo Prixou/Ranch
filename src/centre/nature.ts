@@ -25,7 +25,7 @@ export const CHARACTER_INFO: Record<Character, CharacterInfo> = {
 };
 
 /** Jeux qui demandent une nouveauté du ranch. */
-const NEEDS: Partial<Record<MinigameId, Feature>> = { ball: 'toy', treasure: 'shovel' };
+const NEEDS: Partial<Record<MinigameId, Feature>> = { ball: 'ballgame', treasure: 'shovel' };
 
 const isKnown = (game: MinigameId, has: (feature: Feature) => boolean): boolean => !NEEDS[game] || has(NEEDS[game]);
 

@@ -8,10 +8,12 @@ import { EventBus } from './core/events';
 import type { GameEvents, ToastTone } from './core/gameEvents';
 import { chance, createUid, distance, pick } from './core/math';
 import { enumerate, plural } from './core/text';
-import { FEATURES, RARITIES, type AttractionDef, type BiomeDef, type CreatureLocation, type CreatureRecord, type DecorDef, type DecorRecord, type ExpansionDef, type Feature, type FoodDef, type GameContent, type HomeDef, type HomeRecord, type Medal, type MinigameId, type Point, type Rarity, type SpeciesDef, type ToyDef, type WildRecord, type Wish } from './core/types';
+import { FEATURES, RARITIES, type AttractionDef, type BiomeDef, type CreatureLocation, type CreatureRecord, type DaysRecord, type DecorDef, type DecorPlacement, type DecorRecord, type ExpansionDef, type Feature, type FoodDef, type GameContent, type GardenRecord, type HomeDef, type HomeRecord, type Medal, type MinigameId, type Point, type RanchConfig, type Rarity, type SpeciesDef, type ToyDef, type WildRecord, type Wish } from './core/types';
 import { grants } from './centre/families';
 import { contented, COSY, FEATURE_INFO, happinessLimitOf, TOP_REPUTATION } from './centre/reputation';
-import { habitatOf } from './data/biomes';
+import { Agenda, NEW_DAYS, type Happening } from './days/agenda';
+import { Live } from './days/live';
+import { contentOf, habitatOf } from './data/biomes';
 import { loadContent } from './data/content';
 import { Diagnostics } from './data/diagnostics';
 import { ancestry, evolutionsOf } from './data/lineage';
@@ -41,8 +43,15 @@ export const LURE_PRICE = 1;
 const JOY: Record<Medal | 'none', number> = { none: 1, bronze: 2, silver: 3, gold: 5 };
 /** En difficile, un ami y prend plus de plaisir. */
 const HARD_JOY = 1.5;
-/** La boîte aux lettres du portail, vide puis pleine. */
-const MAILBOX = { empty: 'mailbox', full: 'mailbox_full' } as const;
+/** La boîte aux lettres du portail : cassée avant les travaux, puis vide ou pleine. */
+const MAILBOX = { broken: 'mailbox_old', empty: 'mailbox', full: 'mailbox_full' } as const;
+/** Ce qui raconte le chantier de l'auberge quand on le touche. */
+const WORKS = /^(inn|works)_|^mailbox_old$/;
+/** Fin de matinée : si le facteur n'a croisé personne, le courrier est déjà dans la boîte. */
+const NOON = 12;
+/** Après autant d'heures réelles d'absence, on retrouve le ranch au matin du jour suivant. */
+const ABSENCE = 6;
+const MORNING = 7;
 /** Marge autour d'elle, en pixels du monde. */
 const FINGER = 12;
 
@@ -67,6 +76,10 @@ export class Game {
   readonly centre: Centre;
   /** La bourse de la fête foraine. */
   readonly fair: Fair;
+  /** Le fil des jours : travaux de l'auberge, visites, courrier. */
+  readonly agenda = new Agenda();
+  /** La visite en cours au ranch, au milieu des Pokémon ; `null` quand tout est calme. */
+  live: Live | null = null;
   /** Biome où se promène le joueur ; `null` au ranch. */
   outing: Outing | null = null;
   /** Intérieur de la maison ; `null` tant qu'on n'y est pas entré. */
@@ -116,7 +129,7 @@ export class Game {
     public startupFailures: readonly string[],
   ) {
     this.original = content;
-    this.centre = new Centre(events, { rules: () => this.original.ranch, drawSpecies: (isPicky) => this.drawWishedSpecies(isPicky), rarityOf: (species) => this.rarityOf(species) });
+    this.centre = new Centre(events, { rules: () => this.original.ranch, drawSpecies: (isPicky) => this.drawWishedSpecies(isPicky), rarityOf: (species) => this.rarityOf(species), typesOf: (id) => this.content.species.get(id)?.types ?? [], today: () => this.world.clock.day });
     this.world = new World(content, sprites, events, diagnostics);
     this.fair = new Fair({ content: () => this.content, medals: () => this.centre.medals, store: (id) => this.world.garden.receiveSouvenir(id), isFree: () => this.settings.sandbox }, events);
     this.renderer = new Renderer(canvas, this.world, sprites);
@@ -181,6 +194,8 @@ export class Game {
       return;
     }
     this.centre.update(dt);
+    // Le facteur n'a trouvé personne ce matin : il a laissé le courrier.
+    if (this.world.clock.hour >= NOON && !this.live) this.receiveMail();
     const { id, volume } = this.scene.world.sound;
     this.audio.ambience(id, volume);
     if (this.outing) {
@@ -192,6 +207,8 @@ export class Game {
       return;
     }
     this.world.update(dt);
+    this.live?.update(dt);
+    if (this.live?.isOver) this.live = null;
     this.renderer.camera.update(dt);
   }
 
@@ -221,17 +238,92 @@ export class Game {
 
   // ── Histoire ───────────────────────────────────────────────────────────────
 
-  /** L'histoire en train de se jouer : la partie attend derrière. */
+  /** La scène en train de se jouer en plein écran : la partie attend derrière. */
   private story: Stage | null = null;
 
-  openStory(theatre: Theatre): Stage {
+  get isStaging(): boolean {
+    return this.story !== null;
+  }
+
+  /** `ranch` : la carte où elle se passe ; `garden` : ce que le joueur y a posé, si c'est la sienne. */
+  openStory(theatre: Theatre, ranch: RanchConfig = this.oldRanch, garden: GardenRecord | null = null): Stage {
     this.select(null);
-    return (this.story = new Stage(this.original, this.sprites, this.events, this.diagnostics, this.renderer.canvas, theatre));
+    this.interrupt();
+    return (this.story = new Stage({ ...this.content, ranch }, this.sprites, this.events, this.diagnostics, this.renderer.canvas, theatre, garden));
+  }
+
+  /** Le ranch du temps de papi : ni agrandissement, ni décoration du joueur, et l'auberge comme elle était. */
+  get oldRanch(): RanchConfig {
+    const { ranch } = this.original;
+    return { ...ranch, decor: [...ranch.decor, ...ranch.house.before] };
+  }
+
+  /** La carte d'un lieu à explorer, telle que le joueur la connaît. */
+  mapOf(biome: BiomeDef): RanchConfig {
+    return contentOf(this.content, habitatOf(biome, Math.max(1, this.levelOf(biome)))).ranch;
   }
 
   closeStory(): void {
     this.story?.leave();
     this.story = null;
+  }
+
+  // ── Jours et visites ───────────────────────────────────────────────────────
+
+  /** Une visite commence ; `isTrial` : pour voir, sans rien changer à la partie. */
+  perform(happening: Happening, isTrial = false): void {
+    if (this.live) return;
+    if (!isTrial) this.agenda.note(happening.id, this.world.clock.day);
+    this.live = new Live(this, happening, isTrial);
+  }
+
+  /** Quelqu'un est en visite au ranch. */
+  get hasLive(): boolean {
+    return this.live !== null;
+  }
+
+  /** On quitte le ranch : la visite s'arrête là. */
+  private interrupt(): void {
+    const { live } = this;
+    this.live = null;
+    live?.interrupt();
+  }
+
+  /** Pokémon accueillis depuis le début, encore là ou déjà confiés. */
+  get welcomed(): number {
+    return this.roster.all.length + this.centre.album.length;
+  }
+
+  /** Pokémon encore à accueillir avant la prochaine étape des travaux ; `null` une fois l'auberge finie. */
+  get untilRepair(): number | null {
+    const step = this.original.ranch.renovation.steps[this.agenda.repairs];
+    return step === undefined || this.centre.hasHouse ? null : Math.max(0, step - this.welcomed);
+  }
+
+  /** L'auberge avance d'une étape. */
+  repair(): void {
+    this.agenda.repairs++;
+    if (this.agenda.repairs === 1) this.agenda.note('mailbox', this.world.clock.day);
+    this.layOutRanch();
+    this.save();
+  }
+
+  /** Le ranch du joueur, à cette étape des travaux. */
+  ranchAt(step: number): RanchConfig {
+    const { house, renovation } = this.original.ranch;
+    return this.ranchWith(renovation.looks[step] ?? house.before);
+  }
+
+  private ranchWith(buildings: readonly DecorPlacement[]): RanchConfig {
+    const { ranch } = this.original;
+    return expandRanch({ ...ranch, decor: [...ranch.decor, ...buildings] }, this.world.garden.expansions);
+  }
+
+  /** L'enfant d'à côté nous donne sa balle : un nouvel outil. */
+  receiveBall(): void {
+    this.agenda.hasBall = true;
+    this.applySettings();
+    this.save();
   }
 
   // ── Exploration ────────────────────────────────────────────────────────────
@@ -252,7 +344,7 @@ export class Game {
 
   /** Vrai une fois la nouveauté obtenue ; le bac à sable donne tout. */
   has(feature: Feature): boolean {
-    return (feature === 'pc' && this.centre.hasHouse) || this.isOpen({ reputation: this.content.ranch.unlocks[feature] });
+    return (feature === 'pc' && this.centre.hasHouse) || (feature === 'toy' && this.agenda.hasBall) || this.isOpen({ reputation: this.content.ranch.unlocks[feature] });
   }
 
   hasTool(tool: ToolId | 'photo'): boolean {
@@ -325,6 +417,7 @@ export class Game {
     const level = this.levelOf(biome);
     if (this.outing || this.house || level === 0) return;
     this.select(null);
+    this.interrupt();
     this.chooseTool('hand');
     this.leftRanchAt = performance.now();
     const before = this.centre.biomes[biome.id];
@@ -370,6 +463,7 @@ export class Game {
       this.locate(friend.uid);
       this.toast(`${friend.nickname} découvre le ranch ! Ouvrez Adoptions : des voyageurs cherchent un compagnon.`, 'rare');
     }
+    if (this.centre.unread > 0 && this.centre.letters.every(({ isRead }) => !isRead)) this.toast('Le facteur est passé : touchez la boîte aux lettres pour ouvrir le courrier.', 'rare');
     this.save();
   }
 
@@ -479,6 +573,35 @@ export class Game {
 
   // ── Courrier ───────────────────────────────────────────────────────────────
 
+  /** Le facteur doit encore passer aujourd'hui. Avant les travaux, la boîte ne tient pas debout ; il découvre le lendemain qu'elle est réparée. */
+  get awaitsMail(): boolean {
+    const { agenda, world } = this;
+    const { day } = world.clock;
+    return agenda.repairs > 0 && agenda.since('mailbox', day) > 0 && agenda.since('mail', day) > 0;
+  }
+
+  /** La boîte aux lettres tient debout : on peut l'ouvrir. */
+  get hasMailbox(): boolean {
+    return this.agenda.repairs > 0 || this.centre.hasHouse;
+  }
+
+  /** Vrai s'il a quelque chose pour nous ce matin : un mot de lui la première fois, puis papi, une fois par niveau gagné, et les familles. */
+  get hasPost(): boolean {
+    const { agenda, centre } = this;
+    return !centre.isBoxFull && (agenda.timesOf('mail') === 0 || centre.level > agenda.papi || centre.hasPost);
+  }
+
+  /** Le courrier du jour tombe dans la boîte, une seule fois. */
+  receiveMail(): void {
+    const { agenda, centre, hasPost } = this;
+    if (!this.awaitsMail) return;
+    const isFirst = agenda.timesOf('mail') === 0;
+    agenda.note('mail', this.world.clock.day);
+    if (!hasPost) return;
+    centre.deliver(isFirst ? 'postman' : centre.level > agenda.papi ? ++agenda.papi : null);
+    this.save();
+  }
+
   /** Ouvre une lettre ; son cadeau rejoint aussitôt la réserve ou la caisse. Vrai si elle était encore fermée. */
   openLetter(id: string): boolean {
     const letter = this.centre.open(id);
@@ -500,6 +623,11 @@ export class Game {
 
   private get mailbox(): DecorInstance | undefined {
     return this.world.decor.find(({ def }) => def.id === MAILBOX.empty || def.id === MAILBOX.full);
+  }
+
+  /** L'auberge en travaux et la boîte cassée : les toucher dit ce qu'il manque encore. */
+  private get works(): DecorInstance[] {
+    return this.untilRepair === null ? [] : this.world.decor.filter(({ def }) => WORKS.test(def.id));
   }
 
   // ── Créatures ──────────────────────────────────────────────────────────────
@@ -813,6 +941,7 @@ export class Game {
     const { centre, world } = this;
     if (centre.hasHouse || !this.isOpen(this.original.ranch.house) || !centre.spend(this.priceOf(this.original.ranch.house))) return false;
     centre.hasHouse = true;
+    this.agenda.repairs = this.original.ranch.renovation.steps.length;
     this.layOutRanch();
     world.playSound('evolve');
     this.toast('Vous voilà chez vous, avec un PC ! La maison vous attend dans Explorer. Et l’auberge devient un centre d’adoption.', 'rare');
@@ -840,6 +969,7 @@ export class Game {
   enterHouse(): void {
     if (this.outing || this.house || !this.centre.hasHouse) return;
     this.select(null);
+    this.interrupt();
     this.leftRanchAt = performance.now();
     this.openHouse();
     if (this.tool !== 'decor') this.chooseTool('hand');
@@ -897,14 +1027,25 @@ export class Game {
     this.save();
   }
 
-  /** Ce qui répond quand on le touche : la boîte aux lettres du ranch, la porte et le PC de la maison. */
-  fixtureAt(point: Point): 'door' | 'pc' | 'mailbox' | null {
+  /** Ce qui répond quand on le touche : la boîte aux lettres et l'auberge en travaux au ranch, la porte et le PC de la maison. */
+  fixtureAt(point: Point): 'door' | 'pc' | 'mailbox' | 'works' | null {
     if (this.house) return this.house.fixtureAt(point);
-    const mailbox = this.outing ? undefined : this.mailbox;
-    if (!mailbox) return null;
-    const { x, y, width, height } = this.world.boundsOf(mailbox.def, mailbox);
+    if (this.outing) return null;
     // Une petite boîte, un doigt épais : on vise large.
-    return point.x > x - FINGER && point.x < x + width + FINGER && point.y > y - FINGER * 1.5 && point.y < y + height + FINGER / 2 ? 'mailbox' : null;
+    const isOn = (decor: DecorInstance, margin: number): boolean => {
+      const { x, y, width, height } = this.world.boundsOf(decor.def, decor);
+      return point.x > x - margin && point.x < x + width + margin && point.y > y - margin * 1.5 && point.y < y + height + margin / 2;
+    };
+    const { mailbox } = this;
+    if (mailbox && isOn(mailbox, FINGER)) return 'mailbox';
+    return this.works.some((decor) => isOn(decor, decor.def.id === MAILBOX.broken ? FINGER : 0)) ? 'works' : null;
+  }
+
+  /** Où en sont les travaux, en une phrase. */
+  get worksNews(): string {
+    const left = this.untilRepair ?? 0;
+    const start = this.agenda.repairs === 0 ? 'L’auberge a bien besoin de travaux.' : 'Les travaux avancent !';
+    return left > 0 ? `${start} Encore ${left} Pokémon à accueillir ${this.agenda.repairs === 0 ? 'avant de commencer' : 'pour la suite'}.` : start;
   }
 
   useFixture(point: Point): boolean {
@@ -912,6 +1053,7 @@ export class Game {
     if (fixture === 'door') this.leaveHouse();
     else if (fixture === 'pc') this.events.emit('pcOpened', undefined);
     else if (fixture === 'mailbox') this.events.emit('mailboxOpened', undefined);
+    else if (fixture === 'works') this.toast(this.worksNews);
     return fixture !== null;
   }
 
@@ -926,11 +1068,9 @@ export class Game {
     return true;
   }
 
-  /** Applique au monde les agrandissements et la maison achetés. */
+  /** Applique au monde les travaux, les agrandissements et la maison. */
   private layOutRanch(): void {
-    const { ranch } = this.original;
-    const buildings = this.centre.hasHouse ? ranch.house.after : ranch.house.before;
-    this.content = { ...this.original, ranch: expandRanch({ ...ranch, decor: [...ranch.decor, ...buildings] }, this.world.garden.expansions) };
+    this.content = { ...this.original, ranch: this.centre.hasHouse ? this.ranchWith(this.original.ranch.house.after) : this.ranchAt(this.agenda.repairs) };
     this.world.sky.configure(this.content.ranch);
     this.centre.season = this.sprites.season = this.world.sky.season?.id ?? null;
     this.world.applyContent(this.content, this.sprites);
@@ -975,6 +1115,7 @@ export class Game {
     this.sprites = sprites;
     this.goHome();
     this.leaveHouse();
+    this.interrupt();
     this.layOutRanch();
     void this.audio.load(content.ranch.sounds, this.loader);
     this.events.emit('contentReloaded', undefined);
@@ -1028,6 +1169,7 @@ export class Game {
       garden: this.world.garden.snapshot(),
       gifts: this.world.gifts.snapshot(),
       centre: { ...this.centre.snapshot(), fair: this.fair.snapshot(), home: this.home },
+      days: this.agenda.snapshot(),
       sky: this.scene.world.sky.snapshot(),
     });
   }
@@ -1116,6 +1258,7 @@ export class Game {
       this.events.emit('sceneChanged', undefined);
     }
     this.home = save?.centre?.home ?? null;
+    this.live = null;
     this.world.clear();
     this.select(null);
     this.world.sky.restore(save?.sky ?? null, save?.clock.day ?? 1);
@@ -1127,13 +1270,13 @@ export class Game {
     this.centre.requests = this.centre.requests.filter(({ wish }) => wish.kind === 'type' || !this.content.species.get(wish.value)?.isShelved);
     this.fair.restore(save?.centre?.fair ?? null);
     this.fetchPlushes();
+    this.agenda.restore(save ? (save.days ?? this.daysBefore(save)) : NEW_DAYS);
     this.layOutRanch();
     this.isConverted = false;
     this.awaitsStarters = !save && this.content.species.size === 0;
     if (save) {
       this.settings = { ...save.settings };
-      this.world.clock.hour = save.clock.hour;
-      this.world.clock.day = save.clock.day;
+      Object.assign(this.world.clock, wakeUp(save));
       this.roster.replaceAll(save.creatures);
       // Une partie d'avant le centre : tout le monde passe au PC, d'où chacun peut revenir quand on veut.
       this.isConverted = save.centre === null;
@@ -1161,6 +1304,15 @@ export class Game {
     this.centre.welcomeFamilies();
     this.applySettings();
     this.events.emit('rosterChanged', undefined);
+  }
+
+  /** Une partie d'avant les journées : les travaux que ses Pokémon ont déjà mérités sont faits, et la balle qu'elle avait lui reste. */
+  private daysBefore({ creatures, centre }: SaveFile): DaysRecord {
+    const { steps } = this.original.ranch.renovation;
+    const welcomed = creatures.length + (centre?.album.length ?? 0);
+    const repairs = this.centre.hasHouse ? steps.length : steps.filter((step) => welcomed >= step).length;
+    // Son facteur est déjà connu : pas de mot de bienvenue.
+    return { ...NEW_DAYS, repairs, memories: repairs, hasBall: this.centre.level > 1, papi: this.centre.level, seen: repairs > 0 ? { mail: { day: 0, times: 1 } } : {} };
   }
 
   /** Annonce les allées et venues des visiteurs, et les note au Pokédex. */
@@ -1352,4 +1504,10 @@ export class Game {
     this.audio.muted = this.settings.muted;
     this.events.emit('settingsChanged', undefined);
   }
+}
+
+/** Le jour et l'heure que l'on retrouve : après une longue absence, un nouveau matin. */
+function wakeUp({ clock: { hour, day }, savedAt }: SaveFile): { hour: number; day: number } {
+  const absence = (Date.now() - Date.parse(savedAt)) / 3_600_000;
+  return absence > ABSENCE ? { hour: MORNING, day: hour < MORNING ? day : day + 1 } : { hour, day };
 }

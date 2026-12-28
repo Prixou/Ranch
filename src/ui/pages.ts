@@ -53,5 +53,22 @@ export function illustratedPages(contents: readonly (Page | HTMLElement)[], { le
     pointerdown: ({ clientX, pointerType }: PointerEvent) => void (from = pointerType === 'touch' ? clientX : NaN),
     pointerup: ({ clientX }: PointerEvent) => void (Math.abs(clientX - from) > SWIPE && show(current + Math.sign(from - clientX))),
   };
-  return [h('div', { class: 'guide', attrs: { 'aria-live': 'polite' }, on: turn }, ...pages), h('div', { class: 'dialog__actions guide__nav' }, backward, h('div', { class: 'pips' }, ...pips), onward)];
+  const guide = h('div', { class: 'guide', attrs: { 'aria-live': 'polite' }, on: turn }, ...pages);
+  // Une seule page : rien à tourner, rien à passer.
+  return [guide, last === 0 ? h('div', { class: 'dialog__actions' }, onward) : h('div', { class: 'dialog__actions guide__nav' }, backward, h('div', { class: 'pips' }, ...pips), onward)];
+}
+
+/** La fenêtre d'une nouveauté : une page ou plusieurs, puis `next` une fois refermée. */
+export function openPages(contents: readonly (Page | HTMLElement)[], finishLabel: string, next: () => void = () => {}): void {
+  const heading = contents[0] instanceof HTMLElement ? contents[0].querySelector('h2')?.textContent : (contents[0] as Page | undefined)?.title;
+  const dialog = h('dialog', { class: 'dialog lessons', attrs: { 'aria-label': heading ?? '' } });
+  const close = (): void => dialog.close();
+  dialog.append(...illustratedPages(contents, { leaveLabel: 'Passer', leave: close, finishLabel, finish: close }));
+  dialog.addEventListener('close', () => {
+    dialog.remove();
+    next();
+  });
+  document.body.append(dialog);
+  dialog.showModal();
+  dialog.querySelector<HTMLElement>('.button--primary')?.focus({ preventScroll: true });
 }

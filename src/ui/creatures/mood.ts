@@ -12,16 +12,16 @@ export const describeActivity = (actor: Actor | undefined): string => (actor ? a
 /** Son envie du moment : « veut faire de la liane ». */
 export const describeWish = (game: MinigameId): string => `veut ${MINIGAME_INFO[game].attraction?.wish ?? 'jouer'}`;
 
-/** Sa forme du moment, ou les gourmandises qu'on peut encore lui offrir aujourd'hui. */
+/** Sa forme du moment, ou les gourmandises qu'on peut encore lui offrir. */
 export function describeNeed({ world }: Game, record: CreatureRecord): string {
   if (record.location === 'reserve') return 'n’a besoin de rien';
   if (record.energy < 0.25) return 'tombe de sommeil';
   if (!world.unlocked.has('food')) {
     if (!world.unlocked.has('toy')) return 'en pleine forme';
-    return world.playsLeft(record) > 0 ? 'a envie de jouer à la balle' : 'a assez joué à la balle pour aujourd’hui';
+    return world.playsLeft(record) > 0 ? 'a envie de jouer à la balle' : 'a assez joué à la balle pour l’instant';
   }
   const left = world.treatsLeft(record);
-  return left > 0 ? `encore ${plural(left, 'gourmandise')} aujourd’hui` : 'assez de gourmandises pour aujourd’hui';
+  return left > 0 ? `prendrait bien encore ${plural(left, 'gourmandise')}` : 'a eu assez de gourmandises pour l’instant';
 }
 
 /** Où en est la confiance d'un visiteur, et ce qu'il attend du joueur. */

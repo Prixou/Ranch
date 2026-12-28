@@ -1,6 +1,8 @@
 import { lerp } from '../core/math';
 import type { DayNightConfig, Tint } from '../core/types';
 
+const AFTERNOON = 14;
+
 /** Horloge du ranch : fait défiler les heures et donne la teinte de l'ambiance. */
 export class DayClock {
   constructor(
@@ -20,6 +22,11 @@ export class DayClock {
       this.hour -= 24;
       this.day++;
     }
+  }
+
+  /** Demi-journée en cours : ce qui se compte « par jour » repart le matin, puis à deux heures de l'après-midi. */
+  get halfDay(): number {
+    return this.day * 2 + Number(this.hour >= AFTERNOON);
   }
 
   get isNight(): boolean {

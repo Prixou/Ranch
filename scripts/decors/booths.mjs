@@ -216,13 +216,29 @@ const theatre = () =>
     },
   });
 
-const cans = () =>
+/** Une boîte tombée sur le côté : la même, tournée d'un quart de tour, sa lumière en haut. */
+const fallen = (image, x, y, tint, isFlipped) => {
+  const upright = new Raster(24, 24);
+  can(upright, 12, 20, tint);
+  for (let py = 0; py < 24; py++) for (let px = 0; px < 24; px++) if (upright.opaque(px, py)) image.set(x + (isFlipped ? py - 14 : 14 - py), y + px - 18, upright.get(px, py));
+};
+/** `isDown` : quelqu'un vient de tout faire tomber. */
+const cans = (isDown = false) =>
   pavilion({
     plan: OCTO, tint: coral, sign: 'can', wall: teal, felt: WOOD, roof: tent(CONE), stripes: 24, flag: blue,
     fill: (image) => {
       lathe(image, CX, 126, [[0, 32], [4, 32]], turned(OAK, { base: 3 }), { flat: 0.3, cap: (u, v, x, y) => tone(OAK, 4.4 - u * 0.6 + valueNoise(x / 6, y / 2, 3)) });
       const tints = [coral, yellow, blue, green, violet];
-      for (const [n, count] of [[0, 4], [1, 3], [2, 2], [3, 1]]) for (let i = 0; i < count; i++) can(image, CX - (count - 1) * 5.6 + i * 11.2, 117 - n * 10.5, tints[(i * 2 + n) % 5]);
+      if (isDown) {
+        fallen(image, CX - 14, 114, tints[2], true);
+        fallen(image, CX + 6, 113, tints[4], false);
+        can(image, CX + 20, 117, tints[1]);
+        fallen(image, CX - 22, 120, tints[3], false);
+        fallen(image, CX - 3, 121, tints[0], true);
+        fallen(image, CX + 15, 123, tints[2], true);
+        fallen(image, CX - 30, 128, tints[1], true);
+        fallen(image, CX + 31, 126, tints[4], false);
+      } else for (const [n, count] of [[0, 4], [1, 3], [2, 2], [3, 1]]) for (let i = 0; i < count; i++) can(image, CX - (count - 1) * 5.6 + i * 11.2, 117 - n * 10.5, tints[(i * 2 + n) % 5]);
       // Les balles, prêtes à lancer.
       for (const [x, y] of [[-39, 119], [-33, 123], [36, 121]]) layer(image, (one) => one.ellipse(CX + x, y, 4, 4, orb(CREAM, 3.4)));
     },
@@ -440,7 +456,8 @@ export const BOOTHS = {
   fair_theatre: theatre,
   fair_claw: claw,
   fair_whack: whack,
-  fair_cans: cans,
+  fair_cans: () => cans(),
+  fair_cans_down: () => cans(true),
   fair_balloons: balloons,
   fair_cups: cups,
   fair_hoops: hoops,

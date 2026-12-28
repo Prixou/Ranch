@@ -3,7 +3,7 @@ import type { Game } from '../game';
 import { h } from './dom';
 import { menuIcon } from './iconButton';
 import { lessonsOf } from './lessons';
-import { illustratedPages } from './pages';
+import { openPages } from './pages';
 import type { RenownBadge } from './renown';
 
 /** La barre est pleine : on savoure un instant, en secondes, avant d'ouvrir la fenêtre. */
@@ -43,18 +43,10 @@ export function openLessons(game: Game, level: number, next: () => void = () => 
     'section',
     { class: 'guide__page feast' },
     h('div', { class: 'feast__sky', attrs: { 'aria-hidden': 'true' } }, h('span', { class: 'feast__rays' }), ...Array.from({ length: 10 }, (_, i) => spark(i)), h('div', { class: 'feast__star' }, menuIcon(game, 'level', 140), h('span', { class: 'feast__level' }, String(level)))),
-    h('h2', { id: 'feast-title' }, `Niveau ${level} !`),
+    h('h2', {}, `Niveau ${level} !`),
     h('ul', { class: 'feast__news' }, ...news.map((label) => h('li', {}, label))),
   );
-  const dialog = h('dialog', { class: 'dialog lessons', attrs: { 'aria-labelledby': 'feast-title' } });
-  dialog.append(...illustratedPages([feast, ...lessons], { leaveLabel: 'Passer', leave: () => dialog.close(), finishLabel: 'C’est parti !', finish: () => dialog.close() }));
-  dialog.addEventListener('close', () => {
-    dialog.remove();
-    next();
-  });
-  document.body.append(dialog);
-  dialog.showModal();
-  dialog.querySelector<HTMLElement>('.button--primary')?.focus({ preventScroll: true });
+  openPages([feast, ...lessons], 'C’est parti !', next);
 }
 
 /** Une étincelle qui jaillit de l'étoile. */

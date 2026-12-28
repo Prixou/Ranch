@@ -34,6 +34,8 @@ const FOOD_MATERIAL: Material = { bounce: 0.42, friction: 6, carry: 18 };
 /** Élan qu'un jouet garde en retombant sur la rive. */
 const TOY_CARRY = 110;
 const MAX_FLING_SPEED = 620;
+/** Autour de la balle que quelqu'un attend, un toucher à cette distance compte : elle roule, et les Pokémon la poussent. */
+const LOST_TOY_REACH = 18;
 /** Un jouet lâché hors de l'enclos rejoint la rive en suivant l'élan du geste pendant ce temps. */
 const FLING_REACH = 0.5;
 /** Confiance que gagne un visiteur à chaque partie de balle. */
@@ -113,8 +115,9 @@ export class World {
   readonly partings = new Partings(this);
   /** Les autos de la fête foraine. */
   readonly rink = new Rink();
-  /** Endroit qui attend le joueur : un « ! » sautille au-dessus. */
+  /** Endroits qui attendent le joueur, la boîte aux lettres pleine et ce qu'une visite lui demande : un « ! » sautille au-dessus. */
   notice: Point | null = null;
+  hint: Point | null = null;
   /** Endroit que regarde le joueur, si on le connaît : ses meilleures amies viennent l'y rejoindre. */
   attention: Point | null = null;
   /** Nouveautés déjà obtenues par le joueur ; les autres n'ont encore aucun effet. */
@@ -309,6 +312,7 @@ export class World {
     this.gifts.reset();
     this.wishes.reset();
     this.partings.clear();
+    this.hint = null;
   }
 
   /** Un geste tendre, autant que l'on veut : les premiers de la journée le rendent un peu plus heureux, sans dépasser `COSY`. */
@@ -335,7 +339,7 @@ export class World {
 
   private comfort(actor: Actor): void {
     const { record, visit } = actor;
-    const { day } = this.clock;
+    const { halfDay: day } = this.clock;
     const count = record.pets?.day === day ? record.pets.count : 0;
     if (visit || record.happiness >= COSY || count >= this.content.ranch.limits.petsPerDay) return;
     record.pets = { day, count: count + 1 };
@@ -398,8 +402,8 @@ export class World {
     const own = this.decor.find((other) => other.def.id === def.id && other.x === decor.x && other.y === decor.y)?.own;
     if (!own || actor.visit) return;
     const { record } = actor;
-    const { day } = this.clock;
-    // Un peu de bien-être, quelques fois par jour : l'essentiel se gagne en jouant.
+    const { halfDay: day } = this.clock;
+    // Un peu de bien-être, quelques fois par demi-journée : l'essentiel se gagne en jouant.
     const count = record.comforts?.day === day ? record.comforts.count : 0;
     if (count >= this.content.ranch.limits.comfortsPerDay) return;
     record.comforts = { day, count: count + 1 };
@@ -461,7 +465,7 @@ export class World {
     this.playSound('pickup', 1.25);
   }
 
-  /** Gourmandises que cette créature peut encore recevoir aujourd'hui. */
+  /** Gourmandises que cette créature peut encore recevoir dans la demi-journée. */
   treatsLeft(record: CreatureRecord): number {
     return Math.max(0, this.content.ranch.limits.treatsPerDay - this.treatsToday(record));
   }
@@ -471,7 +475,7 @@ export class World {
   }
 
   private treatsToday({ treats }: CreatureRecord): number {
-    return treats.day === this.clock.day ? treats.count : 0;
+    return treats.day === this.clock.halfDay ? treats.count : 0;
   }
 
   /** Prend un bout de nourriture ; renvoie `true` quand elle est terminée. */
@@ -484,7 +488,7 @@ export class World {
     actor.record.energy = Math.min(1, actor.record.energy + 0.05);
     if (actor.visit) this.visitors.feed(actor, isFavorite);
     else {
-      actor.record.treats = { day: this.clock.day, count: this.treatsToday(actor.record) + 1 };
+      actor.record.treats = { day: this.clock.halfDay, count: this.treatsToday(actor.record) + 1 };
       this.nurture(actor, food.def.happiness * (isFavorite ? FAVORITE_BONUS : 1));
     }
     this.emote(actor, 'heart', isFavorite ? 4 : 1);
@@ -519,8 +523,9 @@ export class World {
    * Au-delà de la limite, le plus ancien est repris.
    */
   flingToy(toy: Toy, velocity: Point): void {
-    const oldest = this.toys.find((other) => other !== toy);
-    if (oldest && this.toys.length > this.content.ranch.limits.toys) this.removeToy(oldest);
+    if (toy.giveBack?.(velocity)) return;
+    const others = this.toys.filter((other) => other !== toy && !other.isBorrowed);
+    if (others.length >= this.content.ranch.limits.toys) this.removeToy(others[0]!);
     toy.isHeld = false;
     toy.idleFor = 0;
     const speed = Math.hypot(velocity.x, velocity.y);
@@ -542,19 +547,19 @@ export class World {
     this.playSound('drop', 1.6, 0.5);
   }
 
-  /** Parties de balle qui rapprocheront encore cette créature du joueur aujourd'hui. */
+  /** Parties de balle qui rapprocheront encore cette créature du joueur dans la demi-journée. */
   playsLeft({ plays }: CreatureRecord): number {
-    return Math.max(0, this.content.ranch.limits.playsPerDay - (plays?.day === this.clock.day ? plays.count : 0));
+    return Math.max(0, this.content.ranch.limits.playsPerDay - (plays?.day === this.clock.halfDay ? plays.count : 0));
   }
 
-  /** Fin d'une partie de balle : les premières de la journée le rendent un peu plus heureux, ensuite on joue pour le plaisir. */
+  /** Fin d'une partie de balle : les premières de la demi-journée le rendent un peu plus heureux, ensuite on joue pour le plaisir. */
   playEnded(actor: Actor): void {
     const { record, visit } = actor;
     const left = this.playsLeft(record);
     this.emote(actor, 'heart', !visit && left > 0 ? 3 : 1);
     if (visit) this.visitors.trust(actor, VISITOR_WARMTH);
     else if (left > 0) {
-      record.plays = { day: this.clock.day, count: this.content.ranch.limits.playsPerDay - left + 1 };
+      record.plays = { day: this.clock.halfDay, count: this.content.ranch.limits.playsPerDay - left + 1 };
       this.nurture(actor, contented(PLAY_JOY, record.happiness));
     }
   }
@@ -563,7 +568,7 @@ export class World {
   unlock(features: ReadonlySet<Feature>): void {
     this.unlocked = features;
     if (!features.has('food')) this.foods = [];
-    if (!features.has('toy')) this.toys = [];
+    if (!features.has('toy')) this.toys = this.toys.filter(({ isBorrowed }) => isBorrowed);
   }
 
   findFood(id: string | null): Food | undefined {
@@ -574,8 +579,13 @@ export class World {
     return this.toys.find((toy) => toy.id === id);
   }
 
-  toyAt(point: Point, tolerance = 4): Toy | null {
-    return this.toys.find((toy) => distance(point, { x: toy.x, y: toy.y - toy.z - toy.def.radius }) <= toy.def.radius + tolerance) ?? null;
+  toyAt(point: Point, tolerance = 4, among = this.toys): Toy | null {
+    return among.find((toy) => distance(point, { x: toy.x, y: toy.y - toy.z - toy.def.radius }) <= toy.def.radius + tolerance) ?? null;
+  }
+
+  /** Le jouet que quelqu'un attend : toucher tout près suffit. */
+  lostToyAt(point: Point): Toy | null {
+    return this.toyAt(point, LOST_TOY_REACH, this.toys.filter(({ giveBack }) => giveBack));
   }
 
   // ── Émotes et sons ─────────────────────────────────────────────────────────

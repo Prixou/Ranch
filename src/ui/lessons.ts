@@ -18,7 +18,7 @@ const PLACES: Record<string, readonly (readonly [string, string] | null)[]> = {
     ['Le récif', 'La mer s’est retirée à l’est de la plage : on marche entre les coraux, jusqu’à une crique derrière l’arche.'],
   ],
   fair: [
-    ['La fête foraine', 'Venez y jouer avec un ami du ranch : il en ressort plus heureux, et vous gagnez des festidollars. Certains stands demandent quelques pièces.'],
+    ['La fête foraine', 'Venez y jouer avec un ami du ranch : il en ressort plus heureux, et vous gagnez des festidollars. Certains stands demandent quelques pièces. L’enfant d’à côté y passe ses après-midis !'],
     ['De nouveaux stands', 'Une allée de plus ouvre à la fête foraine. Autant d’occasions de gagner des festidollars, et de rendre vos amis heureux.'],
     ['L’allée des machines', 'La fête foraine est au complet ! Ses deux machines à lots cachent des décorations que l’on ne trouve nulle part ailleurs.'],
   ],
@@ -46,7 +46,6 @@ const PLACES: Record<string, readonly (readonly [string, string] | null)[]> = {
 
 /** Les nouveautés qui changent la vie au ranch. La pelle n'en est pas : elle n'apporte qu'un jeu des Pokémon curieux. */
 const FEATURES: Partial<Record<Feature, readonly (readonly [string, string, string])[]>> = {
-  toy: [['toy', 'La balle', 'Un nouvel outil en bas de l’écran. Choisissez la balle, puis touchez l’herbe pour la lancer : vos Pokémon courent la chercher, et cela leur fait un peu de bien.']],
   decor: [
     ['shop', 'La boutique', 'Vos festidollars se dépensent à la boutique de la fête foraine : décorations pour le ranch, et meubles pour la maison.'],
     ['decor', 'Décorer le ranch', 'Un nouvel outil en bas de l’écran. Choisissez une décoration, posez-la où vous voulez ; on peut ensuite la déplacer, la tourner ou la ranger.'],
@@ -57,6 +56,21 @@ const FEATURES: Partial<Record<Feature, readonly (readonly [string, string, stri
   ],
   charm: [['charm', 'Le Charme Chroma', 'On vous l’offre : les Pokémon shiny sont deux fois plus fréquents. Un second est en vente : touchez votre niveau pour le trouver.']],
 };
+
+/** La balle ne vient pas d'un niveau, mais de l'enfant d'à côté. */
+export const BALL_LESSON: Page = { image: 'level_toy', title: 'La balle', text: 'Un cadeau de l’enfant d’à côté ! De retour au ranch, choisissez-la en bas de l’écran, puis touchez l’herbe pour la lancer : vos Pokémon courent la chercher, et cela leur fait un peu de bien.' };
+
+/** Ce que change chaque étape des travaux ; `needed` : Pokémon à accueillir en tout avant la suivante. */
+const WORKS: readonly ((needed: number) => readonly [string, string])[] = [
+  (needed) => ['L’auberge reprend vie', `La porte s’ouvre à nouveau, et la boîte aux lettres tient debout : dès demain, le facteur passera tous les matins. Quand vous aurez accueilli ${needed} Pokémon en tout, ils referont le toit.`],
+  (needed) => ['Le toit est refait', `Il ne pleut plus dans la chambre d’amis, et les fenêtres s’allument le soir. Encore un coup de peinture : l’auberge sera prête quand vous aurez accueilli ${needed} Pokémon en tout.`],
+  () => ['L’auberge est prête', 'Comme au temps de papi, et même un peu plus belle : c’est vous et vos Pokémon qui l’avez remise debout.'],
+];
+
+export function worksLesson({ content }: Game, step: number): Page {
+  const [title, text] = WORKS[step]!(content.ranch.renovation.steps[step + 1] ?? 0);
+  return { image: `level_inn_${step + 1}`, title, text };
+}
 
 /** Tout ce que l'on apprend à ce niveau, hors mini-jeux des Pokémon sauvages : une page par nouveauté. */
 export function lessonsOf(game: Game, wanted: number): Page[] {
@@ -72,7 +86,7 @@ export function lessonsOf(game: Game, wanted: number): Page[] {
     }
   }
   for (const [feature, pages] of Object.entries(FEATURES)) for (const page of pages) teach(ranch.unlocks[feature as Feature], ...page);
-  teach(ranch.house.reputation, 'home', 'La maison est à vendre', `Touchez-la sur la carte d’Explorer : elle coûte ${amount(ranch.house.cost)} pièces. Elle abrite un PC qui garde tous vos Pokémon, et les familles vous écriront.`);
+  teach(ranch.house.reputation, 'home', 'La maison est à vendre', `Touchez-la sur la carte d’Explorer : elle coûte ${amount(ranch.house.cost)} pièces. Elle abrite un PC, qui garde autant de Pokémon que vous voulez, et ses pièces se meublent à votre goût.`);
   let seats = ranch.expansions.slice(0, game.world.garden.expansions).reduce((count, { activeCreatures }) => count - activeCreatures, ranch.limits.activeCreatures);
   for (const [i, { name, cost, reputation, activeCreatures }] of ranch.expansions.entries()) {
     seats += activeCreatures;

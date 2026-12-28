@@ -58,6 +58,8 @@ import { VINES } from './vines.mjs';
 import { lakeIce, water } from './water.mjs';
 import { FURNITURE, HANGINGS, thick } from './interior.mjs';
 import { STRAND } from './strand.mjs';
+import { ALMOST, RUIN, STARTED, TIRED } from './renovation.mjs';
+import { WORKS, WORKS_SEASONS, WORKS_SHADOWS } from './works.mjs';
 import { build } from './workshop.mjs';
 
 const { blue, green, violet } = B.TINTS;
@@ -68,7 +70,9 @@ const SNOW = ramp('#6f8dbd #a3bfe0 #c4d7ee #dce9f6 #eef5fc #ffffff #ffffff');
 /** Le même arbre, penché de l'autre côté. */
 const mirror = (puffs) => puffs.map(([x, y, rx, ry]) => [92 - x + (y % 3), y + (x % 3), rx, ry]);
 const woods = (oak, maple, blossom = null) => T.treeSheet([T.oak(oak, { extra: blossom }), T.maple(maple), T.oak(oak, { seed: 21, extra: blossom, puffs: mirror(T.OAK) }), T.maple(maple, { seed: 15, puffs: mirror(T.MAPLE) })]);
-const lodges = { inn: { roof: SLATE, emblem: moonSign }, centre: { roof: BRICK, emblem: heartSign } };
+const inn = { roof: SLATE, emblem: moonSign };
+/** L'auberge, avant les travaux, à chaque étape, puis finie ; et le centre d'adoption qui la remplace. */
+const lodges = { inn, inn_tired: { ...inn, works: TIRED }, inn_old: { ...inn, works: RUIN }, inn_started: { ...inn, works: STARTED }, inn_almost: { ...inn, works: ALMOST }, centre: { roof: BRICK, emblem: heartSign } };
 /** Objets de bois et de pierre, une touffe d'herbe à leur pied : elle jaunit en automne, et l'hiver les couvre de neige (pixels). */
 const props = {
   fence: [P.fence, 3],
@@ -194,9 +198,9 @@ const within = (folder, drawings) => Object.fromEntries(Object.entries(drawings)
 
 /** Chemin dans public/assets/ → dessin. */
 export const DECORS = {
-  ...within('environment/', { ...year, ...BUSHES, ...FAIR, ...BOOTHS, ...FURNISH, ...PARLOR, ...YARD, ...WILDS, ...ISLES, ...PARTY, ...SEASIDE, ...GIFTS, ...TURNS, ...ORCHARD, ...ALPS_PLAY, ...CLIMB, ...BRIDGE, ...SLIDE, ...CART, ...FIGHT, ...SKATE, ...LAMP, ...EMBERS, ...DYED, ...VINES, ...PAVING, ...waresOf('images') }),
-  ...within('environment/seasons/', { ...seasons, ...BUSHES_SEASONS, ...BOOTHS_SNOW, ...YARD_SNOW, ...WILDS_SEASONS, ...ISLES_SNOW, ...SEASIDE_SNOW, ...GIFTS_SNOW, ...TURNS_SEASONS, ...ORCHARD_SEASONS, ...ALPS_SEASONS, ...PAVING_SNOW, ...waresOf('winters') }),
-  ...within('environment/shadows/', { ...SHADOWS, ...BUSHES_SHADOWS, ...BOOTHS_SHADOWS, ...FURNISH_SHADOWS, ...YARD_SHADOWS, ...WILDS_SHADOWS, ...ISLES_SHADOWS, ...SEASIDE_SHADOWS, ...GIFTS_SHADOWS, ...TURNS_SHADOWS, ...waresOf('shadows') }),
+  ...within('environment/', { ...year, ...BUSHES, ...FAIR, ...BOOTHS, ...FURNISH, ...PARLOR, ...YARD, ...WILDS, ...ISLES, ...PARTY, ...SEASIDE, ...GIFTS, ...TURNS, ...ORCHARD, ...ALPS_PLAY, ...CLIMB, ...BRIDGE, ...SLIDE, ...CART, ...FIGHT, ...SKATE, ...LAMP, ...EMBERS, ...DYED, ...VINES, ...PAVING, ...WORKS, ...waresOf('images') }),
+  ...within('environment/seasons/', { ...seasons, ...BUSHES_SEASONS, ...BOOTHS_SNOW, ...YARD_SNOW, ...WILDS_SEASONS, ...ISLES_SNOW, ...SEASIDE_SNOW, ...GIFTS_SNOW, ...TURNS_SEASONS, ...ORCHARD_SEASONS, ...ALPS_SEASONS, ...PAVING_SNOW, ...WORKS_SEASONS, ...waresOf('winters') }),
+  ...within('environment/shadows/', { ...SHADOWS, ...BUSHES_SHADOWS, ...BOOTHS_SHADOWS, ...FURNISH_SHADOWS, ...YARD_SHADOWS, ...WILDS_SHADOWS, ...ISLES_SHADOWS, ...SEASIDE_SHADOWS, ...GIFTS_SHADOWS, ...TURNS_SHADOWS, ...WORKS_SHADOWS, ...waresOf('shadows') }),
   ...within('items/', { ...STANDS, ...DODGEM, ...TOYS, ...PUSHER, ...RARITY, ...DIGS, ...FRUITS }),
   'ui/bill.png': bill,
   ...within('photos/', PHOTOS),

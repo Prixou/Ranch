@@ -2,7 +2,7 @@ import { clamp, createUid } from '../core/math';
 import { newNature } from '../centre/nature';
 import { levelOf, MAX_LEVEL } from '../centre/reputation';
 import { CHARACTERS, MINIGAMES, QUALITIES } from '../core/types';
-import type { Acquaintance, CentreRecord, CreatureRecord, EggRecord, GardenRecord, GiftRecord, MinigameId, Point, SkyRecord, VisitRecord } from '../core/types';
+import type { Acquaintance, CentreRecord, CreatureRecord, DaysRecord, EggRecord, GardenRecord, GiftRecord, MinigameId, Point, SkyRecord, VisitRecord } from '../core/types';
 import { parseJson } from '../data/json';
 import { isObject, type JsonObject } from '../data/reader';
 import { FORMATIONS, type Formation } from '../world/formation';
@@ -56,6 +56,8 @@ export interface SaveFile {
   gifts: GiftRecord[];
   /** `null` : partie d'avant l'ouverture du centre. */
   centre: CentreRecord | null;
+  /** `null` : partie d'avant les journées. */
+  days: DaysRecord | null;
   sky: SkyRecord | null;
 }
 
@@ -81,7 +83,8 @@ export function parseSaveFile(text: string): SaveReading {
   if (typeof json.version === 'number' && json.version > SAVE_VERSION) {
     throw new Error('cette sauvegarde vient d’une version plus récente du jeu');
   }
-  const clock = isObject(json.clock) ? json.clock : {};
+  const time = isObject(json.clock) ? json.clock : {};
+  const clock = { hour: number(time.hour, 9, 0, 23.999), day: Math.floor(number(time.day, 1, 1, 1e6)) };
   const settings = isObject(json.settings) ? json.settings : {};
   const creatures = new Map<string, CreatureRecord>();
   let skipped = 0;
@@ -98,7 +101,7 @@ export function parseSaveFile(text: string): SaveReading {
     format: SAVE_FORMAT,
     version: SAVE_VERSION,
     savedAt: typeof json.savedAt === 'string' ? json.savedAt : new Date().toISOString(),
-    clock: { hour: number(clock.hour, 9, 0, 23.999), day: Math.floor(number(clock.day, 1, 1, 1e6)) },
+    clock,
     settings: {
       dayNight: settings.dayNight !== false,
       muted: settings.muted === true,
@@ -113,7 +116,7 @@ export function parseSaveFile(text: string): SaveReading {
       learnedGames: MINIGAMES.filter((id) => Array.isArray(settings.learnedGames) && settings.learnedGames.includes(id)),
       knowsStory: settings.knowsStory === true,
       // Une partie d'avant ces explications n'en reçoit pas d'un coup pour tous ses niveaux.
-      taughtLevel: number(settings.taughtLevel, levelOf(readCentre(json.centre, readRecord)?.reputation ?? 0), 1, MAX_LEVEL),
+      taughtLevel: number(settings.taughtLevel, levelOf(readCentre(json.centre, clock.day, readRecord)?.reputation ?? 0), 1, MAX_LEVEL),
     },
     creatures: [...creatures.values()],
     pokedex: readPokedex(json.pokedex),
@@ -122,13 +125,21 @@ export function parseSaveFile(text: string): SaveReading {
     eggs: readEggs(json.eggs),
     garden: readGarden(json.garden),
     gifts: readGifts(json.gifts),
-    centre: readCentre(json.centre, readRecord),
+    centre: readCentre(json.centre, clock.day, readRecord),
+    days: readDays(json.days),
     sky: readSky(json.sky),
   };
   const version = typeof json.version === 'number' ? json.version : 0;
   if (save.centre && version < 3) delete save.centre.records.bumper;
   if (version < 4) for (const record of save.creatures) record.happiness = Math.min(record.happiness, newNature().happiness);
   return { save, skipped };
+}
+
+function readDays(value: unknown): DaysRecord | null {
+  if (!isObject(value)) return null;
+  const count = (key: string, min = 0): number => Math.floor(number(value[key], min, min, 1e6));
+  const seen = Object.entries(isObject(value.seen) ? value.seen : {}).flatMap(([id, one]) => (isObject(one) ? [[id, { day: Math.floor(number(one.day, 0, 0, 1e6)), times: Math.floor(number(one.times, 0, 0, 1e6)) }]] : []));
+  return { repairs: count('repairs'), memories: count('memories'), hasBall: value.hasBall === true, papi: count('papi', 1), seen: Object.fromEntries(seen) };
 }
 
 /** `null` pour une partie d'avant les saisons : elle commence la première le jour même. */

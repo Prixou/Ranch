@@ -51,6 +51,27 @@ const mailParts = (isFull) => {
 };
 const mailbox = (isFull) => () => carve(MAIL.width, MAIL.height, mailParts(isFull), { ...MAIL });
 
+/** La même, oubliée depuis des années : elle penche, sa peinture a passé et sa porte ne ferme plus. */
+const OLD_OAK = ramp('#2b1f2a #4b3a3f #6b5753 #8a7568 #a89480 #c4b39b #ddd0ba');
+const OLD_TEAL = ramp('#1f2d33 #36494e #51696a #6f8a85 #94aaa0 #bccabd #e0e7da');
+const RUST = ramp('#3a1c1a #653024 #8c4a2c #b0683a #cf8c52 #e6b57e #f6dcb4');
+const OLD_MAIL = { width: 48, height: 52, foot: 44, cx: 20 };
+const oldMailParts = () => {
+  const lean = (form) => turn(form, 0.24, [0, 1]);
+  const tunnel = (r, z0, z1) => (x, y, z) => Math.max((y > 31 ? Math.hypot(x, y - 31) : Math.abs(x)) - r, 24 + (7 - r) - y, z0 - z, z - z1);
+  const worn = (x, y, z) => (grain(x, y, z, 3.4, 8) > 0.34 ? { colors: RUST, by: 0.3 } : grain(x, y, z, 2, 3) * 0.7);
+  return [
+    { form: lean(box([0, 11, 0], [2.4, 12, 2.4], 0.5)), colors: OLD_OAK, base: 2.6, paint: post },
+    { form: lean(box([0, 23, 0], [4.6, 1.3, 8.6], 0.4)), colors: OLD_OAK, base: 2.8, seam: 1 },
+    { form: lean(cut(tunnel(7.4, -11, 11), tunnel(5.8, 4, 14))), colors: OLD_TEAL, base: 2.2, seam: 1, paint: (x, y, z, n) => (z > 3 && z < 6 && n[2] > 0.5 ? '#161d24' : worn(x, y, z)) },
+    // La porte pend par sa charnière, le drapeau est tombé.
+    { form: lean(turn(both((x, y, z) => Math.max((y > 31 ? Math.hypot(x, y - 31) : Math.abs(x)) - 7, 24 - y, 10 - z, z - 12), box([0, 30, 11], [8, 9, 3])), 0.62, [0, 1], [6.6, 25, 11])), colors: OLD_TEAL, base: 2.7, seam: 0.8, paint: worn },
+    { form: lean(join(stick([8.4, 29, 0], [9.6, 20, 1], 1), box([9.8, 19.6, 1], [0.9, 2.6, 2.6]))), colors: RUST, base: 2.6, seam: 1 },
+    blades([[-7, 4, -1], [-2, 6, 0], [4, 5, 1], [9, 2, 1], [-10, 0, -1], [12, -2, 0]]),
+  ];
+};
+const oldMailbox = () => carve(OLD_MAIL.width, OLD_MAIL.height, oldMailParts(), { ...OLD_MAIL, plunge: 0.56, punch: 0.5 });
+
 // ── Le puits aux souhaits ────────────────────────────────────────────────────
 export const wellParts = () => {
   const block = (x, y, z) => { const row = Math.floor(y / 6); const at = (Math.atan2(z, x) / TAU) * 13 + (row % 2) * 0.5 + 40; const f = at - Math.floor(at); return (y - row * 6 < 0.9 || f < 0.08 ? -1.8 : f < 0.2 ? 0.6 : 0) + valueNoise(Math.floor(at) * 3, row * 5, 2) * 1.1 + grain(x, y, z, 2.4, 6) * 0.6; };
@@ -244,11 +265,12 @@ const quilt = () => {
   return image;
 };
 
-export const GIFTS = { mailbox: mailbox(false), mailbox_full: mailbox(true), gift_birdhouse: nest, gift_pony: pony, gift_quilt: quilt };
-export const GIFTS_SNOW = { mailbox_winter: () => snowOn(mailbox(false)(), 2), mailbox_full_winter: () => snowOn(mailbox(true)(), 2), gift_birdhouse_winter: () => snowOn(nest(), 3), };
+export const GIFTS = { mailbox: mailbox(false), mailbox_full: mailbox(true), mailbox_old: oldMailbox, gift_birdhouse: nest, gift_pony: pony, gift_quilt: quilt };
+export const GIFTS_SNOW = { mailbox_winter: () => snowOn(mailbox(false)(), 2), mailbox_full_winter: () => snowOn(mailbox(true)(), 2), mailbox_old_winter: () => snowOn(oldMailbox(), 2), gift_birdhouse_winter: () => snowOn(nest(), 3), };
 const shadowOf = (parts, { width, height, foot, cx }, options) => () => castOf(parts, { cx: cx - width / 2, foot: height - foot, ...options }).soften(1).image();
 export const GIFTS_SHADOWS = {
   mailbox: shadowOf(mailParts(false), MAIL, { wide: 16, tall: 40, deep: 18 }),
+  mailbox_old: shadowOf(oldMailParts(), OLD_MAIL, { wide: 24, tall: 40, deep: 18 }),
   gift_birdhouse: shadowOf(nestParts(), NEST, { wide: 20, tall: 70, deep: 18 }),
   gift_pony: shadowOf(ponyParts(), PONY, { wide: 36, tall: 62, deep: 24 }),
 };

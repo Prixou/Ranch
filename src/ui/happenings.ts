@@ -1,0 +1,127 @@
+import type { Game } from '../game';
+import { HAPPENINGS } from '../days/happenings';
+import { firstBall } from '../days/neighbour';
+import { MEMORIES } from '../story/memories';
+import type { Scene } from '../story/scene';
+import { wonBallScene } from '../story/wonBall';
+import { worksScene } from '../story/works';
+import { BALL_LESSON, worksLesson } from './lessons';
+import { openPages } from './pages';
+import type { RenownBadge } from './renown';
+import { playScenes } from './story';
+
+/** Secondes sans rien toucher et sans fenêtre ouverte, avant une scène, puis avant une petite chose au ranch. */
+const CALM = { scene: 2.5, happening: 2 };
+/** Secondes de tranquillité au ranch entre deux choses ; la toute première arrive plus vite. */
+const REST = { first: 30, other: 90 };
+/** On ne regarde qu'autant de fois par seconde. */
+const CHECK = 0.25;
+const FAIR = 'fair';
+const WINDOWS = 'dialog[open], .reward, #ui.has-panel, #ui.is-inspecting, .popup:not([hidden])';
+
+/** Fait arriver une chose à la fois, et seulement quand le joueur est disponible : les travaux et les souvenirs, puis la vie du ranch. */
+export class Happenings {
+  private calm = 0;
+  private rest = 0;
+  private wait = 0;
+
+  constructor(
+    private readonly game: Game,
+    private readonly renown: RenownBadge,
+  ) {
+    for (const gesture of ['pointerdown', 'pointerup', 'keydown'] as const) window.addEventListener(gesture, () => (this.calm = 0), { capture: true });
+  }
+
+  update(dt: number): void {
+    this.wait += dt;
+    if (this.wait < CHECK) return;
+    const { game, wait } = this;
+    this.wait = 0;
+    if (this.isBusy) {
+      this.calm = 0;
+      return;
+    }
+    this.calm += wait;
+    if (game.outing) {
+      if (this.calm >= CALM.scene && game.outing.biome.id === FAIR && !game.agenda.hasBall && game.roster.all.length > 0) winBall(game);
+      return;
+    }
+    this.rest += wait;
+    if (this.calm < CALM.happening) return;
+    const { agenda } = game;
+    if (game.untilRepair === 0 || agenda.memories < agenda.repairs) {
+      if (this.calm < CALM.scene) return;
+      this.rest = 0;
+      repairInn(game);
+      return;
+    }
+    const next = agenda.next(game, HAPPENINGS);
+    if (!next || (!next.isRoutine && this.rest < (next === firstBall ? REST.first : REST.other))) return;
+    this.rest = 0;
+    game.perform(next);
+  }
+
+  /** Une partie en cours, une fenêtre ouverte, une famille en chemin, un niveau à fêter : ce sera pour plus tard. */
+  private get isBusy(): boolean {
+    const { game, renown } = this;
+    return game.isStaging || game.isCovered || game.hasLive || game.house !== null || game.isEditing || game.tutorial !== null || game.world.partings.isBusy || !renown.isSettled || game.centre.level > game.settings.taughtLevel || document.querySelector(WINDOWS) !== null;
+  }
+}
+
+/** L'étape des travaux qui est due, puis le souvenir qu'elle réveille ; ou ce souvenir seul, si l'on était parti avant de le voir. */
+function repairInn(game: Game): void {
+  const { agenda } = game;
+  const isDue = game.untilRepair === 0;
+  const step = isDue ? agenda.repairs : agenda.memories;
+  const advance = (): void => {
+    if (isDue && agenda.repairs === step) game.repair();
+  };
+  const works = (): Scene => {
+    const scene = worksScene(game, step);
+    // Dans le noir : on ne voit pas l'auberge changer avant la scène.
+    advance();
+    return scene;
+  };
+  const memory = MEMORIES[step];
+  playScenes(game, [...(isDue ? [works] : []), ...(memory ? [() => memory] : [])], () => {
+    advance();
+    agenda.memories = step + 1;
+    game.save();
+    if (isDue) openPages([worksLesson(game, step)], 'Merci !');
+  });
+}
+
+/** À la fête foraine, l'enfant d'à côté nous donne sa balle. */
+function winBall(game: Game): void {
+  const fair = game.content.biomes.find(({ id }) => id === FAIR);
+  if (!fair) return;
+  playScenes(game, [() => wonBallScene(game, fair)], () => {
+    game.receiveBall();
+    openPages([BALL_LESSON], 'Merci !');
+  });
+}
+
+/** Une scène que l'on rejoue quand on veut, sans rien changer à la partie. */
+export interface Replay {
+  title: string;
+  play: () => void;
+}
+
+/** Toutes les scènes du jeu, rangées par thème. */
+export function replaysOf(game: Game): { name: string; own: Replay[] }[] {
+  const scene = (title: string, make: () => Scene): Replay => ({ title, play: () => playScenes(game, [make], undefined, { leaveLabel: 'Fermer' }) });
+  const visit = (title: string, id: string): Replay => ({
+    title,
+    play: () => {
+      const happening = HAPPENINGS.find((one) => one.id === id);
+      if (happening) game.perform(happening, true);
+    },
+  });
+  const fair = game.content.biomes.find(({ id }) => id === FAIR);
+  return [
+    { name: 'Au ranch', own: [visit('Le facteur', 'postman'), visit('La balle perdue', 'lostBall')] },
+    { name: 'À la fête foraine', own: fair ? [scene('La balle gagnée', () => wonBallScene(game, fair))] : [] },
+    { name: 'Les travaux de l’auberge', own: ['Les planches', 'Le toit', 'La fête'].map((title, step) => scene(title, () => worksScene(game, step))) },
+    { name: 'Les souvenirs de papi', own: ['Un soir de pluie', 'Autour du feu', 'La photo'].map((title, i) => scene(title, () => MEMORIES[i]!)) },
+  ];
+}

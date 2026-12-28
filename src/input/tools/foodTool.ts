@@ -20,7 +20,7 @@ export class FoodTool implements Tool {
       return;
     }
     if (world.actors.length > 0 && !world.actors.some((actor) => world.canTreat(actor))) {
-      this.game.toast('Tout le monde a eu assez de gourmandises pour aujourd’hui.');
+      this.game.toast('Tout le monde a eu assez de gourmandises pour l’instant.');
       return;
     }
     // Elle part de la main du joueur, juste sous le bord inférieur de la vue.

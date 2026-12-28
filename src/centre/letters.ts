@@ -1,27 +1,39 @@
 import { chance, pick, randomBetween } from '../core/math';
-import type { Character, LetterGift, MailConfig } from '../core/types';
+import type { Character, LetterGift, LetterRecord, MailConfig } from '../core/types';
 
 /** Lieux des photos jointes aux lettres ; chacun est composé dans src/render/postcard.ts. */
 export type PhotoPlace =
   | 'hall' | 'cushion' | 'train' | 'home' | 'cake' | 'portrait'
   | 'race' | 'street' | 'curtain' | 'hideout' | 'shelf' | 'snack' | 'socks' | 'ball' | 'thunder' | 'vacuum'
-  | 'morning' | 'neighbours' | 'drawers' | 'rain' | 'gate' | 'nap' | 'sofa' | 'watering' | 'evening' | 'teddy';
+  | 'morning' | 'neighbours' | 'drawers' | 'rain' | 'gate' | 'nap' | 'sofa' | 'watering' | 'evening' | 'teddy'
+  // Chez papi, et devant la boîte aux lettres
+  | 'cards' | 'trolley' | 'funfair' | 'tulips' | 'pancakes' | 'napping' | 'armchair' | 'waiting' | 'leaving' | 'letterbox';
 
 /** Un texte, et le lieu de la photo qui l’accompagne. */
 type Template = readonly [text: string, place: PhotoPlace];
 
-const MINUTE = 60_000;
-const DAY = 1440 * MINUTE;
-/** Attente d’une famille avant chaque lettre, en minutes : la première rassure vite, les autres donnent des nouvelles de loin en loin (2 à 4 jours, 1 à 2 semaines, 3 à 4 semaines). */
-const DELAYS: readonly (readonly [number, number])[] = [[2, 5], [2880, 5760], [10080, 20160], [30240, 40320]];
-/** Passé ce délai, « le premier soir à la maison » n’est plus une nouvelle. */
-const FIRST_NEWS = 3 * DAY;
+/** Attente d’une famille avant chaque lettre, en jours du ranch : la première rassure dès le lendemain, les autres donnent des nouvelles de loin en loin. */
+const DELAYS: readonly (readonly [number, number])[] = [[1, 1], [4, 6], [10, 14], [20, 28]];
+/** Passé autant de jours, « le premier soir à la maison » n’est plus une nouvelle. */
+const FIRST_NEWS = 4;
 const LETTERS_PER_FAMILY = DELAYS.length;
+/** Chance que le facteur choisisse la famille la plus récente, encore tout émue, avant les autres. */
+const FRESH = 0.65;
 
-export const nextLetterAt = (sent: number, now: number): number | null => (DELAYS[sent] ? now + randomBetween(...DELAYS[sent]) * MINUTE : null);
+/** Jour de la lettre suivante ; `null` quand la famille a tout raconté. */
+export const nextLetterOn = (sent: number, today: number): number | null => (DELAYS[sent] ? today + Math.round(randomBetween(...DELAYS[sent])) : null);
 
-/** Le facteur laisse passer quelques heures entre deux lettres, quel que soit le nombre de familles ; `last` : date de la dernière. */
-export const postmanReturnsAt = (last: number, [min, max]: readonly [number, number]): number => last + 60 * MINUTE * (min + ((max - min) * (Math.floor(last) % 997)) / 997);
+/** Ceux qui écrivent sans avoir de Pokémon confié : la lettre porte leur nom à sa place. */
+const FRIENDS = { papi: 'Papi', postman: 'Le facteur' } as const;
+export type Friend = keyof typeof FRIENDS;
+export const isFriend = (uid: string): uid is Friend => uid in FRIENDS;
+export const nameOf = (friend: Friend): string => FRIENDS[friend];
+
+/** Une seule lettre par matin : d’abord une famille dont c’est la toute première, le plus souvent, sinon l’une des autres. */
+export function pickSender<Entry extends { letters: number; confidedAt: number }>(due: readonly Entry[]): Entry | undefined {
+  const fresh = due.filter(({ letters }) => letters === 0).sort((a, b) => b.confidedAt - a.confidedAt)[0];
+  return fresh && chance(FRESH) ? fresh : pick(due);
+}
 
 /** Très rarement, un merci glissé dans l’enveloppe. `keepsakes` : meubles déjà reçus ; on n’en reçoit un deux fois qu’après les avoir tous. */
 export function drawGift({ giftChance, furnitureShare, furniture, coins }: MailConfig, stars: number, keepsakes: readonly string[]): LetterGift | null {
@@ -32,47 +44,198 @@ export function drawGift({ giftChance, furnitureShare, furniture, coins }: MailC
 }
 
 /** Lettre à écrire ensuite : une famille qui a attendu son tour trop longtemps ne raconte plus l’arrivée. */
-export const letterToWrite = (sent: number, confidedAt: number, now: number): number => (sent === 0 && now - confidedAt > FIRST_NEWS ? 1 : sent);
+export const letterToWrite = (sent: number, daysSince: number): number => (sent === 0 && daysSince > FIRST_NEWS ? 1 : sent);
 
 const FIRST: readonly Template[] = [
   ['{nom} a visité toutes les pièces, puis s’est endormi au milieu du couloir. Il est déjà chez lui.', 'hall'],
   ['Premier soir à la maison : {nom} a choisi son coin, et personne n’a osé le contredire.', 'cushion'],
   ['Le voyage s’est très bien passé. {nom} a regardé le paysage tout du long.', 'train'],
+  ['À peine arrivé, {nom} a fait le tour du jardin, puis il s’est assis au milieu, comme pour dire : c’est bon, je reste.', 'gate'],
+  ['{nom} a mangé de bon appétit, puis il a reniflé tout le monde, un par un. On a tous été acceptés.', 'snack'],
+  ['On avait préparé un beau panier pour {nom}. Il dort à côté, mais il dort bien.', 'nap'],
+  ['{nom} a regardé par la fenêtre jusqu’au soir. Puis il est venu s’asseoir avec nous, tout près.', 'curtain'],
+  ['Ce matin, {nom} attendait devant la porte de la cuisine. Il a déjà ses habitudes.', 'snack'],
+  ['Tout le monde voulait dormir avec {nom}. C’est lui qui a choisi, et il a choisi le tapis.', 'cushion'],
 ];
 
 const LAST: readonly Template[] = [
   ['Voilà déjà un bon moment que {nom} vit avec nous. On ne se souvient plus très bien de la vie d’avant.', 'home'],
   ['Nous avons fêté l’arrivée de {nom} avec un grand gâteau. Il en a mangé la moitié.', 'cake'],
   ['{nom} a maintenant sa photo dans l’entrée, entre les grands-parents et la mer.', 'portrait'],
+  ['On a mesuré {nom} contre le mur de la cuisine, à côté des enfants. Il a grandi, lui aussi.', 'portrait'],
+  ['On ne vous écrit plus très souvent : c’est bon signe. {nom} va bien, et nous aussi.', 'sofa'],
+  ['On a repeint la boîte aux lettres, avec tous nos noms dessus. Celui de {nom} est écrit en premier.', 'street'],
+  ['Il n’y a rien de spécial à raconter, à part que {nom} est heureux, et que cela se voit.', 'home'],
 ];
 
 const THANKS = ['P.-S. : nous avons glissé quelque chose pour vous dans l’enveloppe.', 'Acceptez ce petit présent, vous l’avez bien mérité.', 'Voici de quoi vous remercier. Il y a tout notre cœur dedans.'];
 
+/** Ce qui arrive à un Pokémon de ce caractère. */
 const DAILY: Record<Character, readonly Template[]> = {
-  fast: [['{nom} arrive toujours à la porte avant nous. On a renoncé à faire la course.', 'race'], ['Le facteur a trouvé son maître : {nom} l’accompagne jusqu’au bout de la rue.', 'street']],
-  shy: [['Au début {nom} restait derrière le rideau. Hier, il est venu s’asseoir à côté de nous.', 'curtain'], ['{nom} a montré sa cachette secrète à la petite dernière. C’est un grand honneur.', 'hideout']],
-  greedy: [['On a dû mettre les confitures plus haut. {nom} a appris à grimper.', 'shelf'], ['{nom} connaît l’heure du goûter mieux que l’horloge du salon.', 'snack']],
-  playful: [['Toutes les chaussettes de la maison sont devenues des jouets. {nom} vous salue.', 'socks'], ['{nom} a inventé un jeu dont lui seul connaît les règles. Il gagne à chaque fois.', 'ball']],
-  wary: [['L’orage a grondé, et {nom} est venu se blottir contre nous. On a veillé ensemble.', 'thunder'], ['{nom} n’a plus peur de l’aspirateur. Enfin, presque plus.', 'vacuum']],
-  cheerful: [['{nom} chante le matin. Faux, mais avec tellement de cœur.', 'morning'], ['Même les voisins viennent voir {nom} quand ils ont le cafard.', 'neighbours']],
-  curious: [['{nom} a ouvert tous les tiroirs. On a retrouvé une clé perdue depuis trois ans.', 'drawers'], ['{nom} passe des heures à regarder la pluie, comme s’il lisait un livre.', 'rain']],
-  clever: [['{nom} sait ouvrir le portail. Il le referme aussi, heureusement.', 'gate'], ['{nom} fait semblant de dormir pour qu’on parle de lui.', 'nap']],
-  strong: [['{nom} a déplacé le canapé tout seul. Il est mieux là, en fait.', 'sofa'], ['Au jardin, {nom} porte les arrosoirs. Il en est très fier.', 'watering']],
-  anxious: [['{nom} vérifie chaque soir que tout le monde est rentré. Ensuite seulement, il dort.', 'evening'], ['Le doudou que vous aviez donné à {nom} ne le quitte plus.', 'teddy']],
+  fast: [
+    ['{nom} arrive toujours à la porte avant nous. On a renoncé à faire la course.', 'race'],
+    ['Le facteur a trouvé son maître : {nom} l’accompagne jusqu’au bout de la rue.', 'street'],
+    ['On a voulu chronométrer {nom}, du portail à la cuisine. On n’a pas eu le temps de regarder la montre.', 'race'],
+    ['{nom} va chercher le pain avec nous. Au retour, il nous attend déjà devant la maison.', 'street'],
+  ],
+  shy: [
+    ['Au début {nom} restait derrière le rideau. Hier, il est venu s’asseoir à côté de nous.', 'curtain'],
+    ['{nom} a montré sa cachette secrète à la petite dernière. C’est un grand honneur.', 'hideout'],
+    ['{nom} a dit bonjour aux voisins. Enfin, il a cligné des yeux dans leur direction. C’est énorme.', 'neighbours'],
+    ['Quand il y a du monde, {nom} s’assoit contre nos pieds. Alors on ne bouge plus de la soirée.', 'cushion'],
+  ],
+  greedy: [
+    ['On a dû mettre les confitures plus haut. {nom} a appris à grimper.', 'shelf'],
+    ['{nom} connaît l’heure du goûter mieux que l’horloge du salon.', 'snack'],
+    ['On fait la cuisine à deux, maintenant. Nous préparons, et {nom} mange.', 'snack'],
+    ['{nom} a goûté le savon. Il n’a pas aimé, mais il l’a fini.', 'drawers'],
+  ],
+  playful: [
+    ['Toutes les chaussettes de la maison sont devenues des jouets. {nom} vous salue.', 'socks'],
+    ['{nom} a inventé un jeu dont lui seul connaît les règles. Il gagne à chaque fois.', 'ball'],
+    ['{nom} a caché cette lettre trois fois. Si vous la lisez, c’est que nous avons gagné.', 'socks'],
+    ['On a joué à la balle jusqu’à la nuit. {nom} n’était pas fatigué. Nous, si.', 'ball'],
+  ],
+  wary: [
+    ['L’orage a grondé, et {nom} est venu se blottir contre nous. On a veillé ensemble.', 'thunder'],
+    ['{nom} n’a plus peur de l’aspirateur. Enfin, presque plus.', 'vacuum'],
+    ['{nom} a mis des jours à traverser le salon. Aujourd’hui, il y fait la sieste.', 'nap'],
+    ['{nom} ne mange plus dans son coin : il a maintenant sa place à table.', 'snack'],
+  ],
+  cheerful: [
+    ['{nom} chante le matin. Faux, mais avec tellement de cœur.', 'morning'],
+    ['Même les voisins viennent voir {nom} quand ils ont le cafard.', 'neighbours'],
+    ['{nom} nous fait la fête à chaque retour, même quand on est juste sortis au jardin.', 'gate'],
+    ['Le dimanche, {nom} réveille toute la maison. Personne n’arrive à lui en vouloir.', 'morning'],
+  ],
+  curious: [
+    ['{nom} a ouvert tous les tiroirs. On a retrouvé une clé perdue depuis trois ans.', 'drawers'],
+    ['{nom} passe des heures à regarder la pluie, comme s’il lisait un livre.', 'rain'],
+    ['{nom} a démonté le réveil. Depuis, on se lève quand on veut.', 'drawers'],
+    ['{nom} est resté une heure devant une fleur. On s’est assis à côté, et c’était bien.', 'watering'],
+  ],
+  clever: [
+    ['{nom} sait ouvrir le portail. Il le referme aussi, heureusement.', 'gate'],
+    ['{nom} fait semblant de dormir pour qu’on parle de lui.', 'nap'],
+    ['{nom} a compris comment s’ouvre le placard à biscuits. On déménage le placard.', 'shelf'],
+    ['On a voulu apprendre un tour à {nom}. C’est lui qui nous en a appris un.', 'ball'],
+  ],
+  strong: [
+    ['{nom} a déplacé le canapé tout seul. Il est mieux là, en fait.', 'sofa'],
+    ['Au jardin, {nom} porte les arrosoirs. Il en est très fier.', 'watering'],
+    ['{nom} a rapporté toutes les courses en une seule fois. Et le petit dernier par-dessus.', 'street'],
+    ['La vieille commode avait un tiroir coincé. {nom} l’a ouvert. Il ne se ferme plus.', 'drawers'],
+  ],
+  anxious: [
+    ['{nom} vérifie chaque soir que tout le monde est rentré. Ensuite seulement, il dort.', 'evening'],
+    ['Le doudou que vous aviez donné à {nom} ne le quitte plus.', 'teddy'],
+    ['On laisse une petite lumière allumée dans le couloir. {nom} fait semblant que c’est pour nous.', 'hall'],
+    ['{nom} garde une chaussette contre lui pour dormir. Toujours la même.', 'teddy'],
+  ],
 };
 
-/** Texte de la lettre n° `sent` (0 = la première). */
-export function writeLetter(sent: number, character: Character, nickname: string, family: string, hasGift = false): string {
+/** Ce qui arrive à un Pokémon de ce type. */
+const BY_TYPE: Record<string, readonly Template[]> = {
+  Normal: [['{nom} n’a rien fait d’extraordinaire cette semaine. C’était parfait.', 'nap']],
+  Feu: [['On a rangé le radiateur. Avec {nom}, le salon est chaud tout l’hiver.', 'cushion'], ['{nom} a voulu allumer les bougies. Il nous reste une moitié de gâteau.', 'cake']],
+  Eau: [['Depuis que {nom} est là, le jardin n’a plus jamais soif. Nous non plus : il vise mal.', 'watering'], ['{nom} a pris son bain tout seul. Puis le couloir a pris le sien.', 'hall']],
+  Plante: [['Les plantes de la maison poussent toutes du côté où dort {nom}.', 'cushion'], ['{nom} passe ses matinées dans les fleurs. On l’arrose une fois sur deux, sans faire exprès.', 'watering']],
+  Électrik: [['La lampe du salon s’allume quand {nom} rit. On n’achète plus d’ampoules.', 'sofa'], ['{nom} a regardé l’orage comme on regarde un vieil ami.', 'thunder']],
+  Glace: [['Quand il fait chaud, toute la famille fait la sieste autour de {nom}.', 'nap']],
+  Combat: [['{nom} s’entraîne avec les coussins. Les coussins perdent.', 'cushion']],
+  Poison: [['Personne n’ose dire à {nom} qu’il sent un peu fort. On ouvre la fenêtre, et on l’aime.', 'curtain']],
+  Sol: [['Le potager a été retourné en une nuit. Merci à {nom}, même si on avait déjà planté.', 'watering']],
+  Vol: [['{nom} fait un tour au-dessus des toits chaque matin, puis il vient réclamer son petit-déjeuner.', 'morning'], ['Les volets s’ouvrent avec {nom}, maintenant. À six heures.', 'curtain']],
+  Psy: [['{nom} sait ce qu’il y a au dîner avant nous.', 'snack']],
+  Insecte: [['{nom} nous a montré une fleur que nous n’avions jamais vue. Elle était dans notre jardin.', 'watering']],
+  Roche: [['{nom} sert de cale-porte, et il prend cela très au sérieux.', 'hall']],
+  Spectre: [['On a cherché {nom} tout l’après-midi. Il était dans le mur.', 'hideout']],
+  Dragon: [['{nom} garde le portail. Personne ne le lui a demandé, mais on se sent en sécurité.', 'gate']],
+  Ténèbres: [['{nom} ne dort presque pas la nuit. Il veille sur nous depuis le jardin.', 'evening']],
+  Acier: [['{nom} adore les cuillères. On mange beaucoup de tartines.', 'snack']],
+  Fée: [['Depuis que {nom} est là, même l’oncle grognon sourit.', 'neighbours']],
+};
+
+interface Sending {
+  /** Numéro de la lettre ; 0 pour la première. */
+  sent: number;
+  character: Character;
+  types: readonly string[];
+  nickname: string;
+  family: string;
+  hasGift?: boolean;
+  /** Où travaille le joueur : « à l’auberge », puis « au centre ». */
+  place: string;
+  /** Lettres déjà reçues : on ne raconte pas deux fois la même chose. */
+  known: readonly string[];
+}
+
+export function writeLetter({ sent, character, types, nickname, family, hasGift = false, place, known }: Sending): string {
   const isLast = sent === LETTERS_PER_FAMILY - 1;
-  const [text] = pick(sent === 0 ? FIRST : isLast ? LAST : [DAILY[character][(sent - 1) % 2]!])!;
-  const closing = isLast ? ' Merci encore, et bon courage au centre !' : '';
+  const templates = sent === 0 ? FIRST : isLast ? LAST : [...DAILY[character], ...types.flatMap((type) => BY_TYPE[type] ?? [])];
+  const fresh = templates.filter(([text]) => !known.some((letter) => tells(letter, text.split('{nom}'))));
+  const [text] = pick(fresh.length > 0 ? fresh : templates)!;
+  const closing = isLast ? ` Merci encore, et bon courage ${place} !` : '';
   const thanks = hasGift ? ` ${pick(THANKS)}` : '';
   return `${text.replaceAll('{nom}', nickname)}${closing}${thanks}\n— Famille ${family}`;
 }
 
-const TEMPLATES = [...FIRST, ...LAST, ...Object.values(DAILY).flat()].map(([text, place]) => ({ parts: text.split('{nom}'), place }));
+const tells = (letter: string, parts: readonly string[]): boolean => parts.every((part) => letter.includes(part));
+
+// ── Papi ─────────────────────────────────────────────────────────────────────
+
+/** Une lettre par niveau gagné, le lendemain matin : il raconte sa vie et celle d’Évoli, jamais les règles du jeu. */
+const FROM_PAPI: Record<number, Template> = {
+  2: [
+    'Coucou,\nLe facteur est passé me voir. Il m’a dit que la boîte aux lettres tenait de nouveau debout. J’ai fait semblant d’avoir une poussière dans l’œil.\nIci, on joue aux cartes l’après-midi. Lucette triche. Évoli le sait : il la fixe sans cligner des yeux.\nJe t’embrasse.',
+    'cards',
+  ],
+  3: [
+    'Coucou,\nOn m’a raconté que des gens font la route exprès pour venir chez toi. De mon temps, ils venaient surtout parce qu’ils étaient perdus.\nÉvoli s’est fait un ami : le chariot du goûter. Il l’accompagne de chambre en chambre, tous les jours à quatre heures.\nRepose-toi un peu, aussi.',
+    'trolley',
+  ],
+  4: [
+    'Coucou,\nLa fête foraine est revenue : j’entends la musique depuis ma fenêtre. J’y ai gagné une peluche, il y a cinquante ans. Enfin, presque gagné.\nMon voisin de chambre ronfle si fort qu’Évoli dort maintenant avec une patte sur l’oreille.\nAmuse-toi pour moi !',
+    'funfair',
+  ],
+  5: [
+    'Coucou,\nIl a fait beau, alors on nous a sortis au jardin. J’ai montré à tout le monde la photo de l’auberge. Trois fois, parce que Lucette oublie toujours ses lunettes.\nÉvoli a creusé un trou au milieu des tulipes. Officiellement, personne n’a rien vu.\nJe pense bien à toi.',
+    'tulips',
+  ],
+  6: [
+    'Coucou,\nOn parle de toi à la salle à manger ! Le cousin de la cuisinière a adopté un Pokémon chez toi. Il paraît qu’il ne marche plus, il sautille. Le cousin, pas le Pokémon.\nÉvoli a pris du poids. Moi aussi. C’est la faute des crêpes du jeudi.\nJe suis fier de toi.',
+    'pancakes',
+  ],
+  7: [
+    'Coucou,\nJ’ai appris à me servir de l’ordinateur de l’accueil. J’ai écrit « bonjour » à quelqu’un que je ne connais pas, et on m’a répondu. Quelle époque.\nÉvoli a gagné le concours de sieste. Il n’y avait que lui, mais quand même.\nCouvre-toi bien, si tu vas jusqu’à la neige.',
+    'napping',
+  ],
+  8: [
+    'Coucou,\nQuand j’ai ouvert l’auberge, il y avait trois chaises, et l’une des trois ne tenait pas debout. Regarde où tu en es aujourd’hui.\nLucette m’a enfin battu sans tricher. Je crois que c’était pire.\nÉvoli t’envoie une léchouille. C’est la tache, en bas de la lettre.',
+    'armchair',
+  ],
+  9: [
+    'Coucou,\nCette nuit, j’ai rêvé de l’auberge. Il y avait du monde à toutes les fenêtres, et ça sentait la soupe.\nEn me réveillant, je me suis dit que ce n’était pas un rêve : c’est comme ça chez toi, maintenant.\nÉvoli regarde la route tous les soirs. Je crois qu’il attend quelque chose.',
+    'waiting',
+  ],
+  10: [
+    'Coucou,\nVoilà, je n’ai plus rien à t’apprendre. C’est même toi qui pourrais me donner des leçons.\nTon rêve, tu l’as fait. Des gens heureux, des Pokémon heureux : je n’aurais jamais cru revoir ça devant notre vieille porte.\nGarde-moi une place à table. On ne sait jamais.',
+    'leaving',
+  ],
+};
+
+/** Le tout premier mot dans la boîte réparée. */
+const FROM_POSTMAN: Template = ['Bonjour,\nÇa fait plaisir de revoir cette boîte aux lettres debout !\nJe passe tous les matins. Les jours où je n’ai rien pour vous, je viendrai quand même dire bonjour : Cadoizo y tient beaucoup.', 'letterbox'];
+
+/** Le mot du facteur, ou la lettre de papi pour ce niveau ; `null` s’il n’a rien à raconter. */
+export function friendLetter(from: 'postman' | number): (Pick<LetterRecord, 'text'> & { uid: Friend }) | null {
+  const template = from === 'postman' ? FROM_POSTMAN : FROM_PAPI[from];
+  return template ? { uid: from === 'postman' ? 'postman' : 'papi', text: template[0] } : null;
+}
+
+const TEMPLATES = [...FIRST, ...LAST, ...Object.values(DAILY).flat(), ...Object.values(BY_TYPE).flat(), ...Object.values(FROM_PAPI), FROM_POSTMAN].map(([text, place]) => ({ parts: text.split('{nom}'), place }));
 
 /** Lieu de la photo d’une lettre, retrouvé d’après son texte : les lettres déjà reçues ont ainsi la leur. */
 export function placeOf(letter: string): PhotoPlace {
-  return TEMPLATES.find(({ parts }) => parts.every((part) => letter.includes(part)))?.place ?? 'home';
+  return TEMPLATES.find(({ parts }) => tells(letter, parts))?.place ?? 'home';
 }

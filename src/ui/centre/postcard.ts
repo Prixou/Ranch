@@ -2,16 +2,19 @@ import { placeOf } from '../../centre/letters';
 import type { ConfidedRecord, LetterRecord } from '../../core/types';
 import { unknownSpecies } from '../../data/species';
 import type { Game } from '../../game';
-import { PHOTO_HEIGHT, PHOTO_WIDTH, PostcardPainter } from '../../render/postcard';
+import { PHOTO_HEIGHT, PHOTO_WIDTH, PostcardPainter, homeOf } from '../../render/postcard';
 import { h } from '../dom';
 
 /** Images par seconde : assez pour vivre, sans fatiguer le téléphone. */
 const RATE = 12;
 
+/** Le Pokémon de la photo, et la famille chez qui il vit ; sans elle, il est chez papi. */
+export type Subject = Pick<ConfidedRecord, 'speciesId' | 'nickname' | 'variant'> & Partial<Pick<ConfidedRecord, 'look' | 'wealth' | 'confidedAt'>>;
+
 interface Frame {
   canvas: HTMLCanvasElement;
   letter: LetterRecord | undefined;
-  entry: ConfidedRecord;
+  subject: Subject;
   painter: PostcardPainter | null;
 }
 
@@ -28,9 +31,9 @@ export class Postcards {
   }
 
   /** Photo jointe à une lettre ; sans lettre, le Pokémon devant sa nouvelle maison. */
-  create(entry: ConfidedRecord, letter?: LetterRecord): HTMLElement {
-    const canvas = h('canvas', { width: PHOTO_WIDTH, height: PHOTO_HEIGHT, attrs: { role: 'img', 'aria-label': `Photo de ${entry.nickname}` } });
-    this.frames.push({ canvas, letter, entry, painter: null });
+  create(subject: Subject, letter?: LetterRecord): HTMLElement {
+    const canvas = h('canvas', { width: PHOTO_WIDTH, height: PHOTO_HEIGHT, attrs: { role: 'img', 'aria-label': `Photo de ${subject.nickname}` } });
+    this.frames.push({ canvas, letter, subject, painter: null });
     return h('figure', { class: 'snapshot' }, canvas);
   }
 
@@ -42,18 +45,20 @@ export class Postcards {
   }
 
   private draw(frame: Frame, time: number): void {
-    const { canvas, letter, entry } = frame;
+    const { canvas, letter, subject } = frame;
     const { top, bottom, width } = canvas.getBoundingClientRect();
     if (width === 0 || bottom < 0 || top > window.innerHeight) return;
     const { sprites, content } = this.game;
+    const { speciesId, variant, look, wealth, confidedAt = 0 } = subject;
     frame.painter ??= new PostcardPainter(canvas, sprites, content, {
       place: letter ? placeOf(letter.text) : 'home',
-      species: content.species.get(entry.speciesId) ?? unknownSpecies(entry.speciesId),
-      variant: entry.variant,
+      species: content.species.get(speciesId) ?? unknownSpecies(speciesId),
+      variant,
       season: letter ? letter.season : null,
-      seed: Math.floor((letter?.sentAt ?? entry.confidedAt) / 1000),
+      ...(look !== undefined && wealth && { home: homeOf(look, wealth) }),
+      seed: Math.floor((letter?.sentAt ?? confidedAt) / 1000),
     });
     // Zoom entier, au moins aussi fin que l'écran : la feuille de style ajuste la taille affichée.
-    frame.painter.draw(time, Math.max(1, Math.ceil((width * window.devicePixelRatio) / PHOTO_WIDTH)));
+    frame.painter.draw(time, Math.max(1, Math.ceil((width * window.devicePixelRatio) / PHOTO_WIDTH - 0.02)));
   }
 }

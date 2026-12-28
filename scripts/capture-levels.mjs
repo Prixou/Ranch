@@ -28,6 +28,8 @@ const FRIENDS = ['0025', '0001', '0133', '0007', '0004', '0183'].map((number) =>
 const RANCH = {
   ...Object.fromEntries(['toy', 'joy', 'company', 'bell', 'charm'].map((name) => [name, { at: [690, 350] }])),
   ...Object.fromEntries([1, 2, 3].map((grounds) => [`ground_${grounds}`, { grounds }])),
+  // L'auberge après chaque étape des travaux.
+  ...Object.fromEntries([1, 2, 3].map((repairs) => [`inn_${repairs}`, { at: [302, 218], zoom: 3, repairs }])),
 };
 
 const browser = await chromium.launch();
@@ -45,6 +47,10 @@ async function openGame(viewport = SIZE) {
   await page.evaluate(() => {
     const { ranch } = window;
     ranch.changeSettings({ taughtLevel: 10, knowsStory: true });
+    // Tout est déjà arrivé : rien ne vient déranger la photo.
+    Object.assign(ranch.agenda, { repairs: 3, memories: 3, hasBall: true });
+    ranch.agenda.note('mail', 1);
+    ranch.layOutRanch();
     ranch.world.clock.hour = 11;
   });
   return page;
@@ -85,11 +91,15 @@ async function place(name, page) {
 }
 
 async function ranch(name) {
-  const { at, grounds = 0 } = RANCH[name];
+  const { at, grounds = 0, zoom = at ? 4 : 2, repairs = 3 } = RANCH[name];
   const page = await openGame();
   await hideMenus(page);
-  await page.evaluate(([name, friends, grounds]) => {
+  // Assez peu de monde pour que l'étape suivante des travaux ne commence pas.
+  const friends = repairs === 1 ? FRIENDS.slice(0, 4) : FRIENDS;
+  await page.evaluate(([name, friends, grounds, repairs]) => {
     const { ranch } = window;
+    Object.assign(ranch.agenda, { repairs, memories: repairs });
+    if (repairs < 3) ranch.layOutRanch();
     ranch.centre.reputation = 2500;
     ranch.centre.money = 1e6;
     ranch.events.emit('centreChanged');
@@ -97,16 +107,16 @@ async function ranch(name) {
     window.land = { ...ranch.renderer.camera.destination };
     for (const id of friends) ranch.adopt(id, false);
     if (name === 'charm') ranch.adopt('pokemon_0133', true);
-  }, [name, FRIENDS, grounds]);
+  }, [name, friends, grounds, repairs]);
   await page.waitForTimeout(1500);
-  await page.evaluate(([name, at]) => {
+  await page.evaluate(([name, at, zoom]) => {
     const { ranch } = window;
     const { world, renderer: { camera } } = ranch;
     // Un nouveau terrain : là où la vue glissait d'elle-même.
     const { x, y } = at ? { x: at[0], y: at[1] } : window.land;
-    camera.zoomTo(at ? 4 : 2);
+    camera.zoomTo(zoom);
     camera.centerOn({ x, y });
-    const spots = { toy: [[-34, 26], [-62, -4], [52, 36]], joy: [[0, 16], [-46, -14], [48, -10]], company: [[-15, 12], [15, 12], [-58, -28], [56, -30]], charm: [[0, 12], [-52, -12], [50, -14]], bell: [[-70, -30], [70, -30], [-60, 45], [60, 45], [0, -55], [0, 55]] }[name] ?? [[-60, 50], [50, 70], [-110, -10], [110, 10], [0, 100], [90, -50]];
+    const spots = { toy: [[-34, 26], [-62, -4], [52, 36]], joy: [[0, 16], [-46, -14], [48, -10]], company: [[-15, 12], [15, 12], [-58, -28], [56, -30]], charm: [[0, 12], [-52, -12], [50, -14]], bell: [[-70, -30], [70, -30], [-60, 45], [60, 45], [0, -55], [0, 55]], inn: [[-24, 114], [24, 113], [-62, 104], [60, 103]] }[name.split('_')[0]] ?? [[-60, 50], [50, 70], [-110, -10], [110, 10], [0, 100], [90, -50]];
     const cast = name === 'charm' ? [...world.actors].reverse() : world.actors;
     cast.forEach((actor, i) => {
       const [dx, dy] = spots[i] ?? [900, 900];
@@ -127,10 +137,11 @@ async function ranch(name) {
     if (name === 'joy') cast.slice(0, 3).forEach((actor, i) => (actor.hop(i ? 50 : 100), world.emote(actor, 'heart', i ? 1 : 4)));
     if (name === 'company') cast.slice(0, 2).forEach((actor, i) => (actor.face(cast[1 - i]), world.emote(actor, i ? 'heart' : 'music', 2)));
     if (name === 'charm') (cast[0].hop(90), world.emote(cast[0], 'music', 3));
+    if (name.startsWith('inn')) cast.slice(0, 4).forEach((actor, i) => (actor.face({ x: actor.x, y: actor.y + 40 }), i % 2 && (actor.hop(70), world.emote(actor, 'heart', 1))));
     for (let i = 0; i < 8; i++) world.update(1 / 30);
     // On retient le temps : la photo attend parfois un peu.
     world.update = () => {};
-  }, [name, at]);
+  }, [name, at, zoom]);
   await page.waitForTimeout(500);
   await keep(page, name);
   await page.close();

@@ -1,13 +1,16 @@
 import { pmdDirectionFromVector } from '../assets/pmd';
 import { clamp, distance } from '../core/math';
-import type { Point, Wealth } from '../core/types';
+import type { ItemDef, Point, Wealth } from '../core/types';
 import type { Actor } from './actor';
+import type { DecorInstance } from './things';
 import type { World } from './world';
 
 /** Le portail du ranch, fermé puis grand ouvert. */
 const GATE = { closed: 'gate', open: 'gate_open' } as const;
 /** Il s'ouvre quand quelqu'un en est à cette distance, en pixels. */
 const GATE_RANGE = 74;
+/** Demi-largeur du passage : longer la clôture ne l'ouvre pas. */
+const GATE_WIDTH = 50;
 /** Allure d'une famille, en pixels par seconde ; elle presse le pas si le ranch est grand. */
 const PACE = 72;
 const LONGEST_WALK = 9;
@@ -45,7 +48,22 @@ export interface Walker extends Point {
   z?: number;
   /** Il se tait : points déjà affichés dans sa bulle, de 0 à 3. */
   dots?: number;
+  /** Il arrive ou s'en va peu à peu, de 0 à 1 ; sinon, c'est le chemin du portail qui en décide. */
+  opacity?: number;
   isWalking: boolean;
+}
+
+/** Un accessoire de scène : une planche, un marteau, un nuage de poussière. */
+export interface Prop extends Point {
+  def: ItemDef;
+  z: number;
+  /** En radians. */
+  angle: number;
+  /** Image de sa planche ; sinon elle défile toute seule. */
+  frame?: number;
+  opacity?: number;
+  /** Ce qu'il cache, et ce qui le cache ; sinon, selon ses pieds. */
+  depth?: number;
 }
 
 interface Party {
@@ -69,8 +87,11 @@ interface Party {
  */
 export class Partings {
   private parties: Party[] = [];
-  /** Les personnages de l'histoire (src/story), qui suivent leur scénario et rien d'autre. */
-  cast: { people: Walker[]; actors: Actor[] } = { people: [], actors: [] };
+  /** Les personnages d'une scène (src/story, src/days), qui suivent leur scénario et rien d'autre, et ce dont ils se servent. */
+  cast: { people: Walker[]; actors: Actor[]; props: Prop[] } = { people: [], actors: [], props: [] };
+  /** Un monde fait pour une scène : le scénario tient le portail, et l'on sort de l'image sans s'effacer. */
+  isStaged = false;
+  private isAjar = false;
 
   constructor(private readonly world: World) {}
 
@@ -138,8 +159,14 @@ export class Partings {
     party.length = lengthOf(party.route);
   }
 
+  /** Une famille est là, ou en chemin. */
+  get isBusy(): boolean {
+    return this.parties.length > 0;
+  }
+
   clear(): void {
     this.parties = [];
+    this.cast = { people: [], actors: [], props: [] };
   }
 
   get actors(): Actor[] {
@@ -151,18 +178,16 @@ export class Partings {
   }
 
   /** Au-delà du portail, on s'efface peu à peu sur le chemin ; dans l'histoire, on sort de l'image. */
-  opacityAt(who: Point): number {
-    const { gate, cast } = this;
-    const { y } = who;
-    const isActing = [...cast.people, ...cast.actors].some((other) => other === who);
-    return gate && !isActing ? 1 - clamp((y - gate.y - FADE[0]) / (FADE[1] - FADE[0]), 0, 1) : 1;
+  opacityAt({ y, opacity }: Point & { opacity?: number }): number {
+    if (opacity !== undefined || this.isStaged) return opacity ?? 1;
+    const { gate } = this;
+    return gate ? 1 - clamp((y - gate.y - FADE[0]) / (FADE[1] - FADE[0]), 0, 1) : 1;
   }
 
   update(dt: number): void {
-    if (this.parties.length === 0) return;
     for (const party of this.parties) this.advance(party, dt);
     this.parties = this.parties.filter(({ phase, at }) => phase !== 'leaving' || at > 0);
-    this.swing();
+    if (!this.isStaged && (this.isAjar || this.parties.length + this.cast.people.length > 0)) this.swing();
   }
 
   private advance(party: Party, dt: number): void {
@@ -242,15 +267,18 @@ export class Partings {
     actor.animate(dt, 0);
   }
 
-  private get gate() {
+  /** Le portail, qu'il soit ouvert ou fermé ; `undefined` ailleurs qu'au ranch. */
+  get gate(): DecorInstance | undefined {
     return this.world.decor.find(({ def }) => def.id === GATE.closed || def.id === GATE.open);
   }
 
-  /** Le portail s'ouvre devant la famille et se referme derrière elle. */
+  /** Le portail s'ouvre devant qui arrive, et se referme derrière lui. */
   private swing(): void {
-    const { gate } = this;
+    const { gate, cast } = this;
     if (!gate) return;
-    const isNear = this.parties.some(({ phase, people, actor }) => phase !== 'waiting' && [...people, ...(phase === 'leaving' ? [actor] : [])].some((who) => distance(who, gate) < GATE_RANGE));
+    const walking = [...cast.people, ...cast.actors, ...this.parties.flatMap(({ phase, people, actor }) => (phase === 'waiting' ? [] : [...people, ...(phase === 'leaving' ? [actor] : [])]))];
+    const isNear = walking.some((who) => Math.abs(who.x - gate.x) < GATE_WIDTH && distance(who, gate) < GATE_RANGE);
+    this.isAjar = isNear;
     const wanted = isNear ? GATE.open : GATE.closed;
     if (gate.def.id === wanted) return;
     gate.def = this.world.decorDef(wanted) ?? gate.def;
