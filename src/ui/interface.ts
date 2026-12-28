@@ -28,6 +28,7 @@ import { Toasts } from './toasts';
 import { Toolbar } from './toolbar';
 import { VisitorList } from './visitorList';
 import { openPapiLetter } from './letter';
+import { LevelUp } from './levelUp';
 import { tellStory } from './story';
 import { welcome } from './welcome';
 import { ZoomControls } from './zoomControls';
@@ -67,6 +68,7 @@ export class Interface {
     const nameplate = new Nameplate(game);
     const renown = new RenownBadge(game);
     const rewards = new Rewards(game, renown, nameplate);
+    const levelUp = new LevelUp(game, renown);
     const visitors = new VisitorList(game);
     const profile = new ProfileCard(game);
     const creatures = new CreaturePanel(game, input);
@@ -109,7 +111,7 @@ export class Interface {
       h('div', { class: 'column column--right' }, menu.element, creatures.element, centre.element),
       h('div', { class: 'dock' }, new Toasts(game).element, zoom.element, toolbar.element),
     );
-    this.parts = [nameplate, renown, rewards, visitors, nameTag, menu, profile, creatures, centre, outingBar, houseBar, playground, inspector, zoom, new FocusKeeper(root)];
+    this.parts = [nameplate, renown, rewards, levelUp, visitors, nameTag, menu, profile, creatures, centre, outingBar, houseBar, playground, inspector, zoom, new FocusKeeper(root)];
     this.arrange = () => {
       root.classList.toggle('is-inspecting', inspector.isOpen);
       root.classList.toggle('has-profile', profile.isOpen && !inspector.isOpen);

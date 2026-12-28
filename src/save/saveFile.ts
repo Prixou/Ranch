@@ -1,5 +1,6 @@
 import { clamp, createUid } from '../core/math';
 import { newNature } from '../centre/nature';
+import { levelOf, MAX_LEVEL } from '../centre/reputation';
 import { CHARACTERS, MINIGAMES, QUALITIES } from '../core/types';
 import type { Acquaintance, CentreRecord, CreatureRecord, EggRecord, GardenRecord, GiftRecord, MinigameId, Point, SkyRecord, VisitRecord } from '../core/types';
 import { parseJson } from '../data/json';
@@ -34,9 +35,11 @@ export interface Settings {
   learnedGames: readonly MinigameId[];
   /** L'histoire a déjà été racontée. */
   knowsStory: boolean;
+  /** Dernier niveau de réputation fêté et expliqué. */
+  taughtLevel: number;
 }
 
-export const DEFAULT_SETTINGS: Settings = { dayNight: true, muted: false, formation: 'circle', foodId: null, toyId: null, decorId: null, sandbox: false, weather: true, downloadPhotos: true, learnedGames: [], knowsStory: false };
+export const DEFAULT_SETTINGS: Settings = { dayNight: true, muted: false, formation: 'circle', foodId: null, toyId: null, decorId: null, sandbox: false, weather: true, downloadPhotos: true, learnedGames: [], knowsStory: false, taughtLevel: 1 };
 
 export interface SaveFile {
   format: typeof SAVE_FORMAT;
@@ -109,6 +112,8 @@ export function parseSaveFile(text: string): SaveReading {
       downloadPhotos: settings.downloadPhotos !== false,
       learnedGames: MINIGAMES.filter((id) => Array.isArray(settings.learnedGames) && settings.learnedGames.includes(id)),
       knowsStory: settings.knowsStory === true,
+      // Une partie d'avant ces explications n'en reçoit pas d'un coup pour tous ses niveaux.
+      taughtLevel: number(settings.taughtLevel, levelOf(readCentre(json.centre, readRecord)?.reputation ?? 0), 1, MAX_LEVEL),
     },
     creatures: [...creatures.values()],
     pokedex: readPokedex(json.pokedex),

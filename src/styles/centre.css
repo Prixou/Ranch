@@ -1225,10 +1225,143 @@ button.land__spot:focus-visible .land__sign {
   translate: 100%;
 }
 
+.guide__page:not(.feast) {
+  padding-bottom: 10px;
+}
+
 .guide__page img {
   aspect-ratio: 10 / 9;
-  width: clamp(134px, calc((100dvh - 292px) * 1.11), 100%);
+  width: clamp(134px, calc((100dvh - 302px) * 1.11), 100%);
   border: 3px solid #2a1a0d;
+}
+
+/* Un niveau gagné : l'étoile surgit, ses rayons tournent, puis on lit ce qui est nouveau. */
+.feast {
+  align-content: center;
+  gap: 4px;
+}
+
+.feast__sky {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: clamp(150px, 34dvh, 250px);
+  overflow: hidden;
+}
+
+/* Rien ne pousse les bords : les rayons débordent tout autour de l'étoile. */
+.feast__rays,
+.feast__spark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+}
+
+.feast__rays {
+  width: 420px;
+  margin: -210px 0 0 -210px;
+  aspect-ratio: 1;
+  background: repeating-conic-gradient(rgb(240 178 60 / 0.5) 0 12deg, transparent 12deg 30deg);
+  mask: radial-gradient(circle, #000 18%, transparent 58%);
+  animation: feast-turn 24s linear infinite, feast-glow 0.5s ease-out both;
+}
+
+.feast__star {
+  position: relative;
+  display: grid;
+  place-items: center;
+  animation: feast-pop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.feast__star > * {
+  grid-area: 1 / 1;
+}
+
+.feast__level {
+  position: relative;
+  padding-top: 8px;
+  color: #fff6dc;
+  font: 400 52px/1 var(--font-title);
+  text-shadow: var(--hem);
+}
+
+.feast__spark {
+  width: 9px;
+  height: 9px;
+  margin: -4px 0 0 -4px;
+  border: 2px solid #8a4a14;
+  background: #ffd75e;
+  rotate: 45deg;
+  animation: feast-spark 0.9s ease-out both;
+}
+
+.feast h2 {
+  font-size: 40px;
+}
+
+.feast__news {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 8px 0 4px;
+  padding: 0;
+  list-style: none;
+  font-weight: 700;
+}
+
+.feast__news li {
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-image: var(--plate-button);
+}
+
+@keyframes feast-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes feast-glow {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes feast-pop {
+  from {
+    opacity: 0;
+    scale: 0.2;
+  }
+}
+
+@keyframes feast-spark {
+  from {
+    opacity: 0;
+    translate: 0 0;
+  }
+
+  30% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    translate: var(--x) var(--y);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feast__rays,
+  .feast__star,
+  .feast__spark {
+    animation: none;
+  }
+
+  .feast__spark {
+    display: none;
+  }
 }
 
 /* L'histoire se joue dans le ranch lui-même : un cadre de cinéma et un rideau. Aucune parole. */
@@ -1319,9 +1452,10 @@ body:has(> .story[open]) #ui {
 /* Les points restent au milieu, que le bouton dise « Suivant » ou « Compris ! ». */
 .guide__nav {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: 6px;
   align-items: center;
+  justify-items: center;
   white-space: nowrap;
 }
 
@@ -1738,11 +1872,6 @@ body:has(> .story[open]) #ui {
   align-items: center;
   gap: 10px;
   font-weight: 700;
-}
-
-.farewell__level {
-  color: var(--berry);
-  font: 400 22px/1.2 var(--font-title);
 }
 
 .companion__worth {

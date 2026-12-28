@@ -1,0 +1,86 @@
+import { COSY, happinessLimitOf } from '../centre/reputation';
+import { MAX_STARS } from '../centre/families';
+import type { Feature } from '../core/types';
+import type { Game } from '../game';
+import { amount } from './coins';
+import type { Page } from './pages';
+
+/** Ce qu'apporte chaque lieu quand il ouvre, puis chaque fois qu'il grandit : un titre et quelques phrases. */
+const PLACES: Record<string, readonly (readonly [string, string] | null)[]> = {
+  forest: [
+    null,
+    ['La forêt s’agrandit', 'Suivez le sentier vers l’est, jusqu’au grand arbre. De nouvelles espèces y vivent : plus il y en a, plus il est facile de combler une famille.'],
+    ['Le bois ancien', 'À l’ouest de la forêt, le sentier s’enfonce sous la brume jusqu’à un autel oublié. Des espèces plus rares s’y cachent.'],
+  ],
+  beach: [
+    ['La plage', 'Un nouveau lieu vous attend dans Explorer. On y rencontre d’autres types, surtout des Pokémon Eau, que les familles demandent souvent.'],
+    ['Le ponton et les îlots', 'Un long ponton part de la plage et mène à trois îlots, avec de nouvelles espèces.'],
+    ['Le récif', 'La mer s’est retirée à l’est de la plage : on marche entre les coraux, jusqu’à une crique derrière l’arche.'],
+  ],
+  fair: [
+    ['La fête foraine', 'Venez y jouer avec un ami du ranch : il en ressort plus heureux, et vous gagnez des festidollars. Certains stands demandent quelques pièces.'],
+    ['De nouveaux stands', 'Une allée de plus ouvre à la fête foraine. Autant d’occasions de gagner des festidollars, et de rendre vos amis heureux.'],
+    ['L’allée des machines', 'La fête foraine est au complet ! Ses deux machines à lots cachent des décorations que l’on ne trouve nulle part ailleurs.'],
+  ],
+  mountain: [
+    ['La montagne', 'Un nouveau lieu, tout en terrasses : prenez les escaliers pour passer d’un pré à l’autre. Des espèces de roche et d’altitude y vivent.'],
+    ['Le col et la bergerie', 'La montagne s’étend à l’est, avec un troupeau de Wattouat et un éboulis plein de cristaux.'],
+    ['Le sommet', 'Deux escaliers montent maintenant jusqu’à la neige éternelle : un lac gelé, un temple de glace et des espèces rares.'],
+  ],
+  cave: [
+    ['La grotte', 'Un nouveau lieu, où il fait toujours sombre : laissez-vous guider par les champignons et les lanternes. Les espèces de l’ombre s’y plaisent.'],
+    ['Le lac souterrain', 'Une caverne noyée s’ouvre à l’est de la grotte. On y rencontre des espèces venues de la préhistoire.'],
+    ['La salle des cristaux', 'Tout au fond de la grotte, un cœur de cristal flotte entre les géodes. Des espèces rares veillent sur lui.'],
+  ],
+  snow: [
+    ['La neige', 'Un nouveau lieu, où l’hiver ne finit jamais. Son village et ses bois abritent des espèces qui aiment le froid.'],
+    ['La colline', 'La neige s’étend à l’est, le long d’une grande piste et de son télésiège. De nouvelles espèces y viennent.'],
+    ['Le palais de glace', 'Au nord, la forêt laisse place à la banquise. Des espèces rares glissent autour du palais.'],
+  ],
+  volcano: [
+    ['Le volcan', 'Un nouveau lieu, de cendre et de lave : un pont de pierre permet de la traverser. Les espèces de feu y sont chez elles.'],
+    ['Les sources chaudes', 'À l’est du volcan, des bassins aux couleurs vives fument dans la cendre. De nouvelles espèces viennent s’y baigner.'],
+    ['Le cratère', 'Au nord, un lac de lave bouillonne au pied de la montagne. Des espèces rares veillent sur l’autel.'],
+  ],
+};
+
+/** Les nouveautés qui changent la vie au ranch. La pelle n'en est pas : elle n'apporte qu'un jeu des Pokémon curieux. */
+const FEATURES: Partial<Record<Feature, readonly (readonly [string, string, string])[]>> = {
+  toy: [['toy', 'La balle', 'Un nouvel outil en bas de l’écran. Choisissez la balle, puis touchez l’herbe pour la lancer : vos Pokémon courent la chercher, et cela leur fait un peu de bien.']],
+  decor: [
+    ['shop', 'La boutique', 'Vos festidollars se dépensent à la boutique de la fête foraine : décorations pour le ranch, et meubles pour la maison.'],
+    ['decor', 'Décorer le ranch', 'Un nouvel outil en bas de l’écran. Choisissez une décoration, posez-la où vous voulez ; on peut ensuite la déplacer, la tourner ou la ranger.'],
+  ],
+  company: [
+    ['company', 'Les liens', `Vos Pokémon se font des amis entre eux. Quand ils discutent, leur bonheur monte un peu, jusqu’à ${COSY}.`],
+    ['bell', 'La cloche', 'Un nouvel outil en bas de l’écran. Choisissez la cloche, puis touchez l’herbe : tout le monde se réunit à cet endroit, prêt pour une photo.'],
+  ],
+  charm: [['charm', 'Le Charme Chroma', 'On vous l’offre : les Pokémon shiny sont deux fois plus fréquents. Un second est en vente : touchez votre niveau pour le trouver.']],
+};
+
+/** Tout ce que l'on apprend à ce niveau, hors mini-jeux des Pokémon sauvages : une page par nouveauté. */
+export function lessonsOf(game: Game, wanted: number): Page[] {
+  const { ranch, biomes } = game.content;
+  const lessons: Page[] = [];
+  const teach = (level: number | null, image: string, title: string, text: string): void => {
+    if (level === wanted) lessons.push({ image: `level_${image}`, title, text });
+  };
+  for (const { id, levels } of biomes) {
+    for (const [i, { reputation }] of levels.entries()) {
+      const place = PLACES[id]?.[i];
+      if (place) teach(reputation, `${id}_${i + 1}`, ...place);
+    }
+  }
+  for (const [feature, pages] of Object.entries(FEATURES)) for (const page of pages) teach(ranch.unlocks[feature as Feature], ...page);
+  teach(ranch.house.reputation, 'home', 'La maison est à vendre', `Touchez-la sur la carte d’Explorer : elle coûte ${amount(ranch.house.cost)} pièces. Elle abrite un PC qui garde tous vos Pokémon, et les familles vous écriront.`);
+  let seats = ranch.expansions.slice(0, game.world.garden.expansions).reduce((count, { activeCreatures }) => count - activeCreatures, ranch.limits.activeCreatures);
+  for (const [i, { name, cost, reputation, activeCreatures }] of ranch.expansions.entries()) {
+    seats += activeCreatures;
+    teach(reputation, `ground_${i + 1}`, name, `Un terrain à acheter pour ${amount(cost)} pièces : touchez le ranch sur la carte d’Explorer. Vous passerez à ${seats} places pour vos Pokémon.`);
+  }
+  // Le bonheur n'a sa page qu'une fois : ensuite, une ligne sur la première page suffit.
+  teach(2, 'joy', 'Un peu plus de bonheur', `Vos Pokémon peuvent atteindre ${happinessLimitOf(2)} de bonheur. Les caresses suffisent jusqu’à ${COSY} ; au-delà, partez jouer avec eux dans Explorer.`);
+  teach(6, 'rare', 'Des visites rares', `Des familles aisées passent parfois. Elles demandent un Pokémon très heureux, mais leur don est bien plus grand. Visez les ${MAX_STARS} étoiles !`);
+  teach(7, 'patron', 'Les mécènes', 'Les plus rares et les plus généreux de tous. Une seule de ces adoptions fait beaucoup parler de vous.');
+  return lessons;
+}

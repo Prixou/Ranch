@@ -1,7 +1,7 @@
 import type { Adoption } from '../../centre/centre';
 import { matchOf, MAX_STARS, reputationFor, SHINY_BONUS, SHINY_RENOWN, STAR_BONUS } from '../../centre/families';
 import { CHARACTER_INFO, happinessText } from '../../centre/nature';
-import { progressOf } from '../../centre/reputation';
+import { progressOf, thresholdOf } from '../../centre/reputation';
 import { plural } from '../../core/text';
 import type { CreatureRecord, RequestRecord, SpeciesDef } from '../../core/types';
 import type { Game } from '../../game';
@@ -9,7 +9,7 @@ import { amount } from '../coins';
 import { confirmDialog } from '../dialogs';
 import { h } from '../dom';
 import { speciesPortrait } from '../images';
-import { milestonesOf, renownBar } from '../renown';
+import { renownBar } from '../renown';
 import { familyPortrait } from './family';
 
 export const stars = (count: number, total: number): HTMLElement =>
@@ -99,8 +99,9 @@ async function confirm(game: Game, request: RequestRecord, record: CreatureRecor
 
 function celebrate(game: Game, record: CreatureRecord, { request, stars: count, donation, reputation, newLevel }: Adoption): void {
   const points = game.centre.reputation;
-  const { level, gained, needed } = progressOf(points);
-  const brought = newLevel ? milestonesOf(game).filter((milestone) => milestone.level === newLevel && milestone.isReady).map(({ label }) => label) : [];
+  // Un niveau gagné se fête après les au revoir : ici, on voit seulement la barre se remplir jusqu'au bout.
+  const shown = newLevel === null ? points : thresholdOf(newLevel)! - 0.01;
+  const { level, gained, needed } = progressOf(shown);
   const dialog = h(
     'dialog',
     { class: 'dialog farewell', attrs: { 'aria-labelledby': 'farewell-title' } },
@@ -112,15 +113,14 @@ function celebrate(game: Game, record: CreatureRecord, { request, stars: count, 
 ...(reputation > 0
       ? [
           h('p', { class: 'farewell__reputation' }, `Réputation : +${plural(reputation, 'point')}`),
-          h('div', { class: 'farewell__renown' }, h('strong', {}, `Niveau ${level}`), renownBar(points, points - reputation), h('span', {}, needed === null ? 'Maximum' : `${gained} / ${needed}`)),
+          h('div', { class: 'farewell__renown' }, h('strong', {}, `Niveau ${level}`), renownBar(shown, points - reputation), h('span', {}, needed === null ? 'Maximum' : `${Math.round(gained)} / ${needed}`)),
         ]
       : []),
-    newLevel !== null && h('p', { class: 'farewell__level' }, `${game.centre.hasHouse ? 'Le centre' : 'L’auberge'} passe au niveau ${newLevel} !${brought.length > 0 ? ` ${brought.join(' · ')}` : ''}`),
     h('form', { method: 'dialog', class: 'dialog__actions' }, h('button', { class: 'button button--primary' }, `Au revoir, ${record.nickname} !`)),
   );
   dialog.addEventListener('close', () => {
     dialog.remove();
-    game.sendFamily();
+    if (newLevel === null) game.sendFamily();
   });
   document.body.append(dialog);
   dialog.showModal();

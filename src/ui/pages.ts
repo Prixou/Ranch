@@ -20,9 +20,11 @@ interface Turning {
   finish: () => void;
 }
 
-/** Des pages illustrées que l'on tourne une à une : les tutoriels et l'histoire. */
-export function illustratedPages(contents: readonly Page[], { leaveLabel, leave, finishLabel, finish }: Turning): HTMLElement[] {
-  const pages = contents.map(({ image: name, title, text }) => {
+/** Des pages illustrées que l'on tourne une à une : les tutoriels et les montées de niveau. Une page peut aussi être faite sur mesure. */
+export function illustratedPages(contents: readonly (Page | HTMLElement)[], { leaveLabel, leave, finishLabel, finish }: Turning): HTMLElement[] {
+  const pages = contents.map((content) => {
+    if (content instanceof HTMLElement) return content;
+    const { image: name, title, text } = content;
     const image = h('img', { src: new URL(`${import.meta.env.BASE_URL}assets/ui/${name}.webp`, document.baseURI).href, alt: '', draggable: false });
     // Sans l'image, le texte suffit.
     image.addEventListener('error', () => image.remove());

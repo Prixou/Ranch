@@ -170,6 +170,8 @@ Elle se voit partout : l'écriteau sous le nom du ranch montre le niveau et les 
 
 **Sont en place : les trois niveaux de la forêt, de la plage et de la fête foraine, la maison, les agrandissements du ranch, la balle, la pelle, la cloche et les liens, le Charme Chroma** ; le reste sera ouvert ligne par ligne. Règle : **au moins un nouveau lieu, ou un lieu qui grandit, à chaque niveau**. « ✔ » : déjà programmé, à rouvrir.
 
+**Monter d'un niveau** (fait) : à l'adoption, la barre se remplit jusqu'au bout ; après les au revoir, les étoiles s'envolent, puis une fenêtre fête le niveau (l'étoile surgit, avec la liste des nouveautés) et l'explique, **une page et une image par nouveauté**. On n'y parle pas des mini-jeux des Pokémon sauvages, qui ont leur propre tutoriel. Plusieurs niveaux d'un coup se fêtent l'un après l'autre. La famille passe le portail ensuite. On peut passer, et tout revoir en touchant son niveau. Textes : `src/ui/lessons.ts` ; fête : `src/ui/levelUp.ts` ; images : `scripts/capture-levels.mjs`. Une nouveauté de plus à un niveau = une page de plus.
+
 | Niveau | Points | Lieux | Nouveautés | Mini-jeux |
 | --- | --- | --- | --- | --- |
 | 1 | 0 | **Forêt 1** | Auberge, 12 places | Poursuite, cache-cache, baie perchée (faits) |

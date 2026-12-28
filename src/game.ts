@@ -138,6 +138,8 @@ export class Game {
       const grown = this.content.biomes.filter((biome) => this.levelOf(biome) > (this.knownLevels.get(biome.id) ?? 0));
       if (gained.length + grown.length === 0) return;
       this.applySettings();
+      // Un niveau gagné a sa fête et ses explications (src/ui/levelUp.ts) : pas d'annonces en plus.
+      if (this.centre.level > this.settings.taughtLevel) return;
       for (const feature of gained) this.toast(FEATURE_INFO[feature].news, 'rare');
       for (const biome of grown) this.toast(this.newsOf(biome), 'rare');
     });
@@ -1044,6 +1046,7 @@ export class Game {
     this.storage.switchTo(true);
     this.restore(copy);
     this.centre.reputation = Math.max(this.centre.reputation, TOP_REPUTATION);
+    this.settings.taughtLevel = this.centre.level;
     this.fillPurses();
     this.updateUnlocks();
     this.centre.welcomeFamilies();

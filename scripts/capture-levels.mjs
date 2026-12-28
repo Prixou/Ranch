@@ -1,0 +1,223 @@
+/**
+ * Prend les images des pages « Niveau gagné » (src/ui/lessons.ts), une par nouveauté, dans le vrai jeu :
+ *   npm run dev -- --port 4310   puis   node scripts/capture-levels.mjs [des morceaux de nom : beach,home…]
+ * À relancer quand un lieu ou un panneau change d'allure. Mêmes besoins que scripts/capture-tutorials.mjs.
+ */
+import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { basename, join } from 'node:path';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const URL_PAGE = process.env.RANCH_URL ?? 'http://localhost:4310/';
+/** Une image fait 800 × 720 : 400 × 360 à l'écran, à la densité 2. */
+const SIZE = { width: 400, height: 360 };
+
+/** Le coin de chaque lieu qui vient de s'ouvrir, en pixels de sa carte. */
+const PLACES = {
+  forest: [null, [3107, 540], [540, 420]],
+  beach: [[850, 740], [1300, 1500], [2430, 1470]],
+  fair: [[737, 350], [1079, 930], [1010, 1190]],
+  mountain: [[1057, 1425], [2379, 1425], [1346, 470]],
+  cave: [[320, 1690], [2226, 1560], [1344, 420]],
+  snow: [[536, 1467], [2330, 1250], [1339, 290]],
+  volcano: [[985, 1190], [2110, 1840], [1330, 400]],
+};
+const FRIENDS = ['0025', '0001', '0133', '0007', '0004', '0183'].map((number) => `pokemon_${number}`);
+
+/** Les scènes au ranch : ce qu'il faut préparer dans la page. */
+const RANCH = {
+  ...Object.fromEntries(['toy', 'joy', 'company', 'bell', 'charm'].map((name) => [name, { at: [690, 350] }])),
+  ...Object.fromEntries([1, 2, 3].map((grounds) => [`ground_${grounds}`, { grounds }])),
+};
+
+const browser = await chromium.launch();
+
+async function openGame(viewport = SIZE) {
+  const page = await browser.newPage({ viewport, deviceScaleFactor: 2 });
+  if (process.env.RANCH_PACKS) await page.route('**/packs/*.json*', (route) => route.fulfill({ path: join(process.env.RANCH_PACKS, basename(new URL(route.request().url()).pathname)), contentType: 'application/json' }));
+  await page.goto(URL_PAGE);
+  await page.waitForFunction(() => window.ranch?.roster);
+  await page.getByRole('button', { name: 'Passer', exact: true }).click();
+  await page.getByText('Une lettre de papi').click();
+  await page.getByText('Garder la lettre').click();
+  await page.getByText('Passer le tuto').click();
+  await page.addStyleTag({ content: '.toasts { display: none !important; }' });
+  await page.evaluate(() => {
+    const { ranch } = window;
+    ranch.changeSettings({ taughtLevel: 10, knowsStory: true });
+    ranch.world.clock.hour = 11;
+  });
+  return page;
+}
+
+const hideMenus = (page) => page.addStyleTag({ content: '#ui { visibility: hidden !important; }' });
+
+async function keep(page, name, clip = { x: 0, y: 0, ...SIZE }) {
+  const input = await page.screenshot({ clip });
+  const output = `public/assets/ui/level_${name}.webp`;
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', 'pipe:0', '-vf', 'scale=800:720:flags=neighbor', '-c:v', 'libwebp', '-lossless', '1', '-quality', '100', '-compression_level', '6', output], { input });
+  console.log(output);
+}
+
+async function place(name, page) {
+  const [id, level] = name.split('_');
+  await page.evaluate(([id, reputation]) => {
+    const { ranch } = window;
+    ranch.centre.reputation = reputation;
+    ranch.events.emit('centreChanged');
+    ranch.explore(ranch.content.biomes.find((biome) => biome.id === id));
+  }, [id, 2500]);
+  await page.waitForTimeout(1500);
+  await page.evaluate(([x, y]) => {
+    const { camera } = window.ranch.scene.renderer;
+    camera.zoomTo(2);
+    camera.centerOn({ x, y });
+    // Quelques habitants dans l'image.
+    const { world } = window.ranch.outing;
+    world.actors.slice(0, 4).forEach((actor, i) => {
+      const spot = world.terrain.nearestWalkable({ x: x + [-110, 90, -50, 130][i], y: y + [80, 95, 125, 40][i] });
+      if (Math.hypot(spot.x - x, spot.y - y) < 190) Object.assign(actor, { x: spot.x, y: spot.y, vx: 0, vy: 0 });
+    });
+  }, PLACES[id][level - 1]);
+  await page.waitForTimeout(1200);
+  await keep(page, name);
+  await page.evaluate(() => window.ranch.goHome());
+}
+
+async function ranch(name) {
+  const { at, grounds = 0 } = RANCH[name];
+  const page = await openGame();
+  await hideMenus(page);
+  await page.evaluate(([name, friends, grounds]) => {
+    const { ranch } = window;
+    ranch.centre.reputation = 2500;
+    ranch.centre.money = 1e6;
+    ranch.events.emit('centreChanged');
+    for (let i = 0; i < grounds; i++) ranch.expand();
+    window.land = { ...ranch.renderer.camera.destination };
+    for (const id of friends) ranch.adopt(id, false);
+    if (name === 'charm') ranch.adopt('pokemon_0133', true);
+  }, [name, FRIENDS, grounds]);
+  await page.waitForTimeout(1500);
+  await page.evaluate(([name, at]) => {
+    const { ranch } = window;
+    const { world, renderer: { camera } } = ranch;
+    // Un nouveau terrain : là où la vue glissait d'elle-même.
+    const { x, y } = at ? { x: at[0], y: at[1] } : window.land;
+    camera.zoomTo(at ? 4 : 2);
+    camera.centerOn({ x, y });
+    const spots = { toy: [[-34, 26], [-62, -4], [52, 36]], joy: [[0, 16], [-46, -14], [48, -10]], company: [[-15, 12], [15, 12], [-58, -28], [56, -30]], charm: [[0, 12], [-52, -12], [50, -14]], bell: [[-70, -30], [70, -30], [-60, 45], [60, 45], [0, -55], [0, 55]] }[name] ?? [[-60, 50], [50, 70], [-110, -10], [110, 10], [0, 100], [90, -50]];
+    const cast = name === 'charm' ? [...world.actors].reverse() : world.actors;
+    cast.forEach((actor, i) => {
+      const [dx, dy] = spots[i] ?? [900, 900];
+      Object.assign(actor, world.terrain.nearestWalkable({ x: x + dx, y: y + dy }), { vx: 0, vy: 0, mood: 'idle' });
+    });
+    if (name === 'bell') {
+      ranch.ringBell({ x, y });
+      for (let i = 0; i < 130; i++) world.update(1 / 30);
+      for (const actor of cast) world.emote(actor, 'music', 1);
+    }
+    if (name === 'toy') {
+      const [first] = cast;
+      const ball = world.takeToy([...ranch.content.items.toys.values()][0], { x: first.x + 50, y: first.y - 12 });
+      Object.assign(ball, { z: 22 });
+      for (const actor of cast) actor.face(ball);
+      first.hop(80);
+    }
+    if (name === 'joy') cast.slice(0, 3).forEach((actor, i) => (actor.hop(i ? 50 : 100), world.emote(actor, 'heart', i ? 1 : 4)));
+    if (name === 'company') cast.slice(0, 2).forEach((actor, i) => (actor.face(cast[1 - i]), world.emote(actor, i ? 'heart' : 'music', 2)));
+    if (name === 'charm') (cast[0].hop(90), world.emote(cast[0], 'music', 3));
+    for (let i = 0; i < 8; i++) world.update(1 / 30);
+    // On retient le temps : la photo attend parfois un peu.
+    world.update = () => {};
+  }, [name, at]);
+  await page.waitForTimeout(500);
+  await keep(page, name);
+  await page.close();
+}
+
+const PANELS = {
+  /** La carte d'Explorer, là où l'on achète la maison et les terrains. */
+  async home(page) {
+    await page.evaluate(() => {
+      window.ranch.centre.reputation = 60;
+      window.ranch.events.emit('centreChanged');
+    });
+    await page.getByRole('button', { name: 'Explorer' }).click();
+    await page.waitForTimeout(900);
+    return centred(await page.locator('.land--home .land__sign').boundingBox(), 0, 30);
+  },
+  async shop(page) {
+    await page.evaluate(() => {
+      const { ranch } = window;
+      ranch.centre.reputation = 2500;
+      ranch.events.emit('centreChanged');
+      ranch.fair.money = 480;
+      ranch.explore(ranch.content.biomes.find(({ id }) => id === 'fair'));
+    });
+    await page.waitForTimeout(1500);
+    await page.getByRole('button', { name: 'Boutique' }).click();
+    await page.waitForTimeout(900);
+    const { x, y } = await page.locator('.ware').first().boundingBox();
+    return { x: Math.round(x - 14), y: Math.round(y - 74), ...SIZE };
+  },
+  async decor(page) {
+    await page.evaluate(() => {
+      const { ranch } = window;
+      ranch.centre.reputation = 2500;
+      ranch.events.emit('centreChanged');
+      for (const id of ['yard_fountain', 'bench', 'parasol', 'yard_trampoline', 'planter', 'bed_tulips', 'yard_statue', 'lantern', 'hay_bale']) if (ranch.content.items.decorations.get(id)) ranch.world.garden.receiveSouvenir(id);
+      ranch.chooseTool('decor');
+    });
+    await page.waitForTimeout(1200);
+    const { x, y, width } = await page.locator('.editor__sheet').boundingBox();
+    return { x: Math.round(x + width / 2 - SIZE.width / 2), y: Math.round(y - 20), ...SIZE };
+  },
+  rare: (page) => request(page, 'wealthy', 2),
+  patron: (page) => request(page, 'patron', 3),
+};
+
+const centred = ({ x, y, width, height }, dx = 0, dy = 0) => ({ x: Math.max(0, Math.round(x + width / 2 + dx - SIZE.width / 2)), y: Math.max(0, Math.round(y + height / 2 + dy - SIZE.height / 2)), ...SIZE });
+
+/** Une famille rare, telle qu'on la voit au tableau. */
+async function request(page, wealth, look) {
+  await page.evaluate(([wealth, look]) => {
+    const { centre, events } = window.ranch;
+    centre.reputation = 900;
+    centre.requests.length = 1;
+    Object.assign(centre.requests[0], { wealth, look, target: wealth === 'patron' ? 95 : 90, message: wealth === 'patron' ? 'J’admire votre travail, et je tiens à le soutenir.' : 'La véranda est prête, avec ses coussins brodés.' });
+    events.emit('centreChanged');
+  }, [wealth, look]);
+  await page.getByRole('button', { name: /^Adoptions/ }).click();
+  await page.waitForTimeout(700);
+  // L'étiquette « Visite rare » en haut, les étoiles en bas.
+  const { x, y, width } = await page.locator('.request').first().boundingBox();
+  return { x: Math.round(x + width / 2 - SIZE.width / 2), y: Math.round(y - 6), ...SIZE };
+}
+
+async function panel(name) {
+  const page = await openGame({ width: 1000, height: 760 });
+  await page.addStyleTag({ content: '.renown__gain { display: none; }' });
+  await keep(page, name, await PANELS[name](page));
+  await page.close();
+}
+
+const names = [...Object.entries(PLACES).flatMap(([id, spots]) => spots.flatMap((spot, i) => (spot ? [`${id}_${i + 1}`] : []))), ...Object.keys(RANCH), ...Object.keys(PANELS)].filter((name) => (process.argv[2] ?? '').split(',').some((part) => name.includes(part)));
+// Quatre à la fois : au-delà, les images se font attendre.
+const queue = [...names];
+await Promise.all(Array.from({ length: 4 }, async () => {
+  let page = null;
+  for (let name = queue.shift(); name; name = queue.shift()) {
+    try {
+      if (name in RANCH) await ranch(name);
+      else if (name in PANELS) await panel(name);
+      else {
+        if (!page) await hideMenus((page = await openGame()));
+        await place(name, page);
+      }
+    } catch (error) {
+      console.log(name, error.message.slice(0, 300));
+    }
+  }
+}));
+await browser.close();

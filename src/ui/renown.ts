@@ -6,6 +6,7 @@ import { charmGoal } from './charm';
 import { amount } from './coins';
 import { button, h, setText } from './dom';
 import { menuIcon } from './iconButton';
+import { openLessons } from './levelUp';
 
 export interface Milestone {
   level: number;
@@ -81,6 +82,11 @@ export class RenownBadge {
     return this.star;
   }
 
+  /** Vrai quand la barre a tout rattrapé. */
+  get isSettled(): boolean {
+    return this.due === 0 && !this.isHeld;
+  }
+
   update(dt: number): void {
     if (this.due === 0) this.pace = 0;
     else if (!this.isHeld) {
@@ -122,6 +128,7 @@ export function showRenown(game: Game): void {
         h('span', { class: 'renown-step__points' }, level === 1 ? 'Le départ' : `${amount(thresholdOf(level)!)} points`),
         ...(brought.length > 0 ? brought.map((label) => h('p', {}, label)) : [h('p', { class: 'renown-step__soon' }, 'À venir')]),
         level === current && renownBar(reputation),
+        level > 1 && level <= current && button('Revoir', () => (dialog.close(), openLessons(game, level)), 'button button--quiet button--small'),
       ),
     );
   };
