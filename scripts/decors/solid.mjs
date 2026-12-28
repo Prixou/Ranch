@@ -49,21 +49,6 @@ export const turn = (one, angle, [a, b], at = [0, 0, 0]) => {
   };
 };
 
-/**
- * Un objet de face qui fuit vers le fond : ses dessus se resserrent, ses montants restent droits.
- * `away` : la distance d'où on le regarde ; plus elle est courte, plus il fuit. `front` : la profondeur qui garde sa vraie largeur.
- */
-export const vanishing = ({ cx, foot, plunge, away, front = 14, reach = 260 }) => {
-  const [LOW, HIGH] = [Math.sin(plunge), Math.cos(plunge)];
-  return (px, py) => {
-    const [sx, sy] = [px - cx, foot - py];
-    const z = reach * HIGH - sy * LOW;
-    const pull = (sx * HIGH) / away;
-    const long = Math.hypot(pull, 1);
-    return [[sx * (1 - (z - front) / away), sy * HIGH + reach * LOW, z], [pull / long, -LOW / long, -HIGH / long]];
-  };
-};
-
 /** Allonge un objet vers le fond et vers nous, avec ce qui est peint dessus. */
 export const deepen = (parts, k) => parts.map(({ form, paint, ...part }) => ({ ...part, form: (x, y, z) => form(x, y, z / k), paint: paint && ((x, y, z, n) => paint(x, y, z / k, n)) }));
 

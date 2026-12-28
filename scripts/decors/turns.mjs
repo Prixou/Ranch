@@ -4,7 +4,7 @@ import { LEAF, ramp, WOOD } from './art.mjs';
 import { CREAM, PAINT } from './fair.mjs';
 import { cartParts, chairParts, ponyParts } from './gifts.mjs';
 import { snowOn } from './plants.mjs';
-import { ball, box, carve, castOf, cone, facing, join, stick, turn, vanishing } from './solid.mjs';
+import { ball, box, carve, castOf, cone, facing, join, stick, turn } from './solid.mjs';
 import { OAK } from './yard.mjs';
 
 const { coral, blue, yellow, violet, pink, teal, orange } = PAINT;
@@ -91,9 +91,6 @@ const benchParts = (grass) => {
 };
 
 // ── Du volume à l'image ──────────────────────────────────────────────────────
-/** Les meubles du salon fuient vers le fond, comme leur face. */
-const NEAR = /^(home_|gift_armchair)/;
-const SEEN = { plunge: 0.62, punch: 0.3, mellow: 0.6, away: 220, front: 28 };
 const [W, H, FOOT] = [160, 190, 140];
 const views = new Map();
 /** Une vue, rognée au plus juste : l'axe du meuble reste au milieu, et son point le plus proche de nous touche le bas. */
@@ -101,7 +98,7 @@ const viewOf = (key, parts, side) => {
   const id = `${key}_${side}`;
   if (views.has(id)) return views.get(id);
   const turned = facing(parts(), YAW[side]);
-  const full = carve(W, H, turned, { foot: FOOT, reach: 210, ...(NEAR.test(key) ? { ...SEEN, lens: vanishing({ cx: W / 2, foot: FOOT, ...SEEN }) } : {}) });
+  const full = carve(W, H, turned, { foot: FOOT, reach: 210 });
   let [half, top, low] = [0, H, 0];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (full.get(x, y)[3] > 0) [half, top, low] = [Math.max(half, W / 2 - x, x + 1 - W / 2), Math.min(top, y), Math.max(low, y + 1)];
   const image = new Raster(half * 2, low - top);

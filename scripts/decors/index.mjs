@@ -182,10 +182,9 @@ const seasons = {
 };
 
 /** La face des meubles qui se tournent, tirée des mêmes volumes que leurs côtés. */
-const FRONTS = Object.entries({ home_sofa: sofaParts, home_bed: bedParts, gift_armchair: chairParts, gift_cart: cartParts }).map(([id, parts]) => ({ id, parts: () => parts(), view: { plunge: 0.62, punch: 0.3 }, snow: id === 'gift_cart' ? 2 : 0, near: id === 'home_bed' ? { away: 340, front: 48 } : { away: 160, front: 18 } }));
-/** Les décorations de la boutique, chacune avec ses côtés, ses hivers et ses ombres ; vues de près, elles fuient vers le fond. */
-const near = (wares) => wares.map((ware) => ({ near: !/^(fair_wheel|ring_gate|sign)$/.test(ware.id), ...ware }));
-const wares = [...STRAND, ...HANGINGS, ...near([...GARDEN, ...HOME, ...SALON, ...CLASSICS, ...FURNITURE, ...FRONTS]), ...RIDES, ...CHARMS, ...ROCKERY, ...ALPS, ...PASS, ...PASTURE, ...SUMMIT, ...CAVERNS, ...FROST, ...FIGHT_WARES, ...SKATE_WARES, ...LAMP_WARES, ...VOLCANO, ...PRIZES].map((ware) => ({ ware, views: ware.draw ? null : build(ware) }));
+const FRONTS = Object.entries({ home_sofa: sofaParts, home_bed: bedParts, gift_armchair: chairParts, gift_cart: cartParts }).map(([id, parts]) => ({ id, parts: () => parts(), view: {}, snow: id === 'gift_cart' ? 2 : 0 }));
+/** Les décorations de la boutique, chacune avec ses côtés, ses hivers et ses ombres. */
+const wares = [...STRAND, ...HANGINGS, ...GARDEN, ...HOME, ...SALON, ...CLASSICS, ...FURNITURE, ...FRONTS, ...RIDES, ...CHARMS, ...ROCKERY, ...ALPS, ...PASS, ...PASTURE, ...SUMMIT, ...CAVERNS, ...FROST, ...FIGHT_WARES, ...SKATE_WARES, ...LAMP_WARES, ...VOLCANO, ...PRIZES].map((ware) => ({ ware, views: ware.draw ? null : build(ware) }));
 const waresOf = (key) => Object.assign({}, ...wares.map(({ ware, views }) => (views ? views[key](ware.id) : key === 'images' ? { [ware.id]: ware.draw } : {})));
 
 const within = (folder, drawings) => Object.fromEntries(Object.entries(drawings).map(([id, draw]) => [`${folder}${id}.png`, draw]));

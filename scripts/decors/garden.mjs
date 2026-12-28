@@ -364,7 +364,7 @@ export const GARDEN = [
   w('lamp_stone', 'Lanterne de pierre', 40, stonelamp, [24, 10], { glow: 74, lamps: [{ x: 0, y: -28 }], snow: 3, use: { action: 'admire', types: ['Roche', 'Spectre'] } }),
   ...tints('lampion', 'Lampion', 22, lampion, [12, 6], { glow: 72, lamps: [{ x: 7, y: -34 }], snow: 1 }, [['red', 'rouge', RED], ['gold', 'jaune', GOLD], ['blue', 'bleu', BLUE]]),
   w('firefly_jar', 'Bocal à lucioles', 28, fireflies, [18, 8], { room: 'any', glow: 62, lamps: [{ x: 0, y: -10 }], use: { action: 'admire', types: ['Insecte', 'Électrik'] } }),
-  ...tints('picnic', 'Nappe de pique-nique', 18, cloth, null, { flat: true, near: { away: 250 }, use: { action: 'nap', spots: [{ x: -10, y: -10 }] } }, [['red', 'rouge', RED], ['blue', 'bleue', BLUE], ['green', 'verte', TEAL]]),
+  ...tints('picnic', 'Nappe de pique-nique', 18, cloth, null, { flat: true, use: { action: 'nap', spots: [{ x: -10, y: -10 }] } }, [['red', 'rouge', RED], ['blue', 'bleue', BLUE], ['green', 'verte', TEAL]]),
   w('picnic_table', 'Table de pique-nique', 45, picnicTable, [62, 34], { deep: 1.35, snow: 2, use: { action: 'eat', spots: [{ x: -12, y: 3 }, { x: 13, y: 3 }] } }),
   ...tints('garden_chair', 'Chaise de jardin', 18, chair, [22, 14], { deep: 1.2, turns: 14, snow: 2, use: SIT(14) }, [['red', 'rouge', RED], ['blue', 'bleue', BLUE], ['green', 'verte', TEAL]]),
   w('tea_table', 'Table à thé', 30, teaTable, [34, 16], { room: 'any', use: { action: 'admire', types: ['Fée', 'Normal'] } }),

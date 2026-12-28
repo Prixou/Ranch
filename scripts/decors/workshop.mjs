@@ -2,7 +2,7 @@
 import { Raster, sheet } from './kit.mjs';
 import { Shade } from './shade.mjs';
 import { snowOn } from './plants.mjs';
-import { carve, castOf, deepen, facing, vanishing } from './solid.mjs';
+import { carve, castOf, deepen, facing } from './solid.mjs';
 
 const ROOM = { width: 272, height: 294, foot: 220 };
 /** Une décoration se voit d'assez haut pour que son dessus compte autant que sa face, et le soleil les distingue nettement. */
@@ -16,9 +16,6 @@ const VIEWS = [
   [/^(picnic_(red|blue|green)|hammock|cushion)/, { plunge: 0.76, punch: 0.4 }],
 ];
 const viewOf = (id) => VIEWS.find(([names]) => names.test(id))?.[1] ?? VIEW;
-/** Un objet de la boutique fuit vers le fond et prend la lumière en biais ; ce qui se pose bord à bord ou s'étale au sol reste droit. */
-const LEVEL = /^(path_|hedge)/;
-const nearer = (id, view, away) => ({ ...view, plunge: Math.min(view.plunge, 0.72), mellow: 0.6, ...(LEVEL.test(id) ? {} : away) });
 const YAW = { right: -Math.PI / 2, back: Math.PI, left: Math.PI / 2 };
 
 /** Cadre commun à toutes les images d'un objet : resserré sur ce qui est peint, le pied au milieu. */
@@ -45,15 +42,14 @@ const once = (make) => {
   return () => (made ??= make());
 };
 
-/** `parts(frame)` : l'objet ; `frames` : le nombre d'images s'il bouge ; `turns` : il se tourne ; `snow` : l'épaisseur de neige, l'hiver ; `deep` : ce qui l'allonge vers le fond ; `girth` : sa demi-profondeur, s'il est très large ; `laid` : l'épaisseur d'une petite chose posée à plat, dont l'ombre ne fait que déborder ; `hung` : il est accroché au mur ; `near` : vu de près, il fuit vers le fond ; `room` : la place à lui laisser, s'il est immense. */
-export function build({ id = '', parts, frames = 1, turns = false, snow = 0, flat = false, laid = 0, deep = 1, girth = 0, room = ROOM, near = false, hung = false, view: seen = viewOf(id) }) {
-  const view = near ? nearer(id, seen, { away: 125, ...(near === true ? {} : near) }) : seen;
+/** `parts(frame)` : l'objet ; `frames` : le nombre d'images s'il bouge ; `turns` : il se tourne ; `snow` : l'épaisseur de neige, l'hiver ; `deep` : ce qui l'allonge vers le fond ; `girth` : sa demi-profondeur, s'il est très large ; `laid` : l'épaisseur d'une petite chose posée à plat, dont l'ombre ne fait que déborder ; `hung` : il est accroché au mur ; `room` : la place à lui laisser, s'il est immense. */
+export function build({ id = '', parts, frames = 1, turns = false, snow = 0, flat = false, laid = 0, deep = 1, girth = 0, room = ROOM, hung = false, view = viewOf(id) }) {
   const place = room.width ? room : ROOM;
   const FIELD = { ...place, cx: place.width / 2 };
   const views = Object.entries({ '': 0, ...(turns ? YAW : {}) }).map(([side, yaw]) => {
     const scene = (i) => { const own = deep === 1 ? parts(i) : deepen(parts(i), deep); return yaw ? facing(own, yaw) : own; };
     const shot = once(() => {
-      const images = Array.from({ length: frames }, (_, i) => carve(FIELD.width, FIELD.height, scene(i), { cx: FIELD.cx, foot: FIELD.foot, ...view, ...(view.away ? { lens: vanishing({ cx: FIELD.cx, foot: FIELD.foot, plunge: view.plunge, away: view.away, front: view.front }) } : {}) }));
+      const images = Array.from({ length: frames }, (_, i) => carve(FIELD.width, FIELD.height, scene(i), { cx: FIELD.cx, foot: FIELD.foot, ...view }));
       const box = frame(images, FIELD);
       const own = images.map((image) => crop(image, FIELD, box));
       return { box, images: hung ? own.map(onWall) : own };

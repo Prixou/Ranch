@@ -165,7 +165,7 @@ export const snowman = () => [
   { form: join(ball([0, 34, 10.2], 1.5), ball([0, 28.6, 10.6], 1.5)), colors: COAL, base: 1.2, seam: 0.8 },
 ];
 
-const LOW = { plunge: 0.6, punch: 0.6, mellow: 0.6, away: 130 };
+const LOW = { plunge: 0.6, punch: 0.6, mellow: 0.6 };
 const LAID = { plunge: 0.86, punch: 0.5, mellow: 0.4 };
 export const STRAND = [
   { id: 'bucket', parts: pail, snow: 2, view: { ...LOW, plunge: 0.66 } },
