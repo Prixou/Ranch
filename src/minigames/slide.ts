@@ -52,8 +52,6 @@ interface Thing {
   x: number;
   d: number;
   reach: number;
-  /** Hauteur, pour une baie suspendue au-dessus d'un saut. */
-  z: number;
   isDone: boolean;
   /** Une Obalie se met à rouler quand il approche. */
   way: number;
@@ -181,8 +179,8 @@ export class SnowSlide implements Minigame {
       const at = d + tier.step * 0.5;
       const middle = this.middleAt(at);
       const half = this.halfAt(at);
-      const put = (kind: Thing['kind'], item: DecorId | undefined, dx: number, down: number, reach: number, z = 0): void => {
-        things.push({ kind, ...(item && { item }), x: middle + dx, d: at + down, reach, z, isDone: false, way: 0 });
+      const put = (kind: Thing['kind'], item: DecorId | undefined, dx: number, down: number, reach: number): void => {
+        things.push({ kind, ...(item && { item }), x: middle + dx, d: at + down, reach, isDone: false, way: 0 });
       };
       if (this.isNearDrop(at, 30, 20) || d + tier.step * 2.3 > tier.length) continue;
       sinceJump++;
@@ -192,14 +190,12 @@ export class SnowSlide implements Minigame {
         const dx = randomBetween(-0.3, 0.3) * half;
         put('jump', 'frost_kicker', dx, 0, 45);
         for (const k of [-1, 0, 1]) put('hit', 'snowy_rock_small', dx + k * 34, 84 + Math.abs(k) * 6, 15);
-        // Les baies flottent sous des ballons, le long de son vol.
-        for (const k of [0, 1, 2, 3]) put('berry', undefined, dx, 38 + k * 38, 22, [26, 37, 36, 24][k]);
         d += 70;
         continue;
       }
       if (tier.rollers && chance(tier.rollers)) {
         const from = pick([-1, 1] as const)!;
-        things.push({ kind: 'roller', x: middle + from * (half + 16), d: at, reach: 16, z: 0, isDone: false, way: -from });
+        things.push({ kind: 'roller', x: middle + from * (half + 16), d: at, reach: 16, isDone: false, way: -from });
       } else if (chance(0.3)) {
         put('bump', 'frost_moguls', randomBetween(-0.4, 0.4) * half, 0, 40);
       } else {
@@ -367,7 +363,7 @@ export class SnowSlide implements Minigame {
     for (const one of this.things) {
       if (one.isDone || Math.abs(one.d - this.distance) > (one.kind === 'berry' ? 14 : 9) || Math.abs(one.x - this.x) > one.reach + (one.kind === 'hit' || one.kind === 'roller' ? 9 : 0)) continue;
       if (one.kind === 'berry') {
-        if (this.tumble !== null || Math.abs(this.z - one.z) > 26) continue;
+        if (this.tumble !== null || this.z > 26) continue;
         one.isDone = true;
         this.berries++;
         this.effects.burst(['#e3564a', '#ffc0a0', '#fffdf5'], { x: this.place.x, y: this.place.y - 14 - this.z }, 10, 100);
@@ -520,21 +516,12 @@ export class SnowSlide implements Minigame {
 
   private drawBerries(): void {
     const { stage, content } = this.setup;
-    for (const { kind, x, d, z, isDone } of this.things) {
+    for (const { kind, x, d, isDone } of this.things) {
       const y = this.screenY(d);
       if (kind !== 'berry' || isDone || y < -20 || y > stage.height + 40) continue;
       const at = this.screenX(x);
-      stage.shadow(at, y, z > 0 ? 7 : 6);
-      const bob = Math.sin(this.time * 3 + d) * 2;
-      if (z === 0) {
-        stage.item(content.items.foods[0], at, y - Math.abs(Math.sin(this.time * 4 + d)) * 3);
-        continue;
-      }
-      // Un fil de points jusqu'à la neige : on voit d'un coup d'œil qu'elle est en l'air.
-      for (let i = 6; i < z; i += 6) stage.speck('rgb(92 112 176 / 45%)', at, y - i, 1);
-      const angle = Math.sin(this.time * 2.2 + d) * 0.1;
-      stage.item(decorOf(content, 'play_balloon'), at, y - z - 8 + bob, { cell: Math.round(d) % 4, scale: 0.75, angle });
-      stage.item(content.items.foods[0], at - angle * 8, y - z + 8 + bob);
+      stage.shadow(at, y, 6);
+      stage.item(content.items.foods[0], at, y - Math.abs(Math.sin(this.time * 4 + d)) * 3);
     }
   }
 

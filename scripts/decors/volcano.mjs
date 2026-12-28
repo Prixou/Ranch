@@ -59,6 +59,31 @@ const tree = () => {
   const limbs = [[[0, 0, 0], [-3, 30, 0], 7.4, 5.6], [[-3, 30, 0], [4, 56, 0], 5.6, 3.8], [[4, 56, 0], [-2, 78, 0], 3.8, 1.4], [[-3, 30, 0], [-22, 48, 3], 4, 2.6], [[-22, 48, 3], [-29, 66, 3], 2.6, 1], [[-22, 48, 3], [-36, 51, 6], 2.2, 0.8], [[4, 50, 0], [23, 62, 3], 3.4, 2.2], [[23, 62, 3], [27, 80, 3], 2.2, 0.8], [[23, 62, 3], [37, 64, 6], 1.9, 0.7], [[1, 66, 0], [12, 78, -3], 2, 0.8], [[-12, 0, 6], [-2, 9, 0], 2.6, 4], [[13, 0, 5], [2, 9, 0], 2.6, 4]];
   return [{ form: join(...limbs.map(([a, b, r, q]) => stick(a, b, r, q))), colors: CHAR, base: 2.1, paint: (x, y, z) => { const v = Math.abs(valueNoise(x / 5 + z / 6, y / 11, 5)); return v < 0.07 && y < 58 ? { colors: LAVA, by: 1.2 } : post(x, y, z) - (v < 0.14 ? 0.8 : 0); } }, rock([9, 1, 11], [8, 5, 6], 6)];
 };
+/** Un sapin que le feu a pris : le tronc, des branches tombantes à demi nues, et des braises au bout. */
+const burntPine = (high, wide, seed) => () => {
+  const tiers = Math.round(high / 15);
+  const boughs = Array.from({ length: tiers }, (_, k) => {
+    const t = k / (tiers - 1);
+    const [y, reach] = [high * (0.2 + 0.7 * t), wide * (1 - t * 0.84)];
+    const count = 11 - Math.round(t * 4);
+    return Array.from({ length: count }, (_, i) => {
+      const a = (i / count) * TAU + k * 0.7 + seed;
+      const far = reach * (0.74 + 0.36 * Math.abs(Math.sin(i * 2.3 + k * 1.7 + seed)));
+      const [c, s] = [Math.cos(a), Math.sin(a)];
+      const [mid, tip] = [[c * far * 0.6, y - 3, s * far * 0.6], [c * far, y - 5 - far * 0.42, s * far]];
+      return { mid, y, tip, far, form: join(stick([0, y + 4, 0], mid, 3.4, 3), stick(mid, tip, 3.2, 0.7), stick(mid, [mid[0] - s * far * 0.22, mid[1] - 6, mid[2] + c * far * 0.22], 2.2, 0.5), stick(mid, [mid[0] + s * far * 0.22, mid[1] - 6, mid[2] - c * far * 0.22], 2.2, 0.5)) };
+    });
+  });
+  return [
+    { form: join(stick([0, 0, 0], [0, high * 0.6, 0], 5, 3.4), stick([0, high * 0.6, 0], [1.4, high + 8, 0], 3.4, 0.6), stick([0, 4, 0], [-10, -1, 6], 3.4, 1.2), stick([0, 4, 0], [10, -1, 5], 3.4, 1.2)), colors: CHAR, base: 2.3, paint: (x, y, z) => (Math.abs(valueNoise(x / 4 + z / 5, y / 9, seed)) < 0.08 && y < high * 0.4 ? { colors: LAVA, by: 1 } : post(x, y, z)) },
+    ...boughs.map((tier, k) => ({ form: join(...tier.map(({ form }) => form)), colors: CHAR, base: 1.9 + (k % 2) * 0.25, seam: 1.4, paint: (x, y, z, n) => {
+      const away = Math.hypot(x, z) / (wide * (1 - (k / (tiers - 1)) * 0.84));
+      if (away > 0.86 && valueNoise(x / 4, z / 4 + y / 6, seed + 3) > 0.32) return { colors: LAVA, by: 0.6 };
+      return grain(x, y, z, 2.4, 5) * 0.9 + (n[1] > 0.6 ? 0.7 : 0);
+    } })),
+    rock([12, 1, 9], [6, 4, 5], 5), rock([-13, 1, 7], [5, 3.4, 4], 8),
+  ];
+};
 const stump = () => [{ form: cut(join(cone([0, 0, 0], 17, 10, 8), stick([-13, 0, 5], [-3, 8, 0], 2.4, 4), stick([13, 0, 6], [3, 8, 0], 2.4, 4), stick([5, 14, -3], [8, 26, -4], 4, 0.6)), egg([-1, 19, 1], [5.6, 6, 5])), colors: CHAR, base: 2.1, paint: (x, y, z, n) => (n[1] > 0.6 && Math.hypot(x, z) < 7 && y < 18 ? { colors: LAVA, by: 0.8 } : post(x, y, z)) }];
 /** Des fleurs de feu qui poussent dans la cendre. */
 const blaze = () => [[-9, 0, 20, -3], [1, -3, 27, 1], [10, 2, 18, 4], [3, 7, 11, 1], [-5, 7, 9, -2]].flatMap(([x, z, h, lean], i) => [
@@ -158,6 +183,8 @@ export const VOLCANO = [
   { id: 'volc_rock_small', parts: rockSmall },
   { id: 'volc_obsidian', parts: obsidian, view: TALL },
   { id: 'volc_tree', parts: tree, girth: 12, view: TALL },
+  { id: 'volc_pine', parts: burntPine(96, 33, 2), girth: 16, view: TALL },
+  { id: 'volc_pine_small', parts: burntPine(68, 26, 5), girth: 12, view: TALL },
   { id: 'volc_stump', parts: stump, view: TALL },
   { id: 'volc_blaze', parts: blaze, view: TALL },
   { id: 'volc_portal', parts: portal, frames: 6, view: { plunge: 0.5, punch: 0.65, reach: 200 } },

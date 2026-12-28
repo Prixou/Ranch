@@ -124,6 +124,12 @@ const wagon = () => [
 ];
 
 
+/** Le butoir au bout de la voie : deux poteaux, une traverse ferrée et un tas de pierres. */
+const buffer = () => [
+  { form: join(...[-13, 13].flatMap((z) => [box([0, 11, z], [3, 11, 3], 0.8), stick([4, 16, z], [16, 1, z], 2.2, 2.2)])), colors: OAK, base: 2.2, paint: post },
+  { form: box([-3.4, 16, 0], [2.6, 4, 19], 0.8), colors: OAK, base: 2.6, seam: 1.2, paint: (x, y, z) => (Math.abs(Math.abs(z) - 13) < 2.4 ? { colors: IRON, by: 0.6 } : wood(z * 0.5, y * 2, x)) },
+  boulder([13, 4, 0], [8, 7, 9], 6), boulder([18, 3, 12], [6, 5, 6], 11), boulder([17, 3, -11], [6, 5, 6], 15),
+];
 /** Un bout de voie : deux rails sur leurs traverses. */
 const rails = () => [
   { form: join(...[-54, -36, -18, 0, 18, 36, 54].map((x, i) => box([x, 0.6, (i % 2) * 0.8], [4, 1.4, 21], 0.6))), colors: OAK, base: 2.3, paint: (x, y, z) => wood(z * 0.5, x, y) },
@@ -322,6 +328,7 @@ export const CAVERNS = [
   { id: 'cave_torch', parts: torch, frames: 6, view: TALL },
   { id: 'cave_beams', parts: beams, view: { plunge: 0.55, punch: 0.7 } },
   { id: 'cave_wagon', parts: wagon, view: TALL },
+  { id: 'cave_buffer', parts: buffer, view: TALL },
   { id: 'cave_rails', parts: rails, flat: true },
   { id: 'cave_tools', parts: tools, view: TALL },
   { id: 'cave_boat', parts: boat, view: TALL },

@@ -4,6 +4,7 @@ import type { ItemDef, Point, SpeciesDef } from '../core/types';
 import { CONFETTI, type Scale } from './alps';
 import { Effects } from './effects';
 import { decorOf, drawSignal, judge, MINIGAME_INFO, READY_TIME, tierOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
+import { holeAt, paintBreak, shatter, type Break } from './iceBreak';
 import { outOf, paintRink, type Rink } from './skateScene';
 import { FACING, type Prop } from './stage';
 
@@ -28,7 +29,7 @@ const PARTY_TIME = 2.6;
 /** Une boucle plus petite n'entoure rien. */
 const SMALLEST = 240;
 const CRUMBS = ['#ffffff', '#d4f0fd', '#94cff2'] as const;
-const DECORS = ['skate_berry', 'skate_sign', 'pine', 'frost_lantern', 'frost_feast', 'frost_hole', 'frost_cocoa', 'frost_skis', 'frost_swan', 'frost_shards', 'alp_mound', 'snowy_bush', 'snowy_rock_small', 'snowy_rock_big', 'alp_pal'] as const;
+const DECORS = ['skate_berry', 'skate_sign', 'pine', 'frost_lantern', 'frost_feast', 'frost_cocoa', 'frost_skis', 'frost_swan', 'frost_shards', 'alp_mound', 'snowy_bush', 'snowy_rock_small', 'snowy_rock_big', 'alp_pal'] as const;
 type DecorId = (typeof DECORS)[number];
 
 interface Berry extends Point {
@@ -50,7 +51,7 @@ interface Loop {
 }
 interface Hole {
   shape: Path2D;
-  rim: Path2D;
+  broken: Break;
   points: Point[];
   age: number;
   middle: Point;
@@ -88,7 +89,7 @@ export class LakeSkate implements Minigame {
   private size = '';
   private ground: HTMLCanvasElement | null = null;
   private props: Prop[] = [];
-  /** Trous de pêche : fixes, au milieu du chemin. */
+  /** Là où la glace a déjà cédé, au milieu du chemin. */
   private wells: Point[] = [];
   private readonly tier: (typeof TIERS)[number];
   private readonly scale: Scale;
@@ -178,7 +179,7 @@ export class LakeSkate implements Minigame {
   private isFree(at: Point, margin: number): boolean {
     return outOf(this.rink, at.x, at.y) < 0.94 && this.isFirm(at, margin);
   }
-  /** Ni trou de pêche ni glace rompue. */
+  /** Ni trou d'eau ni glace rompue. */
   private isFirm({ x, y }: Point, margin: number): boolean {
     return !this.wells.some((well) => Math.hypot(well.x - x, (well.y - y) * 1.4) < margin) && !this.holes.some(({ points }) => isInside(points, { x, y }));
   }
@@ -307,8 +308,9 @@ export class LakeSkate implements Minigame {
 
   /** En difficile, le rond de glace découpé sombre pour un moment. */
   private breakIce(points: Point[], middle: Point): void {
-    const shrunk = points.map(({ x, y }) => ({ x: lerp(x, middle.x, 0.14), y: lerp(y, middle.y, 0.14) }));
-    this.holes.push({ points: shrunk, shape: rows(shrunk), rim: rows(shrunk.map(({ x, y }) => ({ x, y: y + 5 }))), age: 0, middle });
+    const seed = Math.floor(this.time * 60);
+    const shrunk = shatter(points.map(({ x, y }) => ({ x: lerp(x, middle.x, 0.14), y: lerp(y, middle.y, 0.14) })), seed);
+    this.holes.push({ points: shrunk, shape: rows(shrunk), broken: paintBreak(shrunk, seed, 0.6), age: 0, middle });
     this.safe = Math.max(this.safe, 0.45);
   }
 
@@ -394,8 +396,18 @@ export class LakeSkate implements Minigame {
     const { ground, props, wells } = this;
     stage.still(`skate ${this.size}`, (still) => {
       still.slice(ground, { x: 0, y: 0, width: ground.width, height: ground.height }, 0, 0);
-      still.dress([...wells.map(({ x, y }) => ({ def: this.decors.frost_hole, x, y: y + 14 })), ...props]);
+      wells.forEach((well, i) => {
+        const { image, x, y } = paintBreak(holeAt(well, 23, 16, 5 + i * 7), 5 + i * 7);
+        still.slice(image, { x: 0, y: 0, width: image.width, height: image.height }, x, y);
+      });
+      still.dress(props);
     });
+    for (const well of wells) this.drawRipples(well);
+  }
+
+  /** L'eau clapote : quelques traits clairs qui vont et viennent. */
+  private drawRipples({ x, y }: Point, strength = 60): void {
+    for (let i = 0; i < 3; i++) this.setup.stage.fill(`rgb(150 205 240 / ${strength}%)`, { x: Math.round(x - 9 + i * 5 + Math.sin(this.time * 1.8 + i * 2) * 3), y: Math.round(y - 1 + i * 4), width: 7 - i * 2, height: 1 });
   }
 
   /** Le sillon : blanc et net près de lui, puis il se referme. */
@@ -422,18 +434,18 @@ export class LakeSkate implements Minigame {
     for (const { x, y } of points) stage.speck(isRich ? '#ffe873' : '#ffffff', x, y - age * 12, fade > 0.5 ? 4 : 2);
   }
 
-  private drawHole({ shape, rim, points, age, middle }: Hole): void {
+  private drawHole({ shape, broken, age, middle }: Hole): void {
     const { stage } = this.setup;
     if (age < 0.35) {
       stage.fill(`rgb(47 94 160 / ${Math.round(age * 200)}%)`, shape);
       return;
     }
-    // Il se referme peu à peu avant de disparaître.
-    const closing = clamp((HOLE_TIME - age) / 1, 0, 1);
-    stage.fill(`rgb(196 230 251 / ${Math.round(closing * 100)}%)`, shape);
-    stage.fill(`rgb(38 84 158 / ${Math.round(closing * 100)}%)`, rim);
-    for (const { x, y } of points) stage.speck('#ffffff', x, y, 3);
-    for (let i = 0; i < 3; i++) stage.fill('rgb(150 205 240 / 60%)', { x: Math.round(middle.x - 10 + i * 5 + Math.sin(this.time * 2 + i) * 3), y: Math.round(middle.y - 6 + i * 7), width: 10 - i * 2, height: 1 });
+    const { image, x, y } = broken;
+    stage.slice(image, { x: 0, y: 0, width: image.width, height: image.height }, x, y);
+    // L'eau regèle peu à peu avant que le trou ne disparaisse.
+    const freeze = clamp(1.4 - (HOLE_TIME - age), 0, 1);
+    if (freeze > 0) stage.fill(`rgb(148 207 242 / ${Math.round(freeze * 90)}%)`, shape);
+    this.drawRipples(middle, Math.round((1 - freeze) * 60));
   }
 
   private drawBerry({ x, y, cell, age }: Berry): void {

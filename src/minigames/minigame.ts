@@ -281,7 +281,7 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
     rules: [
       ['Dirigez la luge', 'Elle descend toute seule et suit la souris, ou le doigt. Au clavier, prenez les flèches gauche et droite.'],
       ['Passez les portes', 'Entre deux fanions, vous gagnez de l’élan, jusqu’à six fois de suite. Une porte manquée vous en fait perdre la moitié, et ajoute une seconde au chrono.'],
-      ['Évitez, sautez', 'Un rocher vous change en boule de neige ! Un tremplin vous fait voler par-dessus, et attraper des baies.'],
+      ['Évitez, sautez', 'Un rocher vous change en boule de neige ! Un tremplin vous fait voler par-dessus.'],
       ['Restez sur la piste', 'La poudreuse des bords freine beaucoup. Les pentes raides, elles, font filer la luge.'],
     ],
     tiers: ['Une piste large, peu d’obstacles.', 'De la glace où l’on dérape, et des Obalie qui roulent en travers.', 'Une avalanche vous poursuit : si vous traînez, elle vous emporte !'],
@@ -388,7 +388,7 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
       ['Faites-le glisser', 'Il suit la souris, ou le doigt, et laisse une trace sur la glace. Au clavier, les flèches gauche et droite le font tourner.'],
       ['Refermez la boucle', 'Tournez autour d’une baie, puis recoupez votre trace : le glaçon éclate. La trace s’efface vite, ne traînez pas.'],
       ['Voyez grand', 'Deux baies dans la même boucle valent 2 points chacune, trois en valent 3, quatre en valent 4 ! L’étoile compte triple.'],
-      ['Attention aux trous', 'S’il tombe à l’eau, il perd sa trace et un peu de temps.'],
+      ['Attention aux trous', 'Là où la glace s’est rompue, l’eau est noire. S’il tombe dedans, il perd sa trace et un peu de temps.'],
     ],
     tiers: ['La glace est à vous.', 'D’autres patineurs coupent votre trace, et des glaçons dérivent.', 'La glace cède à l’intérieur de vos boucles : choisissez bien où tourner !'],
     friend: null,
