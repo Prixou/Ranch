@@ -19,6 +19,7 @@ const CAUGHT = { x: 24, below: 40 } as const;
 /** Le milieu du ballon, au-dessus du bout de sa ficelle ; et combien de couleurs il existe. */
 const HEART = 33;
 const COLOURS = 5;
+const AHEAD = 60;
 /** Accroché à la ficelle, il s'envole jusque-là. */
 const FLIGHT = { up: 34, seconds: 3.4, sway: 9 } as const;
 /** Ce qui tombe des branches, selon la saison. */
@@ -57,13 +58,14 @@ function* play(live: Live): Action {
   const { tree, foot } = place;
   const knot = knotOf(world, tree, foot);
   const side = Math.sign(foot.x - tree.x) || 1;
-  const toy = live.prop('stray_balloon', { x: knot.x + side * 120, y: tree.y + 60, z: knot.z + 90 }, { frame: Math.floor(Math.random() * COLOURS), opacity: 0 });
+  // En vol, il passe devant tout : plus près de nous que l'arbre, et d'autant plus haut.
+  const toy = live.prop('stray_balloon', { x: knot.x + side * 120, y: tree.y + AHEAD, z: knot.z + AHEAD + 40 }, { frame: Math.floor(Math.random() * COLOURS), opacity: 0 });
   explain(live, { x: tree.x + side * 50, y: tree.y - 40 }, 'Un ballon s’est pris dans l’arbre. Tapotez les branches pour le décrocher !');
   live.aside(live.send(actor, foot, 1.5));
   // Le vent l'apporte, et l'arbre le retient.
   const from = { x: toy.x, z: toy.z };
-  yield* live.during(2.6, (t) => Object.assign(toy, { x: from.x + (knot.x - from.x) * t + Math.sin(t * 9) * 5 * (1 - t), z: from.z + (knot.z - from.z) * t, angle: Math.sin(t * 9) * 0.12, opacity: clamp(t * 5, 0, 1) }));
-  Object.assign(toy, { y: tree.y, depth: tree.y - 0.5 });
+  yield* live.during(2.6, (t) => Object.assign(toy, { x: from.x + (knot.x - from.x) * t + Math.sin(t * 9) * 5 * (1 - t), z: from.z + (knot.z + AHEAD - from.z) * t, angle: Math.sin(t * 9) * 0.12, opacity: clamp(t * 5, 0, 1) }));
+  Object.assign(toy, { y: tree.y, z: knot.z, depth: tree.y - 0.5 });
   const leaves = (count: number): void => {
     tree.rustle = 0.45;
     world.playSound('rustle', randomBetween(0.9, 1.1), 0.9);

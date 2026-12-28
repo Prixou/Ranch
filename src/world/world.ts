@@ -56,6 +56,15 @@ const TRACK_LIFE = 14;
 /** Chance que l'on s'éloigne quand même de son élément : au sec pour un type Eau, dans l'eau pour les autres. */
 const ASHORE = 0.1;
 const PADDLING = 0.1;
+/** Deux créatures trop serrées s'écartent à petits pas, d'autant plus vite qu'elles se chevauchent, en pixels par seconde ; à `CLOSE` près, elles restent côte à côte. */
+const YIELD = { least: 14, ease: 7, most: 80 } as const;
+const CLOSE = 1.5;
+/** Un jouet arrêté que l'on ne voit pas se remet à rouler, toutes les tant de secondes. */
+const LOST = 2;
+/** En chemin, elle se laisse ralentir et écarter jusqu'à cette part de son allure. */
+const PASSING = { slowed: 0.55, aside: 0.5 } as const;
+/** Trop lente pour qu'on sache où elle va : elle regarde toujours du même côté. */
+const HEADING = 9;
 /** Volume du ressac, de 0 à 1. */
 const SURF_VOLUME = 0.75;
 
@@ -237,7 +246,7 @@ export class World {
       if (actor.evolvesInto && actor.mind.state !== 'evolve' && !actor.isAloft) switchState(actor, this, actor.perch === null ? 'evolve' : 'falling');
       think(actor, this, dt);
     }
-    this.keepApart(dt);
+    this.keepApart();
     for (const actor of this.actors) {
       const walked = actor.stride;
       this.move(actor, dt);
@@ -292,10 +301,15 @@ export class World {
   // ── Créatures ──────────────────────────────────────────────────────────────
 
   /** Fait entrer une créature : à sa dernière position connue, sinon d'un bond depuis l'auberge. */
+  /** Là où l'on arrive : devant la porte de l'auberge, au ranch. */
+  get spawn(): Point {
+    return this.content.ranch.spawn;
+  }
+
   addActor(record: CreatureRecord, arriveAt?: Point): Actor {
     const actor = new Actor(record, this.speciesOf(record));
     this.actors.push(actor);
-    const { spawn } = this.content.ranch;
+    const { spawn } = this;
     if (record.position && !arriveAt) {
       Object.assign(actor, this.terrain.nearestWalkable(record.position, this.canSwim(actor.species)));
       return actor;
@@ -428,6 +442,15 @@ export class World {
     const after = Math.round((before + joy * record.zest) * 100) / 100;
     record.happiness = Math.max(before, Math.min(this.happinessLimit, upTo, after));
     if (record.happiness !== before) this.events.emit('happinessChanged', { uid, before });
+  }
+
+  /** Un jouet arrêté derrière un décor roule tout seul jusqu'à l'air libre, du côté le plus proche. */
+  private unveil(toy: Toy): void {
+    const cover = this.decor.find(({ def, x, y }) => y > toy.y && !def.isFlat && Math.abs(x - toy.x) < 160 && this.isDrawnAt(def, { x, y }, { x: toy.x, y: toy.y - 7 }));
+    if (!cover) return;
+    const { x, width } = this.boundsOf(cover.def, cover);
+    const side = toy.x < x + width / 2 === Math.random() < 0.85 ? -1 : 1;
+    Object.assign(toy, { vx: side * randomBetween(70, 120), vy: randomBetween(-20, 30), vz: 110 });
   }
 
   /** Fait prendre à une créature la forme qu'elle attendait. */
@@ -829,10 +852,10 @@ export class World {
       return;
     }
     if (actor.mind.state !== 'falling') {
-      actor.vx = damp(actor.vx, actor.wantX, 9, dt);
-      actor.vy = damp(actor.vy, actor.wantY, 9, dt);
+      actor.vx = damp(actor.vx, actor.wantX + actor.yieldX, 9, dt);
+      actor.vy = damp(actor.vy, actor.wantY + actor.yieldY, 9, dt);
       this.shift(actor, actor.vx * dt, actor.vy * dt);
-      if (actor.speed > 5) actor.faceMovement();
+      if (actor.speed > HEADING) actor.faceMovement();
       if (!actor.isGrounded) {
         actor.vz -= GRAVITY * dt;
         actor.z += actor.vz * dt;
@@ -860,10 +883,10 @@ export class World {
     }
   }
 
-  /** Repousse en douceur les créatures qui se chevauchent ; celles qui sont occupées ne bougent pas. */
-  private keepApart(dt: number): void {
+  /** Les créatures qui se chevauchent s'écartent d'un pas, pattes comprises ; celles qui sont occupées ne bougent pas. */
+  private keepApart(): void {
     const { actors } = this;
-    const ease = Math.min(1, dt * 7);
+    for (const actor of actors) actor.yieldX = actor.yieldY = 0;
     for (let i = 0; i < actors.length; i++) {
       for (let j = i + 1; j < actors.length; j++) {
         const a = actors[i]!;
@@ -873,17 +896,31 @@ export class World {
         const dy = b.y - a.y;
         if (Math.abs(dx) > room || Math.abs(dy) > room || a.isSqueezing || b.isSqueezing) continue;
         const gap = Math.hypot(dx, dy);
-        if (gap >= room) continue;
+        if (gap >= room - CLOSE) continue;
         const [weightA, weightB] = [pushWeight(a), pushWeight(b)];
         const total = weightA + weightB;
         if (total === 0) continue;
         const angle = gap > 0.01 ? Math.atan2(dy, dx) : Math.random() * TAU;
-        const push = (room - gap) * ease;
+        const push = Math.min(YIELD.most, YIELD.least + (room - gap) * YIELD.ease);
         const [px, py] = [Math.cos(angle) * push, Math.sin(angle) * push];
-        this.shift(a, (-px * weightA) / total, (-py * weightA) / total);
-        this.shift(b, (px * weightB) / total, (py * weightB) / total);
+        a.yieldX -= (px * weightA) / total;
+        a.yieldY -= (py * weightA) / total;
+        b.yieldX += (px * weightB) / total;
+        b.yieldY += (py * weightB) / total;
       }
     }
+    for (const actor of actors) if (actor.yieldX !== 0 || actor.yieldY !== 0) this.keepHeading(actor);
+  }
+
+  /** Celle qui va quelque part passe à côté des autres en ralentissant : elle ne recule pas et ne tourne pas sur elle-même. */
+  private keepHeading(actor: Actor): void {
+    const pace = Math.hypot(actor.wantX, actor.wantY);
+    if (pace < 1) return;
+    const [ux, uy] = [actor.wantX / pace, actor.wantY / pace];
+    const along = Math.max(actor.yieldX * ux + actor.yieldY * uy, -pace * PASSING.slowed);
+    const across = clamp(actor.yieldY * ux - actor.yieldX * uy, -pace * PASSING.aside, pace * PASSING.aside);
+    actor.yieldX = ux * along - uy * across;
+    actor.yieldY = uy * along + ux * across;
   }
 
   private updateThings(dt: number): void {
@@ -895,7 +932,7 @@ export class World {
     for (const toy of this.toys) {
       if (toy.isHeld) continue;
       if (toy.isResting) {
-        toy.idleFor += dt;
+        if (Math.floor((toy.idleFor += dt) / LOST) !== Math.floor((toy.idleFor - dt) / LOST)) this.unveil(toy);
         continue;
       }
       const impact = -toy.vz;

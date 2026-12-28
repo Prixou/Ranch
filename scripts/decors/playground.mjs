@@ -1,7 +1,7 @@
 // L'aire de jeu du ranch, bricolée avec ce qui restait du chantier : des planches, une corde, un vieux pneu, un demi-tonneau et de la paille.
 // Avec elle, les jeux de la boutique qui bougent pour de vrai : la bascule et le bac à sable.
 import { TAU, clamp, lerp, valueNoise } from './kit.mjs';
-import { ramp } from './art.mjs';
+import { TURF, ramp } from './art.mjs';
 import { hash } from './build.mjs';
 import { BLUE, CREAM, DARK, GOLD, GREEN, IRON, OAK, RED, TEAL, blades, blossoms, flip, grain, post, wood } from './gifts.mjs';
 import { ball, both, box, cone, cut, egg, join, poseAt, stick, torus, turn } from './solid.mjs';
@@ -14,7 +14,7 @@ const SAND = ramp('#8d5d3a #b8844f #d9ab6b #edc888 #f8dda6 #fdeec8 #fffbea');
 const ROPE = ramp('#4a3226 #7d5f43 #a98b5f #cdb181 #e6d0a3 #f6e8c6 #fffaea');
 const FOAM = ramp('#7fa9cf #a9cbe6 #cfe5f4 #e6f3fb #f6fbfe #ffffff #ffffff');
 const at = (n, make) => Array.from({ length: n }, (_, i) => make(i));
-const tuft = (list) => blades(list);
+const tuft = (list) => ({ ...blades(list), colors: TURF });
 
 /** Une ligature : trois tours de corde autour d'un assemblage. */
 const lash = ([x, y, z], r = 2.4) => ({ form: join(torus([x, y - 1.5, z], r, 0.8), torus([x, y, z], r + 0.2, 0.8), torus([x, y + 1.5, z], r, 0.8)), colors: ROPE, base: 2.6, seam: 1, paint: (px, py) => (Math.floor(py * 1.4 + px * 0.6) % 2 ? -0.9 : 0.4) });
@@ -161,11 +161,11 @@ const ballWave = () => at(7, (i) => ({ form: ball([-15 + i * 5, 2.6 + (i % 2) * 
 
 const WAVE = { plunge: 0.8, punch: 0.9 };
 export const PLAYGROUND = [
-  { id: 'plank_slide', parts: slideParts, snow: 2, girth: 44 },
-  { id: 'tyre_swing', parts: tyreParts, frames: TYRE.poses, snow: 2, girth: 40, view: { plunge: 0.62, punch: 0.7, reach: 170 } },
-  { id: 'tub', parts: tubParts, frames: 4, girth: 40 },
+  { id: 'plank_slide', turf: true, parts: slideParts, snow: 2, girth: 44 },
+  { id: 'tyre_swing', turf: true, parts: tyreParts, frames: TYRE.poses, snow: 2, girth: 40, view: { plunge: 0.62, punch: 0.7, reach: 170 } },
+  { id: 'tub', turf: true, snow: 1, parts: tubParts, frames: 4, girth: 40 },
   { id: 'straw_pile', parts: strawParts, snow: 2, girth: 40 },
   { id: 'ball_wave', parts: ballWave, flat: true, view: WAVE },
-  { id: 'seesaw', parts: seesawParts, frames: PLANK.poses, snow: 2, girth: 36 },
-  { id: 'sandpit', parts: sandpitParts, girth: 44, view: { plunge: 0.68, punch: 0.8 } },
+  { id: 'seesaw', turf: true, parts: seesawParts, frames: PLANK.poses, snow: 2, girth: 36 },
+  { id: 'sandpit', turf: true, snow: 1, parts: sandpitParts, girth: 44, view: { plunge: 0.68, punch: 0.8 } },
 ];

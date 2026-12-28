@@ -1,6 +1,5 @@
 import type { Actor } from '../world/actor';
 import type { Walker } from '../world/partings';
-import type { Toy } from '../world/things';
 import { at, type Action } from './acting';
 import { FRIENDS, ROWS } from './cast';
 import type { Stage } from './stage';
@@ -105,10 +104,12 @@ function* playBall(stage: Stage): Action {
     yield* stage.wait(0.15);
     yield* stage.toss(ball, beside(elder, player), 30);
   }
-  dropBall(stage, ball);
+  let isHeld = true;
+  stage.aside(stage.hold(elder, ball, 16, () => isHeld));
   stage.world.emoteAt(elder, 46, 'music', 2);
   yield* stage.jump(elder, 2);
   yield* stage.curtain(true, 1.3);
+  isHeld = false;
 }
 
 /** Le long de la mare, il court devant et tous le suivent à la file, puis on reprend son souffle ensemble. */
@@ -177,10 +178,6 @@ function gather(stage: Stage, elder: Walker, spots: Record<keyof typeof FRIENDS,
 /** Juste devant quelqu'un, du côté d'où vient le ballon. */
 const beside = (who: Walker | Actor, from: Walker | Actor) => ({ x: who.x + Math.sign(from.x - who.x) * 13, y: who.y + 3 });
 
-function dropBall({ world }: Stage, ball: Toy): void {
-  world.toys = world.toys.filter((toy) => toy !== ball);
-}
-
 /** Au portail, les saisons défilent : chacun trouve une famille et s'en va avec elle, l'herbe gagne, et le grand-père vieillit. */
 function* theYears(stage: Stage): Action {
   const { world } = stage;
@@ -246,6 +243,10 @@ function* aloneTogether(stage: Stage): Action {
   stage.grow('tall_grass', WILD[3]!);
   const old = stage.person(ROWS.retired, DOOR);
   const evoli = stage.friend(FRIENDS.evoli, at(8.3, 10.9), old);
+  // Il a pris leur vieux ballon sous le bras.
+  const ball = stage.ball({ x: old.x + 9, y: old.y + 2 });
+  let isHeld = true;
+  stage.aside(stage.hold(old, ball, 14, () => isHeld));
   yield* stage.curtain(false, 1.5);
   let isTogether = true;
   stage.aside(stage.follow(evoli, old, 30, 60, () => isTogether));
@@ -259,9 +260,8 @@ function* aloneTogether(stage: Stage): Action {
   isTogether = false;
   stage.look(evoli, at(13, 12));
   yield* stage.turn(old, 1, 0.5);
-  const ball = stage.ball({ x: old.x + 9, y: old.y + 2 });
-  ball.z = 14;
   yield* stage.wait(0.8);
+  isHeld = false;
   yield* stage.toss(ball, at(12.9, 12.1), 9, 0.6);
   yield* stage.walk(evoli, 80, [at(11.2, 12.4), at(12.2, 12.6), at(13.3, 12.2)], true);
   stage.look(evoli, old);

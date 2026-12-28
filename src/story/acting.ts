@@ -1,6 +1,6 @@
-import { pmdDirectionFromVector } from '../assets/pmd';
+import { pmdDirectionFromVector, steer } from '../assets/pmd';
 import { newCreature } from '../centre/nature';
-import { clamp, distance } from '../core/math';
+import { clamp, distance, lerp } from '../core/math';
 import type { GameContent, ItemDef, Point, ToyDef } from '../core/types';
 import { Actor } from '../world/actor';
 import type { Prop, Walker } from '../world/partings';
@@ -15,6 +15,11 @@ const TILE = 32;
 const JUMP = { height: 9, seconds: 0.36 };
 const GRAVITY = 520;
 const NEW_BALL = 'ball_new';
+/** Ce que l'on tient est à cette distance de soi, en pixels, et passe d'une main à l'autre à cette allure. */
+const GRIP = 10;
+const HANDOVER = 9;
+/** Le temps de le ramasser, en secondes. */
+const PICK_UP = 0.2;
 /** Images de la planche « dust ». */
 const PUFFS = 7;
 
@@ -128,7 +133,7 @@ export class Acting {
             Object.assign(who, { vx: dx / this.dt, vy: dy / this.dt });
             who.faceMovement();
           } else {
-            who.direction8 = pmdDirectionFromVector(dx, dy);
+            who.direction8 = steer(who.direction8, dx, dy);
             Object.assign(who, { isWalking: true, stride: who.stride + move });
           }
           yield;
@@ -294,10 +299,25 @@ export class Acting {
     );
   }
 
-  /** Porté sur la tête, tant que `isGoing` le dit. */
-  *carry(who: Actor, prop: Prop, isGoing: () => boolean): Action {
+  /** Porté sur la tête, tant que `isGoing` le dit ; `lift` : posé sur ce qu'il porte déjà. */
+  *carry(who: Actor, prop: Prop, isGoing: () => boolean, lift = 0): Action {
     while (isGoing()) {
-      Object.assign(prop, { x: who.x, y: who.y + 0.5, z: this.world.headHeight(who) + who.z - 3 });
+      Object.assign(prop, { x: who.x, y: who.y + 0.5 + lift * 0.1, z: this.world.headHeight(who) + who.z - 3 + lift });
+      yield;
+    }
+  }
+
+  /** Quelqu'un ramasse un objet et le tient à cette hauteur, du côté où il va, tant que `isGoing` le dit ; `side` : de quel côté au début. */
+  *hold(who: Walker, thing: Point & { z: number }, height: number, isGoing: () => boolean, side = 1): Action {
+    const from = { x: thing.x, y: thing.y, z: thing.z };
+    let [reach, grasp] = [side, 0];
+    while (isGoing()) {
+      const { direction8 } = who;
+      if (direction8 % 4 !== 0) side = direction8 < 4 ? 1 : -1;
+      // D'une main à l'autre : il passe devant lui.
+      reach += clamp(side - reach, -HANDOVER * this.dt, HANDOVER * this.dt);
+      grasp = Math.min(1, grasp + this.dt / PICK_UP);
+      Object.assign(thing, { x: lerp(from.x, who.x + reach * GRIP, grasp), y: lerp(from.y, who.y + 0.5, grasp), z: lerp(from.z, height + (who.z ?? 0), grasp) });
       yield;
     }
   }

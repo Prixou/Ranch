@@ -14,6 +14,8 @@ const ELBOW_ROOM = 5;
 const WALL_TRIM = 6;
 /** Place que l'on garde devant une ouverture. */
 const DOORSTEP = 26;
+/** Et devant la porte de l'auberge, autour du seuil : qui arrive s'y arrête et y pose son bagage. */
+const PORCH: Rect = { x: -46, y: -34, width: 100, height: 46 };
 /** Les baies d'un même arbre mûrissent l'une après l'autre. */
 const LAG_PER_SPOT = 0.08;
 /** L'herbe qui se fauche et se sème. */
@@ -292,7 +294,7 @@ export class Garden {
 
   /** Vrai si l'on peut poser cet objet ici : sur la terre ferme de l'enclos, sans empiéter sur un autre. */
   canPlace(def: DecorDef, at: Point): boolean {
-    const { terrain, decor, wall } = this.world;
+    const { terrain, decor, wall, spawn } = this.world;
     if (wall > 0 && !this.fitsRoom(def, at)) return false;
     if (def.mount === 'wall') return true;
     const reach = (def.collider?.width ?? 0) / 2;
@@ -300,6 +302,7 @@ export class Garden {
     if (isAfloat ? terrain.coverage('water', at.x, at.y) < (def.isFlat ? 0.7 : 0.1) : ![at.x - reach, at.x, at.x + reach].every((x) => terrain.isLand(x, at.y))) return false;
     if (decor.some((other) => Math.hypot(other.x - at.x, other.y - at.y) < ELBOW_ROOM)) return false;
     const [footprint] = colliders([{ def, ...at }]);
+    if (footprint && wall === 0 && overlaps({ ...PORCH, shape: 'rect', x: spawn.x + PORCH.x, y: spawn.y + PORCH.y }, footprint)) return false;
     return !colliders(decor).some((zone) => (footprint ? overlaps(zone, footprint) : overlaps(zone, { ...at, width: 0, height: 0 })));
   }
 

@@ -11,7 +11,7 @@ const STROKES = 3;
 const BESIDE = 56;
 
 /** Un mauvais rêve l'a réveillé : il tremble un peu, et n'ose plus fermer les yeux. */
-export const sleepless = worry('sleepless', (game) => game.world.isNightTime && dreamer(game) !== undefined, play, [21, 24]);
+export const sleepless = worry('sleepless', (game) => dreamer(game) !== undefined, play, { hours: [21, 24], when: ({ world }) => world.isNightTime });
 
 /** Quelqu'un qui dort dans l'herbe de préférence, sinon un couche-tard ; le plus proche de ce que regarde le joueur. */
 function dreamer({ world, renderer: { camera } }: Game): Actor | undefined {

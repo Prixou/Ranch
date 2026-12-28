@@ -19,7 +19,15 @@ const ABOVE = 10;
 const ASIDE = 12;
 
 /** Un petit souci du soir, les jours où personne ne vient chercher son Pokémon : il se règle en dix secondes, et rien de triste n'arrive si on l'oublie. */
-export const worry = (id: string, canHappen: Happening['canHappen'], play: Happening['play'], hours: Happening['hours'] = [17, 23]): Happening => ({ id, slot: 'evening', hours, every: EVERY, canHappen, play });
+export const worry = (id: string, hasSomeone: Happening['canHappen'], play: Happening['play'], { hours = [17, 23], when = () => true }: { hours?: Happening['hours']; when?: Happening['canHappen'] } = {}): Happening => ({
+  id,
+  slot: 'evening',
+  hours,
+  every: EVERY,
+  hasSomeone,
+  canHappen: (game) => when(game) && hasSomeone(game),
+  play,
+});
 
 /** Les Pokémon du ranch éveillés que l'on peut déranger, les plus proches de ce que regarde le joueur d'abord. */
 export const awake = ({ world, renderer: { camera } }: Game): Actor[] =>

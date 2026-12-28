@@ -36,6 +36,15 @@ export function pmdDirectionFromVector(dx: number, dy: number): number {
   return OCTANT_TO_PMD_ROW[octant]!;
 }
 
+/** Cosinus de l'écart sous lequel on garde sa direction : un peu plus que le demi-secteur, pour ne pas hésiter entre deux. */
+const SAME_WAY = Math.cos((Math.PI / 180) * 31);
+
+/** La direction de qui va par là ; à peu de chose près, il garde la sienne. */
+export function steer(direction8: number, dx: number, dy: number): number {
+  const angle = (direction8 * Math.PI) / 4;
+  return dx * Math.sin(angle) + dy * Math.cos(angle) > Math.hypot(dx, dy) * SAME_WAY ? direction8 : pmdDirectionFromVector(dx, dy);
+}
+
 /** Ligne PMD correspondant à une direction cardinale. */
 export function pmdDirectionFromCardinal(direction: Direction): number {
   return CARDINAL_TO_PMD_ROW[direction];

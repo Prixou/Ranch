@@ -5,7 +5,7 @@ import { MEMORIES } from '../story/memories';
 import type { Scene } from '../story/scene';
 import { wonBallScene } from '../story/wonBall';
 import { worksScene } from '../story/works';
-import { BALL_LESSON, worksLesson } from './lessons';
+import { BALL_LESSON, worksLessons } from './lessons';
 import { openPages } from './pages';
 import type { RenownBadge } from './renown';
 import { playScenes } from './story';
@@ -87,7 +87,7 @@ function repairInn(game: Game): void {
     advance();
     agenda.memories = step + 1;
     game.save();
-    if (isDue) openPages([worksLesson(game, step)], 'Merci !');
+    if (isDue) openPages(worksLessons(game, step), 'Merci !');
   });
 }
 
@@ -114,7 +114,8 @@ export function replaysOf(game: Game): { name: string; own: Replay[] }[] {
     title,
     play: () => {
       const happening = HAPPENINGS.find((one) => one.id === id);
-      if (happening) game.perform(happening, true);
+      if (happening?.hasSomeone?.(game) === false) game.toast('Aucun Pokémon du ranch n’est disponible pour cette scène.');
+      else if (happening) game.perform(happening, true);
     },
   });
   const fair = game.content.biomes.find(({ id }) => id === FAIR);

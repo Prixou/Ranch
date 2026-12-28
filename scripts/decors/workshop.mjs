@@ -1,5 +1,6 @@
 // L'établi des décorations en vente : chaque objet est décrit en volumes, son image se cadre toute seule, son ombre et ses côtés s'en déduisent.
-import { Raster, sheet } from './kit.mjs';
+import { DRY, LEAF, TURF } from './art.mjs';
+import { Raster, rgba, sheet } from './kit.mjs';
 import { Shade } from './shade.mjs';
 import { snowOn } from './plants.mjs';
 import { carve, castOf, deepen, facing } from './solid.mjs';
@@ -40,9 +41,19 @@ const once = (make) => {
   let made;
   return () => (made ??= make());
 };
+/** L'herbe au pied de l'objet, dans les tons de la saison. */
+const grown = (image, tones) => {
+  const own = new Raster(image.width, image.height).blit(image);
+  const to = new Map(TURF.map((tone, i) => [rgba(tone).slice(0, 3).join(), rgba(tones[i])]));
+  for (let i = 0; i < own.data.length; i += 4) {
+    const tone = to.get(own.data.slice(i, i + 3).join());
+    if (tone) own.data.set(tone.slice(0, 3), i);
+  }
+  return own;
+};
 
-/** `parts(frame)` : l'objet ; `frames` : le nombre d'images s'il bouge ; `turns` : il se tourne ; `snow` : l'épaisseur de neige, l'hiver ; `deep` : ce qui l'allonge vers le fond ; `girth` : sa demi-profondeur, s'il est très large ; `laid` : l'épaisseur d'une petite chose posée à plat, dont l'ombre ne fait que déborder ; `hung` : il est accroché au mur ; `room` : la place à lui laisser, s'il est immense. */
-export function build({ id = '', parts, frames = 1, turns = false, snow = 0, flat = false, laid = 0, deep = 1, girth = 0, room = ROOM, hung = false, view = viewOf(id) }) {
+/** `parts(frame)` : l'objet ; `frames` : le nombre d'images s'il bouge ; `turns` : il se tourne ; `snow` : l'épaisseur de neige, l'hiver ; `deep` : ce qui l'allonge vers le fond ; `girth` : sa demi-profondeur, s'il est très large ; `laid` : l'épaisseur d'une petite chose posée à plat, dont l'ombre ne fait que déborder ; `hung` : il est accroché au mur ; `room` : la place à lui laisser, s'il est immense ; `turf` : l'herbe à ses pieds (`TURF`) suit les saisons. */
+export function build({ id = '', parts, frames = 1, turns = false, snow = 0, flat = false, laid = 0, deep = 1, girth = 0, room = ROOM, hung = false, turf = false, view = viewOf(id) }) {
   const place = room.width ? room : ROOM;
   const FIELD = { ...place, cx: place.width / 2 };
   const views = Object.entries({ '': 0, ...(turns ? YAW : {}) }).map(([side, yaw]) => {
@@ -57,7 +68,8 @@ export function build({ id = '', parts, frames = 1, turns = false, snow = 0, fla
     return {
       side: side && `_${side}`,
       image: () => strip(shot().images),
-      winter: () => strip(shot().images.map((image) => snowOn(new Raster(image.width, image.height).blit(image), snow))),
+      autumn: () => strip(shot().images.map((image) => grown(image, DRY))),
+      winter: () => strip(shot().images.map((image) => (snow ? snowOn(grown(image, LEAF.snow), snow) : grown(image, LEAF.snow)))),
       shadow: () => {
         if (laid) return new Shade(200).slab(shot().images[0], laid).without(shot().images[0]).image();
         const { half, top, bottom } = shot().box;
@@ -66,5 +78,6 @@ export function build({ id = '', parts, frames = 1, turns = false, snow = 0, fla
     };
   });
   const pick = (key, when = true) => (id) => (when ? Object.fromEntries(views.map((one) => [`${id}${one.side}`, one[key]])) : {});
-  return { images: pick('image'), winters: (id) => Object.fromEntries(Object.entries(pick('winter', snow > 0)(id)).map(([name, draw]) => [`${name}_winter`, draw])), shadows: pick('shadow', !flat) };
+  const season = (key, when) => (id) => Object.fromEntries(Object.entries(pick(key, when)(id)).map(([name, draw]) => [`${name}_${key}`, draw]));
+  return { images: pick('image'), autumns: season('autumn', turf), winters: season('winter', snow > 0 || turf), shadows: pick('shadow', !flat) };
 }

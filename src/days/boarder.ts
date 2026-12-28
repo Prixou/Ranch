@@ -88,7 +88,7 @@ function* arrive(live: Live): Action {
   const beside = { x: spot.x - HAND.x - 2, y: spot.y + 1 };
   yield* live.walk(man, PACE, [{ x: beside.x, y: door.y }]);
   isTravelling = false;
-  yield* live.together(live.walk(man, PACE, [beside], true), live.walk(pet, PACE, [{ x: beside.x - heelOf(live, pet), y: beside.y + 9 }]));
+  yield* live.together(live.walk(man, PACE, [beside], true), live.walk(pet, PACE, [world.terrain.nearestWalkable({ x: beside.x - heelOf(live, pet), y: beside.y + 9 })]));
   yield* putDown(live, bag, spot);
   yield* live.wait(0.25);
   // Un au revoir : il se penche vers lui, puis s'en va d'un bon pas.
@@ -101,12 +101,16 @@ function* arrive(live: Live): Action {
   yield* live.jump(man, 1);
   yield* live.wait(0.6);
   if (live.isTrial) {
+    // Le temps de quelques pas : il s'arrête, se retourne, et revient déjà.
     yield* depart(live, man, STROLL);
-    const away = { x: man.x, y: man.y };
-    live.dismiss(man);
+    Object.assign(man, { isWalking: false, stride: 0 });
+    yield* live.wait(0.5);
+    live.look(man, pet);
     pet.hop(90);
-    yield* live.wait(1.5);
-    return yield* reunite(live, live.person(stay.owner, away, 4), () => ({ pet, bag }));
+    yield* live.wait(0.9);
+    world.emoteAt(man, 44, 'heart', 1);
+    yield* live.wait(0.5);
+    return yield* reunite(live, man, () => ({ pet, bag }));
   }
   const guest = game.openStay(pet)!;
   Object.assign(guest, { direction8: pet.direction8, direction: pet.direction, facing: pet.facing });
@@ -155,7 +159,7 @@ function* reunite(live: Live, man: Walker, meet: () => { pet: Actor; bag: Prop }
   while (!live.isTrial && world.guests.actor?.isAloft) yield;
   const { pet, bag } = meet();
   live.look(man, pet);
-  yield* live.walk(pet, RUN, [{ x: man.x + (Math.sign(pet.x - man.x) || 1) * heelOf(live, pet), y: man.y + 9 }]);
+  yield* live.walk(pet, RUN, [world.terrain.nearestWalkable({ x: man.x + (Math.sign(pet.x - man.x) || 1) * heelOf(live, pet), y: man.y + 9 })]);
   live.look(pet, man);
   live.look(man, pet);
   world.emote(pet, 'heart', 5);

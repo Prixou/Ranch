@@ -60,17 +60,19 @@ const FEATURES: Partial<Record<Feature, readonly (readonly [string, string, stri
 /** La balle ne vient pas d'un niveau, mais de l'enfant d'à côté. */
 export const BALL_LESSON: Page = { image: 'level_toy', title: 'La balle', text: 'Un cadeau de l’enfant d’à côté ! De retour au ranch, choisissez-la en bas de l’écran, puis touchez l’herbe pour la lancer : vos Pokémon courent la chercher, et cela leur fait un peu de bien.' };
 
-/** Ce que change chaque étape des travaux ; `needed` : Pokémon à accueillir en tout avant la suivante. */
-const WORKS: readonly ((needed: number) => readonly [string, string])[] = [
-  (needed) => ['L’auberge reprend vie', `La porte s’ouvre à nouveau, et la boîte aux lettres tient debout : dès demain, le facteur passera tous les matins. Quand vous aurez accueilli ${needed} Pokémon en tout, ils referont le toit.`],
-  (needed) => ['Le toit est refait', `Il ne pleut plus dans la chambre d’amis, et les fenêtres s’allument le soir. Encore un coup de peinture : l’auberge sera prête quand vous aurez accueilli ${needed} Pokémon en tout.`],
-  () => ['L’auberge est prête', 'Comme au temps de papi, et même un peu plus belle : c’est vous et vos Pokémon qui l’avez remise debout.'],
+/** Ce que change chaque étape des travaux, une page par nouveauté ; `needed` : Pokémon à accueillir en tout avant la suivante. */
+const WORKS: readonly ((needed: number) => readonly (readonly [string, string, string])[])[] = [
+  (needed) => [['inn_1', 'L’auberge reprend vie', `La porte s’ouvre à nouveau, et la boîte aux lettres tient debout : dès demain, le facteur passera tous les matins. Quand vous aurez accueilli ${needed} Pokémon en tout, ils referont le toit.`]],
+  (needed) => [
+    ['inn_2', 'Le toit est refait', `Il ne pleut plus dans la chambre d’amis, et les fenêtres s’allument le soir. Encore un coup de peinture : l’auberge sera prête quand vous aurez accueilli ${needed} Pokémon en tout.`],
+    ['guest', 'Les clients de l’auberge', 'Un voyageur vous confie parfois son Pokémon pour la journée. Une bulle montre ce qui lui ferait plaisir : portez-le au bon endroit ! Le soir, on vient le chercher, et chaque envie comblée rapporte des pièces en plus.'],
+    ['play', 'De quoi s’amuser', 'Un toboggan, une balançoire, un baquet d’eau et un tas de paille. Vos Pokémon y vont tout seuls, et vous pouvez aussi les y poser.'],
+  ],
+  () => [['inn_3', 'L’auberge est prête', 'Comme au temps de papi, et même un peu plus belle : c’est vous et vos Pokémon qui l’avez remise debout.']],
 ];
 
-export function worksLesson({ content }: Game, step: number): Page {
-  const [title, text] = WORKS[step]!(content.ranch.renovation.steps[step + 1] ?? 0);
-  return { image: `level_inn_${step + 1}`, title, text };
-}
+export const worksLessons = ({ content }: Game, step: number): Page[] =>
+  WORKS[step]!(content.ranch.renovation.steps[step + 1] ?? 0).map(([image, title, text]) => ({ image: `level_${image}`, title, text }));
 
 /** Tout ce que l'on apprend à ce niveau, hors mini-jeux des Pokémon sauvages : une page par nouveauté. */
 export function lessonsOf(game: Game, wanted: number): Page[] {

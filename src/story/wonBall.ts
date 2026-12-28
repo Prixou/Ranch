@@ -9,6 +9,8 @@ const STAND = at(14.2, 20.8);
 const CANS = 46;
 /** Et celle de ses mains. */
 const HANDS = 5;
+/** Le chemin des promeneurs, entre le stand et les bancs. */
+const PATH = 23.5;
 /** Il tient le stand ; les autres se promènent. */
 const HOST = 'pokemon_0424';
 const GUESTS = ['pokemon_0311', 'pokemon_0312'] as const;
@@ -27,10 +29,10 @@ export function wonBallScene(game: Game, fair: BiomeDef): Scene {
       const child = stage.person(ROWS.neighbour, at(14.3, 22.7), 4);
       const host = stage.friend(HOST, at(17.1, 21.7), child);
       const friend = stage.friend(own[0], at(11.4, 23), child, own[1]);
-      const stroll = GUESTS.map((id, i) => stage.friend(id, at(20.5 + i * 0.9, 24.2)));
+      const stroll = GUESTS.map((id, i) => stage.friend(id, at(20.5 + i * 0.9, PATH)));
       const old = stage.ball({ x: child.x + 10, y: child.y - 1 });
       old.z = HANDS;
-      for (const guest of stroll) stage.aside(stage.walk(guest, 26, [at(8, 24.2)], true));
+      for (const [i, guest] of stroll.entries()) stage.aside(stage.walk(guest, 26, [at(4 + i * 0.9, PATH)], true));
       yield* stage.curtain(false, 1);
       yield* stage.wait(0.7);
 
@@ -63,14 +65,7 @@ export function wonBallScene(game: Game, fair: BiomeDef): Scene {
       host.hop(120);
       yield* stage.toss(prize, { x: child.x + 10, y: child.y + 1 }, 60, 0.8);
       let isHeld = true;
-      stage.aside(
-        (function* () {
-          while (isHeld) {
-            Object.assign(prize, { x: child.x + 10, y: child.y + 1, z: HANDS + (child.z ?? 0) });
-            yield;
-          }
-        })(),
-      );
+      stage.aside(stage.hold(child, prize, HANDS, () => isHeld));
       child.direction8 = 0;
       world.playSound('evolve', 1.1, 0.7);
       world.emoteAt(child, 42, 'heart', 2);

@@ -2,6 +2,7 @@ import { clamp, distance, lerp } from '../core/math';
 import type { GardenRecord, Point } from '../core/types';
 import type { Game } from '../game';
 import type { Actor } from '../world/actor';
+import type { Prop } from '../world/partings';
 import type { DecorInstance } from '../world/things';
 import { at, type Action } from './acting';
 import type { Role, Scene } from './scene';
@@ -62,10 +63,17 @@ const clearYard = (garden: GardenRecord): GardenRecord => ({ ...garden, decor: g
 function* patchUp(stage: Stage, cast: readonly Role[], next: DecorInstance[]): Action {
   const crew = cast.map(([id, isShiny], i) => stage.friend(id, at(14.6 + i * 1.5, LINE), INN, isShiny));
   let isCarrying = true;
-  const loads = crew.map((friend, i) => {
-    const load = stage.prop(i % 2 === 0 ? 'plank' : 'hammer', friend);
-    stage.aside(stage.carry(friend, load, () => isCarrying));
-    return load;
+  // Un sur deux porte aussi une planche, son marteau posé dessus.
+  const planks = crew.filter((_, i) => i % 2 === 0).map((friend) => {
+    const plank = stage.prop('plank', friend);
+    stage.aside(stage.carry(friend, plank, () => isCarrying));
+    return plank;
+  });
+  const tools = crew.map((friend, i) => {
+    const isOnTop = i % 2 === 0;
+    const tool = stage.prop('hammer', friend, { angle: isOnTop ? LAID : 0 });
+    stage.aside(stage.carry(friend, tool, () => isCarrying, isOnTop ? 6 : 0));
+    return tool;
   });
   stage.aside(stage.curtain(false, 0.9));
   yield* stage.together(
@@ -75,11 +83,9 @@ function* patchUp(stage: Stage, cast: readonly Role[], next: DecorInstance[]): A
     }),
   );
   isCarrying = false;
-  yield* stage.wait(0.1);
   // Les planches filent vers le mur ; les marteaux, eux, vont servir.
-  yield* stage.together(...loads.map((load, i) => (load.def.id === 'plank' ? hand(stage, load, { x: INN.x + (i - 1) * 46, y: INN.y - 4 }, 60) : stage.wait(0))));
-  for (const load of loads) stage.drop(load);
-  yield* build(stage, crew, next, 2, () => null);
+  for (const [i, plank] of planks.entries()) stage.aside(hand(stage, plank, { x: INN.x + (i - (planks.length - 1) / 2) * 52, y: INN.y - 4 }, 60));
+  yield* build(stage, crew, tools, next, 2.6, () => null);
   yield* rejoice(stage, crew);
 }
 
@@ -94,19 +100,28 @@ function* raiseRoof(stage: Stage, cast: readonly Role[], next: DecorInstance[]):
   if (climber) Object.assign(climber, { x: ROOF.x, y: ROOF.y, z: ROOF.up, perch: ROOF.up });
   const ground = crew.filter((friend) => friend !== climber);
   let isWorking = true;
-  if (climber) stage.aside(swing(stage, climber, () => isWorking, 1));
+  if (climber) stage.aside(swing(stage, climber, stage.prop('hammer', climber, { z: ROOF.up }), () => isWorking, 1));
+  // Chacun a son marteau à ses pieds, et trois d'entre eux une planche sur la tête.
+  const tools = ground.map((friend) => stage.prop('hammer', atFeet(friend), { angle: LAID * sideOf(friend) }));
+  let isCarrying = true;
+  const loads = ground.slice(0, 3).map((friend) => {
+    const plank = stage.prop('plank', friend);
+    let isHeld = true;
+    stage.aside(stage.carry(friend, plank, () => isHeld && isCarrying));
+    return { friend, plank, letGo: () => (isHeld = false) };
+  });
   yield* stage.curtain(false, 0.9);
   // Une planche après l'autre, d'en bas jusqu'au toit.
-  for (const friend of (ground.length > 0 ? ground : crew).slice(0, 3)) {
-    const load = stage.prop('plank', friend, { z: world.headHeight(friend) });
+  for (const { friend, plank, letGo } of loads) {
+    letGo();
     friend.hop(120);
     world.playSound('pickup', 1.1, 0.5);
-    yield* hand(stage, load, { x: ROOF.x + 26, y: ROOF.y + 1 }, 40, ROOF.up);
-    stage.drop(load);
+    yield* hand(stage, plank, { x: ROOF.x + 26, y: ROOF.y + 1 }, 40, ROOF.up);
     yield* stage.wait(0.1);
   }
+  isCarrying = false;
   // Tout est réparé, mais la bâche cache encore le toit neuf.
-  const tarp = yield* build(stage, ground, next, 1.3, () => stage.prop('works_tarp', { x: INN.x + TARP.x, y: INN.y + 1, z: TARP.up }));
+  const tarp = yield* build(stage, ground, tools, next, 1.5, () => stage.prop('works_tarp', { x: INN.x + TARP.x, y: INN.y + 1, z: TARP.up }));
   isWorking = false;
   // On tire : elle glisse, et s'envole.
   if (climber) climber.hop(150);
@@ -174,22 +189,46 @@ function place(stage: Stage, cast: readonly Role[]): Actor[] {
   return crew;
 }
 
-/** Une planche passe de main en main, en cloche. */
-function* hand(stage: Stage, load: Point & { z: number; angle: number }, to: Point, height: number, up = 20): Action {
+/** Une planche s'envole en cloche jusqu'à sa place. */
+function* hand(stage: Stage, load: Prop, to: Point, height: number, up = 20): Action {
   const from = { x: load.x, y: load.y, z: load.z };
   yield* stage.during(0.5, (t) => Object.assign(load, { x: lerp(from.x, to.x, t), y: lerp(from.y, to.y, t), z: lerp(from.z, up, t) + height * 4 * t * (1 - t), angle: Math.sin(t * Math.PI) * 0.7 }));
   stage.world.playSound('drop', 1.3, 0.5);
+  // Aussitôt clouée.
+  stage.puff({ x: to.x, y: to.y + 1, z: up - 10 }, 0.6);
+  yield* stage.wait(0.12);
+  stage.drop(load);
+}
+
+/** Un outil posé à terre, à côté de celui qui s'en sert. */
+const LAID = 1.5;
+const sideOf = ({ x }: Point): number => Math.sign(INN.x - x) || 1;
+const atFeet = (friend: Point): Point => ({ x: friend.x + sideOf(friend) * 14, y: friend.y + 3 });
+
+/** Prend son outil et s'en sert tant que `isGoing` le dit, puis le repose à terre ; `pose` : où il est à cet instant, par rapport à lui. */
+function* handle(stage: Stage, friend: Actor, tool: Prop, isGoing: () => boolean, pose: () => { x: number; y: number; z: number; angle: number }): Action {
+  const { x, y, z, angle } = tool;
+  for (let grasp = 0; isGoing() || friend.z > 40; ) {
+    const held = pose();
+    grasp = Math.min(1, grasp + stage.dt / 0.2);
+    Object.assign(tool, { x: lerp(x, friend.x + held.x, grasp), y: lerp(y, friend.y + held.y, grasp), z: lerp(z, friend.z + held.z, grasp), angle: lerp(angle, held.angle, grasp) });
+    yield;
+  }
+  const from = { x: tool.x, y: tool.y, z: tool.z, angle: tool.angle };
+  yield* stage.during(0.28, (t) => {
+    const to = atFeet(friend);
+    Object.assign(tool, { x: lerp(from.x, to.x, t), y: lerp(from.y, to.y, t), z: from.z * (1 - t * t), angle: lerp(from.angle, LAID * sideOf(friend), t) });
+  });
+  stage.world.playSound('drop', 1.6, 0.25);
 }
 
 /** Le marteau se lève, puis frappe. */
-function* swing(stage: Stage, friend: Actor, isGoing: () => boolean, side = Math.sign(INN.x - friend.x) || 1): Action {
-  const tool = stage.prop('hammer', friend);
+function swing(stage: Stage, friend: Actor, tool: Prop, isGoing: () => boolean, side = sideOf(friend)): Action {
   const pace = 0.4 + Math.random() * 0.1;
   let [beat, isDown] = [Math.random(), false];
-  while (isGoing()) {
+  return handle(stage, friend, tool, isGoing, () => {
     beat = (beat + stage.dt / pace) % 1;
     const lift = beat < 0.66 ? beat / 0.66 : 1 - (beat - 0.66) / 0.34;
-    Object.assign(tool, { x: friend.x + side * 10, y: friend.y + 2, z: friend.z + stage.world.headHeight(friend) * 0.25 + lift * 6, angle: side * (0.9 - lift * 1.6) });
     if (beat > 0.95 !== isDown) {
       isDown = !isDown;
       if (isDown) {
@@ -197,29 +236,42 @@ function* swing(stage: Stage, friend: Actor, isGoing: () => boolean, side = Math
         stage.world.playSound('drop', 1.9 + Math.random() * 0.3, 0.28);
       }
     }
-    yield;
-  }
-  stage.drop(tool);
+    return { x: side * 10, y: 2, z: stage.world.headHeight(friend) * 0.25 + lift * 6, angle: side * (0.9 - lift * 1.6) };
+  });
 }
 
 /** Le pinceau monte et descend le long du mur. */
-function* paint(stage: Stage, friend: Actor, rank: number, isGoing: () => boolean): Action {
-  const brush = stage.prop('paintbrush', friend);
-  const side = Math.sign(INN.x - friend.x) || 1;
-  for (let time = rank * 0.3; isGoing(); time += stage.dt) {
-    const stroke = Math.sin(time * 7);
-    Object.assign(brush, { x: friend.x + side * 10, y: friend.y - 2, z: friend.z + stage.world.headHeight(friend) * 0.4 + stroke * 5, angle: side * (0.5 + stroke * 0.25) });
+function paint(stage: Stage, friend: Actor, rank: number, isGoing: () => boolean): Action {
+  const side = sideOf(friend);
+  let time = rank * 0.3;
+  return handle(stage, friend, stage.prop('paintbrush', friend, { z: stage.world.headHeight(friend) * 0.4 }), isGoing, () => {
+    const stroke = Math.sin((time += stage.dt) * 7);
     if (stroke > 0.99) friend.jolt(2);
-    yield;
+    return { x: side * 10, y: -2, z: stage.world.headHeight(friend) * 0.4 + stroke * 5, angle: side * (0.5 + stroke * 0.25) };
+  });
+}
+
+/** Les herbes folles tombent une à une, du pied de l'auberge vers les bords. */
+function* mow(stage: Stage, weeds: readonly DecorInstance[], seconds: number): Action {
+  const { world } = stage;
+  for (const [i, weed] of weeds.entries()) {
+    world.decor = world.decor.filter((decor) => decor !== weed);
+    world.clip(weed);
+    if (i % 4 === 0) world.playSound('pickup', 1.6 + Math.random() * 0.3, 0.2);
+    yield* stage.wait(seconds / weeds.length);
   }
-  stage.drop(brush);
 }
 
 /** On tape de plus en plus fort, puis un nuage de poussière cache tout : quand il retombe, l'auberge a changé. */
-function* build<T>(stage: Stage, crew: readonly Actor[], next: DecorInstance[], seconds: number, reveal: () => T): Action<T> {
+function* build<T>(stage: Stage, crew: readonly Actor[], tools: readonly Prop[], next: DecorInstance[], seconds: number, reveal: () => T): Action<T> {
   const { world } = stage;
   let isWorking = true;
-  for (const friend of crew) stage.aside(swing(stage, friend, () => isWorking));
+  for (const [i, friend] of crew.entries()) stage.aside(swing(stage, friend, tools[i]!, () => isWorking));
+  // Ce qui n'est pas à la même place avant et après.
+  const [before, after] = [world.decor, next].map((list) => new Set(list.map(nameOf))) as [Set<string>, Set<string>];
+  const changes = [...world.decor.filter((decor) => !after.has(nameOf(decor))), ...next.filter((decor) => !before.has(nameOf(decor)))];
+  const weeds = changes.filter(({ def }) => def.id === 'tall_grass').sort((a, b) => distance(a, INN) - distance(b, INN));
+  stage.aside(mow(stage, weeds, seconds));
   for (let left = seconds; left > 0; left -= 0.34) {
     stage.puff({ x: INN.x + (Math.random() - 0.5) * HOUSE.width * 0.8, y: INN.y + 1, z: Math.random() * 70 }, 0.6);
     yield* stage.wait(0.34);
@@ -227,6 +279,8 @@ function* build<T>(stage: Stage, crew: readonly Actor[], next: DecorInstance[], 
   // En quinconce, du milieu vers les bords : on ne voit plus rien du bâtiment.
   for (let up = -10, row = 0; up <= HOUSE.height; up += 23, row++)
     for (let x = -HOUSE.width / 2 + (row % 2) * 16; x <= HOUSE.width / 2; x += 32) stage.puff({ x: INN.x + x + (Math.random() - 0.5) * 16, y: INN.y + 1, z: up + (Math.random() - 0.5) * 12 }, 1.5 + Math.random() * 0.4, distance({ x, y: up }, { x: 0, y: 60 }) / 520);
+  // Un petit nuage aussi pour ce qui change plus loin, hors de portée du grand.
+  for (const { def, x, y } of changes) if (def.id !== 'tall_grass' && Math.abs(x - INN.x) > HOUSE.width / 2) for (const side of [-14, 14]) stage.puff({ x: x + side, y: y + 2, z: 4 }, 1.5, 0.22);
   world.playSound('drop', 0.5, 0.9);
   yield* stage.wait(0.8);
   world.decor = next;
@@ -235,6 +289,8 @@ function* build<T>(stage: Stage, crew: readonly Actor[], next: DecorInstance[], 
   yield* stage.wait(1);
   return shown;
 }
+
+const nameOf = ({ def, x, y }: DecorInstance): string => `${def.id} ${Math.round(x)} ${Math.round(y)}`;
 
 /** Tous regardent le résultat, se retournent vers nous, et sautent de joie. */
 function* rejoice(stage: Stage, crew: readonly Actor[]): Action {

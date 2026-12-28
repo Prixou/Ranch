@@ -60,8 +60,15 @@ Un **tutoriel** l'emmène aussitôt en forêt, où un Chenipan lui propose la **
 | --- | --- | --- |
 | Matin | **Le facteur et son Cadoizo** : ils passent le portail et déposent la lettre du jour, s'il y en a une | **fait** |
 | Mi-journée | **L'enfant d'à côté** : sa balle passe par-dessus la clôture, on la lui renvoie ; il revient tous les trois jours au plus tôt. Sans réponse, un Pokémon la lui rapporte | **fait** |
-| Mi-journée | Les clients de l'auberge (dès la chambre d'amis réparée) | à venir |
-| Soir | Les petits soucis des Pokémon | à venir |
+| Mi-journée | **Les clients de l'auberge**, un jour sur deux dès la chambre d'amis réparée : un voyageur nous laisse son Pokémon pour la journée | **fait** |
+| Soir | **Le voyageur revient** chercher son Pokémon et paie, les jours où il y en a un | **fait** |
+| Soir | **Les petits soucis**, les autres jours : un seau sur la tête, un ballon dans l'arbre, une dispute, un mauvais rêve, un étourdi sur le toit | **fait** |
+
+**Les clients de l'auberge** (`src/days/boarder.ts`, `src/world/guests.ts`) : pendant son séjour, le Pokémon demande une ou deux choses (manger, jouer, une caresse, un coin précis du ranch), une bulle les montre. Le voyageur paie la journée, et chaque envie comblée ajoute des pièces : 10 à 15 % de ce que l'on gagne en tout. Il ne compte ni dans les places du ranch, ni dans le Pokédex des amis, ni dans la réputation.
+
+**Les petits soucis** (`src/days/worries/`) se règlent en dix secondes, d'une caresse ou en portant le Pokémon. La première fois, la caméra montre l'endroit et une phrase dit quoi faire ; ensuite, le « ! » suffit. Si personne ne vient, tout s'arrange seul au bout d'une minute et demie. Le même ne revient pas avant trois jours.
+
+**De quoi s'occuper au ranch** (`scripts/decors/playground.mjs`, `src/ai/leisure.ts`) : avec la chambre d'amis arrivent un toboggan de planches, une balançoire en pneu, un baquet et un tas de paille, faits avec ce qui restait du chantier. Les Pokémon y vont tout seuls, ou on les y pose. Bascule, bac à sable, bassin de balles et trampoline se vendent à la boutique de la fête.
 
 **L'auberge se répare** (`renovation` dans `ranch_config.json`) selon le nombre de Pokémon accueillis en tout, ceux que l'on a confiés compris. À chaque étape, les Pokémon du ranch se mettent au travail (`src/story/works.ts`), puis un **souvenir de papi** se rejoue au même endroit (`src/story/memories.ts`), et une page dit ce qui change.
 
@@ -69,14 +76,14 @@ Un **tutoriel** l'emmène aussitôt en forêt, où un Chenipan lui propose la **
 | --- | --- | --- | --- |
 | 0 | Volets cloués, toit crevé, herbes hautes, boîte aux lettres par terre | | |
 | 2 | Les planches : la porte rouvre, une bâche sur le toit | La boîte aux lettres et le facteur | Un soir de pluie |
-| 5 | Le toit : tuiles neuves, fenêtres allumées | La chambre d'amis, pour les futurs clients | La photo |
+| 5 | Le toit : tuiles neuves, fenêtres allumées | La chambre d'amis et ses clients, l'aire de jeu | La photo |
 | 8 | La fête : peinture, fleurs et lampions | L'auberge est finie | La fête |
 
 **La balle** ne s'obtient plus au niveau 2 : l'enfant d'à côté la gagne au chamboule-tout de la **fête foraine** et l'offre à l'un de nos Pokémon, à notre première visite (`src/story/wonBall.ts`). Une partie d'avant garde la sienne, et les travaux que ses Pokémon ont déjà mérités sont faits.
 
 Toutes les scènes se revoient dans les Réglages, « Revoir une scène ».
 
-**La suite, dans l'ordre** : les clients de l'auberge, de quoi occuper les Pokémon au ranch, les petits soucis ; puis les quatre amis de papi (Marill, Bulbizarre, Pikachu, Roucool), la photographe et son journal, les familles qui repassent (leur Pokémon vient s'amuser), des adoptions différentes ; enfin les rendez-vous de saison et la fête des retrouvailles, au niveau 10. **Mis de côté** (le joueur n'est pas emballé) : les rencontres pendant les sorties.
+**La suite, dans l'ordre** : les quatre amis de papi (Marill, Bulbizarre, Pikachu, Roucool), la photographe et son journal, les familles qui repassent (leur Pokémon vient s'amuser), des adoptions différentes ; enfin les rendez-vous de saison et la fête des retrouvailles, au niveau 10. **Mis de côté** (le joueur n'est pas emballé) : les rencontres pendant les sorties.
 
 ## Le ciel
 

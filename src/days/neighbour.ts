@@ -1,3 +1,4 @@
+import { clamp, distance } from '../core/math';
 import type { Point } from '../core/types';
 import type { Action } from '../story/acting';
 import { ROWS } from '../story/cast';
@@ -10,6 +11,13 @@ const PATIENCE = 80;
 const COMES_BACK = 3;
 /** Il se tient à cette distance de la clôture : on voit son visage et ses épaules. */
 const BACK = 22;
+/** Il jouait derrière les bottes de paille, et il y retourne : de là, on ne le voit pas. Plus sa balle est loin, plus il court. */
+const HIDEOUT = { item: 'hay_bale', x: -14, y: -14 } as const;
+const PACE = { walk: 84, run: 112, most: 150 } as const;
+/** La balle vole à cette vitesse, sans jamais aller trop vite pour qu'on la suive des yeux. */
+const THROW = { speed: 430, least: 0.8, most: 2.6 } as const;
+/** Un Pokémon du ranch va la chercher jusqu'à cette distance. */
+const ERRAND = 700;
 /** Hauteur de ses mains : la clôture ne cache pas sa balle. */
 const HANDS = 8;
 /** Angle permis, de chaque côté, pour que la balle lancée soit bien pour lui. */
@@ -40,10 +48,9 @@ function* play(live: Live): Action {
     if (!isTap && Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle))) > AIM) return false;
     return (isBack = true);
   };
-  const child = live.person(ROWS.neighbour, { x: place.x + 96, y: place.y }, 6);
-  child.opacity = 0;
-  live.aside(live.during(0.5, (t) => (child.opacity = t)));
-  yield* live.walk(child, 96, [place], true);
+  const home = hideout(live, place);
+  const child = live.person(ROWS.neighbour, home, 6);
+  yield* live.walk(child, clamp(distance(home, place) / 4, PACE.run, PACE.most), [{ x: home.x + Math.sign(place.x - home.x) * 46, y: home.y + 2 }, place], true);
   child.direction8 = 0;
   world.emoteAt(child, 42, 'surprise');
   yield* live.jump(child, 2);
@@ -55,13 +62,29 @@ function* play(live: Live): Action {
       yield* live.jump(child, 1);
       next = 2.6;
     }
-    // Personne ne l'a vue : un Pokémon du ranch s'en charge.
-    const helper = waited > PATIENCE && !ball.isHeld ? live.around(ball, 400)[0] : undefined;
+    // Personne ne l'a vue : un Pokémon du ranch court la chercher.
+    const helper = waited > PATIENCE && ball.isResting && !ball.isHeld ? live.around(ball, ERRAND).find((actor) => live.borrow(actor)) : undefined;
     if (helper) {
-      helper.face(ball);
-      helper.hop(120);
-      world.emote(helper, 'music');
-      isBack = true;
+      const side = Math.sign(helper.x - ball.x) || 1;
+      world.emoteAt(child, 42, 'surprise');
+      live.aside(live.jump(child, 1));
+      next = 2.4;
+      for (const steps = live.send(helper, { x: ball.x + side * 15, y: ball.y + 2 }, 1.5); !isBack && !steps.next().done; ) {
+        live.look(child, helper);
+        if ((next -= live.dt) < 0) {
+          live.aside(live.jump(child, 1));
+          next = 2.4;
+        }
+        yield;
+      }
+      if (!isBack && live.has(helper) && !ball.isHeld && distance(helper, ball) < 34) {
+        helper.face(ball);
+        helper.hop(120);
+        world.emote(helper, 'music');
+        yield* live.wait(0.22);
+        isBack = true;
+      }
+      live.free(helper);
     }
     yield;
   }
@@ -69,33 +92,27 @@ function* play(live: Live): Action {
   Object.assign(ball, { isHeld: true, giveBack: null, vx: 0, vy: 0, vz: 0 });
   const hands: Point = { x: place.x - 10, y: place.y + 0.5 };
   live.look(child, ball);
-  yield* live.toss(ball, hands, 66, 0.8);
+  const far = distance(ball, hands);
+  yield* live.toss(ball, hands, 58 + far * 0.08, clamp(far / THROW.speed, THROW.least, THROW.most));
   ball.z = HANDS;
   child.direction8 = 0;
   world.playSound('pet');
   world.emoteAt(child, 44, 'heart', 3);
   live.greet(landing);
   let isHolding = true;
-  live.aside(
-    (function* () {
-      while (isHolding) {
-        Object.assign(ball, { x: child.x - 10, y: child.y + 0.5, z: HANDS + (child.z ?? 0) });
-        yield;
-      }
-    })(),
-  );
+  live.aside(live.hold(child, ball, HANDS, () => isHolding, -1));
   yield* live.jump(child, 3);
   yield* live.wait(0.6);
   // Il repart comme il est venu, sa balle sous le bras.
-  live.aside(
-    (function* () {
-      yield* live.wait(0.9);
-      yield* live.during(0.5, (t) => (child.opacity = 1 - t));
-    })(),
-  );
-  yield* live.walk(child, 70, [{ x: place.x + 100, y: place.y }], true);
+  yield* live.walk(child, clamp(distance(home, place) / 6, PACE.walk, PACE.run), [{ x: home.x + Math.sign(place.x - home.x) * 46, y: home.y + 2 }, home], true);
   isHolding = false;
   world.removeToy(ball);
+}
+
+/** D'où il vient : derrière les bottes de paille du fond. */
+function hideout({ world }: Live, place: Point): Point {
+  const [bale] = world.decor.filter(({ def, y }) => def.id === HIDEOUT.item && y < place.y + BACK).sort((a, b) => b.y - a.y);
+  return bale ? { x: bale.x + HIDEOUT.x, y: bale.y + HIDEOUT.y } : { x: place.x + 100, y: place.y };
 }
 
 /** Derrière la clôture du fond, d'où l'on voit son visage : le plus près possible de ce que le joueur regarde, loin des bâtiments et de la mare. */

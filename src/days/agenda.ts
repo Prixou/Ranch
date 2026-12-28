@@ -20,6 +20,8 @@ export interface Happening {
   /** Une visite que l'on attend : elle passe avant les autres, et n'a pas besoin que le ranch soit calme depuis longtemps. */
   readonly isRoutine?: boolean;
   canHappen(game: Game): boolean;
+  /** Il y a au ranch quelqu'un pour la jouer, quels que soient le jour et l'heure ; absent : elle vient avec les siens. */
+  hasSomeone?(game: Game): boolean;
   play(live: Live): Action;
   /** Ce qui reste à faire si l'on part avant la fin. */
   settle?(game: Game): void;

@@ -30,6 +30,8 @@ const RANCH = {
   ...Object.fromEntries([1, 2, 3].map((grounds) => [`ground_${grounds}`, { grounds }])),
   // L'auberge après chaque étape des travaux.
   ...Object.fromEntries([1, 2, 3].map((repairs) => [`inn_${repairs}`, { at: [302, 218], zoom: 3, repairs }])),
+  guest: { at: [304, 292], repairs: 2 },
+  play: { at: [684, 326], zoom: 3 },
 };
 
 const browser = await chromium.launch();
@@ -108,6 +110,7 @@ async function ranch(name) {
     for (const id of friends) ranch.adopt(id, false);
     if (name === 'charm') ranch.adopt('pokemon_0133', true);
   }, [name, friends, grounds, repairs]);
+  if (name === 'guest') await page.evaluate(stay);
   await page.waitForTimeout(1500);
   await page.evaluate(([name, at, zoom]) => {
     const { ranch } = window;
@@ -116,7 +119,8 @@ async function ranch(name) {
     const { x, y } = at ? { x: at[0], y: at[1] } : window.land;
     camera.zoomTo(zoom);
     camera.centerOn({ x, y });
-    const spots = { toy: [[-34, 26], [-62, -4], [52, 36]], joy: [[0, 16], [-46, -14], [48, -10]], company: [[-15, 12], [15, 12], [-58, -28], [56, -30]], charm: [[0, 12], [-52, -12], [50, -14]], bell: [[-70, -30], [70, -30], [-60, 45], [60, 45], [0, -55], [0, 55]], inn: [[-24, 114], [24, 113], [-62, 104], [60, 103]] }[name.split('_')[0]] ?? [[-60, 50], [50, 70], [-110, -10], [110, 10], [0, 100], [90, -50]];
+    const spots = { toy: [[-34, 26], [-62, -4], [52, 36]], joy: [[0, 16], [-46, -14], [48, -10]], company: [[-15, 12], [15, 12], [-58, -28], [56, -30]], charm: [[0, 12], [-52, -12], [50, -14]], bell: [[-70, -30], [70, -30], [-60, 45], [60, 45], [0, -55], [0, 55]], inn: [[-24, 114], [24, 113], [-62, 104], [60, 103]], guest: [[72, 72], [40, 50]], play: [[-24, 14], [900, 900], [900, 900], [900, 900], [900, 900], [14, 62]] }[name.split('_')[0]] ?? [[-60, 50], [50, 70], [-110, -10], [110, 10], [0, 100], [90, -50]];
+    world.emotes = [];
     const cast = name === 'charm' ? [...world.actors].reverse() : world.actors;
     cast.forEach((actor, i) => {
       const [dx, dy] = spots[i] ?? [900, 900];
@@ -137,6 +141,29 @@ async function ranch(name) {
     if (name === 'joy') cast.slice(0, 3).forEach((actor, i) => (actor.hop(i ? 50 : 100), world.emote(actor, 'heart', i ? 1 : 4)));
     if (name === 'company') cast.slice(0, 2).forEach((actor, i) => (actor.face(cast[1 - i]), world.emote(actor, i ? 'heart' : 'music', 2)));
     if (name === 'charm') (cast[0].hop(90), world.emote(cast[0], 'music', 3));
+    if (name === 'guest') {
+      const { guests, partings } = world;
+      const { actor } = guests;
+      Object.assign(actor, { x: x - 14, y: y + 54, vx: 0, vy: 0 });
+      Object.assign(guests.stay, { fancy: { kind: 'place', item: 'plank_slide' } });
+      guests.since = world.time - 1;
+      const person = { row: guests.stay.owner, x: x - 52, y: y + 46, direction8: 1, stride: 0, isWalking: false };
+      partings.cast.people.push(person);
+      actor.face({ x: actor.x, y: actor.y + 40 });
+    }
+    if (name === 'play') {
+      // Chacun sur son jeu, au bon moment.
+      for (const [i, item, wait] of [[1, 'tub', 0], [2, 'straw_pile', 0], [3, 'tyre_swing', 66], [4, 'plank_slide', 21]]) {
+        const actor = cast[i];
+        const decor = world.decor.find(({ def }) => def.id === item);
+        world.lift(actor);
+        Object.assign(actor, { x: decor.x - 6, y: decor.y + 4, z: 26 });
+        world.carry(actor, actor);
+        world.release(actor);
+        for (let frame = 0; frame < wait; frame++) world.update(1 / 30);
+      }
+      cast[0].hop(60);
+    }
     if (name.startsWith('inn')) cast.slice(0, 4).forEach((actor, i) => (actor.face({ x: actor.x, y: actor.y + 40 }), i % 2 && (actor.hop(70), world.emote(actor, 'heart', 1))));
     for (let i = 0; i < 8; i++) world.update(1 / 30);
     // On retient le temps : la photo attend parfois un peu.
@@ -145,6 +172,16 @@ async function ranch(name) {
   await page.waitForTimeout(500);
   await keep(page, name);
   await page.close();
+}
+
+/** Un voyageur vient de nous laisser son Pokémon. */
+async function stay() {
+  const { ranch } = window;
+  const species = ranch.content.species.get('pokemon_0058');
+  await ranch.sprites.whenReady(species, false);
+  const creature = { ...structuredClone(ranch.roster.all[0]), uid: 'g_photo', speciesId: species.id, nickname: species.name, variant: false };
+  ranch.world.guests.next = { creature, owner: 14, day: 1, until: 19, fee: 40, tip: 20, fancy: null, granted: [] };
+  ranch.openStay();
 }
 
 const PANELS = {

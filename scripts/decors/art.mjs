@@ -12,6 +12,10 @@ export const LEAF = {
   snow: ramp('#2c3a63 #4d6698 #7c9bc8 #a9c5e4 #cfe2f3 #ebf5fc #ffffff'),
 };
 
+/** L'herbe au pied des objets : sa propre gamme, à un cheveu de celle de l'été, pour qu'on la retrouve et qu'elle suive les saisons ; sèche en automne, givrée en hiver. */
+export const TURF = ramp('#112c3b #164a3d #1f6b3b #30893b #52a844 #84c750 #bfe670');
+export const DRY = ramp('#5a2f2c #84502c #a56d2f #bd8b37 #d0a344 #e2bb58 #f7dc7f');
+
 export const NEEDLE = {
   spring: ramp('#102a38 #14433f #1b5f44 #2a7d49 #469a4c #74b956 #a9d76b'),
   summer: ramp('#0e2637 #123d40 #185645 #23714a #3a8d4e #63ab56 #97cb68'),

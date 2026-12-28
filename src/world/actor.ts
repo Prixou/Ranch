@@ -1,5 +1,5 @@
 import type { AnimState, CreatureRecord, Direction, MinigameId, Point, SpeciesDef } from '../core/types';
-import { pmdDirectionFromVector } from '../assets/pmd';
+import { pmdDirectionFromVector, steer } from '../assets/pmd';
 import type { Leisure } from '../ai/leisure';
 import type { StateId } from '../ai/states';
 import type { Body } from './physics';
@@ -74,6 +74,9 @@ export class Actor implements Body {
   /** Vitesse demandée par le comportement, remise à zéro à chaque pas. */
   wantX = 0;
   wantY = 0;
+  /** Quelqu'un le serre de trop près : de combien il s'écarte, en pixels par seconde. */
+  yieldX = 0;
+  yieldY = 0;
   /** Depuis le dernier bilan : point de départ, secondes écoulées et distance que la créature voulait parcourir. */
   private readonly effort = { x: 0, y: 0, time: 0, wanted: 0 };
   /** Secondes pendant lesquelles elle peut encore se glisser entre celles qui lui barraient la route. */
@@ -194,7 +197,7 @@ export class Actor implements Body {
     const ax = Math.abs(this.vx);
     const ay = Math.abs(this.vy);
     if (ax > 3) this.facing = this.vx > 0 ? 1 : -1;
-    this.direction8 = pmdDirectionFromVector(this.vx, this.vy);
+    this.direction8 = steer(this.direction8, this.vx, this.vy);
     if (ax > ay * 1.15) this.direction = this.vx > 0 ? 'right' : 'left';
     else if (ay > ax * 1.15) this.direction = this.vy > 0 ? 'down' : 'up';
   }
