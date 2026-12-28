@@ -14,11 +14,17 @@ const RIVALS = [122, 152] as const;
 const TURN = 5.2;
 /** Élan qu'il faut pour qu'un choc compte. */
 const SHOCK = 34;
-/** Ce que gagne celui qui percute, selon l'endroit touché ; l'autre perd moins, et rien sur le côté. */
+/** Ce que gagne celui qui percute, selon l'endroit touché ; l'autre ne perd jamais rien. */
 const POINTS = { front: 0, side: 1, back: 3 } as const;
-const LOSS = { front: 0, side: 0, back: 1 } as const;
-/** L'avant et l'arrière couvrent chacun ce demi-angle ; le reste, ce sont les côtés. */
-const CORNER = Math.PI / 3.4;
+/** Demi-angle de l'avant, étroit, et de l'arrière, large ; le reste, ce sont les côtés. */
+const FRONT = Math.PI / 5;
+const BACK = Math.PI / 2.8;
+/** Le coup de boost : son élan, sa durée, et le temps qu'il met à revenir. */
+const DASH = { speed: 330, time: 0.32, charge: 2 } as const;
+/** Une auto à cette distance et dans cet angle attire le boost du joueur. */
+const LURE = { reach: 120, angle: 0.65 } as const;
+/** Après un choc reçu, personne ne chasse le joueur pendant ce temps-là. */
+const TRUCE = 5;
 const TURBO_TIME = 3;
 /** Temps de répit après avoir été percuté. */
 const MERCY = 2.2;
@@ -44,11 +50,17 @@ interface Car extends Point {
   last: Car | null;
   top: number;
   turbo: number;
+  /** Boost : ce qu'il en reste, et le temps avant le prochain. */
+  dash: number;
+  charge: number;
   points: number;
   /** Place au tableau, qui glisse d'un rang à l'autre ; éclat d'un point gagné ou perdu. */
   slot: number;
   flash: number;
 }
+
+/** Un angle ramené entre −π et π. */
+const turnOf = (angle: number): number => Math.atan2(Math.sin(angle), Math.cos(angle));
 
 const placeOf = (rank: number): string => (rank === 1 ? '1er' : `${rank}e`);
 
@@ -61,6 +73,8 @@ export class BumperCars extends Stand {
   private bolt: Point | null = null;
   private boltIn = 7;
   private shake = 0;
+  /** Au départ, on a le temps de prendre l'auto en main. */
+  private truce = TRUCE;
 
   private backs = 0;
   /** Personne n'a encore touché notre dos. */
@@ -69,7 +83,7 @@ export class BumperCars extends Stand {
   constructor(setup: MinigameSetup) {
     super(setup, 'bumper', PLAY_TIME);
     const { x, y, width, height } = this.arena;
-    const at = (u: number, v: number, color: number, driver: Player | null): Car => ({ x: x + width * u, y: y + height * v, driver, color, vx: 0, vy: 0, angle: randomBetween(0, TAU), spin: 0, mercy: 0, goal: { x: x + width / 2, y: y + height / 2 }, patience: randomBetween(0, 1), prey: null, last: null, top: FAST, turbo: 0, points: 0, slot: 0, flash: 0 });
+    const at = (u: number, v: number, color: number, driver: Player | null): Car => ({ x: x + width * u, y: y + height * v, driver, color, vx: 0, vy: 0, angle: randomBetween(0, TAU), spin: 0, mercy: 0, goal: { x: x + width / 2, y: y + height / 2 }, patience: randomBetween(0, 1), prey: null, last: null, top: FAST, turbo: 0, dash: 0, charge: 0, points: 0, slot: 0, flash: 0 });
     this.me = { ...at(0.5, 0.82, 0, this.friend), angle: -Math.PI / 2 };
     const spots: readonly [number, number][] = [[0.2, 0.2], [0.8, 0.22], [0.5, 0.36], [0.18, 0.56], [0.82, 0.58]];
     this.cars = [this.me, ...spots.map(([u, v], i) => at(u, v, 1 + i, this.driver(DRIVERS[i]!)))];
@@ -88,7 +102,8 @@ export class BumperCars extends Stand {
   protected get advice(): string {
     if (this.me.spin > 0) return 'Aïe !';
     if (this.me.turbo > 0) return 'Turbo ! Rattrapez-les';
-    return this.bolt ? 'Un turbo ! Soyez le plus rapide' : 'Visez leur dos, et gardez le vôtre';
+    if (this.cars.some((car) => this.isHunting(car))) return 'On vous vise ! Échappez-vous';
+    return this.bolt ? 'Un turbo ! Soyez le plus rapide' : this.me.charge > 0 ? 'Visez leur dos' : 'Touchez une auto pour foncer dessus';
   }
 
   // ── Classement ─────────────────────────────────────────────────────────────
@@ -132,6 +147,7 @@ export class BumperCars extends Stand {
 
   press(point: Point): void {
     this.target = point;
+    this.boost(this.me, Math.atan2(point.y - this.me.y, point.x - this.me.x));
   }
 
   move(point: Point): void {
@@ -143,16 +159,43 @@ export class BumperCars extends Stand {
     this.turning = direction;
   }
 
-  strike(): void {}
+  strike(): void {
+    this.boost(this.me, this.me.angle);
+  }
+
+  /** Un coup d'accélérateur ; celui du joueur glisse vers l'auto qu'il visait. */
+  private boost(car: Car, toward: number): void {
+    if (!this.isOn || car.charge > 0 || car.spin > 0) return;
+    const isMe = car === this.me;
+    const off = (other: Car): number => Math.abs(turnOf(Math.atan2(other.y - car.y, other.x - car.x) - toward));
+    const lure = isMe ? this.cars.filter((other) => other !== car && other.mercy <= 0 && distance(other, car) < LURE.reach && off(other) < LURE.angle).sort((a, b) => off(a) - off(b))[0] : undefined;
+    // On vise là où elle sera, pas là où elle est.
+    const lead = lure ? distance(lure, car) / DASH.speed : 0;
+    car.angle = lure ? Math.atan2(lure.y + lure.vy * lead - car.y, lure.x + lure.vx * lead - car.x) : toward;
+    car.dash = DASH.time;
+    car.charge = DASH.charge * (isMe ? 1 : 0.8);
+    car.vx = Math.cos(car.angle) * DASH.speed;
+    car.vy = Math.sin(car.angle) * DASH.speed;
+    this.effects.burst(STARS, { x: car.x - Math.cos(car.angle) * 20, y: car.y - Math.sin(car.angle) * 14 }, isMe ? 10 : 4, 90);
+    if (isMe) this.play('wind', 1.6, 0.5);
+  }
+
+  /** Cette auto-là en a après le joueur : un « ! » le prévient. */
+  private isHunting(car: Car): boolean {
+    return this.isOn && car.prey === this.me && car.spin <= 0 && this.me.mercy <= 0 && distance(car, this.me) < 170;
+  }
 
   protected tick(dt: number, isOn: boolean): void {
     this.shake = Math.max(0, this.shake - dt);
+    if (isOn) this.truce = Math.max(0, this.truce - dt);
     this.ranking.forEach((car, i) => (car.slot = damp(car.slot, i, 9, dt)));
     if (isOn) this.surprise(dt);
     for (const car of this.cars) {
       car.mercy = Math.max(0, car.mercy - dt);
       car.turbo = Math.max(0, car.turbo - dt);
       car.flash = Math.max(0, car.flash - dt);
+      car.dash = Math.max(0, car.dash - dt);
+      car.charge = Math.max(0, car.charge - dt);
       if (car.spin > 0) {
         car.spin -= dt;
         car.angle += dt * 13;
@@ -181,8 +224,8 @@ export class BumperCars extends Stand {
     // Une bouffée à l'arrière de chacun : on voit d'un coup d'œil où est son dos.
     if (isOn)
       for (const car of this.cars) {
-        if (car.spin > 0 || !chance(dt * (car.turbo > 0 ? 40 : 7))) continue;
-        this.effects.add({ color: car.turbo > 0 ? pick(STARS)! : '#e6ded8', x: car.x - Math.cos(car.angle) * 22 + randomBetween(-3, 3), y: car.y - Math.sin(car.angle) * 16 + randomBetween(-2, 2), vx: -Math.cos(car.angle) * 14, vy: -Math.sin(car.angle) * 14 - 6, life: 0.45 });
+        if (car.spin > 0 || !chance(dt * (car.dash > 0 ? 70 : car.turbo > 0 ? 40 : 7))) continue;
+        this.effects.add({ color: car.turbo > 0 || car.dash > 0 ? pick(STARS)! : '#e6ded8', x: car.x - Math.cos(car.angle) * 22 + randomBetween(-3, 3), y: car.y - Math.sin(car.angle) * 16 + randomBetween(-2, 2), vx: -Math.cos(car.angle) * 14, vy: -Math.sin(car.angle) * 14 - 6, life: 0.45 });
       }
   }
 
@@ -196,6 +239,8 @@ export class BumperCars extends Stand {
   private drive(car: Car, dt: number): void {
     const isMe = car === this.me;
     if (!isMe) this.decide(car, dt);
+    // En plein boost, l'auto file tout droit.
+    if (car.dash > 0) return;
     let wish = car.angle;
     let pace = 1;
     const goal = isMe ? this.target : car.goal;
@@ -203,7 +248,7 @@ export class BumperCars extends Stand {
       wish = Math.atan2(goal.y - car.y, goal.x - car.x);
       if (isMe) pace = clamp((distance(goal, car) - 8) / 34, 0, 1);
     } else if (this.turning) wish = car.angle + this.turning;
-    const turn = Math.atan2(Math.sin(wish - car.angle), Math.cos(wish - car.angle));
+    const turn = turnOf(wish - car.angle);
     if (pace > 0) car.angle += clamp(turn, -TURN * dt * (isMe ? 1.5 : 1), TURN * dt * (isMe ? 1.5 : 1));
     const top = car.top * (car.turbo > 0 ? 1.4 : 1);
     // L'auto dérape : sa vitesse rattrape peu à peu son cap.
@@ -214,10 +259,11 @@ export class BumperCars extends Stand {
   /** Les autres choisissent une proie, la contournent pour viser son dos, puis flânent un peu. */
   private decide(car: Car, dt: number): void {
     const { x, y, width, height } = this.arena;
+    if (car.prey === this.me && this.truce > 0) Object.assign(car, { prey: null, patience: 0 });
     const { prey } = car;
     if ((car.patience -= dt) <= 0 || (prey ? prey.mercy > 0.3 : distance(car, car.goal) < 26)) {
       car.patience = randomBetween(1.6, 3.4);
-      const free = this.cars.filter((other) => other !== car && other !== car.last && other.mercy <= 0 && !this.cars.some((rival) => rival !== car && rival.prey === other)).sort((a, b) => distance(a, car) - distance(b, car));
+      const free = this.cars.filter((other) => other !== car && other !== car.last && other.mercy <= 0 && !(other === this.me && this.truce > 0) && !this.cars.some((rival) => rival !== car && rival.prey === other)).sort((a, b) => distance(a, car) - distance(b, car));
       const [leader] = this.ranking;
       // Souvent la plus proche, parfois celle qui mène ; de temps en temps, il se promène. Jamais deux sur la même.
       car.prey = chance(0.85) ? (leader!.points > 0 && free.includes(leader!) && chance(0.25) ? leader! : (free[chance(0.7) ? 0 : 1] ?? null)) : null;
@@ -230,6 +276,7 @@ export class BumperCars extends Stand {
     const [ahead, across] = [Math.cos(target.angle), Math.sin(target.angle)];
     const [dx, dy] = [car.x - target.x, car.y - target.y];
     const isFacing = (dx * ahead + dy * across) / (Math.hypot(dx, dy) || 1) > 0.1;
+    if (!isFacing && target !== this.me && distance(car, target) < 120 && chance(dt * 4)) this.boost(car, Math.atan2(target.y - car.y, target.x - car.x));
     if (!isFacing) car.goal = { x: target.x + target.vx * 0.2, y: target.y + target.vy * 0.2 };
     else {
       // De face, cela ne rapporte rien : il passe par le côté où il se trouve déjà.
@@ -265,23 +312,25 @@ export class BumperCars extends Stand {
     const shock = from + to;
     if (shock <= 0) return;
     if (isOn) this.judge(...(from >= to ? ([a, b, from] as const) : ([b, a, to] as const)), { x: a.x + nx * RADIUS, y: a.y + ny * RADIUS });
+    // Celle qui percute garde son élan, l'autre est projetée ; le joueur, lui, est moins secoué.
     const kick = shock * 0.95 + 26;
-    a.vx -= nx * kick * 0.8;
-    a.vy -= ny * kick * 0.8;
-    b.vx += nx * kick;
-    b.vy += ny * kick;
+    const [backA, backB] = [from >= to ? 0.45 : 1.15, from >= to ? 1.15 : 0.45].map((part, i) => kick * part * ([a, b][i] === this.me ? 0.7 : 1)) as [number, number];
+    a.vx -= nx * backA;
+    a.vy -= ny * backA;
+    b.vx += nx * backB;
+    b.vy += ny * backB;
+    a.dash = b.dash = 0;
   }
 
   /** Par où `car` est-elle touchée ? */
   private partOf(car: Car, by: Car): keyof typeof POINTS {
-    const angle = Math.atan2(by.y - car.y, by.x - car.x) - car.angle;
-    const off = Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle)));
-    return off < CORNER ? 'front' : off > Math.PI - CORNER ? 'back' : 'side';
+    const off = Math.abs(turnOf(Math.atan2(by.y - car.y, by.x - car.x) - car.angle));
+    return off < FRONT ? 'front' : off > Math.PI - BACK ? 'back' : 'side';
   }
 
   protected override review(): void {
     if (this.isSafe && this.points > 0) this.achieve('safe');
-    if (this.rank === 1 && this.points - (this.ranking[1]?.points ?? 0) >= 10) this.achieve('master');
+    if (this.rank === 1 && this.points - (this.ranking[1]?.points ?? 0) >= 20) this.achieve('master');
   }
 
   /** Celle qui avait le plus d'élan a percuté l'autre : tout dépend de l'endroit touché. */
@@ -290,6 +339,8 @@ export class BumperCars extends Stand {
     const isMine = striker === me;
     const isMe = victim === me;
     if (speed < SHOCK || victim.mercy > 0 || victim.spin > 0) return;
+    // Une auto qui passait par là bouscule le joueur sans rien lui prendre : seule compte celle qui le visait.
+    if (isMe && striker.prey !== me) return void this.play('drop', 1, 0.3);
     const part = this.partOf(victim, striker);
     const points = POINTS[part];
     if (points === 0) {
@@ -300,23 +351,26 @@ export class BumperCars extends Stand {
     }
     const isBack = part === 'back';
     striker.points += points;
-    victim.points = Math.max(0, victim.points - LOSS[part]);
     for (const car of [striker, victim]) car.flash = 0.6;
-    victim.spin = isBack ? 0.8 : 0.45;
+    // Le joueur garde le volant : à peine un tête-à-queue.
+    victim.spin = isMe ? (isBack ? 0.3 : 0) : isBack ? 0.9 : 0.5;
+    if (isMe) this.truce = TRUCE;
     victim.mercy = MERCY;
     striker.prey = null;
     striker.last = victim;
     this.effects.burst(STARS, at, isMine || isMe ? (isBack ? 24 : 12) : 5, 150);
     if (isMine) {
-      if (isBack && ++this.backs >= 3) this.achieve('back');
+      if (isBack && ++this.backs >= 6) this.achieve('back');
       if (me.turbo > 0) this.achieve('turbo');
       this.win(points, at, isBack ? 'Dans le dos !' : 'De côté !');
       this.play('drop', isBack ? 1.3 : 1.05, 0.9);
       this.shake = isBack ? 0.18 : 0.08;
+      // Bien visé : le boost revient tout de suite, et on enchaîne.
+      if (isBack) me.charge = 0;
     } else if (isMe) {
       if (isBack) this.isSafe = false;
-      if (LOSS[part] > 0) this.win(-LOSS[part], at, 'Dans le dos…');
-      else this.effects.say('Aïe !', '#e6ded8', 15, at);
+      this.shake = 0.1;
+      this.effects.say(isBack ? 'Dans le dos…' : 'Aïe !', '#e6ded8', 15, at);
       this.play('pet', 0.6, 0.8);
     }
     this.points = me.points;
@@ -339,6 +393,7 @@ export class BumperCars extends Stand {
     }
     for (const car of this.cars) stage.shadow(car.x, car.y + 4, 21);
     for (const car of [...this.cars].sort((a, b) => a.y - b.y)) this.drawCar(car);
+    for (const car of this.cars) this.drawSigns(car);
     stage.pave(this.def('beam'), { x: Math.round(arena.x) - 6, y: arena.y + arena.height - 5, width: arena.width + 12, height: 14 });
   }
 
@@ -394,7 +449,7 @@ export class BumperCars extends Stand {
     const { stage, time } = this;
     const heading = ((Math.round((Math.PI / 2 - car.angle) / (Math.PI / 4)) % 8) + 8) % 8;
     const cell = car.color * 8 + heading;
-    if (car === this.me && car.mercy > 0 && car.spin <= 0 && Math.floor(time * 12) % 2) return;
+    if (car === this.me && car.mercy > MERCY - 0.9 && car.spin <= 0 && Math.floor(time * 12) % 2) return;
     const y = car.y + 13;
     this.prop('car', car.x, y, { cell });
     if (car.driver) stage.creature({ species: car.driver.species, variant: car.driver.record.variant, x: car.x, y: y - 14, time, facing: heading, scale: 1 });
@@ -403,5 +458,30 @@ export class BumperCars extends Stand {
     if (isLeading) this.prop('crown', car.x, car.y - 21);
     if (car === this.me) stage.text('▼', car.x, car.y - (isLeading ? 44 : 34) + Math.sin(time * 5) * 2, { size: 14, color: '#ffe873' });
     if (car.spin > 0) for (let i = 0; i < 3; i++) stage.speck('#ffe873', car.x + Math.cos(time * 8 + i * 2.1) * 14, car.y - 28 + Math.sin(time * 8 + i * 2.1) * 4, 3);
+  }
+
+  /** Au-dessus de toutes les autos : la jauge du boost, et le « ! » de qui chasse le joueur. */
+  private drawSigns(car: Car): void {
+    const { stage, time } = this;
+    const isLeading = car.points > 0 && car === this.ranking[0];
+    if (car === this.me && this.isOn) {
+      // La jauge du boost, sous l'auto.
+      const full = 1 - car.charge / DASH.charge;
+      const [left, top] = [Math.round(car.x) - 13, Math.round(car.y) + 17];
+      stage.fill('#3a1f28', { x: left - 1, y: top - 1, width: 28, height: 5 });
+      stage.fill('#6b3f2e', { x: left, y: top, width: 26, height: 3 });
+      stage.fill(full >= 1 ? '#5bd6c4' : '#f0a63c', { x: left, y: top, width: Math.round(26 * full), height: 3 });
+      if (full >= 1) stage.fill('#d6fff6', { x: left, y: top, width: 26, height: 1 });
+    }
+    if (!this.isHunting(car)) return;
+    // Une petite bulle, qui sautille.
+    const [x, y] = [Math.round(car.x), Math.round(car.y - (isLeading ? 58 : 46) - Math.abs(Math.sin(time * 9)) * 3)];
+    stage.fill('#3a1f28', { x: x - 8, y: y - 9, width: 16, height: 18 });
+    stage.fill('#3a1f28', { x: x - 3, y: y + 9, width: 6, height: 3 });
+    stage.fill('#fffdf5', { x: x - 7, y: y - 8, width: 14, height: 16 });
+    stage.fill('#fffdf5', { x: x - 2, y: y + 8, width: 4, height: 3 });
+    stage.fill('#ffd9c9', { x: x - 7, y: y + 5, width: 14, height: 3 });
+    stage.fill('#e2473f', { x: x - 2, y: y - 6, width: 4, height: 8 });
+    stage.fill('#e2473f', { x: x - 2, y: y + 4, width: 4, height: 3 });
   }
 }

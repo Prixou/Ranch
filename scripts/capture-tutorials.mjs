@@ -912,8 +912,8 @@ function play({ id, width, height, zoom }) {
     bumper() {
       const { me, cars } = game;
       const isTaken = (page) => state.taken.includes(page);
-      const isWaiting = isTaken(2) && isTaken(3) && !isTaken(4);
-      const isFronting = isTaken(2) && !isTaken(3);
+      const isHunted = isTaken(3) && isTaken(4) && !isTaken(5);
+      const isFronting = isTaken(3) && !isTaken(4);
       const near = cars.slice(1).filter(({ mercy }) => mercy <= 0).sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y));
       const prey = near[0] ?? me;
       const [ahead, across] = [Math.cos(prey.angle), Math.sin(prey.angle)];
@@ -922,21 +922,23 @@ function play({ id, width, height, zoom }) {
       const side = dy * ahead - dx * across > 0 ? 1 : -1;
       const around = isFronting ? prey : facing < 0.1 ? prey : { x: prey.x - across * side * 60 - ahead * 40, y: prey.y + ahead * side * 60 - across * 40 };
       // Les autres le ramassent souvent avant : on en pose un devant lui.
-      if (state.taken.length > 4 && me.turbo <= 0 && !isTaken(6)) game.bolt = { x: me.x + (me.x < middle ? 28 : -28), y: me.y };
-      const goal = game.bolt && !isWaiting && !isFronting ? game.bolt : around;
-      // Une fois à l'arrêt, les autres finissent par lui rentrer dedans.
-      if (isWaiting) cars.slice(1).forEach((car) => Object.assign(car, { prey: me, patience: 1 }));
-      glide(isWaiting ? me.x : goal.x, isWaiting ? me.y : goal.y, 0.12);
-      game.press({ x: state.x, y: state.y });
+      if (state.taken.length > 5 && me.turbo <= 0 && !isTaken(7)) game.bolt = { x: me.x + (me.x < middle ? 28 : -28), y: me.y };
+      const goal = game.bolt && !isHunted && !isFronting ? game.bolt : around;
+      // L'une des autres se met à le chasser.
+      if (isHunted) Object.assign(near[0] ?? cars[1], { prey: me, patience: 1 }), (game.truce = 0);
+      glide(goal.x, goal.y, 0.12);
+      if (!isFronting && !isHunted && me.charge <= 0 && (isTaken(2) ? facing < 0 && Math.hypot(dx, dy) < 110 : game.time > 6 && Math.hypot(dx, dy) > 75 && Math.hypot(dx, dy) < 125)) game.press({ x: prey.x, y: prey.y });
+      else game.move({ x: state.x, y: state.y });
       const says = (text) => game.effects.shouts.some((shout) => shout.text.startsWith(text)) && game.effects.shouts.length === 1;
       return () => [
-        game.time > 5 && game.shake > 0,
-        game.time > 2 && Math.hypot(me.vx, me.vy) > 90 && Math.hypot(state.x - me.x, state.y - me.y) > 50 && { x: state.x, y: state.y, isPressed: true },
+        game.time > 5 && game.shake > 0.1 && says('Dans le dos !'),
+        me.mercy <= 0 && game.time > 2 && me.dash <= 0 && game.effects.shouts.length === 0 && Math.hypot(me.vx, me.vy) > 90 && Math.hypot(state.x - me.x, state.y - me.y) > 50 && { x: state.x, y: state.y, isPressed: true },
+        me.dash > 0.05 && me.dash < 0.27 && game.effects.shouts.length === 0 && { x: prey.x, y: prey.y, isPressed: true },
         game.shake > 0.02 && says('Dans le dos !'),
         says('De face'),
-        me.spin > 0.2 && me.spin < 0.6 && says('Dans le dos…'),
-        game.time > 12 && me.points > 4 && game.effects.shouts.length === 0,
-        me.turbo > 0 && me.turbo < 2.7 && Math.hypot(me.vx, me.vy) > 90,
+        cars.some((car) => game.isHunting(car) && Math.hypot(car.x - me.x, car.y - me.y) < 90) && game.effects.shouts.length === 0,
+        me.mercy <= 0 && game.time > 12 && me.points > 4 && game.effects.shouts.length === 0,
+        me.turbo > 0 && me.turbo < 2.7 && !game.effects.shouts.some((shout) => shout.text.startsWith('★')) && Math.hypot(me.vx, me.vy) > 90,
       ];
     },
 

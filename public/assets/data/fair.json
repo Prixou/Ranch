@@ -44,7 +44,7 @@
       { "id": "row", "name": "8 bonnes réponses de suite", "bonus": 3 }
     ],
     "bumper": [
-      { "id": "back", "name": "3 chocs dans le dos", "bonus": 2 },
+      { "id": "back", "name": "6 chocs dans le dos", "bonus": 2 },
       { "id": "turbo", "name": "Un choc sous turbo", "bonus": 2 },
       { "id": "safe", "name": "Jamais touché dans le dos", "bonus": 3 }
     ],
@@ -62,7 +62,7 @@
     { "id": "balloons_master", "name": "Feu d’artifice", "text": "Tir aux ballons : 20 ballons de la couleur annoncée de suite.", "game": "balloons", "mark": "balloons.master", "reward": 80 },
     { "id": "cups_master", "name": "L’œil du magicien", "text": "Trois gobelets : 12 manches sans perdre une vie.", "game": "cups", "mark": "cups.master", "reward": 100 },
     { "id": "guess_master", "name": "Professeur Pokémon", "text": "Quel est ce Pokémon : 20 bonnes réponses de suite.", "game": "guess", "mark": "guess.master", "reward": 100 },
-    { "id": "bumper_master", "name": "Roi de la piste", "text": "Autos tamponneuses : finir 1er avec 10 points d’avance.", "game": "bumper", "mark": "bumper.master", "reward": 80 },
+    { "id": "bumper_master", "name": "Roi de la piste", "text": "Autos tamponneuses : finir 1er avec 20 points d’avance.", "game": "bumper", "mark": "bumper.master", "reward": 80 },
     { "id": "pinball_master", "name": "Bille en tête", "text": "Flipper : 800 points en une partie.", "game": "pinball", "mark": "pinball.master", "reward": 100 },
     { "id": "claw_master", "name": "Pince magique", "text": "Machine à pinces : sortir une capsule dorée.", "game": "claw", "mark": "claw.master", "reward": 150 },
     { "id": "pusher_master", "name": "Pluie d’or", "text": "Machine à pièces : une avalanche de 20 pièces.", "game": "pusher", "mark": "pusher.master", "reward": 80 },
