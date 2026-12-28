@@ -162,11 +162,11 @@ export class CentrePanel {
   }
 }
 
-/** Une famille que l'on refuse ne revient pas, et personne ne prend aussitôt sa place. */
+/** Une famille que l'on refuse ne revient pas. Sa place reste vide un moment, sauf si c'était la dernière. */
 async function decline(game: Game, request: RequestRecord): Promise<void> {
   const agreed = await confirmDialog({
     title: `Décliner la famille ${request.family} ?`,
-    details: [h('p', {}, 'Elle reprendra la route. Sa place restera vide jusqu’à l’arrivée d’une autre famille.')],
+    details: [h('p', {}, game.centre.requests.length > 1 ? 'Elle reprendra la route. Sa place restera vide jusqu’à l’arrivée d’une autre famille.' : 'Elle reprendra la route, et une autre famille prendra aussitôt sa place.')],
     confirmLabel: 'Décliner',
     cancelLabel: 'La garder',
   });

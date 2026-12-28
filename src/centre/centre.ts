@@ -2,7 +2,7 @@ import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { createUid, lerp, pick, randomBetween } from '../core/math';
 import { MEDALS, type CentreRecord, type ConfidedRecord, type CreatureRecord, type LetterRecord, type Medal, type MinigameId, type RanchConfig, type Rarity, type RequestRecord, type SpeciesDef, type WildGroup } from '../core/types';
-import { composeRequest, drawDonation, matchOf, MAX_STARS, reputationFor } from './families';
+import { composeRequest, drawDonation, isPicky, matchOf, MAX_STARS, reputationFor } from './families';
 import { drawGift, letterToWrite, nextLetterAt, postmanReturnsAt, writeLetter } from './letters';
 import { levelOf, MAX_LEVEL } from './reputation';
 
@@ -94,6 +94,11 @@ export class Centre {
       newcomer = request;
       if (this.nextFamilyAt !== null) this.nextFamilyAt += this.familyDelay();
     }
+    // Il y a toujours quelqu'un au tableau : la suivante garde son heure, celle-ci vient en plus.
+    if (this.requests.length === 0) {
+      newcomer = this.compose(true);
+      if (newcomer) this.requests.push(newcomer);
+    }
     if (this.requests.length >= board) this.nextFamilyAt = null;
     if (!newcomer) return;
     this.changed();
@@ -106,23 +111,26 @@ export class Centre {
     return lerp(...this.around.rules().families.minutes, (this.level - 1) / (MAX_LEVEL - 1)) * randomBetween(0.75, 1.25) * MINUTE;
   }
 
-  private compose(): RequestRecord | null {
+  /** `isOrdinary` : jamais une famille rare, sinon il suffirait de décliner en boucle pour en trouver une. */
+  private compose(isOrdinary = false): RequestRecord | null {
     let request: RequestRecord | null = null;
     // Trois familles, trois envies différentes : on ne se résigne à un doublon qu'après beaucoup d'essais.
     for (let attempt = 0; attempt < 30; attempt++) {
       const next = composeRequest(this.around, this.level, this.requests);
       if (!next) break;
+      if (isOrdinary && isPicky(next.wealth)) continue;
       request = next;
       if (!this.requests.some(({ wish }) => wish.value === request!.wish.value)) break;
     }
     return request;
   }
 
-  /** Une famille s'en va, seule ou avec un ami : sa place reste vide jusqu'à l'arrivée de la suivante. */
+  /** Une famille s'en va, seule ou avec un ami : sa place reste vide jusqu'à l'arrivée de la suivante, sauf si c'était la dernière. */
   dismiss(id: string): void {
     this.requests = this.requests.filter((request) => request.id !== id);
     this.nextFamilyAt ??= Date.now() + this.familyDelay();
     this.changed();
+    if (this.requests.length === 0) this.welcomeFamilies();
   }
 
   /** Confie un Pokémon ; `null` si la famille n'y retrouve rien de ce qu'elle cherchait. */
