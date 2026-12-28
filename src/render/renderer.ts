@@ -293,7 +293,8 @@ export class Renderer {
       const box = this.itemBox(bank.item(back), back, x, y + CAR.foot - rink.liftOf(car));
       if (!this.isOnScreen(box)) continue;
       drawables.push({
-        depth: rink.at.y + 0.01 + (y - rink.at.y) / 10000,
+        // Toujours juste devant la piste, même tout au fond ; entre elles, la plus proche passe devant.
+        depth: rink.at.y + 0.5 + (y - rink.at.y) / 1000,
         draw: () => {
           shadows.draw(context, camera, x, y + 7, 25);
           this.drawFrame(bank.item(back), box, cell);
