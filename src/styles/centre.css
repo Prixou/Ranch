@@ -43,46 +43,6 @@
   background: linear-gradient(#c3da94 0 2px, #8fae5e 2px, #5f7a42);
 }
 
-.centre__summary {
-  display: grid;
-  gap: 6px;
-  margin-bottom: 14px;
-}
-
-.centre__summary[hidden] {
-  display: none;
-}
-
-.centre__head {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
-}
-
-.centre__head strong {
-  display: block;
-  margin-bottom: 6px;
-  text-wrap: balance;
-  font: 400 20px/1.05 var(--font-title);
-}
-
-/* Ce que le prochain niveau apporte. */
-.centre__gifts {
-  display: grid;
-  gap: 2px;
-  padding: 9px 14px 11px;
-  border: 1px solid transparent;
-  border-image: var(--plate-well);
-  font-size: 13.5px;
-  font-weight: 700;
-  line-height: 1.35;
-}
-
-.centre__gifts strong {
-  font: 400 20px/1.1 var(--font-title);
-}
-
 .centre__next {
   color: var(--ink-soft);
   font-size: 13px;
@@ -782,6 +742,10 @@ button.land__spot:focus-visible .land__sign {
   width: clamp(9px, calc(var(--map) * 9 / 440), 18px);
 }
 
+.land__price .berries {
+  font-size: inherit;
+}
+
 .land__pin {
   position: absolute;
   bottom: calc(100% + 4px);
@@ -803,7 +767,8 @@ button.land__spot:focus-visible .land__sign {
   text-shadow: var(--hem);
 }
 
-.land--home .icon {
+.land--home.is-locked .icon {
+  margin: -7px;
   scale: 0.7;
 }
 
@@ -843,15 +808,17 @@ button.land__spot:focus-visible .land__sign {
     font-size: 14px;
   }
 
-  .land--home .land__sign strong ~ span {
+  .land--home .land__sign strong ~ span:not(.land__price) {
     display: none;
   }
 
   .is-locked .icon {
+    margin: -6px;
     scale: 0.75;
   }
 
-  .land--home .land__sign .icon {
+  .land--home.is-locked .land__sign .icon {
+    margin: -11px;
     scale: 0.55;
   }
 }

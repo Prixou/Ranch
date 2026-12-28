@@ -17,7 +17,6 @@ const BASKET_KEY_SPEED = 230;
 /** Temps que met le panier à rejoindre le doigt ou la souris, en secondes. */
 const BASKET_TIME = 0.035;
 const PILE_SIZE = 9;
-const GOLDEN = 3;
 /** Baies de l'averse qui ferme la dernière manche. */
 const SHOWER = 7;
 /** Un fruit tremble un instant avant de se décrocher : c'est ce qui permet d'anticiper. */
@@ -37,8 +36,6 @@ const SPARKLES = ['#ffe873', '#fffdf5', '#ffba52'];
 interface Fruit {
   /** `null` pour une pomme de pin, ou ce qui en tient lieu ici. */
   berry: FoodDef | null;
-  /** Dorée, elle compte pour trois. */
-  isGolden: boolean;
   /** Écart avec le tronc du milieu. */
   x: number;
   /** Hauteur de la branche, comptée depuis le pied de l'arbre. */
@@ -139,7 +136,6 @@ export class BerryCatch implements Minigame {
     const isLast = this.wave === WAVES;
     const plain = [10, 13, 16][tier]! + this.wave;
     const count = plain + (isLast ? SHOWER : 0);
-    const golden = Math.floor(randomBetween(plain * 0.3, plain * 0.9));
     const coneShare = [0.2, 0.32, 0.42][tier]!;
     const length = 7.5 + this.wave * 0.5;
     const spread = Math.min(stage.width / 2 - 24, SPREAD);
@@ -153,16 +149,15 @@ export class BerryCatch implements Minigame {
       // Deux chutes de suite restent à portée l'une de l'autre : tout peut s'attraper.
       last = clamp(last + randomBetween(-0.75, 0.75), -1, 1);
       const isShower = i >= plain;
-      const isGolden = i === golden;
-      const berry = i > 0 && !isShower && !isGolden && chance(coneShare) ? null : (pick(content.items.foods) ?? null);
-      if (berry) this.berries += isGolden ? GOLDEN : 1;
+      const berry = i > 0 && !isShower && chance(coneShare) ? null : (pick(content.items.foods) ?? null);
+      if (berry) this.berries++;
       // C'est l'endroit où il tombe qui compte : la branche est choisie en amont du vent, sans sortir de l'écran elle non plus.
       const drift = this.wind * this.fallTime(112);
       const landing = lerp(Math.max(-spread, drift - spread), Math.min(spread, drift + spread), (last + 1) / 2);
       const x = landing - drift;
       const branch = freeBranch(x, taken);
       taken.push({ x, y: branch });
-      return { berry, isGolden, x, branch, y: this.foot - branch, vx: 0, vy: 0, angle: 0, spin: 0, delay: isShower ? length + 0.5 + (i - plain) * 0.27 : (i / plain) * length + randomBetween(0, 0.25), state: 'hanging' as const, age: 0, bounces: 0 };
+      return { berry, x, branch, y: this.foot - branch, vx: 0, vy: 0, angle: 0, spin: 0, delay: isShower ? length + 0.5 + (i - plain) * 0.27 : (i / plain) * length + randomBetween(0, 0.25), state: 'hanging' as const, age: 0, bounces: 0 };
     });
   }
 
@@ -268,13 +263,12 @@ export class BerryCatch implements Minigame {
     this.bump = 0.22;
     if (fruit.berry) {
       fruit.state = 'gone';
-      const worth = fruit.isGolden ? GOLDEN : 1;
-      this.caught += worth;
+      this.caught++;
       this.pile.push(fruit.berry);
       if (this.pile.length > PILE_SIZE) this.pile.shift();
       this.cheer = 0.6;
-      this.pop(fruit.isGolden ? 'Dorée ! +3' : '+1', '#ffe873');
-      this.burst(SPARKLES, this.basket! - this.middle, this.groundY - 16, fruit.isGolden ? 22 : 7);
+      this.pop('+1', '#ffe873');
+      this.burst(SPARKLES, this.basket! - this.middle, this.groundY - 16, 7);
       this.setup.play('pickup', 1.2 + (this.caught % 6) * 0.08, 0.8);
       return;
     }
@@ -396,7 +390,6 @@ export class BerryCatch implements Minigame {
   private drawFruit(fruit: Fruit): void {
     const { x, state, angle, age, delay, spin } = fruit;
     const y = state === 'hanging' ? this.foot - fruit.branch : fruit.y;
-    if (fruit.isGolden && state !== 'bouncing' && (this.isRaining || this.signal > RIPEN_TIME)) for (let i = 0; i < 6; i++) this.setup.stage.speck(i % 2 ? '#fffdf5' : '#ffd84d', this.middle + x + Math.cos(this.time * 4 + i * 1.05) * 12, y - (state === 'hanging' ? -7 : 0) + Math.sin(this.time * 4 + i * 1.05) * 12, i % 2 ? 3 : 4);
     if (state === 'hanging') {
       // Il pousse d'un coup, un peu trop gros, puis reprend sa taille.
       const growth = clamp((this.isRaining ? 9 : this.signal - delay * 0.05) / RIPEN_TIME, 0, 1);

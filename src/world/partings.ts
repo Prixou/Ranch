@@ -22,6 +22,13 @@ const BEHIND = 7;
 /** Et de chaque côté du Pokémon, aux retrouvailles. */
 const AROUND = 25;
 const HELLO = 2.6;
+/** En chemin, la famille s'arrête voir d'autres Pokémon : combien au plus, à quel détour près, à quelle distance, combien de temps. */
+const VISITS = 2;
+const DETOUR = 220;
+const GLANCE = 40;
+const GLANCE_TIME = 1.7;
+/** Parti plus loin que ça entre-temps, on ne s'arrête plus pour lui. */
+const GONE = 110;
 /** Six familles de deux personnes par train de vie, dans l'ordre de la planche. */
 const RANKS: readonly Wealth[] = ['modest', 'average', 'wealthy', 'patron'];
 const FAMILIES = 6;
@@ -44,17 +51,20 @@ export interface Walker extends Point {
 interface Party {
   readonly actor: Actor;
   readonly people: readonly Walker[];
-  /** Du bout du chemin jusqu'au Pokémon. */
-  readonly route: readonly Point[];
-  readonly length: number;
-  phase: 'waiting' | 'coming' | 'greeting' | 'leaving';
+  /** Du bout du chemin jusqu'au Pokémon : par le plus court, puis, à l'aller, par ceux que l'on passe voir. */
+  readonly direct: readonly Point[];
+  route: readonly Point[];
+  length: number;
+  /** Ceux que l'on va voir, et à quelle distance du départ. */
+  visits: { at: number; friend: Actor }[];
+  phase: 'waiting' | 'coming' | 'looking' | 'greeting' | 'leaving';
   /** Chemin parcouru par la première personne, depuis le bout du chemin. */
   at: number;
   time: number;
 }
 
 /**
- * Les familles qui viennent chercher leur Pokémon. L'adoption est déjà faite et enregistrée : ceci n'est
+ * Les familles qui viennent chercher leur Pokémon, et regardent les autres en passant. L'adoption est déjà faite et enregistrée : ceci n'est
  * que le spectacle, que l'on peut manquer sans rien perdre.
  */
 export class Partings {
@@ -76,14 +86,56 @@ export class Partings {
     const family = RANKS.indexOf(wealth) * FAMILIES + (Math.abs(Math.floor(look)) % FAMILIES);
     const people = Array.from({ length: PEOPLE }, (_, i) => ({ x: gate.x + i * BESIDE, y: gate.y + ROAD, row: family * PEOPLE + i, direction8: 4, stride: 0, isWalking: false }));
     Object.assign(actor, { z: 0, vx: 0, vy: 0, perch: null, isSought: false, wish: null, mood: 'idle' });
-    this.parties.push({ actor, people, route, length: lengthOf(route), phase: 'waiting', at: 0, time: 0 });
+    this.parties.push({ actor, people, direct: route, route, length: lengthOf(route), visits: [], phase: 'waiting', at: 0, time: 0 });
   }
 
   /** Les au revoir sont dits : les familles se mettent en route. Renvoie où regarder. */
   begin(): Point | null {
     const waiting = this.parties.filter(({ phase }) => phase === 'waiting');
-    for (const party of waiting) party.phase = 'coming';
+    for (const party of waiting) {
+      party.phase = 'coming';
+      this.plan(party);
+    }
     return waiting.at(-1)?.actor ?? null;
+  }
+
+  /** Choisit qui la famille ira regarder en passant. Elle repart toujours avec le sien, et lui seul. */
+  private plan(party: Party): void {
+    const { terrain } = this.world;
+    const [road, inside] = party.direct as [Point, Point];
+    const meeting = party.direct.at(-1)!;
+    const straight = distance(inside, meeting);
+    const friends = this.world.actors
+      .filter((friend) => !friend.isAloft && !friend.perch && friend.mood !== 'sleep' && distance(friend, party.actor) > REACH * 2)
+      .map((friend) => ({ friend, detour: distance(inside, friend) + distance(friend, meeting) - straight }))
+      .filter(({ detour }) => detour < DETOUR)
+      .sort((a, b) => a.detour - b.detour)
+      .slice(0, VISITS)
+      .sort((a, b) => distance(inside, a.friend) - distance(inside, b.friend));
+    const route = [road, inside];
+    for (const { friend } of friends) {
+      const path = terrain.findPath(route.at(-1)!, terrain.nearestWalkable(friend));
+      if (!path) continue;
+      const leg = [route.at(-1)!, ...path];
+      const stop = pointAt(leg, Math.max(0, lengthOf(leg) - GLANCE));
+      const at = lengthOf(route) + Math.max(0, lengthOf(leg) - GLANCE);
+      // On garde le trajet jusqu'à l'arrêt : le reste mènerait sur les pattes du Pokémon.
+      let walked = 0;
+      for (const [i, point] of path.entries()) {
+        walked += distance(leg[i]!, point);
+        if (walked >= lengthOf(leg) - GLANCE) break;
+        route.push(point);
+      }
+      route.push(stop);
+      party.visits.push({ at, friend });
+    }
+    const rest = terrain.findPath(route.at(-1)!, meeting);
+    if (party.visits.length === 0 || !rest) {
+      party.visits = [];
+      return;
+    }
+    party.route = [...route, ...rest];
+    party.length = lengthOf(party.route);
   }
 
   clear(): void {
@@ -114,25 +166,45 @@ export class Partings {
   }
 
   private advance(party: Party, dt: number): void {
-    const { actor, people, route, length } = party;
-    const pace = Math.max(PACE, length / LONGEST_WALK);
+    const { actor, people, visits } = party;
+    const pace = Math.max(PACE, lengthOf(party.direct) / LONGEST_WALK);
+    const { length } = party;
     const goal = Math.max(0, length - REACH);
     party.time += dt;
     if (party.phase === 'coming') {
-      party.at = Math.min(goal, party.at + pace * dt);
-      if (party.at === goal) {
+      const next = visits[0];
+      party.at = Math.min(goal, next?.at ?? goal, party.at + pace * dt);
+      if (next && party.at === next.at) {
+        const isHere = this.world.actors.includes(next.friend) && distance(next.friend, people[0]!) < GONE;
+        if (isHere) {
+          Object.assign(party, { phase: 'looking', time: 0 });
+          // S'il dort, on le regarde sans le réveiller.
+          if (next.friend.mood !== 'sleep') {
+            next.friend.hop(90);
+            this.world.emote(next.friend, 'music', 2);
+          }
+          this.world.emoteAt(people[1]!, 44, 'heart', 1);
+        } else visits.shift();
+      } else if (party.at === goal) {
         Object.assign(party, { phase: 'greeting', time: 0 });
         actor.mood = 'happy';
         actor.hop(120);
         this.world.emote(actor, 'heart', 5);
         this.world.playSound('pet');
       }
+    } else if (party.phase === 'looking' && party.time > GLANCE_TIME) {
+      visits.shift();
+      party.phase = 'coming';
     } else if (party.phase === 'greeting' && party.time > HELLO) {
       party.phase = 'leaving';
+      party.route = party.direct;
+      party.length = lengthOf(party.direct);
+      party.at = Math.max(0, party.length - REACH);
       actor.mood = 'idle';
     } else if (party.phase === 'leaving') party.at = Math.max(0, party.at - pace * dt);
 
     const isLeaving = party.phase === 'leaving';
+    const { route } = party;
     const here = pointAt(route, party.at);
     const ahead = pointAt(route, party.at + (isLeaving ? -8 : 8));
     const [dx, dy] = [ahead.x - here.x, ahead.y - here.y];
@@ -144,7 +216,8 @@ export class Partings {
       // Au moment des retrouvailles, on l'entoure sans le cacher.
       const target = party.phase === 'greeting' ? { x: actor.x + (i === 0 ? -1 : 1) * AROUND, y: actor.y - 3 } : { x: here.x - (dy / norm) * BESIDE * i * side - (dx / norm) * BEHIND * i, y: here.y + (dx / norm) * BESIDE * i * side * 0.8 - (dy / norm) * BEHIND * i };
       step(person, target, pace * (i === 0 ? 1 : 1.5), dt);
-      if (!person.isWalking && party.phase === 'greeting') person.direction8 = pmdDirectionFromVector(actor.x - person.x, actor.y - person.y);
+      const seen = party.phase === 'greeting' ? actor : party.phase === 'looking' ? visits[0]!.friend : null;
+      if (!person.isWalking && seen) person.direction8 = pmdDirectionFromVector(seen.x - person.x, seen.y - person.y);
     }
     this.lead(party, isLeaving ? pointAt(route, party.at + REACH) : null, pace, dt);
   }

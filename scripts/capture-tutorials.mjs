@@ -220,7 +220,8 @@ function play({ id, width, height, zoom }) {
       const { friend, wild } = game;
       if (!state.isShort) wild.d = friend.d + 120;
       state.isShort = true;
-      const inWay = (lane, from, to) => game.obstacles.some((other) => !other.isHit && other.lane === lane && other.d > friend.d + from && other.d < friend.d + to);
+      if (!state.hasRolled && state.time > 5.5) state.hasRolled = game.launchBoulder();
+      const inWay = (lane, from, to) => [...game.obstacles, ...game.boulders].some((other) => !other.isHit && other.lane === lane && other.d > friend.d + from && other.d < friend.d + to);
       const blocked = [0, 1, 2].map((lane) => inWay(lane, -5, 100));
       let lane = game.gap < 130 ? wild.lane : friend.lane;
       if (blocked[lane]) lane = [0, 1, 2].filter((other) => !blocked[other]).sort((a, b) => Math.abs(a - friend.lane) - Math.abs(b - friend.lane))[0] ?? friend.lane;
@@ -236,6 +237,7 @@ function play({ id, width, height, zoom }) {
           !game.shout && game.gap < 72 && game.gap > 52,
           !game.shout && friend.lane === 1 && wild.lane !== 1 && game.gap < 112 && !inWay(1, -20, 60) && { x, y: foot + 12, arrows: [[x - 24, foot + 4, -1, 0], [x + 24, foot + 4, 1, 0]] },
           !game.shout && treat && trap && { crosses: [[middle + (trap.lane - 1) * 46, foot - trap.d + friend.d - 14]] },
+          !game.shout && game.boulders.some(({ d, lane }) => lane !== friend.lane && d > friend.d + 55 && d < friend.d + 105) && {},
           state.time > 8 && game.isAligned && game.gap <= game.reach && game.endedAt === null && { x: x + (friend.lane === 2 ? -46 : 46), y: foot - 30, isPressed: true },
         ];
       };
@@ -258,7 +260,7 @@ function play({ id, width, height, zoom }) {
           game.pile.length >= 7 && game.cheer > 0.3,
           ripe && game.pops.length === 0 && { x: basket, y: height - 16, arrows: [[basket + side * 30, height - 20, side, 0], [middle + ripe.x, ripe.y + 8, 0, 1]] },
           trap && game.pops.length === 0 && { crosses: [[middle + trap.x + 16, trap.y - 6]] },
-          fruits.some(({ isGolden, state: at, y }) => isGolden && at === 'falling' && y > 60 && y < height - 60) && {},
+          game.wave === 3 && fruits.slice(-7).filter(({ state: at, y }) => at === 'falling' && y > 50 && y < height - 40).length > 2 && {},
         ];
       };
     },

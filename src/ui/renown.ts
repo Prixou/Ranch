@@ -2,6 +2,7 @@ import { FEATURE_INFO, happinessLimitOf, MAX_LEVEL, MILESTONES, progressOf, thre
 import { plural } from '../core/text';
 import { FEATURES } from '../core/types';
 import type { Game } from '../game';
+import { charmGoal } from './charm';
 import { amount } from './coins';
 import { button, h, setText } from './dom';
 import { menuIcon } from './iconButton';
@@ -10,8 +11,6 @@ export interface Milestone {
   level: number;
   label: string;
   isReady: boolean;
-  /** La maison a déjà sa propre ligne dans le panneau des adoptions. */
-  isHouse?: boolean;
 }
 
 /** Tout ce que la réputation apporte, du premier niveau au dernier. */
@@ -19,7 +18,7 @@ export function milestonesOf(game: Game): Milestone[] {
   const { unlocks, house, charm, expansions, limits } = game.content.ranch;
   const features = FEATURES.map((feature) => ({ level: unlocks[feature] ?? 0, label: FEATURE_INFO[feature].label, isReady: true }));
   const places = game.content.biomes.flatMap(({ name, levels }) => levels.map(({ reputation }, i) => ({ level: reputation, label: i === 0 ? name : `${name} s’agrandit`, isReady: true })));
-  const home = { level: house.reputation ?? 0, label: `La maison, à acheter ${amount(game.priceOf(house))} pièces`, isReady: true, isHouse: true };
+  const home = { level: house.reputation ?? 0, label: `La maison, à acheter ${amount(game.priceOf(house))} pièces`, isReady: true };
   const second = { level: charm.reputation, label: `Un second Charme Chroma, à acheter ${amount(game.priceOf(charm))} pièces`, isReady: true };
   // Le ranch affiché compte déjà les terrains achetés : on repart de ses places du début.
   let seats = expansions.slice(0, game.world.garden.expansions).reduce((count, { activeCreatures }) => count - activeCreatures, limits.activeCreatures);
@@ -134,6 +133,7 @@ export function showRenown(game: Game): void {
     h('p', {}, needed === null ? 'Tout le monde vous connaît !' : `Encore ${plural(needed - gained, 'point')} avant le niveau ${current + 1}.`),
     h('p', { class: 'renown-dialog__help' }, 'Chaque adoption en rapporte : plus la famille met d’étoiles et plus le Pokémon est rare, plus elle en parle autour d’elle. À partir du niveau 6, de rares familles récompensent bien mieux que les autres.'),
     list,
+    charmGoal(game, () => dialog.close()) ?? false,
     h('div', { class: 'dialog__actions' }, button('Fermer', () => dialog.close(), 'button button--primary')),
   );
   dialog.addEventListener('close', () => dialog.remove());

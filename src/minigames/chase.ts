@@ -14,7 +14,7 @@ const BASE_SPEED = 128;
 /** Allure gagnée par point de Vitesse de l'ami au-dessus de 3. */
 const SPEED_GIFT = 1.6;
 const WILD_SPEED = 117;
-/** Ce que chaque palier de difficulté ajoute à l'allure du sauvage ; au dernier, tous font rouler des obstacles. */
+/** Ce que chaque palier de difficulté ajoute à l'allure du sauvage ; au dernier, des pierres dévalent toujours le sentier. */
 const WILD_GAIN = [0, 5, 9] as const;
 const HARD_ROLLS = 4.6;
 /** Temps pour rejoindre l'essentiel d'un nouveau couloir, en secondes. */
@@ -36,8 +36,16 @@ const LEAP_GRACE = 0.16;
 const LEAP_HEIGHT = 20;
 /** Écart maximal avec le milieu du sentier, quand l'ami suit la souris. */
 const ROAM = LANE_WIDTH + 6;
-/** Une farandole de baies : combien, leur écart, et l'élan de qui les prend toutes. */
-const GARLAND = { berries: 5, step: 44, boost: 120 } as const;
+/** Allure de la pierre qui dévale vers nous, et vitesse à laquelle elle tourne : elle roule sans glisser. */
+const BOULDER_SPEED = 74;
+const BOULDER_RADIUS = 16;
+const BOULDER_CELLS = 8;
+/** Elle part de plus haut que l'écran, le temps qu'un signe annonce son couloir. */
+const BOULDER_LEAD = 130;
+const DUST = ['#e8d6b0', '#c9ae84', '#fff4d8'];
+/** Baies : toujours seules, une rangée sur trois environ, jamais deux rangées de suite. */
+const BERRY_SHARE = 0.45;
+const BERRY_BOOST = 44;
 const PARTY_TIME = 1.5;
 /** Part du chemin parcourue par le sauvage quand on l'attrape. */
 const GOLD_SHARE = 0.46;
@@ -71,13 +79,13 @@ interface Style {
   nerve: number;
   /** Chance de changer encore de couloir juste après une esquive. */
   feint: number;
-  /** Secondes entre deux rochers qu'il fait rouler. */
+  /** Secondes entre deux pierres qui dévalent le sentier. */
   rolls: number | null;
 }
 
 const STYLES: Partial<Record<Character, Style>> = {
   fast: { label: 'il part comme une flèche, puis s’essouffle', pace: (progress) => 1.1 - progress * 0.32, nerve: 1, feint: 0, rolls: null },
-  strong: { label: 'il fait rouler des rochers derrière lui', pace: () => 0.98, nerve: 1.15, feint: 0, rolls: 3.6 },
+  strong: { label: 'il fait dévaler de grosses pierres vers vous', pace: () => 0.98, nerve: 1.15, feint: 0, rolls: 3.6 },
   playful: { label: 'il esquive, puis esquive encore', pace: () => 0.99, nerve: 0.9, feint: 0.6, rolls: null },
 };
 const STEADY: Style = { label: 'il garde une allure régulière', pace: () => 1, nerve: 1, feint: 0, rolls: null };
@@ -93,13 +101,27 @@ interface Obstacle {
   lane: number;
   /** Position le long du sentier. */
   d: number;
-  isRolling: boolean;
   isHit: boolean;
 }
 
+/** Une grosse pierre ronde qui descend un couloir et balaie ce qui s'y trouve. */
+interface Boulder {
+  lane: number;
+  d: number;
+  isHit: boolean;
+}
+
+interface Chip {
+  color: string;
+  x: number;
+  d: number;
+  z: number;
+  vx: number;
+  vz: number;
+  age: number;
+}
+
 interface Treat {
-  /** Farandole dont elle fait partie ; 0 : une baie seule. */
-  garland: number;
   def: FoodDef | undefined;
   lane: number;
   d: number;
@@ -125,8 +147,8 @@ export class Chase implements Minigame {
   private readonly wild = runner(START_GAP);
   private obstacles: Obstacle[] = [];
   private treats: Treat[] = [];
-  /** Baies prises dans chaque farandole. */
-  private readonly garlands: Record<number, number> = {};
+  private boulders: Boulder[] = [];
+  private chips: Chip[] = [];
   private readonly friendSpeed: number;
   private readonly wildSpeed: number;
   private readonly reach: number;
@@ -167,21 +189,14 @@ export class Chase implements Minigame {
     const tier = tierOf(difficulty);
     const spacing = [168, 148, 130][tier]!;
     const { foods } = this.setup.content.items;
-    // Deux farandoles serpentent d'un couloir à l'autre, jamais au même endroit.
-    const garlands = [randomBetween(0.12, 0.3), randomBetween(0.42, 0.64)].map((share) => share * TRACK_LENGTH);
-    let next = 0;
+    let hadBerry = false;
     for (let d = 330; d < TRACK_LENGTH - 60; d += spacing + randomBetween(-16, 26)) {
-      if (d > garlands[next]!) {
-        next++;
-        const def = pick(foods);
-        const way = pick([-1, 1])!;
-        for (let i = 0; i < GARLAND.berries; i++) this.treats.push({ def, lane: 1 + way * ([0, 1, 0, -1, 0][i] ?? 0), d: d + i * GARLAND.step, garland: next });
-        d += GARLAND.berries * GARLAND.step;
-      }
       const lanes = [...LANES].sort(() => Math.random() - 0.5);
       const count = chance([0.15, 0.42, 0.66][tier]!) ? 2 : 1;
       for (const lane of lanes.slice(0, count)) this.obstacles.push(this.obstacle(this.drawKind(mix), lane, d));
-      if (chance(0.45)) this.treats.push({ def: pick(foods), lane: pick(LANES) ?? 1, d: d + spacing / 2, garland: 0 });
+      // Elle attend juste derrière un obstacle : il faut le contourner puis se rabattre pour l'avoir.
+      hadBerry = !hadBerry && chance(BERRY_SHARE);
+      if (hadBerry) this.treats.push({ def: pick(foods), lane: lanes[0]!, d: d + spacing * randomBetween(0.36, 0.6) });
     }
   }
 
@@ -189,8 +204,8 @@ export class Chase implements Minigame {
     return weighted(OBSTACLES, (kind) => mix[OBSTACLES.indexOf(kind)] ?? 0) ?? 'stone';
   }
 
-  private obstacle(kind: ObstacleKind, lane: number, d: number, isRolling = false): Obstacle {
-    return { kind, def: decorOf(this.setup.content, kind), lane, d, isRolling, isHit: false };
+  private obstacle(kind: ObstacleKind, lane: number, d: number): Obstacle {
+    return { kind, def: decorOf(this.setup.content, kind), lane, d, isHit: false };
   }
 
   // ── Consignes ──────────────────────────────────────────────────────────────
@@ -303,7 +318,7 @@ export class Chase implements Minigame {
     }
     this.runWild(dt);
     this.runFriend(dt);
-    for (const obstacle of this.obstacles) if (obstacle.isRolling) obstacle.d -= 38 * dt;
+    this.moveBoulders(dt);
     if (this.wild.d >= TRACK_LENGTH) this.endedAt = this.time;
   }
 
@@ -328,12 +343,10 @@ export class Chase implements Minigame {
       this.say(isPuddle ? 'Splash !' : 'Oups !', '#ffd0c8');
       this.setup.play('drop', isPuddle ? 1.4 : 0.9);
     }
-    this.treats = this.treats.filter(({ lane, d, garland }) => {
+    this.treats = this.treats.filter(({ lane, d }) => {
       if (Math.abs(d - friend.d) > 11 || Math.abs(laneX(lane) - friend.x) > 23) return true;
-      const picked = garland ? (this.garlands[garland] = (this.garlands[garland] ?? 0) + 1) : 0;
-      const isWhole = picked === GARLAND.berries;
-      friend.boost = isWhole ? GARLAND.boost : Math.max(friend.boost, garland ? 26 : 44);
-      this.say(isWhole ? 'Farandole : turbo !' : 'Vite !', isWhole ? '#ff9a5c' : '#ffe873');
+      friend.boost = Math.max(friend.boost, BERRY_BOOST);
+      this.say('Vite !', '#ffe873');
       this.setup.play('eat', 1.3, 0.7);
       return false;
     });
@@ -356,20 +369,71 @@ export class Chase implements Minigame {
       if (!isThreatened) this.dodge(false);
     }
     this.rollIn -= dt;
-    if (this.rollIn <= 0 && style.rolls !== null && gap > 95) {
-      this.rollIn = style.rolls * randomBetween(0.8, 1.2);
-      // Il doit rester un passage : ni obstacle sur sa trajectoire, ni rangée déjà presque fermée.
-      const between = this.obstacles.filter(({ d }) => d < wild.d + 20 && d > this.friend.d - 20);
-      const isFair = between.every(({ lane, d }) => lane !== wild.lane && !between.some((other) => other.lane !== lane && Math.abs(other.d - d) < 30));
-      if (isFair) {
-        this.obstacles.push(this.obstacle('stone', wild.lane, wild.d - 14, true));
-        this.setup.play('drop', 0.7, 0.6);
-      }
+    if (this.rollIn <= 0 && style.rolls !== null) this.rollIn = this.launchBoulder() ? style.rolls * randomBetween(0.8, 1.2) : 0.3;
+  }
+
+  // ── Pierres qui roulent ────────────────────────────────────────────────────
+
+  /** Jusqu'où l'on voit devant l'ami. */
+  private get view(): number {
+    return this.setup.stage.height - 52;
+  }
+
+  /** Lance une pierre du haut de l'écran, si l'on peut l'éviter là où elle croisera l'ami. */
+  private launchBoulder(): boolean {
+    const { friend, wild } = this;
+    const from = friend.d + this.view + BOULDER_LEAD;
+    if (from > TRACK_LENGTH || this.boulders.length > 0) return false;
+    const meeting = friend.d + ((from - friend.d) * this.friendSpeed) / (this.friendSpeed + BOULDER_SPEED);
+    const near = this.obstacles.filter(({ d }) => Math.abs(d - meeting) < 95);
+    // Un autre couloir reste libre tout du long, à côté du sien.
+    const fair = LANES.filter((lane) => LANES.some((other) => other !== lane && near.every((obstacle) => obstacle.lane !== other)));
+    // De préférence celui de l'ami : c'est là qu'il faut réagir. Jamais celui du sauvage s'il y a le choix.
+    const lane = fair.includes(friend.lane as 0) && friend.lane !== wild.lane && chance(0.6) ? friend.lane : pick(fair.filter((one) => one !== wild.lane)) ?? pick(fair);
+    if (lane === undefined) return false;
+    this.boulders.push({ lane, d: from, isHit: false });
+    this.setup.play('drop', 0.5, 0.8);
+    return true;
+  }
+
+  private moveBoulders(dt: number): void {
+    const { friend } = this;
+    for (const boulder of this.boulders) {
+      boulder.d -= BOULDER_SPEED * dt;
+      if (chance(dt * 14)) this.chip(boulder, 1);
+      // Rien ne l'arrête : elle ouvre le passage derrière elle.
+      this.obstacles = this.obstacles.filter((obstacle) => {
+        if (obstacle.kind === 'puddle' || obstacle.lane !== boulder.lane || Math.abs(obstacle.d - boulder.d) > 14) return true;
+        this.chip(boulder, 9);
+        this.setup.play('drop', 0.8, 0.5);
+        return false;
+      });
+      this.treats = this.treats.filter(({ lane, d }) => lane !== boulder.lane || Math.abs(d - boulder.d) > 14);
+      if (boulder.isHit || Math.abs(boulder.d - friend.d) > 14 || Math.abs(laneX(boulder.lane) - friend.x) > 26) continue;
+      boulder.isHit = true;
+      this.hits++;
+      Object.assign(friend, { stumble: 0.9, boost: 0 });
+      this.chip(boulder, 9);
+      this.say('Boum !', '#ffd0c8');
+      this.setup.play('drop', 0.6);
     }
+    this.boulders = this.boulders.filter(({ d }) => d > friend.d - 100);
+    for (const chip of this.chips) {
+      chip.age += dt;
+      chip.vz -= 260 * dt;
+      chip.x += chip.vx * dt;
+      chip.z = Math.max(0, chip.z + chip.vz * dt);
+    }
+    this.chips = this.chips.filter(({ age }) => age < 0.45);
+  }
+
+  private chip({ lane, d }: Boulder, count: number): void {
+    for (let i = 0; i < count; i++) this.chips.push({ color: pick(DUST)!, x: laneX(lane) + randomBetween(-12, 12), d: d + randomBetween(-4, 8), z: 2, vx: randomBetween(-45, 45), vz: randomBetween(40, count > 1 ? 120 : 70), age: 0 });
   }
 
   private isBlocked(lane: number, ahead: number): boolean {
-    return this.obstacles.some((obstacle) => obstacle.lane === lane && !obstacle.isRolling && obstacle.d > this.wild.d - 12 && obstacle.d < this.wild.d + ahead);
+    const isAhead = (one: { lane: number; d: number }, reach: number): boolean => one.lane === lane && one.d > this.wild.d - 14 && one.d < this.wild.d + reach;
+    return this.obstacles.some((obstacle) => isAhead(obstacle, ahead)) || this.boulders.some((boulder) => isAhead(boulder, ahead * 1.6));
   }
 
   /** Rejoint un couloir libre, le plus proche d'abord. Renvoie `false` s'il est coincé. */
@@ -423,19 +487,34 @@ export class Chase implements Minigame {
       stage.shadow(middle + laneX(lane), toY(d), 6);
       stage.item(def, middle + laneX(lane), toY(d) - 2 - Math.abs(Math.sin(this.time * 4 + d)) * 4);
     });
-    for (const { kind, def, lane, d, isRolling, isHit } of this.obstacles) if (isVisible(d)) {
+    for (const { kind, def, lane, d, isHit } of this.obstacles) if (isVisible(d)) {
       const [x, y] = [middle + laneX(lane), toY(d) + 5];
       // Une flaque reste à plat, sous les pattes.
       if (kind === 'puddle') stage.item(def, x, y + 3, { scale: 0.92 });
-      else props.push({ def, x, y, angle: isRolling ? Math.sin(this.time * 14) * 0.35 : isHit ? 0.22 : 0 });
+      else props.push({ def, x, y, angle: isHit ? 0.22 : 0 });
     }
     stage.cast(props);
     for (const { def, x, y, angle, cell } of props) stand(y, () => stage.item(def, x, y, { angle, cell }));
+    const stone = decorOf(content, 'race_boulder');
+    for (const { lane, d } of this.boulders) if (isVisible(d)) {
+      const [x, y] = [middle + laneX(lane), toY(d) + 8];
+      const cell = (((Math.floor((-d / (BOULDER_RADIUS * Math.PI * 2)) * BOULDER_CELLS) % BOULDER_CELLS) + BOULDER_CELLS) % BOULDER_CELLS);
+      stage.shadow(x + 3, y - 1, 18);
+      stand(y, () => stage.item(stone, x, y + 3, { cell }));
+    }
+    for (const { color, x, d, z, age } of this.chips) if (isVisible(d)) stand(toY(d) + 10, () => stage.speck(color, middle + x, toY(d) + 6 - z, age < 0.2 ? 3 : 2));
     this.drawWild(stand, toY, middle, wild);
     if (friend) this.drawFriend(stand, toY, middle, friend);
     layers.sort((a, b) => a.y - b.y).forEach(({ paint }) => paint());
 
     if (this.shout && this.shout.age < 0.8) stage.text(this.shout.text, middle + this.friend.x, foot - (this.leap?.isCatch ? 100 : 56) - this.shout.age * 18, { size: 20, color: this.shout.color, alpha: 1 - this.shout.age ** 2 });
+    // Une pierre arrive : son couloir est annoncé avant qu'on ne la voie.
+    for (const { lane, d } of this.boulders) if (toY(d) < 0) {
+      const beat = Math.abs(Math.sin(this.time * 9));
+      const x = middle + laneX(lane);
+      for (let i = 0; i < 4; i++) stage.fill(`rgb(255 92 60 / ${Math.round((46 - i * 11) * (0.5 + beat * 0.5))}%)`, { x: Math.round(x - LANE_WIDTH / 2) + 2, y: i * 16, width: LANE_WIDTH - 4, height: 16 });
+      stage.text('!', x, 38 + beat * 5, { size: 40, color: '#fff3d6' });
+    }
     if (this.endedAt === null && toY(this.wild.d) < 40) stage.text('▲', middle + this.wild.x, 30, { size: 16, color: '#ff93a5' });
     drawSignal(stage, this.time, stage.height * 0.4);
     this.drawProgress(decorOf(content, 'pine'));

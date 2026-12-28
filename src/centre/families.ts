@@ -102,11 +102,10 @@ export function askHappiness(message: string): string {
 export const MAX_STARS = 3;
 
 export interface Match {
-  /** La seule indispensable : sans elle, la famille refuse. */
   wish: boolean;
   character: boolean;
   happiness: boolean;
-  /** Une par critère rempli. */
+  /** Une par critère rempli ; il en faut au moins une, n'importe laquelle. */
   stars: number;
 }
 

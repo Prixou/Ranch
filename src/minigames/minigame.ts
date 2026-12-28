@@ -106,10 +106,11 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
     goal: 'Rattrapez-le avant qu’il ne soit à l’abri.',
     rules: [
       ['Changez de couloir', 'Votre ami suit la souris. Au doigt, glissez à gauche ou à droite ; au clavier, prenez les flèches.'],
-      ['Évitez, ramassez', 'Un obstacle vous ralentit, une baie vous fait accélérer. Prenez les cinq baies d’une farandole pour un vrai turbo !'],
+      ['Évitez, ramassez', 'Un obstacle vous ralentit, une baie vous fait accélérer. Elles se cachent derrière les obstacles : contournez, puis rabattez-vous !'],
+      ['Gare aux pierres', 'Parfois, une grosse pierre dévale un couloir, annoncée par un point d’exclamation. Écartez-vous : elle écrase tout !'],
       ['Bondissez !', 'Juste derrière lui, touchez l’écran, cliquez ou appuyez sur Espace pour l’attraper.'],
     ],
-    tiers: ['Il court à votre portée, un obstacle à la fois.', 'Il va plus vite, et les obstacles barrent souvent deux couloirs.', 'Il file, les obstacles se resserrent, et il en fait rouler vers vous.'],
+    tiers: ['Il court à votre portée, un obstacle à la fois.', 'Il va plus vite, et les obstacles barrent souvent deux couloirs.', 'Il file, les obstacles se resserrent, et de grosses pierres dévalent le sentier.'],
     friend: { question: 'Qui courra pour vous ?', missing: 'Il faut un ami au ranch pour courir. Jouez d’abord avec un Pokémon d’un autre caractère.', qualities: ['speed', 'jump'] },
   },
   hide: {
@@ -121,7 +122,7 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
       ['Il s’enfuit !', 'Touchez-le pendant qu’il court. Chaque fuite le fatigue ; les plus rares accélèrent si vous les ratez de peu.'],
       ['Trop tard ?', 'Touchez la cachette où il vient d’entrer, et il repart. Une seule prise suffit pour gagner.'],
     ],
-    tiers: ['Il court doucement et se montre souvent.', 'Il court plus vite et se montre moins.', 'Il file comme une flèche, fait des demi-tours et ne se montre qu’un instant.'],
+    tiers: ['Il court doucement et se montre souvent, dans un petit cercle.', 'Il court plus vite, se montre moins, et le cercle est plus large.', 'Il file comme une flèche, fait des demi-tours, et se cache dans un très grand cercle.'],
     friend: null,
   },
   berries: {
@@ -130,7 +131,7 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
     rules: [
       ['Glissez le panier', 'Une baie qui tremble va tomber : placez-vous dessous.'],
       ['Évitez les pièges', 'Laissez tomber les pommes de pin et les noix de coco. Vos baies iront au panier du ranch.'],
-      ['La dorée et l’averse', 'Une baie dorée, entourée d’étincelles, compte pour trois. Et la dernière manche finit sous une averse de baies !'],
+      ['L’averse finale', 'La dernière manche finit sous une averse de baies : attrapez tout !'],
     ],
     tiers: ['Les fruits tombent doucement.', 'Ils tombent plus vite, avec plus de pièges.', 'Une vraie averse, et le vent dévie les fruits !'],
     friend: null,

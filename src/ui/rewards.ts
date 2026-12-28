@@ -35,18 +35,18 @@ export class Rewards {
     this.due = null;
     const { game, nameplate, renown } = this;
     const pieces = clamp(Math.round(6 + donation / 60), 6, 24);
-    this.fly(pieces, this.inSight(nameplate.target, '.coins'), 'reward__coin', () => imageIcon(game.sprites.icon('coin'), COIN), (index) => {
+    this.fly(pieces, this.inSight(nameplate.target), 'reward__coin', () => imageIcon(game.sprites.icon('coin'), COIN), (index) => {
       // La dernière apporte tout ce qui reste.
       nameplate.receive(index === pieces - 1 ? donation : Math.floor(donation / pieces));
       if (index % 2 === 0) game.audio.play('pickup', { pitch: 1.5 + index * 0.03, volume: 0.25 });
     });
-    this.fly(clamp(points, 1, 9), this.inSight(renown.target, '.renown__star'), 'reward__star', () => menuIcon(game, 'level', 28), (index) => index === 0 && renown.receive());
+    this.fly(clamp(points, 1, 9), renown.target, 'reward__star', () => menuIcon(game, 'level', 28), (index) => index === 0 && renown.receive());
   }
 
-  /** Au téléphone, le panneau des adoptions recouvre l'écriteau : on vise alors ce qu'il en montre lui-même. */
-  private inSight(target: Element | null, inPanel: string): Element | null {
+  /** Au téléphone, le panneau des adoptions recouvre le porte-monnaie : on vise alors le sien. */
+  private inSight(target: Element | null): Element | null {
     const panel = document.querySelector('.centre:not([hidden])');
-    const stand = panel?.querySelector(inPanel);
+    const stand = panel?.querySelector('.coins');
     if (!panel || !stand || !target) return target;
     const { x, y, width, height } = target.getBoundingClientRect();
     const cover = panel.getBoundingClientRect();

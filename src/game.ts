@@ -1116,6 +1116,7 @@ export class Game {
     this.world.clear();
     this.select(null);
     this.world.sky.restore(save?.sky ?? null, save?.clock.day ?? 1);
+    this.world.sky.isCalm = true;
     this.world.sky.enabled = save?.settings.weather ?? DEFAULT_SETTINGS.weather;
     this.world.garden.restore(save?.garden ?? null, save ? Math.max(0, (Date.now() - Date.parse(save.savedAt)) / 1000) || 0 : 0);
     this.centre.restore(save?.centre ?? null);

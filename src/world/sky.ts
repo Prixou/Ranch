@@ -28,6 +28,8 @@ export interface SkyLayer {
 export class Sky {
   /** Réglage du joueur : désactivé, il fait toujours beau et le ranch garde son aspect de base. */
   enabled = true;
+  /** Au ranch, il fait toujours beau : le temps continue de tourner derrière, pour les promenades. */
+  isCalm = false;
   /** Force du temps qu'il fait, de 0 à 1. */
   strength = 1;
   /** Lueur du dernier éclair, de 1 à 0. */
@@ -91,6 +93,7 @@ export class Sky {
   /** Temps du lieu : ni pluie ni soleil sous la roche, et l'averse tombe en neige là où l'hiver ne finit pas. */
   get weather(): WeatherDef | null {
     const { climate, forecast } = this;
+    if (this.isCalm) return forecast && (this.config.weather.list[0] ?? null);
     if (!climate || !forecast) return forecast;
     if (!climate.hasWeather) return null;
     const odds = this.season?.weather;
@@ -224,7 +227,7 @@ export class Sky {
       this.weatherId = this.upcoming.id;
       this.upcoming = null;
       this.strength = 0;
-      this.events.emit('weatherChanged', { weather: this.forecast! });
+      if (!this.isCalm) this.events.emit('weatherChanged', { weather: this.forecast! });
       return;
     }
     this.strength = Math.min(1, this.strength + dt / FADE);
@@ -240,6 +243,7 @@ export class Sky {
   private announce(weather: WeatherDef): void {
     this.remaining = randomBetween(...this.config.weather.everySeconds);
     this.upcoming = weather;
+    if (this.isCalm) return;
     const isFirst = !this.known.has(weather.id);
     this.known.add(weather.id);
     this.events.emit('weatherComing', { weather, isFirst });

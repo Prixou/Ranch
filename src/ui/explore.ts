@@ -1,8 +1,10 @@
 import type { BiomeDef } from '../core/types';
 import type { Game } from '../game';
 import { levelOf } from '../house/house';
-import { amount } from './coins';
+import { coins } from './coins';
 import { h } from './dom';
+import { offerExpansion } from './expansion';
+import { offerHouse } from './house';
 import { menuIcon } from './iconButton';
 import { speciesPortrait } from './images';
 
@@ -16,6 +18,8 @@ interface Place {
   /** Combien de niveaux il a, quand on les montre en étoiles. */
   levels?: number;
   isOpen: boolean;
+  /** Ce que l'on achète en le touchant : la maison, ou le prochain terrain du ranch. */
+  price?: number;
   /** Réputation qui l'ouvre, si c'est elle qui manque. */
   reputation: number | null;
   go(): void;
@@ -25,7 +29,8 @@ interface Place {
 function home(game: Game): Place {
   const { house } = game.content.ranch;
   const { hasHouse } = game.centre;
-  return { id: 'home', name: hasHouse ? levelOf(game.content, game.homeRecord.level).name : 'La maison', text: hasHouse ? '' : `À acheter ${amount(game.priceOf(house))} pièces, dans Adoptions`, level: hasHouse ? game.homeRecord.level : undefined, isOpen: hasHouse, reputation: game.isOpen(house) ? null : house.reputation, go: () => game.enterHouse() };
+  const isForSale = !hasHouse && game.isOpen(house);
+  return { id: 'home', name: hasHouse ? levelOf(game.content, game.homeRecord.level).name : 'La maison', text: isForSale ? 'À acheter' : '', level: hasHouse ? game.homeRecord.level : undefined, isOpen: hasHouse || isForSale, price: isForSale ? game.priceOf(house) : undefined, reputation: house.reputation, go: () => (hasHouse ? game.enterHouse() : void offerHouse(game, () => chooseOuting(game))) };
 }
 
 function wild(game: Game, biome: BiomeDef): Place {
@@ -41,15 +46,15 @@ const viewUrl = (id: string): string => new URL(`${import.meta.env.BASE_URL}asse
 
 /** Taille des calques, en pixels du dessin. */
 const MAP = { width: 440, height: 400 };
-/** Pour chaque lieu : où cliquer (bord gauche, haut, largeur, hauteur), et le milieu de sa pancarte. Du fond vers l'avant. */
-const SPOTS: Record<string, { area: readonly [number, number, number, number]; sign: readonly [number, number] }> = {
-  mountain: { area: [152, 4, 138, 148], sign: [240, 148] },
-  snow: { area: [12, 18, 138, 138], sign: [80, 152] },
-  volcano: { area: [292, 28, 136, 124], sign: [360, 146] },
+/** Pour chaque lieu : où cliquer (bord gauche, haut, largeur, hauteur), le milieu de sa pancarte, et celui de son cadenas tant qu'il est fermé (en plein sur le lieu, sans mordre sur le voisin). Du fond vers l'avant. */
+const SPOTS: Record<string, { area: readonly [number, number, number, number]; sign: readonly [number, number]; lock?: readonly [number, number] }> = {
+  mountain: { area: [152, 4, 138, 148], sign: [240, 148], lock: [223, 92] },
+  snow: { area: [12, 18, 138, 138], sign: [80, 152], lock: [92, 112] },
+  volcano: { area: [292, 28, 136, 124], sign: [360, 146], lock: [356, 106] },
   forest: { area: [10, 158, 138, 108], sign: [76, 244] },
-  cave: { area: [306, 154, 124, 112], sign: [378, 260] },
+  cave: { area: [306, 154, 124, 112], sign: [378, 260], lock: [367, 200] },
   ranch: { area: [150, 154, 118, 122], sign: [192, 258] },
-  home: { area: [268, 194, 36, 62], sign: [268, 190] },
+  home: { area: [268, 194, 36, 62], sign: [268, 190], lock: [280, 220] },
   beach: { area: [28, 268, 176, 118], sign: [116, 346] },
   fair: { area: [226, 262, 178, 122], sign: [306, 360] },
 };
@@ -76,10 +81,13 @@ const share = (part: number, whole: number): string => `${(part / whole) * 100}%
 export function chooseOuting(game: Game): void {
   if (document.querySelector('dialog[open]')) return;
   const { biomes } = game.content;
-  const ranch: Place = { id: 'ranch', name: 'Le ranch', text: 'Vous êtes ici', isOpen: true, reputation: null, go: () => undefined };
+  const { nextExpansion: land } = game;
+  const canGrow = land !== null && land !== undefined && game.isOpen(land);
+  const ranch: Place = { id: 'ranch', name: 'Le ranch', text: canGrow ? 'Agrandir' : 'Vous êtes ici', isOpen: true, price: canGrow ? game.priceOf(land) : undefined, reputation: null, go: () => (canGrow ? void offerExpansion(game) : undefined) };
   const places = [ranch, home(game), ...biomes.map((biome) => wild(game, biome))];
-  const land = ({ id, name, text, level, levels, isOpen, reputation, go }: Place): HTMLElement => {
-    const { area: [x, y, width, height], sign: [signX, signY] } = SPOTS[id]!;
+  const draw = ({ id, name, text, level, levels, isOpen, price, reputation, go }: Place): HTMLElement => {
+    const { area: [x, y, width, height], sign, lock = sign } = SPOTS[id]!;
+    const [signX, signY] = isOpen ? sign : lock;
     const style = `left:${share(x, MAP.width)};top:${share(y, MAP.height)};width:${share(width, MAP.width)};height:${share(height, MAP.height)}`;
     const at = { style: `left:${share(signX - x, width)};top:${share(signY - y, height)}` };
     const rank = level === undefined ? null
@@ -87,7 +95,7 @@ export function chooseOuting(game: Game): void {
       : h('span', { class: 'land__stars', attrs: { role: 'img', 'aria-label': `Niveau ${level} sur ${levels}` } }, ...Array.from({ length: levels }, (_, i) => picture(i < level ? 'star' : 'star_off', 'land__star')));
     const spot = isOpen
       ? h('button', { type: 'button', class: 'land__spot', attrs: { style }, on: { click: () => (dialog.close(), go()) } },
-          h('span', { class: 'land__sign', attrs: at }, id === 'ranch' && picture('pin', 'land__pin'), h('strong', {}, name), rank, text && h('span', { class: level === undefined ? '' : 'land__more' }, text)))
+          h('span', { class: 'land__sign', attrs: at }, id === 'ranch' && picture('pin', 'land__pin'), h('strong', {}, name), rank, text && h('span', { class: level === undefined ? '' : 'land__more' }, text), price !== undefined && h('span', { class: 'land__price' }, coins(game, price))))
       : h('span', { class: 'land__spot', attrs: { style } }, h('span', { class: 'land__sign', attrs: at }, menuIcon(game, 'locked', 48), reputation !== null && h('span', { class: 'land__need' }, `Niveau ${reputation}`)));
     const mist = !isOpen && id !== 'home' && h('span', { class: 'land__mist', attrs: { style, 'aria-hidden': 'true' } }, picture('cloud_1', ''), picture('cloud_2', ''), picture('cloud_1', ''));
     return h('li', { class: `land land--${id}${isOpen ? '' : ' is-locked'}` }, h('img', { class: 'land__view', src: viewUrl(id), alt: isOpen ? '' : 'Lieu encore inconnu', draggable: false }), mist, spot);
@@ -96,7 +104,7 @@ export function chooseOuting(game: Game): void {
     'div',
     { class: 'atlas' },
     picture('sea', 'land__view'),
-    h('ul', { class: 'atlas__lands' }, ...Object.keys(SPOTS).flatMap((id) => places.filter((place) => place.id === id)).map(land)),
+    h('ul', { class: 'atlas__lands' }, ...Object.keys(SPOTS).flatMap((id) => places.filter((place) => place.id === id)).map(draw)),
   );
   // Sous la terre et sous le bord brûlé : la boussole, l'eau des côtes et les nuages.
   const under = h('div', { class: 'atlas', attrs: { 'aria-hidden': 'true' } }, picture('rose', 'atlas__rose'), picture('wash', 'atlas__wash'), ...['cloud_1', 'cloud_2'].map((id, i) => picture(id, `atlas__cloud atlas__cloud--${i + 1}`)));

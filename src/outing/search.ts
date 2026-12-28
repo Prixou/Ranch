@@ -2,7 +2,7 @@ import { mapScale } from '../assets/sheet';
 import { chance, clamp, distance, pick, randomBetween } from '../core/math';
 import { plural } from '../core/text';
 import type { CreatureRecord, DecorDef, Medal, Point, SoundId, SpeciesDef } from '../core/types';
-import type { Outcome } from '../minigames/minigame';
+import { tierOf, type Outcome } from '../minigames/minigame';
 import { FACING } from '../minigames/stage';
 import type { Camera } from '../render/camera';
 import { Actor } from '../world/actor';
@@ -37,7 +37,7 @@ const GRAIN = 4;
 const BORDER = 48;
 /** Et l'on ne se cache pas juste à côté : les cimes du bord couvriraient la cachette. */
 const HIDEOUT_BORDER = 96;
-/** Les traces s'arrêtent à cette distance de lui ; une autre cachette, aussi proche, laisse un doute. */
+/** Les traces s'arrêtent au moins à cette distance de lui, et au bord du cercle s'il est large ; une autre cachette, aussi proche, laisse un doute. */
 const TRAIL_END = 58;
 const DOUBT = 130;
 /** Secondes perdues en fouillant une cachette vide. */
@@ -71,8 +71,8 @@ const REACH_PER_LEVEL = 1.6;
 const FOLLOW_MARGIN = 0.22;
 /** Même marge, pour juger que l'on est arrivé près de la cachette : avant, rien ne la trahit. */
 const ARRIVAL_MARGIN = 0.14;
-/** La zone tracée au sol autour de sa cachette : son rayon, ce qu'y ajoute chaque niveau, et le décalage de son centre. */
-const LAIR = { radius: 74, perLevel: 7, off: 0.5 };
+/** La zone tracée au sol autour de sa cachette : son rayon à chaque palier, plus large quand c'est plus difficile, et le décalage de son centre. */
+const LAIR = { radius: [74, 108, 144], off: 0.5 } as const;
 const COMPASS = ['à l’est', 'au sud-est', 'au sud', 'au sud-ouest', 'à l’ouest', 'au nord-ouest', 'au nord', 'au nord-est'];
 
 type Phase = 'hiding' | 'seeking' | 'fleeing' | 'caught' | 'over';
@@ -277,6 +277,11 @@ export class Search {
     return Math.min(this.difficulty, 5);
   }
 
+  /** Rayon de la zone où chercher. */
+  private get lairRadius(): number {
+    return LAIR.radius[tierOf(this.difficulty)];
+  }
+
   private get isFirstFlight(): boolean {
     return this.caught + this.escapes === 0;
   }
@@ -443,7 +448,7 @@ export class Search {
     const middle = { x: (from.x + goal.x) / 2, y: (from.y + goal.y) / 2 };
     const detour = terrain.randomWalkable(middle, 40, 110);
     const path = smooth((detour && walk(terrain, [from, detour, goal])) ?? walk(terrain, [from, goal]) ?? [from, goal]);
-    const length = lengthOf(path) - TRAIL_END;
+    const length = lengthOf(path) - Math.max(TRAIL_END, this.lairRadius * 0.8);
     const pace = 42 + level * 9;
     // Un grand bond coupe la piste : il faut la retrouver plus loin.
     const leap = level >= 2 ? { from: length * 0.45, to: length * 0.45 + 40 + level * 10 } : null;
@@ -481,9 +486,8 @@ export class Search {
 
   /** Un cercle autour de sa cachette, jamais centré dessus : on sait où chercher, pas laquelle. */
   private markLair(): void {
-    const { hideout, level } = this;
+    const { hideout, lairRadius: radius } = this;
     if (!hideout) return;
-    const radius = LAIR.radius + level * LAIR.perLevel;
     const [angle, off] = [randomBetween(0, Math.PI * 2), radius * LAIR.off * Math.random()];
     this.world.lair = { x: hideout.x + Math.cos(angle) * off, y: hideout.y - 8 + Math.sin(angle) * off * 0.8, radius, age: 0 };
   }

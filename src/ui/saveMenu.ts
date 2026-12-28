@@ -160,7 +160,7 @@ export class SaveMenu {
     this.weather.setAttribute('aria-pressed', String(settings.weather));
     const { season, dayOfSeason } = world.sky;
     this.weatherHint.hidden = !isOffered;
-    setText(this.weatherHint, !settings.weather ? 'Il fait toujours beau, et le ranch garde les mêmes couleurs.' : season ? `${season.name}, jour ${Math.min(dayOfSeason, seasons.days)} sur ${seasons.days}.` : 'Le temps change toutes les quelques minutes.');
+    setText(this.weatherHint, !settings.weather ? 'Il fait toujours beau, et le ranch garde les mêmes couleurs.' : season ? `${season.name}, jour ${Math.min(dayOfSeason, seasons.days)} sur ${seasons.days}. Au ranch, il fait toujours beau.` : 'Le temps change en promenade. Au ranch, il fait toujours beau.');
     this.skyChoices.hidden = !settings.sandbox || !settings.weather;
     this.nextSeason.hidden = !seasons.enabled;
     this.nextWeather.hidden = !weather.enabled;

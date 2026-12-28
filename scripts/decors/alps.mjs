@@ -164,7 +164,26 @@ const rolling = () => sheet(44, 42, ROLLING.length * SPIN, 1, (image, cell) => {
   image.blit(carve(44, 42, [{ form: (x, y, z) => own(...back(x, y, z)), colors, base: 2.1, paint: (x, y, z) => { const at = back(x, y, z); return mark(...at) ?? grain(...at, 3, seed) * 1.1; } }], { foot: 38 }));
 });
 
-export const ALPS_PLAY = { smash_rocks: rolling };
+/** La pierre de la Poursuite : bien ronde, usée par la pente, avec une veine sombre et de la mousse qui montrent qu'elle tourne. Huit crans. */
+const TURNS = 8;
+const roundStone = () => sheet(46, 46, TURNS, 1, (image, cell) => {
+  const [r, angle] = [16.5, (cell / TURNS) * TAU];
+  const back = (x, y, z) => { const [c, s] = [Math.cos(angle), Math.sin(angle)]; return [x, (y - r) * c + z * s, z * c - (y - r) * s]; };
+  const dent = (u, v, w) => valueNoise(u / 7 + 20, v / 7 + w / 9, 3) * 1.1 + valueNoise(w / 7 + 40, u / 8, 6) * 0.9;
+  image.blit(carve(46, 46, [{
+    form: (x, y, z) => { const [u, v, w] = back(x, y, z); return (Math.hypot(u, v, w) - r + dent(u, v, w)) * 0.8; },
+    colors: STONE, base: 2.2,
+    paint: (x, y, z) => {
+      const [u, v, w] = back(x, y, z);
+      if (Math.abs(v + Math.sin(u / 4) * 2.4 + Math.sin(u / 1.7) * 0.7) < 1 && w > 0) return -2;
+      if (Math.abs(u - 5 + Math.sin(v / 3) * 1.8) < 0.9 && v > 1) return -1.6;
+      if (valueNoise(u / 6 + 9, w / 6 + v / 9, 12) > 0.42 && w < 5) return { colors: GREEN, by: 0.4 };
+      return grain(u, v, w, 3, 7) * 0.8;
+    },
+  }], { foot: 41 }));
+});
+
+export const ALPS_PLAY = { smash_rocks: rolling, race_boulder: roundStone };
 export const ALPS_SEASONS = {
   alp_flowers_autumn: () => alpineFlowers(LEAF.autumn),
   alp_flowers_winter: () => alpineFlowers(LEAF.snow),

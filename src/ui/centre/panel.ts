@@ -1,25 +1,19 @@
 import { isPicky } from '../../centre/families';
 import { CHARACTER_INFO, TEMPERAMENT_INFO } from '../../centre/nature';
-import { progressOf } from '../../centre/reputation';
 import { plural } from '../../core/text';
 import type { RequestRecord } from '../../core/types';
 import type { Game } from '../../game';
 import { confirmDialog } from '../dialogs';
 import { button, h, longDate, setText } from '../dom';
 import { coins } from '../coins';
-import { menuIcon } from '../iconButton';
 import { panelHead } from '../panelHead';
-import { expansionButton } from '../expansion';
-import { charmGoal } from '../charm';
-import { houseGoal } from '../house';
-import { milestonesOf, renownBar, showRenown } from '../renown';
 import { chooseCompanion, donationTimes, stars, wishOf } from './confide';
 import { familyPortrait } from './family';
 import { Postcards } from './postcard';
 
 type Tab = 'board' | 'album';
 
-/** Panneau de l'auberge (voyageurs, réputation et maison à acheter), puis du centre d'adoption : réputation, demandes des familles et album. Le courrier, lui, arrive dans la boîte aux lettres. */
+/** Panneau des adoptions, et rien d'autre : les demandes des familles, et l'album une fois la maison achetée. La réputation s'ouvre depuis son écriteau, la maison et les terrains s'achètent sur la carte, et le courrier arrive dans la boîte aux lettres. */
 export class CentrePanel {
   private tab: Tab = 'board';
   private isStale = true;
@@ -30,9 +24,8 @@ export class CentrePanel {
     board: this.tabButton('board', this.boardLabel),
     album: this.tabButton('album', 'Album'),
   };
-  private readonly summary = h('div', { class: 'centre__summary' });
   private readonly list = h('ul', { class: 'centre__list' });
-  private readonly scroller = h('div', { class: 'creatures__scroll' }, this.summary, this.list);
+  private readonly scroller = h('div', { class: 'creatures__scroll' }, this.list);
   /** Quand la prochaine famille arrivera, tenu à jour tant qu'il reste une place. */
   private arrival: HTMLElement | null = null;
   private readonly postcards: Postcards;
@@ -96,36 +89,11 @@ export class CentrePanel {
     centre.newcomers = 0;
     this.arrival = null;
     this.postcards.clear();
-    this.summary.hidden = this.tab !== 'board';
-    if (this.tab === 'board') {
-      this.summary.replaceChildren(...this.reputation());
-      this.list.replaceChildren(...centre.requests.map((request) => this.request(request)), ...this.vacancy());
-    } else this.renderAlbum();
+    if (this.tab === 'board') this.list.replaceChildren(...centre.requests.map((request) => this.request(request)), ...this.vacancy());
+    else this.renderAlbum();
   }
 
   // ── Demandes ───────────────────────────────────────────────────────────────
-
-  private reputation(): Node[] {
-    const { game } = this;
-    const { hasHouse } = game.centre;
-    const { level, gained, needed } = progressOf(game.centre.reputation);
-    const next = milestonesOf(game).filter((milestone) => milestone.level > level && !milestone.isHouse);
-    const upcoming = next.filter((milestone) => milestone.level === next[0]?.level);
-    const charm = charmGoal(game);
-    const goal = hasHouse ? expansionButton(game) : houseGoal(game, () => this.toggle(false));
-    return [
-      h(
-        'div',
-        { class: 'centre__head' },
-        h('span', { class: 'renown__star' }, menuIcon(game, 'level'), h('span', { class: 'renown__level' }, String(level))),
-        h('div', {}, h('strong', {}, needed === null ? `Tout le monde connaît ${hasHouse ? 'le centre' : 'l’auberge'} !` : `Encore ${plural(needed - gained, 'point')} pour le niveau ${level + 1}`), renownBar(game.centre.reputation)),
-      ),
-      upcoming.length > 0 && h('ul', { class: 'centre__gifts', attrs: { 'aria-label': `Au niveau ${upcoming[0]!.level}` } }, h('li', {}, h('strong', {}, `Au niveau ${upcoming[0]!.level}`)), ...upcoming.map(({ label, isReady }) => h('li', {}, `${label}${isReady ? '' : ' (bientôt dans le jeu)'}`))),
-      ...(goal ? [goal] : []),
-      ...(charm ? [charm] : []),
-      button('Voir tous les niveaux', () => showRenown(game), 'button button--quiet button--small'),
-    ].filter((node) => node !== false);
-  }
 
   /** La place laissée vide, jusqu'à l'arrivée de la famille suivante. */
   private vacancy(): HTMLElement[] {
@@ -158,13 +126,13 @@ export class CentrePanel {
       h('div', { class: 'request__head' }, familyPortrait(this.game, request.look, request.wealth), h('div', {}, h('h3', {}, game.centre.hasHouse ? `Famille ${family}` : `Famille ${family}, en voyage`), h('p', { class: 'request__message' }, `« ${request.message} »`))),
       h(
         'ul',
-        { class: 'request__wishes', attrs: { 'aria-label': 'Ce qu’elle recherche' } },
-        criterion(wishOf(game, request), examples.length > 0 ? `indispensable, comme ${examples.join(', ')}` : 'indispensable'),
+        { class: 'request__wishes', attrs: { 'aria-label': 'Ce qu’elle aimerait' } },
+        criterion(wishOf(game, request), examples.length > 0 ? `comme ${examples.join(', ')}` : ''),
         criterion(`Caractère ${label}`, characters.map((character) => CHARACTER_INFO[character].label).join(', ')),
         // La troisième étoile se montre dès le début, même avant d'avoir de quoi la gagner.
         criterion(`Bonheur : ${target} sur 100`, sources.join(', ') || 'pas encore possible', sources.length === 0),
       ),
-      h('p', { class: 'request__demand' }, 'Son don :', ...[1, 2, 3].map((count) => h('span', {}, stars(count, count), ` ${donationTimes(count)}`))),
+      h('p', { class: 'request__demand' }, 'Une étoile suffit. Son don :', ...[1, 2, 3].map((count) => h('span', {}, stars(count, count), ` ${donationTimes(count)}`))),
       h(
         'div',
         { class: 'request__actions' },

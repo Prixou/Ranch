@@ -90,15 +90,6 @@
   color: var(--ink);
 }
 
-.choice--expand {
-  border-image: var(--plate-leaf);
-  color: var(--paper-light);
-}
-
-.choice--expand .choice__price {
-  color: inherit;
-}
-
 
 .nameplate__time {
   display: flex;
