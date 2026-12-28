@@ -83,6 +83,25 @@ export class Terrain {
     return this.config.mist;
   }
 
+  get grounds(): RanchConfig['grounds'] {
+    return this.config.grounds;
+  }
+
+  get shafts(): RanchConfig['shafts'] {
+    return this.config.shafts;
+  }
+
+  get daylight(): RanchConfig['daylight'] {
+    return this.config.daylight;
+  }
+
+  /** Vrai dans la roche pleine, paroi non comprise. */
+  isRock(x: number, y: number): boolean {
+    const { rock, margin } = this;
+    const [wide, tall, column, row] = [this.width + margin * 2, this.height + margin * 2, Math.floor(x) + margin, Math.floor(y) + margin];
+    return !!rock && (column < 0 || row < 0 || column >= wide || row >= tall || rock[row * wide + column] === 1);
+  }
+
   get isFrozen(): boolean {
     return this.config.isFrozen;
   }

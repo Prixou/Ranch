@@ -181,7 +181,9 @@ export class Renderer {
     if (world.sky.mist) drawMist(context, camera, this.bank, this.calm.matches ? 0 : world.time, world.sky.mist, world.terrain.mist);
     drawParticles(context, camera, this.bank, world.time, layers, false);
     this.drawAmbience();
-    drawParticles(context, camera, this.bank, world.time, layers, true);
+    // Les spores flottent dans les salles, jamais devant la roche ni au grand jour.
+    const { terrain } = world;
+    drawParticles(context, camera, this.bank, world.time, layers, true, terrain.rock ? (x, y) => terrain.isRock(x, y) || (terrain.daylight !== null && y > terrain.daylight.from) : undefined);
     this.drawFlash();
     this.drawVeil();
     this.drawBell();
@@ -427,10 +429,53 @@ export class Renderer {
     if (r + g + b >= 765) return;
     const { context } = this;
     context.globalCompositeOperation = 'multiply';
-    context.fillStyle = `rgb(${r}, ${g}, ${b})`;
+    context.fillStyle = this.gloom(r, g, b);
     context.fillRect(0, 0, this.camera.width, this.camera.height);
     this.drawGlow(1 - (r + g + b) / 765);
     context.globalCompositeOperation = 'source-over';
+  }
+
+  /** Le ciel de l'heure, dehors. */
+  private get outdoors(): readonly number[] {
+    const { clock, ambience } = this.world;
+    return ambience ? clock.tint([]) : [255, 255, 255];
+  }
+
+  /** La pénombre d'une grotte s'efface devant son entrée, où l'on retrouve le jour ou la nuit du dehors. */
+  private gloom(r: number, g: number, b: number): string | CanvasGradient {
+    const { daylight } = this.world.terrain;
+    if (!daylight) return `rgb(${r}, ${g}, ${b})`;
+    const [from, to] = [daylight.from, daylight.to].map((y) => this.camera.toScreen({ x: 0, y }).y) as [number, number];
+    const fade = this.context.createLinearGradient(0, from, 0, to);
+    fade.addColorStop(0, `rgb(${r}, ${g}, ${b})`);
+    fade.addColorStop(1, `rgb(${this.outdoors.map(Math.round).join(', ')})`);
+    return fade;
+  }
+
+  /** Un rai de soleil descend de la voûte, en biais, et s'étale sur le sol. */
+  private drawShaft({ x, y }: Point, light: readonly number[]): void {
+    const { context, camera, world } = this;
+    const [foot, top] = [camera.toScreen({ x, y }), camera.toScreen({ x: x - 118, y: y - 290 })];
+    const { zoom } = camera;
+    if (foot.x < -220 * zoom || foot.x > camera.width + 220 * zoom || foot.y < -60 * zoom || top.y > camera.height) return;
+    const breath = this.calm.matches ? 1 : 1 + Math.sin(world.time * 0.5) * 0.08;
+    const tint = light.map((channel, k) => Math.round(channel * [1, 0.93, 0.74][k]!)).join(' ');
+    [[62, 0.2], [40, 0.16], [17, 0.14]].forEach(([wide, strength], k) => {
+      const slide = [0, -10, 22][k]! * zoom;
+      const ray = context.createLinearGradient(top.x, top.y, foot.x, foot.y);
+      ray.addColorStop(0, `rgb(${tint} / 0%)`);
+      ray.addColorStop(0.3, `rgb(${tint} / ${strength! * breath * 100}%)`);
+      ray.addColorStop(1, `rgb(${tint} / ${strength! * breath * 55}%)`);
+      context.fillStyle = ray;
+      context.beginPath();
+      context.moveTo(top.x + slide - wide! * 0.4 * zoom, top.y);
+      context.lineTo(top.x + slide + wide! * 0.4 * zoom, top.y);
+      context.lineTo(foot.x + slide + wide! * zoom, foot.y);
+      context.ellipse(foot.x + slide, foot.y, wide! * zoom, wide! * 0.42 * zoom, 0, 0, Math.PI);
+      context.closePath();
+      context.fill();
+    });
+    this.drawHalo({ x, y }, 120, 0.42, [tint, tint, tint]);
   }
 
   /** Lanternes et fenêtres, d'autant plus vives que la nuit est sombre. */
@@ -450,6 +495,7 @@ export class Renderer {
       const lamps = def.lamps.length > 0 ? def.lamps : [{ x: 0, y: -this.bank.item(def).frameHeight * def.scale * 0.6 }];
       for (const lamp of lamps) this.drawHalo({ x: x + lamp.x, y: y + lamp.y }, def.glow, 1, HALOS[def.light]);
     }
+    for (const spot of this.world.terrain.shafts) this.drawShaft(spot, this.outdoors);
     for (const spot of this.embers) this.drawHalo(spot, LAVA_GLOW, 0.5, FIERY);
     context.globalAlpha = 1;
   }

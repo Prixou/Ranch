@@ -2,6 +2,7 @@ import { MAX_LEVEL } from '../centre/reputation';
 import {
   EMOTES,
   FEATURES,
+  GROUNDS,
   LANDS,
   MENU_ICONS,
   SOUND_IDS,
@@ -10,6 +11,7 @@ import {
   type Area,
   type DayNightConfig,
   type EggsConfig,
+  type GroundPatch,
   type GiftsConfig,
   type MailConfig,
   type EmoteKind,
@@ -113,6 +115,9 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics, file = 
     }),
     scatter: readScatter(root, cols, rows, tileSize),
     mist: readZones(root, 'mist', tileSize),
+    grounds: readGrounds(root, tileSize),
+    shafts: readPoints(root, 'shafts', tileSize),
+    daylight: root.has('daylight') ? { from: px(root.child('daylight').number('from', 0)), to: px(root.child('daylight').number('to', 1)) } : null,
     decks: readZones(root, 'decks', tileSize),
     spawn: point(root.child('spawn'), cols / 2, rows / 2),
     view: point(root.child('view'), cols / 2, rows / 2),
@@ -183,6 +188,8 @@ function readExpansion(reader: Reader, cols: number, rows: number, tileSize: num
     tiles: reader.has('layout') ? readLayout(reader, axis === 'x' ? count : cols, axis === 'x' ? rows : count) : null,
     decor: readPlacements(reader, 'decor', tileSize),
     mist: readZones(reader, 'mist', tileSize),
+    grounds: readGrounds(reader, tileSize),
+    shafts: readPoints(reader, 'shafts', tileSize),
     decks: readZones(reader, 'decks', tileSize),
     scatter: readScatter(reader, cols + (axis === 'x' ? count : 0), rows + (axis === 'x' ? 0 : count), tileSize),
     ponds: reader.children('ponds').map((pond) => ({ x: px(pond, 'x'), y: px(pond, 'y'), width: pond.number('width', 4, { min: 1 }) * tileSize, height: pond.number('height', 3, { min: 1 }) * tileSize })),
@@ -233,6 +240,10 @@ function readScatter(root: Reader, cols: number, rows: number, tileSize: number)
 
 const readZones = (reader: Reader, key: 'mist' | 'decks' | 'trails', tileSize: number): Rect[] =>
   reader.children(key).map((zone) => ({ x: zone.number('x', 0) * tileSize, y: zone.number('y', 0) * tileSize, width: zone.number('width', 8, { min: 0.5 }) * tileSize, height: zone.number('height', 8, { min: 0.5 }) * tileSize }));
+
+const readPoints = (reader: Reader, key: string, tileSize: number): Point[] => reader.children(key).map((spot) => ({ x: spot.number('x', 0) * tileSize, y: spot.number('y', 0) * tileSize }));
+
+const readGrounds = (reader: Reader, tileSize: number): GroundPatch[] => reader.children('grounds').map((spot) => ({ look: spot.choice('look', GROUNDS, 'cave'), x: spot.number('x', 0) * tileSize, y: spot.number('y', 0) * tileSize }));
 
 const readPlacements = (reader: Reader, key: string, tileSize: number): DecorPlacement[] =>
   reader.children(key).map((place) => ({ item: place.text('item', ''), x: place.number('x', 0) * tileSize, y: place.number('y', 0) * tileSize }));

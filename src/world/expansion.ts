@@ -17,7 +17,7 @@ export function newLand({ insert }: ExpansionDef, { cols, rows, tileSize }: Ranc
 export const carry = (point: Point, expansions: readonly ExpansionDef[], tileSize: number): Point =>
   expansions.reduce(({ x, y }, { insert: { axis, at, count } }) => ({ x: x + (axis === 'x' && x >= at * tileSize ? count * tileSize : 0), y: y + (axis === 'y' && y >= at * tileSize ? count * tileSize : 0) }), point);
 
-function enlarge(ranch: RanchConfig, { insert, activeCreatures, tiles, decor, scatter, mist, decks, ponds, cliff, terraces, falls, summits, climb, isSnowy, trails }: ExpansionDef): RanchConfig {
+function enlarge(ranch: RanchConfig, { insert, activeCreatures, tiles, decor, scatter, mist, grounds, shafts, decks, ponds, cliff, terraces, falls, summits, climb, isSnowy, trails }: ExpansionDef): RanchConfig {
   const at = Math.min(insert.at, insert.axis === 'x' ? ranch.cols - 1 : ranch.rows - 1);
   const stretched = stretch(ranch, insert.axis, at, insert.count);
   const wider = climb.length > 0 ? openPlateau(stretched, climb, insert.count * ranch.tileSize) : stretched;
@@ -27,6 +27,8 @@ function enlarge(ranch: RanchConfig, { insert, activeCreatures, tiles, decor, sc
     decor: [...wider.decor, ...decor],
     scatter: [...wider.scatter, ...scatter],
     mist: [...wider.mist, ...mist],
+    grounds: [...wider.grounds, ...grounds],
+    shafts: [...wider.shafts, ...shafts],
     decks: [...wider.decks, ...decks],
     isSnowcapped: wider.isSnowcapped || isSnowy,
     cliff: [...wider.cliff, ...cliff].sort((a, b) => a.x - b.x),
@@ -74,6 +76,9 @@ function stretch(ranch: RanchConfig, axis: Axis, at: number, count: number): Ran
     fences: ranch.fences.map((row) => ({ ...row, from: move(row.from), to: move(row.to) })),
     scatter: ranch.scatter.flatMap((scatter) => stretchScatter(scatter, axis, edge, extra)),
     mist: ranch.mist.map((zone) => ({ ...zone, ...move(zone) })),
+    grounds: ranch.grounds.map(move),
+    shafts: ranch.shafts.map(move),
+    daylight: ranch.daylight && axis === 'y' ? { from: shift(ranch.daylight.from), to: shift(ranch.daylight.to) } : ranch.daylight,
     decks: ranch.decks.map((deck) => ({ ...deck, ...move(deck) })),
     spawn: move(ranch.spawn),
     view: move(ranch.view),

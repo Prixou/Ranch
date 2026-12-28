@@ -22,7 +22,7 @@ const SEEDS = Array.from({ length: MAX_PARTICLES }, () => ({ x: random(), y: ran
  * Pluie, neige, feuilles et lucioles. Aucune particule n'est mémorisée : sa position se déduit de l'heure et
  * reboucle sur la vue, si bien qu'elle reste accrochée au ranch quand la caméra bouge.
  */
-export function drawParticles(context: CanvasRenderingContext2D, camera: Camera, bank: SpriteBank, time: number, layers: readonly SkyLayer[], glows: boolean): void {
+export function drawParticles(context: CanvasRenderingContext2D, camera: Camera, bank: SpriteBank, time: number, layers: readonly SkyLayer[], glows: boolean, isHidden?: (x: number, y: number) => boolean): void {
   for (const { particles, strength } of layers) {
     if (particles.glows !== glows) continue;
     const sheet = bank.item(particles);
@@ -33,6 +33,7 @@ export function drawParticles(context: CanvasRenderingContext2D, camera: Camera,
     for (const [i, seed] of crowd(particles.count, field, strength)) {
       const x = field.x + wrap(seed.x * field.width + drift * seed.pace * time + Math.sin(time * seed.pace * 1.6 + seed.phase) * sway - field.x, field.width);
       const y = field.y + wrap(seed.y * field.height + fall * seed.pace * time + Math.cos(time * seed.pace * 1.1 + seed.phase) * sway * 0.4 - field.y, field.height);
+      if (isHidden?.(x, y)) continue;
       stamp(context, camera, sheet, particles.scale, particles.sprite.fps > 0 ? sheet.frameAt(time * seed.pace + seed.phase) : i % sheet.frameCount, x, y);
     }
   }

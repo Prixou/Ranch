@@ -241,6 +241,13 @@ export interface Fall {
 export const LIGHTS = ['warm', 'cool', 'violet'] as const;
 export type LightKind = (typeof LIGHTS)[number];
 
+/** Les salles d'une grotte n'ont pas toutes le même sol ; « meadow » : dehors, au grand jour. */
+export const GROUNDS = ['cave', 'earth', 'moss', 'ochre', 'amber', 'slate', 'crystal', 'meadow'] as const;
+export type GroundKind = (typeof GROUNDS)[number];
+/** Le sol d'une salle gagne jusqu'à mi-chemin de la salle voisine. */
+export interface GroundPatch extends Point {
+  look: GroundKind;
+}
 export const LANDS = ['meadow', 'forest', 'beach', 'mountain', 'cave', 'snow', 'volcano'] as const;
 export type Land = (typeof LANDS)[number];
 
@@ -287,6 +294,8 @@ export interface ExpansionDef {
   decor: DecorPlacement[];
   scatter: DecorScatter[];
   mist: Rect[];
+  grounds: GroundPatch[];
+  shafts: Point[];
   decks: Rect[];
   ponds: Rect[];
   /** Bord du plateau sur la bande ajoutée. */
@@ -482,6 +491,12 @@ export interface RanchConfig {
   scatter: DecorScatter[];
   /** Coins où la brume ne se lève jamais. */
   mist: Rect[];
+  /** Les sols propres à chaque salle ; vide : le même partout. */
+  grounds: GroundPatch[];
+  /** Où un rai de soleil tombe d'une fissure de la voûte. */
+  shafts: Point[];
+  /** Au sud d'une grotte, le grand jour : la pénombre s'efface de `from` à `to`. */
+  daylight: { from: number; to: number } | null;
   /** Planchers au-dessus de l'eau, où l'on marche au sec ; un garde-corps longe leurs deux grands côtés. */
   decks: Rect[];
   spawn: Point;

@@ -1,6 +1,6 @@
 import { createCanvas, repeatTile } from '../assets/pixels';
 import { addNoise, clamp, seededRandom, valueNoise } from '../core/math';
-import type { Land } from '../core/types';
+import type { GroundKind, Land } from '../core/types';
 import { CLIFF, RAIL, STEEP } from '../world/relief';
 import type { Terrain } from '../world/terrain';
 import { SUN } from './shade';
@@ -40,8 +40,10 @@ export interface Look {
   isBlooming: boolean;
   /** Densité des touffes dessinées dans l'herbe. */
   tufts: number;
-  /** Sous la roche, ce qui s'étend au-dessus de la paroi n'est que ténèbres. */
-  roof: Rgb[] | null;
+  /** Sous terre : la roche s'étend au-dessus des parois, et se perd peu à peu dans ces ténèbres. */
+  roof: Rgb | null;
+  /** Un sol de pierre : ni brins ni touffes, mais des cailloux et des fissures. */
+  isStony: boolean;
   liquid: Liquid;
   /** Ce qu'il reste de la lumière à l'ombre d'un décor, sur 255. */
   shade: Rgb;
@@ -56,10 +58,10 @@ const GRASS = {
   alpine: ramp('#1f4640 #2f6648 #44824a #5d9f4c #7bb653 #9bca62 #cbe58a'),
 };
 /** Sol de grotte, mousse d'ombre et cristal ; ténèbres au-dessus des parois ; neige éternelle ; cendre et basalte. */
-const CAVERN = ramp('#241c40 #342a5a #463a74 #574a8c #675a9e #7a6db0 #a89ddc');
+const CAVERN = ramp('#1f1f44 #2d305e #3d4378 #4c558f #5c67a2 #727db6 #a6b0de');
 const CAVERN_PATH = ramp('#3a2e4a #57475f #75627a #907c90 #aa97a6 #cbbcc4');
 const CAVERN_ROCK = ramp('#1c1530 #362a54 #504278 #6f5f9a #9385bc #c2b8e2');
-const DARKNESS = ramp('#0b0818 #120d22 #160f2a #1a1330 #1c1534 #201839 #2a2048');
+const DARKNESS = ramp('#140f22')[0]!;
 const ASH = ramp('#2a2029 #43343c #58464b #6c585a #7d686a #90797a #b8a09a');
 const ASH_PATH = ramp('#3a2226 #5a342f #7d4a3b #9b624a #b57c5c #dba988');
 const BASALT = ramp('#1a121c #33232d #4f373e #6d4e50 #8f6b66 #bd9788');
@@ -108,10 +110,32 @@ const FROZEN: Liquid = {
   plain: 'rgb(178 216 242)', curtain: [[255, 255, 255], [222, 241, 253], [176, 214, 244], [136, 182, 228], [98, 142, 204]], foam: [[255, 255, 255], [226, 240, 252]], crest: [255, 255, 255], glint: [236, 248, 255],
   rim: [[255, 255, 255], [222, 240, 252], [150, 190, 230]], shadow: [92, 128, 196], shallow: [[236, 248, 255], [214, 236, 250]], isGlowing: false, bank: 4,
 };
-const plainLook = { isSandy: false, snow: false, roof: null, liquid: WATER, isBlooming: true };
+const plainLook = { isStony: false, isSandy: false, snow: false, roof: null, liquid: WATER, isBlooming: true };
+
+const PEBBLE = { rows: ['.ab', 'abc', '.c.'], colors: { a: c('#c9bdb4'), b: c('#9a8d8a'), c: c('#54474e') } };
+const FROND = { rows: ['.a.a', 'ab.b', '.bb.', '..c.'], colors: { a: c('#9ccf6a'), b: c('#5a9a4e'), c: c('#2c5a40') } };
+const BONE = { rows: ['ab.', '.ab', '..a'], colors: { a: c('#fbf0d2'), b: c('#c9ac84') } };
+const NUGGET = { rows: ['.w.', 'wgo', '.o.'], colors: { w: c('#fff3b0'), g: c('#f2bd4a'), o: c('#a8662c') } };
+const DROPLET = { rows: ['.w.', 'wbb', '.b.'], colors: { w: c('#e2f6ff'), b: c('#7cb6e4') } };
+/** Les sols d'une grotte : terre, chemin et roche de chaque salle, et les petites choses qu'on y trouve. */
+const CAVE_ROOMS: Record<Exclude<GroundKind, 'meadow'>, Pick<Look, 'grass' | 'dirt' | 'rock' | 'specks' | 'isStony'>> = {
+  cave: { grass: CAVERN, dirt: CAVERN_PATH, rock: CAVERN_ROCK, specks: [{ ...GLOWCAP, share: 0.06 }, { ...MOSS, share: 0.14 }], isStony: true },
+  earth: { grass: ramp('#33272f #4b3b40 #645150 #7a6660 #8f7a70 #a69184 #cfbda8'), dirt: ramp('#4a332e #6e4e40 #8f6a52 #ab8565 #c39f7c #e2c8a4'), rock: ramp('#241b26 #463842 #68565e #8c787c #b2a09f #ded0c8'), specks: [{ ...PEBBLE, share: 0.09 }, { ...FROND, share: 0.06 }], isStony: true },
+  moss: { grass: ramp('#143338 #1d4b48 #296656 #368062 #4a9a6c #6cb87e #aadc9c'), dirt: ramp('#38383c #565650 #757464 #928f7a #aeaa92 #d2ceb4'), rock: ramp('#18202e #2c3b49 #445a62 #647f80 #8ea69e #c4d6c6'), specks: [{ ...DAISY, share: 0.05 }, { ...FROND, share: 0.09 }], isStony: false },
+  ochre: { grass: ramp('#38232b #563637 #744d41 #8f634c #a87a59 #c1956d #e8c89a'), dirt: ramp('#472a29 #6c4434 #915f42 #b17d53 #cb9b6a #ebc896'), rock: ramp('#2c1a26 #4e323a #74504e #9a705f #be9576 #e6c8a0'), specks: [{ ...PEBBLE, share: 0.08 }, { ...NUGGET, share: 0.05 }], isStony: true },
+  amber: { grass: ramp('#46343c #69524f #8c7261 #ab9075 #c3aa8a #d8c3a2 #f6e8c8'), dirt: ramp('#5c4340 #87685a #ad8b70 #cbaa88 #e0c5a2 #f8e6c6'), rock: ramp('#34262e #5c464c #866b66 #ae9082 #d2b8a0 #f4e4c8'), specks: [{ ...PEBBLE, share: 0.07 }, { ...BONE, share: 0.05 }], isStony: true },
+  slate: { grass: ramp('#18203e #26335e #36487c #475f96 #5b78aa #7896c0 #b4cee8'), dirt: ramp('#303a56 #4c5876 #6a7894 #8898b0 #a8b6c8 #d2dce6'), rock: ramp('#141a32 #283452 #405274 #617698 #8ea4be #c8d8e8'), specks: [{ ...DROPLET, share: 0.05 }, { ...PEBBLE, share: 0.05 }], isStony: true },
+  crystal: { grass: ramp('#2a1a42 #432b64 #5e3f82 #78549a #8f69ae #aa86c4 #d8bcea'), dirt: ramp('#43304e #664d6e #876c8c #a68ca8 #c2abc0 #e4d2de'), rock: ramp('#20143a #3c2a60 #5b4484 #7d63a4 #a48cc4 #d6c4ec'), specks: [{ ...SHARD, share: 0.09 }, { ...PEBBLE, share: 0.03 }], isStony: true },
+};
+/** Le sol d'une salle ; dehors, l'herbe de la forêt. */
+const roomLook = (kind: GroundKind): Look => {
+  if (kind === 'meadow') return { ...lookOf('forest', 'summer'), rock: CAVE_ROOMS.earth.rock };
+  const room = CAVE_ROOMS[kind];
+  return { ...plainLook, ...room, bank: room.rock, tufts: room.isStony ? 0.2 : 0.75, roof: DARKNESS, shade: c('#8a84b0') };
+};
 
 export function lookOf(land: Land, season: string | null): Look {
-  if (land === 'cave') return { ...plainLook, grass: CAVERN, dirt: CAVERN_PATH, rock: CAVERN_ROCK, bank: CAVERN_ROCK, specks: [{ ...GLOWCAP, share: 0.03 }, { ...SHARD, share: 0.025 }, { ...MOSS, share: 0.1 }], tufts: 0.28, roof: DARKNESS, shade: c('#8478b4') };
+  if (land === 'cave') return roomLook('cave');
   if (land === 'volcano') return { ...plainLook, grass: ASH, dirt: ASH_PATH, rock: BASALT, bank: BASALT, specks: [{ ...EMBER, share: 0.02 }, { ...CINDER, share: 0.1 }, { ...SPROUT, share: 0.05 }], tufts: 0.3, liquid: LAVA, shade: c('#97809a') };
   // La neige : l'hiver y est la seule saison.
   if (land === 'snow') return { ...lookOf('mountain', 'winter'), dirt: SNOW_PATH, liquid: FROZEN };
@@ -125,7 +149,7 @@ export function lookOf(land: Land, season: string | null): Look {
     autumn: [{ ...LEAF_RED, share: 0.13 }, { ...LEAF_GOLD, share: 0.12 }, { ...LEAF_PURPLE, share: 0.07 }],
     winter: [{ ...GLINT, share: 0.04 }],
   }[time];
-  return { grass, dirt: isBeach ? (snow ? SAND_SNOW : SAND) : snow ? EARTH_SNOW : isMountain ? GRAVEL : EARTH, rock: isBeach ? SANDSTONE : isMountain ? (snow ? GRANITE_SNOW : GRANITE) : ROCK, bank: isMountain ? GRANITE : BANK, specks, isSandy: isBeach, snow, isBlooming: time === 'spring' || time === 'summer', roof: null, liquid: WATER, tufts: snow ? 0.4 : isForest ? 0.95 : 0.8, shade: snow ? SHADE_SNOW : isBeach ? SHADE_SAND : SHADE };
+  return { grass, dirt: isBeach ? (snow ? SAND_SNOW : SAND) : snow ? EARTH_SNOW : isMountain ? GRAVEL : EARTH, rock: isBeach ? SANDSTONE : isMountain ? (snow ? GRANITE_SNOW : GRANITE) : ROCK, bank: isMountain ? GRANITE : BANK, specks, isStony: false, isSandy: isBeach, snow, isBlooming: time === 'spring' || time === 'summer', roof: null, liquid: WATER, tufts: snow ? 0.4 : isForest ? 0.95 : 0.8, shade: snow ? SHADE_SNOW : isBeach ? SHADE_SAND : SHADE };
 }
 
 /** Le gazon : de petits brins serrés, en quinconce. `a` : pointe claire, `b` : brin, `c` : pied à l'ombre. */
@@ -161,6 +185,17 @@ const CLODS: readonly string[][] = [
   ['2.2', '.2.'],
 ];
 
+/** Cailloux, gravillons et fissures d'un sol de pierre, dans les couleurs du sol lui-même. */
+const STONES: readonly string[][] = [
+  ['.55.', '5432', '.11.'],
+  ['55.', '431', '.1.'],
+  ['..555..', '.54443.', '5444332', '.32221.', '..111..'],
+  ['5.', '21'],
+  ['1....', '.11..', '...11', '....1'],
+  ['..1.', '.1..', '11..', '..1.', '...1'],
+  ['5..5.', '2.42.', '..1..'],
+];
+
 const RIM = 3;
 /** Jusqu'où l'écume s'étale sous une cascade. */
 const SPRAY = 34;
@@ -190,6 +225,34 @@ function blade(along: number, band: number, reach: number): number {
   const slot = Math.floor(along / 3.4);
   const inside = along / 3.4 - slot;
   return Math.round((0.35 + hash(slot, band) * 0.65) * reach * (1 - Math.abs(inside * 2 - 1) * 0.85));
+}
+
+/** Le bord d'un sol de pierre : usé, sans brins. */
+const worn = (along: number, band: number): number => Math.round(1.4 + valueNoise(along / 9, band * 3.7) * 1.8);
+
+/** Côté du motif de la roche, et ses paliers vers le noir. */
+const [SLAB_WIDE, SLAB_TALL, GLOOM] = [448, 320, 9];
+/** Le dessus de la roche : de grosses pierres serrées, éclairées d'en haut à gauche, en tons de 0 (fissure) à 4. Le motif se répète. */
+function paintSlab(): Uint8Array {
+  const [across, down] = [14, 13];
+  const [w, h] = [SLAB_WIDE / across, SLAB_TALL / down];
+  const tones = new Uint8Array(SLAB_WIDE * SLAB_TALL);
+  for (let y = 0; y < SLAB_TALL; y++) for (let x = 0; x < SLAB_WIDE; x++) {
+    const [px, py] = [x + valueNoise(x / 7, y / 6) * 2.4, y + valueNoise(x / 6, y / 7 + 40) * 2.4];
+    const [col, row] = [Math.floor(px / w), Math.floor(py / h)];
+    let [best, next, dx, dy, id] = [Infinity, Infinity, 0, 0, 0];
+    for (let j = row - 1; j <= row + 1; j++) for (let i = col - 1; i <= col + 1; i++) {
+      const [ci, cj] = [((i % across) + across) % across, ((j % down) + down) % down];
+      const [u, v] = [px - (i + 0.15 + hash(ci, cj) * 0.7) * w, (py - (j + 0.15 + hash(cj + 50, ci) * 0.7) * h) * 1.25];
+      const far = Math.hypot(u, v);
+      if (far < best) [next, best, dx, dy, id] = [best, far, u, v, hash(ci + 9, cj + 90)];
+      else if (far < next) next = far;
+    }
+    const gap = next - best;
+    const lit = (-dx * 0.6 - dy) / Math.max(8, best);
+    tones[y * SLAB_WIDE + x] = gap < 2 ? 0 : gap < 6 ? (lit > 0.2 ? 4 : 1) : clamp(Math.round(1.9 + id * 1.1 + valueNoise(x / 5, y / 4) * 0.7 + lit * 0.4), 1, 3);
+  }
+  return tones;
 }
 
 // ── Lisières des mini-jeux, à répéter ou à poser telles quelles ───────────────
@@ -334,6 +397,15 @@ function paintSprings(terrain: Terrain, pixels: Uint32Array, kind: Uint8Array, w
   }
 }
 
+/** Distance de chaque point de la roche à la salle la plus proche, en tiers de pixel. */
+function depthOfRock(high: Uint8Array, width: number, height: number): Int16Array {
+  const gap = Int16Array.from(high, (isRock) => (isRock ? 999 : 0));
+  const relax = (i: number, a: number, b: number, c: number, d: number): void => { gap[i] = Math.min(gap[i]!, gap[i + a]! + 3, gap[i + b]! + 3, gap[i + c]! + 4, gap[i + d]! + 4); };
+  for (let row = 1; row < height - 1; row++) for (let i = row * width + 1; i < (row + 1) * width - 1; i++) if (gap[i]) relax(i, -1, -width, -width - 1, -width + 1);
+  for (let row = height - 2; row > 0; row--) for (let i = (row + 1) * width - 2; i > row * width; i--) if (gap[i]) relax(i, 1, width, width - 1, width + 1);
+  return gap;
+}
+
 /** Peint le sol d'une carte, falaise et berges comprises, en laissant des trous là où l'on doit voir l'eau : `onWater` les note. */
 export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: number) => void): HTMLCanvasElement {
   const { margin, shore, relief } = terrain;
@@ -364,6 +436,28 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
   }
   const at = (mask: Uint8Array, column: number, row: number): number => mask[clamp(row, 0, height - 1) * width + clamp(column, 0, width - 1)]!;
 
+  // Le sol de chaque salle, relevé de deux en deux pixels : celui du repère le plus proche, à une ondulation près.
+  const patches = terrain.grounds;
+  const looks = patches.length > 0 ? patches.map(({ look: kind }) => roomLook(kind)) : [look];
+  const outside = patches.findIndex(({ look: kind }) => kind === 'meadow');
+  const half = Math.ceil(width / 2);
+  const rooms = new Uint8Array(patches.length > 0 ? half * Math.ceil(height / 2) : 0);
+  for (let i = 0; i < rooms.length; i++) {
+    const [x, y] = [(i % half) * 2 - margin, Math.floor(i / half) * 2 - margin];
+    const [px, py] = [x + valueNoise(x / 60, y / 60) * 44 + valueNoise(x / 9, y / 8) * 9 + (hash(x + 7, y) - 0.5) * 26, y + valueNoise(x / 55 + 30, y / 55) * 34 + valueNoise(x / 8, y / 9 + 30) * 8 + (hash(y, x + 3) - 0.5) * 26];
+    // Dehors, tout est de plein air : le pied de la falaise et l'herbe qui la coiffe.
+    if (terrain.daylight && y > terrain.daylight.from + (terrain.isRock(x, y) ? 34 + valueNoise(x / 26, 3) * 16 + valueNoise(x / 6, 9) * 5 : 112)) {
+      rooms[i] = outside;
+      continue;
+    }
+    let least = Infinity;
+    for (let k = 0; k < patches.length; k++) {
+      const far = (px - patches[k]!.x) ** 2 + (py - patches[k]!.y) ** 2;
+      if (far < least) [least, rooms[i]] = [far, k];
+    }
+  }
+  const roomAt = (column: number, row: number): number => (rooms.length > 0 ? rooms[(row >> 1) * half + (column >> 1)]! : 0);
+
   // 2. Profondeur sous le bord : parois des falaises et des mares.
   /** Le bord des ressauts. */
   const lips = new Set<number>();
@@ -389,6 +483,7 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
         hang = blade(column, row >> 5, 5);
         stand = blade(column + 7, (row >> 5) + 91, 6);
       }
+      if (looks[roomAt(column, row)]!.isStony) [hang, stand] = [worn(column, row >> 5), worn(column + 7, (row >> 5) + 91)];
       const wall = walls.find(({ edge, height, isSlope }) => row >= edge - (isSlope ? BROW : 0) && row < edge + height + (isSlope ? APRON : FOOT));
       const drift = walls.find(({ edge, height, beside }) => beside !== 0 && Math.abs(beside) < 26 && row >= edge - BROW && row < edge + height + APRON && Math.abs(beside) < spill(row - margin, beside, (row - edge + BROW) / (BROW + height + APRON)));
       if (drift) { kind[i] = Kind.Slope; depth[i] = row - drift.edge + BROW; fall = 255; continue; }
@@ -429,13 +524,16 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
 
   // 3. Les couleurs.
   const paints = (own: Look) => ({
-    look: own, turf: pack(own.grass[4]!), roof: own.roof && pack(own.roof[3]!), lush: pack(blend(own.grass[4]!, own.grass[5]!, 0.5)), dull: pack(blend(own.grass[4]!, own.grass[3]!, 0.45)),
+    look: own, turf: pack(own.grass[4]!), roof: own.roof && Array.from({ length: GLOOM }, (_, k) => [0, 1, 2, 3, 4].map((tone) => pack(blend(blend(own.rock[tone]!, CAVERN_ROCK[Math.min(tone, 3)]!, Math.min(1, k / 4)), own.roof!, 0.3 + (k / (GLOOM - 1)) * 0.52)))), lush: pack(blend(own.grass[4]!, own.grass[5]!, 0.5)), dull: pack(blend(own.grass[4]!, own.grass[3]!, 0.45)),
     soil: pack(own.dirt[3]!), bright: pack(blend(own.dirt[3]!, own.dirt[4]!, 0.55)), dark: pack(blend(own.dirt[3]!, own.dirt[2]!, 0.45)),
   });
   /** Au-dessus du premier ressaut, la neige peut ne jamais fondre : elle déborde un peu de la paroi. */
-  const [warm, cold] = [paints(look), terrain.isSnowcapped && !look.snow ? paints(lookOf(terrain.land, 'winter')) : null];
+  const palettes = looks.map(paints);
+  const [warm, cold] = [palettes[0]!, terrain.isSnowcapped && !look.snow ? paints(lookOf(terrain.land, 'winter')) : null];
   const snowline = Int32Array.from({ length: width }, (_, column) => (cold && relief ? relief.edgeAt(column - margin, 1) + margin + 8 : -1));
-  const paintsAt = (column: number, row: number): typeof warm => (cold && row < snowline[column]! ? cold : warm);
+  const paintsAt = (column: number, row: number): typeof warm => (cold && row < snowline[column]! ? cold : palettes[roomAt(column, row)]!);
+  const slab = look.roof && paintSlab();
+  const buried = look.roof && depthOfRock(high, width, height);
   const rowsOfRock = [blocks(width, 11, 9, 19), blocks(width, 12, 12, 24), blocks(width, 13, 10, 20)];
   const tiers = [0, 13, 30, CLIFF + 1];
   /** Un gradin est fait de blocs bien plus gros. */
@@ -460,11 +558,12 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
       const { look: own, turf, lush, dull, soil, bright, dark, roof } = paintsAt(column, row);
       const { grass, dirt, rock, bank, liquid } = own;
       if (roof && high[i] && here === Kind.Grass) {
-        // Un liseré de roche au bord du vide, puis le noir.
-        let near = 0;
-        while (near < 9 && at(high, column, row + near) && at(high, column, row - near) && at(high, column - near, row) && at(high, column + near, row)) near++;
-        if (near < 9) put(i, near < 2 ? rock[4]! : near < 4 ? rock[2]! : near < 6 + hash(column >> 2, 4) * 3 ? rock[1]! : rock[0]!);
-        else pixels[i] = roof;
+        // L'arête de la paroi prend la lumière ; derrière, la roche pleine s'assombrit à mesure qu'on s'éloigne des salles.
+        const near = buried![i]! / 3;
+        const tone = slab![(row % SLAB_TALL) * SLAB_WIDE + (column % SLAB_WIDE)]!;
+        if (near < 2) put(i, rock[4]!);
+        else if (near < 5 + tone) put(i, rock[near < 3 ? 3 : tone === 0 ? 1 : 2]!);
+        else pixels[i] = roof[clamp(Math.floor(near / 13 + ((column + row) % 2) * 0.35), 0, GLOOM - 1)]![tone]!;
         continue;
       }
       if (here === Kind.Grass) {
@@ -615,7 +714,7 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
   };
   const random = seededRandom(4242);
   // Le gazon, brin par brin : dru par plaques, ras ailleurs. Une plage claire a des pointes plus claires encore.
-  const blades = new Map([warm, ...(cold ? [cold] : [])].flatMap(({ look: { grass }, turf, lush, dull }) => [[turf, 0], [lush, 0.5], [dull, -0.45]].map(([base, lift]) => {
+  const blades = new Map([...palettes.filter(({ look: own }) => !own.isStony), ...(cold ? [cold] : [])].flatMap(({ look: { grass }, turf, lush, dull }) => [[turf, 0], [lush, 0.5], [dull, -0.45]].map(([base, lift]) => {
     const at = lift! < 0 ? blend(grass[4]!, grass[3]!, -lift!) : blend(grass[4]!, grass[5]!, lift!);
     return [base!, { a: pack(blend(at, grass[lift! > 0 ? 6 : 5]!, lift! > 0 ? 0.6 : 0.95)), b: pack(blend(at, grass[5]!, 0.45)), c: pack(blend(at, grass[lift! < 0 ? 2 : 3]!, lift! < 0 ? 0.5 : 0.9)) }] as const;
   })));
@@ -643,6 +742,7 @@ export function paintLand(terrain: Terrain, look: Look, onWater: (x: number, y: 
         let rest = roll;
         const speck = own.specks.find(({ share }, i) => (rest -= share * (valueNoise(px / 44 + 5 + i * 13, py / 36) > 0.4 ? 1.7 : own.isBlooming ? 0.02 : 0.6)) < 0);
         if (speck) stamp(speck.rows, px, py, here, (mark) => speck.colors[mark]!, flip);
+        else if (own.isStony) { if (random() < 0.34) stamp(STONES[Math.floor(pick * STONES.length)]!, px, py, here, (mark) => own.grass[Number(mark)]!, flip); }
         else if (random() < lush) stamp(TUFTS[Math.floor(pick * TUFTS.length)]!, px, py, here, (mark) => own.grass[Number(mark)]!, flip);
       } else if (here === Kind.Dirt && roll < 0.42) stamp(CLODS[Math.floor(pick * CLODS.length)]!, px, py, here, (mark) => own.dirt[Number(mark)]!, flip);
     }

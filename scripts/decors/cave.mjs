@@ -3,9 +3,10 @@ import { random, TAU, valueNoise } from './kit.mjs';
 import { ramp } from './art.mjs';
 import { crag } from './alps.mjs';
 import { CREAM, DARK, FLAME, flip, GOLD, grain, IRON, OAK, post, wood } from './gifts.mjs';
-import { ball, both, box, cone, cut, egg, hoop, join, stick, torus, turn } from './solid.mjs';
+import { ball, both, box, cone, cut, egg, facing, hoop, join, stick, torus, turn } from './solid.mjs';
 
-const ROCK = ramp('#1f1736 #3a2d5c #55477e #74659e #978abe #bfb5de #e6e0f6');
+/** Un gris à peine mauve : il va avec le sol de toutes les salles. */
+const ROCK = ramp('#221c30 #3e374e #5b526c #7c728c #a198ae #c8c1d0 #ece8f0');
 const AZURE = ramp('#123a78 #1f66b0 #37a0dc #6fd0f2 #aaeafb #dcfaff #ffffff');
 const VIOLET = ramp('#3a1a78 #6030b4 #8c58de #b688f6 #d8b6ff #f0e0ff #ffffff');
 const ROSE = ramp('#6a1650 #a82c78 #e0559c #f88cba #ffbcd6 #ffe2ee #ffffff');
@@ -230,7 +231,82 @@ const mouth = () => {
   ];
 };
 
+// ── L'entrée, vue du dehors ───────────────────────────────────────────────────
+const CLIFFSIDE = ramp('#241b26 #463842 #68565e #8c787c #b2a09f #ded0c8 #f6eee6');
+/** Une arche de roche dans la falaise : à travers elle, on voit la galerie où l'on s'enfonce. */
+const gate = () => {
+  const hole = (x, y) => (y < 52 ? Math.abs(x) - 50 - Math.sin(y / 8) * 1.8 - valueNoise(y / 7, x > 0 ? 3 : 8) * 2.4 : Math.hypot(x, (y - 52) * 1.18) - 50 - valueNoise(x / 8, 4) * 2.4);
+  const next = random(5);
+  const arch = (x) => 52 + Math.sqrt(Math.max(0, 50 * 50 - x * x)) / 1.18;
+  const vines = Array.from({ length: 15 }, (_, i) => { const x = -47 + i * 6.7 + next() * 3; return [x, arch(x) + 6, 8 + next() * 20 + Math.abs(x) * 0.34, i]; });
+  const mass = join(crag([-80, 30, -4], [38, 58, 25], 4, 13), crag([82, 32, -4], [40, 60, 25], 9, 13), crag([-58, 78, -5], [42, 40, 24], 17, 12), crag([56, 82, -5], [46, 40, 24], 23, 12), crag([-4, 106, -5], [56, 30, 22], 14, 12), crag([-112, 14, 0], [24, 30, 18], 31), crag([114, 12, 0], [24, 28, 18], 37));
+  return [
+    { form: (x, y, z) => Math.max(mass(x, y, z), -hole(x, y) * 0.85), colors: CLIFFSIDE, base: 2.2, seam: 1.5, paint: (x, y, z, n) => {
+      const rim = hole(x, y);
+      if (z < 2 && rim < 3) return { colors: CLIFFSIDE, by: -1.6 };
+      if (rim < 6) return 1 - rim * 0.12 + grain(x, y, z, 3, 7) * 0.6;
+      if (n[1] > 0.5 && valueNoise(x / 10, z / 7, 4) > -0.25) return { colors: IVY, by: 0.7 + grain(x, y, z, 2, 6) };
+      return rough(x, y, z) + (valueNoise(x / 6, y / 26, 9) > 0.45 ? -0.9 : 0) + (Math.floor(y / 15 + valueNoise(x / 14, z / 9, 5)) % 2 ? 0.35 : -0.25);
+    } },
+    // Des touffes d'herbe et de fleurs en haut de l'arche.
+    { form: join(...Array.from({ length: 34 }, (_, i) => { const x = -88 + i * 5.4 + next() * 3; const y = Math.abs(x) < 40 ? 130 : Math.abs(x) < 70 ? 112 : 84; return stick([x, y - 8, 4 + next() * 8], [x + next() * 8 - 4, y + 4 + next() * 7, 6], 1.7, 0.3); })), colors: IVY, base: 3, seam: 0.8 },
+    ...vines.map(([x, y, long, i]) => ({ form: join(...Array.from({ length: Math.ceil(long / 5) }, (_, k) => egg([x + Math.sin(k * 1.1 + i) * 1.9, y - k * 5, 20], [3.6 - k * 0.14, 3.1, 2.2]))), colors: IVY, base: 2.4 + (i % 3) * 0.5, seam: 1 })),
+    // Deux lanternes accrochées à la roche.
+    ...[-1, 1].flatMap((k) => [{ form: join(stick([k * 66, 62, 18], [k * 66, 63, 31], 1.3), cone([k * 66, 55, 31], 5, 6, 1.4), cone([k * 66, 38, 31], 2, 5.6, 5.6)), colors: IRON, base: 2.6, seam: 1 }, { form: cone([k * 66, 40, 31], 15, 4.7, 5), colors: FLAME, base: 4.2, seam: 0.8, paint: (x) => (Math.abs(Math.abs(x - k * 66) - 2.8) < 0.6 ? { colors: IRON, by: 0 } : 0.4) }]),
+    { form: join(...Array.from({ length: 40 }, (_, i) => { const x = (i % 2 ? 1 : -1) * (50 + ((i * 17) % 78)); return stick([x, 0, 20 + ((i * 7) % 14)], [x + ((i * 5) % 7) - 3, 8 + (i % 5) * 1.8, 22 + ((i * 7) % 14)], 1.6, 0.3); })), colors: IVY, base: 2.9, seam: 0.9 },
+    ...[[-66, 5, 24, 13, 7], [70, 4, 24, 12, 17], [-104, 5, 22, 14, 21], [98, 5, 23, 15, 27]].map(([x, y, z, size, seed]) => ({ ...boulder([x, y, z], [size, size * 0.8, size * 0.8], seed), colors: CLIFFSIDE })),
+  ];
+};
+
+// ── Les pièces maîtresses des salles ───────────────────────────────────────────
+const STREAM = ramp('#1f4f86 #2f7cb8 #58abd8 #8fd0ec #c0e8f8 #e8f8ff #ffffff');
+/** Une source jaillit d'une faille de la paroi et tombe dans l'eau. */
+const spring = (frame) => {
+  const LOOP = 32;
+  const slide = (x, y, k) => { const v = (((y + (frame / 8) * LOOP) % LOOP) + LOOP) % LOOP; const t = v / LOOP; return valueNoise(x, v / 9, k) * (1 - t) + valueNoise(x, (v - LOOP) / 9, k) * t; };
+  const wide = (y) => 17 + (1 - y / 56) * 7 + Math.sin(y / 9) * 1.2;
+  return [
+    { form: cut(join(crag([-26, 48, -6], [17, 17, 11], 3), crag([26, 47, -6], [18, 18, 11], 8), crag([0, 66, -6], [30, 12, 12], 12)), box([0, 48, 4], [17, 9, 12], 4)), colors: ROCK, base: 2.1, paint: (x, y, z, n) => (n[1] > 0.55 && valueNoise(x / 6, z / 5, 4) > 0 ? { colors: MOSS, by: 0.6 } : rough(x, y, z)) },
+    { form: box([0, 48, -7], [18, 9, 1]), colors: ROCK, base: -1.6 },
+    { form: (x, y, z) => Math.max(Math.abs(x) - wide(y), Math.abs(z - 4 - (1 - Math.min(1, y / 52)) * 8 - Math.cos(x / 5) * 1.6) - 2.6, y - 52, -y) * 0.7, colors: STREAM, base: 2.5, seam: 0.6, paint: (x, y) => { const strand = slide(x / 2.1, y, 2) + slide(x / 5, y, 7) * 0.7; return (strand > 0.42 ? 1.8 : strand > 0.1 ? 0.8 : strand > -0.4 ? 0 : -0.9) + (y < 12 ? (12 - y) / 7 : 0) - (Math.abs(x) > wide(y) - 2 ? 1 : 0); } },
+    { form: join(...Array.from({ length: 11 }, (_, i) => { const a = (i / 10) * Math.PI; const beat = Math.sin((frame / 8) * TAU + i * 2.1); return egg([Math.cos(a) * 27, 1.4 + beat * 1.2, 12 + Math.sin(a) * 9], [6 + beat, 4 + beat, 5]); })), colors: STREAM, base: 4.4, seam: 0.6, paint: (x, y, z) => valueNoise(x / 3, z / 3 + frame, 4) * 1.3 },
+    boulder([-33, 3, 10], [10, 8, 8], 5), boulder([33, 3, 11], [11, 7, 8], 9),
+  ];
+};
+const FOSSIL = ramp('#4a3440 #7a5c56 #a88870 #cfb292 #e8d2b0 #f8ecd2 #fffaf0');
+/** Un très grand Pokémon d'autrefois, endormi dans le sable : crâne, échine, côtes et queue. */
+const skeleton = () => {
+  const spine = Array.from({ length: 22 }, (_, i) => { const t = i / 21; const x = -44 + t * 128; return [x, 30 + Math.sin(t * Math.PI * 0.9) * 17 - t * t * 38, Math.sin(t * 3.2) * -7, 5.4 - Math.abs(t - 0.32) * 5]; });
+  const rib = (x, top, z, R, k) => (px, py, pz) => { const [u, v] = [pz - z, (py - top + R * 0.92) * 0.94]; const lean = (px - x) + (top - py) * 0.16; return Math.max(Math.hypot(Math.hypot(u, v) - R, lean) - 2.5 + Math.max(0, top - py) * 0.02 * k, py - top - 1); };
+  const skull = [-72, 21, 6];
+  return facing([
+    { form: join(...spine.map(([x, y, z, r]) => egg([x, y, z], [r * 0.72, r, r]))), colors: FOSSIL, base: 2.6, seam: 1, paint: (x, y, z) => grain(x, y, z, 2, 4) * 0.7 },
+    { form: join(...spine.slice(1, 17).map(([x, y, z, r]) => stick([x, y + r * 0.6, z], [x + 3, y + r * 2.1, z], 1.6, 0.8))), colors: FOSSIL, base: 2.7, seam: 1 },
+    ...spine.slice(2, 11).map(([x, y, z], i) => ({ form: rib(x, y, z, 24 - Math.abs(i - 3) * 2.2, 1), colors: FOSSIL, base: 2.5, seam: 1.2, paint: (px, py, pz) => grain(px, py, pz, 2, 4) * 0.7 + (py < 5 ? -0.8 : 0) })),
+    { form: join(stick([-46, 28, 1], [-60, 24, 4], 4.4, 4)), colors: FOSSIL, base: 2.4, seam: 1 },
+    { form: cut(join(egg(skull, [17, 14, 14]), egg([-90, 14, 8], [16, 8.4, 10]), egg([-73, 7, 7], [18, 5, 11])), ball([-77, 25, 19], 5.4), ball([-70, 25, -8], 5), ball([-101, 17, 14], 2.2), box([-92, 9.4, 8], [18, 1.2, 16])), colors: FOSSIL, base: 2.8, seam: 1.4, paint: (x, y, z) => grain(x, y, z, 2.4, 4) * 0.8 + (Math.hypot(x + 77, y - 25) < 6.4 ? -1.6 : 0) + (valueNoise(x / 7, y / 3, 12) > 0.6 ? -0.7 : 0) },
+    { form: join(...[-104, -99, -94, -89, -84].map((x) => cone([x, 6.6, 15.4 + Math.abs(x + 92) * -0.12], 4.6, 1.7, 0.4))), colors: CREAM, base: 4, seam: 0.8 },
+    { form: join(stick([-62, 32, 14], [-50, 47, 20], 3.6, 0.6), stick([-62, 32, -3], [-49, 47, -8], 3.4, 0.6)), colors: FOSSIL, base: 3, seam: 1.2 },
+    { form: join(stick([-26, 26, 14], [-34, 8, 26], 3.4, 2.6), stick([-34, 8, 26], [-44, 1, 30], 2.8, 2), stick([46, 20, 8], [42, 5, 24], 3.6, 2.6), stick([42, 5, 24], [32, 1, 30], 2.8, 2)), colors: FOSSIL, base: 2.6, seam: 1.2 },
+    // Le sable où il dort encore à moitié.
+    { form: join(egg([6, -3, 6], [66, 7, 25]), egg([-78, -4, 10], [32, 7, 18]), egg([74, -4, 0], [28, 6, 14])), colors: ramp('#69524f #8c7261 #ab9075 #c3aa8a #d8c3a2 #f0dfbe #fbf0d8'), base: 1.7, soft: true, paint: (x, y, z) => valueNoise(x / 9, z / 4, 3) * 0.9 },
+  ], 0.42);
+};
+/** Des racines percent la voûte et descendent le long de la paroi. */
+const roots = () => {
+  const next = random(12);
+  const strand = (x, long, thick, k) => { const points = Array.from({ length: 9 }, (_, i) => [x + Math.sin(i * 0.9 + k) * (2 + i * 0.7), 74 - (i / 8) * long, -1 + Math.cos(i * 0.7 + k) * 2.4]); return join(...points.slice(1).map((to, i) => stick(points[i], to, thick * (1 - i / 9), thick * (1 - (i + 1) / 9)))); };
+  return [
+    ...[[-24, 48, 3.4], [-13, 70, 4.4], [-2, 56, 3.6], [8, 72, 4.8], [19, 44, 3.2], [28, 60, 3.6]].map(([x, long, thick], k) => ({ form: strand(x, long, thick, k * 1.7), colors: OAK, base: 2.1 + (k % 3) * 0.3, seam: 1, paint: (px, py, pz) => post(px, py, pz) * 0.8 })),
+    { form: join(...Array.from({ length: 52 }, (_, i) => { const x = -36 + (i % 26) * 2.9 + next() * 2; return egg([x, 76 - next() * (8 + 13 * Math.abs(Math.sin(x / 6 + 1))), 4 + next() * 3], [4.4, 3.2, 2.8]); })), colors: IVY, base: 2.8, seam: 0.9, paint: (x, y, z) => grain(x, y, z, 2, 5) },
+  ];
+};
+
 export const CAVERNS = [
+  { id: 'cave_gate', parts: gate, girth: 44, view: { plunge: 0.42, punch: 0.65, reach: 230 } },
+  { id: 'cave_spring', parts: spring, frames: 8, view: { plunge: 0.42, punch: 0.6 } },
+  { id: 'cave_skeleton', parts: skeleton, girth: 30, view: { plunge: 0.62, punch: 0.75, reach: 200 } },
+  { id: 'cave_roots', parts: roots, view: { plunge: 0.3, punch: 0.6 } },
   { id: 'cave_mouth', parts: mouth, girth: 40, view: { plunge: 0.42, punch: 0.6, reach: 210 } },
   { id: 'cave_stalagmite', parts: stalagmite, view: TALL },
   { id: 'cave_stalagmites', parts: stalagmites, view: HIGH },
