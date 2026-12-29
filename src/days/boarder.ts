@@ -39,7 +39,7 @@ const RETURN = 9;
 const SHOWN = { arrival: 11, dusk: 20.7, night: 21.3, dawn: 30.7, morning: 33 } as const;
 /** Prix du séjour et de chaque envie comblée : au départ, puis ce qu'ajoute chaque niveau de réputation. */
 const FEE = { base: 15, step: 4 } as const;
-const TIP = { base: 10, step: 2 } as const;
+const TIP = { base: 6, step: 1.2 } as const;
 /** Part des clients de chaque milieu, et combien ils paient ; les plus fortunés viennent au même niveau que pour adopter. */
 const MEANS: Record<Wealth, { share: number; purse: number }> = { modest: { share: 5, purse: 0.8 }, average: { share: 5, purse: 1 }, wealthy: { share: 2, purse: 1.6 }, patron: { share: 1, purse: 2.5 } };
 const ROWS_EACH = 12;
@@ -112,8 +112,8 @@ function drawStays(game: Game, rooms: number): StayRecord[] {
     taken.add(owner);
     known.add(species.id);
     const { purse } = MEANS[wealth];
-    const price = ({ base, step }: { base: number; step: number }): number => Math.round(((base + step * centre.level) * purse) / 5) * 5;
-    return [{ creature: newCreature({ uid: createUid('g'), speciesId: species.id, nickname: species.name, happiness: 50, energy: 0.9 }), owner, day: 0, fee: price(FEE), tip: price(TIP), fancy: null, granted: [] }];
+    const price = ({ base, step }: { base: number; step: number }, round: number): number => Math.round(((base + step * centre.level) * purse) / round) * round;
+    return [{ creature: newCreature({ uid: createUid('g'), speciesId: species.id, nickname: species.name, happiness: 50, energy: 0.9 }), owner, day: 0, fee: price(FEE, 5), tip: price(TIP, 1), fancy: null, granted: [], alone: 0 }];
   });
 }
 

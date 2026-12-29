@@ -140,7 +140,7 @@ export function showRenown(game: Game): void {
     { class: 'dialog renown-dialog', attrs: { 'aria-labelledby': 'renown-title' } },
     h('h2', { id: 'renown-title' }, `Réputation : niveau ${current}`),
     h('p', {}, needed === null ? 'Tout le monde vous connaît !' : `Encore ${plural(needed - gained, 'point')} avant le niveau ${current + 1}.`),
-    h('p', { class: 'renown-dialog__help' }, 'Chaque adoption en rapporte : plus la famille met d’étoiles et plus le Pokémon est rare, plus elle en parle autour d’elle. À partir du niveau 6, de rares familles récompensent bien mieux que les autres. Les clients de l’auberge aident un peu aussi : un point par envie comblée.'),
+    h('p', { class: 'renown-dialog__help' }, 'Chaque adoption en rapporte : plus la famille met d’étoiles et plus le Pokémon est rare, plus elle en parle autour d’elle. À partir du niveau 6, de rares familles récompensent bien mieux que les autres. Les clients de l’auberge aident un peu aussi : un point pour deux envies comblées.'),
     list,
     charmGoal(game, () => dialog.close()) ?? false,
     h('div', { class: 'dialog__actions' }, button('Fermer', () => dialog.close(), 'button button--primary')),

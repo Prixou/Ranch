@@ -104,9 +104,9 @@ class GuestChip implements Chip {
 
   update(): void {
     const { world } = this.game;
-    const { isInside, stay } = this.guest;
-    const fancy = isInside ? null : stay.fancy;
-    setText(this.mood, isInside ? 'dort à l’auberge' : fancy ? 'a une envie' : stay.day < world.clock.day ? 'repart ce matin' : 'en pension');
+    const { isInside, isBusy, shown, stay } = this.guest;
+    const fancy = isInside ? null : shown;
+    setText(this.mood, isInside ? 'dort à l’auberge' : isBusy ? 's’amuse tout seul' : fancy ? 'a une envie' : stay.day < world.clock.day ? 'repart ce matin' : 'en pension');
     if (fancy === this.shown) return;
     this.shown = fancy;
     this.fancy.replaceChildren(...(fancy ? [fancyIcon(this.game, fancy, FANCY_SIZE)] : []));

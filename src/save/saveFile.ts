@@ -244,7 +244,7 @@ function readStay(value: unknown, residents: ReadonlyMap<string, CreatureRecord>
   if (!isObject(value) || !creature || residents.has(creature.uid)) return null;
   const count = (key: string, max: number): number => Math.floor(number(value[key], 0, 0, max));
   const granted = Array.isArray(value.granted) ? value.granted.filter((key): key is string => typeof key === 'string') : [];
-  return { creature: { ...creature, location: 'active' }, owner: count('owner', 47), day: count('day', 1e6), fee: count('fee', 1e4), tip: count('tip', 1e4), fancy: readFancy(value.fancy), granted };
+  return { creature: { ...creature, location: 'active' }, owner: count('owner', 47), day: count('day', 1e6), fee: count('fee', 1e4), tip: count('tip', 1e4), fancy: readFancy(value.fancy), granted, alone: Math.min(count('alone', granted.length), granted.length) };
 }
 
 function readFancy(value: unknown): Fancy | null {

@@ -1,9 +1,11 @@
+import { switchState } from '../ai/brain';
 import { startChat } from '../ai/chat';
+import { canRelax } from '../ai/director';
 import { isGame, reserve, widthOf, type Leisure } from '../ai/leisure';
 import type { SpriteBank } from '../assets/bank';
 import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
-import { distance, randomBetween, weighted } from '../core/math';
+import { clamp, distance, randomBetween, weighted } from '../core/math';
 import type { Fancy, LeisureAction, Point, Rect, StayRecord } from '../core/types';
 import { Actor } from './actor';
 import type { DecorInstance } from './things';
@@ -12,14 +14,19 @@ import type { World } from './world';
 /** Une chambre de plus à chaque fois : l'étape de l'auberge où elle prend un premier client, le chantier d'alentour qui rouvre la route, puis un niveau de réputation. */
 export const ROOMS = { repairs: 2, grounds: 1, level: 5 } as const;
 /** Envies d'un séjour, une à la fois. */
-export const FANCIES = 3;
+export const FANCIES = 5;
+/** Plus le ranch a de jeux, moins le pensionnaire a besoin de nous : une envie comblée tout seul de plus tous les tant de jeux différents, mais il en garde toujours au moins une pour nous. */
+const SOLO = { every: 2, most: FANCIES - 1 } as const;
 /** De quelle heure à quelle heure il dort. */
 export const NIGHT = { from: 21, to: 6.5 } as const;
 export const isBedtime = (hour: number): boolean => hour >= NIGHT.from || hour < NIGHT.to;
 /** Secondes avant la première, puis de quoi souffler entre deux ; si rien ne se présente, on cherche encore un peu plus tard. */
 const FIRST = 9;
-const PAUSE = [35, 60] as const;
+const PAUSE = [40, 75] as const;
 const RETRY = 6;
+/** Secondes au bout desquelles il s'impatiente : il sautille sur place de temps en temps, ou part jouer si le ranch a de quoi. */
+const PATIENCE = 45;
+const FIDGET = 7;
 /** Secondes entre les premières envies de deux Pokémon arrivés ensemble. */
 const APART = 14;
 /** Ce que l'on préfère, quand on a le choix : les jeux d'abord. Tout ce qui se regarde ou se sent compte pour une seule envie, comme les copains. */
@@ -46,8 +53,14 @@ export const placesOf = ({ x, y, z }: Actor): Point[] => [{ x, y }, { x, y: y - 
 /** Ce que vaut son séjour, envies comblées comprises. */
 export const dueFor = ({ fee, tip, granted }: StayRecord): number => fee + tip * granted.length;
 
-/** Points de réputation : le voyageur raconte chaque envie comblée autour de lui. */
-export const praiseFor = ({ granted }: StayRecord): number => granted.length;
+/** Points de réputation : le voyageur raconte autour de lui ce qui a plu, un point pour deux envies comblées. */
+export const praiseFor = ({ granted }: StayRecord): number => Math.ceil(granted.length / 2);
+
+/** Combien d'envies les jeux du ranch comblent sans nous, sur tout un séjour. */
+export const soloShare = (world: World): number => {
+  const games = new Set(world.decor.filter(({ def, x, y }) => isGame(def.use?.action) && world.terrain.isLand(x, y)).map(({ def }) => def.id));
+  return Math.min(SOLO.most, Math.ceil(games.size / SOLO.every));
+};
 
 /** Un Pokémon en pension : un voyageur le laisse à l'auberge jusqu'au lendemain. Il vit au ranch comme les autres, sans en faire partie, montre de temps en temps ce dont il a envie, et dort dans une chambre. */
 export class Guest {
@@ -58,6 +71,8 @@ export class Guest {
   private countdown = FIRST;
   /** Le joueur vient de le poser là où il voulait aller. */
   private isBrought = false;
+  /** Le jeu où il est parti s'amuser tout seul. */
+  private pastime: string | null = null;
 
   constructor(
     private readonly world: World,
@@ -95,6 +110,7 @@ export class Guest {
     world.removeActor(actor.uid);
     this.isInside = true;
     this.isBrought = false;
+    this.pastime = null;
     this.events.emit('guestChanged', { guest: this });
   }
 
@@ -112,27 +128,91 @@ export class Guest {
   /** `wanted` : ce dont les autres ont envie en ce moment. */
   update(dt: number, wanted: readonly string[]): void {
     const { stay, actor, world } = this;
-    if (!actor || actor.isAloft) return;
+    if (!actor) return;
+    this.watchPastime(actor);
+    if (actor.isAloft) return;
     if (this.isBrought) {
       this.isBrought = false;
       this.grant();
       return;
     }
     if (stay.fancy) {
+      if (this.isPossible(stay.fancy)) {
+        this.countdown -= dt;
+        if (this.countdown <= 0) this.fidget(actor, wanted);
+        return;
+      }
       // L'objet a été rangé, ou le copain est parti : il voudra autre chose.
-      if (this.isPossible(stay.fancy)) return;
       stay.fancy = null;
       this.countdown = RETRY;
     }
-    if (stay.granted.length >= FANCIES || actor.mood === 'sleep') return;
+    if (stay.granted.length >= FANCIES || actor.mood === 'sleep' || this.pastime) return;
     this.countdown -= dt;
     if (this.countdown > 0) return;
     this.countdown = RETRY;
+    // La première est toujours pour nous ; ensuite, les jeux et nous l'occupons tour à tour.
+    if (stay.granted.length > 0 && Math.random() * (FANCIES - stay.granted.length) < this.solosLeft && (!canRelax(actor) || this.playAlone(actor, wanted))) return;
     stay.fancy = this.draw(actor, [...stay.granted, ...wanted]);
     if (!stay.fancy) return;
+    this.countdown = PATIENCE;
     this.since = world.time;
     world.playSound('pet', 1.3, 0.5);
     this.events.emit('guestChanged', { guest: this });
+  }
+
+  /** Il s'amuse tout seul en ce moment. */
+  get isBusy(): boolean {
+    return this.pastime !== null;
+  }
+
+  /** Ce que montre sa bulle : rien tant qu'il joue. */
+  get shown(): Fancy | null {
+    return this.pastime ? null : this.fancy;
+  }
+
+  /** Ce que les jeux du ranch peuvent encore faire pour lui. */
+  private get solosLeft(): number {
+    const { stay, world } = this;
+    return clamp(soloShare(world) - stay.alone, 0, FANCIES - stay.granted.length);
+  }
+
+  /** Personne ne s'occupe de lui : il part jouer si le ranch a de quoi, sinon il sautille d'impatience. */
+  private fidget(actor: Actor, wanted: readonly string[]): void {
+    this.countdown = FIDGET;
+    if (actor.mind.state === 'held' || this.pastime) return;
+    // Une place reste pour l'envie qu'il montre.
+    if (this.solosLeft > 0 && FANCIES - this.stay.granted.length > 1 && this.playAlone(actor, wanted)) return;
+    if (actor.mind.state === 'idle') actor.hop(90);
+  }
+
+  /** Il choisit un jeu libre qu'il n'a pas encore essayé, et y va. */
+  private playAlone(actor: Actor, wanted: readonly string[]): boolean {
+    const { world, stay } = this;
+    if (!canRelax(actor)) return false;
+    const isNew = ({ def, x, y }: DecorInstance): boolean => isGame(def.use?.action) && !stay.granted.includes(def.id) && !wanted.includes(def.id) && world.terrain.isLand(x, y);
+    const games = world.decor.filter(isNew).sort((a, b) => distance(a, actor) - distance(b, actor));
+    for (const decor of games) {
+      actor.leisure = reserve(world, actor, decor);
+      if (!actor.leisure) continue;
+      this.pastime = decor.def.id;
+      switchState(actor, world, 'enjoy');
+      return true;
+    }
+    return false;
+  }
+
+  /** Le voilà installé sur son jeu : une envie de comblée sans nous. S'il n'y arrive pas, il cherchera autre chose. */
+  private watchPastime({ leisure, mind }: Actor): void {
+    const { pastime, stay } = this;
+    if (!pastime) return;
+    const isDone = stay.granted.includes(pastime);
+    if (leisure?.def.id !== pastime) {
+      this.pastime = null;
+      if (!isDone) this.countdown = RETRY;
+    } else if (mind.isSettled && !isDone) {
+      stay.alone++;
+      this.reward(pastime);
+    }
   }
 
   /** Où le porter, pour que le joueur trouve : rien à montrer tant que personne n'est dans sa main. */
@@ -168,17 +248,24 @@ export class Guest {
     const { stay, actor, world } = this;
     if (!stay.fancy || !actor) return;
     const { fancy } = stay;
-    stay.granted.push(keyOf(fancy));
     stay.fancy = null;
-    this.countdown = randomBetween(...PAUSE);
-    world.emote(actor, 'heart', 6);
-    world.fly(world.decorDef('tip_coin'), actor, world.headHeight(actor) + 10, 2);
-    world.playSound('evolve', 1.25, 0.6);
+    this.reward(keyOf(fancy));
     const friend = fancy.kind === 'friend' ? world.findActor(fancy.uid) : undefined;
     if (friend) {
       world.emote(friend, 'heart', 3);
       if (friend.perch === null && !friend.isAloft) startChat(world, actor, friend);
     }
+  }
+
+  /** Une envie de plus comblée, et la pièce que laissera son voyageur. */
+  private reward(key: string): void {
+    const { stay, actor, world } = this;
+    if (!actor) return;
+    stay.granted.push(key);
+    this.countdown = stay.fancy ? PATIENCE : randomBetween(...PAUSE);
+    world.emote(actor, 'heart', 6);
+    world.fly(world.decorDef('tip_coin'), actor, world.headHeight(actor) + 10, 2);
+    world.playSound('evolve', 1.25, 0.6);
     this.events.emit('guestChanged', { guest: this });
   }
 
@@ -201,7 +288,7 @@ export class Guest {
     return fancy.kind === 'friend' ? this.world.actors.some(({ uid }) => uid === fancy.uid) : fancy.kind === 'pet' || this.world.unlocked.has('toy');
   }
 
-  /** Ce qui lui ferait plaisir maintenant, parmi ce qui se trouve au ranch ; jamais deux fois la même chose pendant son séjour. */
+  /** Ce qui lui ferait plaisir maintenant, parmi ce qui se trouve au ranch ; jamais deux fois la même chose pendant son séjour, sauf un câlin ou un copain quand il n'y a plus rien de neuf. */
   private draw(actor: Actor, granted: readonly string[]): Fancy | null {
     const { world } = this;
     const spots = new Map<string, LeisureAction>();
@@ -222,7 +309,9 @@ export class Guest {
     ];
     // La toute première montre un endroit où le porter : c'est là que l'on comprend sa bulle.
     const all = this.stay.granted.length === 0 && places.some(({ fancy }) => !granted.includes(keyOf(fancy))) ? places : [...places, ...others];
-    return weighted(all.filter(({ fancy }) => !granted.includes(keyOf(fancy))), ({ weight }) => weight)?.fancy ?? null;
+    const fresh = all.filter(({ fancy }) => !granted.includes(keyOf(fancy)));
+    const again = others.filter(({ fancy }) => keyOf(fancy) !== this.stay.granted.at(-1));
+    return weighted(fresh.length > 0 ? fresh : again, ({ weight }) => weight)?.fancy ?? null;
   }
 }
 

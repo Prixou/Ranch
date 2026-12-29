@@ -1090,6 +1090,8 @@ export interface StayRecord {
   fancy: Fancy | null;
   /** Envies déjà comblées : l'objet, ou leur genre. */
   granted: string[];
+  /** Combien l'ont été sans le joueur, sur les jeux du ranch. */
+  alone: number;
 }
 
 /** Visiteur reparti avant d'être apprivoisé, avec la confiance qu'il gardait. */

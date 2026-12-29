@@ -33,7 +33,7 @@ export class NameTag {
     // Celui qui tient une attraction n'est pas à apprivoiser.
     const attraction = outing?.attractionOf(actor.uid) ?? null;
     const isStroller = outing !== null && !attraction && !outing.find(actor.uid);
-    const fancy = world.guests.fancyOf(actor);
+    const fancy = world.guests.of(actor.uid)?.shown;
     this.element.classList.toggle('is-rare', actor.record.variant);
     setText(this.name, `${actor.record.variant ? '✨ ' : ''}${actor.record.nickname}${isWild && !attraction && !isStroller ? ' sauvage' : ''}`);
     setText(this.activity, attraction ? `attraction : ${MINIGAME_INFO[attraction].title.toLocaleLowerCase('fr')}` : isStroller ? 'se promène à la fête' : actor.family !== null ? `de passage avec ${actor.family}` : fancy ? describeFancy(this.game, fancy).want : outing ? `${CHARACTER_INFO[actor.record.character].label}, ${describeActivity(actor)}` : actor.wish ? describeWish(actor.wish) : describeActivity(actor));

@@ -25,7 +25,7 @@ interface Picture {
 /** Ce dont a envie un Pokémon en pension ou quelqu'un de passage, et ce que voudrait voir la photographe, en images au-dessus de leur tête. */
 export function drawFancies(context: CanvasRenderingContext2D, camera: Camera, bank: SpriteBank, world: World, isCalm: boolean): void {
   const { brief } = world;
-  for (const { fancy, actor, since } of world.guests.all) if (fancy && actor) drawBubble(context, camera, bank, world, [fancy], { x: actor.x, y: actor.y - actor.z - world.headHeight(actor) - 1 }, since, isCalm);
+  for (const { shown, actor, since } of world.guests.all) if (shown && actor) drawBubble(context, camera, bank, world, [shown], { x: actor.x, y: actor.y - actor.z - world.headHeight(actor) - 1 }, since, isCalm);
   for (const { x, y, wants } of world.partings.people) if (wants) drawBubble(context, camera, bank, world, wants.picture, { x, y: y - HEAD }, wants.since, isCalm);
   if (brief) drawBubble(context, camera, bank, world, brief.picture, { x: brief.author.x, y: brief.author.y - HEAD }, brief.since, isCalm);
 }

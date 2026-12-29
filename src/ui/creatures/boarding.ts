@@ -22,14 +22,15 @@ export class Boarding {
     const guest = this.game.world.guests.of(this.game.view.selectedUid);
     if (!guest) return;
     const { stay } = guest;
-    const { fancy, granted } = stay;
-    const { want, how } = fancy ? describeFancy(this.game, fancy) : granted.length < FANCIES ? { want: 'Il découvre le ranch.', how: 'Une envie lui viendra bientôt.' } : { want: 'Le voilà comblé !', how: 'Il attend son voyageur.' };
+    const { fancy, granted, alone } = stay;
+    const { want, how } = guest.isBusy ? { want: 'Il s’amuse tout seul.', how: 'Les jeux du ranch l’occupent très bien.' } : fancy ? describeFancy(this.game, fancy) : granted.length < FANCIES ? { want: 'Il découvre le ranch.', how: 'Une envie lui viendra bientôt.' } : { want: 'Le voilà comblé !', how: 'Il attend son voyageur.' };
     setText(this.want, want);
     setText(this.how, how);
-    setText(this.tally, `Envies comblées : ${granted.length} sur ${FANCIES} · ${dueFor(stay)} pièces à son départ`);
-    if (fancy === this.shown) return;
-    this.shown = fancy;
-    this.picture.hidden = !fancy;
-    this.picture.replaceChildren(...(fancy ? [fancyIcon(this.game, fancy, PICTURE)] : []));
+    setText(this.tally, `Envies comblées : ${granted.length} sur ${FANCIES}${alone > 0 ? `, dont ${alone} tout seul` : ''} · ${dueFor(stay)} pièces à son départ`);
+    const { shown } = guest;
+    if (shown === this.shown) return;
+    this.shown = shown;
+    this.picture.hidden = !shown;
+    this.picture.replaceChildren(...(shown ? [fancyIcon(this.game, shown, PICTURE)] : []));
   }
 }
