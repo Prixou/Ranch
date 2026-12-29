@@ -157,7 +157,7 @@ export function replaysOf(game: Game): { name: string; own: Replay[] }[] {
     { name: 'Les petits soucis', own: [visit('Le seau sur la tête', 'pail'), visit('Le ballon dans l’arbre', 'balloon'), visit('La dispute', 'quarrel'), visit('Le mauvais rêve', 'sleepless'), visit('Sur le toit', 'roof')] },
     { name: 'Les amis de papi', own: OLD_FRIENDS.flatMap(meet) },
     { name: 'À la fête foraine', own: fair ? [scene('La balle gagnée', () => wonBallScene(game, fair))] : [] },
-    { name: 'Les travaux', own: ['Les planches', 'Le toit', 'La fête', 'La clôture', 'Le chemin', 'La mare', 'Le jardin'].map((title, step) => scene(title, () => siteScene(game, step))) },
+    { name: 'Les travaux', own: ['Les planches', 'Le toit', 'La fête', 'La route', 'La clôture', 'Le chemin', 'Le hameau', 'La mare', 'Le jardin'].map((title, step) => scene(title, () => siteScene(game, step))) },
     { name: 'Les souvenirs de papi', own: ['Un soir de pluie', 'Autour du feu', 'La photo'].map((title, i) => scene(title, () => MEMORIES[i]!)) },
     { name: 'La fête des retrouvailles', own: [scene('Le soir où papi revient', ...feastScenes(game))] },
   ];
