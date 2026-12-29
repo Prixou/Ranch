@@ -107,10 +107,12 @@ function* play(live: Live, place: Point): Action {
   );
   for (let i = 0; i < LEAVES.loose; i++) blow(world, leaf, { x: center.x + randomBetween(-170, 170), y: center.y + randomBetween(-120, 120) }, randomBetween(0, 3));
   const share = (flakes: readonly (Flake | undefined)[]): number => flakes.filter((flake) => !flake || flake.t >= 1).length / flakes.length;
+  // Il se devine dès les premières feuilles, puis monte avec elles.
+  const emerge = (prop: Prop, done: number): number => (done > 0 ? Math.min(1, (prop.opacity ?? 1) + live.dt * 3) : 0);
   for (;;) {
     const [own, ...others] = falling.map(share) as [number, ...number[]];
-    drift.opacity = Math.min(1, own * 7);
-    others.forEach((done, i) => Object.assign(heaps[i]!.prop, { opacity: Math.min(1, done * 7), frame: Math.min(HEAP_FRAMES - 1, Math.floor(done * HEAP_FRAMES)) }));
+    drift.opacity = emerge(drift, own);
+    others.forEach((done, i) => Object.assign(heaps[i]!.prop, { opacity: emerge(heaps[i]!.prop, done), frame: Math.min(HEAP_FRAMES - 1, Math.floor(done * HEAP_FRAMES)) }));
     if (own === 1 && others.every((done) => done === 1)) break;
     yield;
   }
