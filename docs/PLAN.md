@@ -108,8 +108,8 @@ Un **tutoriel** l'emmène aussitôt en forêt, où un Chenipan lui propose la **
 | --- | --- | --- | --- |
 | 0 | Volets cloués, toit crevé, herbes hautes, boîte aux lettres par terre | | |
 | 2 | Les planches : la porte rouvre, une bâche sur le toit | La boîte aux lettres et le facteur | Un soir de pluie |
-| 5 | Le toit : tuiles neuves, fenêtres allumées | La chambre d'amis et ses clients, l'aire de jeu | La photo |
-| 8 | La fête : peinture, fleurs et lampions | L'auberge est finie | La fête |
+| 5 | Le toit : tuiles neuves, fenêtres allumées | La chambre d'amis et ses clients, l'aire de jeu | Un soir autour du feu |
+| 8 | La fête : peinture, fleurs et lampions | L'auberge est finie | La photo |
 
 **La balle** ne s'obtient plus au niveau 2 : l'enfant d'à côté la gagne au chamboule-tout de la **fête foraine** et l'offre à l'un de nos Pokémon, à notre première visite (`src/story/wonBall.ts`). Une partie d'avant garde la sienne, et les travaux que ses Pokémon ont déjà mérités sont faits.
 
