@@ -2116,12 +2116,20 @@ body:has(> .story.is-memory) .ranch {
 
 /* ── Boutique et succès de la fête foraine ─────────────────────────────────── */
 
+/* La fenêtre garde sa taille d'une étagère à l'autre : la liste prend toute la place qui reste. */
 .fair {
   width: min(620px, calc(100vw - 24px));
+  height: min(calc(100dvh - 24px), 730px);
+}
+
+.fair[open],
+.fair__body {
+  display: flex;
+  flex-direction: column;
 }
 
 .fair__body {
-  display: grid;
+  flex: 1 0 0;
   gap: 10px;
   margin-bottom: 14px;
 }
@@ -2193,16 +2201,22 @@ body:has(> .story.is-memory) .ranch {
 }
 
 .fair__list {
-  height: min(calc(100dvh - 424px), 420px);
-  min-height: 150px;
+  flex: 1 1 0;
+  min-height: 130px;
   padding: 3px;
   overflow-y: auto;
   align-content: start;
 }
 
-@media (max-width: 480px) {
-  .shop .fair__list {
-    height: min(calc(100dvh - 492px), 420px);
+/* Sur un écran très bas, c'est toute la fenêtre qui défile : « Fermer » reste sous la main. */
+@media (max-height: 700px) {
+  .fair .dialog__actions {
+    position: sticky;
+    z-index: 1;
+    bottom: -16px;
+    margin: -10px 0 -16px;
+    padding: 10px 0 16px;
+    background: var(--art-grain) 0 0 / 180px, var(--paper-foot);
   }
 }
 

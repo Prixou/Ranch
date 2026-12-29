@@ -1,6 +1,7 @@
 import { plural } from '../core/text';
 import type { AchievementDef, MinigameId } from '../core/types';
 import type { Prize } from '../centre/fair';
+import { replyOf } from '../days/friends/friend';
 import type { Game } from '../game';
 import { button, h } from './dom';
 import { imageIcon, decorIcon, sheetIcon, speciesPortrait } from './images';
@@ -53,9 +54,14 @@ export function openShop(game: Game): void {
   const { fair } = game;
   const { decorations } = game.content.items;
   const keeper = game.content.species.get(game.outing?.biome.shop?.host ?? '');
-  const goods = new Map(fair.def.shop.flatMap(({ item, price }) => { const def = decorations.get(item); return def ? [[item, { item, price, def }] as const] : []; }));
+  const goods = new Map(
+    fair.def.shop.flatMap(({ item, price, after }) => {
+      const def = decorations.get(item);
+      return def && (after === null || game.agenda.timesOf(replyOf(after)) > 0) ? [[item, { item, price, def }] as const] : [];
+    }),
+  );
   const machines = (Object.keys(fair.def.machines) as MinigameId[]).filter((id) => game.attractions.some(({ attraction }) => attraction.game === id));
-  const aisles = fair.def.aisles.map((aisle) => ({ ...aisle, shelves: aisle.shelves.filter(({ items, isTickets }) => items.length > 0 || (isTickets && machines.length > 0)) }));
+  const aisles = fair.def.aisles.map((aisle) => ({ ...aisle, shelves: aisle.shelves.filter(({ items, isTickets }) => items.some((id) => goods.has(id)) || (isTickets && machines.length > 0)) }));
   const ware = (key: string, name: string, icon: HTMLElement, price: number, owned: string, isSold: boolean, buy: () => boolean): HTMLElement => {
     const cost = fair.priceOf(price);
     const card = h(

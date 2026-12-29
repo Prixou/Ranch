@@ -72,6 +72,10 @@ const ARTICLES: Partial<Record<Scoop['kind'], readonly Article[]>> = {
     ['Grande enquête : qui fait la sieste en plein jour ?', 'Nous avons posé la question à {nom}. Il n’a pas ouvert les yeux.'],
     ['{nom} se repose. Nos lecteurs approuvent', 'Il compte bien continuer demain.'],
   ],
+  eat: [
+    ['{nom} a tout mangé, et regarde déjà la suite', 'La recette reste secrète. {nom} aussi a refusé de répondre, la bouche pleine.'],
+    ['Critique gastronomique : la gamelle du ranch', '{nom} en a repris trois fois. C’est notre meilleure note.'],
+  ],
   sit: [
     ['{nom} a trouvé la meilleure place', 'Nous avons demandé si elle était libre. Deux fois.'],
     ['Rien ne presse au ranch', '{nom} regarde passer la journée, et elle passe très bien.'],

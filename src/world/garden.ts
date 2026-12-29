@@ -199,22 +199,6 @@ export class Garden {
     return record;
   }
 
-  /** Un décor d'origine arrive après coup : s'il gêne une décoration du joueur, c'est lui qui va en réserve. */
-  giveWay(newcomers: ReadonlySet<string>): void {
-    const { world } = this;
-    const own = world.decor.filter((decor) => decor.own);
-    const inTheWay = world.decor.filter((decor) => {
-      const [zone] = !decor.own && newcomers.has(decor.def.id) ? colliders([decor]) : [];
-      return zone && own.some((other) => overlaps(zone, colliders([other])[0] ?? { x: other.x - 6, y: other.y - 6, width: 12, height: 8 }));
-    });
-    if (inTheWay.length === 0) return;
-    for (const { def, x, y } of inTheWay) {
-      this.cleared.set(keyOf(def.id, { x, y }), { item: def.id, x, y });
-      this.souvenirs.set(def.id, this.stockOf(def.id) + 1);
-    }
-    world.rebuild();
-  }
-
   /** Vrai si le ranch n'est plus comme au premier jour. */
   get isAltered(): boolean {
     return this.cleared.size > 0 || this.sown.length > 0;

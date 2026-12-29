@@ -15,10 +15,11 @@ export const FANCIES = 3;
 const FIRST = 9;
 const PAUSE = [35, 60] as const;
 const RETRY = 6;
-/** Ce que l'on préfère, quand on a le choix : les jeux d'abord. */
-const TASTE = { game: 6, place: 2, friend: 4, ball: 3, pet: 2 } as const;
-/** Hors des jeux, les endroits où l'on s'installe pour de bon. */
+/** Ce que l'on préfère, quand on a le choix : les jeux d'abord. Tout ce qui se regarde ou se sent compte pour une seule envie, comme les copains. */
+const TASTE = { game: 6, place: 2, sight: 3, friend: 4, ball: 3, pet: 2 } as const;
+/** Hors des jeux, les endroits où l'on s'installe pour de bon ; puis ce que l'on va voir ou sentir de près. */
 const COSY: ReadonlySet<LeisureAction> = new Set(['nap', 'sit', 'warm', 'dance', 'eat']);
+const SIGHTS: ReadonlySet<LeisureAction> = new Set(['admire', 'sniff']);
 /** Posé à cette distance d'un copain, il est avec lui ; un objet compte dès qu'on le lâche à ce ras-là. */
 const BESIDE = 58;
 const AROUND = 26;
@@ -249,12 +250,16 @@ export class Guests {
   /** Ce qui lui ferait plaisir maintenant, parmi ce qui se trouve au ranch ; jamais deux fois la même chose dans la journée. */
   private draw(actor: Actor, { granted }: StayRecord): Fancy | null {
     const { world } = this;
-    const places = new Map<string, { fancy: Fancy; weight: number }>();
+    const spots = new Map<string, LeisureAction>();
     for (const decor of world.decor) {
       const action = decor.def.use?.action;
-      if (!action || places.has(decor.def.id) || !(isGame(action) || COSY.has(action)) || !world.terrain.isLand(decor.x, decor.y) || !reserve(world, actor, decor)) continue;
-      places.set(decor.def.id, { fancy: { kind: 'place', item: decor.def.id }, weight: isGame(action) ? TASTE.game : TASTE.place });
+      if (!action || spots.has(decor.def.id) || !(isGame(action) || COSY.has(action) || SIGHTS.has(action))) continue;
+      // Sous la neige, il n'y a plus rien à sentir.
+      if ((action === 'sniff' && world.sky.season?.id === 'winter') || !world.terrain.isLand(decor.x, decor.y) || !reserve(world, actor, decor)) continue;
+      spots.set(decor.def.id, action);
     }
+    const sights = [...spots.values()].filter((action) => SIGHTS.has(action)).length;
+    const places = [...spots].map(([item, action]) => ({ fancy: { kind: 'place', item } as const, weight: isGame(action) ? TASTE.game : COSY.has(action) ? TASTE.place : TASTE.sight / sights }));
     const friends = world.actors.filter((other) => other.isResident && !other.isAloft && other.mood !== 'sleep');
     const others: { fancy: Fancy; weight: number }[] = [
       ...friends.map(({ uid }) => ({ fancy: { kind: 'friend', uid } as const, weight: TASTE.friend / friends.length })),
@@ -262,7 +267,7 @@ export class Guests {
       { fancy: { kind: 'pet' }, weight: TASTE.pet },
     ];
     // La toute première montre un endroit où le porter : c'est là que l'on comprend sa bulle.
-    const all = granted.length === 0 && places.size > 0 ? [...places.values()] : [...places.values(), ...others];
+    const all = granted.length === 0 && places.length > 0 ? places : [...places, ...others];
     return weighted(all.filter(({ fancy }) => !granted.includes(keyOf(fancy))), ({ weight }) => weight)?.fancy ?? null;
   }
 }

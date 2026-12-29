@@ -40,11 +40,11 @@ const NEAREST = 6;
 /** Celui qui joue n'est jamais bien loin de la balle. */
 const PLAYING = 90;
 /** Hors des jeux, les endroits où l'on s'installe pour de bon ; et ce qu'elle préfère. */
-const COSY: ReadonlySet<LeisureAction> = new Set(['nap', 'sit', 'dance']);
+const COSY: ReadonlySet<LeisureAction> = new Set(['nap', 'sit', 'dance', 'eat']);
 const TASTE = { game: 5, cosy: 1 } as const;
 const POSES: Partial<Record<LeisureAction, string>> = {
   slide: 'Un Pokémon qui glisse', bounce: 'Un Pokémon qui saute', splash: 'Un Pokémon qui barbote', dive: 'Un Pokémon qui plonge', dig: 'Un Pokémon qui creuse',
-  swing: 'Un Pokémon qui se balance', seesaw: 'Un Pokémon sur la bascule', nap: 'Un Pokémon qui fait la sieste', sit: 'Un Pokémon bien installé', dance: 'Un Pokémon qui danse',
+  swing: 'Un Pokémon qui se balance', seesaw: 'Un Pokémon sur la bascule', nap: 'Un Pokémon qui fait la sieste', sit: 'Un Pokémon bien installé', dance: 'Un Pokémon qui danse', eat: 'Un Pokémon à la gamelle',
 };
 
 /** Ce que l'on voit d'un Pokémon, des pattes à la tête. */

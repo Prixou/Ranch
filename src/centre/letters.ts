@@ -244,25 +244,31 @@ const FROM_PAPI: Record<number, Template> = {
 /** Le tout premier mot dans la boîte réparée. */
 const FROM_POSTMAN: Template = ['Bonjour,\nÇa fait plaisir de revoir cette boîte aux lettres debout !\nJe passe tous les matins. Les jours où je n’ai rien pour vous, je viendrai quand même dire bonjour : Cadoizo y tient beaucoup.', 'letterbox'];
 
-/** Il a reçu la photo d’un de ses quatre amis : il le raconte tel qu’il l’a connu, et rend un objet de l’auberge. */
-const FOR_A_PHOTO: Record<OldFriend, { text: string; item: string }> = {
+/** Il a reçu la photo d’un de ses quatre amis : il le raconte tel qu’il l’a connu, et se souvient d’un objet de l’auberge, vendu depuis à la fête foraine. `known` : la phrase à laquelle on reconnaît sa lettre, même ancienne. */
+const FOR_A_PHOTO: Record<OldFriend, { text: string; known: string; item: string }> = {
   marill: {
-    text: 'Coucou,\nMarill ! Toujours aussi rond, toujours aussi gourmand. J’ai montré la photo à tout le couloir, et Évoli a voulu la renifler : il y a une trace de truffe dans le coin.\nJe te rends le livre d’or de l’auberge. Marill l’avait signé avec la patte mouillée : la page gondole encore.',
+    text: 'Coucou,\nMarill ! Toujours aussi rond, toujours aussi gourmand. J’ai montré la photo à tout le couloir, et Évoli a voulu la renifler : il y a une trace de truffe dans le coin.\nMarill avait signé le livre d’or de l’auberge avec la patte mouillée : la page gondole encore. Je l’ai vendu à la boutique de la fête foraine, le jour où j’ai fermé. Il y est peut-être toujours.',
+    known: 'Toujours aussi rond, toujours aussi gourmand.',
     item: 'inn_guestbook',
   },
   bulbizarre: {
-    text: 'Coucou,\nBulbizarre à la plage ! Quand il est arrivé chez moi, il avait peur d’une flaque. Maintenant, il a son parasol, comme une vedette.\nLe capitaine m’avait laissé cette lampe, un soir de gros temps. Il disait que l’auberge était le phare du coin. Elle est à toi. Évoli a essayé de la souffler. Elle tient bon.',
+    text: 'Coucou,\nBulbizarre à la plage ! Quand il est arrivé chez moi, il avait peur d’une flaque. Maintenant, il a son parasol, comme une vedette.\nUn capitaine m’avait laissé sa lampe, un soir de gros temps. Il disait que l’auberge était le phare du coin. Évoli a essayé de la souffler, elle a tenu bon. Elle doit briller à la boutique de la fête foraine, maintenant.',
+    known: 'il avait peur d’une flaque.',
     item: 'inn_stormlamp',
   },
   pikachu: {
-    text: 'Coucou,\nPikachu a relancé la grande roue ? Ça ne m’étonne pas : chez moi, il rallumait la radio rien qu’en éternuant.\nJe te la rends, cette vieille radio. Elle ne capte qu’une seule station, et seulement quand on danse devant. Lucette a vérifié.',
+    text: 'Coucou,\nPikachu a relancé la grande roue ? Ça ne m’étonne pas : chez moi, il rallumait la radio rien qu’en éternuant.\nCette vieille radio ne capte qu’une seule station, et seulement quand on danse devant. La boutique de la fête foraine me l’a rachetée. Lucette me demande souvent pourquoi j’ai fait ça.',
+    known: 'il rallumait la radio rien qu’en éternuant.',
     item: 'inn_radio',
   },
   roucool: {
-    text: 'Coucou,\nRoucool rapporte le linge, maintenant ! Ici, il rapportait les clés que les voyageurs oubliaient de rendre. Toutes, sauf une : celle de la chambre du fond.\nJe te rends le tableau. Si tu retrouves la clé, laisse-la : on dort très bien la porte ouverte.',
+    text: 'Coucou,\nRoucool rapporte le linge, maintenant ! À l’auberge, il rapportait les clés que les voyageurs oubliaient de rendre. Toutes, sauf une : celle de la chambre du fond.\nLe tableau des clés est parti à la boutique de la fête foraine, avec le reste. Si tu retrouves la dernière clé, laisse-la : on dort très bien la porte ouverte.',
+    known: 'Toutes, sauf une : celle de la chambre du fond.',
     item: 'inn_keys',
   },
 };
+/** L’objet de l’auberge dont parle cette lettre ; `null` pour toutes les autres. */
+export const memoryIn = (letter: string): string | null => Object.values(FOR_A_PHOTO).find(({ known }) => letter.includes(known))?.item ?? null;
 /** Ajouté à la quatrième. */
 const FULL_WALL = 'Voilà, ils sont tous les quatre au mur. Ma chambre n’a jamais été aussi pleine.';
 
@@ -285,14 +291,14 @@ export function friendLetter(from: 'postman' | 'feast' | number | OldFriend | re
   if (from === 'feast') return { uid: 'papi', text: AFTER_THE_FEAST[0], gift: { kind: 'decor', item: FEAST_FRAME } };
   if (typeof from === 'number') return FROM_PAPI[from] ? { uid: 'papi', text: FROM_PAPI[from][0] } : null;
   if (typeof from === 'string') {
-    const { text, item } = FOR_A_PHOTO[from];
-    return { uid: 'papi', text: isWallFull ? `${text}\n${FULL_WALL}` : text, gift: { kind: 'decor', item } };
+    const { text } = FOR_A_PHOTO[from];
+    return { uid: 'papi', text: isWallFull ? `${text}\n${FULL_WALL}` : text };
   }
   const missing = [FRAMES_LEFT[from.length], ...from.map((id) => WHEREABOUTS[id]), `Si tu passes par là aux beaux jours, embrasse-${from.length > 1 ? 'les' : 'le'}`];
   return { uid: 'papi', text: EMPTY_FRAMES[0].replace('{nom}', missing.join(' ')) };
 }
 
-const TEMPLATES = [...FIRST, ...LAST, ...FROM_NEIGHBOUR, ...Object.values(DAILY).flat(), ...Object.values(BY_TYPE).flat(), ...Object.values(FROM_PAPI), ...Object.values(FOR_A_PHOTO).map(({ text }): Template => [text, 'wall']), EMPTY_FRAMES, AFTER_THE_FEAST, FROM_POSTMAN].map(([text, place]) => ({ parts: text.split('{nom}'), place }));
+const TEMPLATES = [...FIRST, ...LAST, ...FROM_NEIGHBOUR, ...Object.values(DAILY).flat(), ...Object.values(BY_TYPE).flat(), ...Object.values(FROM_PAPI), ...Object.values(FOR_A_PHOTO).map(({ known }): Template => [known, 'wall']), EMPTY_FRAMES, AFTER_THE_FEAST, FROM_POSTMAN].map(([text, place]) => ({ parts: text.split('{nom}'), place }));
 
 /** Lieu de la photo d’une lettre, retrouvé d’après son texte : les lettres déjà reçues ont ainsi la leur. */
 export function placeOf(letter: string): PhotoPlace {

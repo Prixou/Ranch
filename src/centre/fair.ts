@@ -1,7 +1,7 @@
 import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { pick } from '../core/math';
-import type { AchievementDef, CapsuleKind, DecorDef, FairDef, FairRecord, FeatDef, GameContent, MachineDef, Medal, MinigameId, PusherRecord } from '../core/types';
+import type { AchievementDef, CapsuleKind, DecorDef, FairDef, FairRecord, FeatDef, GameContent, MachineDef, Medal, MinigameId, PusherRecord, WareDef } from '../core/types';
 import type { Outcome } from '../minigames/minigame';
 
 /** Ce qu'une machine vient de donner. */
@@ -93,9 +93,9 @@ export class Fair {
     return this.def.machines[game];
   }
 
-  /** Parties d'avance ; celles offertes comptent tant qu'on n'a pas commencé. */
+  /** Parties payées d'avance. */
   tokensOf(game: MinigameId): number {
-    return this.tokens[game] ?? this.machineOf(game)?.free ?? 0;
+    return this.tokens[game] ?? 0;
   }
 
   /** Tout ce que l'on a à jouer à la machine à pièces : le gobelet, et chaque seau acheté. */
@@ -194,12 +194,12 @@ export class Fair {
 
   // ── Boutique ───────────────────────────────────────────────────────────────
 
-  /** Papiers peints et sols ne servent qu'une fois : inutile d'en racheter. */
+  /** Papiers peints et sols servent autant qu'on veut, et un vieil objet de l'auberge est unique : inutile d'en racheter. */
   isSoldOut({ id, mount }: DecorDef): boolean {
-    return (mount === 'wallpaper' || mount === 'floor') && this.owned.has(id);
+    return this.owned.has(id) && (mount === 'wallpaper' || mount === 'floor' || this.def.shop.some(({ item, after }) => item === id && after !== null));
   }
 
-  buy({ item, price }: { item: string; price: number }): boolean {
+  buy({ item, price }: Pick<WareDef, 'item' | 'price'>): boolean {
     const def = this.links.content().items.decorations.get(item);
     if (!def || this.isSoldOut(def) || !this.spend(this.priceOf(price))) return false;
     this.keep(item);

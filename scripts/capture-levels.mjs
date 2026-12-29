@@ -22,6 +22,8 @@ const PLACES = {
   snow: [[536, 1467], [2330, 1250], [1339, 290]],
   volcano: [[985, 1190], [2110, 1840], [1330, 400]],
 };
+/** Une aire de jeux composée par le joueur : ce qu'il a acheté, et où il l'a posé. */
+const TOYS = [['pool_blue', 746, 419], ['straw_pile', 594, 422], ['tyre_swing', 739, 294], ['slide_red', 621, 301]];
 const FRIENDS = ['0025', '0001', '0133', '0007', '0004', '0183'].map((number) => `pokemon_${number}`);
 
 /** Les scènes au ranch : ce qu'il faut préparer dans la page. */
@@ -98,7 +100,7 @@ async function ranch(name) {
   await hideMenus(page);
   // Assez peu de monde pour que l'étape suivante des travaux ne commence pas.
   const friends = repairs === 1 ? FRIENDS.slice(0, 4) : FRIENDS;
-  await page.evaluate(([name, friends, grounds, repairs]) => {
+  await page.evaluate(([name, friends, grounds, repairs, toys]) => {
     const { ranch } = window;
     Object.assign(ranch.agenda, { repairs, memories: repairs });
     if (repairs < 3) ranch.layOutRanch();
@@ -109,10 +111,14 @@ async function ranch(name) {
     window.land = { ...ranch.renderer.camera.destination };
     for (const id of friends) ranch.adopt(id, false);
     if (name === 'charm') ranch.adopt('pokemon_0133', true);
-  }, [name, friends, grounds, repairs]);
+    if (name === 'play') {
+      ranch.world.garden.arrange(toys.map(([item, x, y]) => ({ item, x, y })));
+      ranch.world.rebuild();
+    }
+  }, [name, friends, grounds, repairs, TOYS]);
   if (name === 'guest') await page.evaluate(stay);
   await page.waitForTimeout(1500);
-  await page.evaluate(([name, at, zoom]) => {
+  await page.evaluate(([name, at, zoom, toys]) => {
     const { ranch } = window;
     const { world, renderer: { camera } } = ranch;
     // Un nouveau terrain : là où la vue glissait d'elle-même.
@@ -120,6 +126,7 @@ async function ranch(name) {
     camera.zoomTo(zoom);
     camera.centerOn({ x, y });
     const spots = { toy: [[-34, 26], [-62, -4], [52, 36]], joy: [[0, 16], [-46, -14], [48, -10]], company: [[-15, 12], [15, 12], [-58, -28], [56, -30]], charm: [[0, 12], [-52, -12], [50, -14]], bell: [[-70, -30], [70, -30], [-60, 45], [60, 45], [0, -55], [0, 55]], inn: [[-24, 114], [24, 113], [-62, 104], [60, 103]], guest: [[72, 72], [40, 50]], play: [[-24, 14], [900, 900], [900, 900], [900, 900], [900, 900], [14, 62]] }[name.split('_')[0]] ?? [[-60, 50], [50, 70], [-110, -10], [110, 10], [0, 100], [90, -50]];
+    let updates = 8;
     world.emotes = [];
     const cast = name === 'charm' ? [...world.actors].reverse() : world.actors;
     cast.forEach((actor, i) => {
@@ -145,30 +152,44 @@ async function ranch(name) {
       const { guests, partings } = world;
       const { actor } = guests;
       Object.assign(actor, { x: x - 14, y: y + 54, vx: 0, vy: 0 });
-      Object.assign(guests.stay, { fancy: { kind: 'place', item: 'plank_slide' } });
+      Object.assign(guests.stay, { fancy: { kind: 'place', item: 'bowl' } });
       guests.since = world.time - 1;
       const person = { row: guests.stay.owner, x: x - 52, y: y + 46, direction8: 1, stride: 0, isWalking: false };
       partings.cast.people.push(person);
       actor.face({ x: actor.x, y: actor.y + 40 });
     }
     if (name === 'play') {
-      // Chacun sur son jeu, au bon moment.
-      for (const [i, item, wait] of [[1, 'tub', 0], [2, 'straw_pile', 0], [3, 'tyre_swing', 66], [4, 'plank_slide', 21]]) {
-        const actor = cast[i];
+      const players = cast.slice(1, 1 + toys.length);
+      for (const [i, [item]] of toys.entries()) {
+        const actor = players[i];
         const decor = world.decor.find(({ def }) => def.id === item);
         world.lift(actor);
         Object.assign(actor, { x: decor.x - 6, y: decor.y + 4, z: 26 });
         world.carry(actor, actor);
         world.release(actor);
-        for (let frame = 0; frame < wait; frame++) world.update(1 / 30);
       }
-      cast[0].hop(60);
+      // Le bon moment : l'un glisse, l'un jaillit de la paille, l'autre se balance bien haut.
+      const [, straw, swing, slide] = players;
+      for (let frame = 0; frame < 40; frame++) world.update(1 / 30);
+      Object.assign(slide.leisure, { phase: 'glide', since: 0.45 });
+      Object.assign(straw.leisure, { phase: 'air', since: 0.13 });
+      Object.assign(straw, { z: straw.leisure.height + 13, vz: 40 });
+      Object.assign(swing.leisure.decor, { pose: 0.8, pace: 0 });
+      world.emotes = [];
+      const [first, , , , , last] = cast;
+      Object.assign(first, { x: x - 4, y: y + 22, vx: 0, vy: 0 });
+      Object.assign(last, { x: x + 14, y: y + 78, vx: 0, vy: 0 });
+      first.face(slide);
+      last.face(players[0]);
+      first.hop(60);
+      world.emote(straw, 'music', 2);
+      updates = 2;
     }
     if (name.startsWith('inn')) cast.slice(0, 4).forEach((actor, i) => (actor.face({ x: actor.x, y: actor.y + 40 }), i % 2 && (actor.hop(70), world.emote(actor, 'heart', 1))));
-    for (let i = 0; i < 8; i++) world.update(1 / 30);
+    for (let i = 0; i < updates; i++) world.update(1 / 30);
     // On retient le temps : la photo attend parfois un peu.
     world.update = () => {};
-  }, [name, at, zoom]);
+  }, [name, at, zoom, TOYS]);
   await page.waitForTimeout(500);
   await keep(page, name);
   await page.close();

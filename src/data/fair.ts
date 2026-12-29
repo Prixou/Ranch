@@ -1,4 +1,4 @@
-import { CAPSULES, FAIR_STATS, MEDALS, MINIGAMES, type FairDef, type ItemCatalog, type MinigameId } from '../core/types';
+import { CAPSULES, FAIR_STATS, MEDALS, MINIGAMES, OLD_FRIEND_IDS, type FairDef, type ItemCatalog, type MinigameId } from '../core/types';
 import type { Diagnostics } from './diagnostics';
 import { Reader } from './reader';
 import { suggestion } from './suggest';
@@ -26,7 +26,7 @@ export function readFair(json: unknown, diagnostics: Diagnostics): FairDef {
     machines: perGame(machines, (id) => {
       const machine = machines.child(id);
       const name = machine.text('name', 'ticket');
-      return { name, many: machine.text('many', `${name}s`), label: machine.text('label', name), price: machine.number('price', 10, PRICE), free: machine.number('free', 0, PRICE) };
+      return { name, many: machine.text('many', `${name}s`), label: machine.text('label', name), price: machine.number('price', 10, PRICE) };
     }),
     feats: perGame(feats, (id) => feats.children(id).map((feat) => ({ id: feat.text('id', ''), name: feat.text('name', ''), bonus: feat.number('bonus', 1, PRICE) }))),
     achievements: root.children('achievements').map((one) => ({
@@ -39,7 +39,7 @@ export function readFair(json: unknown, diagnostics: Diagnostics): FairDef {
       count: one.number('count', 1, PRICE),
       reward: one.number('reward', 50, PRICE),
     })),
-    shop: root.children('shop').map((one) => ({ item: one.text('item', ''), price: one.number('price', 10, PRICE) })),
+    shop: root.children('shop').map((one) => ({ item: one.text('item', ''), price: one.number('price', 10, PRICE), after: one.has('after') ? one.choice('after', OLD_FRIEND_IDS, 'marill') : null })),
     aisles: root.children('aisles').map((aisle) => ({
       id: aisle.text('id', ''),
       name: aisle.text('name', ''),

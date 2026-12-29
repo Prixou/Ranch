@@ -16,6 +16,8 @@ const JUMP_LENGTH = 42;
 /** Par-dessus un accoudoir ou un bord de lit. */
 const CLIMB_LENGTH = 64;
 const FAVORITE_TYPE = 3;
+/** Reposée devant ce qui se regarde ou se sent, une créature nous tournerait le dos et le cacherait : à moins de tant de pixels près, elle se met à côté. */
+const SIDEWAYS = 26;
 /** Sous la pluie, un abri passe avant presque tout le reste. */
 const SHELTER_APPEAL = 9;
 
@@ -107,7 +109,8 @@ export function reserve(world: World, self: Actor, decor: DecorInstance, near?: 
   const spots = isSmall || def.use.spots.every(({ z }) => z === 0) ? def.use.spots : around(def);
   const start = Math.floor(Math.random() * spots.length);
   const order = spots.map((_, turn) => (start + turn) % spots.length);
-  const gap = (index: number): number => (near ? Math.abs(decor.x + spots[index]!.x - near.x) : 0);
+  const isSight = action === 'admire' || action === 'sniff';
+  const gap = (index: number): number => (near ? Math.abs(decor.x + spots[index]!.x - near.x) + (isSight && spots[index]!.x === 0 ? SIDEWAYS : 0) : 0);
   for (const index of order.sort((a, b) => gap(a) - gap(b))) {
     const spot = spots[index]!;
     if (world.actors.some(({ leisure }) => leisure?.index === index && isAt(leisure, decor))) continue;

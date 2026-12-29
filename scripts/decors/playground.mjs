@@ -1,5 +1,5 @@
-// L'aire de jeu du ranch, bricolée avec ce qui restait du chantier : des planches, une corde, un vieux pneu, un demi-tonneau et de la paille.
-// Avec elle, les jeux de la boutique qui bougent pour de vrai : la bascule et le bac à sable.
+// Les jeux de bois de la boutique, taillés dans des planches, une corde, un vieux pneu, un demi-tonneau et de la paille.
+// Avec eux, ceux qui bougent pour de vrai : la bascule et le bac à sable.
 import { TAU, clamp, lerp, valueNoise } from './kit.mjs';
 import { TURF, ramp } from './art.mjs';
 import { hash } from './build.mjs';

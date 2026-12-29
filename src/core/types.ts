@@ -523,7 +523,7 @@ export interface RanchConfig {
   /** Maison à acheter, niveau de réputation qu'elle demande, et bâtiments du ranch avant (l'auberge) puis après. */
   house: { cost: number; reputation: number; before: DecorPlacement[]; after: DecorPlacement[] };
   /** Travaux de l'auberge : combien de Pokémon il faut pour chaque étape, et les bâtiments du ranch avant la première, avant la deuxième… ; ensuite, `house.before`. */
-  renovation: { steps: number[]; looks: DecorPlacement[][]; playground: { from: number; decor: DecorPlacement[] } };
+  renovation: { steps: number[]; looks: DecorPlacement[][] };
   /** Les familles qui viennent : combien attendent au tableau, et minutes entre deux arrivées, au premier puis au dernier niveau de réputation. */
   families: { board: number; minutes: [number, number] };
   mail: MailConfig;
@@ -663,8 +663,14 @@ export interface MachineDef {
   many: string;
   label: string;
   price: number;
-  /** Offerts à la première visite. */
-  free: number;
+}
+
+/** Ce que vend la boutique. */
+export interface WareDef {
+  item: string;
+  price: number;
+  /** Un vieil objet de l'auberge, unique : il n'est en vente qu'une fois que papi en a parlé, dans sa réponse à la photo de cet ami. */
+  after: OldFriend | null;
 }
 
 /** L'économie de la fête foraine (fair.json). */
@@ -689,7 +695,7 @@ export interface FairDef {
   machines: Partial<Record<MinigameId, MachineDef>>;
   feats: Partial<Record<MinigameId, FeatDef[]>>;
   achievements: AchievementDef[];
-  shop: { item: string; price: number }[];
+  shop: WareDef[];
   /** Les grands rayons de la boutique, puis leurs étagères. Un objet qui va partout peut être sur deux étagères. */
   aisles: AisleDef[];
   /** La pince : nombre de lots, de coups et de lots que l'on peut sortir, puis chances qu'une partie contienne une peluche, une capsule dorée. */
@@ -953,7 +959,8 @@ export interface CentreRecord {
 }
 
 /** Les quatre Pokémon que papi a confiés à des familles avant de partir. */
-export type OldFriend = 'marill' | 'bulbizarre' | 'pikachu' | 'roucool';
+export const OLD_FRIEND_IDS = ['marill', 'bulbizarre', 'pikachu', 'roucool'] as const;
+export type OldFriend = (typeof OLD_FRIEND_IDS)[number];
 
 /** Le fil des jours au ranch, tel qu'il est sauvegardé (src/days). */
 export interface DaysRecord {
@@ -963,8 +970,6 @@ export interface DaysRecord {
   memories: number;
   /** L'enfant d'à côté nous a donné sa balle. */
   hasBall: boolean;
-  /** L'aire de jeu a trouvé sa place parmi les décorations du joueur. */
-  hasPlayground: boolean;
   /** Dernier niveau pour lequel papi a écrit. */
   papi: number;
   /** Deux Pokémon devenus inséparables : la famille de l'un adoptera l'autre aussi. */

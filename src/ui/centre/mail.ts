@@ -1,5 +1,5 @@
 import { householdTitle } from '../../centre/families';
-import { FEAST_FRAME, isFriend, nameOf, placeOf, type Friend } from '../../centre/letters';
+import { FEAST_FRAME, isFriend, memoryIn, nameOf, placeOf, type Friend } from '../../centre/letters';
 import { plural } from '../../core/text';
 import type { DecorDef, LetterRecord } from '../../core/types';
 import { photoFile } from '../../data/photos';
@@ -7,6 +7,7 @@ import type { Game } from '../../game';
 import { CADOIZO, FRIENDS } from '../../story/cast';
 import { amount } from '../coins';
 import { button, h, longDate } from '../dom';
+import { bills } from '../fair';
 import { menuIcon } from '../iconButton';
 import { decorIcon, imageIcon, sheetIcon } from '../images';
 import { familyPortrait, friendPortrait } from './family';
@@ -103,6 +104,29 @@ export function openMailbox(game: Game): void {
     );
   };
 
+  /** Le vieil objet de l'auberge dont papi parle : il ne tient qu'au joueur de le racheter. */
+  const forSale = ({ text, gift }: LetterRecord): HTMLElement | null => {
+    const { biomes, fair, items } = game.content;
+    const ware = fair.shop.find(({ item }) => item === memoryIn(text));
+    const def = ware && items.decorations.get(ware.item);
+    // Dans les toutes premières lettres, il était dans l'enveloppe.
+    if (!def || gift) return null;
+    const opensAt = biomes.find(({ shop }) => shop)?.levels[0]?.reputation ?? 1;
+    return h(
+      'div',
+      { class: 'present' },
+      decorIcon(game, def, 96),
+      h(
+        'div',
+        {},
+        h('p', { class: 'centre__next' }, 'À la boutique de la fête foraine'),
+        h('strong', {}, def.name),
+        game.fair.isSoldOut(def) ? h('p', { class: 'centre__next' }, 'Il est revenu chez vous.') : bills(game, ware.price),
+        centre.level < opensAt && h('p', { class: 'centre__next' }, `La fête foraine ouvre au niveau ${opensAt}.`),
+      ),
+    );
+  };
+
   /** Papi et le facteur signent à la main ; une famille, au bas de son mot. */
   const words = ({ uid, text }: LetterRecord): HTMLElement => {
     if (!isFriend(uid)) return h('p', { class: 'letter__text' }, text);
@@ -127,7 +151,7 @@ export function openMailbox(game: Game): void {
       page ? newspaper(game, page) : h('header', { class: 'mail__head' }, sender?.portrait(), h('div', {}, h('h2', {}, nameOn(letter)), h('p', { class: 'centre__next' }, dateOf(letter)))),
       sender?.subject && photoOf(letter, sender.subject),
       !page && words(letter),
-      present(letter, isNew),
+      present(letter, isNew) ?? forSale(letter),
       h('div', { class: 'dialog__actions' }, button('Tout le courrier', pile), next ? button('Lettre suivante', () => (game.openLetter(next.id), openOne(next, true)), 'button button--primary') : close()),
     );
   }

@@ -1,11 +1,11 @@
 {
-  "_aide": "L'économie de la fête foraine. « money » : le nom de sa monnaie. « medals » : ce que rapporte chaque médaille (none : sans médaille). « entry » : le prix d'une partie aux autres jeux, en pièces du ranch. « claw » : lots, coups et lots à sortir au plus par partie à la pince, et chances (de 0 à 1) d'y voir une peluche ou une capsule dorée. « machines » : ce qui se paie en monnaie de la fête avant de jouer (free : offerts la première fois). « feats » : les exploits de chaque jeu, récompensés à chaque partie (bonus). « achievements » : les grands succès, uniques ; « mark » : un exploit précis d'une partie, « stat » : un compte sur toute la partie (golds, feats, plushes, capsules, bought : tous ; plays : « count » parties). « shop » : les décorations en vente (items.json) et leur prix. « capsules » : ce qu'elles contiennent ; exclusive : ticket d'or de la machine à pièces, small et golden : machine à pinces ; « pusher » : ce que valent les capsules de la machine à pièces, et la chance (de 0 à 1) qu'un lot remis soit un ticket d'or ; « refund » : ce que rend un objet déjà possédé.",
+  "_aide": "L'économie de la fête foraine. « money » : le nom de sa monnaie. « medals » : ce que rapporte chaque médaille (none : sans médaille). « entry » : le prix d'une partie aux autres jeux, en pièces du ranch. « claw » : lots, coups et lots à sortir au plus par partie à la pince, et chances (de 0 à 1) d'y voir une peluche ou une capsule dorée. « machines » : ce qui se paie en monnaie de la fête avant de jouer. « feats » : les exploits de chaque jeu, récompensés à chaque partie (bonus). « achievements » : les grands succès, uniques ; « mark » : un exploit précis d'une partie, « stat » : un compte sur toute la partie (golds, feats, plushes, capsules, bought : tous ; plays : « count » parties). « shop » : les décorations en vente (items.json) et leur prix ; after : un vieil objet de l'auberge, unique, en vente une fois que papi en a parlé dans sa réponse à la photo de cet ami. « capsules » : ce qu'elles contiennent ; exclusive : ticket d'or de la machine à pièces, small et golden : machine à pinces ; « pusher » : ce que valent les capsules de la machine à pièces, et la chance (de 0 à 1) qu'un lot remis soit un ticket d'or ; « refund » : ce que rend un objet déjà possédé.",
   "money": { "one": "festidollar", "many": "festidollars" },
   "medals": { "none": 1, "bronze": 2, "silver": 5, "gold": 10 },
   "entry": 30,
   "machines": {
-    "claw": { "name": "ticket", "label": "Ticket pour la pince", "price": 10, "free": 1 },
-    "pusher": { "name": "seau de pièces", "many": "seaux de pièces", "label": "Seau de 50 pièces", "price": 15, "free": 1 }
+    "claw": { "name": "ticket", "label": "Ticket pour la pince", "price": 10 },
+    "pusher": { "name": "seau de pièces", "many": "seaux de pièces", "label": "Seau de 50 pièces", "price": 15 }
   },
   "feats": {
     "hoops": [
@@ -86,6 +86,7 @@
   "aisles": [
     { "id": "house", "name": "Maison", "icon": "home_sofa", "shelves": [
       { "name": "Meubles", "note": "Pour l’intérieur de votre maison.", "items": ["home_sofa", "armchair_red", "armchair_green", "armchair_violet", "home_table", "table_round", "table_cloth", "table_low", "tea_table", "chair_red", "chair_blue", "chair_gold", "home_stool", "home_shelf", "dresser_oak", "dresser_blue", "wardrobe", "desk", "home_bed", "home_fireplace", "coat_rack", "umbrella_stand"] },
+      { "name": "Souvenirs de l’auberge", "note": "Les objets du temps de papi, dont il parle dans ses lettres. Il n’y en a qu’un de chaque.", "items": ["inn_guestbook", "inn_stormlamp", "inn_radio", "inn_keys"] },
       { "name": "Cuisine et bain", "note": "Pour cuisiner, et pour se laver après.", "items": ["stove", "fridge_mint", "fridge_pink", "sink", "bathtub", "crate_red", "crate_blue", "crate_gold"] },
       { "name": "Tapis et coussins", "note": "Tout ce qui est moelleux. Vos Pokémon adorent.", "items": ["home_rug", "home_mat", "rug_star", "rug_heart", "rug_cloud", "rug_leaf", "rug_ball", "cushion_red", "cushion_blue", "cushion_gold", "cushion_violet", "home_basket"] },
       { "name": "Lumières", "note": "Pour les soirées à la maison.", "items": ["home_lamp", "bedlamp_blue", "bedlamp_red", "bedlamp_violet", "candelabra", "firefly_jar", "jack_lantern"] },
@@ -102,8 +103,8 @@
       { "name": "Chemins", "note": "Posés côte à côte, ils se raccordent tout seuls.", "items": ["path_slabs", "path_logs", "path_bricks", "path_gravel", "path_petals", "garden_fence"] },
       { "name": "Lumières", "note": "Elles s’allument à la tombée du jour.", "items": ["lantern", "streetlamp_black", "streetlamp_white", "lamp_stone", "campfire", "beach_torch", "glow_mushrooms", "firefly_jar", "jack_lantern"] },
       { "name": "Repos", "note": "Vos Pokémon s’en servent, et en ressortent un peu plus heureux.", "items": ["bench", "picnic_table", "tea_table", "garden_chair_red", "garden_chair_blue", "garden_chair_green", "picnic_red", "picnic_blue", "picnic_green", "hammock_red", "hammock_blue", "hammock_green", "tent_red", "tent_blue", "tent_green", "kennel_red", "kennel_blue", "kennel_gold"] },
-      { "name": "Jeux", "note": "De quoi s’amuser, pour eux comme pour vous.", "items": ["yard_trampoline", "slide_red", "slide_blue", "seesaw", "sandpit", "pool_blue", "pool_pink", "ball_pit", "snowman"] },
-      { "name": "Jardin et ferme", "note": "Les petites choses qui font une auberge vivante.", "items": ["yard_fountain", "birdbath", "sundial", "scarecrow", "barrow", "windmill", "water_pump", "milk_can", "weather_vane", "watering_can", "crate_red", "crate_blue", "crate_gold", "woodpile", "barrel", "hay_bale", "pumpkins"] },
+      { "name": "Aire de jeux", "note": "Composez la vôtre : posez-les où vous voulez au ranch, vos Pokémon y vont tout seuls.", "items": ["straw_pile", "tub", "sandpit", "tyre_swing", "seesaw", "plank_slide", "ball_pit", "pool_blue", "pool_pink", "slide_red", "slide_blue", "yard_trampoline"] },
+      { "name": "Jardin et ferme", "note": "Les petites choses qui font une auberge vivante.", "items": ["yard_fountain", "birdbath", "sundial", "scarecrow", "barrow", "windmill", "water_pump", "milk_can", "weather_vane", "watering_can", "crate_red", "crate_blue", "crate_gold", "woodpile", "barrel", "hay_bale", "pumpkins", "snowman"] },
       { "name": "Plage", "note": "Les vacances sans quitter l’auberge.", "items": ["parasol", "parasol_blue", "parasol_yellow", "deckchair", "towel", "towel_blue", "towel_green", "sandcastle", "bucket", "swim_ring", "swim_ring_blue", "rowboat", "lifeguard_chair", "beach_cabin", "beach_cabin_blue", "beach_cabin_green", "palm", "palm_dwarf", "starfish", "seashells", "giant_clam", "coral_red", "coral_violet", "anemone"] }
     ] },
     { "id": "fair", "name": "Fête foraine", "icon": "fair_bunch", "shelves": [
@@ -188,6 +189,7 @@
     { "item": "barrow", "price": 35 }, { "item": "watering_can", "price": 14 }, { "item": "windmill", "price": 90 }, { "item": "water_pump", "price": 45 },
     { "item": "campfire", "price": 50 }, { "item": "tent_red", "price": 70 }, { "item": "tent_blue", "price": 70 }, { "item": "tent_green", "price": 70 },
     { "item": "kennel_red", "price": 45 }, { "item": "kennel_blue", "price": 45 }, { "item": "kennel_gold", "price": 45 }, { "item": "slide_red", "price": 80 },
+    { "item": "straw_pile", "price": 25 }, { "item": "tub", "price": 40 }, { "item": "tyre_swing", "price": 45 }, { "item": "plank_slide", "price": 60 },
     { "item": "slide_blue", "price": 80 }, { "item": "seesaw", "price": 50 }, { "item": "sandpit", "price": 45 }, { "item": "ball_pit", "price": 65 },
     { "item": "pool_blue", "price": 70 }, { "item": "pool_pink", "price": 70 }, { "item": "snowman", "price": 35 }, { "item": "pumpkins", "price": 18 },
     { "item": "jack_lantern", "price": 26 }, { "item": "crate_red", "price": 16 }, { "item": "crate_blue", "price": 16 }, { "item": "crate_gold", "price": 16 },
@@ -215,6 +217,7 @@
     { "item": "old_pillar", "price": 45 }, { "item": "moss_rock", "price": 25 }, { "item": "palm", "price": 35 }, { "item": "palm_dwarf", "price": 28 },
     { "item": "fern", "price": 8 }, { "item": "beach_cabin", "price": 90 }, { "item": "beach_cabin_blue", "price": 90 }, { "item": "beach_cabin_green", "price": 90 },
     { "item": "giant_clam", "price": 60 }, { "item": "coral_red", "price": 25 }, { "item": "coral_violet", "price": 25 }, { "item": "anemone", "price": 20 },
-    { "item": "bucket", "price": 10 }, { "item": "fair_cart", "price": 70 }
+    { "item": "bucket", "price": 10 }, { "item": "fair_cart", "price": 70 },
+    { "item": "inn_guestbook", "price": 45, "after": "marill" }, { "item": "inn_stormlamp", "price": 40, "after": "bulbizarre" }, { "item": "inn_radio", "price": 60, "after": "pikachu" }, { "item": "inn_keys", "price": 35, "after": "roucool" }
   ]
 }

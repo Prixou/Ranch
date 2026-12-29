@@ -17,14 +17,31 @@ function drawThumbnail(canvas: HTMLCanvasElement, { image, area }: Portrait, siz
   canvas.height = side;
   const context = canvas.getContext('2d');
   if (!context) return;
-  const fit = side / Math.max(area.width, area.height, 1);
+  const largest = Math.max(area.width, area.height, 1);
+  const fit = side / largest;
+  const whole = Math.floor(fit);
   // Agrandi, un dessin garde ses pixels nets ; réduit, il se fond, sinon des lignes entières disparaissent.
-  context.imageSmoothingEnabled = fit < 1;
-  context.imageSmoothingQuality = 'high';
-  const scale = fit >= 1 ? Math.floor(fit) : fit;
+  // Un objet plus grand que sa vignette se fond aussi quand un nombre entier le laisserait tout petit.
+  const isBlended = whole < 1 || (largest > size && fit / whole > 1.25);
+  const scale = isBlended ? fit : whole;
   const width = Math.max(1, Math.round(area.width * scale));
   const height = Math.max(1, Math.round(area.height * scale));
-  context.drawImage(image, area.x, area.y, area.width, area.height, Math.round((side - width) / 2), Math.round((side - height) / 2), width, height);
+  const left = Math.round((side - width) / 2);
+  const top = Math.round((side - height) / 2);
+  context.imageSmoothingEnabled = isBlended;
+  context.imageSmoothingQuality = 'high';
+  if (isBlended) context.drawImage(cutOut({ image, area }, Math.ceil(fit)), left, top, width, height);
+  else context.drawImage(image, area.x, area.y, area.width, area.height, left, top, width, height);
+}
+
+/** Une seule vue de la planche, à pixels nets : fondue ensuite, elle ne prend rien à la vue d'à côté. */
+function cutOut({ image, area }: Portrait, scale: number): HTMLCanvasElement {
+  const canvas = h('canvas', { width: area.width * scale, height: area.height * scale });
+  const context = canvas.getContext('2d');
+  if (!context) return canvas;
+  context.imageSmoothingEnabled = false;
+  context.drawImage(image, area.x, area.y, area.width, area.height, 0, 0, canvas.width, canvas.height);
+  return canvas;
 }
 
 function thumbnail(source: Portrait | null, size: number, className: string): HTMLCanvasElement {

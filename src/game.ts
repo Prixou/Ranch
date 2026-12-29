@@ -449,14 +449,13 @@ export class Game {
 
   /** Le ranch du joueur, tel qu'il est aujourd'hui. */
   get ownRanch(): RanchConfig {
-    const { house, renovation: { playground } } = this.original.ranch;
-    return this.centre.hasHouse ? this.ranchWith([...house.after, ...playground.decor]) : this.ranchAt(this.agenda.repairs);
+    return this.centre.hasHouse ? this.ranchWith(this.original.ranch.house.after) : this.ranchAt(this.agenda.repairs);
   }
 
   /** Le ranch du joueur, à cette étape des travaux. */
   ranchAt(step: number): RanchConfig {
     const { house, renovation } = this.original.ranch;
-    return this.ranchWith([...(renovation.looks[step] ?? house.before), ...(step >= renovation.playground.from ? renovation.playground.decor : [])]);
+    return this.ranchWith(renovation.looks[step] ?? house.before);
   }
 
   private ranchWith(buildings: readonly DecorPlacement[]): RanchConfig {
@@ -1394,18 +1393,12 @@ export class Game {
 
   /** Applique au monde les travaux, les agrandissements et la maison. */
   private layOutRanch(): void {
-    const { playground } = this.original.ranch.renovation;
     this.content = { ...this.original, ranch: this.ownRanch };
     this.isDisguised = false;
     this.world.sky.configure(this.content.ranch);
     this.centre.season = this.sprites.season = this.world.sky.season?.id ?? null;
     this.settleTrace();
     this.world.applyContent(this.content, this.sprites);
-    // La première fois, l'aire de jeu s'installe là où le joueur n'a encore rien posé ; le reste l'attend dans sa réserve.
-    if (!this.agenda.hasPlayground && (this.centre.hasHouse || this.agenda.repairs >= playground.from)) {
-      this.agenda.hasPlayground = true;
-      this.world.garden.giveWay(new Set(playground.decor.map(({ item }) => item)));
-    }
     this.updateUnlocks();
     this.raiseFlag();
     this.renderer.refresh(this.sprites);

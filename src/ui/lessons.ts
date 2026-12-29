@@ -49,6 +49,7 @@ const FEATURES: Partial<Record<Feature, readonly (readonly [string, string, stri
   decor: [
     ['shop', 'La boutique', 'Vos festidollars se dépensent à la boutique de la fête foraine : décorations pour le ranch, et meubles pour la maison.'],
     ['decor', 'Décorer le ranch', 'Un nouvel outil en bas de l’écran. Choisissez une décoration, posez-la où vous voulez ; on peut ensuite la déplacer, la tourner ou la ranger.'],
+    ['play', 'Votre aire de jeux', 'Toboggans, balançoires, piscines, tas de paille : la boutique en vend, et c’est vous qui composez l’aire de jeux de vos Pokémon. Ils y vont tout seuls, et vous pouvez aussi les y poser.'],
   ],
   company: [
     ['company', 'Les liens', `Vos Pokémon se font des amis entre eux. Quand ils discutent, leur bonheur monte un peu, jusqu’à ${COSY}.`],
@@ -66,7 +67,6 @@ const WORKS: readonly ((needed: number) => readonly (readonly [string, string, s
   (needed) => [
     ['inn_2', 'Le toit est refait', `Il ne pleut plus dans la chambre d’amis, et les fenêtres s’allument le soir. Encore un coup de peinture : l’auberge sera prête quand vous aurez accueilli ${needed} Pokémon en tout.`],
     ['guest', 'Les clients de l’auberge', 'Un voyageur vous confie parfois son Pokémon pour la journée. Une bulle montre ce qui lui ferait plaisir : portez-le au bon endroit ! Le soir, on vient le chercher, et chaque envie comblée rapporte des pièces en plus.'],
-    ['play', 'De quoi s’amuser', 'Un toboggan, une balançoire, un baquet d’eau et un tas de paille. Vos Pokémon y vont tout seuls, et vous pouvez aussi les y poser.'],
   ],
   () => [['inn_3', 'L’auberge est prête', 'Comme au temps de papi, et même un peu plus belle : c’est vous et vos Pokémon qui l’avez remise debout.']],
 ];

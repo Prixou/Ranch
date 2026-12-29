@@ -135,7 +135,20 @@ export function parseSaveFile(text: string): SaveReading {
   const version = typeof json.version === 'number' ? json.version : 0;
   if (save.centre && version < 3) delete save.centre.records.bumper;
   if (version < 4) for (const record of save.creatures) record.happiness = Math.min(record.happiness, newNature().happiness);
+  if (isObject(json.days) && json.days.hasPlayground === true) takeBack(save);
   return { save, skipped };
+}
+
+/** Jeux posés d'office au ranch, le temps d'une version : ils ne se vendaient pas encore, aucun n'a donc été acheté. */
+const GIVEN = new Set(['plank_slide', 'tyre_swing', 'straw_pile', 'tub']);
+
+/** Rien n'est offert : le joueur bâtit son aire de jeux avec ce qu'il achète à la fête foraine. */
+function takeBack({ garden, centre }: SaveFile): void {
+  const isBought = ({ item }: { item: string }): boolean => !GIVEN.has(item);
+  garden.decor = garden.decor.filter(isBought);
+  garden.cleared = garden.cleared.filter(isBought);
+  for (const item of GIVEN) delete garden.souvenirs[item];
+  if (centre?.home) centre.home.decor = centre.home.decor.filter(isBought);
 }
 
 function readDays(value: unknown): DaysRecord | null {
@@ -146,7 +159,7 @@ function readDays(value: unknown): DaysRecord | null {
   const duo: DaysRecord['duo'] = typeof first === 'string' && typeof second === 'string' && first !== second ? [first, second] : null;
   const { trace: left } = value;
   const trace: DaysRecord['trace'] = isObject(left) && typeof left.season === 'string' ? { season: left.season, x: number(left.x, 0, 0, 1e5), y: number(left.y, 0, 0, 1e5) } : null;
-  return { repairs: count('repairs'), memories: count('memories'), hasBall: value.hasBall === true, hasPlayground: value.hasPlayground === true, papi: count('papi', 1), duo, trace, photo: typeof value.photo === 'string' && value.photo.startsWith('data:image/') ? value.photo : null, seen: Object.fromEntries(seen) };
+  return { repairs: count('repairs'), memories: count('memories'), hasBall: value.hasBall === true, papi: count('papi', 1), duo, trace, photo: typeof value.photo === 'string' && value.photo.startsWith('data:image/') ? value.photo : null, seen: Object.fromEntries(seen) };
 }
 
 /** `null` pour une partie d'avant les saisons : elle commence la première le jour même. */
