@@ -771,6 +771,8 @@ export interface ConfidedRecord {
   confidedAt: number;
   /** Jour du ranch où il est parti ; absent pour une adoption d'avant les journées. */
   confidedOn?: number;
+  /** Jour du ranch où il est repassé avec sa famille, la dernière fois. */
+  cameBackOn?: number;
   /** Lettres déjà envoyées, et jour du ranch de la prochaine ; `null` quand la famille a tout raconté. */
   letters: number;
   nextLetterAt: number | null;

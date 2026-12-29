@@ -59,6 +59,8 @@ const PADDLING = 0.1;
 /** Deux créatures trop serrées s'écartent à petits pas, d'autant plus vite qu'elles se chevauchent, en pixels par seconde ; à `CLOSE` près, elles restent côte à côte. */
 const YIELD = { least: 14, ease: 7, most: 80 } as const;
 const CLOSE = 1.5;
+/** La place que prend quelqu'un debout, en rayon. */
+const PERSON = 9;
 /** Un jouet arrêté que l'on ne voit pas se remet à rouler, toutes les tant de secondes. */
 const LOST = 2;
 /** En chemin, elle se laisse ralentir et écarter jusqu'à cette part de son allure. */
@@ -906,7 +908,7 @@ export class World {
     }
   }
 
-  /** Les créatures qui se chevauchent s'écartent d'un pas, pattes comprises ; celles qui sont occupées ne bougent pas. */
+  /** Les créatures qui se chevauchent s'écartent d'un pas, pattes comprises ; celles qui sont occupées ne bougent pas. Et l'on ne passe pas à travers les gens. */
   private keepApart(): void {
     const { actors } = this;
     for (const actor of actors) actor.yieldX = actor.yieldY = 0;
@@ -930,6 +932,17 @@ export class World {
         a.yieldY -= (py * weightA) / total;
         b.yieldX += (px * weightB) / total;
         b.yieldY += (py * weightB) / total;
+      }
+    }
+    for (const { x, y, opacity = 1 } of this.partings.people) {
+      if (opacity < 1) continue;
+      for (const actor of actors) {
+        const room = actor.species.hitboxRadius * 0.8 + PERSON;
+        const gap = Math.hypot(actor.x - x, actor.y - y);
+        if (gap >= room - CLOSE || gap < 0.01 || actor.isSqueezing || pushWeight(actor) === 0) continue;
+        const push = Math.min(YIELD.most, YIELD.least + (room - gap) * YIELD.ease);
+        actor.yieldX += ((actor.x - x) / gap) * push;
+        actor.yieldY += ((actor.y - y) / gap) * push;
       }
     }
     for (const actor of actors) if (actor.yieldX !== 0 || actor.yieldY !== 0) this.keepHeading(actor);

@@ -205,12 +205,25 @@ export class Acting {
     }
   }
 
-  /** Se tourne peu à peu, un huitième de tour à la fois, par le plus court. */
+  /** Se tourne peu à peu, un huitième de tour à la fois, par le plus court ; s'il se met en marche, il regarde où il va. */
   *turn(person: Walker, direction8: number, seconds: number): Action {
     const gap = ((direction8 - person.direction8 + 12) % 8) - 4;
-    for (let i = 0; i < Math.abs(gap); i++) {
+    for (let i = 0; i < Math.abs(gap) && !person.isWalking; i++) {
       person.direction8 = (person.direction8 + Math.sign(gap) + 8) % 8;
       yield* this.wait(seconds / Math.abs(gap));
+    }
+  }
+
+  /** En attendant, il regarde par là, puis vers nous ou un peu à côté, et de nouveau par là. */
+  *fidget(person: Walker, focus: () => Point, isGoing: () => boolean): Action {
+    yield* this.wait(Math.random() * 1.5);
+    while (isGoing()) {
+      const { x, y } = focus();
+      const toward = pmdDirectionFromVector(x - person.x, y - person.y);
+      const aside = toward === 0 ? (Math.random() < 0.5 ? 1 : 7) : 0;
+      const facing = person.direction8 === toward ? aside : toward;
+      if (!person.isWalking) yield* this.turn(person, facing, 0.24);
+      yield* this.wait(1.2 + Math.random() * 2.2);
     }
   }
 

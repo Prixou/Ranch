@@ -68,6 +68,7 @@ export function readCentre(value: unknown, today: number, readRecord: (entry: Js
           donation: whole(entry.donation),
           confidedAt: whole(entry.confidedAt, Date.now(), MAX_DATE),
           ...(typeof entry.confidedOn === 'number' && { confidedOn: whole(entry.confidedOn, 1, MAX_DAY) }),
+          ...(typeof entry.cameBackOn === 'number' && { cameBackOn: whole(entry.cameBackOn, 1, MAX_DAY) }),
           letters: whole(entry.letters, 0, 100),
           nextLetterAt: typeof entry.nextLetterAt !== 'number' ? null : entry.nextLetterAt > MAX_DAY ? nextLetterOn(whole(entry.letters, 0, 100), today) : whole(entry.nextLetterAt),
         },

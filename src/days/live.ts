@@ -38,7 +38,10 @@ export class Live extends Acting {
     super.empty();
     const { world } = this;
     world.hint = world.care = world.brief = null;
-    for (const actor of world.actors) this.free(actor);
+    for (const actor of [...world.actors]) {
+      if (actor.family === null) this.free(actor);
+      else this.farewell(actor);
+    }
     world.toys = world.toys.filter(({ isBorrowed }) => !isBorrowed);
   }
 
@@ -84,6 +87,12 @@ export class Live extends Acting {
   /** Il reprend sa journée, d'un bond s'il était perché. */
   free(actor: Actor): void {
     if (actor.mind.state === 'fret' || actor.mind.state === 'pose') switchState(actor, this.world, actor.z > 1 ? 'falling' : 'idle');
+  }
+
+  /** Un Pokémon de passage n'est plus au ranch : sa fiche se referme. */
+  farewell(actor: Actor): void {
+    if (this.game.view.selectedUid === actor.uid) this.game.select(null);
+    this.world.removeActor(actor.uid);
   }
 
   /** Il est toujours au ranch : ni adopté, ni parti au PC entre-temps. */

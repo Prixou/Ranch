@@ -34,7 +34,7 @@ export class ProfileCard {
   private readonly species = h('p', { class: 'profile__species' });
   private readonly rare = h('span', { class: 'badge badge--rare' }, '✨ Shiny');
   private readonly gauge = hearts(0);
-  /** Visiteur : comment gagner sa confiance ; pensionnaire : quand il évoluera, ou pourquoi son bonheur ne monte plus. À côté de la photo, pour rester visible sur un téléphone. */
+  /** Visiteur : comment gagner sa confiance ; de passage : chez qui il vit ; pensionnaire : quand il évoluera, ou pourquoi son bonheur ne monte plus. À côté de la photo, pour rester visible sur un téléphone. */
   private readonly advice = h('p', { class: 'profile__advice' });
   private readonly activity = h('strong');
   private readonly need = h('span');
@@ -134,12 +134,17 @@ export class ProfileCard {
     return this.game.world.findActor(this.game.view.selectedUid)?.isGuest === true;
   }
 
+  /** Déjà adopté, il est de passage : le nom de sa famille. */
+  private get family(): string | null {
+    return this.game.world.findActor(this.game.view.selectedUid)?.family ?? null;
+  }
+
   private render(): void {
     const { game, record } = this;
     this.element.hidden = !record;
     if (!record) return;
-    const { isWild, isGuest } = this;
-    const isOurs = !isWild && !isGuest;
+    const { isWild, isGuest, family } = this;
+    const isOurs = !isWild && !isGuest && family === null;
     const species = game.speciesOf(record);
     this.nickname.hidden = !isOurs;
     this.wild.hidden = isOurs;
@@ -164,7 +169,7 @@ export class ProfileCard {
     setText(this.since, `Au ranch depuis le ${longDate(new Date(record.adoptedAt))}`);
     this.welcomeButton.hidden = !isWild;
     this.moveButton.hidden = !isOurs || (record.location === 'active' && !this.game.has('pc'));
-    this.releaseButton.hidden = isGuest;
+    this.releaseButton.hidden = isGuest || family !== null;
     this.releaseButton.disabled = false;
     setText(this.releaseButton, isWild ? 'Laisser repartir' : 'Relâcher…');
     this.renderTrust();
@@ -179,12 +184,12 @@ export class ProfileCard {
   }
 
   private renderTrust(): void {
-    const { record, isWild, isGuest } = this;
+    const { record, isWild, isGuest, family } = this;
     if (!record) return;
-    if (isGuest) {
+    if (isGuest || family !== null) {
       this.gauge.hidden = this.evolveButton.hidden = true;
       this.petButton.hidden = this.advice.hidden = false;
-      setText(this.advice, 'En pension pour la journée : son voyageur revient ce soir.');
+      setText(this.advice, isGuest ? 'En pension pour la journée : son voyageur revient ce soir.' : `De passage avec la famille ${family} : ils repartent dans quelques minutes.`);
       return;
     }
     this.renderHappiness();

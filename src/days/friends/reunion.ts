@@ -1,4 +1,3 @@
-import { pmdDirectionFromVector } from '../../assets/pmd';
 import type { Point } from '../../core/types';
 import type { Game } from '../../game';
 import type { Outing } from '../../outing/outing';
@@ -120,19 +119,6 @@ export class Reunion extends Acting {
   }
 
   // ── Jeu ────────────────────────────────────────────────────────────────────
-
-  /** En attendant, il regarde par là, puis vers nous ou un peu à côté, et de nouveau par là. */
-  *fidget(person: Walker, focus: () => Point, isGoing: () => boolean): Action {
-    yield* this.wait(Math.random() * 1.5);
-    while (isGoing()) {
-      const { x, y } = focus();
-      const toward = pmdDirectionFromVector(x - person.x, y - person.y);
-      const aside = toward === 0 ? (Math.random() < 0.5 ? 1 : 7) : 0;
-      const facing = person.direction8 === toward ? aside : toward;
-      if (!person.isWalking) yield* this.turn(person, facing, 0.24);
-      yield* this.wait(1.2 + Math.random() * 2.2);
-    }
-  }
 
   /** Le groupe pose, tourné vers nous, jusqu'à ce que le joueur le touche ; la photo est pour papi. `width` : ce qu'elle montre, en pixels du monde ; `center` est à leurs pieds. */
   *photograph(people: readonly Walker[], friend: Actor, center: Point, width = 184): Action {

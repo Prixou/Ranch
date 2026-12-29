@@ -55,6 +55,8 @@ export class Actor implements Body {
   visit: Visit | null = null;
   /** En pension pour la journée : quelqu'un reviendra le chercher ce soir. */
   isGuest = false;
+  /** Déjà adopté, il repasse nous voir : le nom de sa famille. */
+  family: string | null = null;
   /** Attraction dont elle a envie, ou qu'elle tient : un point d'exclamation la signale. */
   wish: MinigameId | null = null;
   /** Forme qu'elle s'apprête à prendre ; son évolution commence dès qu'elle a les pattes au sol. */
@@ -129,9 +131,9 @@ export class Actor implements Body {
     return this.record.uid;
   }
 
-  /** Il vit au ranch : ni sauvage, ni en pension. */
+  /** Il vit au ranch : ni sauvage, ni en pension, ni de passage. */
   get isResident(): boolean {
-    return this.visit === null && !this.isGuest;
+    return this.visit === null && !this.isGuest && this.family === null;
   }
 
   get isGrounded(): boolean {

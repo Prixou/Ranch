@@ -74,6 +74,9 @@ function drawWish({ id, types, traits }: SpeciesDef, isRare: boolean, wealth: We
   return type && (!trait || chance(TYPE_SHARE)) ? { kind: 'type', value: type } : { kind: 'trait', value: trait! };
 }
 
+/** Un nom de famille, différent de ceux qui attendent déjà. */
+export const drawName = (others: readonly { family: string }[] = []): string => pick(NAMES.filter((name) => !others.some(({ family }) => family === name)))!;
+
 /** Compose une demande à laquelle on peut réellement répondre. */
 export function composeRequest({ drawSpecies, rarityOf }: { drawSpecies: (isPicky: boolean) => SpeciesDef | undefined; rarityOf: (species: SpeciesDef) => Rarity }, level: number, others: readonly RequestRecord[]): RequestRecord | null {
   const wealth = drawWealth(level);
@@ -82,7 +85,7 @@ export function composeRequest({ drawSpecies, rarityOf }: { drawSpecies: (isPick
   const wish = drawWish(species, rarityOf(species) === 'rare', wealth);
   return {
     id: createUid('f'),
-    family: pick(NAMES.filter((name) => !others.some(({ family }) => family === name)))!,
+    family: drawName(others),
     look: Math.floor(Math.random() * 1e9),
     wealth,
     wish,

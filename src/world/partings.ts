@@ -1,7 +1,8 @@
-import { pmdDirectionFromVector, steer } from '../assets/pmd';
-import { clamp, distance, lerp } from '../core/math';
+import { pmdDirectionFromVector } from '../assets/pmd';
+import { clamp, distance } from '../core/math';
 import type { ItemDef, Point, Wealth } from '../core/types';
 import type { Actor } from './actor';
+import { BESIDE, Duo, lengthOf, pointAt, trot } from './duo';
 import type { DecorInstance } from './things';
 import type { World } from './world';
 
@@ -17,19 +18,13 @@ const PACE = 72;
 const LONGEST_WALK = 9;
 /** Deux familles ne passent jamais le portail en même temps : la suivante attend autant de secondes. */
 const TURN = 2.6;
-/** Dans les virages, elle se tourne peu à peu : la seconde personne ne court pas d'un côté à l'autre. */
-const STEERING = 7;
 /** D'où elle arrive, sous le portail, et la distance où l'on cesse de la voir. */
 const ROAD = 120;
 const FADE = [34, 66] as const;
 /** Une famille s'arrête à cette distance de son Pokémon. */
 const REACH = 32;
-/** Écart entre deux personnes, de front et l'une derrière l'autre. */
-const BESIDE = 21;
-const BEHIND = 7;
-const ELBOWS = 15;
-/** Quand le chemin est étroit, ou qu'une autre famille arrive en face, on se met à la file, et chacun tient sa droite. */
-const RANGE = { ahead: 18, meeting: 96, aside: 9, seconds: 0.35, again: 0.9 } as const;
+/** Des gens qui se croisent se font de la place à partir de cette distance. */
+const MEETING = 96;
 /** Et de chaque côté du Pokémon, aux retrouvailles. */
 const AROUND = 25;
 const HELLO = 2.6;
@@ -86,7 +81,7 @@ export interface Prop extends Point {
 
 interface Party {
   readonly actor: Actor;
-  readonly people: readonly Walker[];
+  readonly duo: Duo;
   /** Du bout du chemin jusqu'au Pokémon : par le plus court, puis, à l'aller, par ceux que l'on passe voir. */
   readonly direct: readonly Point[];
   route: readonly Point[];
@@ -98,13 +93,6 @@ interface Party {
   at: number;
   /** Secondes dans cette phase ; négatif : son tour n'est pas encore venu. */
   time: number;
-  /** Où elle va, lissé d'un virage à l'autre. */
-  heading: Point;
-  /** De front, 1 ; à la file, 0. Et combien elle s'écarte pour laisser passer quelqu'un. */
-  abreast: number;
-  aside: number;
-  /** Secondes avant de se remettre côte à côte, une fois le passage étroit franchi. */
-  narrow: number;
 }
 
 /**
@@ -134,7 +122,7 @@ export class Partings {
     const route = [{ x: gate.x, y: gate.y + ROAD }, inside, ...path];
     const people = familyRows(look, wealth).map((row, i) => ({ x: gate.x + i * BESIDE, y: gate.y + ROAD, row, direction8: 4, stride: 0, isWalking: false }));
     Object.assign(actor, { z: 0, vx: 0, vy: 0, perch: null, isSought: false, wish: null, mood: 'idle' });
-    this.parties.push({ actor, people, direct: route, route, length: lengthOf(route), visits: [], phase: 'waiting', at: 0, time: 0, heading: { x: 0, y: -1 }, abreast: 1, aside: 0, narrow: 0 });
+    this.parties.push({ actor, duo: new Duo(this.world, people), direct: route, route, length: lengthOf(route), visits: [], phase: 'waiting', at: 0, time: 0 });
   }
 
   /** Les au revoir sont dits : les familles se mettent en route. Renvoie où regarder. */
@@ -204,7 +192,7 @@ export class Partings {
   }
 
   get people(): Walker[] {
-    return [...this.cast.people, ...this.parties.flatMap(({ phase, people }) => (phase === 'waiting' ? [] : people))];
+    return [...this.cast.people, ...this.parties.flatMap(({ phase, duo }) => (phase === 'waiting' ? [] : duo.people))];
   }
 
   /** Au-delà du portail, on s'efface peu à peu sur le chemin ; dans l'histoire, on sort de l'image. */
@@ -221,7 +209,8 @@ export class Partings {
   }
 
   private advance(party: Party, dt: number): void {
-    const { actor, people, visits } = party;
+    const { actor, duo, visits } = party;
+    const { people } = duo;
     const pace = Math.max(PACE, lengthOf(party.direct) / LONGEST_WALK);
     const { length } = party;
     const goal = Math.max(0, length - REACH);
@@ -260,70 +249,38 @@ export class Partings {
     } else if (party.phase === 'leaving') party.at = Math.max(0, party.at - pace * dt);
 
     const isLeaving = party.phase === 'leaving';
-    const { route } = party;
-    const here = pointAt(route, party.at);
-    const ahead = pointAt(route, party.at + (isLeaving ? -8 : 8));
-    const { heading } = party;
-    const norm = distance(here, ahead) || 1;
-    const turn = Math.min(1, STEERING * dt);
-    heading.x += ((ahead.x - here.x) / norm - heading.x) * turn;
-    heading.y += ((ahead.y - here.y) / norm - heading.y) * turn;
-    // Toujours du même côté du chemin, à l'aller comme au retour : de l'autre, il y a un buisson.
-    const side = isLeaving ? -1 : 1;
+    const isGreeting = party.phase === 'greeting';
+    const { route, at } = party;
     const { terrain } = this.world;
-    const isMeeting = this.parties.some((other) => other !== party && other.phase !== 'waiting' && other.time >= 0 && (other.phase === 'leaving') !== isLeaving && distance(other.people[0]!, people[0]!) < RANGE.meeting);
-    const beside = { x: here.x - heading.y * BESIDE * side - heading.x * BEHIND, y: here.y + heading.x * BESIDE * side * 0.8 - heading.y * BEHIND };
-    const hasRoom = !this.isInside(here) || [0, RANGE.ahead].every((far) => terrain.isWalkable(beside.x + heading.x * far, beside.y + heading.y * far));
-    party.narrow = hasRoom && !isMeeting ? party.narrow - dt : RANGE.again;
-    party.abreast = approach(party.abreast, party.narrow > 0 ? 0 : 1, dt / RANGE.seconds);
-    party.aside = approach(party.aside, isMeeting ? 1 : 0, dt / RANGE.seconds);
-    const shift = { x: -heading.y * RANGE.aside * party.aside, y: heading.x * RANGE.aside * party.aside };
-    for (const [i, person] of people.entries()) {
-      let target: Point;
-      // Au moment des retrouvailles, on l'entoure sans le cacher.
-      if (party.phase === 'greeting') target = terrain.nearestWalkable({ x: actor.x + (i === 0 ? -1 : 1) * AROUND, y: actor.y - 3 });
-      else {
-        // La seconde personne marche à côté de la première, un rien en retrait ; s'il n'y a pas la place, derrière.
-        const file = i === 0 ? here : pointAt(route, party.at + (isLeaving ? 1 : -1) * BESIDE);
-        const spot = i === 0 ? here : { x: lerp(file.x, beside.x, party.abreast), y: lerp(file.y, beside.y, party.abreast) };
-        target = { x: spot.x + shift.x, y: spot.y + shift.y };
-      }
-      step(person, target, pace * (i === 0 ? 1.25 : 1.5), dt, party.phase === 'greeting' ? null : heading);
-      const seen = party.phase === 'greeting' ? actor : party.phase === 'looking' ? visits[0]!.friend : null;
-      if (!person.isWalking && seen) person.direction8 = pmdDirectionFromVector(seen.x - person.x, seen.y - person.y);
-    }
-    const [first, second] = people as [Walker, Walker?];
-    const gap = second ? distance(first, second) : ELBOWS;
-    if (second && gap < ELBOWS) {
-      // Personne ne marche sur les pieds de l'autre.
-      const push = ((ELBOWS - gap) * Math.min(1, dt * 9)) / Math.max(gap, 0.1);
-      const [ax, ay] = gap > 0.1 ? [second.x - first.x, second.y - first.y] : [0.1, 0];
-      Object.assign(second, { x: second.x + ax * push, y: second.y + ay * push });
-    }
+    const isMeeting = this.isCrossing(people) || this.parties.some((other) => other !== party && other.phase !== 'waiting' && other.time >= 0 && (other.phase === 'leaving') !== isLeaving && distance(other.duo.people[0], people[0]!) < MEETING);
+    // Au moment des retrouvailles, on l'entoure sans le cacher.
+    if (isGreeting) duo.gather([-AROUND, AROUND].map((x) => terrain.nearestWalkable({ x: actor.x + x, y: actor.y - 3 })), pace, dt);
+    else duo.advance({ route, at, pace, isBack: isLeaving, isMeeting, isOnRoad: !this.isInside(pointAt(route, at)) }, dt);
+    const seen = isGreeting ? actor : party.phase === 'looking' ? visits[0]!.friend : null;
+    if (seen) for (const person of people) if (!person.isWalking) person.direction8 = pmdDirectionFromVector(seen.x - person.x, seen.y - person.y);
     // Il les laisse passer devant avant de les suivre.
     const isBehind = isLeaving && (party.time > PATIENCE || distance(people[0]!, actor) > REACH * 0.8);
     if (isBehind) party.time = PATIENCE + 1;
-    const tail = isBehind ? pointAt(route, party.at + REACH + BESIDE * (1 - party.abreast)) : null;
+    const tail = isBehind ? pointAt(route, at + REACH + duo.tail) : null;
+    const { shift } = duo;
     this.lead(party, tail && { x: tail.x + shift.x, y: tail.y + shift.y }, pace, dt);
   }
 
+  /** Quelqu'un d'une petite scène du ranch passe tout près. */
+  private isCrossing(people: readonly Walker[]): boolean {
+    return this.cast.people.some((other) => other.isWalking && distance(other, people[0]!) < MEETING);
+  }
+
   /** De ce côté-ci du portail : au-delà, c'est la route. */
-  private isInside({ y }: Point): boolean {
+  isInside({ y }: Point): boolean {
     const { gate } = this;
     return !gate || y < gate.y - GATE_ROOM;
   }
 
   /** Le Pokémon attend, regarde venir sa famille, puis la suit. */
-  private lead({ actor, people, phase }: Party, target: Point | null, pace: number, dt: number): void {
-    const from = { x: actor.x, y: actor.y };
-    if (target) {
-      const gap = distance(actor, target);
-      const move = Math.min(gap, pace * 1.4 * dt);
-      if (gap > 0.01) Object.assign(actor, { x: actor.x + ((target.x - actor.x) / gap) * move, y: actor.y + ((target.y - actor.y) / gap) * move });
-    }
-    Object.assign(actor, { vx: (actor.x - from.x) / dt, vy: (actor.y - from.y) / dt });
-    if (actor.speed > 5) actor.faceMovement();
-    else if (phase !== 'waiting') actor.face(people[0]!);
+  private lead({ actor, duo, phase }: Party, target: Point | null, pace: number, dt: number): void {
+    trot(actor, target, pace * 1.4, dt);
+    if (actor.speed <= 5 && phase !== 'waiting') actor.face(duo.people[0]);
     // Son petit bond de joie retombe tout seul.
     if (!actor.isGrounded || actor.vz > 0) {
       actor.vz -= 520 * dt;
@@ -342,7 +299,7 @@ export class Partings {
   private swing(): void {
     const { gate, cast } = this;
     if (!gate) return;
-    const walking = [...cast.people, ...cast.actors, ...this.parties.flatMap(({ phase, people, actor }) => (phase === 'waiting' ? [] : [...people, ...(phase === 'leaving' ? [actor] : [])]))];
+    const walking = [...cast.people, ...cast.actors, ...this.parties.flatMap(({ phase, duo, actor }) => (phase === 'waiting' ? [] : [...duo.people, ...(phase === 'leaving' ? [actor] : [])]))];
     const isNear = walking.some((who) => Math.abs(who.x - gate.x) < GATE_WIDTH && distance(who, gate) < GATE_RANGE);
     this.isAjar = isNear;
     const wanted = isNear ? GATE.open : GATE.closed;
@@ -350,36 +307,4 @@ export class Partings {
     gate.def = this.world.decorDef(wanted) ?? gate.def;
     this.world.playSound('drop', isNear ? 0.8 : 0.65);
   }
-}
-
-/** En dessous de cette allure, on ne marche plus : on est arrivé. */
-const SLOWEST = 5;
-const approach = (from: number, to: number, step: number): number => from + clamp(to - from, -step, step);
-
-/** Fait un pas vers ce point ; `heading` : où va le groupe, pour que chacun regarde devant lui. */
-function step(person: Walker, target: Point, speed: number, dt: number, heading: Point | null): void {
-  const gap = distance(person, target);
-  const move = Math.min(gap, speed * dt);
-  person.isWalking = move > SLOWEST * dt;
-  if (gap < 0.01) return;
-  const [dx, dy] = [((target.x - person.x) / gap) * move, ((target.y - person.y) / gap) * move];
-  // À tout petits pas, on regarde toujours du même côté.
-  if (move > speed * dt * 0.25) person.direction8 = steer(person.direction8, dx / move + (heading?.x ?? 0), dy / move + (heading?.y ?? 0));
-  person.stride = person.isWalking ? person.stride + move : 0;
-  person.x += dx;
-  person.y += dy;
-}
-
-const lengthOf = (route: readonly Point[]): number => route.slice(1).reduce((sum, point, i) => sum + distance(route[i]!, point), 0);
-
-/** Le point du trajet à cette distance de son début. */
-function pointAt(route: readonly Point[], at: number): Point {
-  let left = Math.max(0, at);
-  for (let i = 1; i < route.length; i++) {
-    const [from, to] = [route[i - 1]!, route[i]!];
-    const gap = distance(from, to);
-    if (left <= gap && gap > 0) return { x: from.x + ((to.x - from.x) * left) / gap, y: from.y + ((to.y - from.y) * left) / gap };
-    left -= gap;
-  }
-  return route.at(-1)!;
 }
