@@ -121,7 +121,7 @@ function celebrate(game: Game, { request, leavers, donation, reputation, newLeve
     'dialog',
     { class: 'dialog farewell', attrs: { 'aria-labelledby': 'farewell-title' } },
     h('h2', { id: 'farewell-title' }, leavers.length > 1 ? 'Ensemble pour toujours !' : 'Une belle adoption !'),
-    h('div', { class: 'farewell__pair' }, familyPortrait(game, request), h('span', { class: 'farewell__heart', attrs: { 'aria-hidden': 'true' } }, '♥'), h('div', { class: 'farewell__friends' }, ...leavers.map(({ record, species }) => speciesPortrait(game, species, record.variant, 96)))),
+    h('div', { class: 'farewell__pair' }, familyPortrait(game, request, 'pair'), h('span', { class: 'farewell__heart', attrs: { 'aria-hidden': 'true' } }, '♥'), h('div', { class: 'farewell__friends' }, ...leavers.map(({ record, species }) => speciesPortrait(game, species, record.variant, 96)))),
     ...starsOf(leavers),
     h('p', {}, `${request.who ? 'Sa famille' : capitalized(householdName(request))} donne ${amount(donation)} pièces ${game.centre.hasHouse ? 'au centre' : 'à l’auberge'}.`),
     leavers.some(({ record }) => record.variant) && h('p', { class: 'farewell__shiny' }, `✨ Don de shiny : ${SHINY_BONUS} fois plus !`),

@@ -29,3 +29,4 @@ class Toile:
         o=np.zeros((s.h,s.w,4),'u1');o[...,:3]=s.c;o[...,3]=s.a*255;o[~s.a]=0;return Image.fromarray(o)
 def dec(m,dx,dy):
     q=np.zeros_like(m);h,w=m.shape;ys,xs=np.nonzero(m);xs=xs+dx;ys=ys+dy;b=(xs>=0)&(xs<w)&(ys>=0)&(ys<h);q[ys[b],xs[b]]=1;return q
+def mix(a,b,k):return tuple(int(i*(1-k)+j*k) for i,j in zip(a,b))

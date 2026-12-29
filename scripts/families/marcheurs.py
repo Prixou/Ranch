@@ -1,7 +1,6 @@
 # Les petits marcheurs : cinq directions (la gauche se dessine en miroir), quatre images de marche.
 # Proportions du modèle choisi par le joueur : 33 pixels de haut dont 14 de tête, cheveux en mèches, grands yeux, bras écartés, pieds ouverts.
 from pinceau import *
-from portraits import mix
 W,H=32,44
 X=4
 DIRS='S','SE','E','NE','N'
@@ -210,6 +209,7 @@ def tete(t,p,d,Y,P,C):
             if not long:h&=~((y>9)&(x>(9 if d!='S' else 6))&(d!='S'))
             if n in('courte','epis','afro','permanente') and d=='S':h&=~(y>10)
         elif d=='NE':h&=~vis
+    if not chauve and not dos:vis=vis|(cr&~h&(y<7))# le front, sous des cheveux coiffés en arrière
     m=vis|(cr if chauve else h);t.tour(m,K,~D if long else None)
     # le visage : une joue rosée, l'ombre de la frange, la mâchoire
     q=np.full(m.shape,3);q-=(y>=12)*1;q-=(x>=(16 if d=='S' else 17))*1;q-=((x<=7)&(d=='S'))*1;q-=(y<=7)*1;peint(t,vis,P,np.minimum(q,3))

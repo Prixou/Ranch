@@ -61,13 +61,6 @@
   padding: 12px;
 }
 
-.request__head {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
-}
-
 .request h3 {
   font: 400 24px/1.1 var(--font-title);
 }
@@ -77,29 +70,32 @@
   line-height: 1.4;
 }
 
-/* Une famille en pied, sur 64 pixels de large : agrandie deux fois, le cadre en plus. */
+/* Une famille chez elle, agrandie deux fois : la scène remplit la fiche, et ses bords se coupent s'il n'y a pas la place. */
 .family__portrait {
   align-self: start;
-  box-sizing: content-box;
   display: block;
   flex: none;
   border: 1.5px solid #7d4c18;
   border-radius: 2px;
   box-shadow: 0 0 0 1.5px #7d4c18, 0 0 0 4px #e6b04a, 0 0 0 5.5px var(--wood-dark), 0 5px 6px 4px rgb(60 34 10 / 30%);
   margin: 5px;
-  width: 128px;
   image-rendering: pixelated;
+  object-fit: cover;
 }
 
-.family__portrait.is-small {
-  width: 64px;
+.family__portrait.is-scene {
+  height: 179px;
+  width: calc(100% - 10px);
 }
 
-/* Écran très étroit : le message a besoin de la place. */
-@media (max-width: 360px) {
-  .request .family__portrait {
-    width: 96px;
-  }
+.family__portrait.is-pair {
+  height: 179px;
+  width: 211px;
+}
+
+.family__portrait.is-faces {
+  height: 55px;
+  width: 95px;
 }
 
 .request__wishes {

@@ -47,10 +47,10 @@ export function openMailbox(game: Game): void {
   const body = h('div', { class: 'mail__body' });
   const dialog = h('dialog', { class: 'dialog mail', attrs: { 'aria-label': 'Boîte aux lettres' } }, body);
   const senderOf = ({ uid, page }: LetterRecord): Sender | null => {
-    if (page !== undefined) return { name: 'La Gazette', portrait: () => friendPortrait(game, 'reporter', true) };
-    if (isFriend(uid)) return { name: nameOf(uid), portrait: () => friendPortrait(game, uid, true), subject: COMPANIONS[uid] };
+    if (page !== undefined) return { name: 'La Gazette', portrait: () => friendPortrait(game, 'reporter', 'faces') };
+    if (isFriend(uid)) return { name: nameOf(uid), portrait: () => friendPortrait(game, uid, 'faces'), subject: COMPANIONS[uid] };
     const family = centre.album.find((entry) => entry.uid === uid);
-    return family ? { name: householdTitle(family), portrait: () => familyPortrait(game, family, true), subject: family } : null;
+    return family ? { name: householdTitle(family), portrait: () => familyPortrait(game, family, 'faces'), subject: family } : null;
   };
   const nameOn = (letter: LetterRecord): string => senderOf(letter)?.name ?? 'Famille inconnue';
   const show = (...content: (Node | false | null | undefined)[]): void => {

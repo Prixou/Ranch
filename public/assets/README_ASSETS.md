@@ -79,7 +79,7 @@ public/assets/
 │   ├── emote_music.png       note de musique
 │   ├── emote_surprise.png    visiteur sauvage qui se fait remarquer
 │   ├── coin.png              pièce du centre
-│   ├── families_*.png        portraits des familles (modest, average, wealthy, patron) : des carrés côte à côte, autant que vous voulez
+│   ├── families_*.png        portraits des familles (modest, average, wealthy, patron) : des scènes de 176 × 88 côte à côte, autant que vous voulez
 │   ├── tool_hand.png         icône du bouton Main
 │   ├── tool_decorate.png     icône du bouton Décorer
 │   ├── tool_camera.png       icône du bouton Photo

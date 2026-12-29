@@ -71,9 +71,9 @@ Une vieille carte au trésor, comme celle d'Explorer : c'est le style choisi par
 
 ## Les familles
 
-- Le modèle, choisi par le joueur : des personnes **debout, en pied, en gros pixels**. Contour presque noir autour de chaque partie, deux yeux d'un pixel de large, **ni nez ni bouche**, aplats francs (une base, une ombre, un éclat), jambe du fond plus sombre.
-- **Une famille, c'est deux personnes** : couple, parent et enfant, sœurs, grands-parents… Elles posent côte à côte dans une pièce qui dit leur train de vie.
-- **Les petits marcheurs** sont les mêmes personnes, avec les mêmes habits : grosse tête, corps court, huit directions, quatre pas. **Le modèle du joueur** (un sprite de jeu de rôle, à ne plus quitter) : 33 pixels de haut dont 14 de tête, cheveux en mèches irrégulières et mouchetées, yeux de trois pixels avec du blanc, bras écartés du corps et poings visibles, taille marquée par la ceinture, pieds ouverts, contours teintés et jamais noirs. Une personne se décrit une seule fois, dans `scripts/families/distribution.py`.
-- Une chevelure est une seule masse : jamais de mèches cernées une à une, jamais de visage détaillé ni de grands yeux fixes.
+- **Une famille, c'est deux personnes** : couple, parent et enfant, sœurs, grands-parents…
+- **Le portrait montre la famille chez elle** : les petits marcheurs eux-mêmes, affinés en double définition, au milieu des vrais meubles et décors du jeu (`scripts/families/chez_eux.py`). Jamais d'autres personnages, ni de buste, ni de grand visage : ceux que l'on voit sur la fiche sont ceux qui passeront le portail. Un petit sourire, un éclat dans les yeux, et parfois l'un des deux tourné vers l'autre. Le lieu raconte qui ils sont : la barque du pêcheur, les fleurs de la fleuriste, le piano des musiciens. Une grande personne dépasse un fauteuil.
+- **Les petits marcheurs** : grosse tête, corps court, huit directions, quatre pas. **Le modèle du joueur** (un sprite de jeu de rôle, à ne plus quitter) : 33 pixels de haut dont 14 de tête, cheveux en mèches irrégulières et mouchetées, yeux de trois pixels avec du blanc, bras écartés du corps et poings visibles, taille marquée par la ceinture, pieds ouverts, contours teintés et jamais noirs. Une personne se décrit une seule fois, dans `scripts/families/distribution.py`.
+- Une chevelure est une seule masse : jamais de mèches cernées une à une, ni de trou où l'on voit le décor ; jamais de grands yeux fixes.
 - La distribution choisie : surtout des personnes à la peau claire, **une seule à la peau noire**.
 - Ces dessins sont originaux : on reprend l'esprit, pas les personnages d'un autre jeu.

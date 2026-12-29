@@ -19,7 +19,7 @@ export const ROWS = {
   lucette: 62,
 } as const;
 
-/** Leurs portraits en pied, de gauche à droite sur la planche `friends.png`. */
+/** Leurs portraits, de gauche à droite sur la planche `friends.png`. */
 export const PORTRAITS = { papi: 0, postman: 1, neighbour: 2, reporter: 3, lucette: 4 } as const;
 
 /** Évoli est le Pokémon de cœur du grand-père : il ne le quitte jamais. */
