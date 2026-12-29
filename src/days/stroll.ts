@@ -1,13 +1,13 @@
 import { clamp, distance } from '../core/math';
 import type { Point } from '../core/types';
-import type { Action } from '../story/acting';
+import type { Acting, Action } from '../story/acting';
 import type { Actor } from '../world/actor';
 import { GATEWAY, lengthOf, pointAt, trot, type Duo } from '../world/duo';
+import type { Walker } from '../world/partings';
 import type { World } from '../world/world';
 import type { Live } from './live';
 
-/** D'où l'on arrive, sous le portail ; le premier pas à l'intérieur ; et l'allure d'une famille en visite, en pixels par seconde. */
-export const ROAD = 118;
+/** Le premier pas à l'intérieur ; et l'allure d'une famille en visite, en pixels par seconde. */
 export const DOORSTEP = 40;
 const PACE = 76;
 /** Son Pokémon trotte sans jamais se laisser distancer. */
@@ -61,3 +61,39 @@ export const halt = (actor: Actor): void => void Object.assign(actor, { vx: 0, v
 
 /** Le chemin le plus court, en contournant ce qui gêne. */
 export const pathTo = (world: World, from: Point, to: Point): Point[] => [{ x: from.x, y: from.y }, ...(world.terrain.findPath(from, to) ?? []), to];
+
+/** La porte de l'enfant d'à côté, à partir du pied de sa maison ; et la route, juste devant. */
+const HOME = { door: { x: -30, y: -5 }, lane: 27, seconds: 0.3 } as const;
+
+/** De chez l'enfant d'à côté jusque devant le portail. */
+function fromHome({ decor, partings: { gate, road } }: World): Point[] {
+  const house = decor.find(({ def }) => def.id === 'hamlet_child');
+  const x = (gate?.x ?? road.x) - 2;
+  if (!house) return [{ x, y: road.y }];
+  const [door, lane] = [{ x: house.x + HOME.door.x, y: house.y + HOME.door.y }, house.y + HOME.lane];
+  return [door, { x: door.x + 14, y: lane }, { x: x - 16, y: lane }, { x, y: lane - 28 }];
+}
+
+/** L'enfant d'à côté sort de chez lui ; `way` : son chemin jusque devant le portail. */
+export function leaveHome(live: Live, row: number, pace: number): { child: Walker; way: Action } {
+  const [door, ...rest] = fromHome(live.world) as [Point, ...Point[]];
+  const child = live.person(row, door, rest.length > 0 ? 0 : 4);
+  if (rest.length > 0) {
+    child.opacity = 0;
+    live.aside(cross(live, child, 0, 1));
+  }
+  return { child, way: live.walk(child, pace, rest, true) };
+}
+
+/** Il rentre chez lui, et referme derrière lui. */
+export function* goHome(live: Live, child: Walker, pace: number): Action {
+  const [door, ...rest] = fromHome(live.world) as [Point, ...Point[]];
+  yield* live.walk(child, pace, [...rest.reverse(), door], true);
+  if (rest.length > 0) yield* cross(live, child, 1, 0);
+}
+
+/** Passer une porte : on apparaît sur le seuil, ou l'on y disparaît. */
+export function* cross(acting: Acting, who: Walker | Actor, from: number, to: number): Action {
+  yield* acting.during(HOME.seconds, (t) => (who.opacity = from + (to - from) * t));
+  if (to === 1) who.opacity = undefined;
+}

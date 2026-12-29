@@ -4,8 +4,6 @@ import type { Action } from '../story/acting';
 import type { Happening } from './agenda';
 import type { Live } from './live';
 
-/** D'où il arrive, sous le portail. */
-const ROAD = 118;
 const PACE = 88;
 
 /** Chaque matin, dès que la boîte aux lettres tient debout : le facteur dépose le courrier, son Cadoizo sur les talons. */
@@ -28,7 +26,7 @@ function* deliver(live: Live): Action {
   };
   if (!gate || !box) return post();
   yield* live.summon({ speciesId: CADOIZO, variant: false });
-  const man = live.person(ROWS.postman, { x: gate.x + 6, y: gate.y + ROAD }, 4);
+  const man = live.person(ROWS.postman, { x: gate.x + 6, y: world.partings.road.y }, 4);
   const bird = live.friend(CADOIZO, { x: man.x + 27, y: man.y + 12 }, gate);
   let isTogether = true;
   const follow = (): void => live.aside(live.follow(bird, man, 3, 130, () => isTogether, 27));
@@ -70,6 +68,6 @@ function* deliver(live: Live): Action {
   yield* live.walk(man, PACE, [inside], true);
   isTogether = true;
   follow();
-  yield* live.walk(man, PACE, [{ x: gate.x + 4, y: gate.y + ROAD }], true);
+  yield* live.walk(man, PACE, [{ x: gate.x + 4, y: world.partings.road.y }], true);
   isTogether = false;
 }

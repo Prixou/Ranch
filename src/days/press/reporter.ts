@@ -14,8 +14,7 @@ import { publish, publishHers } from './press';
 /** Le journal vient voir l'auberge une fois finie, puis de temps en temps. */
 const OPENS = 3;
 const EVERY = 3;
-/** D'où elle arrive, sous le portail, et son allure. */
-const ROAD = 118;
+/** Son allure. */
 const PACE = 88;
 /** Elle attend sa photo jusque-là, en secondes, puis prend la sienne. */
 const PATIENCE = 150;
@@ -121,7 +120,7 @@ function* visit(live: Live): Action {
   const { gate } = world.partings;
   const idea = chooseIdea(live);
   if (!gate || !idea) return void (live.isTrial || publishHers(game));
-  const her = live.person(ROWS.reporter, { x: gate.x + 6, y: gate.y + ROAD }, 4);
+  const her = live.person(ROWS.reporter, { x: gate.x + 6, y: world.partings.road.y }, 4);
   if (isFirst) live.point({ x: gate.x - 24, y: gate.y - 60 });
   yield* live.walk(her, PACE, [{ x: gate.x - 4, y: gate.y - 64 }], true);
   live.greet(her);
@@ -163,7 +162,7 @@ function* visit(live: Live): Action {
   yield* brief.isDone ? celebrate(live, her, cast) : flash(live, her, cast);
   yield* live.wait(0.5);
   yield* live.walk(her, PACE, [{ x: gate.x - 4, y: gate.y - 64 }]);
-  yield* live.walk(her, PACE, [{ x: gate.x + 4, y: gate.y + ROAD }], true);
+  yield* live.walk(her, PACE, [{ x: gate.x + 4, y: world.partings.road.y }], true);
 }
 
 /** En attendant, elle suit des yeux ce qu'elle voudrait, et se rapproche s'il le faut. */

@@ -1,9 +1,9 @@
 import { pmdDirectionFromVector, steer, twist, TWIST } from '../assets/pmd';
 import { newCreature } from '../centre/nature';
 import { clamp, distance, lerp } from '../core/math';
-import type { GameContent, ItemDef, Point, ToyDef } from '../core/types';
+import type { GameContent, ItemDef, Point, SpeciesDef, ToyDef } from '../core/types';
 import { Actor } from '../world/actor';
-import type { Prop, Walker } from '../world/partings';
+import { nobody, type Cast, type Prop, type Walker } from '../world/partings';
 import { Food, Toy } from '../world/things';
 import type { World } from '../world/world';
 
@@ -18,6 +18,8 @@ const NEW_BALL = 'ball_new';
 /** Ce que l'on tient est à cette distance de soi, en pixels, et passe d'une main à l'autre à cette allure. */
 const GRIP = 10;
 const HANDOVER = 9;
+/** L'eau d'un arrosoir. */
+const DROPS = ['#dff6ff', '#8ed2f6', '#58a8e6'];
 /** Le temps de le ramasser, en secondes. */
 const PICK_UP = 0.2;
 /** Images de la planche « dust ». */
@@ -61,6 +63,12 @@ export class Acting {
     this.script = script;
   }
 
+  /** Plus rien ne se joue, ni devant, ni en fond. */
+  protected reset(): void {
+    this.script = null;
+    this.asides = [];
+  }
+
   /** Vrai une fois le scénario arrivé au bout. */
   get isOver(): boolean {
     return this.script === null;
@@ -80,18 +88,23 @@ export class Acting {
 
   /** Plus personne, et plus rien en fond. */
   protected empty(): void {
-    Object.assign(this.world.partings.cast, { people: [], actors: [], props: [] });
+    Object.assign(this.cast, nobody());
+  }
+
+  /** Où l'on range ceux qui jouent. */
+  protected get cast(): Cast {
+    return this.world.partings.cast;
   }
 
   // ── Personnages ────────────────────────────────────────────────────────────
 
   get friends(): Actor[] {
-    return this.world.partings.cast.actors;
+    return this.cast.actors;
   }
 
   person(row: number, spot: Point, direction8 = 0): Walker {
     const person: Walker = { ...spot, row, direction8, stride: 0, isWalking: false };
-    this.world.partings.cast.people.push(person);
+    this.cast.people.push(person);
     return person;
   }
 
@@ -109,8 +122,17 @@ export class Acting {
     return actor;
   }
 
+  /** Attend que l'on puisse dessiner ce Pokémon ; rien s'il n'est plus dans le jeu. */
+  *summon({ speciesId, variant }: { speciesId: string; variant: boolean }): Action<SpeciesDef | undefined> {
+    const species = this.content.species.get(speciesId);
+    let isReady = !species;
+    if (species) void this.world.whenDrawable(species, variant).then(() => (isReady = true));
+    while (!isReady) yield;
+    return species;
+  }
+
   dismiss(who: Walker | Actor): void {
-    const { cast } = this.world.partings;
+    const { cast } = this;
     cast.people = cast.people.filter((person) => person !== who);
     cast.actors = cast.actors.filter((actor) => actor !== who);
   }
@@ -305,12 +327,12 @@ export class Acting {
   prop(item: string | ItemDef, spot: Point & { z?: number }, changes: Partial<Prop> = {}): Prop {
     const def: ItemDef = typeof item !== 'string' ? item : (this.world.decorDef(item) ?? [...this.content.items.decorations.values()][0]!);
     const prop: Prop = { def, x: spot.x, y: spot.y, z: spot.z ?? 0, angle: 0, ...changes };
-    this.world.partings.cast.props.push(prop);
+    this.cast.props.push(prop);
     return prop;
   }
 
   drop(prop: Prop): void {
-    const { cast } = this.world.partings;
+    const { cast } = this;
     cast.props = cast.props.filter((other) => other !== prop);
   }
 
@@ -354,6 +376,19 @@ export class Acting {
       yield;
     }
     Object.assign(thing, { depth: undefined });
+  }
+
+  /** Quelqu'un arrose : l'arrosoir se penche d'un côté, et l'eau tombe en pluie. */
+  *water(who: Walker, side: number, isGoing: () => boolean): Action<Prop> {
+    const can = this.prop('works_can', who, { z: 10, frame: side > 0 ? 0 : 1 });
+    let time = Math.random() * 3;
+    while (isGoing()) {
+      time += this.dt;
+      Object.assign(can, { x: who.x + side * 12, y: who.y + 0.8, z: 11, angle: side * (0.35 + Math.sin(time * 2.2) * 0.2) });
+      if (Math.random() < this.dt * 16) this.world.spray({ x: can.x + side * 13, y: can.y + 2 }, 12, DROPS, { count: 1, power: 26, spread: 4 });
+      yield;
+    }
+    return can;
   }
 
   // ── Déroulement ────────────────────────────────────────────────────────────

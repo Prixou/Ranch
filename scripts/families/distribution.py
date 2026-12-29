@@ -50,4 +50,12 @@ GENS=[
  # la photographe du journal
  q('f','clair','noir','carre','brune','creme','pantalon noir',frange='droite',motif='raies',m2='bleu',chapeau=('beret','rouge'),echarpe='rouge',chaus='noir',objet=['appareil']),
  # Lucette, qui joue aux cartes avec papi, et qui triche
- q('f','rose','blanc','permanente','bleu','creme','jupe violet',frange='droite',col='rond',veste=('courte','rouge'),lunettes='or',collier='creme',chaus='marron')]
+ q('f','rose','blanc','permanente','bleu','creme','jupe violet',frange='droite',col='rond',veste=('courte','rouge'),lunettes='or',collier='creme',chaus='marron'),
+ # le hameau : le marchand, puis qui jardine à la maison haute, et qui fait la lessive à la chaumière
+ q('m','hale','noir','courte','brune','creme','pantalon violet',frange='milieu',veste=('longue','turquoise'),barbe='noir',ceinture='or',chapeau=('feutre','violet','or'),chaus='marron'),
+ q('m','clair','gris','courte','bleu','orange','pantalon marron',frange='courte',motif='carreaux',m2='creme',salopette='vert',bottes=1,chapeau=('beret','marron')),
+ q('f','rose','brune','chignon','brune','creme','jupe rouge',frange='milieu',salopette='bleu',manche='c',chapeau=('bandeau','rouge'),chaus='marron',joues=1),
+ # les passants : une randonneuse, quelqu'un qui lit en marchant, une dame et sa canne
+ q('f','clair','roux','queue','vert','kaki','short marron',frange='balayee',veste=('courte','orange'),bottes=1,objet=['sac'],sac='vert',chapeau=('casquette','vert','orange')),
+ q('m','rose','blond','carre','bleu','creme','pantalon jean',frange='milieu',veste=('longue','violet'),lunettes='noir',objet=['livre'],chaus='marron'),
+ q('f','rose','gris','chignon','bleu','rosev','jupe violet',frange='droite',col='rond',veste=('longue','bleu'),objet=['canne'],echarpe='creme',chaus='noir')]

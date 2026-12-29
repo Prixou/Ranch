@@ -20,9 +20,8 @@ const GATE_WIDTH = 50;
 const GATE_ROOM = 20;
 /** Deux familles ne passent jamais le portail en même temps : la suivante attend autant de secondes. */
 const TURN = 2.6;
-/** D'où elle arrive, sous le portail, et la distance où l'on cesse de la voir. */
-const ROAD = 120;
-const FADE = [34, 66] as const;
+/** Hors de la carte, on s'efface entre ces deux distances du bord ; c'est de là que l'on arrive. */
+const FADE = [6, 40] as const;
 /** Des gens qui se croisent se font de la place à partir de cette distance. */
 const MEETING = 96;
 /** Dans le même sens, on laisse cette place à la famille de devant. */
@@ -80,14 +79,23 @@ export interface Prop extends Point {
   shadow?: number;
 }
 
+/** Des personnages qui suivent un scénario et rien d'autre, et ce dont ils se servent. */
+export interface Cast {
+  people: Walker[];
+  actors: Actor[];
+  props: Prop[];
+}
+
+export const nobody = (): Cast => ({ people: [], actors: [], props: [] });
+
 /**
  * Les familles qui viennent chercher leur Pokémon, et regardent les autres en passant. L'adoption est déjà faite et enregistrée : ceci n'est
  * que le spectacle, que l'on peut manquer sans rien perdre.
  */
 export class Partings {
   private parties: Party[] = [];
-  /** Les personnages d'une scène (src/story, src/days), qui suivent leur scénario et rien d'autre, et ce dont ils se servent. */
-  cast: { people: Walker[]; actors: Actor[]; props: Prop[] } = { people: [], actors: [], props: [] };
+  /** Les personnages d'une scène (src/story, src/days). */
+  cast = nobody();
   /** Un monde fait pour une scène : le scénario tient le portail, et l'on sort de l'image sans s'effacer. */
   isStaged = false;
   private isAjar = false;
@@ -105,7 +113,7 @@ export class Partings {
     if (duo) cast.people = cast.people.filter((person) => !duo.people.includes(person));
     const meeting = terrain.nearestWalkable(duo ? this.besideOf(duo, actor) : actor);
     const inside = terrain.nearestWalkable({ x: gate.x, y: gate.y - 44 });
-    const direct = [{ x: gate.x, y: gate.y + ROAD }, inside, ...(terrain.findPath(inside, meeting) ?? [meeting])];
+    const direct = [this.road, inside, ...(terrain.findPath(inside, meeting) ?? [meeting])];
     const walkers = abreast(familyRows(household), direct[0]!).map((place) => ({ ...place, direction8: 4, stride: 0, isWalking: false }));
     for (const one of actors) Object.assign(one, { z: 0, vx: 0, vy: 0, perch: null, isSought: false, wish: null, mood: 'idle' });
     this.parties.push(new Party(world, actors, duo ?? new Duo(world, walkers), direct, duo !== undefined));
@@ -183,7 +191,7 @@ export class Partings {
 
   clear(): void {
     this.parties = [];
-    this.cast = { people: [], actors: [], props: [] };
+    this.cast = nobody();
   }
 
   get actors(): Actor[] {
@@ -194,11 +202,16 @@ export class Partings {
     return [...this.cast.people, ...this.parties.flatMap(({ isShown, duo }) => (isShown ? duo.people : []))];
   }
 
-  /** Au-delà du portail, on s'efface peu à peu sur le chemin ; dans l'histoire, on sort de l'image. */
-  opacityAt({ y, opacity }: Point & { opacity?: number }): number {
+  /** Au bord de la carte, on s'efface peu à peu sur le chemin ; dans l'histoire, on sort de l'image. */
+  opacityAt({ x, y, opacity }: Point & { opacity?: number }): number {
     if (opacity !== undefined || this.isStaged) return opacity ?? 1;
-    const { gate } = this;
-    return gate ? 1 - clamp((y - gate.y - FADE[0]) / (FADE[1] - FADE[0]), 0, 1) : 1;
+    const { width, height } = this.world.terrain;
+    return 1 - clamp((Math.max(-x, x - width, y - height) - FADE[0]) / (FADE[1] - FADE[0]), 0, 1);
+  }
+
+  /** Le bout du chemin, tout en bas, passé le pont et le hameau : on n'y voit plus personne. */
+  get road(): Point {
+    return { x: this.gate?.x ?? this.world.terrain.width / 2, y: this.world.terrain.height + FADE[1] };
   }
 
   update(dt: number): void {

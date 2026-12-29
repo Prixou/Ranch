@@ -330,21 +330,21 @@ const stall = (isOpen) => {
   const crate = (x, colors, seed) => {
     const next = random(seed);
     return [
-      { form: cut(turn(box([x, 23, D + 4], [10.4, 4.6, 7.4], 0.4), -0.34, [1, 2], [x, 21, D + 4]), turn(box([x, 27, D + 4], [8.8, 5.4, 5.8]), -0.34, [1, 2], [x, 21, D + 4])), colors: OAK, base: 2.8, seam: 1, paint: (px, y) => (mod(y, 4) < 0.9 ? -1.4 : 0.4) },
-      { form: join(...Array.from({ length: 9 }, (_, i) => ball([x - 7.4 + (i % 5) * 3.8 + (i > 4 ? 1.9 : 0), 28.6 - (i > 4 ? 1.4 : 0) + next(), D + (i > 4 ? 5 : 0)], 2.5))), colors, base: 1.5, seam: 0.5 },
+      { form: cut(turn(box([x, 14, D + 4], [10.4, 4.6, 7.4], 0.4), -0.34, [1, 2], [x, 12, D + 4]), turn(box([x, 18, D + 4], [8.8, 5.4, 5.8]), -0.34, [1, 2], [x, 12, D + 4])), colors: OAK, base: 2.8, seam: 1, paint: (px, y) => (mod(y, 4) < 0.9 ? -1.4 : 0.4) },
+      { form: join(...Array.from({ length: 9 }, (_, i) => ball([x - 7.4 + (i % 5) * 3.8 + (i > 4 ? 1.9 : 0), 19.6 - (i > 4 ? 1.4 : 0) + next(), D + (i > 4 ? 5 : 0)], 2.5))), colors, base: 1.5, seam: 0.5 },
     ];
   };
   return [
     { form: flip(join(box([W - 1, 47, -D], [2, 47, 2], 0.5), box([W - 1, 42, D], [2, 42, 2], 0.5))), colors: OAK, base: 2.4, paint: post },
-    { form: box([0, 11, 6], [W - 3, 10.6, 8], 0.6), colors: OAK, base: 2, seam: 1.2, paint: (x, y, z, n) => (n[2] > 0.6 ? (mod(x + 60, 9) < 1 ? -1.6 : grain(Math.floor((x + 60) / 9) * 8, y * 0.4, z, 3, 4)) : wood(x, y, z)) },
-    { form: box([0, 22, 6], [W, 1.5, 11], 0.5), colors: OAK, base: 3, seam: 1, paint: wood },
+    { form: box([0, 6.4, 6], [W - 3, 6.2, 8], 0.6), colors: OAK, base: 2, seam: 1.2, paint: (x, y, z, n) => (n[2] > 0.6 ? (mod(x + 60, 9) < 1 ? -1.6 : grain(Math.floor((x + 60) / 9) * 8, y * 0.4, z, 3, 4)) : wood(x, y, z)) },
+    { form: box([0, 13, 6], [W, 1.5, 11], 0.5), colors: OAK, base: 3, seam: 1, paint: wood },
     ...(isOpen
       ? [...crate(-25, RED, 3), ...crate(0, BLUE, 5), ...crate(25, GOLD, 7),
-        { form: join(cone([-28, 23, 2], 8, 3.6, 3.2), cone([28, 23, 1], 8, 3.6, 3.2)), colors: TEAL, base: 3, seam: 1 },
-        { form: join(ball([-28, 32.4, 2], 2.8), ball([28, 32.4, 1], 2.8)), colors: CREAM, base: 2.8, seam: 1 },
+        { form: join(cone([-29, 14, 1], 7, 3.2, 2.8), cone([29, 14, 0], 7, 3.2, 2.8)), colors: TEAL, base: 3, seam: 1 },
+        { form: join(ball([-29, 22, 1], 2.5), ball([29, 22, 0], 2.5)), colors: CREAM, base: 2.8, seam: 1 },
         { form: join(stick([-31, 82, D + 2], [-31, 72, D + 2], 0.7), egg([-31, 68, D + 2], [4, 5, 4])), colors: GOLD, base: 3, seam: 1 }]
-      : [{ form: (x, y, z) => Math.max(Math.abs(x) - W - 1 + valueNoise(y / 5, z / 5, 3), Math.abs(z - 6) - 12.6 + Math.sin(x / 4.6) * 0.8, y - 27 - valueNoise(x / 9, z / 9, 5) * 3, 9 + valueNoise(x / 7, 2, 4) * 3 - y) * 0.8, colors: TEAL, base: 2.3, seam: 1.2, paint: (x, y, z, n) => Math.sin(x / 4.6) * 0.6 * n[2] + grain(x, y, z, 5, 2) * 0.6 },
-        { form: join(stick([-W - 1, 17, 19], [W + 1, 17, 19], 0.9)), colors: STRAW, base: 3, seam: 1 }]),
+      : [{ form: (x, y, z) => Math.max(Math.abs(x) - W - 1 + valueNoise(y / 5, z / 5, 3), Math.abs(z - 6) - 12.6 + Math.sin(x / 4.6) * 0.8, y - 18 - valueNoise(x / 9, z / 9, 5) * 3, 4 + valueNoise(x / 7, 2, 4) * 3 - y) * 0.8, colors: TEAL, base: 2.3, seam: 1.2, paint: (x, y, z, n) => Math.sin(x / 4.6) * 0.6 * n[2] + grain(x, y, z, 5, 2) * 0.6 },
+        { form: join(stick([-W - 1, 11, 19], [W + 1, 11, 19], 0.9)), colors: STRAW, base: 3, seam: 1 }]),
     // La toile rayée, tendue vers nous, et son feston.
     { form: (x, y, z) => Math.max(Math.abs(y - drape(x, z) + Math.cos((x / W) * 1.4) * 1.2) * 0.94 - 1.3, Math.abs(x) - W - 5, -z - D - 4, z - D - 5), colors: RED, base: 1.9, seam: 1.4, paint: (x) => (mod(x + 45, 20) < 10 ? { colors: CREAM, by: 0.1 } : 0) },
     { form: (x, y, z) => { const top = drape(x, D + 5) - 1; const lip = Math.sqrt(Math.max(0, 25 - (mod(x + 45, 10) - 5) ** 2)); return Math.max(Math.abs(z - D - 5) - 1, Math.abs(x) - W - 5, y - top, top - 5 - lip - y) * 0.8; }, colors: RED, base: 2.4, seam: 1, paint: (x) => (mod(x + 45, 20) < 10 ? { colors: CREAM, by: 0 } : 0) },

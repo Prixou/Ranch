@@ -10,7 +10,7 @@ import { familyRows, type Walker } from '../../world/partings';
 import type { Choice, Option, World } from '../../world/world';
 import type { Happening } from '../agenda';
 import type { Live } from '../live';
-import { DOORSTEP, gather, HEAD, march, pathTo, ROAD } from '../stroll';
+import { DOORSTEP, gather, HEAD, march, pathTo } from '../stroll';
 import { awake, isClear, overhead } from '../worries/worry';
 
 /** Une famille du tableau vient choisir sur place, tous les quatre jours au plus. */
@@ -110,7 +110,7 @@ function* play(live: Live): Action {
   if (!gate || !visit) return;
   const { request, suitors, setting } = visit;
   const { terrain } = world;
-  const start = { x: gate.x, y: gate.y + ROAD };
+  const start = world.partings.road;
   const duo = new Duo(world, abreast(familyRows(request), start).map(({ row, ...spot }) => live.person(row, spot, 4)));
   const [first] = duo.people;
   const inside = terrain.nearestWalkable({ x: gate.x, y: gate.y - DOORSTEP });

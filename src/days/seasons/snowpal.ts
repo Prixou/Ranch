@@ -10,7 +10,7 @@ import type { Prop, Walker } from '../../world/partings';
 import type { World } from '../../world/world';
 import type { Live } from '../live';
 import { ELBOWS, friendOf } from '../neighbour';
-import { HEAD, ROAD } from '../stroll';
+import { cross, goHome, HEAD, leaveHome } from '../stroll';
 import { innOf } from '../worries/roof';
 import { explain, thank } from '../worries/worry';
 import { clearing, crewOf, rendezvous } from './season';
@@ -89,10 +89,10 @@ function* play(live: Live, place: Point): Action {
   if (!gate || !stages) return;
 
   // ── L'enfant d'à côté arrive, l'écharpe à la main ──────────────────────────
-  const road = { x: gate.x - 2, y: gate.y + ROAD };
-  const friend = yield* friendOf(live, { x: road.x, y: road.y + 26 });
-  const child = live.person(ROWS.neighbour, road, 4);
-  const scarf = live.prop('snow_scarf', road, { z: CHILD.hands, opacity: 0 });
+  const { child, way } = leaveHome(live, ROWS.neighbour, CHILD.run);
+  const friend = yield* friendOf(live, { x: child.x, y: child.y - 3 });
+  if (friend) live.aside(cross(live, friend, 0, 1));
+  const scarf = live.prop('snow_scarf', child, { z: CHILD.hands, opacity: 0 });
   let [isHolding, isWalking, isWatching] = [true, true, true];
   live.aside(live.hold(child, scarf, CHILD.hands, () => isHolding));
   live.aside(fadeWith(live, child, scarf, () => isHolding));
@@ -105,7 +105,8 @@ function* play(live: Live, place: Point): Action {
   if (isFirst) live.point({ x: place.x + 10, y: place.y });
   let focus: Point = child;
   live.aside(settleRound(live, crew, place, () => focus));
-  yield* live.walk(child, CHILD.run, [{ x: gate.x - 2, y: gate.y + 27 }, { x: gate.x - 2, y: gate.y - 24 }], true);
+  yield* way;
+  yield* live.walk(child, CHILD.run, [{ x: gate.x - 2, y: gate.y - 24 }], true);
   const stand = { x: place.x + CHILD.x, y: place.y + CHILD.y };
   yield* live.walk(child, CHILD.run, [stand]);
   isWalking = false;
@@ -195,8 +196,9 @@ function* play(live: Live, place: Point): Action {
   world.emoteAt(child, HEAD, 'music', 2);
   yield* live.jump(child, 2);
   yield* live.wait(0.2);
-  yield* live.walk(child, CHILD.walk, [road], true);
+  yield* goHome(live, child, CHILD.run);
   isWalking = false;
+  if (friend) yield* cross(live, friend, 1, 0);
 }
 
 /** Ce qu'il tient apparaît avec lui sur le chemin. */

@@ -2,7 +2,7 @@ import { isAvailable, switchState } from '../ai/brain';
 import { reserve } from '../ai/leisure';
 import { setCourse } from '../ai/locomotion';
 import { distance } from '../core/math';
-import type { DiscoveryId, Point, SpeciesDef } from '../core/types';
+import type { DiscoveryId, Point } from '../core/types';
 import type { Game } from '../game';
 import { Acting, type Action } from '../story/acting';
 import type { Actor } from '../world/actor';
@@ -132,15 +132,6 @@ export class Live extends Acting {
   /** Il reprend sa journée, d'un bond s'il était perché. */
   free(actor: Actor): void {
     if (actor.mind.state === 'fret' || actor.mind.state === 'pose') switchState(actor, this.world, actor.z > 1 ? 'falling' : 'idle');
-  }
-
-  /** Attend que l'on puisse dessiner ce Pokémon ; rien s'il n'est plus dans le jeu. */
-  *summon({ speciesId, variant }: { speciesId: string; variant: boolean }): Action<SpeciesDef | undefined> {
-    const species = this.content.species.get(speciesId);
-    let isReady = !species;
-    if (species) void this.game.sprites.whenReady(species, variant).then(() => (isReady = true));
-    while (!isReady) yield;
-    return species;
   }
 
   /** Il va profiter de cette décoration, s'il y reste une place pour lui. */

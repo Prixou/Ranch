@@ -13,7 +13,7 @@ import { familyRows } from '../world/partings';
 import type { World } from '../world/world';
 import type { Happening } from './agenda';
 import type { Live } from './live';
-import { DOORSTEP, gather, halt, HEAD, march, pathTo, ROAD, SHOULDER } from './stroll';
+import { DOORSTEP, gather, halt, HEAD, march, pathTo, SHOULDER } from './stroll';
 import { isClear } from './worries/worry';
 
 /** Des nouvelles en personne tous les trois jours au plus, et jamais avant d'avoir eu le temps de s'installer chez soi. */
@@ -76,7 +76,7 @@ function* visit(live: Live): Action {
   if (!gate || !(yield* live.summon(caller))) return;
   if (entry && !isTrial) entry.cameBackOn = world.clock.day;
 
-  const start = { x: gate.x, y: gate.y + ROAD };
+  const start = world.partings.road;
   const people = abreast(familyRows(caller), start).map(({ row, ...spot }) => live.person(row, spot, 4));
   const duo = new Duo(world, people);
   const newcomer = live.friend(caller.speciesId, start, gate, caller.variant);
@@ -315,5 +315,5 @@ function* leave(live: Live, duo: Duo, actor: Actor, lead: number): Action {
   for (const person of duo.people) live.look(person, pet);
   yield* live.wait(1.1);
   const { x, y } = duo.leaderTo(inside);
-  yield* march(live, duo, [{ x, y }, inside, { x: gate.x, y: gate.y + ROAD + lead }], { pet, lead });
+  yield* march(live, duo, [{ x, y }, inside, { x: gate.x, y: world.partings.road.y + lead }], { pet, lead });
 }

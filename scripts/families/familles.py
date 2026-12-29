@@ -48,7 +48,7 @@ if __name__=='__main__':
     petits+=GRAND_PERE+GENS
     # ceux de l'histoire, dans l'ordre de src/story/cast.ts : papi, le facteur, l'enfant d'à côté, la photographe, Lucette
     bande=Image.new('RGB',(len(AMIS)*L,H))
-    for i,(lieu,qui) in enumerate(zip(AMIS,(GRAND_PERE[1],GENS[0],*GENS[-3:]))):bande.paste(scene(lieu,[qui]).convert('RGB'),(i*L,0))
+    for i,(lieu,qui) in enumerate(zip(AMIS,(GRAND_PERE[1],GENS[0],*GENS[9:12]))):bande.paste(scene(lieu,[qui]).convert('RGB'),(i*L,0))
     bande.save(ici/'friends.png',optimize=True)
     # une ligne par personne : cinq directions de quatre pas, la gauche se lit en miroir
     marche=Image.new('RGBA',(20*32,len(petits)*44))

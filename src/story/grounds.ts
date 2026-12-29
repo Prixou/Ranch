@@ -374,17 +374,9 @@ function inHand(stage: Stage, person: Walker, side: number): { tool: Prop; letGo
   return { tool, letGo: () => (isHeld = false) };
 }
 
-/** L'arrosoir se penche, et l'eau tombe en pluie ; à la fin, il est posé dans l'herbe. */
+/** L'arrosage fini, l'arrosoir est posé dans l'herbe. */
 function* water(stage: Stage, person: Walker, side: number, isGoing: () => boolean): Action {
-  const can = stage.prop('works_can', person, { z: 10, frame: side > 0 ? 0 : 1 });
-  let time = Math.random() * 3;
-  while (isGoing()) {
-    time += stage.dt;
-    const tilt = 0.35 + Math.sin(time * 2.2) * 0.2;
-    Object.assign(can, { x: person.x + side * 12, y: person.y + 0.8, z: 11, angle: side * tilt });
-    if (Math.random() < stage.dt * 16) stage.world.spray({ x: can.x + side * 13, y: can.y + 2 }, 12, DROPS, { count: 1, power: 26, spread: 4 });
-    yield;
-  }
+  const can = yield* stage.water(person, side, isGoing);
   const { z, angle } = can;
   yield* stage.during(0.3, (t) => Object.assign(can, { z: z * (1 - t * t), angle: angle * (1 - t) }));
   stage.world.playSound('drop', 1.5, 0.3);

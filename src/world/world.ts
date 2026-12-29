@@ -27,7 +27,7 @@ import { Nursery } from './nursery';
 import { GRAVITY, launchTowards, stepBody, type Body, type Material } from './physics';
 import { Sky } from './sky';
 import { Terrain } from './terrain';
-import { Partings, type Walker } from './partings';
+import { nobody, Partings, type Walker } from './partings';
 import { Rink } from './rink';
 import { PETTABLE_TRUST, Visitors } from './visitors';
 import { Wishes } from './wishes';
@@ -202,6 +202,8 @@ export class World {
   readonly wishes = new Wishes(this);
   /** Familles venues chercher le Pokémon qu'on leur a confié. */
   readonly partings = new Partings(this);
+  /** Qui passe sur la route, et le hameau devant le ranch : ils n'y entrent jamais. */
+  roadside = nobody();
   /** Les autos de la fête foraine. */
   readonly rink = new Rink();
   /** Endroits qui attendent le joueur, la boîte aux lettres pleine et ce qu'une visite lui demande : un « ! » sautille au-dessus. */
@@ -246,6 +248,11 @@ export class World {
     this.gifts = new Gifts(this, events, content);
     this.guests = new Guests(this, events, sprites);
     this.build();
+  }
+
+  /** Une fois que l'on peut dessiner cette espèce. */
+  whenDrawable(species: SpeciesDef, isShiny: boolean): Promise<void> {
+    return this.sprites.whenReady(species, isShiny);
   }
 
   /** Adopte des registres et des images relus, sans toucher aux créatures ni aux objets en jeu. */
@@ -426,6 +433,7 @@ export class World {
     this.guests.reset();
     this.wishes.reset();
     this.partings.clear();
+    this.roadside = nobody();
     this.flurry.clear();
     this.glimmers.clear();
     this.hint = this.care = this.brief = this.choice = null;

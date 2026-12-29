@@ -10,7 +10,7 @@ import type { World } from './world';
 
 /** Allure d'une famille, en pixels par seconde ; elle presse le pas si le ranch est grand. */
 const PACE = 72;
-const LONGEST_WALK = 9;
+const LONGEST_WALK = 13;
 /** Une famille s'arrête à cette distance de son Pokémon. */
 export const REACH = 32;
 /** Et de chaque côté de lui, aux retrouvailles ; sans la place, un peu plus en arrière. */

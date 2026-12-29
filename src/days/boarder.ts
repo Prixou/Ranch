@@ -15,8 +15,7 @@ import { innOf } from './worries/roof';
 /** L'auberge prend des clients une fois la chambre d'amis prête, tous les deux jours au plus tôt. */
 const OPENS = 2;
 const EVERY = 2;
-/** D'où il arrive, sous le portail, et où il passe à l'intérieur. */
-const ROAD = 118;
+/** Où il passe à l'intérieur. */
 const INSIDE = { x: -4, y: -64 } as const;
 const PACE = 88;
 /** À quelle distance son Pokémon le suit, sans compter sa carrure, et à quelle vitesse il court vers lui. */
@@ -113,7 +112,7 @@ function* arrive(live: Live): Action {
     game.renderer.dissolve(0.8);
     live.aside(live.hasten(SHOWN.arrival - 0.2, SHOWN.arrival, 0.1));
   }
-  const man = live.person(stay.owner, { x: gate.x + 4, y: gate.y + ROAD }, 4);
+  const man = live.person(stay.owner, { x: gate.x + 4, y: live.world.partings.road.y }, 4);
   const pet = live.friend(stay.creature.speciesId, { x: man.x + 27, y: man.y + 14 }, gate, stay.creature.variant);
   const bag = live.prop('guest_bag', man);
   let isTravelling = true;
@@ -310,7 +309,7 @@ function* fetch(live: Live): Action {
   const { stay } = world.guests;
   if (!stay || !world.partings.gate) return void game.closeStay();
   const { gate } = world.partings;
-  const man = live.person(stay.owner, { x: gate.x + 4, y: gate.y + ROAD }, 4);
+  const man = live.person(stay.owner, { x: gate.x + 4, y: live.world.partings.road.y }, 4);
   if (live.isFirst) {
     live.point({ x: gate.x - 24, y: gate.y - 60 });
     game.toast(`Le voyageur revient chercher ${stay.creature.nickname}.`);
@@ -364,7 +363,7 @@ const heelOf = ({ world }: Live, pet: Actor): number => HEEL + widthOf(world, pe
 function* depart(live: Live, man: Walker): Action {
   const gate = live.world.partings.gate!;
   yield* live.walk(man, PACE, [{ x: gate.x + INSIDE.x, y: gate.y + INSIDE.y }]);
-  yield* live.walk(man, PACE, [{ x: gate.x + 4, y: gate.y + ROAD }], true);
+  yield* live.walk(man, PACE, [{ x: gate.x + 4, y: live.world.partings.road.y }], true);
 }
 
 /** Tient la valise à la main, du côté où il marche. */

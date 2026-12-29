@@ -190,7 +190,7 @@ export class Renderer {
     if (world.prints.length > 0) drawPrints(context, camera, world.prints, world.terrain);
     else drawTracks(context, camera, world.tracks, world.time);
     const { hider } = world;
-    const placements = [...world.actors, ...world.hosts, ...world.partings.actors, ...(hider ? [hider] : [])].map((actor) => ({ actor, sprite: placeActor(actor, this.bank, camera, world.terrain.depthAt(actor.x, actor.y)) }));
+    const placements = [...world.actors, ...world.hosts, ...world.partings.actors, ...world.roadside.actors, ...(hider ? [hider] : [])].map((actor) => ({ actor, sprite: placeActor(actor, this.bank, camera, world.terrain.depthAt(actor.x, actor.y)) }));
     this.drawShadows(view, placements);
     for (const drawable of this.sortedDrawables(placements)) drawable.draw();
     if (world.sky.mist) drawMist(context, camera, this.bank, this.calm.matches ? 0 : world.time, world.sky.mist, world.terrain.mist);
@@ -239,7 +239,7 @@ export class Renderer {
     const brightness = this.light().reduce((sum, channel) => sum + channel, 0) / 765;
     this.shade.draw(context, camera, world.decor, lerp(NIGHT_SHADE, 1, clamp((brightness - FULL_SUN) / (1 - FULL_SUN), 0, 1)));
     for (const { def, x, y, z } of [...world.foods, ...world.toys, ...world.nursery.eggs, ...world.gifts.parcels.filter(({ carrierUid }) => !carrierUid)]) shadows.draw(context, camera, x, y, def.shadowRadius * def.scale, z);
-    for (const { x, y, z, shadow } of world.partings.cast.props) if (shadow) shadows.draw(context, camera, x, y, shadow, z);
+    for (const { x, y, z, shadow } of [...world.partings.cast.props, ...world.roadside.props]) if (shadow) shadows.draw(context, camera, x, y, shadow, z);
     for (const { actor, sprite } of placements) {
       const shadowRadius = shadowRadiusOf(actor, sprite);
       if (actor.uid === view.selectedUid) shadows.drawRing(context, camera, actor.x, actor.y, shadowRadius + 5);
@@ -251,7 +251,7 @@ export class Renderer {
       }
       if (!actor.perch && world.partings.opacityAt(actor) > 0.5) shadows.draw(context, camera, actor.x, actor.y, shadowRadius, actor.z + sprite.deformation.lift);
     }
-    for (const walker of world.partings.people) if (world.partings.opacityAt(walker) > 0.5) shadows.draw(context, camera, walker.x, walker.y, WALKER_SHADOW);
+    for (const walker of [...world.partings.people, ...world.roadside.people]) if (world.partings.opacityAt(walker) > 0.5) shadows.draw(context, camera, walker.x, walker.y, WALKER_SHADOW);
   }
 
   /** Tout ce qui se dresse sur le sol, trié du fond vers l'avant selon la position des pieds. */
@@ -301,7 +301,7 @@ export class Renderer {
       // Porté sur la tête, il passe juste devant sa créature.
       drawables.push({ depth: carrierUid ? y + 0.5 : y, draw: () => this.drawItem(sheet, box, world.time) });
     }
-    const leaving = new Set(world.partings.actors);
+    const leaving = new Set([...world.partings.actors, ...world.roadside.actors]);
     for (const { actor, sprite } of placements) {
       drawables.push({
         depth: actor.depth,
@@ -318,7 +318,7 @@ export class Renderer {
         },
       });
     }
-    for (const prop of world.partings.cast.props) {
+    for (const prop of [...world.partings.cast.props, ...world.roadside.props]) {
       const sheet = bank.item(prop.def);
       const box = this.itemBox(sheet, prop.def, prop.x, prop.y - prop.z);
       drawables.push({
@@ -331,7 +331,7 @@ export class Renderer {
       });
     }
     const walkers = bank.icon('walkers');
-    for (const walker of world.partings.people) drawables.push({ depth: walker.y, draw: () => drawWalker(context, camera, walkers, walker, world.partings.opacityAt(walker)) });
+    for (const walker of [...world.partings.people, ...world.roadside.people]) drawables.push({ depth: walker.y, draw: () => drawWalker(context, camera, walkers, walker, world.partings.opacityAt(walker)) });
     return drawables.sort((a, b) => a.depth - b.depth);
   }
 

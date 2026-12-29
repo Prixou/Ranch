@@ -17,6 +17,12 @@ export const ROWS = {
   reporter: 61,
   /** Elle joue aux cartes avec papi, et elle triche. */
   lucette: 62,
+  /** Le hameau devant le ranch : le marchand et son étal, qui jardine à la maison haute, et qui fait la lessive à la chaumière. */
+  merchant: 63,
+  gardener: 64,
+  launderer: 65,
+  /** Trois personnes qui ne font que passer sur la route. */
+  strollers: 66,
 } as const;
 
 /** Leurs portraits, de gauche à droite sur la planche `friends.png`. */
@@ -24,6 +30,9 @@ export const PORTRAITS = { papi: 0, postman: 1, neighbour: 2, reporter: 3, lucet
 
 /** Évoli est le Pokémon de cœur du grand-père : il ne le quitte jamais. */
 export const FRIENDS = { evoli: 'pokemon_0133', pikachu: 'pokemon_0025', bulbizarre: 'pokemon_0001', marill: 'pokemon_0183', roucool: 'pokemon_0016' } as const;
+
+/** Miaouss tient la caisse du marchand. */
+export const MIAOUSS = 'pokemon_0052';
 
 /** Cadoizo porte le sac du facteur. */
 export const CADOIZO = 'pokemon_0225';

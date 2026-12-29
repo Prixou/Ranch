@@ -9,13 +9,13 @@ import type { Actor } from '../../world/actor';
 import type { Walker } from '../../world/partings';
 import type { Happening } from '../agenda';
 import type { Live } from '../live';
-import { HEAD, ROAD } from '../stroll';
+import { goHome, HEAD, leaveHome } from '../stroll';
 import { awake } from '../worries/worry';
 
 /** Il lui faut du temps, et sa balle, avant d'oser pousser le portail. */
 const FROM_LEVEL = 7;
 /** Son allure en venant, puis en repartant. */
-const PACE = { shy: 50, glad: 108 } as const;
+const PACE = { shy: 50, brisk: 92, glad: 108 } as const;
 /** Où il s'arrête devant le portail, puis dans l'entrée. */
 const DOORSTEP = 27;
 const HALL = 56;
@@ -85,14 +85,16 @@ function* ask(live: Live): Action {
   const { gate } = world.partings;
   const host = hostOf(game);
   if (!gate || !host) return;
-  const child = live.person(ROWS.neighbour, { x: gate.x - 2, y: gate.y + ROAD }, 4);
+  // Il sort de chez lui d'un bon pas, passe le pont…
+  const { child, way } = leaveHome(live, ROWS.neighbour, PACE.brisk);
   live.point({ x: gate.x, y: gate.y - 62 });
   const hall = world.terrain.nearestWalkable({ x: gate.x - 8, y: gate.y - HALL });
   const place = world.terrain.nearestWalkable({ x: hall.x + NEAR + widthOf(world, host) / 2, y: hall.y + 3 });
 
-  // Devant le portail, il hésite : et s'il rentrait chez lui ? Mais quelqu'un l'a vu, et vient à sa rencontre.
+  // … et devant le portail, il hésite : et s'il rentrait chez lui ? Mais quelqu'un l'a vu, et vient à sa rencontre.
   let isMeeting = true;
   live.aside(welcome(live, host, place, child, () => isMeeting));
+  yield* way;
   yield* live.walk(child, PACE.shy, [{ x: gate.x - 2, y: gate.y + DOORSTEP }], true);
   const isThere = (): boolean => !live.has(host) || distance(host, place) < 8;
   for (let waited = 0, i = 0; i < 2 || (!isThere() && waited < ARRIVAL.most * 1.3); i++) {
@@ -142,7 +144,7 @@ function* ask(live: Live): Action {
   yield* live.jump(child, 2);
   if (live.has(host) && !host.isAloft) host.hop(110);
   yield* live.wait(0.3);
-  yield* live.walk(child, PACE.glad, [{ x: gate.x - 2, y: gate.y + ROAD }], true);
+  yield* goHome(live, child, PACE.glad);
 }
 
 /** Trois petits points : il cherche ses mots. */

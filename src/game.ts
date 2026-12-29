@@ -17,6 +17,7 @@ import { FEAST_FRAME } from './centre/letters';
 import { contented, COSY, FEATURE_INFO, happinessLimitOf, MAX_LEVEL, TOP_REPUTATION } from './centre/reputation';
 import { Agenda, NEW_DAYS, type Happening } from './days/agenda';
 import { Live } from './days/live';
+import { Passersby } from './days/passersby';
 import { contentOf, habitatOf } from './data/biomes';
 import { loadContent } from './data/content';
 import { Diagnostics } from './data/diagnostics';
@@ -100,6 +101,8 @@ export class Game {
   readonly agenda = new Agenda();
   /** La visite en cours au ranch, au milieu des Pokémon ; `null` quand tout est calme. */
   live: Live | null = null;
+  /** Qui passe sur la route, devant le ranch. */
+  private readonly passersby: Passersby;
   /** Biome où se promène le joueur ; `null` au ranch. */
   outing: Outing | null = null;
   /** Intérieur de la maison ; `null` tant qu'on n'y est pas entré. */
@@ -153,6 +156,7 @@ export class Game {
     this.world = new World(content, sprites, events, diagnostics);
     this.fair = new Fair({ content: () => this.content, medals: () => this.centre.medals, store: (id) => this.world.garden.receiveSouvenir(id), isFree: () => this.settings.sandbox }, events);
     this.renderer = new Renderer(canvas, this.world, sprites);
+    this.passersby = new Passersby(this);
     events.on('sound', ({ id, pitch, volume }) => audio.play(id, { pitch, volume }));
     this.world.shinyOdds = (species) => this.shinyOdds(species);
     this.world.partnerOf = ({ uid }) => this.world.findActor(this.partnerOf(uid)?.uid ?? null);
@@ -235,6 +239,7 @@ export class Game {
       return;
     }
     this.world.update(dt);
+    this.passersby.update(dt);
     this.live?.update(dt);
     if (this.live?.isOver) this.live = null;
     this.renderer.camera.update(dt);
