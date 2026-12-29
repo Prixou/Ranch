@@ -284,7 +284,7 @@ export class MineCart implements Minigame {
     this.meet();
     if (this.x < this.length) return;
     this.endedAt = this.time;
-    this.setup.play(this.medal ? 'evolve' : 'pet', 1, 0.8);
+    this.setup.play(this.award ? 'evolve' : 'pet', 1, 0.8);
     this.effects.burst(CONFETTI, this.place, 44, 230);
   }
 
@@ -432,7 +432,7 @@ export class MineCart implements Minigame {
     for (let i = 0; i < count; i++) this.effects.add({ color: pick(SPARKS)!, x: x - 14 + randomBetween(-4, 30), y: y + 3, vx: -randomBetween(40, 160), vy: -randomBetween(20, 110), life: randomBetween(0.15, 0.4) });
   }
 
-  private get medal(): Medal | null {
+  get award(): Medal | null {
     return judge(this.scale, this.points).medal;
   }
 

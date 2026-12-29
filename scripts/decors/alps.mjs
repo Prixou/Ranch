@@ -183,7 +183,51 @@ const roundStone = () => sheet(46, 46, TURNS, 1, (image, cell) => {
   }], { foot: 41 }));
 });
 
-export const ALPS_PLAY = { smash_rocks: rolling, race_boulder: roundStone };
+/** Le cercle où l'on frappe : des galets blanchis à la chaux, posés autour d'une cuvette que les chocs ont creusée. Au repos, puis quand c'est le moment. */
+const LIME = ramp('#6a5c70 #9a8c98 #c8bcbc #e8dfd8 #faf5ec #ffffff #ffffff');
+const LIT = ramp('#8a4a1c #c47a22 #eeac34 #ffd45a #ffee9c #fffbe0 #ffffff');
+const DISH = ramp('#5a4440 #7a6052 #957a64 #ab9078 #bca48a #cdb89e');
+const mark = () => sheet(58, 42, 2, 1, (image, cell) => {
+  const next = random(61);
+  const stones = Array.from({ length: 15 }, (_, i) => { const [a, r] = [((i + next() * 0.3) / 15) * TAU, 22.4 + next() * 1.6]; const size = 3 + next() * 1.1; return crag([Math.cos(a) * r, 1, Math.sin(a) * r], [size * 1.12, size * 0.9, size], 70 + i, 6); });
+  image.blit(carve(58, 42, [
+    { form: join(...stones), colors: cell ? LIT : LIME, base: 2.9, seam: 1, paint: (x, y, z) => grain(x, y, z, 2, 5) * 0.7 },
+    { form: (x, y, z) => { const d = Math.hypot(x, z); return Math.max(y - 0.6 - valueNoise(x / 3, z / 3, 4) * 0.5, d - 19.6 + valueNoise(x / 5, z / 5, 8) * 2.4); }, colors: DISH, base: 1.9, soft: true, paint: (x, y, z) => { const d = Math.hypot(x, z) / 19; return (z < 0 ? -1.7 : 0.7) * Math.min(1, d ** 3) - (1 - d) * 0.5 + (valueNoise(x / 1.6, z / 1.6, 5) > 0.62 ? 1 : 0); } },
+  ], { plunge: 0.62, foot: 21, punch: 0.5 }));
+});
+
+/** Un couloir raviné par le passage des pierres : fond tassé, gravier roulé sur les bords, la berge de gauche à l'ombre et celle de droite au soleil. */
+const RUT = 96;
+const rut = () => {
+  const [wide, image] = [46, new Raster(46, RUT)];
+  const TONES = ['#8a705c', '#9d846d', '#ae957c', '#b9a188', '#c5af95', '#d9c7ac'];
+  // Le même en haut et en bas : il se répète sans couture.
+  const loop = (x, y, kx, ky, seed) => { const t = y / RUT; return valueNoise(x / kx, y / ky, seed) * (1 - t) + valueNoise(x / kx, (y - RUT) / ky, seed) * t; };
+  for (let y = 0; y < RUT; y++) for (let x = 0; x < wide; x++) {
+    const bend = Math.sin((y / RUT) * TAU) * 1.8 + Math.sin((y / RUT) * TAU * 2 + 1) * 1.1;
+    const side = x < wide / 2 + bend ? -1 : 1;
+    const far = Math.abs(x - wide / 2 - bend) / (17 + (loop(side * 40 + 90, y, 9, 8, 3) - 0.5) * 6);
+    if (far > 1.12) continue;
+    // La lèvre : la terre repoussée hors du couloir, claire à gauche, avec son ombre à droite.
+    if (far > 1) { if (side < 0 || loop(x, y, 2, 2, 7) > 0.5) image.set(x, y, side < 0 ? TONES[5] : TONES[1]); continue; }
+    const bank = Math.max(0, (far - 0.62) / 0.38);
+    const worn = loop(x, y, 5, 13, 21) - 0.5;
+    const tone = side < 0 ? 2.6 - bank * 2.6 : 2.6 + bank * 2.2;
+    image.set(x, y, TONES[clamp(Math.round(tone + worn * 1.7 + (loop(x, y, 1.3, 1.3, 11) > 0.86 ? 1 : 0)), 0, 5)]);
+  }
+  // De petits tas de cailloux, chacun avec son dessus clair et son ombre.
+  const pebble = (x, y, r) => {
+    for (let v = -r; v <= r; v++) for (let u = -r; u <= r; u++) {
+      if (Math.hypot(u, v * 1.25) > r + 0.3) continue;
+      image.set(x + u, y + v, STONE[clamp(Math.round(4 - (u + v * 1.6) / r), 2, 6)]);
+    }
+    for (let u = -r + 1; u <= r + 1; u++) image.set(x + u, y + r, '#7d6350');
+  };
+  for (const [x, y, r] of [[5, 12, 2], [9, 15, 1], [4, 17, 1], [39, 30, 2], [42, 33, 1], [36, 34, 1], [6, 52, 1], [8, 55, 2], [41, 66, 1], [38, 69, 2], [42, 71, 1], [5, 84, 2], [10, 87, 1], [27, 44, 1], [19, 76, 1], [23, 20, 1]]) pebble(x, y, r);
+  return image;
+};
+
+export const ALPS_PLAY = { smash_rocks: rolling, smash_mark: mark, smash_rut: rut, race_boulder: roundStone };
 export const ALPS_SEASONS = {
   alp_flowers_autumn: () => alpineFlowers(LEAF.autumn),
   alp_flowers_winter: () => alpineFlowers(LEAF.snow),

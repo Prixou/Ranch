@@ -1,6 +1,6 @@
 import { chance, clamp, damp, lerp, randomBetween } from '../core/math';
 import { plural } from '../core/text';
-import type { ItemDef, Point, SpeciesDef } from '../core/types';
+import type { ItemDef, Medal, Point, SpeciesDef } from '../core/types';
 import { CONFETTI, type Scale } from './alps';
 import { CaveScene, Darkness, type Hollow, type Light } from './caveScene';
 import { Effects } from './effects';
@@ -106,6 +106,10 @@ export class LanternWalk implements Minigame {
     if (this.oil < 14) return line > 0 ? 'Plus beaucoup d’huile : vite, à la sortie !' : 'Un champignon lumineux ravive la lanterne';
     if (line > 0) return `${plural(line, 'petit')} derrière lui : ramenez-les à la sortie`;
     return this.saved === 0 ? 'Des yeux brillent dans le noir : allez les chercher' : 'Suivez la flèche dorée';
+  }
+
+  get award(): Medal | null {
+    return judge(this.scale, this.saved).medal;
   }
 
   get score(): string {

@@ -3,7 +3,7 @@ import { plural } from '../core/text';
 import type { Direction, ItemDef, Medal, Point } from '../core/types';
 import { CONFETTI, DUST, GRIT, paintCliff, type Scale } from './alps';
 import { Effects } from './effects';
-import { decorOf, drawSignal, judge, READY_TIME, tierOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
+import { aim, decorOf, drawFinale, drawSignal, FINALE, judge, READY_TIME, tierOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
 import { FACING, type Prop, type Stage } from './stage';
 
 const GAME_TIME = 42;
@@ -19,6 +19,8 @@ const PARTY_TIME = 1.8;
 const STUN_TIME = 0.75;
 /** Un coup dans le vide l'emporte : le temps de se remettre en place. */
 const SLIP_TIME = 0.32;
+/** Part des géodes dans l'éboulement final. */
+const VEIN = 0.55;
 const BOMB = 'pokemon_0100';
 /** Par palier : l'écart entre deux rochers au départ et à la fin, leur descente en secondes, et la part de chaque surprise. */
 const TIERS = [
@@ -27,9 +29,9 @@ const TIERS = [
   { gap: [0.72, 0.4], fall: 1.35, slate: 0.2, bomb: 0.18, twin: 0.16 },
 ] as const;
 const MEDAL_AT: readonly Scale[] = [
-  [['gold', 170], ['silver', 90], ['bronze', 42]],
-  [['gold', 200], ['silver', 110], ['bronze', 55]],
-  [['gold', 230], ['silver', 130], ['bronze', 58]],
+  [['gold', 190], ['silver', 100], ['bronze', 45]],
+  [['gold', 225], ['silver', 125], ['bronze', 60]],
+  [['gold', 260], ['silver', 150], ['bronze', 65]],
 ];
 /** Les rochers, dans l'ordre de leur planche : six positions chacun. */
 const KINDS = {
@@ -79,6 +81,7 @@ export class RockSmash implements Minigame {
   private readonly effects: Effects;
   private readonly boulders: ItemDef | undefined;
   private readonly pow: ItemDef | undefined;
+  private readonly mark: ItemDef | undefined;
 
   constructor(private readonly setup: MinigameSetup) {
     const tier = tierOf(setup.difficulty);
@@ -87,6 +90,7 @@ export class RockSmash implements Minigame {
     this.effects = new Effects(setup.stage, { gravity: 420, lift: 110, life: [0.35, 0.8], last: 0.8, above: 34, rise: 30, ceiling: 46 });
     this.boulders = decorOf(setup.content, 'smash_rocks');
     this.pow = decorOf(setup.content, 'play_pow');
+    this.mark = decorOf(setup.content, 'smash_mark');
     this.nextDue = READY_TIME + this.tier.fall * 0.8;
   }
 
@@ -94,14 +98,21 @@ export class RockSmash implements Minigame {
     if (this.endedAt !== null) return 'Terminé !';
     if (this.stunned > 0) return 'Boum ! Laissez passer les Voltorbe.';
     if (this.broken < 4) return 'Touchez le couloir quand le rocher entre dans le cercle';
+    if (this.isRush) return 'Des géodes à la pelle : cassez tout !';
     if (this.multiplier > 1) return `Chaque rocher compte ${this.multiplier === 2 ? 'double' : 'triple'} !`;
     return this.tier.bomb > 0 ? 'Cassez les rochers, laissez passer les Voltorbe' : 'Un rocher fendu demande deux coups';
   }
 
   get score(): string {
-    return `${plural(this.points, 'point')}\n${Math.ceil(clamp(GAME_TIME + READY_TIME - this.time, 0, GAME_TIME))} s`;
+    return `${plural(this.points, 'point')} · ${Math.ceil(clamp(GAME_TIME + READY_TIME - this.time, 0, GAME_TIME))} s\n${aim(this.scale, this.points)}`;
   }
 
+  private get left(): number {
+    return GAME_TIME + READY_TIME - this.time;
+  }
+  private get isRush(): boolean {
+    return this.endedAt === null && this.left < FINALE;
+  }
   private get multiplier(): number {
     return 1 + SERIES.filter((needed) => this.series >= needed).length;
   }
@@ -245,16 +256,17 @@ export class RockSmash implements Minigame {
     const lane = pick(lanes)!;
     this.count++;
     const isWarm = this.count > 5;
-    const kind = this.count % 11 === 0 ? 'geode' : isWarm && chance(tier.bomb) ? 'bomb' : isWarm && chance(tier.slate) ? 'slate' : 'stone';
+    const isVein = this.nextDue > READY_TIME + GAME_TIME - FINALE + 0.6;
+    const kind = isVein ? (chance(VEIN) ? 'geode' : 'stone') : this.count % 11 === 0 ? 'geode' : isWarm && chance(tier.bomb) ? 'bomb' : isWarm && chance(tier.slate) ? 'slate' : 'stone';
     const rock = (one: Boulder['kind'], at: Lane): void => void this.rocks.push({ kind: one, lane: at, due: this.nextDue, rebound: null, left: one === 'slate' ? 2 : 1, state: 'coming' });
     rock(kind, lane);
-    if (isWarm && kind === 'stone' && chance(tier.twin)) rock(tier.bomb > 0 && chance(0.4) ? 'bomb' : 'stone', ((lane + pick([1, 2])!) % 3) as Lane);
+    if (isWarm && kind === 'stone' && chance(tier.twin)) rock(!isVein && tier.bomb > 0 && chance(0.4) ? 'bomb' : 'stone', ((lane + pick([1, 2])!) % 3) as Lane);
     this.lastLane = lane;
     // Une ardoise retombe un temps plus tard : la place reste libre.
     this.nextDue += gap * (kind === 'slate' ? 2 : 1);
   }
 
-  private get medal(): Medal | null {
+  get award(): Medal | null {
     return judge(this.scale, this.points).medal;
   }
 
@@ -280,6 +292,7 @@ export class RockSmash implements Minigame {
     this.effects.drawShouts();
     if (this.multiplier > 1 && this.endedAt === null) stage.text(`×${this.multiplier}`, width / 2, height * 0.93, { size: 26, color: this.multiplier === 3 ? '#ff9ec8' : '#ffe873' });
     drawSignal(stage, this.time, height * 0.4);
+    if (this.isRush) drawFinale(stage, this.left, 'Un filon de géodes !', height * 0.4);
     if (this.endedAt !== null) stage.text('Terminé !', width / 2, height * 0.4, { size: 36, color: '#ffe873' });
   }
 
@@ -320,15 +333,16 @@ export class RockSmash implements Minigame {
     if (state === 'coming' && chance(0.2) && y > this.wall.foot + 20 && z < 3) this.effects.add({ color: pick(DUST)!, x: x + (Math.random() - 0.5) * 24, y: y + 6, vx: 0, vy: -14, life: 0.3 });
   }
 
-  /** Un cercle de craie par couloir ; quand c'est facile, un second se referme avec le rocher. */
+  /** Un cercle de galets par couloir, qui s'illumine au bon moment ; quand c'est facile, un second se referme avec le rocher. */
   private drawMarks(): void {
+    const { stage } = this.setup;
     for (const lane of [0, 1, 2] as const) {
       const [x, y] = [this.laneX(lane), this.strikeY + 4];
       const next = this.rocks.filter((rock) => rock.lane === lane && rock.state === 'coming').sort((a, b) => a.due - b.due)[0];
       const wait = next ? next.due - this.time : 9;
       const isNow = Math.abs(wait) < PERFECT && next!.kind !== 'bomb';
-      this.ring(x, y, 23, isNow ? 4 : 3, isNow ? 'rgb(255 232 115 / 95%)' : 'rgb(255 253 245 / 70%)');
-      if (next && next.kind !== 'bomb' && wait > 0 && wait < 0.7 && this.tier.bomb < 0.15) this.ring(x, y, 23 + wait * 42, 2, `rgb(255 232 115 / ${Math.round((1 - wait / 0.7) * 90)}%)`);
+      stage.item(this.mark, x, y + 21, { cell: isNow ? 1 : 0 });
+      if (next && next.kind !== 'bomb' && wait > 0 && wait < 0.7 && this.tier.bomb < 0.15) this.ring(x, y, 25 + wait * 42, 2, `rgb(255 232 115 / ${Math.round((1 - wait / 0.7) * 90)}%)`);
     }
   }
 
@@ -349,7 +363,7 @@ export class RockSmash implements Minigame {
     const lunge = this.sinceHit < 0.16 ? Math.sin((this.sinceHit / 0.16) * Math.PI) * 15 : 0;
     const z = isDone ? Math.abs(Math.sin(this.time * 7)) * 10 : Math.min(14, away * 0.5);
     stage.shadow(x, y, 11);
-    stage.creature({ species: wild.species, variant: wild.record.variant, x, y: y - lunge, z, state: isDone && this.medal ? 'happy' : 'walk', facing: isDone ? FACING.down : FACING.up, time: this.time * (isDone ? 1 : 1.3), angle: this.stunned > 0 ? Math.sin(this.time * 30) * 0.18 : Math.sin((this.slipped / SLIP_TIME) * Math.PI) * 0.3 });
+    stage.creature({ species: wild.species, variant: wild.record.variant, x, y: y - lunge, z, state: isDone && this.award ? 'happy' : 'walk', facing: isDone ? FACING.down : FACING.up, time: this.time * (isDone ? 1 : 1.3), angle: this.stunned > 0 ? Math.sin(this.time * 30) * 0.18 : Math.sin((this.slipped / SLIP_TIME) * Math.PI) * 0.3 });
     if (this.stunned > 0) for (let i = 0; i < 3; i++) stage.speck('#ffe873', x + Math.cos(this.time * 8 + i * 2.1) * 13, y - 34 + Math.sin(this.time * 8 + i * 2.1) * 4, 3);
   }
 
@@ -362,9 +376,9 @@ export class RockSmash implements Minigame {
     const decor = (id: string, x: number, y: number, cell = 0): Prop => ({ def: decorOf(content, id), x: Math.round(x), y: Math.round(y), cell });
     still.ground();
     still.road(middle, GULLY, 0);
+    // Des couloirs creusés par le passage des pierres, d'un bout à l'autre ; la paroi les coupe.
+    for (const lane of [0, 1, 2]) still.pave(decorOf(content, 'smash_rut'), { x: this.laneX(lane) - 23, y: -lane * 37, width: 46, height: height + lane * 37 });
     paintCliff(still, decorOf(content, 'alp_wall'), { x: 0, y: top, width, height: foot - top });
-    // Des couloirs creusés par le passage des pierres.
-    for (const lane of [0, 1, 2]) for (let y = foot + 16; y < height; y += 3) still.fill('rgb(60 40 60 / 9%)', { x: this.laneX(lane) - 15 + Math.round(Math.sin(y / 17 + lane) * 2), y, width: 30, height: 3 });
     const side = GULLY / 2;
     const back = [decor('pine', middle - side - 14, top - 8), decor('alp_rock_small', middle + side + 8, top - 10), decor('pine', middle + side + 40, top - 4), decor('alp_flowers', middle - side - 48, top - 12, 1)].filter(({ x }) => x > -10 && x < width + 10);
     still.dress(back);

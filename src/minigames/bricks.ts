@@ -1,6 +1,6 @@
 import { chance, clamp, damp, pick, randomBetween } from '../core/math';
 import { plural } from '../core/text';
-import type { ItemDef, Point, SpeciesDef } from '../core/types';
+import type { ItemDef, Medal, Point, SpeciesDef } from '../core/types';
 import { CONFETTI, type Scale } from './alps';
 import { Effects } from './effects';
 import { ash, ASH, drawEmbers, paintVolcano } from './lavaScene';
@@ -116,6 +116,10 @@ export class BlockBreaker implements Minigame {
     if (this.broken < 6 && this.setup.mate) return 'Quand l’un va à gauche, l’autre va à droite !';
     if (this.broken < 3) return 'Le bord du bouclier renvoie la boule de côté';
     return this.tier.mason ? 'Le maçon rebâtit : visez vite les derniers blocs' : 'Les blocs de magma explosent, l’idole cache un trésor';
+  }
+
+  get award(): Medal | null {
+    return judge(this.scale, this.percent).medal;
   }
 
   get score(): string {

@@ -785,6 +785,8 @@
     { "id": "brick_boon", "name": "Trésor de l’idole", "file": "environment/brick_boon.png", "mode": "strip", "frameWidth": 30, "frameHeight": 34, "fps": 0, "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "brick_shield", "name": "Bouclier de pierre", "file": "environment/brick_shield.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "race_boulder", "name": "Pierre qui roule", "file": "environment/race_boulder.png", "mode": "strip", "frameWidth": 46, "frameHeight": 46, "fps": 0, "scale": 1, "offsetY": 0, "shadowRadius": 0 },
+    { "id": "smash_mark", "name": "Cercle de galets blancs", "file": "environment/smash_mark.png", "mode": "strip", "frameWidth": 58, "frameHeight": 42, "fps": 0, "flat": true, "scale": 1, "offsetY": 0, "shadowRadius": 0 },
+    { "id": "smash_rut", "name": "Couloir raviné", "file": "environment/smash_rut.png", "flat": true, "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "smash_rocks", "name": "Rochers qui roulent", "file": "environment/smash_rocks.png", "mode": "strip", "frameWidth": 44, "frameHeight": 42, "fps": 0, "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "hoops_back", "name": "Anneaux, au fond", "file": "environment/hoops_back.png", "mode": "strip", "frameWidth": 64, "frameHeight": 64, "fps": 0, "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "hoops_front", "name": "Anneaux, devant", "file": "environment/hoops_front.png", "mode": "strip", "frameWidth": 64, "frameHeight": 64, "fps": 0, "scale": 1, "offsetY": 0, "shadowRadius": 0 },

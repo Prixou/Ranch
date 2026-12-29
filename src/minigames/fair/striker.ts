@@ -1,5 +1,4 @@
 import { clamp, lerp, TAU } from '../../core/math';
-import { plural } from '../../core/text';
 import type { MinigameSetup } from '../minigame';
 import { FACING } from '../stage';
 import { GOLD, Stand, TOP } from './stand';
@@ -65,7 +64,7 @@ export class HighStriker extends Stand {
   }
 
   override get score(): string {
-    return `${plural(this.points, 'point')}\nCoup ${Math.min(BLOWS, this.blow + 1)} sur ${BLOWS}`;
+    return this.tally(`coup ${Math.min(BLOWS, this.blow + 1)}/${BLOWS}`);
   }
 
   protected override get summary(): string {
@@ -167,9 +166,9 @@ export class HighStriker extends Stand {
   protected paint(): void {
     const { stage, floor, tower, top, phase, age } = this;
     const { width, height } = stage;
-    stage.still('dusk', (still) => {
+    this.backdrop('dusk', (still) => {
       const edge = Math.min(floor - 62, 236);
-      this.meadow(still, edge, [this.decor('hay_bale', 34, edge + 40), this.decor('planter', width - 30, edge + 34), this.decor('decor_flower', width * 0.24, floor - 16, 1), this.decor('decor_flower', width * 0.9, floor - 22, 3), ...(width > 380 ? [this.decor('lantern', 60, floor + 6), this.decor('stone', width - 70, floor - 4), this.decor('bush', 24, floor + 18)] : [])]);
+      this.meadow(still, edge, [this.decor('hay_bale', 34, edge + 40), this.decor('planter', width - 30, edge + 34), this.decor('decor_flower', width * 0.24, floor - 16, 1), this.decor('decor_flower', width * 0.9, floor - 22, 3), ...(width > 380 ? [this.decor('lantern', 60, floor + 6), this.decor('stone', width - 70, floor - 4), this.decor('bush', 24, floor + 18)] : [])], [[0, this.pad - 150], [tower + 54, width]]);
       const shade = new Path2D();
       for (const [i, [dx, dy]] of ([[-92, 8], [60, -34], [82, -22], [82, 8], [70, 19], [-84, 19]] as const).entries()) shade[i ? 'lineTo' : 'moveTo'](tower + dx, floor + dy);
       still.fill('rgb(29 20 51 / 27%)', shade);

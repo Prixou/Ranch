@@ -1,4 +1,5 @@
 import { CHARACTER_INFO, gameOf, gamesIn, happinessText, newCreature, QUALITY_LABEL, READY_LEVEL } from '../centre/nature';
+import { MEDALS } from '../core/types';
 import type { BiomeDef, Character, CreatureRecord, Direction, MachineDef, Medal, MinigameId, PusherRecord, SpeciesDef, WildRecord } from '../core/types';
 import { dressed } from '../data/biomes';
 import { LURE_PRICE, type Game } from '../game';
@@ -19,6 +20,7 @@ import { coins, Gauge } from './coins';
 import { button, h, setText } from './dom';
 import { bills, featList, openShop, prizeCard } from './fair';
 import { hearts } from './hearts';
+import { menuIcon } from './iconButton';
 import { sheetIcon, speciesPortrait } from './images';
 import { illustratedPages } from './pages';
 import { read } from './discoveries';
@@ -39,7 +41,10 @@ export class Playground {
   private readonly canvas = h('canvas', { class: 'play__canvas', attrs: { 'aria-label': 'Mini-jeu', tabindex: '-1' } });
   private readonly hint = h('p', { class: 'play__hint', attrs: { 'aria-live': 'polite' } });
   private readonly score = h('span', { class: 'play__score' });
-  private readonly bar = h('div', { class: 'play__bar' }, this.score, this.hint, button('Arrêter', () => this.stop(), 'button button--small'));
+  /** La médaille que valent déjà ses points : elle se gagne sous nos yeux, pas à la dernière seconde. */
+  private readonly award = h('span', { class: 'play__award' });
+  private held: Medal | null = null;
+  private readonly bar = h('div', { class: 'play__bar' }, h('div', { class: 'play__tally' }, this.award, this.score), this.hint, button('Arrêter', () => this.stop(), 'button button--small'));
   private readonly card = h('div', { class: 'play__card frame' });
   private readonly dialog = h('dialog', { class: 'play', attrs: { 'aria-label': 'Rencontre' } }, this.canvas, this.bar, this.card);
   /** Pendant un cache-cache, la carte reste visible et vivante : seuls un bandeau et un rideau la recouvrent. */
@@ -136,7 +141,18 @@ export class Playground {
     minigame.draw();
     setText(this.hint, minigame.hint);
     setText(this.score, minigame.score);
+    this.showAward(minigame.award ?? null);
     if (minigame.outcome) this.finish(minigame.outcome);
+  }
+
+  private showAward(medal: Medal | null): void {
+    if (medal === this.held) return;
+    const isBetter = MEDALS.indexOf(medal!) > MEDALS.indexOf(this.held!);
+    this.held = medal;
+    this.award.replaceChildren(...(medal ? [menuIcon(this.game, medal, 40)] : []));
+    if (!isBetter) return;
+    this.award.animate([{ transform: 'translate(46px, 92px) scale(3.2) rotate(-14deg)', opacity: 0 }, { transform: 'translate(46px, 92px) scale(3) rotate(6deg)', opacity: 1, offset: 0.22 }, { transform: 'translate(46px, 92px) scale(3)', opacity: 1, offset: 0.62 }, { transform: 'none' }], { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 1100, easing: 'ease-in-out' });
+    this.game.audio.play('evolve', { volume: 0.45, pitch: 1 + MEDALS.indexOf(medal!) * 0.12 });
   }
 
   private followSearch(): void {
@@ -631,6 +647,7 @@ export class Playground {
     // On ne paie qu'ici : une image qui manque ne coûte rien.
     if (host && !game.payEntry(this.gameId)) return this.showBooth();
     this.steering = [];
+    this.showAward(null);
     this.card.hidden = true;
     this.bar.hidden = this.canvas.hidden = false;
     this.stage = new Stage(this.canvas, game.sprites, scenery.tileFiles, place.land);
@@ -690,7 +707,7 @@ export class Playground {
   }
 
   private medal(medal: Medal | null): HTMLElement {
-    return medal ? h('h2', { class: `medal medal--${medal}` }, h('span', { attrs: { 'aria-hidden': 'true' } }), MEDAL_LABEL[medal]) : h('h2', {}, 'Presque !');
+    return medal ? h('h2', { class: 'medal' }, menuIcon(this.game, medal, 56), MEDAL_LABEL[medal]) : h('h2', {}, 'Presque !');
   }
 
   private showCard(...content: Parameters<typeof h>[2][]): void {

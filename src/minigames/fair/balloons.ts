@@ -15,6 +15,8 @@ const BONUS = 3;
 const ORDER_TIME = [7, 10] as const;
 /** Part des ballons qui ont cette couleur. */
 const ORDER_SHARE = 0.34;
+/** Au bouquet final, presque tous, et il ne change plus d'avis. */
+const RUSH_SHARE = 0.85;
 /** Une fléchette : son vol, le temps d'en reprendre une, et combien elle reste plantée. */
 const FLIGHT = 0.2;
 const RELOAD = 0.26;
@@ -69,9 +71,14 @@ export class BalloonPop extends Stand {
   }
 
   protected get advice(): string {
+    if (this.isRush) return `Rien que des ballons ${NAMES[this.order.kind]} !`;
     if (this.sulk > 0) return 'Baudrive boude… Ne le touchez pas !';
     if (Math.abs(this.wind) > 12) return 'Un coup de vent !';
     return `Grodrive veut des ballons ${NAMES[this.order.kind]} : ${BONUS} points !`;
+  }
+
+  protected override get bouquet(): string {
+    return 'Lâcher de ballons !';
   }
 
   /** Demi-largeur du panneau, et de la bande où montent les ballons : jamais hors de la cible. */
@@ -98,13 +105,13 @@ export class BalloonPop extends Stand {
     const y = height ? this.lawn - (this.lawn - TOP) * height : this.lawn + 34;
     const x = stage.width / 2 + randomBetween(-1, 1) * this.half;
     const speed = randomBetween(26, 38) * (1 + progress * 0.7) * clamp(stage.height / 330, 0.8, 1.35);
-    const luck = Math.random();
+    const luck = this.isRush ? 1 : Math.random();
     const add = (kind: number, dx: number, dy: number, pace = 1): void => void this.balloons.push({ kind, x: this.inZone(x + dx), y: y + dy, speed: speed * pace, phase: Math.random() * 6, fuse: null });
     if (height === 0 && luck < 0.09) return add(GOLDEN, 0, 0, 1.7);
     if (height === 0 && luck < 0.15) return add(RAINBOW, 0, 0, 1.2);
     if (height === 0 && luck < 0.29 && this.balloons.filter(({ kind }) => kind < 0).length < 2) return add(-1, 0, 10, 0.95);
     const count = Math.floor(randomBetween(2, 5));
-    for (let i = 0; i < count; i++) add(chance(ORDER_SHARE) ? this.order.kind : Math.floor(Math.random() * COLORS.length), (i % 2 ? 1 : -1) * Math.ceil(i / 2) * randomBetween(24, 40), randomBetween(0, 46), randomBetween(0.93, 1.08));
+    for (let i = 0; i < count; i++) add(chance(this.isRush ? RUSH_SHARE : ORDER_SHARE) ? this.order.kind : Math.floor(Math.random() * COLORS.length), (i % 2 ? 1 : -1) * Math.ceil(i / 2) * randomBetween(24, 40), randomBetween(0, 46), randomBetween(0.93, 1.08));
   }
 
   protected tick(dt: number, isOn: boolean): void {
@@ -118,10 +125,10 @@ export class BalloonPop extends Stand {
     this.cheer = Math.max(0, this.cheer - dt);
     if (this.time < 0.1) return;
     this.order.age += dt;
-    if (isOn && (this.order.left -= dt) <= 0) this.announce();
+    if (isOn && !this.isRush && (this.order.left -= dt) <= 0) this.announce();
     if (isOn && (this.wait -= dt) <= 0) {
       this.launch();
-      this.wait = randomBetween(0.6, 1) * clamp(300 / this.stage.width, 0.82, 1.2) * (1 - 0.3 * (1 - this.left / PLAY_TIME));
+      this.wait = randomBetween(0.6, 1) * clamp(300 / this.stage.width, 0.82, 1.2) * (1 - 0.3 * (1 - this.left / PLAY_TIME)) * (this.isRush ? 0.62 : 1);
     }
     // De temps en temps, le vent les pousse les uns contre les autres.
     if (isOn && (this.gust -= dt) < 0) {
@@ -238,7 +245,7 @@ export class BalloonPop extends Stand {
   protected paint(): void {
     const { stage, lawn } = this;
     const { width, height } = stage;
-    stage.still('board', (still) => this.setBoard(still));
+    this.backdrop('board', (still) => this.setBoard(still));
     this.creature(this.host, clamp(width / 2 - 170, 30, 90), lawn - 8 + Math.sin(this.time * 1.6) * 5, { state: this.sulk > 0 ? 'sleep' : 'idle' });
     for (const dart of this.darts) if (dart.age >= FLIGHT) this.drawStuck(dart);
     for (const one of this.balloons) this.drawBalloon(one);
@@ -302,10 +309,8 @@ export class BalloonPop extends Stand {
     const { width } = still;
     const { half } = this;
     const middle = width / 2;
-    still.ground();
-    const props = this.grove(beam + 34);
-    for (let x = (width % 32) / 2; x < width + 32; x += 32) props.push(this.decor('fence', x, beam + 48));
-    still.dress(props);
+    const isWide = width > half * 2 + 100;
+    this.meadow(still, beam + (isWide ? 108 : 48), [], [[0, middle - half - 12], [middle + half + 16, width]]);
     if (width > half * 2 + 60) still.dress([this.decor('lantern', middle - half - 34, lawn - 18), this.decor('planter', middle + half + 32, lawn - 14), this.decor('stone', middle + half + 36, lawn - 62), this.decor('bush', middle - half - 40, lawn - 70)]);
     // Son ombre, sur l'herbe à sa droite.
     still.fill('rgb(29 20 51 / 27%)', { x: middle + half, y: beam + 26, width: 14, height: lawn - beam });

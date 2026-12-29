@@ -488,7 +488,7 @@ export class CoinPusher extends Stand {
 
   protected paint(): void {
     const { stage, corner } = this;
-    stage.still('fairground', (still) => this.setGround(still));
+    this.backdrop('fairground', (still) => this.setGround(still));
     stage.still('den', (still) => this.prop('den', corner.x + DEN.x + 107, corner.y + DEN.y + 214, {}, still));
     this.drawMedals();
     this.drawSpout();
@@ -515,9 +515,9 @@ export class CoinPusher extends Stand {
   private setGround(still: Stage): void {
     const { corner } = this;
     const { width, height } = still;
-    const edge = Math.max(TOP + 56, corner.y - 14);
     const side = corner.x;
-    this.meadow(still, edge, side > 60 ? [...(this.isSplit ? [] : [this.decor('lantern', side / 2, edge + 74)]), this.decor('planter', width - side / 2, edge + 70), this.decor('decor_flower', side / 2 + 26, height - 96, 1), this.decor('decor_flower', width - side / 2 - 20, height - 104, 3)] : []);
+    const edge = Math.max(TOP + (side > 60 ? 116 : 56), corner.y - 14);
+    this.meadow(still, edge, side > 60 ? [...(this.isSplit ? [] : [this.decor('lantern', side / 2, edge + 74)]), this.decor('planter', width - side / 2, edge + 70), this.decor('decor_flower', side / 2 + 26, height - 96, 1), this.decor('decor_flower', width - side / 2 - 20, height - 104, 3)] : [], side > 60 ? [[0, side - 6], [corner.x + WIDE + 6, width]] : [[0, width]]);
     const foot = corner.y + TALL - 4;
     const shade = new Path2D();
     for (const [i, [x, y]] of ([[corner.x + 8, foot - 8], [corner.x + WIDE - 4, foot - 60], [corner.x + WIDE + 40, foot - 42], [corner.x + WIDE + 44, foot - 12], [corner.x + WIDE + 14, foot + 7], [corner.x + 14, foot + 7]] as const).entries()) shade[i ? 'lineTo' : 'moveTo'](x, y);

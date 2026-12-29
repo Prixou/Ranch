@@ -1,6 +1,7 @@
 import { clamp, damp, randomBetween } from '../core/math';
+import { plural } from '../core/text';
 import type { Medal, Point, SpeciesDef } from '../core/types';
-import { decorOf, drawSignal, medalFor, READY_TIME, type Minigame, type MinigameSetup, type Outcome } from './minigame';
+import { decorOf, drawSignal, medalFor, nextMedal, READY_TIME, type Minigame, type MinigameSetup, type Outcome } from './minigame';
 import { FACING } from './stage';
 import { HARD_START, nextVine, ROPE, type Vine, ZONES, zoneOf } from './vineCourse';
 import { VineScene } from './vineScene';
@@ -150,7 +151,7 @@ export class VineSwing implements Minigame {
   }
 
   get score(): string {
-    return `Lianes ${this.best}\n${Math.ceil(this.timeLeft)} s`;
+    return `${plural(this.best, 'liane')} · ${Math.ceil(this.timeLeft)} s\n${nextMedal('vine', this.best, this.setup.difficulty)}`;
   }
 
   // ── Commandes ──────────────────────────────────────────────────────────────
@@ -214,7 +215,7 @@ export class VineSwing implements Minigame {
     // La dernière envolée se termine toujours : on ne coupe pas un saut en plein vol.
     if (this.timeLeft <= 0 && this.phase === 'swinging') {
       this.enter('over');
-      this.setup.play(this.medal ? 'evolve' : 'pet', 1, 0.8);
+      this.setup.play(this.award ? 'evolve' : 'pet', 1, 0.8);
     }
     if (this.phase === 'over' && this.phaseTime > PARTY_TIME) this.finish();
   }
@@ -493,14 +494,14 @@ export class VineSwing implements Minigame {
     this.phaseTime = 0;
   }
 
-  private get medal(): Medal | null {
+  get award(): Medal | null {
     return medalFor('vine', this.best, this.setup.difficulty);
   }
 
   private finish(): void {
     const { nickname } = (this.setup.friend ?? this.setup.wild).record;
     const place = this.zone > 0 ? `, dans ${ZONES[this.zone]!.name.toLocaleLowerCase('fr')}` : '';
-    this.outcome = { medal: this.medal, points: this.best, summary: this.best > 1 ? `${nickname} est allé jusqu’à la ${this.best}e liane${place} !` : `${nickname} n’est pas allé bien loin, mais quel vent !` };
+    this.outcome = { medal: this.award, points: this.best, summary: this.best > 1 ? `${nickname} est allé jusqu’à la ${this.best}e liane${place} !` : `${nickname} n’est pas allé bien loin, mais quel vent !` };
   }
 
   // ── Dessin ─────────────────────────────────────────────────────────────────
@@ -612,7 +613,7 @@ export class VineSwing implements Minigame {
     const isRiding = this.phase === 'riding';
     // Le grand élan se fait en pirouette.
     const lean = isRiding ? (this.ride === 'rush' ? (this.phaseTime / RIDES.rush.time) * Math.PI * 2 : 0) : isMoving ? clamp(this.velocity.y / 900, -0.4, 0.4) : -this.swing.angle * 0.8;
-    const state = this.phase === 'over' && this.medal ? 'happy' : isMoving ? 'walk' : 'idle';
+    const state = this.phase === 'over' && this.award ? 'happy' : isMoving ? 'walk' : 'idle';
     stage.creature({ ...look, state, time: this.time * (isMoving ? 2 : 1), angle: lean });
     const papilusion = isRiding && this.ride === 'butterfly' && this.guest(BUTTERFLY);
     if (papilusion) stage.creature({ species: papilusion, variant: false, x: hand.x, y: hand.y - 1, state: 'walk', facing: FACING.right, time: this.time * 2 });

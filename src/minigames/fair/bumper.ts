@@ -386,7 +386,7 @@ export class BumperCars extends Stand {
 
   protected paint(): void {
     const { stage, arena } = this;
-    stage.still('track', (still) => this.setTrack(still));
+    this.backdrop('track', (still) => this.setTrack(still));
     this.drawBoard();
     if (arena.x > 60) this.watch(this.host, arena.x / 2, arena.y + arena.height / 2, this.shake > 0);
     if (this.bolt) {
@@ -406,7 +406,8 @@ export class BumperCars extends Stand {
   /** Une piste de terre battue au milieu du pré, fermée par des barrières. */
   private setTrack(still: Stage): void {
     const { x, y, width: size, height: tall } = this.arena;
-    this.meadow(still, y - 4);
+    const [left, right] = [x / 2, still.width - x / 2];
+    this.meadow(still, y - 4, [], [], x > 60 ? [{ x: left + 14, y: y + 92 }, { x: left - 16, y: y + 104 }, { x: right - 16, y: y + tall * 0.52 }, { x: right + 14, y: y + tall * 0.52 + 12 }, { x: left - 14, y: y + tall - 26 }, { x: left + 16, y: y + tall - 14 }] : []);
     // La planche du classement, clouée devant les buissons.
     const { board } = this;
     still.fill('rgb(29 20 51 / 27%)', { x: board.x + 3, y: board.y + 4, width: board.width, height: board.height });

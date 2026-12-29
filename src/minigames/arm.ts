@@ -1,6 +1,6 @@
 import { chance, clamp, damp, randomBetween } from '../core/math';
 import { plural } from '../core/text';
-import type { ItemDef, Point, SpeciesDef } from '../core/types';
+import type { ItemDef, Medal, Point, SpeciesDef } from '../core/types';
 import { CONFETTI, type Scale } from './alps';
 import { Effects } from './effects';
 import { ash, ASH, drawEmbers, paintVolcano } from './lavaScene';
@@ -95,6 +95,10 @@ export class HeadPush implements Minigame {
     if (this.beat?.isDouble) return 'Deux anneaux de suite : appuyez deux fois !';
     if (this.chain > 0) return this.chain === CHAIN - 1 ? 'Encore un parfait : le grand coup de tête !' : 'Parfait ! Trois de suite font un grand coup de tête';
     return 'Appuyez quand l’anneau touche les têtes';
+  }
+
+  get award(): Medal | null {
+    return judge(MEDAL_AT, this.wins).medal;
   }
 
   get score(): string {

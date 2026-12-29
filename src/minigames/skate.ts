@@ -1,9 +1,9 @@
 import { chance, clamp, damp, lerp, pick, randomBetween } from '../core/math';
 import { plural } from '../core/text';
-import type { ItemDef, Point, SpeciesDef } from '../core/types';
+import type { ItemDef, Medal, Point, SpeciesDef } from '../core/types';
 import { CONFETTI, type Scale } from './alps';
 import { Effects } from './effects';
-import { decorOf, drawSignal, judge, MINIGAME_INFO, READY_TIME, tierOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
+import { decorOf, drawFinale, drawSignal, FINALE, judge, MINIGAME_INFO, READY_TIME, tierOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
 import { holeAt, paintBreak, shatter, type Break } from './iceBreak';
 import { outOf, paintRink, type Rink } from './skateScene';
 import { FACING, type Prop } from './stage';
@@ -16,15 +16,17 @@ const TIERS = [
   { berries: 8, trail: 3.2, skaters: 2, breaks: true, slides: true },
 ] as const;
 const MEDAL_AT: readonly Scale[] = [
-  [['gold', 130], ['silver', 75], ['bronze', 25]],
-  [['gold', 85], ['silver', 48], ['bronze', 18]],
-  [['gold', 72], ['silver', 40], ['bronze', 15]],
+  [['gold', 145], ['silver', 80], ['bronze', 25]],
+  [['gold', 95], ['silver', 52], ['bronze', 18]],
+  [['gold', 78], ['silver', 42], ['bronze', 15]],
 ];
 /** Allure au plus, et distance du doigt pour l'atteindre. */
 const [SPEED, FULL] = [178, 36];
 const OVER_FINGER = 36;
 const SOAKED = 1.4;
 const HOLE_TIME = 6;
+/** Au bouquet final : des grappes de plus, pleines d'étoiles. */
+const RUSH = { berries: 14, stars: 0.6 } as const;
 const PARTY_TIME = 2.6;
 /** Une boucle plus petite n'entoure rien. */
 const SMALLEST = 240;
@@ -112,14 +114,25 @@ export class LakeSkate implements Minigame {
   get hint(): string {
     if (this.endedAt !== null) return 'La piste ferme !';
     if (this.soaked > 0) return 'Plouf ! Il remonte sur la glace…';
+    if (this.isRush) return 'Des étoiles plein la glace : entourez-les !';
     if (this.freed === 0) return 'Tournez autour d’une baie et recoupez votre trace';
     return this.best < 3 ? 'Plusieurs baies dans une boucle valent bien plus !' : 'Belle boucle ! Visez les baies groupées';
   }
 
+  get award(): Medal | null {
+    return judge(this.scale, this.points).medal;
+  }
+
   get score(): string {
     const { goal } = judge(this.scale, this.points);
-    const left = Math.max(0, Math.ceil(LAST - Math.max(0, this.time - READY_TIME)));
-    return `${plural(this.points, 'point')} · ${left} s\n${goal ? goal.replace('points ', '') : 'Médaille d’or !'}`;
+    return `${plural(this.points, 'point')} · ${Math.max(0, Math.ceil(Math.min(LAST, this.left)))} s\n${goal ? goal.replace('points ', '') : 'Médaille d’or !'}`;
+  }
+
+  private get left(): number {
+    return LAST + READY_TIME - this.time;
+  }
+  private get isRush(): boolean {
+    return this.endedAt === null && this.left < FINALE;
   }
 
   // ── La patinoire ───────────────────────────────────────────────────────────
@@ -159,7 +172,7 @@ export class LakeSkate implements Minigame {
   /** Une petite grappe de baies, loin de lui et des trous. */
   private sow(): void {
     const { rink, tier, berries } = this;
-    const many = pick([1, 2, 2, 3, 3, 4])!;
+    const many = pick(this.isRush ? [3, 4] : [1, 2, 2, 3, 3, 4])!;
     for (let tries = 0; tries < 40; tries++) {
       const at = { x: rink.x + randomBetween(-0.7, 0.7) * rink.rx, y: rink.y + randomBetween(-0.62, 0.72) * rink.ry };
       if (Math.max(Math.abs(at.x - rink.x) - rink.rx, Math.abs(at.y - rink.y) - rink.ry) > -48 || outOf(rink, at.x, at.y) > 0.78) continue;
@@ -170,10 +183,21 @@ export class LakeSkate implements Minigame {
         const angle = (i / many) * Math.PI * 2 + way;
         const far = many === 1 ? 0 : 15 + many * 2.4;
         const place = { x: at.x + Math.cos(angle) * far, y: at.y + Math.sin(angle) * far * 0.8 };
-        if (outOf(rink, place.x, place.y) < 0.9) berries.push({ ...place, cell: chance(many > 2 ? 0.1 : 0.05) ? 2 : i % 2 ? 1 : 0, vx, vy, age: -i * 0.08 });
+        if (outOf(rink, place.x, place.y) < 0.9) berries.push({ ...place, cell: chance(this.isRush ? RUSH.stars : many > 2 ? 0.1 : 0.05) ? 2 : i % 2 ? 1 : 0, vx, vy, age: -i * 0.08 });
       }
       return;
     }
+  }
+
+  /** Au bouquet final, les baies déjà prises dans la glace se changent en étoiles, l'une ou l'autre. */
+  private shine(): void {
+    this.hasShone = true;
+    for (const berry of this.berries) {
+      if (berry.cell === 2 || !chance(RUSH.stars)) continue;
+      berry.cell = 2;
+      this.effects.burst(['#ffe873', '#fffdf5', '#f9d264'], { x: berry.x, y: berry.y - 10 }, 10, 110);
+    }
+    this.setup.play('hatch', 1.3, 0.5);
   }
 
   private isFree(at: Point, margin: number): boolean {
@@ -199,6 +223,7 @@ export class LakeSkate implements Minigame {
     this.isKeyed = true;
   }
   private isKeyed = false;
+  private hasShone = false;
 
   // ── Déroulé ────────────────────────────────────────────────────────────────
 
@@ -223,7 +248,8 @@ export class LakeSkate implements Minigame {
       if (this.time > this.endedAt + PARTY_TIME) this.finish();
       return;
     }
-    if (this.berries.length < this.tier.berries - 1) this.sow();
+    if (this.isRush && !this.hasShone) this.shine();
+    if (this.berries.length < (this.isRush ? RUSH.berries : this.tier.berries) - 1) this.sow();
     if (this.time - READY_TIME < LAST) return;
     this.endedAt = this.time;
     this.setup.play(judge(this.scale, this.points).medal ? 'evolve' : 'pet', 1, 0.8);
@@ -387,6 +413,7 @@ export class LakeSkate implements Minigame {
     this.effects.drawSpecks();
     this.effects.drawShouts();
     drawSignal(stage, this.time, stage.height * 0.42);
+    if (this.isRush) drawFinale(stage, this.left, 'Place aux étoiles !', stage.height * 0.28);
     if (this.endedAt !== null) stage.text('Terminé !', stage.width / 2, stage.height * 0.34, { size: 36, color: '#ffe873' });
   }
 

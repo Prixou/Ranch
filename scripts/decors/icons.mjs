@@ -14,6 +14,7 @@ const STEEL = ramp('#2d3048 #565b78 #8088a4 #aab4ca #d3dce8 #ffffff');
 const BERRY = ramp('#4c1030 #861c44 #bf3557 #e55a72 #f98f9a #ffc9cb');
 const LEAF = ramp('#17402f #276a3c #3f9146 #69b655 #9ed672 #d9f2a4');
 const SOIL = ramp('#241618 #40261f #613a29 #845237 #a8704a #c99566');
+const BRONZE = ramp('#40201c #74382a #a65a38 #d08350 #eeb07a #ffdcb0');
 const DARK = '#2a1a2c';
 
 const mod = (a, b) => ((a % b) + b) % b;
@@ -83,6 +84,12 @@ const trophy = () => [
   { form: join(cone([0, 8, 0], 4, 5.4, 2.4), cone([0, 11, 0], 7, 2.2, 3), ball([0, 14, 0], 3.2)), colors: gold, base: 2.4 },
   { form: flip(turn(hoop([14, 29, 0], 5.4, 1.6), 0.2, [0, 1], [14, 29, 0])), colors: gold, base: 2.4, seam: 1 },
   { form: cut(both(egg([0, 34, 0], [13.6, 19, 12]), (x, y) => y - 38), egg([0, 37, 0], [11.4, 14, 10])), colors: gold, base: 2.6, seam: 1, paint: (x, y, z, n) => (n[2] > 0.3 && heart(0, 28, 6.4)(x, y) < 0 ? { colors: BERRY, by: 0.4 } : y > 36 ? 1 : Math.hypot(n[0] + 0.6, n[1]) < 0.3 ? 1.2 : 0) },
+];
+/** Une médaille au bout de son ruban croisé : un disque épais, son rebord, et l'étoile en relief. */
+const medal = (metal) => () => [
+  ...[-1, 1].map((side) => ({ form: turn(box([side * 6, 33, -2 - side], [5.4, 11, 1.4], 0.6), side * 0.5, [0, 1], [side * 6, 33, 0]), colors: coral, base: side < 0 ? 1.9 : 2.6, seam: 1, paint: (x, y) => (Math.abs(Math.abs(x) - 6.4 - (y - 33) * 0.52) < 1.5 ? { colors: PAPER, by: 0.4 } : 0) })),
+  { form: join((x, y, z) => Math.max(Math.hypot(x, y - 14) - 14, Math.abs(z) - 2.6), hoop([0, 14, 2], 12.6, 1.9)), colors: metal, base: 2.7, seam: 1.4, paint: (x, y, z, n) => { const r = Math.hypot(x, y - 14); return n[2] > 0.4 && r > 9.6 && r < 11 ? -1.2 : Math.hypot(n[0] + 0.5, n[1] - 0.5) < 0.3 ? 1.2 : 0; } },
+  { form: (x, y, z) => { const d = star(0, 14, 9.6)(x, y); return Math.max(d * 0.9 - 0.4, (Math.abs(z - 2.6) - 1.2 + d * 0.5) * 0.8); }, colors: metal, base: 3.4, seam: 0.8 },
 ];
 const bag = () => [
   { form: (x, y, z) => Math.max(Math.abs(x) - 17 + y * 0.08, Math.abs(z) - 8 + y * 0.05, y - 27, -y) * 0.9, colors: BERRY, base: 2.4, paint: (x, y, z, n) => (n[1] > 0.7 ? { colors: BERRY, by: -2.4 } : n[2] > 0.5 && heart(0, 14, 7.4)(x, y) < 0 ? { colors: CREAM, by: 1 } : n[2] > 0.5 && y > 23.6 ? 0.8 : 0) },
@@ -194,6 +201,7 @@ const draw = (size, parts, { yaw = 0.42, foot = size - 4, plunge = 0.36, k = 1, 
 const MENUS = {
   explore: [map, { yaw: 0.2 }], adoptions: [adopted, { yaw: 0.3 }], mail: [letter, { yaw: 0.3 }], pokemon: [pokeball, { yaw: 0.2 }], photos: [photos, { yaw: 0.3 }], settings: [gear], feats: [trophy, { yaw: 0.25 }], shop: [bag, { foot: SIZE - 7 }], stands: [tent, { k: 0.86, foot: SIZE - 8 }],
   home: [cottage, { yaw: 0.5, k: 0.94, foot: SIZE - 8 }], grow: [hammer, { yaw: 0.35 }], walls: [roller, { yaw: 0.3, k: 0.94 }], locked: [lock, { foot: SIZE - 7 }], level: [lucky, { yaw: 0.25 }], place: [pot, { yaw: 0 }], turn: [around, { yaw: 0.3 }], tidy: [crate, { yaw: 0.3, k: 0.92, foot: SIZE - 8 }], mow: [sickle, { yaw: 0.25 }], sow: [seeds, { yaw: 0.3, foot: SIZE - 9 }],
+  gold: [medal(gold), { yaw: 0.18 }], silver: [medal(STEEL), { yaw: 0.18 }], bronze: [medal(BRONZE), { yaw: 0.18 }],
   free: [anywhere, { yaw: 0.25 }], cells: [board, { yaw: 0.5, k: 0.8, foot: SIZE - 17, plunge: 0.66 }],
 };
 export const ICONS = {

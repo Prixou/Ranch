@@ -1,12 +1,11 @@
 import { chance, clamp, pick, randomBetween } from '../../core/math';
 import type { Point } from '../../core/types';
-import type { MinigameSetup } from '../minigame';
-import type { Stage } from '../stage';
+import { FINALE, type MinigameSetup } from '../minigame';
+import type { Prop, Stage } from '../stage';
 import { GOLD, Stand, TOP } from './stand';
 
 const PLAY_TIME = 45;
 /** Dernières secondes : ils sortent de partout. */
-const RUSH = 8;
 const RISE = 0.2;
 const DUCK = 0.24;
 /** Combien de temps ils restent dehors, au début puis à la fin. */
@@ -71,8 +70,12 @@ export class WhackMole extends Stand {
     return COMBOS.find(([needed]) => this.combo >= needed)?.[1] ?? 1;
   }
 
+  protected override get bouquet(): string {
+    return 'Ils sortent de partout !';
+  }
+
   protected get advice(): string {
-    if (this.left < RUSH && this.isOn) return 'Ils sortent de partout !';
+    if (this.isRush) return 'Tapez, tapez, tapez !';
     return this.bonus > 1 ? `${this.combo} coups de suite : points ×${this.bonus} !` : 'Tapez les Taupiqueur, mais pas Évoli !';
   }
 
@@ -108,7 +111,7 @@ export class WhackMole extends Stand {
     this.moles = this.moles.filter((mole) => this.out(mole) > 0 || mole.leftAt === null);
     if (!isOn) return;
     this.nextParade -= dt;
-    if (this.nextParade <= 0 && this.left > RUSH + 3) {
+    if (this.nextParade <= 0 && this.left > FINALE + 3) {
       const holes = pick(PARADES)!;
       this.parade = chance(0.5) ? [...holes] : [...holes].reverse();
       this.nextParade = randomBetween(8, 11);
@@ -124,8 +127,7 @@ export class WhackMole extends Stand {
       return;
     }
     const progress = 1 - this.left / PLAY_TIME;
-    const isRush = this.left < RUSH;
-    this.wait = isRush ? RUSH_PAUSE : (PAUSE[0] + (PAUSE[1] - PAUSE[0]) * progress) * randomBetween(0.8, 1.25);
+    this.wait = this.isRush ? RUSH_PAUSE : (PAUSE[0] + (PAUSE[1] - PAUSE[0]) * progress) * randomBetween(0.8, 1.25);
     const free = Array.from({ length: 9 }, (_, i) => i).filter((hole) => !this.moles.some((mole) => mole.hole === hole));
     const hole = pick(free);
     if (hole === undefined || this.moles.length >= CROWD) return;
@@ -201,7 +203,7 @@ export class WhackMole extends Stand {
   protected paint(): void {
     const { stage, booth } = this;
     const { width, height } = stage;
-    stage.still('booth', (still) => this.setBooth(still));
+    this.backdrop('booth', (still) => this.setBooth(still));
     // De part et d'autre du stand s'il y a la place, sinon derrière le plateau.
     const isWide = booth.x > 40;
     const [side, foot] = isWide ? [booth.x / 2 - 2, booth.top + booth.row * 2] : [booth.x + 42, booth.top - 5];
@@ -226,8 +228,9 @@ export class WhackMole extends Stand {
     const { x, width: size, top, row, front, hasCanopy } = this.booth;
     const { width, height } = still;
     const [right, deck, foot] = [x + size, row * 3, height - APRON];
-    const aside = x > 40 ? [this.decor('lantern', x / 2 + 4, top + 34), this.decor('planter', width - x / 2, top + 40), this.decor('hay_bale', x / 2 - 6, foot - 6), this.decor('stone', width - x / 2 + 4, foot - 4)] : [];
-    this.meadow(still, hasCanopy ? top - 6 : top + 10, aside);
+    const aside = x > 40 ? [this.decor('lantern', x / 2 - 26, top + 118), this.decor('planter', width - x / 2 + 22, top + 110), this.decor('hay_bale', x / 2 - 6, foot - 6), this.decor('stone', width - x / 2 + 4, foot - 4)] : [];
+    const isWide = x > 40;
+    this.meadow(still, isWide ? top + 62 : hasCanopy ? top - 6 : top + 10, aside, isWide ? [[0, x - 4], [right + 14, width]] : []);
     still.fill('rgb(29 20 51 / 27%)', { x: x + 8, y: foot - 6, width: size + 6, height: 13 });
     still.fill('rgb(29 20 51 / 27%)', { x: right, y: top + 12, width: 14, height: foot - top - 18 });
     if (hasCanopy) {
@@ -237,9 +240,20 @@ export class WhackMole extends Stand {
       for (const at of [x + 2, right - 14]) still.pave(this.def('post'), { x: at, y: eaves, width: 12, height: top - eaves });
       this.prop(size > 300 ? 'canopy_wide' : 'canopy', width / 2, eaves + 14, {}, still);
     }
-    // Le plateau : du gazon tondu en bandes dans un cadre de rondins.
+    // Le plateau : un coin de pré dans un cadre de rondins, la terre retournée autour de chaque trou.
     still.carpet('ground', [{ x, y: top, width: size, height: deck }]);
-    for (let at = 0; at * 26 < size; at += 2) still.fill('rgb(20 70 50 / 16%)', { x: x + at * 26, y: top, width: Math.min(26, size - at * 26), height: deck });
+    const column = (size - 18) / 3;
+    const patch = still.clearing(Math.min(86, Math.round(column - 4)), 44);
+    for (let hole = 0; hole < 9; hole++) still.image(patch, this.holeAt(hole).x, this.holeAt(hole).y + 27);
+    const planted: Prop[] = [];
+    for (let line = 0; line <= 3; line++) for (let gap = 0; gap < 4; gap++) {
+      const at = { x: width / 2 + (gap - 1.5) * column, y: top + line * row + (line === 3 ? -9 : 12) };
+      const [seed, isEdge] = [line * 4 + gap, gap === 0 || gap === 3];
+      if (line === 3 && isEdge) continue;
+      planted.push(this.decor(seed % 3 === 1 ? 'decor_flower' : 'tall_grass', at.x + (gap === 0 ? 24 : gap === 3 ? -22 : (seed % 3) * 5 - 4), at.y + (line === 0 ? 16 : 0), seed % 4));
+      if (!isEdge && line > 0 && line < 3) planted.push(this.decor('decor_flower', at.x + 13 - (seed % 2) * 28, at.y + 7, (seed + 2) % 4));
+    }
+    still.dress(planted.sort((a, b) => a.y - b.y));
     still.fill('rgb(29 20 51 / 30%)', { x, y: top + 7, width: size, height: 6 });
     still.fill('rgb(29 20 51 / 24%)', { x: x + 10, y: top + 13, width: 5, height: deck - 13 });
     for (let hole = 0; hole < 9; hole++) {

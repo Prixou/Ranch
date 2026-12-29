@@ -131,6 +131,10 @@ export class Fishing implements Minigame {
     }
   }
 
+  get award(): Medal | null {
+    return judge(MEDAL_AT, this.points).medal;
+  }
+
   get score(): string {
     return `${plural(this.points, 'point')}\n${Math.max(0, Math.ceil(PLAY_TIME - this.clock))} s`;
   }

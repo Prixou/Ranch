@@ -4,7 +4,7 @@ import type { ItemDef, Medal, Point, SpeciesDef } from '../core/types';
 import { CONFETTI } from './alps';
 import { Effects } from './effects';
 import { drawTube } from './gauge';
-import { decorOf, drawSignal, medalFor, READY_TIME, type Minigame, type MinigameSetup, type Outcome } from './minigame';
+import { decorOf, drawSignal, medalFor, nextMedal, READY_TIME, type Minigame, type MinigameSetup, type Outcome } from './minigame';
 import { FACING } from './stage';
 
 const FLIGHT_TIME = 45;
@@ -173,7 +173,7 @@ export class RingFlight implements Minigame {
   }
 
   get score(): string {
-    return `${plural(this.points, 'point')}\n${Math.ceil(this.timeLeft)} s`;
+    return `${plural(this.points, 'point')} · ${Math.ceil(this.timeLeft)} s\n${nextMedal('rings', this.points, this.setup.difficulty)}`;
   }
 
   private get multiplier(): number {
@@ -393,7 +393,7 @@ export class RingFlight implements Minigame {
     if (this.time > READY_TIME) this.timeLeft = Math.max(0, this.timeLeft - dt);
     if (this.timeLeft <= 0) {
       this.endedAt = this.time;
-      this.setup.play(this.medal ? 'evolve' : 'pet', 1, 0.8);
+      this.setup.play(this.award ? 'evolve' : 'pet', 1, 0.8);
     }
   }
 
@@ -463,13 +463,13 @@ export class RingFlight implements Minigame {
     this.setup.play('drop', 0.8, 0.8);
   }
 
-  private get medal(): Medal | null {
+  get award(): Medal | null {
     return medalFor('rings', this.points, this.setup.difficulty);
   }
 
   private finish(): void {
     const { nickname } = this.friend.record;
-    this.outcome = { medal: this.medal, points: this.points, summary: this.passed > 0 ? `${nickname} a traversé ${plural(this.passed, 'anneau', 'anneaux')}, dont ${this.best} de suite${this.figures > 0 ? `, et réussi ${plural(this.figures, 'figure', 'figures')}` : ''} !` : `${nickname} n’a traversé aucun anneau, mais quelle vue !` };
+    this.outcome = { medal: this.award, points: this.points, summary: this.passed > 0 ? `${nickname} a traversé ${plural(this.passed, 'anneau', 'anneaux')}, dont ${this.best} de suite${this.figures > 0 ? `, et réussi ${plural(this.figures, 'figure', 'figures')}` : ''} !` : `${nickname} n’a traversé aucun anneau, mais quelle vue !` };
   }
 
   // ── Dessin ─────────────────────────────────────────────────────────────────
@@ -591,7 +591,7 @@ export class RingFlight implements Minigame {
     const isDone = this.endedAt !== null;
     const carrier = this.carrier ?? wild.species;
     stage.creature({ species: carrier, variant: false, x, y: y + 22, state: 'walk', facing: FACING.up, time: time * 1.4, angle, scale: 2 });
-    stage.creature({ species: friend.species, variant: friend.record.variant, x: x + lean * 8, y: y + 4, z: isDone ? Math.abs(Math.sin(time * 7)) * 6 : 0, state: isDone && this.medal ? 'happy' : 'idle', facing: isDone ? FACING.down : FACING.up, time, angle: angle * 0.6 });
+    stage.creature({ species: friend.species, variant: friend.record.variant, x: x + lean * 8, y: y + 4, z: isDone ? Math.abs(Math.sin(time * 7)) * 6 : 0, state: isDone && this.award ? 'happy' : 'idle', facing: isDone ? FACING.down : FACING.up, time, angle: angle * 0.6 });
     // Des filets d'air au bout des ailes.
     if (this.pace * this.boost > 120) for (const side of [-1, 1]) for (let i = 0; i < 4; i++) stage.speck(FOAM[i % 3]!, x + side * (30 - i) - lean * i * 14, y + 12 + ((time * 90 + i * 11) % 34), 1);
   }

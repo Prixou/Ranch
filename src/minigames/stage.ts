@@ -404,12 +404,12 @@ export class Stage {
   }
 
   /** Une case d'une planche, par le milieu de sa base ; `isFlipped` : vue en miroir. */
-  figure(sheet: LoadedImage | null, source: Rect, x: number, y: number, isFlipped = false): void {
+  figure(sheet: LoadedImage | null, source: Rect, x: number, y: number, isFlipped = false, scale = 1): void {
     if (!sheet) return;
     const { context } = this;
     context.save();
-    context.translate(this.snap(x), this.snap(y - source.height));
-    if (isFlipped) context.scale(-1, 1);
+    context.translate(this.snap(x), this.snap(y - source.height * scale));
+    context.scale(isFlipped ? -scale : scale, scale);
     context.drawImage(sheet.bitmap, source.x, source.y, source.width, source.height, -source.width / 2, 0, source.width, source.height);
     context.restore();
   }

@@ -424,7 +424,7 @@ export class PlushClaw extends Stand {
   protected paint(): void {
     this.set();
     const { stage, glass, floor } = this;
-    stage.still('cabinet', (still) => this.setCabinet(still));
+    this.backdrop('cabinet', (still) => this.setCabinet(still));
     for (const lot of this.lots) if (lot.y > -LOTS[lot.kind].radius - 3) stage.shadow(glass.x + lot.x, floor - 1, LOTS[lot.kind].radius);
     for (const lot of [...this.lots].sort((a, b) => a.y - b.y)) this.drawLot(lot, glass.x + lot.x, floor + lot.y);
     // Le verre de la trappe passe devant ce qui y tombe.
@@ -469,7 +469,8 @@ export class PlushClaw extends Stand {
     const { width, height } = still;
     const foot = height - 20;
     const right = x + size + FRAME;
-    this.meadow(still, Math.max(y + 28, TOP + 50), width > size + 110 ? [this.decor('planter', x - 46, foot - 70), this.decor('hay_bale', right + 34, foot - 66), this.decor('lantern', x - 70, foot - 120), this.decor('bush', right + 52, foot - 124)] : []);
+    const isWide = width > size + 110;
+    this.meadow(still, Math.max(y + 28, TOP + (isWide ? 112 : 50)), isWide ? [this.decor('planter', x - 46, foot - 70), this.decor('hay_bale', right + 34, foot - 66), this.decor('lantern', x - 70, foot - 120), this.decor('bush', right + 52, foot - 124)] : [], [[0, x - FRAME - 4], [right + 14, width]]);
     still.fill('rgb(29 20 51 / 27%)', { x: x - 2, y: foot - 5, width: size + 26, height: 14 });
     still.fill('rgb(29 20 51 / 27%)', { x: right, y: y + 14, width: 12, height: foot - y - 18 });
     paintClaw(still, glass, y - 19, foot, WALL);

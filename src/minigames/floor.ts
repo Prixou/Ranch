@@ -1,10 +1,10 @@
 import { chance, clamp, lerp, pick, randomBetween } from '../core/math';
 import { plural } from '../core/text';
-import type { Direction, ItemDef, Point, SpeciesDef } from '../core/types';
+import type { Direction, ItemDef, Medal, Point, SpeciesDef } from '../core/types';
 import { CONFETTI, type Scale } from './alps';
 import { Effects } from './effects';
 import { drawEmbers, paintVolcano } from './lavaScene';
-import { decorOf, drawSignal, judge, MINIGAME_INFO, READY_TIME, tierOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
+import { decorOf, drawFinale, drawSignal, FINALE, judge, MINIGAME_INFO, READY_TIME, tierOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
 import { FACING, type Prop } from './stage';
 
 const LAST = 55;
@@ -15,10 +15,14 @@ const TIERS = [
   { holds: 1.6, fire: 2.1, surge: 9 },
 ] as const;
 const MEDAL_AT: readonly Scale[] = [
-  [['gold', 52], ['silver', 34], ['bronze', 14]],
-  [['gold', 46], ['silver', 30], ['bronze', 12]],
-  [['gold', 40], ['silver', 25], ['bronze', 10]],
+  [['gold', 58], ['silver', 36], ['bronze', 15]],
+  [['gold', 52], ['silver', 33], ['bronze', 13]],
+  [['gold', 46], ['silver', 28], ['bronze', 11]],
 ];
+/** Baies mûres à la fois, et au bouquet final ; part des dorées dans chaque cas. */
+const [CROP, SHOWER] = [{ many: 5, golden: 0.16, pace: 3 }, { many: 11, golden: 0.3, pace: 14 }] as const;
+/** Temps qu'une baie met à tomber du ciel. */
+const DROP_TIME = 0.42;
 const PARTY_TIME = 2.6;
 const HOP = 0.24;
 /** Temps passé sous la lave, puis à remonter. */
@@ -38,6 +42,8 @@ interface Column extends Point {
   age: number;
   fruit: 0 | 1 | 3;
   ripe: number;
+  /** Tombée du ciel, au bouquet final. */
+  isDropped: boolean;
   /** Une boule de feu ou une coulée arrive dessus dans autant de secondes. */
   threat: number;
   isFire: boolean;
@@ -86,15 +92,26 @@ export class LavaFloor implements Minigame {
   get hint(): string {
     if (this.endedAt !== null) return 'Le volcan se calme !';
     if (this.burnt > 0) return 'Ouille, ça chauffe !';
+    if (this.isRush) return 'Il en pousse partout : foncez !';
     if (this.hopped < 2) return 'Touchez une colonne voisine pour y sauter';
     if (this.on.state === 'shaking' && this.on.age > this.tier.holds * 0.55) return 'Ça tremble : sautez vite !';
     return this.tier.surge > 0 ? 'Une rangée rougeoie ? Quittez-la !' : this.tier.fire > 0 ? 'Fuyez les cercles rouges' : 'La baie dorée vaut 3 points';
   }
 
+  get award(): Medal | null {
+    return judge(this.scale, this.points).medal;
+  }
+
   get score(): string {
     const { goal } = judge(this.scale, this.points);
-    const left = Math.max(0, Math.ceil(LAST - Math.max(0, this.time - READY_TIME)));
-    return `${plural(this.points, 'point')} · ${left} s\n${goal ? goal.replace('points ', '') : 'Médaille d’or !'}`;
+    return `${plural(this.points, 'point')} · ${Math.max(0, Math.ceil(Math.min(LAST, this.left)))} s\n${goal ? goal.replace('points ', '') : 'Médaille d’or !'}`;
+  }
+
+  private get left(): number {
+    return LAST + READY_TIME - this.time;
+  }
+  private get isRush(): boolean {
+    return this.endedAt === null && this.left < FINALE;
   }
 
   // ── Le lac de lave ─────────────────────────────────────────────────────────
@@ -108,7 +125,7 @@ export class LavaFloor implements Minigame {
     const rows = Math.max(5, Math.floor((bottom - top) / DEEP) + 1);
     const left = width / 2 - ((across - 0.5) * WIDE) / 2;
     this.columns = [];
-    for (let r = 0; r < rows; r++) for (let c = 0; c < across; c++) this.columns.push({ c, r, x: Math.round(left + (c + (r % 2 ? 0.5 : 0)) * WIDE), y: Math.round(top + r * DEEP), state: 'firm', age: 0, fruit: 0, ripe: 0, threat: 0, isFire: false });
+    for (let r = 0; r < rows; r++) for (let c = 0; c < across; c++) this.columns.push({ c, r, x: Math.round(left + (c + (r % 2 ? 0.5 : 0)) * WIDE), y: Math.round(top + r * DEEP), state: 'firm', age: 0, fruit: 0, ripe: 0, isDropped: false, threat: 0, isFire: false });
     this.sinkSome();
     this.field = { left: left - 40, right: width - left + 40, top: top - 46, bottom: bottom + 60 };
     this.on = this.columns.find(({ c, r }) => r === Math.floor(rows / 2) && c === Math.floor(across / 2))!;
@@ -147,8 +164,9 @@ export class LavaFloor implements Minigame {
     const free = this.columns.filter((one) => one.state === 'firm' && !one.fruit && one.threat <= 0 && one !== this.on && Math.hypot(one.x - this.on.x, one.y - this.on.y) > 60);
     const at = pick(free);
     if (!at) return;
-    at.fruit = chance(0.16) ? 3 : 1;
+    at.fruit = chance((this.isRush ? SHOWER : CROP).golden) ? 3 : 1;
     at.ripe = 0;
+    at.isDropped = this.isRush;
   }
 
   // ── Commandes ──────────────────────────────────────────────────────────────
@@ -212,7 +230,8 @@ export class LavaFloor implements Minigame {
       if (this.hop >= 1) this.arrive();
     } else if (this.on.state === 'under') this.burn();
     this.attack(dt);
-    if (this.columns.filter(({ fruit }) => fruit > 0).length < 5 && chance(dt * 3)) this.grow();
+    const crop = this.isRush ? SHOWER : CROP;
+    if (this.columns.filter(({ fruit }) => fruit > 0).length < crop.many && chance(dt * crop.pace)) this.grow();
     if (this.time - READY_TIME < LAST) return;
     this.endedAt = this.time;
     this.burnt = 0;
@@ -330,6 +349,7 @@ export class LavaFloor implements Minigame {
     this.effects.drawSpecks();
     this.effects.drawShouts();
     drawSignal(stage, time, stage.height * 0.42);
+    if (this.isRush) drawFinale(stage, this.left, 'Pluie de baies !', field.top - 34);
     if (this.endedAt !== null) stage.text('Terminé !', stage.width / 2, stage.height * 0.34, { size: 36, color: '#ffe873' });
   }
 
@@ -356,11 +376,12 @@ export class LavaFloor implements Minigame {
     stage.item(this.decors.floor_column, x + jolt, base, { cell: isHot ? 1 : 0, sink: 13 + sink });
     if (state !== 'under') for (let i = 0; i < 5; i++) stage.speck(i % 2 ? '#fff0a8' : '#ffc85c', x - 16 + i * 8 + Math.round(Math.sin(time * 3 + i) * 2), base - 1 - Math.abs(i - 2) * 3, 2);
     if (column.fruit === 0) return;
-    const bob = ripe < 0.3 ? Math.sin((ripe / 0.3) * Math.PI) * 8 : Math.abs(Math.sin(time * 3.4 + x)) * 3;
+    const isFalling = column.isDropped && ripe < DROP_TIME;
+    const bob = isFalling ? (1 - (ripe / DROP_TIME) ** 2) * 190 : ripe < 0.3 ? Math.sin((ripe / 0.3) * Math.PI) * 8 : Math.abs(Math.sin(time * 3.4 + x)) * 3;
     if (column.fruit === 3 && ripe > 5.4 && Math.sin(time * 24) > 0.3) return;
     stage.shadow(x, y + sink, 6);
-    stage.item(fruit, x, y + 3 + sink - bob);
-    if (column.fruit === 3) for (let i = 0; i < 3; i++) stage.speck('#ffe873', x + Math.cos(time * 3 + i * 2.1) * 13, y - 8 + Math.sin(time * 3 + i * 2.1) * 6, 2);
+    stage.item(fruit, x, y + 3 + sink - bob, isFalling ? { alpha: Math.min(1, ripe * 9) } : {});
+    if (column.fruit === 3 && !isFalling) for (let i = 0; i < 3; i++) stage.speck('#ffe873', x + Math.cos(time * 3 + i * 2.1) * 13, y - 8 + Math.sin(time * 3 + i * 2.1) * 6, 2);
   }
 
   private drawFire({ x, y, threat }: Column): void {

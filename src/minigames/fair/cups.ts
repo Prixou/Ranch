@@ -178,7 +178,7 @@ export class CupShuffle extends Stand {
   protected paint(): void {
     const { stage, table, time } = this;
     const { width, height } = stage;
-    stage.still('table', (still) => this.setTable(still));
+    this.backdrop('table', (still) => this.setTable(still));
     const isGlad = this.phase === 'showing';
     this.creature(this.host, width / 2, table + 12, { scale: table - TOP > 110 ? 4 : 3, z: isGlad && this.picked !== this.berry ? Math.abs(Math.sin(time * 8)) * 12 : 0, facing: this.phase === 'mixing' ? [1, 0, 7][Math.floor(this.age * 9) % 3]! : 0 });
     // Le plateau repasse devant les pieds de l'hôte.
@@ -201,7 +201,7 @@ export class CupShuffle extends Stand {
     const { table, top } = this;
     const { width, height } = still;
     const edge = Math.min(table - 34, 220);
-    this.meadow(still, edge, [this.decor('hay_bale', width * 0.13, edge + 44), this.decor('planter', width * 0.88, edge + 40), this.decor('decor_flower', width * 0.28, table - 10, 1), this.decor('decor_flower', width * 0.74, table - 8, 4)]);
+    this.meadow(still, edge, [this.decor('hay_bale', width * 0.13, edge + 44), this.decor('planter', width * 0.88, edge + 40), this.decor('decor_flower', width * 0.28, table - 10, 1), this.decor('decor_flower', width * 0.74, table - 8, 4)], [[0, width / 2 - 62], [width / 2 + 62, width]]);
     const right = top.x + top.width;
     const foot = Math.min(height - 12, table + 128);
     still.fill('rgb(29 20 51 / 27%)', { x: top.x + 8, y: table + 76, width: top.width + 4, height: foot - table - 70 });

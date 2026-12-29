@@ -193,7 +193,7 @@ export class GuessWho extends Stand {
   protected paint(): void {
     const { stage, riddle, sheet, floor } = this;
     const { width } = stage;
-    stage.still('screen', (still) => this.setScreen(still));
+    this.backdrop('screen', (still) => this.setScreen(still));
     if (riddle) this.present(riddle);
     else stage.text('…', width / 2, sheet.y + sheet.height / 2, { size: 30 });
     const side = Math.max(26, sheet.x - 22);
@@ -212,7 +212,7 @@ export class GuessWho extends Stand {
     const { width } = still;
     const [left, right] = [x - 10, x + size + 10];
     const aside = width > 440 ? [this.decor('lantern', left - 62, floor - 34), this.decor('hay_bale', right + 60, floor - 30), this.decor('bush', left - 98, floor - 8), this.decor('planter', right + 98, floor - 6)] : [];
-    this.meadow(still, Math.min(y + 70, floor - 70), [...aside, this.decor('decor_flower', left - 14, floor - 26, 1), this.decor('decor_flower', right + 18, floor - 24, 4)]);
+    this.meadow(still, Math.min(y + 96, floor - 70), [...aside, this.decor('decor_flower', left - 14, floor - 26, 1), this.decor('decor_flower', right + 18, floor - 24, 4)], [[0, left - 10], [right + 12, width]]);
     still.fill('rgb(29 20 51 / 27%)', { x: left + 8, y: floor - 3, width: size + 22, height: 9 });
     this.gantry(still, left, right, y - 20, floor);
     for (let at = x + 14; at < x + size; at += 26) still.pave(this.def('rope'), { x: at, y: y - 8, width: 6, height: 10 });

@@ -58,6 +58,8 @@ export interface Minigame {
   readonly hint: string;
   /** Score du moment. */
   readonly score: string;
+  /** La médaille que valent déjà ses points, pour un jeu qui la donne au score. */
+  readonly award?: Medal | null;
   /** Renseigné une fois la partie finie. */
   readonly outcome: Outcome | null;
   /** Le curseur de la souris reste visible : rien dans le jeu n'en tient lieu. */
@@ -422,6 +424,21 @@ export function drawSignal(stage: Stage, elapsed: number, y: number): void {
   }
 }
 
+/** Dernières secondes d'une partie au chronomètre : tout s'emballe, pour finir en beauté. */
+export const FINALE = 9;
+const SHOUT_TIME = 1.5;
+
+/** Le bouquet final s'annonce en grand, puis les trois dernières secondes se comptent. */
+export function drawFinale(stage: Stage, left: number, words: string, y: number): void {
+  if (left <= 0 || left > FINALE) return;
+  const age = (FINALE - left) / SHOUT_TIME;
+  const size = Math.min(40, (stage.width - 24) / (words.length * 0.5));
+  if (age < 1) stage.text(words, stage.width / 2, y - age ** 3 * 14, { size: size * (1 + Math.max(0, 0.12 - age) * 5), color: '#ffe873', alpha: Math.min(1, (1 - age) * 4) });
+  if (left > 3) return;
+  const part = left % 1;
+  stage.text(String(Math.ceil(left)), stage.width / 2, y, { size: 40 + part * 22, color: '#fffdf5', alpha: 0.35 + part * 0.5 });
+}
+
 /** Score à atteindre pour chaque médaille. */
 export function medalsOf(game: MinigameId, difficulty: number): Record<Medal, number> | null {
   const { medalAt = null, hardMedalAt = medalAt } = MINIGAME_INFO[game].attraction ?? {};
@@ -445,6 +462,14 @@ export function judge(scale: readonly (readonly [Medal, number])[], points: numb
     advice: next ? ` Il en faut ${next[1]} pour ${MEDAL_NAME[next[0]]}.` : '',
   };
 }
+
+/** Ce qu'il faut pour la médaille suivante d'une attraction, en deux mots : « 24 pour l'argent ». */
+export function nextMedal(game: MinigameId, points: number, difficulty = 1): string {
+  const needed = medalsOf(game, difficulty);
+  return needed ? aim((['gold', 'silver', 'bronze'] as const).map((medal) => [medal, needed[medal]] as const), points) : '';
+}
+
+export const aim = (scale: readonly (readonly [Medal, number])[], points: number): string => judge(scale, points).goal?.replace('points ', '') ?? 'Médaille d’or !';
 
 export const MEDAL_LABEL: Record<Medal, string> = { bronze: 'Médaille de bronze', silver: 'Médaille d’argent', gold: 'Médaille d’or' };
 

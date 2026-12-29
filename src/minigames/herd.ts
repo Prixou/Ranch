@@ -2,7 +2,7 @@ import { chance, clamp, damp, distance, pick, randomBetween, TAU } from '../core
 import { plural } from '../core/text';
 import type { AnimState, Direction, Medal, Point, SpeciesDef } from '../core/types';
 import { Effects } from './effects';
-import { decorOf, medalFor, READY_TIME, type Minigame, type MinigameSetup, type Outcome } from './minigame';
+import { decorOf, medalFor, nextMedal, READY_TIME, type Minigame, type MinigameSetup, type Outcome } from './minigame';
 import { Pasture } from './pastures';
 import { FACING, type Prop, type Stage } from './stage';
 
@@ -161,7 +161,7 @@ export class FlockDrive implements Minigame {
   }
 
   get score(): string {
-    return `${plural(this.points, 'point')}\n${Math.ceil(this.timeLeft)} s`;
+    return `${plural(this.points, 'point')} · ${Math.ceil(this.timeLeft)} s\n${nextMedal('herd', this.points, this.setup.difficulty)}`;
   }
 
   // ── Commandes ──────────────────────────────────────────────────────────────
@@ -475,14 +475,14 @@ export class FlockDrive implements Minigame {
     if (herd.length > 0) this.scatter({ x: herd.reduce((sum, { x }) => sum + x, 0) / herd.length, y: herd.reduce((sum, { y }) => sum + y, 0) / herd.length - 12 }, 105);
   }
 
-  private get medal(): Medal | null {
+  get award(): Medal | null {
     return medalFor('herd', this.points, this.setup.difficulty);
   }
 
   private finish(): void {
     const { nickname } = this.friend.record;
     const summary = this.home === 0 ? `${nickname} a surtout admiré le paysage : aucun Wattouat n’est rentré.` : `${nickname} a ramené ${plural(this.home, 'Wattouat', 'Wattouat')}${this.herds > 0 ? `, dont ${plural(this.herds, 'troupeau', 'troupeaux')} au complet` : ''} !`;
-    this.outcome = { medal: this.medal, points: this.points, summary };
+    this.outcome = { medal: this.award, points: this.points, summary };
   }
 
   // ── Dessin ─────────────────────────────────────────────────────────────────
@@ -570,7 +570,7 @@ export class FlockDrive implements Minigame {
       y: shepherd.y,
       paint: () => {
         const { species, record } = this.friend;
-        const isParty = this.endedAt !== null && this.medal !== null;
+        const isParty = this.endedAt !== null && this.award !== null;
         const at = this.at(shepherd);
         stage.shadow(at.x, at.y, 9);
         stage.creature({ species, variant: record.variant, ...at, z: isParty ? Math.abs(Math.sin(this.time * 7)) * 9 : 0, state: shepherd.isMoving && !isParty ? 'walk' : 'idle', facing: isParty ? FACING.down : shepherd.facing, time: this.time * 1.4 });

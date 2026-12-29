@@ -103,7 +103,7 @@ export class CanKnock extends Stand {
   }
 
   override get score(): string {
-    return `${plural(this.points, 'point')}\n${plural(this.balls, 'balle')}`;
+    return this.tally(plural(this.balls, 'balle'));
   }
 
   // ── Piles ──────────────────────────────────────────────────────────────────
@@ -316,7 +316,7 @@ export class CanKnock extends Stand {
   protected paint(): void {
     const { stage, ledge, rest, shot } = this;
     const { width } = stage;
-    stage.still('clearing', (still) => this.setClearing(still));
+    this.backdrop('clearing', (still) => this.setClearing(still));
     const x = Math.round(width / 2 + this.slide);
     // L'ombre de l'étagère au sol, puis l'étagère pendue à la poutre.
     stage.fill('rgb(29 20 51 / 22%)', { x: x - 88, y: this.yard - 3, width: 190, height: 7 });
@@ -346,8 +346,8 @@ export class CanKnock extends Stand {
     const { beam, yard, rest } = this;
     const { width, height } = still;
     const half = Math.min(width / 2 - 12, 150);
-    const edge = Math.min(beam + 62, yard - 46);
-    this.meadow(still, edge);
+    const edge = Math.min(beam + 112, yard - 46);
+    this.meadow(still, edge, [], [[0, width / 2 - half - 6], [width / 2 + half + 6, width]]);
     const dirt = still.clearing(width + 40, height - rest.y + 34);
     still.image(dirt, width / 2, height + 26);
     const feet = yard - 8;

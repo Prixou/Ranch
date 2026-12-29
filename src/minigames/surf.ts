@@ -2,7 +2,7 @@ import { chance, clamp, damp, lerp, pick, randomBetween } from '../core/math';
 import { plural } from '../core/text';
 import type { Medal, Point, SpeciesDef } from '../core/types';
 import { Effects } from './effects';
-import { decorOf, drawSignal, judge, READY_TIME, tierOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
+import { aim, decorOf, drawSignal, judge, READY_TIME, tierOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
 import { FACING } from './stage';
 import { SurfScene, type Ripple } from './surfScene';
 
@@ -116,8 +116,12 @@ export class SurfRide implements Minigame {
     return this.ride < 9 ? 'Tenez pour monter, lâchez pour descendre' : 'Prenez de l’élan du creux jusqu’à la crête';
   }
 
+  get award(): Medal | null {
+    return judge(MEDAL_AT, this.points).medal;
+  }
+
   get score(): string {
-    return `${plural(this.points, 'point')}\n${this.phase === 'over' ? 'Arrivé' : `Reste ${Math.max(0, Math.ceil(RIDE_TIME - this.ride))} s`}`;
+    return `${plural(this.points, 'point')} · ${this.phase === 'over' ? 'arrivé' : `${Math.max(0, Math.ceil(RIDE_TIME - this.ride))} s`}\n${aim(MEDAL_AT, this.points)}`;
   }
 
   // ── La vague ───────────────────────────────────────────────────────────────

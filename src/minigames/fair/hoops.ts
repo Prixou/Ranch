@@ -76,16 +76,21 @@ export class HoopShots extends Stand {
     return this.streak >= STREAK;
   }
 
-  /** Le dernier ballon du chariot compte double. */
+  /** Le dernier ballon du chariot compte double ; au bouquet final, ils sont tous dorés. */
   private get isGolden(): boolean {
-    return this.thrown % RACK === RACK - 1;
+    return this.isRush || this.thrown % RACK === RACK - 1;
   }
 
   protected get advice(): string {
     if (this.feint && this.time < this.feint.start) return 'Quartermac prépare une feinte…';
+    if (this.isRush) return 'Rien que des ballons dorés : tirez !';
     if (this.isGolden) return 'Le ballon doré : points doublés !';
     if (this.isOnFire) return 'En feu ! Chaque panier compte double';
     return this.made < SLIDES ? 'Glissez le ballon vers le panier, d’un geste vif' : 'Le panneau bouge : visez là où il sera';
+  }
+
+  protected override get bouquet(): string {
+    return 'Tous dorés !';
   }
 
   /** Allure du va-et-vient à cet instant, feinte comprise : 1 dans un sens, −1 dans l'autre. */
@@ -252,9 +257,9 @@ export class HoopShots extends Stand {
     const { stage, ball } = this;
     const { width, height } = stage;
     const floor = Math.round(height - Math.min(104, height * 0.3));
-    stage.still('court', (still) => {
+    this.backdrop('court', (still) => {
       const edge = Math.min(floor - 44, 214);
-      this.meadow(still, edge, [this.decor('hay_bale', width * 0.1, edge + 40), this.decor('planter', width * 0.92, edge + 36), this.decor('decor_flower', width * 0.3, floor - 14, 0), this.decor('decor_flower', width * 0.72, floor - 10, 3)]);
+      this.meadow(still, edge, [this.decor('hay_bale', width * 0.1, edge + 40), this.decor('planter', width * 0.92, edge + 36), this.decor('decor_flower', width * 0.3, floor - 14, 0), this.decor('decor_flower', width * 0.72, floor - 10, 3)], [[0, width / 2 - Math.min(150, width * 0.28)], [width / 2 + Math.min(150, width * 0.28), width]]);
       // Un terrain de terre battue, sa raquette à la craie.
       still.image(still.clearing(width + 40, height - floor + 34), width / 2, height + 26);
       const line = new Path2D();

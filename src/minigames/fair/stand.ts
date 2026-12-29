@@ -1,8 +1,10 @@
+import { clamp } from '../../core/math';
 import { plural } from '../../core/text';
 import type { ItemDef, Medal, Point, Rect } from '../../core/types';
 import { Effects } from '../effects';
-import { decorOf, drawSignal, judge, medalFor, READY_TIME, type Minigame, type MinigameSetup, MINIGAME_INFO, type Outcome, type Player } from '../minigame';
+import { decorOf, drawFinale, drawSignal, FINALE, judge, medalFor, nextMedal, READY_TIME, type Minigame, type MinigameSetup, MINIGAME_INFO, type Outcome, type Player } from '../minigame';
 import { type CreaturePose, FACING, type Placement, type Prop, type Sight, type Stage } from '../stage';
+import { Crowd } from './crowd';
 import { HOSTS, type StandId } from './info';
 
 /** Durée du salut final. */
@@ -12,6 +14,8 @@ export const TOP = 38;
 export const GOLD = ['#ffe873', '#fffdf5', '#ffba52'] as const;
 const SPARKLE = 0.16;
 
+/** Ce que la clôture laisse voir du public : des trous, de gauche à droite. */
+type Gaps = readonly (readonly [number, number])[];
 type Pose = Partial<Omit<CreaturePose, 'species' | 'variant' | 'x' | 'y' | 'time'>>;
 
 /** Ce que partagent les stands de la fête foraine : le départ, le temps qui reste, les points, le salut final, et de quoi planter le décor. */
@@ -25,6 +29,7 @@ export abstract class Stand implements Minigame {
   private readonly feats = new Set<string>();
   protected time = 0;
   private endedAt: number | null = null;
+  protected readonly crowd: Crowd;
   protected readonly stage: Stage;
   protected readonly effects: Effects;
   protected readonly host: Player;
@@ -41,6 +46,7 @@ export abstract class Stand implements Minigame {
     this.play = setup.play;
     this.host = { record: setup.wild.record, species: this.species(HOSTS[id]) ?? setup.wild.species };
     this.friend = setup.friend ?? setup.wild;
+    this.crowd = new Crowd((name) => setup.content.items.decorations.get(name), id);
     this.effects = new Effects(setup.stage, { gravity: 320, lift: 40, life: [0.35, 0.8], last: 0.95, above: 12, rise: 26, ceiling: TOP + 12 });
   }
 
@@ -56,7 +62,20 @@ export abstract class Stand implements Minigame {
   }
 
   get score(): string {
-    return `${plural(this.points, 'point')}\n${Math.ceil(Math.max(0, this.left))} s`;
+    return this.tally(`${Math.ceil(Math.max(0, this.left))} s`);
+  }
+
+  /** Les points, ce qui reste à jouer, et la médaille que l'on vise. */
+  protected tally(left: string): string {
+    return `${plural(this.points, 'point')} · ${left}\n${nextMedal(this.id, this.points)}`;
+  }
+
+  /** Ce qui s'annonce au bouquet final. */
+  protected get bouquet(): string {
+    return 'Derniers instants !';
+  }
+  protected get isRush(): boolean {
+    return this.isOn && this.left < FINALE;
   }
 
   get isOn(): boolean {
@@ -66,6 +85,7 @@ export abstract class Stand implements Minigame {
   update(dt: number): void {
     this.time += dt;
     this.effects.update(dt);
+    this.crowd.update(dt);
     if (this.isOn && (this.left -= dt * this.pace) <= 0) this.end();
     this.tick(dt, this.isOn);
     if (this.endedAt !== null && this.time - this.endedAt > PARTY_TIME) this.finish();
@@ -82,6 +102,7 @@ export abstract class Stand implements Minigame {
     effects.drawSpecks();
     effects.drawShouts();
     drawSignal(stage, time, stage.height * 0.45);
+    if (this.isRush) drawFinale(stage, this.left, this.bouquet, stage.height * 0.45);
     if (endedAt === null) return;
     const age = time - endedAt;
     stage.text('Terminé !', stage.width / 2, stage.height * 0.45, { size: 44 + Math.max(0, 0.15 - age) * 120, color: '#ffe873' });
@@ -92,10 +113,22 @@ export abstract class Stand implements Minigame {
     this.endedAt = this.time;
     this.left = Math.max(0, this.left);
     this.play(this.medal ? 'evolve' : 'pet', 1, 0.8);
+    this.crowd.cheer(this.medal ? 2 : 0.5);
+  }
+
+  /** Une médaille au classement se gagne à la fin : d'ici là, tout peut changer. */
+  get award(): Medal | null {
+    return MINIGAME_INFO[this.id].attraction?.isRanked ? null : this.medal;
   }
 
   protected get medal(): Medal | null {
     return medalFor(this.id, this.points);
+  }
+
+  /** Les points de l'or : de quoi juger si un coup mérite qu'on applaudisse. */
+  private get worthy(): number {
+    const { medalAt, isRanked } = MINIGAME_INFO[this.id].attraction ?? {};
+    return isRanked ? 20 : (medalAt?.gold ?? 20);
   }
 
   /** Ce que dit la carte de fin ; un stand peut raconter autre chose. */
@@ -130,8 +163,9 @@ export abstract class Stand implements Minigame {
 
   /** Gagne ou perd des points, et le dit là où ça se passe. */
   protected win(points: number, at: Point, label = ''): void {
-    const before = this.points;
-    this.points = Math.max(0, before + points);
+    const held = this.medal;
+    this.points = Math.max(0, this.points + points);
+    if (points > 0) this.crowd.cheer(this.medal !== held ? 1.6 : clamp((points / this.worthy) * 5, 0.08, 0.6));
     const text = `${points > 0 ? '+' : '−'}${Math.abs(points)}`;
     this.effects.say(label ? `${label} ${text}` : text, points > 0 ? '#ffe873' : '#ffb3a6', points > 4 ? 22 : 17, at);
   }
@@ -178,8 +212,15 @@ export abstract class Stand implements Minigame {
     return props;
   }
 
-  /** Un pré à la lisière du bois, fermé par une clôture à hauteur de `edge`. */
-  protected meadow(still: Stage, edge: number, extras: readonly Prop[] = []): void {
+  /** Le décor immobile du stand, puis la fête qui continue derrière la clôture. */
+  protected backdrop(key: string, paint: (still: Stage) => void): void {
+    this.stage.still(key, paint);
+    this.crowd.draw(this.stage);
+  }
+
+  /** Un pré à la lisière du bois, fermé par une clôture à hauteur de `edge` ; le public s'accoude dans les trous que laisse le stand. */
+  protected meadow(still: Stage, edge: number, extras: readonly Prop[] = [], gaps: Gaps = [], near: readonly Point[] = []): void {
+    this.crowd.gather(still, edge, gaps, near);
     const props = this.grove(edge - 10);
     for (let x = (still.width % 32) / 2; x < still.width + 32; x += 32) props.push(this.decor('fence', x, edge));
     still.ground();

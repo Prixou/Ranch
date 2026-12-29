@@ -1,6 +1,6 @@
 import { chance, clamp, damp, pick, randomBetween } from '../core/math';
 import { plural } from '../core/text';
-import type { ItemDef, Point } from '../core/types';
+import type { ItemDef, Medal, Point } from '../core/types';
 import { CONFETTI, type Scale } from './alps';
 import { CaveScene, Darkness, type Light } from './caveScene';
 import { Effects } from './effects';
@@ -114,6 +114,10 @@ export class CrystalEcho implements Minigame {
     if (this.hits === 0) return this.isDuo ? 'Deux ondes se croisent : touchez chaque cristal quand la sienne le traverse' : 'Touchez le cristal qui brille quand l’onde le traverse';
     if (this.tier.cracked > 0 && this.time < 16) return 'Ne touchez pas les cristaux ternes : ils sont fêlés';
     return this.bonus > 0 ? `Série de ${this.streak} : +${this.bonus} par note !` : this.tier.returns ? 'L’écho rebondit et revient vers lui' : 'Attendez que l’onde arrive dessus';
+  }
+
+  get award(): Medal | null {
+    return judge(this.scale, this.points).medal;
   }
 
   get score(): string {

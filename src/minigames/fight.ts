@@ -1,10 +1,10 @@
 import { chance, clamp, damp, lerp, pick, randomBetween, shuffled } from '../core/math';
 import { plural } from '../core/text';
-import type { ItemDef, Point, SpeciesDef } from '../core/types';
+import type { ItemDef, Medal, Point, SpeciesDef } from '../core/types';
 import { CONFETTI, type Scale } from './alps';
 import { Effects } from './effects';
 import { ledgeAt, LEDGE, paintGlade, type Glade } from './fightScene';
-import { decorOf, drawSignal, judge, MINIGAME_INFO, READY_TIME, tierOf, type Minigame, type MinigameSetup, type Outcome, type Player } from './minigame';
+import { decorOf, drawFinale, drawSignal, FINALE, judge, MINIGAME_INFO, READY_TIME, tierOf, type Minigame, type MinigameSetup, type Outcome, type Player } from './minigame';
 import { FACING, type Prop } from './stage';
 
 /** Durée de la bataille. */
@@ -22,6 +22,8 @@ const MEDAL_AT: readonly Scale[] = [
 ];
 /** À deux : un fort chacun, de part et d'autre du milieu ; en face, on lance plus souvent, et une boule de plus à la fois. */
 const DUO = { side: [47, 62], throwers: 0.22, inAir: 1 } as const;
+/** Au bouquet final, tout le monde sort à la fois, sans plus rien lancer. */
+const RUSH = { shown: 5, rest: 0.16, wary: 0.9 } as const;
 /** Temps pour rouler une grosse boule, et ce qu'elle éclabousse. */
 const [GROW, SPLASH] = [0.75, 44];
 /** Le temps de se remettre à l'abri, de reprendre une boule, et de se secouer. */
@@ -142,6 +144,7 @@ export class SnowballFight implements Minigame {
 
   get hint(): string {
     if (this.endedAt !== null) return 'La bataille est finie !';
+    if (this.isRush) return 'Ils sont tous dehors : lancez, lancez !';
     if (this.heroes.every(({ snowed }) => snowed > 0)) return this.isDuo ? 'Ils se secouent…' : 'Il se secoue…';
     if (this.roller && this.roller.age > 0.5) return 'Une boule géante : cassez-la !';
     const danger = this.balls.find(({ at, age, flight }) => at && age > flight * 0.35)?.at;
@@ -151,12 +154,21 @@ export class SnowballFight implements Minigame {
     return this.isDuo ? 'Touchez à gauche ou à droite : chacun son côté' : 'Tenez appuyé pour viser';
   }
 
-  get score(): string {
-    const { goal } = judge(this.scale, this.points);
-    const left = Math.max(0, Math.ceil(LAST - Math.max(0, this.time - READY_TIME)));
-    return `${plural(this.points, 'point')} · ${left} s\n${goal ? goal.replace('points ', '') : 'Médaille d’or !'}`;
+  get award(): Medal | null {
+    return judge(this.scale, this.points).medal;
   }
 
+  get score(): string {
+    const { goal } = judge(this.scale, this.points);
+    return `${plural(this.points, 'point')} · ${Math.max(0, Math.ceil(Math.min(LAST, this.left)))} s\n${goal ? goal.replace('points ', '') : 'Médaille d’or !'}`;
+  }
+
+  private get left(): number {
+    return LAST + READY_TIME - this.time;
+  }
+  private get isRush(): boolean {
+    return this.endedAt === null && this.left < FINALE;
+  }
   private get isDuo(): boolean {
     return this.heroes.length > 1;
   }
@@ -301,15 +313,15 @@ export class SnowballFight implements Minigame {
 
   /** Fait sortir quelqu'un quand il manque du monde, et lance coureurs et boules géantes. */
   private rouse(dt: number): void {
-    const { tier, spots } = this;
+    const { tier, spots, isRush } = this;
     this.waiting -= dt;
     const shown = spots.filter(({ state }) => state === 'up').length;
-    if (this.waiting <= 0 && shown < tier.shown) {
-      const spot = pick(spots.filter(({ state, age, wary }) => state === 'down' && age > 0.7 + wary));
+    if (this.waiting <= 0 && shown < (isRush ? RUSH.shown : tier.shown)) {
+      const spot = pick(spots.filter(({ state, age, wary }) => state === 'down' && age > (isRush ? Math.min(wary, RUSH.wary) : 0.7 + wary)));
       if (spot) {
         const taken = new Set(spots.map(({ species }) => species));
-        Object.assign(spot, { state: 'up', age: 0, wary: 0, species: pick(this.cast.filter((one) => !taken.has(one))) ?? spot.species, throwsAt: chance(tier.throwers + (this.isDuo ? DUO.throwers : 0)) ? tier.up * 0.5 : Infinity });
-        this.waiting = tier.rest * randomBetween(0.6, 1.4);
+        Object.assign(spot, { state: 'up', age: 0, wary: 0, species: pick(this.cast.filter((one) => !taken.has(one))) ?? spot.species, throwsAt: !isRush && chance(tier.throwers + (this.isDuo ? DUO.throwers : 0)) ? tier.up * 0.5 : Infinity });
+        this.waiting = (isRush ? RUSH.rest : tier.rest) * randomBetween(0.6, 1.4);
       }
     }
     const clock = this.time - READY_TIME;
@@ -319,7 +331,7 @@ export class SnowballFight implements Minigame {
       const half = Math.min(this.glade.center + 24, 290);
       this.runners.push({ species: pick(this.cast), way, x: this.glade.center - way * half, y: pick(this.glade.lanes)!, fallen: null });
     }
-    if (clock > this.nextRoller && !this.roller) {
+    if (clock > this.nextRoller && !this.roller && this.left > FINALE + 2) {
       this.nextRoller = clock + tier.roller;
       this.roller = { age: 0, life: 2, flash: 0, at: pick(this.heroes)!, from: this.giantPlace, ...this.giantPlace };
     }
@@ -492,6 +504,7 @@ export class SnowballFight implements Minigame {
     this.effects.drawSpecks();
     this.effects.drawShouts();
     drawSignal(stage, this.time, stage.height * 0.46);
+    if (this.isRush) drawFinale(stage, this.left, 'Tout le monde sort !', stage.height * 0.3);
     if (this.endedAt !== null) stage.text('Fin de la bataille !', stage.width / 2, stage.height * 0.3, { size: 32, color: '#ffe873' });
   }
 

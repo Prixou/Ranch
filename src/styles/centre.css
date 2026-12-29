@@ -1247,6 +1247,23 @@ button.land__spot:focus-visible .land__sign {
   white-space: pre;
 }
 
+.play__tally {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* La médaille éclate en grand sous la barre, puis vient se ranger à côté des points. */
+.play__award {
+  position: relative;
+  z-index: 1;
+  display: grid;
+}
+
+.play__award:empty {
+  display: none;
+}
+
 /* Téléphone tenu droit : la consigne a sa propre ligne, au lieu de se serrer entre le score et le bouton. */
 @media (max-width: 480px) {
   .play__bar {
@@ -1937,25 +1954,6 @@ body:has(> .story.is-memory) .ranch {
   display: flex;
   align-items: center;
   gap: 10px;
-}
-
-.medal > span {
-  width: 28px;
-  height: 28px;
-  background: var(--medal);
-  box-shadow: inset -3px -3px 0 0 rgb(59 39 66 / 25%), inset 3px 3px 0 0 rgb(255 255 255 / 45%), 0 0 0 var(--px) var(--wood-dark);
-}
-
-.medal--gold {
-  --medal: #f7c456;
-}
-
-.medal--silver {
-  --medal: #cfd6e0;
-}
-
-.medal--bronze {
-  --medal: #cd8a55;
 }
 
 /* ── Fiche ─────────────────────────────────────────────────────────────────── */

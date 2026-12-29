@@ -123,7 +123,7 @@ export class PinballTable extends Stand {
   }
 
   override get score(): string {
-    return `${plural(this.points, 'point')}\n${plural(this.spare + (this.ball ? 1 : 0), 'balle')}`;
+    return this.tally(plural(this.spare + (this.ball ? 1 : 0), 'balle'));
   }
 
   protected override get summary(): string {
@@ -419,9 +419,10 @@ export class PinballTable extends Stand {
     const { width, height } = stage;
     const left = (width - WIDE) / 2;
     const top = -Math.round(this.camera);
-    stage.still('field', (still) => {
-      still.ground();
-      if (left > 50) still.dress([...this.grove(66), this.decor('lantern', left - 40, 150), this.decor('hay_bale', left / 2 - 12, 190), this.decor('bush', 22, height - 14), this.decor('planter', width - left / 2 + 6, 150), this.decor('stone', width - left / 2 - 14, 200), this.decor('bush', width - 20, height - 10)]);
+    this.backdrop('field', (still) => {
+      const [near, far] = [left - FRAME - 6, left + WIDE + FRAME + 14];
+      if (left > 50) this.meadow(still, TOP + 116, [this.decor('lantern', left - 40, 238), this.decor('hay_bale', left / 2 - 32, 268), this.decor('bush', 22, height - 14), this.decor('planter', width - left / 2 + 6, 226), this.decor('stone', width - left / 2 - 34, 270), this.decor('bush', width - 20, height - 10)], [[0, near], [far, width]], [{ x: near - 92, y: 338 }, { x: near - 52, y: 350 }]);
+      else still.ground();
       still.fill('rgb(29 20 51 / 27%)', { x: left + WIDE + FRAME, y: Math.max(0, top + ROOF + 12), width: 12, height: TALL - 12 });
     });
     if (left > 50) {

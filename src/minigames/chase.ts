@@ -2,6 +2,7 @@ import { chance, clamp, pick, randomBetween, weighted } from '../core/math';
 import { plural } from '../core/text';
 import type { Character, FoodDef, ItemDef, Point, Scenery, SpeciesDef, TrailId } from '../core/types';
 import { decorOf, drawSignal, READY_TIME, tierOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
+import { drawTube } from './gauge';
 import { FACING, type Prop } from './stage';
 
 /** Chemin à parcourir par le sauvage avant d'être à l'abri (dans la forêt, par exemple). */
@@ -584,12 +585,16 @@ export class Chase implements Minigame {
 
   /** En bas de l'écran : ce qui sépare encore le sauvage de son abri, et vous de lui. */
   private drawProgress(goal: ItemDef | undefined): void {
-    const { stage } = this.setup;
-    const [left, span, y] = [20, stage.width - 48, stage.height - 14];
-    stage.fill('rgb(59 39 66 / 70%)', { x: left - 3, y: y - 3, width: span + 6, height: 7 });
-    for (const [body, color] of [[this.wild, '#ff93a5'], [this.friend, '#ffe873']] as const) {
-      stage.fill(color, { x: left + clamp(body.d / TRACK_LENGTH, 0, 1) * span - 3, y: y - 5, width: 6, height: 11 });
+    const { stage, wild, friend } = this.setup;
+    const width = Math.min(230, stage.width - 76);
+    const [left, y] = [Math.round((stage.width - width) / 2) - 6, stage.height - 17];
+    const at = (d: number): number => left + clamp(d / TRACK_LENGTH, 0, 1) * width;
+    drawTube(stage, left, y, width, clamp(this.friend.d / TRACK_LENGTH, 0, 1), ['#c07a35', '#e0a352', '#ffd98c']);
+    stage.item(goal, left + width + 8, y + 9, { scale: 0.5 });
+    // Les deux coureurs, en petit, sur le bord de la monture.
+    const isRunning = this.time >= READY_TIME && this.endedAt === null;
+    for (const [body, player] of [[this.wild, wild], [this.friend, friend]] as const) {
+      if (player) stage.creature({ species: player.species, variant: player.record.variant, x: at(body.d), y: y + 1, scale: 0.75, state: isRunning ? 'walk' : 'idle', facing: FACING.right, time: this.time * 1.6 });
     }
-    stage.item(goal, left + span + 8, y + 9, { scale: 0.3 });
   }
 }
