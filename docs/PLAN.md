@@ -523,6 +523,7 @@ Ces attractions servent d'inspiration pour le principe ; les règles, les images
 
 ## Plus tard
 
+- **Mini-jeux, idées proposées** (à valider par le joueur) : la danse à deux inséparables ; un défi du jour, un jeu et une règle tirés au sort, une fois par jour ; dans chaque lieu, un champion à battre quand on a l'or partout.
 - **Machine à pinces** : une amélioration pour rapporter plus de trois lots par partie.
 - **Graphismes** : portraits, biomes et animations de mini-jeux seront embellis au fil des versions. Tout est en fichiers PNG, remplaçables sans toucher au code ; la taille d'un biome se règle dans son fichier.
 - **Maison** (achat, PC, intérieur, meubles et agrandissements : **faits**) : la collection personnelle du joueur, avec les 1025 espèces pour but. Huit niveaux, de 3 à 14 Pokémon. Les œufs y sont réservés. **Le PC se débloque avec elle** : avant, un ranch plein (12 places) n'accueille plus personne, il faut d'abord confier un Pokémon. Ceux qui étaient déjà au PC restent visibles et peuvent en sortir.

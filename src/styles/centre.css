@@ -1328,6 +1328,7 @@ button.land__spot:focus-visible .land__sign {
 
 .play__head > div {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   gap: 4px;
 }
@@ -1395,6 +1396,16 @@ button.land__spot:focus-visible .land__sign {
 }
 
 /* L'écriteau et le portrait se font plus petits quand la carte est étroite, ou basse. */
+@media (max-width: 360px) {
+  .play__head {
+    gap: 6px;
+  }
+
+  .play__head h2 {
+    font-size: 22px;
+  }
+}
+
 @media (max-width: 400px) {
   .play__card .rarity,
   .play__card .niche {
