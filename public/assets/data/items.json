@@ -612,6 +612,7 @@
     { "id": "dig_hole", "name": "Trou", "file": "items/dig_hole.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "dig_flags", "name": "Fanions", "file": "items/dig_flags.png", "mode": "strip", "frameWidth": 26, "frameHeight": 36, "scale": 1, "offsetY": 0, "shadowRadius": 0, "shadow": "environment/shadows/dig_flags.png" },
     { "id": "dig_peg", "name": "Piquet", "file": "items/dig_peg.png", "scale": 1, "offsetY": 0, "shadowRadius": 0, "shadow": "environment/shadows/dig_peg.png" },
+    { "id": "dig_tray", "name": "Casier", "file": "items/dig_tray.png", "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "dig_finds", "name": "Trouvailles", "file": "items/dig_finds.png", "mode": "strip", "frameWidth": 40, "frameHeight": 42, "scale": 1, "offsetY": 0, "shadowRadius": 0 },
     { "id": "dig_chest", "name": "Coffre", "file": "items/dig_chest.png", "mode": "strip", "frameWidth": 68, "frameHeight": 64, "scale": 1, "offsetY": 0, "shadowRadius": 0, "shadow": "environment/shadows/dig_chest.png" },
     { "id": "alp_rock_big", "name": "Gros rocher de montagne", "file": "environment/alp_rock_big.png", "seasonal": { "winter": "environment/seasons/alp_rock_big_winter.png" }, "scale": 1, "offsetY": 0, "shadowRadius": 28, "shadow": "environment/shadows/alp_rock_big.png", "collider": { "width": 56, "height": 24 } },

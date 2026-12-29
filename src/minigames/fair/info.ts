@@ -70,7 +70,7 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
     title: 'Tape-Taupiqueur',
     goal: 'Tapez sur les Taupiqueur dès qu’ils sortent de leur trou.',
     rules: [
-      ['Tapez !', 'Touchez ou cliquez sur chaque Taupiqueur avant qu’il ne rentre. Un doré vaut 3 points.'],
+      ['Tapez !', 'Touchez ou cliquez sur chaque Taupiqueur avant qu’il ne rentre. Un doré vaut 3 points. À la fin, ils sortent de partout !'],
       ['Trois coups', 'Un Triopikeur est coriace : il faut le taper trois fois, pour 5 points.'],
       ['Pas Évoli !', 'Il passe juste la tête pour regarder. Le toucher vous coûte 3 points.'],
       ['Sans rater', 'Cinq coups réussis de suite doublent vos points, douze les triplent. Un coup dans le vide, et tout est à refaire.'],
@@ -117,7 +117,7 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
     goal: 'Éclatez les ballons à coups de fléchettes, avant qu’ils ne s’envolent.',
     rules: [
       ['Lancez une fléchette', 'Touchez ou cliquez sur un ballon : la fléchette y file et l’éclate. Une fléchette, un ballon : 1 point.'],
-      ['La couleur de Grodrive', 'La pancarte montre la couleur qu’il demande : ces ballons-là valent 3 points. Il en change souvent, gardez un œil dessus !'],
+      ['La couleur de Grodrive', 'La pancarte montre la couleur qu’il demande : ces ballons-là valent 3 points. Il en change souvent, gardez un œil dessus ! À la fin, c’est le grand lâcher !'],
       ['Les plus précieux', 'Un ballon doré vaut 5 points. L’arc-en-ciel fait éclater tout ce qui l’entoure.'],
       ['Pas Baudrive !', 'Il flotte parmi les ballons : le viser vous coûte 5 points.'],
     ],
@@ -191,7 +191,7 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
       ['Lancez', 'Posez le doigt sur le ballon et glissez vers le panier, d’un geste vif. À la souris, pareil.'],
       ['Rien que le filet', 'Un tir parfait, sans toucher l’arceau, vaut 3 points au lieu de 2.'],
       ['Le chariot', 'Tous les cinq ballons, le chariot roule ailleurs : ajustez votre geste. Le cinquième est doré, il compte double.'],
-      ['En feu !', 'Trois paniers de suite enflamment le ballon : chaque panier compte double jusqu’au prochain raté.'],
+      ['En feu !', 'Trois paniers de suite enflamment le ballon : chaque panier compte double jusqu’au prochain raté. À la fin, tous les ballons sont dorés !'],
       ['Il bouge !', 'Après quelques paniers, le panneau se met à glisser : visez là où il sera.'],
       ['Les feintes', 'Le panneau tremble ? Il va s’arrêter net, faire demi-tour ou un crochet. Marquez pendant la feinte : 2 points de plus.'],
     ],

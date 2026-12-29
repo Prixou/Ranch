@@ -251,9 +251,9 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
     title: 'Casse-rochers',
     goal: 'Cassez les rochers qui dévalent la pente avant qu’ils ne vous échappent.',
     rules: [
-      ['Au bon moment', 'Quand un rocher entre dans son cercle de craie, touchez ou cliquez son couloir. Au clavier, les flèches vous décalent d’un couloir, et Espace frappe sur place.'],
+      ['Au bon moment', 'Quand un rocher entre dans son cercle de galets, touchez ou cliquez son couloir. Au clavier, les flèches vous décalent d’un couloir, et Espace frappe sur place.'],
       ['Gardez la série', 'Pile au centre, c’est parfait : 3 points. Huit rochers de suite comptent double, vingt comptent triple ! Un coup dans le vide le fait trébucher un instant.'],
-      ['Regardez bien', 'Un rocher fendu demande deux coups. Une géode pleine de cristaux vaut 5 points.'],
+      ['Regardez bien', 'Un rocher fendu demande deux coups. Une géode pleine de cristaux vaut 5 points, et il en tombe tout un filon à la fin !'],
       ['Pas touche !', 'Laissez passer les Voltorbe : ils explosent, et la série repart de zéro.'],
     ],
     tiers: ['Des rochers un par un, et aucun Voltorbe.', 'Ils tombent plus vite, et des Voltorbe se glissent parmi eux.', 'Une avalanche : des rochers par deux, et des Voltorbe partout.'],
@@ -319,7 +319,7 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
       ['Visez, relâchez', 'Tenez appuyé : votre Pokémon se dresse et vise. Suivez une cible, puis relâchez pour lancer.'],
       ['À l’abri !', 'Relâché, il se baisse derrière le fort et rien ne l’atteint. Un « ! » au-dessus d’une tête annonce une boule : lancez vite et baissez-vous.'],
       ['La grosse boule', 'Tenez un peu plus longtemps : la boule grossit et éclabousse tout autour. De quoi en toucher deux d’un coup !'],
-      ['La série', 'Au bout de trois touches sans rater, chacune compte double. Une boule perdue ou reçue remet la série à zéro. Ceux que vous touchez se méfient : changez de cible !'],
+      ['La série', 'Au bout de trois touches sans rater, chacune compte double. Une boule perdue ou reçue remet la série à zéro. Ceux que vous touchez se méfient : changez de cible ! À la fin, tout le monde sort : lancez !'],
     ],
     duo: 'Un fort chacun ! Touchez à gauche ou à droite pour choisir qui lance. Si l’un est visé, faites lancer l’autre pendant qu’il se baisse.',
     tiers: ['Peu de monde en face, et chacun prend son temps.', 'Des coureurs traversent la clairière : ils valent 2 points.', 'Dans la tempête, Charibari pousse des boules géantes : cassez-les avant qu’elles n’arrivent !'],
@@ -348,7 +348,7 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
     rules: [
       ['Sautez', 'Touchez une colonne voisine, ou la direction où aller. Au clavier, les quatre flèches.'],
       ['Ne restez pas en place', 'Une colonne tremble dès qu’il s’y pose, rougeoie, puis coule. Elle remonte un peu plus tard.'],
-      ['Cueillez les baies', 'Une baie vaut 1 point. La dorée en vaut 3, mais elle disparaît vite !'],
+      ['Cueillez les baies', 'Une baie vaut 1 point. La dorée en vaut 3, mais elle disparaît vite ! À la fin, il en pleut.'],
       ['S’il tombe', 'Il ressort d’un bond, le derrière fumant, avec 2 points de moins.'],
     ],
     tiers: ['La lave, et rien d’autre.', 'Des boules de feu tombent : fuyez les cercles rouges.', 'La lave monte par rangées entières. Quand une rangée rougeoie, quittez-la !'],
@@ -401,7 +401,7 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
     rules: [
       ['Faites-le glisser', 'Il suit la souris, ou le doigt, et laisse une trace sur la glace. Au clavier, les flèches gauche et droite le font tourner.'],
       ['Refermez la boucle', 'Tournez autour d’une baie, puis recoupez votre trace : le glaçon éclate. La trace s’efface vite, ne traînez pas.'],
-      ['Voyez grand', 'Deux baies dans la même boucle valent 2 points chacune, trois en valent 3, quatre en valent 4 ! L’étoile compte triple.'],
+      ['Voyez grand', 'Deux baies dans la même boucle valent 2 points chacune, trois en valent 3, quatre en valent 4 ! L’étoile compte triple, et la glace en est pleine à la fin.'],
       ['Attention aux trous', 'Là où la glace s’est rompue, l’eau est noire. S’il tombe dedans, il perd sa trace et un peu de temps.'],
     ],
     tiers: ['La glace est à vous.', 'D’autres patineurs coupent votre trace, et des glaçons dérivent.', 'La glace cède à l’intérieur de vos boucles : choisissez bien où tourner !'],

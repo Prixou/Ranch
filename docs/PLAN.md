@@ -367,6 +367,11 @@ Dans chaque fiche de lieu, `games` donne ses trois jeux et `extras` ses annexes 
 
 **Aucune médaille sans jouer** : des robots tricheurs (ne rien faire, marteler, cliquer au hasard, garder la même flèche…) ont essayé tous les jeux sauf Cache-cache et les machines à pinces et à pièces. Ne rien faire ne doit rien donner, marteler au plus le bronze ou un argent de chance ; une première partie honnête vise l'argent. Et deux parties de suite ne doivent pas se ressembler : trésors de l'idole au Casse-briques, un caractère par adversaire au Bras de fer, danses au miroir, averse de baies, filons complets, chariot de ballons, jauges tirées au sort, colonnes manquantes.
 
+**Ce qui rend une partie vivante** :
+- **La médaille se gagne sous nos yeux** : dès que les points suffisent, elle éclate au-dessus de la barre puis s'y range (`award` dans `Minigame`, `showAward` dans `playground.ts`), et le score dit ce qu'il manque pour la suivante (`nextMedal`, `aim`). Pas à la glissade, au pont, à la danse ni à la poursuite, où elle peut encore se perdre.
+- **Le bouquet final** : les neuf dernières secondes (`FINALE`) s'annoncent en grand et changent la partie. Boules de neige : tout le monde sort. Sol en lave : pluie de baies. Patinage : les baies deviennent des étoiles. Casse-rochers : un filon de géodes. Taupiqueur : ils sortent de partout. Ballons : un grand lâcher, presque tous de la couleur demandée. Basket : tous les ballons sont dorés. Les paliers de médailles en tiennent compte, mesurés avec trois robots (débutant, moyen, fort).
+- **Du public à la fête** (`fair/crowd.ts`) : derrière la clôture et dans le pré, des familles et des promeneurs regardent, jamais deux fois la même personne, et sautent de joie quand on réussit ; d'autres stands se voient au loin.
+
 **Bras de fer** (`arm.ts`) : tête contre tête, on pousse quand l'anneau se referme, on reste appuyé quand l'autre charge, et on ménage son souffle : un seul essai par anneau. Trois adversaires, chacun sa manière. Dès le moyen, des anneaux feintent.
 
 **Le sol est en lave** (`floor.ts`) : des colonnes de basalte coulent peu après qu'il s'y pose ; les baies sont dessus. Moyen : des boules de feu ; difficile : des rangées entières sombrent. Tomber coûte deux points, jamais la partie.

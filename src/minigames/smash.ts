@@ -29,9 +29,9 @@ const TIERS = [
   { gap: [0.72, 0.4], fall: 1.35, slate: 0.2, bomb: 0.18, twin: 0.16 },
 ] as const;
 const MEDAL_AT: readonly Scale[] = [
-  [['gold', 190], ['silver', 100], ['bronze', 45]],
-  [['gold', 225], ['silver', 125], ['bronze', 60]],
-  [['gold', 260], ['silver', 150], ['bronze', 65]],
+  [['gold', 210], ['silver', 115], ['bronze', 45]],
+  [['gold', 260], ['silver', 145], ['bronze', 60]],
+  [['gold', 300], ['silver', 170], ['bronze', 70]],
 ];
 /** Les rochers, dans l'ordre de leur planche : six positions chacun. */
 const KINDS = {

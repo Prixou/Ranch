@@ -16,9 +16,9 @@ const TIERS = [
   { berries: 8, trail: 3.2, skaters: 2, breaks: true, slides: true },
 ] as const;
 const MEDAL_AT: readonly Scale[] = [
-  [['gold', 145], ['silver', 80], ['bronze', 25]],
-  [['gold', 95], ['silver', 52], ['bronze', 18]],
-  [['gold', 78], ['silver', 42], ['bronze', 15]],
+  [['gold', 165], ['silver', 85], ['bronze', 25]],
+  [['gold', 110], ['silver', 58], ['bronze', 18]],
+  [['gold', 85], ['silver', 45], ['bronze', 15]],
 ];
 /** Allure au plus, et distance du doigt pour l'atteindre. */
 const [SPEED, FULL] = [178, 36];

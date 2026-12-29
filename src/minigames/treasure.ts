@@ -1,7 +1,7 @@
 import { pmdDirectionFromVector } from '../assets/pmd';
 import { chance, clamp, distance, lerp, pick, randomBetween, TAU } from '../core/math';
 import { enumerate, plural } from '../core/text';
-import type { ItemDef, Point, Rect } from '../core/types';
+import type { ItemDef, Medal, Point, Rect } from '../core/types';
 import { decorOf, tierOf, type Minigame, type MinigameSetup, type Outcome, type Player } from './minigame';
 import { FACING, type Prop } from './stage';
 import { TreasureScene, type Stand } from './treasureScene';
@@ -172,7 +172,7 @@ export class TreasureHunt implements Minigame {
   private hintText = 'Touchez le sol pour creuser';
   private readonly scene: TreasureScene;
   private readonly tier: Tier;
-  private readonly art: Record<'shovel' | 'hole' | 'flags' | 'peg' | 'finds' | 'chest' | 'rock', ItemDef | undefined>;
+  private readonly art: Record<'shovel' | 'hole' | 'flags' | 'peg' | 'finds' | 'chest' | 'rock' | 'tray', ItemDef | undefined>;
 
   constructor(private readonly setup: MinigameSetup) {
     const { content } = setup;
@@ -187,7 +187,7 @@ export class TreasureHunt implements Minigame {
       const apart = setup.mate ? (i === 0 ? -17 : 17) : 0;
       return { player, apart, x: DOORSTEP - 60, y: y + apart, facing: FACING.right, errands: [{ to: { x: DOORSTEP, y: y + apart }, speed: RUN }], waited: 0, walked: 0, isMoving: false };
     });
-    this.art = { shovel: decorOf(content, 'dig_shovel'), hole: decorOf(content, 'dig_hole'), flags: decorOf(content, 'dig_flags'), peg: decorOf(content, 'dig_peg'), finds: decorOf(content, 'dig_finds'), chest: decorOf(content, 'dig_chest'), rock: decorOf(content, 'stone') };
+    this.art = { shovel: decorOf(content, 'dig_shovel'), hole: decorOf(content, 'dig_hole'), flags: decorOf(content, 'dig_flags'), peg: decorOf(content, 'dig_peg'), finds: decorOf(content, 'dig_finds'), chest: decorOf(content, 'dig_chest'), rock: decorOf(content, 'stone'), tray: decorOf(content, 'dig_tray') };
   }
 
   // ── Parcelles ──────────────────────────────────────────────────────────────
@@ -273,6 +273,11 @@ export class TreasureHunt implements Minigame {
     if (this.phase === 'prize' || this.phase === 'walking' || this.phase === 'over') return '';
     if (this.isSweepNear) return this.setup.scenery.isSeaside ? 'Une vague arrive : mémorisez les fanions !' : 'Un coup de vent : mémorisez les fanions !';
     return this.hintText;
+  }
+
+  get award(): Medal | null {
+    const { length } = this.found;
+    return length >= GOLD ? 'gold' : length >= SILVER ? 'silver' : length >= BRONZE ? 'bronze' : null;
   }
 
   get score(): string {
@@ -584,8 +589,7 @@ export class TreasureHunt implements Minigame {
   }
 
   private finish(): void {
-    const { found } = this;
-    const medal = found.length >= GOLD ? 'gold' : found.length >= SILVER ? 'silver' : found.length >= BRONZE ? 'bronze' : null;
+    const { found, award: medal } = this;
     this.outcome = { medal, summary: found.length === 0 ? `Aucun trésor cette fois : fiez-vous davantage à ${this.setup.mate ? 'leurs' : 'ses'} pas.` : `${plural(found.length, 'trésor')} sur ${GOAL} : ${enumerate(found.map(nameOf))}.` };
   }
 
@@ -761,13 +765,15 @@ export class TreasureHunt implements Minigame {
   /** En bas : les six cases à remplir, et les coups de pelle qui restent. */
   private drawTray(): void {
     const { stage } = this.setup;
+    const [first, last] = [this.slotAt(0), this.slotAt(GOAL - 1)];
+    const middle = Math.round((first.x + last.x) / 2);
+    stage.fill('rgb(29 20 51 / 27%)', { x: middle - 71, y: first.y + 3, width: 152, height: 9 });
+    stage.item(this.art.tray, middle, first.y + 9);
     for (let i = 0; i < GOAL; i++) {
       const { x, y } = this.slotAt(i);
       const find = this.found[i];
-      stage.fill('rgb(59 39 66 / 72%)', { x: x - SLOT / 2 - 1, y: y - SLOT - 1, width: SLOT + 2, height: SLOT + 2 });
-      stage.fill(find === undefined ? 'rgb(255 244 214 / 30%)' : '#fff0cf', { x: x - SLOT / 2, y: y - SLOT, width: SLOT, height: SLOT });
-      if (find === undefined) stage.text('?', x, y - SLOT / 2 + 1, { size: 13, color: '#fff0cf', alpha: 0.75 });
-      else this.drawFind(find, x, y + 1, 0.82);
+      if (find === undefined) stage.text('?', x, y - SLOT / 2 + 2, { size: 13, color: '#d9f7ec', alpha: 0.8 });
+      else this.drawFind(find, x, y - 1, 0.82);
     }
     const { x, y } = this.slotAt(GOAL);
     stage.item(this.art.shovel, x + 6, y + 4, { scale: 0.5, angle: 0.24 });

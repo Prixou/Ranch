@@ -304,11 +304,11 @@ export class WallClimb implements Minigame {
   private end(): void {
     if (this.endedAt !== null) return;
     this.endedAt = this.time;
-    this.setup.play(this.medal ? 'evolve' : 'pet', 1, 0.8);
+    this.setup.play(this.award ? 'evolve' : 'pet', 1, 0.8);
     if (this.isUp) this.effects.burst(CONFETTI, this.onScreen(this.hold), 40, 220);
   }
 
-  private get medal(): Medal | null {
+  get award(): Medal | null {
     return MEDAL_AT.find(([, share]) => this.highest >= Math.round(this.tier.rows * share))?.[0] ?? null;
   }
 
@@ -318,7 +318,7 @@ export class WallClimb implements Minigame {
     const next = [...MEDAL_AT].reverse().find(([, share]) => this.highest < Math.round(rows * share));
     const berries = this.berries > 0 ? ` ${plural(this.berries, 'baie')} de plus au panier.` : '';
     this.outcome = {
-      medal: this.medal,
+      medal: this.award,
       berries: this.berries,
       summary: this.isUp ? `Le sommet en ${Math.round(this.endedAt! - READY_TIME)} secondes ! ${nickname} admire la vue avec vous.${berries}` : `${this.highest} mètres gravis.${berries} ${next?.[0] === 'gold' ? `Le sommet est à ${rows} mètres !` : `Il en faut ${Math.round(rows * next![1])} pour ${next![0] === 'silver' ? 'l’argent' : 'le bronze'}.`}`,
     };

@@ -18,7 +18,7 @@ const MAX_TURNS = 900;
 
 /** Le sauvage de chaque partie, son caractère (qui choisit le jeu), le lieu et sa réputation, une suite de hasards qui donne de belles images, et parfois d'où il part (`at`) ou ce qu'il faut de large en plus (`extra`). */
 const GAMES = {
-  race: { code: 'chase/Chase', wild: 'pokemon_0133', character: 'fast', biome: 'forest', reputation: 0, seed: 1 },
+  race: { code: 'chase/Chase', wild: 'pokemon_0133', character: 'fast', biome: 'forest', reputation: 0, seed: 5 },
   hide: { wild: 'pokemon_0133', character: 'shy', biome: 'forest', reputation: 0, seed: 11, at: { x: 1552, y: 254 } },
   berries: { code: 'berries/BerryCatch', wild: 'pokemon_0010', character: 'greedy', biome: 'forest', reputation: 0, seed: 3 },
   ball: { code: 'ball/BallRally', wild: 'pokemon_0133', character: 'playful', biome: 'forest', reputation: 12, seed: 4 },
@@ -41,7 +41,7 @@ const GAMES = {
   floor: { code: 'floor/LavaFloor', wild: 'pokemon_0004', character: 'shy', biome: 'volcano', reputation: 9000, seed: 8, isWide: true },
   bricks: { code: 'bricks/BlockBreaker', wild: 'pokemon_0155', character: 'greedy', biome: 'volcano', reputation: 9000, seed: 5, isWide: true },
   fishing: { code: 'fishing/Fishing', wild: 'pokemon_0054', character: 'greedy', biome: 'beach', reputation: 40, seed: 21 },
-  ...Object.fromEntries(Object.entries({ guess: ['GuessWho', 12], claw: ['PlushClaw', 3], whack: ['WhackMole', 5], bumper: ['BumperCars', 8], cans: ['CanKnock', 2], balloons: ['BalloonPop', 7], striker: ['HighStriker', 1], cups: ['CupShuffle', 4], pinball: ['PinballTable', 9], pusher: ['CoinPusher', 6], hoops: ['HoopShots', 3] }).map(([id, [name, seed]]) => [id, { code: `fair/${id}/${name}`, biome: 'fair', reputation: 1270, seed, isWide: true }])),
+  ...Object.fromEntries(Object.entries({ guess: ['GuessWho', 12], claw: ['PlushClaw', 3], whack: ['WhackMole', 5], bumper: ['BumperCars', 21], cans: ['CanKnock', 2], balloons: ['BalloonPop', 7], striker: ['HighStriker', 1], cups: ['CupShuffle', 4], pinball: ['PinballTable', 9], pusher: ['CoinPusher', 6], hoops: ['HoopShots', 3] }).map(([id, [name, seed]]) => [id, { code: `fair/${id}/${name}`, biome: 'fair', reputation: 1270, seed, isWide: true }])),
 };
 /** À deux inséparables : le second, et ce qui change par rapport à la partie seul. */
 const PAIRS = {
@@ -49,7 +49,7 @@ const PAIRS = {
   ball: { mate: 'pokemon_0043' },
   bridge: { mate: 'pokemon_0074' },
   treasure: { mate: 'pokemon_0098' },
-  fight: { mate: 'pokemon_0225' },
+  fight: { mate: 'pokemon_0225', seed: 11 },
   echo: { mate: 'pokemon_0041' },
   bricks: { mate: 'pokemon_0218' },
 };
@@ -95,6 +95,9 @@ async function prepare({ id, code, character, biome, reputation, at, seed, frien
   ranch.centre.reputation = reputation;
   // De quoi payer la partie.
   ranch.centre.money = Math.max(ranch.centre.money, 1000);
+  ranch.fair.money = Math.max(ranch.fair.money, 1000);
+  // Les deux machines se jouent avec un ticket ou un seau, déjà en poche.
+  if (['claw', 'pusher'].includes(id)) ranch.fair.buyToken(id);
   ranch.explore(ranch.content.biomes.find((other) => other.id === biome));
   const { outing } = ranch;
   const first = outing.wild.find(({ creature }) => !mate || creature.speciesId !== mate);
@@ -1200,6 +1203,8 @@ const isDuo = process.argv[3] === 'duo';
 await Promise.all((process.argv[2] ? [process.argv[2]] : Object.keys(GAMES)).map(async (id) => {
   const { wild, extra = 0, isWide = false, isVast = false, ...game } = { ...GAMES[id], ...(isDuo && PAIRS[id]) };
   const { zoom, ...size } = isVast ? FIELD : isWide ? STAND : { zoom: ZOOM, width: WIDTH + extra, height: BAR + HEIGHT };
+  // GRAINE=7 : une autre suite de hasards, quand il manque une image.
+  game.seed = Number(process.env.GRAINE) || game.seed;
   const scale = zoom / DENSITY;
   const page = await browser.newPage({ viewport: { width: size.width * scale, height: size.height * scale }, deviceScaleFactor: DENSITY });
   page.on('pageerror', (error) => console.log(id, error.message));

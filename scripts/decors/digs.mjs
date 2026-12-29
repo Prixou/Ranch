@@ -224,6 +224,13 @@ const peg = () => carve(16, 30, rich([
   { form: join(torus([0, 12.4, 0], 4.8, 1.3), torus([0, 14.8, 0], 4.7, 1.3), ball([2.4, 12.4, 4.6], 1.8)), colors: PAPER, base: 3 },
 ]), { ...VIEW, foot: 26 });
 
+/** Le casier du plagiste, vu presque d'en haut : six cases tapissées de velours, deux poignées de corde. */
+const tray = () => carve(164, 34, rich([
+  { form: cut(box([0, 3.4, 0], [74, 3.4, 14], 1.4), ...[-60, -36, -12, 12, 36, 60].map((x) => box([x, 5.6, 0], [10.4, 4, 11.2], 0.8))), colors: WOOD, base: 3.1, seam: 1, paint: (x, y, z, n) => (n[1] > 0.6 ? 0.5 : 0) + (valueNoise(x / 9, z / 1.4, 4) > 0.62 ? -0.7 : 0) + (Math.abs(Math.abs(x) - 72.4) < 0.9 && Math.abs(Math.abs(z) - 12.4) < 0.9 ? -1.8 : 0) },
+  { form: box([0, 1.9, 0], [72, 0.6, 12.4]), colors: teal, base: 1.7, soft: true, paint: (x, y, z) => (z < -7.6 ? -1.1 : 0) + (valueNoise(x / 2, z / 2, 9) > 0.66 ? 0.6 : 0) },
+  { form: join(...[-1, 1].map((s) => both(torus([s * 75, 4, 0], 5, 1.3), (x) => 74 - s * x))), colors: PAPER, base: 2.8, seam: 1 },
+]), { plunge: 0.86, punch: 0.4, foot: 20 });
+
 // ── La pêche ─────────────────────────────────────────────────────────────────
 
 /** Bouchon laqué, sa bague de laiton et sa plume. */
@@ -238,4 +245,4 @@ const reel = () => carve(18, 18, rich([
   { form: join(stick([0, 7, 6], [5, 3, 7], 1.2), ball([5.4, 2.6, 8], 2)), colors: coral, base: 3 },
 ]), { ...VIEW, foot: 13 });
 
-export const DIGS = { dig_finds: finds, dig_chest: chest, dig_shovel: shovel, dig_hole: hole, dig_flags: flags, dig_peg: peg, fish_float: bobber, fish_reel: reel };
+export const DIGS = { dig_finds: finds, dig_chest: chest, dig_shovel: shovel, dig_hole: hole, dig_flags: flags, dig_peg: peg, dig_tray: tray, fish_float: bobber, fish_reel: reel };
