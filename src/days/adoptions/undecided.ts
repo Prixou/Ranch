@@ -60,7 +60,7 @@ interface Setting {
 function visitOf(game: Game, isTrial: boolean): { request: RequestRecord; suitors: readonly Suitor[]; setting: Setting } | undefined {
   const { world, centre } = game;
   const { gate } = world.partings;
-  const ready = awake(game).filter((actor) => widthOf(world, actor) <= LARGEST.width && world.headHeight(actor) <= LARGEST.height && !world.marine.has(actor.species.id) && !game.agenda.duo?.includes(actor.uid));
+  const ready = awake(game).filter((actor) => widthOf(world, actor) <= LARGEST.width && world.headHeight(actor) <= LARGEST.height && !world.marine.has(actor.species.id) && !game.partnerOf(actor.uid));
   if (!gate || ready.length < CHOICES) return undefined;
   const requests = centre.requests.filter(({ who }) => !who);
   for (const request of [...requests, ...(isTrial ? [someone()] : [])]) {

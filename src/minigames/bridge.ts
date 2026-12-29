@@ -3,7 +3,7 @@ import { plural } from '../core/text';
 import type { ItemDef, Medal, Point, SpeciesDef } from '../core/types';
 import { CONFETTI, DUST, type Scale } from './alps';
 import { Effects } from './effects';
-import { decorOf, drawSignal, READY_TIME, tierOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
+import { decorOf, drawSignal, READY_TIME, tierOf, type Minigame, type MinigameSetup, type Outcome, type Player } from './minigame';
 import { FACING, type Prop } from './stage';
 
 /** Distance d'une planche à la suivante, et du bord d'un piton à l'autre. */
@@ -27,6 +27,9 @@ const PARTY_TIME = 2.2;
 const RAIL = 22;
 /** Une planche fendue tient jusqu'à ce qu'il en soit à cette distance. */
 const SNAP = 74;
+/** À deux : le second suit à cette distance, au bout d'une corde, et les trous s'espacent d'autant de planches. */
+const LEASH = 42;
+const DUO_SPACE = 3.5;
 /** Au-delà de ces faux pas, il préfère faire demi-tour. */
 const MOST = 7;
 const BIRD = 'pokemon_0021';
@@ -87,7 +90,7 @@ export class RopeBridge implements Minigame {
   private isTouch = false;
   private keys: -1 | 0 | 1 = 0;
   /** Accroché à la corde, ou le pied dans un trou. */
-  private cling: { age: number; side: -1 | 0 | 1; from: number; to: number } | null = null;
+  private cling: { age: number; side: -1 | 0 | 1; from: number; to: number; /** Celui qui a mis la patte dans le trou. */ isSecond: boolean } | null = null;
   private safe = 0;
   private endedAt: number | null = null;
   private gust: Gust | null = null;
@@ -114,13 +117,15 @@ export class RopeBridge implements Minigame {
   }
 
   get hint(): string {
-    if (this.endedAt !== null) return this.isAcross ? 'De l’autre côté !' : 'Il fait demi-tour.';
+    const { mate } = this.setup;
+    if (this.endedAt !== null) return this.isAcross ? 'De l’autre côté !' : mate ? 'Ils font demi-tour.' : 'Il fait demi-tour.';
     if (this.cling) return this.message;
     if (this.gust) return this.gust.way > 0 ? 'Le vent pousse à droite : tenez à gauche !' : 'Le vent pousse à gauche : tenez à droite !';
     const hole = this.nextGap;
+    if (hole && mate && hole.d < this.distance) return 'Restez de ce côté : l’autre n’est pas encore passé !';
     if (hole) return hole.gap > 0 ? 'Il manque des planches à droite : passez à gauche' : 'Il manque des planches à gauche : passez à droite';
-    if (this.spanAt(this.distance) === null && this.distance > 0) return 'Un piton : il reprend son souffle';
-    return Math.abs(this.lean) > 0.55 ? 'Il bascule ! Poussez de l’autre côté !' : 'Gardez-le au milieu du pont';
+    if (this.spanAt(this.distance) === null && this.distance > 0) return mate ? 'Un piton : ils reprennent leur souffle' : 'Un piton : il reprend son souffle';
+    return Math.abs(this.lean) > 0.55 ? `${mate ? 'Ils basculent' : 'Il bascule'} ! Poussez de l’autre côté !` : `Gardez-${mate ? 'les' : 'le'} au milieu du pont`;
   }
 
   get score(): string {
@@ -138,6 +143,10 @@ export class RopeBridge implements Minigame {
   }
   private get isAcross(): boolean {
     return this.distance >= this.total;
+  }
+  /** Ce qui sépare le dernier de la file du premier. */
+  private get tail(): number {
+    return this.setup.mate ? LEASH : 0;
   }
 
   // ── Le pont ────────────────────────────────────────────────────────────────
@@ -159,7 +168,7 @@ export class RopeBridge implements Minigame {
       const start = this.startOf(span);
       const holes = new Map<number, { gap: -1 | 1; isCracked: boolean }>();
       let last: -1 | 1 = pick([-1, 1] as const)!;
-      for (let at = span === 0 ? 17 : 10; at < tier.planks - 9; at += Math.round(tier.every * randomBetween(0.9, 1.25))) {
+      for (let at = span === 0 ? 17 : 10; at < tier.planks - 9; at += Math.round((tier.every + (this.setup.mate ? DUO_SPACE : 0)) * randomBetween(0.9, 1.25))) {
         last = chance(0.7) ? (-last as -1 | 1) : last;
         // Le premier tronçon ne ment pas ; ensuite, certaines planches cèdent sous ses yeux.
         const isCracked = span > 0 && chance(0.55);
@@ -174,7 +183,7 @@ export class RopeBridge implements Minigame {
   }
 
   private get nextGap(): Plank | undefined {
-    return this.planks.find(({ d, gap }) => gap !== 0 && d > this.distance - 4 && d < this.distance + 120);
+    return this.planks.find(({ d, gap }) => gap !== 0 && d > this.distance - this.tail - 4 && d < this.distance + 120);
   }
 
   /** De combien le pont se balance à cet endroit : rien aux attaches, beaucoup au milieu. */
@@ -267,7 +276,7 @@ export class RopeBridge implements Minigame {
       this.drift = 0;
       return;
     }
-    this.slip(Math.sign(this.lean) as -1 | 1, 'Il se rattrape à la corde !', this.distance);
+    this.slip(Math.sign(this.lean) as -1 | 1, this.setup.mate ? 'Ils se rattrapent à la corde !' : 'Il se rattrape à la corde !', this.distance);
   }
 
   /** Ce qu'il a sous les pattes : des planches qui cèdent, un trou, une baie. */
@@ -279,9 +288,12 @@ export class RopeBridge implements Minigame {
         this.effects.burst(['#7d4730', '#c78949', '#e2b063'], { x: this.middle + this.swing(plank.d) + plank.gap * 22, y: this.screenY(plank.d) }, 5, 70);
         this.setup.play('drop', 1.2, 0.4);
       }
-      if (plank.gap !== 0 && !plank.isCracked && this.safe <= 0 && !this.cling && Math.abs(plank.d - this.distance) < PITCH / 2 && this.lean * plank.gap > 0.02) {
+      if (plank.gap !== 0 && !plank.isCracked && this.safe <= 0 && !this.cling && this.lean * plank.gap > 0.02) for (const behind of new Set([0, this.tail])) {
+        if (Math.abs(plank.d - this.distance + behind) >= PITCH / 2) continue;
         const beyond = this.planks.find(({ d, gap }) => d > plank.d && gap === 0);
-        this.slip(0, 'Sa patte passe dans le trou !', beyond ? beyond.d + PITCH : this.distance);
+        // À deux, ils sautent le trou ensemble : le premier est tombé, on repart quand le second l'a passé aussi.
+        this.slip(0, behind > 0 ? 'Le second a mis la patte dans le trou !' : 'Sa patte passe dans le trou !', beyond ? beyond.d + PITCH + this.tail : this.distance, behind > 0);
+        break;
       }
     }
     for (const berry of this.berries) {
@@ -295,12 +307,13 @@ export class RopeBridge implements Minigame {
     }
   }
 
-  private slip(side: -1 | 0 | 1, message: string, to: number): void {
+  private slip(side: -1 | 0 | 1, message: string, to: number, isSecond = false): void {
     this.slips++;
     this.message = message;
-    this.cling = { age: 0, side, from: this.distance, to };
-    this.effects.say(side ? 'Oups !' : 'Crac !', '#ffd0c4', 24, this.place);
-    this.effects.burst(DUST, this.place, 10, 90);
+    this.cling = { age: 0, side, from: this.distance, to, isSecond };
+    const place = this.placeOf(isSecond ? this.tail : 0);
+    this.effects.say(side ? 'Oups !' : 'Crac !', '#ffd0c4', 24, place);
+    this.effects.burst(DUST, place, 10, 90);
     this.setup.play('drop', 0.7, 0.8);
   }
 
@@ -345,7 +358,8 @@ export class RopeBridge implements Minigame {
   }
 
   private finish(): void {
-    const { nickname } = this.setup.wild.record;
+    const { wild, mate } = this.setup;
+    const names = [wild, ...(mate ? [mate] : [])].map(({ record }) => record.nickname).join(' et ');
     const berries = this.berriesTaken > 0 ? ` ${plural(this.berriesTaken, 'baie')} de plus au panier.` : '';
     const next = [...this.scale].reverse().find(([, most]) => this.slips > most);
     const goal = next ? ` Pour ${next[0] === 'gold' ? 'l’or' : 'l’argent'}, ${plural(next[1], 'faux pas', 'faux pas')} au plus.` : '';
@@ -353,8 +367,8 @@ export class RopeBridge implements Minigame {
       medal: this.medal,
       berries: this.berriesTaken,
       summary: this.isAcross
-        ? `${nickname} a traversé ${this.slips === 0 ? 'sans un seul faux pas' : `avec ${plural(this.slips, 'faux pas', 'faux pas')}`} !${berries}${goal}`
-        : `${nickname} a eu trop peur du vide. Poussez doucement, sans attendre qu’il bascule.${berries}`,
+        ? `${names} ${mate ? 'ont' : 'a'} traversé ${this.slips === 0 ? 'sans un seul faux pas' : `avec ${plural(this.slips, 'faux pas', 'faux pas')}`} !${berries}${goal}`
+        : `${names} ${mate ? 'ont' : 'a'} eu trop peur du vide. Poussez doucement, sans attendre ${mate ? 'qu’ils basculent' : 'qu’il bascule'}.${berries}`,
     };
   }
 
@@ -376,7 +390,11 @@ export class RopeBridge implements Minigame {
     return Math.round(this.foot - (d - this.camera));
   }
   private get place(): Point {
-    return { x: this.middle + this.swing(this.distance) + this.lean * REACH, y: this.foot };
+    return this.placeOf(0);
+  }
+  /** La place de celui qui marche à cette distance derrière le premier. */
+  private placeOf(behind: number): Point {
+    return { x: this.middle + this.swing(this.distance - behind) + this.lean * REACH, y: this.foot + behind };
   }
 
   draw(): void {
@@ -385,9 +403,16 @@ export class RopeBridge implements Minigame {
     this.drawLand();
     this.drawFallen();
     this.drawPlanks();
-    this.drawRails(true);
-    this.drawWalker();
-    this.drawRails(false);
+    const { wild, mate } = this.setup;
+    const ends = this.distance - this.tail;
+    this.drawRails(this.distance + 2, Infinity);
+    this.drawWalker(wild, 0);
+    if (mate) {
+      this.drawRails(ends + 2, this.distance + 2);
+      this.drawLeash();
+      this.drawWalker(mate, this.tail);
+    }
+    this.drawRails(-Infinity, ends + 2);
     this.drawWind();
     this.effects.drawSpecks();
     this.effects.drawShouts();
@@ -503,12 +528,12 @@ export class RopeBridge implements Minigame {
     }
   }
 
-  /** Les mains courantes et leurs cordelettes : d'abord ce qui est plus loin que lui, puis ce qui passe devant. */
-  private drawRails(isBehind: boolean): void {
+  /** Les mains courantes et leurs cordelettes, entre deux distances : d'abord ce qui est plus loin que lui, puis ce qui passe devant. */
+  private drawRails(from: number, to: number): void {
     const { stage } = this.setup;
     const { bridge_ropes: rope } = this.decors;
     for (const { d } of this.seen()) {
-      if (d > this.distance + 2 !== isBehind) continue;
+      if (d <= from || d > to) continue;
       const y = this.screenY(d);
       const [x, tilt] = [this.middle + this.swing(d), this.tilt(d)];
       const hasCord = Math.round(d / PITCH - 0.5) % 2 === 0;
@@ -529,37 +554,56 @@ export class RopeBridge implements Minigame {
     for (const { x, y, side, age } of this.fallen) stage.item(this.decors.bridge_planks, x + side * age * 10, y + 14 + age * 22, { cell: (side > 0 ? CELL.right : CELL.left) * LEANS + 3 + (Math.floor(age * 12) % 3), scale: Math.max(0.12, 1 - age * 0.72), alpha: clamp((1.3 - age) * 2, 0, 1) });
   }
 
-  private drawWalker(): void {
-    const { stage, wild } = this.setup;
+  /** La corde qui les relie : elle pend entre leurs deux dos. */
+  private drawLeash(): void {
+    if (this.endedAt !== null && this.isAcross) return;
+    const { stage } = this.setup;
+    const [from, to] = [this.placeOf(0), this.placeOf(this.tail)];
+    const count = Math.ceil(this.tail / 2);
+    for (let i = 0; i <= count; i++) {
+      const share = i / count;
+      const [x, y] = [Math.round(lerp(from.x, to.x, share) + Math.sin(share * Math.PI) * 4), Math.round(lerp(from.y - 9, to.y - 16, share) + Math.sin(share * Math.PI) * 5)];
+      stage.fill('#6b3b2c', { x: x - 1, y: y - 1, width: 4, height: 4 });
+      stage.fill(i % 3 === 0 ? '#d99a52' : '#ffe0a3', { x, y, width: 2, height: 2 });
+    }
+  }
+
+  private drawWalker(player: Player, behind: number): void {
+    const { stage } = this.setup;
     const { cling } = this;
     const isParty = this.endedAt !== null && this.isAcross;
-    const isOnRope = this.spanAt(this.distance) !== null;
+    const isOnRope = this.spanAt(this.distance - behind) !== null;
     const p = cling ? clamp(cling.age / CLING_TIME, 0, 1) : 0;
-    let { x, y } = this.place;
+    let { x, y } = this.placeOf(behind);
     let z = isOnRope ? Math.round(-Math.abs(this.lean) * 1.5) : 0;
     let angle = isOnRope ? this.lean * 0.36 : 0;
     if (cling?.side) {
       // Il pend à la corde, se balance, puis se hisse d'un bond.
       const out = p < 0.72 ? Math.min(1, p * 7) : 1 - (p - 0.72) / 0.28;
-      x = lerp(this.middle + this.swing(this.distance), this.middle + this.swing(this.distance) + cling.side * (DECK + 2), out);
+      const deck = this.middle + this.swing(this.distance - behind);
+      x = isOnRope ? lerp(deck, deck + cling.side * (DECK + 2), out) : x;
       z = p < 0.72 ? -9 * out : Math.sin(((p - 0.72) / 0.28) * Math.PI) * 14;
       angle = p < 0.72 ? cling.side * 0.4 + Math.sin(cling.age * 17) * 0.22 : 0;
     } else if (cling) {
-      z = p < 0.6 ? -8 * Math.min(1, p * 9) : Math.sin(((p - 0.6) / 0.4) * Math.PI) * 18;
-      angle = p < 0.6 ? Math.sin(cling.age * 24) * 0.12 : 0;
+      // Seul celui qui est tombé a la patte dans le trou ; l'autre l'attend, puis ils sautent ensemble.
+      const isStuck = cling.isSecond === behind > 0;
+      z = p < 0.6 && !isStuck ? 0 : p < 0.6 ? -8 * Math.min(1, p * 9) : Math.sin(((p - 0.6) / 0.4) * Math.PI) * 18;
+      angle = p < 0.6 && isStuck ? Math.sin(cling.age * 24) * 0.12 : 0;
       const ahead = p < 0.6 ? 0 : (p - 0.6) / 0.4;
       y -= (cling.to - cling.from) * ahead;
-      x = lerp(x, this.middle + this.swing(cling.to), ahead);
+      x = lerp(x, this.middle + this.swing(cling.to - behind), ahead);
     }
     if (isParty) {
       const march = Math.min(1, (this.time - this.endedAt!) / 0.8);
-      y -= march * 6;
+      // Arrivés, ils se retrouvent côte à côte.
+      y -= march * (6 + behind);
+      if (this.setup.mate) x += (behind > 0 ? 1 : -1) * march * 18;
       z = march === 1 ? Math.abs(Math.sin(this.time * 7)) * 11 : 0;
     }
     const isWalking = !cling && this.endedAt === null && this.time > READY_TIME;
     if (z > -6) stage.shadow(x, y, 10);
-    const clip = cling && !cling.side && p < 0.6 ? { x: x - 60, y: y - 90, width: 120, height: 91 } : undefined;
-    stage.creature({ species: wild.species, variant: wild.record.variant, x, y, z, angle, state: isParty ? 'happy' : isWalking ? 'walk' : 'idle', facing: isParty ? FACING.down : FACING.up, time: this.time * (isWalking ? 1.25 : 1), ...(clip && { clip }) });
+    const clip = cling && !cling.side && p < 0.6 && z < 0 ? { x: x - 60, y: y - 90, width: 120, height: 91 } : undefined;
+    stage.creature({ species: player.species, variant: player.record.variant, x, y, z, angle, state: isParty ? 'happy' : isWalking ? 'walk' : 'idle', facing: isParty ? FACING.down : FACING.up, time: this.time * (isWalking ? 1.25 : 1), ...(clip && { clip }) });
     if (this.safe > 0 && Math.sin(this.time * 26) > 0) this.effects.add({ color: '#fffdf5', x: x + randomBetween(-10, 10), y: y - randomBetween(4, 26), vx: 0, vy: 0, life: 0.16 });
   }
 

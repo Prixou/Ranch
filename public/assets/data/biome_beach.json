@@ -3,9 +3,9 @@
   "id": "beach",
   "name": "La plage",
   "levels": [
-    { "reputation": 3, "population": { "min": 8, "max": 12, "limit": 16 }, "news": "Un nouveau lieu à explorer : la plage ! Du sable, des rochers et des vagues, et une vingtaine d’espèces à rencontrer." },
-    { "reputation": 4, "population": { "min": 10, "max": 14, "limit": 20 }, "news": "La plage s’agrandit ! Un long ponton mène aux îlots : de nouvelles espèces, une piste de danse, et Bekipan vous y attend avec ses anneaux." },
-    { "reputation": 6, "population": { "min": 12, "max": 16, "limit": 24 }, "news": "La marée s’est retirée ! À l’est de la plage, un récif se découvre : coraux, nouvelles espèces, et une crique derrière l’arche. Bekipan propose un vol plus difficile." }
+    { "reputation": 3, "population": { "min": 15, "max": 20, "limit": 26 }, "news": "Un nouveau lieu à explorer : la plage ! Du sable, des rochers et des vagues, et une vingtaine d’espèces à rencontrer." },
+    { "reputation": 4, "population": { "min": 21, "max": 27, "limit": 35 }, "news": "La plage s’agrandit ! Un long ponton mène aux îlots : de nouvelles espèces, une piste de danse, et Bekipan vous y attend avec ses anneaux." },
+    { "reputation": 6, "population": { "min": 26, "max": 32, "limit": 42 }, "news": "La marée s’est retirée ! À l’est de la plage, un récif se découvre : coraux, nouvelles espèces, et une crique derrière l’arche. Bekipan propose un vol plus difficile." }
   ],
   "species": [
     { "id": "pokemon_0098", "rarity": "common" },

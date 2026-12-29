@@ -1,6 +1,6 @@
 /**
  * Prend les images du tutoriel des mini-jeux, une par page, pendant une vraie partie jouée toute seule :
- *   npm run dev -- --port 4310   puis   node scripts/capture-tutorials.mjs [un jeu : hide, race, guess…]
+ *   npm run dev -- --port 4310   puis   node scripts/capture-tutorials.mjs [un jeu : hide, race, guess…] [duo : sa page à deux inséparables]
  * À relancer quand un mini-jeu change d'allure, ou quand ses pages changent (`rules`, dans src/minigames/minigame.ts). Demande Playwright et ffmpeg.
  * Là où GitHub est bloqué : RANCH_PACKS=dossier des paquets de scripts/pack-sprites.py, et `--mode page` pour Vite.
  */
@@ -43,6 +43,16 @@ const GAMES = {
   fishing: { code: 'fishing/Fishing', wild: 'pokemon_0054', character: 'greedy', biome: 'beach', reputation: 40, seed: 21 },
   ...Object.fromEntries(Object.entries({ guess: ['GuessWho', 12], claw: ['PlushClaw', 3], whack: ['WhackMole', 5], bumper: ['BumperCars', 8], cans: ['CanKnock', 2], balloons: ['BalloonPop', 7], striker: ['HighStriker', 1], cups: ['CupShuffle', 4], pinball: ['PinballTable', 9], pusher: ['CoinPusher', 6], hoops: ['HoopShots', 3] }).map(([id, [name, seed]]) => [id, { code: `fair/${id}/${name}`, biome: 'fair', reputation: 1270, seed, isWide: true }])),
 };
+/** À deux inséparables : le second, et ce qui change par rapport à la partie seul. */
+const PAIRS = {
+  hide: { mate: 'pokemon_0043', at: { x: 1552, y: 254 }, isVast: true },
+  ball: { mate: 'pokemon_0043' },
+  bridge: { mate: 'pokemon_0074' },
+  treasure: { mate: 'pokemon_0098' },
+  fight: { mate: 'pokemon_0225' },
+  echo: { mate: 'pokemon_0041' },
+  bricks: { mate: 'pokemon_0218' },
+};
 /** Un stand de la fête, la Glissade ou le Wagonnet ont besoin de place : on le voit de plus loin, en 800 × 720 lui aussi. */
 const STAND = { width: 268, height: 270, zoom: 3 };
 /** Tout un pré, d'encore plus loin (`isVast`). */
@@ -71,12 +81,13 @@ function holdTime() {
 }
 
 /** Dans la page : prépare la partie, toujours la même. */
-async function prepare({ id, code, character, biome, reputation, at, seed, friend, zoom }) {
+async function prepare({ id, code, character, biome, reputation, at, seed, friend, zoom, mate }) {
   window.step(0);
   let last = seed;
   Math.random = () => (last = (last * 16807) % 2147483647) / 2147483647;
   const { ranch } = window;
-  ranch.changeSettings({ learnedGames: [id], sandbox: true });
+  ranch.changeSettings({ learnedGames: [id], learnedDuos: [id], sandbox: true });
+  ranch.knows = () => true;
   ranch.adopt(friend, false);
   ranch.changeSettings({ sandbox: false });
   // Ni travaux, ni balle à gagner : rien n'interrompt la partie.
@@ -86,11 +97,16 @@ async function prepare({ id, code, character, biome, reputation, at, seed, frien
   ranch.centre.money = Math.max(ranch.centre.money, 1000);
   ranch.explore(ranch.content.biomes.find((other) => other.id === biome));
   const { outing } = ranch;
-  const [first, ...others] = outing.wild;
-  for (const other of others) outing.leave(other.creature.uid);
-  if (first) {
-    Object.assign(first.creature, { character, variant: false });
-    Object.assign(outing.world.findActor(first.creature.uid), at);
+  const first = outing.wild.find(({ creature }) => !mate || creature.speciesId !== mate);
+  const second = mate && outing.wild.find(({ creature }) => creature.speciesId === mate);
+  if (second) Object.assign(first, { mate: second.creature.uid, game: id }) && Object.assign(second, { mate: first.creature.uid, game: id });
+  for (const other of [...outing.wild]) if (other !== first && other !== second) {
+    if (mate) delete other.mate;
+    outing.leave(other.creature.uid);
+  }
+  for (const one of [first, second]) if (one) {
+    Object.assign(one.creature, { character, variant: false });
+    Object.assign(outing.world.findActor(one.creature.uid), at);
   }
   if (code) {
     const { Stage } = await import('/src/minigames/stage.ts');
@@ -152,7 +168,7 @@ async function addHand({ width, height }) {
 }
 
 /** Dans la page : joue une image, et renvoie la page du tutoriel qu'elle illustre, s'il en manque une. */
-function play({ id, width, height, zoom }) {
+function play({ id, width, height, zoom, isDuo }) {
   const { ranch } = window;
   const game = id === 'hide' ? ranch.outing.search : window.minigame;
   if (!game) {
@@ -182,38 +198,48 @@ function play({ id, width, height, zoom }) {
         return { x: at.x / zoom, y: at.y / zoom };
       };
       camera.zoomTo(zoom);
-      const { hideout, hider, phase } = game;
-      if (phase === 'seeking' && hideout) {
+      const [hider, other] = game.hiders;
+      const { hideout, phase } = hider;
+      if (isDuo) {
+        // Les deux cercles sur la même image.
+        if (hideout && other.hideout) camera.centerOn({ x: (hideout.x + other.hideout.x) / 2, y: (hideout.y + other.hideout.y) / 2 });
+        state.near = (state.near ?? 0) + (game.phase === 'playing' ? SECONDS : 0);
+        if (state.near > 1 && !state.hasPeeked) {
+          state.hasPeeked = true;
+          hider.peek = { side: 1, age: 0 };
+        }
+      } else if (phase === 'hidden' && hideout && game.phase === 'playing') {
         const goal = onScreen(hideout);
         const isNear = Math.abs(goal.x - middle) < 56 && Math.abs(goal.y - height / 2) < 50;
-        if (game.isFlushed) {
-          if (game.phaseTime > 0.8) game.startle(hideout);
+        if (hider.isFlushed) {
+          if (hider.phaseTime > 0.8) hider.startle();
         } else if (!isNear && state.time > 1) {
           // La main fait glisser la carte le long des traces.
-          const { prints } = game.trails[0];
+          const { prints } = hider.trails[0];
           state.trail = Math.min(prints.length - 1, (state.trail ?? 0) + 0.34);
           const step = onScreen(state.trail >= prints.length - 2 ? hideout : prints[Math.floor(state.trail)]);
           camera.pan((step.x - middle) * 0.16 * zoom, (step.y - height / 2) * 0.16 * zoom);
         } else if (isNear) {
           state.near = (state.near ?? 0) + SECONDS;
-          if (state.near < 0.4) game.nextClue = 9;
+          if (state.near < 0.4) hider.nextClue = 9;
           else if (!state.hasPeeked) {
             state.hasPeeked = true;
-            game.peek = { side: 1, age: 0 };
-            ranch.outing.world.hider = hider;
-          } else if (state.near > 1.9) game.startle(hideout);
+            hider.peek = { side: 1, age: 0 };
+          } else if (state.near > 1.9) hider.startle();
         }
-      } else if (phase === 'fleeing' && game.escapes > 0 && !game.isReleased && game.phaseTime > 1.1) game.snatch({ x: hider.x, y: hider.y - 14 });
+      } else if (phase === 'fleeing' && hider.escapes > 0 && !hider.isReleased && hider.phaseTime > 1.1) game.snatch({ x: hider.actor.x, y: hider.actor.y - 14 });
       return () => {
-        const at = onScreen(hider);
-        const spot = onScreen(game.hideout ?? hider);
-        const steps = game.trails[0]?.prints.map(onScreen).filter(({ x, y }) => x > 12 && x < width - 12 && y > 30 && y < height - 70) ?? [];
+        const { actor, trails } = hider;
+        const at = onScreen(actor);
+        const spot = onScreen(hider.hideout ?? actor);
+        if (isDuo) return [hider.peek && hider.peek.age > 0.4 && { ...spot, isPressed: true }];
+        const steps = trails[0]?.prints.map(onScreen).filter(({ x, y }) => x > 12 && x < width - 12 && y > 30 && y < height - 70) ?? [];
         return [
-          game.caught === 1 && game.phase === 'caught' && game.phaseTime > 0.3 && hider.z < 3,
-          game.phase === 'seeking' && !game.isFlushed && steps.length > 9 && { x: middle, y: height - 50, isPressed: true, arrows: [[middle - 24, height - 50, -1, 0], [middle + 24, height - 50, 1, 0]] },
-          game.peek && game.peek.age > 0.4 && { ...spot, isPressed: true },
-          game.phase === 'fleeing' && game.escapes === 0 && game.phaseTime > 1.3 && { x: at.x + 9, y: at.y + 9, isPressed: true },
-          game.phase === 'seeking' && game.isFlushed && game.phaseTime > 0.1 && { x: spot.x, y: spot.y + 6, isPressed: true },
+          hider.caught === 1 && hider.phase === 'caught' && hider.phaseTime > 0.3 && actor.z < 3,
+          game.phase === 'playing' && hider.phase === 'hidden' && !hider.isFlushed && steps.length > 7 && { x: middle, y: height - 50, isPressed: true, arrows: [[middle - 24, height - 50, -1, 0], [middle + 24, height - 50, 1, 0]] },
+          hider.peek && hider.peek.age > 0.4 && { ...spot, isPressed: true },
+          hider.phase === 'fleeing' && hider.escapes === 0 && hider.phaseTime > 1.3 && { x: at.x + 9, y: at.y + 9, isPressed: true },
+          hider.phase === 'hidden' && hider.isFlushed && hider.phaseTime > 0.1 && { x: spot.x, y: spot.y + 6, isPressed: true },
         ];
       };
     },
@@ -415,7 +441,7 @@ function play({ id, width, height, zoom }) {
     bridge() {
       // Une bourrasque arrive dès que les premières pages sont prises.
       if (state.taken.length === 3 && !game.gust) game.nextGust = 0;
-      const hole = game.planks.find(({ d, gap }) => gap !== 0 && d > game.distance - 8 && d < game.distance + 120);
+      const hole = game.planks.find(({ d, gap }) => gap !== 0 && d > game.distance - (game.tail ?? 0) - 8 && d < game.distance + 120);
       const wind = game.gust && game.gust.age > 0.1 ? game.gust.way * 0.3 : 0;
       const push = Math.max(-1, Math.min(1, ((hole ? -hole.gap * 0.38 : 0) - game.lean) * 2.2 - game.drift * 0.55 - wind));
       glide(game.place.x + push * 72, height - 40, 0.8);
@@ -497,28 +523,29 @@ function play({ id, width, height, zoom }) {
     },
 
     fight() {
-      const { spots, balls, fort } = game;
+      const { spots, balls, hero } = game;
+      const fort = game.fortOf(hero);
       const shown = spots.filter((spot) => spot.state === 'up' && spot.rise > 0.9 && Math.abs(spot.x - width / 2) < width * 0.36);
-      const isAttacked = balls.some(({ isTheirs }) => isTheirs);
+      const isAttacked = balls.some(({ at }) => at === hero);
       // La grosse boule attend que la page de l'abri soit prise.
       const wantsBig = state.taken.includes(2) && !state.taken.includes(3);
       if (game.held === null) {
         const spot = shown[0];
-        if (spot && !isAttacked && state.taken.includes(0) && game.time - game.threwAt > 0.5) {
+        if (spot && !isAttacked && (isDuo || state.taken.includes(0)) && game.time - hero.threwAt > 0.5) {
           const { x, y } = game.bodyOf(spot);
           game.press({ x, y });
           state.x = x + 4;
           state.y = y + 6;
         }
-      } else if (isAttacked || game.held > (wantsBig ? 1.1 : 0.5)) game.release();
+      } else if (isAttacked || game.held > (isDuo ? 1.6 : wantsBig ? 1.1 : 0.5)) game.release();
       return () => {
         const { held, aim } = game;
-        const theirs = balls.find(({ isTheirs, age, flight }) => isTheirs && age > flight * 0.55 && age < flight * 0.75);
+        const theirs = balls.find(({ at, age, flight }) => at !== null && age > flight * 0.55 && age < flight * 0.75);
         return [
           game.time > 2 && shown.length > 0 && {},
-          held !== null && held > 0.3 && held < 0.6 && game.rise === 1 && { x: aim.x + 5, y: aim.y + 6, isPressed: true },
-          theirs && game.rise === 0 && { arrows: [[fort.x + 30, fort.y - 16, 0, 1]] },
-          game.isBig && game.rise === 1 && { x: aim.x + 5, y: aim.y + 6, isPressed: true },
+          held !== null && held > 0.3 && held < 0.6 && hero.rise === 1 && { x: aim.x + 5, y: aim.y + 6, isPressed: true },
+          theirs && hero.rise === 0 && { arrows: [[fort.x + 30, fort.y - 16, 0, 1]] },
+          game.isBig && hero.rise === 1 && { x: aim.x + 5, y: aim.y + 6, isPressed: true },
           game.streak >= 3 && spots.some(({ state: at, age }) => at === 'hit' && age > 0.15 && age < 0.4) && {},
         ];
       };
@@ -673,7 +700,7 @@ function play({ id, width, height, zoom }) {
     bricks() {
       const { balls, court, line } = game;
       const [ball] = balls.filter(({ vy }) => vy > 0).sort((a, b) => b.y - a.y);
-      if (game.isReady && game.waiting > 0.5 && state.taken.includes(1) && Math.abs(game.launching) > 0.35) game.launch();
+      if (game.isReady && game.waiting > 0.5 && (isDuo || state.taken.includes(1)) && Math.abs(game.launching) > 0.35) game.launch();
       const [boon] = game.boons;
       if (game.broken > 4 && !boon && !state.taken.includes(5) && !state.hasBoon) {
         state.hasBoon = true;
@@ -801,9 +828,9 @@ function play({ id, width, height, zoom }) {
       const { plot, left } = game;
       const corner = game.cornerOf(plot);
       const [goal] = plot.treasures;
-      if (state.rank !== game.rank) Object.assign(goal, [{ x: 24, y: plot.height * 0.4 }, { y: plot.height * 0.7 }, { x: plot.width / 2, y: plot.height * 0.6 }][game.rank]);
+      if (state.rank !== game.rank) Object.assign(goal, [isDuo ? { x: plot.width * 0.42, y: plot.height * 0.3 } : { x: 24, y: plot.height * 0.4 }, { y: plot.height * 0.7 }, { x: plot.width / 2, y: plot.height * 0.6 }][game.rank]);
       state.rank = game.rank;
-      const wanted = [[150, 96, 56, 30, 3], [58, 3]][game.rank]?.[plot.holes.length] ?? 3;
+      const wanted = [isDuo ? [64] : [150, 96, 56, 30, 3], [58, 3]][game.rank]?.[plot.holes.length] ?? 3;
       const last = plot.holes.at(-1) ?? { x: 0, y: plot.height / 2 };
       if (state.hole !== `${game.rank}-${plot.holes.length}`) {
         state.hole = `${game.rank}-${plot.holes.length}`;
@@ -814,7 +841,7 @@ function play({ id, width, height, zoom }) {
           if (wanted > 5 && !isFree) continue;
           if (cost < best) [best, state.dig] = [cost, { x, y }];
         }
-        state.wait = plot.holes.length === 0 ? 0.9 : 1.55;
+        state.wait = plot.holes.length === 0 ? 0.9 : isDuo ? 4 : 1.55;
       }
       const at = { x: corner.x + state.dig.x - left, y: corner.y + state.dig.y };
       const isWaiting = game.rank === 1 && plot.strokes === 1 && !state.taken.includes(4);
@@ -1136,11 +1163,28 @@ function play({ id, width, height, zoom }) {
     },
   };
 
+  /** L'image « en duo » : le moment où l'on voit ce qui change à deux. */
+  const pairs = {
+    ball: () => game.phase === 'passing' && game.phaseTime > 0.2 && game.phaseTime < 0.4 && {},
+    bridge: () => {
+      const { x, y } = game.place;
+      const hole = game.planks.find(({ d, gap }) => gap !== 0 && d > game.distance - game.tail + 4 && d < game.distance - 12);
+      return !game.cling && hole && { x: x - hole.gap * 40, y: y + 40, isPressed: true };
+    },
+    treasure: () => {
+      const { holes } = game.plot;
+      return game.phase === 'digging' && [true, false].every((isSecond) => holes.at(-1)?.prints.filter((print) => print.isSecond === isSecond).length > 2) && holes.at(-1).age > 2.6 && {};
+    },
+    fight: () => game.held !== null && game.hero.rise === 1 && game.balls.some(({ at, age, flight }) => at && at !== game.hero && age > flight * 0.25) && { x: game.aim.x + 5, y: game.aim.y + 6, isPressed: true },
+    echo: () => game.time > 4 && game.effects.shouts.length === 0 && game.waves.filter(({ radius }) => radius > 40).length > 1 && new Set(game.waves.map(({ from }) => from)).size > 1 && {},
+    bricks: () => game.broken > 2 && game.balls.length === 2 && Math.abs(game.spots[0] - game.spots[1]) > 80 && { arrows: game.spots.flatMap((x) => [[x + (x < middle ? -34 : 34), game.line, x < middle ? -1 : 1, 0]]) },
+  };
+
   state.time += SECONDS;
   state.wait -= SECONDS;
   const moments = players[id]();
   for (let i = 0; i < 2; i++) window.step(SECONDS * 500);
-  const pages = moments();
+  const pages = isDuo && pairs[id] ? [pairs[id]()] : moments();
   // À la fête, jamais pendant le « Partez ! ».
   const isEarly = (game.isOn !== undefined || ['skate', 'lamp', 'echo', 'arm', 'floor', 'bricks'].includes(id)) && game.time < 2.3;
   const page = isEarly ? -1 : pages.findIndex((moment, i) => moment && !state.taken.includes(i));
@@ -1152,17 +1196,19 @@ function play({ id, width, height, zoom }) {
 }
 
 const browser = await chromium.launch();
+const isDuo = process.argv[3] === 'duo';
 await Promise.all((process.argv[2] ? [process.argv[2]] : Object.keys(GAMES)).map(async (id) => {
-  const { wild, extra = 0, isWide = false, isVast = false, ...game } = GAMES[id];
+  const { wild, extra = 0, isWide = false, isVast = false, ...game } = { ...GAMES[id], ...(isDuo && PAIRS[id]) };
   const { zoom, ...size } = isVast ? FIELD : isWide ? STAND : { zoom: ZOOM, width: WIDTH + extra, height: BAR + HEIGHT };
   const scale = zoom / DENSITY;
   const page = await browser.newPage({ viewport: { width: size.width * scale, height: size.height * scale }, deviceScaleFactor: DENSITY });
   page.on('pageerror', (error) => console.log(id, error.message));
+  page.setDefaultTimeout(20000);
   await page.addInitScript(holdTime);
   if (process.env.RANCH_PACKS) await page.route('**/packs/*.json*', (route) => route.fulfill({ path: join(process.env.RANCH_PACKS, basename(new URL(route.request().url()).pathname)), contentType: 'application/json' }));
   await page.route('**/data/biome_*.json*', async (route) => {
     const json = await (await route.fetch()).json();
-    if (wild) json.species = [{ id: wild, rarity: 'common' }];
+    if (wild) json.species = [wild, ...(game.mate ? [game.mate] : [])].map((one) => ({ id: one, rarity: 'common' }));
     await route.fulfill({ json });
   });
   await page.goto(URL_PAGE);
@@ -1182,11 +1228,11 @@ await Promise.all((process.argv[2] ? [process.argv[2]] : Object.keys(GAMES)).map
       console.log(id, `: il manque ${left} image(s), prises :`, await page.evaluate(() => window.state?.taken));
       break;
     }
-    const shot = await page.evaluate(play, { id, zoom, ...size });
+    const shot = await page.evaluate(play, { id, zoom, isDuo, ...size });
     left = shot.left;
     if (!shot.page) continue;
     const input = await page.screenshot({ clip: { x: 0, y: BAR * scale, width: (WIDTH * ZOOM) / DENSITY, height: (HEIGHT * ZOOM) / DENSITY } });
-    const output = `public/assets/ui/tuto_${id}_${shot.page}.webp`;
+    const output = `public/assets/ui/tuto_${id}_${isDuo ? 'duo' : shot.page}.webp`;
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', 'pipe:0', '-c:v', 'libwebp', '-lossless', '1', '-quality', '100', '-compression_level', '6', output], { input });
     console.log(output);
   }

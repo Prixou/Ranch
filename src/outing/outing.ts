@@ -39,6 +39,16 @@ const GRACE_MS = 5 * MINUTE;
 /** Au-delà, une absence plus longue ne change plus rien : tout le monde s'est déjà renouvelé. */
 const MAX_CATCH_UP_MS = 120 * MINUTE;
 const ELBOW_ROOM = 70;
+/** On compare quelques endroits libres, et l'on garde le plus tranquille : personne ne s'entasse, aucun coin ne reste vide. */
+const PLACES_TRIED = 5;
+/** Part des arrivées qui se font à deux : des inséparables, à une place l'un de l'autre. */
+const PAIR_ODDS = 0.12;
+const BESIDE = [24, 44] as const;
+/** Souvent, deux inséparables se ressemblent : la même espèce, ou presque. */
+const KINSHIP = { twin: 3, type: 1.5, other: 0.25 } as const;
+/** De temps en temps, un petit cœur entre deux inséparables, s'ils sont côte à côte. */
+const TENDER_SECONDS: readonly [number, number] = [2.5, 5];
+const TENDER_REACH = 80;
 /** Nouveaux venus que l'on découvre au moins quand un lieu vient de grandir. */
 const NEWCOMERS = 4;
 /** Pour revoir une rencontre : un bel après-midi d'été. */
@@ -59,6 +69,7 @@ export class Outing {
   /** Combien de Pokémon peuplent le biome à cette visite, avant que d'autres ne s'y ajoutent. */
   private readonly crowd: number;
   private wasNight: boolean;
+  private nextTender = TENDER_SECONDS[0];
   /** Pokémon du tutoriel : il ne s'en va pas. */
   private guest: string | null = null;
   /** Qui tient la boutique, s'il y en a une ici. */
@@ -80,6 +91,8 @@ export class Outing {
     ambience: boolean,
     /** Pour revoir une rencontre : un beau jour, personne à apprivoiser, et rien ne change dans la partie. */
     readonly isTrial = false,
+    /** Des inséparables se promènent parfois ici. */
+    private readonly hasPairs = false,
   ) {
     const bus = new EventBus<GameEvents>();
     bus.on('sound', (sound) => events.emit('sound', sound));
@@ -88,6 +101,7 @@ export class Outing {
     bus.on('weatherChanged', (change) => events.emit('weatherChanged', change));
     this.world = new World(contentOf(content, biome), sprites, bus, diagnostics);
     this.world.ambience = ambience;
+    this.world.partnerOf = ({ uid }) => this.world.findActor(this.find(uid)?.mate ?? null);
     this.world.marine = new Set(biome.species.filter(({ isMarine }) => isMarine).map(({ id }) => id));
     this.world.clock.hour = isTrial ? FINE_DAY.hour : clock.hour;
     this.world.clock.day = clock.day;
@@ -131,10 +145,12 @@ export class Outing {
       this.nextArrival = Math.min(this.nextArrival, 2);
     }
     this.sendAway();
+    this.nextTender -= dt;
+    if (this.nextTender <= 0) this.showTenderness();
     // Une place vient de se libérer : pas la peine d'attendre autant.
     this.nextArrival = Math.min(this.nextArrival, this.pace[1]) - dt;
     if (this.nextArrival > 0) return;
-    if (this.world.actors.length < this.biome.population.limit) this.arrive(this.draw(), { isHidden: true });
+    if (this.world.actors.length < this.biome.population.limit) this.comeBy(this.draw(), { isHidden: true });
     this.nextArrival = randomBetween(...this.pace);
   }
 
@@ -146,6 +162,12 @@ export class Outing {
 
   find(uid: string): WildRecord | undefined {
     return this.wild.find(({ creature }) => creature.uid === uid);
+  }
+
+  /** Lui, et son inséparable s'il en a un : toujours dans le même ordre, quel que soit celui que l'on aborde. */
+  pairOf(encounter: WildRecord): WildRecord[] {
+    const mate = encounter.mate === undefined ? undefined : this.find(encounter.mate);
+    return mate ? [encounter, mate].sort((a, b) => (a.creature.uid < b.creature.uid ? -1 : 1)) : [encounter];
   }
 
   /** Celui qui tient cette attraction. */
@@ -189,8 +211,12 @@ export class Outing {
     return FIRST_DIFFICULTY[this.rarityOf(creature.speciesId)] + wins;
   }
 
-  /** Fin d'un mini-jeu : sa confiance grandit, beaucoup s'il est gagné, un peu sinon. */
+  /** Fin d'un mini-jeu : sa confiance grandit, beaucoup s'il est gagné, un peu sinon ; celle de son inséparable aussi. */
   reward(encounter: WildRecord, medal: Medal | null): void {
+    for (const one of this.pairOf(encounter)) this.rewardOne(one, medal);
+  }
+
+  private rewardOne(encounter: WildRecord, medal: Medal | null): void {
     const { creature } = encounter;
     const needed = WINS_NEEDED[this.rarityOf(creature.speciesId)];
     if (medal) encounter.wins++;
@@ -200,9 +226,9 @@ export class Outing {
     if (actor) this.world.emote(actor, medal ? 'heart' : 'music', medal ? 4 : 2);
   }
 
-  startSearch({ creature }: WildRecord, difficulty: number): void {
-    const species = this.content.species.get(creature.speciesId);
-    if (species) this.search = new Search(this.world, this.renderer.camera, creature, species, difficulty, (id, pitch, volume) => this.world.playSound(id, pitch, volume));
+  startSearch(party: readonly WildRecord[], difficulty: number): void {
+    const hiders = party.map(({ creature }) => ({ record: creature, species: this.content.species.get(creature.speciesId)! }));
+    if (hiders.length > 0) this.search = new Search(this.world, this.renderer.camera, hiders, difficulty, (id, pitch, volume) => this.world.playSound(id, pitch, volume));
   }
 
   endSearch(): void {
@@ -213,8 +239,8 @@ export class Outing {
   /** Tutoriel : un Pokémon attend au centre de la vue, d'humeur à cueillir des baies. */
   awaitPlayer(kind: BiomeSpecies): string | null {
     const position = this.world.terrain.randomWalkable(this.biome.place.view, 20, 90);
-    const creature = this.arrive(kind, {}, { variant: false, ...(position && { position }), ...newNature('greedy') });
-    this.guest = creature?.uid ?? null;
+    const encounter = this.arrive(kind, {}, { variant: false, ...(position && { position }), ...newNature('greedy') });
+    this.guest = encounter?.creature.uid ?? null;
     return this.guest;
   }
 
@@ -245,7 +271,8 @@ export class Outing {
     const now = Date.now();
     if (!group) {
       // Ils ne sont pas tous arrivés à l'instant : leurs départs s'étalent.
-      for (let i = 0; i < this.crowd; i++) this.arrive(this.draw(), { leavesAt: now + Math.max(GRACE_MS, Math.random() * STAY_MS[1]) });
+      for (let i = 0; i < this.crowd && this.world.actors.length < this.crowd; i++) this.comeBy(this.draw(), { leavesAt: now + Math.max(GRACE_MS, Math.random() * STAY_MS[1]) });
+      this.ensurePair(now);
       return;
     }
     /** Moment où chaque place s'est libérée. */
@@ -265,17 +292,68 @@ export class Outing {
         if (this.isAround(kind) && this.world.actors.length < this.biome.population.limit) this.show(creature);
       }
     }
+    // L'un des deux n'est plus là : l'autre se promène seul.
+    for (const encounter of this.wild) if (encounter.mate !== undefined && !this.find(encounter.mate)) delete encounter.mate;
     const free = Math.max(0, this.crowd - this.world.actors.length);
     if (group.level < this.biome.level) {
       // Le lieu vient de grandir : de nouvelles espèces s'y sont déjà installées.
-      for (let i = 0; i < Math.max(NEWCOMERS, free); i++) this.arrive(this.draw(this.biome.level), { leavesAt: now + Math.max(GRACE_MS, Math.random() * STAY_MS[1]) });
+      for (let i = 0; i < Math.max(NEWCOMERS, free); i++) this.comeBy(this.draw(this.biome.level), { leavesAt: now + Math.max(GRACE_MS, Math.random() * STAY_MS[1]) });
+      this.ensurePair(now);
       return;
     }
     while (freedAt.length < free) freedAt.push(group.metAt);
     for (const since of freedAt.slice(0, free)) {
       const leavesAt = this.replay(since, now);
-      if (leavesAt !== null) this.arrive(this.draw(), { leavesAt: Math.max(leavesAt, now + GRACE_MS) });
+      if (leavesAt !== null) this.comeBy(this.draw(), { leavesAt: Math.max(leavesAt, now + GRACE_MS) });
     }
+    if (now - group.metAt > STAY_MS[0]) this.ensurePair(now);
+  }
+
+  /** Quand on ne revient pas tout juste, il y a toujours deux inséparables quelque part. */
+  private ensurePair(now: number): void {
+    if (this.wild.every(({ mate }) => mate === undefined)) this.comeBy(this.draw(), { leavesAt: now + STAY_MS[0] }, 1);
+  }
+
+  /** Quelqu'un arrive, et parfois son inséparable avec lui. */
+  private comeBy(kind: BiomeSpecies | undefined, arrival: { isHidden?: boolean; leavesAt?: number }, odds = PAIR_ODDS): void {
+    const first = this.arrive(kind, arrival);
+    if (!first || !kind || !this.hasPairs || !chance(odds)) return;
+    const mate = this.mateFor(kind);
+    const swims = this.world.canSwim(this.content.species.get(kind.id)!);
+    const position = this.world.terrain.randomWalkable(first.creature.position!, ...BESIDE, swims);
+    const second = mate && position && this.arrive(mate, { leavesAt: first.leavesAt }, { position });
+    if (!second) return;
+    first.mate = second.creature.uid;
+    second.mate = first.creature.uid;
+  }
+
+  /** De quoi faire la paire : la même rareté, les mêmes heures, le même terrain ; et de préférence quelqu'un qui lui ressemble. */
+  private mateFor(kind: BiomeSpecies): BiomeSpecies | undefined {
+    const { species: all } = this.content;
+    const own = all.get(kind.id)!;
+    if (own.speed === 0) return undefined;
+    const isMatch = (other: BiomeSpecies): boolean => {
+      const species = all.get(other.id);
+      return species !== undefined && species.speed > 0 && other.rarity === kind.rarity && other.isNocturnal === kind.isNocturnal && other.isMarine === kind.isMarine && this.world.canSwim(species) === this.world.canSwim(own);
+    };
+    return weighted(this.biome.species.filter(isMatch), ({ id }) => (id === kind.id ? KINSHIP.twin : all.get(id)!.types.some((type) => own.types.includes(type)) ? KINSHIP.type : KINSHIP.other));
+  }
+
+  /** Deux inséparables se regardent, et un cœur s'envole : on les reconnaît de loin. */
+  private showTenderness(): void {
+    const { world, renderer } = this;
+    this.nextTender = randomBetween(...TENDER_SECONDS);
+    const view = renderer.camera.visibleArea();
+    const isInView = ({ x, y }: Point): boolean => x > view.x && x < view.x + view.width && y > view.y && y < view.y + view.height;
+    const actor = pick(world.actors.filter((one) => {
+      const partner = world.partnerOf(one);
+      return partner !== undefined && isInView(one) && distance(one, partner) < TENDER_REACH && [one, partner].every(({ mind }) => mind.state === 'idle');
+    }));
+    const partner = actor && world.partnerOf(actor);
+    if (!actor || !partner) return;
+    actor.face(partner);
+    partner.face(actor);
+    world.emote(actor, 'heart');
   }
 
   /** Les promeneurs d'un lieu où personne n'est à apprivoiser : d'autres à chaque visite. */
@@ -301,9 +379,14 @@ export class Outing {
   private sendAway(): void {
     const view = this.renderer.camera.visibleArea();
     const isSeen = ({ x, y }: Point): boolean => x > view.x - 40 && x < view.x + view.width + 40 && y > view.y - 40 && y < view.y + view.height + 60;
-    for (const { creature, leavesAt } of [...this.wild]) {
-      const actor = this.world.findActor(creature.uid);
-      if (leavesAt <= Date.now() && creature.uid !== this.guest && !(actor && isSeen(actor))) this.leave(creature.uid);
+    for (const encounter of [...this.wild]) {
+      if (encounter.leavesAt > Date.now() || encounter.creature.uid === this.guest) continue;
+      const pair = this.pairOf(encounter).map(({ creature }) => creature.uid);
+      const isWatched = pair.some((uid) => {
+        const actor = this.world.findActor(uid);
+        return actor !== undefined && isSeen(actor);
+      });
+      if (!isWatched) for (const uid of pair) this.leave(uid);
     }
   }
 
@@ -340,7 +423,7 @@ export class Outing {
     return this.world.sky.appeal(this.content.species.get(speciesId)!);
   }
 
-  private arrive(kind: BiomeSpecies | undefined, { isHidden = false, leavesAt = Date.now() + randomBetween(...STAY_MS) }: { isHidden?: boolean; leavesAt?: number } = {}, traits: Partial<CreatureRecord> = {}): CreatureRecord | null {
+  private arrive(kind: BiomeSpecies | undefined, { isHidden = false, leavesAt = Date.now() + randomBetween(...STAY_MS) }: { isHidden?: boolean; leavesAt?: number } = {}, traits: Partial<CreatureRecord> = {}): WildRecord | null {
     const species = kind && this.content.species.get(kind.id);
     if (!species) return null;
     const creature = newCreature({
@@ -352,9 +435,10 @@ export class Outing {
       position: this.freeSpot(species, isHidden),
       ...traits,
     });
-    this.wild.push({ creature, wins: 0, leavesAt });
+    const encounter: WildRecord = { creature, wins: 0, leavesAt };
+    this.wild.push(encounter);
     this.show(creature);
-    return creature;
+    return encounter;
   }
 
   private show(creature: CreatureRecord): void {
@@ -374,20 +458,23 @@ export class Outing {
     }
   }
 
-  /** Endroit libre, à l'écart des autres ; `isHidden` : hors de la vue du joueur, pour ne pas surgir sous ses yeux. */
+  /** Endroit libre, le plus à l'écart possible des autres ; `isHidden` : hors de la vue du joueur, pour ne pas surgir sous ses yeux. */
   private freeSpot(species: SpeciesDef, isHidden: boolean): Point {
     const { terrain, actors } = this.world;
     const center = { x: terrain.width / 2, y: terrain.height / 2 };
     const view = this.renderer.camera.visibleArea();
     let fallback: Point | null = null;
-    for (let attempt = 0; attempt < 60; attempt++) {
+    let best: { point: Point; room: number } | null = null;
+    for (let attempt = 0, tried = 0; attempt < 60 && tried < PLACES_TRIED; attempt++) {
       const point = terrain.randomWalkable(center, 0, Math.max(terrain.width, terrain.height) / 2, this.world.canSwim(species));
       if (!point || !this.world.isAtEase(species, point)) continue;
       fallback ??= point;
-      if (actors.some((actor) => distance(actor, point) < ELBOW_ROOM)) continue;
       const isInView = point.x > view.x && point.x < view.x + view.width && point.y > view.y && point.y < view.y + view.height + 40;
-      if (!isHidden || !isInView) return point;
+      if (isHidden && isInView) continue;
+      tried++;
+      const room = Math.min(Infinity, ...actors.map((actor) => distance(actor, point)));
+      if (room > ELBOW_ROOM && room > (best?.room ?? 0)) best = { point, room };
     }
-    return fallback ?? center;
+    return best?.point ?? fallback ?? center;
   }
 }

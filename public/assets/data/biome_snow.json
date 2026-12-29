@@ -3,9 +3,9 @@
   "id": "snow",
   "name": "La neige",
   "levels": [
-    { "reputation": 7, "population": { "min": 8, "max": 12, "limit": 16 } },
-    { "reputation": 9, "population": { "min": 10, "max": 14, "limit": 20 }, "news": "La neige s’étend ! À l’est, une colline aux pentes raides : une piste la dévale en grands virages, de bosse en tremplin, sous son télésiège. De nouvelles espèces y viennent aussi." },
-    { "reputation": 10, "population": { "min": 12, "max": 16, "limit": 24 }, "news": "Au nord de la neige, la forêt s’arrête : voici la banquise ! Un palais de glace s’y dresse entre les icebergs, et des espèces rares y glissent." }
+    { "reputation": 7, "population": { "min": 15, "max": 20, "limit": 26 } },
+    { "reputation": 9, "population": { "min": 21, "max": 27, "limit": 35 }, "news": "La neige s’étend ! À l’est, une colline aux pentes raides : une piste la dévale en grands virages, de bosse en tremplin, sous son télésiège. De nouvelles espèces y viennent aussi." },
+    { "reputation": 10, "population": { "min": 26, "max": 32, "limit": 42 }, "news": "Au nord de la neige, la forêt s’arrête : voici la banquise ! Un palais de glace s’y dresse entre les icebergs, et des espèces rares y glissent." }
   ],
   "species": [
     { "id": "pokemon_0582", "rarity": "common" },

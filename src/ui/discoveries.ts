@@ -33,6 +33,7 @@ const LESSONS: Record<DiscoveryId, readonly (readonly [image: string, title: str
   undecided: [['undecided', 'Une famille hésite', 'Trois de vos Pokémon lui plaisent. Touchez-les un par un pour les présenter : les étoiles montrent lequel lui va le mieux. Puis confiez celui que vous choisissez.']],
   hideaway: [['hideaway', 'Une dernière partie', 'Au moment de partir, il s’est caché ! Cherchez ce qui remue, puis touchez-le : sa famille l’attend au portail.']],
   inseparable: [['inseparable', 'Les inséparables', 'Deux de vos Pokémon ne se quittent plus. Le jour où vous confierez l’un à une famille, elle adoptera l’autre aussi : deux adoptions d’un coup !']],
+  duo: [['duo', 'Deux inséparables', 'Un petit cœur s’envole entre eux ? Ces deux-là ne se quittent pas. Ils proposent un jeu en duo, un peu différent : gagnez, et les deux vous suivent au ranch ! Il leur faut deux places, et une même famille les adoptera tous les deux.']],
   child: [['child', 'Un rêve d’enfant', 'À force de regarder par-dessus la clôture, l’enfant d’à côté voudrait un Pokémon à son tour. Sa demande vous attend dans Adoptions, et elle y restera : rien ne presse.']],
   petals: [['petals', 'La pluie de pétales', 'Le cerisier est en fleur. Touchez-le trois fois pour le secouer : les pétales s’envolent, et vos Pokémon adorent courir après !']],
   fireflies: [['fireflies', 'La nuit des lucioles', 'Des lucioles se sont perdues dans l’herbe. Touchez-les : elles rejoignent les autres au-dessus de la mare, pour finir leur dessin.']],
@@ -41,13 +42,13 @@ const LESSONS: Record<DiscoveryId, readonly (readonly [image: string, title: str
 };
 
 /** Où l'on doit être pour que la page ait un sens ; les autres sont pour le ranch. */
-const PLACES: Partial<Record<DiscoveryId, 'outing' | 'house' | 'anywhere'>> = { adoption: 'anywhere', album: 'anywhere', friends: 'outing', house: 'house' };
+const PLACES: Partial<Record<DiscoveryId, 'outing' | 'house' | 'anywhere'>> = { adoption: 'anywhere', album: 'anywhere', friends: 'outing', duo: 'outing', house: 'house' };
 
 const pagesOf = (id: DiscoveryId): Page[] => LESSONS[id].map(([image, title, text]) => ({ image: `level_${image}`, title, text }));
 
 /** Les pages à relire, rangées par thème : seulement ce que l'on a déjà rencontré. */
 const THEMES: readonly (readonly [string, readonly DiscoveryId[]])[] = [
-  ['Vos Pokémon', ['adoption', 'rarity', 'shiny', 'wish', 'inseparable', 'worry']],
+  ['Vos Pokémon', ['adoption', 'rarity', 'shiny', 'wish', 'duo', 'inseparable', 'worry']],
   ['Le ranch', ['mail', 'album', 'house', 'season']],
   ['Les visites', ['lostBall', 'friends', 'family', 'reporter', 'undecided', 'hideaway', 'child']],
   ['Les rendez-vous de saison', ['petals', 'fireflies', 'leaves', 'snowpal']],

@@ -166,16 +166,16 @@ export class World {
   terrain!: Terrain;
   decor: DecorInstance[] = [];
   readonly actors: Actor[] = [];
-  /** Joueur de cache-cache : on le dessine quand il se montre, mais il ne vit plus sa vie. */
-  hider: Actor | null = null;
+  /** Joueurs de cache-cache : on les dessine quand ils se montrent, mais ils ne vivent plus leur vie. */
+  hiders: Actor[] = [];
   /** Ceux qui tiennent une attraction : on peut leur parler, mais ils ne bougent pas de leur place. */
   readonly hosts: Actor[] = [];
-  /** Il détale : un viseur le désigne au joueur. */
-  isHunted = false;
-  /** Traces qu'il laisse au sol. */
+  /** Parmi eux, ceux qui détalent : un viseur les désigne au joueur. */
+  hunted: Actor[] = [];
+  /** Traces qu'ils laissent au sol. */
   prints: readonly Print[] = [];
-  /** La zone où le chercher, une fois la piste finie. */
-  lair: Lair | null = null;
+  /** Les zones où les chercher, une fois la piste finie. */
+  lairs: Lair[] = [];
   /** Où mène la piste, quand sa suite est hors de l'écran. */
   guide: Point | null = null;
   /** Traces de tous ceux qui marchent sur le sable, les plus anciennes d'abord. */

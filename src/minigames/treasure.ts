@@ -2,7 +2,7 @@ import { pmdDirectionFromVector } from '../assets/pmd';
 import { chance, clamp, distance, lerp, pick, randomBetween, TAU } from '../core/math';
 import { enumerate, plural } from '../core/text';
 import type { ItemDef, Point, Rect } from '../core/types';
-import { decorOf, tierOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
+import { decorOf, tierOf, type Minigame, type MinigameSetup, type Outcome, type Player } from './minigame';
 import { FACING, type Prop } from './stage';
 import { TreasureScene, type Stand } from './treasureScene';
 
@@ -51,6 +51,9 @@ const CLUES: readonly Clue[] = [
   { within: 43, label: 'Tu brûles !', color: '#ff8379', hint: 'C’est tout près, suivez ses pas !', steps: 4, error: 0.1 },
 ];
 const BURNING = CLUES.length - 1;
+/** À deux, leurs pistes se croisent sur le trésor : on creuse donc moins. Et la distance d'où part la seconde, en pixels. */
+const DUO_FEWER = 2;
+const CROSSING: readonly [number, number] = [52, 92];
 
 /** Petites trouvailles, dans l'ordre de leur planche. */
 const FINDS = ['un coquillage nacré', 'une étoile dorée', 'une perle', 'une bague', 'une pièce ancienne', 'une bouteille à la mer', 'une boussole', 'une clé dorée', 'une couronne', 'un rubis'];
@@ -91,6 +94,8 @@ type Phase = 'digging' | 'striking' | 'prize' | 'opening' | 'walking' | 'lost' |
 
 interface Print extends Point {
   angle: number;
+  /** Celle du second, d'une autre couleur : on voit quelles traces vont ensemble. */
+  isSecond: boolean;
 }
 
 /** Positions en pixels depuis le coin de la parcelle. */
@@ -129,6 +134,18 @@ interface Errand {
   heading?: number;
 }
 
+/** Le sauvage, ou l'un des deux ; placé lui aussi depuis le coin de la parcelle. */
+interface Sniffer extends Point {
+  player: Player;
+  /** L'écart avec l'autre, quand ils attendent ensemble. */
+  apart: number;
+  facing: number;
+  errands: Errand[];
+  waited: number;
+  walked: number;
+  isMoving: boolean;
+}
+
 /** Chasse au trésor : on creuse, le fanion dit si l'on chauffe, et le sauvage flaire la piste. */
 export class TreasureHunt implements Minigame {
   outcome: Outcome | null = null;
@@ -146,8 +163,7 @@ export class TreasureHunt implements Minigame {
   private shake = 0;
   /** Depuis la dernière vague. */
   private sweepClock = 0;
-  /** Le sauvage, placé lui aussi depuis le coin de la parcelle. */
-  private readonly sniffer: Point & { facing: number; errands: Errand[]; waited: number; walked: number; isMoving: boolean };
+  private readonly sniffers: Sniffer[];
   private specks: { x: number; y: number; vx: number; vy: number; age: number; life: number; color: string; size: number }[] = [];
   private pops: { text: string; color: string; x: number; y: number; age: number; size: number; row: number }[] = [];
   /** La souris, où flotte la pelle ; `null` au doigt. */
@@ -162,12 +178,15 @@ export class TreasureHunt implements Minigame {
     const { content } = setup;
     this.tier = TIERS[tierOf(setup.difficulty)];
     this.scene = new TreasureScene(setup);
-    this.strokes = this.tier.strokes;
+    this.strokes = this.tier.strokes - (setup.mate ? DUO_FEWER : 0);
     const finds = FINDS.map((_, i) => i).sort(() => Math.random() - 0.5);
     const kinds: PlotKind[] = ['plain', ...(chance(0.5) ? (['rocks', 'sweep'] as const) : (['sweep', 'rocks'] as const)), 'pair', 'chest'];
     this.plots = kinds.map((kind, rank) => this.layOut(kind, rank, finds));
     const y = this.plot.height / 2;
-    this.sniffer = { x: DOORSTEP - 60, y, facing: FACING.right, errands: [{ to: { x: DOORSTEP, y }, speed: RUN }], waited: 0, walked: 0, isMoving: false };
+    this.sniffers = [setup.wild, ...(setup.mate ? [setup.mate] : [])].map((player, i) => {
+      const apart = setup.mate ? (i === 0 ? -17 : 17) : 0;
+      return { player, apart, x: DOORSTEP - 60, y: y + apart, facing: FACING.right, errands: [{ to: { x: DOORSTEP, y: y + apart }, speed: RUN }], waited: 0, walked: 0, isMoving: false };
+    });
     this.art = { shovel: decorOf(content, 'dig_shovel'), hole: decorOf(content, 'dig_hole'), flags: decorOf(content, 'dig_flags'), peg: decorOf(content, 'dig_peg'), finds: decorOf(content, 'dig_finds'), chest: decorOf(content, 'dig_chest'), rock: decorOf(content, 'stone') };
   }
 
@@ -209,7 +228,7 @@ export class TreasureHunt implements Minigame {
     if (sx === 1 && sy === 1) return;
     plot.width *= sx;
     plot.height *= sy;
-    for (const point of [this.sniffer, ...plot.treasures, ...plot.rocks, ...plot.holes, ...plot.holes.flatMap(({ prints }) => prints)]) {
+    for (const point of [...this.sniffers, ...plot.treasures, ...plot.rocks, ...plot.holes, ...plot.holes.flatMap(({ prints }) => prints)]) {
       point.x *= sx;
       point.y *= sy;
     }
@@ -313,27 +332,49 @@ export class TreasureHunt implements Minigame {
     const hole: Hole = { ...spot, clue, age: 0, prints: [] };
     plot.holes.push(hole);
     this.pop(label, color, this.toBeach(plot, { x: spot.x, y: spot.y - 34 }), 17);
-    this.hintText = hint;
+    this.hintText = this.setup.mate && clue > 0 ? 'Creusez là où leurs pistes se croisent !' : hint;
     setup.play('drop', 0.85 + clue * 0.22, 0.8);
     this.sniff(hole, target);
     if (this.strokes === 0) this.lose();
   }
 
-  /** Il accourt, flaire le trou, puis fait quelques pas du bon côté, plus sûrs quand le trésor est proche. */
+  /** Il accourt, flaire le trou, puis fait quelques pas du bon côté. Son inséparable cherche de l'autre côté : là où leurs pistes se croisent, il faut creuser. */
   private sniff(hole: Hole, target: Buried): void {
+    const [first, second] = this.sniffers;
+    this.track(first!, hole, hole, target);
+    if (!second) return;
+    // S'il y a deux trésors, chacun flaire le sien.
+    const other = this.plot.treasures.find((one) => !one.isFound && one !== target);
+    const goal = other ?? target;
+    this.track(second, hole, other ? hole : this.crossing(hole, goal), goal);
+  }
+
+  /** Un endroit de la parcelle d'où l'on voit le trésor sous un tout autre angle. */
+  private crossing(hole: Hole, target: Buried): Point {
+    const { width, height } = this.plot;
+    const angle = Math.atan2(hole.y - target.y, hole.x - target.x);
+    const spots = Array.from({ length: 24 }, (): Point => {
+      const [turn, away] = [angle + randomBetween(1, 2) * (chance(0.5) ? 1 : -1), randomBetween(...CROSSING)];
+      return { x: target.x + Math.cos(turn) * away, y: target.y + Math.sin(turn) * away };
+    });
+    return spots.find(({ x, y }) => x > 4 && y > 4 && x < width - 4 && y < height - 4) ?? { x: clamp(spots[0]!.x, 4, width - 4), y: clamp(spots[0]!.y, 4, height - 4) };
+  }
+
+  /** Quelques pas vers le trésor depuis cet endroit, plus sûrs quand le dernier trou en était proche. */
+  private track(sniffer: Sniffer, hole: Hole, from: Point, target: Buried): void {
     const { plot } = this;
     const { steps, error } = CLUES[hole.clue]!;
     const isLost = steps === 0;
-    const heading = isLost ? randomBetween(0, TAU) : Math.atan2(target.y - hole.y, target.x - hole.x) + randomBetween(-error, error) * this.tier.error;
+    const heading = isLost ? randomBetween(0, TAU) : Math.atan2(target.y - from.y, target.x - from.x) + randomBetween(-error, error) * this.tier.error;
     // Ses pas s'arrêtent toujours avant le trésor : les suivre ne fait jamais aller trop loin.
-    const ahead = Math.min(14 + steps * STRIDE, Math.max(10, distance(hole, target) - 16));
-    const along = (length: number): Point => ({ x: clamp(hole.x + Math.cos(heading) * length, -10, plot.width + 10), y: clamp(hole.y + Math.sin(heading) * length, -4, plot.height + 10) });
-    this.sniffer.errands = [
+    const ahead = Math.min(14 + steps * STRIDE, Math.max(10, distance(from, target) - 16));
+    const along = (length: number): Point => ({ x: clamp(from.x + Math.cos(heading) * length + (isLost ? sniffer.apart : 0), -10, plot.width + 10), y: clamp(from.y + Math.sin(heading) * length, -4, plot.height + 10) });
+    sniffer.errands = [
       { to: along(-15), speed: RUN },
       { pause: 0.36, mood: 'sniff', heading },
       ...(isLost ? [{ pause: 1.1, mood: 'puzzled' as const, heading: Math.PI / 2 }] : [{ to: along(ahead), speed: TROT, trail: hole }, { pause: 1.4, heading, ...(hole.clue === BURNING ? { mood: 'eager' as const } : {}) }]),
     ];
-    this.sniffer.waited = 0;
+    sniffer.waited = 0;
   }
 
   private unearth(treasure: Buried): void {
@@ -342,8 +383,12 @@ export class TreasureHunt implements Minigame {
     treasure.isFound = true;
     this.hintText = 'Touchez le sol pour creuser';
     const at = this.toBeach(plot, treasure);
-    this.sniffer.errands = [{ to: { x: x + (this.sniffer.x < x ? -30 : 30), y: y + 6 }, speed: RUN }, { pause: 9, mood: 'happy', heading: Math.PI / 2 }];
-    this.sniffer.waited = 0;
+    const [first, second] = this.sniffers;
+    const side = second ? (first!.x < second.x ? -1 : 1) : first!.x < x ? -1 : 1;
+    this.sniffers.forEach((one, i) => {
+      one.errands = [{ to: { x: x + (i === 0 ? side : -side) * 30, y: y + 6 }, speed: RUN }, { pause: 9, mood: 'happy', heading: Math.PI / 2 }];
+      one.waited = 0;
+    });
     if (plot.strokes <= KEEN) {
       this.strokes++;
       this.pop('Quel flair ! +1 coup', '#b4f7d0', { x: at.x, y: at.y - 84 }, 15, 0);
@@ -390,18 +435,22 @@ export class TreasureHunt implements Minigame {
     this.specks = [];
     const next = this.plot;
     const [from, to] = [this.cornerOf(plot), this.cornerOf(next)];
-    this.sniffer.x += from.x - to.x;
-    this.sniffer.y += from.y - to.y;
-    this.sniffer.errands = [{ to: { x: DOORSTEP, y: next.height / 2 }, speed: this.gap / WALK_TIME + 30 }];
-    this.sniffer.waited = 0;
+    for (const one of this.sniffers) {
+      one.x += from.x - to.x;
+      one.y += from.y - to.y;
+      one.errands = [{ to: { x: DOORSTEP, y: next.height / 2 + one.apart }, speed: this.gap / WALK_TIME + 30 }];
+      one.waited = 0;
+    }
     this.enter('walking');
   }
 
   /** Plus de coups : il va lui-même montrer où était le trésor. */
   private lose(): void {
-    const { target, sniffer } = this;
+    const { target, sniffers } = this;
     if (this.phase === 'lost' || !target) return this.enter('over');
+    const [sniffer, second] = [sniffers[0]!, sniffers[1]];
     const isAhead = target.x > sniffer.x;
+    if (second) second.errands = [...second.errands.slice(0, 1), { to: { x: target.x + (isAhead ? 24 : -24), y: target.y + 4 }, speed: RUN }, { pause: 9, mood: 'sniff', heading: isAhead ? Math.PI : 0 }];
     sniffer.errands = [...sniffer.errands.slice(0, 1), { to: { x: target.x + (isAhead ? -24 : 24), y: target.y + 4 }, speed: RUN }, { pause: 9, mood: 'sniff', heading: isAhead ? 0 : Math.PI }];
     this.enter('lost');
   }
@@ -471,7 +520,7 @@ export class TreasureHunt implements Minigame {
       speck.vy += 260 * dt;
     }
     this.pops = this.pops.filter((pop) => (pop.age += dt) < 1.1);
-    this.runSniffer(dt);
+    for (const one of this.sniffers) this.runSniffer(one, dt);
     // Une vague commencée va jusqu'au bout.
     if (this.phase === 'digging' || this.phase === 'striking' || this.flood > 0) this.runSweep(dt);
     if (this.phase === 'striking' && this.phaseTime > STRIKE_TIME) this.reveal();
@@ -484,8 +533,7 @@ export class TreasureHunt implements Minigame {
     }
   }
 
-  private runSniffer(dt: number): void {
-    const { sniffer } = this;
+  private runSniffer(sniffer: Sniffer, dt: number): void {
     const [errand] = sniffer.errands;
     sniffer.isMoving = false;
     if (!errand) return;
@@ -498,7 +546,7 @@ export class TreasureHunt implements Minigame {
       sniffer.x += dx * share;
       sniffer.y += dy * share;
       sniffer.isMoving = true;
-      if (errand.trail) this.leavePrint(errand.trail, Math.min(step, away), Math.atan2(dy, dx));
+      if (errand.trail) this.leavePrint(sniffer, errand.trail, Math.min(step, away), Math.atan2(dy, dx));
       return;
     }
     if (errand.heading !== undefined) sniffer.facing = pmdDirectionFromVector(Math.cos(errand.heading), Math.sin(errand.heading));
@@ -508,13 +556,12 @@ export class TreasureHunt implements Minigame {
     sniffer.errands.shift();
   }
 
-  private leavePrint(hole: Hole, step: number, angle: number): void {
-    const { sniffer } = this;
+  private leavePrint(sniffer: Sniffer, hole: Hole, step: number, angle: number): void {
     const before = sniffer.walked;
     sniffer.walked += step;
     if (Math.floor(before / STRIDE) === Math.floor(sniffer.walked / STRIDE)) return;
     const side = Math.floor(sniffer.walked / STRIDE) % 2 === 0 ? 2.5 : -2.5;
-    const print = { x: sniffer.x - Math.sin(angle) * side, y: sniffer.y + Math.cos(angle) * side, angle };
+    const print = { x: sniffer.x - Math.sin(angle) * side, y: sniffer.y + Math.cos(angle) * side, angle, isSecond: sniffer !== this.sniffers[0] };
     // Au bord du trou, elles se perdraient dans le sable remué.
     if (distance(print, hole) > 13 && this.plot.holes.includes(hole)) hole.prints.push(print);
   }
@@ -539,7 +586,7 @@ export class TreasureHunt implements Minigame {
   private finish(): void {
     const { found } = this;
     const medal = found.length >= GOLD ? 'gold' : found.length >= SILVER ? 'silver' : found.length >= BRONZE ? 'bronze' : null;
-    this.outcome = { medal, summary: found.length === 0 ? 'Aucun trésor cette fois : fiez-vous davantage à ses pas.' : `${plural(found.length, 'trésor')} sur ${GOAL} : ${enumerate(found.map(nameOf))}.` };
+    this.outcome = { medal, summary: found.length === 0 ? `Aucun trésor cette fois : fiez-vous davantage à ${this.setup.mate ? 'leurs' : 'ses'} pas.` : `${plural(found.length, 'trésor')} sur ${GOAL} : ${enumerate(found.map(nameOf))}.` };
   }
 
   // ── Dessin ─────────────────────────────────────────────────────────────────
@@ -567,7 +614,7 @@ export class TreasureHunt implements Minigame {
       this.drawRope(stand, frame);
       this.drawPlot(stand, frame.plot, frame.x, frame.y);
     }
-    this.drawSniffer(stand);
+    for (const one of this.sniffers) this.drawSniffer(stand, one);
     layers.sort((a, b) => a.y - b.y).forEach(({ paint }) => paint());
 
     this.drawShovel();
@@ -589,7 +636,7 @@ export class TreasureHunt implements Minigame {
     holes.forEach((hole, i) => {
       stage.item(this.art.hole, x + hole.x, y + hole.y + 13);
       const isLast = i === holes.length - 1;
-      for (const print of hole.prints) drawPaw(stage.speck.bind(stage), x + print.x, y + print.y, print.angle, isLast);
+      for (const print of hole.prints) drawPaw(stage.speck.bind(stage), x + print.x, y + print.y, print, isLast);
     });
     for (const treasure of treasures) if (treasure.isFound || (this.phase === 'lost' && this.phaseTime > 1.1)) stage.item(this.art.hole, x + treasure.x, y + treasure.y + 11);
   }
@@ -649,10 +696,10 @@ export class TreasureHunt implements Minigame {
     });
   }
 
-  private drawSniffer(stand: Stand): void {
-    const { stage, wild } = this.setup;
-    const { species, record } = wild;
-    const { sniffer, phase } = this;
+  private drawSniffer(stand: Stand, sniffer: Sniffer): void {
+    const { stage } = this.setup;
+    const { species, record } = sniffer.player;
+    const { phase } = this;
     const at = this.toBeach(this.plot, sniffer);
     const [x, y] = [at.x - this.left, at.y];
     const mood = sniffer.isMoving ? undefined : sniffer.errands[0]?.mood;
@@ -779,7 +826,7 @@ export class TreasureHunt implements Minigame {
       case 'plain': return ['Cherchez !', 'Un trésor dort sous vos pieds'];
       case 'rocks': return ['Entre les rochers', 'La pelle ne casse pas la pierre'];
       case 'sweep': return isSeaside ? ['La mer monte', 'Les vagues effacent les fanions'] : ['Le vent se lève', 'Il emporte les fanions'];
-      case 'pair': return ['Deux trésors !', 'Il flaire toujours le plus proche'];
+      case 'pair': return ['Deux trésors !', this.setup.mate ? 'Chacun flaire le sien' : 'Il flaire toujours le plus proche'];
       case 'chest': return ['Le grand coffre', 'C’est le dernier trésor'];
     }
   }
@@ -790,8 +837,8 @@ const onRock = (rock: Point, spot: Point): boolean => ((spot.x - rock.x) / ROCK.
 const capital = (text: string): string => text.charAt(0).toLocaleUpperCase('fr') + text.slice(1);
 
 /** Empreinte de patte : un coussinet et deux doigts. Les anciennes pâlissent. */
-function drawPaw(speck: (color: string, x: number, y: number, size: number) => void, x: number, y: number, angle: number, isFresh: boolean): void {
-  const color = isFresh ? '#7a4a3a' : '#c39a72';
+function drawPaw(speck: (color: string, x: number, y: number, size: number) => void, x: number, y: number, { angle, isSecond }: Print, isFresh: boolean): void {
+  const color = isFresh ? (isSecond ? '#4b4a8c' : '#7a4a3a') : isSecond ? '#a39bb8' : '#c39a72';
   const [ux, uy] = [Math.cos(angle), Math.sin(angle)];
   speck(color, x, y, 3);
   for (const side of [-1, 1]) speck(color, x + ux * 3 - uy * side * 2, y + uy * 3 + ux * side * 2, isFresh ? 2 : 1);

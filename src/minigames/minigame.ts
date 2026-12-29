@@ -16,6 +16,8 @@ export interface MinigameSetup {
   scenery: Scenery;
   /** Pokémon sauvage avec qui l'on joue. */
   wild: Player;
+  /** Son inséparable, quand on joue avec les deux (voir `duo`). */
+  mate?: Player | null;
   /** Ami du ranch qui participe, pour les jeux qui en demandent un. */
   friend: Player | null;
   /** Espèces dont on n'a pas encore la peluche, pour la machine à pinces. */
@@ -92,6 +94,8 @@ export interface MinigameInfo {
   tiers?: readonly [string, string, string];
   /** Pour les jeux qui demandent un ami du ranch : à qui l'on fait appel, et les qualités à montrer pour le choisir (aucune à la fête). */
   friend: { question: string; missing: string; qualities: readonly (keyof Qualities)[] } | null;
+  /** Ce qui change quand on y joue avec deux inséparables ; absent, le jeu ne se joue qu'avec un seul Pokémon. Sa page de tutoriel : `tuto_<jeu>_duo`. */
+  duo?: string;
   /** Espèces croisées pendant la partie, dont il faut les images. */
   cast?: readonly string[];
   /** Celles que l'on croise aussi en chromatique. */
@@ -122,6 +126,7 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
       ['Il s’enfuit !', 'Touchez-le pendant qu’il court. Chaque fuite le fatigue ; les plus rares accélèrent si vous les ratez de peu.'],
       ['Trop tard ?', 'Touchez la cachette où il vient d’entrer, et il repart. Une seule prise suffit pour gagner.'],
     ],
+    duo: 'Ils se cachent chacun de leur côté, dans deux cercles. Attrapez l’un et l’autre pour gagner, et deux fois chacun pour l’or !',
     tiers: ['Il court doucement et se montre souvent, dans un petit cercle.', 'Il court plus vite, se montre moins, et le cercle est plus large.', 'Il file comme une flèche, fait des demi-tours, et se cache dans un très grand cercle.'],
     friend: null,
   },
@@ -145,6 +150,7 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
       ['Ses coups', 'Balles hautes, rapides ou tournantes : il essaie de vous surprendre.'],
       ['Trois balles', 'Vous pouvez en perdre deux. À la troisième, c’est fini, mais quinze échanges vous valent déjà le bronze.'],
     ],
+    duo: 'Ils gardent chacun leur moitié du terrain, et se font des passes avant de tirer : regardez bien d’où part la balle ! Tenez 30 échanges avec eux.',
     tiers: ['Des balles tranquilles, puis hautes ou rapides.', 'Balles tournantes, et un rythme plus soutenu.', 'Feintes, balles rapides et tournantes dès le début.'],
     friend: null,
   },
@@ -157,6 +163,7 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
       ['Quel flair !', 'Trouvé en deux coups, un trésor vous rend un coup de pelle.'],
       ['Gare aux vagues', 'La mer et le vent effacent tout sur leur passage : retenez où étaient les fanions.'],
     ],
+    duo: 'L’un part de votre trou, l’autre cherche plus loin : creusez là où leurs pistes se croisent. Avec deux flairs, vous avez deux coups de pelle en moins.',
     tiers: ['17 coups de pelle, et une seule parcelle balayée par la mer ou le vent.', '14 coups, plus de rochers, et des fanions balayés dans deux parcelles.', '12 coups, des rochers partout, et des fanions vite balayés dans presque toutes les parcelles.'],
     friend: null,
   },
@@ -272,6 +279,7 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
       ['Le vent se lève', 'Une flèche montre où il va souffler : résistez en poussant contre lui.'],
       ['Soufflez un peu', 'Sur un piton, il ne risque rien. Au bord du pont, des baies attendent les plus adroits.'],
     ],
+    duo: 'Ils marchent l’un derrière l’autre, encordés, et penchent ensemble. Devant un trou, restez du bon côté jusqu’à ce que le second soit passé !',
     tiers: ['Un pont calme, quelques planches en moins.', 'Plus long, plus de trous, et le vent souffle plus fort.', 'Le pont se balance sans arrêt, et les bourrasques s’enchaînent.'],
     friend: null,
     cast: ['pokemon_0021'],
@@ -311,6 +319,7 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
       ['La grosse boule', 'Tenez un peu plus longtemps : la boule grossit et éclabousse tout autour. De quoi en toucher deux d’un coup !'],
       ['La série', 'Au bout de trois touches sans rater, chacune compte double. Une boule perdue ou reçue remet la série à zéro. Ceux que vous touchez se méfient : changez de cible !'],
     ],
+    duo: 'Un fort chacun ! Touchez à gauche ou à droite pour choisir qui lance. Si l’un est visé, faites lancer l’autre pendant qu’il se baisse.',
     tiers: ['Peu de monde en face, et chacun prend son temps.', 'Des coureurs traversent la clairière : ils valent 2 points.', 'Dans la tempête, Charibari pousse des boules géantes : cassez-les avant qu’elles n’arrivent !'],
     friend: null,
     cast: ['pokemon_0225', 'pokemon_0238', 'pokemon_0363', 'pokemon_0399', 'pokemon_0401', 'pokemon_0417', 'pokemon_0506', 'pokemon_0531', 'pokemon_0580', 'pokemon_0582', 'pokemon_0659', 'pokemon_0728', 'pokemon_0878'],
@@ -326,6 +335,7 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
       ['Attrapez les trésors', 'Glissez le bouclier dessous : une boule de plus, un grand bouclier, ou une boule ardente qui traverse tout.'],
       ['Une boule perdue ?', 'Une autre arrive aussitôt, mais trois blocs repoussent dans le mur.'],
     ],
+    duo: 'Deux petits boucliers en miroir : quand l’un va à gauche, l’autre va à droite. Et chacun lance sa boule !',
     tiers: ['Un mur, une boule.', 'Un Limagma se promène devant le mur et renvoie la boule.', 'Un Magby rebâtit le mur derrière vous : dépêchez-vous !'],
     friend: null,
     cast: ['pokemon_0218', 'pokemon_0240'],
@@ -366,6 +376,7 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
       ['Pile ou bien', '« Pile » rapporte 2 points, « Bien » en rapporte 1.'],
       ['Illuminez la grotte', 'Au bout de six notes de suite, chacune vaut 1 point de plus, et 2 au bout de quatorze. Une note dans le vide casse la série.'],
     ],
+    duo: 'Ils se répondent d’un bout à l’autre de la salle : l’onde de l’un est blanche, celle de l’autre dorée, et elles se croisent. Suivez les deux !',
     tiers: ['L’onde part, et c’est tout.', 'L’écho rebondit sur les parois : rejouez les cristaux dans l’autre sens.', 'Tout va plus vite, et les cristaux ternes sont fêlés : n’y touchez pas !'],
     friend: null,
   },

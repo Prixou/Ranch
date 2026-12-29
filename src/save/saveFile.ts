@@ -33,13 +33,15 @@ export interface Settings {
   weather: boolean;
   /** Mini-jeux dont on a déjà lu l'explication. */
   learnedGames: readonly MinigameId[];
+  /** Les mêmes, joués à deux. */
+  learnedDuos: readonly MinigameId[];
   /** L'histoire a déjà été racontée. */
   knowsStory: boolean;
   /** Dernier niveau de réputation fêté et expliqué. */
   taughtLevel: number;
 }
 
-export const DEFAULT_SETTINGS: Settings = { dayNight: true, muted: false, formation: 'circle', foodId: null, toyId: null, decorId: null, placement: 'free', sandbox: false, weather: true, learnedGames: [], knowsStory: false, taughtLevel: 1 };
+export const DEFAULT_SETTINGS: Settings = { dayNight: true, muted: false, formation: 'circle', foodId: null, toyId: null, decorId: null, placement: 'free', sandbox: false, weather: true, learnedGames: [], learnedDuos: [], knowsStory: false, taughtLevel: 1 };
 
 export interface SaveFile {
   format: typeof SAVE_FORMAT;
@@ -115,7 +117,8 @@ export function parseSaveFile(text: string): SaveReading {
       // Une partie d'avant les visiteurs garde l'adoption libre qu'elle a toujours eue.
       sandbox: settings.sandbox !== false,
       weather: settings.weather !== false,
-      learnedGames: MINIGAMES.filter((id) => Array.isArray(settings.learnedGames) && settings.learnedGames.includes(id)),
+      learnedGames: gamesOf(settings.learnedGames),
+      learnedDuos: gamesOf(settings.learnedDuos),
       knowsStory: settings.knowsStory === true,
       // Une partie d'avant ces explications n'en reçoit pas d'un coup pour tous ses niveaux.
       taughtLevel: number(settings.taughtLevel, levelOf(readCentre(json.centre, clock.day, readRecord)?.reputation ?? 0), 1, MAX_LEVEL),
@@ -154,15 +157,21 @@ function takeBack({ garden, centre }: SaveFile): void {
   if (centre?.home) centre.home.decor = centre.home.decor.filter(isBought);
 }
 
+const gamesOf = (value: unknown): MinigameId[] => MINIGAMES.filter((id) => Array.isArray(value) && value.includes(id));
+
 function readDays(value: unknown): DaysRecord | null {
   if (!isObject(value)) return null;
   const count = (key: string, min = 0): number => Math.floor(number(value[key], min, min, 1e6));
   const seen = Object.entries(isObject(value.seen) ? value.seen : {}).flatMap(([id, one]) => (isObject(one) ? [[id, { day: Math.floor(number(one.day, 0, 0, 1e6)), times: Math.floor(number(one.times, 0, 0, 1e6)) }]] : []));
-  const [first, second] = Array.isArray(value.duo) ? value.duo : [];
-  const duo: DaysRecord['duo'] = typeof first === 'string' && typeof second === 'string' && first !== second ? [first, second] : null;
+  // Une seule paire, dans les anciennes parties.
+  const pairs: unknown[] = Array.isArray(value.duos) ? value.duos : [value.duo];
+  const duos = pairs.flatMap((pair): DaysRecord['duos'] => {
+    const [first, second] = Array.isArray(pair) ? pair : [];
+    return typeof first === 'string' && typeof second === 'string' && first !== second ? [[first, second]] : [];
+  });
   const { trace: left } = value;
   const trace: DaysRecord['trace'] = isObject(left) && typeof left.season === 'string' ? { season: left.season, x: number(left.x, 0, 0, 1e5), y: number(left.y, 0, 0, 1e5) } : null;
-  return { repairs: count('repairs'), grounds: value.grounds === undefined ? null : count('grounds'), memories: count('memories'), hasBall: value.hasBall === true, papi: count('papi', 1), duo, trace, photo: typeof value.photo === 'string' && value.photo.startsWith('data:image/') ? value.photo : null, seen: Object.fromEntries(seen), learned: Array.isArray(value.learned) ? DISCOVERIES.filter((id) => (value.learned as unknown[]).includes(id)) : null };
+  return { repairs: count('repairs'), grounds: value.grounds === undefined ? null : count('grounds'), memories: count('memories'), hasBall: value.hasBall === true, papi: count('papi', 1), duos, trace, photo: typeof value.photo === 'string' && value.photo.startsWith('data:image/') ? value.photo : null, seen: Object.fromEntries(seen), learned: Array.isArray(value.learned) ? DISCOVERIES.filter((id) => (value.learned as unknown[]).includes(id)) : null };
 }
 
 /** `null` pour une partie d'avant les saisons : elle commence la première le jour même. */

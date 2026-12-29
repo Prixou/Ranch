@@ -69,11 +69,11 @@ function readScenery(reader: Reader, { tileFiles, shallows }: RanchConfig): Scen
 
 function readLevel(reader: Reader): BiomeLevel {
   const population = reader.child('population');
-  const min = population.number('min', 8, { min: 1, max: 30, integer: true });
-  const max = population.number('max', 12, { min, max: 30, integer: true });
+  const min = population.number('min', 8, { min: 1, max: 60, integer: true });
+  const max = population.number('max', 12, { min, max: 60, integer: true });
   return {
     reputation: reader.number('reputation', 1, { min: 1, max: MAX_LEVEL, integer: true }),
-    population: { min, max, limit: population.number('limit', 16, { min: max, max: 30, integer: true }) },
+    population: { min, max, limit: population.number('limit', 16, { min: max, max: 60, integer: true }) },
     news: reader.text('news', ''),
   };
 }

@@ -29,7 +29,7 @@ export const inseparable: Happening = {
   every: EVERY,
   pastime: 's’amuse avec son ami',
   hasSomeone: (game) => meetingOf(game, 0) !== undefined,
-  canHappen: (game) => game.agenda.duo === null && game.roster.in('active').length >= CROWD && meetingOf(game, HAPPY) !== undefined,
+  canHappen: (game) => game.agenda.duos.length === 0 && game.roster.in('active').length >= CROWD && meetingOf(game, HAPPY) !== undefined,
   play,
 };
 

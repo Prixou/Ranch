@@ -104,7 +104,7 @@ Les lettres de papi racontent ces chantiers après coup, du niveau 2 au niveau 7
 **Des adoptions différentes** (`src/days/adoptions/`) :
 
 - **La famille qui hésite** vient pour une demande du tableau et s'arrête devant trois Pokémon à qui elle plairait. On les touche pour les présenter : chacun s'avance, et ses étoiles disent s'il lui plaît un peu, beaucoup, ou si c'est le coup de foudre. On confie celui que l'on veut, un autre encore, ou aucun : la demande reste alors au tableau.
-- **Les inséparables** : ils se suivent partout. La famille de l'un adopte l'autre aussi, avec un don et de la réputation pour chacun, et la même lettre donne des nouvelles des deux. Un seul duo à la fois, et rien n'oblige à le séparer du ranch.
+- **Les inséparables** : ils se suivent partout. La famille de l'un adopte l'autre aussi, avec un don et de la réputation pour chacun, et la même lettre donne des nouvelles des deux. Un seul duo naît ainsi à la fois, mais ceux que l'on ramène de promenade restent liés aussi ; rien n'oblige à les séparer du ranch.
 - **Il se cache** le jour du départ (`src/world/hideout.ts`) : après quatre adoptions, une fois sur cinq environ, jamais deux fois en trois jours. Sa famille cherche, une herbe ou un buisson remue, on le touche. Sans nous, il sort tout seul.
 - **L'enfant d'à côté** ose enfin demander un Pokémon mignon. Sa demande attend au tableau aussi longtemps qu'il le faut ; il écrit ensuite ses propres lettres, et revient jouer à la balle avec son ami.
 
@@ -168,7 +168,21 @@ L'outil Photo range les clichés dans un **album**, gardé par le navigateur (10
 
 Le bronze suffit. L'or rapporte quelques pièces. Une défaite rapproche quand même un peu.
 
-**La forêt garde ses habitants** : on retrouve les mêmes Pokémon à chaque visite, même après avoir quitté le jeu. Seul le temps réel les renouvelle : chacun reste **de 20 à 30 minutes**, que l'on soit là ou non, puis un autre prend sa place en une vingtaine de secondes ; après une heure, tous sont nouveaux. Celui que l'on découvre en arrivant reste au moins 5 minutes, et ressortir puis revenir ne relance pas ce délai. Jouer avec lui garantit aussi 5 minutes de plus ; ensuite il part comme les autres, même si l'amitié était commencée. Personne ne disparaît sous les yeux du joueur. Ceux de la nuit rentrent au matin. On trouve **8 à 12 Pokémon** en arrivant ; tant que l'on reste, d'autres s'ajoutent peu à peu, jusqu'à **16**. Raretés : **80 % de courants, 17 % de peu courants, 3 % de rares**, de jour comme de nuit et par tous les temps. Réglages dans `src/outing/outing.ts`.
+**La forêt garde ses habitants** : on retrouve les mêmes Pokémon à chaque visite, même après avoir quitté le jeu. Seul le temps réel les renouvelle : chacun reste **de 20 à 30 minutes**, que l'on soit là ou non, puis un autre prend sa place en une vingtaine de secondes ; après une heure, tous sont nouveaux. Celui que l'on découvre en arrivant reste au moins 5 minutes, et ressortir puis revenir ne relance pas ce délai. Jouer avec lui garantit aussi 5 minutes de plus ; ensuite il part comme les autres, même si l'amitié était commencée. Personne ne disparaît sous les yeux du joueur. Ceux de la nuit rentrent au matin. On trouve **15 à 20 Pokémon** en arrivant (deux fois plus qu'au début du projet, pour que la carte vive) ; tant que l'on reste, d'autres s'ajoutent peu à peu, jusqu'à **16**. Raretés : **80 % de courants, 17 % de peu courants, 3 % de rares**, de jour comme de nuit et par tous les temps. Réglages dans `src/outing/outing.ts`.
+
+**Deux inséparables dans la nature** (fait) : dès le niveau 2, il y a presque toujours au moins une paire quelque part (`PAIR_ODDS`, `ensurePair` dans `src/outing/outing.ts`). Ils se promènent côte à côte, et un cœur s'envole entre eux. Même rareté, mêmes heures, même terrain. On les aborde ensemble, ils proposent un **jeu en duo**, et une victoire compte pour les deux : ils rejoignent le ranch d'un coup, liés pour toujours. Il faut deux places libres. À la fête foraine, personne ne se présente en duo.
+
+| Jeu en duo | Où | Ce qui change à deux |
+| --- | --- | --- |
+| Cache-cache | Forêt | Deux cercles, deux pistes ; il faut attraper l'un et l'autre pour gagner, deux fois chacun pour l'or |
+| Trésor | Plage | L'un part du trou, l'autre d'ailleurs : on creuse là où leurs pistes se croisent. Deux coups de pelle en moins |
+| Pont de corde | Montagne | Encordés l'un derrière l'autre : on reste du bon côté jusqu'à ce que le second soit passé |
+| Écho des cristaux | Grotte | Chacun son estrade et son onde (blanche, dorée), qui se croisent |
+| Boules de neige | Neige | Un fort chacun ; toucher à gauche ou à droite choisit qui lance, pendant que l'autre se baisse |
+| Casse-briques | Volcan | Deux petits boucliers en miroir, et chacun sa boule ; plus de basalte et moins de temps |
+| La balle | Partout | Chacun sa moitié du terrain, et des passes avant de tirer |
+
+Les autres jeux restent à un seul Pokémon : la poursuite, le surf, la pêche, la glissade… n'ont de place que pour un, et tous les lieux ont déjà deux jeux en duo. Médailles vérifiées avec des robots : aussi accessibles à deux que seul.
 
 **Qui vit où** : les 423 Pokémon de base (première forme de chaque famille, bébés compris) sont tous à rencontrer, chacun dans **un seul lieu** et à un seul niveau : forêt 89, montagne 77, grotte 74, plage 70, volcan 58, neige 55. Une évolution ne se rencontre jamais dehors : elle s'obtient en faisant évoluer. Légendaires, fabuleux, Ultra-Chimères et Paradoxes sont mis de côté. Raretés : 186 courants, 167 peu courants, 70 rares (starters, fossiles, petits dragons, grands favoris). Listes dans `biome_*.json` ; la rareté y est la même que dans `creatures.json`.
 
@@ -304,9 +318,9 @@ Elle se voit partout : l'écriteau sous le nom du ranch montre le niveau et les 
 
 | | La carte | Pokémon en arrivant | Au plus | Espèces | Ce qui s'ajoute |
 | --- | --- | --- | --- | --- | --- |
-| **1** | La carte de départ | 8 à 12 | 16 | 20 | Un nouveau mini-jeu d'amitié |
-| **2** | Un passage s'ouvre vers une nouvelle partie | 10 à 14 | 20 | environ 28 | L'**attraction** du lieu |
-| **3** | Un dernier coin, plus secret | 12 à 16 | 24 | environ 36 | De nouveaux rares, l'attraction en difficile |
+| **1** | La carte de départ | 15 à 20 | 26 | 20 | Un nouveau mini-jeu d'amitié |
+| **2** | Un passage s'ouvre vers une nouvelle partie | 21 à 27 | 35 | environ 28 | L'**attraction** du lieu |
+| **3** | Un dernier coin, plus secret | 26 à 32 | 42 | environ 36 | De nouveaux rares, l'attraction en difficile |
 
 Au niveau 3, le stand de l'attraction propose **Normal ou Difficile**, avec ses propres médailles et son propre record, et moitié plus de bonheur pour l'ami (`HARD` dans `src/minigames/minigame.ts`, `hard` et `hardMedalAt` dans la fiche du jeu).
 

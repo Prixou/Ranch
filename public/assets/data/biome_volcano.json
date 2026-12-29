@@ -3,9 +3,9 @@
   "id": "volcano",
   "name": "Le volcan",
   "levels": [
-    { "reputation": 8, "population": { "min": 8, "max": 12, "limit": 16 } },
-    { "reputation": 9, "population": { "min": 10, "max": 14, "limit": 20 }, "news": "Le volcan s’étend à l’est ! Des sources chaudes aux couleurs vives y fument dans la cendre : de nouvelles espèces viennent s’y baigner." },
-    { "reputation": 10, "population": { "min": 12, "max": 16, "limit": 24 }, "news": "Le cratère est accessible ! Au nord, un lac de lave bouillonne au pied de la montagne, et des espèces rares veillent sur l’autel." }
+    { "reputation": 8, "population": { "min": 15, "max": 20, "limit": 26 } },
+    { "reputation": 9, "population": { "min": 21, "max": 27, "limit": 35 }, "news": "Le volcan s’étend à l’est ! Des sources chaudes aux couleurs vives y fument dans la cendre : de nouvelles espèces viennent s’y baigner." },
+    { "reputation": 10, "population": { "min": 26, "max": 32, "limit": 42 }, "news": "Le cratère est accessible ! Au nord, un lac de lave bouillonne au pied de la montagne, et des espèces rares veillent sur l’autel." }
   ],
   "species": [
     { "id": "pokemon_0218", "rarity": "common" },

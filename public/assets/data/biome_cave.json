@@ -3,15 +3,15 @@
   "id": "cave",
   "name": "La grotte",
   "levels": [
-    { "reputation": 6, "population": {"min": 8, "max": 12, "limit": 16} },
+    { "reputation": 6, "population": { "min": 15, "max": 20, "limit": 26 } },
     {
       "reputation": 8,
-      "population": { "min": 10, "max": 14, "limit": 20 },
+      "population": { "min": 21, "max": 27, "limit": 35 },
       "news": "La grotte s’enfonce ! À l’est, une caverne noyée : un lac souterrain, sa barque et un pont vers l’île aux cristaux. De nouvelles espèces y vivent, dont certaines venues de la préhistoire."
     },
     {
       "reputation": 10,
-      "population": { "min": 12, "max": 16, "limit": 24 },
+      "population": { "min": 26, "max": 32, "limit": 42 },
       "news": "Au fond de la grotte, la salle des cristaux s’ouvre ! Un cœur de cristal y flotte entre les géodes, et des espèces rares veillent sur lui."
     }
   ],

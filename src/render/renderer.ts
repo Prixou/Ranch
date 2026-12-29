@@ -194,12 +194,11 @@ export class Renderer {
     else this.grid = null;
     this.litter.draw(context, camera, this.bank, world.flurry, world.terrain.width, world.terrain.height);
     drawSplashes(context, camera, this.bank, world.time, layers);
-    // Pendant un cache-cache, seules comptent les empreintes de celui que l'on cherche.
-    if (world.lair) drawLair(context, camera, world.lair);
+    // Pendant un cache-cache, seules comptent les empreintes de ceux que l'on cherche.
+    for (const lair of world.lairs) drawLair(context, camera, lair);
     if (world.prints.length > 0) drawPrints(context, camera, world.prints, world.terrain);
     else drawTracks(context, camera, world.tracks, world.time);
-    const { hider } = world;
-    const placements = [...world.actors, ...world.hosts, ...world.partings.actors, ...world.roadside.actors, ...(hider ? [hider] : [])].map((actor) => ({ actor, sprite: placeActor(actor, this.bank, camera, world.terrain.depthAt(actor.x, actor.y)) }));
+    const placements = [...world.actors, ...world.hosts, ...world.partings.actors, ...world.roadside.actors, ...world.hiders].map((actor) => ({ actor, sprite: placeActor(actor, this.bank, camera, world.terrain.depthAt(actor.x, actor.y)) }));
     this.drawShadows(view, placements);
     for (const drawable of this.sortedDrawables(placements)) drawable.draw();
     if (world.sky.mist) drawMist(context, camera, this.bank, this.calm.matches ? 0 : world.time, world.sky.mist, world.terrain.mist);
@@ -221,9 +220,8 @@ export class Renderer {
     for (const frame of brief?.frames ?? []) drawViewfinder(context, camera, frame, brief!.isReady, this.calm.matches ? 0 : world.time);
     drawFancies(context, camera, this.bank, world, this.calm.matches);
     this.drawWishes();
-    const target = world.isHunted && placements.find(({ actor }) => actor === hider);
     if (world.guide) drawGuide(context, camera, world.guide, world.time);
-    if (target) drawTarget(context, camera, target.sprite, world.time);
+    for (const { actor, sprite } of placements) if (world.hunted.includes(actor)) drawTarget(context, camera, sprite, world.time);
     if (view.preview) this.drawPreview(view.preview);
     if (view.inspector) this.overlay.draw(context, camera, world, this.bank, view.inspector);
   }
@@ -344,14 +342,14 @@ export class Renderer {
     return drawables.sort((a, b) => a.depth - b.depth);
   }
 
-  /** Pendant sa course, il passe vraiment derrière les arbres : ceux qui le cachent s'éclaircissent, le temps de le laisser voir. */
+  /** Pendant leur course, ils passent vraiment derrière les arbres : ceux qui les cachent s'éclaircissent, le temps de les laisser voir. */
   private thinOut(): void {
     const { world, thinned } = this;
     const step = clamp(world.time - this.thinnedAt, 0, 0.1) * THIN.pace;
     this.thinnedAt = world.time;
-    const { hider } = world;
     const covers = new Set<DecorInstance>();
-    if (hider?.isSought) {
+    for (const hider of world.hiders) {
+      if (!hider.isSought) continue;
       const height = world.headHeight(hider);
       const marks = [0.15, 0.5, 0.85].flatMap((up) => [-7, 0, 7].map((side) => ({ x: hider.x + side, y: hider.y - hider.z - height * up })));
       const head = { x: hider.x, y: hider.y - hider.z - height * 0.8 };

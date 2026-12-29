@@ -3,9 +3,9 @@
   "id": "forest",
   "name": "La forêt",
   "levels": [
-    { "reputation": 1, "population": { "min": 8, "max": 12, "limit": 16 } },
-    { "reputation": 2, "population": { "min": 10, "max": 14, "limit": 20 }, "news": "La forêt s’agrandit ! Un sentier mène maintenant à l’est, jusqu’au grand arbre : Saquedeneu vous y attend avec ses lianes." },
-    { "reputation": 5, "population": { "min": 12, "max": 16, "limit": 24 }, "news": "La forêt s’agrandit encore ! À l’ouest, le sentier s’enfonce dans le bois ancien, sous la brume : un autel oublié, des espèces rares, et la liane en difficile." }
+    { "reputation": 1, "population": { "min": 15, "max": 20, "limit": 26 } },
+    { "reputation": 2, "population": { "min": 21, "max": 27, "limit": 35 }, "news": "La forêt s’agrandit ! Un sentier mène maintenant à l’est, jusqu’au grand arbre : Saquedeneu vous y attend avec ses lianes." },
+    { "reputation": 5, "population": { "min": 26, "max": 32, "limit": 42 }, "news": "La forêt s’agrandit encore ! À l’ouest, le sentier s’enfonce dans le bois ancien, sous la brume : un autel oublié, des espèces rares, et la liane en difficile." }
   ],
   "species": [
     { "id": "pokemon_0010", "rarity": "common" },

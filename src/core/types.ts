@@ -861,6 +861,8 @@ export interface WildRecord {
   game?: MinigameId;
   /** Heure réelle à laquelle il changera de coin ; 0 dans les anciennes parties. */
   leavesAt: number;
+  /** Son inséparable, sauvage lui aussi : on ne les ramène qu'ensemble. */
+  mate?: string;
 }
 
 export interface WildGroup {
@@ -990,7 +992,7 @@ export type OldFriend = (typeof OLD_FRIEND_IDS)[number];
 export const DISCOVERIES = [
   'adoption', 'rarity', 'shiny', 'wish', 'album', 'house', 'season',
   'mail', 'lostBall', 'worry', 'reporter', 'family', 'friends',
-  'undecided', 'hideaway', 'inseparable', 'child',
+  'undecided', 'hideaway', 'inseparable', 'duo', 'child',
   'petals', 'fireflies', 'leaves', 'snowpal',
 ] as const;
 export type DiscoveryId = (typeof DISCOVERIES)[number];
@@ -1006,8 +1008,8 @@ export interface DaysRecord {
   hasBall: boolean;
   /** Dernier niveau pour lequel papi a écrit. */
   papi: number;
-  /** Deux Pokémon devenus inséparables : la famille de l'un adoptera l'autre aussi. */
-  duo: [string, string] | null;
+  /** Les Pokémon inséparables, deux par deux : la famille de l'un adoptera l'autre aussi. */
+  duos: [string, string][];
   /** Ce qu'a laissé le rendez-vous de cette saison, là où il a eu lieu ; il disparaît avec elle. */
   trace: SeasonTrace | null;
   /** La photo de la fête des retrouvailles, en « data: » : dans la lettre de papi, puis au mur de la maison. */

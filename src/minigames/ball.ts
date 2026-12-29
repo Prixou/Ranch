@@ -2,7 +2,7 @@ import { chance, clamp, damp, lerp, pick, randomBetween } from '../core/math';
 import { plural } from '../core/text';
 import type { Medal, Point } from '../core/types';
 import { Effects } from './effects';
-import { decorOf, drawSignal, READY_TIME, tierOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
+import { decorOf, drawSignal, READY_TIME, tierOf, type Minigame, type MinigameSetup, type Outcome, type Player } from './minigame';
 import { FACING, type Placement, type Prop } from './stage';
 
 /** Échanges à tenir, et balles en jeu : perdre la dernière met fin à la partie. */
@@ -42,6 +42,12 @@ const CELL = 40;
 /** Sur les premières balles, le jeu dit quand toucher. */
 const COACHED = 3;
 const SWING_TIME = 0.2;
+/** À deux, chacun garde sa moitié du terrain, et ils se font des passes : leur durée, et leur fréquence à chaque palier. */
+const HALF = 0.56;
+const PASS_TIME = 0.5;
+const PASS_ODDS = [0.4, 0.55, 0.7] as const;
+/** Ils commencent à se passer la balle au bout de tant de renvois. */
+const PASS_FROM = 3;
 
 const SPARKS = ['#ffe873', '#fffdf5', '#ffba52'];
 
@@ -63,8 +69,18 @@ const FAST: Shot = { label: 'Rapide !', hold: 0.45, pace: 0.66, height: 6, bend:
 const CURVED: Shot = { label: 'Tournante !', hold: 0, pace: 1.1, height: 34, bend: 54, trail: '#a5eee0' };
 const FEINT: Shot = { label: 'Feinte !', hold: 0.55, pace: 0.86, height: 22, bend: 0, trail: null };
 
-/** `ready` : « Prêt ? » ; `holding` : il a la balle ; `coming` et `going` : elle vole ; `lost` : elle nous a échappé. */
-type Phase = 'ready' | 'holding' | 'coming' | 'going' | 'lost' | 'over';
+/** `ready` : « Prêt ? » ; `holding` : il a la balle ; `passing` : il la passe à l'autre ; `coming` et `going` : elle vole ; `lost` : elle nous a échappé. */
+type Phase = 'ready' | 'holding' | 'passing' | 'coming' | 'going' | 'lost' | 'over';
+
+/** Quelqu'un en face : ses places dans la largeur du terrain, de -1 à 1, d'où il part et où il va. */
+interface Partner {
+  player: Player;
+  size: { width: number; height: number };
+  from: number;
+  to: number;
+  /** Secondes depuis son dernier coup. */
+  hop: number;
+}
 
 interface Ball extends Point {
   /** Hauteur au-dessus du sol. */
@@ -86,12 +102,12 @@ export class BallRally implements Minigame {
   private holdTime = SERVE_TIME;
   private flight = COMING[0] as number;
   private bend = 0;
-  /** Places dans la largeur du terrain, de -1 à 1 : la sienne, d'où il part, et où arrive la balle de chaque côté. */
-  private wildFrom = 0;
-  private wildTo = 0;
+  /** Un seul en face, ou deux inséparables ; et celui qui a la balle, ou vers qui elle va. */
+  private readonly partners: Partner[];
+  private holder: Partner;
+  /** Où arrive la balle de notre côté, et d'où on l'a renvoyée. */
   private target = 0;
   private struckAt = 0;
-  private hop = 9;
   private ball: Ball = { x: 0, y: 0, z: 0 };
   private fall = { vx: 0, vy: 0, vz: 0 };
   private spin = 0;
@@ -103,17 +119,22 @@ export class BallRally implements Minigame {
   private swing = 9;
   private rest = 0;
   private readonly effects: Effects;
-  private readonly size: { width: number; height: number };
 
   constructor(private readonly setup: MinigameSetup) {
     this.effects = new Effects(setup.stage, { gravity: 240, lift: 30, life: [0.25, 0.5], last: 0.7, above: 20, rise: 26 });
-    this.size = setup.stage.sizeOf(setup.wild.species, setup.wild.record.variant);
+    const players = setup.mate ? [setup.wild, setup.mate] : [setup.wild];
+    this.partners = players.map((player, i) => {
+      const home = players.length > 1 ? (i === 0 ? -HALF : HALF) : 0;
+      return { player, size: setup.stage.sizeOf(player.species, player.record.variant), from: home, to: home, hop: 9 };
+    });
+    this.holder = this.partners[0]!;
     this.moveBall(0);
   }
 
   get hint(): string {
     if (this.phase === 'over') return this.balls > 0 ? 'Quel échange !' : 'Terminé !';
     if (this.phase === 'lost') return `Perdue ! Encore ${plural(this.balls, 'balle')}`;
+    if (this.phase === 'passing') return 'Une passe ! Regardez qui va tirer';
     return this.returns < COACHED ? 'Touchez-la quand le cercle se referme' : 'Pile au bon moment, ça compte double';
   }
 
@@ -145,10 +166,18 @@ export class BallRally implements Minigame {
     return { x: this.place(this.target, 1), y: this.nearY - CONTACT_HEIGHT };
   }
 
-  private get wildX(): number {
-    if (this.phase !== 'going') return this.place(this.wildTo, 0);
+  private xOf({ from, to }: Partner): number {
+    if (this.phase !== 'going') return this.place(to, 0);
     const progress = clamp(this.phaseTime / (this.flight * 0.72), 0, 1);
-    return this.place(lerp(this.wildFrom, this.wildTo, progress * (2 - progress)), 0);
+    return this.place(lerp(from, to, progress * (2 - progress)), 0);
+  }
+
+  private get isDuo(): boolean {
+    return this.partners.length > 1;
+  }
+
+  private get other(): Partner {
+    return this.partners.find((one) => one !== this.holder) ?? this.holder;
   }
 
   // ── Commandes ──────────────────────────────────────────────────────────────
@@ -211,11 +240,23 @@ export class BallRally implements Minigame {
     this.effects.burst(SPARKS, contact, isPerfect ? 16 : 6, isPerfect ? 130 : 80);
     this.setup.play('drop', isPerfect ? 1.7 : 1.4, 0.8);
     this.setup.play('pickup', 0.9 + Math.min(this.streak, 16) * 0.04, isPerfect ? 0.8 : 0.4);
-    this.wildFrom = this.wildTo;
-    this.wildTo = this.elsewhere(this.wildTo, 0.35);
+    this.receive();
     this.struckAt = this.target;
     this.flight = lerp(GOING[0], GOING[1], this.heat) / this.haste;
     this.enter('going');
+  }
+
+  /** Vers qui repart la balle, et où il court l'attendre ; à deux, l'un la reçoit et l'autre se replace. */
+  private receive(): void {
+    for (const one of this.partners) one.from = one.to;
+    if (!this.isDuo) {
+      this.holder.to = this.elsewhere(this.holder.to, 0.35);
+      return;
+    }
+    this.holder = pick(this.partners)!;
+    const side = (one: Partner): number => (one === this.partners[0] ? -1 : 1);
+    this.holder.to = side(this.holder) * randomBetween(0.3, 0.95);
+    this.other.to = side(this.other) * HALF;
   }
 
   /** Un autre endroit du terrain, assez loin du précédent pour que l'on ait à bouger. */
@@ -233,6 +274,14 @@ export class BallRally implements Minigame {
     this.enter('holding');
   }
 
+  /** Il la passe à son inséparable, qui tirera à sa place. */
+  private pass(): void {
+    this.holder.hop = 0;
+    this.holder = this.other;
+    this.enter('passing');
+    this.setup.play('drop', 1.8, 0.5);
+  }
+
   private chooseShot(): Shot {
     const tier = tierOf(this.setup.difficulty);
     // Facile : les coups se dévoilent un à un ; difficile : tous dès le premier retour.
@@ -241,7 +290,7 @@ export class BallRally implements Minigame {
   }
 
   private announce(): void {
-    if (this.shot.label) this.effects.say(this.shot.label, '#ffe873', 18, { x: this.wildX, y: this.farY - this.size.height - 22 });
+    if (this.shot.label) this.effects.say(this.shot.label, '#ffe873', 18, { x: this.xOf(this.holder), y: this.farY - this.holder.size.height - 22 });
   }
 
   private launch(): void {
@@ -250,7 +299,7 @@ export class BallRally implements Minigame {
     this.flight = (lerp(COMING[0], COMING[1], this.heat) * shot.pace) / this.haste;
     this.target = this.elsewhere(this.target, 0.3, this.returns < COACHED ? 0.55 : 1);
     this.bend = shot.bend * (this.target > 0 ? -1 : 1);
-    this.hop = 0;
+    this.holder.hop = 0;
     this.enter('coming');
     this.setup.play('drop', shot === FAST ? 1.1 : 1.5, 0.7);
   }
@@ -274,10 +323,10 @@ export class BallRally implements Minigame {
   update(dt: number): void {
     this.time += dt;
     this.phaseTime += dt;
-    this.hop += dt;
+    for (const one of this.partners) one.hop += dt;
     this.swing += dt;
     this.rest = Math.max(0, this.rest - dt);
-    this.spin += dt * (this.phase === 'holding' || this.phase === 'ready' ? 0 : this.phase === 'going' ? -7 : 5);
+    this.spin += dt * (this.phase === 'holding' || this.phase === 'ready' ? 0 : this.phase === 'going' ? -7 : this.phase === 'passing' ? (this.holder === this.partners[0] ? -9 : 9) : 5);
     this.effects.update(dt);
 
     if (this.phase === 'ready' && this.time >= READY_TIME) this.holdBall();
@@ -285,6 +334,11 @@ export class BallRally implements Minigame {
     else if (this.phase === 'coming' && this.phaseTime > this.flight + LATE * this.leniency + LAG) this.lose();
     else if (this.phase === 'going' && this.phaseTime >= this.flight) {
       if (this.points >= GOAL) this.celebrate();
+      else if (this.isDuo && this.returns >= PASS_FROM && chance(PASS_ODDS[tierOf(this.setup.difficulty)])) this.pass();
+      else this.holdBall(false);
+    } else if (this.phase === 'passing' && this.phaseTime >= PASS_TIME / this.haste) {
+      // Au plus difficile, il la rend parfois : on ne sait qu'au dernier moment qui tirera.
+      if (this.setup.difficulty >= 4 && chance(0.3)) this.pass();
       else this.holdBall(false);
     } else if (this.phase === 'lost' && this.phaseTime > LOST_TIME) {
       if (this.balls > 0) this.holdBall();
@@ -300,14 +354,19 @@ export class BallRally implements Minigame {
     const depth = this.phaseTime / this.flight;
     if (this.phase === 'coming') {
       const across = Math.min(depth, 1);
-      ball.x = lerp(this.place(this.wildTo, 0), this.place(this.target, 1), depth) + this.bend * Math.sin(across * Math.PI);
+      ball.x = lerp(this.place(this.holder.to, 0), this.place(this.target, 1), depth) + this.bend * Math.sin(across * Math.PI);
       ball.y = lerp(farY, nearY, depth);
       ball.z = Math.max(0, lerp(TOSS_HEIGHT, CONTACT_HEIGHT, depth) + 4 * shot.height * depth * (1 - depth));
       if (shot.trail && chance(0.8)) this.effects.add({ color: shot.trail, x: ball.x + randomBetween(-4, 4), y: ball.y - ball.z + randomBetween(-4, 4), vx: 0, vy: 0, life: 0.28 });
     } else if (this.phase === 'going') {
-      ball.x = lerp(this.place(this.struckAt, 1), this.place(this.wildTo, 0), depth);
+      ball.x = lerp(this.place(this.struckAt, 1), this.place(this.holder.to, 0), depth);
       ball.y = lerp(nearY, farY, depth);
       ball.z = lerp(CONTACT_HEIGHT, TOSS_HEIGHT, depth) + 4 * 34 * depth * (1 - depth);
+    } else if (this.phase === 'passing') {
+      const across = clamp((this.phaseTime / PASS_TIME) * this.haste, 0, 1);
+      ball.x = lerp(this.xOf(this.other), this.xOf(this.holder), across);
+      ball.y = farY + 1;
+      ball.z = TOSS_HEIGHT + 4 * 26 * across * (1 - across);
     } else if (this.phase === 'lost') {
       const { fall } = this;
       fall.vz -= 520 * dt;
@@ -319,22 +378,23 @@ export class BallRally implements Minigame {
         ball.z = 0;
         fall.vz *= -0.55;
       }
-    } else Object.assign(ball, { x: this.wildX, y: farY + 1, z: this.heldHeight });
+    } else Object.assign(ball, { x: this.xOf(this.holder), y: farY + 1, z: this.heldHeight });
   }
 
   /** Il tient la balle au-dessus de sa tête pour servir ou frapper fort, sinon à hauteur de museau. */
   private get heldHeight(): number {
     if (this.holdTime === 0) return TOSS_HEIGHT;
     const lift = this.phase === 'holding' && this.shot === PLAIN ? Math.sin(clamp(this.phaseTime / this.holdTime, 0, 1) * Math.PI) * 16 : 0;
-    return this.size.height * 0.8 + lift + this.wildLift;
+    return this.holder.size.height * 0.8 + lift + this.liftOf(this.holder);
   }
 
   /** Hauteur de son saut. */
-  private get wildLift(): number {
-    if (this.phase === 'holding' && this.shot === FAST) return Math.sin(clamp(this.phaseTime / this.holdTime, 0, 1) * Math.PI) * 26;
+  private liftOf(partner: Partner): number {
+    const isHolding = this.phase === 'holding' && partner === this.holder;
+    if (isHolding && this.shot === FAST) return Math.sin(clamp(this.phaseTime / this.holdTime, 0, 1) * Math.PI) * 26;
     // Il fait mine de frapper, puis frappe vraiment.
-    if (this.phase === 'holding' && this.shot === FEINT) return Math.sin(clamp(this.phaseTime / 0.24, 0, 1) * Math.PI) * 9;
-    return this.hop < 0.24 ? Math.sin((this.hop / 0.24) * Math.PI) * 9 : 0;
+    if (isHolding && this.shot === FEINT) return Math.sin(clamp(this.phaseTime / 0.24, 0, 1) * Math.PI) * 9;
+    return partner.hop < 0.24 ? Math.sin((partner.hop / 0.24) * Math.PI) * 9 : 0;
   }
 
   private moveHand(dt: number): void {
@@ -350,12 +410,12 @@ export class BallRally implements Minigame {
 
   private celebrate(): void {
     this.enter('over');
-    this.effects.burst(SPARKS, { x: this.wildX, y: this.farY - 20 }, 24, 150);
+    for (const one of this.partners) this.effects.burst(SPARKS, { x: this.xOf(one), y: this.farY - 20 }, 24 / this.partners.length, 150);
     this.setup.play('evolve', 1, 0.7);
   }
 
   private finish(): void {
-    const { name } = this.setup.wild.species;
+    const name = this.partners.map(({ player }) => player.species.name).join(' et ');
     const lost = BALLS - this.balls;
     // Une balle perdue ne coûte rien ; aller à mi-chemin suffit pour le bronze.
     const medal: Medal | null = lost < BALLS - 1 ? 'gold' : lost < BALLS ? 'silver' : this.points >= GOAL / 2 ? 'bronze' : null;
@@ -370,7 +430,7 @@ export class BallRally implements Minigame {
     const { farY, nearY, ball } = this;
     const net = Math.round(lerp(farY, nearY, 0.46));
     this.drawField(farY, nearY, net + 6);
-    this.drawWild();
+    for (const one of this.partners) this.drawPartner(one);
     const isInPlay = this.phase !== 'over' || this.balls === 0;
     if (isInPlay) stage.shadow(ball.x, ball.y, 4 + this.depthOf(ball) * 6);
     if (isInPlay && ball.y < net) this.drawBall();
@@ -423,18 +483,23 @@ export class BallRally implements Minigame {
     for (let y = top + 2; y < bottom; y++) for (const side of [-1, 1]) if ((y * 7) % 23 > 1) stage.fill(chalk, { x: Math.round(middle + side * half(y)) - 1, y, width: 2, height: 1 });
   }
 
-  private drawWild(): void {
-    const { stage, wild } = this.setup;
-    const { record, species } = wild;
-    const { farY, wildX: x } = this;
-    const lift = this.wildLift;
-    const isRunning = this.phase === 'going' && this.phaseTime < this.flight * 0.72 && Math.abs(this.wildTo - this.wildFrom) > 0.1;
+  private drawPartner(partner: Partner): void {
+    const { stage } = this.setup;
+    const { player, size, from, to } = partner;
+    const { record, species } = player;
+    const { farY } = this;
+    const x = this.xOf(partner);
+    const lift = this.liftOf(partner);
+    const isRunning = this.phase === 'going' && this.phaseTime < this.flight * 0.72 && Math.abs(to - from) > 0.1;
     const isHappy = this.phase === 'over' && this.balls > 0;
-    const facing = isRunning ? (this.wildTo > this.wildFrom ? FACING.right : FACING.left) : FACING.down;
-    stage.shadow(x, farY, Math.max(8, this.size.width * 0.42 - lift * 0.12));
+    // Pendant une passe, ils se regardent.
+    const isFacing = isRunning || this.phase === 'passing';
+    const isRightward = isRunning ? to > from : partner === this.partners[0];
+    const facing = isFacing ? (isRightward ? FACING.right : FACING.left) : FACING.down;
+    stage.shadow(x, farY, Math.max(8, size.width * 0.42 - lift * 0.12));
     stage.creature({ species, variant: record.variant, x, y: farY, z: lift, state: isRunning ? 'walk' : isHappy ? 'happy' : 'idle', facing, time: this.time * (isRunning ? 2.4 : 1) });
-    if (this.phase === 'holding' && this.shot === FAST) stage.emote('surprise', x + this.size.width / 2 + 6, farY - this.size.height - lift + 6);
-    if (this.phase === 'over' && this.balls > 0) stage.emote('heart', x, farY - this.size.height - 14 - lift);
+    if (this.phase === 'holding' && this.shot === FAST && partner === this.holder) stage.emote('surprise', x + size.width / 2 + 6, farY - size.height - lift + 6);
+    if (this.phase === 'over' && this.balls > 0) stage.emote('heart', x, farY - size.height - 14 - lift);
   }
 
   private drawBall(): void {

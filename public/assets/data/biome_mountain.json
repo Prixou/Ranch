@@ -3,9 +3,9 @@
   "id": "mountain",
   "name": "La montagne",
   "levels": [
-    { "reputation": 5, "population": { "min": 8, "max": 12, "limit": 16 } },
-    { "reputation": 7, "population": { "min": 10, "max": 14, "limit": 20 }, "news": "La montagne s’agrandit ! À l’est, un col, une bergerie et un éboulis plein de cristaux : de nouvelles espèces, et Pharamp cherche un berger pour ses Wattouat." },
-    { "reputation": 9, "population": { "min": 12, "max": 16, "limit": 24 }, "news": "La montagne s’ouvre jusqu’au sommet ! Deux escaliers montent à la neige éternelle : un lac gelé, un temple de glace, des espèces rares, et le troupeau de Wattouat sous l’orage." }
+    { "reputation": 5, "population": { "min": 15, "max": 20, "limit": 26 } },
+    { "reputation": 7, "population": { "min": 21, "max": 27, "limit": 35 }, "news": "La montagne s’agrandit ! À l’est, un col, une bergerie et un éboulis plein de cristaux : de nouvelles espèces, et Pharamp cherche un berger pour ses Wattouat." },
+    { "reputation": 9, "population": { "min": 26, "max": 32, "limit": 42 }, "news": "La montagne s’ouvre jusqu’au sommet ! Deux escaliers montent à la neige éternelle : un lac gelé, un temple de glace, des espèces rares, et le troupeau de Wattouat sous l’orage." }
   ],
   "species": [
     { "id": "pokemon_0074", "rarity": "common" },

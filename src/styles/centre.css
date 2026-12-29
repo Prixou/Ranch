@@ -1315,6 +1315,46 @@ button.land__spot:focus-visible .land__sign {
   gap: 4px;
 }
 
+/* Deux inséparables : leurs portraits se touchent presque, et leurs noms prennent toute la largeur. */
+.play__head--duo {
+  grid-template-columns: auto auto;
+  justify-content: center;
+  gap: 8px;
+}
+
+.play__head--duo > :first-child {
+  justify-self: end;
+}
+
+.play__head--duo > :nth-child(2) {
+  justify-self: start;
+}
+
+.play__head--duo > div:last-child {
+  grid-column: 1 / -1;
+  justify-items: center;
+  text-align: center;
+}
+
+@media (max-height: 440px) {
+  .play__head--duo {
+    grid-template-columns: auto auto minmax(0, 1fr);
+  }
+
+  .play__head--duo > div:last-child {
+    grid-column: auto;
+    justify-items: start;
+    text-align: left;
+    padding-left: 6px;
+  }
+}
+
+.play__both {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+
 /* La rareté d'un Pokémon sauvage : un écriteau sculpté, et le cadre de son portrait. */
 .picture {
   display: block;

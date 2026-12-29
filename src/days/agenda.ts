@@ -39,7 +39,7 @@ const ONSET = 0.45;
 /** Plus long que toute attente : ce qui n'est encore jamais arrivé vient d'abord. */
 const NEVER = 1e6;
 
-export const NEW_DAYS: DaysRecord = { repairs: 0, grounds: 0, memories: 0, hasBall: false, papi: 1, duo: null, trace: null, photo: null, seen: {}, learned: [] };
+export const NEW_DAYS: DaysRecord = { repairs: 0, grounds: 0, memories: 0, hasBall: false, papi: 1, duos: [], trace: null, photo: null, seen: {}, learned: [] };
 
 /** Le fil des jours : ce qui est déjà arrivé au ranch, et ce qui peut arriver maintenant. */
 export class Agenda implements DaysRecord {
@@ -48,7 +48,7 @@ export class Agenda implements DaysRecord {
   memories = 0;
   hasBall = false;
   papi = 1;
-  duo: DaysRecord['duo'] = null;
+  duos: DaysRecord['duos'] = [];
   trace: DaysRecord['trace'] = null;
   photo: DaysRecord['photo'] = null;
   seen: DaysRecord['seen'] = {};
@@ -59,8 +59,8 @@ export class Agenda implements DaysRecord {
   }
 
   snapshot(): DaysRecord {
-    const { repairs, grounds, memories, hasBall, papi, duo, trace, photo, seen, learned } = this;
-    return { repairs, grounds, memories, hasBall, papi, duo, trace, photo, seen, learned };
+    const { repairs, grounds, memories, hasBall, papi, duos, trace, photo, seen, learned } = this;
+    return { repairs, grounds, memories, hasBall, papi, duos, trace, photo, seen, learned };
   }
 
   note(id: string, day: number): void {

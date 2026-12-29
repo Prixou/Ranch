@@ -190,6 +190,39 @@ const VIEWS = {
       camera.centerOn({ x: star.x, y: star.y - 14 });
     });
   },
+  /** Deux inséparables, en forêt : un cœur s'envole entre eux. */
+  async duo(page) {
+    await page.evaluate(async () => {
+      const { ranch } = window;
+      ranch.explore(ranch.content.biomes.find(({ id }) => id === 'forest'));
+      const { outing } = ranch;
+      const { world } = outing;
+      const [first, second, ...others] = outing.wild;
+      for (const { creature } of others) world.removeActor(creature.uid);
+      const place = world.terrain.nearestWalkable({ x: 1200, y: 700 });
+      const pair = await Promise.all([[first, 'pokemon_0043', -17], [second, 'pokemon_0133', 17]].map(async ([one, id, dx]) => {
+        const species = ranch.content.species.get(id);
+        await ranch.sprites.whenReady(species, false);
+        Object.assign(one.creature, { speciesId: id, nickname: species.name, variant: false });
+        world.removeActor(one.creature.uid);
+        return world.addActor(one.creature, { x: place.x + dx, y: place.y });
+      }));
+      Object.assign(first, { mate: second.creature.uid });
+      Object.assign(second, { mate: first.creature.uid });
+      for (let i = 0; i < 20; i++) world.update(1 / 30);
+      world.emotes = [];
+      pair.forEach((actor, i) => {
+        Object.assign(actor, { x: place.x - 17 + i * 34, y: place.y, vx: 0, vy: 0 });
+        actor.mind.state = 'idle';
+      });
+      outing.showTenderness();
+      for (let i = 0; i < 12; i++) world.update(1 / 30);
+      world.update = () => {};
+      const { camera } = outing.renderer;
+      camera.zoomTo(5);
+      camera.centerOn({ x: place.x, y: place.y - 18 });
+    });
+  },
   /** L'ami de papi en forêt : son goûter a roulé partout. */
   async friends(page) {
     await page.evaluate(async () => {

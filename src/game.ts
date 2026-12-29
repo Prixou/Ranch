@@ -50,6 +50,8 @@ const TEST_MONEY = 99_999;
 const AUTOSAVE_INTERVAL_MS = 10_000;
 /** Baies à tendre à un sauvage d'une espèce bien connue pour qu'il vienne sans jouer. */
 export const LURE_PRICE = 1;
+/** À partir de ce niveau, des inséparables se promènent dans les lieux à explorer : on ne les ramène qu'à deux. */
+const PAIRS_FROM = 2;
 /** Bonheur que donne une partie d'attraction, selon la médaille. */
 const JOY: Record<Medal | 'none', number> = { none: 1, bronze: 2, silver: 3, gold: 5 };
 /** En difficile, un ami y prend plus de plaisir. */
@@ -710,7 +712,7 @@ export class Game {
     this.chooseTool('hand');
     this.leftRanchAt = performance.now();
     const before = this.centre.biomes[biome.id];
-    this.outing = new Outing(habitatOf(biome, level), this.content, this.sprites, this.events, this.diagnostics, this.renderer.canvas, this.world.clock, this.world.sky, this.world.shinyOdds, before, this.settings.dayNight, replay !== undefined);
+    this.outing = new Outing(habitatOf(biome, level), this.content, this.sprites, this.events, this.diagnostics, this.renderer.canvas, this.world.clock, this.world.sky, this.world.shinyOdds, before, this.settings.dayNight, replay !== undefined, this.centre.level >= PAIRS_FROM);
     // Le jour où l'on découvre un lieu, on ne fait que le découvrir.
     const friend = replay ?? (before?.level === level ? OLD_FRIENDS.find((one) => this.isNear(one, biome.id, level)) : undefined);
     if (friend) this.meetFriend(this.outing, friend);
@@ -788,9 +790,24 @@ export class Game {
   }
 
   /** Un Pokémon sauvage a pleinement confiance : il quitte son biome et rejoint le ranch, ou le PC si le ranch est complet. */
-  befriendWild({ creature }: WildRecord): CreatureRecord {
+  befriendWild(encounter: WildRecord): CreatureRecord[] {
+    const wild = this.outing?.pairOf(encounter) ?? [encounter];
+    const hasRoom = this.freePlaces >= wild.length;
+    const all = wild.map((one) => this.takeIn(one, hasRoom));
+    const [first, second] = all.map(({ record }) => record);
+    if (first && second) this.bind(first.uid, second.uid);
+    if (this.tutorial === 'play') this.tutorial = 'home';
+    const names = all.map(({ record }) => `${record.variant ? '✨ ' : ''}${record.nickname}`).join(' et ');
+    const place = hasRoom ? `${second ? 'rejoignent' : 'rejoint'} le ranch` : `vous ${second ? 'attendent' : 'attend'} au PC (ranch complet)`;
+    this.toast(`${names} ${place} !${all.map(({ news }) => news).join('')}`, 'rare');
+    for (const { record, isNowFamiliar } of all) if (isNowFamiliar) this.toast(`Vous connaissez bien ${this.speciesOf(record).name} : la prochaine fois, une baie suffira.`, 'rare');
+    this.save();
+    return all.map(({ record }) => record);
+  }
+
+  /** Un sauvage devient l'un des nôtres. */
+  private takeIn({ creature }: WildRecord, hasRoom: boolean): { record: CreatureRecord; news: string; isNowFamiliar: boolean } {
     this.outing?.leave(creature.uid);
-    const hasRoom = this.freePlaces > 0;
     const record: CreatureRecord = {
       ...creature,
       uid: createUid('c'),
@@ -801,25 +818,22 @@ export class Game {
       adoptedAt: Date.now(),
     };
     this.roster.add(record);
-    if (this.tutorial === 'play') this.tutorial = 'home';
     if (hasRoom) this.world.addActor(record);
     const news = this.noteMeeting(record.speciesId);
     const isNowFamiliar = this.pokedex.befriend(record.speciesId);
     this.events.emit('rosterChanged', undefined);
-    this.toast(`${record.variant ? '✨ ' : ''}${record.nickname} ${hasRoom ? 'rejoint le ranch' : 'vous attend au PC (ranch complet)'} !${news}`, 'rare');
-    if (isNowFamiliar) this.toast(`Vous connaissez bien ${this.speciesOf(record).name} : la prochaine fois, une baie suffira.`, 'rare');
-    this.save();
-    return record;
+    return { record, news, isNowFamiliar };
   }
 
-  /** Un sauvage d'une espèce bien connue suit celui qui lui tend une baie, sans jouer. */
-  canLure({ creature }: WildRecord): boolean {
-    return this.pokedex.isFamiliar(creature.speciesId) && this.outing?.rarityOf(creature.speciesId) !== 'legendary';
+  /** Un sauvage d'une espèce bien connue suit celui qui lui tend une baie, sans jouer ; deux inséparables, si l'on connaît bien l'un et l'autre. */
+  canLure(encounter: WildRecord): boolean {
+    return (this.outing?.pairOf(encounter) ?? [encounter]).every(({ creature }) => this.pokedex.isFamiliar(creature.speciesId) && this.outing?.rarityOf(creature.speciesId) !== 'legendary');
   }
 
-  /** Tend une baie à un sauvage ; `null` si l'espèce est encore mal connue, le panier vide ou le ranch plein. */
-  lureWild(encounter: WildRecord): CreatureRecord | null {
-    if (!this.canWelcome || !this.canLure(encounter) || !this.spend(LURE_PRICE, 'Une baie à tendre')) return null;
+  /** Tend une baie à chacun ; vide si l'espèce est encore mal connue, le panier vide ou le ranch plein. */
+  lureWild(encounter: WildRecord): CreatureRecord[] {
+    const count = this.outing?.pairOf(encounter).length ?? 1;
+    if (!this.canWelcome(count) || !this.canLure(encounter) || !this.spend(LURE_PRICE * count, 'Une baie à tendre')) return [];
     return this.befriendWild(encounter);
   }
 
@@ -835,15 +849,15 @@ export class Game {
 
   /** Son inséparable, tant qu'ils vivent tous deux au ranch. */
   partnerOf(uid: string): CreatureRecord | undefined {
-    const { duo } = this.agenda;
-    if (!duo?.includes(uid)) return undefined;
-    const [own, other] = [uid, duo.find((one) => one !== uid)].map((one) => this.roster.find(one ?? ''));
+    const mate = this.agenda.duos.find((pair) => pair.includes(uid))?.find((one) => one !== uid);
+    if (!mate) return undefined;
+    const [own, other] = [uid, mate].map((one) => this.roster.find(one));
     return own?.location === 'active' && other?.location === 'active' ? other : undefined;
   }
 
   /** Deux Pokémon ne se quittent plus. */
   bind(first: string, second: string): void {
-    this.agenda.duo = [first, second];
+    this.agenda.duos = [...this.agenda.duos, [first, second]];
     this.events.emit('rosterChanged', undefined);
     this.save();
   }
@@ -885,7 +899,7 @@ export class Game {
 
   /** L'un des deux n'est plus au ranch. */
   private unbind(uid: string): void {
-    if (this.agenda.duo?.includes(uid)) this.agenda.duo = null;
+    this.agenda.duos = this.agenda.duos.filter((pair) => !pair.includes(uid));
   }
 
   /** On a dit au revoir : la famille passe le portail et vient chercher son Pokémon, qui parfois se cache. */
@@ -1091,8 +1105,8 @@ export class Game {
   }
 
   /** Sans PC, un ranch plein n'accueille plus personne : il faut d'abord confier quelqu'un. */
-  get canWelcome(): boolean {
-    return this.freePlaces > 0 || this.has('pc');
+  canWelcome(count = 1): boolean {
+    return this.freePlaces >= count || this.has('pc');
   }
 
   /** Le PC se montre une fois obtenu, ou s'il garde encore des Pokémon d'avant : on peut alors les en sortir. */
@@ -1133,7 +1147,7 @@ export class Game {
   /** Accueille pour de bon un visiteur qui a pleinement confiance ; il rejoint la réserve si l'enclos est complet. */
   welcome(uid: string): boolean {
     const actor = this.world.findActor(uid);
-    if (!actor?.visit || actor.visit.isLeaving || actor.record.friendship < FULL_TRUST || !this.canWelcome) return false;
+    if (!actor?.visit || actor.visit.isLeaving || actor.record.friendship < FULL_TRUST || !this.canWelcome()) return false;
     const { record } = actor;
     const hasRoom = this.freePlaces > 0;
     actor.visit = null;
@@ -1758,7 +1772,7 @@ export class Game {
       this.settings = { ...save.settings };
       Object.assign(this.world.clock, wakeUp(save));
       this.roster.replaceAll(save.creatures);
-      if (!this.agenda.duo?.every((uid) => this.roster.find(uid))) this.agenda.duo = null;
+      this.agenda.duos = this.agenda.duos.filter((pair) => pair.every((uid) => this.roster.find(uid)));
       // Une partie d'avant le centre : tout le monde passe au PC, d'où chacun peut revenir quand on veut.
       this.isConverted = save.centre === null;
       if (this.isConverted) for (const record of this.roster.in('active')) Object.assign(record, { location: 'reserve', position: null });
