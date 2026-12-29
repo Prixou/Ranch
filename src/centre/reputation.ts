@@ -1,6 +1,6 @@
 import type { Feature } from '../core/types';
 
-/** Points cumulés demandés pour chaque niveau, du 1er au 10e : chacun demande nettement plus que le précédent. Seules les adoptions en rapportent. */
+/** Points cumulés demandés pour chaque niveau, du 1er au 10e : chacun demande nettement plus que le précédent. Les adoptions en rapportent l'essentiel, les clients de l'auberge un petit plus. */
 const THRESHOLDS = [0, 10, 40, 110, 250, 480, 820, 1270, 1830, 2500] as const;
 export const MAX_LEVEL = THRESHOLDS.length;
 

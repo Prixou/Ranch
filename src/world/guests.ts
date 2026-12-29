@@ -46,6 +46,9 @@ export const placesOf = ({ x, y, z }: Actor): Point[] => [{ x, y }, { x, y: y - 
 /** Ce que vaut son séjour, envies comblées comprises. */
 export const dueFor = ({ fee, tip, granted }: StayRecord): number => fee + tip * granted.length;
 
+/** Points de réputation : le voyageur raconte chaque envie comblée autour de lui. */
+export const praiseFor = ({ granted }: StayRecord): number => granted.length;
+
 /** Un Pokémon en pension : un voyageur le laisse à l'auberge jusqu'au lendemain. Il vit au ranch comme les autres, sans en faire partie, montre de temps en temps ce dont il a envie, et dort dans une chambre. */
 export class Guest {
   /** Il est rentré dormir : personne ne le voit avant le matin. */

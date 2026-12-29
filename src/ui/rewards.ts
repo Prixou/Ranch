@@ -12,11 +12,11 @@ const PAUSE = 55;
 const FLIGHT = 950;
 const COIN = 32;
 
-/** Après une adoption, les pièces filent en tournant vers le porte-monnaie, et des étoiles vers la réputation. Celles d'un voyageur partent de lui. */
+/** Après une adoption, les pièces filent en tournant vers le porte-monnaie, et des étoiles vers la réputation. Ce que donne un voyageur part de lui. */
 export class Rewards {
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)');
   private due: { points: number; donation: number } | null = null;
-  private paid: { amount: number; from: Point }[] = [];
+  private paid: { amount: number; from: Point; praise?: number }[] = [];
 
   constructor(
     private readonly game: Game,
@@ -30,6 +30,7 @@ export class Rewards {
     });
     game.events.on('coinsEarned', (coins) => {
       nameplate.hold(coins.amount);
+      if (coins.praise) renown.hold(coins.praise);
       this.paid.push(coins);
     });
   }
@@ -37,14 +38,21 @@ export class Rewards {
   /** L'envol attend que l'on ait dit au revoir : les fenêtres cachent le porte-monnaie. */
   update(): void {
     if (!(this.due || this.paid.length > 0) || document.querySelector('dialog[open]')) return;
-    for (const { amount, from } of this.paid) this.pay(amount, this.onScreen(from));
+    for (const { amount, from, praise } of this.paid) {
+      this.pay(amount, this.onScreen(from));
+      if (praise) this.praise(praise, this.onScreen(from));
+    }
     this.paid = [];
     if (!this.due) return;
     const { points, donation } = this.due;
     this.due = null;
-    const { game, renown } = this;
     this.pay(donation);
-    this.fly(clamp(points, 1, 9), renown.target, 'reward__star', () => menuIcon(game, 'level', 28), (index) => index === 0 && renown.receive());
+    this.praise(points);
+  }
+
+  private praise(points: number, from?: Point): void {
+    const { game, renown } = this;
+    this.fly(clamp(points, 1, 9), renown.target, 'reward__star', () => menuIcon(game, 'level', 28), (index) => index === 0 && renown.receive(), from);
   }
 
   private pay(amount: number, from?: Point): void {

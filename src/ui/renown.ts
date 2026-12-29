@@ -42,7 +42,7 @@ export function renownBar(points: number, from = points): HTMLElement {
   return h('span', { class: 'gauge__bar gauge__bar--big', attrs: { role: 'img', 'aria-label': needed === null ? 'Niveau maximal' : `${gained} points sur ${needed}` } }, fill);
 }
 
-/** Écriteau toujours en vue : le niveau, et la barre qui se remplit après chaque adoption. Un clic montre tout le chemin. */
+/** Écriteau toujours en vue : le niveau, et la barre qui se remplit à chaque gain. Un clic montre tout le chemin. */
 export class RenownBadge {
   private readonly level = h('span', { class: 'renown__level' });
   private readonly star = h('span', { class: 'renown__star' });
@@ -140,7 +140,7 @@ export function showRenown(game: Game): void {
     { class: 'dialog renown-dialog', attrs: { 'aria-labelledby': 'renown-title' } },
     h('h2', { id: 'renown-title' }, `Réputation : niveau ${current}`),
     h('p', {}, needed === null ? 'Tout le monde vous connaît !' : `Encore ${plural(needed - gained, 'point')} avant le niveau ${current + 1}.`),
-    h('p', { class: 'renown-dialog__help' }, 'Chaque adoption en rapporte : plus la famille met d’étoiles et plus le Pokémon est rare, plus elle en parle autour d’elle. À partir du niveau 6, de rares familles récompensent bien mieux que les autres.'),
+    h('p', { class: 'renown-dialog__help' }, 'Chaque adoption en rapporte : plus la famille met d’étoiles et plus le Pokémon est rare, plus elle en parle autour d’elle. À partir du niveau 6, de rares familles récompensent bien mieux que les autres. Les clients de l’auberge aident un peu aussi : un point par envie comblée.'),
     list,
     charmGoal(game, () => dialog.close()) ?? false,
     h('div', { class: 'dialog__actions' }, button('Fermer', () => dialog.close(), 'button button--primary')),

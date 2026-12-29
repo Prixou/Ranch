@@ -39,7 +39,7 @@ import { Stage, type Theatre } from './story/stage';
 import { carry, expandRanch, neglect, newLand } from './world/expansion';
 import type { Formation } from './world/formation';
 import { Actor } from './world/actor';
-import { dueFor, isBedtime, ROOMS, type Guest } from './world/guests';
+import { dueFor, isBedtime, praiseFor, ROOMS, type Guest } from './world/guests';
 import { findHideout } from './world/hideout';
 import { FULL_TRUST } from './world/visitors';
 import { turned, type DecorInstance, type Egg } from './world/things';
@@ -350,6 +350,11 @@ export class Game {
     return this.live !== null;
   }
 
+  /** On rend leurs Pokémon aux voyageurs : ce qu'il y a à fêter attend qu'ils soient repartis. */
+  get isSeeingOff(): boolean {
+    return this.live?.happening.id === 'guestLeaves';
+  }
+
   /** Le rendez-vous de cette saison laisse quelque chose ici, jusqu'à ce qu'elle finisse ; pour voir, le temps de la scène. */
   leaveTrace({ season, x, y }: SeasonTrace, isTrial = false): void {
     const { agenda, world } = this;
@@ -452,14 +457,14 @@ export class Game {
     }
   }
 
-  /** On est venu le rechercher, et l'on paie son séjour ; `payer` : d'où viennent les pièces. */
+  /** On est venu le rechercher, et l'on paie son séjour ; `payer` : d'où viennent les pièces, et les étoiles de réputation. */
   closeStay(guest: Guest, payer?: Point): number {
     const stay = this.world.guests.checkOut(guest);
     if (this.view.selectedUid === stay.creature.uid) this.select(null);
-    const amount = dueFor(stay);
-    this.centre.earn(amount);
+    const [amount, praise] = [dueFor(stay), praiseFor(stay)];
+    this.centre.earn(amount, praise);
     if (payer) {
-      this.events.emit('coinsEarned', { amount, from: payer });
+      this.events.emit('coinsEarned', { amount, from: payer, praise });
       this.world.say(`+${amount}`, payer, 50);
     }
     this.save();
@@ -471,8 +476,10 @@ export class Game {
     const { all } = this.world.guests;
     if (all.length === 0) return;
     const names = new Intl.ListFormat('fr').format(all.map(({ stay }) => stay.creature.nickname));
+    const praise = all.reduce((sum, { stay }) => sum + praiseFor(stay), 0);
     const amount = all.reduce((sum, guest) => sum + this.closeStay(guest), 0);
-    this.toast(all.length === 1 ? `${names} est reparti avec son voyageur, qui laisse ${amount} pièces.` : `${names} sont repartis avec leurs voyageurs, qui laissent ${amount} pièces.`, 'rare');
+    const left = `${amount} pièces${praise > 0 ? ` et ${plural(praise, 'point')} de réputation` : ''}`;
+    this.toast(all.length === 1 ? `${names} est reparti avec son voyageur, qui laisse ${left}.` : `${names} sont repartis avec leurs voyageurs, qui laissent ${left}.`, 'rare');
   }
 
   /** Pokémon accueillis depuis le début, encore là ou déjà confiés. */

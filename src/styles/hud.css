@@ -986,6 +986,11 @@ h3.popup__title {
     width: calc(100% - var(--gap) * 2);
   }
 
+  /* Les porte-monnaie passent à la ligne plutôt que sous les boutons de zoom. */
+  .nameplate {
+    max-width: calc(100% - 104px);
+  }
+
   /* Les messages passent au-dessus d'elle, pour ne pas cacher ses boutons. */
   .has-profile .toasts {
     margin-bottom: calc(var(--card-height) + 8px);

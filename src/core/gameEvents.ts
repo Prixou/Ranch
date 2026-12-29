@@ -64,8 +64,8 @@ export interface GameEvents {
   visitorLeft: { uid: string };
   /** Un Pokémon en pension arrive ou repart, a une envie, ou vient d'être comblé. */
   guestChanged: { guest: Guest };
-  /** Des pièces gagnées au ranch, à cet endroit. */
-  coinsEarned: { amount: number; from: Point };
+  /** Des pièces gagnées au ranch, à cet endroit, et parfois un peu de réputation. */
+  coinsEarned: { amount: number; from: Point; praise?: number };
   selectionChanged: { uid: string | null };
   toolChanged: undefined;
   settingsChanged: undefined;

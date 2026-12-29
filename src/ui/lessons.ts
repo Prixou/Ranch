@@ -67,7 +67,7 @@ const WORKS: readonly ((next: string) => readonly (readonly [string, string, str
   (next) => [['inn_1', 'L’auberge reprend vie', `La porte s’ouvre à nouveau, et la boîte aux lettres tient debout : dès demain, le facteur passera tous les matins. ${next}`]],
   (next) => [
     ['inn_2', 'Le toit est refait', `Il ne pleut plus dans la chambre d’amis, et les fenêtres s’allument le soir. ${next}`],
-    ['guest', 'Les clients de l’auberge', 'Un voyageur vous confie parfois son Pokémon jusqu’au lendemain. Une bulle montre ce qui lui ferait plaisir : portez-le au bon endroit ! La nuit, il dort à l’auberge, et on revient le chercher au matin : chaque envie comblée rapporte des pièces en plus.'],
+    ['guest', 'Les clients de l’auberge', 'Un voyageur vous confie parfois son Pokémon jusqu’au lendemain. Une bulle montre ce qui lui ferait plaisir : portez-le au bon endroit ! La nuit, il dort à l’auberge, et on revient le chercher au matin : chaque envie comblée rapporte des pièces en plus, et un point de réputation.'],
   ],
   (next) => [['inn_3', 'L’auberge est prête', `Comme au temps de papi, et même un peu plus belle : c’est vous et vos Pokémon qui l’avez remise debout. Il reste à faire revenir les gens. ${next}`]],
   (next) => [['grounds_1', 'La route et son pont', `L’arbre tombé a donné ses planches au pont : on peut de nouveau venir jusqu’à vous. Des promeneurs et des Pokémon sauvages passent devant le ranch, et deux voyageurs peuvent s’arrêter ensemble à l’auberge. ${next}`]],

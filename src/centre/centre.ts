@@ -211,8 +211,10 @@ export class Centre {
     return true;
   }
 
-  earn(amount: number): void {
+  /** `praise` : ce qu'il s'en dit autour, en points de réputation. */
+  earn(amount: number, praise = 0): void {
     this.money += amount;
+    this.reputation += praise;
     this.changed();
   }
 

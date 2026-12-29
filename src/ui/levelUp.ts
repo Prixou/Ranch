@@ -23,7 +23,7 @@ export class LevelUp {
     // Plusieurs niveaux d'un coup, avec un shiny : chacun a sa fête, l'un après l'autre.
     const level = game.settings.taughtLevel + 1;
     if (game.centre.level < level) return;
-    const isBusy = !renown.isSettled || game.outing || game.house || game.isEditing || document.querySelector('dialog[open], .reward');
+    const isBusy = !renown.isSettled || game.isSeeingOff || game.outing || game.house || game.isEditing || document.querySelector('dialog[open], .reward');
     this.wait = isBusy ? PAUSE : this.wait - dt;
     if (this.wait > 0) return;
     this.wait = PAUSE;
