@@ -150,6 +150,11 @@ export class Actor implements Body {
     return this.mind.state === 'held' || this.mind.state === 'falling';
   }
 
+  /** Il joue son rôle dans une petite scène du ranch : le reste attendra. */
+  get isTaken(): boolean {
+    return this.mind.state === 'fret' || this.mind.state === 'pose';
+  }
+
   /**
    * Rang dans le tri en profondeur. Dans la main du joueur, ou quand elle bondit d'un toit ou de l'eau vers la
    * rive, rien ne la cache ; lâchée sur place, elle tombe déjà au bon endroit, derrière un arbre s'il le faut.

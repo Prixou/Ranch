@@ -20,6 +20,8 @@ const ROOM = 62;
 const RUN_UP = 48;
 /** De combien ils s'éloignent, fâchés. */
 const HUFF = 30;
+/** On vérifie toute la place, pas après pas : une touffe d'herbe haute suffirait à cacher l'un des deux. */
+const STEP = 10;
 
 /** Deux Pokémon se rentrent dedans, et se tournent le dos : à nous de les réconcilier. */
 export const quarrel = worry('quarrel', (game) => pairOf(game) !== undefined, play);
@@ -31,11 +33,15 @@ const pairOf = (game: Game): [Actor, Actor] | undefined => {
 
 /** Un coin d'herbe dégagé, entre les deux ou tout près. */
 function arena(world: World, { x, y }: Point): Point | undefined {
-  const tries = Array.from({ length: 40 }, (_, i) => {
+  const tries = Array.from({ length: 60 }, (_, i) => {
     const [turn, reach] = [i * 2.4, i * 4.5];
     return { x: x + Math.cos(turn) * reach, y: y + Math.sin(turn) * reach * 0.7 };
   });
-  return tries.find((spot) => [-1, -0.5, 0, 0.5, 1].every((k) => isClear(world, { x: spot.x + k * ROOM, y: spot.y })));
+  const isOpen = (spot: Point, step: number): boolean => {
+    for (let side = -ROOM; side <= ROOM; side += step) if (!isClear(world, { x: spot.x + side, y: spot.y - 3 })) return false;
+    return true;
+  };
+  return tries.find((spot) => isOpen(spot, STEP)) ?? tries.find((spot) => isOpen(spot, ROOM / 2));
 }
 
 function* play(live: Live): Action {

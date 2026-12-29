@@ -603,11 +603,11 @@ export class Renderer {
     context.globalAlpha = 1;
   }
 
-  /** Un point d'exclamation qui sautille au-dessus de ceux qui ont envie d'une attraction, ou qui en tiennent une ; et de la boîte aux lettres pleine. */
+  /** Un point d'exclamation qui sautille au-dessus de ceux qui ont envie d'une attraction, ou qui en tiennent une ; et de la boîte aux lettres pleine. Celui qu'un souci occupe n'en a qu'un, celui du souci. */
   private drawWishes(): void {
     const { context, camera, world } = this;
     const image = this.bank.emote('surprise');
-    const spots = [...world.actors, ...world.hosts].flatMap((actor) => (actor.wish ? [{ x: actor.x, y: actor.y - actor.z - world.headHeight(actor) - 1 }] : []));
+    const spots = [...world.actors, ...world.hosts].flatMap((actor) => (actor.wish && !actor.isTaken && !world.care?.actors.includes(actor) ? [{ x: actor.x, y: actor.y - actor.z - world.headHeight(actor) - 1 }] : []));
     if (world.notice) spots.push(world.notice);
     for (const goal of [world.hint, ...world.guests.goals]) if (goal) spots.push(this.withinView(goal));
     const hop = this.calm.matches ? 0 : Math.abs(Math.sin(world.time * 3.4)) * 4;

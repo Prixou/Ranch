@@ -33,9 +33,9 @@ export const worry = (id: string, hasSomeone: Happening['canHappen'], play: Happ
 export const awake = ({ world, renderer: { camera } }: Game): Actor[] =>
   world.actors.filter((actor) => actor.isResident && isAvailable(actor) && !actor.evolvesInto && actor.species.speed > 0).sort((a, b) => distance(a, camera) - distance(b, camera));
 
-/** On y marche, et rien de ce qui est posé devant ne le cache. */
-export const isClear = (world: World, { x, y }: Point): boolean =>
-  world.terrain.isWalkable(x, y) && !world.decor.some((decor) => decor.y > y && Math.abs(decor.x - x) < 130 && [4, 16].some((up) => world.isDrawnAt(decor.def, decor, { x, y: y - up })));
+/** On y marche, et rien de ce qui est posé devant ne le cache ; `girth` : de quoi voir aussi ses flancs, à tant de pixels de chaque côté. */
+export const isClear = (world: World, { x, y }: Point, girth = 0): boolean =>
+  world.terrain.isWalkable(x, y) && !world.decor.some((decor) => decor.y > y && Math.abs(decor.x - x) < 130 && [4, 16].some((up) => (girth > 0 ? [-girth, 0, girth] : [0]).some((side) => world.isDrawnAt(decor.def, decor, { x: x + side, y: y - up }))));
 
 /** La toute première fois, on montre l'endroit et on dit quoi faire ; ensuite, le « ! » suffit. `id` : la page illustrée qui l'explique mieux que ces quelques mots. */
 export function explain(live: Live, spot: Point, text: string, id: DiscoveryId = 'worry'): void {

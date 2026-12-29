@@ -9,6 +9,8 @@ import { explain, gather, isClear, mope, overhead, thank, untilHelped, worry } f
 /** Caresses pour le rendormir ; ou on le pose à côté de quelqu'un qui dort. */
 const STROKES = 3;
 const BESIDE = 56;
+/** On le voit bien, et pas seulement une oreille qui dépasse des herbes. */
+const GIRTH = 8;
 
 /** Un mauvais rêve l'a réveillé : il tremble un peu, et n'ose plus fermer les yeux. */
 export const sleepless = worry('sleepless', (game) => dreamer(game) !== undefined, play, { hours: [21, 24], when: ({ world }) => world.isNightTime });
@@ -16,7 +18,7 @@ export const sleepless = worry('sleepless', (game) => dreamer(game) !== undefine
 /** Quelqu'un qui dort dans l'herbe de préférence, sinon un couche-tard ; le plus proche de ce que regarde le joueur. */
 function dreamer({ world, renderer: { camera } }: Game): Actor | undefined {
   const rank = (actor: Actor): number => distance(actor, camera) + (actor.mind.state === 'sleep' ? 0 : 400);
-  return world.actors.filter((actor) => actor.isResident && !actor.evolvesInto && (actor.mind.state === 'sleep' || isAvailable(actor)) && isClear(world, actor)).sort((a, b) => rank(a) - rank(b))[0];
+  return world.actors.filter((actor) => actor.isResident && !actor.evolvesInto && (actor.mind.state === 'sleep' || isAvailable(actor)) && isClear(world, actor, GIRTH)).sort((a, b) => rank(a) - rank(b))[0];
 }
 
 function* play(live: Live): Action {
