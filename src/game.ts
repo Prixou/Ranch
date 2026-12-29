@@ -11,7 +11,7 @@ import { EventBus } from './core/events';
 import type { GameEvents, ToastTone } from './core/gameEvents';
 import { chance, createUid, distance, pick } from './core/math';
 import { enumerate, plural } from './core/text';
-import { FEATURES, RARITIES, type AttractionDef, type BiomeDef, type CreatureLocation, type CreatureRecord, type DaysRecord, type DecorDef, type DecorPlacement, type DecorRecord, type ExpansionDef, type Feature, type FoodDef, type GameContent, type GardenRecord, type HomeDef, type Household, type HomeRecord, type Medal, type MinigameId, type OldFriend, type Point, type RanchConfig, type Rarity, type Rect, type RequestRecord, type SeasonTrace, type SpeciesDef, type ToyDef, type WildRecord, type Wish } from './core/types';
+import { DISCOVERIES, FEATURES, RARITIES, type AttractionDef, type BiomeDef, type CreatureLocation, type CreatureRecord, type DaysRecord, type DecorDef, type DecorPlacement, type DecorRecord, type DiscoveryId, type ExpansionDef, type Feature, type FoodDef, type GameContent, type GardenRecord, type HomeDef, type Household, type HomeRecord, type Medal, type MinigameId, type OldFriend, type Point, type RanchConfig, type Rarity, type Rect, type RequestRecord, type SeasonTrace, type SpeciesDef, type ToyDef, type WildRecord, type Wish } from './core/types';
 import { closeUp, frameOf } from './centre/gazette';
 import { FEAST_FRAME } from './centre/letters';
 import { contented, COSY, FEATURE_INFO, happinessLimitOf, MAX_LEVEL, TOP_REPUTATION } from './centre/reputation';
@@ -161,7 +161,7 @@ export class Game {
     this.watchFamilies();
     events.on('companionHides', ({ name, at }) => {
       this.renderer.camera.glideTo(at);
-      this.toast(`Mais où est passé ${name} ? Cherchez ce qui remue.`);
+      if (this.isRehearsing || !this.teach('hideaway')) this.toast(`Mais où est passé ${name} ? Cherchez ce qui remue.`);
     });
     events.on('familyArrived', ({ family }) => !this.isCovered && this.toast(`La famille ${family} vient d’arriver${this.centre.hasHouse ? ' au centre' : ' à l’auberge'}.`));
     this.watchGarden();
@@ -207,6 +207,7 @@ export class Game {
   }
 
   update(dt: number): void {
+    if (this.isReading) return;
     if (this.story) {
       this.story.update(dt);
       const { id, volume } = this.story.world.sound;
@@ -302,6 +303,35 @@ export class Game {
     if (this.live) return;
     if (!isTrial) this.agenda.note(happening.id, this.world.clock.day);
     this.live = new Live(this, happening, isTrial);
+  }
+
+  // ── Découvertes ────────────────────────────────────────────────────────────
+
+  /** Une page d'explication est ouverte : tout s'arrête le temps de la lire. */
+  isReading = false;
+  /** Ce qu'il reste à expliquer ; l'interface ouvre la page dès que le joueur est disponible, puis dit `note`. */
+  lessons: { id: DiscoveryId; note?: string }[] = [];
+
+  knows(id: DiscoveryId): boolean {
+    return !!this.agenda.learned?.includes(id);
+  }
+
+  /** Vrai si une page va l'expliquer : c'est la première fois que le joueur le rencontre. */
+  teach(id: DiscoveryId, note?: string): boolean {
+    if (this.knows(id)) return false;
+    if (!this.lessons.some((lesson) => lesson.id === id)) this.lessons.push({ id, note });
+    return true;
+  }
+
+  /** L'occasion est passée avant qu'il soit disponible : ce sera pour la prochaine fois. */
+  forget(id: DiscoveryId): void {
+    this.lessons = this.lessons.filter((lesson) => lesson.id !== id);
+  }
+
+  learn(id: DiscoveryId): void {
+    this.forget(id);
+    if (!this.knows(id)) (this.agenda.learned ??= []).push(id);
+    this.save();
   }
 
   /** Quelqu'un est en visite au ranch. */
@@ -642,6 +672,7 @@ export class Game {
     const { outing } = this;
     if (!outing) return;
     outing.endSearch();
+    this.forget('friends');
     const isGuided = this.tutorial === 'home';
     this.tutorial = null;
     if (!outing.isTrial) {
@@ -665,7 +696,7 @@ export class Game {
       this.locate(friend.uid);
       this.toast(`${friend.nickname} découvre le ranch ! Ouvrez Adoptions : des voyageurs cherchent un compagnon.`, 'rare');
     }
-    if (this.centre.unread > 0 && this.centre.letters.every(({ isRead }) => !isRead)) this.toast('Le facteur est passé : touchez la boîte aux lettres pour ouvrir le courrier.', 'rare');
+    if (this.centre.unread > 0 && this.centre.letters.every(({ isRead }) => !isRead) && !this.teach('mail')) this.toast('Le facteur est passé : touchez la boîte aux lettres pour ouvrir le courrier.', 'rare');
     this.save();
   }
 
@@ -773,6 +804,7 @@ export class Game {
   /** On a dit au revoir : la famille passe le portail et vient chercher son Pokémon, qui parfois se cache. */
   sendFamily(): void {
     const { partings, clock } = this.world;
+    this.isRehearsing = false;
     const parting = partings.begin(this.isHidingTime);
     if (!parting) return;
     if (parting.isHiding) this.agenda.note(HIDEAWAY.id, clock.day);
@@ -786,6 +818,9 @@ export class Game {
     const { id, after, every, odds } = HIDEAWAY;
     return this.live === null && centre.album.length >= after && agenda.since(id, world.clock.day) >= every && (agenda.timesOf(id) === 0 || chance(odds));
   }
+
+  /** Le départ en cours n'est que pour voir. */
+  private isRehearsing = false;
 
   /** Pour revoir un départ, avec des Pokémon que l'on ne connaît pas : rien ne change dans la partie. */
   async rehearse(kind: 'hideaway' | 'pair'): Promise<void> {
@@ -803,6 +838,7 @@ export class Game {
       for (const [i, actor] of actors.entries()) Object.assign(actor, world.terrain.nearestWalkable({ x: spot.x + i * 40, y: spot.y }));
       if (kind === 'hideaway' && !findHideout(world, actors[0]!, spot)) continue;
       renderer.dissolve(0.8);
+      this.isRehearsing = true;
       world.partings.add(actors, household);
       const parting = world.partings.begin(kind === 'hideaway');
       if (parting) camera.glideTo(parting.view);
@@ -1290,6 +1326,7 @@ export class Game {
     this.interrupt();
     this.leftRanchAt = performance.now();
     this.openHouse();
+    this.teach('house');
     if (this.tool !== 'decor') this.chooseTool('hand');
     this.world.playSound('drop');
     this.events.emit('sceneChanged', undefined);
@@ -1605,7 +1642,9 @@ export class Game {
     this.centre.requests = this.centre.requests.filter(({ wish }) => wish.kind === 'type' || !this.content.species.get(wish.value)?.isShelved);
     this.fair.restore(save?.centre?.fair ?? null);
     this.fetchPlushes();
-    this.agenda.restore(save ? (save.days ?? this.daysBefore(save)) : NEW_DAYS);
+    const days = save ? (save.days ?? this.daysBefore(save)) : NEW_DAYS;
+    this.agenda.restore({ ...days, learned: days.learned ?? this.learnedBefore(days, save) });
+    this.lessons = [];
     void this.hangPhotos();
     this.layOutRanch();
     this.isConverted = false;
@@ -1651,6 +1690,25 @@ export class Game {
     const repairs = this.centre.hasHouse ? steps.length : steps.filter((step) => welcomed >= step).length;
     // Son facteur est déjà connu : pas de mot de bienvenue.
     return { ...NEW_DAYS, repairs, memories: repairs, hasBall: this.centre.level > 1, papi: this.centre.level, seen: repairs > 0 ? { mail: { day: 0, times: 1 } } : {} };
+  }
+
+  /** Une partie d'avant les pages d'explication : rien de ce qu'elle a déjà vécu ne lui est expliqué de nouveau. */
+  private learnedBefore({ seen }: DaysRecord, save: SaveFile | null): DiscoveryId[] {
+    const { centre, world } = this;
+    const isPlayed = centre.album.length > 0;
+    const known: Partial<Record<DiscoveryId, boolean>> = {
+      adoption: isPlayed,
+      rarity: centre.level > 2,
+      shiny: save?.creatures.some(({ variant }) => variant) ?? false,
+      wish: centre.level > 2,
+      house: centre.hasHouse,
+      season: world.clock.day > (this.content.ranch.seasons.days ?? 7),
+      mail: centre.letters.length > 0,
+      child: (seen.neighbourAsks?.times ?? 0) > 0,
+      friends: OLD_FRIENDS.some((friend) => isHelped(this.agenda, friend)),
+      worry: ['pail', 'balloon', 'quarrel', 'sleepless', 'roof'].some((id) => seen[id]),
+    };
+    return DISCOVERIES.filter((id) => known[id] ?? id in seen);
   }
 
   /** Annonce les allées et venues des visiteurs, et les note au Pokédex. */
@@ -1720,7 +1778,8 @@ export class Game {
       this.dressForSeason();
       this.settleTrace(season.id);
       this.world.rebuild();
-      this.toast(`${season.name} ! ${season.message}`.trim(), 'rare');
+      const news = `${season.name} ! ${season.message}`.trim();
+      if (!this.teach('season', news)) this.toast(news, 'rare');
       this.save();
     });
     this.events.on('weatherComing', ({ weather, isFirst }) => {

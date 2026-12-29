@@ -121,7 +121,7 @@ function* play(live: Live, place: Point): Action {
   for (const part of [BODY, TOP] as const) {
     const ball = yield* packed(live, child, { x: place.x + CHILD.x - 20, y: place.y + CHILD.y + 14 }, { x: place.x + 12, y: place.y + 58 });
     focus = ball;
-    if (part === BODY) explain(live, { x: place.x + 10, y: place.y + 12 }, 'Faites rouler la boule de neige : elle grossit !');
+    if (part === BODY) explain(live, { x: place.x + 10, y: place.y + 12 }, 'Faites rouler la boule de neige : elle grossit !', 'snowpal');
     else if (isFirst) game.toast('Et maintenant, la tête !', 'rare');
     crew = yield* grow(live, ball, part.size, crew, place, part === TOP && !helpers.isHelped ? BREATH * 4 : INITIATIVE, helpers, cheer);
     const pusher = yield* carryHome(live, ball, crew, part === BODY ? { x: place.x + BODY.x, y: place.y + BODY.y } : { x: place.x + TOP.x, y: place.y + TOP.front });

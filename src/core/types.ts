@@ -963,6 +963,15 @@ export const OLD_FRIEND_IDS = ['marill', 'bulbizarre', 'pikachu', 'roucool'] as 
 export type OldFriend = (typeof OLD_FRIEND_IDS)[number];
 
 /** Le fil des jours au ranch, tel qu'il est sauvegardé (src/days). */
+/** Tout ce qui a sa page illustrée la première fois, en plus des niveaux et des travaux de l'auberge. */
+export const DISCOVERIES = [
+  'adoption', 'rarity', 'shiny', 'wish', 'album', 'house', 'season',
+  'mail', 'lostBall', 'worry', 'reporter', 'family', 'friends',
+  'undecided', 'hideaway', 'inseparable', 'child',
+  'petals', 'fireflies', 'leaves', 'snowpal',
+] as const;
+export type DiscoveryId = (typeof DISCOVERIES)[number];
+
 export interface DaysRecord {
   /** Travaux de l'auberge déjà faits. */
   repairs: number;
@@ -980,6 +989,8 @@ export interface DaysRecord {
   photo: string | null;
   /** Ce qui est déjà arrivé : quel jour pour la dernière fois, et combien de fois. */
   seen: Record<string, { day: number; times: number }>;
+  /** Ce qui a déjà eu sa page d'explication ; `null` pour une partie d'avant ces pages. */
+  learned: DiscoveryId[] | null;
 }
 
 export interface SeasonTrace extends Point {

@@ -21,6 +21,7 @@ import { bills, featList, openShop, prizeCard } from './fair';
 import { hearts } from './hearts';
 import { sheetIcon, speciesPortrait } from './images';
 import { illustratedPages } from './pages';
+import { read } from './discoveries';
 import { rarityBanner, rarityPortrait } from './rarity';
 
 /** Chance qu'un Pokémon qui demande plusieurs victoires ait envie d'un autre jeu pour la partie suivante. */
@@ -177,8 +178,18 @@ export class Playground {
     this.gameId = this.gameFor(encounter);
     this.difficulty = outing.difficultyOf(encounter);
     this.showIntro();
-    this.dialog.showModal();
-    this.focusMain();
+    const begin = (): void => {
+      this.dialog.showModal();
+      this.focusMain();
+    };
+    // Un shiny, ou un Pokémon qu'une seule victoire ne suffit pas à convaincre : on l'explique d'abord, une fois pour toutes.
+    const news = ([creature.variant && 'shiny', WINS_NEEDED[outing.rarityOf(creature.speciesId)] > 1 && 'rarity'] as const).find((id) => id && !game.knows(id));
+    if (!news) begin();
+    else
+      read(game, news, () => {
+        game.learn(news);
+        begin();
+      });
   }
 
   /** Sans ami au ranch, impossible de courir : les fonceurs proposent autre chose, toujours la même chose. */

@@ -28,8 +28,9 @@ export function illustratedPages(contents: readonly (Page | HTMLElement)[], { le
     const image = h('img', { src: new URL(`${import.meta.env.BASE_URL}assets/ui/${name}.webp`, document.baseURI).href, alt: '', draggable: false });
     // Sans l'image, le texte suffit.
     image.addEventListener('error', () => image.remove());
-    // Un « ! » ne commence jamais une ligne.
-    return h('section', { class: 'guide__page' }, image, h('h3', {}, title), h('p', {}, text.replace(/ (?=[!?:;»])/g, '\u00a0')));
+    // Un « ! » ne commence jamais une ligne, et « touchez-le » ne se coupe pas.
+    const flowing = text.replace(/ (?=[!?:;»])/g, '\u00a0').replace(/-(?=(?:la|les?|lui|vous|un|y)\b)/g, '-\u2060');
+    return h('section', { class: 'guide__page' }, image, h('h3', {}, title), h('p', {}, flowing));
   });
   const pips = pages.map(() => h('span'));
   const last = pages.length - 1;

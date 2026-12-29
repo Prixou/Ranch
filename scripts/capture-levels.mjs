@@ -3,14 +3,7 @@
  *   npm run dev -- --port 4310   puis   node scripts/capture-levels.mjs [des morceaux de nom : beach,home…]
  * À relancer quand un lieu ou un panneau change d'allure. Mêmes besoins que scripts/capture-tutorials.mjs.
  */
-import { execFileSync } from 'node:child_process';
-import { createRequire } from 'node:module';
-import { basename, join } from 'node:path';
-
-const { chromium } = createRequire(import.meta.url)('playwright');
-const URL_PAGE = process.env.RANCH_URL ?? 'http://localhost:4310/';
-/** Une image fait 800 × 720 : 400 × 360 à l'écran, à la densité 2. */
-const SIZE = { width: 400, height: 360 };
+import { captureAll, centred, hideMenus, keep, openGame, SIZE } from './capture-page.mjs';
 
 /** Le coin de chaque lieu qui vient de s'ouvrir, en pixels de sa carte. */
 const PLACES = {
@@ -36,40 +29,9 @@ const RANCH = {
   play: { at: [684, 326], zoom: 3 },
 };
 
-const browser = await chromium.launch();
-
-async function openGame(viewport = SIZE) {
-  const page = await browser.newPage({ viewport, deviceScaleFactor: 2 });
-  if (process.env.RANCH_PACKS) await page.route('**/packs/*.json*', (route) => route.fulfill({ path: join(process.env.RANCH_PACKS, basename(new URL(route.request().url()).pathname)), contentType: 'application/json' }));
-  await page.goto(URL_PAGE);
-  await page.waitForFunction(() => window.ranch?.roster);
-  await page.getByRole('button', { name: 'Passer', exact: true }).click();
-  await page.getByText('Une lettre de papi').click();
-  await page.getByText('Garder la lettre').click();
-  await page.getByText('Passer le tuto').click();
-  await page.addStyleTag({ content: '.toasts { display: none !important; }' });
-  await page.evaluate(() => {
-    const { ranch } = window;
-    ranch.changeSettings({ taughtLevel: 10, knowsStory: true });
-    // Tout est déjà arrivé : rien ne vient déranger la photo.
-    Object.assign(ranch.agenda, { repairs: 3, memories: 3, hasBall: true });
-    ranch.agenda.note('mail', 1);
-    ranch.layOutRanch();
-    ranch.world.clock.hour = 11;
-  });
-  return page;
-}
-
-const hideMenus = (page) => page.addStyleTag({ content: '#ui { visibility: hidden !important; }' });
-
-async function keep(page, name, clip = { x: 0, y: 0, ...SIZE }) {
-  const input = await page.screenshot({ clip });
-  const output = `public/assets/ui/level_${name}.webp`;
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', 'pipe:0', '-vf', 'scale=800:720:flags=neighbor', '-c:v', 'libwebp', '-lossless', '1', '-quality', '100', '-compression_level', '6', output], { input });
-  console.log(output);
-}
-
-async function place(name, page) {
+async function place(name) {
+  const page = await openGame();
+  await hideMenus(page);
   const [id, level] = name.split('_');
   await page.evaluate(([id, reputation]) => {
     const { ranch } = window;
@@ -91,7 +53,7 @@ async function place(name, page) {
   }, PLACES[id][level - 1]);
   await page.waitForTimeout(1200);
   await keep(page, name);
-  await page.evaluate(() => window.ranch.goHome());
+  await page.close();
 }
 
 async function ranch(name) {
@@ -246,8 +208,6 @@ const PANELS = {
   patron: (page) => request(page, 'patron', 3),
 };
 
-const centred = ({ x, y, width, height }, dx = 0, dy = 0) => ({ x: Math.max(0, Math.round(x + width / 2 + dx - SIZE.width / 2)), y: Math.max(0, Math.round(y + height / 2 + dy - SIZE.height / 2)), ...SIZE });
-
 /** Une famille rare, telle qu'on la voit au tableau. */
 async function request(page, wealth, look) {
   await page.evaluate(([wealth, look]) => {
@@ -271,22 +231,5 @@ async function panel(name) {
   await page.close();
 }
 
-const names = [...Object.entries(PLACES).flatMap(([id, spots]) => spots.flatMap((spot, i) => (spot ? [`${id}_${i + 1}`] : []))), ...Object.keys(RANCH), ...Object.keys(PANELS)].filter((name) => (process.argv[2] ?? '').split(',').some((part) => name.includes(part)));
-// Quatre à la fois : au-delà, les images se font attendre.
-const queue = [...names];
-await Promise.all(Array.from({ length: 4 }, async () => {
-  let page = null;
-  for (let name = queue.shift(); name; name = queue.shift()) {
-    try {
-      if (name in RANCH) await ranch(name);
-      else if (name in PANELS) await panel(name);
-      else {
-        if (!page) await hideMenus((page = await openGame()));
-        await place(name, page);
-      }
-    } catch (error) {
-      console.log(name, error.message.slice(0, 300));
-    }
-  }
-}));
-await browser.close();
+const places = Object.entries(PLACES).flatMap(([id, spots]) => spots.flatMap((spot, i) => (spot ? [`${id}_${i + 1}`] : [])));
+await captureAll([...places, ...Object.keys(RANCH), ...Object.keys(PANELS)], (name) => (name in RANCH ? ranch(name) : name in PANELS ? panel(name) : place(name)));

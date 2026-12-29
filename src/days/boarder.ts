@@ -1,7 +1,8 @@
+import { wealthsAt } from '../centre/families';
 import { newCreature } from '../centre/nature';
 import { widthOf } from '../ai/leisure';
 import { clamp, createUid, pick, weighted } from '../core/math';
-import type { Point, StayRecord } from '../core/types';
+import { WEALTHS, type Point, type StayRecord, type Wealth } from '../core/types';
 import type { Game } from '../game';
 import type { Action } from '../story/acting';
 import type { Actor } from '../world/actor';
@@ -11,7 +12,7 @@ import type { Happening } from './agenda';
 import type { Live } from './live';
 import { innOf } from './worries/roof';
 
-/** L'auberge prend des clients une fois la chambre d'amis prête, un jour sur deux. */
+/** L'auberge prend des clients une fois la chambre d'amis prête, tous les deux jours au plus tôt. */
 const OPENS = 2;
 const EVERY = 2;
 /** D'où il arrive, sous le portail, et où il passe à l'intérieur. */
@@ -34,8 +35,8 @@ const SHOWN = { arrival: 11, dusk: 20.7, night: 21.3, dawn: 30.7, morning: 33 } 
 /** Prix du séjour et de chaque envie comblée : au départ, puis ce qu'ajoute chaque niveau de réputation. */
 const FEE = { base: 30, step: 10 } as const;
 const TIP = { base: 15, step: 5 } as const;
-/** Trains de vie, dans l'ordre de la planche des marcheurs : leur part des clients, et combien ils paient. */
-const MEANS = [{ share: 5, purse: 0.8 }, { share: 5, purse: 1 }, { share: 2, purse: 1.6 }, { share: 1, purse: 2.5 }] as const;
+/** Part des clients de chaque milieu, et combien ils paient ; les plus fortunés viennent au même niveau que pour adopter. */
+const MEANS: Record<Wealth, { share: number; purse: number }> = { modest: { share: 5, purse: 0.8 }, average: { share: 5, purse: 1 }, wealthy: { share: 2, purse: 1.6 }, patron: { share: 1, purse: 2.5 } };
 const ROWS_EACH = 12;
 
 /** Un voyageur laisse son Pokémon à l'auberge jusqu'au lendemain. */
@@ -89,11 +90,12 @@ function drawStay(game: Game): StayRecord | null {
   const { centre, content, roster } = game;
   const busy = new Set(centre.requests.flatMap(familyRows));
   const own = new Set(roster.all.map(({ speciesId }) => speciesId));
-  const rank = weighted([...MEANS.keys()], (one) => MEANS[one]!.share) ?? 0;
+  const wealth = weighted(wealthsAt(centre.level), (one) => MEANS[one].share) ?? 'modest';
+  const rank = WEALTHS.indexOf(wealth);
   const owner = pick(Array.from({ length: ROWS_EACH }, (_, i) => rank * ROWS_EACH + i).filter((row) => !busy.has(row)));
   const species = pick([...content.species.values()].filter(({ id, isShelved, rarity, speed }) => !isShelved && rarity !== 'legendary' && speed > 0 && !own.has(id)));
   if (owner === undefined || !species) return null;
-  const { purse } = MEANS[rank]!;
+  const { purse } = MEANS[wealth];
   const price = ({ base, step }: { base: number; step: number }): number => Math.round(((base + step * centre.level) * purse) / 5) * 5;
   return { creature: newCreature({ uid: createUid('g'), speciesId: species.id, nickname: species.name, happiness: 50, energy: 0.9 }), owner, day: 0, fee: price(FEE), tip: price(TIP), fancy: null, granted: [] };
 }

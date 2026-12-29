@@ -131,7 +131,7 @@ function* play(live: Live): Action {
   const choice = new Hesitation(live, request, duo, suitors, setting.view);
   world.choice = choice;
   world.care = { actors: suitors.map(({ actor }) => actor), petted: (actor) => choice.touch(actor) };
-  if (isFirst || live.isInView(setting.view)) live.point(setting.view);
+  if (live.teach('undecided') || isFirst || live.isInView(setting.view)) live.point(setting.view);
   const isWaiting = (): boolean => isTrial || game.centre.requests.includes(request);
   while (!choice.isClosed && isWaiting() && choice.idle < PATIENCE && choice.options.length > 0) {
     choice.update();

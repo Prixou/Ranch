@@ -203,7 +203,7 @@ function* play(live: Live, pond: Point): Action {
   for (const { leader } of flights) live.aside(hover(live, leader, pond, () => isShown));
 
   // ── On ramène celles qui se sont perdues ───────────────────────────────────
-  explain(live, view, 'Des lucioles se sont perdues dans l’herbe : touchez-les pour finir leur dessin !');
+  explain(live, view, 'Des lucioles se sont perdues dans l’herbe : touchez-les pour finir leur dessin !', 'fireflies');
   const lost = (to: Point): Light[] => lights.filter(({ state }) => state === 'lost').sort((a, b) => distance(a, to) - distance(b, to));
   const lightAt = (point: Point): Light | undefined => lost(point).find(({ x, y, z }) => Math.hypot(point.x - x, point.y - y + z) < TOUCH);
   let [isHelped, found, idle, patience] = [false, 0, 0, INITIATIVE.first as number];

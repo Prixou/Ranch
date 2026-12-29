@@ -2,7 +2,7 @@ import { isAvailable, switchState } from '../ai/brain';
 import { reserve } from '../ai/leisure';
 import { setCourse } from '../ai/locomotion';
 import { distance } from '../core/math';
-import type { Point, SpeciesDef } from '../core/types';
+import type { DiscoveryId, Point, SpeciesDef } from '../core/types';
 import type { Game } from '../game';
 import { Acting, type Action } from '../story/acting';
 import type { Actor } from '../world/actor';
@@ -41,6 +41,8 @@ export class Live extends Acting {
   protected override empty(isAway = false): void {
     super.empty();
     const { world } = this;
+    // Le joueur était occupé ailleurs : ce sera expliqué la prochaine fois.
+    if (this.lesson) this.game.forget(this.lesson);
     world.flurry.clear();
     world.glimmers.clear();
     if (this.isDisguised) this.game.undisguise(isAway);
@@ -67,6 +69,15 @@ export class Live extends Acting {
   /** Vrai quand le joueur voit cette visite pour la première fois. */
   get isFirst(): boolean {
     return this.isTrial || this.game.agenda.timesOf(this.happening.id) === 1;
+  }
+
+  private lesson: DiscoveryId | null = null;
+
+  /** Vrai si une page illustrée va expliquer ce qui se passe : la première fois que le joueur le rencontre pour de vrai. `note` : ce qu'il reste à dire une fois la page refermée. */
+  teach(id: DiscoveryId, note?: string): boolean {
+    if (this.isTrial || !this.game.teach(id, note)) return false;
+    this.lesson = id;
+    return true;
   }
 
   /** Pour voir, le temps file jusque-là ; au-delà de minuit, c'est déjà demain. */

@@ -60,7 +60,7 @@ export class Reunion extends Acting {
     if (this.isPresented) return;
     this.isPresented = true;
     this.point(this.spot(this.meeting.view.x, this.meeting.view.y));
-    this.remind();
+    if (this.outing.isTrial || !this.game.teach('friends', this.meeting.call)) this.remind();
   }
 
   remind(): void {

@@ -52,6 +52,7 @@ export class CentrePanel {
   toggle(isOpen = !this.isOpen): void {
     this.element.hidden = !isOpen;
     this.isStale = true;
+    if (isOpen) this.game.teach('adoption');
   }
 
   update(): void {

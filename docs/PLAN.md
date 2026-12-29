@@ -62,7 +62,7 @@ Un **tutoriel** l'emmène aussitôt en forêt, où un Chenipan lui propose la **
 | --- | --- | --- |
 | Matin | **Le facteur et son Cadoizo** : ils passent le portail et déposent la lettre du jour, s'il y en a une | **fait** |
 | Mi-journée | **L'enfant d'à côté** : sa balle passe par-dessus la clôture, on la lui renvoie ; il revient tous les trois jours au plus tôt. Sans réponse, un Pokémon la lui rapporte | **fait** |
-| Mi-journée | **Les clients de l'auberge**, un jour sur deux dès la chambre d'amis réparée : un voyageur nous laisse son Pokémon jusqu'au lendemain | **fait** |
+| Mi-journée | **Les clients de l'auberge**, tous les deux jours au plus tôt, dès la chambre d'amis réparée : un voyageur nous laisse son Pokémon jusqu'au lendemain | **fait** |
 | Mi-journée | **La photographe du journal**, tous les trois jours au plus tôt, une fois l'auberge finie : elle voudrait une photo du ranch | **fait** |
 | Mi-journée | **Une famille repasse** avec le Pokémon qu'on lui a confié, tous les trois jours au plus tôt : il vient s'amuser avec les nôtres | **fait** |
 | Mi-journée | **Une famille hésite** entre trois Pokémon, tous les quatre jours au plus tôt : elle demande à les voir avant de choisir | **fait** |
@@ -214,6 +214,14 @@ Une lettre contient parfois un cadeau : 4, 7 ou 12 % de chances selon les étoil
 
 Le don est multiplié par ½, 1 ou 8 selon les étoiles (`STAR_BONUS`, affiché sur la demande et au choix du Pokémon), et par 1, 1,5 ou 3 selon la rareté. Un shiny (1 chance sur 8192 au départ, voir les Charmes Chroma) multiplie encore le don par 8, et la réputation par 10. Le portrait et le message laissent deviner la famille, jamais le montant. Une fois l'adieu fait, les pièces s'envolent en tournant vers le porte-monnaie, et des étoiles vers la réputation (`src/ui/rewards.ts`).
 
+### Équilibre des pièces
+
+Les pièces viennent d'abord des Pokémon que l'on ramène, que l'on soigne et que l'on confie ; les petites visites ne sont qu'un plus, et ne donnent jamais de réputation. Mesuré sur des parties simulées :
+
+- **Petites visites** (clients, photographe) : 5 à 6 % des pièces au début, 11 % au plus à la fin, pour deux à trois minutes par journée de vingt. Un client n'est aisé qu'à partir du niveau 6, mécène à partir du niveau 7, comme les familles (`wealthsAt`, `src/centre/families.ts`).
+- **Adoptions** : environ 1 260 pièces de l'heure au niveau 2, 2 800 au niveau 10 ; 116 000 à 128 000 pièces, et une cinquantaine d'heures, pour finir le niveau 10.
+- **Dépenses** : 3 000 pour la maison, 80 000 pour ses niveaux, 22 500 pour les terrains, 50 000 pour le Charme Chroma, soit 155 500 : on ne peut pas tout avoir d'un coup, il faut choisir. Il en reste toujours un peu pour la fête.
+
 ### Charmes Chroma
 
 Trois charmes, à obtenir dans n'importe quel ordre. Chacun double les chances de shiny.
@@ -241,6 +249,8 @@ Elle se voit partout : l'écriteau sous le nom du ranch montre le niveau et les 
 **Sont en place : les trois niveaux de la forêt, de la plage et de la fête foraine, la maison, les agrandissements du ranch, la balle, la pelle, la cloche et les liens, le Charme Chroma** ; le reste sera ouvert ligne par ligne. Règle : **au moins un nouveau lieu, ou un lieu qui grandit, à chaque niveau**. « ✔ » : déjà programmé, à rouvrir.
 
 **Monter d'un niveau** (fait) : à l'adoption, la barre se remplit jusqu'au bout ; après les au revoir, les étoiles s'envolent, puis une fenêtre fête le niveau (l'étoile surgit, avec la liste des nouveautés) et l'explique, **une page et une image par nouveauté**. On n'y parle pas des mini-jeux des Pokémon sauvages, qui ont leur propre tutoriel. Plusieurs niveaux d'un coup se fêtent l'un après l'autre. La famille passe le portail ensuite. On peut passer, et tout revoir en touchant son niveau. Textes : `src/ui/lessons.ts` ; fête : `src/ui/levelUp.ts` ; images : `scripts/capture-levels.mjs`. Une nouveauté de plus à un niveau = une page de plus.
+
+**Découvrir** (fait) : tout ce qui arrive pour la première fois a sa page, une image prise dans le jeu et deux ou trois phrases : le premier dossier d'adoption, un Pokémon plus rare, un shiny, une envie, le courrier, la photo et l'album, la maison et le PC, une nouvelle saison, et chaque visite (balle perdue, souci, photographe, famille qui repasse ou qui hésite, amis de papi, inséparables, dernière partie de cache-cache, rêve de l'enfant, rendez-vous de saison). Le jeu s'arrête le temps de lire. Une page à la fois, jamais pendant un geste ou une scène ; ensuite, un simple mot en bas de l'écran suffit. Une ancienne partie ne réexplique pas ce qu'elle a déjà vécu. Tout se relit dans Réglages, « Relire un tutoriel ». Textes : `src/ui/discoveries.ts` ; images : `scripts/capture-discoveries.mjs`. Une chose de plus à découvrir = une page de plus (`DISCOVERIES`, `core/types.ts`).
 
 | Niveau | Points | Lieux | Nouveautés | Mini-jeux |
 | --- | --- | --- | --- | --- |

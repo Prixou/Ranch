@@ -2,6 +2,7 @@ import type { Game, SavingStatus } from '../game';
 import { USES_PACKS } from '../assets/remoteSprites';
 import { confirmDialog, downloadBlob, fileStamp } from './dialogs';
 import { button, h, longDate, setText } from './dom';
+import { lessonsLearned } from './discoveries';
 import { replaysOf } from './happenings';
 import { iconButton, menuIcon } from './iconButton';
 import { panelHead } from './panelHead';
@@ -31,6 +32,7 @@ export class SaveMenu {
   private readonly testHint = h('p', { class: 'popup__hint' });
   private readonly trials = button('Essayer les mini-jeux', () => this.chooseTrial());
   private readonly scenes = button('Revoir une scène', () => this.chooseScene(), 'button button--quiet');
+  private readonly pages = button('Relire un tutoriel', () => this.choosePage(), 'button button--quiet');
   private readonly weather = h('button', { type: 'button', class: 'switch', on: { click: () => this.game.changeSettings({ weather: !this.game.settings.weather }) } }, 'Météo et saisons');
   private readonly nextSeason = h('button', { type: 'button', class: 'choice', on: { click: () => this.game.world.sky.skipSeason() } }, 'Autre saison');
   private readonly nextWeather = h('button', { type: 'button', class: 'choice', on: { click: () => this.game.world.sky.skipWeather() } }, 'Autre temps');
@@ -51,6 +53,7 @@ export class SaveMenu {
       this.skyChoices,
       button('Revoir l’histoire', () => (this.toggle(false), tellStory(this.game)), 'button button--quiet'),
       this.scenes,
+      this.pages,
       button('Relire la lettre de papi', () => (this.toggle(false), openPapiLetter(this.game)), 'button button--quiet'),
       h('h3', { class: 'popup__title' }, 'Votre partie'),
       this.status,
@@ -124,6 +127,12 @@ export class SaveMenu {
     this.choose('Revoir une scène', 'Rien ne change dans votre partie.', replaysOf(this.game));
   }
 
+  /** Tout ce que le jeu a déjà expliqué, à relire quand on veut. */
+  private choosePage(): void {
+    this.toggle(false);
+    this.choose('Relire un tutoriel', 'Ce que vous avez déjà découvert. Ceux des mini-jeux sont dans « Comment jouer ? ».', lessonsLearned(this.game));
+  }
+
   private choose(title: string, note: string, groups: ReturnType<typeof replaysOf>): void {
     const dialog = h(
       'dialog',
@@ -157,6 +166,7 @@ export class SaveMenu {
   private showMode(): void {
     this.showSky();
     this.trials.disabled = this.game.outing !== null;
+    this.pages.disabled = lessonsLearned(this.game).every(({ own }) => own.length === 0);
     this.scenes.disabled = this.game.outing !== null || this.game.house !== null;
     const { isTesting } = this.game;
     this.test.setAttribute('aria-pressed', String(isTesting));

@@ -90,7 +90,7 @@ function* play(live: Live, place: Point): Action {
   const heaps = heapsAround(world, place).map((at): Heap => ({ ...at, prop: live.prop(heapDef, at, { frame: 0, opacity: 0 }), state: 'idle' }));
   let crew = crewOf(live, place, HEAPS);
   const drift = live.prop(mound, place, { frame: 0, opacity: 0 });
-  explain(live, center, 'Touchez les petits tas : les Pokémon les poussent jusqu’au grand !');
+  explain(live, center, 'Touchez les petits tas : les Pokémon les poussent jusqu’au grand !', 'leaves');
   world.playSound('wind', 1.1, 0.8);
   for (const actor of crew) {
     live.borrow(actor, live.isTrial);

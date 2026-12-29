@@ -70,7 +70,7 @@ function* play(live: Live): Action {
   if (friend) live.look(friend, { x: friend.x, y: friend.y + 40 });
   world.emoteAt(child, 42, 'surprise');
   yield* jump(2);
-  if (isFirst) game.toast('La balle de l’enfant d’à côté ! Touchez-la pour la lui renvoyer.', 'rare');
+  if (!live.teach('lostBall') && isFirst) game.toast('La balle de l’enfant d’à côté ! Touchez-la pour la lui renvoyer.', 'rare');
   for (let waited = 0, next = 2; !isBack; ) {
     world.hint = { x: ball.x, y: ball.y - ball.z - 18 };
     waited += live.dt;

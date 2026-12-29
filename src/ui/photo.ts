@@ -102,6 +102,7 @@ export class PhotoBooth {
         return;
       }
       const isKept = await this.keep(photo);
+      if (isKept) this.game.teach('album');
       if (!isMissed) this.showPrint(photo, { ...purpose, isKept, isFrontPage });
     } catch {
       this.game.toast('La photo n’a pas pu être développée par le navigateur.', 'warning');

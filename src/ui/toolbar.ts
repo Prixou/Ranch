@@ -60,9 +60,12 @@ export class Toolbar {
   }
 
   /** Active l'outil n° `index` de la barre (touches 1 et suivantes). Au clavier, l'outil déjà en main sert aussitôt, au point visé. */
-  activate(index: number, byKeyboard = true): void {
+  activate(index: number): void {
     const tool = this.tools[index]?.id;
-    if (!tool) return;
+    if (tool) this.use(tool, true);
+  }
+
+  private use(tool: ToolId | 'photo', byKeyboard: boolean): void {
     if (tool === 'photo') {
       void this.photo.shoot();
       return;
@@ -87,7 +90,7 @@ export class Toolbar {
         title: `${help} (${index + 1})`,
         attrs: { 'data-tool': id, ...(id !== 'photo' && { 'aria-pressed': String(this.game.tool === id) }) },
         // `detail` vaut 0 quand le bouton est actionné par Entrée ou Espace.
-        on: { click: (event) => this.activate(index, event.detail === 0) },
+        on: { click: (event) => this.use(id, event.detail === 0) },
       },
       this.toolIcon(id),
       h('span', { class: 'slot__label' }, label),

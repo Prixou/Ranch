@@ -136,10 +136,11 @@ function* visit(live: Live): Action {
   world.brief = brief;
   idea.begin?.(her);
   world.playSound('pet', 1.3, 0.6);
-  if (isFirst) {
+  const hasPage = live.teach('reporter');
+  if (hasPage || isFirst) {
     const { x, y } = middleOf(idea.spot());
     live.point({ x: (her.x + x) / 2, y: (her.y + y) / 2 });
-    game.toast('La photographe du journal voudrait une photo du ranch : sa bulle montre laquelle.', 'rare');
+    if (!hasPage) game.toast('La photographe du journal voudrait une photo du ranch : sa bulle montre laquelle.', 'rare');
   }
   live.aside(attend(live, brief));
   for (let waited = 0; !brief.isDone; waited += live.dt) {

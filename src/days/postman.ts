@@ -53,7 +53,7 @@ function* deliver(live: Live): Action {
     post();
     world.emote(bird, 'heart', 2);
     bird.hop(120);
-    if (isFirstLetter && !live.isTrial) game.toast('Le facteur a déposé une lettre : touchez la boîte aux lettres pour l’ouvrir.', 'rare');
+    if (isFirstLetter && !live.isTrial && !game.teach('mail')) game.toast('Le facteur a déposé une lettre : touchez la boîte aux lettres pour l’ouvrir.', 'rare');
     if (isPaper) game.toast(game.centre.pages.at(-1)?.isOurs ? 'Le journal est arrivé, avec votre photo à la une !' : 'Le journal est arrivé, avec le ranch à la une !', 'rare');
   } else {
     // Rien au fond du sac aujourd'hui.

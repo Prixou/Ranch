@@ -116,7 +116,8 @@ function* play(live: Live): Action {
   }
   world.playSound('pet', 1.1);
   if (!isTrial) game.bind(left.uid, right.uid);
-  game.toast(`${left.record.nickname} et ${right.record.nickname} sont devenus inséparables ! La famille de l’un adoptera l’autre aussi.`, 'rare');
+  const news = `${left.record.nickname} et ${right.record.nickname} sont devenus inséparables !`;
+  if (isTrial || !game.teach('inseparable', news)) game.toast(`${news} La famille de l’un adoptera l’autre aussi.`, 'rare');
   yield* live.wait(1.6);
   if (!(yield* gather(live, pair, 1))) return;
   for (const actor of pair) live.free(actor);

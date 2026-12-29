@@ -58,11 +58,12 @@ export const isPicky = (wealth: Wealth): boolean => MEANS[wealth].happiness !== 
 /** Le bonheur demandé, à ce niveau de réputation. */
 export const targetFor = (wealth: Wealth, level: number): number => MEANS[wealth].happiness ?? (level === 1 ? COSY : Math.min(ORDINARY.max, Math.round((happinessLimitOf(level) * ORDINARY.share) / 5) * 5));
 
-/** Tire le milieu d'une famille ; les plus fortunées attendent qu'on puisse vraiment combler un Pokémon. */
+/** Les milieux d'où l'on vient, à ce niveau : les plus fortunés attendent qu'on puisse vraiment combler un Pokémon. */
+export const wealthsAt = (level: number): Wealth[] => WEALTHS.filter((wealth) => (MEANS[wealth].happiness ?? 0) <= happinessLimitOf(level));
+
 function drawWealth(level: number): Wealth {
   const progress = clamp((level - 1) / (MAX_LEVEL - 1), 0, 1);
-  const visitors = WEALTHS.filter((wealth) => (MEANS[wealth].happiness ?? 0) <= happinessLimitOf(level));
-  return weighted(visitors, (wealth) => lerp(...MEANS[wealth].chance, progress)) ?? 'modest';
+  return weighted(wealthsAt(level), (wealth) => lerp(...MEANS[wealth].chance, progress)) ?? 'modest';
 }
 
 /** Une envie à laquelle répond au moins cette espèce : le plus souvent une allure ou un type, rarement elle seule. */

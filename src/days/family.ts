@@ -101,7 +101,8 @@ function* visit(live: Live): Action {
   resemble(actor, newcomer);
   live.dismiss(newcomer);
   live.borrow(actor);
-  game.toast(`${nickname} repasse avec ${householdName(caller)} !${isFirst ? ' Posez un de nos Pokémon près de lui : ils papotent, et le nôtre gagne du bonheur.' : ''}`, 'rare');
+  const hasPage = live.teach('family');
+  game.toast(`${nickname} repasse avec ${householdName(caller)} !${isFirst && !hasPage ? ' Posez un de nos Pokémon près de lui : ils papotent, et le nôtre gagne du bonheur.' : ''}`, 'rare');
 
   let isHere = true;
   const isGoing = (): boolean => isHere;

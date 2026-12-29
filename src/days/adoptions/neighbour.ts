@@ -129,7 +129,7 @@ function* ask(live: Live): Action {
   child.wants = { picture: [{ kind: 'friend', uid: host.uid }], since: world.time };
   world.playSound('pickup', 1.2);
   if (!isTrial) post(game, wishLike(host.species));
-  game.toast(`L’enfant d’à côté voudrait un Pokémon à lui !${isTrial ? '' : ' Sa demande est dans Adoptions.'}`, 'rare');
+  if (isTrial || !game.teach('child')) game.toast(`L’enfant d’à côté voudrait un Pokémon à lui !${isTrial ? '' : ' Sa demande est dans Adoptions.'}`, 'rare');
   yield* live.wait(DREAM);
   child.wants = undefined;
   yield* live.jump(child, 1);

@@ -62,7 +62,7 @@ function* play(live: Live, place: Point): Action {
   const center = { x: place.x, y: place.y - CARPET.height / 2 };
   const top = { x: tree.x, y: tree.y - CROWN.hint };
   let crew = crewOf(live, center, CREW);
-  explain(live, { x: (tree.x + center.x) / 2, y: (tree.y + center.y) / 2 - 24 }, 'Secouez le cerisier : les Pokémon adorent courir après les pétales !');
+  explain(live, { x: (tree.x + center.x) / 2, y: (tree.y + center.y) / 2 - 24 }, 'Secouez le cerisier : les Pokémon adorent courir après les pétales !', 'petals');
   const shake = (count: number): void => {
     tree.rustle = 0.5;
     world.playSound('rustle', randomBetween(0.95, 1.15), 0.9);

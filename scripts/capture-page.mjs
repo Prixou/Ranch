@@ -1,0 +1,61 @@
+/**
+ * Ce que partagent les scripts qui prennent les images des pages illustrées dans le vrai jeu :
+ * capture-levels.mjs (niveaux et travaux) et capture-discoveries.mjs (ce que l'on découvre).
+ */
+import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+import { basename, join } from 'node:path';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const URL_PAGE = process.env.RANCH_URL ?? 'http://localhost:4310/';
+/** Une image fait 800 × 720 : 400 × 360 à l'écran, à la densité 2. */
+export const SIZE = { width: 400, height: 360 };
+
+const browser = await chromium.launch();
+
+export async function openGame(viewport = SIZE) {
+  const page = await browser.newPage({ viewport, deviceScaleFactor: 2 });
+  if (process.env.RANCH_PACKS) await page.route('**/packs/*.json*', (route) => route.fulfill({ path: join(process.env.RANCH_PACKS, basename(new URL(route.request().url()).pathname)), contentType: 'application/json' }));
+  await page.goto(URL_PAGE);
+  await page.waitForFunction(() => window.ranch?.roster);
+  await page.getByRole('button', { name: 'Passer', exact: true }).click();
+  await page.getByText('Une lettre de papi').click();
+  await page.getByText('Garder la lettre').click();
+  await page.getByText('Passer le tuto').click();
+  await page.addStyleTag({ content: '.toasts { display: none !important; }' });
+  await page.evaluate(() => {
+    const { ranch } = window;
+    ranch.changeSettings({ taughtLevel: 10, knowsStory: true });
+    // Tout est déjà arrivé : rien ne vient déranger la photo.
+    Object.assign(ranch.agenda, { repairs: 3, memories: 3, hasBall: true });
+    ranch.agenda.note('mail', 1);
+    ranch.knows = () => true;
+    ranch.layOutRanch();
+    ranch.world.clock.hour = 11;
+  });
+  return page;
+}
+
+export const hideMenus = (page) => page.addStyleTag({ content: '#ui { visibility: hidden !important; }' });
+
+export async function keep(page, name, clip = { x: 0, y: 0, ...SIZE }) {
+  const input = await page.screenshot({ clip });
+  const output = `public/assets/ui/level_${name}.webp`;
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', 'pipe:0', '-vf', 'scale=800:720:flags=neighbor', '-c:v', 'libwebp', '-lossless', '1', '-quality', '100', '-compression_level', '6', output], { input });
+  console.log(output);
+}
+
+/** Le cadre d'une image, autour du milieu de cet élément. */
+export const centred = ({ x, y, width, height }, dx = 0, dy = 0) => ({ x: Math.max(0, Math.round(x + width / 2 + dx - SIZE.width / 2)), y: Math.max(0, Math.round(y + height / 2 + dy - SIZE.height / 2)), ...SIZE });
+
+/** Prend les images dont le nom contient un des morceaux demandés, quatre à la fois : au-delà, elles se font attendre. */
+export async function captureAll(names, take) {
+  const wanted = (process.argv[2] ?? '').split(',');
+  const queue = names.filter((name) => wanted.some((part) => name.includes(part)));
+  await Promise.all(
+    Array.from({ length: 4 }, async () => {
+      for (let name = queue.shift(); name; name = queue.shift()) await take(name).catch((error) => console.log(name, error.message.slice(0, 300)));
+    }),
+  );
+  await browser.close();
+}

@@ -1,0 +1,356 @@
+/**
+ * Prend les images des pages « première fois » (src/ui/discoveries.ts), une par page, dans le vrai jeu :
+ *   npm run dev -- --port 4310   puis   node scripts/capture-discoveries.mjs [des morceaux de nom : mail,wish…]
+ * À relancer quand une visite ou un panneau change d'allure. Mêmes besoins que scripts/capture-tutorials.mjs.
+ */
+import { captureAll, centred, hideMenus, keep, openGame, SIZE } from './capture-page.mjs';
+
+const FRIENDS = ['0025', '0001', '0133', '0007', '0004', '0183', '0039', '0016'].map((number) => `pokemon_${number}`);
+
+/**
+ * Les visites, jouées « pour voir ». `id` : laquelle ; `since` : à partir de quel moment on compte (le premier message, le « ! »,
+ * la question posée…) ; `after` : secondes d'attente ensuite ; `tap` : ce que fait le joueur, à ce rythme ; `at` : où regarder, sinon la visite choisit.
+ */
+const VISITS = {
+  mail: { id: 'postman', since: 'letter', after: 0.1, at: 'mailbox' },
+  ball: { id: 'lostBall', since: 'toast', after: 2, at: 'ball', isGood: 'peeks' },
+  worry: { id: 'pail', since: 'hint', after: 1.2, at: 'care', zoom: 4 },
+  reporter: { id: 'reporter', since: 'brief', after: 2 },
+  family: { id: 'family', since: 'toast', after: 6, at: 'family' },
+  undecided: { id: 'undecided', since: 'choice', after: 2.6, tap: 'present', at: 'choice' },
+  hideaway: { id: 'hideaway', since: 'hint', after: 0.4, at: 'hideout', isGood: 'near', zoom: 2 },
+  inseparable: { id: 'inseparable', since: 'toast', after: 0.35, at: 'pair', zoom: 4 },
+  child: { id: 'neighbourAsks', since: 'toast', after: 0.7, at: 'people' },
+  petals: { id: 'petals', since: 'toast', after: 3.1, tap: 'care', season: 'spring' },
+  fireflies: { id: 'fireflies', since: 'toast', after: 7, season: 'summer', hour: 22 },
+  leaves: { id: 'leaves', since: 'toast', after: 6, season: 'autumn' },
+  snowpal: { id: 'snowpal', since: 'toast', after: 11, tap: 'care', season: 'winter' },
+};
+
+async function visit(name) {
+  const { season = 'spring', hour, ...plan } = VISITS[name];
+  const page = await openGame();
+  await hideMenus(page);
+  await page.evaluate(prepare, { friends: FRIENDS, season });
+  await page.waitForTimeout(1500);
+  await page.evaluate(act, { ...plan, hour });
+  await page.waitForTimeout(600);
+  await keep(page, name);
+  await page.close();
+}
+
+/** Du monde au ranch, à la bonne saison. */
+async function prepare({ friends, season }) {
+  const { ranch } = window;
+  ranch.centre.reputation = 2500;
+  ranch.events.emit('centreChanged');
+  ranch.world.sky.restore({ season, since: ranch.world.clock.day, weather: 'clear', remaining: 900, known: ['snow', 'rain'] }, ranch.world.clock.day);
+  ranch.sprites.season = ranch.centre.season = season;
+  ranch.world.rebuild();
+  ranch.renderer.refresh(ranch.sprites);
+  for (const id of friends) ranch.adopt(id, false);
+  for (const actor of ranch.world.actors) actor.record.happiness = 60;
+  // Les « ! » des attractions se mêleraient à celui de la visite.
+  Object.defineProperty(ranch.world.wishes, 'games', { get: () => [], set: () => undefined });
+  await Promise.all(['pokemon_0225', 'pokemon_0313', 'pokemon_0314', ...friends].map((id) => ranch.sprites.whenReady(ranch.content.species.get(id), false)));
+}
+
+async function act({ id, since, after, tap, at, hour, isGood, zoom = 3 }) {
+  const { ranch } = window;
+  const { world, renderer: { camera } } = ranch;
+  const { HAPPENINGS } = await import('/src/days/happenings.ts');
+  const happening = HAPPENINGS.find((one) => one.id === id);
+  world.clock.hour = hour ?? (happening ? Math.max(happening.hours[0], 9) : 12);
+  let toasts = 0;
+  ranch.events.on('toast', () => toasts++);
+  // Le jeu ne dessine et n'avance plus que quand on le lui dit.
+  const { render, update } = ranch;
+  ranch.render = () => {};
+  ranch.update = () => {};
+  for (let i = 0; i < 60; i++) update.call(ranch, 1 / 60);
+  camera.zoomTo(zoom);
+  const { hour: noon } = world.clock;
+  const begin = async () => {
+    world.clock.hour = noon;
+    world.partings.clear();
+    if (id === 'hideaway') {
+      camera.centerOn({ x: 420 + Math.random() * 500, y: 340 + Math.random() * 200 });
+      await ranch.rehearse('hideaway');
+    } else ranch.perform(happening, true);
+    toasts = 0;
+  };
+  const { partings } = world;
+  const signs = {
+    toast: () => toasts > 0,
+    hint: () => world.hint !== null,
+    brief: () => world.brief !== null,
+    choice: () => world.choice !== null,
+    letter: () => partings.cast.props.some(({ def, opacity }) => /envelope|gazette/.test(def.id) && opacity > 0.9),
+  };
+  const good = {
+    /** L'enfant saute, et la balle n'est pas loin. */
+    peeks: () => partings.people[0]?.z > 4 && Math.abs(partings.people[0].x - world.toys[0].x) < 130,
+    /** On voit à la fois ceux qui cherchent et l'herbe où il se cache. */
+    near: () => {
+      const all = [...partings.people, world.hint ?? { x: Infinity, y: 0 }];
+      const spread = (key) => Math.max(...all.map((one) => one[key])) - Math.min(...all.map((one) => one[key]));
+      return all.length > 2 && spread('x') < 345 && spread('y') < 260;
+    },
+  };
+  let from = null;
+  let taps = 0;
+  // Le hasard place chacun où il veut : on recommence tant que l'image n'est pas belle.
+  let tries = isGood ? 25 : 1;
+  await begin();
+  for (let t = 0; t < 150; t += 1 / 60) {
+    if (tries > 1 && from !== null && t - from > after + 6) {
+      tries--;
+      ranch.interrupt();
+      [t, from, taps] = [0, null, 0];
+      await begin();
+    }
+    update.call(ranch, 1 / 60);
+    // Les images des personnages se chargent pendant la scène.
+    if (Math.round(t * 60) % 30 === 0) await new Promise((resolve) => setTimeout(resolve, 4));
+    if (from === null && signs[since]()) from = t;
+    if (from === null) continue;
+    if (tap && t - from > 0.9 + taps * 0.9) {
+      taps++;
+      const { choice, care } = world;
+      if (tap === 'present' && taps === 1) choice?.present(choice.options[1]);
+      if (tap === 'care') care?.tapped ? care.tapped(world.hint ?? { x: 0, y: 0 }) : care?.petted(care.actors[0]);
+    }
+    if (t - from >= after && (!isGood || good[isGood]())) break;
+  }
+  if (isGood && !good[isGood]()) throw new Error(`${id} : mal cadré`);
+  if (from === null) throw new Error(`${id} : ce moment n'est jamais venu`);
+  const middle = (all) => ({ x: all.reduce((sum, one) => sum + one.x, 0) / all.length, y: all.reduce((sum, one) => sum + one.y, 0) / all.length - 14 });
+  const spots = {
+    mailbox: () => ({ x: ranch.mailbox.x + 6, y: ranch.mailbox.y - 26 }),
+    ball: () => ({ x: middle([world.toys[0], partings.people[0]]).x, y: middle([world.toys[0], partings.people[0]]).y - 4 }),
+    care: () => middle(world.care.actors),
+    choice: () => middle([...partings.people, ...world.choice.options.map(({ actor }) => actor)]),
+    hideout: () => middle([middle(partings.people), { x: world.hint.x, y: world.hint.y + 44 }]),
+    family: () => middle(world.actors.filter(({ family }) => family !== null)),
+    people: () => middle(partings.people),
+    pair: () => middle(world.actors.filter(({ mind }) => mind.state === 'pose' || mind.state === 'fret')),
+  };
+  if (at) camera.centerOn(spots[at]());
+  ranch.render = render;
+}
+
+/** Ce qui se voit sans visite, au ranch, en promenade ou à la maison. */
+const VIEWS = {
+  /** Un « ! », et celui qui voudrait bien y aller. */
+  async wish(page) {
+    await page.evaluate(prepare, { friends: FRIENDS, season: 'spring' });
+    await page.waitForTimeout(1200);
+    await page.evaluate(() => {
+      const { ranch } = window;
+      const { world, renderer: { camera } } = ranch;
+      const spots = [[0, 14], [-62, -18], [60, 22]];
+      world.actors.forEach((actor, i) => Object.assign(actor, world.terrain.nearestWalkable({ x: 690 + (spots[i]?.[0] ?? 900), y: 350 + (spots[i]?.[1] ?? 900) }), { vx: 0, vy: 0, mood: 'idle' }));
+      for (let i = 0; i < 8; i++) world.update(1 / 30);
+      world.update = () => {};
+      const [actor] = world.actors;
+      actor.wish = 'vines';
+      actor.face({ x: actor.x, y: actor.y + 40 });
+      world.emotes = [];
+      camera.zoomTo(4);
+      camera.centerOn({ x: actor.x, y: actor.y - 18 });
+    });
+  },
+  /** Un shiny, en forêt, au milieu des autres. */
+  async shiny(page) {
+    await page.evaluate(async () => {
+      const { ranch } = window;
+      ranch.explore(ranch.content.biomes.find(({ id }) => id === 'forest'));
+      const { world } = ranch.outing;
+      for (const { uid } of [...world.actors]) world.removeActor(uid);
+      const species = ranch.content.species.get('pokemon_0077');
+      await Promise.all([ranch.sprites.whenReady(species, true), ranch.sprites.whenReady(species, false)]);
+      const spot = world.terrain.nearestWalkable({ x: 1200, y: 700 });
+      const { newCreature } = await import('/src/centre/nature.ts');
+      const add = (uid, variant, dx, dy) => world.addActor({ ...newCreature({ uid, speciesId: species.id, nickname: species.name, variant }) }, world.terrain.nearestWalkable({ x: spot.x + dx, y: spot.y + dy }));
+      const star = add('s1', true, 0, 10);
+      add('s2', false, -52, -14);
+      add('s3', false, 50, -10);
+      for (let i = 0; i < 20; i++) world.update(1 / 30);
+      for (const one of world.actors) one.face({ x: one.x + 40, y: one.y + 12 });
+      star.hop(110);
+      world.emote(star, 'music', 3);
+      for (let i = 0; i < 6; i++) world.update(1 / 30);
+      world.update = () => {};
+      const { camera } = ranch.outing.renderer;
+      camera.zoomTo(4);
+      camera.centerOn({ x: star.x, y: star.y - 14 });
+    });
+  },
+  /** L'ami de papi en forêt : son goûter a roulé partout. */
+  async friends(page) {
+    await page.evaluate(async () => {
+      const { ranch } = window;
+      const { OLD_FRIENDS } = await import('/src/days/friends/index.ts');
+      const friend = OLD_FRIENDS.find(({ id }) => id === 'marill');
+      await ranch.sprites.whenReady(ranch.content.species.get('pokemon_0183'), false);
+      ranch.explore(ranch.content.biomes.find(({ id }) => id === friend.place), friend);
+      const { outing } = ranch;
+      outing.renderer.camera.zoomTo(3);
+      outing.reunion.present();
+      for (let i = 0; i < 260; i++) ranch.update(1 / 60);
+      ranch.update = () => {};
+    });
+  },
+  /** La maison, un peu meublée. */
+  async house(page) {
+    await page.evaluate(settle, FRIENDS);
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => {
+      const { ranch } = window;
+      const { world, renderer: { camera } } = ranch.house;
+      const room = world.rooms.areas[0];
+      camera.zoomTo(3);
+      camera.centerOn({ x: room.x + room.width / 2, y: room.y + room.height / 2 - 6 });
+      for (let i = 0; i < 90; i++) world.update(1 / 30);
+      world.emotes = [];
+      world.update = () => {};
+    });
+  },
+};
+
+/** Chez soi, avec quelques meubles et des Pokémon. */
+async function settle(friends) {
+  const { ranch } = window;
+  ranch.centre.reputation = 2500;
+  ranch.centre.hasHouse = true;
+  ranch.layOutRanch();
+  ranch.events.emit('centreChanged');
+  for (const id of friends) ranch.adopt(id, false);
+  ranch.enterHouse();
+  const { world } = ranch.house;
+  const room = world.rooms.areas[0];
+  for (const [item, x, y] of [['home_sofa', 0.32, 0.42], ['home_plant', 0.08, 0.36], ['home_shelf', 0.78, 0.3], ['table_round', 0.5, 0.68], ['armchair_red', 0.24, 0.72], ['armchair_green', 0.76, 0.72]]) {
+    if (!ranch.content.items.decorations.get(item)) continue;
+    world.garden.receiveSouvenir(item);
+    world.garden.place({ item, x: Math.round(room.x + room.width * x), y: Math.round(room.y + room.height * y) });
+  }
+}
+
+async function view(name) {
+  const page = await openGame();
+  await hideMenus(page);
+  await VIEWS[name](page);
+  await page.waitForTimeout(600);
+  await keep(page, name);
+  await page.close();
+}
+
+/** Les quatre saisons du même coin de ranch, en quatre bandes. */
+async function seasons(name) {
+  const strips = await Promise.all(
+    ['spring', 'summer', 'autumn', 'winter'].map(async (season, i) => {
+      const page = await openGame();
+      await hideMenus(page);
+      await page.evaluate(prepare, { friends: [], season });
+      await page.evaluate(() => {
+        const { camera } = window.ranch.renderer;
+        camera.zoomTo(2);
+        camera.centerOn({ x: 990, y: 250 });
+      });
+      await page.waitForTimeout(1200);
+      const strip = await page.screenshot({ clip: { x: i * 100, y: 0, width: 100, height: SIZE.height } });
+      await page.close();
+      return strip;
+    }),
+  );
+  const page = await openGame();
+  await page.evaluate((images) => {
+    document.body.replaceChildren(...images.map((image, i) => Object.assign(document.createElement('img'), { src: `data:image/png;base64,${image}`, style: `position:fixed;top:0;left:${i * 100}px;width:100px;height:360px;box-sizing:border-box;image-rendering:pixelated;${i > 0 ? 'border-left:2px solid #6b4423' : ''}` })));
+  }, strips.map((strip) => strip.toString('base64')));
+  await page.waitForTimeout(300);
+  await keep(page, name);
+  await page.close();
+}
+
+const PANELS = {
+  /** Le tableau des familles. */
+  async board(page) {
+    await page.evaluate(prepare, { friends: FRIENDS.slice(0, 3), season: 'spring' });
+    await page.getByRole('button', { name: /^Adoptions/ }).click();
+    await page.waitForTimeout(600);
+    return centred(await page.locator('.request').first().boundingBox());
+  },
+  /** La fiche d'un Pokémon que l'on vient de caresser. */
+  async care(page) {
+    await page.evaluate(prepare, { friends: FRIENDS.slice(0, 1), season: 'spring' });
+    await page.evaluate(() => {
+      const { ranch } = window;
+      const [actor] = ranch.world.actors;
+      Object.assign(actor, { x: 700, y: 400 });
+      ranch.select(actor.uid);
+    });
+    await page.waitForTimeout(700);
+    await page.getByRole('button', { name: 'Caresser' }).click();
+    await page.waitForTimeout(500);
+    return centred(await page.locator('.profile').boundingBox(), 0, 52);
+  },
+  /** Un Pokémon peu commun, en forêt : il faudra gagner deux fois. */
+  async uncommon(page) {
+    await page.evaluate(async () => {
+      const { ranch } = window;
+      const forest = ranch.content.biomes.find(({ id }) => id === 'forest');
+      const kind = forest.species.find(({ rarity, level }) => rarity === 'uncommon' && level === 1) ?? forest.species.find(({ rarity }) => rarity === 'uncommon');
+      await ranch.sprites.whenReady(ranch.content.species.get(kind.id), false);
+      ranch.explore(forest);
+      const uid = ranch.outing.awaitPlayer(kind);
+      ranch.events.emit('wildApproached', { uid });
+    });
+    await page.waitForTimeout(900);
+    return centred(await page.locator('.play__head').boundingBox(), 0, 40);
+  },
+  /** L'album, avec trois photos. */
+  async album(page) {
+    await page.evaluate(prepare, { friends: FRIENDS, season: 'spring' });
+    for (const [x, y, hour] of [[560, 560, 8], [330, 250, 10], [690, 360, 13], [930, 330, 19]]) {
+      await page.evaluate(([x, y, hour]) => {
+        const { world, renderer: { camera } } = window.ranch;
+        world.clock.hour = hour;
+        world.actors.forEach((actor, i) => Object.assign(actor, world.terrain.nearestWalkable({ x: x + [-40, 30, -80, 75, 0][i % 5], y: y + [40, 55, 70, 30, 85][i % 5] })));
+        camera.zoomTo(3);
+        camera.centerOn({ x, y });
+      }, [x, y, hour]);
+      await page.waitForTimeout(500);
+      await page.getByRole('button', { name: 'Photo', exact: true }).click();
+      await page.waitForTimeout(1500);
+    }
+    await page.setViewportSize({ width: 520, height: 760 });
+    await page.getByRole('button', { name: 'Photos' }).click();
+    await page.waitForTimeout(900);
+    const { y } = await page.locator('.album__photo').first().boundingBox();
+    return { x: 60, y: Math.round(y - 24), ...SIZE };
+  },
+  /** Le PC, avec quelques Pokémon au repos. */
+  async pc(page) {
+    await page.evaluate(settle, FRIENDS);
+    await page.evaluate(() => {
+      const { ranch } = window;
+      ranch.leaveHouse();
+      for (const { uid } of ranch.roster.all.slice(2)) ranch.transfer(uid, 'reserve');
+    });
+    await page.getByRole('button', { name: /^Pokémon/ }).first().click();
+    await page.waitForTimeout(500);
+    await page.getByRole('button', { name: /^PC/ }).click();
+    await page.waitForTimeout(700);
+    const { x, y, width } = await page.locator('.creatures:not(.centre)').boundingBox();
+    return { x: Math.round(x + width / 2 - SIZE.width / 2), y: Math.round(y), ...SIZE };
+  },
+};
+
+async function panel(name) {
+  const page = await openGame({ width: 1000, height: 760 });
+  await page.addStyleTag({ content: '.renown__gain, .print { display: none !important; }' });
+  await keep(page, name, await PANELS[name](page));
+  await page.close();
+}
+
+await captureAll([...Object.keys(VISITS), ...Object.keys(VIEWS), ...Object.keys(PANELS), 'season'], (name) => (name in VISITS ? visit(name) : name in VIEWS ? view(name) : name in PANELS ? panel(name) : seasons(name)));
