@@ -143,7 +143,7 @@ Les lettres de papi racontent ces chantiers après coup, du niveau 2 au niveau 7
 
 **Devant le ranch** (`src/days/passersby.ts`) : une rivière, un pont, une route et un hameau, où la vie passe sans rien demander au joueur. Toutes les visites arrivent par là. Le marchand tient son étal de 8 h 30 à 18 h avec son Miaouss, et l'on arrose le potager chez l'enfant d'à côté. Le linge et la lavandière reviendront avec la chaumière habitée. L'arrêt de la carriole n'a pas été retenu.
 
-**La balle** ne s'obtient plus au niveau 2 : l'enfant d'à côté la gagne au chamboule-tout de la **fête foraine** et l'offre à l'un de nos Pokémon, à notre première visite (`src/story/wonBall.ts`). Une partie d'avant garde la sienne, et les travaux que ses Pokémon ont déjà mérités sont faits.
+**La balle** ne s'obtient plus au niveau 2 : l'enfant d'à côté la gagne au chamboule-tout de la **fête foraine** et l'offre à l'un de nos Pokémon, à notre première visite (`src/story/wonBall.ts`). C'est la seule façon de l'avoir : une partie d'avant, qui l'avait déjà, la rend et la reçoit de lui à sa prochaine visite. Les travaux que ses Pokémon ont déjà mérités, eux, sont faits.
 
 Toutes les scènes se revoient dans les Réglages, « Revoir une scène ».
 

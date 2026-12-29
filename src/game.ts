@@ -1772,13 +1772,13 @@ export class Game {
     this.events.emit('rosterChanged', undefined);
   }
 
-  /** Une partie d'avant les journées : les travaux que ses Pokémon ont déjà mérités sont faits, et la balle qu'elle avait lui reste. */
+  /** Une partie d'avant les journées : les travaux que ses Pokémon ont déjà mérités sont faits. La balle, elle, ne vient que de l'enfant d'à côté. */
   private daysBefore({ creatures, centre }: SaveFile): DaysRecord {
     const steps = this.original.ranch.renovation.steps.slice(0, this.innSteps);
     const welcomed = creatures.length + (centre?.album.length ?? 0);
     const repairs = this.centre.hasHouse ? steps.length : steps.filter(({ pokemon }) => welcomed >= pokemon).length;
     // Son facteur est déjà connu : pas de mot de bienvenue.
-    return { ...NEW_DAYS, repairs, memories: repairs, hasBall: this.centre.level > 1, papi: this.centre.level, seen: repairs > 0 ? { mail: { day: 0, times: 1 } } : {} };
+    return { ...NEW_DAYS, repairs, memories: repairs, papi: this.centre.level, seen: repairs > 0 ? { mail: { day: 0, times: 1 } } : {} };
   }
 
   /** Une partie d'avant les chantiers des alentours : ceux que sa réputation a déjà mérités sont faits. */

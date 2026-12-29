@@ -15,7 +15,7 @@ export const SAVE_FORMAT = 'ranch-creatures';
  * 3 : les autos tamponneuses comptent autrement, leur ancien record est effacé une fois.
  * 4 : le bonheur se gagne bien plus lentement ; celui des Pokémon déjà au ranch ou au PC repart une fois du bas.
  */
-const SAVE_VERSION = 4;
+const SAVE_VERSION = 5;
 export const NICKNAME_MAX_LENGTH = 24;
 
 export interface Settings {
@@ -134,6 +134,8 @@ export function parseSaveFile(text: string): SaveReading {
   if (save.centre && version < 3) delete save.centre.records.bumper;
   if (version < 4) for (const record of save.creatures) record.happiness = Math.min(record.happiness, newNature().happiness);
   if (isObject(json.days) && json.days.hasPlayground === true) takeBack(save);
+  // Des parties avaient la balle sans que l'enfant d'à côté l'ait donnée : elle reviendra par lui, à la prochaine visite à la fête foraine.
+  if (version < 5 && save.days) save.days.hasBall = false;
   return { save, skipped };
 }
 
