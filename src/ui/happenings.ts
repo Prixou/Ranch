@@ -3,6 +3,7 @@ import { OLD_FRIENDS } from '../days/friends';
 import type { Friend } from '../days/friends/friend';
 import { HAPPENINGS } from '../days/happenings';
 import { firstBall } from '../days/neighbour';
+import { feastScenes } from '../story/feast';
 import { MEMORIES } from '../story/memories';
 import type { Scene } from '../story/scene';
 import { wonBallScene } from '../story/wonBall';
@@ -14,7 +15,7 @@ import { playScenes } from './story';
 
 /** Secondes sans rien toucher et sans fenêtre ouverte, avant une scène, puis avant une petite chose au ranch. */
 const CALM = { scene: 2.5, happening: 2 };
-/** Secondes de tranquillité au ranch entre deux choses ; la toute première arrive plus vite. */
+/** Secondes de tranquillité au ranch entre deux choses ; la toute première arrive plus vite, et la fête des retrouvailles aussi. */
 const REST = { first: 30, other: 90 };
 /** On ne regarde qu'autant de fois par seconde. */
 const CHECK = 0.25;
@@ -59,6 +60,12 @@ export class Happenings {
       repairInn(game);
       return;
     }
+    if (game.isFeastDue && this.rest >= REST.first) {
+      if (this.calm < CALM.scene) return;
+      this.rest = 0;
+      reunite(game);
+      return;
+    }
     const next = agenda.next(game, HAPPENINGS);
     if (!next || (!next.isRoutine && this.rest < (next === firstBall ? REST.first : REST.other))) return;
     this.rest = 0;
@@ -95,6 +102,12 @@ function repairInn(game: Game): void {
   });
 }
 
+/** Un soir, papi et Évoli reviennent, et tout le monde est là. On retrouve le ranch au matin. */
+function reunite(game: Game): void {
+  const { day } = game.world.clock;
+  playScenes(game, feastScenes(game, (photo) => game.openFeast(photo)), () => game.closeFeast(day));
+}
+
 /** À la fête foraine, l'enfant d'à côté nous donne sa balle. */
 function winBall(game: Game): void {
   const fair = game.content.biomes.find(({ id }) => id === FAIR);
@@ -113,7 +126,7 @@ export interface Replay {
 
 /** Toutes les scènes du jeu, rangées par thème. */
 export function replaysOf(game: Game): { name: string; own: Replay[] }[] {
-  const scene = (title: string, make: () => Scene): Replay => ({ title, play: () => playScenes(game, [make], undefined, { leaveLabel: 'Fermer' }) });
+  const scene = (title: string, ...make: (() => Scene)[]): Replay => ({ title, play: () => playScenes(game, make, undefined, { leaveLabel: 'Fermer' }) });
   /** Une visite à la fois, vraie ou pour voir. */
   const isFree = (): boolean => {
     const isBusy = game.hasLive || game.world.partings.isBusy;
@@ -141,5 +154,6 @@ export function replaysOf(game: Game): { name: string; own: Replay[] }[] {
     { name: 'À la fête foraine', own: fair ? [scene('La balle gagnée', () => wonBallScene(game, fair))] : [] },
     { name: 'Les travaux de l’auberge', own: ['Les planches', 'Le toit', 'La fête'].map((title, step) => scene(title, () => worksScene(game, step))) },
     { name: 'Les souvenirs de papi', own: ['Un soir de pluie', 'Autour du feu', 'La photo'].map((title, i) => scene(title, () => MEMORIES[i]!)) },
+    { name: 'La fête des retrouvailles', own: [scene('Le soir où papi revient', ...feastScenes(game))] },
   ];
 }

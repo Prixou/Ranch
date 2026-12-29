@@ -146,7 +146,7 @@ function readDays(value: unknown): DaysRecord | null {
   const duo: DaysRecord['duo'] = typeof first === 'string' && typeof second === 'string' && first !== second ? [first, second] : null;
   const { trace: left } = value;
   const trace: DaysRecord['trace'] = isObject(left) && typeof left.season === 'string' ? { season: left.season, x: number(left.x, 0, 0, 1e5), y: number(left.y, 0, 0, 1e5) } : null;
-  return { repairs: count('repairs'), memories: count('memories'), hasBall: value.hasBall === true, hasPlayground: value.hasPlayground === true, papi: count('papi', 1), duo, trace, seen: Object.fromEntries(seen) };
+  return { repairs: count('repairs'), memories: count('memories'), hasBall: value.hasBall === true, hasPlayground: value.hasPlayground === true, papi: count('papi', 1), duo, trace, photo: typeof value.photo === 'string' && value.photo.startsWith('data:image/') ? value.photo : null, seen: Object.fromEntries(seen) };
 }
 
 /** `null` pour une partie d'avant les saisons : elle commence la première le jour même. */

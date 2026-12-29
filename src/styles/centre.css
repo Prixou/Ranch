@@ -199,6 +199,15 @@
   aspect-ratio: 176 / 124;
 }
 
+/* La photo de la fête : tout le monde y tient, elle est plus grande. */
+.snapshot--feast {
+  max-width: 482px;
+}
+
+.snapshot--feast canvas {
+  aspect-ratio: 234 / 153;
+}
+
 .memory {
   display: grid;
   gap: 10px;

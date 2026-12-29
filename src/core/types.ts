@@ -221,7 +221,7 @@ export type SoilKind = (typeof SOIL_KINDS)[number];
 export const EMOTES = ['heart', 'zzz', 'music', 'surprise', 'sulk', 'tear'] as const;
 export type EmoteKind = (typeof EMOTES)[number];
 
-export const SOUND_IDS = ['pet', 'pickup', 'drop', 'eat', 'bell', 'evolve', 'hatch', 'rain', 'wind', 'thunder', 'waves', 'splash', 'rustle', 'boing', 'creak', 'shutter'] as const;
+export const SOUND_IDS = ['pet', 'pickup', 'drop', 'eat', 'bell', 'evolve', 'hatch', 'rain', 'wind', 'thunder', 'waves', 'splash', 'rustle', 'boing', 'creak', 'shutter', 'firework'] as const;
 export type SoundId = (typeof SOUND_IDS)[number];
 
 /** Icônes des menus, dessinées dans scripts/decors/icons.mjs. */
@@ -971,6 +971,8 @@ export interface DaysRecord {
   duo: [string, string] | null;
   /** Ce qu'a laissé le rendez-vous de cette saison, là où il a eu lieu ; il disparaît avec elle. */
   trace: SeasonTrace | null;
+  /** La photo de la fête des retrouvailles, en « data: » : dans la lettre de papi, puis au mur de la maison. */
+  photo: string | null;
   /** Ce qui est déjà arrivé : quel jour pour la dernière fois, et combien de fois. */
   seen: Record<string, { day: number; times: number }>;
 }

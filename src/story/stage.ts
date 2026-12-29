@@ -108,6 +108,7 @@ export class Stage extends Acting {
   /** Nouvelle scène, rideau baissé : plus personne, une autre saison, un autre endroit, et rien ne reste de l'image d'avant. */
   cut(season: string, hour: number, view: Point, weather = 'clear'): void {
     this.empty();
+    this.world.glimmers.clear();
     Object.assign(this.world, { emotes: [], toys: [], foods: [] });
     this.setSky(season, weather);
     this.renderer.refresh(this.sprites);

@@ -570,6 +570,10 @@ const SHOTS: Record<PhotoPlace, (photo: PostcardPainter) => void> = {
     p.pokemon({ x: 104, y: 112, facing: FACING.up });
     p.emote('heart', 124, 112);
   },
+  /** La vraie photo de la fête est dans la lettre ; sans elle, son mur, où elle a trouvé place. */
+  feast(p) {
+    SHOTS.wall(p);
+  },
   /** Le facteur, devant la boîte réparée, et son Cadoizo. */
   letterbox(p) {
     p.garden('morning');

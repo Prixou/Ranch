@@ -1218,6 +1218,21 @@ const SOUNDS = {
       return (crisp * 0.34 + tick(t)) * pluck(t, 0.001, 0.009) + (crisp * 0.26 + tick(t - 0.085) * 0.7) * pluck(t - 0.085, 0.001, 0.013);
     });
   },
+  // Une fusée s'ouvre au loin : un coup sourd, puis des étincelles qui crépitent.
+  'audio/firework.wav': () => {
+    const noise = random(61);
+    const boom = sweep(150, 46, 0.3);
+    let [low, soft, spark] = [0, 0, 0];
+    return synth(1.5, (t) => {
+      const white = noise() * 2 - 1;
+      low += (white - low) * 0.09;
+      soft += (low - soft) * 0.1;
+      // De moins en moins d'étincelles, chacune un petit claquement sec.
+      if (t > 0.16 && noise() < 0.0052 * Math.exp(-(t - 0.16) / 0.42)) spark = 0.4 + noise() * 0.6;
+      spark *= 0.982;
+      return boom(Math.min(t, 0.3)) * 0.5 * pluck(t, 0.006, 0.09) + soft * 1.5 * pluck(t, 0.008, 0.2) + white * spark * 0.2 * Math.exp(-t / 1.1);
+    });
+  },
   // Clochette de laiton, deux tintements.
   'audio/bell.wav': () => {
     const partials = [[0.5, 0.16, 1.1], [1, 0.34, 0.8], [1.19, 0.12, 0.55], [1.56, 0.12, 0.42], [2, 0.16, 0.36], [2.66, 0.09, 0.22], [3.76, 0.05, 0.12]];

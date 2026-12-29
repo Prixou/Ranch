@@ -25,8 +25,8 @@ export interface Friend {
   play(reunion: Reunion): Action;
 }
 
-/** Papi a répondu à la photo de cet ami. */
-export const replyOf = (id: OldFriend): string => `${id}:papi`;
+/** Papi a répondu à la photo de cet ami, ou nous a écrit après la fête. */
+export const replyOf = (id: OldFriend | 'feast'): string => `${id}:papi`;
 
 /** Il fait jour et beau : on est dehors. */
 export function isOutdoorsy({ clock, sky }: World, [from, to]: readonly [number, number] = [7, 18.5]): boolean {

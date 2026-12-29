@@ -6,9 +6,17 @@ export interface Glimmer extends Point {
   z: number;
   /** De 0, éteinte, à 1. */
   glow: number;
-  /** Rayon de sa lueur, en pixels. */
+  /** Rayon de sa lueur, en pixels ; 0 : rien qu'une étincelle. */
   reach: number;
   readonly phase: number;
+  /** Une étincelle de feu d'artifice, de cette couleur ; sinon, une luciole. */
+  tone?: Tone;
+}
+
+/** Une couleur de feu : sa lueur du cœur au bord, puis ses pixels, du plus vif au plus sombre. */
+export interface Tone {
+  halo: readonly [string, string, string];
+  spark: readonly [string, string, string];
 }
 
 /** Celles qui restent au-dessus de la mare : leur nombre, et l'étendue de leur ronde. */
@@ -18,6 +26,8 @@ const SWARM = { count: 13, x: 104, y: 62, low: 12, high: 46, reach: 13 } as cons
 export class Glimmers {
   /** Celles d'une scène : son scénario les déplace. */
   scene: Glimmer[] = [];
+  /** Tout s'assombrit derrière elles, de 0 à 1, le temps d'un feu d'artifice. */
+  hush = 0;
   /** Le milieu de la mare où elles sont restées ; `null` : elles ne sont pas là. */
   home: Point | null = null;
   private level = 0;
@@ -61,6 +71,7 @@ export class Glimmers {
 
   clear(): void {
     this.scene = [];
+    this.hush = 0;
     this.isShared = false;
   }
 }

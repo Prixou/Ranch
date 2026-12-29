@@ -347,6 +347,7 @@
     "rustle": "audio/rustle.wav",
     "boing": "audio/boing.wav",
     "creak": "audio/creak.wav",
-    "shutter": "audio/shutter.wav"
+    "shutter": "audio/shutter.wav",
+    "firework": "audio/firework.wav"
   }
 }

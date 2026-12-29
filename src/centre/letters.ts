@@ -8,7 +8,7 @@ export type PhotoPlace =
   | 'race' | 'street' | 'curtain' | 'hideout' | 'shelf' | 'snack' | 'socks' | 'ball' | 'thunder' | 'vacuum'
   | 'morning' | 'neighbours' | 'drawers' | 'rain' | 'gate' | 'nap' | 'sofa' | 'watering' | 'evening' | 'teddy'
   // Chez papi, et devant la boîte aux lettres
-  | 'cards' | 'trolley' | 'funfair' | 'tulips' | 'pancakes' | 'napping' | 'armchair' | 'waiting' | 'leaving' | 'wall' | 'letterbox';
+  | 'cards' | 'trolley' | 'funfair' | 'tulips' | 'pancakes' | 'napping' | 'armchair' | 'waiting' | 'leaving' | 'wall' | 'feast' | 'letterbox';
 
 /** Un texte, et le lieu de la photo qui l’accompagne. */
 type Template = readonly [text: string, place: PhotoPlace];
@@ -266,17 +266,33 @@ const FOR_A_PHOTO: Record<OldFriend, { text: string; item: string }> = {
 /** Ajouté à la quatrième. */
 const FULL_WALL = 'Voilà, ils sont tous les quatre au mur. Ma chambre n’a jamais été aussi pleine.';
 
-/** Le mot du facteur, la lettre de papi pour ce niveau, ou sa réponse à la photo d’un ami ; `null` s’il n’a rien à raconter. `isWallFull` : c’était la dernière photo. */
-export function friendLetter(from: 'postman' | number | OldFriend, isWallFull = false): (Pick<LetterRecord, 'text'> & { uid: Friend; gift?: LetterGift }) | null {
-  if (typeof from === 'string' && from !== 'postman') {
+/** Il lui manque encore des photos : papi dit combien, et où il croit savoir ses amis. */
+const EMPTY_FRAMES: Template = ['Coucou,\nJ’ai accroché quatre cadres au mur de ma chambre, un pour chacun de mes vieux amis. {nom} pour moi.\nÉvoli dort juste en dessous. Je crois qu’il garde la place.', 'wall'];
+const FRAMES_LEFT = ['', 'Il m’en reste un à remplir.', 'Il m’en reste deux à remplir.', 'Il m’en reste trois à remplir.', 'Ils sont encore tous vides.'];
+const WHEREABOUTS: Record<OldFriend, string> = { marill: 'Marill est parti vivre en forêt.', bulbizarre: 'Bulbizarre s’est installé à la plage.', pikachu: 'Pikachu ne quitte plus la fête foraine.', roucool: 'Roucool niche à la montagne.' };
+
+/** Le lendemain de la fête : il est reparti sans un bruit, et la photo est dans l’enveloppe. */
+const AFTER_THE_FEAST: Template = [
+  'Coucou,\nQuand le soleil s’est levé, tout le monde dormait encore. Alors nous sommes repartis sur la pointe des pieds, Évoli et moi. Il sentait la tarte.\nQuand j’ai ouvert l’auberge, il y avait trois chaises. Hier soir, j’ai compté treize assiettes.\nLa photographe a tiré sa photo en double. La mienne est au-dessus de mon lit, et voici la tienne.\nGarde-nous une place à table. Évoli connaît le chemin.',
+  'feast',
+];
+/** Le cadre où va la photo de cette soirée. */
+export const FEAST_FRAME = 'feast_photo';
+
+/** Le mot du facteur, la lettre de papi pour ce niveau, sa réponse à la photo d’un ami, ou celle du lendemain de la fête ; `null` s’il n’a rien à raconter. `isWallFull` : c’était la dernière photo. */
+export function friendLetter(from: 'postman' | 'feast' | number | OldFriend | readonly OldFriend[], isWallFull = false): (Pick<LetterRecord, 'text'> & { uid: Friend; gift?: LetterGift }) | null {
+  if (from === 'postman') return { uid: 'postman', text: FROM_POSTMAN[0] };
+  if (from === 'feast') return { uid: 'papi', text: AFTER_THE_FEAST[0], gift: { kind: 'decor', item: FEAST_FRAME } };
+  if (typeof from === 'number') return FROM_PAPI[from] ? { uid: 'papi', text: FROM_PAPI[from][0] } : null;
+  if (typeof from === 'string') {
     const { text, item } = FOR_A_PHOTO[from];
     return { uid: 'papi', text: isWallFull ? `${text}\n${FULL_WALL}` : text, gift: { kind: 'decor', item } };
   }
-  const template = from === 'postman' ? FROM_POSTMAN : FROM_PAPI[from];
-  return template ? { uid: from === 'postman' ? 'postman' : 'papi', text: template[0] } : null;
+  const missing = [FRAMES_LEFT[from.length], ...from.map((id) => WHEREABOUTS[id]), `Si tu passes par là aux beaux jours, embrasse-${from.length > 1 ? 'les' : 'le'}`];
+  return { uid: 'papi', text: EMPTY_FRAMES[0].replace('{nom}', missing.join(' ')) };
 }
 
-const TEMPLATES = [...FIRST, ...LAST, ...FROM_NEIGHBOUR, ...Object.values(DAILY).flat(), ...Object.values(BY_TYPE).flat(), ...Object.values(FROM_PAPI), ...Object.values(FOR_A_PHOTO).map(({ text }): Template => [text, 'wall']), FROM_POSTMAN].map(([text, place]) => ({ parts: text.split('{nom}'), place }));
+const TEMPLATES = [...FIRST, ...LAST, ...FROM_NEIGHBOUR, ...Object.values(DAILY).flat(), ...Object.values(BY_TYPE).flat(), ...Object.values(FROM_PAPI), ...Object.values(FOR_A_PHOTO).map(({ text }): Template => [text, 'wall']), EMPTY_FRAMES, AFTER_THE_FEAST, FROM_POSTMAN].map(([text, place]) => ({ parts: text.split('{nom}'), place }));
 
 /** Lieu de la photo d’une lettre, retrouvé d’après son texte : les lettres déjà reçues ont ainsi la leur. */
 export function placeOf(letter: string): PhotoPlace {

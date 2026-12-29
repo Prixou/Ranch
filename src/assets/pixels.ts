@@ -1,4 +1,4 @@
-import { lerp } from '../core/math';
+import { clamp, lerp } from '../core/math';
 import type { Rect } from '../core/types';
 
 /** Toute image dessinable dont la taille est connue. */
@@ -50,18 +50,41 @@ export function opaqueBounds(source: ImageSource, area: Rect): Rect {
   return { x: left, y: top, width: right - left + 1, height: bottom - top + 1 };
 }
 
-/** Place de la photo sur la page de journal encadrée, dans environment/front_page.png. */
+/** Place de la photo dans son cadre : la une du journal (environment/front_page.png), et la fête des retrouvailles (environment/feast_photo.png). */
 export const FRONT_PAGE_PHOTO: Rect = { x: 11, y: 23, width: 32, height: 20 };
+export const FEAST_PHOTO: Rect = { x: 13, y: 11, width: 78, height: 51 };
 
-/** La page encadrée, avec cette partie d'une photo à la une. */
-export function framedPhoto(page: ImageSource, photo: ImageSource, area: Rect): HTMLCanvasElement {
-  const [canvas, context] = createCanvas(page.width, page.height);
-  context.drawImage(page, 0, 0);
+/** Un cadre, avec cette partie d'une photo dedans. */
+export function framedPhoto(frame: ImageSource, photo: ImageSource, area: Rect, place: Rect): HTMLCanvasElement {
+  const [canvas, context] = createCanvas(frame.width, frame.height);
+  context.drawImage(frame, 0, 0);
   context.imageSmoothingEnabled = true;
   context.imageSmoothingQuality = 'high';
-  const { x, y, width, height } = FRONT_PAGE_PHOTO;
+  const { x, y, width, height } = place;
   context.drawImage(photo, area.x, area.y, area.width, area.height, x, y, width, height);
+  crispen(context, place);
   return canvas;
+}
+
+/** À quel point les contours d'une photo réduite sont ravivés. */
+const CRISPNESS = 1.4;
+
+/** Une photo réduite perd ses contours : on écarte chaque pixel de la moyenne de ses voisins. */
+function crispen(context: CanvasRenderingContext2D, { x, y, width, height }: Rect): void {
+  const image = context.getImageData(x, y, width, height);
+  const soft = image.data.slice();
+  const at = (column: number, row: number, channel: number): number => soft[(clamp(row, 0, height - 1) * width + clamp(column, 0, width - 1)) * 4 + channel]!;
+  image.data.forEach((value, i) => {
+    const channel = i % 4;
+    if (channel === 3) return;
+    const pixel = (i - channel) / 4;
+    const column = pixel % width;
+    const row = (pixel - column) / width;
+    let mean = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) mean += (at(column + dx, row + dy, channel) * (2 - Math.abs(dx)) * (2 - Math.abs(dy))) / 16;
+    image.data[i] = value + (value - mean) * CRISPNESS;
+  });
+  context.putImageData(image, x, y);
 }
 
 /** L'image d'une adresse `data:`, relue sans passer par le réseau : une page peut n'avoir droit à aucun autre chemin. */

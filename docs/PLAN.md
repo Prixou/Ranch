@@ -65,9 +65,12 @@ Un **tutoriel** l'emmène aussitôt en forêt, où un Chenipan lui propose la **
 | Mi-journée | **Une famille repasse** avec le Pokémon qu'on lui a confié, tous les trois jours au plus tôt : il vient s'amuser avec les nôtres | **fait** |
 | Mi-journée | **Une famille hésite** entre trois Pokémon, tous les quatre jours au plus tôt : elle demande à les voir avant de choisir | **fait** |
 | Mi-journée | **L'enfant d'à côté se décide**, une seule fois, à partir du niveau 7 : il voudrait un Pokémon à lui | **fait** |
+| Mi-journée | **Le rendez-vous de la saison**, une fois par saison, à partir de son troisième jour : la pluie de pétales, le grand tas de feuilles, le bonhomme de neige | **fait** |
 | Soir | **Les inséparables**, tous les cinq jours au plus tôt : deux Pokémon du ranch ne se quittent plus | **fait** |
 | Soir | **Le voyageur revient** chercher son Pokémon et paie, les jours où il y en a un | **fait** |
+| Soir | **La nuit des lucioles**, le rendez-vous de l'été | **fait** |
 | Soir | **Les petits soucis**, les autres jours : un seau sur la tête, un ballon dans l'arbre, une dispute, un mauvais rêve, un étourdi sur le toit | **fait** |
+| Soir | **La fête des retrouvailles**, une seule fois, au niveau 10 : papi et Évoli reviennent | **fait** |
 
 **Les clients de l'auberge** (`src/days/boarder.ts`, `src/world/guests.ts`) : pendant son séjour, le Pokémon demande une ou deux choses (manger, jouer, une caresse, un coin précis du ranch), une bulle les montre. Le voyageur paie la journée, et chaque envie comblée ajoute des pièces : 10 à 15 % de ce que l'on gagne en tout. Il ne compte ni dans les places du ranch, ni dans le Pokédex des amis, ni dans la réputation.
 
@@ -86,6 +89,17 @@ Un **tutoriel** l'emmène aussitôt en forêt, où un Chenipan lui propose la **
 - **Il se cache** le jour du départ (`src/world/hideout.ts`) : après quatre adoptions, une fois sur cinq environ, jamais deux fois en trois jours. Sa famille cherche, une herbe ou un buisson remue, on le touche. Sans nous, il sort tout seul.
 - **L'enfant d'à côté** ose enfin demander un Pokémon mignon. Sa demande attend au tableau aussi longtemps qu'il le faut ; il écrit ensuite ses propres lettres, et revient jouer à la balle avec son ami.
 
+**Les rendez-vous de saison** (`src/days/seasons/`) : tout le ranch s'amuse ensemble, et ce qui en reste ne s'en va qu'avec la saison. On les lance d'un geste ; si personne n'y touche, les Pokémon (ou le vent) s'en chargent au bout d'un moment.
+
+| Saison | Ce que l'on fait | Ce qui en reste |
+| --- | --- | --- |
+| Printemps | On secoue un cerisier, les Pokémon courent après les pétales, puis le vent les emporte dans sa ronde | Un tapis de pétales |
+| Été | Muciole et Lumivole mènent les lucioles au-dessus de la mare ; on rattrape celles qui se sont perdues, et leur dessin s'anime | Rien : c'est une nuit |
+| Automne | On pousse les petits tas de feuilles jusqu'au grand, puis chacun plonge dedans | Le grand tas |
+| Hiver | L'enfant d'à côté apporte une écharpe, on roule deux boules de neige | Un Pikachu de neige au milieu du ranch |
+
+**La fête des retrouvailles** (`src/story/feast.ts`, `src/story/fireworks.ts`), le grand moment du niveau 10. Elle se joue un soir, entre 18 h 30 et 22 h 30, une fois lue la dernière lettre de papi et ses **quatre amis** retrouvés (`isFeastDue`, `src/game.ts`). S'il en manque, une lettre dit lesquels et où les chercher. Deux scènes sans paroles : tout le monde arrive et met la table, une place reste vide, puis papi et Évoli passent le portail et la photographe prend la photo ; ensuite on danse autour du feu, sous un feu d'artifice qui finit par un cœur. Les Pokémon du joueur y sont, ainsi que celui de l'enfant d'à côté. Le ranch se réveille le **lendemain matin** ; le facteur apporte la lettre de papi, avec **la vraie photo de la soirée**, à garder encadrée dans la maison (`photo` dans la sauvegarde). On ne voit jamais papi repartir.
+
 **De quoi s'occuper au ranch** (`scripts/decors/playground.mjs`, `src/ai/leisure.ts`) : avec la chambre d'amis arrivent un toboggan de planches, une balançoire en pneu, un baquet et un tas de paille, faits avec ce qui restait du chantier. Les Pokémon y vont tout seuls, ou on les y pose. Bascule, bac à sable, bassin de balles et trampoline se vendent à la boutique de la fête.
 
 **L'auberge se répare** (`renovation` dans `ranch_config.json`) selon le nombre de Pokémon accueillis en tout, ceux que l'on a confiés compris. À chaque étape, les Pokémon du ranch se mettent au travail (`src/story/works.ts`), puis un **souvenir de papi** se rejoue au même endroit (`src/story/memories.ts`), et une page dit ce qui change.
@@ -101,7 +115,7 @@ Un **tutoriel** l'emmène aussitôt en forêt, où un Chenipan lui propose la **
 
 Toutes les scènes se revoient dans les Réglages, « Revoir une scène ».
 
-**La suite, dans l'ordre** : les rendez-vous de saison, puis la fête des retrouvailles, au niveau 10. **Mis de côté** (le joueur n'est pas emballé) : les rencontres pendant les sorties.
+**Mis de côté** (le joueur n'est pas emballé) : les rencontres pendant les sorties. **Si on en a envie plus tard** : que la fête revienne chaque année, et des empreintes de Pokémon dans la neige du ranch.
 
 ## Le ciel
 

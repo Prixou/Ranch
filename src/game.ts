@@ -5,15 +5,16 @@ import { Fair, type Takings } from './centre/fair';
 import { JOYS, newCreature } from './centre/nature';
 import { AudioManager } from './assets/audio';
 import { SpriteBank } from './assets/bank';
-import { decodeImage, FRONT_PAGE_PHOTO } from './assets/pixels';
+import { decodeImage, FEAST_PHOTO, FRONT_PAGE_PHOTO } from './assets/pixels';
 import { AssetLoader } from './assets/loader';
 import { EventBus } from './core/events';
 import type { GameEvents, ToastTone } from './core/gameEvents';
 import { chance, createUid, distance, pick } from './core/math';
 import { enumerate, plural } from './core/text';
-import { FEATURES, RARITIES, type AttractionDef, type BiomeDef, type CreatureLocation, type CreatureRecord, type DaysRecord, type DecorDef, type DecorPlacement, type DecorRecord, type ExpansionDef, type Feature, type FoodDef, type GameContent, type GardenRecord, type HomeDef, type Household, type HomeRecord, type Medal, type MinigameId, type OldFriend, type Point, type RanchConfig, type Rarity, type RequestRecord, type SeasonTrace, type SpeciesDef, type ToyDef, type WildRecord, type Wish } from './core/types';
+import { FEATURES, RARITIES, type AttractionDef, type BiomeDef, type CreatureLocation, type CreatureRecord, type DaysRecord, type DecorDef, type DecorPlacement, type DecorRecord, type ExpansionDef, type Feature, type FoodDef, type GameContent, type GardenRecord, type HomeDef, type Household, type HomeRecord, type Medal, type MinigameId, type OldFriend, type Point, type RanchConfig, type Rarity, type Rect, type RequestRecord, type SeasonTrace, type SpeciesDef, type ToyDef, type WildRecord, type Wish } from './core/types';
 import { closeUp, frameOf } from './centre/gazette';
-import { contented, COSY, FEATURE_INFO, happinessLimitOf, TOP_REPUTATION } from './centre/reputation';
+import { FEAST_FRAME } from './centre/letters';
+import { contented, COSY, FEATURE_INFO, happinessLimitOf, MAX_LEVEL, TOP_REPUTATION } from './centre/reputation';
 import { Agenda, NEW_DAYS, type Happening } from './days/agenda';
 import { Live } from './days/live';
 import { contentOf, habitatOf } from './data/biomes';
@@ -64,6 +65,10 @@ const MORNING = 7;
 /** Un voyageur revient chercher son Pokémon le soir, et jamais avant ce nombre d'heures. */
 const EVENING = 18.5;
 const STAY = 6;
+/** La fête des retrouvailles commence un soir, à la tombée du jour, et jamais plus tard que cela. */
+const FEAST = { id: 'feast', later: 'feast:later', until: 22.5 } as const;
+/** Papi nous a dit quels amis manquent à son mur. */
+const FRAMES = 'papi:frames';
 /** Le jour du départ, il arrive qu'un Pokémon se cache : jamais aux premières adoptions, puis une fois à coup sûr, et de temps en temps. */
 const HIDEAWAY = { id: 'hideaway', after: 4, every: 3, odds: 0.18 } as const;
 /** Chez un ami de papi, le beau temps tient au moins ce nombre de secondes. */
@@ -419,6 +424,35 @@ export class Game {
     this.save();
   }
 
+  /** Ce soir, papi revient : on a lu sa dernière lettre, ses quatre amis sont à son mur, et aucun voyageur n'est attendu. */
+  get isFeastDue(): boolean {
+    const { agenda, centre, world } = this;
+    const { hour, day } = world.clock;
+    const isInvited = agenda.papi >= MAX_LEVEL && !centre.letters.some(({ uid, isRead }) => uid === 'papi' && !isRead) && this.wallOn(day).length === OLD_FRIENDS.length;
+    return isInvited && agenda.timesOf(FEAST.id) === 0 && agenda.since(FEAST.later, day) > 0 && !world.guests.stay && hour >= EVENING && hour < FEAST.until;
+  }
+
+  /** Dans le noir, la photo est prise : on fait la fête toute la nuit, et le ranch se réveillera au matin. */
+  openFeast(photo: string): void {
+    const { clock, garden } = this.world;
+    this.agenda.photo = photo;
+    garden.catchUp(((24 - clock.hour + MORNING) / 24) * this.content.ranch.dayNight.dayLengthSeconds);
+    Object.assign(clock, { hour: MORNING, day: clock.day + 1 });
+  }
+
+  /** La fête est finie : papi nous en enverra la photo. Parti avant même qu'elle ne soit prise ? Ce sera pour un autre soir. */
+  closeFeast(day: number): void {
+    this.agenda.note(this.agenda.photo ? FEAST.id : FEAST.later, day);
+    void this.hangPhotos();
+    this.save();
+  }
+
+  /** Le ranch du joueur, tel qu'il est aujourd'hui. */
+  get ownRanch(): RanchConfig {
+    const { house, renovation: { playground } } = this.original.ranch;
+    return this.centre.hasHouse ? this.ranchWith([...house.after, ...playground.decor]) : this.ranchAt(this.agenda.repairs);
+  }
+
   /** Le ranch du joueur, à cette étape des travaux. */
   ranchAt(step: number): RanchConfig {
     const { house, renovation } = this.original.ranch;
@@ -501,22 +535,27 @@ export class Game {
     }
   }
 
-  /** Chaque numéro du journal que l'on garde retrouve sa photo dans son cadre, et son jour pour nom. */
-  private async hangPages(): Promise<void> {
-    const { centre, content, sprites } = this;
-    const { decorations } = content.items;
-    const framed = await Promise.all(
-      centre.pages.map(async (page) => {
-        const def = decorations.get(frameOf(page));
-        const photo = def && (await decodeImage(page.photo).catch(() => null));
-        // Une autre partie a pu s'ouvrir entre-temps.
-        if (!photo || !centre.pages.includes(page) || sprites !== this.sprites) return false;
-        def.name = `Gazette du jour\u00a0${page.day}`;
-        sprites.hang(def, photo, closeUp(page.focus, FRONT_PAGE_PHOTO, photo));
-        return true;
+  /** Chaque numéro du journal que l'on garde retrouve sa photo dans son cadre, et son jour pour nom ; la fête des retrouvailles aussi. */
+  private async hangPhotos(): Promise<void> {
+    const { agenda, centre, content, sprites } = this;
+    const hang = async (item: string, data: string, place: Rect, areaOf: (photo: ImageBitmap) => Rect, isOurs: () => boolean): Promise<DecorDef | null> => {
+      const def = content.items.decorations.get(item);
+      const photo = def && (await decodeImage(data).catch(() => null));
+      // Une autre partie a pu s'ouvrir entre-temps.
+      if (!photo || !isOurs() || sprites !== this.sprites) return null;
+      sprites.hang(def, photo, areaOf(photo), place);
+      return def;
+    };
+    const { photo: feast } = agenda;
+    const framed = await Promise.all([
+      ...centre.pages.map(async (page) => {
+        const def = await hang(frameOf(page), page.photo, FRONT_PAGE_PHOTO, (photo) => closeUp(page.focus, FRONT_PAGE_PHOTO, photo), () => centre.pages.includes(page));
+        if (def) def.name = `Gazette du jour\u00a0${page.day}`;
+        return def;
       }),
-    );
-    if (framed.includes(true)) this.events.emit('spritesReady', undefined);
+      ...(feast ? [hang(FEAST_FRAME, feast, FEAST_PHOTO, ({ width, height }) => ({ x: 0, y: 0, width, height }), () => agenda.photo === feast)] : []),
+    ]);
+    if (framed.some((def) => def !== null)) this.events.emit('spritesReady', undefined);
   }
 
   /** Vrai une fois la fête foraine ouverte : on commence à parler de sa monnaie. */
@@ -812,21 +851,32 @@ export class Game {
     return this.agenda.repairs > 0 || this.centre.hasHouse;
   }
 
-  /** Vrai s'il a quelque chose pour nous ce matin : un mot de lui la première fois, puis le journal, puis papi, pour une photo ou un niveau gagné, et les familles. */
+  /** Vrai s'il a quelque chose pour nous ce matin. */
   get hasPost(): boolean {
-    const { agenda, centre } = this;
-    return !centre.isBoxFull && (agenda.timesOf('mail') === 0 || centre.hasPaper || this.photographed !== undefined || centre.level > agenda.papi || centre.hasPost);
+    return !this.centre.isBoxFull && this.post !== null;
   }
 
   /** Ce matin, c'est le journal qu'il apporte. */
   get hasPaper(): boolean {
-    return this.agenda.timesOf('mail') > 0 && this.centre.hasPaper && !this.centre.isBoxFull;
+    return !this.centre.isBoxFull && this.post === 'paper';
   }
 
-  /** L'ami dont papi a reçu la photo, sans nous avoir encore répondu : il faut au courrier le temps de l'aller. */
-  private get photographed(): OldFriend | undefined {
-    const { agenda } = this;
-    return OLD_FRIENDS.find((friend) => isHelped(agenda, friend) && agenda.since(friend.id, this.world.clock.day) > 0 && agenda.timesOf(replyOf(friend.id)) === 0)?.id;
+  /** Une seule chose par matin : un mot de lui la première fois, puis papi au lendemain de la fête, le journal, papi encore, et les familles. */
+  private get post(): 'postman' | 'paper' | 'level' | 'news' | typeof FEAST.id | OldFriend | OldFriend[] | null {
+    const { agenda, centre } = this;
+    const { day } = this.world.clock;
+    if (agenda.timesOf('mail') === 0) return 'postman';
+    /** Papi a su, et n'a pas encore répondu : il faut au courrier le temps de l'aller. */
+    const isKnown = (id: typeof FEAST.id | OldFriend): boolean => agenda.timesOf(id) > 0 && agenda.since(id, day) > 0 && agenda.timesOf(replyOf(id)) === 0;
+    if (isKnown(FEAST.id)) return FEAST.id;
+    if (centre.hasPaper) return 'paper';
+    const friend = OLD_FRIENDS.find(({ id }) => isKnown(id));
+    if (friend) return friend.id;
+    if (centre.level > agenda.papi) return 'level';
+    // Il a tout raconté : il ne lui manque plus que certains de ses amis.
+    const missing = OLD_FRIENDS.filter((one) => !isHelped(agenda, one)).map(({ id }) => id);
+    if (agenda.papi >= MAX_LEVEL && missing.length > 0 && agenda.timesOf(FRAMES) === 0) return missing;
+    return centre.hasPost ? 'news' : null;
   }
 
   /** Les amis dont la photo était au mur de la chambre de papi ce jour-là. */
@@ -837,20 +887,21 @@ export class Game {
 
   /** Le courrier du jour tombe dans la boîte, une seule fois. */
   receiveMail(): void {
-    const { agenda, centre, hasPost, hasPaper, photographed } = this;
+    const { agenda, centre, post } = this;
     if (!this.awaitsMail) return;
     const { day } = this.world.clock;
-    const isFirst = agenda.timesOf('mail') === 0;
     agenda.note('mail', day);
-    if (!hasPost) return;
-    if (isFirst) centre.deliver('postman');
-    else if (hasPaper) {
+    if (post === null || centre.isBoxFull) return;
+    if (post === 'paper') {
       centre.deliverPaper(this.roster.in('active').length);
-      void this.hangPages();
-    } else if (photographed) {
-      agenda.note(replyOf(photographed), day);
-      centre.deliver(photographed, this.wallOn(day).length === OLD_FRIENDS.length);
-    } else centre.deliver(centre.level > agenda.papi ? ++agenda.papi : null);
+      void this.hangPhotos();
+    } else if (post === 'postman') centre.deliver(post);
+    else if (post === 'level') centre.deliver(++agenda.papi);
+    else if (post === 'news') centre.deliver(null);
+    else {
+      agenda.note(typeof post === 'string' ? replyOf(post) : FRAMES, day);
+      centre.deliver(post, this.wallOn(day).length === OLD_FRIENDS.length);
+    }
     this.save();
   }
 
@@ -1343,8 +1394,8 @@ export class Game {
 
   /** Applique au monde les travaux, les agrandissements et la maison. */
   private layOutRanch(): void {
-    const { house, renovation: { playground } } = this.original.ranch;
-    this.content = { ...this.original, ranch: this.centre.hasHouse ? this.ranchWith([...house.after, ...playground.decor]) : this.ranchAt(this.agenda.repairs) };
+    const { playground } = this.original.ranch.renovation;
+    this.content = { ...this.original, ranch: this.ownRanch };
     this.isDisguised = false;
     this.world.sky.configure(this.content.ranch);
     this.centre.season = this.sprites.season = this.world.sky.season?.id ?? null;
@@ -1398,7 +1449,7 @@ export class Game {
     this.leaveHouse();
     this.interrupt();
     this.layOutRanch();
-    void this.hangPages();
+    void this.hangPhotos();
     void this.audio.load(content.ranch.sounds, this.loader);
     this.events.emit('contentReloaded', undefined);
     if (this.awaitsStarters) {
@@ -1550,12 +1601,12 @@ export class Game {
     this.world.sky.enabled = save?.settings.weather ?? DEFAULT_SETTINGS.weather;
     this.world.garden.restore(save?.garden ?? null, save ? Math.max(0, (Date.now() - Date.parse(save.savedAt)) / 1000) || 0 : 0);
     this.centre.restore(save?.centre ?? null);
-    void this.hangPages();
     // Une famille ne peut pas attendre une espèce mise de côté depuis.
     this.centre.requests = this.centre.requests.filter(({ wish }) => wish.kind === 'type' || !this.content.species.get(wish.value)?.isShelved);
     this.fair.restore(save?.centre?.fair ?? null);
     this.fetchPlushes();
     this.agenda.restore(save ? (save.days ?? this.daysBefore(save)) : NEW_DAYS);
+    void this.hangPhotos();
     this.layOutRanch();
     this.isConverted = false;
     this.awaitsStarters = !save && this.content.species.size === 0;

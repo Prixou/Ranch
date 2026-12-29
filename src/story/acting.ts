@@ -379,9 +379,11 @@ export class Acting {
   private breathe(actor: Actor): void {
     const { dt } = this;
     if (!actor.isGrounded || actor.vz > 0) {
+      // Perché, il retombe sur son perchoir.
+      const floor = actor.perch ?? 0;
       actor.vz -= GRAVITY * dt;
-      actor.z = Math.max(0, actor.z + actor.vz * dt);
-      if (actor.z === 0) actor.vz = 0;
+      actor.z = Math.max(floor, actor.z + actor.vz * dt);
+      if (actor.z === floor) actor.vz = 0;
     }
     actor.animate(dt, 0);
   }

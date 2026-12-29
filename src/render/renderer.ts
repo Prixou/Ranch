@@ -200,7 +200,7 @@ export class Renderer {
     // Les spores flottent dans les salles, jamais devant la roche ni au grand jour.
     const { terrain } = world;
     drawParticles(context, camera, this.bank, world.time, layers, true, terrain.rock ? (x, y) => terrain.isRock(x, y) || (terrain.daylight !== null && y > terrain.daylight.from) : undefined);
-    drawGlimmers(context, camera, terrain, world.glimmers.all, this.calm.matches ? 0 : world.time);
+    drawGlimmers(context, camera, terrain, world.glimmers, this.calm.matches ? 0 : world.time);
     this.drawFlash();
     this.drawVeil();
     this.drawBell();

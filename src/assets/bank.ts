@@ -347,10 +347,10 @@ export class SpriteBank {
     return sheet;
   }
 
-  /** Glisse une photo dans le cadre d'une page du journal ; `area` : ce que l'on en garde, aux proportions du cadre. */
-  hang(item: ItemDef, photo: ImageSource, area: Rect): void {
+  /** Glisse une photo dans un cadre, à cette `place` ; `area` : ce que l'on en garde, aux mêmes proportions. */
+  hang(item: ItemDef, photo: ImageSource, area: Rect, place: Rect): void {
     const sheet = this.buildSheet(item.sprite.file, item.sprite);
-    if (!sheet.isMissing) this.sheets.set(keyOf(item, item.sprite.file), sheet.withImage(framedPhoto(sheet.image, photo, area)));
+    if (!sheet.isMissing) this.sheets.set(keyOf(item, item.sprite.file), sheet.withImage(framedPhoto(sheet.image, photo, area, place)));
   }
 
   /** Ombre au sol d'un objet, une case par dessin de sa planche ; `null` s'il n'en a pas à lui. */
