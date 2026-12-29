@@ -19,6 +19,8 @@ export interface Happening {
   readonly every?: number;
   /** Une visite que l'on attend : elle passe avant les autres, et n'a pas besoin que le ranch soit calme depuis longtemps. */
   readonly isRoutine?: boolean;
+  /** L'occasion ne dure que quelques jours : elle passe devant ce qui peut attendre. */
+  readonly isBrief?: boolean;
   /** Ce que font les Pokémon qui la jouent ; absent : ils ont un petit souci. */
   readonly pastime?: string;
   canHappen(game: Game): boolean;
@@ -35,7 +37,7 @@ const ONSET = 0.45;
 /** Plus long que toute attente : ce qui n'est encore jamais arrivé vient d'abord. */
 const NEVER = 1e6;
 
-export const NEW_DAYS: DaysRecord = { repairs: 0, memories: 0, hasBall: false, hasPlayground: false, papi: 1, duo: null, seen: {} };
+export const NEW_DAYS: DaysRecord = { repairs: 0, memories: 0, hasBall: false, hasPlayground: false, papi: 1, duo: null, trace: null, seen: {} };
 
 /** Le fil des jours : ce qui est déjà arrivé au ranch, et ce qui peut arriver maintenant. */
 export class Agenda implements DaysRecord {
@@ -45,6 +47,7 @@ export class Agenda implements DaysRecord {
   hasPlayground = false;
   papi = 1;
   duo: DaysRecord['duo'] = null;
+  trace: DaysRecord['trace'] = null;
   seen: DaysRecord['seen'] = {};
 
   restore(saved: DaysRecord): void {
@@ -52,8 +55,8 @@ export class Agenda implements DaysRecord {
   }
 
   snapshot(): DaysRecord {
-    const { repairs, memories, hasBall, hasPlayground, papi, duo, seen } = this;
-    return { repairs, memories, hasBall, hasPlayground, papi, duo, seen };
+    const { repairs, memories, hasBall, hasPlayground, papi, duo, trace, seen } = this;
+    return { repairs, memories, hasBall, hasPlayground, papi, duo, trace, seen };
   }
 
   note(id: string, day: number): void {
@@ -84,9 +87,9 @@ export class Agenda implements DaysRecord {
     return undefined;
   }
 
-  /** Une visite attendue passe avant tout ; sinon, celle que l'on n'a pas vue depuis le plus longtemps. */
-  private priority({ id, every = 1, isRoutine }: Happening, day: number): number {
-    return isRoutine ? NEVER * 2 : Math.min(NEVER, this.since(id, day) / every);
+  /** Une visite attendue passe avant tout, puis ce qui n'aura bientôt plus lieu ; sinon, ce que l'on n'a pas vu depuis le plus longtemps. */
+  private priority({ id, every = 1, isRoutine, isBrief }: Happening, day: number): number {
+    return isRoutine ? NEVER * 2 : isBrief ? NEVER * 1.5 : Math.min(NEVER, this.since(id, day) / every);
   }
 }
 

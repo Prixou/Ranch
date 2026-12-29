@@ -166,7 +166,7 @@ function readUse(reader: Reader, collider: DecorDef['collider']): DecorUse {
     track: readTrack(reader),
     sway: readSway(reader),
     dip: reader.number('dip', 0, { min: 0, max: 64 }),
-    filling: reader.choice('filling', ['straw', 'balls'], 'straw'),
+    filling: reader.choice('filling', ['straw', 'leaves', 'balls'], 'straw'),
   };
 }
 

@@ -8,6 +8,8 @@ import type { World } from '../world/world';
 import { drawActor, drawMissingLabel, placeActor } from './actorSprite';
 import { Camera } from './camera';
 import { drawFancies } from './fancy';
+import { drawFlakes, LitterLayer } from './flurry';
+import { drawGlimmers } from './glimmers';
 import { drawGuide, drawLair, drawPrints, drawTracks } from './prints';
 import { drawTarget, drawViewfinder } from './target';
 import { FallsLayer } from './falls';
@@ -107,6 +109,7 @@ export class Renderer {
   private falls!: FallsLayer;
   /** D'où la lave éclaire les alentours. */
   private embers: Point[] = [];
+  private readonly litter = new LitterLayer();
   /** Dernière image de la saison passée, qui s'efface peu à peu. */
   private veil: { image: HTMLCanvasElement; since: number; seconds: number } | null = null;
   private readonly calm = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -180,6 +183,7 @@ export class Renderer {
     this.falls.draw(context, camera, this.calm.matches || world.terrain.isFrozen ? 0 : world.time);
     const { layers } = world.sky;
     this.drawFlatDecor();
+    this.litter.draw(context, camera, this.bank, world.flurry, world.terrain.width, world.terrain.height);
     drawSplashes(context, camera, this.bank, world.time, layers);
     // Pendant un cache-cache, seules comptent les empreintes de celui que l'on cherche.
     if (world.lair) drawLair(context, camera, world.lair);
@@ -191,10 +195,12 @@ export class Renderer {
     for (const drawable of this.sortedDrawables(placements)) drawable.draw();
     if (world.sky.mist) drawMist(context, camera, this.bank, this.calm.matches ? 0 : world.time, world.sky.mist, world.terrain.mist);
     drawParticles(context, camera, this.bank, world.time, layers, false);
+    drawFlakes(context, camera, this.bank, world.flurry);
     this.drawAmbience();
     // Les spores flottent dans les salles, jamais devant la roche ni au grand jour.
     const { terrain } = world;
     drawParticles(context, camera, this.bank, world.time, layers, true, terrain.rock ? (x, y) => terrain.isRock(x, y) || (terrain.daylight !== null && y > terrain.daylight.from) : undefined);
+    drawGlimmers(context, camera, terrain, world.glimmers.all, this.calm.matches ? 0 : world.time);
     this.drawFlash();
     this.drawVeil();
     this.drawBell();
@@ -222,7 +228,9 @@ export class Renderer {
       const sheet = this.bank.item(def);
       const box = this.itemBox(sheet, def, x, y);
       if (!this.isOnScreen(box)) continue;
+      this.context.globalAlpha = decor.opacity ?? 1;
       for (const frame of def.isJoined ? paths.framesOf(decor) : [this.frameOf(sheet, decor)]) this.drawFrame(sheet, box, frame);
+      this.context.globalAlpha = 1;
     }
   }
 
@@ -263,7 +271,7 @@ export class Renderer {
         depth: !def.collider && sheet.frameHeight * def.scale < LOW ? y - UNDERFOOT : y,
         draw: () => {
           const shaken = decor.rustle ? { ...box, x: box.x + Math.round(Math.sin(world.time * 46) * 1.8 * this.camera.zoom) } : box;
-          context.globalAlpha = this.thinned.get(decor) ?? 1;
+          context.globalAlpha = (this.thinned.get(decor) ?? 1) * (decor.opacity ?? 1);
           this.drawFrame(sheet, shaken, this.frameOf(sheet, decor));
           this.drawFruits(decor, shaken);
           context.globalAlpha = 1;

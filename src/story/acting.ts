@@ -308,12 +308,12 @@ export class Acting {
     cast.props = cast.props.filter((other) => other !== prop);
   }
 
-  /** Un petit nuage de poussière, qui passe devant tout le reste. */
-  puff(spot: Point & { z?: number }, seconds = 0.7, delay = 0): void {
+  /** Un petit nuage de poussière, ou de neige, qui passe devant tout le reste. */
+  puff(spot: Point & { z?: number }, seconds = 0.7, delay = 0, item = 'dust'): void {
     this.aside(
       (function* (acting: Acting): Action {
         yield* acting.wait(delay);
-        const cloud = acting.prop('dust', spot, { frame: 0, depth: 1e5 });
+        const cloud = acting.prop(item, spot, { frame: 0, depth: 1e5 });
         for (let time = 0; time < seconds; time += acting.dt) {
           // Il gonfle vite, reste un peu, puis se défait.
           const t = time / seconds;

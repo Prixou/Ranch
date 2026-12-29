@@ -1,5 +1,5 @@
-import type { Grip } from '../../days/friends/reunion';
 import type { Game } from '../../game';
+import type { Grip } from '../../world/grip';
 import type { PointerPoint, Tool } from './tool';
 
 /** Tolérance autour d'un Pokémon sauvage, en pixels du monde : au doigt, viser une chenille est difficile. */

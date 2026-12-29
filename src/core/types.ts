@@ -183,7 +183,7 @@ export interface DecorUse {
   sway: { x: number; z: number; angle: number } | null;
   /** De combien il s'y enfonce, et ce que contient un tas où l'on plonge. */
   dip: number;
-  filling: 'straw' | 'balls';
+  filling: 'straw' | 'leaves' | 'balls';
 }
 
 /** Place d'une créature, en pixels depuis le pied de la décoration ; `z` : hauteur de l'assise. */
@@ -969,8 +969,14 @@ export interface DaysRecord {
   papi: number;
   /** Deux Pokémon devenus inséparables : la famille de l'un adoptera l'autre aussi. */
   duo: [string, string] | null;
+  /** Ce qu'a laissé le rendez-vous de cette saison, là où il a eu lieu ; il disparaît avec elle. */
+  trace: SeasonTrace | null;
   /** Ce qui est déjà arrivé : quel jour pour la dernière fois, et combien de fois. */
   seen: Record<string, { day: number; times: number }>;
+}
+
+export interface SeasonTrace extends Point {
+  season: string;
 }
 
 /** Le ciel tel qu'il est sauvegardé. */

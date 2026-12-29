@@ -4,6 +4,7 @@ import type { Game } from '../../game';
 import type { Action } from '../../story/acting';
 import type { Actor } from '../../world/actor';
 import type { DecorInstance } from '../../world/things';
+import type { World } from '../../world/world';
 import type { Live } from '../live';
 import { awake, explain, gather, mope, overhead, thank, untilHelped, worry } from './worry';
 
@@ -19,11 +20,11 @@ const LEAP = 40;
 /** Il a bondi sur le toit de l'auberge, et n'ose plus redescendre. */
 export const roof = worry('roof', (game) => climber(game) !== undefined, play);
 
-const innOf = ({ world }: Game): DecorInstance | undefined => world.decor.find(({ def }) => def.id === 'centre' || /^inn(_|$)/.test(def.id));
+export const innOf = (world: World): DecorInstance | undefined => world.decor.find(({ def }) => def.id === 'centre' || /^inn(_|$)/.test(def.id));
 
 function climber(game: Game): Actor | undefined {
   const { world } = game;
-  const inn = innOf(game);
+  const inn = innOf(world);
   if (!inn) return undefined;
   return awake(game)
     .filter((actor) => widthOf(world, actor) <= FITS.width && world.headHeight(actor) <= FITS.height && distance(actor, inn) < FITS.reach)
@@ -33,7 +34,7 @@ function climber(game: Game): Actor | undefined {
 function* play(live: Live): Action {
   const { world } = live;
   const actor = climber(live.game);
-  const inn = innOf(live.game);
+  const inn = innOf(world);
   if (!actor || !inn || !live.borrow(actor)) return;
   const top = { x: inn.x + ROOF.x, y: inn.y + ROOF.y };
   yield* live.send(actor, { x: inn.x + START.x, y: inn.y + START.y }, 1.7);

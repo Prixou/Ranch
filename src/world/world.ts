@@ -11,7 +11,7 @@ import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { chance, clamp, createUid, damp, distance, randomBetween, TAU } from '../core/math';
 import type { Print } from '../outing/trail';
-import type { CreatureRecord, DecorDef, DecorRecord, EmoteKind, Fancy, Feature, FoodDef, GameContent, ItemDef, LeisureAction, Point, RanchConfig, Rect, RequestRecord, SoundId, ToyDef, SpeciesDef } from '../core/types';
+import type { CreatureRecord, DecorDef, DecorRecord, EmoteKind, Fancy, Feature, FoodDef, GameContent, ItemDef, LeisureAction, Point, RanchConfig, Rect, RequestRecord, SeasonTrace, SoundId, ToyDef, SpeciesDef } from '../core/types';
 import type { Diagnostics } from '../data/diagnostics';
 import { RANCH_FILE } from '../data/ranch';
 import { unknownSpecies } from '../data/species';
@@ -31,6 +31,9 @@ import { Partings, type Walker } from './partings';
 import { Rink } from './rink';
 import { PETTABLE_TRUST, Visitors } from './visitors';
 import { Wishes } from './wishes';
+import { Flurry } from './flurry';
+import { Glimmers } from './glimmers';
+import type { Grip } from './grip';
 import { Food, FOOD_BITES, Toy, turned, type Clipping, type DecorInstance, type Emote } from './things';
 
 const FOOD_MATERIAL: Material = { bounce: 0.42, friction: 6, carry: 18 };
@@ -86,7 +89,9 @@ export interface Care {
   dropped?(actor: Actor): void;
   /** L'endroit du décor qu'il faut toucher, et ce qui se passe alors. */
   isTarget?(point: Point): boolean;
-  tapped?(): void;
+  tapped?(point: Point): void;
+  /** Ce que l'on prend et que l'on fait glisser. */
+  readonly grip?: Grip;
 }
 
 /** Une photo que l'on nous demande : ce qu'elle doit montrer, et si c'est le bon moment. */
@@ -147,6 +152,8 @@ const PET_JOY = 2;
 const WATCHED: ReadonlySet<LeisureAction> = new Set(['admire', 'sniff', 'snack', 'shelter']);
 /** Et une partie de balle. */
 const PLAY_JOY = 2;
+/** Ce qui reste au sol du rendez-vous d'une saison ; en été, ce sont des lucioles au-dessus de l'eau. */
+const TRACES: Readonly<Record<string, string>> = { spring: 'petal_carpet', autumn: 'leaf_pile', winter: 'snow_pal' };
 
 /** La zone où se cache celui que l'on cherche. */
 export interface Lair extends Point {
@@ -178,6 +185,11 @@ export class World {
   emotes: Emote[] = [];
   /** Brins d'herbe coupée qui volent. */
   clippings: Clipping[] = [];
+  /** Pétales et feuilles qui volent, puis jonchent le sol. */
+  readonly flurry = new Flurry();
+  readonly glimmers = new Glimmers();
+  /** Ce qu'a laissé le rendez-vous de la saison : un tas de feuilles, un bonhomme de neige. */
+  trace: DecorInstance | null = null;
   bellCall: BellCall | null = null;
   readonly clock: DayClock;
   readonly visitors: Visitors;
@@ -259,6 +271,13 @@ export class World {
     this.toys = this.toys.filter((toy) => this.refreshThing(toy, content.items.toys));
   }
 
+  /** Installe ce que laisse le rendez-vous de la saison, ou l'enlève ; le monde doit ensuite être reconstruit. */
+  keep(trace: SeasonTrace | null): void {
+    const def = trace && this.decorDef(TRACES[trace.season] ?? '');
+    this.trace = def ? { def, x: trace.x, y: trace.y } : null;
+    this.glimmers.home = trace?.season === 'summer' ? { x: trace.x, y: trace.y } : null;
+  }
+
   /** Recalcule le terrain quand un décor infranchissable est posé ou retiré ; chacun s'écarte s'il le faut. */
   rebuild(): void {
     this.build();
@@ -268,7 +287,8 @@ export class World {
       if (actor.isAloft || this.isInstalled(actor)) continue;
       if (!this.terrain.isWalkable(actor.x, actor.y, this.canSwim(actor.species))) switchState(actor, this, 'falling', { slot: this.terrain.nearestWalkable(actor, this.canSwim(actor.species)) });
       else if (actor.mind.state === 'gather') switchState(actor, this, 'gather');
-      else if (actor.mind.path.length > 0) switchState(actor, this, 'idle');
+      // Qui joue une scène garde le chemin qu'elle lui a donné.
+      else if (actor.mind.path.length > 0 && actor.mind.state !== 'fret') switchState(actor, this, 'idle');
     }
     for (const thing of [...this.foods, ...this.toys]) if (!thing.soaring) Object.assign(thing, this.terrain.nearestWalkable(thing));
   }
@@ -315,6 +335,8 @@ export class World {
     this.guests.update(dt);
     this.wishes.update(dt);
     this.partings.update(dt);
+    this.flurry.update(dt);
+    this.glimmers.update(dt, this.time, this.isNightTime);
     if (this.rink.at) this.rink.update(dt);
     for (const host of this.hosts) host.animate(dt, 0);
     if (this.bellCall && this.time > this.bellCall.endsAt + 3) this.bellCall = null;
@@ -404,6 +426,8 @@ export class World {
     this.guests.reset();
     this.wishes.reset();
     this.partings.clear();
+    this.flurry.clear();
+    this.glimmers.clear();
     this.hint = this.care = this.brief = this.choice = null;
   }
 
@@ -819,6 +843,24 @@ export class World {
     return { x: at.x - width / 2, y: at.y - height + def.offsetY * def.scale, width, height };
   }
 
+  /** Ce que l'on est en train de bâtir prend sa forme suivante, avec l'ombre qui va avec. */
+  reshape(frame: number): void {
+    const { trace } = this;
+    if (!trace || this.hasTrace) return;
+    const next = (this.trace = { ...trace, frame });
+    this.decor = this.decor.map((decor) => (decor === trace ? next : decor));
+  }
+
+  /** Ce que laisse le rendez-vous de la saison est bien là, et non un début de tas. */
+  get hasTrace(): boolean {
+    return this.glimmers.home !== null || (this.trace !== null && Object.values(TRACES).includes(this.trace.def.id));
+  }
+
+  /** Lequel de ses dessins porte un décor qui en a plusieurs : un arbre fleuri n'est pas un arbre vert. */
+  variantOf(decor: DecorInstance): number {
+    return this.sprites.item(decor.def).variantOf(decor);
+  }
+
   /** Vrai si l'image d'un objet posé en `at` recouvre ce point : le vide autour du dessin ne compte pas. */
   isDrawnAt(def: ItemDef, at: Point, point: Point): boolean {
     const { x, y } = this.boundsOf(def, at);
@@ -873,6 +915,7 @@ export class World {
     this.terrain = new Terrain(this.content.ranch);
     this.decor = this.garden.furnish(placeDecor(this.content, this.sprites, this.terrain, this.diagnostics), this.content.items);
     if (this.guests.bag) this.decor.push(this.guests.bag);
+    if (this.trace) this.decor.push(this.trace);
     this.terrain.block(colliders(this.decor));
     this.rink.settle(this.decor, (speciesId) => {
       const record = newCreature({ uid: createUid('r'), speciesId, nickname: '' });

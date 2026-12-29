@@ -11,7 +11,7 @@ import { EventBus } from './core/events';
 import type { GameEvents, ToastTone } from './core/gameEvents';
 import { chance, createUid, distance, pick } from './core/math';
 import { enumerate, plural } from './core/text';
-import { FEATURES, RARITIES, type AttractionDef, type BiomeDef, type CreatureLocation, type CreatureRecord, type DaysRecord, type DecorDef, type DecorPlacement, type DecorRecord, type ExpansionDef, type Feature, type FoodDef, type GameContent, type GardenRecord, type HomeDef, type Household, type HomeRecord, type Medal, type MinigameId, type OldFriend, type Point, type RanchConfig, type Rarity, type RequestRecord, type SpeciesDef, type ToyDef, type WildRecord, type Wish } from './core/types';
+import { FEATURES, RARITIES, type AttractionDef, type BiomeDef, type CreatureLocation, type CreatureRecord, type DaysRecord, type DecorDef, type DecorPlacement, type DecorRecord, type ExpansionDef, type Feature, type FoodDef, type GameContent, type GardenRecord, type HomeDef, type Household, type HomeRecord, type Medal, type MinigameId, type OldFriend, type Point, type RanchConfig, type Rarity, type RequestRecord, type SeasonTrace, type SpeciesDef, type ToyDef, type WildRecord, type Wish } from './core/types';
 import { closeUp, frameOf } from './centre/gazette';
 import { contented, COSY, FEATURE_INFO, happinessLimitOf, TOP_REPUTATION } from './centre/reputation';
 import { Agenda, NEW_DAYS, type Happening } from './days/agenda';
@@ -34,7 +34,7 @@ import { Roster } from './save/roster';
 import { cleanNickname, createSaveFile, DEFAULT_SETTINGS, parseSaveFile, type SaveFile, type SaveReading, type Settings } from './save/saveFile';
 import { SaveStorage } from './save/storage';
 import { Stage, type Theatre } from './story/stage';
-import { expandRanch, newLand } from './world/expansion';
+import { carry, expandRanch, newLand } from './world/expansion';
 import type { Formation } from './world/formation';
 import { Actor } from './world/actor';
 import { dueFor } from './world/guests';
@@ -70,6 +70,8 @@ const HIDEAWAY = { id: 'hideaway', after: 4, every: 3, odds: 0.18 } as const;
 const FINE_SPELL = 600;
 /** Marge autour d'elle, en pixels du monde. */
 const FINGER = 12;
+/** Le temps que prend le ranch pour se fondre dans une autre saison, et en revenir. */
+const DISGUISE = 1.8;
 
 /** Ce que fait l'outil Décorer : poser, ranger, ou couper et semer l'herbe. */
 export type DecorMode = 'place' | 'tidy' | 'mow' | 'sow';
@@ -303,6 +305,58 @@ export class Game {
   /** Quelqu'un est en visite au ranch. */
   get hasLive(): boolean {
     return this.live !== null;
+  }
+
+  /** Le rendez-vous de cette saison laisse quelque chose ici, jusqu'à ce qu'elle finisse ; pour voir, le temps de la scène. */
+  leaveTrace({ season, x, y }: SeasonTrace, isTrial = false): void {
+    const { agenda, world } = this;
+    // Elle a pu s'achever pendant la scène.
+    if (world.sky.season?.id !== season) return;
+    const trace = { season, x: Math.round(x), y: Math.round(y) };
+    if (!isTrial) agenda.trace = trace;
+    world.keep(trace);
+    world.rebuild();
+    if (!isTrial) this.save();
+  }
+
+  /** On la retrouve à sa place, même si l'on n'a pas vu la scène jusqu'au bout. */
+  showTrace(): void {
+    this.settleTrace();
+    this.world.rebuild();
+    this.save();
+  }
+
+  /** Ce qu'elle a laissé s'en va avec elle. Le monde doit ensuite être reconstruit. */
+  private settleTrace(season = this.world.sky.season?.id): void {
+    const { agenda, world } = this;
+    if (season && agenda.trace?.season !== season) agenda.trace = null;
+    if (!this.isDisguised) world.keep(season ? agenda.trace : null);
+  }
+
+  /** On revoit un rendez-vous d'une autre saison. */
+  private isDisguised = false;
+
+  /** Pour revoir un rendez-vous, le ranch prend ces couleurs et cette lumière, sans ce que la saison y a déjà laissé. */
+  disguise(season: string, light: [number, number, number]): void {
+    const { world, renderer } = this;
+    this.isDisguised = true;
+    world.sky.configure(this.content.ranch, { season, hasWeather: false, tint: light, drift: null });
+    renderer.dissolve(DISGUISE);
+    world.keep(null);
+    world.rebuild();
+    this.dressForSeason();
+  }
+
+  /** Il retrouve les siennes ; `isAway` : on ne le regarde déjà plus. */
+  undisguise(isAway: boolean): void {
+    const { world, renderer, sprites } = this;
+    this.isDisguised = false;
+    world.sky.configure(this.content.ranch);
+    if (!isAway) renderer.dissolve(DISGUISE);
+    this.settleTrace();
+    world.rebuild();
+    this.centre.season = sprites.season = world.sky.season?.id ?? null;
+    renderer.refresh(sprites);
   }
 
   /** On quitte le ranch : la visite s'arrête là. */
@@ -556,7 +610,11 @@ export class Game {
     const season = this.world.sky.season?.id ?? null;
     const hasTurned = this.centre.season !== season;
     this.centre.season = this.sprites.season = season;
-    if (hasTurned) this.renderer.refresh(this.sprites);
+    if (hasTurned) {
+      this.settleTrace();
+      this.world.rebuild();
+      this.renderer.refresh(this.sprites);
+    }
     this.world.garden.catchUp((performance.now() - this.leftRanchAt) / 1000);
     this.events.emit('sceneChanged', undefined);
     const [friend] = this.roster.in('active');
@@ -1124,7 +1182,12 @@ export class Game {
   expand(): boolean {
     const { nextExpansion: expansion, world } = this;
     if (!expansion || !this.isOpen(expansion) || !this.centre.spend(this.priceOf(expansion))) return false;
-    world.garden.follow(expansion, this.content.ranch.tileSize);
+    // Tout se décale : qui était en visite ne saurait plus où il est.
+    if (this.live) this.renderer.dissolve(DISGUISE);
+    this.interrupt();
+    const { tileSize } = this.content.ranch;
+    world.garden.follow(expansion, tileSize);
+    if (this.agenda.trace) Object.assign(this.agenda.trace, carry(this.agenda.trace, [expansion], tileSize));
     world.garden.expansions++;
     this.layOutRanch();
     this.renderer.camera.glideTo(newLand(expansion, this.content.ranch));
@@ -1282,8 +1345,10 @@ export class Game {
   private layOutRanch(): void {
     const { house, renovation: { playground } } = this.original.ranch;
     this.content = { ...this.original, ranch: this.centre.hasHouse ? this.ranchWith([...house.after, ...playground.decor]) : this.ranchAt(this.agenda.repairs) };
+    this.isDisguised = false;
     this.world.sky.configure(this.content.ranch);
     this.centre.season = this.sprites.season = this.world.sky.season?.id ?? null;
+    this.settleTrace();
     this.world.applyContent(this.content, this.sprites);
     // La première fois, l'aire de jeu s'installe là où le joueur n'a encore rien posé ; le reste l'attend dans sa réserve.
     if (!this.agenda.hasPlayground && (this.centre.hasHouse || this.agenda.repairs >= playground.from)) {
@@ -1602,6 +1667,8 @@ export class Game {
   private watchSky(): void {
     this.events.on('seasonChanged', ({ season }) => {
       this.dressForSeason();
+      this.settleTrace(season.id);
+      this.world.rebuild();
       this.toast(`${season.name} ! ${season.message}`.trim(), 'rare');
       this.save();
     });

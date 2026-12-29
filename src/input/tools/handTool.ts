@@ -2,6 +2,7 @@ import { LIFT_HEIGHT } from '../../ai/behaviours/held';
 import type { Point } from '../../core/types';
 import type { Game } from '../../game';
 import type { Actor } from '../../world/actor';
+import type { Grip } from '../../world/grip';
 import type { Egg, Parcel, Toy } from '../../world/things';
 import { isOverReserve } from '../dropZone';
 import type { PointerPoint, Tool } from './tool';
@@ -16,18 +17,25 @@ export class HandTool implements Tool {
   private toy: Toy | null = null;
   private egg: Egg | null = null;
   private parcel: Parcel | null = null;
+  /** Ce que l'on tient d'une petite scène, le temps du geste. */
+  private held: Grip | null = null;
   private isLifted = false;
   private readonly velocity = new VelocityTracker();
 
   constructor(private readonly game: Game) {}
 
   get isCarrying(): boolean {
-    return this.isLifted;
+    return this.isLifted || (this.held?.isCarrying ?? false);
   }
 
   grab(point: PointerPoint): boolean {
     const { land: world } = this.game;
     this.isLifted = false;
+    const grip = world.care?.grip;
+    if (grip?.press(point.world)) {
+      this.held = grip;
+      return true;
+    }
     // Un paquet passe avant tout : son porteur se tient souvent juste derrière.
     this.parcel = world.gifts.at(point.world);
     // La balle que l'on attend de nous aussi : les Pokémon jouent tout autour.
@@ -40,6 +48,10 @@ export class HandTool implements Tool {
   }
 
   move(point: PointerPoint, hasMoved: boolean): void {
+    if (this.held) {
+      this.held.drag?.(point.world);
+      return;
+    }
     const { land: world } = this.game;
     this.velocity.track(point);
     if (this.target) {
@@ -60,9 +72,10 @@ export class HandTool implements Tool {
   }
 
   drop(point: PointerPoint): void {
-    const { game, target, toy, egg, parcel, isLifted } = this;
+    const { game, target, toy, egg, parcel, held, isLifted } = this;
     this.forget();
-    if (target && isLifted) {
+    if (held) held.release?.(point.world);
+    else if (target && isLifted) {
       if (!game.house && isOverReserve(point.client) && game.transfer(target.uid, 'reserve')) return;
       game.land.release(target);
     } else if (target) {
@@ -83,22 +96,24 @@ export class HandTool implements Tool {
   /** Clic sur un arbre : on cueille ses baies ; dans la maison, sur la porte ou le PC : on s'en sert ; dans le vide, on referme la fiche de la créature sélectionnée. */
   click(point: PointerPoint): void {
     const { care } = this.game.land;
-    if (care?.isTarget?.(point.world)) care.tapped?.();
+    if (care?.isTarget?.(point.world)) care.tapped?.(point.world);
     else if (this.game.land.garden.harvestAt(point.world) === 0 && !this.game.useFixture(point.world)) this.game.select(null);
   }
 
   cancel(): void {
-    const { target, toy, isLifted } = this;
+    const { target, toy, held, isLifted } = this;
     this.forget();
+    held?.release?.(null);
     if (!isLifted) return;
     if (target) this.game.land.release(target);
     if (toy) this.game.land.flingToy(toy, { x: 0, y: 0 });
   }
 
   cursor(point: PointerPoint | null): string {
-    if (this.isLifted) return 'grabbing';
+    if (this.isCarrying) return 'grabbing';
     const { land: world } = this.game;
     if (!point) return 'default';
+    if (world.care?.grip?.isAt(point.world)) return 'grab';
     if (world.gifts.at(point.world) || world.lostToyAt(point.world) || world.care?.isTarget?.(point.world)) return 'pointer';
     if (world.actorAt(point.world, 3) || world.toyAt(point.world)) return 'grab';
     return world.nursery.at(point.world) || world.garden.treeAt(point.world) || this.game.fixtureAt(point.world) ? 'pointer' : 'default';
@@ -114,6 +129,7 @@ export class HandTool implements Tool {
     this.toy = null;
     this.egg = null;
     this.parcel = null;
+    this.held = null;
     this.isLifted = false;
     delete document.body.dataset.carrying;
   }

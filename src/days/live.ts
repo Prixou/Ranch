@@ -1,4 +1,5 @@
 import { isAvailable, switchState } from '../ai/brain';
+import { reserve } from '../ai/leisure';
 import { setCourse } from '../ai/locomotion';
 import { distance } from '../core/math';
 import type { Point, SpeciesDef } from '../core/types';
@@ -30,19 +31,31 @@ export class Live extends Acting {
 
   /** On s'en va avant la fin : plus personne, mais rien de ce qui devait arriver n'est perdu. */
   interrupt(): void {
-    this.empty();
+    this.empty(true);
     if (!this.isTrial) this.happening.settle?.(this.game);
   }
 
-  protected override empty(): void {
+  /** `isAway` : on ne regarde déjà plus le ranch. */
+  protected override empty(isAway = false): void {
     super.empty();
     const { world } = this;
+    world.flurry.clear();
+    world.glimmers.clear();
+    if (this.isDisguised) this.game.undisguise(isAway);
     world.hint = world.care = world.brief = world.choice = null;
     for (const actor of [...world.actors]) {
       if (actor.family === null) this.free(actor);
       else this.farewell(actor);
     }
     world.toys = world.toys.filter(({ isBorrowed }) => !isBorrowed);
+  }
+
+  /** Le ranch a pris les couleurs d'une autre saison : il retrouvera les siennes à la fin. */
+  private isDisguised = false;
+
+  disguise(season: string, light: [number, number, number]): void {
+    this.isDisguised = true;
+    this.game.disguise(season, light);
   }
 
   /** Vrai quand le joueur voit cette visite pour la première fois. */
@@ -102,6 +115,15 @@ export class Live extends Acting {
     if (species) void this.game.sprites.whenReady(species, variant).then(() => (isReady = true));
     while (!isReady) yield;
     return species;
+  }
+
+  /** Il va profiter de cette décoration, s'il y reste une place pour lui. */
+  treat(actor: Actor, decor: DecorInstance): boolean {
+    const leisure = actor.mind.state === 'fret' ? reserve(this.world, actor, decor) : null;
+    if (!leisure) return false;
+    actor.leisure = leisure;
+    switchState(actor, this.world, 'enjoy');
+    return true;
   }
 
   /** Un Pokémon de passage n'est plus au ranch : sa fiche se referme. */

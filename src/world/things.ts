@@ -107,13 +107,14 @@ export class Parcel extends Thing {
   }
 }
 
-/** Ce dans quoi on s'enfonce : l'eau laisse deviner le corps, un siège le coupe net, la paille et le sable le mordent brin par brin, et des balles roulent devant lui. */
-export type Filling = 'water' | 'seat' | 'straw' | 'sand' | 'balls';
+/** Ce dans quoi on s'enfonce : l'eau laisse deviner le corps, un siège le coupe net, la paille, les feuilles et le sable le mordent brin par brin, et des balles roulent devant lui. */
+export type Filling = 'water' | 'seat' | 'straw' | 'leaves' | 'sand' | 'balls';
 /** Ce qui en vole quand on remue, du plus clair au plus sombre. */
 export const CRUMBS: Record<Filling, readonly string[]> = {
   water: ['#ffffff', '#bfe9f6', '#7fc9e8', '#4fa3d1'],
   seat: ['#8fd05a', '#5fae45', '#3f8a3c'],
   straw: ['#fff0b0', '#f3d27a', '#e0b04e', '#b98235'],
+  leaves: ['#ffd866', '#f0a040', '#d9622e', '#a8452e'],
   sand: ['#fdf3d0', '#eccf8d', '#d9b26c', '#b98d50'],
   balls: ['#e5533e', '#3f7fd0', '#f2c53d', '#5fae45'],
 };
@@ -169,6 +170,8 @@ export interface DecorInstance extends Point {
   frame?: number;
   /** Une scène a éteint ses lumières. */
   isDark?: boolean;
+  /** De 0 à 1, le temps qu'il apparaisse. */
+  opacity?: number;
 }
 
 /** Dessin d'un objet qui bouge : une toile se creuse d'un dessin à l'autre, une bascule va d'un bout à l'autre, et une balançoire commence par son repos. */

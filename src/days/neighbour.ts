@@ -23,7 +23,7 @@ const ERRAND = 700;
 /** Hauteur de ses mains : la clôture ne cache pas sa balle. */
 const HANDS = 8;
 /** Son Pokémon l'accompagne à cet écart ; un trop gros resterait à la maison. */
-const ELBOWS = 25;
+export const ELBOWS = 25;
 const LARGEST = { width: 40, height: 44 } as const;
 /** Angle permis, de chaque côté, pour que la balle lancée soit bien pour lui. */
 const AIM = Math.PI / 2.4;
@@ -41,7 +41,7 @@ function* play(live: Live): Action {
   if (!place) return;
   const { isFirst } = live;
   const home = hideout(live, place);
-  const friend = yield* friendOf(live, home);
+  const friend = yield* friendOf(live, { x: home.x - 6, y: home.y - 2 });
   const landing = world.terrain.nearestWalkable({ x: place.x - 26, y: place.y + 106 });
   const ball = live.lose({ x: place.x + 40, y: place.y - 40 });
   if (isFirst) live.point({ x: place.x, y: place.y + 90 });
@@ -129,12 +129,12 @@ function* play(live: Live): Action {
 }
 
 /** Celui que l'on a confié à l'enfant d'à côté : il vient jouer avec lui, s'il n'est pas trop gros. */
-function* friendOf(live: Live, home: Point): Action<Actor | null> {
+export function* friendOf(live: Live, spot: Point): Action<Actor | null> {
   const { world, game } = live;
   const entry = game.centre.album.find(({ who }) => who === 'neighbour');
   const species = entry && (yield* live.summon(entry));
   if (!entry || !species || species.speed === 0) return null;
-  const friend = live.friend(entry.speciesId, { x: home.x - 6, y: home.y - 2 }, undefined, entry.variant);
+  const friend = live.friend(entry.speciesId, spot, undefined, entry.variant);
   if (widthOf(world, friend) <= LARGEST.width && world.headHeight(friend) <= LARGEST.height) return friend;
   live.dismiss(friend);
   return null;

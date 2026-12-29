@@ -135,6 +135,7 @@ export function replaysOf(game: Game): { name: string; own: Replay[] }[] {
   return [
     { name: 'Au ranch', own: [visit('Le facteur', 'postman'), visit('La balle perdue', 'lostBall'), visit('Un client à l’auberge', 'guest'), visit('La photographe du journal', 'reporter'), visit('Une famille qui repasse', 'family')] },
     { name: 'Les adoptions', own: [visit('La famille qui hésite', 'undecided'), departure('Il se cache', 'hideaway'), visit('Les inséparables', 'inseparable'), departure('Le départ à deux', 'pair'), visit('L’enfant d’à côté se décide', 'neighbourAsks')] },
+    { name: 'Les rendez-vous de saison', own: [visit('Le printemps : la pluie de pétales', 'petals'), visit('L’été : la nuit des lucioles', 'fireflies'), visit('L’automne : le grand tas de feuilles', 'leaves'), visit('L’hiver : le bonhomme de neige', 'snowpal')] },
     { name: 'Les petits soucis', own: [visit('Le seau sur la tête', 'pail'), visit('Le ballon dans l’arbre', 'balloon'), visit('La dispute', 'quarrel'), visit('Le mauvais rêve', 'sleepless'), visit('Sur le toit', 'roof')] },
     { name: 'Les amis de papi', own: OLD_FRIENDS.flatMap(meet) },
     { name: 'À la fête foraine', own: fair ? [scene('La balle gagnée', () => wonBallScene(game, fair))] : [] },

@@ -184,7 +184,7 @@ export class ShadeLayer {
       const count = bank.shadowCount(def);
       const width = mask.width / count;
       const size = { width: width * def.scale, height: mask.height * def.scale };
-      context.drawImage(mask, count > 1 ? width * bank.item(def).variantOf(item) : 0, 0, width, mask.height, Math.round(x) - size.width / 2, foot - size.height / 2, size.width, size.height);
+      context.drawImage(mask, count > 1 ? width * (item.frame ?? bank.item(def).variantOf(item)) : 0, 0, width, mask.height, Math.round(x) - size.width / 2, foot - size.height / 2, size.width, size.height);
     }
   }
 

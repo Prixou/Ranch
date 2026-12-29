@@ -4,23 +4,10 @@ import type { Outing } from '../../outing/outing';
 import { Acting, type Action } from '../../story/acting';
 import { FRIENDS } from '../../story/cast';
 import type { Actor } from '../../world/actor';
+import type { Grip } from '../../world/grip';
 import type { Walker } from '../../world/partings';
 import type { DecorInstance } from '../../world/things';
 import type { Friend } from './friend';
-
-/** Ce que le joueur peut toucher dans la scène, d'un doigt ou à la souris. */
-export interface Grip {
-  /** Quelque chose se trouve là : le curseur le montre. */
-  isAt(point: Point): boolean;
-  /** Le doigt se pose ; vrai s'il a saisi quelque chose. */
-  press(point: Point): boolean;
-  /** Il bouge ou reste appuyé : à chaque image. */
-  drag?(point: Point): void;
-  /** Il se lève ; `null` : geste interrompu. */
-  release?(point: Point | null): void;
-  /** Un objet suit le doigt : près des bords, la vue défile. */
-  readonly isCarrying?: boolean;
-}
 
 /** La vue traverse parfois tout le lieu pour les rejoindre : plus doucement que d'habitude. */
 const GLIDE = 2.6;

@@ -103,7 +103,7 @@ function drawWading(context: CanvasRenderingContext2D, { sheet, source, foot, bo
   for (let column = x; column < x + width; column += STRIP) {
     const u = (column + STRIP / 2 - x - width / 2) / (width / 2);
     // Ligne de l'image où affleure la surface.
-    const [bite, crumb] = into === 'straw' || into === 'sand' ? [BITES[(column / STRIP) % BITES.length]! * (into === 'straw' ? 1 : 0.5), CRUMBS[into][(column * 7) % 4]!] : [0, null];
+    const [bite, crumb] = into === 'straw' || into === 'leaves' || into === 'sand' ? [BITES[(column / STRIP) % BITES.length]! * (into === 'sand' ? 0.5 : 1), CRUMBS[into][(column * 7) % 4]!] : [0, null];
     const line = clamp(Math.round(-top / scale + WATERLINE_BULGE * Math.sqrt(Math.max(0, 1 - u * u)) - 1 + bite), 0, source.height);
     const piece = (from: number, to: number): void => {
       // Des bords entiers : à une échelle à virgule, les bandes laisseraient voir leurs raccords.
@@ -115,7 +115,7 @@ function drawWading(context: CanvasRenderingContext2D, { sheet, source, foot, bo
     if (crumb && line > 2 && line < source.height && Math.abs(u) < 1.05) {
       // Un brin sur deux remonte devant lui.
       context.fillStyle = crumb;
-      const high = into === 'straw' ? 3 + ((column * 5) % 3) : 1;
+      const high = into === 'straw' ? 3 + ((column * 5) % 3) : into === 'leaves' ? 2 : 1;
       context.fillRect(Math.round(left + (column + ((column / STRIP) % 2)) * scale), Math.round(top + (line - high + 1) * scale), Math.max(1, Math.round(scale)), Math.round(high * scale));
     }
     if (into !== 'water') continue;

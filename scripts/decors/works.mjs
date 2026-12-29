@@ -108,15 +108,17 @@ const tripod = () => carve(TRIPOD.width, TRIPOD.height, tripodParts(), { ...TRIP
 
 // ── Un nuage de poussière, en sept images ────────────────────────────────────
 const DUST = ramp('#8a7460 #b09a82 #cfbea4 #e6d9c0 #f5ecd9 #fffaf0');
-const dust = () => {
+/** `size` : 1 couvre un gros objet ; ces couleurs vont du bord dans l'ombre au plein soleil. */
+export const cloud = (colors, size = 1) => () => {
   const frames = 7;
   const next = random(41);
   const puffs = Array.from({ length: 13 }, (_, i) => ({ angle: (i / 13) * Math.PI * 2 + next() * 0.5, reach: 0.35 + next() * 0.65, size: 0.7 + next() * 0.6, lift: next() }));
-  return sheet(72, 60, frames, 1, (image, frame) => {
+  const [width, height] = [Math.round(72 * size), Math.round(60 * size)];
+  return sheet(width, height, frames, 1, (image, frame) => {
     const t = (frame + 0.6) / frames;
     const grow = Math.sqrt(t);
     const thin = clamp((t - 0.45) / 0.55, 0, 1);
-    const list = [{ x: 36, y: 40 - t * 6, r: 15 * Math.min(1, t * 2.4) * (1 - thin * 0.9) }, ...puffs.map(({ angle, reach, size, lift }) => ({ x: 36 + Math.cos(angle) * reach * 25 * grow, y: 42 + Math.sin(angle) * reach * 10 * grow - lift * 24 * t, r: (4 + 9 * grow) * size * (1 - thin * 0.88) }))].filter(({ r }) => r > 1.4);
+    const list = [{ x: 36, y: 40 - t * 6, r: 15 * Math.min(1, t * 2.4) * (1 - thin * 0.9) }, ...puffs.map(({ angle, reach, size: own, lift }) => ({ x: 36 + Math.cos(angle) * reach * 25 * grow, y: 42 + Math.sin(angle) * reach * 10 * grow - lift * 24 * t, r: (4 + 9 * grow) * own * (1 - thin * 0.88) }))].map(({ x, y, r }) => ({ x: x * size, y: y * size, r: r * size })).filter(({ r }) => r > 1.4);
     const at = (x, y) => {
       let best = null;
       for (const puff of list) {
@@ -126,18 +128,18 @@ const dust = () => {
       }
       return best;
     };
-    for (let y = 0; y < 60; y++)
-      for (let x = 0; x < 72; x++) {
+    for (let y = 0; y < height; y++)
+      for (let x = 0; x < width; x++) {
         const hit = at(x + 0.5, y + 0.5);
         if (!hit) continue;
         const isRim = !at(x + 1.5, y + 0.5) || !at(x + 0.5, y + 1.5) || !at(x - 0.5, y + 0.5) || !at(x + 0.5, y - 0.5);
         const light = 3.2 - hit.u * 0.9 - hit.v * 1.5 + valueNoise(x / 3, y / 3, 5) * 0.5;
-        image.set(x, y, isRim ? DUST[0] : DUST[clamp(Math.round(light), 1, 5)]);
+        image.set(x, y, isRim ? colors[0] : colors[clamp(Math.round(light), 1, 5)]);
       }
   });
 };
 
-export const WORKS = { envelope, hammer, paintbrush, plank, works_bench: bench(LEAF.summer), works_paint: painter(LEAF.summer), works_tarp: tarpaulin, photo_tripod: tripod, dust };
+export const WORKS = { envelope, hammer, paintbrush, plank, works_bench: bench(LEAF.summer), works_paint: painter(LEAF.summer), works_tarp: tarpaulin, photo_tripod: tripod, dust: cloud(DUST) };
 export const WORKS_SEASONS = {
   works_bench_autumn: bench(LEAF.autumn),
   works_bench_winter: () => snowOn(bench(LEAF.snow)(), 2),

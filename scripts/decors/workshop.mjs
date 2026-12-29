@@ -1,7 +1,7 @@
 // L'établi des décorations en vente : chaque objet est décrit en volumes, son image se cadre toute seule, son ombre et ses côtés s'en déduisent.
 import { DRY, LEAF, TURF } from './art.mjs';
 import { Raster, rgba, sheet } from './kit.mjs';
-import { Shade } from './shade.mjs';
+import { Shade, shadeSheet } from './shade.mjs';
 import { snowOn } from './plants.mjs';
 import { carve, castOf, deepen, facing } from './solid.mjs';
 
@@ -52,8 +52,8 @@ const grown = (image, tones) => {
   return own;
 };
 
-/** `parts(frame)` : l'objet ; `frames` : le nombre d'images s'il bouge ; `turns` : il se tourne ; `snow` : l'épaisseur de neige, l'hiver ; `deep` : ce qui l'allonge vers le fond ; `girth` : sa demi-profondeur, s'il est très large ; `laid` : l'épaisseur d'une petite chose posée à plat, dont l'ombre ne fait que déborder ; `hung` : il est accroché au mur ; `room` : la place à lui laisser, s'il est immense ; `turf` : l'herbe à ses pieds (`TURF`) suit les saisons. */
-export function build({ id = '', parts, frames = 1, turns = false, snow = 0, flat = false, laid = 0, deep = 1, girth = 0, room = ROOM, hung = false, turf = false, view = viewOf(id) }) {
+/** `parts(frame)` : l'objet ; `frames` : le nombre d'images s'il bouge ; `turns` : il se tourne ; `snow` : l'épaisseur de neige, l'hiver ; `deep` : ce qui l'allonge vers le fond ; `girth` : sa demi-profondeur, s'il est très large ; `laid` : l'épaisseur d'une petite chose posée à plat, dont l'ombre ne fait que déborder ; `hung` : il est accroché au mur ; `room` : la place à lui laisser, s'il est immense ; `turf` : l'herbe à ses pieds (`TURF`) suit les saisons ; `stages` : ses images sont des étapes, chacune a son ombre. */
+export function build({ id = '', parts, frames = 1, turns = false, snow = 0, flat = false, laid = 0, deep = 1, girth = 0, room = ROOM, hung = false, turf = false, stages = false, view = viewOf(id) }) {
   const place = room.width ? room : ROOM;
   const FIELD = { ...place, cx: place.width / 2 };
   const views = Object.entries({ '': 0, ...(turns ? YAW : {}) }).map(([side, yaw]) => {
@@ -73,7 +73,8 @@ export function build({ id = '', parts, frames = 1, turns = false, snow = 0, fla
       shadow: () => {
         if (laid) return new Shade(200).slab(shot().images[0], laid).without(shot().images[0]).image();
         const { half, top, bottom } = shot().box;
-        return castOf(scene(0), { foot: bottom - FIELD.foot, wide: half + 2, tall: (FIELD.foot - top) * 1.15 + 6, deep: girth || 46 * deep, step: girth ? 2 : 1.5, plunge: view.plunge }).soften(1).image();
+        const cast = (i) => castOf(scene(i), { foot: bottom - FIELD.foot, wide: half + 2, tall: (FIELD.foot - top) * 1.15 + 6, deep: girth || 46 * deep, step: girth ? 2 : 1.5, plunge: view.plunge }).soften(1);
+        return stages ? shadeSheet(Array.from({ length: frames }, (_, i) => cast(i))) : cast(0).image();
       },
     };
   });
