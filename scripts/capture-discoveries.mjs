@@ -12,7 +12,8 @@ const FRIENDS = ['0025', '0001', '0133', '0007', '0004', '0183', '0039', '0016']
  * la question posée…) ; `after` : secondes d'attente ensuite ; `tap` : ce que fait le joueur, à ce rythme ; `at` : où regarder, sinon la visite choisit.
  */
 const VISITS = {
-  mail: { id: 'postman', since: 'letter', after: 0.1, at: 'mailbox' },
+  // Le facteur passe dès le lendemain des premières planches : tout le reste est encore à l'abandon.
+  mail: { id: 'postman', since: 'letter', after: 0.1, at: 'mailbox', works: { repairs: 1, grounds: 0 } },
   ball: { id: 'lostBall', since: 'toast', after: 2, at: 'ball', isGood: 'peeks' },
   worry: { id: 'pail', since: 'hint', after: 1.2, at: 'care', zoom: 4 },
   reporter: { id: 'reporter', since: 'brief', after: 2 },
@@ -28,10 +29,10 @@ const VISITS = {
 };
 
 async function visit(name) {
-  const { season = 'spring', hour, ...plan } = VISITS[name];
+  const { season = 'spring', hour, works = {}, ...plan } = VISITS[name];
   const page = await openGame();
   await hideMenus(page);
-  await page.evaluate(prepare, { friends: FRIENDS, season });
+  await page.evaluate(prepare, { friends: FRIENDS, season, works });
   await page.waitForTimeout(1500);
   await page.evaluate(act, { ...plan, hour });
   await page.waitForTimeout(600);
@@ -40,8 +41,11 @@ async function visit(name) {
 }
 
 /** Du monde au ranch, à la bonne saison. */
-async function prepare({ friends, season }) {
+async function prepare({ friends, season, works }) {
   const { ranch } = window;
+  Object.assign(ranch.agenda, works);
+  Object.defineProperty(ranch, 'isWorksDue', { value: false });
+  ranch.layOutRanch();
   ranch.centre.reputation = 2500;
   ranch.events.emit('centreChanged');
   ranch.world.sky.restore({ season, since: ranch.world.clock.day, weather: 'clear', remaining: 900, known: ['snow', 'rain'] }, ranch.world.clock.day);

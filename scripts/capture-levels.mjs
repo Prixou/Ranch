@@ -24,7 +24,7 @@ const RANCH = {
   ...Object.fromEntries(['toy', 'joy', 'company', 'bell', 'charm'].map((name) => [name, { at: [690, 350] }])),
   ...Object.fromEntries([1, 2, 3].map((grounds) => [`ground_${grounds}`, { grounds }])),
   // L'auberge après chaque étape des travaux.
-  ...Object.fromEntries([1, 2, 3].map((repairs) => [`inn_${repairs}`, { at: [302, 218], zoom: 3, repairs }])),
+  ...Object.fromEntries([1, 2, 3].map((repairs) => [`inn_${repairs}`, { at: [302, 218], zoom: 3, repairs, works: 0 }])),
   // Ses alentours, une fois chaque chantier fini : assez large pour voir passer la vie.
   grounds_1: { at: [580, 950], zoom: 1.7, repairs: 3, works: 1, hour: 10 },
   grounds_2: { at: [580, 706], zoom: 2.4, repairs: 3, works: 2, hour: 11 },
