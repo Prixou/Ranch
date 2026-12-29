@@ -262,7 +262,7 @@ function readRenovation(reader: Reader, tileSize: number): RanchConfig['renovati
     looks: [...stages.map((stage) => readPlacements(stage, 'before', tileSize)), readPlacements(reader, 'after', tileSize)],
     grounds: grounds.map((ground) => {
       const worn = ground.child('worn');
-      return { worn: new Map(worn.keys().map((item) => [item, worn.text(item, item)])), seeds: ground.list('seeds').map(Number), wild: readPlacements(ground, 'wild', tileSize) };
+      return { worn: new Map(worn.keys().map((item) => [item, worn.text(item, item)])), absent: new Set(ground.list('absent').map(String)), seeds: ground.list('seeds').map(Number), wild: readPlacements(ground, 'wild', tileSize) };
     }),
   };
 }

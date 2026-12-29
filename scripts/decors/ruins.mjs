@@ -250,7 +250,7 @@ export const RUINS = [
   { id: 'sign_old', parts: sign, turf: true, snow: 3, view: VIEW },
   { id: 'lantern_old', parts: lantern, frames: 2, stages: true, turf: true, snow: 1, view: VIEW },
   { id: 'planter_old', parts: barrel, turf: true, snow: 2, view: VIEW },
-  { id: 'dock_old', parts: dock, turf: true, girth: 140, cell: { width: 72, height: 104, foot: 88 }, view: VIEW },
+  { id: 'dock_old', trodden: true, parts: dock, turf: true, girth: 140, cell: { width: 72, height: 104, foot: 88 }, view: VIEW },
 ];
 /** Ce qui se peint : le feuillage et l'eau. */
 export const OVERGROWN = { brambles: () => bramble(THORN), tree_bare: () => tree(dryGreen), pond_weed: () => weeds() };

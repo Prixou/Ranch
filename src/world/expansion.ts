@@ -8,12 +8,14 @@ export function expandRanch(base: RanchConfig, count: number): RanchConfig {
 }
 
 /** La carte, tant que ce coin est à l'abandon : ce qui est cassé remplace ce qui sera neuf, et les herbes ont tout envahi. */
-export function neglect(ranch: RanchConfig, { worn, seeds, wild }: WornGround): RanchConfig {
-  const age = <Place extends { item: string }>(place: Place): Place => ({ ...place, item: worn.get(place.item) ?? place.item });
+export function neglect(ranch: RanchConfig, { worn, absent, seeds, wild }: WornGround): RanchConfig {
+  // Ce qui s'abîme par semis ne touche pas ce que l'on a posé un à un.
+  const sown = new Set(ranch.scatter.filter((area) => seeds.includes(area.seed)).map(({ item }) => item));
+  const age = <Place extends { item: string }>(place: Place): Place => ({ ...place, item: (sown.has(place.item) ? undefined : worn.get(place.item)) ?? place.item });
   return {
     ...ranch,
     fences: ranch.fences.map(age),
-    decor: [...ranch.decor.map(age), ...wild],
+    decor: [...ranch.decor.filter(({ item }) => !absent.has(item)).map(age), ...wild],
     scatter: ranch.scatter.map((area) => (seeds.includes(area.seed) ? { ...area, worn: worn.get(area.item) } : area)),
   };
 }

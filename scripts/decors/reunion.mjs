@@ -95,7 +95,7 @@ const arc = (frame) => {
 const SPAN = 58;
 const sag = (x) => 42 - (1 - (x / SPAN) ** 2) * 6;
 /** Deux poteaux en croix, plantés dans l'herbe, et la corde entre eux. */
-const line = () => [
+export const line = () => [
   { form: flip(join(stick([SPAN + 2, 0, 0], [SPAN, 46, 0], 2.6, 2.1), stick([SPAN, 41, -8], [SPAN, 41, 8], 1.7))), colors: OAK, base: 2.5, paint: post },
   { form: flip(join(ball([SPAN, 47, 0], 2.6))), colors: OAK, base: 3, seam: 1 },
   { form: flip(stick([SPAN + 1.6, 34, 0], [SPAN + 11, 0, 3], 0.7)), colors: ROPE, base: 2.8, seam: 1 },
@@ -115,7 +115,7 @@ const CLOTHS = {
 };
 const CLOTH_THICKNESS = 0.9;
 /** Accroché, il pend et ondule à peine ; envolé, il se tord en l'air. Images 0 à 3 : au vent ; 4 à 7 : sur la corde. */
-const laundry = (name) => (frame) => {
+export const laundry = (name) => (frame) => {
   const { colors, tint } = CLOTHS[name];
   const shape = CUTS[name];
   const t = ((frame % 4) / 4) * TAU;

@@ -250,6 +250,8 @@ export interface WorksStep {
 export interface WornGround {
   /** Ce qui est abîmé : l'objet neuf → ce que l'on voit à sa place. */
   worn: ReadonlyMap<string, string>;
+  /** Ce qui n'y est pas encore. */
+  absent: ReadonlySet<string>;
   /** Les semis où un objet sur deux est abîmé, par leur graine. */
   seeds: number[];
   /** Les herbes et les ronces qui ont tout envahi. */
