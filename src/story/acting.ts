@@ -69,7 +69,11 @@ export class Acting {
   protected advance(dt: number): void {
     if (dt <= 0) return;
     this.dt = dt;
-    this.asides = this.asides.filter((aside) => !aside.next().done);
+    // Une action de fond peut en lancer une autre : elle commence à l'image suivante.
+    const running = this.asides;
+    this.asides = [];
+    const going = running.filter((aside) => !aside.next().done);
+    this.asides = [...going, ...this.asides];
     if (this.script?.next().done) this.script = null;
     for (const actor of this.friends) this.breathe(actor);
   }

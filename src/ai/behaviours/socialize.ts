@@ -8,7 +8,7 @@ const DRIFT_GAP = 14;
 
 /** Deux créatures qui se croisent se font face et sautillent chacune leur tour. */
 export const socialize: Behaviour = {
-  label: 'papote avec une amie',
+  label: 'papote avec un ami',
   interruptible: false,
   enter(self) {
     self.mood = 'idle';
