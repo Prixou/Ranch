@@ -53,6 +53,7 @@ const UI_ICONS: Record<UiIcon, string> = {
   walkers: 'ui/walkers.png',
   thought: 'ui/thought.png',
   wish: 'ui/wish.png',
+  wish_wide: 'ui/wish_wide.png',
   friends: 'ui/friends.png',
 };
 

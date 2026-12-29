@@ -61,12 +61,17 @@ Un **tutoriel** l'emmène aussitôt en forêt, où un Chenipan lui propose la **
 | Matin | **Le facteur et son Cadoizo** : ils passent le portail et déposent la lettre du jour, s'il y en a une | **fait** |
 | Mi-journée | **L'enfant d'à côté** : sa balle passe par-dessus la clôture, on la lui renvoie ; il revient tous les trois jours au plus tôt. Sans réponse, un Pokémon la lui rapporte | **fait** |
 | Mi-journée | **Les clients de l'auberge**, un jour sur deux dès la chambre d'amis réparée : un voyageur nous laisse son Pokémon pour la journée | **fait** |
+| Mi-journée | **La photographe du journal**, tous les trois jours au plus tôt, une fois l'auberge finie : elle voudrait une photo du ranch | **fait** |
 | Soir | **Le voyageur revient** chercher son Pokémon et paie, les jours où il y en a un | **fait** |
 | Soir | **Les petits soucis**, les autres jours : un seau sur la tête, un ballon dans l'arbre, une dispute, un mauvais rêve, un étourdi sur le toit | **fait** |
 
 **Les clients de l'auberge** (`src/days/boarder.ts`, `src/world/guests.ts`) : pendant son séjour, le Pokémon demande une ou deux choses (manger, jouer, une caresse, un coin précis du ranch), une bulle les montre. Le voyageur paie la journée, et chaque envie comblée ajoute des pièces : 10 à 15 % de ce que l'on gagne en tout. Il ne compte ni dans les places du ranch, ni dans le Pokédex des amis, ni dans la réputation.
 
 **Les petits soucis** (`src/days/worries/`) se règlent en dix secondes, d'une caresse ou en portant le Pokémon. La première fois, la caméra montre l'endroit et une phrase dit quoi faire ; ensuite, le « ! » suffit. Si personne ne vient, tout s'arrange seul au bout d'une minute et demie. Le même ne revient pas avant trois jours.
+
+**La photographe et son journal** (`src/days/press/`, `src/centre/gazette.ts`) : sa bulle montre la photo qu'elle voudrait (un Pokémon juste après une caresse, un autre sur un jeu, trois copains ensemble, une partie de balle). Un cadre doré dit quand c'est le moment, le bouton Photo fait le reste. Elle paie 40 pièces, plus 15 par niveau. Le lendemain, le facteur apporte **La Gazette de la Clairière** : la photo du joueur à la une, un article, deux nouvelles brèves, et la une encadrée pour le mur de la maison. Personne n'a pris de photo ? Au bout de deux minutes et demie, elle prend la sienne, et le journal paraît quand même. On garde les douze derniers numéros.
+
+**Les quatre amis de papi** (`src/days/friends/`) : en promenade, une fois par lieu, on tombe sur un vieil ami de papi et sa famille : **Marill** en forêt (niveau 2 du lieu), **Bulbizarre** à la plage, **Pikachu** à la fête foraine, **Roucool** à la montagne, par beau temps et de jour. On leur donne un coup de main (rattraper des baies, planter un parasol, relancer un manège, retrouver un chapeau), ils prennent la pose, et la photo part chez papi. Il répond le lendemain et envoie un vieil objet de l'auberge ; les quatre photos s'accrochent chez lui, visibles dans ses lettres.
 
 **De quoi s'occuper au ranch** (`scripts/decors/playground.mjs`, `src/ai/leisure.ts`) : avec la chambre d'amis arrivent un toboggan de planches, une balançoire en pneu, un baquet et un tas de paille, faits avec ce qui restait du chantier. Les Pokémon y vont tout seuls, ou on les y pose. Bascule, bac à sable, bassin de balles et trampoline se vendent à la boutique de la fête.
 
@@ -83,7 +88,7 @@ Un **tutoriel** l'emmène aussitôt en forêt, où un Chenipan lui propose la **
 
 Toutes les scènes se revoient dans les Réglages, « Revoir une scène ».
 
-**La suite, dans l'ordre** : les quatre amis de papi (Marill, Bulbizarre, Pikachu, Roucool), la photographe et son journal, les familles qui repassent (leur Pokémon vient s'amuser), des adoptions différentes ; enfin les rendez-vous de saison et la fête des retrouvailles, au niveau 10. **Mis de côté** (le joueur n'est pas emballé) : les rencontres pendant les sorties.
+**La suite, dans l'ordre** : les familles qui repassent (leur Pokémon vient s'amuser), des adoptions différentes ; enfin les rendez-vous de saison et la fête des retrouvailles, au niveau 10. **Mis de côté** (le joueur n'est pas emballé) : les rencontres pendant les sorties.
 
 ## Le ciel
 

@@ -21,7 +21,7 @@ import { pmdSpriteBaseUrl, pokemonSpriteUrl, speciesFolder } from '../data/speci
 import { wholeImage } from '../data/sprites';
 import { PHOTO_IMAGES, PHOTO_SHADOWS, photoFile, photoShadowFile } from '../data/photos';
 import type { AssetLoader, LoadedImage } from './loader';
-import { coatHue, plushImage, recolorVariant, shiftDominantHue, type ImageSource } from './pixels';
+import { coatHue, framedPhoto, plushImage, recolorVariant, shiftDominantHue, type ImageSource } from './pixels';
 import { parsePmdAnimData, type PmdAnimData } from './pmd';
 import { SpriteSheet } from './sheet';
 
@@ -80,6 +80,8 @@ function frontOf(sheet: SpriteSheet): Rect {
   const { x, y, width, height } = sheet.visibleArea;
   return { x: frame.x + x, y: frame.y + y, width, height };
 }
+
+const keyOf = ({ id, hueShift }: ItemDef, file: string): string => `item/${file}/${hueShift}/${id}`;
 
 export class SpriteBank {
   private readonly images = new Map<string, LoadedImage>();
@@ -324,7 +326,7 @@ export class SpriteBank {
     const dressed = this.season === null ? undefined : item.seasonal[this.season];
     // Image de saison absente du dossier : celle de toute l'année la remplace.
     const file = dressed && this.images.has(dressed) ? dressed : item.sprite.file;
-    const key = `item/${file}/${item.hueShift}/${item.id}`;
+    const key = keyOf(item, file);
     let sheet = this.sheets.get(key);
     if (!sheet && item.plush) return this.stitch(item.plush, key);
     if (!sheet) {
@@ -343,6 +345,12 @@ export class SpriteBank {
     const sheet = new SpriteSheet(key, plushImage(source.image, frontOf(source)), wholeImage(key));
     this.sheets.set(key, sheet);
     return sheet;
+  }
+
+  /** Glisse une photo dans le cadre d'une page du journal ; `area` : ce que l'on en garde, aux proportions du cadre. */
+  hang(item: ItemDef, photo: ImageSource, area: Rect): void {
+    const sheet = this.buildSheet(item.sprite.file, item.sprite);
+    if (!sheet.isMissing) this.sheets.set(keyOf(item, item.sprite.file), sheet.withImage(framedPhoto(sheet.image, photo, area)));
   }
 
   /** Ombre au sol d'un objet, une case par dessin de sa planche ; `null` s'il n'en a pas à lui. */

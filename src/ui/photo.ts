@@ -1,7 +1,8 @@
-import { clamp, createUid, distance } from '../core/math';
+import { createUid, distance } from '../core/math';
 import type { Rect } from '../core/types';
 import type { Game } from '../game';
-import { CLEAN_VIEW, Renderer } from '../render/renderer';
+import { PHOTO_VIEW, Renderer } from '../render/renderer';
+import { snap } from '../render/snap';
 import type { Photo, PhotoSubject } from '../save/album';
 import type { AlbumWindow } from './album/album';
 import { downloadBlob, fileStamp } from './dialogs';
@@ -10,6 +11,8 @@ import { button, h } from './dom';
 /** Temps pendant lequel l'interface s'efface autour du déclic. */
 const HIDDEN_MS = 520;
 const PRINT_VISIBLE_MS = 12_000;
+/** Celle du journal laisse vite voir la joie de la photographe. */
+const FRONT_PAGE_MS = 5000;
 /** Agrandissement et taille limite de la photo du ranch entier. */
 const PANORAMA_ZOOM = 2;
 const PANORAMA_MAX_SIDE = 8192;
@@ -21,6 +24,10 @@ interface Shot {
   canvas: HTMLCanvasElement;
   /** Ce que l'on y voit, en pixels du monde. */
   area: Rect;
+  /** C'est celle que voulait le journal. */
+  isFrontPage?: boolean;
+  /** Ce n'est pas encore elle : il faudra recommencer, alors rien ne vient cacher le ranch. */
+  isMissed?: boolean;
 }
 
 /** Ce que l'on fait d'un tirage. */
@@ -48,37 +55,17 @@ export class PhotoBooth {
   /** Photographie exactement ce que montre l'écran. */
   shoot(): Promise<void> {
     return this.develop(() => {
-      const { renderer } = this.game;
-      renderer.draw(CLEAN_VIEW);
-      return { canvas: renderer.canvas, area: renderer.camera.visibleArea() };
+      const { renderer, world } = this.game;
+      const area = renderer.camera.visibleArea();
+      const isFrontPage = world.brief?.shot(area) ?? false;
+      renderer.draw(PHOTO_VIEW);
+      return { canvas: renderer.canvas, area, isFrontPage, isMissed: world.brief !== null && !isFrontPage };
     });
   }
 
   /** Un ami de papi et sa famille posent : un gros plan, que la vue du joueur ne suit pas. */
   private portray(friend: string, area: Rect): Promise<void> {
-    return this.develop(
-      () => {
-        const { renderer, world } = this.game.scene;
-        const { camera, canvas } = renderer;
-        const { x, y, zoom } = camera;
-        const { hint } = world;
-        const close = Math.max(1, Math.floor(Math.min(canvas.width / area.width, canvas.height / area.height)));
-        const [width, height] = [area.width * close, area.height * close];
-        world.hint = null;
-        camera.zoom = close;
-        camera.centerOn({ x: area.x + area.width / 2, y: area.y + area.height / 2 });
-        renderer.draw(CLEAN_VIEW);
-        const corner = camera.toScreen(area);
-        const [left, top] = [clamp(Math.round(corner.x), 0, canvas.width - width), clamp(Math.round(corner.y), 0, canvas.height - height)];
-        const print = h('canvas', { width, height });
-        print.getContext('2d')?.drawImage(canvas, left, top, width, height, 0, 0, width, height);
-        Object.assign(world, { hint });
-        Object.assign(camera, { x, y, zoom });
-        renderer.draw(CLEAN_VIEW);
-        return { canvas: print, area };
-      },
-      { friend, isTrial: this.game.outing?.isTrial ?? false },
-    );
+    return this.develop(() => ({ canvas: snap(this.game.scene.renderer, area), area }), { friend, isTrial: this.game.outing?.isTrial ?? false });
   }
 
   /** Photographie toute la carte d'un seul tenant. */
@@ -91,7 +78,7 @@ export class PhotoBooth {
       renderer.resize(width * zoom, height * zoom);
       renderer.camera.zoom = zoom;
       renderer.camera.centerOn({ x: width / 2, y: height / 2 });
-      renderer.draw(CLEAN_VIEW);
+      renderer.draw(PHOTO_VIEW);
       return { canvas: renderer.canvas, area: renderer.camera.visibleArea() };
     }, { isPanorama: true });
   }
@@ -104,12 +91,12 @@ export class PhotoBooth {
     const flash = h('div', { class: 'flash' });
     document.body.append(flash);
     try {
-      const { canvas, area } = capture();
+      const { canvas, area, isFrontPage = false, isMissed = false } = capture();
       const { isPanorama = false, friend, isTrial } = purpose;
       const scene = this.describe(area, friend);
       const [image, thumbnail] = await Promise.all([toBlob(canvas, 'image/png'), toBlob(reduce(canvas), 'image/webp'), wait(HIDDEN_MS)]);
       this.showInterface(flash);
-      const photo: Photo = { id: createUid('photo'), takenAt: Date.now(), isPanorama, image, thumbnail, ...scene, caption: friend ? `${friend} et sa famille` : '', isFavorite: false };
+      const photo: Photo = { id: createUid('photo'), takenAt: Date.now(), isPanorama, image, thumbnail, ...scene, caption: friend ? `${friend} et sa famille` : isFrontPage ? 'À la une du journal' : '', isFavorite: false };
       if (isTrial) {
         this.showPrint(photo, purpose, null);
         return;
@@ -118,7 +105,7 @@ export class PhotoBooth {
       const fileName = photoFileName(photo);
       // Une photo que l'album ne peut pas prendre n'est jamais perdue.
       const isDownloaded = (this.game.settings.downloadPhotos || !isKept) && (await downloadBlob(image, fileName));
-      this.showPrint(photo, { ...purpose, isKept }, isDownloaded ? fileName : null);
+      if (!isMissed) this.showPrint(photo, { ...purpose, isKept, isFrontPage }, isDownloaded ? fileName : null);
     } catch {
       this.game.toast('La photo n’a pas pu être développée par le navigateur.', 'warning');
     } finally {
@@ -163,7 +150,7 @@ export class PhotoBooth {
   }
 
   /** Tirage posé dans un coin : mène à l'album et propose la vue d'ensemble ; celui d'un ami de papi attend qu'on le lui envoie. */
-  private showPrint(photo: Photo, { friend, isKept, isTrial }: Purpose & { isKept?: boolean }, fileName: string | null): void {
+  private showPrint(photo: Photo, { friend, isKept, isTrial, isFrontPage }: Purpose & Pick<Shot, 'isFrontPage'> & { isKept?: boolean }, fileName: string | null): void {
     const url = URL.createObjectURL(photo.image);
     const close = button('×', () => this.dismissPrint(), 'button button--close');
     close.setAttribute('aria-label', 'Ranger la photo');
@@ -178,11 +165,11 @@ export class PhotoBooth {
       { class: `print${friend ? ' print--friend' : ''}`, attrs: { role: 'status' } },
       !friend && close,
       h('img', { src: url, alt: friend ? `Photo de ${friend} et de sa famille` : 'Photo du ranch qui vient d’être prise' }),
-      friend ? h('figcaption', {}, photo.caption) : h('figcaption', {}, isKept ? 'Dans l’album !' : fileName ? 'Photo téléchargée' : 'Photo non gardée', where),
-      friend ? button(isTrial ? 'Fermer' : 'Envoyer à papi', send, 'button button--primary') : !photo.isPanorama && button('Photographier tout le ranch', () => void this.shootPanorama()),
+      friend ? h('figcaption', {}, photo.caption) : h('figcaption', {}, isFrontPage ? 'Pour la une du journal !' : isKept ? 'Dans l’album !' : fileName ? 'Photo téléchargée' : 'Photo non gardée', where),
+      friend ? button(isTrial ? 'Fermer' : 'Envoyer à papi', send, 'button button--primary') : !photo.isPanorama && !isFrontPage && button('Photographier tout le ranch', () => void this.shootPanorama()),
     );
     this.root.append(element);
-    this.print = { element, url, timer: friend ? 0 : window.setTimeout(() => this.dismissPrint(), PRINT_VISIBLE_MS) };
+    this.print = { element, url, timer: friend ? 0 : window.setTimeout(() => this.dismissPrint(), isFrontPage ? FRONT_PAGE_MS : PRINT_VISIBLE_MS) };
   }
 
   private dismissPrint(): void {

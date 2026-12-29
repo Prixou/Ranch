@@ -2,7 +2,7 @@ import { createUid } from '../core/math';
 import { askHappiness, targetFor } from '../centre/families';
 import { nextLetterOn } from '../centre/letters';
 import { levelOf } from '../centre/reputation';
-import { CAPSULES, MEDALS, MINIGAMES, TEMPERAMENTS, WEALTHS, WISHES, CHARACTERS, type CapsuleKind, type CentreRecord, type CreatureRecord, type DecorRecord, type FairRecord, type HomeRecord, type LetterGift, type Medal, type MinigameId, type PusherRecord } from '../core/types';
+import { CAPSULES, MEDALS, MINIGAMES, TEMPERAMENTS, WEALTHS, WISHES, CHARACTERS, type CapsuleKind, type CentreRecord, type CreatureRecord, type DecorRecord, type FairRecord, type HomeRecord, type LetterGift, type Medal, type MinigameId, type PageRecord, type PusherRecord } from '../core/types';
 import { isObject, type JsonObject } from '../data/reader';
 
 const MAX_AMOUNT = 1e9;
@@ -76,8 +76,10 @@ export function readCentre(value: unknown, today: number, readRecord: (entry: Js
     nextFamilyAt: typeof value.nextFamilyAt === 'number' ? whole(value.nextFamilyAt, 0, MAX_DATE) : null,
     keepsakes: texts(value.keepsakes),
     letters: objects(value.letters).flatMap((entry) =>
-      typeof entry.uid === 'string' ? [{ id: text(entry.id) || createUid('l'), uid: entry.uid, text: text(entry.text), season: text(entry.season) || null, sentAt: whole(entry.sentAt, Date.now(), MAX_DATE), ...(typeof entry.day === 'number' && { day: whole(entry.day, 1, MAX_DAY) }), isRead: entry.isRead === true, gift: readGift(entry.gift) }] : [],
+      typeof entry.uid === 'string' ? [{ id: text(entry.id) || createUid('l'), uid: entry.uid, text: text(entry.text), season: text(entry.season) || null, sentAt: whole(entry.sentAt, Date.now(), MAX_DATE), ...(typeof entry.day === 'number' && { day: whole(entry.day, 1, MAX_DAY) }), isRead: entry.isRead === true, gift: readGift(entry.gift), ...(typeof entry.page === 'number' && { page: whole(entry.page) }) }] : [],
     ),
+    pages: objects(value.pages).map(readPage).filter((page) => page !== null),
+    proof: readPage(value.proof),
     medals,
     records: scores(value.records),
     hardRecords: scores(value.hardRecords),
@@ -101,6 +103,23 @@ function readGift(value: unknown): LetterGift | null {
   if (!isObject(value)) return null;
   if (value.kind === 'decor' && typeof value.item === 'string') return { kind: 'decor', item: value.item };
   return value.kind === 'coins' ? { kind: 'coins', amount: whole(value.amount) } : null;
+}
+
+function readPage(value: unknown): PageRecord | null {
+  if (!isObject(value) || typeof value.photo !== 'string' || !value.photo.startsWith('data:image/')) return null;
+  const { photo, focus: seen } = value;
+  const focus = isObject(seen) ? seen : {};
+  return {
+    issue: whole(value.issue, 1),
+    day: whole(value.day, 1, MAX_DAY),
+    season: text(value.season) || null,
+    photo,
+    focus: { x: whole(focus.x), y: whole(focus.y), width: whole(focus.width), height: whole(focus.height) },
+    isOurs: value.isOurs === true,
+    headline: text(value.headline),
+    story: text(value.story),
+    briefs: texts(value.briefs),
+  };
 }
 
 function readFair(value: unknown): FairRecord | null {

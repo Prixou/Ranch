@@ -1,8 +1,9 @@
 import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { createUid, lerp, randomBetween } from '../core/math';
-import { MEDALS, type CentreRecord, type ConfidedRecord, type CreatureRecord, type LetterRecord, type Medal, type MinigameId, type RanchConfig, type Rarity, type RequestRecord, type SpeciesDef, type WildGroup } from '../core/types';
+import { MEDALS, type CentreRecord, type ConfidedRecord, type CreatureRecord, type LetterRecord, type Medal, type MinigameId, type PageRecord, type RanchConfig, type Rarity, type RequestRecord, type SpeciesDef, type WildGroup } from '../core/types';
 import { composeRequest, drawDonation, isPicky, matchOf, MAX_STARS, reputationFor } from './families';
+import { frameOf, isKept, writeArticle, writeBriefs, type Scoop } from './gazette';
 import { drawGift, friendLetter, letterToWrite, nextLetterOn, pickSender, writeLetter } from './letters';
 import { levelOf, MAX_LEVEL } from './reputation';
 
@@ -45,6 +46,8 @@ export class Centre {
   requests: RequestRecord[] = [];
   album: ConfidedRecord[] = [];
   letters: LetterRecord[] = [];
+  pages: PageRecord[] = [];
+  proof: PageRecord | null = null;
   nextFamilyAt: number | null = null;
   keepsakes: string[] = [];
   medals: Partial<Record<MinigameId, Medal>> = {};
@@ -65,13 +68,13 @@ export class Centre {
   ) {}
 
   restore(saved: CentreRecord | null): void {
-    const { money = 0, hasHouse = false, hasCharm = false, reputation = 0, requests = [], album = [], letters = [], nextFamilyAt = null, keepsakes = [], medals = {}, records = {}, hardRecords = {}, biomes = {} } = saved ?? {};
-    Object.assign(this, structuredClone({ money, hasHouse, hasCharm, reputation, requests, album, letters, nextFamilyAt, keepsakes, medals, records, hardRecords, biomes }));
+    const { money = 0, hasHouse = false, hasCharm = false, reputation = 0, requests = [], album = [], letters = [], pages = [], proof = null, nextFamilyAt = null, keepsakes = [], medals = {}, records = {}, hardRecords = {}, biomes = {} } = saved ?? {};
+    Object.assign(this, structuredClone({ money, hasHouse, hasCharm, reputation, requests, album, letters, pages, proof, nextFamilyAt, keepsakes, medals, records, hardRecords, biomes }));
   }
 
   snapshot(): Omit<CentreRecord, 'fair' | 'home'> {
-    const { money, hasHouse, hasCharm, reputation, requests, album, letters, nextFamilyAt, keepsakes, medals, records, hardRecords, biomes } = this;
-    return { money, hasHouse, hasCharm, reputation, requests, album, letters, nextFamilyAt, keepsakes, medals, records, hardRecords, biomes };
+    const { money, hasHouse, hasCharm, reputation, requests, album, letters, pages, proof, nextFamilyAt, keepsakes, medals, records, hardRecords, biomes } = this;
+    return { money, hasHouse, hasCharm, reputation, requests, album, letters, pages, proof, nextFamilyAt, keepsakes, medals, records, hardRecords, biomes };
   }
 
   get level(): number {
@@ -246,11 +249,40 @@ export class Centre {
     return !this.isBoxFull && this.writers.length > 0;
   }
 
+  // ── Le journal ─────────────────────────────────────────────────────────────
+
+  /** La photo part à l'imprimerie : elle fera la une de demain. */
+  print(scoop: Scoop, shot: Pick<PageRecord, 'photo' | 'focus' | 'isOurs'>): void {
+    const { pages } = this;
+    this.proof = { issue: (pages.at(-1)?.issue ?? 0) + 1, day: this.around.today(), season: this.season, ...shot, ...writeArticle(scoop, pages), briefs: [] };
+  }
+
+  /** Le journal imprimé hier est dans le sac du facteur. */
+  get hasPaper(): boolean {
+    return this.proof !== null && this.proof.day < this.around.today();
+  }
+
+  /** Il arrive avec le courrier, et sa une encadrée est dedans ; `residents` : combien de Pokémon vivent au ranch. */
+  deliverPaper(residents: number): void {
+    const { proof, album } = this;
+    if (!proof || this.isBoxFull) return;
+    const day = this.around.today();
+    const page = { ...proof, day, briefs: writeBriefs({ pages: this.pages, album, residents, today: day }) };
+    this.proof = null;
+    this.pages = [...this.pages, page].filter((one) => isKept(one, page));
+    this.letters = this.letters.filter(({ page: issue }) => issue === undefined || this.pages.some((one) => one.issue === issue));
+    this.receive({ uid: 'gazette', text: page.headline, page: page.issue, gift: { kind: 'decor', item: frameOf(page) } });
+  }
+
   /** Dépose la lettre du matin, une seule : un mot du facteur, une lettre de papi, sinon des nouvelles d'un Pokémon confié. */
   deliver(from: Parameters<typeof friendLetter>[0] | null, isWallFull = false): void {
     if (this.isBoxFull) return;
     const letter = (from !== null && friendLetter(from, isWallFull)) || this.writeNews();
     if (!letter) return;
+    this.receive(letter);
+  }
+
+  private receive(letter: Pick<LetterRecord, 'uid' | 'text'> & Partial<LetterRecord>): void {
     this.letters.push({ id: createUid('l'), gift: null, ...letter, season: this.season, sentAt: Date.now(), day: this.around.today(), isRead: false });
     if (this.letters.length > MAX_LETTERS) this.letters.splice(Math.max(0, this.letters.findIndex(({ isRead }) => isRead)), 1);
     this.changed();

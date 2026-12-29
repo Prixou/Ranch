@@ -4,6 +4,7 @@ import { Fair, type Takings } from './centre/fair';
 import { JOYS, newCreature } from './centre/nature';
 import { AudioManager } from './assets/audio';
 import { SpriteBank } from './assets/bank';
+import { decodeImage, FRONT_PAGE_PHOTO } from './assets/pixels';
 import { AssetLoader } from './assets/loader';
 import { EventBus } from './core/events';
 import type { GameEvents, ToastTone } from './core/gameEvents';
@@ -11,6 +12,7 @@ import { chance, createUid, distance, pick } from './core/math';
 import { enumerate, plural } from './core/text';
 import { FEATURES, RARITIES, type AttractionDef, type BiomeDef, type CreatureLocation, type CreatureRecord, type DaysRecord, type DecorDef, type DecorPlacement, type DecorRecord, type ExpansionDef, type Feature, type FoodDef, type GameContent, type GardenRecord, type HomeDef, type HomeRecord, type Medal, type MinigameId, type OldFriend, type Point, type RanchConfig, type Rarity, type SpeciesDef, type ToyDef, type WildRecord, type Wish } from './core/types';
 import { grants } from './centre/families';
+import { closeUp, frameOf } from './centre/gazette';
 import { contented, COSY, FEATURE_INFO, happinessLimitOf, TOP_REPUTATION } from './centre/reputation';
 import { Agenda, NEW_DAYS, type Happening } from './days/agenda';
 import { Live } from './days/live';
@@ -437,6 +439,24 @@ export class Game {
     }
   }
 
+  /** Chaque numéro du journal que l'on garde retrouve sa photo dans son cadre, et son jour pour nom. */
+  private async hangPages(): Promise<void> {
+    const { centre, content, sprites } = this;
+    const { decorations } = content.items;
+    const framed = await Promise.all(
+      centre.pages.map(async (page) => {
+        const def = decorations.get(frameOf(page));
+        const photo = def && (await decodeImage(page.photo).catch(() => null));
+        // Une autre partie a pu s'ouvrir entre-temps.
+        if (!photo || !centre.pages.includes(page) || sprites !== this.sprites) return false;
+        def.name = `Gazette du jour\u00a0${page.day}`;
+        sprites.hang(def, photo, closeUp(page.focus, FRONT_PAGE_PHOTO, photo));
+        return true;
+      }),
+    );
+    if (framed.includes(true)) this.events.emit('spritesReady', undefined);
+  }
+
   /** Vrai une fois la fête foraine ouverte : on commence à parler de sa monnaie. */
   get hasFair(): boolean {
     return this.attractions.some(({ attraction }) => this.content.fair.feats[attraction.game] !== undefined);
@@ -660,10 +680,15 @@ export class Game {
     return this.agenda.repairs > 0 || this.centre.hasHouse;
   }
 
-  /** Vrai s'il a quelque chose pour nous ce matin : un mot de lui la première fois, puis papi, pour une photo ou un niveau gagné, et les familles. */
+  /** Vrai s'il a quelque chose pour nous ce matin : un mot de lui la première fois, puis le journal, puis papi, pour une photo ou un niveau gagné, et les familles. */
   get hasPost(): boolean {
     const { agenda, centre } = this;
-    return !centre.isBoxFull && (agenda.timesOf('mail') === 0 || this.photographed !== undefined || centre.level > agenda.papi || centre.hasPost);
+    return !centre.isBoxFull && (agenda.timesOf('mail') === 0 || centre.hasPaper || this.photographed !== undefined || centre.level > agenda.papi || centre.hasPost);
+  }
+
+  /** Ce matin, c'est le journal qu'il apporte. */
+  get hasPaper(): boolean {
+    return this.agenda.timesOf('mail') > 0 && this.centre.hasPaper && !this.centre.isBoxFull;
   }
 
   /** L'ami dont papi a reçu la photo, sans nous avoir encore répondu : il faut au courrier le temps de l'aller. */
@@ -680,14 +705,17 @@ export class Game {
 
   /** Le courrier du jour tombe dans la boîte, une seule fois. */
   receiveMail(): void {
-    const { agenda, centre, hasPost, photographed } = this;
+    const { agenda, centre, hasPost, hasPaper, photographed } = this;
     if (!this.awaitsMail) return;
     const { day } = this.world.clock;
     const isFirst = agenda.timesOf('mail') === 0;
     agenda.note('mail', day);
     if (!hasPost) return;
     if (isFirst) centre.deliver('postman');
-    else if (photographed) {
+    else if (hasPaper) {
+      centre.deliverPaper(this.roster.in('active').length);
+      void this.hangPages();
+    } else if (photographed) {
       agenda.note(replyOf(photographed), day);
       centre.deliver(photographed, this.wallOn(day).length === OLD_FRIENDS.length);
     } else centre.deliver(centre.level > agenda.papi ? ++agenda.papi : null);
@@ -698,10 +726,15 @@ export class Game {
   openLetter(id: string): boolean {
     const letter = this.centre.open(id);
     if (!letter) return false;
-    if (letter.gift?.kind === 'decor') this.world.garden.receiveSouvenir(letter.gift.item);
+    if (letter.gift?.kind === 'decor' && !(letter.page !== undefined && this.owns(letter.gift.item))) this.world.garden.receiveSouvenir(letter.gift.item);
     this.world.playSound(letter.gift ? 'evolve' : 'pickup', 1.2);
     this.save();
     return true;
+  }
+
+  /** On l'a déjà, rangé ou posé : le cadre d'un numéro ressert pour celui qui prend sa place. */
+  private owns(item: string): boolean {
+    return this.world.garden.stockOf(item) > 0 || (this.home?.decor.some((record) => record.item === item) ?? false);
   }
 
   /** La boîte du portail montre son état : porte ouverte, drapeau levé et « ! » dès qu'il y a du courrier. */
@@ -1225,6 +1258,7 @@ export class Game {
     this.leaveHouse();
     this.interrupt();
     this.layOutRanch();
+    void this.hangPages();
     void this.audio.load(content.ranch.sounds, this.loader);
     this.events.emit('contentReloaded', undefined);
     if (this.awaitsStarters) {
@@ -1376,6 +1410,7 @@ export class Game {
     this.world.sky.enabled = save?.settings.weather ?? DEFAULT_SETTINGS.weather;
     this.world.garden.restore(save?.garden ?? null, save ? Math.max(0, (Date.now() - Date.parse(save.savedAt)) / 1000) || 0 : 0);
     this.centre.restore(save?.centre ?? null);
+    void this.hangPages();
     // Une famille ne peut pas attendre une espèce mise de côté depuis.
     this.centre.requests = this.centre.requests.filter(({ wish }) => wish.kind === 'type' || !this.content.species.get(wish.value)?.isShelved);
     this.fair.restore(save?.centre?.fair ?? null);

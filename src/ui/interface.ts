@@ -113,7 +113,7 @@ export class Interface {
       h('div', { class: 'column column--right' }, menu.element, creatures.element, centre.element),
       h('div', { class: 'dock' }, new Toasts(game).element, zoom.element, toolbar.element),
     );
-    this.parts = [nameplate, renown, rewards, levelUp, happenings, visitors, nameTag, menu, profile, creatures, centre, outingBar, houseBar, playground, inspector, zoom, new FocusKeeper(root)];
+    this.parts = [nameplate, renown, rewards, levelUp, happenings, visitors, nameTag, menu, profile, creatures, centre, outingBar, houseBar, playground, inspector, toolbar, zoom, new FocusKeeper(root)];
     this.arrange = () => {
       root.classList.toggle('is-inspecting', inspector.isOpen);
       root.classList.toggle('has-profile', profile.isOpen && !inspector.isOpen);

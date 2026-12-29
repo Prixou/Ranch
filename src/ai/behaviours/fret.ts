@@ -20,3 +20,6 @@ export const fret: Behaviour = {
     self.perch = null;
   },
 };
+
+/** Attend une photo, sans bouger de là. */
+export const pose: Behaviour = { ...fret, label: 'pose pour une photo' };

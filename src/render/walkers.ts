@@ -37,7 +37,7 @@ export function drawWalker(context: CanvasRenderingContext2D, camera: Camera, sh
 /** Une case de la bulle : aucun point, un, deux, puis trois. */
 const BUBBLE = { width: 36, height: 28 } as const;
 /** Du sol à la pointe de la bulle, au-dessus d'un chapeau. */
-const HEAD = 40;
+export const HEAD = 40;
 
 /** La bulle de quelqu'un qui se tait, ses points arrivés un par un. */
 export function drawThought(context: CanvasRenderingContext2D, camera: Camera, sheet: LoadedImage | null, { x, y, dots }: Walker): void {

@@ -7,9 +7,9 @@ import { FOOD_BITES, poseFrame, type DecorInstance } from '../world/things';
 import type { World } from '../world/world';
 import { drawActor, drawMissingLabel, placeActor } from './actorSprite';
 import { Camera } from './camera';
-import { drawFancy } from './fancy';
+import { drawFancies } from './fancy';
 import { drawGuide, drawLair, drawPrints, drawTracks } from './prints';
-import { drawTarget } from './target';
+import { drawTarget, drawViewfinder } from './target';
 import { FallsLayer } from './falls';
 import { DebugOverlay, type InspectorView } from './debugOverlay';
 import { GroundLayer } from './ground';
@@ -71,10 +71,13 @@ export interface ViewState {
   preview: ToolPreview | null;
   /** `null` quand l'inspecteur est fermé. */
   inspector: InspectorView | null;
+  /** Une photo : ni bulle, ni « ! », ni repère. */
+  isPhoto?: boolean;
 }
 
-/** Rien que le ranch : sans sélection, ni aperçu, ni repères (photos). */
+/** Rien que le ranch : sans sélection ni aperçu. */
 export const CLEAN_VIEW: ViewState = { selectedUid: null, preview: null, inspector: null };
+export const PHOTO_VIEW: ViewState = { ...CLEAN_VIEW, isPhoto: true };
 
 interface Drawable {
   /** Ordonnée au sol : plus elle est grande, plus l'objet est proche de l'écran. */
@@ -193,7 +196,10 @@ export class Renderer {
     this.drawClippings();
     this.drawEmotes();
     for (const walker of world.partings.people) drawThought(context, camera, this.bank.icon('thought'), walker);
-    drawFancy(context, camera, this.bank, world, this.calm.matches);
+    if (view.isPhoto) return;
+    const { brief } = world;
+    for (const frame of brief?.frames ?? []) drawViewfinder(context, camera, frame, brief!.isReady, this.calm.matches ? 0 : world.time);
+    drawFancies(context, camera, this.bank, world, this.calm.matches);
     this.drawWishes();
     const target = world.isHunted && placements.find(({ actor }) => actor === hider);
     if (world.guide) drawGuide(context, camera, world.guide, world.time);

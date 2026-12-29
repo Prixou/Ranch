@@ -1206,6 +1206,18 @@ const SOUNDS = {
       return low * 0.2 * Math.sin(Math.PI * Math.min(1, t / 0.42)) ** 0.7 * (0.55 + 0.45 * Math.sin(TAU * 31 * t));
     });
   },
+  // Le déclic d'un appareil photo : le miroir se lève, puis retombe.
+  'audio/shutter.wav': () => {
+    const noise = random(59);
+    let previous = 0;
+    const tick = (t) => Math.sin(TAU * 2350 * t) * 0.3 + Math.sin(TAU * 940 * t) * 0.35;
+    return synth(0.2, (t) => {
+      const white = noise() * 2 - 1;
+      const crisp = white - previous * 0.7;
+      previous = white;
+      return (crisp * 0.34 + tick(t)) * pluck(t, 0.001, 0.009) + (crisp * 0.26 + tick(t - 0.085) * 0.7) * pluck(t - 0.085, 0.001, 0.013);
+    });
+  },
   // Clochette de laiton, deux tintements.
   'audio/bell.wav': () => {
     const partials = [[0.5, 0.16, 1.1], [1, 0.34, 0.8], [1.19, 0.12, 0.55], [1.56, 0.12, 0.42], [2, 0.16, 0.36], [2.66, 0.09, 0.22], [3.76, 0.05, 0.12]];

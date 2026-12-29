@@ -50,6 +50,27 @@ export function opaqueBounds(source: ImageSource, area: Rect): Rect {
   return { x: left, y: top, width: right - left + 1, height: bottom - top + 1 };
 }
 
+/** Place de la photo sur la page de journal encadrée, dans environment/front_page.png. */
+export const FRONT_PAGE_PHOTO: Rect = { x: 11, y: 23, width: 32, height: 20 };
+
+/** La page encadrée, avec cette partie d'une photo à la une. */
+export function framedPhoto(page: ImageSource, photo: ImageSource, area: Rect): HTMLCanvasElement {
+  const [canvas, context] = createCanvas(page.width, page.height);
+  context.drawImage(page, 0, 0);
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = 'high';
+  const { x, y, width, height } = FRONT_PAGE_PHOTO;
+  context.drawImage(photo, area.x, area.y, area.width, area.height, x, y, width, height);
+  return canvas;
+}
+
+/** L'image d'une adresse `data:`, relue sans passer par le réseau : une page peut n'avoir droit à aucun autre chemin. */
+export function decodeImage(data: string): Promise<ImageBitmap> {
+  const [head = '', body = ''] = data.split(',');
+  const bytes = Uint8Array.from(atob(body), (letter) => letter.charCodeAt(0));
+  return createImageBitmap(new Blob([bytes], { type: /data:([^;]+)/.exec(head)?.[1] ?? 'image/png' }));
+}
+
 const HUE_BINS = 36;
 /** Écart de teinte, en degrés, au-delà duquel une couleur n'est plus considérée comme dominante. */
 const HUE_REACH = 60;

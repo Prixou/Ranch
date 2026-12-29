@@ -88,7 +88,10 @@ export class Director {
     for (const toy of world.toys) {
       if (toy.idleFor > TOY_BOREDOM) continue;
       let players = world.actors.filter((actor) => actor.mind.state === 'play' && actor.mind.targetId === toy.id).length;
-      const eager = world.actors.find((actor) => world.guests.wantsBall(actor));
+      // On attend une photo de la balle : le plus proche y va tout de suite.
+      const isAwaited = players === 0 && world.brief?.picture[0]?.kind === 'ball';
+      const [nearest] = isAwaited ? world.actors.filter((actor) => !actor.visit && isAvailable(actor)).sort((a, b) => distance(a, toy) - distance(b, toy)) : [];
+      const eager = world.actors.find((actor) => world.guests.wantsBall(actor)) ?? nearest;
       for (const actor of eager ? [eager, ...world.actors] : world.actors) {
         if (players >= PLAYERS_PER_TOY && actor !== eager) break;
         if (!isAvailable(actor) || distance(actor, toy) > PLAY_RADIUS || (actor !== eager && (actor.mind.playCooldown > 0 || !chance(0.5)))) continue;

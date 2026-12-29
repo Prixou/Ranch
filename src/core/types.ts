@@ -95,6 +95,8 @@ export interface ItemDef {
   sprite: SpriteDef;
   /** Peluche de cette espèce : son image vient de celle du Pokémon. */
   plush: string | null;
+  /** Une du journal encadrée, et laquelle : la photo du joueur se glisse dans son image. */
+  page: number | null;
   scale: number;
   offsetY: number;
   shadowRadius: number;
@@ -219,13 +221,13 @@ export type SoilKind = (typeof SOIL_KINDS)[number];
 export const EMOTES = ['heart', 'zzz', 'music', 'surprise', 'sulk', 'tear'] as const;
 export type EmoteKind = (typeof EMOTES)[number];
 
-export const SOUND_IDS = ['pet', 'pickup', 'drop', 'eat', 'bell', 'evolve', 'hatch', 'rain', 'wind', 'thunder', 'waves', 'splash', 'rustle', 'boing', 'creak'] as const;
+export const SOUND_IDS = ['pet', 'pickup', 'drop', 'eat', 'bell', 'evolve', 'hatch', 'rain', 'wind', 'thunder', 'waves', 'splash', 'rustle', 'boing', 'creak', 'shutter'] as const;
 export type SoundId = (typeof SOUND_IDS)[number];
 
 /** Icônes des menus, dessinées dans scripts/decors/icons.mjs. */
 export const MENU_ICONS = ['explore', 'adoptions', 'mail', 'pokemon', 'photos', 'settings', 'feats', 'shop', 'stands', 'home', 'grow', 'walls', 'locked', 'level', 'place', 'turn', 'tidy', 'mow', 'sow'] as const;
 export type MenuIcon = (typeof MENU_ICONS)[number];
-export type UiIcon = `menu_${MenuIcon}` | 'hand' | 'bell' | 'camera' | 'decor' | 'bill' | 'coin' | 'basket' | 'walkers' | 'thought' | 'wish' | 'friends' | FamilySheet;
+export type UiIcon = `menu_${MenuIcon}` | 'hand' | 'bell' | 'camera' | 'decor' | 'bill' | 'coin' | 'basket' | 'walkers' | 'thought' | 'wish' | 'wish_wide' | 'friends' | FamilySheet;
 /** Planche de portraits de familles, une par train de vie. */
 export type FamilySheet = 'familyModest' | 'familyAverage' | 'familyWealthy' | 'familyPatron';
 
@@ -787,6 +789,25 @@ export interface LetterRecord {
   isRead: boolean;
   /** Cadeau glissé dans l'enveloppe, donné à l'ouverture. */
   gift: LetterGift | null;
+  /** C'est le journal, et non une lettre : le numéro que l'on y lit. */
+  page?: number;
+}
+
+/** Un numéro du journal, avec la photo du ranch à la une. */
+export interface PageRecord {
+  issue: number;
+  /** Jour du ranch où l'on a pris la photo, puis celui où il a paru. */
+  day: number;
+  season: string | null;
+  /** La photo, en `data:`, et ce qu'il faut en garder quand on l'encadre. */
+  photo: string;
+  focus: Rect;
+  /** Vrai si le joueur l'a prise. */
+  isOurs: boolean;
+  headline: string;
+  story: string;
+  /** Les petites nouvelles, sous la photo. */
+  briefs: string[];
 }
 
 export type LetterGift = { kind: 'decor'; item: string } | { kind: 'coins'; amount: number };
@@ -902,6 +923,9 @@ export interface CentreRecord {
   requests: RequestRecord[];
   album: ConfidedRecord[];
   letters: LetterRecord[];
+  /** Les derniers numéros du journal, et celui que l'on imprime pour demain. */
+  pages: PageRecord[];
+  proof: PageRecord | null;
   /** Quand la prochaine famille arrivera ; `null` tant que le tableau est plein. */
   nextFamilyAt: number | null;
   /** Meubles exclusifs déjà reçus. */

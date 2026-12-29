@@ -11,7 +11,7 @@ import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { chance, clamp, createUid, damp, distance, randomBetween, TAU } from '../core/math';
 import type { Print } from '../outing/trail';
-import type { CreatureRecord, DecorDef, DecorRecord, EmoteKind, Feature, FoodDef, GameContent, ItemDef, LeisureAction, Point, RanchConfig, Rect, SoundId, ToyDef, SpeciesDef } from '../core/types';
+import type { CreatureRecord, DecorDef, DecorRecord, EmoteKind, Fancy, Feature, FoodDef, GameContent, ItemDef, LeisureAction, Point, RanchConfig, Rect, SoundId, ToyDef, SpeciesDef } from '../core/types';
 import type { Diagnostics } from '../data/diagnostics';
 import { RANCH_FILE } from '../data/ranch';
 import { unknownSpecies } from '../data/species';
@@ -26,7 +26,7 @@ import { Nursery } from './nursery';
 import { GRAVITY, launchTowards, stepBody, type Body, type Material } from './physics';
 import { Sky } from './sky';
 import { Terrain } from './terrain';
-import { Partings } from './partings';
+import { Partings, type Walker } from './partings';
 import { Rink } from './rink';
 import { PETTABLE_TRUST, Visitors } from './visitors';
 import { Wishes } from './wishes';
@@ -84,6 +84,26 @@ export interface Care {
   /** L'endroit du décor qu'il faut toucher, et ce qui se passe alors. */
   isTarget?(point: Point): boolean;
   tapped?(): void;
+}
+
+/** Une photo que l'on nous demande : ce qu'elle doit montrer, et si c'est le bon moment. */
+export interface Brief {
+  /** Qui la voudrait : sa bulle montre quoi. */
+  readonly author: Walker;
+  readonly since: number;
+  readonly picture: readonly Fancy[];
+  readonly label: string;
+  /** Ce qui manquait à la photo que l'on vient de prendre. */
+  readonly advice: string | null;
+  readonly isReady: boolean;
+  /** Autour de ce qu'il faut voir, en pixels du monde. */
+  readonly frames: readonly Rect[];
+  /** On le touche sans ouvrir sa fiche. */
+  includes(actor: Actor): boolean;
+  petted(actor: Actor): void;
+  dropped(actor: Actor): void;
+  /** Une photo vient d'être prise, qui montre cet endroit : vrai si c'est la bonne. */
+  shot(view: Rect): boolean;
 }
 
 export interface BellCall extends Point {
@@ -149,6 +169,7 @@ export class World {
   hint: Point | null = null;
   /** Le petit souci du moment : ce que le joueur touche passe d'abord par là. */
   care: Care | null = null;
+  brief: Brief | null = null;
   /** Endroit que regarde le joueur, si on le connaît : ses meilleures amies viennent l'y rejoindre. */
   attention: Point | null = null;
   /** Nouveautés déjà obtenues par le joueur ; les autres n'ont encore aucun effet. */
@@ -352,7 +373,7 @@ export class World {
     this.guests.reset();
     this.wishes.reset();
     this.partings.clear();
-    this.hint = null;
+    this.hint = this.care = this.brief = null;
   }
 
   /** Un geste tendre, autant que l'on veut : les premiers de la journée le rendent un peu plus heureux, sans dépasser `COSY`. */
@@ -372,6 +393,7 @@ export class World {
     this.emote(actor, 'heart', 4);
     this.comfort(actor);
     this.guests.petted(actor);
+    this.brief?.petted(actor);
     // Les petites créatures ont une voix plus aiguë.
     this.playSound('pet', clamp(16 / actor.species.hitboxRadius, 0.75, 1.35));
     // Bien installée sur une décoration, elle savoure sans se lever.
@@ -406,6 +428,7 @@ export class World {
     const leisure = this.seatUnder(actor) ?? this.guests.seatFor(actor);
     this.guests.dropped(actor);
     if (this.care?.actors.includes(actor)) this.care.dropped?.(actor);
+    this.brief?.dropped(actor);
     if (leisure) {
       // En haut du toboggan, il n'y a plus qu'à glisser.
       const top = leisure.def.use?.track?.glide[0];
@@ -961,6 +984,7 @@ function pushWeight(actor: Actor): number {
     case 'evolve':
     case 'brood':
     case 'fret':
+    case 'pose':
       return 0;
     case 'enjoy':
       return actor.mind.isSettled ? 0 : 1;

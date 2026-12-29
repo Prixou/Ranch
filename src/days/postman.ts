@@ -44,14 +44,16 @@ function* deliver(live: Live): Action {
   yield* live.wait(0.5);
   if (game.hasPost || live.isTrial) {
     const isFirstLetter = game.centre.letters.length === 0;
-    // Elle sort du sac, et glisse dans la fente.
-    const letter = live.prop('envelope', { x: man.x - 6, y: man.y + 1, z: 15 }, { opacity: 0 });
+    const isPaper = game.hasPaper && !live.isTrial;
+    // La lettre, ou le journal, sort du sac et glisse dans la fente.
+    const letter = live.prop(isPaper ? 'gazette_folded' : 'envelope', { x: man.x - 6, y: man.y + 1, z: 15 }, { opacity: 0 });
     yield* live.during(0.4, (t) => Object.assign(letter, { x: man.x - 6 + (box.x - man.x + 6) * t, z: 15 + 12 * t + 34 * t * (1 - t), angle: -t * 1.2, opacity: clamp(Math.min(t * 9, (1 - t) * 7), 0, 1) }));
     live.drop(letter);
     post();
     world.emote(bird, 'heart', 2);
     bird.hop(120);
     if (isFirstLetter && !live.isTrial) game.toast('Le facteur a déposé une lettre : touchez la boîte aux lettres pour l’ouvrir.', 'rare');
+    if (isPaper) game.toast(game.centre.pages.at(-1)?.isOurs ? 'Le journal est arrivé, avec votre photo à la une !' : 'Le journal est arrivé, avec le ranch à la une !', 'rare');
   } else {
     // Rien au fond du sac aujourd'hui.
     post();

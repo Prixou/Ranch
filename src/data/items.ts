@@ -14,7 +14,7 @@ export function readItemCatalog(json: unknown, diagnostics: Diagnostics): ItemCa
     toys: readList(root, 'toys', readToy),
     eggs: readList(root, 'eggs', (_reader, base) => base),
     gifts: readList(root, 'gifts', (_reader, base) => base),
-    decorations: new Map(readList(root, 'decorations', readDecor).map((decor) => [decor.id, decor])),
+    decorations: new Map(readList(root, 'decorations', readDecor).flatMap(copies).map((decor) => [decor.id, decor])),
   };
   root.reportUnknownKeys();
   return catalog;
@@ -39,6 +39,7 @@ export function readBase(reader: Reader, id: string): ItemDef {
     id,
     name: reader.text('name', id),
     plush: reader.optionalText('plush'),
+    page: reader.has('pages') ? reader.number('pages', 1, { min: 1, max: 40, integer: true }) : null,
     sprite: readSprite(reader, `items/${id}.png`),
     scale: reader.number('scale', 1, { min: 0.01, max: 50 }),
     offsetY: reader.number('offsetY', 0, { min: -4096, max: 4096 }),
@@ -61,6 +62,9 @@ function readSeasonal(reader: Reader, key: string): Record<string, string> {
     }),
   );
 }
+
+/** Un cadre de journal en vaut autant qu'il y a de numéros à garder : `front_page_1`, `front_page_2`… */
+const copies = (decor: DecorDef): DecorDef[] => (decor.page === null ? [decor] : Array.from({ length: decor.page }, (_, i) => ({ ...decor, id: `${decor.id}_${i + 1}`, page: i + 1 })));
 
 function readFood(reader: Reader, base: ItemDef): FoodDef {
   return {

@@ -37,7 +37,7 @@ export class Live extends Acting {
   protected override empty(): void {
     super.empty();
     const { world } = this;
-    world.hint = world.care = null;
+    world.hint = world.care = world.brief = null;
     for (const actor of world.actors) this.free(actor);
     world.toys = world.toys.filter(({ isBorrowed }) => !isBorrowed);
   }
@@ -75,9 +75,15 @@ export class Live extends Acting {
     return actor.mind.state === 'fret';
   }
 
+  /** Il reste où il est pour qu'on le photographie, dès qu'il est disponible. */
+  pose(actor: Actor): boolean {
+    if (isAvailable(actor)) switchState(actor, this.world, 'pose');
+    return actor.mind.state === 'pose';
+  }
+
   /** Il reprend sa journée, d'un bond s'il était perché. */
   free(actor: Actor): void {
-    if (actor.mind.state === 'fret') switchState(actor, this.world, actor.z > 1 ? 'falling' : 'idle');
+    if (actor.mind.state === 'fret' || actor.mind.state === 'pose') switchState(actor, this.world, actor.z > 1 ? 'falling' : 'idle');
   }
 
   /** Il est toujours au ranch : ni adopté, ni parti au PC entre-temps. */

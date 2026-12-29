@@ -66,9 +66,9 @@ export class HandTool implements Tool {
       if (!game.house && isOverReserve(point.client) && game.transfer(target.uid, 'reserve')) return;
       game.land.release(target);
     } else if (target) {
-      const isHelp = game.land.care?.actors.includes(target);
+      const isHelp = game.land.care?.actors.includes(target) || game.land.brief?.includes(target);
       game.land.pet(target);
-      // La fiche se lit au ranch ; à la maison, on câline, et qui a un souci attend mieux que d'être lu.
+      // La fiche se lit au ranch ; à la maison, on câline, et qui a un souci ou pose pour une photo attend mieux que d'être lu.
       if (!game.house && !isHelp) game.select(target.uid);
     } else if (toy) {
       // Un simple clic sur la balle la fait sautiller sur place.

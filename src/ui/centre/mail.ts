@@ -1,24 +1,27 @@
 import { isFriend, nameOf, placeOf, type Friend } from '../../centre/letters';
 import { plural } from '../../core/text';
-import type { LetterRecord } from '../../core/types';
+import type { DecorDef, LetterRecord } from '../../core/types';
 import { photoFile } from '../../data/photos';
 import type { Game } from '../../game';
 import { CADOIZO, FRIENDS } from '../../story/cast';
 import { amount } from '../coins';
 import { button, h, longDate } from '../dom';
 import { menuIcon } from '../iconButton';
-import { decorIcon, imageIcon } from '../images';
+import { decorIcon, imageIcon, sheetIcon } from '../images';
 import { familyPortrait, friendPortrait } from './family';
+import { newspaper } from './gazette';
 import { Postcards, type Subject } from './postcard';
 
 /** Lettres déjà lues que l'on peut relire. */
 const KEPT = 20;
+const ICON_SIZE = 48;
 
 /** De qui vient une lettre, et qui l'on voit sur sa photo. */
 interface Sender {
   name: string;
   portrait: () => HTMLElement;
-  subject: Subject;
+  /** Absent : c'est le journal, qui a ses propres photos. */
+  subject?: Subject;
 }
 
 /** Le Pokémon de papi et celui du facteur posent sur leurs photos. */
@@ -27,6 +30,9 @@ const COMPANIONS: Record<Friend, Subject> = {
   postman: { speciesId: CADOIZO, nickname: 'Cadoizo et du facteur', variant: false },
 };
 const SIGNATURES: Record<Friend, string> = { papi: 'Papi', postman: 'Votre facteur, et Cadoizo' };
+
+/** Où retrouver un meuble glissé dans une enveloppe. */
+const whereIs = ({ room }: DecorDef, hasHouse: boolean): string => (room !== 'house' ? 'Il vous attend dans « Décorer », au ranch.' : hasHouse ? 'Il vous attend dans « Décorer », à la maison.' : 'Il vous attendra dans votre maison, dès que vous l’aurez.');
 
 /** Une lettre se date en jours du ranch ; celles d'avant les journées gardent leur vraie date. */
 const dateOf = ({ day, sentAt }: LetterRecord): string => (day ? `Jour ${day}` : longDate(new Date(sentAt)));
@@ -38,7 +44,8 @@ export function openMailbox(game: Game): void {
   const postcards = new Postcards(game);
   const body = h('div', { class: 'mail__body' });
   const dialog = h('dialog', { class: 'dialog mail', attrs: { 'aria-label': 'Boîte aux lettres' } }, body);
-  const senderOf = ({ uid }: LetterRecord): Sender | null => {
+  const senderOf = ({ uid, page }: LetterRecord): Sender | null => {
+    if (page !== undefined) return { name: 'La Gazette', portrait: () => friendPortrait(game, 'reporter', true) };
     if (isFriend(uid)) return { name: nameOf(uid), portrait: () => friendPortrait(game, uid, true), subject: COMPANIONS[uid] };
     const family = centre.album.find((entry) => entry.uid === uid);
     return family ? { name: `Famille ${family.family}`, portrait: () => familyPortrait(game, family.look, family.wealth, true), subject: family } : null;
@@ -49,6 +56,8 @@ export function openMailbox(game: Game): void {
     body.scrollTop = 0;
   };
   const close = (): HTMLElement => button('Fermer', () => dialog.close());
+  const folded = game.content.items.decorations.get('gazette_folded');
+  const iconOf = ({ page }: LetterRecord): HTMLElement => (page !== undefined && folded ? sheetIcon(game.sprites.item(folded), ICON_SIZE) : menuIcon(game, 'mail'));
 
   const pile = (): void => {
     postcards.clear();
@@ -61,7 +70,7 @@ export function openMailbox(game: Game): void {
         h(
           'ul',
           { class: 'mail__pile' },
-          ...closed.map((letter) => h('li', {}, h('button', { type: 'button', class: 'envelope', on: { click: () => (game.openLetter(letter.id), openOne(letter, true)) } }, menuIcon(game, 'mail'), h('strong', {}, nameOn(letter)), h('span', {}, dateOf(letter))))),
+          ...closed.map((letter) => h('li', {}, h('button', { type: 'button', class: 'envelope', on: { click: () => (game.openLetter(letter.id), openOne(letter, true)) } }, iconOf(letter), h('strong', {}, nameOn(letter)), h('span', {}, dateOf(letter))))),
         ),
       read.length > 0 && h('h3', { class: 'mail__title' }, 'Déjà lues'),
       read.length > 0 && h('ul', { class: 'mail__kept' }, ...read.map((letter) => h('li', {}, kept(letter)))),
@@ -72,7 +81,7 @@ export function openMailbox(game: Game): void {
 
   const kept = (letter: LetterRecord): HTMLElement => {
     const sender = senderOf(letter);
-    const about = sender && !isFriend(letter.uid) ? `${sender.subject.nickname}, ${letter.day ? `jour ${letter.day}` : `le ${dateOf(letter)}`}` : dateOf(letter);
+    const about = letter.page !== undefined ? `${dateOf(letter)} : ${letter.text}` : sender?.subject && !isFriend(letter.uid) ? `${sender.subject.nickname}, ${letter.day ? `jour ${letter.day}` : `le ${dateOf(letter)}`}` : dateOf(letter);
     return h('button', { type: 'button', class: 'kept', on: { click: () => openOne(letter, false) } }, sender?.portrait(), h('span', {}, h('strong', {}, nameOn(letter)), h('span', {}, about)), letter.gift && h('span', { class: 'kept__gift' }, 'Cadeau'));
   };
 
@@ -82,12 +91,13 @@ export function openMailbox(game: Game): void {
     const def = gift.kind === 'decor' ? game.content.items.decorations.get(gift.item) : undefined;
     if (gift.kind === 'decor' && !def) return null;
     const name = def ? def.name : gift.kind === 'coins' ? `${amount(gift.amount)} pièces` : '';
-    const where = def ? `Un meuble que l’on ne trouve nulle part ailleurs. Il vous attend dans « Décorer », ${def.room === 'house' ? 'à la maison' : 'au ranch'}.` : 'Elles sont déjà dans votre caisse.';
+    const isPage = letter.page !== undefined;
+    const where = def ? `${isPage ? 'La une dans un beau cadre, à accrocher au mur.' : 'Un meuble que l’on ne trouve nulle part ailleurs.'} ${whereIs(def, centre.hasHouse)}` : 'Elles sont déjà dans votre caisse.';
     return h(
       'div',
       { class: `present${isNew ? ' is-new' : ''}` },
       def ? decorIcon(game, def, 96) : imageIcon(game.sprites.icon('coin'), 64),
-      h('div', {}, h('p', { class: 'centre__next' }, isNew ? 'Un cadeau dans l’enveloppe !' : 'Le cadeau de cette lettre'), h('strong', {}, name), isNew && h('p', { class: 'centre__next' }, where)),
+      h('div', {}, h('p', { class: 'centre__next' }, isPage ? 'Avec ce numéro' : isNew ? 'Un cadeau dans l’enveloppe !' : 'Le cadeau de cette lettre'), h('strong', {}, name), isNew && h('p', { class: 'centre__next' }, where)),
     );
   };
 
@@ -104,10 +114,11 @@ export function openMailbox(game: Game): void {
     postcards.clear();
     const sender = senderOf(letter);
     const next = centre.letters.find(({ isRead }) => !isRead);
+    const page = centre.pages.find(({ issue }) => issue === letter.page);
     show(
-      h('header', { class: 'mail__head' }, sender?.portrait(), h('div', {}, h('h2', {}, nameOn(letter)), h('p', { class: 'centre__next' }, dateOf(letter)))),
-      sender && postcards.create(sender.subject, letter),
-      words(letter),
+      page ? newspaper(game, page) : h('header', { class: 'mail__head' }, sender?.portrait(), h('div', {}, h('h2', {}, nameOn(letter)), h('p', { class: 'centre__next' }, dateOf(letter)))),
+      sender?.subject && postcards.create(sender.subject, letter),
+      !page && words(letter),
       present(letter, isNew),
       h('div', { class: 'dialog__actions' }, button('Tout le courrier', pile), next ? button('Lettre suivante', () => (game.openLetter(next.id), openOne(next, true)), 'button button--primary') : close()),
     );

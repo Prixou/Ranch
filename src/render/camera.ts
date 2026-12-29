@@ -60,6 +60,15 @@ export class Camera {
     this.pace = pace;
   }
 
+  /** Regarde ailleurs le temps de `act`, puis revient où elle en était, déplacement en cours compris. */
+  glimpse(point: Point, zoom: number, act: () => void): void {
+    const { x, y, zoom: usual, destination } = this;
+    this.zoom = zoom;
+    this.centerOn(point);
+    act();
+    Object.assign(this, { x, y, zoom: usual, destination });
+  }
+
   /** Signale que l'interface recouvre la gauche ou le bas de l'écran sur cette épaisseur. */
   cover(left: number, below: number): void {
     this.wantedHidden = { left, below };
@@ -107,7 +116,7 @@ export class Camera {
     }
     if (!this.destination) return;
     // Le but est d'abord ramené dans la carte : près d'un bord, la vue s'en approche autant que possible.
-    const goal = this.withinWorld({ x: this.destination.x - hidden.left / this.zoom / 2, y: this.destination.y + hidden.below / this.zoom / 2 });
+    const goal = this.withinWorld({ x: this.destination.x - hidden.left / this.zoom / 2, y: this.destination.y + Math.max(hidden.below, this.floor) / this.zoom / 2 });
     this.x = damp(this.x, goal.x, this.pace, dt);
     this.y = damp(this.y, goal.y, this.pace, dt);
     if (distance(this, goal) < 0.5) this.destination = null;
