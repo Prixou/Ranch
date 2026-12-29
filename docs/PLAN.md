@@ -54,7 +54,17 @@ Un **tutoriel** l'emmène aussitôt en forêt, où un Chenipan lui propose la **
 
 ### La trame
 
-Encore à choisir. **Mises de côté** (le joueur n'en a pas voulu) : le vieux registre aux pages arrachées, la clairière oubliée depuis une nuit étrange, le Pokémon qui attend quelqu'un, refaire la photo « Nos beaux jours ».
+**Une vieille auberge abandonnée, que l'on remet debout, puis tout ce qu'il y a autour, avec de plus en plus de monde.** Choisi par le joueur.
+
+1. **Papi s'en va**, et les saisons passent sur plusieurs années (`src/story/asleep.ts`) : l'herbe gagne, la lanterne s'éteint, la clôture casse, le hameau se vide, un arbre barre la route, la mare se couvre, un orage troue le toit. Le joueur trouve l'auberge exactement comme le film la laisse.
+2. **L'auberge se répare vite** : trois étapes rapprochées, à **2, 3 et 5 Pokémon** accueillis. Ensuite, on l'améliore ; elle n'est plus en travaux.
+3. **La vie revient autour**, un chantier par niveau, du 2 au 7 (`src/story/grounds.ts`) : la route et son pont, la clôture, le chemin et ses lanternes, le hameau d'à côté, la mare, le jardin. Un chantier de plus = des gens de plus pour aider : l'enfant d'à côté, le facteur, puis une, deux et trois familles que l'on a comblées.
+4. **Le ranch se remplit** : les promeneurs et les Pokémon sauvages passent dès que la route est rouverte, les voisins et le marchand arrivent avec le hameau, et l'auberge prend un, puis deux, puis trois Pokémon en pension.
+5. **La fête des retrouvailles**, au niveau 10 : papi revient.
+
+Les lettres de papi suivent ces chantiers : chacune attend que celui de son niveau soit fini.
+
+**Mises de côté** (le joueur n'en a pas voulu) : le vieux registre aux pages arrachées, la clairière oubliée depuis une nuit étrange, le Pokémon qui attend quelqu'un, refaire la photo « Nos beaux jours ».
 
 ## Une journée au ranch
 
@@ -66,7 +76,7 @@ Encore à choisir. **Mises de côté** (le joueur n'en a pas voulu) : le vieux r
 | --- | --- | --- |
 | Matin | **Le facteur et son Cadoizo** : ils passent le portail et déposent la lettre du jour, s'il y en a une | **fait** |
 | Mi-journée | **L'enfant d'à côté** : sa balle passe par-dessus la clôture, on la lui renvoie ; il revient tous les trois jours au plus tôt. Sans réponse, un Pokémon la lui rapporte | **fait** |
-| Mi-journée | **Les clients de l'auberge**, tous les deux jours au plus tôt, dès la chambre d'amis réparée : un voyageur nous laisse son Pokémon jusqu'au lendemain | **fait** |
+| Mi-journée | **Les clients de l'auberge**, tous les deux jours au plus tôt, dès la chambre d'amis réparée : un voyageur nous laisse son Pokémon jusqu'au lendemain ; ils arrivent à deux une fois la route rouverte, à trois quand le hameau revit | **fait** |
 | Mi-journée | **La photographe du journal**, tous les trois jours au plus tôt, une fois l'auberge finie : elle voudrait une photo du ranch | **fait** |
 | Mi-journée | **Une famille repasse** avec le Pokémon qu'on lui a confié, tous les trois jours au plus tôt : il vient s'amuser avec les nôtres | **fait** |
 | Mi-journée | **Une famille hésite** entre trois Pokémon, tous les quatre jours au plus tôt : elle demande à les voir avant de choisir | **fait** |
@@ -79,7 +89,7 @@ Encore à choisir. **Mises de côté** (le joueur n'en a pas voulu) : le vieux r
 | Soir | **Les petits soucis**, les autres jours : un seau sur la tête, un ballon dans l'arbre, une dispute, un mauvais rêve, un étourdi sur le toit | **fait** |
 | Soir | **La fête des retrouvailles**, une seule fois, au niveau 10 : papi et Évoli reviennent | **fait** |
 
-**Les clients de l'auberge** (`src/days/boarder.ts`, `src/world/guests.ts`) : pendant son séjour, le Pokémon demande une ou deux choses (manger, jouer, une caresse, un coin précis du ranch), une bulle les montre. La nuit, il dort à l'intérieur (`guestSleeps`, `guestWakes` : une suite du séjour, qui ne prend la place de rien d'autre), et on ne vient le chercher que **le lendemain**. Pour revoir la scène, les heures filent sous nos yeux, horloge comprise (`clock.shown`). Le voyageur paie le séjour, et chaque envie comblée ajoute des pièces : 10 à 15 % de ce que l'on gagne en tout. Il ne compte ni dans les places du ranch, ni dans le Pokédex des amis, ni dans la réputation.
+**Les clients de l'auberge** (`src/days/boarder.ts`, `src/world/guests.ts`, `rooms` dans `src/game.ts`) : ceux qui arrivent ensemble se suivent à la file, chacun pose son bagage, et l'on revient les chercher ensemble ; leurs envies viennent l'une après l'autre, jamais deux fois la même en même temps. Pendant son séjour, le Pokémon demande une ou deux choses (manger, jouer, une caresse, un coin précis du ranch), une bulle les montre. La nuit, il dort à l'intérieur (`guestSleeps`, `guestWakes` : une suite du séjour, qui ne prend la place de rien d'autre), et on ne vient le chercher que **le lendemain**. Pour revoir la scène, les heures filent sous nos yeux, horloge comprise (`clock.shown`). Le voyageur paie le séjour, et chaque envie comblée ajoute des pièces : 10 à 15 % de ce que l'on gagne en tout. Il ne compte ni dans les places du ranch, ni dans le Pokédex des amis, ni dans la réputation.
 
 **Les petits soucis** (`src/days/worries/`) se règlent en dix secondes, d'une caresse ou en portant le Pokémon. La première fois, la caméra montre l'endroit et une phrase dit quoi faire ; ensuite, le « ! » suffit. Si personne ne vient, tout s'arrange seul au bout d'une minute et demie. Le même ne revient pas avant trois jours.
 
@@ -115,8 +125,21 @@ Encore à choisir. **Mises de côté** (le joueur n'en a pas voulu) : le vieux r
 | --- | --- | --- | --- |
 | 0 | Volets cloués, toit crevé, herbes hautes, boîte aux lettres par terre | | |
 | 2 | Les planches : la porte rouvre, une bâche sur le toit | La boîte aux lettres et le facteur | Un soir de pluie |
-| 5 | Le toit : tuiles neuves, fenêtres allumées | La chambre d'amis et ses clients | Un soir autour du feu |
-| 8 | La fête : peinture, fleurs et lampions | L'auberge est finie | La photo |
+| 3 | Le toit : tuiles neuves, fenêtres allumées | La chambre d'amis et ses clients | Un soir autour du feu |
+| 5 | La fête : peinture, fleurs et lampions | L'auberge est finie | La photo |
+
+**Autour de l'auberge** (`renovation.grounds`) : un chantier par niveau de réputation, une fois l'auberge finie. Ce qui est à l'abandon se dit dans `worn` (un objet neuf et sa version abîmée), ce qui n'est pas encore là dans `absent`.
+
+| Niveau | Le chantier | Ce qui change |
+| --- | --- | --- |
+| 2 | L'arbre tombé devient des planches, et les planches un pont | Les promeneurs et les Pokémon sauvages passent sur la route ; deux clients à la fois |
+| 3 | La clôture et le portail | |
+| 4 | Le chemin et ses lanternes | |
+| 5 | Le hameau : la chaumière, la tour, l'étal du marchand | Des voisins, leur potager, leur linge ; trois clients à la fois |
+| 6 | La mare et son ponton | |
+| 7 | Le jardin | Tout est réparé |
+
+**Devant le ranch** (`src/days/passersby.ts`) : une rivière, un pont, une route et un hameau, où la vie passe sans rien demander au joueur. Toutes les visites arrivent par là. Le marchand tient son étal de 8 h 30 à 18 h avec son Miaouss, la voisine étend son linge, le jardinier arrose. L'arrêt de la carriole n'a pas été retenu.
 
 **La balle** ne s'obtient plus au niveau 2 : l'enfant d'à côté la gagne au chamboule-tout de la **fête foraine** et l'offre à l'un de nos Pokémon, à notre première visite (`src/story/wonBall.ts`). Une partie d'avant garde la sienne, et les travaux que ses Pokémon ont déjà mérités sont faits.
 

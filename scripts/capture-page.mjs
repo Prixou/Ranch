@@ -27,7 +27,7 @@ export async function openGame(viewport = SIZE) {
     const { ranch } = window;
     ranch.changeSettings({ taughtLevel: 10, knowsStory: true });
     // Tout est déjà arrivé : rien ne vient déranger la photo.
-    Object.assign(ranch.agenda, { repairs: 3, memories: 3, hasBall: true });
+    Object.assign(ranch.agenda, { repairs: 3, memories: 3, grounds: 6, hasBall: true });
     ranch.agenda.note('mail', 1);
     ranch.knows = () => true;
     ranch.layOutRanch();

@@ -26,7 +26,7 @@ const POOL = { count: 6, size: 1.1 } as const;
 const ODDS = { wild: { road: 0.5, hamlet: 0.35 }, browse: 0.7, pet: 0.65, pair: 0.5 } as const;
 const STROLLERS = 3;
 /** Le marchand : ses heures, sa place derrière l'étal, sur un petit marchepied, et celle de Miaouss, à côté. */
-const SHOP = { hours: [8.5, 18], post: { x: 0, y: -10 }, corner: { x: -64, y: -13 }, cat: { x: -61, y: 9 }, client: 6, stool: 10 } as const;
+const SHOP = { hours: [8.5, 18], post: { x: 0, y: -10 }, corner: { x: -64, y: -13 }, cat: { x: -61, y: 9 }, client: 6, stool: 10, room: 70 } as const;
 /** Miaouss le suit à cette distance. */
 const BEHIND = 26;
 /** Il manque plus de tant d'heures depuis tout à l'heure : on était ailleurs, et chacun est déjà à sa place. */
@@ -286,8 +286,9 @@ export class Passersby extends Acting {
         let isTogether = true;
         this.aside(this.follow(cat, merchant, BEHIND, PACE.run, () => isTogether));
         yield* this.walk(merchant, PACE.walk, way, true);
-        this.lanes.delete(true);
+        yield* this.giveWay(turning, merchant, cat);
         yield* this.walk(merchant, PACE.walk, [turning], true);
+        this.lanes.delete(true);
         isTogether = false;
         yield* this.together(this.walk(cat, PACE.walk, [spot(SHOP.cat)], true), this.walk(merchant, PACE.walk, [spot(SHOP.post)], true));
         yield* this.during(0.25, (t) => (merchant.z = SHOP.stool * t));
@@ -309,6 +310,7 @@ export class Passersby extends Acting {
       let isTogether = true;
       yield* this.during(0.25, (t) => (merchant.z = SHOP.stool * (1 - t)));
       yield* this.walk(merchant, PACE.walk, [turning], true);
+      yield* this.giveWay(turning, merchant, cat);
       this.aside(this.follow(cat, merchant, BEHIND, PACE.run, () => isTogether));
       yield* this.walk(merchant, PACE.walk, [{ x: turning.x, y: lane.y }, { x: lane.x + BEHIND, y: lane.y }], true);
       isTogether = false;
@@ -316,6 +318,12 @@ export class Passersby extends Acting {
       this.dismiss(cat);
       this.lanes.delete(true);
     }
+  }
+
+  /** Avant de couper la route, on laisse passer ceux qui arrivent là. */
+  private *giveWay({ x }: Point, ...own: readonly (Walker | Actor)[]): Action {
+    const isBusy = (): boolean => [...this.cast.people, ...this.friends].some((who) => !own.includes(who) && who.y > (this.find('signpost')?.y ?? 0) && Math.abs(who.x - x) < SHOP.room);
+    for (let t = 0; t < CROSSROADS.patience && isBusy(); t += this.dt) yield;
   }
 
   /** On tire ou on remet la toile de l'étal, dans un peu de poussière. */

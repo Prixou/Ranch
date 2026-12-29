@@ -57,7 +57,7 @@ const HARD_JOY = 1.5;
 /** La boîte aux lettres du portail : cassée avant les travaux, puis vide ou pleine. */
 const MAILBOX = { broken: 'mailbox_old', empty: 'mailbox', full: 'mailbox_full' } as const;
 /** Ce qui raconte le chantier de l'auberge quand on le touche. */
-const WORKS = /^(inn|works)_|_old$/;
+const WORKS = /^(inn|works)_|_old$|^tree_fallen$/;
 /** Fin de matinée : si le facteur n'a croisé personne, le courrier est déjà dans la boîte. */
 const NOON = 12;
 /** Après autant d'heures réelles d'absence, on retrouve le ranch au matin du jour suivant. */
@@ -973,11 +973,16 @@ export class Game {
     if (centre.hasPaper) return 'paper';
     const friend = OLD_FRIENDS.find(({ id }) => isKnown(id));
     if (friend) return friend.id;
-    if (centre.level > agenda.papi) return 'level';
+    if (centre.level > agenda.papi && this.hasNewsFor(agenda.papi + 1)) return 'level';
     // Il a tout raconté : il ne lui manque plus que certains de ses amis.
     const missing = OLD_FRIENDS.filter((one) => !isHelped(agenda, one)).map(({ id }) => id);
     if (agenda.papi >= MAX_LEVEL && missing.length > 0 && agenda.timesOf(FRAMES) === 0) return missing;
     return centre.hasPost ? 'news' : null;
+  }
+
+  /** Papi raconte le chantier de ce niveau : il attend qu'il soit fini. */
+  private hasNewsFor(level: number): boolean {
+    return this.original.ranch.renovation.steps.findIndex((step) => step.level === level) < this.worksDone;
   }
 
   /** Les amis dont la photo était au mur de la chambre de papi ce jour-là. */

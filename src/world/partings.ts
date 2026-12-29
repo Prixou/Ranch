@@ -209,9 +209,9 @@ export class Partings {
     return 1 - clamp((Math.max(-x, x - width, y - height) - FADE[0]) / (FADE[1] - FADE[0]), 0, 1);
   }
 
-  /** Le bout du chemin, tout en bas, passé le pont et le hameau : on n'y voit plus personne. */
+  /** Le bout du chemin, tout en bas, passé le pont et le hameau : on n'y voit plus personne, pas même le Pokémon qui suit sa famille. */
   get road(): Point {
-    return { x: this.gate?.x ?? this.world.terrain.width / 2, y: this.world.terrain.height + FADE[1] };
+    return { x: this.gate?.x ?? this.world.terrain.width / 2, y: this.world.terrain.height + FADE[1] + REACH };
   }
 
   update(dt: number): void {

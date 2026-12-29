@@ -6,6 +6,7 @@ import { charmGoal } from './charm';
 import { amount } from './coins';
 import { button, h, setText } from './dom';
 import { menuIcon } from './iconButton';
+import { worksAt } from './lessons';
 import { openLessons } from './levelUp';
 
 export interface Milestone {
@@ -27,7 +28,8 @@ export function milestonesOf(game: Game): Milestone[] {
   const joys = Array.from({ length: MAX_LEVEL }, (_, i) => i + 1)
     .filter((level) => level > 1 && happinessLimitOf(level) > happinessLimitOf(level - 1))
     .map((level) => ({ level, label: `Vos Pokémon peuvent atteindre ${happinessLimitOf(level)} de bonheur`, isReady: true }));
-  return [...places, ...features, second, home, ...grounds, ...joys, ...MILESTONES].filter(({ level }) => level > 0).sort((a, b) => a.level - b.level);
+  const works = worksAt(game).map((one) => ({ ...one, isReady: true }));
+  return [...places, ...features, ...works, second, home, ...grounds, ...joys, ...MILESTONES].filter(({ level }) => level > 0).sort((a, b) => a.level - b.level);
 }
 
 /** Barre du niveau en cours. `from` : points d'où elle part pour se remplir sous les yeux du joueur. */

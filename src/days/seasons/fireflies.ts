@@ -71,11 +71,12 @@ interface Leader {
 /** Le milieu de chaque mare, retrouvé une fois pour toutes. */
 const ponds = new WeakMap<object, Point | null>();
 
-function pondOf({ terrain }: World): Point | null {
+function pondOf({ terrain, partings }: World): Point | null {
   const known = ponds.get(terrain);
   if (known !== undefined) return known;
   const wet: Point[] = [];
-  for (let y = 8; y < terrain.height; y += 16) for (let x = 8; x < terrain.width; x += 16) if (terrain.coverage('water', x, y) > 0.5) wet.push({ x, y });
+  // Passé le portail, c'est la rivière.
+  for (let y = 8; y < terrain.height; y += 16) for (let x = 8; x < terrain.width; x += 16) if (partings.isInside({ x, y }) && terrain.coverage('water', x, y) > 0.5) wet.push({ x, y });
   const mean = (key: 'x' | 'y'): number => Math.round(wet.reduce((sum, point) => sum + point[key], 0) / wet.length);
   const pond = wet.length > 60 ? { x: mean('x'), y: mean('y') } : null;
   ponds.set(terrain, pond);

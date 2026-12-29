@@ -204,27 +204,27 @@ const tells = (letter: string, parts: readonly string[]): boolean => parts.every
 /** Une lettre par niveau gagné, le lendemain matin : il raconte sa vie et celle d’Évoli, jamais les règles du jeu. */
 const FROM_PAPI: Record<number, Template> = {
   2: [
-    'Coucou,\nLe facteur est passé me voir. Il m’a dit que la boîte aux lettres tenait de nouveau debout. J’ai fait semblant d’avoir une poussière dans l’œil.\nIci, on joue aux cartes l’après-midi. Lucette triche. Évoli le sait : il la fixe sans cligner des yeux.\nJe t’embrasse.',
+    'Coucou,\nLe facteur est passé me voir. On peut de nouveau venir chez toi par la route, à ce qu’il dit. Le vieux pont, je l’avais construit de mes mains ; le tien ne grince même pas. J’ai fait semblant d’avoir une poussière dans l’œil.\nIci, on joue aux cartes l’après-midi. Lucette triche. Évoli le sait : il la fixe sans cligner des yeux.\nJe t’embrasse.',
     'cards',
   ],
   3: [
-    'Coucou,\nOn m’a raconté que des gens font la route exprès pour venir chez toi. De mon temps, ils venaient surtout parce qu’ils étaient perdus.\nÉvoli s’est fait un ami : le chariot du goûter. Il l’accompagne de chambre en chambre, tous les jours à quatre heures.\nRepose-toi un peu, aussi.',
+    'Coucou,\nOn m’a raconté que des gens font la route exprès pour t’aider à réparer la clôture. De mon temps, ils venaient surtout parce qu’ils étaient perdus.\nÉvoli s’est fait un ami : le chariot du goûter. Il l’accompagne de chambre en chambre, tous les jours à quatre heures.\nRepose-toi un peu, aussi.',
     'trolley',
   ],
   4: [
-    'Coucou,\nLa fête foraine est revenue : j’entends la musique depuis ma fenêtre. J’y ai gagné une peluche, il y a cinquante ans. Enfin, presque gagné.\nMon voisin de chambre ronfle si fort qu’Évoli dort maintenant avec une patte sur l’oreille.\nAmuse-toi pour moi !',
+    'Coucou,\nLes lanternes du chemin brillent de nouveau, à ce qu’on dit. J’en avais planté la moitié : celles qui penchaient. Et la fête foraine est revenue ! J’entends la musique depuis ma fenêtre.\nMon voisin de chambre ronfle si fort qu’Évoli dort maintenant avec une patte sur l’oreille.\nAmuse-toi pour moi !',
     'funfair',
   ],
   5: [
-    'Coucou,\nIl a fait beau, alors on nous a sortis au jardin. J’ai montré à tout le monde la photo de l’auberge. Trois fois, parce que Lucette oublie toujours ses lunettes.\nÉvoli a creusé un trou au milieu des tulipes. Officiellement, personne n’a rien vu.\nJe pense bien à toi.',
+    'Coucou,\nLe facteur se plaint : sa tournée est plus longue, maintenant que les maisons d’à côté ont rouvert leurs volets. Il se plaint avec un grand sourire. C’est là-bas que j’allais emprunter du sel.\nÉvoli a creusé un trou au milieu des tulipes. Officiellement, personne n’a rien vu.\nJe pense bien à toi.',
     'tulips',
   ],
   6: [
-    'Coucou,\nOn parle de toi à la salle à manger ! Le cousin de la cuisinière a adopté un Pokémon chez toi. Il paraît qu’il ne marche plus, il sautille. Le cousin, pas le Pokémon.\nÉvoli a pris du poids. Moi aussi. C’est la faute des crêpes du jeudi.\nJe suis fier de toi.',
+    'Coucou,\nOn parle de toi à la salle à manger ! Le cousin de la cuisinière est allé t’aider à la mare. Il en est revenu trempé, et il veut déjà y retourner. J’ai fait de belles siestes, sur ce ponton.\nÉvoli a pris du poids. Moi aussi. C’est la faute des crêpes du jeudi.\nJe suis fier de toi.',
     'pancakes',
   ],
   7: [
-    'Coucou,\nJ’ai appris à me servir de l’ordinateur de l’accueil. J’ai écrit « bonjour » à quelqu’un que je ne connais pas, et on m’a répondu. Quelle époque.\nÉvoli a gagné le concours de sieste. Il n’y avait que lui, mais quand même.\nCouvre-toi bien, si tu vas jusqu’à la neige.',
+    'Coucou,\nOn m’a montré une photo sur l’ordinateur de l’accueil : une belle auberge, un jardin en fleurs, du monde partout. J’ai demandé où c’était. « Mais c’est chez vous ! » Je l’ai regardée jusqu’au dîner.\nÉvoli a gagné le concours de sieste. Il n’y avait que lui, mais quand même.\nCouvre-toi bien, si tu vas jusqu’à la neige.',
     'napping',
   ],
   8: [
@@ -298,7 +298,10 @@ export function friendLetter(from: 'postman' | 'feast' | number | OldFriend | re
   return { uid: 'papi', text: EMPTY_FRAMES[0].replace('{nom}', missing.join(' ')) };
 }
 
-const TEMPLATES = [...FIRST, ...LAST, ...FROM_NEIGHBOUR, ...Object.values(DAILY).flat(), ...Object.values(BY_TYPE).flat(), ...Object.values(FROM_PAPI), ...Object.values(FOR_A_PHOTO).map(({ known }): Template => [known, 'wall']), EMPTY_FRAMES, AFTER_THE_FEAST, FROM_POSTMAN].map(([text, place]) => ({ parts: text.split('{nom}'), place }));
+/** Les nouvelles du ranch changent au fil des versions ; ce qu'Évoli et les voisins de papi font là-bas, non : c'est à cela que l'on reconnaît sa lettre. */
+const fromPapi = ([text, place]: Template): Template => [text.split('\n')[2]!, place];
+
+const TEMPLATES = [...FIRST, ...LAST, ...FROM_NEIGHBOUR, ...Object.values(DAILY).flat(), ...Object.values(BY_TYPE).flat(), ...Object.values(FROM_PAPI).map(fromPapi), ...Object.values(FOR_A_PHOTO).map(({ known }): Template => [known, 'wall']), EMPTY_FRAMES, AFTER_THE_FEAST, FROM_POSTMAN].map(([text, place]) => ({ parts: text.split('{nom}'), place }));
 
 /** Lieu de la photo d’une lettre, retrouvé d’après son texte : les lettres déjà reçues ont ainsi la leur. */
 export function placeOf(letter: string): PhotoPlace {

@@ -25,6 +25,13 @@ const RANCH = {
   ...Object.fromEntries([1, 2, 3].map((grounds) => [`ground_${grounds}`, { grounds }])),
   // L'auberge après chaque étape des travaux.
   ...Object.fromEntries([1, 2, 3].map((repairs) => [`inn_${repairs}`, { at: [302, 218], zoom: 3, repairs }])),
+  // Ses alentours, une fois chaque chantier fini : assez large pour voir passer la vie.
+  grounds_1: { at: [580, 950], zoom: 1.7, repairs: 3, works: 1, hour: 10 },
+  grounds_2: { at: [580, 706], zoom: 2.4, repairs: 3, works: 2, hour: 11 },
+  grounds_3: { at: [434, 420], zoom: 2, repairs: 3, works: 3, hour: 20.6 },
+  grounds_4: { at: [760, 1050], zoom: 1.7, repairs: 3, works: 4, hour: 10.5 },
+  grounds_5: { at: [950, 290], zoom: 2, repairs: 3, works: 5, hour: 14 },
+  grounds_6: { at: [330, 330], zoom: 1.2, repairs: 3, works: 6, hour: 15 },
   guest: { at: [304, 292], repairs: 2 },
   play: { at: [684, 326], zoom: 3 },
 };
@@ -57,15 +64,18 @@ async function place(name) {
 }
 
 async function ranch(name) {
-  const { at, grounds = 0, zoom = at ? 4 : 2, repairs = 3 } = RANCH[name];
+  const { at, grounds = 0, zoom = at ? 4 : 2, repairs = 3, works = 6, hour } = RANCH[name];
   const page = await openGame();
   await hideMenus(page);
   // Assez peu de monde pour que l'étape suivante des travaux ne commence pas.
   const friends = repairs === 1 ? FRIENDS.slice(0, 4) : FRIENDS;
-  await page.evaluate(([name, friends, grounds, repairs, toys]) => {
+  await page.evaluate(([name, friends, grounds, repairs, works, hour, toys]) => {
     const { ranch } = window;
-    Object.assign(ranch.agenda, { repairs, memories: repairs });
-    if (repairs < 3) ranch.layOutRanch();
+    Object.assign(ranch.agenda, { repairs, memories: repairs, grounds: repairs < 3 ? 0 : works });
+    ranch.layOutRanch();
+    if (hour) ranch.world.clock.hour = hour;
+    // Le chantier suivant attendra que la photo soit prise.
+    Object.defineProperty(ranch, 'isWorksDue', { value: false });
     ranch.centre.reputation = 2500;
     ranch.centre.money = 1e6;
     ranch.events.emit('centreChanged');
@@ -77,7 +87,7 @@ async function ranch(name) {
       ranch.world.garden.arrange(toys.map(([item, x, y]) => ({ item, x, y })));
       ranch.world.rebuild();
     }
-  }, [name, friends, grounds, repairs, TOYS]);
+  }, [name, friends, grounds, repairs, works, hour, TOYS]);
   if (name === 'guest') await page.evaluate(stay);
   await page.waitForTimeout(1500);
   await page.evaluate(([name, at, zoom, toys]) => {
@@ -112,11 +122,12 @@ async function ranch(name) {
     if (name === 'charm') (cast[0].hop(90), world.emote(cast[0], 'music', 3));
     if (name === 'guest') {
       const { guests, partings } = world;
-      const { actor } = guests;
+      const [guest] = guests.all;
+      const { actor } = guest;
       Object.assign(actor, { x: x - 14, y: y + 54, vx: 0, vy: 0 });
-      Object.assign(guests.stay, { fancy: { kind: 'place', item: 'bowl' } });
-      guests.since = world.time - 1;
-      const person = { row: guests.stay.owner, x: x - 52, y: y + 46, direction8: 1, stride: 0, isWalking: false };
+      Object.assign(guest.stay, { fancy: { kind: 'place', item: 'bowl' } });
+      guest.since = world.time - 1;
+      const person = { row: guest.stay.owner, x: x - 52, y: y + 46, direction8: 1, stride: 0, isWalking: false };
       partings.cast.people.push(person);
       actor.face({ x: actor.x, y: actor.y + 40 });
     }
@@ -148,6 +159,14 @@ async function ranch(name) {
       updates = 2;
     }
     if (name.startsWith('inn')) cast.slice(0, 4).forEach((actor, i) => (actor.face({ x: actor.x, y: actor.y + 40 }), i % 2 && (actor.hop(70), world.emote(actor, 'heart', 1))));
+    if (name.startsWith('grounds')) {
+      // Au ranch, on n'attend personne ; dehors, le temps que quelqu'un passe devant.
+      const isSeen = () => world.roadside.people.some((one) => Math.hypot(one.x - x, one.y - y) < 190);
+      for (let i = 0; i < (y > 800 ? 2400 : 0) && !isSeen(); i++) ranch.update(1 / 30);
+      for (let i = 0; i < 60; i++) ranch.update(1 / 30);
+      camera.centerOn({ x, y });
+      ranch.update = () => {};
+    }
     for (let i = 0; i < updates; i++) world.update(1 / 30);
     // On retient le temps : la photo attend parfois un peu.
     world.update = () => {};
@@ -163,8 +182,8 @@ async function stay() {
   const species = ranch.content.species.get('pokemon_0058');
   await ranch.sprites.whenReady(species, false);
   const creature = { ...structuredClone(ranch.roster.all[0]), uid: 'g_photo', speciesId: species.id, nickname: species.name, variant: false };
-  ranch.world.guests.next = { creature, owner: 14, day: 1, until: 19, fee: 40, tip: 20, fancy: null, granted: [] };
-  ranch.openStay();
+  ranch.world.guests.next = [{ creature, owner: 14, day: 1, until: 19, fee: 40, tip: 20, fancy: null, granted: [] }];
+  ranch.openStays();
 }
 
 const PANELS = {
