@@ -27,6 +27,7 @@ function* deliver(live: Live): Action {
     if (!live.isTrial) game.receiveMail();
   };
   if (!gate || !box) return post();
+  yield* live.summon({ speciesId: CADOIZO, variant: false });
   const man = live.person(ROWS.postman, { x: gate.x + 6, y: gate.y + ROAD }, 4);
   const bird = live.friend(CADOIZO, { x: man.x + 27, y: man.y + 12 }, gate);
   let isTogether = true;

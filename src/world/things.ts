@@ -51,6 +51,8 @@ export class Toy extends Thing {
   idleFor = 0;
   /** Rotation affichée quand il roule, en radians. */
   angle = 0;
+  /** Porté ou posé par une scène : il passe derrière ce qui se dresse plus bas que ce point ; sinon, un jouet tenu passe devant tout. */
+  depth: number | null = null;
 
   constructor(
     public def: ToyDef,

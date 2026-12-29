@@ -288,7 +288,7 @@ export class Renderer {
     for (const toy of world.toys) {
       const sheet = bank.item(toy.def);
       const box = this.itemBox(sheet, toy.def, toy.x, toy.y - toy.z);
-      drawables.push({ depth: toy.isHeld ? Infinity : toy.y, draw: () => this.drawItem(sheet, box, world.time, Math.round(toy.angle / SPIN_STEP) * SPIN_STEP) });
+      drawables.push({ depth: toy.isHeld ? (toy.depth ?? Infinity) : toy.y, draw: () => this.drawItem(sheet, box, world.time, Math.round(toy.angle / SPIN_STEP) * SPIN_STEP) });
     }
     for (const egg of world.nursery.eggs) {
       const sheet = bank.item(egg.def);

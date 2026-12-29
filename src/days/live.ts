@@ -84,7 +84,7 @@ export class Live extends Acting {
 
   /** Lâchée, elle rebondit encore un peu, puis suit sa propre course : nos Pokémon peuvent jouer avec. */
   *bounce(ball: Toy): Action {
-    Object.assign(ball, { isHeld: false, idleFor: 0, vx: -22, vy: 12, vz: 130 });
+    Object.assign(ball, { isHeld: false, depth: null, idleFor: 0, vx: -22, vy: 12, vz: 130 });
     yield* this.wait(0.7);
   }
 

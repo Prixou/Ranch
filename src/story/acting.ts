@@ -252,7 +252,7 @@ export class Acting {
     const { id, sprite, hueShift } = (isNew && this.world.decorDef(NEW_BALL)) || def;
     const toy = Object.assign(new Toy({ ...def, id, sprite, hueShift }, spot), spot);
     // Tenu, il ne suit que le scénario.
-    toy.isHeld = true;
+    Object.assign(toy, { isHeld: true, depth: spot.y });
     this.world.toys.push(toy);
     return toy;
   }
@@ -261,6 +261,8 @@ export class Acting {
   *toss(ball: Toy, to: Point, height = 34, seconds = 0.75): Action {
     const from = { x: ball.x, y: ball.y };
     const spin = Math.sign(to.x - from.x) * 7;
+    // En l'air, il passe au-dessus de tout.
+    ball.depth = null;
     this.world.playSound('pickup', 1.2, 0.7);
     for (let time = 0; time < seconds; time += this.dt) {
       const t = time / seconds;
@@ -268,7 +270,7 @@ export class Acting {
       ball.angle += spin * this.dt;
       yield;
     }
-    Object.assign(ball, { ...to, z: 0 });
+    Object.assign(ball, { x: to.x, y: to.y, z: 0, depth: to.y });
     this.world.playSound('drop', 1.4, 0.5);
   }
 
@@ -347,9 +349,11 @@ export class Acting {
       // D'une main à l'autre : il passe devant lui.
       reach += clamp(side - reach, -HANDOVER * this.dt, HANDOVER * this.dt);
       grasp = Math.min(1, grasp + this.dt / PICK_UP);
-      Object.assign(thing, { x: lerp(from.x, who.x + reach * GRIP, grasp), y: lerp(from.y, who.y + 0.5, grasp), z: lerp(from.z, height + (who.z ?? 0), grasp) });
+      const y = lerp(from.y, who.y + 0.5, grasp);
+      Object.assign(thing, { x: lerp(from.x, who.x + reach * GRIP, grasp), y, z: lerp(from.z, height + (who.z ?? 0), grasp), depth: y });
       yield;
     }
+    Object.assign(thing, { depth: undefined });
   }
 
   // ── Déroulement ────────────────────────────────────────────────────────────
