@@ -1488,8 +1488,8 @@ export class Game {
         actor.record.position = { x: Math.round(resting.x), y: Math.round(resting.y) };
       }
     }
-    const isTrial = this.outing?.isTrial ?? false;
-    if (this.outing && !isTrial) this.centre.biomes[this.outing.biome.id] = this.outing.snapshot();
+    const outing = this.outing?.isTrial ? null : this.outing;
+    if (outing) this.centre.biomes[outing.biome.id] = outing.snapshot();
     this.house?.record();
     const { hour, day } = this.world.clock;
     return createSaveFile({
@@ -1505,7 +1505,8 @@ export class Game {
       gifts: this.world.gifts.snapshot(),
       centre: { ...this.centre.snapshot(), fair: this.fair.snapshot(), home: this.home },
       days: this.agenda.snapshot(),
-      sky: (isTrial ? this : this.scene).world.sky.snapshot(),
+      // En promenade, c'est le ciel du lieu qui avance ; dans la maison, celui du ranch attend.
+      sky: (outing ?? this).world.sky.snapshot(),
     });
   }
 

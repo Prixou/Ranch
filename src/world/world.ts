@@ -954,10 +954,12 @@ export class World {
       return;
     }
     if (actor.mind.state !== 'falling') {
-      actor.vx = damp(actor.vx, actor.wantX + actor.yieldX, 9, dt);
-      actor.vy = damp(actor.vy, actor.wantY + actor.yieldY, 9, dt);
+      const [goX, goY] = [actor.wantX + actor.yieldX, actor.wantY + actor.yieldY];
+      actor.vx = damp(actor.vx, goX, 9, dt);
+      actor.vy = damp(actor.vy, goY, 9, dt);
       this.shift(actor, actor.vx * dt, actor.vy * dt);
-      if (actor.speed > HEADING) actor.faceMovement();
+      // Arrivé, il finit sur son élan, et regarde déjà ailleurs s'il le veut.
+      if (actor.speed > HEADING && (goX !== 0 || goY !== 0)) actor.faceMovement();
       if (!actor.isGrounded) {
         actor.vz -= GRAVITY * dt;
         actor.z += actor.vz * dt;

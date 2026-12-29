@@ -1,5 +1,6 @@
 import { widthOf } from '../ai/leisure';
 import { steer, twist, TWIST } from '../assets/pmd';
+import { newCreature } from '../centre/nature';
 import { clamp, lerp, pick } from '../core/math';
 import type { CreatureRecord, GardenRecord, Point, Rect } from '../core/types';
 import type { Game } from '../game';
@@ -46,8 +47,8 @@ const LAST = at(98, KIDS);
 const TROUPE = ['marill', 'pikachu', 'bulbizarre', 'roucool'] as const;
 const POSES = [-44, -15, 15, 44].map((dx) => at(dx, 418));
 const HEARTH = [[-58, 494], [58, 494], [-76, 466], [76, 466]].map(([dx, y]) => at(dx!, y!));
-/** Ceux du joueur, tout devant, à cet écart. */
-const CREW = { most: 5, gap: 48, y: 435 };
+/** Ceux du joueur, tout devant, à cet écart ; on en prépare davantage, au cas où il y aurait des géants. */
+const CREW = { most: 5, choice: 12, gap: 48, y: 435 };
 const frontOf = (crew: readonly unknown[]): Point[] => crew.map((_, i) => at((i - (crew.length - 1) / 2) * CREW.gap, CREW.y));
 /** Les plats, sur la table : leur dessin, et leur place. La tarte est juste devant papi. Puis ce qu'il en reste. */
 const DISHES = [[0, -52], [1, 0], [3, 52]] as const;
@@ -83,31 +84,37 @@ function sceneOf(game: Game, label: string, play: (evening: Evening) => Action):
   const season = game.world.sky.season?.id ?? 'spring';
   const child = game.centre.album.find(({ who }) => who === 'neighbour');
   const pet: Role | null = child ? [child.speciesId, child.variant] : null;
-  const crew = crewOf(game, pet);
+  const candidates = candidatesOf(game, pet);
   return {
     label,
-    cast: [...Object.values(FRIENDS), CADOIZO].map((id): Role => [id, false]).concat(crew, pet ? [pet] : []),
+    cast: [...Object.values(FRIENDS), CADOIZO].map((id): Role => [id, false]).concat(candidates, pet ? [pet] : []),
     ranch: game.ownRanch,
     garden: clearYard(game.world.garden.snapshot(), game.world.partings.gate),
     *play(stage) {
+      // Leur taille ne se connaît qu'une fois leurs images là.
+      const crew = candidates.filter((role) => isSmall(game, role)).slice(0, CREW.most);
       yield* play({ stage, season, crew, pet, gate: dress(stage) });
     },
   };
 }
 
-/** Les Pokémon du joueur les plus heureux, sans les géants, sinon ceux qu'il a confiés ; un deuxième Évoli ou un deuxième Pikachu se confondrait avec ceux de papi. */
-function crewOf({ roster, centre, world, content }: Game, pet: Role | null): Role[] {
+/** Les Pokémon du joueur, les plus heureux d'abord, puis ceux qu'il a confiés ; un deuxième Évoli ou un deuxième Pikachu se confondrait avec ceux de papi. */
+function candidatesOf({ roster, centre, world, content }: Game, pet: Role | null): Role[] {
   const known: readonly string[] = [...Object.values(FRIENDS), CADOIZO, ...(pet ? [pet[0]] : [])];
-  const isFit = (record: CreatureRecord): boolean => {
-    const species = content.species.get(record.speciesId);
-    if (!species || world.marine.has(species.id)) return false;
-    const actor = world.findActor(record.uid) ?? new Actor(record, species);
-    return widthOf(world, actor) <= LARGEST.width && world.headHeight(actor) <= LARGEST.height;
-  };
-  const pickFrom = (party: readonly Pick<CreatureRecord, 'speciesId' | 'variant'>[]): Role[] =>
-    party.filter(({ speciesId }, i) => !known.includes(speciesId) && party.findIndex((other) => other.speciesId === speciesId) === i).slice(0, CREW.most).map(({ speciesId, variant }) => [speciesId, variant]);
-  const own = pickFrom([...roster.in('active'), ...roster.in('reserve')].sort((a, b) => b.friendship + b.happiness - a.friendship - a.happiness).filter(isFit));
-  return own.length > 0 ? own : pickFrom([...centre.album].reverse());
+  const own = [...roster.in('active'), ...roster.in('reserve')].sort((a, b) => b.friendship + b.happiness - a.friendship - a.happiness);
+  const party: Pick<CreatureRecord, 'speciesId' | 'variant'>[] = own.length > 0 ? own : [...centre.album].reverse();
+  return party
+    .filter(({ speciesId }, i) => !known.includes(speciesId) && content.species.has(speciesId) && !world.marine.has(speciesId) && party.findIndex((other) => other.speciesId === speciesId) === i)
+    .slice(0, CREW.choice)
+    .map(({ speciesId, variant }) => [speciesId, variant]);
+}
+
+/** Un géant cacherait tout le monde. */
+function isSmall({ world, content }: Game, [id, variant]: Role): boolean {
+  const species = content.species.get(id);
+  if (!species) return false;
+  const actor = new Actor(newCreature({ uid: id, speciesId: id, nickname: '', variant }), species);
+  return !world.poseOf(actor).sheet.isMissing && widthOf(world, actor) <= LARGEST.width && world.headHeight(actor) <= LARGEST.height;
 }
 
 /** Ce que le joueur a posé là où tout se passe cacherait la fête. */
@@ -246,10 +253,10 @@ function* arrivals({ stage, season, gate, crew, pet }: Evening): Action {
     }
     if (friend) stage.aside(stage.walk(stage.friend(friend, spot(2, back + 32), gate), 58, route(2), true));
   }
-  // L'enfant d'à côté les accueille, avec les Pokémon de la maison.
-  const child = stage.person(ROWS.neighbour, spot(66, -34), 7);
-  const corners = [spot(-106, -28), spot(120, -38), spot(-84, -52)];
-  const hosts = [...crew.slice(0, 3).map(([id, isShiny], i) => stage.friend(id, corners[i]!, gate, isShiny)), ...(pet ? [stage.friend(pet[0], spot(92, -20), gate, pet[1])] : [])];
+  // L'enfant d'à côté les accueille, avec les Pokémon de la maison, à l'écart de la boîte aux lettres et au-dessus de la clôture.
+  const child = stage.person(ROWS.neighbour, spot(66, -36), 7);
+  const corners = [spot(-105, -40), spot(91, -75), spot(-102, -76)];
+  const hosts = [...crew.slice(0, 3).map(([id, isShiny], i) => stage.friend(id, corners[i]!, gate, isShiny)), ...(pet ? [stage.friend(pet[0], spot(97, -40), gate, pet[1])] : [])];
   const nearest = (): Point => [...guests].sort((a, b) => Math.abs(a.y - gate.y + 24) - Math.abs(b.y - gate.y + 24))[0]!;
   stage.aside(stage.gaze(child, nearest, () => !isOver));
   stage.aside(stage.frolic(hosts, () => !isOver));

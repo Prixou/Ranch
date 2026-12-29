@@ -446,6 +446,11 @@ function* escort(live: Live, crew: readonly Actor[], ball: Snowball, isBusy: (ac
   const { world } = live;
   // Chacun de son côté, à bonne distance : ils ne se marchent pas dessus.
   const isCrowded = (actor: Actor, rank: number): boolean => crew.some((other, i) => i < rank && live.has(other) && Math.abs(other.x - actor.x) < 26 && Math.abs(other.y - actor.y) < 18);
+  // Et personne ne reste planté devant elle : on ne la verrait plus.
+  const isHiding = (actor: Actor): boolean => {
+    const down = actor.y - ball.y;
+    return down > 0 && down < world.headHeight(actor) && Math.abs(actor.x - ball.x) < widthOf(world, actor) / 2 + 4;
+  };
   const trot = function* (actor: Actor, rank: number): Action {
     const near = 48 + (rank % 2) * 14;
     yield* live.wait(rank * 0.2);
@@ -454,12 +459,15 @@ function* escort(live: Live, crew: readonly Actor[], ball: Snowball, isBusy: (ac
         yield;
         continue;
       }
-      if (distance(actor, ball) > near + 34 || (actor.mind.path.length === 0 && isCrowded(actor, rank))) {
+      if (distance(actor, ball) > near + 34 || (actor.mind.path.length === 0 && (isCrowded(actor, rank) || isHiding(actor)))) {
         const others = crew.filter((other) => live.has(other));
         const [x, y] = (['x', 'y'] as const).map((axis) => others.reduce((sum, other) => sum + other[axis], 0) / others.length - ball[axis]) as [number, number];
         const angle = Math.atan2(y, x) + (rank - (crew.length - 1) / 2) * 0.8;
+        const down = Math.sin(angle) * near * 0.8;
+        const steps = live.send(actor, { x: ball.x + Math.cos(angle) * near, y: ball.y + (down > near * 0.4 ? Math.max(down, world.headHeight(actor) + 8) : down) }, 1.5);
         const until = world.time + 0.6;
-        for (const steps = live.send(actor, { x: ball.x + Math.cos(angle) * near, y: ball.y + Math.sin(angle) * near * 0.8 }, 1.5); isGoing() && !isBusy(actor) && world.time < until && !steps.next().done; ) yield;
+        do yield;
+        while (isGoing() && !isBusy(actor) && world.time < until && !steps.next().done);
         continue;
       }
       if (actor.mind.path.length === 0) actor.face(ball);
