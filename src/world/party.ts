@@ -27,6 +27,8 @@ const GLANCE = { reach: 40, time: 1.7, gone: 110 } as const;
 const RUN = 150;
 /** Un pas entre deux inséparables, en plus de leur carrure. */
 const SIDE_BY_SIDE = 6;
+/** Derrière une autre famille, on s'arrête chaque fois ce temps-là, et pas plus longtemps que ça en tout, en secondes. */
+const MANNERS = { pause: 0.5, patience: 5 } as const;
 /** Caché, il ne tient pas en place : ce qui le couvre remue, toutes les tant de secondes. Au bout d'un moment, un « ! » dit où ; puis il se montre tout seul. */
 const HIDING = { delay: 0.7, rustle: [1.7, 3], hint: 14, most: 45, joy: 0.55 } as const;
 /** On fait quelques pas de son côté, on regarde partout, et l'on se tait. */
@@ -69,6 +71,9 @@ export class Party {
   /** Secondes dans cette phase ; négatif : son tour n'est pas encore venu. */
   time = 0;
   private hiding: Hiding | null = null;
+  /** Secondes d'arrêt qui restent derrière une autre famille, et depuis combien de temps elle nous retient. */
+  private pause = 0;
+  private held = 0;
   /** Où chacun se tient pour les retrouvailles. */
   private around: readonly Point[] = [];
   /** Où chacun va regarder ensuite. */
@@ -126,19 +131,20 @@ export class Party {
     this.world.emote(actor, 'music', 2);
   }
 
-  /** `isMeeting` : d'autres gens arrivent en face. */
-  update(dt: number, isMeeting: boolean): void {
+  /** `isMeeting` : d'autres gens arrivent en face ; `isTailing` : une autre famille marche juste devant. */
+  update(dt: number, isMeeting: boolean, isTailing: boolean): void {
     this.time += dt;
     if (this.time < 0) return this.lead(null, dt);
     const { duo, visits } = this;
     const { people } = duo;
     const pace = this.pace;
+    const step = this.isHeld(isTailing, dt) ? 0 : pace * dt;
     const goal = Math.max(0, this.length - REACH);
     if (this.isHere && this.phase === 'coming') {
       if (this.isThere) this.greet();
     } else if (this.phase === 'coming') {
       const next = visits[0];
-      this.at = Math.min(goal, next?.at ?? goal, this.at + pace * dt);
+      this.at = Math.min(goal, next?.at ?? goal, this.at + step);
       if (next && this.at === next.at) {
         const isThere = this.world.actors.includes(next.friend) && distance(next.friend, people[0]) < GLANCE.gone;
         if (isThere) this.look(next.friend);
@@ -153,7 +159,7 @@ export class Party {
       duo.setOff(pointAt(this.route, this.at), pointAt(this.route, this.at + 12));
     } else if (this.phase === 'searching' && this.isThere) this.greet();
     else if (this.phase === 'greeting' && this.time > HELLO) this.leave();
-    else if (this.phase === 'leaving') this.at = Math.max(-this.queue, this.at - pace * dt);
+    else if (this.phase === 'leaving') this.at = Math.max(-this.queue, this.at - step);
 
     const { route, at, phase } = this;
     const { partings } = this.world;
@@ -177,6 +183,15 @@ export class Party {
 
   private get pace(): number {
     return Math.max(PACE, lengthOf(this.direct) / LONGEST_WALK);
+  }
+
+  /** Une autre famille est juste devant : on s'arrête un instant pour la laisser filer, mais on ne l'attend pas indéfiniment. */
+  private isHeld(isTailing: boolean, dt: number): boolean {
+    if (!isTailing) this.held = 0;
+    else if (this.held < MANNERS.patience) this.pause = MANNERS.pause;
+    this.pause -= dt;
+    if (this.pause > 0) this.held += dt;
+    return this.pause > 0;
   }
 
   /** Elle s'arrête voir un autre Pokémon ; s'il dort, on le regarde sans le réveiller. */

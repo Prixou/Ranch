@@ -96,6 +96,12 @@ export class Duo {
     return { x: -this.heading.y * RANGE.aside * this.aside, y: this.heading.x * RANGE.aside * this.aside };
   }
 
+  /** Quelqu'un se trouve juste devant, à cette distance de l'une des deux. */
+  hasInFront(someone: Point, reach: number): boolean {
+    const { x, y } = this.heading;
+    return this.people.some((person) => distance(person, someone) < reach && (someone.x - person.x) * x + (someone.y - person.y) * y > 0);
+  }
+
   /** Longueur de leur petite file : qui les suit laisse cette place à la seconde personne. */
   get tail(): number {
     return BESIDE * (1 - this.abreast);

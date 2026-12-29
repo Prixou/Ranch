@@ -23,6 +23,8 @@ const ROAD = 120;
 const FADE = [34, 66] as const;
 /** Des gens qui se croisent se font de la place à partir de cette distance. */
 const MEETING = 96;
+/** Dans le même sens, on laisse cette place à la famille de devant. */
+const ROOM = 27;
 /** En chemin, une famille s'arrête voir d'autres Pokémon : combien au plus, à quel détour près, et à quelle distance. */
 const VISITS = 2;
 const DETOUR = 220;
@@ -194,7 +196,7 @@ export class Partings {
   }
 
   update(dt: number): void {
-    for (const party of this.parties) party.update(dt, this.isCrossing(party));
+    for (const party of this.parties) party.update(dt, this.isCrossing(party), this.isTailing(party));
     this.parties = this.parties.filter(({ isGone }) => !isGone);
     if (!this.isStaged && (this.isAjar || this.parties.length + this.cast.people.length > 0)) this.swing();
   }
@@ -204,6 +206,16 @@ export class Partings {
     const [first] = party.duo.people;
     const isNear = (other: Walker): boolean => distance(other, first) < MEETING;
     return this.cast.people.some((other) => other.isWalking && isNear(other)) || this.parties.some((other) => other !== party && other.isShown && other.time >= 0 && other.isLeaving !== party.isLeaving && isNear(other.duo.people[0]));
+  }
+
+  /** Une autre famille est juste devant, dans le même sens : on ne lui marche pas sur les pieds. */
+  private isTailing(party: Party): boolean {
+    const isAhead = (one: Party, other: Party): boolean => [...one.duo.people, ...(one.isLeaving ? one.actors : [])].some((who) => other.duo.hasInFront(who, ROOM));
+    return this.parties.some((other, i) => {
+      if (other === party || !other.isShown || other.time < 0 || other.isLeaving !== party.isLeaving || !isAhead(other, party)) return false;
+      // Chacune devant l'autre, à un croisement : la première venue passe.
+      return !isAhead(party, other) || i < this.parties.indexOf(party);
+    });
   }
 
   /** De ce côté-ci du portail : au-delà, c'est la route. */
