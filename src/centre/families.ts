@@ -1,5 +1,6 @@
 import { chance, clamp, createUid, lerp, pick, randomBetween, weighted } from '../core/math';
-import { TEMPERAMENTS, WEALTHS, type CreatureRecord, type Rarity, type RequestRecord, type SpeciesDef, type Wealth, type Wish } from '../core/types';
+import { capitalized } from '../core/text';
+import { TEMPERAMENTS, WEALTHS, type CreatureRecord, type Household, type Rarity, type RequestRecord, type SpeciesDef, type Wealth, type Wish } from '../core/types';
 import { TEMPERAMENT_INFO } from './nature';
 import { COSY, happinessLimitOf, MAX_LEVEL } from './reputation';
 
@@ -77,6 +78,15 @@ function drawWish({ id, types, traits }: SpeciesDef, isRare: boolean, wealth: We
 /** Un nom de famille, différent de ceux qui attendent déjà. */
 export const drawName = (others: readonly { family: string }[] = []): string => pick(NAMES.filter((name) => !others.some(({ family }) => family === name)))!;
 
+/** Comment on appelle ceux que l'on connaît. */
+const KNOWN_AS: Record<NonNullable<Household['who']>, string> = { neighbour: 'l’enfant d’à côté' };
+
+/** Qui adopte, au milieu d'une phrase : « la famille Rosier », ou quelqu'un que l'on connaît. */
+export const householdName = ({ family, who }: Pick<RequestRecord, 'family' | 'who'>): string => (who ? KNOWN_AS[who] : `la famille ${family}`);
+
+/** La même chose en titre : « Famille Rosier ». */
+export const householdTitle = ({ family, who }: Pick<RequestRecord, 'family' | 'who'>): string => (who ? capitalized(KNOWN_AS[who]) : `Famille ${family}`);
+
 /** Compose une demande à laquelle on peut réellement répondre. */
 export function composeRequest({ drawSpecies, rarityOf }: { drawSpecies: (isPicky: boolean) => SpeciesDef | undefined; rarityOf: (species: SpeciesDef) => Rarity }, level: number, others: readonly RequestRecord[]): RequestRecord | null {
   const wealth = drawWealth(level);
@@ -126,6 +136,20 @@ export function matchOf({ wish, temperament, target }: RequestRecord, record: Cr
   };
   const stars = Number(match.wish) + Number(match.character) + Number(match.happiness);
   return { ...match, stars };
+}
+
+/** Un Pokémon qui s'en irait avec cette famille : celui qu'on lui choisit, ou son inséparable. */
+export interface Leaver {
+  record: CreatureRecord;
+  species: SpeciesDef;
+  rarity: Rarity;
+  stars: number;
+}
+
+/** Les étoiles de chacun ; si l'un des deux inséparables plaît à la famille, l'autre compte au moins pour une. */
+export function matchTogether(request: RequestRecord, all: readonly Pick<Leaver, 'record' | 'species'>[]): number[] {
+  const stars = all.map(({ record, species }) => matchOf(request, record, species).stars);
+  return stars.some((count) => count > 0) ? stars.map((count) => Math.max(1, count)) : stars;
 }
 
 /** Don au centre, au hasard dans les moyens de la famille. */

@@ -138,11 +138,16 @@ export class Renderer {
 
   /** Repeint le sol aux couleurs de la nouvelle saison, en fondu. */
   changeSeason(seconds = SEASON_FADE): void {
+    this.dissolve(seconds);
+    this.paintGround();
+  }
+
+  /** La dernière image s'efface peu à peu sur la suivante : une autre scène commence. */
+  dissolve(seconds: number): void {
     const { canvas } = this;
     const [image, context] = createCanvas(canvas.width, canvas.height);
     context.drawImage(canvas, 0, 0);
     this.veil = { image, since: this.world.time, seconds };
-    this.paintGround();
   }
 
   private paintGround(): void {

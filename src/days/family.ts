@@ -2,27 +2,25 @@ import { isAvailable, switchState } from '../ai/brain';
 import { startChat } from '../ai/chat';
 import { isGame, reserve, widthOf } from '../ai/leisure';
 import { newCreature } from '../centre/nature';
-import { drawName } from '../centre/families';
+import { drawName, householdName } from '../centre/families';
 import { createUid, distance, pick } from '../core/math';
-import { WEALTHS, type ConfidedRecord, type Point } from '../core/types';
+import { WEALTHS, type ConfidedRecord, type Household, type Point } from '../core/types';
 import type { Game } from '../game';
 import type { Action } from '../story/acting';
 import type { Actor } from '../world/actor';
-import { BESIDE, Duo, lengthOf, pointAt, trot } from '../world/duo';
+import { BESIDE, Duo, pointAt, trot } from '../world/duo';
 import { familyRows } from '../world/partings';
 import type { World } from '../world/world';
 import type { Happening } from './agenda';
 import type { Live } from './live';
+import { DOORSTEP, gather, halt, HEAD, march, pathTo, ROAD, SHOULDER } from './stroll';
 import { isClear } from './worries/worry';
 
 /** Des nouvelles en personne tous les trois jours au plus, et jamais avant d'avoir eu le temps de s'installer chez soi. */
 const EVERY = 3;
 const SETTLED = 2;
-/** D'où ils arrivent, sous le portail, et jusqu'où ils entrent. */
-const ROAD = 118;
-const DOORSTEP = 40;
+/** Jusqu'où ils entrent, au-dessus du portail. */
 const HALL = 104;
-const PACE = 76;
 const RUN = 150;
 /** Leur Pokémon connaît le chemin : il marche devant, à cette distance, sans compter sa carrure. */
 const LEAD = 30;
@@ -40,10 +38,8 @@ const GREET = 460;
 const ASIDE = 34;
 const FAR = 120;
 const DROPS = [8, 20, -6, 32, 46] as const;
-const SHOULDER = 22;
 /** Aux retrouvailles, elle l'entoure. */
 const AROUND = 15;
-const HEAD = 44;
 
 /** Une famille repasse avec le Pokémon qu'on lui a confié : il retrouve les nôtres, joue un moment, puis ils repartent ensemble. */
 export const familyReturns: Happening = {
@@ -51,6 +47,7 @@ export const familyReturns: Happening = {
   slot: 'midday',
   hours: [9.5, 15.5],
   every: EVERY,
+  pastime: 'fête des retrouvailles',
   canHappen: (game) => callerOf(game) !== undefined,
   play: visit,
 };
@@ -58,15 +55,15 @@ export const familyReturns: Happening = {
 /** Celui que l'on n'a pas vu depuis le plus longtemps, et dont personne de la famille n'attend déjà au tableau. */
 function callerOf({ centre, content, world }: Game): ConfidedRecord | undefined {
   const { day } = world.clock;
-  const busy = new Set(centre.requests.flatMap(({ look, wealth }) => familyRows(look, wealth)));
+  const busy = new Set(centre.requests.flatMap(familyRows));
   const lastSeen = ({ cameBackOn, confidedOn = 0 }: ConfidedRecord): number => cameBackOn ?? confidedOn;
   return centre.album
-    .filter((entry) => day - lastSeen(entry) >= SETTLED && (content.species.get(entry.speciesId)?.speed ?? 0) > 0 && !familyRows(entry.look, entry.wealth).some((row) => busy.has(row)))
+    .filter((entry) => day - lastSeen(entry) >= SETTLED && !entry.partner && (content.species.get(entry.speciesId)?.speed ?? 0) > 0 && !familyRows(entry).some((row) => busy.has(row)))
     .sort((a, b) => Number(a.cameBackOn !== undefined) - Number(b.cameBackOn !== undefined) || lastSeen(a) - lastSeen(b))[0];
 }
 
 /** Pour voir la scène avant d'avoir confié qui que ce soit. */
-function someone({ content }: Game): Pick<ConfidedRecord, 'uid' | 'speciesId' | 'nickname' | 'variant' | 'family' | 'look' | 'wealth'> {
+function someone({ content }: Game): Pick<ConfidedRecord, 'uid' | 'speciesId' | 'nickname' | 'variant' | 'family' | keyof Household> {
   const { id, name } = pick([...content.species.values()].filter(({ isShelved, rarity, speed }) => !isShelved && rarity === 'common' && speed > 0))!;
   return { uid: createUid('t'), speciesId: id, nickname: name, variant: false, family: drawName(), look: Math.floor(Math.random() * 6), wealth: pick(WEALTHS)! };
 }
@@ -76,15 +73,11 @@ function* visit(live: Live): Action {
   const { gate } = world.partings;
   const entry = isTrial ? game.centre.album.at(-1) : callerOf(game);
   const caller = entry ?? someone(game);
-  const species = game.content.species.get(caller.speciesId);
-  if (!gate || !species) return;
-  let isReady = false;
-  void game.sprites.whenReady(species, caller.variant).then(() => (isReady = true));
-  while (!isReady) yield;
+  if (!gate || !(yield* live.summon(caller))) return;
   if (entry && !isTrial) entry.cameBackOn = world.clock.day;
 
   const start = { x: gate.x, y: gate.y + ROAD };
-  const people = familyRows(caller.look, caller.wealth).map((row, i) => live.person(row, { x: start.x + i * BESIDE, y: start.y }, 4));
+  const people = familyRows(caller).map((row, i) => live.person(row, { x: start.x + i * BESIDE, y: start.y }, 4));
   const duo = new Duo(world, people);
   const newcomer = live.friend(caller.speciesId, start, gate, caller.variant);
   const lead = LEAD + widthOf(world, newcomer) / 2;
@@ -102,13 +95,13 @@ function* visit(live: Live): Action {
   world.emote(newcomer, 'heart', 5);
   world.playSound('pet', 1.1);
   newcomer.hop(140);
-  yield* live.together(live.jump(people[1]!, 1), live.wait(0.6));
-  const { uid, speciesId, nickname, variant, family } = caller;
-  const actor = Object.assign(world.addActor({ ...newCreature({ uid, speciesId, nickname, variant, happiness: 100 }), position: { x: newcomer.x, y: newcomer.y } }), { family });
+  yield* live.together(live.jump(people.at(-1)!, 1), live.wait(0.6));
+  const { uid, speciesId, nickname, variant } = caller;
+  const actor = Object.assign(world.addActor({ ...newCreature({ uid, speciesId, nickname, variant, happiness: 100 }), position: { x: newcomer.x, y: newcomer.y } }), { family: householdName(caller) });
   resemble(actor, newcomer);
   live.dismiss(newcomer);
   live.borrow(actor);
-  game.toast(`${nickname} repasse avec la famille ${family} !${isFirst ? ' Posez un de nos Pokémon près de lui : ils papotent, et le nôtre gagne du bonheur.' : ''}`, 'rare');
+  game.toast(`${nickname} repasse avec ${householdName(caller)} !${isFirst ? ' Posez un de nos Pokémon près de lui : ils papotent, et le nôtre gagne du bonheur.' : ''}`, 'rare');
 
   let isHere = true;
   const isGoing = (): boolean => isHere;
@@ -122,49 +115,10 @@ function* visit(live: Live): Action {
   yield* leave(live, duo, actor, lead);
 }
 
-// ── Aller et venir ───────────────────────────────────────────────────────────
-
-/** Les deux personnes marchent ensemble jusqu'au bout de ce trajet ; `pet` : leur Pokémon marche devant, et s'arrête au bout avant elles. */
-function* march(live: Live, duo: Duo, route: readonly Point[], { pet, lead = 0, isGoing = () => true }: { pet?: Actor; lead?: number; isGoing?: () => boolean } = {}): Action {
-  const { partings } = live.world;
-  const end = lengthOf(route) - lead;
-  const side = duo.sideFor(route);
-  const [first] = duo.people;
-  for (let at = 0; at < end && isGoing(); ) {
-    at = Math.min(end, at + PACE * live.dt);
-    const isMeeting = partings.people.some((other) => !duo.people.includes(other) && other.isWalking && distance(other, first) < 90);
-    duo.advance({ route, at, pace: PACE, side, isMeeting, isOnRoad: !partings.isInside(pointAt(route, at)) }, live.dt);
-    if (pet) trot(pet, pointAt(route, at + lead), RUN, live.dt);
-    yield;
-  }
-  for (const person of duo.people) Object.assign(person, { isWalking: false, stride: 0 });
-}
-
-/** Chacun rejoint sa place, puis regarde par là. */
-function* gather(live: Live, duo: Duo, places: readonly Point[], focus: () => Point): Action {
-  // Qui est à gauche va à gauche : personne ne se croise.
-  const [left, right] = [...places].sort((a, b) => a.x - b.x) as [Point, Point];
-  const [first, second] = duo.people;
-  const own = first.x <= second.x ? [left, right] : [right, left];
-  for (let time = 0; time < 1.6 && duo.people.some((person, i) => distance(person, own[i]!) > 0.5); time += live.dt) {
-    duo.gather(own, PACE, live.dt);
-    yield;
-  }
-  for (const person of duo.people) {
-    Object.assign(person, { isWalking: false, stride: 0 });
-    live.look(person, focus());
-  }
-}
-
-const halt = (actor: Actor): void => void Object.assign(actor, { vx: 0, vy: 0 });
-
 /** Le même, sans que rien ne bouge à l'image : il garde sa pose et le côté où il regarde. */
 function resemble(actor: Actor, { direction8, direction, facing, pose, poseTime, z, vz }: Actor): void {
   Object.assign(actor, { direction8, direction, facing, pose, poseTime, z, vz });
 }
-
-/** Le chemin le plus court, en contournant ce qui gêne. */
-const pathTo = (world: World, from: Point, to: Point): Point[] => [{ x: from.x, y: from.y }, ...(world.terrain.findPath(from, to) ?? []), to];
 
 // ── Au ranch ─────────────────────────────────────────────────────────────────
 
@@ -266,8 +220,8 @@ function* watch(live: Live, duo: Duo, actor: Actor, isGoing: () => boolean): Act
   let rest = 0;
   let cheer = 4;
   while (isGoing()) {
-    const [first] = duo.people;
     const focus = focusOf(world, actor);
+    const first = duo.leaderTo(focus);
     if ((rest -= live.dt) < 0 && !actor.isAloft && actor.speed < 12 && distance(first, focus) > FAR + focus.half) {
       const places = placesNear(world, first, focus);
       if (places) {
@@ -312,7 +266,7 @@ function* leave(live: Live, duo: Duo, actor: Actor, lead: number): Action {
   const { world } = live;
   const { terrain, partings } = world;
   const gate = partings.gate!;
-  const [first, second] = duo.people;
+  const [first, second = first] = duo.people;
   for (const person of duo.people) live.look(person, actor);
   world.emoteAt(first, HEAD, 'music', 2);
   world.playSound('pet', 0.9);
@@ -347,6 +301,7 @@ function* leave(live: Live, duo: Duo, actor: Actor, lead: number): Action {
   // Il passe devant eux, puis tout le monde suit.
   const inside = terrain.nearestWalkable({ x: gate.x, y: gate.y - DOORSTEP });
   const door = pathTo(world, pet, inside);
+  duo.leaderTo(inside);
   halt(pet);
   yield* live.during(0.3, () => trot(pet, pointAt(door, lead), RUN, live.dt));
   yield* march(live, duo, door, { pet, lead });
@@ -358,5 +313,6 @@ function* leave(live: Live, duo: Duo, actor: Actor, lead: number): Action {
   live.greet(pet, 3);
   for (const person of duo.people) live.look(person, pet);
   yield* live.wait(1.1);
-  yield* march(live, duo, [{ x: first.x, y: first.y }, inside, { x: gate.x, y: gate.y + ROAD + lead }], { pet, lead });
+  const { x, y } = duo.leaderTo(inside);
+  yield* march(live, duo, [{ x, y }, inside, { x: gate.x, y: gate.y + ROAD + lead }], { pet, lead });
 }

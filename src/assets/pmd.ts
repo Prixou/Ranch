@@ -48,6 +48,12 @@ export function steer(direction8: number, dx: number, dy: number, sameWay = SAME
   return dx * Math.sin(angle) + dy * Math.cos(angle) > Math.hypot(dx, dy) * sameWay ? direction8 : pmdDirectionFromVector(dx, dy);
 }
 
+/** Un huitième de tour vers cette orientation, par le plus court. */
+export const twist = (from: number, to: number): number => (from + Math.sign(((to - from + 12) % 8) - 4) + 8) % 8;
+
+/** Secondes entre deux huitièmes de tour, pour qui se retourne sans se presser. */
+export const TWIST = 0.09;
+
 /** Ligne PMD correspondant à une direction cardinale. */
 export function pmdDirectionFromCardinal(direction: Direction): number {
   return CARDINAL_TO_PMD_ROW[direction];

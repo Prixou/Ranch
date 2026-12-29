@@ -2,6 +2,7 @@ import { chance, distance, randomBetween } from '../../core/math';
 import { findLeisure } from '../leisure';
 import { wantsToSleep } from '../needs';
 import type { Behaviour } from '../states';
+import { APART } from './wander';
 
 /** Une créature à quatre cœurs ou plus recherche volontiers la compagnie du joueur. */
 const ATTACHED_HAPPINESS = 80;
@@ -17,6 +18,9 @@ export const idle: Behaviour = {
   },
   update(self, world) {
     if (self.mind.time < self.mind.duration) return null;
+    // Son inséparable est parti plus loin : il le suit, et dort à côté de lui.
+    const partner = world.partnerOf(self);
+    if (partner && !partner.isAloft && self.species.speed > 0 && distance(self, partner) > APART * 1.4 && chance(0.7)) return 'wander';
     if (wantsToSleep(self, world)) {
       // Un bon lit ou un feu de camp dans les parages vaut mieux que l'herbe.
       if (self.species.speed > 0) self.leisure = findLeisure(world, self, true);

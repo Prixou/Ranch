@@ -159,8 +159,11 @@
 .request__actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
   gap: 6px;
+}
+
+.request__actions > :last-child {
+  margin-left: auto;
 }
 
 .stars {
@@ -960,6 +963,16 @@ button.land__spot:focus-visible .land__sign {
   gap: 12px;
 }
 
+/* À deux, l'un à côté de l'autre, ou l'un sous l'autre s'il n'y a pas la place. */
+.farewell__friends {
+  display: flex;
+  flex: 1 1 96px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 12px;
+  max-width: max-content;
+}
+
 .farewell__heart {
   color: var(--berry);
   font-size: 34px;
@@ -968,6 +981,21 @@ button.land__spot:focus-visible .land__sign {
 .farewell__shiny,
 .farewell__reputation {
   font-weight: 800;
+}
+
+/* Deux inséparables : à chacun ses étoiles. */
+.farewell__stars {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-weight: 700;
+}
+
+.companion__bond {
+  color: var(--berry);
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .steps {

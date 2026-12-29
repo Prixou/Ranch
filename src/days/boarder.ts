@@ -56,7 +56,7 @@ export const guestLeaves: Happening = {
 /** Qui vient, et avec qui : quelqu'un qui n'attend pas déjà au tableau, et une espèce que l'on n'a pas au ranch. */
 function drawStay(game: Game): StayRecord | null {
   const { centre, content, roster } = game;
-  const busy = new Set(centre.requests.flatMap(({ look, wealth }) => familyRows(look, wealth)));
+  const busy = new Set(centre.requests.flatMap(familyRows));
   const own = new Set(roster.all.map(({ speciesId }) => speciesId));
   const rank = weighted([...MEANS.keys()], (one) => MEANS[one]!.share) ?? 0;
   const owner = pick(Array.from({ length: ROWS_EACH }, (_, i) => rank * ROWS_EACH + i).filter((row) => !busy.has(row)));

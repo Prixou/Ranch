@@ -142,7 +142,9 @@ function readDays(value: unknown): DaysRecord | null {
   if (!isObject(value)) return null;
   const count = (key: string, min = 0): number => Math.floor(number(value[key], min, min, 1e6));
   const seen = Object.entries(isObject(value.seen) ? value.seen : {}).flatMap(([id, one]) => (isObject(one) ? [[id, { day: Math.floor(number(one.day, 0, 0, 1e6)), times: Math.floor(number(one.times, 0, 0, 1e6)) }]] : []));
-  return { repairs: count('repairs'), memories: count('memories'), hasBall: value.hasBall === true, hasPlayground: value.hasPlayground === true, papi: count('papi', 1), seen: Object.fromEntries(seen) };
+  const [first, second] = Array.isArray(value.duo) ? value.duo : [];
+  const duo: DaysRecord['duo'] = typeof first === 'string' && typeof second === 'string' && first !== second ? [first, second] : null;
+  return { repairs: count('repairs'), memories: count('memories'), hasBall: value.hasBall === true, hasPlayground: value.hasPlayground === true, papi: count('papi', 1), duo, seen: Object.fromEntries(seen) };
 }
 
 /** `null` pour une partie d'avant les saisons : elle commence la première le jour même. */

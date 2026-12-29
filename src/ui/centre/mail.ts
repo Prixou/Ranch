@@ -1,3 +1,4 @@
+import { householdTitle } from '../../centre/families';
 import { isFriend, nameOf, placeOf, type Friend } from '../../centre/letters';
 import { plural } from '../../core/text';
 import type { DecorDef, LetterRecord } from '../../core/types';
@@ -48,7 +49,7 @@ export function openMailbox(game: Game): void {
     if (page !== undefined) return { name: 'La Gazette', portrait: () => friendPortrait(game, 'reporter', true) };
     if (isFriend(uid)) return { name: nameOf(uid), portrait: () => friendPortrait(game, uid, true), subject: COMPANIONS[uid] };
     const family = centre.album.find((entry) => entry.uid === uid);
-    return family ? { name: `Famille ${family.family}`, portrait: () => familyPortrait(game, family.look, family.wealth, true), subject: family } : null;
+    return family ? { name: householdTitle(family), portrait: () => familyPortrait(game, family, true), subject: family } : null;
   };
   const nameOn = (letter: LetterRecord): string => senderOf(letter)?.name ?? 'Famille inconnue';
   const show = (...content: (Node | false | null | undefined)[]): void => {

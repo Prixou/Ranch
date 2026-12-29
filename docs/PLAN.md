@@ -63,6 +63,9 @@ Un **tutoriel** l'emmène aussitôt en forêt, où un Chenipan lui propose la **
 | Mi-journée | **Les clients de l'auberge**, un jour sur deux dès la chambre d'amis réparée : un voyageur nous laisse son Pokémon pour la journée | **fait** |
 | Mi-journée | **La photographe du journal**, tous les trois jours au plus tôt, une fois l'auberge finie : elle voudrait une photo du ranch | **fait** |
 | Mi-journée | **Une famille repasse** avec le Pokémon qu'on lui a confié, tous les trois jours au plus tôt : il vient s'amuser avec les nôtres | **fait** |
+| Mi-journée | **Une famille hésite** entre trois Pokémon, tous les quatre jours au plus tôt : elle demande à les voir avant de choisir | **fait** |
+| Mi-journée | **L'enfant d'à côté se décide**, une seule fois, à partir du niveau 7 : il voudrait un Pokémon à lui | **fait** |
+| Soir | **Les inséparables**, tous les cinq jours au plus tôt : deux Pokémon du ranch ne se quittent plus | **fait** |
 | Soir | **Le voyageur revient** chercher son Pokémon et paie, les jours où il y en a un | **fait** |
 | Soir | **Les petits soucis**, les autres jours : un seau sur la tête, un ballon dans l'arbre, une dispute, un mauvais rêve, un étourdi sur le toit | **fait** |
 
@@ -75,6 +78,13 @@ Un **tutoriel** l'emmène aussitôt en forêt, où un Chenipan lui propose la **
 **Les quatre amis de papi** (`src/days/friends/`) : en promenade, une fois par lieu, on tombe sur un vieil ami de papi et sa famille : **Marill** en forêt (niveau 2 du lieu), **Bulbizarre** à la plage, **Pikachu** à la fête foraine, **Roucool** à la montagne, par beau temps et de jour. On leur donne un coup de main (rattraper des baies, planter un parasol, relancer un manège, retrouver un chapeau), ils prennent la pose, et la photo part chez papi. Il répond le lendemain et envoie un vieil objet de l'auberge ; les quatre photos s'accrochent chez lui, visibles dans ses lettres.
 
 **Les familles qui repassent** (`src/days/family.ts`) : leur Pokémon marche devant, reconnaît le ranch, file retrouver les nôtres, puis essaie tous les jeux ; sa famille le suit des yeux. Au bout de deux petites minutes, elle l'appelle et ils repartent ensemble. Un Pokémon du ranch posé près de lui papote et gagne un peu de bonheur. On revoit d'abord ceux que l'on n'a pas vus depuis le plus longtemps, jamais moins de deux jours après l'adoption. Rien d'autre à y gagner, ni pièces ni réputation.
+
+**Des adoptions différentes** (`src/days/adoptions/`) :
+
+- **La famille qui hésite** vient pour une demande du tableau et s'arrête devant trois Pokémon à qui elle plairait. On les touche pour les présenter : chacun s'avance, et ses étoiles disent s'il lui plaît un peu, beaucoup, ou si c'est le coup de foudre. On confie celui que l'on veut, un autre encore, ou aucun : la demande reste alors au tableau.
+- **Les inséparables** : ils se suivent partout. La famille de l'un adopte l'autre aussi, avec un don et de la réputation pour chacun, et la même lettre donne des nouvelles des deux. Un seul duo à la fois, et rien n'oblige à le séparer du ranch.
+- **Il se cache** le jour du départ (`src/world/hideout.ts`) : après quatre adoptions, une fois sur cinq environ, jamais deux fois en trois jours. Sa famille cherche, une herbe ou un buisson remue, on le touche. Sans nous, il sort tout seul.
+- **L'enfant d'à côté** ose enfin demander un Pokémon mignon. Sa demande attend au tableau aussi longtemps qu'il le faut ; il écrit ensuite ses propres lettres, et revient jouer à la balle avec son ami.
 
 **De quoi s'occuper au ranch** (`scripts/decors/playground.mjs`, `src/ai/leisure.ts`) : avec la chambre d'amis arrivent un toboggan de planches, une balançoire en pneu, un baquet et un tas de paille, faits avec ce qui restait du chantier. Les Pokémon y vont tout seuls, ou on les y pose. Bascule, bac à sable, bassin de balles et trampoline se vendent à la boutique de la fête.
 
@@ -91,7 +101,7 @@ Un **tutoriel** l'emmène aussitôt en forêt, où un Chenipan lui propose la **
 
 Toutes les scènes se revoient dans les Réglages, « Revoir une scène ».
 
-**La suite, dans l'ordre** : des adoptions différentes ; enfin les rendez-vous de saison et la fête des retrouvailles, au niveau 10. **Mis de côté** (le joueur n'est pas emballé) : les rencontres pendant les sorties.
+**La suite, dans l'ordre** : les rendez-vous de saison, puis la fête des retrouvailles, au niveau 10. **Mis de côté** (le joueur n'est pas emballé) : les rencontres pendant les sorties.
 
 ## Le ciel
 
@@ -160,7 +170,7 @@ Le tableau accueille **trois familles au plus**. Il est plein au tout début ; e
 
 Une étoile par critère : l'envie (allure, type, espèce), le caractère, le bonheur. Ce sont trois **préférences** : aucune n'est indispensable, mais il faut **au moins une étoile**, n'importe laquelle. Le reste ne change que la récompense.
 
-**La visite** : la famille qui vient chercher son Pokémon peut s'arrêter en voir un ou deux autres, mais repart toujours avec celui que l'on a choisi. **Papi est unique** : aucune famille ne lui ressemble (ni chapeau de paille, ni moustache blanche), et il ne vient jamais adopter.
+**La visite** : la famille qui vient chercher son Pokémon peut s'arrêter en voir un ou deux autres, mais repart toujours avec celui que l'on a choisi. Ses deux personnes marchent ensemble (`src/world/duo.ts`) : la plus proche du but ouvre la marche, l'autre garde son côté et attend plutôt que de reculer ou de lui passer à travers. **Papi est unique** : aucune famille ne lui ressemble (ni chapeau de paille, ni moustache blanche), et il ne vient jamais adopter.
 
 **Chaque chose à sa place** : le panneau Adoptions ne montre que les familles et l'album. La maison et les terrains du ranch s'achètent sur la carte d'Explorer, en touchant leur emplacement. Tous les niveaux (et le second Charme Chroma, une fois en vente) s'ouvrent en touchant son propre niveau.
 

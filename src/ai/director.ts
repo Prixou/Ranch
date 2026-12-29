@@ -4,6 +4,7 @@ import type { Food } from '../world/things';
 import { FULL_TRUST } from '../world/visitors';
 import type { World } from '../world/world';
 import { biteReach } from './behaviours/eat';
+import { APART } from './behaviours/wander';
 import { isAvailable, switchState } from './brain';
 import { startChat } from './chat';
 import { findLeisure, pieceOf, reserve, wantsShelter } from './leisure';
@@ -51,6 +52,7 @@ export class Director {
     this.serveFood(world);
     this.invitePlayers(world);
     this.introduceFriends(world);
+    this.keepTogether(world);
     this.appointBrooders(world);
     this.showNovelties(world);
     this.fillSeesaws(world);
@@ -111,6 +113,15 @@ export class Director {
         if (distance(a, b) > a.species.hitboxRadius + b.species.hitboxRadius + MEETING_GAP) continue;
         if (chance(0.6) && !world.guests.isMissing(a, b) && world.terrain.isLineFree(a, b)) startChat(world, a, b);
       }
+    }
+  }
+
+  /** L'un des deux inséparables se met en route : l'autre lui emboîte le pas. */
+  private keepTogether(world: World): void {
+    for (const actor of world.actors) {
+      if (actor.mind.state !== 'idle' || actor.species.speed === 0) continue;
+      const goal = world.partnerOf(actor)?.mind;
+      if (goal?.state === 'wander' && distance(actor, goal.path.at(-1) ?? actor) > APART) switchState(actor, world, 'wander');
     }
   }
 

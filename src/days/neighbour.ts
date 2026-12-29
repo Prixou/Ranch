@@ -1,7 +1,9 @@
+import { widthOf } from '../ai/leisure';
 import { clamp, distance } from '../core/math';
 import type { Point } from '../core/types';
 import type { Action } from '../story/acting';
 import { ROWS } from '../story/cast';
+import type { Actor } from '../world/actor';
 import type { Happening } from './agenda';
 import type { Live } from './live';
 
@@ -20,11 +22,14 @@ const THROW = { speed: 430, least: 0.8, most: 2.6 } as const;
 const ERRAND = 700;
 /** Hauteur de ses mains : la clôture ne cache pas sa balle. */
 const HANDS = 8;
+/** Son Pokémon l'accompagne à cet écart ; un trop gros resterait à la maison. */
+const ELBOWS = 25;
+const LARGEST = { width: 40, height: 44 } as const;
 /** Angle permis, de chaque côté, pour que la balle lancée soit bien pour lui. */
 const AIM = Math.PI / 2.4;
 
 /** La balle de l'enfant d'à côté passe par-dessus la clôture : à nous de la lui renvoyer. */
-const lostBall: Omit<Happening, 'hours' | 'canHappen'> = { id: 'lostBall', slot: 'midday', play };
+const lostBall: Omit<Happening, 'hours' | 'canHappen'> = { id: 'lostBall', slot: 'midday', pastime: 'va chercher la balle', play };
 
 /** La toute première fois, il n'attend pas midi : quelqu'un entre en scène dès le premier ami. */
 export const firstBall: Happening = { ...lostBall, hours: [6.5, 19], canHappen: ({ agenda, roster }) => agenda.timesOf('lostBall') === 0 && roster.in('active').length > 0 };
@@ -35,6 +40,8 @@ function* play(live: Live): Action {
   const place = spotBehindFence(live);
   if (!place) return;
   const { isFirst } = live;
+  const home = hideout(live, place);
+  const friend = yield* friendOf(live, home);
   const landing = world.terrain.nearestWalkable({ x: place.x - 26, y: place.y + 106 });
   const ball = live.lose({ x: place.x + 40, y: place.y - 40 });
   if (isFirst) live.point({ x: place.x, y: place.y + 90 });
@@ -48,18 +55,27 @@ function* play(live: Live): Action {
     if (!isTap && Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle))) > AIM) return false;
     return (isBack = true);
   };
-  const home = hideout(live, place);
   const child = live.person(ROWS.neighbour, home, 6);
-  yield* live.walk(child, clamp(distance(home, place) / 4, PACE.run, PACE.most), [{ x: home.x + Math.sign(place.x - home.x) * 46, y: home.y + 2 }, place], true);
+  // Son Pokémon, s'il en a un, ne le quitte pas, et saute avec lui pour voir par-dessus la clôture.
+  let isOut = true;
+  const side = Math.sign(place.x - home.x) || 1;
+  if (friend) live.aside(live.follow(friend, child, 2, PACE.most * 1.3, () => isOut, side * ELBOWS));
+  const corner = { x: home.x + side * 46, y: home.y + 2 };
+  const jump = (count: number): Action => {
+    if (friend) live.aside(peek(live, friend, count));
+    return live.jump(child, count);
+  };
+  yield* live.walk(child, clamp(distance(home, place) / 4, PACE.run, PACE.most), [corner, place], true);
   child.direction8 = 0;
+  if (friend) live.look(friend, { x: friend.x, y: friend.y + 40 });
   world.emoteAt(child, 42, 'surprise');
-  yield* live.jump(child, 2);
+  yield* jump(2);
   if (isFirst) game.toast('La balle de l’enfant d’à côté ! Touchez-la pour la lui renvoyer.', 'rare');
   for (let waited = 0, next = 2; !isBack; ) {
     world.hint = { x: ball.x, y: ball.y - ball.z - 18 };
     waited += live.dt;
     if ((next -= live.dt) < 0) {
-      yield* live.jump(child, 1);
+      yield* jump(1);
       next = 2.6;
     }
     // Personne ne l'a vue : un Pokémon du ranch court la chercher.
@@ -67,12 +83,12 @@ function* play(live: Live): Action {
     if (helper) {
       const side = Math.sign(helper.x - ball.x) || 1;
       world.emoteAt(child, 42, 'surprise');
-      live.aside(live.jump(child, 1));
+      live.aside(jump(1));
       next = 2.4;
       for (const steps = live.send(helper, { x: ball.x + side * 15, y: ball.y + 2 }, 1.5); !isBack && !steps.next().done; ) {
         live.look(child, helper);
         if ((next -= live.dt) < 0) {
-          live.aside(live.jump(child, 1));
+          live.aside(jump(1));
           next = 2.4;
         }
         yield;
@@ -101,12 +117,36 @@ function* play(live: Live): Action {
   live.greet(landing);
   let isHolding = true;
   live.aside(live.hold(child, ball, HANDS, () => isHolding, -1));
-  yield* live.jump(child, 3);
+  if (friend) world.emote(friend, 'heart', 3);
+  yield* jump(3);
   yield* live.wait(0.6);
   // Il repart comme il est venu, sa balle sous le bras.
-  yield* live.walk(child, clamp(distance(home, place) / 6, PACE.walk, PACE.run), [{ x: home.x + Math.sign(place.x - home.x) * 46, y: home.y + 2 }, home], true);
+  isOut = false;
+  const pace = clamp(distance(home, place) / 6, PACE.walk, PACE.run);
+  yield* live.together(live.walk(child, pace, [corner, home], true), ...(friend ? [live.walk(friend, pace * 1.1, [corner, { x: home.x + side * 5, y: home.y - 2 }], true)] : []));
   isHolding = false;
   world.removeToy(ball);
+}
+
+/** Celui que l'on a confié à l'enfant d'à côté : il vient jouer avec lui, s'il n'est pas trop gros. */
+function* friendOf(live: Live, home: Point): Action<Actor | null> {
+  const { world, game } = live;
+  const entry = game.centre.album.find(({ who }) => who === 'neighbour');
+  const species = entry && (yield* live.summon(entry));
+  if (!entry || !species || species.speed === 0) return null;
+  const friend = live.friend(entry.speciesId, { x: home.x - 6, y: home.y - 2 }, undefined, entry.variant);
+  if (widthOf(world, friend) <= LARGEST.width && world.headHeight(friend) <= LARGEST.height) return friend;
+  live.dismiss(friend);
+  return null;
+}
+
+/** Il saute un rien après lui. */
+function* peek(live: Live, friend: Actor, count: number): Action {
+  yield* live.wait(0.12);
+  for (let i = 0; i < count; i++) {
+    friend.hop(150);
+    yield* live.wait(0.55);
+  }
 }
 
 /** D'où il vient : derrière les bottes de paille du fond. */

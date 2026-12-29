@@ -36,6 +36,8 @@ export class ProfileCard {
   private readonly gauge = hearts(0);
   /** Visiteur : comment gagner sa confiance ; de passage : chez qui il vit ; pensionnaire : quand il évoluera, ou pourquoi son bonheur ne monte plus. À côté de la photo, pour rester visible sur un téléphone. */
   private readonly advice = h('p', { class: 'profile__advice' });
+  /** Son inséparable, avec qui il partira. */
+  private readonly bond = h('p', { class: 'profile__bond', hidden: true });
   private readonly activity = h('strong');
   private readonly need = h('span');
   private readonly mood = h('p', { class: 'profile__mood' }, this.activity, this.need);
@@ -74,6 +76,7 @@ export class ProfileCard {
       h('div', { class: 'profile__head' }, this.portrait, h('div', { class: 'profile__identity' }, this.species, this.gauge, this.rare, this.advice)),
       this.wish,
       this.boarding.element,
+      this.bond,
       this.mood,
       this.readiness,
       this.nature,
@@ -162,6 +165,9 @@ export class ProfileCard {
     this.description.hidden = !isOurs || species.description === '';
     this.mood.hidden = this.since.hidden = this.readiness.hidden = this.nature.hidden = !isOurs;
     this.boarding.element.hidden = !isGuest;
+    const partner = isOurs ? game.partnerOf(record.uid) : undefined;
+    this.bond.hidden = !partner;
+    if (partner) setText(this.bond, `♥ Inséparable de ${partner.nickname} : la famille de l’un adoptera l’autre aussi.`);
     if (isGuest) this.boarding.update();
     setText(this.nature, `Caractère ${CHARACTER_INFO[record.character].label} · ${species.traits.length > 0 ? `${enumerate(species.traits)} · ` : ''}${QUALITIES.map((name) => `${QUALITY_LABEL[name]} ${record.qualities[name]}`).join(', ')}`);
     this.renderPortrait();
@@ -189,7 +195,7 @@ export class ProfileCard {
     if (isGuest || family !== null) {
       this.gauge.hidden = this.evolveButton.hidden = true;
       this.petButton.hidden = this.advice.hidden = false;
-      setText(this.advice, isGuest ? 'En pension pour la journée : son voyageur revient ce soir.' : `De passage avec la famille ${family} : ils repartent dans quelques minutes.`);
+      setText(this.advice, isGuest ? 'En pension pour la journée : son voyageur revient ce soir.' : `De passage avec ${family} : ils repartent dans quelques minutes.`);
       return;
     }
     this.renderHappiness();
@@ -269,9 +275,13 @@ export class ProfileCard {
   private async release(): Promise<void> {
     const { record } = this;
     if (!record) return;
+    const partner = this.game.partnerOf(record.uid);
     const confirmed = await confirmDialog({
       title: `Relâcher ${record.nickname} ?`,
-      details: [h('p', {}, `${record.nickname} quittera définitivement le ranch. ${this.game.has('pc') ? 'Pour faire de la place sans lui dire adieu, envoyez-le plutôt au PC.' : 'Pour faire de la place, vous pouvez aussi le confier à une famille, qui vous donnera de ses nouvelles.'}`)],
+      details: [
+        h('p', {}, `${record.nickname} quittera définitivement le ranch. ${this.game.has('pc') ? 'Pour faire de la place sans lui dire adieu, envoyez-le plutôt au PC.' : 'Pour faire de la place, vous pouvez aussi le confier à une famille, qui vous donnera de ses nouvelles.'}`),
+        partner && h('p', {}, `${partner.nickname}, son inséparable, restera au ranch.`),
+      ],
       confirmLabel: 'Relâcher',
       cancelLabel: 'Garder',
     });

@@ -1,5 +1,6 @@
 import { isPushable, nudge } from './ai/behaviours/games';
 import { Centre, type Adoption } from './centre/centre';
+import { grants, matchTogether, type Leaver } from './centre/families';
 import { Fair, type Takings } from './centre/fair';
 import { JOYS, newCreature } from './centre/nature';
 import { AudioManager } from './assets/audio';
@@ -10,8 +11,7 @@ import { EventBus } from './core/events';
 import type { GameEvents, ToastTone } from './core/gameEvents';
 import { chance, createUid, distance, pick } from './core/math';
 import { enumerate, plural } from './core/text';
-import { FEATURES, RARITIES, type AttractionDef, type BiomeDef, type CreatureLocation, type CreatureRecord, type DaysRecord, type DecorDef, type DecorPlacement, type DecorRecord, type ExpansionDef, type Feature, type FoodDef, type GameContent, type GardenRecord, type HomeDef, type HomeRecord, type Medal, type MinigameId, type OldFriend, type Point, type RanchConfig, type Rarity, type SpeciesDef, type ToyDef, type WildRecord, type Wish } from './core/types';
-import { grants } from './centre/families';
+import { FEATURES, RARITIES, type AttractionDef, type BiomeDef, type CreatureLocation, type CreatureRecord, type DaysRecord, type DecorDef, type DecorPlacement, type DecorRecord, type ExpansionDef, type Feature, type FoodDef, type GameContent, type GardenRecord, type HomeDef, type Household, type HomeRecord, type Medal, type MinigameId, type OldFriend, type Point, type RanchConfig, type Rarity, type RequestRecord, type SpeciesDef, type ToyDef, type WildRecord, type Wish } from './core/types';
 import { closeUp, frameOf } from './centre/gazette';
 import { contented, COSY, FEATURE_INFO, happinessLimitOf, TOP_REPUTATION } from './centre/reputation';
 import { Agenda, NEW_DAYS, type Happening } from './days/agenda';
@@ -36,8 +36,9 @@ import { SaveStorage } from './save/storage';
 import { Stage, type Theatre } from './story/stage';
 import { expandRanch, newLand } from './world/expansion';
 import type { Formation } from './world/formation';
-import type { Actor } from './world/actor';
+import { Actor } from './world/actor';
 import { dueFor } from './world/guests';
+import { findHideout } from './world/hideout';
 import { FULL_TRUST } from './world/visitors';
 import { turned, type DecorInstance, type Egg } from './world/things';
 import { World } from './world/world';
@@ -63,6 +64,8 @@ const MORNING = 7;
 /** Un voyageur revient chercher son Pokémon le soir, et jamais avant ce nombre d'heures. */
 const EVENING = 18.5;
 const STAY = 6;
+/** Le jour du départ, il arrive qu'un Pokémon se cache : jamais aux premières adoptions, puis une fois à coup sûr, et de temps en temps. */
+const HIDEAWAY = { id: 'hideaway', after: 4, every: 3, odds: 0.18 } as const;
 /** Chez un ami de papi, le beau temps tient au moins ce nombre de secondes. */
 const FINE_SPELL = 600;
 /** Marge autour d'elle, en pixels du monde. */
@@ -148,9 +151,14 @@ export class Game {
     this.renderer = new Renderer(canvas, this.world, sprites);
     events.on('sound', ({ id, pitch, volume }) => audio.play(id, { pitch, volume }));
     this.world.shinyOdds = (species) => this.shinyOdds(species);
+    this.world.partnerOf = ({ uid }) => this.world.findActor(this.partnerOf(uid)?.uid ?? null);
     this.world.visitors.isMet = (speciesId) => this.pokedex.hasMet(speciesId);
     this.greetVisitors();
     this.watchFamilies();
+    events.on('companionHides', ({ name, at }) => {
+      this.renderer.camera.glideTo(at);
+      this.toast(`Mais où est passé ${name} ? Cherchez ce qui remue.`);
+    });
     events.on('familyArrived', ({ family }) => !this.isCovered && this.toast(`La famille ${family} vient d’arriver${this.centre.hasHouse ? ' au centre' : ' à l’auberge'}.`));
     this.watchGarden();
     this.watchGifts();
@@ -606,34 +614,100 @@ export class Game {
     return local.length > 0 ? RARITIES[best]! : species.rarity;
   }
 
-  /** Confie définitivement un Pokémon du ranch à une famille du tableau. */
+  /** Son inséparable, tant qu'ils vivent tous deux au ranch. */
+  partnerOf(uid: string): CreatureRecord | undefined {
+    const { duo } = this.agenda;
+    if (!duo?.includes(uid)) return undefined;
+    const [own, other] = [uid, duo.find((one) => one !== uid)].map((one) => this.roster.find(one ?? ''));
+    return own?.location === 'active' && other?.location === 'active' ? other : undefined;
+  }
+
+  /** Deux Pokémon ne se quittent plus. */
+  bind(first: string, second: string): void {
+    this.agenda.duo = [first, second];
+    this.events.emit('rosterChanged', undefined);
+    this.save();
+  }
+
+  /** Qui s'en irait avec cette famille si on lui confiait ce Pokémon : lui, et son inséparable s'il en a un. */
+  leaversFor(request: RequestRecord, record: CreatureRecord): Leaver[] {
+    const partner = this.partnerOf(record.uid);
+    const all = [record, ...(partner ? [partner] : [])].map((one) => ({ record: one, species: this.speciesOf(one) }));
+    const stars = matchTogether(request, all);
+    return all.map((one, i) => ({ ...one, rarity: this.rarityOf(one.species), stars: stars[i]! }));
+  }
+
+  /** Confie définitivement un Pokémon du ranch à une famille du tableau ; son inséparable part avec lui. */
   confide(requestId: string, uid: string): Adoption | null {
     const request = this.centre.requests.find(({ id }) => id === requestId);
     const record = this.roster.find(uid);
     if (!request || record?.location !== 'active') return null;
-    const species = this.speciesOf(record);
-    const rarity = this.rarityOf(species);
+    const leavers = this.leaversFor(request, record);
     // Un légendaire n'appartient à personne : il ne se confie pas.
-    if (rarity === 'legendary') return null;
-    const adoption = this.centre.confide(request, record, species, rarity);
+    if (leavers.some(({ rarity }) => rarity === 'legendary')) return null;
+    const adoption = this.centre.confide(request, leavers);
     if (!adoption) return null;
-    const actor = this.world.findActor(uid);
-    this.world.removeActor(uid);
-    if (actor) this.world.partings.add(actor, request.look, request.wealth);
-    this.roster.remove(uid);
-    if (this.view.selectedUid === uid) this.select(null);
+    const uids = leavers.map(({ record }) => record.uid);
+    const actors = uids.flatMap((one) => this.world.findActor(one) ?? []);
+    for (const one of uids) {
+      this.world.removeActor(one);
+      this.roster.remove(one);
+      if (this.view.selectedUid === one) this.select(null);
+    }
+    this.unbind(uid);
+    // Cette famille est peut-être déjà là, à hésiter.
+    const { choice } = this.world;
+    this.world.partings.add(actors, request, choice && choice.request.id === requestId ? choice.duo : undefined);
     this.events.emit('rosterChanged', undefined);
     this.world.playSound('evolve');
     this.save();
     return adoption;
   }
 
-  /** On a dit au revoir : la famille passe le portail et vient chercher son Pokémon. */
+  /** L'un des deux n'est plus au ranch. */
+  private unbind(uid: string): void {
+    if (this.agenda.duo?.includes(uid)) this.agenda.duo = null;
+  }
+
+  /** On a dit au revoir : la famille passe le portail et vient chercher son Pokémon, qui parfois se cache. */
   sendFamily(): void {
-    const meeting = this.world.partings.begin();
-    if (!meeting) return;
-    this.renderer.camera.glideTo(meeting);
+    const { partings, clock } = this.world;
+    const parting = partings.begin(this.isHidingTime);
+    if (!parting) return;
+    if (parting.isHiding) this.agenda.note(HIDEAWAY.id, clock.day);
+    this.renderer.camera.glideTo(parting.view);
     this.events.emit('familyComes', undefined);
+  }
+
+  /** Il fera une dernière partie de cache-cache, s'il trouve où. */
+  private get isHidingTime(): boolean {
+    const { agenda, centre, world } = this;
+    const { id, after, every, odds } = HIDEAWAY;
+    return this.live === null && centre.album.length >= after && agenda.since(id, world.clock.day) >= every && (agenda.timesOf(id) === 0 || chance(odds));
+  }
+
+  /** Pour revoir un départ, avec des Pokémon que l'on ne connaît pas : rien ne change dans la partie. */
+  async rehearse(kind: 'hideaway' | 'pair'): Promise<void> {
+    const { content, renderer, sprites, world } = this;
+    const { camera } = renderer;
+    const kinds = [...content.species.values()].filter(({ isShelved, rarity, speed }) => !isShelved && rarity === 'common' && speed > 0);
+    const household: Household = { look: Math.floor(Math.random() * 6), wealth: 'average' };
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const first = pick(kinds)!;
+      const chosen = kind === 'pair' ? [first, pick(kinds.filter(({ id }) => id !== first.id))!] : [first];
+      await Promise.all(chosen.map((species) => sprites.whenReady(species, false)));
+      if (this.live || world.partings.isBusy || this.outing || this.house) return;
+      const actors = chosen.map((species) => new Actor(newCreature({ uid: createUid('t'), speciesId: species.id, nickname: species.name }), species));
+      const spot = world.terrain.nearestWalkable(world.terrain.randomWalkable(camera, 0, 40 + attempt * 30) ?? camera);
+      for (const [i, actor] of actors.entries()) Object.assign(actor, world.terrain.nearestWalkable({ x: spot.x + i * 40, y: spot.y }));
+      if (kind === 'hideaway' && !findHideout(world, actors[0]!, spot)) continue;
+      renderer.dissolve(0.8);
+      world.partings.add(actors, household);
+      const parting = world.partings.begin(kind === 'hideaway');
+      if (parting) camera.glideTo(parting.view);
+      return;
+    }
+    this.toast('Aucune cachette dans ce coin du ranch : regardez ailleurs, puis réessayez.');
   }
 
   dismissRequest(id: string): void {
@@ -903,6 +977,7 @@ export class Game {
 
   /** Départ définitif. */
   release(uid: string): void {
+    this.unbind(uid);
     const record = this.roster.find(uid);
     if (!record) return;
     this.world.removeActor(uid);
@@ -1423,6 +1498,7 @@ export class Game {
       this.settings = { ...save.settings };
       Object.assign(this.world.clock, wakeUp(save));
       this.roster.replaceAll(save.creatures);
+      if (!this.agenda.duo?.every((uid) => this.roster.find(uid))) this.agenda.duo = null;
       // Une partie d'avant le centre : tout le monde passe au PC, d'où chacun peut revenir quand on veut.
       this.isConverted = save.centre === null;
       if (this.isConverted) for (const record of this.roster.in('active')) Object.assign(record, { location: 'reserve', position: null });

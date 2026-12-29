@@ -118,6 +118,7 @@ export class Interface {
       root.classList.toggle('is-inspecting', inspector.isOpen);
       root.classList.toggle('has-profile', profile.isOpen && !inspector.isOpen);
       root.classList.toggle('has-panel', creatures.isOpen || centre.isOpen);
+      root.classList.toggle('has-choice', !toolbar.choice.element.hidden);
       root.classList.toggle('is-outing', game.outing !== null);
       root.classList.toggle('is-home', game.house !== null);
       root.classList.toggle('is-editing', game.isEditing);
@@ -132,15 +133,16 @@ export class Interface {
     };
     new ResizeObserver(clearDock).observe(renown.element);
     new ResizeObserver(clearDock).observe(root);
-    // L'inventaire des décorations recouvre le bas du terrain : la vue peut descendre d'autant.
-    const clearEditor = (): void => {
-      const height = editor.sheet.offsetHeight;
-      root.style.setProperty('--editor-height', `${height}px`);
+    // L'inventaire des décorations, ou une famille qui hésite, recouvre le bas du terrain : la vue peut descendre d'autant.
+    const sheets = [editor.sheet, toolbar.choice.element];
+    const clearSheet = (): void => {
+      root.style.setProperty('--editor-height', `${editor.sheet.offsetHeight}px`);
       const { camera, canvas } = game.scene.renderer;
-      if (height > 0 || !profile.isOpen) camera.cover(0, height > 0 ? canvas.height - editor.sheet.getBoundingClientRect().top * (canvas.height / canvas.clientHeight) : 0);
+      const sheet = sheets.find(({ offsetHeight }) => offsetHeight > 0);
+      if (sheet || !profile.isOpen) camera.cover(0, sheet ? canvas.height - sheet.getBoundingClientRect().top * (canvas.height / canvas.clientHeight) : 0);
     };
-    new ResizeObserver(clearEditor).observe(editor.sheet);
-    game.events.on('sceneChanged', clearEditor);
+    for (const sheet of sheets) new ResizeObserver(clearSheet).observe(sheet);
+    game.events.on('sceneChanged', clearSheet);
 
     bindShortcuts({ game, input, toolbar, menu, saveMenu, creatures, centre, inspector, zoom, album });
     // Les navigateurs n'autorisent le son qu'à partir du premier geste du joueur.

@@ -159,9 +159,13 @@ function* celebrate(stage: Stage, cast: readonly Role[], next: DecorInstance[]):
   stage.aside(stage.time(20.7, 3.4));
   yield* stage.wait(0.7);
   for (const [item, x, y] of [['lampion_red', 5.9, 11.7], ['lampion_gold', 14, 11.7], ['yard_flags', 9.35, 10.35]] as const) {
-    stage.puff({ x: at(x, y).x, y: at(x, y).y + 2 });
-    yield* stage.wait(0.18);
-    stage.grow(item, [at(x, y)]);
+    const spot = at(x, y);
+    const { width, height } = world.boundsOf(world.decorDef(item)!, spot);
+    // La poussière le cache tout entier : on le découvre quand elle retombe.
+    for (let up = -8, row = 0; up < height - 26; up += 18, row++)
+      for (let x = (row % 2) * 13 - width / 2 + 8; x <= width / 2 - 4; x += 26) stage.puff({ x: spot.x + x + (Math.random() - 0.5) * 8, y: spot.y + 2, z: up + (Math.random() - 0.5) * 6 }, 0.65 + Math.random() * 0.15);
+    yield* stage.wait(0.2);
+    stage.grow(item, [spot]);
     world.playSound('pickup', 1 + x / 30, 0.6);
     yield* stage.wait(0.4);
   }

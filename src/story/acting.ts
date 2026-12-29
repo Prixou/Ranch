@@ -1,4 +1,4 @@
-import { pmdDirectionFromVector, steer } from '../assets/pmd';
+import { pmdDirectionFromVector, steer, twist, TWIST } from '../assets/pmd';
 import { newCreature } from '../centre/nature';
 import { clamp, distance, lerp } from '../core/math';
 import type { GameContent, ItemDef, Point, ToyDef } from '../core/types';
@@ -113,7 +113,7 @@ export class Acting {
 
   look(who: Walker | Actor, point: Point): void {
     if (who instanceof Actor) who.face(point);
-    else who.direction8 = pmdDirectionFromVector(point.x - who.x, point.y - who.y);
+    else who.direction8 = steer(who.direction8, point.x - who.x, point.y - who.y);
   }
 
   /** Marche jusqu'à ces points, l'un après l'autre, en contournant ce qui gêne ; `isStraight` : tout droit. */
@@ -211,6 +211,19 @@ export class Acting {
     for (let i = 0; i < Math.abs(gap) && !person.isWalking; i++) {
       person.direction8 = (person.direction8 + Math.sign(gap) + 8) % 8;
       yield* this.wait(seconds / Math.abs(gap));
+    }
+  }
+
+  /** Il ne quitte pas des yeux ce qui bouge là-bas, et se tourne peu à peu quand il le faut. */
+  *gaze(person: Walker, focus: () => Point, isGoing: () => boolean): Action {
+    for (let rest = 0; isGoing(); rest -= this.dt) {
+      const { x, y } = focus();
+      const next = twist(person.direction8, steer(person.direction8, x - person.x, y - person.y));
+      if (rest <= 0 && !person.isWalking && next !== person.direction8) {
+        person.direction8 = next;
+        rest = TWIST;
+      }
+      yield;
     }
   }
 

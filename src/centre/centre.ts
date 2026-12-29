@@ -1,8 +1,8 @@
 import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { createUid, lerp, randomBetween } from '../core/math';
-import { MEDALS, type CentreRecord, type ConfidedRecord, type CreatureRecord, type LetterRecord, type Medal, type MinigameId, type PageRecord, type RanchConfig, type Rarity, type RequestRecord, type SpeciesDef, type WildGroup } from '../core/types';
-import { composeRequest, drawDonation, isPicky, matchOf, MAX_STARS, reputationFor } from './families';
+import { MEDALS, type CentreRecord, type ConfidedRecord, type LetterRecord, type Medal, type MinigameId, type PageRecord, type RanchConfig, type Rarity, type RequestRecord, type SpeciesDef, type WildGroup } from '../core/types';
+import { composeRequest, drawDonation, isPicky, MAX_STARS, reputationFor, type Leaver } from './families';
 import { frameOf, isKept, writeArticle, writeBriefs, type Scoop } from './gazette';
 import { drawGift, friendLetter, letterToWrite, nextLetterOn, pickSender, writeLetter } from './letters';
 import { levelOf, MAX_LEVEL } from './reputation';
@@ -29,7 +29,8 @@ interface Surroundings {
 
 export interface Adoption {
   request: RequestRecord;
-  stars: number;
+  /** Celui que l'on a choisi, et son inséparable s'il en a un. */
+  leavers: readonly Leaver[];
   donation: number;
   reputation: number;
   /** Niveau atteint grâce à elle, s'il change. */
@@ -87,25 +88,41 @@ export class Centre {
 
   // ── Tableau ────────────────────────────────────────────────────────────────
 
+  /** Familles de passage au tableau ; ceux que l'on connaît ne prennent la place de personne. */
+  private get seated(): number {
+    return this.requests.filter(({ who }) => !who).length;
+  }
+
+  /** Places libres au tableau. */
+  get vacancies(): number {
+    return Math.max(0, this.around.rules().families.board - this.seated);
+  }
+
+  /** Quelqu'un que l'on connaît voudrait adopter à son tour. */
+  invite(request: RequestRecord): void {
+    this.requests.unshift(request);
+    this.newcomers++;
+    this.changed();
+  }
+
   /** Fait entrer les familles arrivées entre-temps. La toute première fois, elles attendent déjà. */
   welcomeFamilies(): void {
-    const { board } = this.around.rules().families;
     const now = Date.now();
     const longest = Math.max(...this.around.rules().families.minutes) * 1.25 * MINUTE;
     // L'horloge de l'appareil a pu reculer.
     if (this.nextFamilyAt !== null) this.nextFamilyAt = Math.min(this.nextFamilyAt, now + longest);
-    const isOpening = this.requests.length === 0 && this.album.length === 0 && this.nextFamilyAt === null;
+    const isOpening = this.seated === 0 && this.album.length === 0 && this.nextFamilyAt === null;
     if (!isOpening) this.hurry();
     let newcomer: RequestRecord | null = null;
-    while (this.requests.length < board && (isOpening || now >= (this.nextFamilyAt ??= now + this.familyDelay()))) {
-      const request = this.compose(this.wasDeclined && this.requests.length === 0);
+    while (this.vacancies > 0 && (isOpening || now >= (this.nextFamilyAt ??= now + this.familyDelay()))) {
+      const request = this.compose(this.wasDeclined && this.seated === 0);
       if (!request) break;
       this.wasDeclined = false;
       this.requests.push(request);
       newcomer = request;
       if (this.nextFamilyAt !== null) this.nextFamilyAt += this.familyDelay();
     }
-    if (this.requests.length >= board) this.nextFamilyAt = null;
+    if (this.vacancies === 0) this.nextFamilyAt = null;
     if (!newcomer) return;
     this.changed();
     if (!isOpening) this.newcomers++;
@@ -114,7 +131,7 @@ export class Centre {
 
   /** Plus personne au tableau : la prochaine famille presse le pas. */
   private hurry(): void {
-    if (this.requests.length === 0) this.nextFamilyAt = Math.min(this.nextFamilyAt ?? Infinity, Date.now() + EMPTY_WAIT);
+    if (this.seated === 0) this.nextFamilyAt = Math.min(this.nextFamilyAt ?? Infinity, Date.now() + EMPTY_WAIT);
   }
 
   /** Plus le centre est connu, plus les familles se succèdent. */
@@ -145,36 +162,43 @@ export class Centre {
     this.changed();
   }
 
-  /** Confie un Pokémon ; `null` si la famille n'y retrouve rien de ce qu'elle cherchait. */
-  confide(request: RequestRecord, record: CreatureRecord, species: SpeciesDef, rarity: Rarity): Adoption | null {
-    const { stars } = matchOf(request, record, species);
-    if (stars === 0 || !this.requests.includes(request)) return null;
-    const donation = drawDonation(request.wealth, stars, rarity, record.variant);
-    const reputation = reputationFor(request.wealth, stars, rarity, record.variant);
+  /** Confie un Pokémon, ou deux inséparables ; `null` si la famille n'y retrouve rien de ce qu'elle cherchait. */
+  confide(request: RequestRecord, leavers: readonly Leaver[]): Adoption | null {
+    if (leavers.some(({ stars }) => stars === 0) || !this.requests.includes(request)) return null;
     const { level } = this;
+    const today = this.around.today();
+    let [donation, reputation] = [0, 0];
+    for (const [i, { record, rarity, stars }] of leavers.entries()) {
+      const gift = drawDonation(request.wealth, stars, rarity, record.variant);
+      donation += gift;
+      reputation += reputationFor(request.wealth, stars, rarity, record.variant);
+      const partner = leavers.find((other) => other.record !== record)?.record.uid;
+      this.album.push({
+        uid: record.uid,
+        speciesId: record.speciesId,
+        nickname: record.nickname,
+        variant: record.variant,
+        character: record.character,
+        family: request.family,
+        look: request.look,
+        wealth: request.wealth,
+        ...(request.who && { who: request.who }),
+        ...(partner && { partner }),
+        stars,
+        maxStars: MAX_STARS,
+        donation: gift,
+        confidedAt: Date.now(),
+        confidedOn: today,
+        letters: 0,
+        // Une seule famille, un seul courrier.
+        nextLetterAt: i === 0 ? nextLetterOn(0, today) : null,
+      });
+    }
     this.money += donation;
     this.reputation += reputation;
-    const today = this.around.today();
-    this.album.push({
-      uid: record.uid,
-      speciesId: record.speciesId,
-      nickname: record.nickname,
-      variant: record.variant,
-      character: record.character,
-      family: request.family,
-      look: request.look,
-      wealth: request.wealth,
-      stars,
-      maxStars: MAX_STARS,
-      donation,
-      confidedAt: Date.now(),
-      confidedOn: today,
-      letters: 0,
-      nextLetterAt: nextLetterOn(0, today),
-    });
     this.dismiss(request.id, false);
     this.events.emit('renownEarned', { points: reputation, donation });
-    return { request, stars, donation, reputation, newLevel: this.level > level ? this.level : null };
+    return { request, leavers, donation, reputation, newLevel: this.level > level ? this.level : null };
   }
 
   // ── Argent et médailles ────────────────────────────────────────────────────
@@ -291,12 +315,12 @@ export class Centre {
   private writeNews(): Pick<LetterRecord, 'uid' | 'text' | 'gift'> | null {
     const sender = pickSender(this.writers);
     if (!sender) return null;
-    const { uid, nickname, family, character, speciesId, stars, confidedOn = -Infinity } = sender;
+    const { uid, nickname, family, who, partner, character, speciesId, stars, confidedOn = -Infinity } = sender;
     const today = this.around.today();
     const gift = drawGift(this.around.rules().mail, stars, this.keepsakes);
     if (gift?.kind === 'decor') this.keepsakes.push(gift.item);
     const sent = letterToWrite(sender.letters, today - confidedOn);
-    const text = writeLetter({ sent, character, types: this.around.typesOf(speciesId), nickname, family, hasGift: gift !== null, place: this.hasHouse ? 'au centre' : 'à l’auberge', known: this.letters.map((letter) => letter.text) });
+    const text = writeLetter({ sent, character, types: this.around.typesOf(speciesId), nickname, family, who, hasGift: gift !== null, partner: this.album.find((entry) => entry.uid === partner)?.nickname, place: this.hasHouse ? 'au centre' : 'à l’auberge', known: this.letters.map((letter) => letter.text) });
     sender.letters = sent + 1;
     sender.nextLetterAt = nextLetterOn(sender.letters, today);
     return { uid, text, gift };

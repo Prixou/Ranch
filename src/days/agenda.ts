@@ -19,6 +19,8 @@ export interface Happening {
   readonly every?: number;
   /** Une visite que l'on attend : elle passe avant les autres, et n'a pas besoin que le ranch soit calme depuis longtemps. */
   readonly isRoutine?: boolean;
+  /** Ce que font les Pokémon qui la jouent ; absent : ils ont un petit souci. */
+  readonly pastime?: string;
   canHappen(game: Game): boolean;
   /** Il y a au ranch quelqu'un pour la jouer, quels que soient le jour et l'heure ; absent : elle vient avec les siens. */
   hasSomeone?(game: Game): boolean;
@@ -33,7 +35,7 @@ const ONSET = 0.45;
 /** Plus long que toute attente : ce qui n'est encore jamais arrivé vient d'abord. */
 const NEVER = 1e6;
 
-export const NEW_DAYS: DaysRecord = { repairs: 0, memories: 0, hasBall: false, hasPlayground: false, papi: 1, seen: {} };
+export const NEW_DAYS: DaysRecord = { repairs: 0, memories: 0, hasBall: false, hasPlayground: false, papi: 1, duo: null, seen: {} };
 
 /** Le fil des jours : ce qui est déjà arrivé au ranch, et ce qui peut arriver maintenant. */
 export class Agenda implements DaysRecord {
@@ -42,6 +44,7 @@ export class Agenda implements DaysRecord {
   hasBall = false;
   hasPlayground = false;
   papi = 1;
+  duo: DaysRecord['duo'] = null;
   seen: DaysRecord['seen'] = {};
 
   restore(saved: DaysRecord): void {
@@ -49,8 +52,8 @@ export class Agenda implements DaysRecord {
   }
 
   snapshot(): DaysRecord {
-    const { repairs, memories, hasBall, hasPlayground, papi, seen } = this;
-    return { repairs, memories, hasBall, hasPlayground, papi, seen };
+    const { repairs, memories, hasBall, hasPlayground, papi, duo, seen } = this;
+    return { repairs, memories, hasBall, hasPlayground, papi, duo, seen };
   }
 
   note(id: string, day: number): void {

@@ -53,6 +53,9 @@ export function think(self: Actor, world: World, dt: number): void {
 }
 
 /** Ce que fait la créature, en quelques mots : « se promène », « se réchauffe ». */
-export const activityOf = ({ mind, leisure }: Actor): string => (leisure && mind.isSettled ? ACTIONS[leisure.action].label : BEHAVIOURS[mind.state].label);
+export function activityOf({ mind, leisure }: Actor): string {
+  if (mind.state === 'fret' && mind.errand) return mind.errand;
+  return leisure && mind.isSettled ? ACTIONS[leisure.action].label : BEHAVIOURS[mind.state].label;
+}
 
 export const isAvailable = (self: Actor): boolean => BEHAVIOURS[self.mind.state].interruptible;

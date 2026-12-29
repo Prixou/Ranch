@@ -1,5 +1,5 @@
 import type { AnimState, CreatureRecord, Direction, MinigameId, Point, SpeciesDef } from '../core/types';
-import { pmdDirectionFromVector, steer } from '../assets/pmd';
+import { steer } from '../assets/pmd';
 import type { Leisure } from '../ai/leisure';
 import type { StateId } from '../ai/states';
 import type { Body } from './physics';
@@ -37,6 +37,8 @@ export interface Mind {
   slot: Point | null;
   /** Installée pour l'état courant : seul un écart net la remet en marche. */
   isSettled: boolean;
+  /** Ce qu'une scène lui fait faire, en quelques mots. */
+  errand: string | null;
   socialCooldown: number;
   playCooldown: number;
   leisureCooldown: number;
@@ -55,7 +57,7 @@ export class Actor implements Body {
   visit: Visit | null = null;
   /** En pension pour la journée : quelqu'un reviendra le chercher ce soir. */
   isGuest = false;
-  /** Déjà adopté, il repasse nous voir : le nom de sa famille. */
+  /** Déjà adopté, il repasse nous voir : avec qui, au milieu d'une phrase. */
   family: string | null = null;
   /** Attraction dont elle a envie, ou qu'elle tient : un point d'exclamation la signale. */
   wish: MinigameId | null = null;
@@ -117,6 +119,7 @@ export class Actor implements Body {
     targetId: null,
     slot: null,
     isSettled: false,
+    errand: null,
     socialCooldown: 4 + Math.random() * 12,
     playCooldown: 0,
     leisureCooldown: 4 + Math.random() * 20,
@@ -190,7 +193,7 @@ export class Actor implements Body {
     const dx = point.x - this.x;
     const dy = point.y - this.y;
     if (Math.abs(dx) > 1) this.facing = dx > 0 ? 1 : -1;
-    if (Math.hypot(dx, dy) > 1) this.direction8 = pmdDirectionFromVector(dx, dy);
+    if (Math.hypot(dx, dy) > 1) this.direction8 = steer(this.direction8, dx, dy);
     this.direction = Math.abs(dx) >= Math.abs(dy) ? (dx >= 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
   }
 

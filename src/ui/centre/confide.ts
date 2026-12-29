@@ -1,8 +1,8 @@
 import type { Adoption } from '../../centre/centre';
-import { matchOf, MAX_STARS, reputationFor, SHINY_BONUS, SHINY_RENOWN, STAR_BONUS } from '../../centre/families';
+import { householdName, matchOf, MAX_STARS, reputationFor, SHINY_BONUS, SHINY_RENOWN, STAR_BONUS, type Leaver } from '../../centre/families';
 import { CHARACTER_INFO, happinessText } from '../../centre/nature';
 import { progressOf, thresholdOf } from '../../centre/reputation';
-import { plural } from '../../core/text';
+import { capitalized, enumerate, plural } from '../../core/text';
 import type { CreatureRecord, RequestRecord, SpeciesDef } from '../../core/types';
 import type { Game } from '../../game';
 import { amount } from '../coins';
@@ -17,6 +17,15 @@ export const stars = (count: number, total: number): HTMLElement =>
 
 /** Ce que ce nombre d'étoiles fait du don. */
 export const donationTimes = (count: number): string => `×${STAR_BONUS[count] === 0.5 ? '½' : (STAR_BONUS[count] ?? 0)}`;
+
+/** Leurs noms, l'un puis l'autre. */
+const namesOf = (leavers: readonly Leaver[]): string => enumerate(leavers.map(({ record }) => record.nickname));
+
+/** Ce que leur départ ferait gagner en réputation. */
+const renownOf = ({ wealth }: RequestRecord, leavers: readonly Leaver[]): number => leavers.reduce((sum, { record, rarity, stars }) => sum + reputationFor(wealth, stars, rarity, record.variant), 0);
+
+/** Les étoiles de chacun ; le nom ne sert qu'à deux. */
+const starsOf = (leavers: readonly Leaver[]): HTMLElement[] => leavers.map(({ record, stars: count }) => (leavers.length > 1 ? h('p', { class: 'farewell__stars' }, record.nickname, stars(count, MAX_STARS)) : stars(count, MAX_STARS)));
 
 /** Ce que la famille aimerait le plus, en clair. */
 export function wishOf(game: Game, { wish: { kind, value } }: RequestRecord): string {
@@ -36,33 +45,34 @@ export function chooseCompanion(game: Game, request: RequestRecord): Promise<voi
   return new Promise((resolve) => {
     const candidates = game.roster
       .in('active')
-      .map((record) => ({ record, species: game.speciesOf(record), match: matchOf(request, record, game.speciesOf(record)) }))
-      .filter(({ species }) => game.rarityOf(species) !== 'legendary')
+      .map((record) => ({ record, species: game.speciesOf(record), match: matchOf(request, record, game.speciesOf(record)), leavers: game.leaversFor(request, record) }))
+      .filter(({ leavers }) => leavers.every(({ rarity }) => rarity !== 'legendary'))
       .sort((a, b) => b.match.stars - a.match.stars || Number(b.match.wish) - Number(a.match.wish));
     const tick = (isMet: boolean, label: string): HTMLElement => h('span', { class: `tick${isMet ? ' is-met' : ''}` }, `${isMet ? '★' : '☆'} ${label}`);
     const dialog = h(
       'dialog',
       { class: 'dialog companions', attrs: { 'aria-labelledby': 'companions-title' } },
-      h('h2', { id: 'companions-title' }, `Pour la famille ${request.family}`),
+      h('h2', { id: 'companions-title' }, `Pour ${householdName(request)}`),
       h('p', { class: 'dialog__details' }, candidates.length > 0 ? 'Une étoile suffit, n’importe laquelle. Plus il y en a, plus le don est grand.' : 'Le ranch est vide : allez d’abord explorer.'),
       h(
         'ul',
         { class: 'companions__list' },
-        ...candidates.map(({ record, species, match }) =>
+        ...candidates.map(({ record, species, match, leavers }) =>
           h(
             'li',
             {},
             h(
               'button',
-              { type: 'button', class: 'companion', disabled: match.stars === 0, on: { click: () => (dialog.close(), void confirm(game, request, record, match.stars)) } },
+              { type: 'button', class: 'companion', disabled: leavers.some(({ stars: count }) => count === 0), on: { click: () => (dialog.close(), void confide(game, request, record)) } },
               speciesPortrait(game, species, record.variant, 56),
               h(
                 'span',
                 { class: 'companion__text' },
                 h('strong', {}, `${record.variant ? '✨ ' : ''}${record.nickname}`),
+                leavers.length > 1 && h('span', { class: 'companion__bond' }, `♥ Part avec ${leavers[1]!.record.nickname}`),
                 h('span', { class: 'companion__ticks' }, tick(match.wish, answerTo(request, species)), tick(match.character, CHARACTER_INFO[record.character].label), tick(match.happiness, `${happinessText(record.happiness)}/${request.target}`)),
               ),
-              h('span', { class: 'companion__worth' }, stars(match.stars, MAX_STARS), match.stars > 0 && h('span', {}, `Don ${donationTimes(match.stars)}`), match.stars > 0 && h('span', {}, `Réputation +${reputationFor(request.wealth, match.stars, game.rarityOf(species), record.variant)}`)),
+              h('span', { class: 'companion__worth' }, stars(match.stars, MAX_STARS), ...(leavers.every(({ stars: count }) => count > 0) ? [h('span', {}, `Don ${leavers.map(({ stars: count }) => donationTimes(count)).join(' et ')}`), h('span', {}, `Réputation +${renownOf(request, leavers)}`)] : [])),
             ),
           ),
         ),
@@ -78,26 +88,31 @@ export function chooseCompanion(game: Game, request: RequestRecord): Promise<voi
   });
 }
 
-async function confirm(game: Game, request: RequestRecord, record: CreatureRecord, count: number): Promise<void> {
-  const species = game.speciesOf(record);
-  const isLast = game.roster.all.filter(({ speciesId }) => speciesId === record.speciesId).length === 1;
+/** Demande une dernière fois, puis fait ses adieux ; son inséparable part avec lui. Vrai si l'on a dit oui. */
+export async function confide(game: Game, request: RequestRecord, record: CreatureRecord): Promise<boolean> {
+  const leavers = game.leaversFor(request, record);
+  const names = namesOf(leavers);
+  const isPair = leavers.length > 1;
+  const shiny = leavers.find((leaver) => leaver.record.variant);
+  const last = leavers.filter(({ species }) => game.roster.all.filter(({ speciesId }) => speciesId === species.id).length === 1);
   const agreed = await confirmDialog({
-    title: `Confier ${record.nickname} ?`,
+    title: `Confier ${names} ?`,
     details: [
-      stars(count, MAX_STARS),
-      h('p', {}, `${record.nickname} partira pour toujours avec la famille ${request.family}.${game.hasMailbox ? ' Elle vous écrira pour donner des nouvelles.' : ''}`),
-      record.variant && h('p', { class: 'farewell__shiny' }, `✨ Il est shiny : la famille donnera ${SHINY_BONUS} fois plus, et votre réputation grandira ${SHINY_RENOWN} fois plus.`),
-      isLast && h('p', {}, `C’est votre seul ${species.name}. Son espèce reste au Pokédex, et vous pourrez en rencontrer d’autres.`),
+      ...starsOf(leavers),
+      h('p', {}, `${isPair ? 'Ces deux inséparables partiront ensemble,' : `${names} partira`} pour toujours${isPair ? ',' : ''} avec ${householdName(request)}.${game.hasMailbox ? ` Des lettres vous donneront de ${isPair ? 'leurs' : 'ses'} nouvelles.` : ''}`),
+      shiny && h('p', { class: 'farewell__shiny' }, `✨ ${isPair ? shiny.record.nickname : 'Il'} est shiny : ${isPair ? 'pour lui, ' : ''}le don sera ${SHINY_BONUS} fois plus grand, et votre réputation grandira ${SHINY_RENOWN} fois plus.`),
+      last.length > 0 && h('p', {}, last.length > 1 ? `C’est votre seul ${last[0]!.species.name} et votre seul ${last[1]!.species.name}. Leurs espèces restent au Pokédex, et vous pourrez en rencontrer d’autres.` : `C’est votre seul ${last[0]!.species.name}. Son espèce reste au Pokédex, et vous pourrez en rencontrer d’autres.`),
     ],
     confirmLabel: 'Confier',
-    cancelLabel: 'Le garder',
+    cancelLabel: isPair ? 'Les garder' : 'Le garder',
   });
-  if (!agreed) return;
+  if (!agreed) return false;
   const adoption = game.confide(request.id, record.uid);
-  if (adoption) celebrate(game, record, adoption);
+  if (adoption) celebrate(game, adoption);
+  return adoption !== null;
 }
 
-function celebrate(game: Game, record: CreatureRecord, { request, stars: count, donation, reputation, newLevel }: Adoption): void {
+function celebrate(game: Game, { request, leavers, donation, reputation, newLevel }: Adoption): void {
   const points = game.centre.reputation;
   // Un niveau gagné se fête après les au revoir : ici, on voit seulement la barre se remplir jusqu'au bout.
   const shown = newLevel === null ? points : thresholdOf(newLevel)! - 0.01;
@@ -105,18 +120,18 @@ function celebrate(game: Game, record: CreatureRecord, { request, stars: count, 
   const dialog = h(
     'dialog',
     { class: 'dialog farewell', attrs: { 'aria-labelledby': 'farewell-title' } },
-    h('h2', { id: 'farewell-title' }, 'Une belle adoption !'),
-    h('div', { class: 'farewell__pair' }, familyPortrait(game, request.look, request.wealth), h('span', { class: 'farewell__heart', attrs: { 'aria-hidden': 'true' } }, '♥'), speciesPortrait(game, game.speciesOf(record), record.variant, 96)),
-    stars(count, MAX_STARS),
-    h('p', {}, `La famille ${request.family} donne ${amount(donation)} pièces ${game.centre.hasHouse ? 'au centre' : 'à l’auberge'}.`),
-    record.variant && h('p', { class: 'farewell__shiny' }, `✨ Don de shiny : ${SHINY_BONUS} fois plus !`),
+    h('h2', { id: 'farewell-title' }, leavers.length > 1 ? 'Ensemble pour toujours !' : 'Une belle adoption !'),
+    h('div', { class: 'farewell__pair' }, familyPortrait(game, request), h('span', { class: 'farewell__heart', attrs: { 'aria-hidden': 'true' } }, '♥'), h('div', { class: 'farewell__friends' }, ...leavers.map(({ record, species }) => speciesPortrait(game, species, record.variant, 96)))),
+    ...starsOf(leavers),
+    h('p', {}, `${request.who ? 'Sa famille' : capitalized(householdName(request))} donne ${amount(donation)} pièces ${game.centre.hasHouse ? 'au centre' : 'à l’auberge'}.`),
+    leavers.some(({ record }) => record.variant) && h('p', { class: 'farewell__shiny' }, `✨ Don de shiny : ${SHINY_BONUS} fois plus !`),
 ...(reputation > 0
       ? [
           h('p', { class: 'farewell__reputation' }, `Réputation : +${plural(reputation, 'point')}`),
           h('div', { class: 'farewell__renown' }, h('strong', {}, `Niveau ${level}`), renownBar(shown, points - reputation), h('span', {}, needed === null ? 'Maximum' : `${Math.round(gained)} / ${needed}`)),
         ]
       : []),
-    h('form', { method: 'dialog', class: 'dialog__actions' }, h('button', { class: 'button button--primary' }, `Au revoir, ${record.nickname} !`)),
+    h('form', { method: 'dialog', class: 'dialog__actions' }, h('button', { class: 'button button--primary' }, `Au revoir, ${namesOf(leavers)} !`)),
   );
   dialog.addEventListener('close', () => {
     dialog.remove();

@@ -482,9 +482,15 @@
   font-size: 13px;
 }
 
-.profile__advice {
+.profile__advice,
+.profile__bond {
   font-size: 13.5px;
   line-height: 1.35;
+}
+
+.profile__bond {
+  color: var(--berry);
+  font-weight: 700;
 }
 
 /* « Accueillir » attend la pleine confiance : grisé, il doit rester lisible. */

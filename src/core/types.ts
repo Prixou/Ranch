@@ -740,13 +740,22 @@ export interface Wish {
   value: string;
 }
 
-/** Famille venue au tableau, et ce qu'elle espère. */
-export interface RequestRecord {
-  id: string;
-  family: string;
+/** Ceux que l'on connaît déjà, et qui adoptent un jour. */
+export const KNOWN = ['neighbour'] as const;
+
+/** De quoi reconnaître une famille, en portrait comme en marche. */
+export interface Household {
   /** Graine du portrait. */
   look: number;
   wealth: Wealth;
+  /** Quelqu'un que l'on connaît, et non une famille de passage. */
+  who?: (typeof KNOWN)[number];
+}
+
+/** Famille venue au tableau, et ce qu'elle espère. */
+export interface RequestRecord extends Household {
+  id: string;
+  family: string;
   wish: Wish;
   temperament: Temperament;
   /** Le bonheur qu'il faut pour la troisième étoile, sur 100. */
@@ -755,15 +764,13 @@ export interface RequestRecord {
 }
 
 /** Pokémon confié à une famille. */
-export interface ConfidedRecord {
+export interface ConfidedRecord extends Household {
   uid: string;
   speciesId: string;
   nickname: string;
   variant: boolean;
   character: Character;
   family: string;
-  look: number;
-  wealth: Wealth;
   stars: number;
   /** Étoiles que sa famille pouvait donner : 3, ou 2 dans les anciennes parties. */
   maxStars: number;
@@ -773,6 +780,8 @@ export interface ConfidedRecord {
   confidedOn?: number;
   /** Jour du ranch où il est repassé avec sa famille, la dernière fois. */
   cameBackOn?: number;
+  /** Son inséparable, parti avec lui. */
+  partner?: string;
   /** Lettres déjà envoyées, et jour du ranch de la prochaine ; `null` quand la famille a tout raconté. */
   letters: number;
   nextLetterAt: number | null;
@@ -958,6 +967,8 @@ export interface DaysRecord {
   hasPlayground: boolean;
   /** Dernier niveau pour lequel papi a écrit. */
   papi: number;
+  /** Deux Pokémon devenus inséparables : la famille de l'un adoptera l'autre aussi. */
+  duo: [string, string] | null;
   /** Ce qui est déjà arrivé : quel jour pour la dernière fois, et combien de fois. */
   seen: Record<string, { day: number; times: number }>;
 }

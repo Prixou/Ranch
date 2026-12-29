@@ -1,4 +1,4 @@
-import type { FamilySheet, Wealth } from '../../core/types';
+import type { FamilySheet, Household, Wealth } from '../../core/types';
 import type { Game } from '../../game';
 import { PORTRAITS } from '../../story/cast';
 import { h } from '../dom';
@@ -8,8 +8,8 @@ const SHEETS: Record<Wealth, FamilySheet> = { modest: 'familyModest', average: '
 const WIDTH = 64;
 const FACES = { top: 8, height: 48 } as const;
 
-/** Portrait d'une famille, toujours le même pour un même `look`. Chaque train de vie a sa planche. */
-export const familyPortrait = (game: Game, look: number, wealth: Wealth, isSmall = false): HTMLCanvasElement => portrait(game, SHEETS[wealth], look, isSmall);
+/** Portrait d'une famille, toujours le même pour un même `look`. Chaque train de vie a sa planche, et ceux que l'on connaît gardent leur visage. */
+export const familyPortrait = (game: Game, { look, wealth, who }: Household, isSmall = false): HTMLCanvasElement => (who ? friendPortrait(game, who, isSmall) : portrait(game, SHEETS[wealth], look, isSmall));
 
 /** Portrait de quelqu'un de l'histoire. */
 export const friendPortrait = (game: Game, friend: keyof typeof PORTRAITS, isSmall = false): HTMLCanvasElement => portrait(game, 'friends', PORTRAITS[friend], isSmall);

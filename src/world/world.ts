@@ -11,13 +11,14 @@ import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { chance, clamp, createUid, damp, distance, randomBetween, TAU } from '../core/math';
 import type { Print } from '../outing/trail';
-import type { CreatureRecord, DecorDef, DecorRecord, EmoteKind, Fancy, Feature, FoodDef, GameContent, ItemDef, LeisureAction, Point, RanchConfig, Rect, SoundId, ToyDef, SpeciesDef } from '../core/types';
+import type { CreatureRecord, DecorDef, DecorRecord, EmoteKind, Fancy, Feature, FoodDef, GameContent, ItemDef, LeisureAction, Point, RanchConfig, Rect, RequestRecord, SoundId, ToyDef, SpeciesDef } from '../core/types';
 import type { Diagnostics } from '../data/diagnostics';
 import { RANCH_FILE } from '../data/ranch';
 import { unknownSpecies } from '../data/species';
 import { Actor } from './actor';
 import { DayClock } from './clock';
 import { colliders, placeDecor } from './decor';
+import type { Duo } from './duo';
 import { Garden } from './garden';
 import { Gifts } from './gifts';
 import { Guests } from './guests';
@@ -108,6 +109,31 @@ export interface Brief {
   shot(view: Rect): boolean;
 }
 
+/** Une famille venue sur place, qui n'arrive pas à se décider : à nous de lui présenter chacun, puis d'en choisir un. */
+export interface Choice {
+  readonly request: RequestRecord;
+  /** Ces gens-là repartiront avec celui que l'on choisit. */
+  readonly duo: Duo;
+  readonly options: readonly Option[];
+  /** Celui qu'on lui a présenté en dernier. */
+  readonly picked: Option | null;
+  /** Pour voir : personne ne s'en ira. */
+  readonly isTrial: boolean;
+  /** Où regarder. */
+  readonly view: Point;
+  present(option: Option): void;
+  /** Elle repart sans personne ; `isHappy` : pour voir, on a choisi quand même. */
+  close(isHappy?: boolean): void;
+}
+
+/** L'un de ceux entre lesquels elle hésite, et les étoiles qu'elle lui donne. */
+export interface Option {
+  readonly actor: Actor;
+  readonly stars: number;
+  /** On le lui a présenté : on sait ce qu'elle en pense. */
+  isKnown: boolean;
+}
+
 export interface BellCall extends Point {
   startedAt: number;
   endsAt: number;
@@ -172,6 +198,7 @@ export class World {
   /** Le petit souci du moment : ce que le joueur touche passe d'abord par là. */
   care: Care | null = null;
   brief: Brief | null = null;
+  choice: Choice | null = null;
   /** Endroit que regarde le joueur, si on le connaît : ses meilleures amies viennent l'y rejoindre. */
   attention: Point | null = null;
   /** Nouveautés déjà obtenues par le joueur ; les autres n'ont encore aucun effet. */
@@ -180,6 +207,8 @@ export class World {
   happinessLimit = 100;
   /** Chances qu'un nouveau venu soit shiny, Charmes Chroma compris. */
   shinyOdds: (species: SpeciesDef) => number = ({ variantChance }) => variantChance;
+  /** L'inséparable de cette créature, s'il est au ranch lui aussi. */
+  partnerOf: (actor: Actor) => Actor | undefined = () => undefined;
   /** Espèces du lieu qui vivent dans l'eau et n'en sortent pas. */
   marine: ReadonlySet<string> = new Set();
   /** Ambiance jour/nuit activée par le joueur. */
@@ -375,7 +404,7 @@ export class World {
     this.guests.reset();
     this.wishes.reset();
     this.partings.clear();
-    this.hint = this.care = this.brief = null;
+    this.hint = this.care = this.brief = this.choice = null;
   }
 
   /** Un geste tendre, autant que l'on veut : les premiers de la journée le rendent un peu plus heureux, sans dépasser `COSY`. */
@@ -502,6 +531,11 @@ export class World {
 
   announceTrial(actor: Actor, def: DecorDef): void {
     this.events.emit('decorTried', { uid: actor.uid, def });
+  }
+
+  /** Le jour du départ, il s'est caché : sa famille est arrivée là, et ne le voit nulle part. */
+  announceHiding(actor: Actor, at: Point): void {
+    this.events.emit('companionHides', { name: actor.record.nickname, at });
   }
 
   /** Une créature a fini de profiter d'une décoration ; si c'est le joueur qui l'a posée, elle lui en sait gré. */

@@ -1,5 +1,6 @@
 import { chance, pick, randomBetween } from '../core/math';
-import type { Character, LetterGift, LetterRecord, MailConfig, OldFriend } from '../core/types';
+import type { Character, Household, LetterGift, LetterRecord, MailConfig, OldFriend } from '../core/types';
+import { householdTitle } from './families';
 
 /** Lieux des photos jointes aux lettres ; chacun est composé dans src/render/postcard.ts. */
 export type PhotoPlace =
@@ -67,6 +68,17 @@ const LAST: readonly Template[] = [
   ['On a repeint la boîte aux lettres, avec tous nos noms dessus. Celui de {nom} est écrit en premier.', 'street'],
   ['Il n’y a rien de spécial à raconter, à part que {nom} est heureux, et que cela se voit.', 'home'],
 ];
+
+/** L'enfant d'à côté écrit lui-même ses lettres, toujours dans le même ordre. */
+const FROM_NEIGHBOUR: readonly Template[] = [
+  ['{nom} dort au pied de mon lit. Cette nuit, j’ai vérifié trois fois qu’il était bien là. Il était bien là.', 'teddy'],
+  ['La balle ne passe presque plus par-dessus la clôture : {nom} la rattrape avant. Presque.', 'ball'],
+  ['Quand votre portail grince, {nom} lève la tête. Moi aussi. On joue à deviner qui arrive.', 'gate'],
+  ['J’ai dessiné {nom} sur mon cahier d’école. À la place de la note, il y avait un cœur. Plus tard, j’aurai une auberge, moi aussi.', 'portrait'],
+];
+
+/** Deux inséparables sont partis ensemble : la lettre dit un mot de l'autre. */
+const TOGETHER = ['{ami} ne le quitte pas d’une semelle.', '{ami} va très bien aussi : ils partagent tout, même le panier.', 'Et {ami} ? Juste à côté de lui, bien sûr.', 'Avec {ami}, ils ne font jamais rien l’un sans l’autre.'];
 
 const THANKS = ['P.-S. : nous avons glissé quelque chose pour vous dans l’enveloppe.', 'Acceptez ce petit présent, vous l’avez bien mérité.', 'Voici de quoi vous remercier. Il y a tout notre cœur dedans.'];
 
@@ -163,21 +175,26 @@ interface Sending {
   types: readonly string[];
   nickname: string;
   family: string;
+  who?: Household['who'];
   hasGift?: boolean;
+  /** Le nom de son inséparable, adopté avec lui. */
+  partner?: string;
   /** Où travaille le joueur : « à l’auberge », puis « au centre ». */
   place: string;
   /** Lettres déjà reçues : on ne raconte pas deux fois la même chose. */
   known: readonly string[];
 }
 
-export function writeLetter({ sent, character, types, nickname, family, hasGift = false, place, known }: Sending): string {
+export function writeLetter({ sent, character, types, nickname, family, who, hasGift = false, partner, place, known }: Sending): string {
   const isLast = sent === LETTERS_PER_FAMILY - 1;
-  const templates = sent === 0 ? FIRST : isLast ? LAST : [...DAILY[character], ...types.flatMap((type) => BY_TYPE[type] ?? [])];
+  const own = who && FROM_NEIGHBOUR[sent];
+  const templates = own ? [own] : sent === 0 ? FIRST : isLast ? LAST : [...DAILY[character], ...types.flatMap((type) => BY_TYPE[type] ?? [])];
   const fresh = templates.filter(([text]) => !known.some((letter) => tells(letter, text.split('{nom}'))));
   const [text] = pick(fresh.length > 0 ? fresh : templates)!;
-  const closing = isLast ? ` Merci encore, et bon courage ${place} !` : '';
+  const closing = isLast && !own ? ` Merci encore, et bon courage ${place} !` : '';
   const thanks = hasGift ? ` ${pick(THANKS)}` : '';
-  return `${text.replaceAll('{nom}', nickname)}${closing}${thanks}\n— Famille ${family}`;
+  const other = partner ? ` ${pick(TOGETHER)!.replace('{ami}', partner)}` : '';
+  return `${text.replaceAll('{nom}', nickname)}${other}${closing}${thanks}\n— ${householdTitle({ family, who })}`;
 }
 
 const tells = (letter: string, parts: readonly string[]): boolean => parts.every((part) => letter.includes(part));
@@ -259,7 +276,7 @@ export function friendLetter(from: 'postman' | number | OldFriend, isWallFull = 
   return template ? { uid: from === 'postman' ? 'postman' : 'papi', text: template[0] } : null;
 }
 
-const TEMPLATES = [...FIRST, ...LAST, ...Object.values(DAILY).flat(), ...Object.values(BY_TYPE).flat(), ...Object.values(FROM_PAPI), ...Object.values(FOR_A_PHOTO).map(({ text }): Template => [text, 'wall']), FROM_POSTMAN].map(([text, place]) => ({ parts: text.split('{nom}'), place }));
+const TEMPLATES = [...FIRST, ...LAST, ...FROM_NEIGHBOUR, ...Object.values(DAILY).flat(), ...Object.values(BY_TYPE).flat(), ...Object.values(FROM_PAPI), ...Object.values(FOR_A_PHOTO).map(({ text }): Template => [text, 'wall']), FROM_POSTMAN].map(([text, place]) => ({ parts: text.split('{nom}'), place }));
 
 /** Lieu de la photo d’une lettre, retrouvé d’après son texte : les lettres déjà reçues ont ainsi la leur. */
 export function placeOf(letter: string): PhotoPlace {

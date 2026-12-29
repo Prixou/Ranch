@@ -3,6 +3,7 @@ import type { Game, ToolId } from '../game';
 import type { InputController } from '../input/controller';
 import type { Formation } from '../world/formation';
 import { BriefChip } from './brief';
+import { ChoiceCard } from './choice';
 import { h } from './dom';
 import { imageIcon, sheetIcon } from './images';
 import type { PhotoBooth } from './photo';
@@ -27,11 +28,13 @@ interface Choice {
   icon?: HTMLElement;
 }
 
-/** Barre d'outils du bas, surmontée des options de l'outil en main et de la photo que l'on nous demande. */
+/** Barre d'outils du bas, surmontée des options de l'outil en main et de ce que l'on nous demande : une photo, ou de choisir un Pokémon. */
 export class Toolbar {
   private readonly slots = h('div', { class: 'toolbar__slots' });
   private readonly options = h('div', { class: 'toolbar__options', attrs: { role: 'group' } });
   private readonly brief: BriefChip;
+  /** Une famille hésite. */
+  readonly choice: ChoiceCard;
   readonly element: HTMLElement;
 
   constructor(
@@ -40,13 +43,15 @@ export class Toolbar {
     private readonly photo: PhotoBooth,
   ) {
     this.brief = new BriefChip(game);
-    this.element = h('div', { class: 'toolbar', attrs: { role: 'toolbar', 'aria-label': 'Outils' } }, this.brief.element, this.options, this.slots);
+    this.choice = new ChoiceCard(game);
+    this.element = h('div', { class: 'toolbar', attrs: { role: 'toolbar', 'aria-label': 'Outils' } }, this.choice.element, this.brief.element, this.options, this.slots);
     for (const event of ['toolChanged', 'settingsChanged', 'contentReloaded', 'densityChanged', 'spritesReady', 'sceneChanged'] as const) game.events.on(event, () => this.render());
     this.render();
   }
 
   update(): void {
     this.element.classList.toggle('is-photo-time', this.brief.update());
+    this.choice.update();
   }
 
   /** Outils déjà obtenus, dans l'ordre de la barre. */

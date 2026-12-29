@@ -22,6 +22,8 @@ export interface GameEvents {
   mailboxOpened: undefined;
   /** Une famille entre au ranch chercher son Pokémon. */
   familyComes: undefined;
+  /** Le jour du départ, son Pokémon s'est caché : elle l'attend là. */
+  companionHides: { name: string; at: Point };
   /** Une famille se présente au tableau. */
   familyArrived: { family: string };
   /** Des images que l'on attendait viennent d'arriver. */

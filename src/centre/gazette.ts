@@ -1,5 +1,6 @@
 import { clamp, pick } from '../core/math';
 import type { ConfidedRecord, LeisureAction, PageRecord, Rect } from '../core/types';
+import { householdName } from './families';
 
 /** Autant de numéros gardés que de cadres dans items.json (« front_page ») : le suivant prend la place du plus ancien. */
 const KEPT = 12;
@@ -117,7 +118,7 @@ export function writeArticle({ kind, names }: Scoop, pages: readonly PageRecord[
 export function writeBriefs({ pages, album, residents, today }: { pages: readonly PageRecord[]; album: readonly ConfidedRecord[]; residents: number; today: number }): string[] {
   const told = pages.flatMap(({ briefs }) => briefs);
   const adoption = album.at(-1);
-  const news = adoption && today - (adoption.confidedOn ?? -Infinity) <= FRESH ? `Carnet : ${adoption.nickname} s’installe chez la famille ${adoption.family}. Tout le monde va bien, surtout le canapé.` : null;
+  const news = adoption && today - (adoption.confidedOn ?? -Infinity) <= FRESH ? `Carnet : ${adoption.nickname} s’installe chez ${householdName(adoption)}. Tout le monde va bien, surtout le canapé.` : null;
   const count = `Ranch : ${residents > 1 ? `ils sont ${residents}` : 'il est tout seul'} ce matin. On a compté deux fois.`;
   return [news && !told.includes(news) ? news : count, unread(BRIEFS, (brief) => told.includes(brief))];
 }

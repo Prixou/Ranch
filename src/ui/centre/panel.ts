@@ -1,4 +1,4 @@
-import { isPicky } from '../../centre/families';
+import { householdTitle, isPicky } from '../../centre/families';
 import { CHARACTER_INFO, TEMPERAMENT_INFO } from '../../centre/nature';
 import { plural } from '../../core/text';
 import type { RequestRecord } from '../../core/types';
@@ -97,9 +97,8 @@ export class CentrePanel {
 
   /** La place laissée vide, jusqu'à l'arrivée de la famille suivante. */
   private vacancy(): HTMLElement[] {
-    const { centre, content } = this.game;
-    const free = content.ranch.families.board - centre.requests.length;
-    if (free <= 0) return [];
+    const free = this.game.centre.vacancies;
+    if (free === 0) return [];
     this.arrival = h('p', { class: 'centre__next' }, this.nextArrival());
     return [h('li', { class: 'request request--free' }, h('strong', {}, free > 1 ? `${free} places libres au tableau` : 'Une place libre au tableau'), this.arrival)];
   }
@@ -112,7 +111,7 @@ export class CentrePanel {
 
   private request(request: RequestRecord): HTMLElement {
     const { game } = this;
-    const { wish, temperament, target, family, wealth } = request;
+    const { wish, temperament, target, wealth, who } = request;
     const { label, characters } = TEMPERAMENT_INFO[temperament];
     const isRare = isPicky(wealth);
     // Un trait se comprend mieux avec quelques têtes connues.
@@ -123,7 +122,7 @@ export class CentrePanel {
       'li',
       { class: `request${isRare ? ' is-rare' : ''}` },
       isRare && h('p', { class: 'request__rare' }, 'Visite rare : très généreuse'),
-      h('div', { class: 'request__head' }, familyPortrait(this.game, request.look, request.wealth), h('div', {}, h('h3', {}, game.centre.hasHouse ? `Famille ${family}` : `Famille ${family}, en voyage`), h('p', { class: 'request__message' }, `« ${request.message} »`))),
+      h('div', { class: 'request__head' }, familyPortrait(this.game, request), h('div', {}, h('h3', {}, `${householdTitle(request)}${game.centre.hasHouse || who ? '' : ', en voyage'}`), h('p', { class: 'request__message' }, `« ${request.message} »`))),
       h(
         'ul',
         { class: 'request__wishes', attrs: { 'aria-label': 'Ce qu’elle aimerait' } },
@@ -136,7 +135,8 @@ export class CentrePanel {
       h(
         'div',
         { class: 'request__actions' },
-        button('Décliner', () => void decline(game, request), 'button button--quiet button--small'),
+        // Lui attend le temps qu'il faut.
+        !who && button('Décliner', () => void decline(game, request), 'button button--quiet button--small'),
         button('Proposer…', () => void chooseCompanion(game, request), 'button button--primary button--small'),
       ),
     );
@@ -154,7 +154,7 @@ export class CentrePanel {
               { class: 'memory' },
               // La dernière photo reçue de lui.
               this.postcards.create(entry, letters.filter(({ uid }) => uid === entry.uid).at(-1)),
-              h('div', {}, h('strong', {}, `${entry.variant ? '✨ ' : ''}${entry.nickname}`), h('p', { class: 'centre__next' }, `Famille ${entry.family}, ${entry.confidedOn ? `jour ${entry.confidedOn}` : `le ${longDate(new Date(entry.confidedAt))}`}`), stars(entry.stars, entry.maxStars)),
+              h('div', {}, h('strong', {}, `${entry.variant ? '✨ ' : ''}${entry.nickname}`), h('p', { class: 'centre__next' }, `${householdTitle(entry)}, ${entry.confidedOn ? `jour ${entry.confidedOn}` : `le ${longDate(new Date(entry.confidedAt))}`}`), stars(entry.stars, entry.maxStars)),
             ),
           )
         : [h('li', { class: 'creatures__empty' }, 'L’album gardera le souvenir de chaque Pokémon confié.')]),

@@ -381,6 +381,77 @@ h3.popup__title {
   }
 }
 
+/* Une famille hésite entre trois Pokémon : leurs cartes, et le bouton pour choisir. */
+.hesitation {
+  display: grid;
+  gap: 8px;
+  width: min(100%, 440px);
+  padding: 3px 5px 2px;
+  border: 12px solid transparent;
+  border-image: var(--plate-panel);
+  background: var(--sheet);
+  color: var(--ink);
+  animation: brief-in 0.35s ease-out;
+}
+
+.hesitation__title {
+  min-height: 2.4em;
+  margin: 0;
+  font: 700 15px/1.2 var(--font-text);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.hesitation__options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.hesitation__option {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  min-width: 0;
+  padding: 4px 4px 7px;
+  border: 1px solid transparent;
+  border-image: var(--plate-card);
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.hesitation__option:hover {
+  filter: brightness(1.05);
+}
+
+.hesitation__option[aria-pressed='true'] {
+  border-image: var(--plate-chosen);
+}
+
+.hesitation__option strong {
+  overflow: hidden;
+  max-width: 100%;
+  font: 400 19px/1.1 var(--font-title);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hesitation__verdict {
+  display: grid;
+  align-items: center;
+  height: 22px;
+  color: var(--ink-soft);
+  font: 700 13px/1 var(--font-text);
+}
+
+.hesitation__actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline: 12px 4px;
+}
+
 /* C'est le moment : le bouton Photo le dit aussi. */
 .is-photo-time .slot[data-tool='photo'] {
   color: var(--berry);
@@ -632,7 +703,7 @@ h3.popup__title {
 
 /* ── Place disponible ──────────────────────────────────────────────────────── */
 
-/* interface.ts pose ces classes : has-panel (créatures), has-profile (fiche), is-inspecting (inspecteur). */
+/* interface.ts pose ces classes : has-panel (créatures), has-profile (fiche), has-choice (une famille hésite), is-inspecting (inspecteur). */
 .ui.has-panel {
   --taken-right: 456px;
 }
@@ -874,6 +945,9 @@ h3.popup__title {
     margin-bottom: calc(var(--above-toolbar) - var(--gap) + var(--px) * 2);
   }
 
+  /* Une famille hésite : on garde la place pour bien la voir. */
+  .has-choice .column--left,
+  .has-choice .zoom,
   .has-panel .zoom,
   .has-panel .visitors {
     display: none;

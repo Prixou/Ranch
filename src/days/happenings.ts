@@ -1,3 +1,6 @@
+import { inseparable } from './adoptions/inseparable';
+import { neighbourAsks } from './adoptions/neighbour';
+import { undecided } from './adoptions/undecided';
 import type { Happening } from './agenda';
 import { guestArrives, guestLeaves } from './boarder';
 import { familyReturns } from './family';
@@ -11,4 +14,4 @@ import { roof } from './worries/roof';
 import { sleepless } from './worries/sleepless';
 
 /** Tout ce qui peut arriver dans une journée au ranch ; entre deux choses jamais vues, la première de la liste l'emporte. */
-export const HAPPENINGS: readonly Happening[] = [postman, firstBall, guestArrives, reporter, familyReturns, nextBall, guestLeaves, pail, balloon, quarrel, sleepless, roof];
+export const HAPPENINGS: readonly Happening[] = [postman, firstBall, neighbourAsks, guestArrives, reporter, familyReturns, undecided, nextBall, guestLeaves, inseparable, pail, balloon, quarrel, sleepless, roof];

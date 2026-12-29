@@ -1,7 +1,7 @@
 import { isAvailable, switchState } from '../ai/brain';
 import { setCourse } from '../ai/locomotion';
 import { distance } from '../core/math';
-import type { Point } from '../core/types';
+import type { Point, SpeciesDef } from '../core/types';
 import type { Game } from '../game';
 import { Acting, type Action } from '../story/acting';
 import type { Actor } from '../world/actor';
@@ -37,7 +37,7 @@ export class Live extends Acting {
   protected override empty(): void {
     super.empty();
     const { world } = this;
-    world.hint = world.care = world.brief = null;
+    world.hint = world.care = world.brief = world.choice = null;
     for (const actor of [...world.actors]) {
       if (actor.family === null) this.free(actor);
       else this.farewell(actor);
@@ -59,6 +59,11 @@ export class Live extends Acting {
     this.game.renderer.camera.glideTo(to);
   }
 
+  isInView({ x, y }: Point): boolean {
+    const seen = this.game.renderer.camera.visibleArea();
+    return x > seen.x && x < seen.x + seen.width && y > seen.y && y < seen.y + seen.height;
+  }
+
   /** La balle de quelqu'un d'autre, qui arrive au ranch. */
   lose(spot: Point): Toy {
     return Object.assign(this.ball(spot, this.game.agenda.hasBall), { isBorrowed: true });
@@ -75,6 +80,7 @@ export class Live extends Acting {
   /** Il laisse ses occupations, dès qu'il est disponible, et ne suit plus que la scène ; faux tant qu'il fait autre chose. `isAsleep` : on le réveille. */
   borrow(actor: Actor, isAsleep = false): boolean {
     if (actor.mind.state !== 'fret' && (isAsleep || isAvailable(actor))) switchState(actor, this.world, 'fret');
+    actor.mind.errand = this.happening.pastime ?? null;
     return actor.mind.state === 'fret';
   }
 
@@ -87,6 +93,15 @@ export class Live extends Acting {
   /** Il reprend sa journée, d'un bond s'il était perché. */
   free(actor: Actor): void {
     if (actor.mind.state === 'fret' || actor.mind.state === 'pose') switchState(actor, this.world, actor.z > 1 ? 'falling' : 'idle');
+  }
+
+  /** Attend que l'on puisse dessiner ce Pokémon ; rien s'il n'est plus dans le jeu. */
+  *summon({ speciesId, variant }: { speciesId: string; variant: boolean }): Action<SpeciesDef | undefined> {
+    const species = this.content.species.get(speciesId);
+    let isReady = !species;
+    if (species) void this.game.sprites.whenReady(species, variant).then(() => (isReady = true));
+    while (!isReady) yield;
+    return species;
   }
 
   /** Un Pokémon de passage n'est plus au ranch : sa fiche se referme. */

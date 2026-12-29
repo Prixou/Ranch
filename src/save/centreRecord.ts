@@ -2,7 +2,7 @@ import { createUid } from '../core/math';
 import { askHappiness, targetFor } from '../centre/families';
 import { nextLetterOn } from '../centre/letters';
 import { levelOf } from '../centre/reputation';
-import { CAPSULES, MEDALS, MINIGAMES, TEMPERAMENTS, WEALTHS, WISHES, CHARACTERS, type CapsuleKind, type CentreRecord, type CreatureRecord, type DecorRecord, type FairRecord, type HomeRecord, type LetterGift, type Medal, type MinigameId, type PageRecord, type PusherRecord } from '../core/types';
+import { CAPSULES, KNOWN, MEDALS, MINIGAMES, TEMPERAMENTS, WEALTHS, WISHES, CHARACTERS, type CapsuleKind, type CentreRecord, type CreatureRecord, type DecorRecord, type FairRecord, type HomeRecord, type Household, type LetterGift, type Medal, type MinigameId, type PageRecord, type PusherRecord } from '../core/types';
 import { isObject, type JsonObject } from '../data/reader';
 
 const MAX_AMOUNT = 1e9;
@@ -43,6 +43,7 @@ export function readCentre(value: unknown, today: number, readRecord: (entry: Js
           family: text(entry.family),
           look: whole(entry.look),
           wealth,
+          ...readWho(entry.who),
           wish: { kind: WISHES.find((kind) => kind === wish.kind) ?? 'type', value: wish.value },
           // L'ancienne jauge de confiance est devenue le bonheur.
           target: target < LOWEST_TARGET ? highest : Math.min(target, highest),
@@ -63,6 +64,8 @@ export function readCentre(value: unknown, today: number, readRecord: (entry: Js
           family: text(entry.family, '?'),
           look: whole(entry.look),
           wealth: oneOf(WEALTHS, entry.wealth),
+          ...readWho(entry.who),
+          ...(typeof entry.partner === 'string' && { partner: entry.partner }),
           stars: whole(entry.stars, 1, 3),
           maxStars: entry.maxStars === 2 ? 2 : 3,
           donation: whole(entry.donation),
@@ -98,6 +101,12 @@ export function readCentre(value: unknown, today: number, readRecord: (entry: Js
       }),
     ),
   };
+}
+
+/** Quelqu'un que l'on connaît, et non une famille de passage. */
+function readWho(value: unknown): Pick<Household, 'who'> {
+  const who = KNOWN.find((one) => one === value);
+  return who ? { who } : {};
 }
 
 function readGift(value: unknown): LetterGift | null {
