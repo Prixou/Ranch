@@ -39,7 +39,7 @@ import { Stage, type Theatre } from './story/stage';
 import { carry, expandRanch, neglect, newLand } from './world/expansion';
 import type { Formation } from './world/formation';
 import { Actor } from './world/actor';
-import { dueFor, isBedtime } from './world/guests';
+import { dueFor, isBedtime, type Guest } from './world/guests';
 import { findHideout } from './world/hideout';
 import { FULL_TRUST } from './world/visitors';
 import { turned, type DecorInstance, type Egg } from './world/things';
@@ -63,6 +63,10 @@ const NOON = 12;
 /** Après autant d'heures réelles d'absence, on retrouve le ranch au matin du jour suivant. */
 const ABSENCE = 6;
 const MORNING = 7;
+/** Étape de l'auberge à partir de laquelle elle prend des clients, et chantiers d'alentour qui ouvrent chacun une chambre de plus. */
+const ROOMS = { first: 2, next: [1, 4] } as const;
+/** Les bagages, de part et d'autre des marches ; un client tout seul pose le sien à droite. */
+const BAGS = [-40, 33, 68] as const;
 /** La fête des retrouvailles commence un soir, à la tombée du jour, et jamais plus tard que cela. */
 const FEAST = { id: 'feast', later: 'feast:later', from: 18.5, until: 22.5 } as const;
 /** Papi nous a dit quels amis manquent à son mur. */
@@ -227,7 +231,7 @@ export class Game {
     // Le facteur n'a trouvé personne ce matin : il a laissé le courrier.
     if (this.world.clock.hour >= NOON && !this.live) this.receiveMail();
     // Son voyageur est passé hier soir, pendant qu'on était loin d'ici.
-    if (!this.live && (this.world.guests.stay?.day ?? Infinity) + 1 < this.world.clock.day) this.closeStay();
+    if (!this.live && this.world.guests.all.some(({ stay }) => stay.day + 1 < this.world.clock.day)) this.closeStays();
     const { id, volume } = this.scene.world.sound;
     this.audio.ambience(id, volume);
     if (this.outing) {
@@ -404,44 +408,68 @@ export class Game {
   }
 
   /** Devant la porte de l'auberge : où s'arrête un voyageur, et où il pose son bagage. */
-  get porch(): { door: Point; bag: Point } {
+  get porch(): { door: Point } {
     const { x, y } = this.original.ranch.spawn;
-    return { door: { x, y: y - 14 }, bag: { x: x + 33, y: y - 26 } };
+    return { door: { x, y: y - 14 } };
   }
 
-  /** Le Pokémon du voyageur qui s'est présenté s'installe jusqu'au lendemain ; `null` s'il est déjà là. */
-  openStay(at: Point = this.porch.door): Actor | null {
+  /** Combien de Pokémon l'auberge prend en pension : un dès que la chambre d'amis est prête, puis un de plus une fois la route rouverte, et un autre quand le hameau revit. */
+  get rooms(): number {
+    const { repairs, grounds } = this.agenda;
+    return repairs < ROOMS.first ? 0 : 1 + ROOMS.next.filter((step) => grounds >= step).length;
+  }
+
+  /** Où se posent les bagages de ceux qui arrivent ensemble, de gauche à droite devant l'auberge. */
+  bagSpots(count: number): Point[] {
+    const { x, y } = this.original.ranch.spawn;
+    return BAGS.slice(count === 1 ? 1 : 0, count === 1 ? 2 : count).map((dx) => ({ x: x + dx, y: y - 26 }));
+  }
+
+  /** Les Pokémon des voyageurs qui se sont présentés s'installent jusqu'au lendemain, chacun là où il se trouve. */
+  openStays(at: readonly Point[] = []): Guest[] {
     const { guests, clock } = this.world;
     const { next } = guests;
-    if (!next) return null;
-    next.day = clock.day;
-    next.creature.position = { x: at.x, y: at.y };
-    this.pokedex.see(next.creature.speciesId);
-    const actor = guests.settleIn(next, this.porch.bag);
+    next.forEach((stay, i) => {
+      const { x, y } = at[i] ?? this.porch.door;
+      stay.day = clock.day;
+      stay.creature.position = { x, y };
+      this.pokedex.see(stay.creature.speciesId);
+    });
+    const settled = guests.settleIn(next, this.bagSpots(next.length));
     this.save();
-    return actor;
+    return settled;
   }
 
-  /** On était ailleurs : la nuit, on le retrouve endormi à l'auberge ; le jour, il en est déjà ressorti. */
-  private settleGuest(): void {
+  /** On était ailleurs : la nuit, on les retrouve endormis à l'auberge ; le jour, ils en sont déjà ressortis. */
+  private settleGuests(): void {
     const { guests, clock } = this.world;
-    if (isBedtime(clock.hour)) guests.tuckIn();
-    else guests.wakeUp(this.porch.door);
+    for (const guest of guests.all) {
+      if (isBedtime(clock.hour)) guest.tuckIn();
+      else guest.wakeUp(this.porch.door);
+    }
   }
 
-  /** On est venu le rechercher, et l'on paie son séjour ; `payer` : d'où viennent les pièces. Sinon, un mot le raconte. */
-  closeStay(payer?: Point): void {
-    const stay = this.world.guests.checkOut();
-    if (!stay) return;
-    const { uid, nickname } = stay.creature;
-    if (this.view.selectedUid === uid) this.select(null);
+  /** On est venu le rechercher, et l'on paie son séjour ; `payer` : d'où viennent les pièces. */
+  closeStay(guest: Guest, payer?: Point): number {
+    const stay = this.world.guests.checkOut(guest);
+    if (this.view.selectedUid === stay.creature.uid) this.select(null);
     const amount = dueFor(stay);
     this.centre.earn(amount);
     if (payer) {
       this.events.emit('coinsEarned', { amount, from: payer });
       this.world.say(`+${amount}`, payer, 50);
-    } else this.toast(`${nickname} est reparti avec son voyageur, qui laisse ${amount} pièces.`, 'rare');
+    }
     this.save();
+    return amount;
+  }
+
+  /** Tous sont repartis pendant qu'on était occupé ailleurs : un mot le raconte. */
+  closeStays(): void {
+    const { all } = this.world.guests;
+    if (all.length === 0) return;
+    const names = new Intl.ListFormat('fr').format(all.map(({ stay }) => stay.creature.nickname));
+    const amount = all.reduce((sum, guest) => sum + this.closeStay(guest), 0);
+    this.toast(all.length === 1 ? `${names} est reparti avec son voyageur, qui laisse ${amount} pièces.` : `${names} sont repartis avec leurs voyageurs, qui laissent ${amount} pièces.`, 'rare');
   }
 
   /** Pokémon accueillis depuis le début, encore là ou déjà confiés. */
@@ -481,7 +509,7 @@ export class Game {
     const { agenda, centre, world } = this;
     const { hour, day } = world.clock;
     const isInvited = agenda.papi >= MAX_LEVEL && !centre.letters.some(({ uid, isRead }) => uid === 'papi' && !isRead) && this.wallOn(day).length === OLD_FRIENDS.length;
-    return isInvited && agenda.timesOf(FEAST.id) === 0 && agenda.since(FEAST.later, day) > 0 && !world.guests.stay && hour >= FEAST.from && hour < FEAST.until;
+    return isInvited && agenda.timesOf(FEAST.id) === 0 && agenda.since(FEAST.later, day) > 0 && world.guests.all.length === 0 && hour >= FEAST.from && hour < FEAST.until;
   }
 
   /** Dans le noir, la photo est prise : on fait la fête toute la nuit, et le ranch se réveillera au matin. */
@@ -722,7 +750,7 @@ export class Game {
       this.renderer.refresh(this.sprites);
     }
     this.world.garden.catchUp((performance.now() - this.leftRanchAt) / 1000);
-    this.settleGuest();
+    this.settleGuests();
     this.events.emit('sceneChanged', undefined);
     const [friend] = this.roster.in('active');
     if (isGuided && friend) {
@@ -1375,7 +1403,7 @@ export class Game {
     this.house = null;
     this.view.preview = null;
     this.world.garden.catchUp((performance.now() - this.leftRanchAt) / 1000);
-    this.settleGuest();
+    this.settleGuests();
     this.world.playSound('drop');
     this.events.emit('sceneChanged', undefined);
     this.save();
@@ -1569,7 +1597,7 @@ export class Game {
       creatures: this.roster.all,
       pokedex: this.pokedex.snapshot(),
       visitors: this.world.visitors.snapshot(),
-      guest: this.world.guests.stay,
+      guests: this.world.guests.all.map(({ stay }) => stay),
       acquaintances: this.world.visitors.acquaintances,
       eggs: this.world.nursery.snapshot(),
       garden: this.world.garden.snapshot(),
@@ -1707,7 +1735,7 @@ export class Game {
     if (this.startupFailures.length === 0) this.roster.in('active').slice(this.activeLimit).forEach((record) => (record.location = 'reserve'));
     for (const record of this.roster.in('active')) this.world.addActor(record);
     this.world.visitors.restore(save?.visitors ?? []);
-    this.world.guests.restore(save?.guest ?? null, this.porch.bag, isBedtime(this.world.clock.hour));
+    this.world.guests.restore(save?.guests ?? [], this.bagSpots(save?.guests.length ?? 0), isBedtime(this.world.clock.hour));
     this.world.visitors.acquaintances = save?.acquaintances ?? [];
     this.world.nursery.restore(save?.eggs ?? []);
     this.world.gifts.restore(save?.gifts ?? []);
@@ -1755,9 +1783,8 @@ export class Game {
   /** Annonce les allées et venues des visiteurs, et les note au Pokédex. */
   private greetVisitors(): void {
     // Le tout premier client de l'auberge : on apprend à lire sa bulle.
-    this.events.on('guestChanged', () => {
-      const { stay } = this.world.guests;
-      if (stay?.fancy && stay.granted.length === 0 && this.agenda.timesOf('guest') === 1) this.toast(`${stay.creature.nickname} a une envie : portez-le là où sa bulle le montre !`, 'rare');
+    this.events.on('guestChanged', ({ guest: { stay } }) => {
+      if (stay.fancy && stay.granted.length === 0 && this.agenda.timesOf('guest') === 1) this.toast(`${stay.creature.nickname} a une envie : portez-le là où sa bulle le montre !`, 'rare');
     });
     this.events.on('visitorArrived', ({ uid, byWater, isReturning }) => {
       const record = this.recordOf(uid);

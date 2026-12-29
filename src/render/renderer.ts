@@ -609,7 +609,7 @@ export class Renderer {
     const image = this.bank.emote('surprise');
     const spots = [...world.actors, ...world.hosts].flatMap((actor) => (actor.wish ? [{ x: actor.x, y: actor.y - actor.z - world.headHeight(actor) - 1 }] : []));
     if (world.notice) spots.push(world.notice);
-    for (const goal of [world.hint, world.guests.goal]) if (goal) spots.push(this.withinView(goal));
+    for (const goal of [world.hint, ...world.guests.goals]) if (goal) spots.push(this.withinView(goal));
     const hop = this.calm.matches ? 0 : Math.abs(Math.sin(world.time * 3.4)) * 4;
     for (const { x, y } of spots) {
       const at = camera.toScreen({ x, y: y - hop });

@@ -67,7 +67,7 @@ function* onTheRoad(stage: Stage): Action {
   stage.fade(1.2, () => stage.remove('hearth_smoke'));
   yield* stage.wait(1.6);
   yield* pass(stage, 'spring', 10, stage.forsake([...worn, NEIGHBOURS]));
-  yield* pass(stage, 'autumn', 21, stage.forsake([...worn, NEIGHBOURS]), 'storm');
+  yield* pass(stage, 'summer', 21, stage.forsake([...worn, NEIGHBOURS]), 'storm');
   yield* strike(stage);
   for (let dx = -FALL.width / 2; dx <= FALL.width / 2; dx += 0.8)
     for (let up = 0; up < 3; up++) stage.puff({ ...at(FALL.x + dx + (up % 2) * 0.4, FALL.y), z: up * 24 - 4 }, 1.4, Math.random() * 0.2);
@@ -106,7 +106,7 @@ function* atTheInn(stage: Stage): Action {
   const { world } = stage;
   const worn = [GARDEN, PATH, FENCE, NEIGHBOURS, ROAD, WATER] as const;
   const ruins = stage.forsake(worn, true);
-  stage.cut('autumn', 21, INN, 'storm');
+  stage.cut('summer', 21, INN, 'storm');
   world.decor = stage.forsake(worn);
   stage.swap('inn', 'inn_tired');
   yield* stage.curtain(false, 1.4);

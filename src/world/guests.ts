@@ -18,6 +18,8 @@ export const isBedtime = (hour: number): boolean => hour >= NIGHT.from || hour <
 const FIRST = 9;
 const PAUSE = [35, 60] as const;
 const RETRY = 6;
+/** Secondes entre les premières envies de deux Pokémon arrivés ensemble. */
+const APART = 14;
 /** Ce que l'on préfère, quand on a le choix : les jeux d'abord. Tout ce qui se regarde ou se sent compte pour une seule envie, comme les copains. */
 const TASTE = { game: 6, place: 2, sight: 3, friend: 4, ball: 3, pet: 2 } as const;
 /** Hors des jeux, les endroits où l'on s'installe pour de bon ; puis ce que l'on va voir ou sentir de près. */
@@ -42,148 +44,70 @@ export const placesOf = ({ x, y, z }: Actor): Point[] => [{ x, y }, { x, y: y - 
 /** Ce que vaut son séjour, envies comblées comprises. */
 export const dueFor = ({ fee, tip, granted }: StayRecord): number => fee + tip * granted.length;
 
-/** Les Pokémon en pension : un voyageur laisse le sien à l'auberge jusqu'au lendemain. Il vit au ranch comme les autres, sans en faire partie, montre de temps en temps ce dont il a envie, et dort dans une chambre. */
-export class Guests {
-  stay: StayRecord | null = null;
-  /** Le prochain à se présenter, une fois ses images arrivées. */
-  next: StayRecord | null = null;
-  /** Son bagage, posé devant l'auberge. */
-  bag: DecorInstance | null = null;
+/** Un Pokémon en pension : un voyageur le laisse à l'auberge jusqu'au lendemain. Il vit au ranch comme les autres, sans en faire partie, montre de temps en temps ce dont il a envie, et dort dans une chambre. */
+export class Guest {
   /** Il est rentré dormir : personne ne le voit avant le matin. */
   isInside = false;
-  /** La porte de l'auberge, le temps que quelqu'un passe. */
-  doorway: DecorInstance | null = null;
   /** Quand sa bulle est apparue. */
   since = 0;
-  private isExpecting = false;
   private countdown = FIRST;
   /** Le joueur vient de le poser là où il voulait aller. */
   private isBrought = false;
-  /** Change à chaque partie chargée : celui qu'attendait l'ancienne ne vient pas dans la nouvelle. */
-  private round = 0;
 
   constructor(
     private readonly world: World,
     private readonly events: EventBus<GameEvents>,
-    private sprites: SpriteBank,
-  ) {}
-
-  configure(sprites: SpriteBank): void {
-    this.sprites = sprites;
-  }
-
-  reset(): void {
-    this.round++;
-    this.isExpecting = false;
-    this.stay = this.next = this.bag = this.doorway = null;
-    this.isBrought = this.isInside = false;
-    this.countdown = FIRST;
+    readonly stay: StayRecord,
+    /** Son bagage, posé devant l'auberge. */
+    readonly bag: DecorInstance | null,
+    /** Combien arrivent avec lui : chacun a sa première envie à son tour. */
+    rank: number,
+  ) {
+    this.countdown = FIRST + rank * APART;
   }
 
   get actor(): Actor | undefined {
-    return this.stay ? this.world.actors.find(({ isGuest }) => isGuest) : undefined;
+    return this.world.findActor(this.stay.creature.uid);
   }
 
   get fancy(): Fancy | null {
-    return this.stay?.fancy ?? null;
+    return this.stay.fancy;
   }
 
-  // ── Arrivée et départ ──────────────────────────────────────────────────────
-
-  /** Vrai quand quelqu'un est prêt à se présenter ; sinon on le choisit, et l'on fait venir ses images. */
-  expect(draw: () => StayRecord | null): boolean {
-    if (this.next) return true;
-    if (!this.isExpecting) void this.choose(draw);
-    return false;
-  }
-
-  private async choose(draw: () => StayRecord | null): Promise<void> {
-    const { round } = this;
-    this.isExpecting = true;
-    const stay = draw();
-    const species = stay && this.world.speciesOf(stay.creature);
-    if (species) await this.sprites.whenReady(species, stay.creature.variant);
-    if (round !== this.round) return;
-    this.isExpecting = false;
-    if (stay && species && widthOf(this.world, new Actor(stay.creature, species)) <= WIDEST) this.next = stay;
-  }
-
-  /** Le voilà au ranch jusqu'au lendemain, son bagage près de la porte. */
-  settleIn(stay: StayRecord, bag: Point): Actor {
-    const { world } = this;
-    this.stay = stay;
-    this.next = null;
-    const def = world.decorDef(BAG);
-    this.bag = def ? { def, x: Math.round(bag.x), y: Math.round(bag.y) } : null;
-    if (this.bag) world.decor.push(this.bag);
-    this.countdown = FIRST;
-    return this.appear(stay);
-  }
-
-  private appear(stay: StayRecord): Actor {
-    const actor = this.world.addActor(stay.creature);
+  /** Le voilà au ranch, là où le dit sa fiche. */
+  appear(): Actor {
+    const actor = this.world.addActor(this.stay.creature);
     actor.isGuest = true;
     this.isInside = false;
-    this.events.emit('guestChanged', undefined);
+    this.events.emit('guestChanged', { guest: this });
     return actor;
   }
 
   /** Le soir, il rentre dormir à l'auberge ; ce dont il avait envie attendra demain. */
   tuckIn(): void {
-    const { stay, actor, world } = this;
-    if (!stay || !actor) return;
+    const { actor, world } = this;
+    if (!actor) return;
     world.removeActor(actor.uid);
     this.isInside = true;
     this.isBrought = false;
-    this.events.emit('guestChanged', undefined);
+    this.events.emit('guestChanged', { guest: this });
   }
 
   /** Le matin, le voilà dehors, bien reposé. */
   wakeUp(at: Point): Actor | null {
-    const { stay } = this;
-    if (!stay || !this.isInside) return null;
-    Object.assign(stay.creature, { position: { x: at.x, y: at.y }, energy: 1 });
+    if (!this.isInside) return null;
+    Object.assign(this.stay.creature, { position: { x: at.x, y: at.y }, energy: 1 });
     this.countdown = FIRST;
     this.since = this.world.time;
-    return this.appear(stay);
-  }
-
-  /** La porte de l'auberge, de 0, entrouverte, à 2, grande ouverte. */
-  openDoor({ x, y }: Point, frame: number): void {
-    const def = this.world.decorDef(DOORWAY);
-    if (this.doorway) this.doorway.frame = frame;
-    else if (def) this.world.decor.push((this.doorway = { def, x, y: y + AHEAD, frame }));
-  }
-
-  shutDoor(): void {
-    const { world, doorway } = this;
-    if (doorway) world.decor = world.decor.filter((decor) => decor !== doorway);
-    this.doorway = null;
-  }
-
-  /** On est venu le chercher : il ne reste rien de lui, que son séjour. */
-  checkOut(): StayRecord | null {
-    const { stay, bag, world, actor } = this;
-    if (actor) world.removeActor(actor.uid);
-    if (bag) world.decor = world.decor.filter((decor) => decor !== bag);
-    this.stay = this.bag = null;
-    this.isBrought = this.isInside = false;
-    if (stay) this.events.emit('guestChanged', undefined);
-    return stay;
-  }
-
-  /** Remet en place celui d'une partie enregistrée. */
-  restore(stay: StayRecord | null, bag: Point, isAsleep: boolean): void {
-    if (!stay) return;
-    this.settleIn(structuredClone(stay), bag);
-    if (isAsleep) this.tuckIn();
+    return this.appear();
   }
 
   // ── Envies ─────────────────────────────────────────────────────────────────
 
-  update(dt: number): void {
+  /** `wanted` : ce dont les autres ont envie en ce moment. */
+  update(dt: number, wanted: readonly string[]): void {
     const { stay, actor, world } = this;
-    if (!stay || !actor || actor.isAloft) return;
+    if (!actor || actor.isAloft) return;
     if (this.isBrought) {
       this.isBrought = false;
       this.grant();
@@ -199,11 +123,11 @@ export class Guests {
     this.countdown -= dt;
     if (this.countdown > 0) return;
     this.countdown = RETRY;
-    stay.fancy = this.draw(actor, stay);
+    stay.fancy = this.draw(actor, [...stay.granted, ...wanted]);
     if (!stay.fancy) return;
     this.since = world.time;
     world.playSound('pet', 1.3, 0.5);
-    this.events.emit('guestChanged', undefined);
+    this.events.emit('guestChanged', { guest: this });
   }
 
   /** Où le porter, pour que le joueur trouve : rien à montrer tant que personne n'est dans sa main. */
@@ -219,28 +143,6 @@ export class Guests {
     return null;
   }
 
-  /** Il attend qu'on l'y porte : il n'y va pas tout seul. */
-  isLongingFor(actor: Actor, item: string): boolean {
-    return actor.isGuest && this.fancy?.kind === 'place' && this.fancy.item === item;
-  }
-
-  /** De même, il attend qu'on le mène à ce copain, ou l'inverse. */
-  isMissing(a: Actor, b: Actor): boolean {
-    const { fancy } = this;
-    return fancy?.kind === 'friend' && ((a.isGuest && b.uid === fancy.uid) || (b.isGuest && a.uid === fancy.uid));
-  }
-
-  /** Il n'attend que ça : la balle est d'abord pour lui. */
-  wantsBall(actor: Actor): boolean {
-    return actor.isGuest && this.fancy?.kind === 'ball';
-  }
-
-  /** Lâché tout près de l'objet dont il a envie, il s'y installe d'un bond. */
-  seatFor(actor: Actor): Leisure | null {
-    const decor = this.wantedUnder(actor);
-    return decor ? reserve(this.world, actor, decor, actor) : null;
-  }
-
   /** Quelqu'un vient d'être reposé, lui ou son copain. */
   dropped(actor: Actor): void {
     const { fancy, actor: guest, world } = this;
@@ -252,17 +154,14 @@ export class Guests {
     this.isBrought ||= other !== undefined && placesOf(actor).some((place) => distance(place, other) < BESIDE);
   }
 
-  petted(actor: Actor): void {
-    if (actor.isGuest && this.fancy?.kind === 'pet') this.grant();
-  }
-
-  played(actor: Actor): void {
-    if (actor.isGuest && this.fancy?.kind === 'ball') this.grant();
+  /** On vient de le caresser, ou de lui lancer la balle. */
+  offered(kind: Fancy['kind']): void {
+    if (this.fancy?.kind === kind) this.grant();
   }
 
   private grant(): void {
     const { stay, actor, world } = this;
-    if (!stay?.fancy || !actor) return;
+    if (!stay.fancy || !actor) return;
     const { fancy } = stay;
     stay.granted.push(keyOf(fancy));
     stay.fancy = null;
@@ -275,12 +174,13 @@ export class Guests {
       world.emote(friend, 'heart', 3);
       if (friend.perch === null && !friend.isAloft) startChat(world, actor, friend);
     }
-    this.events.emit('guestChanged', undefined);
+    this.events.emit('guestChanged', { guest: this });
   }
 
-  private wantedUnder(actor: Actor): DecorInstance | undefined {
+  /** L'objet dont il a envie, s'il est lâché dessus. */
+  wantedUnder(actor: Actor): DecorInstance | undefined {
     const { fancy, world } = this;
-    if (!actor.isGuest || fancy?.kind !== 'place') return undefined;
+    if (actor.uid !== this.stay.creature.uid || fancy?.kind !== 'place') return undefined;
     const isIn = ({ x, y, width, height }: Rect): boolean => placesOf(actor).some((place) => place.x > x - AROUND && place.x < x + width + AROUND && place.y > y - AROUND / 2 && place.y < y + height + AROUND);
     return this.piecesOf(fancy.item)
       .filter((decor) => isIn(world.boundsOf(decor.def, decor)))
@@ -297,7 +197,7 @@ export class Guests {
   }
 
   /** Ce qui lui ferait plaisir maintenant, parmi ce qui se trouve au ranch ; jamais deux fois la même chose pendant son séjour. */
-  private draw(actor: Actor, { granted }: StayRecord): Fancy | null {
+  private draw(actor: Actor, granted: readonly string[]): Fancy | null {
     const { world } = this;
     const spots = new Map<string, LeisureAction>();
     for (const decor of world.decor) {
@@ -316,7 +216,168 @@ export class Guests {
       { fancy: { kind: 'pet' }, weight: TASTE.pet },
     ];
     // La toute première montre un endroit où le porter : c'est là que l'on comprend sa bulle.
-    const all = granted.length === 0 && places.length > 0 ? places : [...places, ...others];
+    const all = this.stay.granted.length === 0 && places.some(({ fancy }) => !granted.includes(keyOf(fancy))) ? places : [...places, ...others];
     return weighted(all.filter(({ fancy }) => !granted.includes(keyOf(fancy))), ({ weight }) => weight)?.fancy ?? null;
+  }
+}
+
+/** Tous ceux que l'auberge héberge en ce moment : ils arrivent ensemble, et l'on revient les chercher ensemble. */
+export class Guests {
+  all: Guest[] = [];
+  /** Les prochains à se présenter, une fois leurs images arrivées. */
+  next: StayRecord[] = [];
+  /** La porte de l'auberge, le temps que quelqu'un passe. */
+  doorway: DecorInstance | null = null;
+  private isExpecting = false;
+  /** Change à chaque partie chargée : ceux qu'attendait l'ancienne ne viennent pas dans la nouvelle. */
+  private round = 0;
+
+  constructor(
+    private readonly world: World,
+    private readonly events: EventBus<GameEvents>,
+    private sprites: SpriteBank,
+  ) {}
+
+  configure(sprites: SpriteBank): void {
+    this.sprites = sprites;
+  }
+
+  reset(): void {
+    this.round++;
+    this.isExpecting = false;
+    this.all = [];
+    this.next = [];
+    this.doorway = null;
+  }
+
+  /** Leurs bagages, devant l'auberge. */
+  get bags(): DecorInstance[] {
+    return this.all.flatMap(({ bag }) => bag ?? []);
+  }
+
+  of(uid: string | null): Guest | undefined {
+    return this.all.find(({ stay }) => stay.creature.uid === uid);
+  }
+
+  // ── Arrivée et départ ──────────────────────────────────────────────────────
+
+  /** Vrai quand quelqu'un est prêt à se présenter ; sinon on choisit qui, et l'on fait venir leurs images. */
+  expect(draw: () => StayRecord[]): boolean {
+    if (this.next.length > 0) return true;
+    if (!this.isExpecting) void this.choose(draw);
+    return false;
+  }
+
+  private async choose(draw: () => StayRecord[]): Promise<void> {
+    const { round, world, sprites } = this;
+    this.isExpecting = true;
+    const stays = draw().filter(({ creature }) => {
+      const species = world.speciesOf(creature);
+      return species !== undefined && widthOf(world, new Actor(creature, species)) <= WIDEST;
+    });
+    await Promise.all(stays.map(({ creature }) => sprites.whenReady(world.speciesOf(creature)!, creature.variant)));
+    if (round !== this.round) return;
+    this.isExpecting = false;
+    this.next = stays;
+  }
+
+  /** Les voilà au ranch jusqu'au lendemain, leur bagage près de la porte. */
+  settleIn(stays: readonly StayRecord[], bags: readonly Point[]): Guest[] {
+    const { world, events } = this;
+    const def = world.decorDef(BAG);
+    this.next = [];
+    const settled = stays.map((stay, i) => {
+      const spot = bags[i % bags.length]!;
+      const bag = def ? { def, x: Math.round(spot.x), y: Math.round(spot.y) } : null;
+      if (bag) world.decor.push(bag);
+      return new Guest(world, events, stay, bag, i);
+    });
+    this.all = [...this.all, ...settled];
+    for (const guest of settled) guest.appear();
+    return settled;
+  }
+
+  /** On est venu le chercher : il ne reste rien de lui, que son séjour. */
+  checkOut(guest: Guest): StayRecord {
+    const { world } = this;
+    const { stay, bag, actor } = guest;
+    if (actor) world.removeActor(actor.uid);
+    if (bag) world.decor = world.decor.filter((decor) => decor !== bag);
+    this.all = this.all.filter((other) => other !== guest);
+    this.events.emit('guestChanged', { guest });
+    return stay;
+  }
+
+  /** Remet en place ceux d'une partie enregistrée. */
+  restore(stays: readonly StayRecord[], bags: readonly Point[], isAsleep: boolean): void {
+    for (const guest of this.settleIn(structuredClone(stays), bags)) if (isAsleep) guest.tuckIn();
+  }
+
+  /** La porte de l'auberge, de 0, entrouverte, à 2, grande ouverte. */
+  openDoor({ x, y }: Point, frame: number): void {
+    const def = this.world.decorDef(DOORWAY);
+    if (this.doorway) this.doorway.frame = frame;
+    else if (def) this.world.decor.push((this.doorway = { def, x, y: y + AHEAD, frame }));
+  }
+
+  shutDoor(): void {
+    const { world, doorway } = this;
+    if (doorway) world.decor = world.decor.filter((decor) => decor !== doorway);
+    this.doorway = null;
+  }
+
+  // ── Envies ─────────────────────────────────────────────────────────────────
+
+  update(dt: number): void {
+    // Jamais deux fois la même envie en même temps : on ne saurait plus qui porter où.
+    for (const guest of this.all) guest.update(dt, this.all.flatMap(({ fancy }) => (fancy ? keyOf(fancy) : [])));
+  }
+
+  /** Où porter ceux que l'on tient. */
+  get goals(): Point[] {
+    return this.all.flatMap(({ goal }) => goal ?? []);
+  }
+
+  fancyOf({ uid }: Actor): Fancy | null {
+    return this.of(uid)?.fancy ?? null;
+  }
+
+  /** Il attend qu'on l'y porte : il n'y va pas tout seul. */
+  isLongingFor(actor: Actor, item: string): boolean {
+    const fancy = this.fancyOf(actor);
+    return fancy?.kind === 'place' && fancy.item === item;
+  }
+
+  /** De même, il attend qu'on le mène à ce copain, ou l'inverse. */
+  isMissing(a: Actor, b: Actor): boolean {
+    const isAfter = (one: Actor, other: Actor): boolean => {
+      const fancy = this.fancyOf(one);
+      return fancy?.kind === 'friend' && fancy.uid === other.uid;
+    };
+    return isAfter(a, b) || isAfter(b, a);
+  }
+
+  /** Il n'attend que ça : la balle est d'abord pour lui. */
+  wantsBall(actor: Actor): boolean {
+    return this.fancyOf(actor)?.kind === 'ball';
+  }
+
+  /** Lâché tout près de l'objet dont il a envie, il s'y installe d'un bond. */
+  seatFor(actor: Actor): Leisure | null {
+    const decor = this.of(actor.uid)?.wantedUnder(actor);
+    return decor ? reserve(this.world, actor, decor, actor) : null;
+  }
+
+  /** Quelqu'un vient d'être reposé, l'un d'eux ou un copain. */
+  dropped(actor: Actor): void {
+    for (const guest of this.all) guest.dropped(actor);
+  }
+
+  petted({ uid }: Actor): void {
+    this.of(uid)?.offered('pet');
+  }
+
+  played({ uid }: Actor): void {
+    this.of(uid)?.offered('ball');
   }
 }

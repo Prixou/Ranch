@@ -1,3 +1,4 @@
+import type { Guest } from '../world/guests';
 import type { Egg, Parcel } from '../world/things';
 import type { DecorDef, MinigameId, Point, Rect, SeasonDef, SoundId, SpeciesDef, WeatherDef } from './types';
 
@@ -62,7 +63,7 @@ export interface GameEvents {
   visitorTrusts: { uid: string };
   visitorLeft: { uid: string };
   /** Un Pokémon en pension arrive ou repart, a une envie, ou vient d'être comblé. */
-  guestChanged: undefined;
+  guestChanged: { guest: Guest };
   /** Des pièces gagnées au ranch, à cet endroit. */
   coinsEarned: { amount: number; from: Point };
   selectionChanged: { uid: string | null };

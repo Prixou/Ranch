@@ -1,6 +1,7 @@
-import type { Fancy, StayRecord } from '../core/types';
+import type { Fancy } from '../core/types';
 import type { Game } from '../game';
 import type { Actor } from '../world/actor';
+import type { Guest } from '../world/guests';
 import type { Egg, Parcel } from '../world/things';
 import { h, setText, syncChildren } from './dom';
 import { hearts, updateHearts } from './hearts';
@@ -27,9 +28,8 @@ export class VisitorList {
   update(): void {
     const { game } = this;
     const { visitors, nursery, gifts, guests } = game.world;
-    const { stay } = guests;
     const chips = [
-      ...(stay ? [this.chip(stay.creature.uid, () => new GuestChip(game, stay))] : []),
+      ...guests.all.map((guest) => this.chip(guest.stay.creature.uid, () => new GuestChip(game, guest))),
       ...visitors.actors.map((actor) => this.chip(actor.uid, () => new VisitorChip(game, actor))),
       ...nursery.eggs.map((egg) => this.chip(egg.id, () => new EggChip(game, egg))),
       ...gifts.parcels.filter(({ carrierUid }) => !carrierUid).map((parcel) => this.chip(parcel.id, () => new ParcelChip(game, parcel))),
@@ -81,9 +81,9 @@ class GuestChip implements Chip {
 
   constructor(
     private readonly game: Game,
-    private readonly stay: StayRecord,
+    private readonly guest: Guest,
   ) {
-    const { creature } = stay;
+    const { creature } = guest.stay;
     this.element = h(
       'button',
       { type: 'button', class: 'visitor', title: 'Aller voir ce Pokémon en pension', on: { click: () => this.visit() } },
@@ -95,18 +95,18 @@ class GuestChip implements Chip {
 
   /** La nuit, il est derrière la porte de l'auberge. */
   private visit(): void {
-    const { game, stay } = this;
-    const { uid } = stay.creature;
-    if (game.world.guests.isInside) return game.renderer.camera.glideTo(game.porch.door);
+    const { game, guest } = this;
+    const { uid } = guest.stay.creature;
+    if (guest.isInside) return game.renderer.camera.glideTo(game.porch.door);
     game.locate(uid);
     game.select(uid);
   }
 
   update(): void {
     const { world } = this.game;
-    const { isInside } = world.guests;
-    const fancy = isInside ? null : world.guests.fancy;
-    setText(this.mood, isInside ? 'dort à l’auberge' : fancy ? 'a une envie' : this.stay.day < world.clock.day ? 'repart ce matin' : 'en pension');
+    const { isInside, stay } = this.guest;
+    const fancy = isInside ? null : stay.fancy;
+    setText(this.mood, isInside ? 'dort à l’auberge' : fancy ? 'a une envie' : stay.day < world.clock.day ? 'repart ce matin' : 'en pension');
     if (fancy === this.shown) return;
     this.shown = fancy;
     this.fancy.replaceChildren(...(fancy ? [fancyIcon(this.game, fancy, FANCY_SIZE)] : []));

@@ -195,7 +195,7 @@ export class ProfileCard {
     if (isGuest || family !== null) {
       this.gauge.hidden = this.evolveButton.hidden = true;
       this.petButton.hidden = this.advice.hidden = false;
-      setText(this.advice, isGuest ? 'En pension pour la journée : son voyageur revient ce soir.' : `De passage avec ${family} : ils repartent dans quelques minutes.`);
+      setText(this.advice, isGuest ? 'En pension à l’auberge : son voyageur revient le lendemain matin.' : `De passage avec ${family} : ils repartent dans quelques minutes.`);
       return;
     }
     this.renderHappiness();

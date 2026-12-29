@@ -20,7 +20,7 @@ export function updateNeeds(self: Actor, dt: number): void {
 
 export function wantsToSleep(self: Actor, world: World): boolean {
   // Un visiteur reste sur ses gardes, et qui est de passage a mieux à faire : ils dormiront chez eux. Et qui attend quelque chose de nous garde les yeux ouverts.
-  if (self.visit || self.family !== null || (self.isGuest && world.guests.fancy)) return false;
+  if (self.visit || self.family !== null || world.guests.fancyOf(self)) return false;
   const { energy } = self.record;
   if (energy < TIRED_LEVEL) return true;
   return world.isNightTime ? energy < 0.92 && chance(0.4) : chance(0.03);

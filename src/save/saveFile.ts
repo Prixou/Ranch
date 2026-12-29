@@ -48,8 +48,8 @@ export interface SaveFile {
   creatures: CreatureRecord[];
   pokedex: PokedexRecord;
   visitors: VisitRecord[];
-  /** Le Pokémon en pension à l'auberge. */
-  guest: StayRecord | null;
+  /** Les Pokémon en pension à l'auberge. */
+  guests: StayRecord[];
   acquaintances: Acquaintance[];
   eggs: EggRecord[];
   garden: GardenRecord;
@@ -120,7 +120,8 @@ export function parseSaveFile(text: string): SaveReading {
     creatures: [...creatures.values()],
     pokedex: readPokedex(json.pokedex),
     visitors: readVisitors(json.visitors, creatures),
-    guest: readStay(json.guest, creatures),
+    // Avant, l'auberge n'avait qu'une chambre.
+    guests: (Array.isArray(json.guests) ? json.guests : [json.guest]).flatMap((stay) => readStay(stay, creatures) ?? []),
     acquaintances: readAcquaintances(json.acquaintances),
     eggs: readEggs(json.eggs),
     garden: readGarden(json.garden),

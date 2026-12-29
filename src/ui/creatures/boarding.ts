@@ -19,8 +19,9 @@ export class Boarding {
   constructor(private readonly game: Game) {}
 
   update(): void {
-    const { stay } = this.game.world.guests;
-    if (!stay) return;
+    const guest = this.game.world.guests.of(this.game.view.selectedUid);
+    if (!guest) return;
+    const { stay } = guest;
     const { fancy, granted } = stay;
     const { want, how } = fancy ? describeFancy(this.game, fancy) : granted.length < FANCIES ? { want: 'Il découvre le ranch.', how: 'Une envie lui viendra bientôt.' } : { want: 'Le voilà comblé !', how: 'Il attend son voyageur.' };
     setText(this.want, want);
