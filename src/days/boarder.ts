@@ -38,8 +38,8 @@ const RETURN = 9;
 /** Pour revoir la scène, les heures d'une journée et d'une nuit filent en quelques secondes. */
 const SHOWN = { arrival: 11, dusk: 20.7, night: 21.3, dawn: 30.7, morning: 33 } as const;
 /** Prix du séjour et de chaque envie comblée : au départ, puis ce qu'ajoute chaque niveau de réputation. */
-const FEE = { base: 20, step: 5 } as const;
-const TIP = { base: 10, step: 2.5 } as const;
+const FEE = { base: 15, step: 4 } as const;
+const TIP = { base: 10, step: 2 } as const;
 /** Part des clients de chaque milieu, et combien ils paient ; les plus fortunés viennent au même niveau que pour adopter. */
 const MEANS: Record<Wealth, { share: number; purse: number }> = { modest: { share: 5, purse: 0.8 }, average: { share: 5, purse: 1 }, wealthy: { share: 2, purse: 1.6 }, patron: { share: 1, purse: 2.5 } };
 const ROWS_EACH = 12;
