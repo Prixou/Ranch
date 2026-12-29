@@ -5,6 +5,7 @@ const MIN_ZOOM = 1;
 const MAX_ZOOM = 10;
 /** Hauteur de monde visible visée par défaut, en pixels du monde. */
 const COMFORTABLE_HEIGHT = 600;
+const GLIDE = 6;
 
 /**
  * Fenêtre sur le ranch. Le zoom est un nombre ENTIER de pixels d'écran par pixel du monde :
@@ -25,6 +26,8 @@ export class Camera {
   private worldWidth = 1;
   private worldHeight = 1;
   private destination: Point | null = null;
+  /** Allure du déplacement en cours : plus elle est basse, plus il est doux. */
+  private pace = GLIDE;
   private zoomChosen = false;
   /** Bandes de l'écran cachées par l'interface, en pixels : la vue peut dépasser d'autant ces bords de la carte. */
   private hidden = { left: 0, below: 0 };
@@ -52,8 +55,9 @@ export class Camera {
   }
 
   /** Déplacement progressif, jusqu'à montrer ce point au milieu de ce que l'interface laisse voir. */
-  glideTo(point: Point): void {
+  glideTo(point: Point, pace = GLIDE): void {
     this.destination = { x: point.x, y: point.y };
+    this.pace = pace;
   }
 
   /** Signale que l'interface recouvre la gauche ou le bas de l'écran sur cette épaisseur. */
@@ -104,8 +108,8 @@ export class Camera {
     if (!this.destination) return;
     // Le but est d'abord ramené dans la carte : près d'un bord, la vue s'en approche autant que possible.
     const goal = this.withinWorld({ x: this.destination.x - hidden.left / this.zoom / 2, y: this.destination.y + hidden.below / this.zoom / 2 });
-    this.x = damp(this.x, goal.x, 6, dt);
-    this.y = damp(this.y, goal.y, 6, dt);
+    this.x = damp(this.x, goal.x, this.pace, dt);
+    this.y = damp(this.y, goal.y, this.pace, dt);
     if (distance(this, goal) < 0.5) this.destination = null;
   }
 

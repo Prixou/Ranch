@@ -917,6 +917,9 @@ export interface CentreRecord {
   biomes: Record<string, WildGroup>;
 }
 
+/** Les quatre Pokémon que papi a confiés à des familles avant de partir. */
+export type OldFriend = 'marill' | 'bulbizarre' | 'pikachu' | 'roucool';
+
 /** Le fil des jours au ranch, tel qu'il est sauvegardé (src/days). */
 export interface DaysRecord {
   /** Travaux de l'auberge déjà faits. */

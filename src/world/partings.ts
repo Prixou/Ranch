@@ -80,6 +80,8 @@ export interface Prop extends Point {
   opacity?: number;
   /** Ce qu'il cache, et ce qui le cache ; sinon, selon ses pieds. */
   depth?: number;
+  /** Rayon de son ombre au sol, en pixels ; aucune, sinon. */
+  shadow?: number;
 }
 
 interface Party {

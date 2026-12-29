@@ -73,6 +73,11 @@ export class Sky {
     for (const id of saved?.known ?? []) this.known.add(id);
   }
 
+  /** Le temps qu'il fait tient encore au moins autant de secondes. */
+  hold(seconds: number): void {
+    if (!this.upcoming) this.remaining = Math.max(this.remaining, seconds);
+  }
+
   snapshot(): SkyRecord {
     return { season: this.seasonId, since: this.since, weather: this.upcoming?.id ?? this.weatherId, remaining: Math.max(1, Math.round(this.remaining)), known: [...this.known] };
   }

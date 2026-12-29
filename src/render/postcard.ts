@@ -1,10 +1,10 @@
 import type { SpriteBank } from '../assets/bank';
 import type { PhotoPlace } from '../centre/letters';
 import { TAU, seededRandom } from '../core/math';
-import type { DecorDef, GameContent, SpeciesDef, Wealth } from '../core/types';
+import type { DecorDef, GameContent, OldFriend, SpeciesDef, Wealth } from '../core/types';
 import { PHOTO_SHADOWS, photoFile, photoShadowFile, type PhotoImage, type ShadedImage } from '../data/photos';
 import { FACING, Stage, type CreaturePose, type Placement, type Prop } from '../minigames/stage';
-import { ROWS } from '../story/cast';
+import { FRIENDS, ROWS } from '../story/cast';
 import { walkerCell } from './walkers';
 
 export const PHOTO_WIDTH = 176;
@@ -62,9 +62,14 @@ export interface Postcard {
   season: string | null;
   /** Où vit cette famille ; sans elle, chez papi. */
   home?: Home;
+  /** Les amis dont papi a déjà la photo au mur. */
+  wall?: readonly OldFriend[];
   /** Rend chaque photo un peu différente. */
   seed: number;
 }
+
+/** Les quatre cadres de papi : leur milieu, leur bas, et l'image à l'intérieur, par rapport à ce point. */
+const FRAMES = { first: 23, step: 43, y: 50, picture: { x: -13, y: -32, width: 27, height: 23 }, foot: -11 };
 
 /** Un meuble ou un décor, par le milieu de sa base ; `side` : le côté qu'il nous montre. */
 type Placed = readonly [name: string, x: number, y: number, side?: number];
@@ -267,6 +272,17 @@ export class PostcardPainter {
       this.pokemon({ x, y: area.y + Math.max(42, this.size.height + 3), clip: area, time: 0 });
     });
     this.prop('cadre', x, y);
+  }
+
+  /** Les quatre amis de papi, au mur de sa chambre ; un cadre reste vide tant que la photo n'est pas arrivée. */
+  friends(): void {
+    (['marill', 'bulbizarre', 'pikachu', 'roucool'] as const).forEach((id, i) => {
+      const [x, y] = [FRAMES.first + i * FRAMES.step, FRAMES.y];
+      const species = this.card.wall?.includes(id) ? this.content.species.get(FRIENDS[id]) : undefined;
+      this.prop(species ? `ami_${id}` : 'ami_vide', x, y);
+      const { picture } = FRAMES;
+      if (species) this.stage.creature({ species, variant: false, time: 0, x, y: y + FRAMES.foot, clip: { ...picture, x: x + picture.x, y: y + picture.y } });
+    });
   }
 
   // ── Pièces de la maison ────────────────────────────────────────────────────
@@ -544,6 +560,15 @@ const SHOTS: Record<PhotoPlace, (photo: PostcardPainter) => void> = {
     p.pokemon({ x: 122, y: 116 });
     p.light('morning');
     p.emote('heart', 140, 112);
+  },
+  /** Papi et Évoli regardent le mur : un ami de plus. */
+  wall(p) {
+    p.room({});
+    p.rug(88);
+    p.friends();
+    p.person(ROWS.retired, 72, 112, FACING.up);
+    p.pokemon({ x: 104, y: 112, facing: FACING.up });
+    p.emote('heart', 124, 112);
   },
   /** Le facteur, devant la boîte réparée, et son Cadoizo. */
   letterbox(p) {

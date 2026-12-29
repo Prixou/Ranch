@@ -1,5 +1,5 @@
 import type { Egg, Parcel } from '../world/things';
-import type { DecorDef, MinigameId, Point, SeasonDef, SoundId, SpeciesDef, WeatherDef } from './types';
+import type { DecorDef, MinigameId, Point, Rect, SeasonDef, SoundId, SpeciesDef, WeatherDef } from './types';
 
 export type ToastTone = 'info' | 'warning' | 'rare';
 
@@ -28,6 +28,8 @@ export interface GameEvents {
   spritesReady: undefined;
   /** Une adoption vient de faire parler du centre. */
   renownEarned: { points: number; donation: number };
+  /** Un ami de papi et sa famille prennent la pose ; `area` : le cadre de la photo. */
+  friendPosed: { name: string; area: Rect };
   /** On part explorer, ou l'on rentre au ranch. */
   sceneChanged: undefined;
   /** Le joueur s'approche d'un Pokémon sauvage, dans un biome. */

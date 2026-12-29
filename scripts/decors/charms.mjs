@@ -20,7 +20,9 @@ const dome = ([cx, cy, cz], r, h, ribs) => (x, y, z) => {
   const w = Math.abs(Math.sin(around(x - cx, z - cz) * Math.PI * ribs));
   const edge = r * (0.93 + 0.07 * w);
   const t = Math.min(1, d / edge);
-  return Math.max(Math.abs(y - cy - h * (1 - t ** 2.1) - w * 1.6 * t) * 0.62 - 1.1, (d - edge) * 0.9);
+  // Presque repliée, la toile tombe tout droit : on avance à plus petits pas pour ne pas la traverser.
+  const steep = Math.min(0.62, r / h / 2.4);
+  return Math.max(Math.abs(y - cy - h * (1 - t ** 2.1) - w * 1.6 * t) * steep - 1.1, (d - edge) * 0.9);
 };
 
 // ── Bouquet de ballons ───────────────────────────────────────────────────────
@@ -201,23 +203,27 @@ const spark = (frame) => [
 ];
 
 // ── Parasols et barque ───────────────────────────────────────────────────────
-const parasol = (colors) => () => {
+/** `open` : la toile, de repliée le long du mât (0) à bien tendue (1) ; `isPlanted` : son petit tas de sable. */
+export const parasol = (colors, open = 1, isPlanted = true) => () => {
   const lean = (form) => turn(form, 0.26, [0, 1], [8, 6, 0]);
   const gore = (x, z) => mod(around(x, z) * 8, 2) < 1;
   /** Le repère de la toile, une fois redressée. */
   const upright = (x, y) => { const [c, s] = [Math.cos(0.26), Math.sin(0.26)]; return (x - 8) * c + (y - 6) * s + 8; };
+  const [wide, tall] = [5 + 33 * open, 36 - 21 * open];
+  const hem = 65 - tall;
   return [
-    { form: egg([8, 0, 0], [13, 4.6, 9]), colors: SAND, base: 2.9, soft: true, paint: (x, y, z) => valueNoise(x / 2, z / 2, 3) * 0.8 },
+    ...(isPlanted ? [{ form: egg([8, 0, 0], [13, 4.6, 9]), colors: SAND, base: 2.9, soft: true, paint: (x, y, z) => valueNoise(x / 2, z / 2, 3) * 0.8 }] : []),
     { form: lean(stick([8, 2, 0], [8, 62, 0], 1.7)), colors: CREAM, base: 2.6, seam: 1.2, paint: (x, y) => (y > 20 && y < 23 ? { colors: GOLD, by: 0.6 } : 0) },
-    { form: lean(dome([8, 50, 0], 38, 15, 8)), colors, base: 1.9, seam: 1.4, paint: (x, y, z) => {
+    { form: lean(dome([8, hem, 0], wide, tall, 8)), colors, base: 1.9, seam: 1.4, paint: (x, y, z) => {
       const u = upright(x, y) - 8;
       const r = Math.hypot(u, z);
       const k = Math.abs(mod(around(u, z) * 8, 1) - 0.5);
-      if (k > 0.47 && r > 4) return { colors: CREAM, by: -1.2 };
-      return r > 31.6 && r < 34 ? { colors: gore(u, z) ? CREAM : colors, by: 0.4 } : gore(u, z) ? 0.3 : { colors: CREAM, by: 0.2 };
+      if (k > 0.47 && r > wide * 0.105) return { colors: CREAM, by: -1.2 };
+      return open > 0.5 && r > wide * 0.8316 && r < wide * 0.8947 ? { colors: gore(u, z) ? CREAM : colors, by: 0.4 } : gore(u, z) ? 0.3 : { colors: CREAM, by: 0.2 };
     } },
-    // Le volant qui flotte au bord, et la boule de bois du sommet.
-    { form: lean((x, y, z) => Math.max(Math.abs(Math.hypot(x - 8, z) - 35.2) - 0.8, 45.4 - Math.abs(Math.sin(around(x - 8, z) * Math.PI * 24)) * 2.6 - y, y - 51) * 0.6), colors, base: 2.1, seam: 1, paint: (x, y, z) => (gore(upright(x, y) - 8, z) ? 0 : { colors: CREAM, by: 0 }) },
+    // Le volant qui flotte au bord, et la boule de bois du sommet ; replié, un ruban le tient.
+    { form: lean((x, y, z) => Math.max(Math.abs(Math.hypot(x - 8, z) - wide * 0.9263) - 0.8, hem - 4.6 - Math.abs(Math.sin(around(x - 8, z) * Math.PI * 24)) * 2.6 - y, y - hem - 1) * 0.6), colors, base: 2.1, seam: 1, paint: (x, y, z) => (gore(upright(x, y) - 8, z) ? 0 : { colors: CREAM, by: 0 }) },
+    ...(open === 0 ? [{ form: lean(torus([8, 45, 0], 4.6, 1.3)), colors: GOLD, base: 2.9, seam: 1 }] : []),
     { form: lean(join(ball([8, 67, 0], 2.8), cone([8, 63.6, 0], 2, 3.6, 2.6))), colors: OAK, base: 2.9, seam: 1 },
   ];
 };

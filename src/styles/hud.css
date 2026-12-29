@@ -516,6 +516,10 @@ h3.popup__title {
   cursor: pointer;
 }
 
+.print--friend .button {
+  justify-self: stretch;
+}
+
 @keyframes print-in {
   from {
     opacity: 0;

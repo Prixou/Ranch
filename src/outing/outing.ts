@@ -4,8 +4,9 @@ import { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { chance, createUid, distance, pick, randomBetween, weighted } from '../core/math';
 import { RARITIES } from '../core/types';
-import type { StallDef, BiomeSpecies, CreatureRecord, GameContent, Habitat, Medal, MinigameId, Point, Rarity, SpeciesDef, WildGroup, WildRecord } from '../core/types';
+import type { StallDef, BiomeSpecies, CreatureRecord, GameContent, Habitat, Medal, MinigameId, Point, Rarity, Rect, SpeciesDef, WildGroup, WildRecord } from '../core/types';
 import { contentOf } from '../data/biomes';
+import type { Reunion } from '../days/friends/reunion';
 import { carry } from '../world/expansion';
 import type { Diagnostics } from '../data/diagnostics';
 import { CLEAN_VIEW, Renderer } from '../render/renderer';
@@ -40,6 +41,8 @@ const MAX_CATCH_UP_MS = 120 * MINUTE;
 const ELBOW_ROOM = 70;
 /** Nouveaux venus que l'on découvre au moins quand un lieu vient de grandir. */
 const NEWCOMERS = 4;
+/** Pour revoir une rencontre : un bel après-midi d'été. */
+const FINE_DAY = { hour: 14, season: 'summer', weather: 'clear', remaining: 1e6 };
 
 /** Une sortie dans un biome : un petit monde à part, le temps de la promenade. */
 export class Outing {
@@ -49,6 +52,8 @@ export class Outing {
   isPaused = false;
   /** Partie de cache-cache en cours sur la carte. */
   search: Search | null = null;
+  /** Un ami de papi et sa famille, si on les croise ici aujourd'hui. */
+  reunion: Reunion | null = null;
   private readonly wild: WildRecord[] = [];
   private nextArrival: number;
   /** Combien de Pokémon peuplent le biome à cette visite, avant que d'autres ne s'y ajoutent. */
@@ -73,6 +78,8 @@ export class Outing {
     private readonly shinyOdds: World['shinyOdds'],
     group: WildGroup | undefined,
     ambience: boolean,
+    /** Pour revoir une rencontre : un beau jour, personne à apprivoiser, et rien ne change dans la partie. */
+    readonly isTrial = false,
   ) {
     const bus = new EventBus<GameEvents>();
     bus.on('sound', (sound) => events.emit('sound', sound));
@@ -82,11 +89,11 @@ export class Outing {
     this.world = new World(contentOf(content, biome), sprites, bus, diagnostics);
     this.world.ambience = ambience;
     this.world.marine = new Set(biome.species.filter(({ isMarine }) => isMarine).map(({ id }) => id));
-    this.world.clock.hour = clock.hour;
+    this.world.clock.hour = isTrial ? FINE_DAY.hour : clock.hour;
     this.world.clock.day = clock.day;
     this.world.sky.configure(content.ranch, biome.place.climate);
     this.world.sky.enabled = sky.enabled;
-    this.world.sky.restore(sky.snapshot(), clock.day);
+    this.world.sky.restore(isTrial ? { ...sky.snapshot(), ...FINE_DAY, since: clock.day } : sky.snapshot(), clock.day);
     sprites.season = this.world.sky.season?.id ?? null;
     this.renderer = new Renderer(canvas, this.world, sprites);
     this.renderer.camera.resize(canvas.width, canvas.height);
@@ -95,7 +102,7 @@ export class Outing {
     this.crowd = Math.floor(randomBetween(biome.population.min, biome.population.max + 1));
     for (const attraction of biome.attractions) this.installHost(attraction);
     if (biome.shop) this.shopkeeper = this.installHost(biome.shop);
-    this.settle(group);
+    if (!isTrial) this.settle(group);
     this.invite();
     this.nextArrival = randomBetween(...this.pace);
   }
@@ -107,13 +114,17 @@ export class Outing {
     // L'heure tourne aussi pendant qu'on joue, mais personne n'arrive ni ne va se coucher.
     if (this.isPaused) this.world.clock.advance(dt);
     else this.world.update(dt);
-    this.clock.hour = this.world.clock.hour;
-    this.clock.day = this.world.clock.day;
+    if (!this.isTrial) {
+      this.clock.hour = this.world.clock.hour;
+      this.clock.day = this.world.clock.day;
+    }
     if (this.isPaused) return;
+    this.reunion?.update(dt, this.search === null);
     if (this.search) {
       this.search.update(dt);
       return;
     }
+    if (this.isTrial) return;
     if (this.clock.isNight !== this.wasNight) {
       this.wasNight = this.clock.isNight;
       if (!this.wasNight) this.sendToBed();
@@ -144,6 +155,7 @@ export class Outing {
 
   /** Celui que l'on touche en ce point ; toucher un stand vaut toucher son hôte. */
   actorAt(point: Point, tolerance: number): Actor | null {
+    if (this.isTrial) return null;
     const { world, sprites, biome } = this;
     const actor = world.actorAt(point, tolerance);
     if (actor) return actor;
@@ -204,6 +216,14 @@ export class Outing {
     const creature = this.arrive(kind, {}, { variant: false, ...(position && { position }), ...newNature('greedy') });
     this.guest = creature?.uid ?? null;
     return this.guest;
+  }
+
+  /** Un coin est pris par une scène : personne n'y passe, et ceux qui s'y trouvaient sont déjà plus loin. `star` : pas de promeneur qui ressemble au personnage principal. */
+  reserve(area: Rect, star: string): void {
+    const { terrain, actors } = this.world;
+    for (const { uid, record } of [...actors]) if (record.speciesId === star && this.biome.guests.includes(star)) this.world.removeActor(uid);
+    terrain.block([{ shape: 'rect', ...area }]);
+    for (const actor of actors) if (!terrain.isWalkable(actor.x, actor.y, this.world.canSwim(actor.species))) Object.assign(actor, this.freeSpot(actor.species, false));
   }
 
   /** Il quitte la forêt pour le ranch. */

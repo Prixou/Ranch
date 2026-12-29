@@ -4,6 +4,8 @@ export const PHOTO_IMAGES = [
   'commode_ouverte', 'table', 'gateau', 'aspirateur', 'chaussette', 'chaussette_bleue', 'cle', 'cartes', 'chariot', 'crepes', 'trou',
   'maison', 'maison_autumn', 'maison_winter', 'maison_bleue', 'maison_bleue_autumn', 'maison_bleue_winter',
   'lechouille',
+  // Au mur de la chambre de papi : un cadre par ami, vide tant qu'il n'a pas reçu sa photo.
+  'ami_vide', 'ami_marill', 'ami_bulbizarre', 'ami_pikachu', 'ami_roucool',
 ] as const;
 export type PhotoImage = (typeof PHOTO_IMAGES)[number];
 

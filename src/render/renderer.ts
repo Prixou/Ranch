@@ -220,6 +220,7 @@ export class Renderer {
     const brightness = this.light().reduce((sum, channel) => sum + channel, 0) / 765;
     this.shade.draw(context, camera, world.decor, lerp(NIGHT_SHADE, 1, clamp((brightness - FULL_SUN) / (1 - FULL_SUN), 0, 1)));
     for (const { def, x, y, z } of [...world.foods, ...world.toys, ...world.nursery.eggs, ...world.gifts.parcels.filter(({ carrierUid }) => !carrierUid)]) shadows.draw(context, camera, x, y, def.shadowRadius * def.scale, z);
+    for (const { x, y, z, shadow } of world.partings.cast.props) if (shadow) shadows.draw(context, camera, x, y, shadow, z);
     for (const { actor, sprite } of placements) {
       const shadowRadius = shadowRadiusOf(actor, sprite);
       if (actor.uid === view.selectedUid) shadows.drawRing(context, camera, actor.x, actor.y, shadowRadius + 5);
@@ -370,6 +371,7 @@ export class Renderer {
 
   /** Un décor animé (grande roue, manège) tourne ; les autres gardent leur dessin. */
   private frameOf(sheet: SpriteSheet, decor: DecorInstance): number {
+    if (decor.frame !== undefined) return decor.frame;
     if (decor.def.use?.sway) return poseFrame(decor, sheet.frameCount);
     return sheet.def.fps > 0 && !this.calm.matches ? sheet.frameAt(this.world.time + (decor.def.isLoose ? ((decor.x * 7 + decor.y * 3) % 97) / 11 : 0)) : sheet.variantOf(decor);
   }
@@ -504,7 +506,8 @@ export class Renderer {
     context.globalCompositeOperation = 'lighter';
     // Sous la roche, tout luit à la fois : des lueurs plus discrètes laissent voir les choses.
     context.globalAlpha = Math.min(this.world.sky.still ? 0.5 : 1, darkness * 2.6);
-    for (const { def, x, y } of this.world.decor) {
+    for (const { def, x, y, isDark } of this.world.decor) {
+      if (isDark) continue;
       for (const pane of def.windows) {
         const at = camera.toScreen({ x: x + pane.x, y: y + pane.y });
         context.fillStyle = 'rgb(255 176 72 / 60%)';

@@ -2,7 +2,8 @@
 import { Raster, TAU, clamp, valueNoise } from './kit.mjs';
 import { ramp } from './art.mjs';
 import { BLUE, CREAM, DARK, FLAME, GOLD, GREEN, IRON, OAK, PINK, RED, ROOF, TEAL, flip, grain, post, wood } from './gifts.mjs';
-import { casement, dresser, feet, knobs, panels } from './interior.mjs';
+import { casement, dresser, feet, frame, knobs, panels } from './interior.mjs';
+import { ART } from './pictures.mjs';
 import { ball, box, carve, cone, cut, egg, hoop, join, stick, torus, turn } from './solid.mjs';
 import { build } from './workshop.mjs';
 
@@ -218,7 +219,10 @@ const compartment = () => {
 const train = () => carve(TRAIN.width, TRAIN.height, compartment(), { cx: TRAIN.width / 2, foot: TRAIN.height - 4, plunge: 0.36, punch: 0.6, reach: 180 });
 
 const MADE = [
-  { id: 'fenetre', parts: () => casement(true), ...WALL }, { id: 'cadre', parts: portraitFrame, ...WALL }, { id: 'porte', parts: innerDoor, ...WALL }, { id: 'confitures', parts: jamShelf, ...WALL },
+  { id: 'fenetre', parts: () => casement(true), ...WALL }, { id: 'cadre', parts: portraitFrame, ...WALL },
+  // Le mur de papi : quatre cadres, et ce qui les remplit un par un.
+  ...[['vide', DARK, ART.blank], ['marill', OAK, ART.glade], ['bulbizarre', OAK, ART.shore], ['pikachu', OAK, ART.wheel], ['roucool', OAK, ART.chalet]].map(([id, colors, art]) => ({ id: `ami_${id}`, parts: frame(40, 38, colors, art), ...WALL })),
+  { id: 'porte', parts: innerDoor, ...WALL }, { id: 'confitures', parts: jamShelf, ...WALL },
   { id: 'commode_ouverte', parts: openDresser }, { id: 'table', parts: table }, { id: 'gateau', parts: cake, view: LOW }, { id: 'aspirateur', parts: vacuum, view: LOW },
   { id: 'chaussette', parts: sock(RED, CREAM) }, { id: 'chaussette_bleue', parts: sock(BLUE, CREAM) }, { id: 'cle', parts: key },
   { id: 'cartes', parts: cardTable }, { id: 'chariot', parts: trolley, view: LOW }, { id: 'crepes', parts: pancakes, view: LOW }, { id: 'trou', parts: dugHole },

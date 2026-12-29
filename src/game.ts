@@ -9,7 +9,7 @@ import { EventBus } from './core/events';
 import type { GameEvents, ToastTone } from './core/gameEvents';
 import { chance, createUid, distance, pick } from './core/math';
 import { enumerate, plural } from './core/text';
-import { FEATURES, RARITIES, type AttractionDef, type BiomeDef, type CreatureLocation, type CreatureRecord, type DaysRecord, type DecorDef, type DecorPlacement, type DecorRecord, type ExpansionDef, type Feature, type FoodDef, type GameContent, type GardenRecord, type HomeDef, type HomeRecord, type Medal, type MinigameId, type Point, type RanchConfig, type Rarity, type SpeciesDef, type ToyDef, type WildRecord, type Wish } from './core/types';
+import { FEATURES, RARITIES, type AttractionDef, type BiomeDef, type CreatureLocation, type CreatureRecord, type DaysRecord, type DecorDef, type DecorPlacement, type DecorRecord, type ExpansionDef, type Feature, type FoodDef, type GameContent, type GardenRecord, type HomeDef, type HomeRecord, type Medal, type MinigameId, type OldFriend, type Point, type RanchConfig, type Rarity, type SpeciesDef, type ToyDef, type WildRecord, type Wish } from './core/types';
 import { grants } from './centre/families';
 import { contented, COSY, FEATURE_INFO, happinessLimitOf, TOP_REPUTATION } from './centre/reputation';
 import { Agenda, NEW_DAYS, type Happening } from './days/agenda';
@@ -21,6 +21,9 @@ import { ancestry, evolutionsOf } from './data/lineage';
 import { unknownSpecies } from './data/species';
 import { MINIGAME_INFO, type Outcome } from './minigames/minigame';
 import { House, levelOf as homeLevelOf } from './house/house';
+import { OLD_FRIENDS } from './days/friends';
+import { isHelped, replyOf, type Friend } from './days/friends/friend';
+import { Reunion } from './days/friends/reunion';
 import { Outing } from './outing/outing';
 import { Renderer, type ViewState } from './render/renderer';
 import { Album } from './save/album';
@@ -58,6 +61,8 @@ const MORNING = 7;
 /** Un voyageur revient chercher son Pokémon le soir, et jamais avant ce nombre d'heures. */
 const EVENING = 18.5;
 const STAY = 6;
+/** Chez un ami de papi, le beau temps tient au moins ce nombre de secondes. */
+const FINE_SPELL = 600;
 /** Marge autour d'elle, en pixels du monde. */
 const FINGER = 12;
 
@@ -455,17 +460,41 @@ export class Game {
     return { happiness: Math.floor(actor.record.happiness) - Math.floor(before), isHappier: actor.record.happiness > before, hadWish, isRecord, takings };
   }
 
-  explore(biome: BiomeDef): void {
-    const level = this.levelOf(biome);
+  /** `replay` : pour revoir la rencontre d'un ami de papi, sans rien changer à la partie. */
+  explore(biome: BiomeDef, replay?: Friend): void {
+    const level = Math.max(this.levelOf(biome), replay?.level ?? 0);
     if (this.outing || this.house || level === 0) return;
     this.select(null);
     this.interrupt();
     this.chooseTool('hand');
     this.leftRanchAt = performance.now();
     const before = this.centre.biomes[biome.id];
-    this.outing = new Outing(habitatOf(biome, level), this.content, this.sprites, this.events, this.diagnostics, this.renderer.canvas, this.world.clock, this.world.sky, this.world.shinyOdds, before, this.settings.dayNight);
+    this.outing = new Outing(habitatOf(biome, level), this.content, this.sprites, this.events, this.diagnostics, this.renderer.canvas, this.world.clock, this.world.sky, this.world.shinyOdds, before, this.settings.dayNight, replay !== undefined);
+    // Le jour où l'on découvre un lieu, on ne fait que le découvrir.
+    const friend = replay ?? (before?.level === level ? OLD_FRIENDS.find((one) => this.isNear(one, biome.id, level)) : undefined);
+    if (friend) this.meetFriend(this.outing, friend);
     this.events.emit('sceneChanged', undefined);
-    if (level > (before?.level ?? 1)) this.toast(this.newsOf(biome), 'rare');
+    if (!replay && level > (before?.level ?? 1)) this.toast(this.newsOf(biome), 'rare');
+    this.save();
+  }
+
+  /** Cet ami de papi se promène par ici aujourd'hui, et on ne l'a pas encore aidé. */
+  private isNear(friend: Friend, place: string, level: number): boolean {
+    return friend.place === place && friend.level <= level && !isHelped(this.agenda, friend) && this.outing !== null && friend.canCome(this.outing.world, this);
+  }
+
+  private meetFriend(outing: Outing, friend: Friend): void {
+    const anchor = outing.world.decor.find(({ def }) => def.id === friend.anchor);
+    if (!anchor) return;
+    outing.reunion = new Reunion(this, outing, friend, anchor);
+    // L'averse attend : ils ne pique-niquent pas sous la pluie.
+    outing.world.sky.hold(FINE_SPELL);
+  }
+
+  /** La photo est prise : on l'a aidé, et papi aura de ses nouvelles. */
+  helpFriend(friend: Friend): void {
+    if (isHelped(this.agenda, friend)) return;
+    this.agenda.note(friend.id, this.world.clock.day);
     this.save();
   }
 
@@ -491,8 +520,10 @@ export class Game {
     outing.endSearch();
     const isGuided = this.tutorial === 'home';
     this.tutorial = null;
-    this.centre.biomes[outing.biome.id] = outing.snapshot();
-    this.world.sky.restore(outing.world.sky.snapshot(), this.world.clock.day);
+    if (!outing.isTrial) {
+      this.centre.biomes[outing.biome.id] = outing.snapshot();
+      this.world.sky.restore(outing.world.sky.snapshot(), this.world.clock.day);
+    }
     this.outing = null;
     const season = this.world.sky.season?.id ?? null;
     const hasTurned = this.centre.season !== season;
@@ -629,20 +660,37 @@ export class Game {
     return this.agenda.repairs > 0 || this.centre.hasHouse;
   }
 
-  /** Vrai s'il a quelque chose pour nous ce matin : un mot de lui la première fois, puis papi, une fois par niveau gagné, et les familles. */
+  /** Vrai s'il a quelque chose pour nous ce matin : un mot de lui la première fois, puis papi, pour une photo ou un niveau gagné, et les familles. */
   get hasPost(): boolean {
     const { agenda, centre } = this;
-    return !centre.isBoxFull && (agenda.timesOf('mail') === 0 || centre.level > agenda.papi || centre.hasPost);
+    return !centre.isBoxFull && (agenda.timesOf('mail') === 0 || this.photographed !== undefined || centre.level > agenda.papi || centre.hasPost);
+  }
+
+  /** L'ami dont papi a reçu la photo, sans nous avoir encore répondu : il faut au courrier le temps de l'aller. */
+  private get photographed(): OldFriend | undefined {
+    const { agenda } = this;
+    return OLD_FRIENDS.find((friend) => isHelped(agenda, friend) && agenda.since(friend.id, this.world.clock.day) > 0 && agenda.timesOf(replyOf(friend.id)) === 0)?.id;
+  }
+
+  /** Les amis dont la photo était au mur de la chambre de papi ce jour-là. */
+  wallOn(day: number): OldFriend[] {
+    const { agenda } = this;
+    return OLD_FRIENDS.map(({ id }) => id).filter((id) => agenda.since(replyOf(id), day) >= 0 && agenda.timesOf(replyOf(id)) > 0);
   }
 
   /** Le courrier du jour tombe dans la boîte, une seule fois. */
   receiveMail(): void {
-    const { agenda, centre, hasPost } = this;
+    const { agenda, centre, hasPost, photographed } = this;
     if (!this.awaitsMail) return;
+    const { day } = this.world.clock;
     const isFirst = agenda.timesOf('mail') === 0;
-    agenda.note('mail', this.world.clock.day);
+    agenda.note('mail', day);
     if (!hasPost) return;
-    centre.deliver(isFirst ? 'postman' : centre.level > agenda.papi ? ++agenda.papi : null);
+    if (isFirst) centre.deliver('postman');
+    else if (photographed) {
+      agenda.note(replyOf(photographed), day);
+      centre.deliver(photographed, this.wallOn(day).length === OLD_FRIENDS.length);
+    } else centre.deliver(centre.level > agenda.papi ? ++agenda.papi : null);
     this.save();
   }
 
@@ -1215,7 +1263,8 @@ export class Game {
         actor.record.position = { x: Math.round(resting.x), y: Math.round(resting.y) };
       }
     }
-    if (this.outing) this.centre.biomes[this.outing.biome.id] = this.outing.snapshot();
+    const isTrial = this.outing?.isTrial ?? false;
+    if (this.outing && !isTrial) this.centre.biomes[this.outing.biome.id] = this.outing.snapshot();
     this.house?.record();
     const { hour, day } = this.world.clock;
     return createSaveFile({
@@ -1231,7 +1280,7 @@ export class Game {
       gifts: this.world.gifts.snapshot(),
       centre: { ...this.centre.snapshot(), fair: this.fair.snapshot(), home: this.home },
       days: this.agenda.snapshot(),
-      sky: this.scene.world.sky.snapshot(),
+      sky: (isTrial ? this : this.scene).world.sky.snapshot(),
     });
   }
 

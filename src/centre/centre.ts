@@ -246,10 +246,10 @@ export class Centre {
     return !this.isBoxFull && this.writers.length > 0;
   }
 
-  /** Dépose la lettre du matin, une seule : un mot du facteur, la lettre de papi pour ce niveau, sinon des nouvelles d'un Pokémon confié. */
-  deliver(from: 'postman' | number | null): void {
+  /** Dépose la lettre du matin, une seule : un mot du facteur, une lettre de papi, sinon des nouvelles d'un Pokémon confié. */
+  deliver(from: Parameters<typeof friendLetter>[0] | null, isWallFull = false): void {
     if (this.isBoxFull) return;
-    const letter = (from !== null && friendLetter(from)) || this.writeNews();
+    const letter = (from !== null && friendLetter(from, isWallFull)) || this.writeNews();
     if (!letter) return;
     this.letters.push({ id: createUid('l'), gift: null, ...letter, season: this.season, sentAt: Date.now(), day: this.around.today(), isRead: false });
     if (this.letters.length > MAX_LETTERS) this.letters.splice(Math.max(0, this.letters.findIndex(({ isRead }) => isRead)), 1);

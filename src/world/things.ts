@@ -165,6 +165,10 @@ export interface DecorInstance extends Point {
   /** Où en est ce qui bouge sous les joueurs, et à quelle vitesse : de -1 à 1 pour un balancement, de 0 à 1 pour une toile qui se creuse. */
   pose?: number;
   pace?: number;
+  /** Image de sa planche, quand une scène en décide. */
+  frame?: number;
+  /** Une scène a éteint ses lumières. */
+  isDark?: boolean;
 }
 
 /** Dessin d'un objet qui bouge : une toile se creuse d'un dessin à l'autre, une bascule va d'un bout à l'autre, et une balançoire commence par son repos. */

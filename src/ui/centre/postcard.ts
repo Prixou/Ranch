@@ -56,6 +56,7 @@ export class Postcards {
       variant,
       season: letter ? letter.season : null,
       ...(look !== undefined && wealth && { home: homeOf(look, wealth) }),
+      ...(letter?.day && { wall: this.game.wallOn(letter.day) }),
       seed: Math.floor((letter?.sentAt ?? confidedAt) / 1000),
     });
     // Zoom entier, au moins aussi fin que l'écran : la feuille de style ajuste la taille affichée.

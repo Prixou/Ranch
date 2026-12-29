@@ -208,7 +208,7 @@ export const musicBox = () => [
 
 // ── Aux murs ─────────────────────────────────────────────────────────────────
 /** Un cadre mouluré autour d'une image peinte. */
-const frame = (w, h, colors, art) => () => {
+export const frame = (w, h, colors, art) => () => {
   const [hx, hy] = [w / 2 - 1, h / 2 - 1];
   return [
     { form: cut(join(box([0, hy, 2], [hx, hy, 2.6], 1.4), box([0, hy, 3.6], [hx - 1.6, hy - 1.6, 2.4], 1.2)), box([0, hy, 6], [hx - 4.4, hy - 4.4, 4.6], 0.3)), colors, base: 2.6, paint: (x, y, z, n) => (Math.abs(n[2]) > 0.7 ? wood(x, y, z) * 0.6 : 0) },

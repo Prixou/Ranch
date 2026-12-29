@@ -105,7 +105,8 @@ const fireflies = () => [
 
 // ── Pique-nique et repos ─────────────────────────────────────────────────────
 /** La nappe : elle ondule sur l'herbe, ses bords festonnent, un coin s'est replié. */
-const cloth = (colors) => () => {
+/** `isLaden` : son panier est posé dessus. */
+export const cloth = (colors, isLaden = true) => () => {
   const wave = (x, z) => 1.7 + Math.sin(x * 0.21 + z * 0.07) * 0.9 + Math.sin(z * 0.19 - x * 0.05) * 0.8;
   const hem = (x, z) => Math.max(Math.abs(x) - 30.4 - Math.sin(z * 0.42) * 0.7, Math.abs(z) - 37.4 - Math.sin(x * 0.42) * 0.7);
   const corner = (x, z) => (z - x - 51) * 0.7;
@@ -118,9 +119,13 @@ const cloth = (colors) => () => {
     { form: (x, y, z) => Math.max(hem(x, z), corner(x, z), y - wave(x, z), -y) * 0.8, colors: CREAM, base: 1.9, paint: (x, y, z, n) => { if (n[1] < 0.5) return { colors, by: -0.6 }; const one = check(x, z); return { ...one, by: one.by + slope(x, z) }; } },
     // Le coin rabattu montre l'envers.
     { form: (x, y, z) => Math.max(corner(x, z) - 0.4, (Math.abs(z + x - 7) - 16.4) * 0.7 - corner(x, z), Math.abs(y - 3.8 - corner(x, z) * 0.1) - 1.1) * 0.7, colors, base: 2.7, seam: 1 },
-    { form: cut(egg([17, 5, -18], [9, 8, 8]), box([17, 15, -18], [12, 6, 12])), colors: OAK, base: 2.6, seam: 1, paint: (x, y, z) => ((Math.floor(x / 2) + Math.floor(y / 2)) % 2 ? 0.7 : -0.7) },
-    { form: hoop([17, 8, -18], 7.6, 1), colors: DARK, base: 2.8, seam: 1 },
-    { form: join(ball([14, 10, -17], 3), ball([20, 10, -16], 3)), colors: RED, base: 2.6, seam: 1 },
+    ...(isLaden
+      ? [
+          { form: cut(egg([17, 5, -18], [9, 8, 8]), box([17, 15, -18], [12, 6, 12])), colors: OAK, base: 2.6, seam: 1, paint: (x, y, z) => ((Math.floor(x / 2) + Math.floor(y / 2)) % 2 ? 0.7 : -0.7) },
+          { form: hoop([17, 8, -18], 7.6, 1), colors: DARK, base: 2.8, seam: 1 },
+          { form: join(ball([14, 10, -17], 3), ball([20, 10, -16], 3)), colors: RED, base: 2.6, seam: 1 },
+        ]
+      : []),
     // Un goûter servi : une assiette de tartines, une limonade.
     { form: cone([-15, 2, -18], 1.6, 6, 7.4), colors: CREAM, base: 3, seam: 1, paint: (x, y, z) => (Math.hypot(x + 15, z + 18) > 6.2 ? { colors: BLUE, by: 0.6 } : 0) },
     { form: join(turn(box([-17, 5, -17], [3.4, 1.2, 3], 0.8), 0.3, [0, 2], [-17, 5, -17]), turn(box([-12.6, 5.6, -19], [3.2, 1.2, 3], 0.8), -0.5, [0, 2], [-12.6, 5, -19])), colors: OAK, base: 3.2, seam: 1, paint: (x, y, z, n) => (n[1] > 0.7 ? { colors: RED, by: 0.8 } : 0) },

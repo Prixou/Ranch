@@ -32,10 +32,13 @@ export class OutingBar {
     game.events.on('fairChanged', () => this.renderPurse());
     game.events.on('sceneChanged', () => {
       this.element.hidden = game.outing === null;
-      const { attractions = [], species = [], name = '' } = game.outing?.biome ?? {};
-      this.attractions.replaceChildren(...(attractions.length > FEW ? [iconButton(menuIcon(game, 'stands'), 'Stands', () => this.chooseStand())] : attractions.map(({ game: id }) => this.attractionButton(id))), ...(game.outing?.shopkeeper ? [iconButton(menuIcon(game, 'shop'), 'Boutique', () => openShop(game)), iconButton(menuIcon(game, 'feats'), 'Succès', () => openAchievements(game), { badge: this.waiting })] : []));
+      const isTrial = game.outing?.isTrial ?? false;
+      const { attractions: all = [], species = [], name = '' } = game.outing?.biome ?? {};
+      // Pour revoir une rencontre, on ne joue à rien d'autre.
+      const attractions = isTrial ? [] : all;
+      this.attractions.replaceChildren(...(attractions.length > FEW ? [iconButton(menuIcon(game, 'stands'), 'Stands', () => this.chooseStand())] : attractions.map(({ game: id }) => this.attractionButton(id))), ...(game.outing?.shopkeeper && !isTrial ? [iconButton(menuIcon(game, 'shop'), 'Boutique', () => openShop(game)), iconButton(menuIcon(game, 'feats'), 'Succès', () => openAchievements(game), { badge: this.waiting })] : []));
       this.renderPurse();
-      if (game.outing) game.toast(species.length > 0 ? `${name} : touchez un Pokémon pour jouer avec lui.` : `${name} : touchez un stand pour y jouer.`);
+      if (game.outing && !isTrial) game.toast(species.length > 0 ? `${name} : touchez un Pokémon pour jouer avec lui.` : `${name} : touchez un stand pour y jouer.`);
     });
   }
 

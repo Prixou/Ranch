@@ -1,4 +1,6 @@
 import type { Game } from '../game';
+import { OLD_FRIENDS } from '../days/friends';
+import type { Friend } from '../days/friends/friend';
 import { HAPPENINGS } from '../days/happenings';
 import { firstBall } from '../days/neighbour';
 import { MEMORIES } from '../story/memories';
@@ -43,7 +45,9 @@ export class Happenings {
     }
     this.calm += wait;
     if (game.outing) {
-      if (this.calm >= CALM.scene && game.outing.biome.id === FAIR && !game.agenda.hasBall && game.roster.all.length > 0) winBall(game);
+      if (this.calm < CALM.scene || game.outing.search || game.outing.isPaused) return;
+      if (game.outing.biome.id === FAIR && !game.outing.isTrial && !game.agenda.hasBall && game.roster.all.length > 0) winBall(game);
+      else game.outing.reunion?.present();
       return;
     }
     this.rest += wait;
@@ -119,9 +123,11 @@ export function replaysOf(game: Game): { name: string; own: Replay[] }[] {
     },
   });
   const fair = game.content.biomes.find(({ id }) => id === FAIR);
+  const meet = (friend: Friend): Replay[] => game.content.biomes.filter(({ id }) => id === friend.place).map((biome) => ({ title: `${friend.name}, ${biome.name.toLocaleLowerCase('fr')}`, play: () => game.explore(biome, friend) }));
   return [
     { name: 'Au ranch', own: [visit('Le facteur', 'postman'), visit('La balle perdue', 'lostBall'), visit('Un client à l’auberge', 'guest')] },
     { name: 'Les petits soucis', own: [visit('Le seau sur la tête', 'pail'), visit('Le ballon dans l’arbre', 'balloon'), visit('La dispute', 'quarrel'), visit('Le mauvais rêve', 'sleepless'), visit('Sur le toit', 'roof')] },
+    { name: 'Les amis de papi', own: OLD_FRIENDS.flatMap(meet) },
     { name: 'À la fête foraine', own: fair ? [scene('La balle gagnée', () => wonBallScene(game, fair))] : [] },
     { name: 'Les travaux de l’auberge', own: ['Les planches', 'Le toit', 'La fête'].map((title, step) => scene(title, () => worksScene(game, step))) },
     { name: 'Les souvenirs de papi', own: ['Un soir de pluie', 'Autour du feu', 'La photo'].map((title, i) => scene(title, () => MEMORIES[i]!)) },

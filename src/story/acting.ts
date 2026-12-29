@@ -269,9 +269,9 @@ export class Acting {
 
   // ── Accessoires ────────────────────────────────────────────────────────────
 
-  /** Pose un accessoire, qui ne suit que le scénario ; `null` si son dessin manque. */
-  prop(item: string, spot: Point & { z?: number }, changes: Partial<Prop> = {}): Prop {
-    const def: ItemDef = this.world.decorDef(item) ?? [...this.content.items.decorations.values()][0]!;
+  /** Pose un accessoire, qui ne suit que le scénario. */
+  prop(item: string | ItemDef, spot: Point & { z?: number }, changes: Partial<Prop> = {}): Prop {
+    const def: ItemDef = typeof item !== 'string' ? item : (this.world.decorDef(item) ?? [...this.content.items.decorations.values()][0]!);
     const prop: Prop = { def, x: spot.x, y: spot.y, z: spot.z ?? 0, angle: 0, ...changes };
     this.world.partings.cast.props.push(prop);
     return prop;

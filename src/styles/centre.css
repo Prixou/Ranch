@@ -281,11 +281,23 @@
   gap: 14px;
 }
 
-/* Les boutons restent sous le pouce, même quand la lettre dépasse de l'écran. */
+/* Les boutons restent sous le pouce, même quand la lettre dépasse de l'écran : le texte passe dessous sans réapparaître plus bas. */
 .mail .dialog__actions {
   position: sticky;
-  bottom: 0;
+  z-index: 1;
+  bottom: -16px;
+  flex-wrap: nowrap;
+  margin-bottom: -16px;
+  padding: 10px 0 16px;
   background: var(--art-grain) 0 0 / 180px, var(--paper-foot);
+}
+
+@media (max-width: 480px) {
+  .mail .dialog__actions .button {
+    padding-inline: 10px;
+    font-size: 18px;
+    white-space: nowrap;
+  }
 }
 
 .mail__head {
