@@ -52,6 +52,19 @@ Le ranch ouvre **vide** : ni Pokémon, ni arbres, ni visiteurs. Tout se débloqu
 
 Un **tutoriel** l'emmène aussitôt en forêt, où un Chenipan lui propose la **cueillette de baies**. Une fois amis, ils rentrent ensemble au ranch, et un message indique la suite : les voyageurs. On peut le passer ; il est reproposé tant qu'on n'a rencontré personne.
 
+### La trame : refaire la photo (proposition, à valider)
+
+Le fil est la photo jointe à la lettre de papi, « Nos beaux jours » : l'auberge allumée, papi, Évoli et leurs quatre amis. Toute la partie sert à la refaire, et la fête du niveau 10 se termine déjà par cette photo. Rien ne s'ajoute, on relie ce qui existe.
+
+| Chapitre | Quand | Ce qui manque à la photo | Pourquoi la suite arrive |
+| --- | --- | --- | --- |
+| 1. Rallumer l'auberge | Niveaux 1 et 2, jusqu'à 8 Pokémon accueillis | La maison, éteinte | Boîte aux lettres réparée : papi peut écrire |
+| 2. Retrouver les quatre amis | Niveaux 2 à 5, un par lieu | Marill, Bulbizarre, Pikachu, Roucool | Une phrase de chaque lettre de papi dit où l'ami aimait aller ; chaque photo envoyée réveille un souvenir |
+| 3. Décider papi | Niveaux 6 à 9 | Papi et Évoli | Il n'ose pas revenir, de peur de trouver la maison vide. La Gazette, les familles et l'enfant d'à côté le font changer d'avis, lettre après lettre |
+| 4. La photo | Niveau 10 | Plus rien | La fête des retrouvailles : la même photo, avec les Pokémon du joueur en plus |
+
+Ce que cela demande : la photo se regarde dans le menu Photos, en sépia, et chacun y reprend ses couleurs une fois retrouvé ; quelques phrases changées dans les lettres de papi (niveaux 2 à 9), sans en ajouter ; aucune scène ni fenêtre de plus.
+
 ## Une journée au ranch
 
 **Une journée dure 20 minutes réelles** (`clock.dayLengthSeconds`), **une saison 7 jours** (`sky.json`), soit un peu plus de deux heures : le facteur passe assez souvent, la nuit ne dure que 7 minutes. L'horloge n'avance que dans le jeu, y compris pendant les sorties et les mini-jeux. Une partie commence à 9 h ; une longue absence se finit au matin.
