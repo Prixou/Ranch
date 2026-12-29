@@ -62,19 +62,20 @@ Un **tutoriel** l'emmène aussitôt en forêt, où un Chenipan lui propose la **
 | --- | --- | --- |
 | Matin | **Le facteur et son Cadoizo** : ils passent le portail et déposent la lettre du jour, s'il y en a une | **fait** |
 | Mi-journée | **L'enfant d'à côté** : sa balle passe par-dessus la clôture, on la lui renvoie ; il revient tous les trois jours au plus tôt. Sans réponse, un Pokémon la lui rapporte | **fait** |
-| Mi-journée | **Les clients de l'auberge**, un jour sur deux dès la chambre d'amis réparée : un voyageur nous laisse son Pokémon pour la journée | **fait** |
+| Mi-journée | **Les clients de l'auberge**, un jour sur deux dès la chambre d'amis réparée : un voyageur nous laisse son Pokémon jusqu'au lendemain | **fait** |
 | Mi-journée | **La photographe du journal**, tous les trois jours au plus tôt, une fois l'auberge finie : elle voudrait une photo du ranch | **fait** |
 | Mi-journée | **Une famille repasse** avec le Pokémon qu'on lui a confié, tous les trois jours au plus tôt : il vient s'amuser avec les nôtres | **fait** |
 | Mi-journée | **Une famille hésite** entre trois Pokémon, tous les quatre jours au plus tôt : elle demande à les voir avant de choisir | **fait** |
 | Mi-journée | **L'enfant d'à côté se décide**, une seule fois, à partir du niveau 7 : il voudrait un Pokémon à lui | **fait** |
 | Mi-journée | **Le rendez-vous de la saison**, une fois par saison, à partir de son troisième jour : la pluie de pétales, le grand tas de feuilles, le bonhomme de neige | **fait** |
 | Soir | **Les inséparables**, tous les cinq jours au plus tôt : deux Pokémon du ranch ne se quittent plus | **fait** |
-| Soir | **Le voyageur revient** chercher son Pokémon et paie, les jours où il y en a un | **fait** |
+| Soir | **Le client va dormir** : vers 21 h, il monte les marches et la porte de l'auberge s'ouvre pour lui | **fait** |
+| Le lendemain matin | Il ressort au lever du jour, puis **le voyageur revient** le chercher à partir de 9 h, et paie | **fait** |
 | Soir | **La nuit des lucioles**, le rendez-vous de l'été | **fait** |
 | Soir | **Les petits soucis**, les autres jours : un seau sur la tête, un ballon dans l'arbre, une dispute, un mauvais rêve, un étourdi sur le toit | **fait** |
 | Soir | **La fête des retrouvailles**, une seule fois, au niveau 10 : papi et Évoli reviennent | **fait** |
 
-**Les clients de l'auberge** (`src/days/boarder.ts`, `src/world/guests.ts`) : pendant son séjour, le Pokémon demande une ou deux choses (manger, jouer, une caresse, un coin précis du ranch), une bulle les montre. Le voyageur paie la journée, et chaque envie comblée ajoute des pièces : 10 à 15 % de ce que l'on gagne en tout. Il ne compte ni dans les places du ranch, ni dans le Pokédex des amis, ni dans la réputation.
+**Les clients de l'auberge** (`src/days/boarder.ts`, `src/world/guests.ts`) : pendant son séjour, le Pokémon demande une ou deux choses (manger, jouer, une caresse, un coin précis du ranch), une bulle les montre. La nuit, il dort à l'intérieur (`guestSleeps`, `guestWakes` : une suite du séjour, qui ne prend la place de rien d'autre), et on ne vient le chercher que **le lendemain**. Pour revoir la scène, les heures filent sous nos yeux, horloge comprise (`clock.shown`). Le voyageur paie le séjour, et chaque envie comblée ajoute des pièces : 10 à 15 % de ce que l'on gagne en tout. Il ne compte ni dans les places du ranch, ni dans le Pokédex des amis, ni dans la réputation.
 
 **Les petits soucis** (`src/days/worries/`) se règlent en dix secondes, d'une caresse ou en portant le Pokémon. La première fois, la caméra montre l'endroit et une phrase dit quoi faire ; ensuite, le « ! » suffit. Si personne ne vient, tout s'arrange seul au bout d'une minute et demie. Le même ne revient pas avant trois jours.
 
@@ -123,7 +124,7 @@ Toutes les scènes se revoient dans les Réglages, « Revoir une scène ».
 
 **Saisons** (sept jours du ranch chacune) : les mêmes au ranch et dans les biomes. **Météo** (pluie, orage, vent, neige, brume) : seulement en promenade ; au ranch, il fait toujours beau (`isCalm`, `src/world/sky.ts`). Chaque espèce a son temps et sa saison préférés : elle se montre alors plus souvent en promenade, sans que les rares deviennent plus courantes. Sous la pluie, les baies poussent deux fois plus vite.
 
-L'outil Photo range les clichés dans un **album**, gardé par le navigateur (100 au plus).
+L'outil Photo range les clichés dans un **album**, gardé par le navigateur (100 au plus). Rien ne se télécharge sans qu'on le demande.
 
 ## Devenir amis
 

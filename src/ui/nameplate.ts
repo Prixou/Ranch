@@ -31,7 +31,7 @@ export class Nameplate {
     const { world } = this.game;
     this.name.hidden = !this.game.isTesting;
     setText(this.name, 'Partie de test');
-    setText(this.time, `Jour ${world.clock.day} · ${world.ambience ? world.clock.label : 'plein jour'}`);
+    setText(this.time, `Jour ${(world.clock.shown ?? world.clock).day} · ${world.ambience || world.clock.shown ? world.clock.label : 'plein jour'}`);
     this.renderSky();
   }
 

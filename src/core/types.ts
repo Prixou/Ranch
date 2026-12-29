@@ -1041,15 +1041,14 @@ export interface VisitRecord {
 /** Ce qui ferait plaisir à un Pokémon en pension : un objet du ranch où l'installer, un copain, la balle ou une caresse. */
 export type Fancy = { kind: 'place'; item: string } | { kind: 'friend'; uid: string } | { kind: 'ball' } | { kind: 'pet' };
 
-/** Un Pokémon laissé en pension à l'auberge, pour la journée. */
+/** Un Pokémon laissé en pension à l'auberge, jusqu'au lendemain. */
 export interface StayRecord {
   creature: CreatureRecord;
   /** Qui l'a laissé : sa ligne sur la planche des marcheurs. */
   owner: number;
-  /** Jour de son arrivée, et heure où l'on revient le chercher. */
+  /** Jour de son arrivée : on revient le chercher le lendemain matin. */
   day: number;
-  until: number;
-  /** Prix de la journée, et ce qu'ajoute chaque envie comblée. */
+  /** Prix du séjour, et ce qu'ajoute chaque envie comblée. */
   fee: number;
   tip: number;
   fancy: Fancy | null;

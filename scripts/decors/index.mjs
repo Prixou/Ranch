@@ -19,7 +19,7 @@ import { FLOOR, MUD, planks, puddle, SEASONED_FLOOR, SEAWATER } from './ground.m
 import { GARDEN } from './garden.mjs';
 import { PAVING, PAVING_SNOW } from './paving.mjs';
 import { HOME } from './home.mjs';
-import { heartSign, lodge, moonSign } from './lodge.mjs';
+import { doorway, heartSign, lodge, moonSign } from './lodge.mjs';
 import * as P from './objects.mjs';
 import { ferns, flowers, lilyPads, reeds, snowOn, tallGrass } from './plants.mjs';
 import { cartParts, chairParts, GIFTS, GIFTS_SHADOWS, GIFTS_SNOW } from './gifts.mjs';
@@ -204,7 +204,7 @@ const within = (folder, drawings) => Object.fromEntries(Object.entries(drawings)
 
 /** Chemin dans public/assets/ → dessin. */
 export const DECORS = {
-  ...within('environment/', { ...year, ...BUSHES, ...FAIR, ...BOOTHS, ...FURNISH, ...PARLOR, ...YARD, ...WILDS, ...ISLES, ...PARTY, ...SEASIDE, ...GIFTS, ...TURNS, ...ORCHARD, ...ALPS_PLAY, ...CLIMB, ...BRIDGE, ...SLIDE, ...CART, ...FIGHT, ...SKATE, ...LAMP, ...EMBERS, ...DYED, ...VINES, ...PAVING, ...WORKS, ...waresOf('images') }),
+  ...within('environment/', { ...year, ...BUSHES, ...FAIR, ...BOOTHS, ...FURNISH, ...PARLOR, ...YARD, ...WILDS, ...ISLES, ...PARTY, ...SEASIDE, ...GIFTS, ...TURNS, ...ORCHARD, ...ALPS_PLAY, ...CLIMB, ...BRIDGE, ...SLIDE, ...CART, ...FIGHT, ...SKATE, ...LAMP, ...EMBERS, ...DYED, ...VINES, ...PAVING, ...WORKS, inn_doorway: doorway, ...waresOf('images') }),
   ...within('environment/seasons/', { ...seasons, ...BUSHES_SEASONS, ...BOOTHS_SNOW, ...YARD_SNOW, ...WILDS_SEASONS, ...ISLES_SNOW, ...SEASIDE_SNOW, ...GIFTS_SNOW, ...TURNS_SEASONS, ...ORCHARD_SEASONS, ...ALPS_SEASONS, ...PAVING_SNOW, ...WORKS_SEASONS, ...waresOf('autumns'), ...waresOf('winters') }),
   ...within('environment/shadows/', { ...SHADOWS, ...BUSHES_SHADOWS, ...BOOTHS_SHADOWS, ...FURNISH_SHADOWS, ...YARD_SHADOWS, ...WILDS_SHADOWS, ...ISLES_SHADOWS, ...SEASIDE_SHADOWS, ...GIFTS_SHADOWS, ...TURNS_SHADOWS, ...WORKS_SHADOWS, ...waresOf('shadows') }),
   ...within('items/', { ...STANDS, ...DODGEM, ...TOYS, ...PUSHER, ...RARITY, ...DIGS, ...FRUITS }),

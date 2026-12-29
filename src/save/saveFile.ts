@@ -29,8 +29,6 @@ export interface Settings {
   sandbox: boolean;
   /** Météo et saisons. */
   weather: boolean;
-  /** Chaque photo est aussi téléchargée, en plus d'être rangée dans l'album. */
-  downloadPhotos: boolean;
   /** Mini-jeux dont on a déjà lu l'explication. */
   learnedGames: readonly MinigameId[];
   /** L'histoire a déjà été racontée. */
@@ -39,7 +37,7 @@ export interface Settings {
   taughtLevel: number;
 }
 
-export const DEFAULT_SETTINGS: Settings = { dayNight: true, muted: false, formation: 'circle', foodId: null, toyId: null, decorId: null, sandbox: false, weather: true, downloadPhotos: true, learnedGames: [], knowsStory: false, taughtLevel: 1 };
+export const DEFAULT_SETTINGS: Settings = { dayNight: true, muted: false, formation: 'circle', foodId: null, toyId: null, decorId: null, sandbox: false, weather: true, learnedGames: [], knowsStory: false, taughtLevel: 1 };
 
 export interface SaveFile {
   format: typeof SAVE_FORMAT;
@@ -114,7 +112,6 @@ export function parseSaveFile(text: string): SaveReading {
       // Une partie d'avant les visiteurs garde l'adoption libre qu'elle a toujours eue.
       sandbox: settings.sandbox !== false,
       weather: settings.weather !== false,
-      downloadPhotos: settings.downloadPhotos !== false,
       learnedGames: MINIGAMES.filter((id) => Array.isArray(settings.learnedGames) && settings.learnedGames.includes(id)),
       knowsStory: settings.knowsStory === true,
       // Une partie d'avant ces explications n'en reçoit pas d'un coup pour tous ses niveaux.
@@ -241,7 +238,7 @@ function readStay(value: unknown, residents: ReadonlyMap<string, CreatureRecord>
   if (!isObject(value) || !creature || residents.has(creature.uid)) return null;
   const count = (key: string, max: number): number => Math.floor(number(value[key], 0, 0, max));
   const granted = Array.isArray(value.granted) ? value.granted.filter((key): key is string => typeof key === 'string') : [];
-  return { creature: { ...creature, location: 'active' }, owner: count('owner', 47), day: count('day', 1e6), until: number(value.until, 18.5, 0, 24), fee: count('fee', 1e4), tip: count('tip', 1e4), fancy: readFancy(value.fancy), granted };
+  return { creature: { ...creature, location: 'active' }, owner: count('owner', 47), day: count('day', 1e6), fee: count('fee', 1e4), tip: count('tip', 1e4), fancy: readFancy(value.fancy), granted };
 }
 
 function readFancy(value: unknown): Fancy | null {

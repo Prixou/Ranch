@@ -11,6 +11,8 @@ import type { Happening } from './agenda';
 
 /** À cette distance, les Pokémon du ranch saluent qui passe. */
 const GREET = 130;
+/** Secondes pour retrouver la lumière du moment. */
+const BACK = 1.2;
 
 /** Une petite chose qui se joue dans le vrai ranch, au milieu des Pokémon du joueur, sans rien interrompre. */
 export class Live extends Acting {
@@ -42,6 +44,10 @@ export class Live extends Acting {
     world.flurry.clear();
     world.glimmers.clear();
     if (this.isDisguised) this.game.undisguise(isAway);
+    world.guests.shutDoor();
+    // Le temps avait filé pour voir : on retrouve la vraie heure.
+    if (world.clock.shown && !isAway) this.game.renderer.dissolve(BACK);
+    world.clock.shown = null;
     world.hint = world.care = world.brief = world.choice = null;
     for (const actor of [...world.actors]) {
       if (actor.family === null) this.free(actor);
@@ -61,6 +67,15 @@ export class Live extends Acting {
   /** Vrai quand le joueur voit cette visite pour la première fois. */
   get isFirst(): boolean {
     return this.isTrial || this.game.agenda.timesOf(this.happening.id) === 1;
+  }
+
+  /** Pour voir, le temps file jusque-là ; au-delà de minuit, c'est déjà demain. */
+  *hasten(from: number, to: number, seconds: number): Action {
+    const { clock } = this.world;
+    yield* this.during(seconds, (t) => {
+      const hour = from + (to - from) * t;
+      clock.shown = { hour: hour % 24, day: clock.day + Math.floor(hour / 24) };
+    });
   }
 
   find(...items: string[]): DecorInstance | undefined {

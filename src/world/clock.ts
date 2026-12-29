@@ -12,6 +12,9 @@ export class DayClock {
     public day = 1,
   ) {}
 
+  /** Pour revoir une scène, le temps file : la lumière et l'horloge suivent cette heure-là, et rien d'autre ne change. */
+  shown: { hour: number; day: number } | null = null;
+
   configure(config: DayNightConfig): void {
     this.config = config;
   }
@@ -36,7 +39,7 @@ export class DayClock {
 
   /** « 14:20 », arrondi à dix minutes pour un affichage calme. */
   get label(): string {
-    const minutes = Math.floor(this.hour * 6) * 10;
+    const minutes = Math.floor((this.shown ?? this).hour * 6) * 10;
     return `${String(Math.floor(minutes / 60) % 24).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
   }
 
@@ -45,12 +48,13 @@ export class DayClock {
     const tints = seasonal.length > 0 ? seasonal : this.config.tints;
     const last = tints.at(-1);
     if (!last) return [255, 255, 255];
-    const nextIndex = tints.findIndex((tint) => tint.hour > this.hour);
+    const { hour } = this.shown ?? this;
+    const nextIndex = tints.findIndex((tint) => tint.hour > hour);
     const next = tints[nextIndex === -1 ? 0 : nextIndex] ?? last;
     const previous = tints[nextIndex === -1 ? tints.length - 1 : nextIndex - 1] ?? last;
     // Entre le dernier repère du soir et le premier du matin, on passe par minuit.
     const span = (next.hour - previous.hour + 24) % 24 || 24;
-    const t = ((this.hour - previous.hour + 24) % 24) / span;
+    const t = ((hour - previous.hour + 24) % 24) / span;
     return [0, 1, 2].map((i) => Math.round(lerp(previous.color[i]!, next.color[i]!, t))) as [number, number, number];
   }
 }

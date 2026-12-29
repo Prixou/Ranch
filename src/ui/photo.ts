@@ -39,7 +39,7 @@ interface Purpose {
   isTrial?: boolean;
 }
 
-/** Appareil photo : masque l'interface, capture le ranch au pixel près, range le tirage dans l'album et télécharge le PNG. */
+/** Appareil photo : masque l'interface, capture le ranch au pixel près, range le tirage dans l'album. Rien ne se télécharge sans qu'on le demande. */
 export class PhotoBooth {
   private isBusy = false;
   private print: { element: HTMLElement; url: string; timer: number } | null = null;
@@ -98,14 +98,11 @@ export class PhotoBooth {
       this.showInterface(flash);
       const photo: Photo = { id: createUid('photo'), takenAt: Date.now(), isPanorama, image, thumbnail, ...scene, caption: friend ? `${friend} et sa famille` : isFrontPage ? 'À la une du journal' : '', isFavorite: false };
       if (isTrial) {
-        this.showPrint(photo, purpose, null);
+        this.showPrint(photo, purpose);
         return;
       }
       const isKept = await this.keep(photo);
-      const fileName = photoFileName(photo);
-      // Une photo que l'album ne peut pas prendre n'est jamais perdue.
-      const isDownloaded = (this.game.settings.downloadPhotos || !isKept) && (await downloadBlob(image, fileName));
-      if (!isMissed) this.showPrint(photo, { ...purpose, isKept, isFrontPage }, isDownloaded ? fileName : null);
+      if (!isMissed) this.showPrint(photo, { ...purpose, isKept, isFrontPage });
     } catch {
       this.game.toast('La photo n’a pas pu être développée par le navigateur.', 'warning');
     } finally {
@@ -137,25 +134,26 @@ export class PhotoBooth {
     const limit = content.ranch.limits.photos;
     try {
       if ((await album.count()) >= limit) {
-        this.game.toast(`L’album est plein (${limit} photos) : celle-ci est seulement téléchargée. Retirez-en pour faire de la place.`, 'warning');
+        this.game.toast(`L’album est plein (${limit} photos) : celle-ci n’y est pas. Retirez-en pour faire de la place.`, 'warning');
         return false;
       }
       await album.add(photo);
       return true;
     } catch (error) {
       console.warn('Photo non rangée dans l’album', error);
-      this.game.toast('Ce navigateur refuse de garder la photo dans l’album : elle est seulement téléchargée.', 'warning');
+      this.game.toast('Ce navigateur refuse de garder la photo dans l’album.', 'warning');
       return false;
     }
   }
 
   /** Tirage posé dans un coin : mène à l'album et propose la vue d'ensemble ; celui d'un ami de papi attend qu'on le lui envoie. */
-  private showPrint(photo: Photo, { friend, isKept, isTrial, isFrontPage }: Purpose & Pick<Shot, 'isFrontPage'> & { isKept?: boolean }, fileName: string | null): void {
+  private showPrint(photo: Photo, { friend, isKept, isTrial, isFrontPage }: Purpose & Pick<Shot, 'isFrontPage'> & { isKept?: boolean }): void {
     const url = URL.createObjectURL(photo.image);
     const close = button('×', () => this.dismissPrint(), 'button button--close');
     close.setAttribute('aria-label', 'Ranger la photo');
     const openAlbum = button('Voir dans l’album', () => this.album.open(photo.id), 'print__link');
-    const where = isKept ? openAlbum : h('small', {}, fileName ?? 'Le téléchargement a été refusé.');
+    // Une photo que l'album ne peut pas prendre se récupère, si l'on y tient.
+    const where = isKept ? openAlbum : button('La télécharger', () => void downloadBlob(photo.image, photoFileName(photo)), 'print__link');
     const send = (): void => {
       this.dismissPrint();
       if (!isTrial) this.game.toast('Le facteur l’emportera. Papi va être content !', 'rare');
@@ -165,7 +163,7 @@ export class PhotoBooth {
       { class: `print${friend ? ' print--friend' : ''}`, attrs: { role: 'status' } },
       !friend && close,
       h('img', { src: url, alt: friend ? `Photo de ${friend} et de sa famille` : 'Photo du ranch qui vient d’être prise' }),
-      friend ? h('figcaption', {}, photo.caption) : h('figcaption', {}, isFrontPage ? 'Pour la une du journal !' : isKept ? 'Dans l’album !' : fileName ? 'Photo téléchargée' : 'Photo non gardée', where),
+      friend ? h('figcaption', {}, photo.caption) : h('figcaption', {}, isFrontPage ? 'Pour la une du journal !' : isKept ? 'Dans l’album !' : 'Photo non gardée', where),
       friend ? button(isTrial ? 'Fermer' : 'Envoyer à papi', send, 'button button--primary') : !photo.isPanorama && !isFrontPage && button('Photographier tout le ranch', () => void this.shootPanorama()),
     );
     this.root.append(element);

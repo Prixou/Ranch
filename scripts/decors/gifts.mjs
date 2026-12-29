@@ -187,26 +187,55 @@ export const chairParts = () => {
 };
 
 // ── Le Ponyta à bascule ──────────────────────────────────────────────────────
-const PONY = { width: 74, height: 78, foot: 62, cx: 34 };
+const PONY = { width: 88, height: 82, foot: 66, cx: 46 };
 /** Il se balance : ses dessins, d'arrière en avant, et l'angle au bout de sa course. */
 export const ROCK = { poses: 5, reach: 0.12, radius: 62, room: 10 };
+/** Fond plusieurs volumes en un seul, sans arête là où ils se touchent. */
+const meld = (soft, ...all) => (x, y, z) => all.reduce((near, one) => {
+  const d = one(x, y, z);
+  if (near === null) return d;
+  return Math.min(near, d) - (Math.max(soft - Math.abs(near - d), 0) ** 2) / (4 * soft);
+}, null);
+/** Une langue de feu sculptée dans le bois : large à la base, courbe, et pointue au bout. */
+const lick = (...spots) => meld(1.6, ...spots.slice(1).map(([x, y, r], i) => { const [x0, y0, r0] = spots[i]; return stick([x0, y0, 0], [x, y, 0], r0, r); }));
+/** Le même des deux côtés de l'animal. */
+const twin = (one) => (x, y, z) => one(x, y, Math.abs(z));
 export const ponyParts = () => {
-  const rocker = (z) => (x, y, pz) => Math.max(Math.abs(Math.hypot(x, y - 62) - 60.4) - 1.7, Math.abs(pz - z) - 1.8, Math.abs(x) - 29, y - 16) * 0.8;
-  const leg = (x0, x1, z) => stick([x0, 25, z * 0.7], [x1, 5.4, z], 2.9, 2.1);
-  const tongue = (list) => join(...list.map(([x, y, x1, y1, r = 3.2]) => stick([x, y, 0], [x1, y1, 0], r, 0.5)));
+  // Les deux arceaux, peints en bleu, se terminent par une volute.
+  const rocker = (z) => join((x, y, pz) => Math.max(Math.abs(Math.hypot(x, y - 62) - 59.6) - 2.4, Math.abs(pz - z) - 2, Math.abs(x) - 30, y - 16) * 0.8, both(ball([30, 11.6, z], 3.9), (x, y, pz) => Math.abs(pz - z) - 2.4), both(ball([-30, 11.6, z], 3.9), (x, y, pz) => Math.abs(pz - z) - 2.4));
+  const leg = (x0, x1, z) => meld(3, stick([x0, 26, z * 0.62], [(x0 + x1) / 2, 16, z * 0.86], 4.8, 3.3), stick([(x0 + x1) / 2, 16, z * 0.86], [x1, 8, z], 3.3, 3));
+  const hoof = (x, z) => cone([x, 3.8, z], 5.2, 4.1, 3.3);
+  const head = turn(meld(4, egg([24, 56, 0], [8.8, 7.6, 7.2]), egg([33, 54.6, 0], [6, 5, 5.4])), -0.34, [0, 1], [24, 56, 0]);
+  // Dans l'axe de la tête : le long du chanfrein, puis de haut en bas.
+  const face = (x, y) => { const [c, s] = [Math.cos(-0.34), Math.sin(-0.34)]; const [u, v] = [x - 24, y - 56]; return [u * c + v * s, v * c - u * s]; };
+  const fire = (x, y, away) => clamp(1.9 - away / 4.6 + valueNoise(x / 4, y / 5, 7) * 0.4, -1.3, 1.9);
+  const alongNeck = (x, y) => { const t = clamp(((x - 9) * 14 + (y - 37) * 24) / 772, 0, 1); return Math.hypot(x - 9 - 14 * t, y - 37 - 24 * t); };
   return [
-    { form: join(rocker(8), rocker(-8), stick([-19, 5, -8], [-19, 5, 8], 1.4), stick([19, 5, -8], [19, 5, 8], 1.4)), colors: OAK, base: 2.8, paint: wood },
-    { form: join(leg(-10, -16, 8), leg(-10, -16, -8), leg(10, 17, 8), leg(10, 17, -8)), colors: CREAM, base: 2.3, seam: 1, paint: (x, y, z) => (y < 9.6 ? { colors: IRON, by: 0.4 } : grain(x, y, z, 3, 5) * 0.5) },
-    { form: join(egg([0, 28, 0], [15.4, 8, 8]), stick([10, 31, 0], [18.4, 45, 0], 5.6, 4.2), egg([22, 47, 0], [6.6, 4.8, 4.6]), egg([27.6, 45, 0], [3.6, 3.4, 3.6])), colors: CREAM, base: 2.5, seam: 1.4, paint: (x, y, z) => (Math.hypot(x - 22.4, y - 48.6) < 1.5 && Math.abs(z) > 2.4 ? '#1b1430' : Math.hypot(x - 30, y - 45.4, Math.abs(z) - 1.8) < 1.2 ? { colors: DARK, by: 0 } : grain(x, y * 1.4, z, 4, 5) * 0.6) },
-    { form: join(stick([18.6, 50, 2.6], [17.6, 55, 3.4], 1.6, 0.5), stick([18.6, 50, -2.6], [17.6, 55, -3.4], 1.6, 0.5)), colors: CREAM, base: 2.8, seam: 1 },
-    // Crinière et queue de flammes, en bois peint.
-    { form: tongue([[20, 51, 22, 60, 2.8], [15, 48, 11, 60, 3.6], [11, 42, 3, 52, 3.8], [7, 36, -2, 43, 3.4]]), colors: FLAME, base: 2.4, seam: 1, paint: (x, y) => clamp((44 - y) / 8 + (x - 8) / 8, -1, 1.6) },
-    { form: tongue([[-14, 31, -26, 46, 4.2], [-14, 30, -32, 36, 4], [-14, 28, -29, 26, 3.4]]), colors: FLAME, base: 2.4, seam: 1, paint: (x) => clamp((x + 24) / 5, -1, 1.8) },
-    // La selle, sa sangle, les rênes et la poignée.
-    { form: (x, y, z) => Math.max(egg([-2, 29.4, 0], [9, 8.6, 8.8])(x, y, z), 27 - y, Math.abs(x + 2) - 7), colors: RED, base: 2.6, seam: 1, paint: (x) => (Math.abs(Math.abs(x + 2) - 6) < 0.8 ? { colors: GOLD, by: 0.4 } : 0) },
-    { form: (x, y, z) => Math.max(egg([0, 28, 0], [15.8, 8.6, 8.6])(x, y, z), Math.abs(x + 2) - 1.4), colors: DARK, base: 3, seam: 1 },
-    { form: join(stick([18, 44, -9], [18, 44, 9], 1.4), ball([18, 44, 9.4], 2), ball([18, 44, -9.4], 2)), colors: GOLD, base: 2.8, seam: 1 },
-    { form: stick([25.4, 43, 4.6], [18, 44, 8], 0.7), colors: RED, base: 2.8, seam: 1 },
+    { form: join(rocker(8), rocker(-8)), colors: BLUE, base: 2.1, paint: (x, y, z, n) => { const end = Math.hypot(Math.abs(x) - 30, y - 11.6); return end < 4.4 ? (end < 1.5 ? { colors: GOLD, by: 0.8 } : end > 2.5 && end < 3.2 ? { colors: GOLD, by: 0 } : 0) : Math.abs(n[2]) > 0.6 && Math.abs(Math.hypot(x, y - 62) - 59.6) < 0.75 ? { colors: GOLD, by: 0.4 } : 0; } },
+    { form: join(box([-15.6, 5.2, 0], [2.4, 1.3, 9], 0.6), box([15.6, 5.2, 0], [2.4, 1.3, 9], 0.6)), colors: OAK, base: 3, seam: 1, paint: wood },
+    { form: join(hoof(-15.6, 8), hoof(-15.6, -8), hoof(15.6, 8), hoof(15.6, -8)), colors: IRON, base: 2.6, seam: 1 },
+    { form: join(leg(-11, -15.6, 8), leg(-11, -15.6, -8), leg(10.4, 15.6, 8), leg(10.4, 15.6, -8)), colors: CREAM, base: 2.3, seam: 0.7, paint: (x, y, z) => grain(x, y, z, 3, 5) * 0.4 },
+    // Le corps, l'encolure, puis la tête : tout en rondeur.
+    { form: meld(6, egg([-1, 29.6, 0], [15, 8.6, 8.4]), ball([-10.6, 30.4, 0], 8.7), ball([10, 31.4, 0], 8.4), stick([11.6, 35, 0], [20.6, 52, 0], 6.8, 5.2)), colors: CREAM, base: 2.6, seam: 1, paint: (x, y, z) => grain(x, y * 1.4, z, 5, 5) * 0.4 },
+    { form: head, colors: CREAM, base: 2.9, seam: 0.8, paint: (x, y, z) => {
+      const [u, v] = face(x, y);
+      if (Math.abs(z) > 2.2 && Math.hypot((u - 3.9) / 2.7, (v - 1.2) / 3.5) < 1) return Math.hypot(u - 2.9, v - 2.8) < 1.15 ? '#ffffff' : v < -0.4 ? '#8c3b46' : '#23142c';
+      if (Math.abs(z) > 2.4 && Math.hypot(u - 3.4, (v + 3.8) * 1.4) < 2.1) return { colors: PINK, by: 0.9 };
+      if (Math.hypot(u - 13.2, v - 0.2, Math.abs(z) - 3) < 1.5) return { colors: DARK, by: 0 };
+      if (Math.abs(u - 7.6) < 0.85) return { colors: RED, by: 0.4 };
+      return Math.abs(v + 3 - ((u - 12) / 5) ** 2) < 0.6 && u > 9 && Math.abs(z) > 1.6 ? { colors: DARK, by: 0.6 } : 0;
+    } },
+    { form: twin(meld(1, stick([18, 61.6, 4.4], [15.4, 67, 5.6], 2.5, 1.9), stick([15.4, 67, 5.6], [14.8, 70.6, 5.6], 1.9, 0.4))), colors: CREAM, base: 3, seam: 1, paint: (x, y, z) => (z > 5.4 && y > 63.6 && y < 68.6 ? { colors: PINK, by: 0.2 } : 0) },
+    // La crinière et la queue : des flammes sculptées, claires au cœur, rouges au bout.
+    { form: (x, y, z) => meld(2.4, lick([23, 62, 4.4], [18.4, 65.4, 3.6], [17.6, 73.6, 0.5]), lick([19, 57, 5], [10, 61.4, 4], [6.2, 70.4, 0.5]), lick([15, 50, 5], [4.6, 53, 4], [-1.4, 61, 0.5]), lick([11, 43, 4.6], [1.6, 44.6, 3.6], [-4.4, 50.6, 0.5]))(x, y, z * 1.15), colors: FLAME, base: 2.5, seam: 1, paint: (x, y) => fire(x, y, alongNeck(x, y) - 2.4) },
+    { form: lick([24, 62, 3], [29.4, 64.6, 2.4], [31.4, 69.4, 0.4]), colors: FLAME, base: 2.9, seam: 1, paint: (x, y) => clamp((67 - y) / 3, -1, 1.2) },
+    { form: (x, y, z) => meld(3, lick([-16, 33, 3.4], [-25, 37, 6.4], [-27, 48, 4.6], [-21.6, 60, 0.5]), lick([-25, 37, 5.6], [-34, 44, 4.4], [-35.6, 55, 0.5]), lick([-24, 34, 5], [-35.4, 33, 3.8], [-42.4, 39.4, 0.5]))(x, y, z * 1.1), colors: FLAME, base: 2.5, seam: 1, paint: (x, y) => fire(x, y, Math.hypot(x + 24, (y - 37) * 0.8) - 2) },
+    // Le tapis de selle, la selle de cuir, les rênes et la poignée.
+    { form: (x, y, z) => Math.max(meld(6, egg([-1, 29.6, 0], [16, 9.7, 9.5]), ball([-10.6, 30.4, 0], 9.6))(x, y, z), 23.4 - y, Math.abs(x + 3) - 9), colors: BLUE, base: 2.4, seam: 1, paint: (x, y) => (Math.abs(Math.abs(x + 3) - 8) < 0.8 || y < 25 ? { colors: GOLD, by: 0.4 } : y < 27.6 && Math.floor((x + 60) / 3) % 2 ? { colors: CREAM, by: 0.4 } : 0) },
+    { form: meld(2.4, egg([-3, 38.4, 0], [7.4, 2.6, 5.8]), egg([-9.6, 40.6, 0], [2.4, 3.6, 5.4]), egg([4, 40.4, 0], [2.2, 3.2, 3.6])), colors: RED, base: 2.7, seam: 1 },
+    { form: twin(join(stick([-1, 31, 9.8], [-1, 23, 9.8], 0.8), both(hoop([-1, 20.8, 9.8], 2.2, 0.8), (x, y) => y - 23))), colors: GOLD, base: 2.7, seam: 1 },
+    { form: twin(join(stick([29.6, 50.4, 5], [22, 45.4, 8.8], 0.75), stick([22, 45.4, 8.8], [5, 41, 4], 0.75))), colors: RED, base: 2.6, seam: 0.8 },
+    { form: join(stick([20.4, 48.6, -10.4], [20.4, 48.6, 10.4], 1.5), ball([20.4, 48.6, 11], 2.3), ball([20.4, 48.6, -11], 2.3)), colors: GOLD, base: 2.8, seam: 1 },
   ];
 };
 /** Un objet qui roule sur ses arceaux, sans glisser. */

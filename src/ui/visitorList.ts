@@ -1,4 +1,4 @@
-import type { Fancy } from '../core/types';
+import type { Fancy, StayRecord } from '../core/types';
 import type { Game } from '../game';
 import type { Actor } from '../world/actor';
 import type { Egg, Parcel } from '../world/things';
@@ -27,9 +27,9 @@ export class VisitorList {
   update(): void {
     const { game } = this;
     const { visitors, nursery, gifts, guests } = game.world;
-    const { actor: guest } = guests;
+    const { stay } = guests;
     const chips = [
-      ...(guest ? [this.chip(guest.uid, () => new GuestChip(game, guest))] : []),
+      ...(stay ? [this.chip(stay.creature.uid, () => new GuestChip(game, stay))] : []),
       ...visitors.actors.map((actor) => this.chip(actor.uid, () => new VisitorChip(game, actor))),
       ...nursery.eggs.map((egg) => this.chip(egg.id, () => new EggChip(game, egg))),
       ...gifts.parcels.filter(({ carrierUid }) => !carrierUid).map((parcel) => this.chip(parcel.id, () => new ParcelChip(game, parcel))),
@@ -81,20 +81,32 @@ class GuestChip implements Chip {
 
   constructor(
     private readonly game: Game,
-    { uid, record }: Actor,
+    private readonly stay: StayRecord,
   ) {
+    const { creature } = stay;
     this.element = h(
       'button',
-      { type: 'button', class: 'visitor', title: 'Aller voir ce Pokémon en pension', on: { click: () => (game.locate(uid), game.select(uid)) } },
-      speciesPortrait(game, game.speciesOf(record), record.variant, PORTRAIT_SIZE),
-      h('span', { class: 'visitor__text' }, h('strong', { class: 'visitor__name' }, record.nickname), this.mood),
+      { type: 'button', class: 'visitor', title: 'Aller voir ce Pokémon en pension', on: { click: () => this.visit() } },
+      speciesPortrait(game, game.speciesOf(creature), creature.variant, PORTRAIT_SIZE),
+      h('span', { class: 'visitor__text' }, h('strong', { class: 'visitor__name' }, creature.nickname), this.mood),
       this.fancy,
     );
   }
 
+  /** La nuit, il est derrière la porte de l'auberge. */
+  private visit(): void {
+    const { game, stay } = this;
+    const { uid } = stay.creature;
+    if (game.world.guests.isInside) return game.renderer.camera.glideTo(game.porch.door);
+    game.locate(uid);
+    game.select(uid);
+  }
+
   update(): void {
-    const { fancy } = this.game.world.guests;
-    setText(this.mood, fancy ? 'a une envie' : 'en pension');
+    const { world } = this.game;
+    const { isInside } = world.guests;
+    const fancy = isInside ? null : world.guests.fancy;
+    setText(this.mood, isInside ? 'dort à l’auberge' : fancy ? 'a une envie' : this.stay.day < world.clock.day ? 'repart ce matin' : 'en pension');
     if (fancy === this.shown) return;
     this.shown = fancy;
     this.fancy.replaceChildren(...(fancy ? [fancyIcon(this.game, fancy, FANCY_SIZE)] : []));

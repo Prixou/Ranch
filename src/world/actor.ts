@@ -67,6 +67,8 @@ export class Actor implements Body {
   leisure: Leisure | null = null;
   /** Hauteur à laquelle elle est installée sur une décoration ; `null` = au sol. */
   perch: number | null = null;
+  /** Il entre dans une maison, ou il en sort ; absent : comme tout le monde, il ne s'efface qu'au loin sur le chemin. */
+  opacity: number | undefined = undefined;
   /** De combien il s'enfonce dans l'objet où il joue, et dans quoi. */
   dip: { depth: number; into: Filling } | null = null;
   /** Il penche avec ce qui le porte, en radians. */

@@ -19,6 +19,8 @@ export interface Happening {
   readonly every?: number;
   /** Une visite que l'on attend : elle passe avant les autres, et n'a pas besoin que le ranch soit calme depuis longtemps. */
   readonly isRoutine?: boolean;
+  /** La suite d'un séjour à l'auberge : elle vient à son heure, sans prendre la place de rien. */
+  readonly isAside?: boolean;
   /** L'occasion ne dure que quelques jours : elle passe devant ce qui peut attendre. */
   readonly isBrief?: boolean;
   /** Ce que font les Pokémon qui la jouent ; absent : ils ont un petit souci. */
@@ -75,8 +77,10 @@ export class Agenda implements DaysRecord {
   /** Ce qui doit arriver maintenant ; un moment déjà pris reste tranquille jusqu'au suivant. */
   next(game: Game, happenings: readonly Happening[]): Happening | undefined {
     const { hour, day } = game.world.clock;
+    const sequel = happenings.find(({ isAside, hours: [from, to], canHappen }) => isAside && hour >= from && hour < to && canHappen(game));
+    if (sequel) return sequel;
     for (const slot of SLOTS) {
-      const own = happenings.filter((happening) => happening.slot === slot);
+      const own = happenings.filter((happening) => happening.slot === slot && !happening.isAside);
       if (own.some(({ id }) => this.since(id, day) === 0)) continue;
       const [first] = own
         .filter(({ id, hours, every = 1 }) => hour < hours[1] && this.since(id, day) >= every)

@@ -1,6 +1,6 @@
 // Bâtiments en vue plongeante : le toit se voit d'en haut, l'aile avance vers nous, la terrasse montre son plancher.
 import { Raster, clamp, lerp, valueNoise, cover, INK } from './kit.mjs';
-import { LEAF, WOOD, foliage, outline, pixels, sprinkle } from './art.mjs';
+import { LEAF, WOOD, foliage, outline, pixels, ramp, sprinkle } from './art.mjs';
 import { BLOOMS, PLANK, PLASTER, SLATE, STONE, archDoor, beam, boards, hash, shade, stones, wallLamp, windowPane } from './build.mjs';
 
 const inside = (points) => (x, y) => {
@@ -361,6 +361,70 @@ export function lodge({ roof = SLATE, emblem, leaf = LEAF.summer, wall = PLANK, 
     leaf,
   );
   sprinkle(image, 12, 21, ['.a.', 'aba', '.a.'], { a: bloom, b: '#ffe58a' }, (x, y) => y > front - 2 && (x < cx - 24 || x > cx + 24));
+  return image;
+}
+
+/** La porte qui s'ouvre vers l'intérieur : entrouverte, à demi, grande ouverte. Tout s'aligne sur celle de `lodge`. */
+export const DOORWAY = { width: 44, height: 58, steps: 3 };
+
+/** Ce que l'on aperçoit de l'entrée : un mur chaud sous sa lampe, un plancher qui s'éloigne, un tapis, et l'escalier des chambres. */
+const HALL = ramp('#4a2622 #7d4227 #b06a34 #d8984a #f2c270 #ffe3a0 #fff6d6');
+function hall(x, y, { cx, top, foot }) {
+  const rise = foot - y;
+  if (rise <= 9) {
+    // Le plancher : des lames qui se resserrent vers le fond, et un tapis au milieu.
+    const u = (x + 0.5 - cx) / (0.66 + (9 - rise) * 0.05);
+    if (Math.abs(u) < 6.4) return Math.abs(u) > 5 ? '#7c2f3a' : rise % 3 === 1 ? '#a83f42' : '#cf5a4a';
+    return HALL[Math.abs(((u + 60) % 5) - 2.5) > 2.1 ? 1 : rise > 6 ? 2 : 3];
+  }
+  // L'escalier des chambres, à droite : une marche tous les trois pixels.
+  const stair = x - (cx + 2);
+  if (stair >= 0 && rise < 13 + Math.floor(stair / 3) * 4) return (rise - 13) % 4 === 3 || rise === 12 + Math.floor(stair / 3) * 4 ? HALL[5] : stair % 3 === 0 ? HALL[1] : HALL[2];
+  if (rise <= 15) return rise === 15 ? HALL[4] : (x + 60) % 4 === 0 ? HALL[1] : HALL[2];
+  const glow = Math.hypot(x + 0.5 - (cx - 3), (y - top - 12) * 0.9);
+  return HALL[clamp(Math.round(6.2 - glow / 4.6 + valueNoise(x / 3, y / 3, 4) * 0.35), 2, 5)];
+}
+
+export function doorway() {
+  const { width, height, steps } = DOORWAY;
+  const image = new Raster(width * steps, height);
+  // Dans l'image de l'auberge, la porte va de x 92 à 116 et de y 149 à 190.
+  const [wide, tall] = [24, 41];
+  for (let step = 0; step < steps; step++) {
+    const left = step * width + 10;
+    const cx = left + wide / 2;
+    const foot = tall;
+    const r = wide / 2;
+    const isIn = (x, y) => x >= left && x < left + wide && y >= 0 && y < foot && (y + 0.5 >= r || (x + 0.5 - cx) ** 2 + (y + 0.5 - r) ** 2 <= r * r);
+    // Le battant tourne sur ses gonds, à gauche : il n'en reste qu'une tranche.
+    const leaf = [17, 10, 5][step];
+    cover(image, left, 0, left + wide, foot, (x, y) => {
+      if (!isIn(x, y)) return null;
+      if (!isIn(x - 1, y) || !isIn(x + 1, y) || !isIn(x, y - 1)) return INK;
+      const u = x - left;
+      if (u < leaf) {
+        // Plus elle est ouverte, plus elle s'enfonce : son bas remonte vers le fond.
+        if (y >= foot - Math.round((u / leaf) * step * 1.6)) return HALL[1];
+        if (u === leaf - 1) return PLANK[5];
+        const plank = Math.max(2, Math.round((leaf / wide) * 5));
+        if (y === Math.round(r) + 2 || y === foot - 9) return '#4b4358';
+        return PLANK[u % plank === 0 ? 0 : step === 2 ? 1 : 2];
+      }
+      if (u === leaf) return HALL[0];
+      return hall(x, y, { cx, top: 0, foot });
+    });
+    // La lampe de l'entrée.
+    if (step > 0) pixels(image, cx - 4, 6, ['..k..', '.kkk.', 'kywyk', 'kwwyk', '.kyk.'], { k: '#4a2622', y: '#ffd765', w: '#fffbe6' });
+    // L'ombre du cadre, puis la lumière qui tombe sur le perron.
+    cover(image, left, 0, left + wide, foot, (x, y) => (isIn(x, y) && isIn(x, y - 1) && !isIn(x, y - 3) ? [42, 22, 54, 90] : null));
+    const spread = [5, 10, 15][step];
+    cover(image, step * width, foot, (step + 1) * width, foot + 15, (x, y) => {
+      const k = (y - foot) / 15;
+      const from = left + leaf - k * (spread - 5);
+      const to = left + wide - 1 + k * spread * 0.55;
+      return x >= from && x < to ? [255, 214, 128, Math.round(120 * (1 - k) ** 1.2)] : null;
+    });
+  }
   return image;
 }
 

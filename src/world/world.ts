@@ -914,7 +914,7 @@ export class World {
   private build(): void {
     this.terrain = new Terrain(this.content.ranch);
     this.decor = this.garden.furnish(placeDecor(this.content, this.sprites, this.terrain, this.diagnostics), this.content.items);
-    if (this.guests.bag) this.decor.push(this.guests.bag);
+    for (const thing of [this.guests.bag, this.guests.doorway]) if (thing) this.decor.push(thing);
     if (this.trace) this.decor.push(this.trace);
     this.terrain.block(colliders(this.decor));
     this.rink.settle(this.decor, (speciesId) => {

@@ -97,7 +97,7 @@ Le menu Sauvegarde permet de tout désactiver. Dans le bac à sable, il permet a
 
 L'outil Photo range chaque cliché dans l'**album**, avec son moment (jour, heure, saison, temps qu'il fait) et les Pokémon qui y figurent. Vous pouvez y écrire une légende, marquer vos favorites, ne montrer que les photos d'un Pokémon, télécharger une image ou la retirer.
 
-Chaque photo est aussi téléchargée ; une case au bas de l'album permet de s'en passer. L'album contient jusqu'à 100 photos. Il reste **dans le navigateur** et ne fait pas partie du fichier de sauvegarde : téléchargez celles que vous voulez emporter. Une nouvelle partie ne l'efface pas.
+Rien ne se télécharge sans qu'on le demande. L'album contient jusqu'à 100 photos. Il reste **dans le navigateur** et ne fait pas partie du fichier de sauvegarde : téléchargez celles que vous voulez emporter. Une nouvelle partie ne l'efface pas.
 
 ### Récolter, décorer, agrandir
 

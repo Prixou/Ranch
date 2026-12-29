@@ -21,13 +21,7 @@ export class AlbumWindow {
   private readonly grid = h('ul', { class: 'album__grid' });
   private readonly empty = h('p', { class: 'album__empty' });
   private readonly status = h('p', { class: 'album__status', attrs: { role: 'status' } });
-  private readonly download = h('input', { type: 'checkbox', on: { change: () => this.game.changeSettings({ downloadPhotos: this.download.checked }) } });
-  private readonly footer = h(
-    'footer',
-    { class: 'album__footer' },
-    h('label', { class: 'checkbox' }, this.download, 'Télécharger aussi chaque nouvelle photo'),
-    h('p', {}, 'Les photos restent dans ce navigateur : le fichier de sauvegarde ne les contient pas.'),
-  );
+  private readonly footer = h('footer', { class: 'album__footer' }, h('p', {}, 'Les photos restent dans le jeu : le fichier de sauvegarde ne les contient pas.'));
   private readonly viewer: PhotoViewer;
   private readonly body: HTMLElement;
   /** Présent dans la page seulement quand l'album est ouvert. */
@@ -69,7 +63,6 @@ export class AlbumWindow {
     if (this.isOpen) return;
     this.photos = [];
     this.favoritesOnly = false;
-    this.download.checked = this.game.settings.downloadPhotos;
     this.say('');
     this.renderSpecies();
     this.showPage();
@@ -81,7 +74,7 @@ export class AlbumWindow {
     } catch (error) {
       console.warn('Album illisible', error);
       this.renderGrid();
-      setText(this.empty, 'Ce navigateur ne donne pas accès à l’album (navigation privée ou stockage interdit). Vos photos sont téléchargées à la place.');
+      setText(this.empty, 'Ce navigateur ne donne pas accès à l’album (navigation privée ou stockage interdit) : vos photos ne peuvent pas être gardées.');
       return;
     }
     if (!this.isOpen) return;

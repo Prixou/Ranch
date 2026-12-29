@@ -306,10 +306,11 @@ export class Renderer {
       drawables.push({
         depth: actor.depth,
         draw: () => {
+          const opacity = leaving.has(actor) ? world.partings.opacityAt(actor) : 1;
           // Perchée, son ombre tombe sur ce qui la porte ; dans un baquet, l'eau s'écarte autour d'elle.
           if (actor.dip?.into === 'water') for (const delay of [0, 0.5]) shadows.drawRipple(context, camera, actor.x, actor.y - (actor.perch ?? 0) + 1, shadowRadiusOf(actor, sprite) * 0.8, (world.time * 0.7 + actor.phase + delay) % 1);
-          else if (actor.perch && !actor.dip) shadows.draw(context, camera, actor.x, actor.y - actor.perch, shadowRadiusOf(actor, sprite) * 0.9, actor.z - actor.perch + sprite.deformation.lift);
-          if (leaving.has(actor)) context.globalAlpha = world.partings.opacityAt(actor);
+          else if (actor.perch && !actor.dip && opacity > 0.5) shadows.draw(context, camera, actor.x, actor.y - actor.perch, shadowRadiusOf(actor, sprite) * 0.9, actor.z - actor.perch + sprite.deformation.lift);
+          context.globalAlpha = opacity;
           drawActor(context, actor, sprite, world.time);
           context.globalAlpha = 1;
           const cover = actor.dip?.into === 'balls' && actor.dip.depth < sprite.sheet.visibleArea.height ? world.decorDef('ball_wave') : undefined;
@@ -459,7 +460,7 @@ export class Renderer {
   private light(): [number, number, number] {
     const { sky, clock, ambience } = this.world;
     if (sky.still) return sky.still;
-    const light = ambience ? clock.tint(sky.season?.tints) : [255, 255, 255];
+    const light = ambience || clock.shown ? clock.tint(sky.season?.tints) : [255, 255, 255];
     // Dans la maison, la nuit reste douce.
     const dim = this.world.wall > 0 ? 0.45 : 1;
     return sky.tint.map((channel, i) => Math.round((channel * lerp(255, light[i]!, dim)) / 255)) as [number, number, number];

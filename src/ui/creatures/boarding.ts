@@ -7,7 +7,7 @@ import { describeFancy } from './mood';
 
 const PICTURE = 44;
 
-/** Dans la fiche d'un Pokémon en pension : ce dont il a envie, comment le lui offrir, et ce que rapportera sa journée. */
+/** Dans la fiche d'un Pokémon en pension : ce dont il a envie, comment le lui offrir, et ce que rapportera son séjour. */
 export class Boarding {
   private readonly picture = h('span', { class: 'boarding__picture' });
   private readonly want = h('strong');
@@ -25,7 +25,7 @@ export class Boarding {
     const { want, how } = fancy ? describeFancy(this.game, fancy) : granted.length < FANCIES ? { want: 'Il découvre le ranch.', how: 'Une envie lui viendra bientôt.' } : { want: 'Le voilà comblé !', how: 'Il attend son voyageur.' };
     setText(this.want, want);
     setText(this.how, how);
-    setText(this.tally, `Envies comblées : ${granted.length} sur ${FANCIES} · ${dueFor(stay)} pièces ce soir`);
+    setText(this.tally, `Envies comblées : ${granted.length} sur ${FANCIES} · ${dueFor(stay)} pièces à son départ`);
     if (fancy === this.shown) return;
     this.shown = fancy;
     this.picture.hidden = !fancy;

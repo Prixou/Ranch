@@ -9,8 +9,11 @@ import { Actor } from './actor';
 import type { DecorInstance } from './things';
 import type { World } from './world';
 
-/** Envies d'une journée en pension, une à la fois. */
+/** Envies d'un séjour, une à la fois. */
 export const FANCIES = 3;
+/** De quelle heure à quelle heure il dort. */
+export const NIGHT = { from: 21, to: 6.5 } as const;
+export const isBedtime = (hour: number): boolean => hour >= NIGHT.from || hour < NIGHT.to;
 /** Secondes avant la première, puis de quoi souffler entre deux ; si rien ne se présente, on cherche encore un peu plus tard. */
 const FIRST = 9;
 const PAUSE = [35, 60] as const;
@@ -25,8 +28,10 @@ const BESIDE = 58;
 const AROUND = 26;
 /** Les plus gros ne tiennent pas sur les jeux du ranch : on ne les laisse pas en pension. */
 const WIDEST = 36;
-/** Son bagage, près de la porte. */
+/** Son bagage, près de la porte, et la porte de l'auberge quand elle s'ouvre : juste devant le bâtiment. */
 const BAG = 'guest_bag';
+const DOORWAY = 'inn_doorway';
+const AHEAD = 0.3;
 
 /** Ce qu'on n'offre qu'une fois : tel objet, un copain, la balle, une caresse. */
 const keyOf = (fancy: Fancy): string => (fancy.kind === 'place' ? fancy.item : fancy.kind);
@@ -37,13 +42,17 @@ export const placesOf = ({ x, y, z }: Actor): Point[] => [{ x, y }, { x, y: y - 
 /** Ce que vaut son séjour, envies comblées comprises. */
 export const dueFor = ({ fee, tip, granted }: StayRecord): number => fee + tip * granted.length;
 
-/** Les Pokémon en pension : un voyageur laisse le sien à l'auberge pour la journée. Il vit au ranch comme les autres, sans en faire partie, et montre de temps en temps ce dont il a envie. */
+/** Les Pokémon en pension : un voyageur laisse le sien à l'auberge jusqu'au lendemain. Il vit au ranch comme les autres, sans en faire partie, montre de temps en temps ce dont il a envie, et dort dans une chambre. */
 export class Guests {
   stay: StayRecord | null = null;
   /** Le prochain à se présenter, une fois ses images arrivées. */
   next: StayRecord | null = null;
   /** Son bagage, posé devant l'auberge. */
   bag: DecorInstance | null = null;
+  /** Il est rentré dormir : personne ne le voit avant le matin. */
+  isInside = false;
+  /** La porte de l'auberge, le temps que quelqu'un passe. */
+  doorway: DecorInstance | null = null;
   /** Quand sa bulle est apparue. */
   since = 0;
   private isExpecting = false;
@@ -66,8 +75,8 @@ export class Guests {
   reset(): void {
     this.round++;
     this.isExpecting = false;
-    this.stay = this.next = this.bag = null;
-    this.isBrought = false;
+    this.stay = this.next = this.bag = this.doorway = null;
+    this.isBrought = this.isInside = false;
     this.countdown = FIRST;
   }
 
@@ -99,7 +108,7 @@ export class Guests {
     if (stay && species && widthOf(this.world, new Actor(stay.creature, species)) <= WIDEST) this.next = stay;
   }
 
-  /** Le voilà au ranch pour la journée, son bagage près de la porte. */
+  /** Le voilà au ranch jusqu'au lendemain, son bagage près de la porte. */
   settleIn(stay: StayRecord, bag: Point): Actor {
     const { world } = this;
     this.stay = stay;
@@ -107,11 +116,49 @@ export class Guests {
     const def = world.decorDef(BAG);
     this.bag = def ? { def, x: Math.round(bag.x), y: Math.round(bag.y) } : null;
     if (this.bag) world.decor.push(this.bag);
-    const actor = world.addActor(stay.creature);
-    actor.isGuest = true;
     this.countdown = FIRST;
+    return this.appear(stay);
+  }
+
+  private appear(stay: StayRecord): Actor {
+    const actor = this.world.addActor(stay.creature);
+    actor.isGuest = true;
+    this.isInside = false;
     this.events.emit('guestChanged', undefined);
     return actor;
+  }
+
+  /** Le soir, il rentre dormir à l'auberge ; ce dont il avait envie attendra demain. */
+  tuckIn(): void {
+    const { stay, actor, world } = this;
+    if (!stay || !actor) return;
+    world.removeActor(actor.uid);
+    this.isInside = true;
+    this.isBrought = false;
+    this.events.emit('guestChanged', undefined);
+  }
+
+  /** Le matin, le voilà dehors, bien reposé. */
+  wakeUp(at: Point): Actor | null {
+    const { stay } = this;
+    if (!stay || !this.isInside) return null;
+    Object.assign(stay.creature, { position: { x: at.x, y: at.y }, energy: 1 });
+    this.countdown = FIRST;
+    this.since = this.world.time;
+    return this.appear(stay);
+  }
+
+  /** La porte de l'auberge, de 0, entrouverte, à 2, grande ouverte. */
+  openDoor({ x, y }: Point, frame: number): void {
+    const def = this.world.decorDef(DOORWAY);
+    if (this.doorway) this.doorway.frame = frame;
+    else if (def) this.world.decor.push((this.doorway = { def, x, y: y + AHEAD, frame }));
+  }
+
+  shutDoor(): void {
+    const { world, doorway } = this;
+    if (doorway) world.decor = world.decor.filter((decor) => decor !== doorway);
+    this.doorway = null;
   }
 
   /** On est venu le chercher : il ne reste rien de lui, que son séjour. */
@@ -120,14 +167,16 @@ export class Guests {
     if (actor) world.removeActor(actor.uid);
     if (bag) world.decor = world.decor.filter((decor) => decor !== bag);
     this.stay = this.bag = null;
-    this.isBrought = false;
+    this.isBrought = this.isInside = false;
     if (stay) this.events.emit('guestChanged', undefined);
     return stay;
   }
 
   /** Remet en place celui d'une partie enregistrée. */
-  restore(stay: StayRecord | null, bag: Point): void {
-    if (stay) this.settleIn(structuredClone(stay), bag);
+  restore(stay: StayRecord | null, bag: Point, isAsleep: boolean): void {
+    if (!stay) return;
+    this.settleIn(structuredClone(stay), bag);
+    if (isAsleep) this.tuckIn();
   }
 
   // ── Envies ─────────────────────────────────────────────────────────────────
@@ -247,7 +296,7 @@ export class Guests {
     return fancy.kind === 'friend' ? this.world.actors.some(({ uid }) => uid === fancy.uid) : fancy.kind === 'pet' || this.world.unlocked.has('toy');
   }
 
-  /** Ce qui lui ferait plaisir maintenant, parmi ce qui se trouve au ranch ; jamais deux fois la même chose dans la journée. */
+  /** Ce qui lui ferait plaisir maintenant, parmi ce qui se trouve au ranch ; jamais deux fois la même chose pendant son séjour. */
   private draw(actor: Actor, { granted }: StayRecord): Fancy | null {
     const { world } = this;
     const spots = new Map<string, LeisureAction>();
