@@ -1,4 +1,4 @@
-import type { DecorDef, DecorShelf, MenuIcon } from '../core/types';
+import type { DecorDef, DecorShelf, MenuIcon, Placement } from '../core/types';
 import type { DecorMode, Game } from '../game';
 import { levelOf as homeLevelOf } from '../house/house';
 import { confirmDialog } from './dialogs';
@@ -17,6 +17,12 @@ const MODES: readonly { id: DecorMode; label: string; name: string; icon: MenuIc
   { id: 'sow', label: 'Semer', name: 'Semer l’herbe', icon: 'sow', help: 'Glissez là où vous voulez des hautes herbes.', isOutdoor: true },
 ];
 
+/** Les deux façons de poser. */
+const PLACEMENTS: readonly { id: Placement; label: string; name: string }[] = [
+  { id: 'free', label: 'Libre', name: 'Placement libre : l’objet se pose où vous touchez' },
+  { id: 'cells', label: 'Par case', name: 'Placement par case : l’objet se range dans le quadrillage' },
+];
+
 type Shelf = 'all' | DecorShelf;
 const SHELVES: Record<Shelf, string> = { all: 'Tout', ...SHELF_NAMES };
 
@@ -24,6 +30,7 @@ const SHELVES: Record<Shelf, string> = { all: 'Tout', ...SHELF_NAMES };
 export class Editor {
   private readonly count = h('span', { class: 'editor__count' });
   private readonly modes = h('div', { class: 'editor__modes', attrs: { role: 'group', 'aria-label': 'Que faire ?' } });
+  private readonly placements = h('div', { class: 'editor__placements', attrs: { role: 'group', 'aria-label': 'Placement' } });
   private readonly shelves = h('div', { class: 'editor__shelves', attrs: { role: 'group', 'aria-label': 'Rayons' } });
   private readonly hint = h('p', { class: 'editor__hint' });
   private readonly grid = h('div', { class: 'editor__grid', attrs: { role: 'group', 'aria-label': 'Décorations à poser' } });
@@ -40,7 +47,7 @@ export class Editor {
     this.element = h(
       'section',
       { class: 'editor', hidden: true, attrs: { 'aria-label': 'Modification' } },
-      h('header', { class: 'editor__top' }, h('div', { class: 'editor__sign' }, h('strong', {}, 'Modification'), this.count), button('Terminé', () => game.chooseTool('hand'), 'button button--leaf')),
+      h('header', { class: 'editor__top' }, h('div', { class: 'editor__sign' }, h('strong', {}, 'Modification'), this.count), button('Terminé', () => game.chooseTool('hand'), 'button button--leaf'), this.placements),
       this.sheet,
     );
     for (const event of ['toolChanged', 'sceneChanged', 'settingsChanged', 'berriesChanged', 'contentReloaded', 'spritesReady', 'densityChanged'] as const) events.on(event, () => this.render());
@@ -72,7 +79,12 @@ export class Editor {
     this.fold.setAttribute('aria-label', this.isFolded ? 'Ouvrir l’inventaire' : 'Replier l’inventaire');
     this.restore.hidden = mode.id !== 'tidy' || !!game.house || !garden.isAltered;
     const isPlacing = mode.id === 'place';
-    this.shelves.hidden = this.grid.hidden = !isPlacing;
+    this.shelves.hidden = this.grid.hidden = this.placements.hidden = !isPlacing;
+    this.placements.replaceChildren(
+      ...PLACEMENTS.map(({ id, label, name }) =>
+        h('button', { type: 'button', class: 'choice', title: `${name} (touche G)`, attrs: { 'aria-pressed': String(id === game.settings.placement), 'aria-label': name }, on: { click: () => game.changeSettings({ placement: id }) } }, menuIcon(game, id, 28), label),
+      ),
+    );
     this.fold.hidden = !isPlacing;
     this.turn.hidden = !isPlacing || !game.decoration?.turns.length;
     this.turn.replaceChildren(menuIcon(game, 'turn', 28), 'Tourner');

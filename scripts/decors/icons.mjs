@@ -161,6 +161,23 @@ const seeds = () => [
   { form: join(egg([-13, 2, 9], [2.8, 2, 2]), egg([12, 2, 10], [2.8, 2, 2]), egg([6, 2, 12], [2.6, 1.9, 2])), colors: WOOD, base: 3, seam: 0.8 },
 ];
 
+/** Quatre flèches en croix, épaisses : dans tous les sens. */
+const anywhere = () => {
+  const cross = (x, y) => { const [u, v] = [Math.abs(x), Math.abs(y - 19)]; const [far, near] = [Math.max(u, v), Math.min(u, v)]; return Math.min(Math.max(near - 2.6, far - 14), Math.max(12.4 - far, (near - (20.4 - far) * 0.84) * 0.76)); };
+  return [
+    { form: slab(cross, 4), colors: blue, base: 2.8, paint: (x, y, z, n) => (n[2] > 0.6 && Math.min(Math.abs(x), Math.abs(y - 19)) < 0.8 && Math.max(Math.abs(x), Math.abs(y - 19)) > 5 ? 1 : 0) },
+    { form: ball([0, 19, 4], 4), colors: gold, base: 3, seam: 1 },
+  ];
+};
+/** Neuf carreaux bien rangés sur leur plateau de bois ; celui que l'on vise se soulève. */
+const board = () => [
+  { form: box([0, 2.4, 0], [19, 2.4, 19], 1), colors: WOOD, base: 2.4, seam: 1.2 },
+  ...[-1, 0, 1].flatMap((column) => [-1, 0, 1].map((row) => {
+    const isUp = column === 0 && row === 0;
+    return { form: box([column * 11.8, isUp ? 11 : 6, row * 11.8], [5, isUp ? 6 : 1.8, 5], 0.9), colors: isUp ? gold : (column + row) % 2 ? CREAM : LEAF, base: isUp ? 3 : 2.6, seam: 1 };
+  })),
+];
+
 /** Un appareil photo de fête, pour la barre d'outils. */
 const camera = () => [
   { form: join(box([0, 7, 0], [10, 6.6, 3.6], 1.6), box([0, 14, 0], [4, 1.8, 2.6], 0.8)), colors: BERRY, base: 2.6, paint: (x, y) => (y > 10.4 || y < 2 ? { colors: CREAM, by: 0.4 } : 0) },
@@ -177,6 +194,7 @@ const draw = (size, parts, { yaw = 0.42, foot = size - 4, plunge = 0.36, k = 1, 
 const MENUS = {
   explore: [map, { yaw: 0.2 }], adoptions: [adopted, { yaw: 0.3 }], mail: [letter, { yaw: 0.3 }], pokemon: [pokeball, { yaw: 0.2 }], photos: [photos, { yaw: 0.3 }], settings: [gear], feats: [trophy, { yaw: 0.25 }], shop: [bag, { foot: SIZE - 7 }], stands: [tent, { k: 0.86, foot: SIZE - 8 }],
   home: [cottage, { yaw: 0.5, k: 0.94, foot: SIZE - 8 }], grow: [hammer, { yaw: 0.35 }], walls: [roller, { yaw: 0.3, k: 0.94 }], locked: [lock, { foot: SIZE - 7 }], level: [lucky, { yaw: 0.25 }], place: [pot, { yaw: 0 }], turn: [around, { yaw: 0.3 }], tidy: [crate, { yaw: 0.3, k: 0.92, foot: SIZE - 8 }], mow: [sickle, { yaw: 0.25 }], sow: [seeds, { yaw: 0.3, foot: SIZE - 9 }],
+  free: [anywhere, { yaw: 0.25 }], cells: [board, { yaw: 0.5, k: 0.8, foot: SIZE - 17, plunge: 0.66 }],
 };
 export const ICONS = {
   ...Object.fromEntries(Object.entries(MENUS).map(([name, [parts, options]]) => [`ui/menu_${name}.png`, [SIZE, SIZE, draw(SIZE, parts, options)]])),

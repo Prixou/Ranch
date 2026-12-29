@@ -493,9 +493,20 @@
 .biomes {
   display: grid;
   gap: 8px;
-  max-height: 52vh;
   margin: 0 0 18px;
   overflow-y: auto;
+}
+
+/* Une longue liste défile seule : le titre et le bouton du bas restent à l'écran. */
+.dialog[open]:has(> .biomes, > .companions__list) {
+  display: flex;
+  flex-direction: column;
+}
+
+.dialog > .biomes,
+.dialog > .companions__list {
+  flex: 0 1 auto;
+  min-height: 0;
 }
 
 .companion,
@@ -1112,6 +1123,21 @@ button.land__spot:focus-visible .land__sign {
   .outing__games {
     flex: none;
   }
+
+  /* Le panneau du lieu à gauche, tous les sceaux à droite, sans jamais pousser « Ranch » hors de l'écran. */
+  .outing {
+    --menu-off: 122px;
+    --picks: 3;
+  }
+
+  .outing:has(.outing__games > .pick:nth-child(3)) {
+    --picks: 4;
+  }
+
+  .outing__games {
+    flex-wrap: nowrap;
+    gap: 2px;
+  }
 }
 
 /* ── Mini-jeux ─────────────────────────────────────────────────────────────── */
@@ -1221,8 +1247,31 @@ button.land__spot:focus-visible .land__sign {
   white-space: pre;
 }
 
+/* Téléphone tenu droit : la consigne a sa propre ligne, au lieu de se serrer entre le score et le bouton. */
+@media (max-width: 480px) {
+  .play__bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 8px;
+    padding: 6px 10px;
+  }
+
+  .play__bar .play__hint {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-self: center;
+    font-size: 17px;
+    text-wrap: balance;
+  }
+
+  .play__bar .play__score {
+    font-size: 18px;
+    white-space: pre-wrap;
+  }
+}
+
 .play__card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   width: min(440px, calc(100vw - 32px));
   margin: auto;
@@ -1286,6 +1335,28 @@ button.land__spot:focus-visible .land__sign {
   place-items: center;
   font: 400 28px/1 var(--font-title);
   white-space: nowrap;
+}
+
+/* L'écriteau et le portrait se font plus petits quand la carte est étroite, ou basse. */
+@media (max-width: 400px) {
+  .play__card .rarity,
+  .play__card .niche {
+    zoom: 0.85;
+  }
+}
+
+@media (max-height: 520px) {
+  .play__card {
+    gap: 8px;
+  }
+
+  .play__card .rarity {
+    zoom: 0.62;
+  }
+
+  .play__card .niche {
+    zoom: 0.6;
+  }
 }
 
 .rarity--rare,
@@ -1366,6 +1437,34 @@ button.land__spot:focus-visible .land__sign {
   aspect-ratio: 10 / 9;
   width: clamp(134px, calc((100dvh - 302px) * 1.11), 100%);
   border: 3px solid #2a1a0d;
+}
+
+/* Téléphone couché : l'image à gauche, le texte à droite, tout se lit sans défiler. */
+@media (max-height: 520px) and (min-width: 520px) {
+  .play__card:has(.guide),
+  .dialog:has(.guide) {
+    width: min(620px, 100vw - 32px);
+  }
+
+  .guide__page:not(.feast):has(> img) {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-content: center;
+    justify-items: start;
+    gap: 6px 18px;
+    text-align: left;
+    text-wrap: pretty;
+  }
+
+  .guide__page:not(.feast) > img {
+    grid-row: 1 / span 2;
+    width: calc((100dvh - 168px) * 1.11);
+    max-width: 280px;
+  }
+
+  .guide__page:not(.feast):has(> img) > h3 {
+    align-self: end;
+  }
 }
 
 /* Un niveau gagné : l'étoile surgit, ses rayons tournent, puis on lit ce qui est nouveau. */
@@ -1904,13 +2003,14 @@ body:has(> .story.is-memory) .ranch {
 
 .centre__goal {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
 }
 
 .centre__goal .centre__next {
-  flex: 1;
+  flex: 1 1 130px;
 }
 
 /* ── Réputation ────────────────────────────────────────────────────────────── */
@@ -2103,6 +2203,21 @@ body:has(> .story.is-memory) .ranch {
   justify-items: end;
 }
 
+/* Téléphone : ce que cela rapporte passe sous le nom, qui garde toute sa ligne. */
+@media (max-width: 480px) {
+  .companion {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 10px;
+  }
+
+  .companion__worth {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 2;
+    gap: 0 10px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .renown.is-growing .renown__star,
   .gauge__fill.is-growing {
@@ -2213,6 +2328,48 @@ body:has(> .story.is-memory) .ranch {
     margin: -10px 0 -16px;
     padding: 10px 0 16px;
     background: var(--art-grain) 0 0 / 180px, var(--paper-foot);
+  }
+}
+
+/* Téléphone couché : « Fermer » remonte dans le coin et les étagères tiennent sur une ligne, pour laisser voir les articles. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .fair .dialog__actions {
+    top: 0;
+    bottom: auto;
+    order: -1;
+    align-self: flex-end;
+    margin: 0 0 -46px;
+    padding: 0;
+    background: none;
+  }
+
+  .fair .aisle {
+    min-height: 40px;
+    padding-block: 2px 6px;
+  }
+
+  .fair .aisle .icon {
+    height: 26px;
+  }
+
+  .fair .choices {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .fair .choices .choice {
+    flex: none;
+  }
+
+  /* Toute la fenêtre défile : pas une liste dans la liste. */
+  .fair__body,
+  .fair__list {
+    flex: none;
+  }
+
+  .fair__list {
+    overflow: visible;
   }
 }
 
@@ -2392,8 +2549,16 @@ body:has(> .story.is-memory) .ranch {
   font: 400 22px/1.1 var(--font-title);
 }
 
+/* Deux par ligne, sauf si l'écran est trop étroit pour un mot entier. */
 .trials__games {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 126px), 1fr));
   gap: 6px;
+}
+
+@media (max-width: 480px) {
+  .trials__games .button {
+    padding-inline: 6px;
+    font-size: 17px;
+  }
 }

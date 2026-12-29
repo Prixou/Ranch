@@ -250,12 +250,19 @@ input[type='range']::-moz-range-thumb {
 
 .dialog {
   width: min(460px, calc(100vw - 48px));
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   padding: 16px;
   border: 12px solid transparent;
   border-image: var(--plate-panel);
   background: var(--sheet);
   color: var(--ink);
+}
+
+@media (max-width: 480px) {
+  .dialog {
+    width: calc(100vw - 20px);
+    padding: 12px;
+  }
 }
 
 .dialog::backdrop {

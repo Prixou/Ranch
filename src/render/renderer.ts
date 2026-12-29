@@ -7,6 +7,7 @@ import { FOOD_BITES, poseFrame, type DecorInstance } from '../world/things';
 import type { World } from '../world/world';
 import { drawActor, drawMissingLabel, placeActor } from './actorSprite';
 import { Camera } from './camera';
+import { CellLayer, drawCells } from './cells';
 import { drawFancies } from './fancy';
 import { drawFlakes, LitterLayer } from './flurry';
 import { drawGlimmers } from './glimmers';
@@ -66,6 +67,8 @@ export interface ToolPreview {
   isBlocked?: boolean;
   /** Rayon du rond qui remplace l'objet, pour un outil qui agit autour de lui. */
   ring?: number;
+  /** Les cases qu'il va occuper, quand on pose case par case. */
+  cells?: Rect;
 }
 
 export interface ViewState {
@@ -73,6 +76,8 @@ export interface ViewState {
   preview: ToolPreview | null;
   /** `null` quand l'inspecteur est fermé. */
   inspector: InspectorView | null;
+  /** Le quadrillage à montrer, quand on décore case par case. */
+  cells?: 'floor' | 'wall' | null;
   /** Une photo : ni bulle, ni « ! », ni repère. */
   isPhoto?: boolean;
 }
@@ -107,6 +112,8 @@ export class Renderer {
   private ground!: GroundLayer | RoomLayer;
   private shade!: ShadeLayer;
   private falls!: FallsLayer;
+  /** Le quadrillage de Décorer, tant qu'il est affiché. */
+  private grid: CellLayer | null = null;
   /** D'où la lave éclaire les alentours. */
   private embers: Point[] = [];
   private readonly litter = new LitterLayer();
@@ -183,6 +190,8 @@ export class Renderer {
     this.falls.draw(context, camera, this.calm.matches || world.terrain.isFrozen ? 0 : world.time);
     const { layers } = world.sky;
     this.drawFlatDecor();
+    if (view.cells) this.drawGrid(view.cells === 'wall');
+    else this.grid = null;
     this.litter.draw(context, camera, this.bank, world.flurry, world.terrain.width, world.terrain.height);
     drawSplashes(context, camera, this.bank, world.time, layers);
     // Pendant un cache-cache, seules comptent les empreintes de celui que l'on cherche.
@@ -662,8 +671,14 @@ export class Renderer {
     context.restore();
   }
 
-  private drawPreview({ image, item, ground, lift = 7, isBlocked = false, ring }: ToolPreview): void {
+  private drawGrid(isOnWall: boolean): void {
+    if (this.grid?.isOnWall !== isOnWall || this.grid.terrain !== this.world.terrain) this.grid = new CellLayer(this.world, isOnWall);
+    this.grid.draw(this.context, this.camera);
+  }
+
+  private drawPreview({ image, item, ground, lift = 7, isBlocked = false, ring, cells }: ToolPreview): void {
     const { context, camera, shadows } = this;
+    if (cells) drawCells(context, camera, cells, isBlocked);
     if (ring) {
       shadows.drawRing(context, camera, ground.x, ground.y, ring);
       return;

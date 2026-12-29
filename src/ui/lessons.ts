@@ -49,7 +49,7 @@ const PLACES: Record<string, readonly (readonly [string, string] | null)[]> = {
 const FEATURES: Partial<Record<Feature, readonly (readonly [string, string, string])[]>> = {
   decor: [
     ['shop', 'La boutique', 'Vos festidollars se dépensent à la boutique de la fête foraine : décorations pour le ranch, et meubles pour la maison.'],
-    ['decor', 'Décorer le ranch', 'Un nouvel outil en bas de l’écran. Choisissez une décoration, posez-la où vous voulez ; on peut ensuite la déplacer, la tourner ou la ranger.'],
+    ['decor', 'Décorer le ranch', 'Un nouvel outil en bas de l’écran. Choisissez une décoration et posez-la où vous voulez, librement ou case par case ; on peut ensuite la déplacer, la tourner ou la ranger.'],
     ['play', 'Votre aire de jeux', 'Toboggans, balançoires, piscines, tas de paille : la boutique en vend, et c’est vous qui composez l’aire de jeux de vos Pokémon. Ils y vont tout seuls, et vous pouvez aussi les y poser.'],
   ],
   company: [

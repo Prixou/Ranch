@@ -32,4 +32,6 @@ export function welcome(game: Game, openPc: () => void = () => {}): void {
   });
   document.body.append(dialog);
   dialog.showModal();
+  // Le bouton du bas a le curseur ; sur un petit écran, on lit quand même depuis le début.
+  dialog.scrollTop = 0;
 }

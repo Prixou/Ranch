@@ -1,6 +1,7 @@
 import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
-import type { Area, DecorDef, DecorPlacement, DecorRecord, ExpansionDef, GardenRecord, ItemCatalog, Point, Rect } from '../core/types';
+import type { Area, DecorDef, DecorPlacement, DecorRecord, ExpansionDef, GardenRecord, ItemCatalog, Placement, Point, Rect } from '../core/types';
+import { cellSpot, EASE, easeBeside, middleOf, TRIM } from './cells';
 import { colliders } from './decor';
 import { carry } from './expansion';
 import { turned, type DecorInstance } from './things';
@@ -10,8 +11,6 @@ import type { World } from './world';
 const HINT_DELAY = 25;
 /** Deux décorations ne se posent pas exactement au même endroit. */
 const ELBOW_ROOM = 5;
-/** Corniche et plinthe, où rien ne s'accroche. */
-const WALL_TRIM = 6;
 /** Place que l'on garde devant une ouverture. */
 const DOORSTEP = 26;
 /** Et devant la porte de l'auberge, autour du seuil : qui arrive s'y arrête et y pose son bagage. */
@@ -270,28 +269,37 @@ export class Garden {
     return count;
   }
 
-  /** Aligne un emplacement sur la grille de l'objet, s'il en a une. */
-  align({ grid }: DecorDef, { x, y }: Point): Point {
-    const step = Math.max(1, grid);
-    return { x: Math.round(x / step) * step, y: Math.round(y / step) * step };
+  /** Aligne le pied d'un objet : sur sa propre grille s'il en a une, ou au milieu des cases qu'il occupe. */
+  align(def: DecorDef, at: Point, placement: Placement = 'free'): Point {
+    if (placement === 'cells') return cellSpot(this.world, def, middleOf(this.world, def, at));
+    const step = Math.max(1, def.grid);
+    return { x: Math.round(at.x / step) * step, y: Math.round(at.y / step) * step };
   }
 
-  /** Vrai si l'on peut poser cet objet ici : sur la terre ferme de l'enclos, sans empiéter sur un autre. */
-  canPlace(def: DecorDef, at: Point): boolean {
+  /** Où poser cet objet quand on montre ce point : son pied y va, ou bien il se place dans cette case. */
+  aim(def: DecorDef, at: Point, placement: Placement = 'free'): Point {
+    return placement === 'cells' ? cellSpot(this.world, def, at) : this.align(def, at);
+  }
+
+  /** Vrai si l'on peut poser cet objet ici : sur la terre ferme de l'enclos, sans empiéter sur un autre. Case par case, on peut se serrer un peu : deux voisins se touchent. */
+  canPlace(def: DecorDef, at: Point, placement: Placement = 'free'): boolean {
     const { terrain, decor, wall, spawn } = this.world;
-    if (wall > 0 && !this.fitsRoom(def, at)) return false;
+    const isCelled = placement === 'cells';
+    if (wall > 0 && !this.fitsRoom(def, at, isCelled ? EASE.before : 0)) return false;
     if (def.mount === 'wall') return true;
-    const reach = (def.collider?.width ?? 0) / 2;
+    const reach = Math.max(0, (def.collider?.width ?? 0) / 2 - (isCelled ? EASE.wall : 0));
     const isAfloat = AFLOAT.has(def.id);
     if (isAfloat ? terrain.coverage('water', at.x, at.y) < (def.isFlat ? 0.7 : 0.1) : ![at.x - reach, at.x, at.x + reach].every((x) => terrain.isLand(x, at.y))) return false;
-    if (decor.some((other) => Math.hypot(other.x - at.x, other.y - at.y) < ELBOW_ROOM)) return false;
-    const [footprint] = colliders([{ def, ...at }]);
+    // Case par case, un pot se pose au milieu d'une dalle.
+    if (decor.some((other) => Math.hypot(other.x - at.x, other.y - at.y) < ELBOW_ROOM && !(isCelled && other.def.isFlat !== def.isFlat))) return false;
+    const [solid] = colliders([{ def, ...at }]);
+    const footprint = solid && (isCelled ? shrunk(solid, easeBeside(solid.width), EASE.before) : solid);
     if (footprint && wall === 0 && overlaps({ ...PORCH, shape: 'rect', x: spawn.x + PORCH.x, y: spawn.y + PORCH.y }, footprint)) return false;
     return !colliders(decor).some((zone) => (footprint ? overlaps(zone, footprint) : overlaps(zone, { ...at, width: 0, height: 0 })));
   }
 
   /** Dans la maison : les tableaux tiennent sur le mur sans se chevaucher, le reste sur le plancher, et l'on passe toujours d'une pièce à l'autre. */
-  fitsRoom(def: DecorDef, at: Point): boolean {
+  fitsRoom(def: DecorDef, at: Point, ease = 0): boolean {
     const { rooms, decor, wall } = this.world;
     const room = rooms?.areas.find(({ x, y, width, height }) => at.x >= x && at.x <= x + width && at.y >= y && at.y <= y + height);
     if (!rooms || !room) return false;
@@ -301,7 +309,7 @@ export class Garden {
     const [solid] = colliders([{ def, ...at }]);
     const taken = def.mount === 'wall' ? box : solid;
     if (taken && rooms.passages.some(({ x, y, width, height }) => overlaps({ shape: 'rect', x: x - DOORSTEP, y: y - DOORSTEP / 2, width: width + DOORSTEP * 2, height: height + DOORSTEP }, taken))) return false;
-    if (def.mount === 'wall') return box.y >= room.y + WALL_TRIM && at.y <= room.y + wall - WALL_TRIM * 2 && !decor.some((other) => other.def.mount === 'wall' && overlaps({ shape: 'rect', ...this.world.boundsOf(other.def, other) }, box));
+    if (def.mount === 'wall') return box.y >= room.y + TRIM.top && at.y <= room.y + wall - TRIM.bottom && !decor.some((other) => other.def.mount === 'wall' && overlaps({ shape: 'rect', ...this.world.boundsOf(other.def, other) }, shrunk(box, ease, ease)));
     return at.y - (def.isFlat ? box.height : (def.collider?.height ?? 0)) >= room.y + wall;
   }
 
@@ -343,7 +351,7 @@ export class Garden {
   }
 
   /** Tourne une décoration d'un quart de tour, sur place ou juste à côté ; faux si rien ne tient ici. */
-  turn(record: DecorRecord): boolean {
+  turn(record: DecorRecord, placement: Placement = 'free'): boolean {
     const base = this.world.decorDef(record.item);
     const before = this.world.defOf(record);
     if (!base || !before) return false;
@@ -355,7 +363,7 @@ export class Garden {
       const def = turned(base, turn);
       // Il pivote autour de son milieu, pas de son pied.
       const middle = { x, y: y + ((def.collider?.height ?? 0) - (before.collider?.height ?? 0)) / 2 };
-      const spot = NUDGES.map(([dx, dy]) => this.align(def, { x: middle.x + dx, y: middle.y + dy })).find((at) => this.canPlace(def, at));
+      const spot = NUDGES.map(([dx, dy]) => this.align(def, { x: middle.x + dx, y: middle.y + dy }, placement)).find((at) => this.canPlace(def, at, placement));
       if (!spot) continue;
       record.turn = turn;
       this.putDown(spot);
@@ -421,6 +429,12 @@ const keyOf = (item: string, { x, y }: Point): string => `${item}@${Math.round(x
 const isAbove = (one: DecorInstance, other: DecorInstance): boolean => (one.def.isFlat === other.def.isFlat ? one.y > other.y : other.def.isFlat);
 
 const isRipe = ({ growth }: DecorInstance): boolean => growth?.some((value) => value >= 1) ?? false;
+
+/** Le même, un peu rentré de tous les côtés. */
+const shrunk = ({ x, y, width, height }: Rect, beside: number, before: number): Rect => {
+  const [dx, dy] = [Math.min(beside, width / 2 - 0.5), Math.min(before, height / 2 - 0.5)];
+  return { x: x + dx, y: y + dy, width: width - dx * 2, height: height - dy * 2 };
+};
 
 const overlaps = (zone: Area, other: Rect): boolean =>
   other.x < zone.x + zone.width && other.x + other.width > zone.x && other.y < zone.y + zone.height && other.y + other.height > zone.y;

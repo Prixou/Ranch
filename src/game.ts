@@ -256,10 +256,18 @@ export class Game {
 
   render(): void {
     if (this.isCovered) return;
+    this.view.cells = this.gridShown;
     if (this.story) this.story.render();
     else if (this.outing) this.outing.render();
     else if (this.house) this.house.render(this.view);
     else this.renderer.draw(this.view);
+  }
+
+  /** Le quadrillage que l'on montre en décorant : celui du mur pour un tableau, celui du sol pour le reste. */
+  private get gridShown(): ViewState['cells'] {
+    if (!this.isEditing || this.decorMode !== 'place' || this.settings.placement !== 'cells') return null;
+    const def = this.view.preview?.item ?? this.heldDecor;
+    return def && 'mount' in def && def.mount === 'wall' ? 'wall' : 'floor';
   }
 
   /** Le monde affiché, et celui qui le dessine : le ranch, ou le biome en cours d'exploration. */
@@ -1289,7 +1297,7 @@ export class Game {
 
   /** Tourne sur place une décoration déjà posée. */
   turnDecor(record: DecorRecord): void {
-    if (this.land.garden.turn(record)) this.land.playSound('drop', 1.2);
+    if (this.land.garden.turn(record, this.settings.placement)) this.land.playSound('drop', 1.2);
     else this.toast('Il n’y a pas la place de le tourner ici.');
     this.save();
   }
@@ -1315,8 +1323,9 @@ export class Game {
     const { heldDecor: def, heldTurn: turn, content } = this;
     const { garden } = this.land;
     if (!def) return false;
-    const at = garden.align(def, target);
-    if (!garden.canPlace(def, at)) {
+    const { placement } = this.settings;
+    const at = garden.aim(def, target, placement);
+    if (!garden.canPlace(def, at, placement)) {
       this.toast(def.mount === 'wall' ? 'À accrocher sur le mur du fond, là où il est libre.' : 'Il n’y a pas la place ici.');
       return false;
     }

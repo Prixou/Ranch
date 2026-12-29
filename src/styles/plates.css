@@ -116,15 +116,42 @@
 
 .editor__top {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
+  gap: 6px 4px;
   width: 100%;
 }
 
 .editor__top > *,
 .editor__sheet {
   pointer-events: auto;
+}
+
+/* La façon de poser, sur sa propre ligne sous le panneau : toujours à portée, même l'inventaire replié. */
+.editor__placements {
+  display: flex;
+  flex: 0 0 100%;
+  gap: 4px;
+}
+
+.editor__top > .editor__placements {
+  pointer-events: none;
+}
+
+.editor__placements > * {
+  pointer-events: auto;
+}
+
+.editor__placements[hidden] {
+  display: none;
+}
+
+.editor__placements .choice {
+  min-height: 44px;
+  gap: 5px;
+  padding: 4px 12px 6px 9px;
+  white-space: nowrap;
 }
 
 .editor__sign {
@@ -150,6 +177,7 @@
 
 .editor__sheet {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   width: min(720px, 100%);
   padding: 4px 6px 6px;
@@ -298,12 +326,42 @@
   .editor__sheet {
     gap: 4px;
   }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .editor__placements {
+    flex: 0 1 auto;
+    margin-right: auto;
+  }
+
+  .editor__top > .button {
+    order: 1;
+  }
 
   .editor__mode {
     flex: 0 1 auto;
     grid-template-columns: auto auto;
     align-items: center;
     padding-inline: 8px;
+  }
+}
+
+/* Plus de place entre l'inventaire et le haut de l'écran : on zoome à deux doigts, ou l'inventaire replié. */
+@media (max-height: 400px) {
+  .ui:has(.editor:not([hidden], .is-folded) .editor__grid:not([hidden])) .zoom {
+    display: none;
+  }
+}
+
+/* Les modes gardent leur nom entier, même serrés entre les bords et la flèche. */
+@media (max-width: 400px) and (orientation: portrait) {
+  .editor__modes {
+    gap: 0;
+    padding-inline: 0 34px;
+  }
+
+  .editor__mode {
+    font-size: 17px;
   }
 }
 

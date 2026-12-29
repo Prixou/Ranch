@@ -1,6 +1,7 @@
 import type { DecorRecord, Point } from '../../core/types';
 import type { Game } from '../../game';
 import type { ToolPreview } from '../../render/renderer';
+import { cellsUnder } from '../../world/cells';
 import { BRUSH, GRASS } from '../../world/garden';
 import type { DecorInstance } from '../../world/things';
 import type { PointerPoint, Tool } from './tool';
@@ -79,7 +80,7 @@ export class DecorTool implements Tool {
       return;
     }
     const def = game.land.defOf(piece);
-    const isFree = def !== undefined && game.land.garden.canPlace(def, at);
+    const isFree = def !== undefined && game.land.garden.canPlace(def, at, game.settings.placement);
     // Pas de place ici : l'objet retourne d'où il vient, comme il était.
     if (!isFree) piece.turn = this.turnBefore;
     game.land.garden.putDown(isFree ? at : piece);
@@ -118,10 +119,7 @@ export class DecorTool implements Tool {
     const { garden } = game.land;
     if (game.decorMode === 'place') {
       const target = garden.pieceAt(at);
-      const { heldDecor: held } = game;
-      // Une clôture se pose au ras d'une autre : tant qu'il y a la place, c'est ce que l'on veut faire.
-      const isFencing = held !== undefined && held.grid > 0 && garden.canPlace(held, garden.align(held, at));
-      if (target && isTurnable(game, target) && !isFencing) game.turnDecor(garden.adopt(target));
+      if (target && isTurnable(game, target) && !this.isFree(at)) game.turnDecor(garden.adopt(target));
       else game.placeDecor(at);
     } else if (this.brush) {
       this.stroke = { at, time: 0, count: 0 };
@@ -140,24 +138,33 @@ export class DecorTool implements Tool {
     const { brush } = this;
     const grass = brush && game.land.decorDef(GRASS);
     if (brush) return grass ? { image: game.sprites.item(grass), item: grass, ground: at, ring: BRUSH[brush] } : null;
-    if (!isLifted && (game.decorMode === 'tidy' || piece || this.isMovable(at))) return null;
+    if (!isLifted && (game.decorMode === 'tidy' || piece || (this.isMovable(at) && !this.isFree(at)))) return null;
     const def = isLifted && piece ? game.land.defOf(piece) : game.heldDecor;
     if (!def) return null;
-    const ground = isLifted ? this.spot(at) : garden.align(def, at);
-    return { image: game.sprites.item(def), item: def, ground, lift: isLifted ? 5 : 0, isBlocked: !garden.canPlace(def, ground) };
+    const { placement } = game.settings;
+    const ground = isLifted ? this.spot(at) : garden.aim(def, at, placement);
+    return { image: game.sprites.item(def), item: def, ground, cells: placement === 'cells' ? cellsUnder(game.land, def, ground) : undefined, lift: isLifted ? 5 : 0, isBlocked: !garden.canPlace(def, ground, placement) };
   }
 
   cursor(point: PointerPoint | null): string {
     if (this.isLifted) return 'grabbing';
     if (this.brush) return 'crosshair';
     const isTidying = this.game.decorMode === 'tidy';
-    if (point && (isTidying ? this.game.land.garden.pieceAt(point.world) : this.isMovable(point.world))) return isTidying ? 'pointer' : 'grab';
+    if (point && (isTidying ? this.game.land.garden.pieceAt(point.world) : this.isMovable(point.world) && !this.isFree(point.world))) return isTidying ? 'pointer' : 'grab';
     return isTidying ? 'default' : 'crosshair';
   }
 
   private get brush(): 'mow' | 'sow' | null {
     const { decorMode: mode, house } = this.game;
     return !house && (mode === 'mow' || mode === 'sow') ? mode : null;
+  }
+
+  /** Une clôture se pose au ras d'une autre, et une case libre peut se cacher derrière un grand objet : tant qu'il y a la place, on pose. */
+  private isFree(at: Point): boolean {
+    const { heldDecor: held, land, settings, decorMode } = this.game;
+    const { placement } = settings;
+    if (decorMode !== 'place' || !held || (held.grid === 0 && placement === 'free')) return false;
+    return land.garden.canPlace(held, land.garden.aim(held, at, placement), placement);
   }
 
   private isMovable(at: Point): boolean {
@@ -200,7 +207,7 @@ export class DecorTool implements Tool {
   private spot(at: Point): Point {
     const point = { x: at.x + this.grip.x, y: at.y + this.grip.y };
     const def = this.piece && this.game.land.defOf(this.piece);
-    return def ? this.game.land.garden.align(def, point) : point;
+    return def ? this.game.land.garden.align(def, point, this.game.settings.placement) : point;
   }
 }
 

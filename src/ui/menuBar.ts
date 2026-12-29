@@ -31,6 +31,7 @@ export class MenuBar {
     this.adoptions = iconButton(menuIcon(game, 'adoptions'), 'Adoptions', () => this.open(centre), { title: 'Familles et album (T)', badge: this.families });
     this.creatures = iconButton(menuIcon(game, 'pokemon'), 'Pokémon', () => this.open(panel), { title: 'Vos Pokémon et le Pokédex (C)', badge: this.count });
     this.feats = iconButton(menuIcon(game, 'feats'), 'Succès', () => openAchievements(game), { title: 'Les grands succès de la fête foraine', badge: this.waiting });
+    this.feats.classList.add('pick--feats');
     const photos = iconButton(menuIcon(game, 'photos'), 'Photos', () => void album.open(), { title: 'Vos photos du ranch (P)' });
     this.element = h('nav', { class: 'menu', attrs: { 'aria-label': 'Menu du ranch' } }, explore, this.adoptions, this.creatures, this.feats, photos, saveMenu.element);
   }

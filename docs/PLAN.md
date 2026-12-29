@@ -42,6 +42,8 @@ Des dessins originaux **dans l'esprit de Stardew Valley**, pour les cartes, les 
 
 **Les familles** (fait) : 24 familles de deux personnes, six par train de vie, dessinées en pied d'après un modèle choisi par le joueur (`scripts/families/`). Les mêmes existent en **petits marcheurs** à huit directions : après une adoption, la famille passe le portail, rejoint son Pokémon et repart avec lui. L'adoption est enregistrée avant la scène, on peut donc la manquer sans rien perdre.
 
+**Toutes les tailles d'écran** : tout reste accessible de 320 × 500 (petit téléphone, droit) à 667 × 340 (couché), jusqu'au grand écran. Le menu tient sur une rangée, une fenêtre trop haute défile sous son titre, une longue liste défile seule, et les boutons du bas restent visibles. Téléphone couché, l'image des tutoriels passe à gauche du texte. Tout nouvel écran se vérifie à ces tailles-là, en plus du PC (1280 × 760) et du téléphone (390 × 780).
+
 ## Le début de la partie
 
 Le ranch ouvre **vide** : ni Pokémon, ni arbres, ni visiteurs. Tout se débloque avec la réputation (voir « Les dix niveaux »).
@@ -472,6 +474,8 @@ Le stand de chaque jeu dépend d'une ligne de `biome_fair.json` (`attractions`, 
 - **Boutique**, tenue par Kecleon : trois grands rayons, **Maison**, **Auberge** et **Fête foraine**, chacun avec ses étagères (`aisles` dans `fair.json`) ; un objet qui va dedans comme dehors est aux deux endroits. Prix fixes, rien au hasard, et rien d'offert, pas même un premier ticket ou un premier seau.
 
 **Décorer le ranch** : l'outil « Décorer » ouvre le mode Modification (`src/ui/editor.ts`). Le jeu est en pause, les menus s'effacent, et l'inventaire s'ouvre en bas, rangé par rayons ; on y pose, déplace, range, coupe et sème. Certaines décorations servent aux Pokémon (trampoline, banc, lit…) : +1 de bonheur, quatre fois par Pokémon et par jour au plus (`comfortsPerDay` dans `ranch_config.json`), et jamais au-delà de 40. L'essentiel vient toujours des mini-jeux.
+
+**Libre ou par case** : deux boutons en haut du mode Modification (ou la touche `G`), au ranch comme dans la maison ; le choix est gardé dans les réglages. « Libre » pose au pixel près, comme avant. « Par case » montre un quadrillage de 32 px (`src/world/cells.ts`, `src/render/cells.ts`) : chaque objet se range au milieu des cases qu'il occupe, dorées si la place est libre, rouges sinon ; deux voisins se touchent, un meuble se colle au mur, un tableau s'aligne sur le mur du fond. Au ranch, le quadrillage suit les dalles de chemin et les clôtures. Changer de mode ne déplace rien de ce qui est déjà posé.
 
 **273 décorations** à obtenir (257 à la boutique ou aux machines, 8 cadeaux de familles, 8 peluches) ; **400 visées à terme**. Les nouvelles sont sculptées dans `scripts/decors/garden.mjs` (jardin) et `home.mjs` (maison), une ligne par objet ; `workshop.mjs` en tire les quatre côtés, la neige et l'ombre. `shelf` (`items.json`) donne leur rayon, commun à la boutique et à l'inventaire (`src/ui/shelves.ts`). Le succès « Le meilleur client » demande 60 achats différents.
 

@@ -2,7 +2,7 @@ import { clamp, createUid } from '../core/math';
 import { newNature } from '../centre/nature';
 import { levelOf, MAX_LEVEL } from '../centre/reputation';
 import { CHARACTERS, DISCOVERIES, MINIGAMES, QUALITIES } from '../core/types';
-import type { Acquaintance, CentreRecord, CreatureRecord, DaysRecord, EggRecord, Fancy, GardenRecord, GiftRecord, MinigameId, Point, SkyRecord, StayRecord, VisitRecord } from '../core/types';
+import type { Acquaintance, CentreRecord, CreatureRecord, DaysRecord, EggRecord, Fancy, GardenRecord, GiftRecord, MinigameId, Placement, Point, SkyRecord, StayRecord, VisitRecord } from '../core/types';
 import { parseJson } from '../data/json';
 import { isObject, type JsonObject } from '../data/reader';
 import { FORMATIONS, type Formation } from '../world/formation';
@@ -25,6 +25,8 @@ export interface Settings {
   foodId: string | null;
   toyId: string | null;
   decorId: string | null;
+  /** Décorer : poser où l'on veut, ou case par case. */
+  placement: Placement;
   /** Bac à sable : le Pokédex est ouvert et l'adoption libre. Sinon, il faut les rencontrer en explorant. */
   sandbox: boolean;
   /** Météo et saisons. */
@@ -37,7 +39,7 @@ export interface Settings {
   taughtLevel: number;
 }
 
-export const DEFAULT_SETTINGS: Settings = { dayNight: true, muted: false, formation: 'circle', foodId: null, toyId: null, decorId: null, sandbox: false, weather: true, learnedGames: [], knowsStory: false, taughtLevel: 1 };
+export const DEFAULT_SETTINGS: Settings = { dayNight: true, muted: false, formation: 'circle', foodId: null, toyId: null, decorId: null, placement: 'free', sandbox: false, weather: true, learnedGames: [], knowsStory: false, taughtLevel: 1 };
 
 export interface SaveFile {
   format: typeof SAVE_FORMAT;
@@ -109,6 +111,7 @@ export function parseSaveFile(text: string): SaveReading {
       foodId: typeof settings.foodId === 'string' ? settings.foodId : null,
       toyId: typeof settings.toyId === 'string' ? settings.toyId : null,
       decorId: typeof settings.decorId === 'string' ? settings.decorId : null,
+      placement: settings.placement === 'cells' ? 'cells' : DEFAULT_SETTINGS.placement,
       // Une partie d'avant les visiteurs garde l'adoption libre qu'elle a toujours eue.
       sandbox: settings.sandbox !== false,
       weather: settings.weather !== false,

@@ -15,4 +15,4 @@ Un jeu en pixel art, pour un usage personnel : une auberge pour Pokémon qui dev
 
 ## Vérifier
 
-`npx tsc --noEmit`, puis regarder le résultat à la vraie taille, sur PC et sur téléphone.
+`npx tsc --noEmit`, puis regarder le résultat à la vraie taille, sur PC et sur téléphone, y compris un petit (320 × 500) et un couché (740 × 330) : tout doit rester accessible.

@@ -797,6 +797,18 @@ h3.popup__title {
   }
 }
 
+/* Petit écran : les réglages prennent toute la hauteur, par-dessus le menu. Déroulés sous leur bouton, leur fin sortirait de l'écran. */
+@media (max-width: 900px), (max-height: 520px) {
+  .menu__group {
+    position: static;
+  }
+
+  .popup {
+    top: 0;
+    max-height: 100%;
+  }
+}
+
 /* Presque plus rien entre deux panneaux : mieux vaut pas d'outils que des outils à moitié recouverts. */
 @container dock (max-width: 270px) {
   .toolbar {
@@ -838,14 +850,9 @@ h3.popup__title {
   }
 
   .menu {
-    position: relative;
     gap: 4px;
   }
 
-  /* La fenêtre de sauvegarde s'aligne alors sur le menu entier, pour ne pas sortir de l'écran. */
-  .menu__group {
-    position: static;
-  }
 
   .ui.has-profile .menu {
     max-width: calc(100vw - 336px);
@@ -887,6 +894,11 @@ h3.popup__title {
   .ui.has-profile {
     --taken-left: 328px;
     --left-floor: var(--gap);
+    --menu-off: 328px;
+  }
+
+  .column--left:has(.profile:not([hidden])) .renown {
+    display: none;
   }
 
   .ui.has-profile,
@@ -1005,6 +1017,28 @@ h3.popup__title {
   }
 }
 
+/* Téléphone court : un panneau ouvert, ou une fiche, a besoin de toute la hauteur. */
+@media (max-width: 560px) and (max-height: 720px) and (orientation: portrait) {
+  .has-panel:not(.has-profile, .has-choice) .toolbar {
+    display: none;
+  }
+
+  .has-panel:not(.has-profile, .has-choice) .creatures {
+    margin-bottom: 0;
+  }
+
+  .column--left:has(.profile:not([hidden])) .renown {
+    display: none;
+  }
+}
+
+/* Encore plus court : la fiche passe avant les outils, elle aussi. */
+@media (max-width: 560px) and (max-height: 580px) and (orientation: portrait) {
+  .has-profile:not(.has-choice) .toolbar {
+    display: none;
+  }
+}
+
 @media (max-width: 700px) {
   .ui.is-inspecting {
     --taken-left: 0px;
@@ -1016,32 +1050,41 @@ h3.popup__title {
   }
 }
 
-/* Téléphone tenu droit : tout le menu sur une seule rangée. */
-@media (max-width: 480px) {
+/* Téléphone, droit ou couché : tout le menu sur une seule rangée, des sceaux plus petits s'il manque de la place. */
+@media (max-width: 480px), (max-height: 520px) {
+  .pick {
+    --pick: min(68px, (100vw - var(--menu-off, 0px) - var(--gap) * 2 - (var(--picks, 5) - 1) * 2px) / var(--picks, 5));
+  }
+
+  .menu:has(.pick--feats:not([hidden])) {
+    --picks: 6;
+  }
+
   .menu {
     gap: 2px;
   }
 
   .pick {
-    min-width: 68px;
+    min-width: 0;
+    width: var(--pick);
     padding-inline: 0;
-    font-size: 14px;
+    font-size: max(11px, calc(var(--pick) * 0.206));
   }
 
   .pick__label {
-    padding-inline: 7px;
+    padding-inline: calc(var(--pick) * 0.1);
     border-image-width: 14px 9px;
     border-image-outset: 2px 3px;
   }
 
   .pick__icon {
-    width: 66px;
-    height: 66px;
+    width: calc(var(--pick) - 2px);
+    height: calc(var(--pick) - 2px);
   }
 
   .pick__icon .portrait__img,
   .pick__icon .icon {
-    width: 44px !important;
-    height: 44px !important;
+    width: calc(var(--pick) * 0.65) !important;
+    height: calc(var(--pick) * 0.65) !important;
   }
 }
