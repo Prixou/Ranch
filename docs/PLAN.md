@@ -57,12 +57,12 @@ Un **tutoriel** l'emmène aussitôt en forêt, où un Chenipan lui propose la **
 **Une vieille auberge abandonnée, que l'on remet debout, puis tout ce qu'il y a autour, avec de plus en plus de monde.** Choisi par le joueur.
 
 1. **Papi s'en va**, et les saisons passent sur plusieurs années (`src/story/asleep.ts`) : l'herbe gagne, la lanterne s'éteint, la clôture casse, le hameau se vide, un arbre barre la route, la mare se couvre, un orage troue le toit. Le joueur trouve l'auberge exactement comme le film la laisse.
-2. **L'auberge se répare vite** : trois étapes rapprochées, à **2, 3 et 5 Pokémon** accueillis. Ensuite, on l'améliore ; elle n'est plus en travaux.
-3. **La vie revient autour**, un chantier par niveau, du 2 au 7 (`src/story/grounds.ts`) : la route et son pont, la clôture, le chemin et ses lanternes, le hameau d'à côté, la mare, le jardin. Un chantier de plus = des gens de plus pour aider : l'enfant d'à côté, le facteur, puis une, deux et trois familles que l'on a comblées.
-4. **Le ranch se remplit** : les promeneurs et les Pokémon sauvages passent dès que la route est rouverte, les voisins et le marchand arrivent avec le hameau, et l'auberge prend un, puis deux, puis trois Pokémon en pension.
+2. **L'auberge se répare vite**, dès le niveau 1 : trois étapes rapprochées, à **2, 3 et 5 Pokémon** accueillis. Ensuite, on l'améliore ; elle n'est plus en travaux.
+3. **La vie revient autour**, et **tout est fini avant le niveau 3** (`src/story/grounds.ts`) : trois chantiers doubles pendant le niveau 2, la route et la clôture, le chemin et le hameau, la mare et le jardin. Un chantier de plus = des gens de plus pour aider : l'enfant d'à côté, le facteur, puis une, deux et trois familles que l'on a comblées.
+4. **Le ranch se remplit** : les promeneurs et les Pokémon sauvages passent dès que la route est rouverte, le marchand arrive avec le hameau, et l'auberge prend un, puis deux, puis trois Pokémon en pension.
 5. **La fête des retrouvailles**, au niveau 10 : papi revient.
 
-Les lettres de papi suivent ces chantiers : chacune attend que celui de son niveau soit fini.
+Les lettres de papi racontent ces chantiers après coup, du niveau 2 au niveau 7.
 
 **Mises de côté** (le joueur n'en a pas voulu) : le vieux registre aux pages arrachées, la clairière oubliée depuis une nuit étrange, le Pokémon qui attend quelqu'un, refaire la photo « Nos beaux jours ».
 
@@ -76,7 +76,7 @@ Les lettres de papi suivent ces chantiers : chacune attend que celui de son nive
 | --- | --- | --- |
 | Matin | **Le facteur et son Cadoizo** : ils passent le portail et déposent la lettre du jour, s'il y en a une | **fait** |
 | Mi-journée | **L'enfant d'à côté** : sa balle passe par-dessus la clôture, on la lui renvoie ; il revient tous les trois jours au plus tôt. Sans réponse, un Pokémon la lui rapporte | **fait** |
-| Mi-journée | **Les clients de l'auberge**, tous les deux jours au plus tôt, dès la chambre d'amis réparée : un voyageur nous laisse son Pokémon jusqu'au lendemain ; ils arrivent à deux une fois la route rouverte, à trois quand le hameau revit | **fait** |
+| Mi-journée | **Les clients de l'auberge**, tous les deux jours au plus tôt, dès la chambre d'amis réparée : un voyageur nous laisse son Pokémon jusqu'au lendemain ; ils arrivent à deux une fois la route rouverte, à trois au niveau 5 | **fait** |
 | Mi-journée | **La photographe du journal**, tous les trois jours au plus tôt, une fois l'auberge finie : elle voudrait une photo du ranch | **fait** |
 | Mi-journée | **Une famille repasse** avec le Pokémon qu'on lui a confié, tous les trois jours au plus tôt : il vient s'amuser avec les nôtres | **fait** |
 | Mi-journée | **Une famille hésite** entre trois Pokémon, tous les quatre jours au plus tôt : elle demande à les voir avant de choisir | **fait** |
@@ -128,18 +128,20 @@ Les lettres de papi suivent ces chantiers : chacune attend que celui de son nive
 | 3 | Le toit : tuiles neuves, fenêtres allumées | La chambre d'amis et ses clients | Un soir autour du feu |
 | 5 | La fête : peinture, fleurs et lampions | L'auberge est finie | La photo |
 
-**Autour de l'auberge** (`renovation.grounds`) : un chantier par niveau de réputation, une fois l'auberge finie. Ce qui est à l'abandon se dit dans `worn` (un objet neuf et sa version abîmée), ce qui n'est pas encore là dans `absent`.
+**Autour de l'auberge** (`renovation.grounds`) : trois chantiers doubles, une fois l'auberge finie. Chacun attend autant de points de réputation (`points`) ; les étapes qui ont les mêmes se jouent à la suite, et leurs pages s'ouvrent ensemble. Ce qui est à l'abandon se dit dans `worn` (un objet neuf et sa version abîmée), ce qui n'est pas encore là dans `absent`.
 
-| Niveau | Le chantier | Ce qui change |
+| Réputation | Le chantier | Ce qui change |
 | --- | --- | --- |
-| 2 | L'arbre tombé devient des planches, et les planches un pont | Les promeneurs et les Pokémon sauvages passent sur la route ; deux clients à la fois |
-| 3 | La clôture et le portail | |
-| 4 | Le chemin et ses lanternes | |
-| 5 | Le hameau : la chaumière, la tour, l'étal du marchand | Des voisins, leur potager, leur linge ; trois clients à la fois |
-| 6 | La mare et son ponton | |
-| 7 | Le jardin | Tout est réparé |
+| 10 points, soit le niveau 2 | L'arbre tombé devient des planches, et les planches un pont | Les promeneurs et les Pokémon sauvages passent sur la route ; deux clients à la fois |
+| 10 points | La clôture et le portail | |
+| 20 points | Le chemin et ses lanternes | |
+| 20 points | Le hameau : la chaumière, la tour, l'étal du marchand | Le marchand s'installe ; les deux maisons sont comme neuves, mais vides |
+| 30 points | La mare et son ponton | |
+| 30 points | Le jardin | Tout est réparé |
 
-**Devant le ranch** (`src/days/passersby.ts`) : une rivière, un pont, une route et un hameau, où la vie passe sans rien demander au joueur. Toutes les visites arrivent par là. Le marchand tient son étal de 8 h 30 à 18 h avec son Miaouss, la voisine étend son linge, le jardinier arrose. L'arrêt de la carriole n'a pas été retenu.
+**Les maisons du hameau** : l'enfant d'à côté habite la sienne. La chaumière et la tour restent **inoccupées pour le moment**, volets clos, un écriteau avec une clé devant la porte ; les toucher le dit. Elles attendent une idée. Tant que ce n'est pas trouvé, `renovation.empty` montre leur version vide à la place de `hamlet_thatch` et `hamlet_tower`, que l'on voit dans le film du début, au temps de papi ; en retirer une d'ici la rallume, avec sa cheminée et qui y vit (`RESIDENTS`, `src/days/passersby.ts`).
+
+**Devant le ranch** (`src/days/passersby.ts`) : une rivière, un pont, une route et un hameau, où la vie passe sans rien demander au joueur. Toutes les visites arrivent par là. Le marchand tient son étal de 8 h 30 à 18 h avec son Miaouss, et l'on arrose le potager chez l'enfant d'à côté. Le linge et la lavandière reviendront avec la chaumière habitée. L'arrêt de la carriole n'a pas été retenu.
 
 **La balle** ne s'obtient plus au niveau 2 : l'enfant d'à côté la gagne au chamboule-tout de la **fête foraine** et l'offre à l'un de nos Pokémon, à notre première visite (`src/story/wonBall.ts`). Une partie d'avant garde la sienne, et les travaux que ses Pokémon ont déjà mérités sont faits.
 

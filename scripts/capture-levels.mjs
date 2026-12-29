@@ -33,6 +33,8 @@ const RANCH = {
   grounds_5: { at: [950, 290], zoom: 2, repairs: 3, works: 5, hour: 14 },
   grounds_6: { at: [330, 330], zoom: 1.2, repairs: 3, works: 6, hour: 15 },
   guest: { at: [304, 292], repairs: 2 },
+  // Trois pensionnaires, leurs bagages devant la porte, et ce qui leur ferait plaisir.
+  guests: { at: [306, 292] },
   play: { at: [684, 326], zoom: 3 },
 };
 
@@ -88,7 +90,7 @@ async function ranch(name) {
       ranch.world.rebuild();
     }
   }, [name, friends, grounds, repairs, works, hour, TOYS]);
-  if (name === 'guest') await page.evaluate(stay);
+  if (name.startsWith('guest')) await page.evaluate(stay, name === 'guests' ? ['0058', '0216', '0175'] : ['0058']);
   await page.waitForTimeout(1500);
   await page.evaluate(([name, at, zoom, toys]) => {
     const { ranch } = window;
@@ -97,7 +99,7 @@ async function ranch(name) {
     const { x, y } = at ? { x: at[0], y: at[1] } : window.land;
     camera.zoomTo(zoom);
     camera.centerOn({ x, y });
-    const spots = { toy: [[-34, 26], [-62, -4], [52, 36]], joy: [[0, 16], [-46, -14], [48, -10]], company: [[-15, 12], [15, 12], [-58, -28], [56, -30]], charm: [[0, 12], [-52, -12], [50, -14]], bell: [[-70, -30], [70, -30], [-60, 45], [60, 45], [0, -55], [0, 55]], inn: [[-24, 114], [24, 113], [-62, 104], [60, 103]], guest: [[72, 72], [40, 50]], play: [[-24, 14], [900, 900], [900, 900], [900, 900], [900, 900], [14, 62]] }[name.split('_')[0]] ?? [[-60, 50], [50, 70], [-110, -10], [110, 10], [0, 100], [90, -50]];
+    const spots = { toy: [[-34, 26], [-62, -4], [52, 36]], joy: [[0, 16], [-46, -14], [48, -10]], company: [[-15, 12], [15, 12], [-58, -28], [56, -30]], charm: [[0, 12], [-52, -12], [50, -14]], bell: [[-70, -30], [70, -30], [-60, 45], [60, 45], [0, -55], [0, 55]], inn: [[-24, 114], [24, 113], [-62, 104], [60, 103]], guest: [[72, 72], [40, 50]], guests: [[-86, 74], [900, 900], [900, 900], [900, 900], [84, 80], [900, 900]], play: [[-24, 14], [900, 900], [900, 900], [900, 900], [900, 900], [14, 62]] }[name.split('_')[0]] ?? [[-60, 50], [50, 70], [-110, -10], [110, 10], [0, 100], [90, -50]];
     let updates = 8;
     world.emotes = [];
     const cast = name === 'charm' ? [...world.actors].reverse() : world.actors;
@@ -120,6 +122,15 @@ async function ranch(name) {
     if (name === 'joy') cast.slice(0, 3).forEach((actor, i) => (actor.hop(i ? 50 : 100), world.emote(actor, 'heart', i ? 1 : 4)));
     if (name === 'company') cast.slice(0, 2).forEach((actor, i) => (actor.face(cast[1 - i]), world.emote(actor, i ? 'heart' : 'music', 2)));
     if (name === 'charm') (cast[0].hop(90), world.emote(cast[0], 'music', 3));
+    if (name === 'guests') {
+      const fancies = [{ kind: 'place', item: 'bowl' }, { kind: 'pet' }, { kind: 'ball' }];
+      world.guests.all.forEach((guest, i) => {
+        Object.assign(guest.actor, { x: x + [-46, 4, 50][i], y: y + [52, 66, 50][i], vx: 0, vy: 0 });
+        guest.stay.fancy = fancies[i];
+        guest.since = world.time - 1;
+        guest.actor.face({ x: guest.actor.x, y: guest.actor.y + 40 });
+      });
+    }
     if (name === 'guest') {
       const { guests, partings } = world;
       const [guest] = guests.all;
@@ -176,13 +187,15 @@ async function ranch(name) {
   await page.close();
 }
 
-/** Un voyageur vient de nous laisser son Pokémon. */
-async function stay() {
+/** Un ou plusieurs voyageurs viennent de nous laisser leur Pokémon. */
+async function stay(numbers) {
   const { ranch } = window;
-  const species = ranch.content.species.get('pokemon_0058');
-  await ranch.sprites.whenReady(species, false);
-  const creature = { ...structuredClone(ranch.roster.all[0]), uid: 'g_photo', speciesId: species.id, nickname: species.name, variant: false };
-  ranch.world.guests.next = [{ creature, owner: 14, day: 1, until: 19, fee: 40, tip: 20, fancy: null, granted: [] }];
+  const kinds = numbers.map((number) => ranch.content.species.get(`pokemon_${number}`));
+  await Promise.all(kinds.map((species) => ranch.sprites.whenReady(species, false)));
+  ranch.world.guests.next = kinds.map((species, i) => {
+    const creature = { ...structuredClone(ranch.roster.all[0]), uid: `g_photo_${i}`, speciesId: species.id, nickname: species.name, variant: false };
+    return { creature, owner: 14 + i * 7, day: 1, until: 19, fee: 40, tip: 20, fancy: null, granted: [] };
+  });
   ranch.openStays();
 }
 

@@ -16,7 +16,7 @@ const LANE = { toLeft: 27, toRight: 48, dip: 32, from: 110, to: 210, off: 44 } a
 const CROSSROADS = { half: 44, stop: 30, above: 150, patience: 8 } as const;
 /** Allures, en pixels par seconde. */
 const PACE = { walk: 52, trot: 66, run: 150 } as const;
-/** Secondes entre deux passages : tant qu'il n'y a que la route, puis une fois le hameau habité. */
+/** Secondes entre deux passages : tant qu'il n'y a que la route, puis une fois le hameau remis à neuf. */
 const REST = { road: [26, 55], hamlet: [14, 34] } as const;
 /** Les heures où l'on marche sur la route, et où un Pokémon sauvage la traverse. */
 const DAYTIME = { people: [7, 20], wild: [5.5, 22] } as const;
@@ -45,7 +45,8 @@ interface Resident {
 }
 
 const RESIDENTS: readonly Resident[] = [
-  { row: ROWS.gardener, house: 'hamlet_tower', door: { x: -10, y: -6 }, hours: [[7.5, 11.5], [15, 19]], isWatering: true, work: [{ item: 'veg_patch', way: [{ x: -70, y: 20 }], spots: [{ x: -34, y: 9 }, { x: 2, y: 9 }, { x: 34, y: 9 }] }] },
+  { row: ROWS.gardener, house: 'hamlet_child', door: { x: -30, y: -5 }, hours: [[7.5, 11.5], [15, 19]], isWatering: true, work: [{ item: 'veg_patch', way: [{ x: 62, y: 22 }], spots: [{ x: 34, y: 9 }, { x: 2, y: 9 }, { x: -34, y: 9 }] }] },
+  // La chaumière est vide pour le moment : tant qu'elle n'est pas habitée, personne n'en sort.
   {
     row: ROWS.launderer,
     house: 'hamlet_thatch',
@@ -66,7 +67,7 @@ interface Member {
 }
 
 /**
- * La vie devant le ranch : on passe sur la route une fois l'arbre dégagé, puis le hameau s'habite, et un marchand y tient son étal. Rien que
+ * La vie devant le ranch : on passe sur la route une fois l'arbre dégagé, puis, au hameau remis à neuf, un marchand tient son étal. Rien que
  * du spectacle : personne n'entre, ne demande ni ne donne quoi que ce soit.
  */
 export class Passersby extends Acting {

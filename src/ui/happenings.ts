@@ -57,7 +57,7 @@ export class Happenings {
     const { agenda } = game;
     if (game.isWorksDue || agenda.memories < agenda.repairs) {
       // Un niveau vient d'être fêté : on souffle un peu avant le chantier qu'il permet.
-      if (this.calm < CALM.scene || (game.isInnReady && this.rest < REST.first)) return;
+      if (this.calm < CALM.scene || (game.isInnReady && this.rest < (agenda.grounds > 0 ? REST.other : REST.first))) return;
       this.rest = 0;
       repairInn(game);
       return;
@@ -84,26 +84,26 @@ export class Happenings {
 /** Un chantier : l'auberge d'abord, puis ce qui l'entoure. */
 const siteScene = (game: Game, step: number): Scene => (step < game.innSteps ? worksScene(game, step) : groundsScene(game, step, step - game.innSteps));
 
-/** L'étape des travaux qui est due, puis le souvenir qu'elle réveille ; ou ce souvenir seul, si l'on était parti avant de le voir. */
+/** Les étapes des travaux qui sont dues, puis le souvenir qu'elles réveillent ; ou ce souvenir seul, si l'on était parti avant de le voir. */
 function repairInn(game: Game): void {
   const { agenda } = game;
-  const isDue = game.isWorksDue;
-  const step = isDue ? game.worksDone : agenda.memories;
-  const advance = (): void => {
-    if (isDue && game.worksDone === step) game.repair();
+  const steps = game.isWorksDue ? game.worksAhead : [];
+  const advance = (step: number): void => {
+    if (game.worksDone === step) game.repair();
   };
-  const works = (): Scene => {
+  const works = steps.map((step) => (): Scene => {
     const scene = siteScene(game, step);
     // Dans le noir : on ne voit pas l'auberge changer avant la scène.
-    advance();
+    advance(step);
     return scene;
-  };
-  const memory = MEMORIES[step];
-  playScenes(game, [...(isDue ? [works] : []), ...(memory ? [() => memory] : [])], () => {
-    advance();
-    if (memory) agenda.memories = step + 1;
+  });
+  const past = steps[0] ?? agenda.memories;
+  const memory = MEMORIES[past];
+  playScenes(game, [...works, ...(memory ? [() => memory] : [])], () => {
+    steps.forEach(advance);
+    if (memory) agenda.memories = past + 1;
     game.save();
-    if (isDue) openPages(worksLessons(game, step), 'Merci !');
+    if (steps.length > 0) openPages(steps.flatMap((step) => worksLessons(game, step)), 'Merci !');
   });
 }
 

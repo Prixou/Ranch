@@ -43,7 +43,7 @@ const SITES = [
   { label: 'On dégage la route et on répare le pont', families: 1, crew: 4, play: openTheRoad },
   { label: 'On répare la clôture et le portail', families: 1, crew: 4, play: mendFence },
   { label: 'On dégage le chemin et on rallume les lanternes', families: 1, crew: 3, play: lightThePath },
-  { label: 'Le hameau se réveille', families: 2, crew: 3, play: wakeTheHamlet },
+  { label: 'On remet le hameau à neuf', families: 2, crew: 3, play: wakeTheHamlet },
   { label: 'On nettoie la mare et on refait le ponton', families: 2, crew: 3, play: rebuildDock },
   { label: 'On remet le jardin en fleurs, tous ensemble', families: 3, crew: 3, play: bringBackGarden },
 ] as const;
@@ -330,7 +330,7 @@ function* lightThePath({ stage, season, next, crew, parties }: Site): Action {
   yield* celebrate(stage, [child, postman, ...people], [...own.slice(0, 2), ...(pet ? [pet] : [])]);
 }
 
-/** Deux maisons sont fermées depuis longtemps : on décloue les volets, des gens s'y installent, et les cheminées fument de nouveau. */
+/** Deux maisons sont à l'abandon : on les remet à neuf l'une après l'autre. Personne n'y vit encore, mais un marchand s'installe entre les deux. */
 function* wakeTheHamlet({ stage, season, next, crew, parties }: Site): Action {
   const { world } = stage;
   const [thatch, tower] = ['hamlet_thatch_old', 'hamlet_tower_old'].map((id) => world.decor.find(({ def }) => def.id === id));
@@ -339,17 +339,14 @@ function* wakeTheHamlet({ stage, season, next, crew, parties }: Site): Action {
   const from = ({ x, y }: Point, dx: number, dy: number): Point => ({ x: x + dx, y: y + dy });
   stage.cut(season, 9.5, from(thatch, -20, -34));
 
-  // Devant la chaumière : qui va y vivre, sa valise à ses pieds, et des gens venus aider.
+  // Devant la chaumière, une famille venue aider ; à la maison haute, une autre, le facteur, et qui vit chez l'enfant d'à côté.
   const [first, second] = parties;
-  const launderer = stage.person(ROWS.launderer, from(thatch, 40, 22), 5);
-  stage.prop('guest_bag', from(thatch, 57, 25));
   const helpers = first ? first.rows.map((row, i) => stage.person(row, from(thatch, i ? -8 : -50, i ? 14 : 12), i ? 5 : 1)) : [];
   const own = crew.map(([id, isShiny], i) => stage.friend(id, from(thatch, [-28, 14, -84][i]!, [38, 44, 30][i]!), thatch, isShiny));
   const pet = first && stage.friend(first.pet[0], from(thatch, 80, 40), thatch, first.pet[1]);
   const merchant = stage.person(ROWS.merchant, from(stall, -62, 12), 2);
   const cat = stage.friend(MIAOUSS, from(stall, -84, 20), stall);
   const gardener = stage.person(ROWS.gardener, from(tower, -40, 16), 1);
-  stage.prop('guest_bag', from(tower, -56, 20));
   const others = second ? second.rows.map((row, i) => stage.person(row, from(tower, i ? 62 : 22, i ? 16 : 14), 7)) : [];
   const postman = stage.person(ROWS.postman, from(tower, -14, 26), 3);
   const bird = stage.friend(CADOIZO, from(tower, -84, 34), tower);
@@ -357,16 +354,18 @@ function* wakeTheHamlet({ stage, season, next, crew, parties }: Site): Action {
   let isWorking = true;
   for (const person of helpers) stage.aside(pound(stage, person, stage.prop('hammer', person, { z: 12 }), sideOf(person, from(thatch, -30, 0)), () => isWorking));
   let isBusy = true;
-  for (const person of [...others, postman]) stage.aside(pound(stage, person, stage.prop('hammer', person, { z: 12 }), sideOf(person, from(tower, 8, 0)), () => isBusy));
+  for (const person of [...others, gardener, postman]) stage.aside(pound(stage, person, stage.prop('hammer', person, { z: 12 }), sideOf(person, from(tower, 8, 0)), () => isBusy));
   yield* stage.curtain(false, 0.9);
   stage.aside(stage.frolic(own, () => isWorking));
   yield* stage.wait(2.1);
   yield* reopen(stage, thatch, next);
   isWorking = false;
-  stage.aside(stage.turn(launderer, 0, 0.3));
+  for (const person of helpers) stage.aside(stage.turn(person, 0, 0.3));
   yield* stage.wait(0.5);
-  world.emoteAt(launderer, HEAD, 'heart', 3);
-  stage.aside(stage.jump(launderer, 2));
+  for (const person of helpers) {
+    world.emoteAt(person, HEAD, 'heart', 2);
+    stage.aside(stage.jump(person, 2));
+  }
   for (const friend of [...own, ...(pet ? [pet] : [])]) friend.hop(120);
   yield* stage.wait(1.3);
 
@@ -385,7 +384,7 @@ function* wakeTheHamlet({ stage, season, next, crew, parties }: Site): Action {
   world.emote(cat, 'heart', 2);
   yield* stage.wait(0.9);
 
-  // L'enfant d'à côté a enfin des voisins : il court voir qui s'installe au bout de la route.
+  // L'enfant d'à côté court voir la maison haute, au bout de la route.
   const door = from(house, -30, 0);
   const child = stage.person(ROWS.neighbour, from(door, 0, -4), 0);
   yield* stage.together(

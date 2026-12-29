@@ -1,4 +1,4 @@
-// Le hameau d'à côté et sa route, sculptés en volume : le pont, l'arbre tombé en travers, trois maisons ouvertes ou fermées, l'étal du marchand, le lavoir, le potager.
+// Le hameau d'à côté et sa route, sculptés en volume : le pont, l'arbre tombé en travers, trois maisons habitées, vides ou à l'abandon, l'étal du marchand, le lavoir, le potager.
 import { mix, random, TAU, valueNoise } from './kit.mjs';
 import { BARK, LEAF, ramp, TURF } from './art.mjs';
 import { blades as sprigs, BLUE, CREAM, DARK, FLAME, flip, GOLD, grain, GREEN, IRON, OAK, PINK, post, RED, STONE, TEAL, wood } from './gifts.mjs';
@@ -175,6 +175,19 @@ const thatchLife = () => {
   ];
 };
 
+/** Remise à neuf, mais personne n'y vit encore : un écriteau planté devant la porte, une clé dessinée dessus. */
+const isKey = (u, v) => { const ring = Math.hypot(u + 4, v); return (ring > 1.2 && ring < 3.2) || (Math.abs(v) < 1 && u > -1.4 && u < 6.4) || (v < 0 && v > -3.4 && (Math.abs(u - 5.4) < 1 || Math.abs(u - 2.4) < 0.9)); };
+const toLet = (x, z) => [
+  { form: box([x, 10, z - 1.4], [1.7, 10, 1.5], 0.5), colors: DARK, base: 2.6, paint: post },
+  { form: box([x, 20, z], [10.4, 6.6, 1.3], 0.6), colors: OAK, base: 2.8, seam: 1.4, paint: (px, y, pz, n) => (n[2] > 0.6 && isKey(px - x, y - 20) ? { colors: DARK, by: -0.8 } : Math.abs(y - 20) > 5.4 || Math.abs(px - x) > 9.2 ? { colors: OAK, by: -1.2 } : wood(px, y, pz) + 0.8) },
+  blades([[x - 5, z + 2, -1], [x + 4, z + 3, 1]]),
+];
+const thatchEmpty = () => [
+  ...thatch(true),
+  leafy([[-46, 7, 36, 8], [-54, 6, 32, 7], [-37, 5, 38, 6]], GREEN), leafy([[42, 6, 36, 7.6], [50, 6, 32, 7]], GREEN),
+  ...toLet(-17, 40), blades([[-4, 37, 1], [34, 40, 1]]),
+];
+
 // ── La maison haute : deux étages chaulés, un toit d'ardoise en pointe, un appentis ──
 const tower = (isShut) => {
   const [W, D] = [35, 28];
@@ -215,6 +228,12 @@ const towerLife = () => {
     blades([[10, D + 7, 1], [31, D + 6, -1], [-40, D + 4, -1]]),
   ];
 };
+
+const towerEmpty = () => [
+  ...tower(true),
+  leafy([[-42, 6, 32, 7.4], [-34, 5, 36, 6]], GREEN), leafy([[70, 6, 20, 7.6], [76, 5, 14, 6]], GREEN),
+  ...toLet(20, 37), blades([[2, 36, 1], [34, 34, -1]]),
+];
 
 const HOUSE = { width: 164, height: 162, foot: 136 };
 const old = (parts, seed, more) => [...forsaken(parts, seed), ...more];
@@ -403,8 +422,10 @@ export const HAMLET = [
   { id: 'hamlet_child', parts: childHouse, cell: HOUSE, turf: true, snow: 5, view: VIEW, girth: 60 },
   { id: 'hamlet_thatch', parts: () => [...thatch(false), ...thatchLife()], cell: HOUSE, turf: true, snow: 5, view: VIEW, girth: 60 },
   { id: 'hamlet_thatch_old', parts: thatchOld, cell: HOUSE, turf: true, snow: 5, view: VIEW, girth: 60 },
+  { id: 'hamlet_thatch_empty', parts: thatchEmpty, cell: HOUSE, turf: true, snow: 5, view: VIEW, girth: 60 },
   { id: 'hamlet_tower', parts: () => [...tower(false), ...towerLife()], cell: HOUSE, turf: true, snow: 5, view: VIEW, girth: 60 },
   { id: 'hamlet_tower_old', parts: towerOld, cell: HOUSE, turf: true, snow: 5, view: VIEW, girth: 60 },
+  { id: 'hamlet_tower_empty', parts: towerEmpty, cell: HOUSE, turf: true, snow: 5, view: VIEW, girth: 60 },
   { id: 'road_bridge', trodden: true, parts: bridge, turf: true, snow: 1, cell: { width: 104, height: 142, foot: 128 }, girth: 170, view: { ...LOW, reach: 220 } },
   { id: 'road_bridge_old', trodden: true, parts: bridgeOld, turf: true, snow: 1, cell: { width: 104, height: 142, foot: 128 }, girth: 170, view: { ...LOW, reach: 220 } },
   { id: 'tree_fallen', parts: fallen, turf: true, snow: 3, girth: 90, view: { ...LOW, reach: 180 } },

@@ -14,7 +14,7 @@ import { enumerate, plural } from './core/text';
 import { DISCOVERIES, FEATURES, RARITIES, type AttractionDef, type BiomeDef, type CreatureLocation, type CreatureRecord, type DaysRecord, type DecorDef, type DecorRecord, type DiscoveryId, type ExpansionDef, type Feature, type FoodDef, type GameContent, type GardenRecord, type HomeDef, type Household, type HomeRecord, type Medal, type MinigameId, type OldFriend, type Point, type RanchConfig, type Rarity, type Rect, type RequestRecord, type SeasonTrace, type SpeciesDef, type ToyDef, type WildRecord, type Wish, type WorksStep } from './core/types';
 import { closeUp, frameOf } from './centre/gazette';
 import { FEAST_FRAME } from './centre/letters';
-import { contented, COSY, FEATURE_INFO, happinessLimitOf, MAX_LEVEL, TOP_REPUTATION } from './centre/reputation';
+import { contented, COSY, FEATURE_INFO, happinessLimitOf, levelOf, MAX_LEVEL, TOP_REPUTATION } from './centre/reputation';
 import { Agenda, NEW_DAYS, type Happening } from './days/agenda';
 import { Live } from './days/live';
 import { Passersby } from './days/passersby';
@@ -39,7 +39,7 @@ import { Stage, type Theatre } from './story/stage';
 import { carry, expandRanch, neglect, newLand } from './world/expansion';
 import type { Formation } from './world/formation';
 import { Actor } from './world/actor';
-import { dueFor, isBedtime, type Guest } from './world/guests';
+import { dueFor, isBedtime, ROOMS, type Guest } from './world/guests';
 import { findHideout } from './world/hideout';
 import { FULL_TRUST } from './world/visitors';
 import { turned, type DecorInstance, type Egg } from './world/things';
@@ -63,8 +63,10 @@ const NOON = 12;
 /** Après autant d'heures réelles d'absence, on retrouve le ranch au matin du jour suivant. */
 const ABSENCE = 6;
 const MORNING = 7;
-/** Étape de l'auberge à partir de laquelle elle prend des clients, et chantiers d'alentour qui ouvrent chacun une chambre de plus. */
-const ROOMS = { first: 2, next: [1, 4] } as const;
+/** Les maisons du hameau, et ce que l'on lit en les touchant : personne n'habite encore les deux autres, à l'abandon comme remises à neuf. */
+const HAMLET = /^hamlet_(child|\w+_old|\w+_empty)$/;
+const AT_HOME = 'Chez l’enfant d’à côté';
+const NOBODY = 'Inoccupé pour le moment';
 /** Les bagages, de part et d'autre des marches ; un client tout seul pose le sien à droite. */
 const BAGS = [-40, 33, 68] as const;
 /** La fête des retrouvailles commence un soir, à la tombée du jour, et jamais plus tard que cela. */
@@ -413,10 +415,11 @@ export class Game {
     return { door: { x, y: y - 14 } };
   }
 
-  /** Combien de Pokémon l'auberge prend en pension : un dès que la chambre d'amis est prête, puis un de plus une fois la route rouverte, et un autre quand le hameau revit. */
+  /** Combien de Pokémon l'auberge prend en pension : un dès que la chambre d'amis est prête, un de plus une fois la route rouverte, et un autre quand elle est assez connue. */
   get rooms(): number {
     const { repairs, grounds } = this.agenda;
-    return repairs < ROOMS.first ? 0 : 1 + ROOMS.next.filter((step) => grounds >= step).length;
+    if (repairs < ROOMS.repairs) return 0;
+    return 1 + (grounds >= ROOMS.grounds ? 1 : 0) + (this.centre.level >= ROOMS.level ? 1 : 0);
   }
 
   /** Où se posent les bagages de ceux qui arrivent ensemble, de gauche à droite devant l'auberge. */
@@ -482,16 +485,24 @@ export class Game {
     return this.agenda.repairs + this.agenda.grounds;
   }
 
-  /** Le prochain chantier, et ce qui lui manque encore : des Pokémon à accueillir, ou un niveau à atteindre ; `null` une fois tout fini. */
+  /** Le prochain chantier, et ce qui lui manque encore : des Pokémon à accueillir, ou de la réputation ; `null` une fois tout fini. */
   get nextWorks(): WorksStep | null {
     const step = this.original.ranch.renovation.steps[this.worksDone];
-    return step ? { pokemon: Math.max(0, step.pokemon - this.welcomed), level: this.centre.level < step.level ? step.level : 0 } : null;
+    return step ? { pokemon: Math.max(0, step.pokemon - this.welcomed), points: Math.max(0, step.points - this.centre.reputation) } : null;
   }
 
   /** On peut commencer dès maintenant. */
   get isWorksDue(): boolean {
     const next = this.nextWorks;
-    return next !== null && next.pokemon === 0 && next.level === 0;
+    return next !== null && next.pokemon === 0 && next.points === 0;
+  }
+
+  /** Les étapes du chantier en cours : à l'auberge, une à la fois ; autour, toutes celles que l'on a méritées en même temps. */
+  get worksAhead(): number[] {
+    const { worksDone } = this;
+    const { steps } = this.original.ranch.renovation;
+    const points = steps[worksDone]?.points ?? 0;
+    return steps.flatMap((step, i) => (i === worksDone || (i > worksDone && points > 0 && step.points === points) ? [i] : []));
   }
 
   /** Les travaux avancent d'une étape. */
@@ -555,7 +566,7 @@ export class Game {
     const isMoved = this.centre.hasHouse && step >= this.innSteps;
     const buildings = isMoved ? ranch.house.after : looks[Math.min(step, looks.length - 1)]!;
     const worn = grounds.slice(Math.max(0, step - this.innSteps)).reduce(neglect, ranch);
-    return expandRanch({ ...worn, decor: [...worn.decor, ...buildings] }, this.world.garden.expansions);
+    return expandRanch(neglect({ ...worn, decor: [...worn.decor, ...buildings] }, ranch.renovation.empty), this.world.garden.expansions);
   }
 
   /** L'enfant d'à côté nous donne sa balle : un nouvel outil. */
@@ -982,7 +993,7 @@ export class Game {
 
   /** Papi raconte le chantier de ce niveau : il attend qu'il soit fini. */
   private hasNewsFor(level: number): boolean {
-    return this.original.ranch.renovation.steps.findIndex((step) => step.level === level) < this.worksDone;
+    return this.original.ranch.renovation.steps.findIndex(({ points }) => points > 0 && levelOf(points) === level) < this.worksDone;
   }
 
   /** Les amis dont la photo était au mur de la chambre de papi ce jour-là. */
@@ -1455,13 +1466,19 @@ export class Game {
     return land.decor.find((decor) => isPushable(decor) && land.isDrawnAt(decor.def, decor, point) && !land.actors.some(({ leisure }) => leisure?.decor.x === decor.x && leisure.decor.y === decor.y));
   }
 
-  /** Ce qui répond quand on le touche : la boîte aux lettres et l'auberge en travaux au ranch, la porte et le PC de la maison, et partout les jeux libres. */
-  fixtureAt(point: Point): 'door' | 'pc' | 'mailbox' | 'works' | 'toy' | null {
+  /** Ce qui répond quand on le touche : la boîte aux lettres, l'auberge en travaux et les maisons du hameau au ranch, la porte et le PC de la maison, et partout les jeux libres. */
+  fixtureAt(point: Point): 'door' | 'pc' | 'mailbox' | 'works' | 'neighbour' | 'toy' | null {
     if (this.outing) return null;
     return (this.house ? this.house.fixtureAt(point) : this.buildingAt(point)) ?? (this.idleToyAt(point) ? 'toy' : null);
   }
 
-  private buildingAt(point: Point): 'mailbox' | 'works' | null {
+  /** La maison du hameau sous le doigt. */
+  private neighbourAt(point: Point): DecorInstance | undefined {
+    const { world } = this;
+    return world.decor.find((decor) => HAMLET.test(decor.def.id) && world.isDrawnAt(decor.def, decor, point));
+  }
+
+  private buildingAt(point: Point): 'mailbox' | 'works' | 'neighbour' | null {
     // Une petite boîte, un doigt épais : on vise large.
     const isOn = (decor: DecorInstance, margin: number): boolean => {
       const { x, y, width, height } = this.world.boundsOf(decor.def, decor);
@@ -1469,16 +1486,19 @@ export class Game {
     };
     const { mailbox } = this;
     if (mailbox && isOn(mailbox, FINGER)) return 'mailbox';
+    if (this.neighbourAt(point)) return 'neighbour';
     return this.works.some((decor) => isOn(decor, decor.def.id === MAILBOX.broken ? FINGER : 0)) ? 'works' : null;
   }
 
   /** Où en sont les travaux, en une phrase. */
   get worksNews(): string {
-    const { pokemon, level } = this.nextWorks ?? { pokemon: 0, level: 0 };
+    const { pokemon, points } = this.nextWorks ?? { pokemon: 0, points: 0 };
     const isNew = this.worksDone === 0;
     const start = isNew ? 'L’auberge a bien besoin de travaux.' : 'Les travaux avancent !';
     if (pokemon > 0) return `${start} Encore ${pokemon} Pokémon à accueillir ${isNew ? 'avant de commencer' : 'pour la suite'}.`;
-    return level > 0 ? `Prochain chantier au niveau ${level} : les adoptions font connaître l’auberge, et on viendra vous aider.` : start;
+    if (points === 0) return start;
+    const level = levelOf(this.centre.reputation + points);
+    return level > this.centre.level ? `Prochain chantier au niveau ${level} : les adoptions font connaître l’auberge, et on viendra vous aider.` : 'La suite après quelques adoptions : elles font connaître l’auberge, et on viendra vous aider.';
   }
 
   useFixture(point: Point): boolean {
@@ -1487,6 +1507,7 @@ export class Game {
     else if (fixture === 'pc') this.events.emit('pcOpened', undefined);
     else if (fixture === 'mailbox') this.events.emit('mailboxOpened', undefined);
     else if (fixture === 'works') this.toast(this.worksNews);
+    else if (fixture === 'neighbour') this.toast(this.neighbourAt(point)!.def.id === 'hamlet_child' ? AT_HOME : NOBODY);
     else if (fixture === 'toy') nudge(this.idleToyAt(point)!, point, this.land);
     return fixture !== null;
   }
@@ -1763,7 +1784,7 @@ export class Game {
   /** Une partie d'avant les chantiers des alentours : ceux que sa réputation a déjà mérités sont faits. */
   private groundsBefore({ repairs }: DaysRecord): number {
     const { steps } = this.original.ranch.renovation;
-    return repairs < this.innSteps ? 0 : steps.slice(this.innSteps).filter(({ level }) => this.centre.level >= level).length;
+    return repairs < this.innSteps ? 0 : steps.slice(this.innSteps).filter(({ points }) => this.centre.reputation >= points).length;
   }
 
   /** Une partie d'avant les pages d'explication : rien de ce qu'elle a déjà vécu ne lui est expliqué de nouveau. */

@@ -17,7 +17,7 @@ export const ROWS = {
   reporter: 61,
   /** Elle joue aux cartes avec papi, et elle triche. */
   lucette: 62,
-  /** Le hameau devant le ranch : le marchand et son étal, qui jardine à la maison haute, et qui fait la lessive à la chaumière. */
+  /** Le hameau devant le ranch : le marchand et son étal, et qui jardine chez l'enfant d'à côté ; la dernière fait la lessive à la chaumière, quand elle sera habitée. */
   merchant: 63,
   gardener: 64,
   launderer: 65,

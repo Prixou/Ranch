@@ -1,7 +1,8 @@
-import { COSY, happinessLimitOf } from '../centre/reputation';
+import { COSY, happinessLimitOf, levelOf } from '../centre/reputation';
 import { MAX_STARS } from '../centre/families';
 import type { Feature } from '../core/types';
 import type { Game } from '../game';
+import { ROOMS } from '../world/guests';
 import { amount } from './coins';
 import type { Page } from './pages';
 
@@ -72,16 +73,18 @@ const WORKS: readonly ((next: string) => readonly (readonly [string, string, str
   (next) => [['grounds_1', 'La route et son pont', `L’arbre tombé a donné ses planches au pont : on peut de nouveau venir jusqu’à vous. Des promeneurs et des Pokémon sauvages passent devant le ranch, et deux voyageurs peuvent s’arrêter ensemble à l’auberge. ${next}`]],
   (next) => [['grounds_2', 'La clôture et le portail', `L’enfant d’à côté et une famille sont venus vous aider : la clôture est droite, et le portail s’ouvre à nouveau. ${next}`]],
   (next) => [['grounds_3', 'Le chemin éclairé', `Le facteur s’y est mis aussi : plus une mauvaise herbe sur le chemin, et les lanternes s’allument chaque soir jusqu’à la porte de l’auberge. ${next}`]],
-  (next) => [['grounds_4', 'Le hameau se réveille', `Les volets s’ouvrent, les cheminées fument : vous avez des voisins ! Un marchand installe son étal chaque matin, et l’auberge reçoit jusqu’à trois Pokémon à la fois. ${next}`]],
+  (next) => [['grounds_4', 'Le hameau comme neuf', `Les deux maisons fermées ont retrouvé leurs couleurs. Personne n’y habite pour le moment, mais un marchand installe déjà son étal au bord de la route chaque matin. ${next}`]],
   (next) => [['grounds_5', 'La mare et son ponton', `Deux familles ont tiré les herbes hors de l’eau, et le ponton est comme neuf. ${next}`]],
-  () => [['grounds_6', 'Le jardin en fleurs', 'Les arbres reverdissent, et tout est réparé. Vous aviez commencé avec quelques Pokémon ; aujourd’hui, il y a du monde partout. L’auberge abandonnée n’est plus qu’un souvenir.']],
+  () => [['grounds_6', 'Le jardin en fleurs', 'Les arbres reverdissent, et tout est réparé : l’auberge abandonnée n’est plus qu’un souvenir. À vous maintenant de la faire connaître partout.']],
 ];
 /** Ce que l'on fera à chaque étape, dit en quelques mots. */
-const COMING = ['rouvrir la porte', 'refaire le toit', 'un coup de peinture partout', 'la route et son pont', 'la clôture', 'le chemin et ses lanternes', 'le hameau d’à côté', 'la mare', 'le jardin'] as const;
+const COMING = ['rouvrir la porte', 'refaire le toit', 'un coup de peinture partout', 'la route, son pont et la clôture', 'la clôture', 'le chemin, ses lanternes et le hameau d’à côté', 'le hameau d’à côté', 'la mare et le jardin', 'le jardin'] as const;
 
-/** Le chantier de ce niveau, pour la liste des niveaux. */
-export const worksAt = ({ content }: Game): { level: number; label: string }[] =>
-  content.ranch.renovation.steps.flatMap(({ level }, step) => (level > 0 ? [{ level, label: `Un chantier autour de l’auberge : ${COMING[step]}` }] : []));
+/** Les travaux de chaque niveau, puis la dernière chambre, pour la liste des niveaux. */
+export function worksAt({ content }: Game): { level: number; label: string }[] {
+  const around = new Set(content.ranch.renovation.steps.filter(({ points }) => points > 0).map(({ points }) => levelOf(points)));
+  return [{ level: 1, label: 'La rénovation de l’auberge' }, ...[...around].map((level) => ({ level, label: 'La fin des travaux : la route, la clôture, le hameau et la mare' })), { level: ROOMS.level, label: 'Trois Pokémon en pension à la fois' }];
+}
 
 export const worksLessons = (game: Game, step: number): Page[] => WORKS[step]!(nextWorks(game, step + 1)).map(([image, title, text]) => ({ image: `level_${image}`, title, text }));
 
@@ -89,7 +92,9 @@ export const worksLessons = (game: Game, step: number): Page[] => WORKS[step]!(n
 function nextWorks({ content, centre, worksDone }: Game, step: number): string {
   const next = content.ranch.renovation.steps[step];
   if (!next || worksDone > step) return '';
-  if (next.level > centre.level) return `Prochain chantier au niveau ${next.level} : ${COMING[step]}.`;
+  const level = levelOf(next.points);
+  if (level > centre.level) return `Prochain chantier au niveau ${level} : ${COMING[step]}.`;
+  if (next.points > centre.reputation) return `La suite après quelques adoptions : ${COMING[step]}.`;
   return next.pokemon > 0 ? `La suite quand vous aurez accueilli ${next.pokemon} Pokémon en tout : ${COMING[step]}.` : `Et déjà un nouveau chantier : ${COMING[step]} !`;
 }
 
@@ -115,6 +120,7 @@ export function lessonsOf(game: Game, wanted: number): Page[] {
   }
   // Le bonheur n'a sa page qu'une fois : ensuite, une ligne sur la première page suffit.
   teach(2, 'joy', 'Un peu plus de bonheur', `Vos Pokémon peuvent atteindre ${happinessLimitOf(2)} de bonheur. Les caresses suffisent jusqu’à ${COSY} ; au-delà, partez jouer avec eux dans Explorer.`);
+  teach(ROOMS.level, 'guests', 'Trois en pension', 'On parle de l’auberge jusqu’au bout de la route : elle peut maintenant garder jusqu’à trois Pokémon à la fois.');
   teach(6, 'rare', 'Des visites rares', `Des familles aisées passent parfois. Elles demandent un Pokémon très heureux, mais leur don est bien plus grand. Visez les ${MAX_STARS} étoiles !`);
   teach(7, 'patron', 'Les mécènes', 'Les plus rares et les plus généreux de tous. Une seule de ces adoptions fait beaucoup parler de vous.');
   return lessons;

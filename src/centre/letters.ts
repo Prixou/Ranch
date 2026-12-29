@@ -208,7 +208,7 @@ const FROM_PAPI: Record<number, Template> = {
     'cards',
   ],
   3: [
-    'Coucou,\nOn m’a raconté que des gens font la route exprès pour t’aider à réparer la clôture. De mon temps, ils venaient surtout parce qu’ils étaient perdus.\nÉvoli s’est fait un ami : le chariot du goûter. Il l’accompagne de chambre en chambre, tous les jours à quatre heures.\nRepose-toi un peu, aussi.',
+    'Coucou,\nOn m’a raconté que des gens ont fait la route exprès pour t’aider à tout remettre debout. De mon temps, ils venaient surtout parce qu’ils étaient perdus.\nÉvoli s’est fait un ami : le chariot du goûter. Il l’accompagne de chambre en chambre, tous les jours à quatre heures.\nRepose-toi un peu, aussi.',
     'trolley',
   ],
   4: [
@@ -216,11 +216,11 @@ const FROM_PAPI: Record<number, Template> = {
     'funfair',
   ],
   5: [
-    'Coucou,\nLe facteur se plaint : sa tournée est plus longue, maintenant que les maisons d’à côté ont rouvert leurs volets. Il se plaint avec un grand sourire. C’est là-bas que j’allais emprunter du sel.\nÉvoli a creusé un trou au milieu des tulipes. Officiellement, personne n’a rien vu.\nJe pense bien à toi.',
+    'Coucou,\nLe facteur se plaint : son sac est plus lourd, avec tout le courrier que tu reçois. Il se plaint avec un grand sourire. Il dit aussi que les maisons d’à côté sont comme neuves, et qu’il n’y manque que des gens. C’est là-bas que j’allais emprunter du sel.\nÉvoli a creusé un trou au milieu des tulipes. Officiellement, personne n’a rien vu.\nJe pense bien à toi.',
     'tulips',
   ],
   6: [
-    'Coucou,\nOn parle de toi à la salle à manger ! Le cousin de la cuisinière est allé t’aider à la mare. Il en est revenu trempé, et il veut déjà y retourner. J’ai fait de belles siestes, sur ce ponton.\nÉvoli a pris du poids. Moi aussi. C’est la faute des crêpes du jeudi.\nJe suis fier de toi.',
+    'Coucou,\nOn parle de toi à la salle à manger ! Le cousin de la cuisinière est passé voir ta mare. Il en est revenu trempé, et il veut déjà y retourner. J’ai fait de belles siestes, sur ce ponton.\nÉvoli a pris du poids. Moi aussi. C’est la faute des crêpes du jeudi.\nJe suis fier de toi.',
     'pancakes',
   ],
   7: [

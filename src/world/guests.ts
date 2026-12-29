@@ -9,6 +9,8 @@ import { Actor } from './actor';
 import type { DecorInstance } from './things';
 import type { World } from './world';
 
+/** Une chambre de plus à chaque fois : l'étape de l'auberge où elle prend un premier client, le chantier d'alentour qui rouvre la route, puis un niveau de réputation. */
+export const ROOMS = { repairs: 2, grounds: 1, level: 5 } as const;
 /** Envies d'un séjour, une à la fois. */
 export const FANCIES = 3;
 /** De quelle heure à quelle heure il dort. */

@@ -240,10 +240,10 @@ export interface DecorPlacement extends Point {
   item: string;
 }
 
-/** Ce qu'attend un chantier pour commencer : des Pokémon accueillis en tout, ou un niveau de réputation. */
+/** Ce qu'attend un chantier pour commencer : des Pokémon accueillis en tout, ou des points de réputation. */
 export interface WorksStep {
   pokemon: number;
-  level: number;
+  points: number;
 }
 
 /** Un coin des alentours à l'abandon, tant que son chantier n'est pas fait. */
@@ -542,8 +542,8 @@ export interface RanchConfig {
   charm: { cost: number; reputation: number };
   /** Maison à acheter, niveau de réputation qu'elle demande, et bâtiments du ranch avant (l'auberge) puis après. */
   house: { cost: number; reputation: number; before: DecorPlacement[]; after: DecorPlacement[] };
-  /** Travaux de l'auberge : combien de Pokémon il faut pour chaque étape, et les bâtiments du ranch avant la première, avant la deuxième… ; ensuite, `house.before`. */
-  renovation: { steps: WorksStep[]; looks: DecorPlacement[][]; grounds: WornGround[] };
+  /** Travaux de l'auberge : combien de Pokémon il faut pour chaque étape, et les bâtiments du ranch avant la première, avant la deuxième… ; ensuite, `house.before`. `empty` : ce que montrent, une fois réparées, les maisons du hameau où personne ne vit encore. */
+  renovation: { steps: WorksStep[]; looks: DecorPlacement[][]; grounds: WornGround[]; empty: WornGround };
   /** Les familles qui viennent : combien attendent au tableau, et minutes entre deux arrivées, au premier puis au dernier niveau de réputation. */
   families: { board: number; minutes: [number, number] };
   mail: MailConfig;
