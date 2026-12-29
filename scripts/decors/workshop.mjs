@@ -53,14 +53,14 @@ const grown = (image, tones) => {
 };
 
 /** `parts(frame)` : l'objet ; `frames` : le nombre d'images s'il bouge ; `turns` : il se tourne ; `snow` : l'épaisseur de neige, l'hiver ; `deep` : ce qui l'allonge vers le fond ; `girth` : sa demi-profondeur, s'il est très large ; `laid` : l'épaisseur d'une petite chose posée à plat, dont l'ombre ne fait que déborder ; `hung` : il est accroché au mur ; `room` : la place à lui laisser, s'il est immense ; `turf` : l'herbe à ses pieds (`TURF`) suit les saisons ; `stages` : ses images sont des étapes, chacune a son ombre. */
-export function build({ id = '', parts, frames = 1, turns = false, snow = 0, flat = false, laid = 0, deep = 1, girth = 0, room = ROOM, hung = false, turf = false, stages = false, view = viewOf(id) }) {
+export function build({ id = '', parts, frames = 1, turns = false, snow = 0, flat = false, laid = 0, deep = 1, girth = 0, room = ROOM, hung = false, turf = false, stages = false, cell = null, view = viewOf(id) }) {
   const place = room.width ? room : ROOM;
   const FIELD = { ...place, cx: place.width / 2 };
   const views = Object.entries({ '': 0, ...(turns ? YAW : {}) }).map(([side, yaw]) => {
     const scene = (i) => { const own = deep === 1 ? parts(i) : deepen(parts(i), deep); return yaw ? facing(own, yaw) : own; };
     const shot = once(() => {
       const images = Array.from({ length: frames }, (_, i) => carve(FIELD.width, FIELD.height, scene(i), { cx: FIELD.cx, foot: FIELD.foot, ...view }));
-      const box = frame(images, FIELD);
+      const box = cell ? { half: cell.width / 2, top: FIELD.foot - cell.foot, bottom: FIELD.foot - cell.foot + cell.height } : frame(images, FIELD);
       const own = images.map((image) => crop(image, FIELD, box));
       return { box, images: hung ? own.map(onWall) : own };
     });

@@ -57,6 +57,8 @@ export function placeDecor(content: GameContent, bank: SpriteBank, terrain: Terr
   for (const area of ranch.scatter) {
     const def = definition(area.item);
     if (!def) continue;
+    const worn = area.worn ? definition(area.worn) : null;
+    let count = 0;
     const random = seededRandom(area.seed * 7919);
     const obstacles = colliders(placed);
     const { frameWidth, frameHeight } = bank.item(def);
@@ -78,7 +80,7 @@ export function placeDecor(content: GameContent, bank: SpriteBank, terrain: Terr
         const isLost = point.y !== fallen.y && !def.collider;
         if (luck >= area.density || isLost || !isFree(point)) continue;
         const spot = inSight(point, frameWidth * def.scale, screens);
-        if (spot === point || (isFree(spot) && inSight(spot, 0, screens) === spot)) placed.push({ def, ...spot, isWild: true });
+        if (spot === point || (isFree(spot) && inSight(spot, 0, screens) === spot)) placed.push({ def: worn && count++ % 2 === 0 ? worn : def, ...spot, isWild: true });
       }
     }
   }

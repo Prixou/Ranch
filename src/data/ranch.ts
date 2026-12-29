@@ -253,9 +253,18 @@ const readPlacements = (reader: Reader, key: string, tileSize: number): DecorPla
   reader.children(key).map((place) => ({ item: place.text('item', ''), x: place.number('x', 0) * tileSize, y: place.number('y', 0) * tileSize }));
 
 function readRenovation(reader: Reader, tileSize: number): RanchConfig['renovation'] {
-  const stages = reader.children('stages');
-  const after = readPlacements(reader, 'after', tileSize);
-  return { steps: stages.map((stage, i) => stage.number('pokemon', i + 1, { min: 1, max: 1000, integer: true })), looks: [...stages.map((stage) => readPlacements(stage, 'before', tileSize)), ...(after.length > 0 ? [after] : [])] };
+  const [stages, grounds] = [reader.children('stages'), reader.children('grounds')];
+  return {
+    steps: [
+      ...stages.map((stage, i) => ({ pokemon: stage.number('pokemon', i + 1, { min: 1, max: 1000, integer: true }), level: 0 })),
+      ...grounds.map((ground, i) => ({ pokemon: 0, level: ground.number('reputation', i + 1, { min: 1, max: 100, integer: true }) })),
+    ],
+    looks: [...stages.map((stage) => readPlacements(stage, 'before', tileSize)), readPlacements(reader, 'after', tileSize)],
+    grounds: grounds.map((ground) => {
+      const worn = ground.child('worn');
+      return { worn: new Map(worn.keys().map((item) => [item, worn.text(item, item)])), seeds: ground.list('seeds').map(Number), wild: readPlacements(ground, 'wild', tileSize) };
+    }),
+  };
 }
 
 function readArea(reader: Reader, tileSize: number): Area {

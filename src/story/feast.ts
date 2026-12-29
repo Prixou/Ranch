@@ -1,14 +1,13 @@
-import { widthOf } from '../ai/leisure';
 import { steer, twist, TWIST } from '../assets/pmd';
-import { newCreature } from '../centre/nature';
 import { clamp, lerp, pick } from '../core/math';
 import type { CreatureRecord, GardenRecord, Point, Rect } from '../core/types';
 import type { Game } from '../game';
 import { snap } from '../render/snap';
-import { Actor } from '../world/actor';
+import type { Actor } from '../world/actor';
 import type { Prop, Walker } from '../world/partings';
 import type { Action } from './acting';
 import { CADOIZO, FRIENDS, ROWS } from './cast';
+import { isSmall } from './crafts';
 import { firework, type Bloom, type Color } from './fireworks';
 import type { Role, Scene } from './scene';
 import type { Stage } from './stage';
@@ -33,8 +32,6 @@ const LANE = 424;
 const HEAD = 44;
 /** Une ronde autour du feu, comme autrefois. */
 const RING = { x: 78, y: 50 };
-/** Un Pokémon plus grand que cela cacherait tout le monde. */
-const LARGEST = { width: 46, height: 42 };
 
 const at = (dx: number, y: number): Point => ({ x: TABLE.x + dx, y });
 /** À table, de part et d'autre du fauteuil ; personne derrière la soupe ni derrière le gâteau. */
@@ -88,7 +85,7 @@ function sceneOf(game: Game, label: string, play: (evening: Evening) => Action):
   return {
     label,
     cast: [...Object.values(FRIENDS), CADOIZO].map((id): Role => [id, false]).concat(candidates, pet ? [pet] : []),
-    ranch: game.ownRanch,
+    ranch: game.finishedRanch,
     garden: clearYard(game.world.garden.snapshot(), game.world.partings.gate),
     *play(stage) {
       // Leur taille ne se connaît qu'une fois leurs images là.
@@ -107,14 +104,6 @@ function candidatesOf({ roster, centre, world, content }: Game, pet: Role | null
     .filter(({ speciesId }, i) => !known.includes(speciesId) && content.species.has(speciesId) && !world.marine.has(speciesId) && party.findIndex((other) => other.speciesId === speciesId) === i)
     .slice(0, CREW.choice)
     .map(({ speciesId, variant }) => [speciesId, variant]);
-}
-
-/** Un géant cacherait tout le monde. */
-function isSmall({ world, content }: Game, [id, variant]: Role): boolean {
-  const species = content.species.get(id);
-  if (!species) return false;
-  const actor = new Actor(newCreature({ uid: id, speciesId: id, nickname: '', variant }), species);
-  return !world.poseOf(actor).sheet.isMissing && widthOf(world, actor) <= LARGEST.width && world.headHeight(actor) <= LARGEST.height;
 }
 
 /** Ce que le joueur a posé là où tout se passe cacherait la fête. */

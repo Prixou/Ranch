@@ -1,10 +1,21 @@
-import type { Area, DecorScatter, ExpansionDef, Point, RanchConfig, Rect, Terrace, SoilKind } from '../core/types';
+import type { Area, DecorScatter, ExpansionDef, Point, RanchConfig, Rect, Terrace, SoilKind, WornGround } from '../core/types';
 
 type Axis = 'x' | 'y';
 
 /** Carte du ranch une fois ses `count` premiers agrandissements achetés. La configuration d'origine reste intacte. */
 export function expandRanch(base: RanchConfig, count: number): RanchConfig {
   return base.expansions.slice(0, count).reduce(enlarge, base);
+}
+
+/** La carte, tant que ce coin est à l'abandon : ce qui est cassé remplace ce qui sera neuf, et les herbes ont tout envahi. */
+export function neglect(ranch: RanchConfig, { worn, seeds, wild }: WornGround): RanchConfig {
+  const age = <Place extends { item: string }>(place: Place): Place => ({ ...place, item: worn.get(place.item) ?? place.item });
+  return {
+    ...ranch,
+    fences: ranch.fences.map(age),
+    decor: [...ranch.decor.map(age), ...wild],
+    scatter: ranch.scatter.map((area) => (seeds.includes(area.seed) ? { ...area, worn: worn.get(area.item) } : area)),
+  };
 }
 
 /** Milieu de la bande de terrain ajoutée par un agrandissement, sur la carte `ranch` qui le contient. */

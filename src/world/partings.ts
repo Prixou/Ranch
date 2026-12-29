@@ -11,6 +11,8 @@ import type { World } from './world';
 
 /** Le portail du ranch, fermé puis grand ouvert. */
 const GATE = { closed: 'gate', open: 'gate_open' } as const;
+/** Dégondé, il reste ouvert jusqu'à ce qu'on le répare. */
+export const BROKEN_GATE = 'gate_old';
 /** Il s'ouvre quand quelqu'un en est à cette distance, en pixels. */
 const GATE_RANGE = 74;
 /** Demi-largeur du passage : longer la clôture ne l'ouvre pas ; et la place qu'il prend, en hauteur. */
@@ -246,7 +248,7 @@ export class Partings {
 
   /** Le portail, qu'il soit ouvert ou fermé ; `undefined` ailleurs qu'au ranch. */
   get gate(): DecorInstance | undefined {
-    return this.world.decor.find(({ def }) => def.id === GATE.closed || def.id === GATE.open);
+    return this.world.decor.find(({ def }) => def.id === GATE.closed || def.id === GATE.open || def.id === BROKEN_GATE);
   }
 
   /** Le portail s'ouvre devant qui arrive, et se referme derrière lui. */
@@ -257,7 +259,7 @@ export class Partings {
     const isNear = walking.some((who) => Math.abs(who.x - gate.x) < GATE_WIDTH && distance(who, gate) < GATE_RANGE);
     this.isAjar = isNear;
     const wanted = isNear ? GATE.open : GATE.closed;
-    if (gate.def.id === wanted) return;
+    if (gate.def.id === wanted || gate.def.id === BROKEN_GATE) return;
     gate.def = this.world.decorDef(wanted) ?? gate.def;
     this.world.playSound('drop', isNear ? 0.8 : 0.65);
   }

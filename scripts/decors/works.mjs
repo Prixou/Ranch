@@ -1,5 +1,5 @@
 // Ce qui sert dans les scènes et sur le chantier de l'auberge : outils, planches, poussière, lettre, appareil photo.
-import { clamp, random, sheet, valueNoise } from './kit.mjs';
+import { Raster, clamp, random, sheet, valueNoise } from './kit.mjs';
 import { LEAF, ramp } from './art.mjs';
 import { CREAM, GOLD, IRON, OAK, RED, blades, grain, post, wood } from './gifts.mjs';
 import { snowOn } from './plants.mjs';
@@ -30,6 +30,16 @@ const envelope = () =>
     },
     { form: egg([0, 7.6, 1.2], [2.1, 2, 0.9]), colors: RED, base: 3, seam: 0.8 },
   ], { foot: 16, plunge: 0.4 });
+
+// ── Un arrosoir à la main, le bec à droite puis à gauche ─────────────────────
+const canTo = (side) => () =>
+  carve(30, 22, [
+    { form: hoop([-3.6 * side, 7.4, 0], 4.7, 0.9), colors: BLUEPAINT, base: 2.2 },
+    { form: stick([3.4 * side, 3.6, 0], [10.6 * side, 10.4, 0], 1.25, 0.85), colors: BLUEPAINT, base: 2.6 },
+    { form: stick([10.6 * side, 10.4, 0], [12.4 * side, 12.2, 0], 1.3, 2.1), colors: STEEL, base: 3, seam: 1 },
+    { form: cone([0, 0.4, 0], 8.4, 4.9, 4.3), colors: BLUEPAINT, base: 2.8, seam: 1, paint: (x, y) => (Math.abs(y - 2.2) < 0.7 || Math.abs(y - 7.6) < 0.7 ? { by: 1.2 } : 0) },
+  ], { foot: 19, ...VIEW });
+const can = () => new Raster(60, 22).blit(canTo(1)(), 0, 0).blit(canTo(-1)(), 30, 0);
 
 // ── Un marteau, une planche ──────────────────────────────────────────────────
 const hammer = () =>
@@ -139,7 +149,7 @@ export const cloud = (colors, size = 1) => () => {
   });
 };
 
-export const WORKS = { envelope, hammer, paintbrush, plank, works_bench: bench(LEAF.summer), works_paint: painter(LEAF.summer), works_tarp: tarpaulin, photo_tripod: tripod, dust: cloud(DUST) };
+export const WORKS = { envelope, works_can: can, hammer, paintbrush, plank, works_bench: bench(LEAF.summer), works_paint: painter(LEAF.summer), works_tarp: tarpaulin, photo_tripod: tripod, dust: cloud(DUST) };
 export const WORKS_SEASONS = {
   works_bench_autumn: bench(LEAF.autumn),
   works_bench_winter: () => snowOn(bench(LEAF.snow)(), 2),

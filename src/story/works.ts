@@ -1,10 +1,11 @@
 import { clamp, distance, lerp } from '../core/math';
-import type { GardenRecord, Point } from '../core/types';
+import type { GardenRecord } from '../core/types';
 import type { Game } from '../game';
 import type { Actor } from '../world/actor';
 import type { Prop } from '../world/partings';
 import type { DecorInstance } from '../world/things';
 import { at, type Action } from './acting';
+import { atFeet, crewOf, hand, LAID, mow, nameOf, paint, rejoice, sideOf, swing } from './crafts';
 import type { Role, Scene } from './scene';
 import type { Stage } from './stage';
 
@@ -32,7 +33,7 @@ const STEPS = [
 /** Une étape des travaux, jouée par les Pokémon du joueur, dans son propre ranch et à sa saison. */
 export function worksScene(game: Game, step: number): Scene {
   const { label, play } = STEPS[step]!;
-  const cast = crewOf(game);
+  const cast = crewOf(game, SPOTS.length);
   const season = game.world.sky.season?.id ?? 'spring';
   const after = game.ranchAt(step + 1);
   return {
@@ -47,11 +48,6 @@ export function worksScene(game: Game, step: number): Scene {
       yield* stage.curtain(true, 0.9);
     },
   };
-}
-
-/** Les pensionnaires d'abord, les derniers arrivés en tête, puis ceux que l'on a confiés : ils reviennent donner un coup de patte. */
-function crewOf({ roster, centre }: Game): Role[] {
-  return [...[...roster.in('active')].reverse(), ...roster.in('reserve'), ...[...centre.album].reverse()].slice(0, SPOTS.length).map(({ speciesId, variant }) => [speciesId, variant]);
 }
 
 /** Les décorations posées juste devant l'auberge cacheraient tout. */
@@ -100,9 +96,9 @@ function* raiseRoof(stage: Stage, cast: readonly Role[], next: DecorInstance[]):
   if (climber) Object.assign(climber, { x: ROOF.x, y: ROOF.y, z: ROOF.up, perch: ROOF.up });
   const ground = crew.filter((friend) => friend !== climber);
   let isWorking = true;
-  if (climber) stage.aside(swing(stage, climber, stage.prop('hammer', climber, { z: ROOF.up }), () => isWorking, 1));
+  if (climber) stage.aside(swing(stage, climber, stage.prop('hammer', climber, { z: ROOF.up }), 1, () => isWorking));
   // Chacun a son marteau à ses pieds, et trois d'entre eux une planche sur la tête.
-  const tools = ground.map((friend) => stage.prop('hammer', atFeet(friend), { angle: LAID * sideOf(friend) }));
+  const tools = ground.map((friend) => stage.prop('hammer', atFeet(friend, sideOf(friend, INN)), { angle: LAID * sideOf(friend, INN) }));
   let isCarrying = true;
   const loads = ground.slice(0, 3).map((friend) => {
     const plank = stage.prop('plank', friend);
@@ -149,7 +145,7 @@ function* celebrate(stage: Stage, cast: readonly Role[], next: DecorInstance[]):
   stage.hour = 18.4;
   const crew = place(stage, cast);
   let isPainting = true;
-  for (const [i, friend] of crew.entries()) stage.aside(paint(stage, friend, i, () => isPainting));
+  for (const [i, friend] of crew.entries()) stage.aside(paint(stage, friend, sideOf(friend, INN), i, () => isPainting));
   yield* stage.curtain(false, 0.9);
   yield* stage.wait(1.4);
   stage.fade(2.2, () => (world.decor = next));
@@ -193,84 +189,11 @@ function place(stage: Stage, cast: readonly Role[]): Actor[] {
   return crew;
 }
 
-/** Une planche s'envole en cloche jusqu'à sa place. */
-function* hand(stage: Stage, load: Prop, to: Point, height: number, up = 20): Action {
-  const from = { x: load.x, y: load.y, z: load.z };
-  yield* stage.during(0.5, (t) => Object.assign(load, { x: lerp(from.x, to.x, t), y: lerp(from.y, to.y, t), z: lerp(from.z, up, t) + height * 4 * t * (1 - t), angle: Math.sin(t * Math.PI) * 0.7 }));
-  stage.world.playSound('drop', 1.3, 0.5);
-  // Aussitôt clouée.
-  stage.puff({ x: to.x, y: to.y + 1, z: up - 10 }, 0.6);
-  yield* stage.wait(0.12);
-  stage.drop(load);
-}
-
-/** Un outil posé à terre, à côté de celui qui s'en sert. */
-const LAID = 1.5;
-const sideOf = ({ x }: Point): number => Math.sign(INN.x - x) || 1;
-const atFeet = (friend: Point): Point => ({ x: friend.x + sideOf(friend) * 14, y: friend.y + 3 });
-
-/** Prend son outil et s'en sert tant que `isGoing` le dit, puis le repose à terre ; `pose` : où il est à cet instant, par rapport à lui. */
-function* handle(stage: Stage, friend: Actor, tool: Prop, isGoing: () => boolean, pose: () => { x: number; y: number; z: number; angle: number }): Action {
-  const { x, y, z, angle } = tool;
-  for (let grasp = 0; isGoing() || friend.z > 40; ) {
-    const held = pose();
-    grasp = Math.min(1, grasp + stage.dt / 0.2);
-    Object.assign(tool, { x: lerp(x, friend.x + held.x, grasp), y: lerp(y, friend.y + held.y, grasp), z: lerp(z, friend.z + held.z, grasp), angle: lerp(angle, held.angle, grasp) });
-    yield;
-  }
-  const from = { x: tool.x, y: tool.y, z: tool.z, angle: tool.angle };
-  yield* stage.during(0.28, (t) => {
-    const to = atFeet(friend);
-    Object.assign(tool, { x: lerp(from.x, to.x, t), y: lerp(from.y, to.y, t), z: from.z * (1 - t * t), angle: lerp(from.angle, LAID * sideOf(friend), t) });
-  });
-  stage.world.playSound('drop', 1.6, 0.25);
-}
-
-/** Le marteau se lève, puis frappe. */
-function swing(stage: Stage, friend: Actor, tool: Prop, isGoing: () => boolean, side = sideOf(friend)): Action {
-  const pace = 0.4 + Math.random() * 0.1;
-  let [beat, isDown] = [Math.random(), false];
-  return handle(stage, friend, tool, isGoing, () => {
-    beat = (beat + stage.dt / pace) % 1;
-    const lift = beat < 0.66 ? beat / 0.66 : 1 - (beat - 0.66) / 0.34;
-    if (beat > 0.95 !== isDown) {
-      isDown = !isDown;
-      if (isDown) {
-        friend.jolt(3);
-        stage.world.playSound('drop', 1.9 + Math.random() * 0.3, 0.28);
-      }
-    }
-    return { x: side * 10, y: 2, z: stage.world.headHeight(friend) * 0.25 + lift * 6, angle: side * (0.9 - lift * 1.6) };
-  });
-}
-
-/** Le pinceau monte et descend le long du mur. */
-function paint(stage: Stage, friend: Actor, rank: number, isGoing: () => boolean): Action {
-  const side = sideOf(friend);
-  let time = rank * 0.3;
-  return handle(stage, friend, stage.prop('paintbrush', friend, { z: stage.world.headHeight(friend) * 0.4 }), isGoing, () => {
-    const stroke = Math.sin((time += stage.dt) * 7);
-    if (stroke > 0.99) friend.jolt(2);
-    return { x: side * 10, y: -2, z: stage.world.headHeight(friend) * 0.4 + stroke * 5, angle: side * (0.5 + stroke * 0.25) };
-  });
-}
-
-/** Les herbes folles tombent une à une, du pied de l'auberge vers les bords. */
-function* mow(stage: Stage, weeds: readonly DecorInstance[], seconds: number): Action {
-  const { world } = stage;
-  for (const [i, weed] of weeds.entries()) {
-    world.decor = world.decor.filter((decor) => decor !== weed);
-    world.clip(weed);
-    if (i % 4 === 0) world.playSound('pickup', 1.6 + Math.random() * 0.3, 0.2);
-    yield* stage.wait(seconds / weeds.length);
-  }
-}
-
 /** On tape de plus en plus fort, puis un nuage de poussière cache tout : quand il retombe, l'auberge a changé. */
 function* build<T>(stage: Stage, crew: readonly Actor[], tools: readonly Prop[], next: DecorInstance[], seconds: number, reveal: () => T): Action<T> {
   const { world } = stage;
   let isWorking = true;
-  for (const [i, friend] of crew.entries()) stage.aside(swing(stage, friend, tools[i]!, () => isWorking));
+  for (const [i, friend] of crew.entries()) stage.aside(swing(stage, friend, tools[i]!, sideOf(friend, INN), () => isWorking));
   // Ce qui n'est pas à la même place avant et après.
   const [before, after] = [world.decor, next].map((list) => new Set(list.map(nameOf))) as [Set<string>, Set<string>];
   const changes = [...world.decor.filter((decor) => !after.has(nameOf(decor))), ...next.filter((decor) => !before.has(nameOf(decor)))];
@@ -292,19 +215,4 @@ function* build<T>(stage: Stage, crew: readonly Actor[], tools: readonly Prop[],
   const shown = reveal();
   yield* stage.wait(1);
   return shown;
-}
-
-const nameOf = ({ def, x, y }: DecorInstance): string => `${def.id} ${Math.round(x)} ${Math.round(y)}`;
-
-/** Tous regardent le résultat, se retournent vers nous, et sautent de joie. */
-function* rejoice(stage: Stage, crew: readonly Actor[]): Action {
-  const { world } = stage;
-  world.playSound('evolve', 1, 0.8);
-  for (const friend of crew) {
-    stage.look(friend, { x: friend.x, y: friend.y + 60 });
-    friend.mood = 'happy';
-    friend.hop(130);
-    world.emote(friend, 'heart', 2);
-    yield* stage.wait(0.14);
-  }
 }

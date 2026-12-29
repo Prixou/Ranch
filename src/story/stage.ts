@@ -1,10 +1,11 @@
 import type { SpriteBank } from '../assets/bank';
 import { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
-import type { GameContent, GardenRecord, Point, RanchConfig } from '../core/types';
+import type { DecorPlacement, GameContent, GardenRecord, Point, RanchConfig } from '../core/types';
 import type { Diagnostics } from '../data/diagnostics';
 import { CLEAN_VIEW, Renderer } from '../render/renderer';
 import { placeDecor } from '../world/decor';
+import { neglect } from '../world/expansion';
 import type { DecorInstance } from '../world/things';
 import { World } from '../world/world';
 import { Acting, type Action } from './acting';
@@ -94,9 +95,9 @@ export class Stage extends Acting {
   // ── Décor et ciel ──────────────────────────────────────────────────────────
 
   /** Change la saison et le temps ; l'ancienne image s'efface en fondu, avec tout ce que l'on déplace au même moment. */
-  season(id: string, weather = 'clear'): void {
+  season(id: string, weather = 'clear', seconds = SEASON): void {
     this.setSky(id, weather);
-    this.renderer.changeSeason(SEASON);
+    this.renderer.changeSeason(seconds);
   }
 
   /** L'image d'avant s'efface peu à peu sur ce que `act` change. */
@@ -119,6 +120,15 @@ export class Stage extends Acting {
   /** Le décor de cette carte, prêt à remplacer celui que l'on voit : `world.decor = …` le montre aussitôt. */
   furnish(ranch: RanchConfig): DecorInstance[] {
     return this.world.garden.furnish(placeDecor({ ...this.content, ranch }, this.sprites, this.world.terrain, this.diagnostics), this.content.items);
+  }
+
+  /** Le décor du temps de papi où ces coins-là sont à l'abandon, par leur rang ; `isRuined` : l'auberge aussi, comme le joueur la trouve. */
+  forsake(grounds: readonly number[], isRuined = false): DecorInstance[] {
+    const { ranch } = this.content;
+    const { renovation, house } = ranch;
+    const inn: readonly DecorPlacement[] = isRuined ? renovation.looks[0]! : house.before;
+    const worn = grounds.map((rank) => renovation.grounds[rank]!).reduce(neglect, { ...ranch, decor: ranch.decor.filter((place) => !house.before.includes(place)) });
+    return this.furnish({ ...worn, decor: [...worn.decor, ...inn] });
   }
 
   grow(item: string, spots: readonly Point[]): void {

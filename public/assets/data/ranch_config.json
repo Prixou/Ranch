@@ -165,16 +165,108 @@
     }
   },
   "renovation": {
-    "_aide": "Travaux de l'auberge. stages : chaque étape se joue quand le ranch a accueilli assez de Pokémon (pokemon, ceux que l'on a confiés compris) ; before : ce que l'on voit jusque-là. after : une fois tout fini. Les souvenirs de papi, eux, se passent devant house.before.",
+    "_aide": "Travaux. stages : l'auberge, étape par étape, quand le ranch a accueilli assez de Pokémon (pokemon, ceux que l'on a confiés compris) ; before : ce que l'on voit jusque-là. grounds : ensuite ses alentours, quand la réputation atteint ce niveau (reputation) ; worn : l'objet neuf et ce que l'on voit à sa place, seeds : les semis où un objet sur deux est abîmé, wild : ce qui a poussé partout. after : l'auberge finie. Les souvenirs de papi, eux, se passent devant house.before.",
     "stages": [
-      { "pokemon": 2, "before": [{ "item": "inn_old", "x": 9.3, "y": 9.6 }, { "item": "mailbox_old", "x": 15.8, "y": 22.05 },
-        { "item": "tall_grass", "x": 6.48, "y": 10.53 }, { "item": "tall_grass", "x": 14.74, "y": 10.55 }, { "item": "tall_grass", "x": 16.12, "y": 10.68 }, { "item": "tall_grass", "x": 12.44, "y": 10.71 }, { "item": "tall_grass", "x": 13.91, "y": 10.79 }, { "item": "tall_grass", "x": 5.4, "y": 10.83 }, { "item": "tall_grass", "x": 12.89, "y": 10.9 }, { "item": "tall_grass", "x": 15.35, "y": 10.95 }, { "item": "tall_grass", "x": 8.3, "y": 11.03 }, { "item": "tall_grass", "x": 10.41, "y": 11.08 }, { "item": "tall_grass", "x": 6.4, "y": 11.13 }, { "item": "tall_grass", "x": 14.75, "y": 11.2 }, { "item": "tall_grass", "x": 7.33, "y": 11.3 }, { "item": "tall_grass", "x": 15.39, "y": 11.4 }, { "item": "tall_grass", "x": 8.3, "y": 11.43 }, { "item": "tall_grass", "x": 13.89, "y": 11.46 }, { "item": "tall_grass", "x": 12.68, "y": 11.46 }, { "item": "tall_grass", "x": 4.89, "y": 11.51 }, { "item": "tall_grass", "x": 11.03, "y": 11.53 }, { "item": "tall_grass", "x": 11.61, "y": 11.56 }, { "item": "tall_grass", "x": 14.43, "y": 11.62 }, { "item": "tall_grass", "x": 7.42, "y": 11.7 }, { "item": "tall_grass", "x": 6.51, "y": 11.73 }, { "item": "tall_grass", "x": 10.56, "y": 11.74 }, { "item": "tall_grass", "x": 5.41, "y": 11.79 }, { "item": "tall_grass", "x": 15.6, "y": 11.92 }, { "item": "tall_grass", "x": 11.9, "y": 12.06 }, { "item": "tall_grass", "x": 13.48, "y": 12.08 }, { "item": "tall_grass", "x": 8.13, "y": 12.09 }, { "item": "tall_grass", "x": 5.04, "y": 12.24 }, { "item": "tall_grass", "x": 10.43, "y": 12.26 }, { "item": "tall_grass", "x": 14.62, "y": 12.29 }, { "item": "tall_grass", "x": 12.94, "y": 12.39 }, { "item": "tall_grass", "x": 5.68, "y": 12.42 }, { "item": "tall_grass", "x": 6.73, "y": 12.45 }, { "item": "tall_grass", "x": 10.9, "y": 12.5 }, { "item": "tall_grass", "x": 12.07, "y": 12.5 }, { "item": "tall_grass", "x": 8.14, "y": 12.86 }, { "item": "tall_grass", "x": 13.63, "y": 13.05 }, { "item": "tall_grass", "x": 11.89, "y": 13.11 }, { "item": "tall_grass", "x": 12.58, "y": 13.12 }, { "item": "tall_grass", "x": 10.48, "y": 13.18 }, { "item": "tall_grass", "x": 6.38, "y": 13.21 }, { "item": "tall_grass", "x": 7.81, "y": 13.22 }, { "item": "tall_grass", "x": 14.98, "y": 13.27 }, { "item": "tall_grass", "x": 16.41, "y": 13.3 },
-        { "item": "tall_grass", "x": 13.39, "y": 6.8 }, { "item": "tall_grass", "x": 14.33, "y": 7.21 }, { "item": "tall_grass", "x": 15.88, "y": 7.55 }, { "item": "tall_grass", "x": 15.41, "y": 7.91 }, { "item": "tall_grass", "x": 12.94, "y": 8.04 }, { "item": "tall_grass", "x": 15.77, "y": 8.58 }, { "item": "tall_grass", "x": 15.83, "y": 9.4 }, { "item": "tall_grass", "x": 12.79, "y": 9.48 }, { "item": "tall_grass", "x": 15.05, "y": 9.6 }, { "item": "tall_grass", "x": 14.8, "y": 21.52 }, { "item": "tall_grass", "x": 16.64, "y": 21.62 }, { "item": "tall_grass", "x": 14.77, "y": 22.07 }, { "item": "tall_grass", "x": 16.6, "y": 22.28 }, { "item": "tall_grass", "x": 14.42, "y": 22.37 }, { "item": "tall_grass", "x": 16.9, "y": 22.66 }, { "item": "tall_grass", "x": 14.79, "y": 22.76 }] },
-      { "pokemon": 5, "before": [{ "item": "inn_started", "x": 9.3, "y": 9.6 }, { "item": "works_bench", "x": 13.8, "y": 7.4 }, { "item": "mailbox", "x": 15.8, "y": 22.05 },
-        { "item": "tall_grass", "x": 6.48, "y": 10.53 }, { "item": "tall_grass", "x": 13.91, "y": 10.79 }, { "item": "tall_grass", "x": 7.33, "y": 11.3 }, { "item": "tall_grass", "x": 12.68, "y": 11.46 }, { "item": "tall_grass", "x": 14.43, "y": 11.62 }, { "item": "tall_grass", "x": 5.41, "y": 11.79 }, { "item": "tall_grass", "x": 12.94, "y": 12.39 }, { "item": "tall_grass", "x": 14.98, "y": 13.27 }] },
-      { "pokemon": 8, "before": [{ "item": "inn_almost", "x": 9.3, "y": 9.6 }, { "item": "works_paint", "x": 13.7, "y": 7.4 }, { "item": "mailbox", "x": 15.8, "y": 22.05 }] }
+      { "pokemon": 2, "before": [
+        {"item": "inn_old", "x": 9.3, "y": 9.6}, {"item": "mailbox_old", "x": 15.8, "y": 22.05}, {"item": "tall_grass", "x": 6.48, "y": 10.53}, {"item": "tall_grass", "x": 14.74, "y": 10.55},
+        {"item": "tall_grass", "x": 16.12, "y": 10.68}, {"item": "tall_grass", "x": 12.44, "y": 10.71}, {"item": "tall_grass", "x": 13.91, "y": 10.79}, {"item": "tall_grass", "x": 5.4, "y": 10.83},
+        {"item": "tall_grass", "x": 12.89, "y": 10.9}, {"item": "tall_grass", "x": 15.35, "y": 10.95}, {"item": "tall_grass", "x": 8.3, "y": 11.03}, {"item": "tall_grass", "x": 10.41, "y": 11.08},
+        {"item": "tall_grass", "x": 6.4, "y": 11.13}, {"item": "tall_grass", "x": 14.75, "y": 11.2}, {"item": "tall_grass", "x": 7.33, "y": 11.3}, {"item": "tall_grass", "x": 15.39, "y": 11.4},
+        {"item": "tall_grass", "x": 8.3, "y": 11.43}, {"item": "tall_grass", "x": 13.89, "y": 11.46}, {"item": "tall_grass", "x": 12.68, "y": 11.46}, {"item": "tall_grass", "x": 4.89, "y": 11.51},
+        {"item": "tall_grass", "x": 11.03, "y": 11.53}, {"item": "tall_grass", "x": 11.61, "y": 11.56}, {"item": "tall_grass", "x": 14.43, "y": 11.62}, {"item": "tall_grass", "x": 7.42, "y": 11.7},
+        {"item": "tall_grass", "x": 6.51, "y": 11.73}, {"item": "tall_grass", "x": 10.56, "y": 11.74}, {"item": "tall_grass", "x": 5.41, "y": 11.79}, {"item": "tall_grass", "x": 15.6, "y": 11.92},
+        {"item": "tall_grass", "x": 11.9, "y": 12.06}, {"item": "tall_grass", "x": 13.48, "y": 12.08}, {"item": "tall_grass", "x": 8.13, "y": 12.09}, {"item": "tall_grass", "x": 5.04, "y": 12.24},
+        {"item": "tall_grass", "x": 10.43, "y": 12.26}, {"item": "tall_grass", "x": 14.62, "y": 12.29}, {"item": "tall_grass", "x": 12.94, "y": 12.39}, {"item": "tall_grass", "x": 5.68, "y": 12.42},
+        {"item": "tall_grass", "x": 6.73, "y": 12.45}, {"item": "tall_grass", "x": 10.9, "y": 12.5}, {"item": "tall_grass", "x": 12.07, "y": 12.5}, {"item": "tall_grass", "x": 8.14, "y": 12.86},
+        {"item": "tall_grass", "x": 13.63, "y": 13.05}, {"item": "tall_grass", "x": 11.89, "y": 13.11}, {"item": "tall_grass", "x": 12.58, "y": 13.12}, {"item": "tall_grass", "x": 10.48, "y": 13.18},
+        {"item": "tall_grass", "x": 6.38, "y": 13.21}, {"item": "tall_grass", "x": 7.81, "y": 13.22}, {"item": "tall_grass", "x": 14.98, "y": 13.27}, {"item": "tall_grass", "x": 16.41, "y": 13.3},
+        {"item": "tall_grass", "x": 13.39, "y": 6.8}, {"item": "tall_grass", "x": 14.33, "y": 7.21}, {"item": "tall_grass", "x": 15.88, "y": 7.55}, {"item": "tall_grass", "x": 15.41, "y": 7.91},
+        {"item": "tall_grass", "x": 12.94, "y": 8.04}, {"item": "tall_grass", "x": 15.77, "y": 8.58}, {"item": "tall_grass", "x": 15.83, "y": 9.4}, {"item": "tall_grass", "x": 12.79, "y": 9.48},
+        {"item": "tall_grass", "x": 15.05, "y": 9.6}, {"item": "tall_grass", "x": 14.8, "y": 21.52}, {"item": "tall_grass", "x": 16.64, "y": 21.62}, {"item": "tall_grass", "x": 14.77, "y": 22.07},
+        {"item": "tall_grass", "x": 16.6, "y": 22.28}, {"item": "tall_grass", "x": 14.42, "y": 22.37}, {"item": "tall_grass", "x": 16.9, "y": 22.66}, {"item": "tall_grass", "x": 14.79, "y": 22.76}
+      ] },
+      { "pokemon": 5, "before": [
+        {"item": "inn_started", "x": 9.3, "y": 9.6}, {"item": "works_bench", "x": 13.8, "y": 7.4}, {"item": "mailbox", "x": 15.8, "y": 22.05}, {"item": "tall_grass", "x": 6.48, "y": 10.53},
+        {"item": "tall_grass", "x": 13.91, "y": 10.79}, {"item": "tall_grass", "x": 7.33, "y": 11.3}, {"item": "tall_grass", "x": 12.68, "y": 11.46}, {"item": "tall_grass", "x": 14.43, "y": 11.62},
+        {"item": "tall_grass", "x": 5.41, "y": 11.79}, {"item": "tall_grass", "x": 12.94, "y": 12.39}, {"item": "tall_grass", "x": 14.98, "y": 13.27}
+      ] },
+      { "pokemon": 8, "before": [
+        {"item": "inn_almost", "x": 9.3, "y": 9.6}, {"item": "works_paint", "x": 13.7, "y": 7.4}, {"item": "mailbox", "x": 15.8, "y": 22.05}
+      ] }
     ],
-    "after": [{ "item": "inn", "x": 9.3, "y": 9.6 }, { "item": "mailbox", "x": 15.8, "y": 22.05 }]
+    "grounds": [
+      { "reputation": 3, "worn": {"fence": "fence_old", "fence_side": "fence_side_old", "fence_post": "fence_post_old", "gate": "gate_old", "sign": "sign_old"}, "wild": [
+        {"item": "brambles", "x": 28.4, "y": 6.75}, {"item": "tall_grass", "x": 3.55, "y": 8.3}, {"item": "tall_grass", "x": 3.69, "y": 8.57}, {"item": "tall_grass", "x": 35.8, "y": 8.73},
+        {"item": "tall_grass", "x": 2.76, "y": 9.48}, {"item": "tall_grass", "x": 36.61, "y": 9.83}, {"item": "tall_grass", "x": 2.69, "y": 10.12}, {"item": "tall_grass", "x": 3.97, "y": 10.28},
+        {"item": "tall_grass", "x": 36.58, "y": 10.53}, {"item": "tall_grass", "x": 3.57, "y": 10.87}, {"item": "tall_grass", "x": 36.37, "y": 11.05}, {"item": "tall_grass", "x": 35.47, "y": 11.36},
+        {"item": "tall_grass", "x": 35.68, "y": 11.51}, {"item": "tall_grass", "x": 36.22, "y": 11.53}, {"item": "tall_grass", "x": 3.46, "y": 11.66}, {"item": "tall_grass", "x": 3.02, "y": 12.1},
+        {"item": "tall_grass", "x": 3.72, "y": 12.18}, {"item": "brambles", "x": 36.1, "y": 12.4}, {"item": "tall_grass", "x": 36.07, "y": 12.46}, {"item": "tall_grass", "x": 3.15, "y": 12.96},
+        {"item": "tall_grass", "x": 3.24, "y": 13.63}, {"item": "tall_grass", "x": 3.96, "y": 14.23}, {"item": "brambles", "x": 3.9, "y": 14.3}, {"item": "tall_grass", "x": 3.13, "y": 14.38},
+        {"item": "tall_grass", "x": 36.46, "y": 14.61}, {"item": "tall_grass", "x": 35.45, "y": 14.63}, {"item": "tall_grass", "x": 3.22, "y": 14.81}, {"item": "tall_grass", "x": 3.12, "y": 15.66},
+        {"item": "tall_grass", "x": 3.88, "y": 15.96}, {"item": "tall_grass", "x": 36.06, "y": 16.06}, {"item": "tall_grass", "x": 35.34, "y": 16.11}, {"item": "tall_grass", "x": 2.99, "y": 16.43},
+        {"item": "tall_grass", "x": 35.84, "y": 16.69}, {"item": "tall_grass", "x": 36.41, "y": 17.23}, {"item": "tall_grass", "x": 29.44, "y": 22.14}, {"item": "tall_grass", "x": 21.16, "y": 22.19},
+        {"item": "tall_grass", "x": 23.95, "y": 22.21}, {"item": "tall_grass", "x": 7.04, "y": 22.24}, {"item": "tall_grass", "x": 8.86, "y": 22.3}, {"item": "tall_grass", "x": 25.2, "y": 22.31},
+        {"item": "tall_grass", "x": 12.33, "y": 22.32}, {"item": "tall_grass", "x": 9.6, "y": 22.34}, {"item": "tall_grass", "x": 23.06, "y": 22.37}, {"item": "tall_grass", "x": 23.52, "y": 22.39},
+        {"item": "tall_grass", "x": 27.53, "y": 22.51}, {"item": "tall_grass", "x": 21.41, "y": 22.59}, {"item": "tall_grass", "x": 13.33, "y": 22.6}, {"item": "tall_grass", "x": 8.02, "y": 22.66},
+        {"item": "tall_grass", "x": 14.1, "y": 22.67}, {"item": "tall_grass", "x": 10.26, "y": 22.7}, {"item": "tall_grass", "x": 12.05, "y": 22.71}, {"item": "tall_grass", "x": 5.88, "y": 22.72},
+        {"item": "tall_grass", "x": 27.12, "y": 22.74}, {"item": "tall_grass", "x": 28.78, "y": 22.85}, {"item": "tall_grass", "x": 5.53, "y": 22.86}, {"item": "tall_grass", "x": 11.03, "y": 22.87},
+        {"item": "tall_grass", "x": 29.2, "y": 22.9}, {"item": "tall_grass", "x": 10.62, "y": 23.0}, {"item": "tall_grass", "x": 23.65, "y": 23.01}, {"item": "brambles", "x": 24.3, "y": 23.05},
+        {"item": "tall_grass", "x": 28.3, "y": 23.07}, {"item": "tall_grass", "x": 13.78, "y": 23.08}, {"item": "tall_grass", "x": 27.57, "y": 23.08}, {"item": "tall_grass", "x": 20.27, "y": 23.09},
+        {"item": "tall_grass", "x": 25.84, "y": 23.09}, {"item": "brambles", "x": 7.6, "y": 23.1}, {"item": "tall_grass", "x": 4.73, "y": 23.29}, {"item": "tall_grass", "x": 13.96, "y": 23.32},
+        {"item": "tall_grass", "x": 7.23, "y": 23.34}, {"item": "tall_grass", "x": 3.76, "y": 23.36}, {"item": "tall_grass", "x": 11.9, "y": 23.37}, {"item": "tall_grass", "x": 16.25, "y": 23.37},
+        {"item": "tall_grass", "x": 18.0, "y": 23.49}, {"item": "tall_grass", "x": 18.92, "y": 23.66}, {"item": "tall_grass", "x": 18.41, "y": 23.76}, {"item": "tall_grass", "x": 20.48, "y": 23.76},
+        {"item": "tall_grass", "x": 17.37, "y": 23.8}, {"item": "tall_grass", "x": 19.64, "y": 24.12}, {"item": "tall_grass", "x": 16.55, "y": 24.22}, {"item": "tall_grass", "x": 17.98, "y": 24.34},
+        {"item": "tall_grass", "x": 20.15, "y": 24.38}
+      ] },
+      { "reputation": 4, "worn": {"lantern": "lantern_old"}, "wild": [
+        {"item": "brambles", "x": 23.4, "y": 9.4}, {"item": "brambles", "x": 20.7, "y": 11.6}, {"item": "tall_grass", "x": 19.9, "y": 13.23}, {"item": "tall_grass", "x": 12.09, "y": 13.31},
+        {"item": "tall_grass", "x": 12.78, "y": 13.34}, {"item": "tall_grass", "x": 18.06, "y": 13.45}, {"item": "tall_grass", "x": 11.42, "y": 13.47}, {"item": "tall_grass", "x": 22.76, "y": 13.5},
+        {"item": "tall_grass", "x": 17.28, "y": 13.52}, {"item": "tall_grass", "x": 14.52, "y": 13.67}, {"item": "tall_grass", "x": 18.68, "y": 13.75}, {"item": "tall_grass", "x": 12.81, "y": 13.77},
+        {"item": "tall_grass", "x": 13.75, "y": 14.03}, {"item": "tall_grass", "x": 14.72, "y": 14.26}, {"item": "tall_grass", "x": 14.48, "y": 14.46}, {"item": "tall_grass", "x": 15.44, "y": 14.52},
+        {"item": "tall_grass", "x": 14.27, "y": 14.57}, {"item": "tall_grass", "x": 12.38, "y": 14.68}, {"item": "tall_grass", "x": 13.61, "y": 14.75}, {"item": "tall_grass", "x": 22.49, "y": 14.8},
+        {"item": "tall_grass", "x": 20.68, "y": 15.03}, {"item": "tall_grass", "x": 16.94, "y": 15.16}, {"item": "tall_grass", "x": 19.85, "y": 15.18}, {"item": "tall_grass", "x": 16.4, "y": 15.2},
+        {"item": "tall_grass", "x": 13.05, "y": 15.25}, {"item": "tall_grass", "x": 15.69, "y": 15.27}, {"item": "tall_grass", "x": 20.4, "y": 15.27}, {"item": "tall_grass", "x": 19.17, "y": 15.35},
+        {"item": "tall_grass", "x": 17.81, "y": 15.37}, {"item": "tall_grass", "x": 15.41, "y": 15.43}, {"item": "tall_grass", "x": 12.05, "y": 15.47}, {"item": "tall_grass", "x": 22.05, "y": 15.5},
+        {"item": "tall_grass", "x": 15.19, "y": 15.64}, {"item": "tall_grass", "x": 20.43, "y": 15.64}, {"item": "tall_grass", "x": 22.77, "y": 15.66}, {"item": "tall_grass", "x": 18.18, "y": 15.67},
+        {"item": "tall_grass", "x": 19.12, "y": 15.7}, {"item": "tall_grass", "x": 13.7, "y": 15.72}, {"item": "tall_grass", "x": 17.43, "y": 15.77}, {"item": "tall_grass", "x": 16.53, "y": 15.84},
+        {"item": "tall_grass", "x": 17.88, "y": 16.14}, {"item": "tall_grass", "x": 21.11, "y": 16.14}, {"item": "tall_grass", "x": 22.08, "y": 16.23}, {"item": "tall_grass", "x": 18.45, "y": 16.25},
+        {"item": "tall_grass", "x": 19.55, "y": 16.27}, {"item": "tall_grass", "x": 21.16, "y": 16.27}, {"item": "tall_grass", "x": 16.51, "y": 16.38}, {"item": "tall_grass", "x": 22.76, "y": 16.43},
+        {"item": "tall_grass", "x": 23.99, "y": 16.48}, {"item": "tall_grass", "x": 20.57, "y": 16.52}, {"item": "tall_grass", "x": 18.91, "y": 16.59}, {"item": "tall_grass", "x": 17.31, "y": 16.66},
+        {"item": "tall_grass", "x": 16.56, "y": 16.88}, {"item": "tall_grass", "x": 21.65, "y": 16.89}, {"item": "tall_grass", "x": 16.05, "y": 16.91}, {"item": "tall_grass", "x": 18.5, "y": 16.92},
+        {"item": "tall_grass", "x": 19.5, "y": 17.08}, {"item": "brambles", "x": 8.2, "y": 17.3}, {"item": "tall_grass", "x": 19.29, "y": 17.36}, {"item": "tall_grass", "x": 21.76, "y": 17.56},
+        {"item": "tall_grass", "x": 20.24, "y": 17.81}, {"item": "tall_grass", "x": 21.91, "y": 17.87}, {"item": "tall_grass", "x": 20.79, "y": 17.95}, {"item": "brambles", "x": 23.2, "y": 18.2},
+        {"item": "tall_grass", "x": 20.08, "y": 18.23}, {"item": "tall_grass", "x": 19.09, "y": 18.45}, {"item": "tall_grass", "x": 19.84, "y": 18.55}, {"item": "brambles", "x": 13.6, "y": 18.9},
+        {"item": "tall_grass", "x": 19.3, "y": 18.96}, {"item": "tall_grass", "x": 19.91, "y": 19.02}, {"item": "tall_grass", "x": 20.18, "y": 19.12}, {"item": "tall_grass", "x": 20.9, "y": 19.12},
+        {"item": "tall_grass", "x": 18.46, "y": 19.59}, {"item": "tall_grass", "x": 20.24, "y": 19.68}, {"item": "tall_grass", "x": 18.87, "y": 20.72}, {"item": "tall_grass", "x": 18.45, "y": 20.82},
+        {"item": "tall_grass", "x": 18.05, "y": 20.92}, {"item": "tall_grass", "x": 19.44, "y": 20.94}, {"item": "tall_grass", "x": 19.1, "y": 21.96}, {"item": "tall_grass", "x": 19.55, "y": 22.06},
+        {"item": "tall_grass", "x": 18.67, "y": 22.11}
+      ] },
+      { "reputation": 5, "worn": {"dock": "dock_old"}, "wild": [
+        {"item": "tall_grass", "x": 24.32, "y": 7.3}, {"item": "tall_grass", "x": 35.82, "y": 7.34}, {"item": "tall_grass", "x": 25.32, "y": 7.42}, {"item": "tall_grass", "x": 33.15, "y": 7.44},
+        {"item": "tall_grass", "x": 26.14, "y": 7.61}, {"item": "tall_grass", "x": 32.29, "y": 7.69}, {"item": "tall_grass", "x": 25.62, "y": 8.1}, {"item": "tall_grass", "x": 33.04, "y": 8.27},
+        {"item": "pond_weed", "x": 31.2, "y": 8.3}, {"item": "tall_grass", "x": 33.55, "y": 8.78}, {"item": "pond_weed", "x": 27.3, "y": 8.9}, {"item": "tall_grass", "x": 23.99, "y": 9.28},
+        {"item": "pond_weed", "x": 31.6, "y": 9.5}, {"item": "tall_grass", "x": 24.47, "y": 9.77}, {"item": "tall_grass", "x": 36.08, "y": 9.95}, {"item": "pond_weed", "x": 32.6, "y": 10.2},
+        {"item": "pond_weed", "x": 29.9, "y": 10.2}, {"item": "tall_grass", "x": 24.97, "y": 10.47}, {"item": "pond_weed", "x": 26.6, "y": 10.7}, {"item": "pond_weed", "x": 29, "y": 11.4},
+        {"item": "pond_weed", "x": 32, "y": 11.7}, {"item": "tall_grass", "x": 35.22, "y": 11.71}, {"item": "tall_grass", "x": 36.23, "y": 11.91}, {"item": "tall_grass", "x": 23.88, "y": 12.12},
+        {"item": "tall_grass", "x": 33.64, "y": 12.33}, {"item": "tall_grass", "x": 26.4, "y": 12.38}, {"item": "pond_weed", "x": 30.7, "y": 12.6}, {"item": "brambles", "x": 34.9, "y": 12.6},
+        {"item": "tall_grass", "x": 35.76, "y": 12.82}, {"item": "tall_grass", "x": 33.1, "y": 12.83}, {"item": "brambles", "x": 25.1, "y": 12.9}, {"item": "tall_grass", "x": 25.74, "y": 12.91},
+        {"item": "pond_weed", "x": 28.2, "y": 13}, {"item": "tall_grass", "x": 24.26, "y": 13.24}, {"item": "tall_grass", "x": 31.95, "y": 13.28}, {"item": "tall_grass", "x": 31.15, "y": 13.46},
+        {"item": "tall_grass", "x": 24.65, "y": 13.62}, {"item": "tall_grass", "x": 25.32, "y": 13.76}, {"item": "tall_grass", "x": 36.04, "y": 13.87}, {"item": "pond_weed", "x": 29.4, "y": 14.1},
+        {"item": "tall_grass", "x": 25.27, "y": 14.29}, {"item": "tall_grass", "x": 32.89, "y": 14.3}, {"item": "tall_grass", "x": 26.91, "y": 14.42}, {"item": "tall_grass", "x": 31.14, "y": 14.51},
+        {"item": "tall_grass", "x": 26.64, "y": 14.64}, {"item": "tall_grass", "x": 28.56, "y": 14.69}, {"item": "tall_grass", "x": 30.56, "y": 14.77}, {"item": "tall_grass", "x": 27.74, "y": 14.78},
+        {"item": "tall_grass", "x": 33.66, "y": 14.81}
+      ] },
+      { "reputation": 6, "worn": {"planter": "planter_old", "tree": "tree_bare"}, "seeds": [72, 73, 74], "wild": [
+        {"item": "brambles", "x": 4.2, "y": 9.4}, {"item": "tall_grass", "x": 3.02, "y": 10.54}, {"item": "tall_grass", "x": 3.2, "y": 11.04}, {"item": "tall_grass", "x": 4.89, "y": 11.18},
+        {"item": "tall_grass", "x": 3.98, "y": 11.28}, {"item": "tall_grass", "x": 4.81, "y": 11.9}, {"item": "tall_grass", "x": 3.27, "y": 12.0}, {"item": "tall_grass", "x": 3.2, "y": 12.37},
+        {"item": "tall_grass", "x": 4.21, "y": 12.53}, {"item": "tall_grass", "x": 3.63, "y": 12.65}, {"item": "tall_grass", "x": 4.49, "y": 12.8}, {"item": "tall_grass", "x": 5.11, "y": 12.81},
+        {"item": "tall_grass", "x": 3.04, "y": 13.11}, {"item": "tall_grass", "x": 4.55, "y": 13.72}, {"item": "tall_grass", "x": 5.07, "y": 13.83}, {"item": "tall_grass", "x": 4.19, "y": 14.3},
+        {"item": "tall_grass", "x": 3.91, "y": 14.44}, {"item": "tall_grass", "x": 3.8, "y": 14.74}, {"item": "tall_grass", "x": 3.35, "y": 14.92}, {"item": "tall_grass", "x": 3.06, "y": 16.16},
+        {"item": "tall_grass", "x": 4.25, "y": 16.21}, {"item": "tall_grass", "x": 5.09, "y": 16.26}, {"item": "tall_grass", "x": 3.22, "y": 16.63}, {"item": "tall_grass", "x": 4.93, "y": 16.69},
+        {"item": "brambles", "x": 31.8, "y": 17.2}, {"item": "brambles", "x": 5.6, "y": 20.3}
+      ] }
+    ],
+    "after": [{"item": "inn", "x": 9.3, "y": 9.6}, {"item": "mailbox", "x": 15.8, "y": 22.05}]
   },
   "house": {
     "_aide": "La maison à acheter (cost, en pièces) une fois la réputation assez grande (reputation, de 1 à 10). before : l'auberge du temps de papi (ses travaux sont dans renovation) ; after : une fois la maison achetée (le centre d'adoption). La maison ne se voit pas au ranch : on y entre par « Explorer ».",

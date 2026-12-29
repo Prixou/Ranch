@@ -240,6 +240,22 @@ export interface DecorPlacement extends Point {
   item: string;
 }
 
+/** Ce qu'attend un chantier pour commencer : des Pokémon accueillis en tout, ou un niveau de réputation. */
+export interface WorksStep {
+  pokemon: number;
+  level: number;
+}
+
+/** Un coin des alentours à l'abandon, tant que son chantier n'est pas fait. */
+export interface WornGround {
+  /** Ce qui est abîmé : l'objet neuf → ce que l'on voit à sa place. */
+  worn: ReadonlyMap<string, string>;
+  /** Les semis où un objet sur deux est abîmé, par leur graine. */
+  seeds: number[];
+  /** Les herbes et les ronces qui ont tout envahi. */
+  wild: DecorPlacement[];
+}
+
 /** Ruisseau qui descend du plateau en cascade : ses bords, d'où il vient (0 : du bord de la carte) et où il finit sa course. */
 export interface Fall {
   left: number;
@@ -285,6 +301,8 @@ export interface DecorScatter extends Rect {
   jitter: number;
   density: number;
   seed: number;
+  /** À l'abandon, un objet sur deux est remplacé par celui-ci. */
+  worn?: string;
   /** Bandes de terrain insérées par les agrandissements : les objets semés au-delà se décalent. */
   gaps: { axis: 'x' | 'y'; at: number; size: number }[];
 }
@@ -523,7 +541,7 @@ export interface RanchConfig {
   /** Maison à acheter, niveau de réputation qu'elle demande, et bâtiments du ranch avant (l'auberge) puis après. */
   house: { cost: number; reputation: number; before: DecorPlacement[]; after: DecorPlacement[] };
   /** Travaux de l'auberge : combien de Pokémon il faut pour chaque étape, et les bâtiments du ranch avant la première, avant la deuxième… ; ensuite, `house.before`. */
-  renovation: { steps: number[]; looks: DecorPlacement[][] };
+  renovation: { steps: WorksStep[]; looks: DecorPlacement[][]; grounds: WornGround[] };
   /** Les familles qui viennent : combien attendent au tableau, et minutes entre deux arrivées, au premier puis au dernier niveau de réputation. */
   families: { board: number; minutes: [number, number] };
   mail: MailConfig;
@@ -975,6 +993,8 @@ export type DiscoveryId = (typeof DISCOVERIES)[number];
 export interface DaysRecord {
   /** Travaux de l'auberge déjà faits. */
   repairs: number;
+  /** Chantiers déjà faits autour d'elle ; `null` pour une partie d'avant ces chantiers. */
+  grounds: number | null;
   /** Souvenirs de papi déjà vus : un après chaque étape des travaux. */
   memories: number;
   /** L'enfant d'à côté nous a donné sa balle. */

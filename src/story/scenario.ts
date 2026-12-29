@@ -2,6 +2,7 @@ import type { Actor } from '../world/actor';
 import type { Walker } from '../world/partings';
 import { at, type Action } from './acting';
 import { FRIENDS, ROWS } from './cast';
+import { asleep } from './asleep';
 import type { Stage } from './stage';
 
 const DOOR = at(9.4, 10.3);
@@ -23,7 +24,7 @@ const WILD = [
   [[15.6, 11.8], [7.4, 12], [16.4, 10.2], [13.1, 12.7], [8, 12.6], [14.4, 11.9], [16.1, 11.1], [15, 8.3], [6.7, 11.2], [13.6, 11.8], [15.2, 12.8], [9.2, 12.9], [16.8, 12.2], [14.6, 7.7], [7.2, 13.1], [14.9, 11], [12.6, 13.4], [15.9, 9.2], [14.2, 12.8], [8.6, 13.6], [16.9, 8.6], [6.2, 12.4], [13.9, 10.7]],
 ].map((spots) => spots.map(([x, y]) => at(x!, y!)));
 
-/** L'histoire du jeu, écrite par le joueur et jouée sans un mot : les beaux jours, les adieux, l'auberge qui s'endort, et le départ. */
+/** L'histoire du jeu, écrite par le joueur et jouée sans un mot : les beaux jours, les adieux, le départ, puis les années où personne ne vient plus. */
 export function* scenario(stage: Stage): Action {
   yield* welcome(stage);
   yield* meal(stage);
@@ -33,6 +34,7 @@ export function* scenario(stage: Stage): Action {
   yield* theYears(stage);
   yield* aloneTogether(stage);
   yield* farewell(stage);
+  yield* asleep(stage);
   stage.theatre.title();
   while (!stage.isAnswered) yield;
 }

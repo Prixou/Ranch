@@ -7,6 +7,7 @@ import { feastScenes } from '../story/feast';
 import { MEMORIES } from '../story/memories';
 import type { Scene } from '../story/scene';
 import { wonBallScene } from '../story/wonBall';
+import { groundsScene } from '../story/grounds';
 import { worksScene } from '../story/works';
 import { BALL_LESSON, worksLessons } from './lessons';
 import { openPages } from './pages';
@@ -54,8 +55,9 @@ export class Happenings {
     this.rest += wait;
     if (this.calm < CALM.happening) return;
     const { agenda } = game;
-    if (game.untilRepair === 0 || agenda.memories < agenda.repairs) {
-      if (this.calm < CALM.scene) return;
+    if (game.isWorksDue || agenda.memories < agenda.repairs) {
+      // Un niveau vient d'être fêté : on souffle un peu avant le chantier qu'il permet.
+      if (this.calm < CALM.scene || (game.isInnReady && this.rest < REST.first)) return;
       this.rest = 0;
       repairInn(game);
       return;
@@ -79,16 +81,19 @@ export class Happenings {
   }
 }
 
+/** Un chantier : l'auberge d'abord, puis ce qui l'entoure. */
+const siteScene = (game: Game, step: number): Scene => (step < game.innSteps ? worksScene(game, step) : groundsScene(game, step, step - game.innSteps));
+
 /** L'étape des travaux qui est due, puis le souvenir qu'elle réveille ; ou ce souvenir seul, si l'on était parti avant de le voir. */
 function repairInn(game: Game): void {
   const { agenda } = game;
-  const isDue = game.untilRepair === 0;
-  const step = isDue ? agenda.repairs : agenda.memories;
+  const isDue = game.isWorksDue;
+  const step = isDue ? game.worksDone : agenda.memories;
   const advance = (): void => {
-    if (isDue && agenda.repairs === step) game.repair();
+    if (isDue && game.worksDone === step) game.repair();
   };
   const works = (): Scene => {
-    const scene = worksScene(game, step);
+    const scene = siteScene(game, step);
     // Dans le noir : on ne voit pas l'auberge changer avant la scène.
     advance();
     return scene;
@@ -96,7 +101,7 @@ function repairInn(game: Game): void {
   const memory = MEMORIES[step];
   playScenes(game, [...(isDue ? [works] : []), ...(memory ? [() => memory] : [])], () => {
     advance();
-    agenda.memories = step + 1;
+    if (memory) agenda.memories = step + 1;
     game.save();
     if (isDue) openPages(worksLessons(game, step), 'Merci !');
   });
@@ -152,7 +157,7 @@ export function replaysOf(game: Game): { name: string; own: Replay[] }[] {
     { name: 'Les petits soucis', own: [visit('Le seau sur la tête', 'pail'), visit('Le ballon dans l’arbre', 'balloon'), visit('La dispute', 'quarrel'), visit('Le mauvais rêve', 'sleepless'), visit('Sur le toit', 'roof')] },
     { name: 'Les amis de papi', own: OLD_FRIENDS.flatMap(meet) },
     { name: 'À la fête foraine', own: fair ? [scene('La balle gagnée', () => wonBallScene(game, fair))] : [] },
-    { name: 'Les travaux de l’auberge', own: ['Les planches', 'Le toit', 'La fête'].map((title, step) => scene(title, () => worksScene(game, step))) },
+    { name: 'Les travaux', own: ['Les planches', 'Le toit', 'La fête', 'La clôture', 'Le chemin', 'La mare', 'Le jardin'].map((title, step) => scene(title, () => siteScene(game, step))) },
     { name: 'Les souvenirs de papi', own: ['Un soir de pluie', 'Autour du feu', 'La photo'].map((title, i) => scene(title, () => MEMORIES[i]!)) },
     { name: 'La fête des retrouvailles', own: [scene('Le soir où papi revient', ...feastScenes(game))] },
   ];

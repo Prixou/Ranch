@@ -157,7 +157,7 @@ function hideout({ world }: Live, place: Point): Point {
 
 /** Derrière la clôture du fond, d'où l'on voit son visage : le plus près possible de ce que le joueur regarde, loin des bâtiments et de la mare. */
 function spotBehindFence({ world, game }: Live): Point | null {
-  const row = game.content.ranch.fences.filter(({ item, from, to }) => item === 'fence' && from.y === to.y).sort((a, b) => a.from.y - b.from.y)[0];
+  const row = game.content.ranch.fences.filter(({ item, from, to }) => item.startsWith('fence') && from.y === to.y).sort((a, b) => a.from.y - b.from.y)[0];
   if (!row) return null;
   const { x: wanted } = game.renderer.camera;
   const [y, isBehind] = [row.from.y - BACK, (foot: number) => foot < row.from.y - 1];

@@ -4,7 +4,7 @@
   "medals": { "none": 1, "bronze": 2, "silver": 5, "gold": 10 },
   "entry": 30,
   "machines": {
-    "claw": { "name": "ticket", "label": "Ticket pour la pince", "price": 10 },
+    "claw": { "name": "ticket", "label": "Ticket pour la pince", "price": 25 },
     "pusher": { "name": "seau de pièces", "many": "seaux de pièces", "label": "Seau de 50 pièces", "price": 15 }
   },
   "feats": {

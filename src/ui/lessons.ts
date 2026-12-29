@@ -1,6 +1,6 @@
 import { COSY, happinessLimitOf } from '../centre/reputation';
 import { MAX_STARS } from '../centre/families';
-import type { Feature } from '../core/types';
+import type { Feature, WorksStep } from '../core/types';
 import type { Game } from '../game';
 import { amount } from './coins';
 import type { Page } from './pages';
@@ -61,18 +61,24 @@ const FEATURES: Partial<Record<Feature, readonly (readonly [string, string, stri
 /** La balle ne vient pas d'un niveau, mais de l'enfant d'à côté. */
 export const BALL_LESSON: Page = { image: 'level_toy', title: 'La balle', text: 'Un cadeau de l’enfant d’à côté ! De retour au ranch, choisissez-la en bas de l’écran, puis touchez l’herbe pour la lancer : vos Pokémon courent la chercher, et cela leur fait un peu de bien.' };
 
-/** Ce que change chaque étape des travaux, une page par nouveauté ; `needed` : Pokémon à accueillir en tout avant la suivante. */
+/** Ce que change chaque étape des travaux, une page par nouveauté ; `needed` : Pokémon à accueillir en tout avant la suivante, ou niveau à atteindre. */
 const WORKS: readonly ((needed: number) => readonly (readonly [string, string, string])[])[] = [
   (needed) => [['inn_1', 'L’auberge reprend vie', `La porte s’ouvre à nouveau, et la boîte aux lettres tient debout : dès demain, le facteur passera tous les matins. Quand vous aurez accueilli ${needed} Pokémon en tout, ils referont le toit.`]],
   (needed) => [
     ['inn_2', 'Le toit est refait', `Il ne pleut plus dans la chambre d’amis, et les fenêtres s’allument le soir. Encore un coup de peinture : l’auberge sera prête quand vous aurez accueilli ${needed} Pokémon en tout.`],
     ['guest', 'Les clients de l’auberge', 'Un voyageur vous confie parfois son Pokémon jusqu’au lendemain. Une bulle montre ce qui lui ferait plaisir : portez-le au bon endroit ! La nuit, il dort à l’auberge, et on revient le chercher au matin : chaque envie comblée rapporte des pièces en plus.'],
   ],
-  () => [['inn_3', 'L’auberge est prête', 'Comme au temps de papi, et même un peu plus belle : c’est vous et vos Pokémon qui l’avez remise debout.']],
+  (needed) => [['inn_3', 'L’auberge est prête', `Comme au temps de papi, et même un peu plus belle : c’est vous et vos Pokémon qui l’avez remise debout. Il reste ses alentours. Chaque adoption la fait connaître : au niveau ${needed}, on viendra vous aider à réparer la clôture.`]],
+  (needed) => [['grounds_1', 'La clôture et le portail', `L’enfant d’à côté et une famille sont venus vous aider, et le portail s’ouvre à nouveau. Prochain chantier au niveau ${needed} : le chemin et ses lanternes.`]],
+  (needed) => [['grounds_2', 'Le chemin éclairé', `Le facteur s’y est mis aussi : plus une mauvaise herbe sur le chemin, et les lanternes s’allument chaque soir jusqu’à la porte de l’auberge. Prochain chantier au niveau ${needed} : la mare.`]],
+  (needed) => [['grounds_3', 'La mare et son ponton', `Deux familles ont tiré les herbes hors de l’eau, et le ponton est comme neuf. Prochain chantier au niveau ${needed} : le jardin.`]],
+  () => [['grounds_4', 'Le jardin en fleurs', 'Les arbres reverdissent, et tout est réparé. Vous aviez commencé avec quelques Pokémon ; aujourd’hui, il y a du monde partout. L’auberge abandonnée n’est plus qu’un souvenir.']],
 ];
 
 export const worksLessons = ({ content }: Game, step: number): Page[] =>
-  WORKS[step]!(content.ranch.renovation.steps[step + 1] ?? 0).map(([image, title, text]) => ({ image: `level_${image}`, title, text }));
+  WORKS[step]!(aim(content.ranch.renovation.steps[step + 1])).map(([image, title, text]) => ({ image: `level_${image}`, title, text }));
+
+const aim = (next: WorksStep | undefined): number => next?.level || next?.pokemon || 0;
 
 /** Tout ce que l'on apprend à ce niveau, hors mini-jeux des Pokémon sauvages : une page par nouveauté. */
 export function lessonsOf(game: Game, wanted: number): Page[] {

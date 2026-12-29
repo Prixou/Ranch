@@ -61,7 +61,7 @@ export const lessonsLearned = (game: Game): { name: string; own: { title: string
     })),
     {
       name: 'L’auberge',
-      own: Array.from({ length: game.agenda.repairs }, (_, step) => worksLessons(game, step)).map((pages) => ({ title: pages[0]!.title, play: () => openPages(pages, 'Compris') })),
+      own: Array.from({ length: game.worksDone }, (_, step) => worksLessons(game, step)).map((pages) => ({ title: pages[0]!.title, play: () => openPages(pages, 'Compris') })),
     },
   ];
 

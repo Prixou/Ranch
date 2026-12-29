@@ -11,7 +11,7 @@ import { EventBus } from './core/events';
 import type { GameEvents, ToastTone } from './core/gameEvents';
 import { chance, createUid, distance, pick } from './core/math';
 import { enumerate, plural } from './core/text';
-import { DISCOVERIES, FEATURES, RARITIES, type AttractionDef, type BiomeDef, type CreatureLocation, type CreatureRecord, type DaysRecord, type DecorDef, type DecorPlacement, type DecorRecord, type DiscoveryId, type ExpansionDef, type Feature, type FoodDef, type GameContent, type GardenRecord, type HomeDef, type Household, type HomeRecord, type Medal, type MinigameId, type OldFriend, type Point, type RanchConfig, type Rarity, type Rect, type RequestRecord, type SeasonTrace, type SpeciesDef, type ToyDef, type WildRecord, type Wish } from './core/types';
+import { DISCOVERIES, FEATURES, RARITIES, type AttractionDef, type BiomeDef, type CreatureLocation, type CreatureRecord, type DaysRecord, type DecorDef, type DecorRecord, type DiscoveryId, type ExpansionDef, type Feature, type FoodDef, type GameContent, type GardenRecord, type HomeDef, type Household, type HomeRecord, type Medal, type MinigameId, type OldFriend, type Point, type RanchConfig, type Rarity, type Rect, type RequestRecord, type SeasonTrace, type SpeciesDef, type ToyDef, type WildRecord, type Wish, type WorksStep } from './core/types';
 import { closeUp, frameOf } from './centre/gazette';
 import { FEAST_FRAME } from './centre/letters';
 import { contented, COSY, FEATURE_INFO, happinessLimitOf, MAX_LEVEL, TOP_REPUTATION } from './centre/reputation';
@@ -35,7 +35,7 @@ import { Roster } from './save/roster';
 import { cleanNickname, createSaveFile, DEFAULT_SETTINGS, parseSaveFile, type SaveFile, type SaveReading, type Settings } from './save/saveFile';
 import { SaveStorage } from './save/storage';
 import { Stage, type Theatre } from './story/stage';
-import { carry, expandRanch, newLand } from './world/expansion';
+import { carry, expandRanch, neglect, newLand } from './world/expansion';
 import type { Formation } from './world/formation';
 import { Actor } from './world/actor';
 import { dueFor, isBedtime } from './world/guests';
@@ -56,7 +56,7 @@ const HARD_JOY = 1.5;
 /** La boîte aux lettres du portail : cassée avant les travaux, puis vide ou pleine. */
 const MAILBOX = { broken: 'mailbox_old', empty: 'mailbox', full: 'mailbox_full' } as const;
 /** Ce qui raconte le chantier de l'auberge quand on le touche. */
-const WORKS = /^(inn|works)_|^mailbox_old$/;
+const WORKS = /^(inn|works)_|_old$/;
 /** Fin de matinée : si le facteur n'a croisé personne, le courrier est déjà dans la boîte. */
 const NOON = 12;
 /** Après autant d'heures réelles d'absence, on retrouve le ranch au matin du jour suivant. */
@@ -444,16 +444,29 @@ export class Game {
     return this.roster.all.length + this.centre.album.length;
   }
 
-  /** Pokémon encore à accueillir avant la prochaine étape des travaux ; `null` une fois l'auberge finie. */
-  get untilRepair(): number | null {
-    const step = this.original.ranch.renovation.steps[this.agenda.repairs];
-    return step === undefined || this.centre.hasHouse ? null : Math.max(0, step - this.welcomed);
+  /** Étapes des travaux déjà faites : celles de l'auberge, puis celles de ses alentours. */
+  get worksDone(): number {
+    return this.agenda.repairs + this.agenda.grounds;
   }
 
-  /** L'auberge avance d'une étape. */
+  /** Le prochain chantier, et ce qui lui manque encore : des Pokémon à accueillir, ou un niveau à atteindre ; `null` une fois tout fini. */
+  get nextWorks(): WorksStep | null {
+    const step = this.original.ranch.renovation.steps[this.worksDone];
+    return step ? { pokemon: Math.max(0, step.pokemon - this.welcomed), level: this.centre.level < step.level ? step.level : 0 } : null;
+  }
+
+  /** On peut commencer dès maintenant. */
+  get isWorksDue(): boolean {
+    const next = this.nextWorks;
+    return next !== null && next.pokemon === 0 && next.level === 0;
+  }
+
+  /** Les travaux avancent d'une étape. */
   repair(): void {
-    this.agenda.repairs++;
-    if (this.agenda.repairs === 1) this.agenda.note('mailbox', this.world.clock.day);
+    const { agenda } = this;
+    if (this.isInnReady) agenda.grounds++;
+    else agenda.repairs++;
+    if (this.worksDone === 1) agenda.note('mailbox', this.world.clock.day);
     this.layOutRanch();
     this.save();
   }
@@ -483,18 +496,33 @@ export class Game {
 
   /** Le ranch du joueur, tel qu'il est aujourd'hui. */
   get ownRanch(): RanchConfig {
-    return this.centre.hasHouse ? this.ranchWith(this.original.ranch.house.after) : this.ranchAt(this.agenda.repairs);
+    return this.ranchAt(this.worksDone);
+  }
+
+  /** Le même, une fois tous les travaux finis. */
+  get finishedRanch(): RanchConfig {
+    return this.ranchAt(this.original.ranch.renovation.steps.length);
+  }
+
+  /** L'auberge est finie : on s'occupe de ses alentours. */
+  get isInnReady(): boolean {
+    return this.agenda.repairs >= this.innSteps;
+  }
+
+  /** Étapes des travaux de l'auberge ; ensuite viennent ses alentours. */
+  get innSteps(): number {
+    const { steps, grounds } = this.original.ranch.renovation;
+    return steps.length - grounds.length;
   }
 
   /** Le ranch du joueur, à cette étape des travaux. */
   ranchAt(step: number): RanchConfig {
-    const { house, renovation } = this.original.ranch;
-    return this.ranchWith(renovation.looks[step] ?? house.before);
-  }
-
-  private ranchWith(buildings: readonly DecorPlacement[]): RanchConfig {
     const { ranch } = this.original;
-    return expandRanch({ ...ranch, decor: [...ranch.decor, ...buildings] }, this.world.garden.expansions);
+    const { looks, grounds } = ranch.renovation;
+    const isMoved = this.centre.hasHouse && step >= this.innSteps;
+    const buildings = isMoved ? ranch.house.after : looks[Math.min(step, looks.length - 1)]!;
+    const worn = grounds.slice(Math.max(0, step - this.innSteps)).reduce(neglect, ranch);
+    return expandRanch({ ...worn, decor: [...worn.decor, ...buildings] }, this.world.garden.expansions);
   }
 
   /** L'enfant d'à côté nous donne sa balle : un nouvel outil. */
@@ -973,9 +1001,9 @@ export class Game {
     return this.world.decor.find(({ def }) => def.id === MAILBOX.empty || def.id === MAILBOX.full);
   }
 
-  /** L'auberge en travaux et la boîte cassée : les toucher dit ce qu'il manque encore. */
+  /** Tout ce qui attend d'être réparé : le toucher dit ce qu'il manque encore. */
   private get works(): DecorInstance[] {
-    return this.untilRepair === null ? [] : this.world.decor.filter(({ def }) => WORKS.test(def.id));
+    return this.nextWorks === null ? [] : this.world.decor.filter(({ def }) => WORKS.test(def.id));
   }
 
   // ── Créatures ──────────────────────────────────────────────────────────────
@@ -1295,7 +1323,7 @@ export class Game {
     const { centre, world } = this;
     if (centre.hasHouse || !this.isOpen(this.original.ranch.house) || !centre.spend(this.priceOf(this.original.ranch.house))) return false;
     centre.hasHouse = true;
-    this.agenda.repairs = this.original.ranch.renovation.steps.length;
+    this.agenda.repairs = this.innSteps;
     this.layOutRanch();
     world.playSound('evolve');
     this.toast('Vous voilà chez vous, avec un PC ! La maison vous attend dans Explorer. Et l’auberge devient un centre d’adoption.', 'rare');
@@ -1408,9 +1436,11 @@ export class Game {
 
   /** Où en sont les travaux, en une phrase. */
   get worksNews(): string {
-    const left = this.untilRepair ?? 0;
-    const start = this.agenda.repairs === 0 ? 'L’auberge a bien besoin de travaux.' : 'Les travaux avancent !';
-    return left > 0 ? `${start} Encore ${left} Pokémon à accueillir ${this.agenda.repairs === 0 ? 'avant de commencer' : 'pour la suite'}.` : start;
+    const { pokemon, level } = this.nextWorks ?? { pokemon: 0, level: 0 };
+    const isNew = this.worksDone === 0;
+    const start = isNew ? 'L’auberge a bien besoin de travaux.' : 'Les travaux avancent !';
+    if (pokemon > 0) return `${start} Encore ${pokemon} Pokémon à accueillir ${isNew ? 'avant de commencer' : 'pour la suite'}.`;
+    return level > 0 ? `Prochain chantier au niveau ${level} : les adoptions font connaître l’auberge, et on viendra vous aider.` : start;
   }
 
   useFixture(point: Point): boolean {
@@ -1643,7 +1673,7 @@ export class Game {
     this.fair.restore(save?.centre?.fair ?? null);
     this.fetchPlushes();
     const days = save ? (save.days ?? this.daysBefore(save)) : NEW_DAYS;
-    this.agenda.restore({ ...days, learned: days.learned ?? this.learnedBefore(days, save) });
+    this.agenda.restore({ ...days, grounds: days.grounds ?? this.groundsBefore(days), learned: days.learned ?? this.learnedBefore(days, save) });
     this.lessons = [];
     void this.hangPhotos();
     this.layOutRanch();
@@ -1685,11 +1715,17 @@ export class Game {
 
   /** Une partie d'avant les journées : les travaux que ses Pokémon ont déjà mérités sont faits, et la balle qu'elle avait lui reste. */
   private daysBefore({ creatures, centre }: SaveFile): DaysRecord {
-    const { steps } = this.original.ranch.renovation;
+    const steps = this.original.ranch.renovation.steps.slice(0, this.innSteps);
     const welcomed = creatures.length + (centre?.album.length ?? 0);
-    const repairs = this.centre.hasHouse ? steps.length : steps.filter((step) => welcomed >= step).length;
+    const repairs = this.centre.hasHouse ? steps.length : steps.filter(({ pokemon }) => welcomed >= pokemon).length;
     // Son facteur est déjà connu : pas de mot de bienvenue.
     return { ...NEW_DAYS, repairs, memories: repairs, hasBall: this.centre.level > 1, papi: this.centre.level, seen: repairs > 0 ? { mail: { day: 0, times: 1 } } : {} };
+  }
+
+  /** Une partie d'avant les chantiers des alentours : ceux que sa réputation a déjà mérités sont faits. */
+  private groundsBefore({ repairs }: DaysRecord): number {
+    const { steps } = this.original.ranch.renovation;
+    return repairs < this.innSteps ? 0 : steps.slice(this.innSteps).filter(({ level }) => this.centre.level >= level).length;
   }
 
   /** Une partie d'avant les pages d'explication : rien de ce qu'elle a déjà vécu ne lui est expliqué de nouveau. */
