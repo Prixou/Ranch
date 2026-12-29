@@ -8,9 +8,11 @@ import type { World } from './world';
 /** Dans les virages, elles se tournent peu à peu : la seconde personne ne court pas d'un côté à l'autre. */
 const STEERING = 7;
 /** Écart entre deux personnes, de front et l'une derrière l'autre. */
-export const BESIDE = 21;
+const BESIDE = 21;
 const BEHIND = 7;
-const ELBOWS = 15;
+export const ELBOWS = 15;
+/** En partant, on voit de loin que le portail est ouvert : on y passe côte à côte. */
+export const GATEWAY = 44;
 /** Quand le chemin est étroit, ou que d'autres arrivent en face, on se met à la file, et chacun tient sa droite. */
 const RANGE = { ahead: 18, aside: 9, seconds: 0.35, again: 0.9 } as const;
 /** Pour ne pas se laisser distancer, chacun marche un peu plus vite que le groupe, la seconde personne surtout. */
@@ -19,6 +21,8 @@ const CATCH_UP = [1.25, 1.5] as const;
 const SLOWEST = 5;
 /** Pour un pas ou deux, on ne se retourne pas ; ni on ne change qui ouvre la marche. */
 const NEARLY = 6;
+/** On se tourne une fois sûr de soi, au bout d'autant de secondes. */
+const SURE = 0.04;
 /** L'autre est juste en face : on penche un peu d'un côté, pour ne pas rester nez à nez. */
 const LEAN = 0.1;
 
@@ -33,8 +37,10 @@ export interface Course {
   isBack?: boolean;
   /** D'autres arrivent en face. */
   isMeeting?: boolean;
-  /** Sur la route, hors du ranch, on marche où l'on veut. */
+  /** Au portail et sur la route, on marche où l'on veut, chacun de son côté du chemin. */
   isOnRoad?: boolean;
+  /** Elles se sont arrêtées pour regarder : chacune reste à sa place. */
+  isStopped?: boolean;
 }
 
 /** Deux personnes qui marchent ensemble : côte à côte, ou à la file quand le passage est étroit. Quelqu'un peut aussi venir sans personne. */
@@ -47,6 +53,8 @@ export class Duo {
   /** De front, 1 ; à la file, 0. Et combien elles s'écartent pour laisser passer quelqu'un. */
   private abreast = 1;
   private aside = 0;
+  /** Sur la route, le milieu du chemin passe entre les deux. */
+  private centred = 0;
   /** Secondes avant de se remettre côte à côte, une fois le passage étroit franchi. */
   private narrow = 0;
 
@@ -58,7 +66,7 @@ export class Duo {
   }
 
   /** Un pas de plus sur leur trajet. */
-  advance({ route, at, pace, end = Infinity, isBack = false, isMeeting = false, isOnRoad = false }: Course, dt: number): void {
+  advance({ route, at, pace, end = Infinity, isBack = false, isMeeting = false, isOnRoad = false, isStopped = false }: Course, dt: number): void {
     const { people, heading } = this;
     const { terrain } = this.world;
     const here = pointAt(route, at);
@@ -74,16 +82,24 @@ export class Duo {
     const beside = { x: here.x - heading.y * BESIDE * side - heading.x * BEHIND, y: here.y + heading.x * BESIDE * side * 0.8 - heading.y * BEHIND };
     const hasRoom = isOnRoad || [0, RANGE.ahead].every((far) => terrain.isWalkable(beside.x + heading.x * far, beside.y + heading.y * far));
     this.narrow = hasRoom && !isMeeting ? this.narrow - dt : RANGE.again;
-    this.abreast = approach(this.abreast, this.narrow > 0 ? 0 : 1, dt / RANGE.seconds);
-    this.aside = approach(this.aside, isMeeting ? 1 : 0, dt / RANGE.seconds);
+    const by = isStopped ? 0 : dt / RANGE.seconds;
+    this.abreast = approach(this.abreast, this.narrow > 0 ? 0 : 1, by);
+    this.aside = approach(this.aside, isMeeting ? 1 : 0, by);
+    this.centred = approach(this.centred, isOnRoad && people.length > 1 ? 1 : 0, by);
     const { shift } = this;
+    const middle = (BESIDE / 2) * side * this.centred * this.abreast;
     for (const [i, person] of people.entries()) {
       // La seconde personne marche à côté de la première, un rien en retrait ; s'il n'y a pas la place, derrière.
       const file = i === 0 ? here : pointAt(route, at + (isBack ? 1 : -1) * BESIDE);
       const place = i === 0 ? here : { x: lerp(file.x, beside.x, this.abreast), y: lerp(file.y, beside.y, this.abreast) };
-      const spot = { x: place.x + shift.x, y: place.y + shift.y };
+      const spot = { x: place.x + shift.x + heading.y * middle, y: place.y + shift.y - heading.x * middle };
       step(person, spot, pace * CATCH_UP[i === 0 ? 0 : 1], dt, { heading, other: i === 0 ? undefined : people[0] });
     }
+  }
+
+  /** On s'arrête net, sans piétiner. */
+  stand(): void {
+    for (const person of this.people) Object.assign(person, { isWalking: false, stride: 0 });
   }
 
   /** Arrivées, chacune va à sa place. */
@@ -100,6 +116,11 @@ export class Duo {
   hasInFront(someone: Point, reach: number): boolean {
     const { x, y } = this.heading;
     return this.people.some((person) => distance(person, someone) < reach && (someone.x - person.x) * x + (someone.y - person.y) * y > 0);
+  }
+
+  /** Elles marchent du même côté que ces deux-là, plutôt que de les croiser. */
+  isAlong({ heading: { x, y } }: Duo): boolean {
+    return this.heading.x * x + this.heading.y * y > 0;
   }
 
   /** Longueur de leur petite file : qui les suit laisse cette place à la seconde personne. */
@@ -123,6 +144,9 @@ export class Duo {
   }
 }
 
+/** Ces gens arrivent côte à côte, au milieu du chemin. */
+export const abreast = (rows: readonly number[], { x, y }: Point): (Point & { row: number })[] => rows.map((row, i) => ({ row, x: x + (i - (rows.length - 1) / 2) * BESIDE, y }));
+
 const approach = (from: number, to: number, by: number): number => from + clamp(to - from, -by, by);
 
 /** Fait un pas vers ce point ; `heading` : où va le groupe, pour que chacun regarde devant lui ; `other` : qui l'on contourne au passage. */
@@ -139,7 +163,9 @@ function step(person: Walker, target: Point, speed: number, dt: number, { headin
   const move = Math.hypot(dx, dy);
   person.isWalking = move > SLOWEST * dt;
   // À tout petits pas, on regarde toujours du même côté.
-  if (move > speed * dt * 0.25 && (heading || gap > NEARLY)) person.direction8 = steer(person.direction8, dx / move + (heading?.x ?? 0), dy / move + (heading?.y ?? 0), WINDING);
+  const wanted = move > speed * dt * 0.25 && (heading || gap > NEARLY) ? steer(person.direction8, dx / move + (heading?.x ?? 0), dy / move + (heading?.y ?? 0), WINDING) : person.direction8;
+  person.doubt = wanted === person.direction8 ? 0 : (person.doubt ?? 0) + dt;
+  if (person.doubt > SURE) Object.assign(person, { direction8: wanted, doubt: 0 });
   person.stride = person.isWalking ? person.stride + move : 0;
   person.x += dx;
   person.y += dy;
@@ -167,6 +193,15 @@ export function trot(actor: Actor, target: Point | null, speed: number, dt: numb
 }
 
 export const lengthOf = (route: readonly Point[]): number => route.slice(1).reduce((sum, point, i) => sum + distance(route[i]!, point), 0);
+
+/** Ce bout de trajet, entre deux distances de son début. */
+export function stretch(route: readonly Point[], from: number, to: number): Point[] {
+  const corners = route.filter((_, i) => {
+    const at = lengthOf(route.slice(0, i + 1));
+    return at > from && at < to;
+  });
+  return [pointAt(route, from), ...corners, pointAt(route, to)];
+}
 
 /** Le point du trajet à cette distance de son début. */
 export function pointAt(route: readonly Point[], at: number): Point {

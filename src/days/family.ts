@@ -8,7 +8,7 @@ import { WEALTHS, type ConfidedRecord, type Household, type Point } from '../cor
 import type { Game } from '../game';
 import type { Action } from '../story/acting';
 import type { Actor } from '../world/actor';
-import { BESIDE, Duo, pointAt, trot } from '../world/duo';
+import { abreast, Duo, pointAt, trot } from '../world/duo';
 import { familyRows } from '../world/partings';
 import type { World } from '../world/world';
 import type { Happening } from './agenda';
@@ -77,7 +77,7 @@ function* visit(live: Live): Action {
   if (entry && !isTrial) entry.cameBackOn = world.clock.day;
 
   const start = { x: gate.x, y: gate.y + ROAD };
-  const people = familyRows(caller).map((row, i) => live.person(row, { x: start.x + i * BESIDE, y: start.y }, 4));
+  const people = abreast(familyRows(caller), start).map(({ row, ...spot }) => live.person(row, spot, 4));
   const duo = new Duo(world, people);
   const newcomer = live.friend(caller.speciesId, start, gate, caller.variant);
   const lead = LEAD + widthOf(world, newcomer) / 2;

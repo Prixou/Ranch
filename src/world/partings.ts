@@ -3,7 +3,7 @@ import { clamp, distance } from '../core/math';
 import type { Fancy, Household, ItemDef, Point, Wealth } from '../core/types';
 import { ROWS } from '../story/cast';
 import type { Actor } from './actor';
-import { BESIDE, Duo, lengthOf, pointAt } from './duo';
+import { abreast, Duo, ELBOWS, lengthOf, pointAt } from './duo';
 import { findHideout } from './hideout';
 import { Party, REACH } from './party';
 import type { DecorInstance } from './things';
@@ -50,6 +50,8 @@ export interface Walker extends Point {
   /** Orientation sur 8 directions, comme les Pokémon. */
   direction8: number;
   stride: number;
+  /** Secondes depuis lesquelles il voudrait se tourner : il ne tourne pas la tête pour un rien. */
+  doubt?: number;
   /** Hauteur d'un saut, en pixels. */
   z?: number;
   /** Il se tait : points déjà affichés dans sa bulle, de 0 à 3. */
@@ -102,7 +104,7 @@ export class Partings {
     const meeting = terrain.nearestWalkable(duo ? this.besideOf(duo, actor) : actor);
     const inside = terrain.nearestWalkable({ x: gate.x, y: gate.y - 44 });
     const direct = [{ x: gate.x, y: gate.y + ROAD }, inside, ...(terrain.findPath(inside, meeting) ?? [meeting])];
-    const walkers = familyRows(household).map((row, i) => ({ x: gate.x + i * BESIDE, y: gate.y + ROAD, row, direction8: 4, stride: 0, isWalking: false }));
+    const walkers = abreast(familyRows(household), direct[0]!).map((place) => ({ ...place, direction8: 4, stride: 0, isWalking: false }));
     for (const one of actors) Object.assign(one, { z: 0, vx: 0, vy: 0, perch: null, isSought: false, wish: null, mood: 'idle' });
     this.parties.push(new Party(world, actors, duo ?? new Duo(world, walkers), direct, duo !== undefined));
   }
@@ -140,8 +142,10 @@ export class Partings {
     const [road, inside] = party.direct as [Point, Point];
     const { meeting } = party;
     const straight = distance(inside, meeting);
+    // Chaque famille va voir les siens : deux familles ne s'arrêtent pas devant le même.
+    const seen = new Set(this.parties.flatMap(({ visits }) => visits.map(({ friend }) => friend)));
     const friends = this.world.actors
-      .filter((friend) => !friend.isAloft && !friend.perch && friend.mood !== 'sleep' && party.actors.every((actor) => distance(friend, actor) > REACH * 2))
+      .filter((friend) => !friend.isAloft && !friend.perch && friend.mood !== 'sleep' && !seen.has(friend) && party.actors.every((actor) => distance(friend, actor) > REACH * 2))
       .map((friend) => ({ friend, detour: distance(inside, friend) + distance(friend, meeting) - straight }))
       .filter(({ detour }) => detour < DETOUR)
       .sort((a, b) => a.detour - b.detour)
@@ -201,20 +205,36 @@ export class Partings {
     if (!this.isStaged && (this.isAjar || this.parties.length + this.cast.people.length > 0)) this.swing();
   }
 
+  /** Les autres familles qui sont en ce moment au ranch. */
+  private othersThan(party: Party): Party[] {
+    return this.parties.filter((other) => other !== party && other.isShown && other.time >= 0);
+  }
+
+  /** Personne ne se tient déjà là : ni une autre famille, ni un Pokémon du ranch. */
+  isFree(spot: Point, party: Party): boolean {
+    return [...this.world.actors, ...this.othersThan(party).flatMap(({ duo, actors }) => [...duo.people, ...actors])].every((who) => distance(who, spot) > ELBOWS);
+  }
+
   /** D'autres gens arrivent tout près : une famille dans l'autre sens, ou quelqu'un d'une petite scène du ranch. */
   private isCrossing(party: Party): boolean {
     const [first] = party.duo.people;
     const isNear = (other: Walker): boolean => distance(other, first) < MEETING;
-    return this.cast.people.some((other) => other.isWalking && isNear(other)) || this.parties.some((other) => other !== party && other.isShown && other.time >= 0 && other.isLeaving !== party.isLeaving && isNear(other.duo.people[0]));
+    return this.cast.people.some((other) => other.isWalking && isNear(other)) || this.othersThan(party).some((other) => this.isFacing(party, other) && isNear(other.duo.people[0]));
   }
 
-  /** Une autre famille est juste devant, dans le même sens : on ne lui marche pas sur les pieds. */
+  /** L'une vient à la rencontre de l'autre. Deux familles qui repartent vont au même portail : elles ne se croisent jamais. */
+  private isFacing(party: Party, other: Party): boolean {
+    if (party.isLeaving && other.isLeaving) return false;
+    return other.isMoving ? !other.duo.isAlong(party.duo) : other.isLeaving !== party.isLeaving;
+  }
+
+  /** Une autre famille est juste devant, dans le même sens ou arrêtée là : on ne lui marche pas sur les pieds. */
   private isTailing(party: Party): boolean {
     const isAhead = (one: Party, other: Party): boolean => [...one.duo.people, ...(one.isLeaving ? one.actors : [])].some((who) => other.duo.hasInFront(who, ROOM));
-    return this.parties.some((other, i) => {
-      if (other === party || !other.isShown || other.time < 0 || other.isLeaving !== party.isLeaving || !isAhead(other, party)) return false;
+    return this.othersThan(party).some((other) => {
+      if ((other.isMoving && this.isFacing(party, other)) || !isAhead(other, party)) return false;
       // Chacune devant l'autre, à un croisement : la première venue passe.
-      return !isAhead(party, other) || i < this.parties.indexOf(party);
+      return !isAhead(party, other) || this.parties.indexOf(other) < this.parties.indexOf(party);
     });
   }
 

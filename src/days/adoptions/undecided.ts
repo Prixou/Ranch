@@ -5,7 +5,7 @@ import type { Point, RequestRecord } from '../../core/types';
 import type { Game } from '../../game';
 import type { Action } from '../../story/acting';
 import type { Actor } from '../../world/actor';
-import { BESIDE, Duo } from '../../world/duo';
+import { abreast, Duo } from '../../world/duo';
 import { familyRows, type Walker } from '../../world/partings';
 import type { Choice, Option, World } from '../../world/world';
 import type { Happening } from '../agenda';
@@ -111,7 +111,7 @@ function* play(live: Live): Action {
   const { request, suitors, setting } = visit;
   const { terrain } = world;
   const start = { x: gate.x, y: gate.y + ROAD };
-  const duo = new Duo(world, familyRows(request).map((row, i) => live.person(row, { x: start.x + i * BESIDE, y: start.y }, 4)));
+  const duo = new Duo(world, abreast(familyRows(request), start).map(({ row, ...spot }) => live.person(row, spot, 4)));
   const [first] = duo.people;
   const inside = terrain.nearestWalkable({ x: gate.x, y: gate.y - DOORSTEP });
   if (isFirst) live.point({ x: gate.x, y: gate.y - 70 });

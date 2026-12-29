@@ -2,7 +2,7 @@ import { clamp, distance } from '../core/math';
 import type { Point } from '../core/types';
 import type { Action } from '../story/acting';
 import type { Actor } from '../world/actor';
-import { lengthOf, pointAt, trot, type Duo } from '../world/duo';
+import { GATEWAY, lengthOf, pointAt, trot, type Duo } from '../world/duo';
 import type { World } from '../world/world';
 import type { Live } from './live';
 
@@ -32,7 +32,8 @@ export function* march(live: Live, duo: Duo, route: readonly Point[], { pet, lea
   for (let at = clamp(ahead, 0, end); at < end && isGoing(); ) {
     at = Math.min(end, at + PACE * live.dt);
     const isMeeting = partings.people.some((other) => !duo.people.includes(other) && other.isWalking && distance(other, first) < MEETING);
-    duo.advance({ route, at, pace: PACE, isMeeting, isOnRoad: !partings.isInside(pointAt(route, at)) }, live.dt);
+    const isOnRoad = [at, at + GATEWAY].some((far) => !partings.isInside(pointAt(route, far)));
+    duo.advance({ route, at, pace: PACE, isMeeting, isOnRoad }, live.dt);
     if (pet) trot(pet, pointAt(route, at + lead), RUN, live.dt);
     yield;
   }

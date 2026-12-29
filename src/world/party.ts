@@ -3,7 +3,7 @@ import { steer, twist, TWIST } from '../assets/pmd';
 import { chance, clamp, distance, randomBetween } from '../core/math';
 import type { Point } from '../core/types';
 import type { Actor } from './actor';
-import { lengthOf, pointAt, trot, type Duo } from './duo';
+import { ELBOWS, GATEWAY, lengthOf, pointAt, stretch, trot, type Duo } from './duo';
 import type { Hideout } from './hideout';
 import type { DecorInstance } from './things';
 import type { World } from './world';
@@ -13,8 +13,8 @@ const PACE = 72;
 const LONGEST_WALK = 9;
 /** Une famille s'arrête à cette distance de son Pokémon. */
 export const REACH = 32;
-/** Et de chaque côté de lui, aux retrouvailles. */
-const AROUND = 25;
+/** Et de chaque côté de lui, aux retrouvailles ; sans la place, un peu plus en arrière. */
+const STANDS = [{ far: 25, up: 3 }, { far: 20, up: 17 }, { far: 12, up: 25 }] as const;
 const HELLO = 2.6;
 /** Au départ, le Pokémon attend au plus autant de secondes que sa famille passe devant ; qui se tient de l'autre côté passe derrière lui, à cette distance. */
 const PATIENCE = 1.4;
@@ -108,6 +108,11 @@ export class Party {
     return this.isHere || this.phase !== 'waiting';
   }
 
+  /** Elle est en chemin, même si elle attend un instant que la voie soit libre. */
+  get isMoving(): boolean {
+    return this.phase === 'coming' || this.phase === 'leaving';
+  }
+
   /** Elle marche vers le portail, et non vers son Pokémon. */
   get isLeaving(): boolean {
     return this.phase === 'leaving';
@@ -136,20 +141,18 @@ export class Party {
     this.time += dt;
     if (this.time < 0) return this.lead(null, dt);
     const { duo, visits } = this;
-    const { people } = duo;
     const pace = this.pace;
-    const step = this.isHeld(isTailing, dt) ? 0 : pace * dt;
+    if (this.phase === 'coming' && visits[0] && !this.isAround(visits[0])) this.skip();
+    const isHeld = this.isHeld(isTailing, dt);
+    const step = isHeld ? 0 : pace * dt;
     const goal = Math.max(0, this.length - REACH);
     if (this.isHere && this.phase === 'coming') {
       if (this.isThere) this.greet();
     } else if (this.phase === 'coming') {
       const next = visits[0];
       this.at = Math.min(goal, next?.at ?? goal, this.at + step);
-      if (next && this.at === next.at) {
-        const isThere = this.world.actors.includes(next.friend) && distance(next.friend, people[0]) < GLANCE.gone;
-        if (isThere) this.look(next.friend);
-        else visits.shift();
-      } else if (this.at === goal) {
+      if (next && this.at === next.at) this.look(next.friend);
+      else if (this.at === goal) {
         if (this.isThere) this.greet();
         else this.search();
       }
@@ -169,7 +172,12 @@ export class Party {
     if (isWaiting) duo.gather(this.places, pace, dt);
     else if (phase === 'greeting') duo.gather(this.around, pace, dt);
     else if (phase === 'searching') this.wonder(dt);
-    else duo.advance({ route, at, pace, end: visits[0]?.at ?? goal, isBack: this.isLeaving, isMeeting, isOnRoad: !partings.isInside(pointAt(route, at)) }, dt);
+    // Derrière quelqu'un, on s'arrête net ; face à quelqu'un, on se range pour le laisser passer.
+    else if (isHeld && !isMeeting) duo.stand();
+    else {
+      const isOnRoad = !partings.isInside(pointAt(route, this.isLeaving ? at - GATEWAY : at));
+      duo.advance({ route, at, pace, end: visits[0]?.at ?? goal, isBack: this.isLeaving, isMeeting, isOnRoad, isStopped: phase === 'looking' }, dt);
+    }
     const seen = isWaiting || phase === 'greeting' ? actor : phase === 'looking' ? visits[0]!.friend : null;
     if (seen) this.face(seen, dt);
     // Il les laisse passer devant, tous les deux, avant de les suivre.
@@ -192,6 +200,26 @@ export class Party {
     this.pause -= dt;
     if (this.pause > 0) this.held += dt;
     return this.pause > 0;
+  }
+
+  /** Celui qu'elle va voir est encore par là. */
+  private isAround({ friend, at }: Party['visits'][number]): boolean {
+    return this.world.actors.includes(friend) && distance(friend, pointAt(this.route, at)) < GLANCE.gone;
+  }
+
+  /** Il est parti plus loin : d'ici, elle va droit à la suite, sans passer par sa place vide. */
+  private skip(): void {
+    const { route, at, visits, length, world } = this;
+    const here = pointAt(route, at);
+    if (!world.partings.isInside(here)) return;
+    visits.shift();
+    const to = visits[0]?.at ?? length;
+    const path = world.terrain.findPath(here, pointAt(route, to));
+    if (!path) return;
+    const more = lengthOf([here, ...path]) - (to - at);
+    this.route = [...stretch(route, 0, at), ...path, ...stretch(route, to, length).slice(1)];
+    this.length += more;
+    for (const visit of visits) visit.at += more;
   }
 
   /** Elle s'arrête voir un autre Pokémon ; s'il dort, on le regarde sans le réveiller. */
@@ -218,15 +246,22 @@ export class Party {
     this.world.playSound('pet');
   }
 
-  /** Qui arrive par la gauche se tient à gauche : personne ne se croise. */
+  /** Qui arrive par la gauche se tient à gauche : personne ne se croise. Contre une clôture, ou près d'une autre famille, on se met un peu derrière lui, jamais sur quelqu'un. */
   private spotsAround(): Point[] {
     const { people } = this.duo;
-    const { terrain } = this.world;
+    const { terrain, partings } = this.world;
     const xs = this.actors.map(({ x }) => x);
+    const { y } = this.actors[0]!;
     const [first, second = this.actors[0]!] = people;
-    const y = this.actors[0]!.y - 3;
-    const [left, right] = [Math.min(...xs) - AROUND, Math.max(...xs) + AROUND].map((x) => terrain.nearestWalkable({ x, y })) as [Point, Point];
-    return first.x <= second.x ? [left, right] : [right, left];
+    const beside = (side: number): Point[] => STANDS.map(({ far, up }) => ({ x: (side < 0 ? Math.min(...xs) : Math.max(...xs)) + side * far, y: y - up }));
+    const spots: Point[] = [];
+    for (const [i, person] of people.entries()) {
+      const side = first.x <= second.x === (i === 0) ? -1 : 1;
+      const isFree = (spot: Point): boolean => terrain.isWalkable(spot.x, spot.y) && terrain.isLineFree(this.meeting, spot) && partings.isFree(spot, this) && spots.every((other) => distance(other, spot) > ELBOWS);
+      // Pas de place de son côté ? De l'autre, un peu en arrière ; sinon, on reste où l'on est.
+      spots.push([...beside(side), ...beside(-side).reverse()].find(isFree) ?? { x: person.x, y: person.y });
+    }
+    return spots;
   }
 
   /** On rentre : qui est le plus près du chemin ouvre la marche, de là où il se tient ; l'autre passe derrière le Pokémon et le rejoint. */
