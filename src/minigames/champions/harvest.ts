@@ -18,7 +18,7 @@ const STAGGER = 0.04;
 const REACH = 24;
 const CONE_REACH = 14;
 /** Il se tient juste derrière nous : chacun a son sillon ; et chacun porte son panier sur la tête, plus ou moins haut. */
-const LANE = 20;
+const LANE = 36;
 /** Deux paniers ne tiennent pas au même endroit : sous une même baie, il reste à côté de nous. */
 const APART = 14;
 const HEAD: readonly [number, number] = [17, 46];
