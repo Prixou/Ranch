@@ -4,6 +4,12 @@ import { BerryCatch } from './berries';
 import { Chase } from './chase';
 import { WallClimb } from './climb';
 import { SandDance } from './dance';
+import { CollapseDuel } from './champions/collapse';
+import { HarvestDuel } from './champions/harvest';
+import { BuriedDuel } from './champions/hunt';
+import { SiegeDuel } from './champions/siege';
+import { SongDuel } from './champions/song';
+import { SummitDuel } from './champions/summit';
 import { BalloonPop } from './fair/balloons';
 import { BumperCars } from './fair/bumper';
 import { CanKnock } from './fair/cans';
@@ -71,6 +77,12 @@ const GAMES: Record<StageGameId, new (setup: MinigameSetup) => Minigame> = {
   pinball: PinballTable,
   pusher: CoinPusher,
   hoops: HoopShots,
+  harvest: HarvestDuel,
+  hunt: BuriedDuel,
+  summit: SummitDuel,
+  song: SongDuel,
+  siege: SiegeDuel,
+  collapse: CollapseDuel,
 };
 
 export const STAGE_GAMES = Object.keys(GAMES) as StageGameId[];

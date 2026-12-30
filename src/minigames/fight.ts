@@ -10,7 +10,7 @@ import { FACING, type Prop } from './stage';
 /** Durée de la bataille. */
 const LAST = 50;
 /** Par palier : combien se montrent à la fois, combien de temps, pause entre deux, part de ceux qui lancent, vol de leur boule, boules en l'air à la fois, coureurs et avalanche de Charibari (toutes les … secondes). */
-const TIERS = [
+export const FIGHT_TIERS = [
   { shown: 2, up: 2.9, rest: 0.75, throwers: 0.45, flight: 1.35, inAir: 1, runner: 0, roller: 0 },
   { shown: 3, up: 2.4, rest: 0.6, throwers: 0.55, flight: 1.15, inAir: 1, runner: 6.5, roller: 0 },
   { shown: 3, up: 2.1, rest: 0.5, throwers: 0.65, flight: 1, inAir: 2, runner: 8, roller: 10 },
@@ -35,15 +35,15 @@ const [RUN_SPEED, ROLL_TIME] = [92, 4.8];
 /** Un doigt cache ce qu'il vise : la mire se tient au-dessus. */
 const OVER_FINGER = 34;
 const GIANT = 'pokemon_0878';
-const FLAKES = ['#ffffff', '#e6eefa', '#c8d8f0'] as const;
+export const FLAKES = ['#ffffff', '#e6eefa', '#c8d8f0'] as const;
 const DECORS = ['fight_wall', 'fight_glacier', 'fight_fort', 'fight_heap', 'fight_ball', 'fight_bigball', 'fight_splat', 'fight_clump', 'slide_snowball', 'frost_lantern', 'frost_skis', 'frost_cocoa', 'frost_balls', 'frost_shards', 'frost_feast', 'alp_pal', 'alp_mound', 'snowy_rock_big', 'snowy_rock_small', 'snowy_bush', 'pine'] as const;
 type DecorId = (typeof DECORS)[number];
 
 /** À quelle hauteur se tient celui qui se montre : juste au-dessus des créneaux. */
-const FEET = { fight_wall: 27, fight_glacier: 17 } as const;
+export const FEET = { fight_wall: 27, fight_glacier: 17 } as const;
 
 /** Un rempart d'en face, et celui qui s'y cache. */
-interface Spot extends Point {
+export interface Spot extends Point {
   kind: 'fight_wall' | 'fight_glacier';
   species: SpeciesDef | undefined;
   /** À l'abri, debout, ou coiffé de neige ; depuis combien de temps. */
@@ -57,7 +57,7 @@ interface Spot extends Point {
   rise: number;
 }
 /** Le nôtre, ou l'un des deux : chacun derrière son fort. */
-interface Hero {
+export interface Hero {
   player: Player;
   /** -1 à gauche, 1 à droite, 0 s'il est seul ; et l'écart avec le milieu, en pixels. */
   rank: number;
@@ -67,7 +67,7 @@ interface Hero {
   threwAt: number;
   snowed: number;
 }
-interface Ball {
+export interface Ball {
   from: Point;
   to: Point;
   age: number;
@@ -96,39 +96,39 @@ export class SnowballFight implements Minigame {
   outcome: Outcome | null = null;
   readonly showsCursor = true;
   readonly sight = { width: 230, height: 330 };
-  private time = 0;
-  private aim: Point;
+  protected time = 0;
+  protected aim: Point;
   /** Depuis quand on vise ; rien si l'on est à l'abri. */
-  private held: number | null = null;
-  private readonly heroes: readonly Hero[];
+  protected held: number | null = null;
+  protected readonly heroes: readonly Hero[];
   /** Celui qui vise, ou qui vient de lancer. */
-  private hero: Hero;
-  private points = 0;
-  private hits = 0;
-  private streak = 0;
-  private endedAt: number | null = null;
-  private nextRunner: number;
-  private nextRoller: number;
-  private waiting = 0.2;
-  private readonly spots: Spot[] = [];
-  private balls: Ball[] = [];
-  private runners: Runner[] = [];
-  private roller: Roller | null = null;
-  private splats: (Point & { cell: number; age: number })[] = [];
-  private glade!: Glade;
-  private size = '';
-  private terrain: HTMLCanvasElement | null = null;
-  private props: Prop[] = [];
-  private readonly tier: (typeof TIERS)[number];
-  private readonly scale: Scale;
-  private readonly effects: Effects;
-  private readonly cast: SpeciesDef[];
-  private readonly giant: SpeciesDef | undefined;
-  private readonly decors: Record<DecorId, ItemDef | undefined>;
+  protected hero: Hero;
+  protected points = 0;
+  protected hits = 0;
+  protected streak = 0;
+  protected endedAt: number | null = null;
+  protected nextRunner: number;
+  protected nextRoller: number;
+  protected waiting = 0.2;
+  protected readonly spots: Spot[] = [];
+  protected balls: Ball[] = [];
+  protected runners: Runner[] = [];
+  protected roller: Roller | null = null;
+  protected splats: (Point & { cell: number; age: number })[] = [];
+  protected glade!: Glade;
+  protected size = '';
+  protected terrain: HTMLCanvasElement | null = null;
+  protected props: Prop[] = [];
+  protected readonly tier: (typeof FIGHT_TIERS)[number];
+  protected readonly scale: Scale;
+  protected readonly effects: Effects;
+  protected readonly cast: SpeciesDef[];
+  protected giant: SpeciesDef | undefined;
+  protected readonly decors: Record<DecorId, ItemDef | undefined>;
 
-  constructor(private readonly setup: MinigameSetup) {
+  constructor(protected readonly setup: MinigameSetup) {
     const { content, stage, difficulty, wild } = setup;
-    this.tier = TIERS[tierOf(difficulty)];
+    this.tier = FIGHT_TIERS[tierOf(difficulty)];
     this.scale = MEDAL_AT[tierOf(difficulty)]!;
     this.heroes = [wild, ...(setup.mate ? [setup.mate] : [])].map((player, i) => ({ player, side: 0, rank: setup.mate ? i * 2 - 1 : 0, rise: 0, threwAt: -9, snowed: 0 }));
     this.hero = this.heroes[0]!;
@@ -160,23 +160,34 @@ export class SnowballFight implements Minigame {
 
   get score(): string {
     const { goal } = judge(this.scale, this.points);
-    return `${plural(this.points, 'point')} · ${Math.max(0, Math.ceil(Math.min(LAST, this.left)))} s\n${goal ? goal.replace('points ', '') : 'Médaille d’or !'}`;
+    return `${plural(this.points, 'point')} · ${Math.max(0, Math.ceil(Math.min(this.last, this.left)))} s\n${goal ? goal.replace('points ', '') : 'Médaille d’or !'}`;
   }
 
-  private get left(): number {
-    return LAST + READY_TIME - this.time;
+  /** Durée de la bataille, en secondes. */
+  protected get last(): number {
+    return LAST;
   }
-  private get isRush(): boolean {
+  /** Le mot de la fin, et si les nôtres le fêtent. */
+  protected get farewell(): string {
+    return 'Fin de la bataille !';
+  }
+  protected get isFeast(): boolean {
+    return this.endedAt !== null;
+  }
+  protected get left(): number {
+    return this.last + READY_TIME - this.time;
+  }
+  protected get isRush(): boolean {
     return this.endedAt === null && this.left < FINALE;
   }
-  private get isDuo(): boolean {
+  protected get isDuo(): boolean {
     return this.heroes.length > 1;
   }
 
   // ── La clairière ───────────────────────────────────────────────────────────
 
   /** Dispose les remparts selon la place : trois rangées, de plus en plus proches. */
-  private lay(): void {
+  protected lay(): void {
     const { width, height } = this.setup.stage;
     this.size = `${width}x${height}`;
     const center = width / 2;
@@ -202,7 +213,7 @@ export class SnowballFight implements Minigame {
   }
 
   /** Les sapins du bord et ce que chaque camp a apporté. */
-  private scatter(half: number, isNarrow: boolean): Prop[] {
+  protected scatter(half: number, isNarrow: boolean): Prop[] {
     const { decors, glade } = this;
     const { center, ledge, height, width } = glade;
     const prop = (id: DecorId, x: number, y: number): Prop => ({ def: decors[id], x: Math.round(x), y: Math.round(y) });
@@ -222,18 +233,18 @@ export class SnowballFight implements Minigame {
     return list.sort((a, b) => a.y - b.y);
   }
 
-  private fortOf({ side }: Hero): Point {
+  protected fortOf({ side }: Hero): Point {
     return { x: this.glade.center + side, y: this.glade.height - 24 };
   }
   /** Là où il se tient ; il se hausse sur la marche pour viser. */
-  private feetOf(hero: Hero): Point {
+  protected feetOf(hero: Hero): Point {
     const { x, y } = this.fortOf(hero);
     return { x, y: y - 5 - hero.rise * 21 };
   }
-  private get isBig(): boolean {
+  protected get isBig(): boolean {
     return this.held !== null && this.held > GROW;
   }
-  private get isPlaying(): boolean {
+  protected get isPlaying(): boolean {
     return this.time >= READY_TIME && this.endedAt === null;
   }
 
@@ -288,13 +299,13 @@ export class SnowballFight implements Minigame {
     this.moveRunners(dt);
     if (this.roller) this.roll(this.roller, dt);
     if (this.endedAt !== null) {
-      if (chance(dt * 6)) this.effects.burst(CONFETTI, { x: randomBetween(0.2, 0.8) * stage.width, y: randomBetween(0.2, 0.5) * stage.height }, 12, 120);
+      if (this.isFeast && chance(dt * 6)) this.effects.burst(CONFETTI, { x: randomBetween(0.2, 0.8) * stage.width, y: randomBetween(0.2, 0.5) * stage.height }, 12, 120);
       if (this.time > this.endedAt + PARTY_TIME) this.finish();
       return;
     }
     if (!this.isPlaying) return;
     this.rouse(dt);
-    if (this.time - READY_TIME < LAST) return;
+    if (this.time - READY_TIME < this.last) return;
     this.endedAt = this.time;
     this.held = null;
     this.roller = null;
@@ -302,7 +313,7 @@ export class SnowballFight implements Minigame {
     this.setup.play(judge(this.scale, this.points).medal ? 'evolve' : 'pet', 1, 0.8);
   }
 
-  private grow(dt: number): void {
+  protected grow(dt: number): void {
     const was = this.isBig;
     this.held! += dt;
     if (was || !this.isBig) return;
@@ -312,7 +323,7 @@ export class SnowballFight implements Minigame {
   }
 
   /** Fait sortir quelqu'un quand il manque du monde, et lance coureurs et boules géantes. */
-  private rouse(dt: number): void {
+  protected rouse(dt: number): void {
     const { tier, spots, isRush } = this;
     this.waiting -= dt;
     const shown = spots.filter(({ state }) => state === 'up').length;
@@ -338,13 +349,13 @@ export class SnowballFight implements Minigame {
   }
 
   /** Charibari se tient sur la terrasse, entre deux remparts. */
-  private get giantPlace(): Point {
+  protected get giantPlace(): Point {
     const { center, ledge } = this.glade;
     const x = center + (this.spots.length > 5 ? 74 : 0);
     return { x, y: ledge - 6 };
   }
 
-  private moveSpot(spot: Spot, dt: number): void {
+  protected moveSpot(spot: Spot, dt: number): void {
     const { tier } = this;
     const before = spot.age;
     spot.age += dt;
@@ -357,7 +368,7 @@ export class SnowballFight implements Minigame {
     if (spot.age > tier.up || this.endedAt !== null) Object.assign(spot, { state: 'down', age: 0 });
   }
 
-  private throwBack(spot: Spot): void {
+  protected throwBack(spot: Spot): void {
     const from = { x: spot.x, y: spot.y - 52 };
     // De préférence celui qui vient de se montrer.
     const at = chance(0.6) ? this.hero : pick(this.heroes)!;
@@ -366,7 +377,7 @@ export class SnowballFight implements Minigame {
     this.setup.play('pet', 0.75, 0.4);
   }
 
-  private moveBalls(dt: number): void {
+  protected moveBalls(dt: number): void {
     for (const ball of this.balls) ball.age += dt;
     const landed = this.balls.filter(({ age, flight }) => age >= flight);
     this.balls = this.balls.filter(({ age, flight }) => age < flight);
@@ -377,7 +388,7 @@ export class SnowballFight implements Minigame {
   }
 
   /** Leur boule arrive : elle s'écrase sur le rempart, ou sur celui qui dépasse. */
-  private receive({ to }: Ball, hero: Hero): void {
+  protected receive({ to }: Ball, hero: Hero): void {
     this.effects.burst(FLAKES, to, 16, 130);
     if (hero.rise < 0.5 || hero.snowed > 0) {
       this.setup.play('drop', 1.5, 0.4);
@@ -386,7 +397,7 @@ export class SnowballFight implements Minigame {
     this.cover(hero, 'Pouf !', SNOWED);
   }
 
-  private cover(hero: Hero, word: string, time: number): void {
+  protected cover(hero: Hero, word: string, time: number): void {
     const fort = this.fortOf(hero);
     hero.snowed = time;
     if (hero === this.hero) this.held = null;
@@ -397,13 +408,13 @@ export class SnowballFight implements Minigame {
   }
 
   /** Taille visible de celui qui se montre au-dessus d'un rempart. */
-  private bodyOf({ x, y, kind, species, rise }: Spot): { x: number; y: number; half: number; tall: number } {
+  protected bodyOf({ x, y, kind, species, rise }: Spot): { x: number; y: number; half: number; tall: number } {
     const { width, height } = species ? this.setup.stage.sizeOf(species, false) : { width: 30, height: 30 };
     const tall = height * rise + 4;
     return { x, y: y - FEET[kind] - 2 - tall / 2, half: Math.max(15, width / 2), tall };
   }
 
-  private land({ to, isBig }: Ball): void {
+  protected land({ to, isBig }: Ball): void {
     const margin = isBig ? SPLASH - 16 : 9;
     let count = 0;
     for (const spot of this.spots) {
@@ -441,7 +452,7 @@ export class SnowballFight implements Minigame {
   }
 
   /** `rank` : combien la même boule en a déjà touché. */
-  private tally(worth: number, at: Point, rank: number): void {
+  protected tally(worth: number, at: Point, rank: number): void {
     this.streak++;
     this.hits++;
     const isDouble = this.streak >= STREAK;
@@ -452,7 +463,7 @@ export class SnowballFight implements Minigame {
     this.setup.play('pickup', Math.min(2, 1.1 + this.streak * 0.09), 0.7);
   }
 
-  private moveRunners(dt: number): void {
+  protected moveRunners(dt: number): void {
     const half = Math.min(this.glade.center + 30, 300);
     for (const runner of this.runners) {
       if (runner.fallen !== null) runner.fallen += dt;
@@ -461,7 +472,7 @@ export class SnowballFight implements Minigame {
     this.runners = this.runners.filter(({ x, way, fallen }) => (fallen ?? 0) < 1.6 && (x - this.glade.center) * way < half);
   }
 
-  private roll(roller: Roller, dt: number): void {
+  protected roll(roller: Roller, dt: number): void {
     roller.age += dt;
     roller.flash = Math.max(0, roller.flash - dt);
     const p = clamp((roller.age - 0.7) / ROLL_TIME, 0, 1);
@@ -476,7 +487,7 @@ export class SnowballFight implements Minigame {
     this.cover(roller.at, 'Badaboum !', SNOWED + 0.6);
   }
 
-  private finish(): void {
+  protected finish(): void {
     const names = this.heroes.map(({ player }) => player.record.nickname).join(' et ');
     const { medal, goal } = judge(this.scale, this.points);
     this.outcome = { medal, summary: `${names} ${this.isDuo ? 'ont' : 'a'} fait mouche ${this.hits} fois : ${plural(this.points, 'point')} !${goal ? ` Il en faut ${goal.replace('points ', '')}.` : ''}` };
@@ -494,6 +505,7 @@ export class SnowballFight implements Minigame {
       ...this.runners.map((runner) => ({ y: runner.y, draw: () => this.drawRunner(runner) })),
     ];
     if (this.tier.roller > 0) things.push({ y: this.giantPlace.y, draw: () => this.drawGiant() });
+    things.push(...this.extras());
     if (this.roller && this.roller.age > 0.7) things.push({ y: this.roller.y, draw: () => this.drawRoller(this.roller!) });
     for (const { draw } of things.sort((a, b) => a.y - b.y)) draw();
     for (const ball of this.balls) if (!ball.at) this.drawBall(ball);
@@ -505,11 +517,16 @@ export class SnowballFight implements Minigame {
     this.effects.drawShouts();
     drawSignal(stage, this.time, stage.height * 0.46);
     if (this.isRush) drawFinale(stage, this.left, 'Tout le monde sort !', stage.height * 0.3);
-    if (this.endedAt !== null) stage.text('Fin de la bataille !', stage.width / 2, stage.height * 0.3, { size: 32, color: '#ffe873' });
+    if (this.endedAt !== null) stage.text(this.farewell, stage.width / 2, stage.height * 0.3, { size: 32, color: '#ffe873' });
+  }
+
+  /** Qui d'autre se tient dans la clairière, avec sa place du fond vers l'avant. */
+  protected extras(): { y: number; draw: () => void }[] {
+    return [];
   }
 
   /** Le terrain et tout ce qui n'y bouge jamais. */
-  private drawGround(): void {
+  protected drawGround(): void {
     const { stage } = this.setup;
     this.terrain ??= paintGlade(this.glade);
     const { terrain, props } = this;
@@ -520,7 +537,7 @@ export class SnowballFight implements Minigame {
     });
   }
 
-  private drawSpot(spot: Spot): void {
+  protected drawSpot(spot: Spot): void {
     const { stage } = this.setup;
     const { x, y, kind, species, state, age, rise, throwsAt } = spot;
     if (species && rise > 0.04) {
@@ -538,7 +555,7 @@ export class SnowballFight implements Minigame {
     stage.item(this.decors[kind], x, y);
   }
 
-  private drawRunner({ x, y, species, way, fallen }: Runner): void {
+  protected drawRunner({ x, y, species, way, fallen }: Runner): void {
     const { stage } = this.setup;
     if (!species) return;
     if (fallen === null) {
@@ -553,7 +570,7 @@ export class SnowballFight implements Minigame {
     stage.item(this.decors.fight_heap, x, y + 6, { alpha });
   }
 
-  private drawGiant(): void {
+  protected drawGiant(): void {
     const { stage } = this.setup;
     const { giant, roller, giantPlace: { x, y } } = this;
     if (!giant) return;
@@ -563,7 +580,7 @@ export class SnowballFight implements Minigame {
     stage.creature({ species: giant, variant: false, x, y: y - 4, z: isPushing ? Math.abs(Math.sin(this.time * 9)) * 5 : 0, state: isPushing ? 'happy' : 'idle', facing: FACING.down, time: this.time });
   }
 
-  private drawRoller({ x, y, age, life, flash }: Roller): void {
+  protected drawRoller({ x, y, age, life, flash }: Roller): void {
     const { stage } = this.setup;
     // Elle rebondit en descendant de la terrasse.
     const fall = y - ledgeAt(this.glade, x);
@@ -573,7 +590,7 @@ export class SnowballFight implements Minigame {
     stage.item(this.decors.slide_snowball, x + shake + (flash > 0 ? 3 : 0), y + 6 - z, { cell: Math.floor(age * 11) % 8 });
   }
 
-  private drawBall({ from, to, age, flight, arc, isBig, at }: Ball): void {
+  protected drawBall({ from, to, age, flight, arc, isBig, at }: Ball): void {
     const { stage } = this.setup;
     const p = age / flight;
     const [x, ground] = [lerp(from.x, to.x, p), lerp(from.y, to.y, p)];
@@ -589,11 +606,11 @@ export class SnowballFight implements Minigame {
     stage.item(isBig ? this.decors.fight_bigball : this.decors.fight_ball, x, y + (isBig ? 17 : 8), { cell });
   }
 
-  private drawHero(one: Hero): void {
+  protected drawHero(one: Hero): void {
     const { stage } = this.setup;
     const { snowed, player: { species, record: { variant } } } = one;
     const [fort, hero, held] = [this.fortOf(one), this.feetOf(one), one === this.hero ? this.held : null];
-    const isParty = this.endedAt !== null;
+    const isParty = this.isFeast;
     const { height } = stage.sizeOf(species, variant);
     stage.item(this.decors.fight_fort, fort.x, fort.y);
     const shake = snowed > 0 ? Math.round(Math.sin(this.time * 38) * 1.6) : 0;
@@ -609,7 +626,7 @@ export class SnowballFight implements Minigame {
   }
 
   /** La mire, et le chemin que prendra la boule. */
-  private drawAim(): void {
+  protected drawAim(): void {
     const { stage } = this.setup;
     const { held, aim } = this;
     if (held === null) return;
@@ -634,7 +651,7 @@ export class SnowballFight implements Minigame {
   }
 
   /** Il neige doucement ; en difficile, bien davantage. */
-  private drawFlakes(): void {
+  protected drawFlakes(): void {
     const { stage } = this.setup;
     const { width, height } = stage;
     const count = this.tier.roller > 0 ? 90 : 34;

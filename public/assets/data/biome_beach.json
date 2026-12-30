@@ -93,6 +93,7 @@
     "trails": { "wet": "Le sentier des flaques", "rocky": "Le sentier des rochers", "wild": "Le sentier des dunes", "plain": "La promenade en planches" },
     "swap": { "tree": "palm_left", "pine": "palm", "berry_tree": "palm_dwarf", "bush": "oyat", "log": "barrel", "stone": "beach_rock_small", "hay_bale": "sandcastle", "puddle": "beach_puddle", "mushrooms": "starfish", "decor_flower": "seashells", "pinecone": "coconut" }
   },
+  "champion": { "game": "hunt", "host": "pokemon_0099", "title": "Champion de la plage", "stand": "champ_beach", "level": 2, "x": 26.65, "y": 57.2, "up": 32 },
   "place": {
     "name": "Plage",
     "map": {
@@ -297,16 +298,13 @@
           {"item": "sea_rock_small", "x": 34.6, "y": 57},
           {"item": "sea_rock_flat", "x": 19.4, "y": 57.6},
           {"item": "sea_rock_small", "x": 62, "y": 43},
-          {"item": "beach_rock_small", "x": 26.6, "y": 56.4},
           {"item": "buoy", "x": 34.8, "y": 41},
           {"item": "buoy", "x": 43.4, "y": 41},
           {"item": "buoy", "x": 49.6, "y": 53.6},
           {"item": "buoy", "x": 30.6, "y": 54.4},
           {"item": "swim_ring", "x": 47, "y": 53.9},
           {"item": "swim_ring_blue", "x": 22.6, "y": 53.6},
-          {"item": "rowboat", "x": 36.4, "y": 55.2},
-          {"item": "seaweed", "x": 25.4, "y": 56.8},
-          {"item": "starfish_violet", "x": 27.6, "y": 57}
+          {"item": "rowboat", "x": 36.4, "y": 55.2}
         ],
         "scatter": [
           {"item": "oyat", "x": 4, "y": 43, "width": 57, "height": 12, "spacing": 1.1, "jitter": 0.95, "density": 0.8, "seed": 401, "on": "path"},

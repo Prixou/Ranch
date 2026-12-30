@@ -90,6 +90,7 @@
   "games": ["smash", "climb", "bridge"],
   "extras": [{ "game": "ball" }],
   "scenery": { "swap": { "decor_flower": "alp_flowers" } },
+  "champion": { "game": "summit", "host": "pokemon_0673", "title": "Champion de la montagne", "stand": "champ_mountain", "level": 2, "x": 64.2, "y": 29.4, "up": 32 },
   "place": {
     "name": "Montagne",
     "map": {

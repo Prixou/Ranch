@@ -1,6 +1,6 @@
 // L'établi des décorations en vente : chaque objet est décrit en volumes, son image se cadre toute seule, son ombre et ses côtés s'en déduisent.
-import { DRY, LEAF, TURF } from './art.mjs';
-import { Raster, rgba, sheet } from './kit.mjs';
+import { DRY, LEAF, ramp, TURF } from './art.mjs';
+import { Raster, rgba, sheet, valueNoise } from './kit.mjs';
 import { Shade, shadeSheet } from './shade.mjs';
 import { snowOn } from './plants.mjs';
 import { carve, castOf, deepen, facing } from './solid.mjs';
@@ -52,14 +52,24 @@ const grown = (image, tones) => {
   return own;
 };
 
-/** `parts(frame)` : l'objet ; `frames` : le nombre d'images s'il bouge ; `turns` : il se tourne ; `snow` : l'épaisseur de neige, l'hiver ; `deep` : ce qui l'allonge vers le fond ; `girth` : sa demi-profondeur, s'il est très large ; `laid` : l'épaisseur d'une petite chose posée à plat, dont l'ombre ne fait que déborder ; `hung` : il est accroché au mur ; `room` : la place à lui laisser, s'il est immense ; `turf` : l'herbe à ses pieds (`TURF`) suit les saisons ; `stages` : ses images sont des étapes, chacune a son ombre ; `trodden` : on marche dessus, son ombre ne tombe qu'à côté. */
-export function build({ id = '', parts, frames = 1, turns = false, snow = 0, flat = false, laid = 0, deep = 1, girth = 0, room = ROOM, hung = false, turf = false, stages = false, cell = null, trodden = false, view = viewOf(id) }) {
+const SNOW = ramp('#8fa9d4 #aec4e4 #c9daef #dfeaf6 #eef5fc #ffffff #ffffff');
+/** Le même, sous la neige : elle tient sur ce qui regarde le ciel, et s'effiloche au bord. `bare` : rien n'y tient ; `drift` : elle s'y amasse. */
+const snowed = (parts) => parts.map((part) => (part.bare ? part : { ...part, paint: (x, y, z, n) => {
+  const cover = n[1] - 0.62 + (part.drift ?? 0) + (valueNoise(x / 6 + 40, z / 5 + y / 4, 11) - 0.5) * 0.5;
+  const own = part.paint?.(x, y, z, n) ?? 0;
+  if (cover < 0) return own;
+  return { colors: SNOW, by: 3.5 - (part.base ?? 3) + Math.min(0, cover * 5 - 0.8) + (valueNoise(x / 9, z / 6, 5) - 0.5) * 1.1 + Math.min(0, typeof own === 'number' ? own * 0.6 : 0) };
+} }));
+
+/** `parts(frame)` : l'objet ; `frames` : le nombre d'images s'il bouge ; `turns` : il se tourne ; `snow` : l'épaisseur de neige, l'hiver ; `blanket` : large et plat, il en est aussi couvert (tout ce qui regarde le ciel) ; `deep` : ce qui l'allonge vers le fond ; `girth` : sa demi-profondeur, s'il est très large ; `laid` : l'épaisseur d'une petite chose posée à plat, dont l'ombre ne fait que déborder ; `hung` : il est accroché au mur ; `room` : la place à lui laisser, s'il est immense ; `turf` : l'herbe à ses pieds (`TURF`) suit les saisons ; `stages` : ses images sont des étapes, chacune a son ombre ; `trodden` : on marche dessus, son ombre ne tombe qu'à côté. */
+export function build({ id = '', parts, frames = 1, turns = false, snow = 0, flat = false, laid = 0, deep = 1, girth = 0, room = ROOM, hung = false, turf = false, stages = false, cell = null, trodden = false, blanket = false, view = viewOf(id) }) {
   const place = room.width ? room : ROOM;
   const FIELD = { ...place, cx: place.width / 2 };
   const views = Object.entries({ '': 0, ...(turns ? YAW : {}) }).map(([side, yaw]) => {
     const scene = (i) => { const own = deep === 1 ? parts(i) : deepen(parts(i), deep); return yaw ? facing(own, yaw) : own; };
+    const drawn = (dress = (all) => all) => Array.from({ length: frames }, (_, i) => carve(FIELD.width, FIELD.height, dress(scene(i)), { cx: FIELD.cx, foot: FIELD.foot, ...view }));
     const shot = once(() => {
-      const images = Array.from({ length: frames }, (_, i) => carve(FIELD.width, FIELD.height, scene(i), { cx: FIELD.cx, foot: FIELD.foot, ...view }));
+      const images = drawn();
       const box = cell ? { half: cell.width / 2, top: FIELD.foot - cell.foot, bottom: FIELD.foot - cell.foot + cell.height } : frame(images, FIELD);
       const own = images.map((image) => crop(image, FIELD, box));
       return { box, images: hung ? own.map(onWall) : own };
@@ -69,7 +79,7 @@ export function build({ id = '', parts, frames = 1, turns = false, snow = 0, fla
       side: side && `_${side}`,
       image: () => strip(shot().images),
       autumn: () => strip(shot().images.map((image) => grown(image, DRY))),
-      winter: () => strip(shot().images.map((image) => (snow ? snowOn(grown(image, LEAF.snow), snow) : grown(image, LEAF.snow)))),
+      winter: () => strip((blanket ? drawn(snowed).map((image) => crop(image, FIELD, shot().box)) : shot().images).map((image) => (snow ? snowOn(grown(image, LEAF.snow), snow) : grown(image, LEAF.snow)))),
       shadow: () => {
         if (laid) return new Shade(200).slab(shot().images[0], laid).without(shot().images[0]).image();
         const { half, top, bottom } = shot().box;

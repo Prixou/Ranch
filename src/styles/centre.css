@@ -857,6 +857,20 @@ button.land__spot:focus-visible .land__sign {
   gap: 2px;
 }
 
+/* Le champion du lieu est battu : son métal, posé sur le bord de la pancarte sans rien cacher du nom. */
+.land__cup {
+  position: absolute;
+  bottom: calc(100% - 2px);
+  right: 4px;
+  line-height: 0;
+  filter: drop-shadow(0 2px 1px rgb(29 20 51 / 40%));
+}
+
+.land__cup .icon {
+  width: clamp(18px, calc(var(--map) * 17 / 440), 34px) !important;
+  height: auto !important;
+}
+
 .land__star {
   width: clamp(9px, calc(var(--map) * 9 / 440), 18px);
 }
@@ -2508,6 +2522,62 @@ body:has(> .story.is-memory) .ranch {
   display: flex;
   justify-content: space-between;
   gap: 10px;
+}
+
+/* Les trophées d'un champion : gagnés, ou encore dans l'ombre. */
+.cups {
+  display: flex;
+  gap: 2px;
+}
+
+.cup:not(.is-won) {
+  opacity: 0.28;
+  filter: brightness(0.25) sepia(1);
+}
+
+.exploits--medals li {
+  align-items: center;
+}
+
+.cups__medal {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+}
+
+.cup-won {
+  display: grid;
+  justify-self: center;
+  place-items: center;
+  padding: 14px 40px 4px;
+}
+
+.cup-won > * {
+  grid-area: 1 / 1;
+}
+
+.cup-won .picture {
+  animation: cup-won 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.cup-won__light {
+  width: 190px;
+  height: 130px;
+  background: radial-gradient(closest-side, rgb(255 214 110 / 75%), rgb(255 214 110 / 0%));
+}
+
+@keyframes cup-won {
+  from {
+    transform: translateY(-46px) scale(0.6);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cup-won .picture {
+    animation: none;
+  }
 }
 
 .takings__total {

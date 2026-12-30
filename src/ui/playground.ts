@@ -1,5 +1,5 @@
 import { CHARACTER_INFO, gameOf, gamesIn, happinessText, newCreature, QUALITY_LABEL, READY_LEVEL } from '../centre/nature';
-import { MEDALS } from '../core/types';
+import { isDuel, MEDALS } from '../core/types';
 import type { BiomeDef, Character, CreatureRecord, Direction, MachineDef, Medal, MinigameId, PusherRecord, SpeciesDef, WildRecord } from '../core/types';
 import { dressed } from '../data/biomes';
 import { LURE_PRICE, type Game } from '../game';
@@ -17,6 +17,7 @@ import type { Actor } from '../world/actor';
 import { berries } from './basket';
 import { describeLimit } from './creatures/mood';
 import { coins, Gauge } from './coins';
+import { conditions, cupCard, cupRow, metalOf } from './champion';
 import { button, h, setText } from './dom';
 import { bills, featList, openShop, prizeCard } from './fair';
 import { hearts } from './hearts';
@@ -34,6 +35,8 @@ const MAX_STEP = 1 / 60;
 const ARROWS: Partial<Record<string, Direction>> = { ArrowUp: 'up', ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'down' };
 /** Difficultés proposées à l'essai : d'un Pokémon courant à un légendaire. */
 const TRIAL_LEVELS = [1, 3, 5] as const;
+/** Les trois trophées d'un champion, à ces trois difficultés. */
+const METALS = ['Bronze', 'Argent', 'Or'] as const;
 
 
 /** Rencontre avec un Pokémon sauvage : on fait connaissance, on joue, et l'on devient amis. */
@@ -301,9 +304,9 @@ export class Playground {
     return this.game.world.findActor(uid)?.wish === this.gameId;
   }
 
-  private playButton(back: () => void): HTMLButtonElement {
+  private playButton(back: () => void, label = 'Jouer'): HTMLButtonElement {
     const start = (): void => void this.start();
-    return button('Jouer', () => {
+    return button(label, () => {
       const { learnedGames, learnedDuos } = this.game.settings;
       if (!learnedGames.includes(this.gameId)) this.explain(back, start);
       // On connaît déjà le jeu : seule la règle à deux est nouvelle.
@@ -330,12 +333,82 @@ export class Playground {
     this.host = host;
     this.encounter = this.mate = null;
     this.gameId = id;
-    this.difficulty = 1;
     outing.isPaused = true;
     game.pokedex.see(host.record.speciesId);
-    this.showBooth();
-    this.dialog.showModal();
-    this.focusMain();
+    // Un champion propose d'office le prochain trophée à gagner.
+    this.difficulty = game.champion && isDuel(id) ? TRIAL_LEVELS[Math.min(game.champion.wins, MEDALS.length - 1)]! : 1;
+    this.showStall();
+    const begin = (): void => {
+      this.dialog.showModal();
+      this.focusMain();
+    };
+    if (!isDuel(id) || game.knows('champion')) return begin();
+    read(game, 'champion', () => {
+      game.learn('champion');
+      begin();
+    });
+  }
+
+  /** La carte de celui que l'on est venu voir : un champion, ou celui qui tient une attraction. */
+  private showStall(): void {
+    if (isDuel(this.gameId)) this.showChampion();
+    else this.showBooth();
+  }
+
+  private showChampion(): void {
+    const { game, host, gameId } = this;
+    const { champion } = game;
+    const habitat = game.outing?.biome;
+    if (!host || !champion || !habitat) return;
+    const { def, isReady, wins } = champion;
+    const { title, goal, tiers } = MINIGAME_INFO[gameId];
+    const tier = tierOf(this.difficulty);
+    const head = h('div', { class: 'play__head' }, speciesPortrait(game, host.species, false, 96), h('div', {}, h('h2', {}, host.species.name), h('p', {}, def.title), cupRow(game, habitat, wins)));
+    if (!isReady)
+      return this.showCard(
+        head,
+        h('h3', {}, 'Il attend un adversaire à sa taille'),
+        h('p', {}, `Gagnez l’or dans les ${habitat.games.length} jeux d’ici, et il acceptera votre défi.`),
+        conditions(game, habitat.games),
+        h('p', { class: 'play__small' }, 'Les Pokémon du lieu vous proposent ces jeux : plus vous jouez bien, plus la médaille est belle.'),
+        h('div', { class: 'dialog__actions' }, button('Je reviendrai !', () => this.dialog.close(), 'button button--primary')),
+      );
+    const play = this.playButton(() => this.showChampion(), 'Défier');
+    play.disabled = !this.proposeFriend();
+    this.showCard(
+      head,
+      h('h3', {}, `Son défi : ${title.toLocaleLowerCase('fr')}`),
+      h('p', {}, `${goal} `, this.helpButton(() => this.showChampion())),
+      wins > 0 && this.choices('Trophée', MEDALS.slice(0, wins + 1).map((_, i) => ({ label: METALS[i]!, isChosen: i === tier, choose: () => { this.difficulty = TRIAL_LEVELS[i]!; this.showChampion(); } }))),
+      h('p', { class: 'play__small' }, tiers![tier]),
+      h('p', { class: 'play__small' }, tier < wins ? 'Ce trophée est déjà à vous : il rejoue pour le plaisir.' : `À gagner : son trophée ${metalOf(tier)}, à poser où vous voulez.`),
+      this.friendPicker(),
+      h('div', { class: 'dialog__actions' }, button('Plus tard', () => this.dialog.close()), play),
+    );
+  }
+
+  /** Après un duel : le trophée s'il est gagné pour la première fois, ou la revanche. */
+  private finishDuel(outcome: Outcome): void {
+    const { game, host } = this;
+    const friend = game.roster.find(this.friendUid);
+    if (!friend || !host) return this.dialog.close();
+    const { medal, summary } = outcome;
+    const { cup, happiness, isHappier } = game.settleDuel(friend.uid, outcome);
+    const wins = game.champion?.wins ?? 0;
+    const { name } = host.species;
+    const isMore = cup !== null && wins < MEDALS.length;
+    if (isMore) this.difficulty = TRIAL_LEVELS[wins]!;
+    game.audio.play(medal ? 'evolve' : 'pet', { volume: 0.7 });
+    this.showCard(
+      h('h2', {}, medal ? 'Victoire !' : 'Pas cette fois !'),
+      h('p', {}, summary),
+      cup ? cupCard(game, cup) : speciesPortrait(game, medal ? game.speciesOf(friend) : host.species, medal ? friend.variant : false, 96),
+      cup && h('h3', {}, cup.name),
+      cup && h('p', {}, game.has('decor') ? 'Il est à vous ! Posez-le au ranch ou dans la maison, avec l’outil Décorer.' : `Il est à vous ! Il vous attend au ranch : vous pourrez le poser dès le niveau ${game.content.ranch.unlocks.decor}, avec l’outil Décorer.`),
+      happiness > 0 ? h('p', { class: 'play__small' }, `${friend.nickname} est plus heureux : +${happiness}.`) : isHappier && h('p', { class: 'play__small' }, `${friend.nickname} est un peu plus heureux.`),
+      isMore ? h('p', { class: 'play__change' }, `${name} en redemande : son trophée ${metalOf(wins)} vous attend !`) : cup ? h('p', { class: 'play__change' }, `Trois victoires : ${name} vous tire son chapeau !`) : !medal && h('p', {}, `${name} vous attend pour la revanche.`),
+      h('div', { class: 'dialog__actions' }, button('Terminé', () => this.dialog.close()), button(isMore ? 'Continuer' : medal ? 'Rejouer' : 'Revanche !', () => this.showChampion(), 'button button--primary')),
+    );
   }
 
   private showBooth(): void {
@@ -417,7 +490,7 @@ export class Playground {
 
   /** Les lieux où l'on joue à ce jeu. */
   private homesOf(id: MinigameId): BiomeDef[] {
-    return this.game.content.biomes.filter(({ games, extras, attractions }) => [...games, ...[...extras, ...attractions].map(({ game }) => game)].includes(id));
+    return this.game.content.biomes.filter(({ games, extras, attractions, champion }) => [...games, ...[...extras, ...attractions, ...(champion ? [champion] : [])].map(({ game }) => game)].includes(id));
   }
 
   /** L'essai se passe dans ce lieu, avec ceux qui y vivent. */
@@ -433,6 +506,13 @@ export class Playground {
     return { species, record: newCreature({ uid: 'essai', speciesId: species.id, nickname: species.name }) };
   }
 
+  /** Le champion que l'on affronte à ce jeu-là, dans ce lieu. */
+  private rivalIn({ champion }: Pick<BiomeDef, 'champion'>): Player | undefined {
+    const { game, gameId } = this;
+    const species = champion?.game === gameId && game.content.species.get(champion.host);
+    return species ? { species, record: newCreature({ uid: 'champion', speciesId: species.id, nickname: species.name }) } : undefined;
+  }
+
   private choices(label: string, options: readonly { label: string; isChosen: boolean; choose: () => void }[]): HTMLElement {
     return h('div', { class: 'choices', attrs: { role: 'group', 'aria-label': label } }, ...options.map((option) => h('button', { type: 'button', class: 'choice', attrs: { 'aria-pressed': String(option.isChosen) }, on: { click: option.choose } }, option.label)));
   }
@@ -445,7 +525,7 @@ export class Playground {
     const levels = TIER_LABEL.map((label, i) => ({ label, isChosen: i === tierOf(this.difficulty), choose: () => { this.difficulty = TRIAL_LEVELS[i]!; this.showTrial(); } }));
     const places = this.homesOf(gameId).map((biome) => ({ label: biome.name, isChosen: biome === trial.biome, choose: () => this.settle(biome) }));
     this.showCard(
-      h('div', { class: 'play__head' }, speciesPortrait(game, trial.wild.species, false, 96), h('div', {}, h('h2', {}, title), h('p', {}, `Un essai avec ${trial.wild.species.name}${trial.isDuo ? ` et ${trial.mate.species.name}` : ''}.`), h('p', { class: 'play__small' }, 'Rien ne compte : votre partie ne change pas.'))),
+      h('div', { class: 'play__head' }, speciesPortrait(game, (this.rivalIn(trial.biome) ?? trial.wild).species, false, 96), h('div', {}, h('h2', {}, title), h('p', {}, isDuel(gameId) ? `Un essai : ${trial.friend.species.name} contre ${this.rivalIn(trial.biome)?.species.name}.` : `Un essai avec ${trial.wild.species.name}${trial.isDuo ? ` et ${trial.mate.species.name}` : ''}.`), h('p', { class: 'play__small' }, 'Rien ne compte : votre partie ne change pas.'))),
       h('p', {}, `${(trial.isDuo && duo) || goal} `, this.helpButton(() => this.showTrial())),
       places.length > 1 && this.choices('Lieu', places),
       tiers && this.choices('Difficulté', levels),
@@ -627,14 +707,16 @@ export class Playground {
     const biome = trial?.biome ?? game.outing?.biome;
     if (!creature || !biome) return;
     const { scenery, place } = biome;
-    const wild: Player = { record: creature, species: game.speciesOf(creature) };
+    const rival = this.rivalIn(biome);
     const runner = MINIGAME_INFO[this.gameId].friend ? (trial?.friend.record ?? game.roster.find(this.friendUid)) : undefined;
     const friend: Player | null = runner ? { record: runner, species: game.speciesOf(runner) } : null;
+    // Contre un champion, c'est l'ami du ranch qui joue pour nous.
+    const wild: Player = rival && friend ? friend : { record: creature, species: game.speciesOf(creature) };
     const mate: Player | null = trial ? (trial.isDuo ? trial.mate : null) : partner && { record: partner.creature, species: game.speciesOf(partner.creature) };
     this.showCard(h('p', {}, 'On se prépare…'));
     const { cast = [], shinyCast = [] } = MINIGAME_INFO[this.gameId];
     const extras = [cast, shinyCast].flatMap((ids, i) => ids.flatMap((id) => game.content.species.get(id) ?? []).map((species) => game.sprites.whenReady(species, i === 1)));
-    await Promise.all([...[wild, mate, friend].map((player) => player && game.sprites.whenReady(player.species, player.record.variant)), ...extras]);
+    await Promise.all([...[wild, mate, friend, rival].map((player) => player && game.sprites.whenReady(player.species, player.record.variant)), ...extras]);
     // La fenêtre a pu être fermée entre-temps.
     if (this.encounter !== encounter || this.host !== host || this.trial !== trial || !this.dialog.open) return;
     if (this.gameId === 'hide') {
@@ -645,14 +727,14 @@ export class Playground {
       return;
     }
     // On ne paie qu'ici : une image qui manque ne coûte rien.
-    if (host && !game.payEntry(this.gameId)) return this.showBooth();
+    if (host && !game.payEntry(this.gameId)) return this.showStall();
     this.steering = [];
     this.showAward(null);
     this.card.hidden = true;
     this.bar.hidden = this.canvas.hidden = false;
     this.stage = new Stage(this.canvas, game.sprites, scenery.tileFiles, place.land);
     this.stage.fit();
-    this.minigame = startMinigame(this.gameId, { stage: this.stage, content: dressed(game.content, scenery), scenery, wild, mate, friend, missing: game.fair.missingPlushes, ...(trial ? {} : { pusher: game.fair.pusher, keepPusher: (record: PusherRecord) => void (game.fair.pusher = record) }), difficulty: this.difficulty, play: (id, pitch = 1, volume = 1) => game.audio.play(id, { pitch, volume }) });
+    this.minigame = startMinigame(this.gameId, { stage: this.stage, content: dressed(game.content, scenery), scenery, wild, mate, rival, friend, missing: game.fair.missingPlushes, ...(trial ? {} : { pusher: game.fair.pusher, keepPusher: (record: PusherRecord) => void (game.fair.pusher = record) }), difficulty: this.difficulty, play: (id, pitch = 1, volume = 1) => game.audio.play(id, { pitch, volume }) });
     // Le clavier doit répondre tout de suite, sans bouton sous la barre d'espace.
     this.canvas.focus();
   }
@@ -664,13 +746,17 @@ export class Playground {
     const { medal, summary, berries: picked = 0 } = outcome;
     this.minigame = null;
     if (this.trial) return this.finishTrial(outcome);
-    if (this.host) return this.finishAttraction(outcome);
+    if (this.host) return isDuel(this.gameId) ? this.finishDuel(outcome) : this.finishAttraction(outcome);
     if (!encounter || !game.outing) return;
     const { creature } = encounter;
     const creatures = this.party.map((one) => one.creature);
     const names = this.namesOf(creatures);
+    const wasReady = game.champion?.isReady ?? true;
     game.outing.reward(encounter, medal);
     const reward = medal ? game.centre.award(this.gameId, medal, this.difficulty) : 0;
+    // La dernière médaille d'or qui manquait : le champion du lieu accepte le défi.
+    const call = !wasReady && game.champion?.isReady && h('p', { class: 'play__change' }, `L’or dans tous les jeux d’ici ! ${game.outing.champion?.species.name} accepte votre défi.`);
+    game.callChampion();
     if (picked > 0) game.world.garden.receiveBerries(picked);
     const loot = picked > 0 && game.usesBerries && h('p', { class: 'play__small' }, `+${plural(picked, 'baie')} au panier du ranch`);
     const isFriend = creature.friendship >= FULL_TRUST;
@@ -686,6 +772,7 @@ export class Playground {
         ...this.welcome(friends),
         loot,
         reward > 0 && h('p', { class: 'play__small' }, `+${reward} pièces pour la médaille d’or`),
+        call,
         h('div', { class: 'dialog__actions' }, button(game.tutorial === 'home' ? 'Rentrer au ranch' : 'Super !', () => this.dialog.close(), 'button button--primary')),
       );
       return;
@@ -701,6 +788,7 @@ export class Playground {
       hasChanged && h('p', { class: 'play__change' }, `${mate ? 'Ils ont' : 'Il a'} envie de changer de jeu : ${MINIGAME_INFO[this.gameId].title.toLocaleLowerCase('fr')} !`),
       loot,
       reward > 0 && h('p', { class: 'play__small' }, `+${reward} pièces pour la médaille d’or`),
+      call,
       h('div', { class: 'dialog__actions' }, button('Plus tard', () => this.dialog.close()), button(medal || hasChanged ? 'Continuer' : 'Réessayer', () => this.showIntro(), 'button button--primary')),
     );
     game.save();

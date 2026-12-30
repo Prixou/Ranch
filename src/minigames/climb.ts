@@ -3,16 +3,16 @@ import { plural } from '../core/text';
 import type { Direction, ItemDef, Medal, Point } from '../core/types';
 import { CONFETTI, DUST, GRIT } from './alps';
 import { Effects } from './effects';
-import { decorOf, drawSignal, READY_TIME, tierOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
+import { decorOf, drawSignal, READY_TIME, tierOf, type Minigame, type MinigameSetup, type Outcome, type Player } from './minigame';
 import { FACING, type Prop, type Stage } from './stage';
 
 const GAME_TIME = 45;
 const COLUMNS = 5;
 /** Hauteur entre deux rangées de prises. */
 const ROW = 46;
-const HOP_TIME = 0.17;
+export const HOP_TIME = 0.17;
 /** Rangées entre deux corniches. */
-const REST = 12;
+export const REST = 12;
 const PARTY_TIME = 2.2;
 /** Part de la paroi à gravir pour chaque médaille : l'or est au sommet. */
 const MEDAL_AT: readonly (readonly [Medal, number])[] = [['gold', 1], ['silver', 0.72], ['bronze', 0.45]];
@@ -30,7 +30,7 @@ const LEDGE_FOOT = 27;
 const [WALL, FALL] = [256, 64];
 const DECORS = ['climb_wall', 'climb_holds', 'climb_ledge', 'climb_plants', 'climb_fall', 'climb_clouds', 'alp_flowers', 'alp_cairn', 'alp_bell', 'alp_windsock', 'pine', 'alp_rock_small', 'alp_rock_big', 'fern', 'bush_rhodo'] as const;
 
-interface Hold {
+export interface Hold {
   row: number;
   column: number;
   kind: 'stone' | 'dirt' | 'mushroom' | 'ledge';
@@ -41,8 +41,20 @@ interface Hold {
   held: number;
   isBroken: boolean;
 }
-interface Pebble {
+/** Quelqu'un sur la paroi, à cet instant : `z`, la hauteur de son saut. */
+export interface Climber extends Point {
+  player: Player;
+  z: number;
+  isHopping: boolean;
+  isDazed: boolean;
+  isParty: boolean;
+  /** Debout sur une corniche : son ombre est à ses pieds. */
+  isStanding: boolean;
+}
+export interface Pebble {
   column: number;
+  /** Hauteur d'où elle part à l'écran ; du haut, le plus souvent. */
+  from?: number;
   /** Négatif : il prévient encore. */
   age: number;
   isSpent: boolean;
@@ -52,29 +64,29 @@ interface Pebble {
 export class WallClimb implements Minigame {
   outcome: Outcome | null = null;
   readonly showsCursor = true;
-  private time = 0;
-  private endedAt: number | null = null;
-  private berries = 0;
-  private falls = 0;
-  private highest = 0;
-  private hold: Hold;
+  protected time = 0;
+  protected endedAt: number | null = null;
+  protected berries = 0;
+  protected falls = 0;
+  protected highest = 0;
+  protected hold: Hold;
   /** D'où il a sauté, depuis quand, et en combien de temps. */
-  private from: Point;
-  private hopAge = 9;
-  private hopTime = HOP_TIME;
-  private dazed = 0;
-  private queued: -1 | 0 | 1 | null = null;
-  private camera = 0;
-  private pebbles: Pebble[] = [];
-  private nextPebble: number;
-  private message = '';
-  private readonly rows: Hold[][] = [];
-  private readonly tier: (typeof TIERS)[number];
-  private readonly effects: Effects;
-  private readonly boulders: ItemDef | undefined;
-  private readonly decors: Record<(typeof DECORS)[number], ItemDef | undefined>;
+  protected from: Point;
+  protected hopAge = 9;
+  protected hopTime = HOP_TIME;
+  protected dazed = 0;
+  protected queued: -1 | 0 | 1 | null = null;
+  protected camera = 0;
+  protected pebbles: Pebble[] = [];
+  protected nextPebble: number;
+  protected message = '';
+  protected readonly rows: Hold[][] = [];
+  protected readonly tier: (typeof TIERS)[number];
+  protected readonly effects: Effects;
+  protected readonly boulders: ItemDef | undefined;
+  protected readonly decors: Record<(typeof DECORS)[number], ItemDef | undefined>;
 
-  constructor(private readonly setup: MinigameSetup) {
+  constructor(protected readonly setup: MinigameSetup) {
     this.tier = TIERS[tierOf(setup.difficulty)];
     this.effects = new Effects(setup.stage, { gravity: 340, lift: 60, life: [0.4, 0.9], last: 0.85, above: 30, rise: 28, ceiling: 46 });
     this.boulders = decorOf(setup.content, 'smash_rocks');
@@ -97,14 +109,24 @@ export class WallClimb implements Minigame {
     return `${this.highest} m sur ${this.tier.rows}\n${Math.ceil(clamp(GAME_TIME + READY_TIME - (this.endedAt ?? this.time), 0, GAME_TIME))} s`;
   }
 
-  private get isUp(): boolean {
+  /** Le mot de la fin. */
+  protected get farewell(): string {
+    return this.isUp ? 'Le sommet !' : 'Terminé !';
+  }
+
+  /** Le temps que l'on a, en secondes. */
+  protected get limit(): number {
+    return GAME_TIME;
+  }
+
+  protected get isUp(): boolean {
     return this.highest >= this.tier.rows;
   }
 
   // ── La paroi ───────────────────────────────────────────────────────────────
 
   /** Une bonne route qui serpente, et autour d'elle des détours, des baies et des impasses. */
-  private carve(): void {
+  protected carve(): void {
     const { tier } = this;
     const make = (row: number, column: number, kind: Hold['kind'], isSafe: boolean): Hold => ({ row, column, kind, isSafe, hasBerry: false, held: 0, isBroken: false });
     this.rows.push([make(0, 2, 'ledge', true)]);
@@ -137,16 +159,16 @@ export class WallClimb implements Minigame {
   }
 
   /** Les prises à sa portée. */
-  private get reach(): Hold[] {
+  protected get reach(): Hold[] {
     return (this.rows[this.hold.row + 1] ?? []).filter(({ column, isBroken }) => !isBroken && Math.abs(column - this.hold.column) <= 1);
   }
 
-  private get span(): number {
+  protected get span(): number {
     return clamp((this.setup.stage.width - 24) / COLUMNS, 38, 60);
   }
 
   /** Place d'une prise, le bas de la paroi étant à zéro et le haut dans les négatifs. */
-  private placeOf({ row, column }: Pick<Hold, 'row' | 'column'>): Point {
+  protected placeOf({ row, column }: Pick<Hold, 'row' | 'column'>): Point {
     const isEnd = row === 0 || row === this.tier.rows || row % REST === 0;
     return { x: (column - (COLUMNS - 1) / 2) * this.span + (isEnd ? 0 : Math.sin(row * 7.3 + column * 3.1) * 5), y: -row * ROW + (isEnd ? 0 : Math.sin(row * 3.7 + column * 5.9) * 4) };
   }
@@ -167,7 +189,7 @@ export class WallClimb implements Minigame {
     if (side !== 'down') this.go(side === 'left' ? -1 : side === 'right' ? 1 : 0);
   }
 
-  private go(way: -1 | 0 | 1): void {
+  protected go(way: -1 | 0 | 1): void {
     if (this.endedAt !== null || this.time < READY_TIME || this.dazed > 0) return;
     if (this.hopAge < this.hopTime) {
       this.queued = way;
@@ -182,7 +204,7 @@ export class WallClimb implements Minigame {
     this.setup.play('drop', 1.4, 0.4);
   }
 
-  private hop(next: Hold, time = HOP_TIME): void {
+  protected hop(next: Hold, time = HOP_TIME): void {
     this.from = this.placeOf(this.hold);
     this.hold = next;
     this.hopAge = 0;
@@ -192,7 +214,7 @@ export class WallClimb implements Minigame {
   }
 
   /** Il redescend jusqu'à une prise sûre de la bonne route. */
-  private slide(rows: number, message: string, time: number): void {
+  protected slide(rows: number, message: string, time: number): void {
     const row = Math.max(0, this.hold.row - rows);
     this.message = message;
     this.dazed = time;
@@ -237,11 +259,11 @@ export class WallClimb implements Minigame {
       }
     }
     this.throwPebbles(dt);
-    if (this.time >= READY_TIME + GAME_TIME) this.end();
+    if (this.time >= READY_TIME + this.limit) this.end();
   }
 
   /** Rangées à redescendre pour retrouver la route avant l'impasse. */
-  private backTo({ row, column }: Hold): number {
+  protected backTo({ row, column }: Hold): number {
     for (let down = 1; down <= 6; down++) {
       const safe = this.rows[row - down]?.find(({ isSafe }) => isSafe);
       if (safe && Math.abs(safe.column - column) <= down) return down;
@@ -249,7 +271,7 @@ export class WallClimb implements Minigame {
     return 1;
   }
 
-  private land(): void {
+  protected land(): void {
     const { hold, setup } = this;
     if (hold.hasBerry) {
       hold.hasBerry = false;
@@ -273,10 +295,11 @@ export class WallClimb implements Minigame {
   }
 
   /** Une pierre se détache : de la poussière prévient, puis elle dévale sa colonne. */
-  private throwPebbles(dt: number): void {
+  protected throwPebbles(dt: number): void {
     const { tier } = this;
     if (tier.rocks > 0 && this.time > this.nextPebble && this.hold.row < tier.rows - 6) {
-      this.pebbles.push({ column: chance(0.6) ? this.hold.column : pick([0, 1, 2, 3, 4])!, age: -1.05, isSpent: false });
+      const pebble = this.loosen();
+      if (pebble) this.pebbles.push(pebble);
       this.nextPebble = this.time + randomBetween(0.75, 1.25) * tier.rocks;
     }
     for (const pebble of this.pebbles) {
@@ -294,14 +317,18 @@ export class WallClimb implements Minigame {
     }
     this.pebbles = this.pebbles.filter((pebble) => !pebble.isSpent && this.pebbleY(pebble) < this.setup.stage.height + 40);
   }
-  private columnX(column: number): number {
+  /** La pierre qui va tomber, s'il y en a une. */
+  protected loosen(): Pebble | null {
+    return { column: chance(0.6) ? this.hold.column : pick([0, 1, 2, 3, 4])!, age: -1.05, isSpent: false };
+  }
+  protected columnX(column: number): number {
     return (column - (COLUMNS - 1) / 2) * this.span;
   }
-  private pebbleY({ age }: Pebble): number {
-    return -30 + Math.max(0, age) * 260 + Math.max(0, age) ** 2 * 130;
+  protected pebbleY({ age, from = -30 }: Pebble): number {
+    return from + Math.max(0, age) * 260 + Math.max(0, age) ** 2 * 130;
   }
 
-  private end(): void {
+  protected end(): void {
     if (this.endedAt !== null) return;
     this.endedAt = this.time;
     this.setup.play(this.award ? 'evolve' : 'pet', 1, 0.8);
@@ -312,7 +339,7 @@ export class WallClimb implements Minigame {
     return MEDAL_AT.find(([, share]) => this.highest >= Math.round(this.tier.rows * share))?.[0] ?? null;
   }
 
-  private finish(): void {
+  protected finish(): void {
     const { nickname } = this.setup.wild.record;
     const { rows } = this.tier;
     const next = [...MEDAL_AT].reverse().find(([, share]) => this.highest < Math.round(rows * share));
@@ -326,22 +353,22 @@ export class WallClimb implements Minigame {
 
   // ── Dessin ─────────────────────────────────────────────────────────────────
 
-  private screenY(y: number): number {
+  protected screenY(y: number): number {
     return Math.round(this.setup.stage.height * 0.7 + y - this.camera);
   }
-  private onScreen(hold: Hold): Point {
+  protected onScreen(hold: Hold): Point {
     const { x, y } = this.placeOf(hold);
     return { x: this.setup.stage.width / 2 + x, y: this.screenY(y) - 14 };
   }
   /** Où il est, saut compris. */
-  private get current(): Point & { z: number } {
+  protected get current(): Point & { z: number } {
     const to = this.placeOf(this.hold);
     const p = clamp(this.hopAge / this.hopTime, 0, 1);
     return { x: lerp(this.from.x, to.x, p), y: lerp(this.from.y, to.y, p), z: Math.sin(p * Math.PI) * (this.hopTime > 0.4 ? 20 : 7) };
   }
 
   /** L'altitude change la montagne : mousse et lierre en bas, roche nue, puis la neige. */
-  private zoneAt(row: number): 0 | 1 | 2 {
+  protected zoneAt(row: number): 0 | 1 | 2 {
     const share = row / this.tier.rows;
     return this.setup.stage.isWinter || share > 0.7 ? 2 : share > 0.36 ? 1 : 0;
   }
@@ -361,11 +388,11 @@ export class WallClimb implements Minigame {
     this.effects.drawShouts();
     this.drawGauge();
     drawSignal(stage, this.time, height * 0.36);
-    if (this.endedAt !== null) stage.text(this.isUp ? 'Le sommet !' : 'Terminé !', width / 2, height * 0.32, { size: 36, color: '#ffe873' });
+    if (this.endedAt !== null) stage.text(this.farewell, width / 2, height * 0.32, { size: 36, color: '#ffe873' });
   }
 
   /** La paroi, un morceau après l'autre, et sa cascade sur les écrans larges. */
-  private drawWall(): void {
+  protected drawWall(): void {
     const { decors } = this;
     const { stage } = this.setup;
     const { width, height } = stage;
@@ -387,7 +414,7 @@ export class WallClimb implements Minigame {
   }
 
   /** Le pré d'où l'on part, et celui du sommet ; `props` : ce qui garnit déjà les corniches, pour que toutes les ombres se posent d'un coup. */
-  private drawEnds(props: Prop[]): void {
+  protected drawEnds(props: Prop[]): void {
     const { decors } = this;
     const { stage } = this.setup;
     const { width, height } = stage;
@@ -415,13 +442,13 @@ export class WallClimb implements Minigame {
   }
 
   /** Pose une corniche en travers de la paroi, à cette hauteur. */
-  private paintLedge(stage: Stage, y: number, isSnowy: boolean): void {
+  protected paintLedge(stage: Stage, y: number, isSnowy: boolean): void {
     const left = ((stage.width / 2) % 384) - 384;
     stage.pave(this.decors.climb_ledge, { x: left, y, width: stage.width - left + 1, height: 92 }, isSnowy ? 1 : 0);
   }
 
   /** Une corniche barre la paroi toutes les douze prises : on y souffle, et l'on voit combien on a grimpé. */
-  private drawLedges(): Prop[] {
+  protected drawLedges(): Prop[] {
     const { decors } = this;
     const { stage } = this.setup;
     const { width } = stage;
@@ -440,7 +467,7 @@ export class WallClimb implements Minigame {
   }
 
   /** Lierre, pins tordus et touffes accrochés aux fissures, de chaque côté des prises. */
-  private drawPlants(): void {
+  protected drawPlants(): void {
     const { decors } = this;
     const { stage } = this.setup;
     const reach = (COLUMNS / 2) * this.span;
@@ -456,7 +483,7 @@ export class WallClimb implements Minigame {
     }
   }
 
-  private drawHold(hold: Hold, isNear: boolean): void {
+  protected drawHold(hold: Hold, isNear: boolean): void {
     if (hold.isBroken || hold.row === this.tier.rows || hold.row === 0) return;
     const { decors } = this;
     const { stage } = this.setup;
@@ -484,20 +511,22 @@ export class WallClimb implements Minigame {
     if (isWeak && chance(0.4)) this.effects.add({ color: pick(['#8a5a3c', '#c08a5a'])!, x: left + randomBetween(-16, 16), y: foot + 6, vx: 0, vy: 30, life: 0.5 });
   }
 
-  private drawClimber(): void {
-    const { stage, wild } = this.setup;
-    const { x, y, z } = this.current;
-    const [left, foot] = [stage.width / 2 + x, this.screenY(y)];
-    const isHopping = this.hopAge < this.hopTime;
+  protected drawClimber(): void {
     const isParty = this.endedAt !== null && this.isUp;
-    const pose = { species: wild.species, variant: wild.record.variant, x: left, y: foot, z: isParty ? Math.abs(Math.sin(this.time * 7)) * 11 : z, state: isParty ? 'happy' : isHopping ? 'walk' : 'idle', facing: isParty ? FACING.down : FACING.up, time: this.time * (isHopping ? 1.6 : 1), angle: this.dazed > 0 ? Math.sin(this.time * 28) * 0.14 : 0 } as const;
+    this.drawFigure({ player: this.setup.wild, ...this.current, isHopping: this.hopAge < this.hopTime, isDazed: this.dazed > 0, isParty, isStanding: this.hold.kind === 'ledge' || isParty });
+  }
+
+  protected drawFigure({ player: { species, record: { variant } }, x, y, z, isHopping, isDazed, isParty, isStanding }: Climber): void {
+    const { stage } = this.setup;
+    const [left, foot] = [stage.width / 2 + x, this.screenY(y)];
+    const pose = { species, variant, x: left, y: foot, z: isParty ? Math.abs(Math.sin(this.time * 7)) * 11 : z, state: isParty ? 'happy' : isHopping ? 'walk' : 'idle', facing: isParty ? FACING.down : FACING.up, time: this.time * (isHopping ? 1.6 : 1), angle: isDazed ? Math.sin(this.time * 28) * 0.14 : 0 } as const;
     // Contre la roche, son ombre a sa silhouette ; sur l'herbe, elle est à ses pieds.
-    if (this.hold.kind === 'ledge' || isParty) stage.shadow(left, foot, 10);
+    if (isStanding) stage.shadow(left, foot, 10);
     else stage.creature({ ...pose, x: left + 6 + z * 0.4, y: foot + 7 + z * 0.7, z: 0, tint: '#1d1433', alpha: 0.34 });
     stage.creature(pose);
   }
 
-  private drawPebble(pebble: Pebble): void {
+  protected drawPebble(pebble: Pebble): void {
     const { stage } = this.setup;
     const x = stage.width / 2 + this.columnX(pebble.column);
     if (pebble.age < 0) {
@@ -512,7 +541,7 @@ export class WallClimb implements Minigame {
   }
 
   /** La brume cache ce qui est plus haut : il faut décider vite. */
-  private drawFog(): void {
+  protected drawFog(): void {
     const { stage } = this.setup;
     const edge = stage.height * 0.7 - ROW * 3.1;
     stage.fill('rgb(238 243 251 / 93%)', { x: 0, y: 0, width: stage.width + 1, height: Math.max(0, Math.round(edge) - 34) });
@@ -524,12 +553,23 @@ export class WallClimb implements Minigame {
   }
 
   /** Un mât planté au bord de la paroi : où il en est du sommet, et un fanion par médaille sur le chemin. */
-  private drawGauge(): void {
+  protected get mast(): { x: number; top: number; tall: number } {
+    const { width, height } = this.setup.stage;
+    return { x: width - 12, top: 62, tall: Math.min(170, Math.round(height * 0.42)) };
+  }
+
+  protected drawMast(): void {
     const { stage } = this.setup;
-    const [x, top, tall] = [stage.width - 12, 62, Math.min(170, Math.round(stage.height * 0.42))];
+    const { x, top, tall } = this.mast;
     stage.fill('#2b1c3c', { x: x - 4, y: top - 5, width: 8, height: tall + 10 });
     for (const [color, left, width] of [['#8d522d', -3, 6], ['#d39a4d', -3, 2], ['#5f3322', 2, 1]] as const) stage.fill(color, { x: x + left, y: top - 4, width, height: tall + 8 });
     for (let y = top + 8; y < top + tall; y += 14) stage.fill('#5f3322', { x: x - 2, y, width: 4, height: 1 });
+  }
+
+  protected drawGauge(): void {
+    const { stage } = this.setup;
+    const { x, top, tall } = this.mast;
+    this.drawMast();
     for (const [medal, share] of MEDAL_AT) {
       const y = Math.round(top + tall * (1 - share));
       const [light, dark] = { gold: ['#ffd84d', '#d99a1f'], silver: ['#eef2f9', '#a9b4cc'], bronze: ['#e6a56a', '#b06a3a'] }[medal] as [string, string];

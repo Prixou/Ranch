@@ -76,6 +76,7 @@
     "trails": { "wet": "Le sentier du givre", "rocky": "Le sentier des congères", "wild": "Le sentier des sapins", "plain": "La grande piste" },
     "swap": { "alp_rock_small": "snowy_rock_small", "alp_rock_big": "snowy_rock_big", "bush_rhodo": "snowy_bush", "alp_bell": "frost_lantern", "stone": "snowy_rock_small", "bush": "snowy_bush", "puddle": "alp_mound", "decor_flower": "frost_shards", "hay_bale": "frost_balls", "mushrooms": "alp_mound" }
   },
+  "champion": { "game": "siege", "host": "pokemon_0460", "title": "Champion des neiges", "stand": "champ_snow", "level": 2, "x": 50, "y": 37.4, "up": 35 },
   "place": {
     "name": "Neige",
     "map": {

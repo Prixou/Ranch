@@ -94,8 +94,10 @@ const coconut = one(26, 26, () => [{ form: ball([0, 10.4, 0], 10.2), colors: HUS
   return valueNoise(x / 1.1 + y * 0.3, y / 5, 3) > 0.3 ? -1 : valueNoise(x / 1.3, y / 6, 9) > 0.5 ? 1 : 0;
 } }], { foot: 22 });
 
-/** Le panier d'osier : ses brins se croisent, son bord est tressé ; entier, puis le seul devant. */
-const basket = () => sheet(56, 42, 2, 1, (image, isFront) => {
+/** Le panier d'osier : ses brins se croisent, son bord est tressé ; entier, puis le seul devant ; puis celui du champion, noué d'un ruban rouge. */
+const RIBBON = ramp('#4a1026 #8a1c34 #c22e40 #e2524f #f58a72 #ffc4a4');
+const basket = () => sheet(56, 42, 4, 1, (image, cell) => {
+  const [isFront, hasRibbon] = [cell % 2 === 1, cell > 1];
   const weave = (x, y, z, n) => {
     const a = (Math.atan2(z, x) / TAU) * 26;
     const row = Math.floor(y / 3.1);
@@ -104,7 +106,13 @@ const basket = () => sheet(56, 42, 2, 1, (image, isFront) => {
   };
   const near = (form) => (isFront ? both(form, (x, y, z) => 1 - z) : form);
   image.blit(carve(56, 42, rich([
-    { form: near(cut(cone([0, 0, 0], 17, 17, 22.5), cone([0, 2, 0], 17, 15, 20.6))), colors: WICKER, base: 2.6, paint: (x, y, z, n) => (Math.hypot(x, z) < 15.4 + y * 0.3 && n[2] > 0 && z < 0 ? -1.8 + weave(x, y, z) * 0.4 : weave(x, y, z)) },
+    { form: near(cut(cone([0, 0, 0], 17, 17, 22.5), cone([0, 2, 0], 17, 15, 20.6))), colors: WICKER, base: 2.6, paint: (x, y, z, n) => (Math.hypot(x, z) < 15.4 + y * 0.3 && n[2] > 0 && z < 0 ? -1.8 + weave(x, y, z) * 0.4 : hasRibbon && y > 6.4 && y < 12.6 ? { colors: RIBBON, by: y > 11.7 ? 0.9 : y < 7.2 ? -1.2 : 0 } : weave(x, y, z)) },
+    // Le nœud, sur le devant.
+    ...(hasRibbon ? [
+      ...[-1, 1].map((side) => ({ form: egg([side * 5.2, 10, 20.6], [4.6, 2.9, 1.9]), colors: RIBBON, base: 2.6, seam: 1, paint: (x) => (Math.abs(x) < 3 ? -1 : 0.3) })),
+      ...[-1, 1].map((side) => ({ form: stick([side * 1, 9, 20.4], [side * 4.4, 3.4, 19.4], 1.7, 1.9), colors: RIBBON, base: 2.1, seam: 1 })),
+      { form: ball([0, 9.8, 21.6], 2), colors: RIBBON, base: 3.2, seam: 1 },
+    ] : []),
     { form: near(torus([0, 17, 0], 22, 2.3)), colors: WICKER, base: 3, seam: 1, paint: (x, y, z) => (Math.floor((Math.atan2(z, x) / TAU) * 44 + y * 0.9) % 2 ? -1.1 : 0.5) },
     ...(isFront ? [] : [{ form: cone([0, 1, 0], 6, 15, 16), colors: ramp('#3a1d22 #55302a #6b4030 #835038 #9c6644'), base: 1.4 }]),
   ]), { ...VIEW, foot: 31 }));

@@ -12,7 +12,7 @@ const GOLD = 5;
 const SILVER = 3;
 const BRONZE = 1;
 /** Ce que change chaque palier : coups de pelle, parcelles balayées, rochers en plus, taille des parcelles, portée et fiabilité du flair, temps entre deux vagues. */
-interface Tier {
+export interface Tier {
   strokes: number;
   swept: readonly PlotKind[];
   rocks: number;
@@ -29,10 +29,10 @@ const TIERS: readonly [Tier, Tier, Tier] = [
 /** Un trésor trouvé en si peu de coups en rend un. */
 const KEEN = 2;
 /** Creuser à cette distance d'un trésor suffit, en pixels ; le coffre est plus gros. */
-const FOUND = 18;
+export const FOUND = 18;
 const CHEST_FOUND = 23;
 
-interface Clue {
+export interface Clue {
   /** Ce trou est à moins de tant de pixels du trésor. */
   within: number;
   label: string;
@@ -44,7 +44,7 @@ interface Clue {
 }
 
 /** Du plus loin au plus près : même ordre que les fanions. */
-const CLUES: readonly Clue[] = [
+export const CLUES: readonly Clue[] = [
   { within: Infinity, label: 'Froid…', color: '#b9e4ff', hint: 'Froid : cherchez plus loin', steps: 0, error: 0 },
   { within: 132, label: 'Tiède', color: '#ffe873', hint: 'Tiède : il flaire quelque chose', steps: 3, error: 0.6 },
   { within: 82, label: 'Tu chauffes !', color: '#ffb35c', hint: 'Suivez ses pas !', steps: 4, error: 0.26 },
@@ -58,16 +58,16 @@ const CROSSING: readonly [number, number] = [52, 92];
 /** Petites trouvailles, dans l'ordre de leur planche. */
 const FINDS = ['un coquillage nacré', 'une étoile dorée', 'une perle', 'une bague', 'une pièce ancienne', 'une bouteille à la mer', 'une boussole', 'une clé dorée', 'une couronne', 'un rubis'];
 const CHEST = FINDS.length;
-const nameOf = (find: number): string => FINDS[find] ?? 'un coffre plein d’or';
+export const nameOf = (find: number): string => FINDS[find] ?? 'un coffre plein d’or';
 
 /** Chaque parcelle a sa difficulté ; la dernière cache toujours le coffre. */
-type PlotKind = 'plain' | 'rocks' | 'sweep' | 'pair' | 'chest';
+export type PlotKind = 'plain' | 'rocks' | 'sweep' | 'pair' | 'chest';
 const AREA: Record<PlotKind, number> = { plain: 25_000, rocks: 32_000, sweep: 32_000, pair: 44_000, chest: 50_000 };
 const ROCKS: Record<PlotKind, number> = { plain: 0, rocks: 5, sweep: 0, pair: 2, chest: 3 };
 const ROCK = { width: 18, height: 12 };
-const MARGIN = 15;
+export const MARGIN = 15;
 /** Il attend à l'entrée de la parcelle, à gauche de la corde. */
-const DOORSTEP = -26;
+export const DOORSTEP = -26;
 
 /** Une vague (ou un coup de vent) efface tout, de temps en temps (voir `calm`). */
 const SWEEP = { warning: 1.4, rise: 0.75, hold: 0.12, fall: 1.15 };
@@ -82,10 +82,10 @@ const BANNER_TIME = 2.2;
 const PRIES = 5;
 /** Un pas tous les tant de pixels, et allures du sauvage. */
 const STRIDE = 9;
-const RUN = 175;
+export const RUN = 175;
 const TROT = 70;
 /** Côté d'une case du plateau aux trésors. */
-const SLOT = 21;
+export const SLOT = 21;
 /** Taille des petits refus (« Trop dur ! »). */
 const REFUSAL = 13;
 const SPARKLES = ['#ffe873', '#fffdf5', '#ffba52'];
@@ -99,18 +99,18 @@ interface Print extends Point {
 }
 
 /** Positions en pixels depuis le coin de la parcelle. */
-interface Hole extends Point {
+export interface Hole extends Point {
   clue: number;
   age: number;
   prints: Print[];
 }
 
-interface Buried extends Point {
+export interface Buried extends Point {
   find: number;
   isFound: boolean;
 }
 
-interface Plot {
+export interface Plot {
   kind: PlotKind;
   /** Place le long de la plage. */
   rank: number;
@@ -135,7 +135,7 @@ interface Errand {
 }
 
 /** Le sauvage, ou l'un des deux ; placé lui aussi depuis le coin de la parcelle. */
-interface Sniffer extends Point {
+export interface Sniffer extends Point {
   player: Player;
   /** L'écart avec l'autre, quand ils attendent ensemble. */
   apart: number;
@@ -149,39 +149,38 @@ interface Sniffer extends Point {
 /** Chasse au trésor : on creuse, le fanion dit si l'on chauffe, et le sauvage flaire la piste. */
 export class TreasureHunt implements Minigame {
   outcome: Outcome | null = null;
-  private time = 0;
-  private phase: Phase = 'digging';
-  private phaseTime = 0;
-  private readonly plots: Plot[];
-  private rank = 0;
-  private strokes: number;
-  private readonly found: number[] = [];
+  protected time = 0;
+  protected phase: Phase = 'digging';
+  protected phaseTime = 0;
+  protected readonly plots: Plot[];
+  protected rank = 0;
+  protected strokes: number;
+  protected readonly found: number[] = [];
   /** Endroit que la pelle est en train de creuser. */
-  private spot: Point = { x: 0, y: 0 };
-  private prize: { find: number; from: Point } | null = null;
-  private pries = 0;
-  private shake = 0;
+  protected spot: Point = { x: 0, y: 0 };
+  protected prize: { find: number; from: Point } | null = null;
+  protected pries = 0;
+  protected shake = 0;
   /** Depuis la dernière vague. */
-  private sweepClock = 0;
-  private readonly sniffers: Sniffer[];
-  private specks: { x: number; y: number; vx: number; vy: number; age: number; life: number; color: string; size: number }[] = [];
-  private pops: { text: string; color: string; x: number; y: number; age: number; size: number; row: number }[] = [];
+  protected sweepClock = 0;
+  protected readonly sniffers: Sniffer[];
+  protected specks: { x: number; y: number; vx: number; vy: number; age: number; life: number; color: string; size: number }[] = [];
+  protected pops: { text: string; color: string; x: number; y: number; age: number; size: number; row: number }[] = [];
   /** La souris, où flotte la pelle ; `null` au doigt. */
-  private aim: Point | null = null;
-  private banner = 0;
-  private hintText = 'Touchez le sol pour creuser';
-  private readonly scene: TreasureScene;
-  private readonly tier: Tier;
-  private readonly art: Record<'shovel' | 'hole' | 'flags' | 'peg' | 'finds' | 'chest' | 'rock' | 'tray', ItemDef | undefined>;
+  protected aim: Point | null = null;
+  protected banner = 0;
+  protected hintText = 'Touchez le sol pour creuser';
+  protected readonly scene: TreasureScene;
+  protected readonly tier: Tier;
+  protected readonly art: Record<'shovel' | 'hole' | 'flags' | 'peg' | 'finds' | 'chest' | 'rock' | 'tray', ItemDef | undefined>;
 
-  constructor(private readonly setup: MinigameSetup) {
+  constructor(protected readonly setup: MinigameSetup) {
     const { content } = setup;
     this.tier = TIERS[tierOf(setup.difficulty)];
     this.scene = new TreasureScene(setup);
     this.strokes = this.tier.strokes - (setup.mate ? DUO_FEWER : 0);
     const finds = FINDS.map((_, i) => i).sort(() => Math.random() - 0.5);
-    const kinds: PlotKind[] = ['plain', ...(chance(0.5) ? (['rocks', 'sweep'] as const) : (['sweep', 'rocks'] as const)), 'pair', 'chest'];
-    this.plots = kinds.map((kind, rank) => this.layOut(kind, rank, finds));
+    this.plots = this.route.map((kind, rank) => this.layOut(kind, rank, finds));
     const y = this.plot.height / 2;
     this.sniffers = [setup.wild, ...(setup.mate ? [setup.mate] : [])].map((player, i) => {
       const apart = setup.mate ? (i === 0 ? -17 : 17) : 0;
@@ -192,14 +191,19 @@ export class TreasureHunt implements Minigame {
 
   // ── Parcelles ──────────────────────────────────────────────────────────────
 
+  /** Les parcelles, l'une après l'autre. */
+  protected get route(): readonly PlotKind[] {
+    return ['plain', ...(chance(0.5) ? (['rocks', 'sweep'] as const) : (['sweep', 'rocks'] as const)), 'pair', 'chest'];
+  }
+
   /** Place disponible pour une parcelle, sous l'horizon et au-dessus du plateau aux trésors. */
-  private get room(): { top: number; width: number; height: number } {
+  protected get room(): { top: number; width: number; height: number } {
     const { width, height } = this.setup.stage;
     const top = this.scene.horizon + 34;
     return { top, width: Math.min(width - 26, 360), height: height - top - 50 };
   }
 
-  private layOut(kind: PlotKind, rank: number, finds: number[]): Plot {
+  protected layOut(kind: PlotKind, rank: number, finds: number[]): Plot {
     const { room } = this;
     const area = AREA[kind] * this.tier.area;
     const width = Math.min(room.width, Math.max(Math.sqrt(area * 1.3), area / room.height));
@@ -222,7 +226,7 @@ export class TreasureHunt implements Minigame {
   }
 
   /** La fenêtre a rétréci : la parcelle se resserre avec elle. */
-  private squeeze(plot: Plot): void {
+  protected squeeze(plot: Plot): void {
     const { width, height } = this.room;
     const [sx, sy] = [Math.min(1, width / plot.width), Math.min(1, height / plot.height)];
     if (sx === 1 && sy === 1) return;
@@ -234,33 +238,33 @@ export class TreasureHunt implements Minigame {
     }
   }
 
-  private get plot(): Plot {
+  protected get plot(): Plot {
     return this.plots[this.rank]!;
   }
 
   /** Écart entre deux parcelles : on n'en voit jamais qu'une à la fois. */
-  private get gap(): number {
+  protected get gap(): number {
     return this.setup.stage.width + 46;
   }
 
   /** Chemin parcouru le long de la plage, en pixels. */
-  private get left(): number {
+  protected get left(): number {
     const progress = this.phase === 'walking' ? clamp(this.phaseTime / WALK_TIME, 0, 1) : 1;
     return (this.rank - 1 + progress * progress * (3 - 2 * progress)) * this.gap;
   }
 
   /** Coin de la parcelle le long de la plage. */
-  private cornerOf({ rank, width, height }: Plot): Point {
+  protected cornerOf({ rank, width, height }: Plot): Point {
     const { room } = this;
     return { x: rank * this.gap + (this.setup.stage.width - width) / 2, y: room.top + (room.height - height) / 2 };
   }
 
-  private toBeach(plot: Plot, { x, y }: Point): Point {
+  protected toBeach(plot: Plot, { x, y }: Point): Point {
     const corner = this.cornerOf(plot);
     return { x: corner.x + x, y: corner.y + y };
   }
 
-  private get target(): Buried | undefined {
+  protected get target(): Buried | undefined {
     const left = this.plot.treasures.filter(({ isFound }) => !isFound);
     return left.sort((a, b) => distance(a, this.spot) - distance(b, this.spot))[0];
   }
@@ -312,20 +316,20 @@ export class TreasureHunt implements Minigame {
   }
 
   /** Rien à creuser ici : le coup n'est pas compté. */
-  private refuse(text: string, { x, y }: Point): void {
+  protected refuse(text: string, { x, y }: Point): void {
     this.pops = this.pops.filter(({ size }) => size !== REFUSAL);
     this.pop(text, '#fffdf5', { x: x + this.left, y: y - 14 }, REFUSAL);
     this.setup.play('drop', 1.9, 0.4);
   }
 
-  private enter(phase: Phase): void {
+  protected enter(phase: Phase): void {
     this.phase = phase;
     this.phaseTime = 0;
   }
 
   // ── Creuser ────────────────────────────────────────────────────────────────
 
-  private reveal(): void {
+  protected reveal(): void {
     const { plot, target, spot, setup } = this;
     this.enter('digging');
     this.throwSand(this.toBeach(plot, spot), 9);
@@ -344,7 +348,7 @@ export class TreasureHunt implements Minigame {
   }
 
   /** Il accourt, flaire le trou, puis fait quelques pas du bon côté. Son inséparable cherche de l'autre côté : là où leurs pistes se croisent, il faut creuser. */
-  private sniff(hole: Hole, target: Buried): void {
+  protected sniff(hole: Hole, target: Buried): void {
     const [first, second] = this.sniffers;
     this.track(first!, hole, hole, target);
     if (!second) return;
@@ -355,7 +359,7 @@ export class TreasureHunt implements Minigame {
   }
 
   /** Un endroit de la parcelle d'où l'on voit le trésor sous un tout autre angle. */
-  private crossing(hole: Hole, target: Buried): Point {
+  protected crossing(hole: Hole, target: Buried): Point {
     const { width, height } = this.plot;
     const angle = Math.atan2(hole.y - target.y, hole.x - target.x);
     const spots = Array.from({ length: 24 }, (): Point => {
@@ -366,7 +370,7 @@ export class TreasureHunt implements Minigame {
   }
 
   /** Quelques pas vers le trésor depuis cet endroit, plus sûrs quand le dernier trou en était proche. */
-  private track(sniffer: Sniffer, hole: Hole, from: Point, target: Buried): void {
+  protected track(sniffer: Sniffer, hole: Hole, from: Point, target: Buried): void {
     const { plot } = this;
     const { steps, error } = CLUES[hole.clue]!;
     const isLost = steps === 0;
@@ -382,7 +386,7 @@ export class TreasureHunt implements Minigame {
     sniffer.waited = 0;
   }
 
-  private unearth(treasure: Buried): void {
+  protected unearth(treasure: Buried): void {
     const { plot, setup } = this;
     const { x, y } = treasure;
     treasure.isFound = true;
@@ -407,7 +411,7 @@ export class TreasureHunt implements Minigame {
   }
 
   /** Le couvercle résiste : chaque coup le soulève un peu. */
-  private pry(): void {
+  protected pry(): void {
     if (!this.prize || this.pries >= PRIES || this.phaseTime < 0.3) return;
     const { from } = this.prize;
     this.pries++;
@@ -423,7 +427,7 @@ export class TreasureHunt implements Minigame {
   }
 
   /** La trouvaille a rejoint le plateau : on continue ici, ou l'on passe à la parcelle suivante. */
-  private pocket(): void {
+  protected pocket(): void {
     const { prize, plot } = this;
     if (!prize) return;
     this.found.push(prize.find);
@@ -450,7 +454,7 @@ export class TreasureHunt implements Minigame {
   }
 
   /** Plus de coups : il va lui-même montrer où était le trésor. */
-  private lose(): void {
+  protected lose(): void {
     const { target, sniffers } = this;
     if (this.phase === 'lost' || !target) return this.enter('over');
     const [sniffer, second] = [sniffers[0]!, sniffers[1]];
@@ -462,16 +466,16 @@ export class TreasureHunt implements Minigame {
 
   // ── La vague, ou le vent ───────────────────────────────────────────────────
 
-  private get isSwept(): boolean {
+  protected get isSwept(): boolean {
     return this.tier.swept.includes(this.plot.kind);
   }
 
-  private get isSweepNear(): boolean {
+  protected get isSweepNear(): boolean {
     return this.isSwept && this.sweepClock > this.tier.calm - SWEEP.warning;
   }
 
   /** De 0, au repos, à 1 : la vague a tout recouvert. Le vent, lui, ne fait que passer. */
-  private get flood(): number {
+  protected get flood(): number {
     if (!this.isSwept) return 0;
     const age = this.sweepClock - this.tier.calm;
     if (age <= 0) return 0;
@@ -482,16 +486,16 @@ export class TreasureHunt implements Minigame {
   }
 
   /** Bas de l'eau à l'écran. */
-  private get waterline(): number {
+  protected get waterline(): number {
     const { plot, scene } = this;
     return lerp(scene.horizon, this.cornerOf(plot).y + plot.height + 12, this.setup.scenery.isSeaside ? this.flood : 0);
   }
 
-  private isFlooded(y: number): boolean {
+  protected isFlooded(y: number): boolean {
     return this.setup.scenery.isSeaside && this.flood > 0 && y < this.waterline;
   }
 
-  private runSweep(dt: number): void {
+  protected runSweep(dt: number): void {
     const { plot, setup } = this;
     if (!this.isSwept) return;
     const before = this.sweepClock;
@@ -538,7 +542,7 @@ export class TreasureHunt implements Minigame {
     }
   }
 
-  private runSniffer(sniffer: Sniffer, dt: number): void {
+  protected runSniffer(sniffer: Sniffer, dt: number): void {
     const [errand] = sniffer.errands;
     sniffer.isMoving = false;
     if (!errand) return;
@@ -561,7 +565,7 @@ export class TreasureHunt implements Minigame {
     sniffer.errands.shift();
   }
 
-  private leavePrint(sniffer: Sniffer, hole: Hole, step: number, angle: number): void {
+  protected leavePrint(sniffer: Sniffer, hole: Hole, step: number, angle: number): void {
     const before = sniffer.walked;
     sniffer.walked += step;
     if (Math.floor(before / STRIDE) === Math.floor(sniffer.walked / STRIDE)) return;
@@ -572,15 +576,15 @@ export class TreasureHunt implements Minigame {
   }
 
   /** `row` : sa ligne, en haut de l'écran, quand il n'y a plus la place de l'écrire où il faudrait. */
-  private pop(text: string, color: string, { x, y }: Point, size: number, row = 1): void {
+  protected pop(text: string, color: string, { x, y }: Point, size: number, row = 1): void {
     this.pops.push({ text, color, x, y, age: 0, size, row });
   }
 
-  private throwSand({ x, y }: Point, count: number): void {
+  protected throwSand({ x, y }: Point, count: number): void {
     for (let i = 0; i < count; i++) this.specks.push({ x: x + randomBetween(-8, 8), y: y - 3, vx: randomBetween(-48, 48), vy: randomBetween(-95, -30), age: 0, life: randomBetween(0.3, 0.6), color: pick(this.setup.scenery.dust)!, size: chance(0.4) ? 3 : 2 });
   }
 
-  private sparkle({ x, y }: Point, count: number): void {
+  protected sparkle({ x, y }: Point, count: number): void {
     for (let i = 0; i < count; i++) {
       const angle = randomBetween(0, TAU);
       const speed = randomBetween(25, 110);
@@ -588,7 +592,7 @@ export class TreasureHunt implements Minigame {
     }
   }
 
-  private finish(): void {
+  protected finish(): void {
     const { found, award: medal } = this;
     this.outcome = { medal, summary: found.length === 0 ? `Aucun trésor cette fois : fiez-vous davantage à ${this.setup.mate ? 'leurs' : 'ses'} pas.` : `${plural(found.length, 'trésor')} sur ${GOAL} : ${enumerate(found.map(nameOf))}.` };
   }
@@ -635,7 +639,7 @@ export class TreasureHunt implements Minigame {
   }
 
   /** Trous et empreintes, à plat sur le sable. */
-  private drawMarks({ holes, treasures }: Plot, x: number, y: number): void {
+  protected drawMarks({ holes, treasures }: Plot, x: number, y: number): void {
     const { stage } = this.setup;
     holes.forEach((hole, i) => {
       stage.item(this.art.hole, x + hole.x, y + hole.y + 13);
@@ -646,13 +650,13 @@ export class TreasureHunt implements Minigame {
   }
 
   /** Où se plantent les piquets d'une parcelle, par colonne et par rangée. */
-  private fence({ x, y, width, height }: Rect): { cols: number; rows: number; at: (col: number, row: number) => Point } {
+  protected fence({ x, y, width, height }: Rect): { cols: number; rows: number; at: (col: number, row: number) => Point } {
     const [cols, rows] = [Math.max(2, Math.round(width / 44)), Math.max(2, Math.round(height / 44))];
     const [stepX, stepY] = [(width + 16) / cols, (height + 16) / rows];
     return { cols, rows, at: (col, row) => ({ x: Math.round(x - 8 + col * stepX), y: Math.round(y - 4 + row * stepY) }) };
   }
 
-  private pegsOf(frame: Rect): Prop[] {
+  protected pegsOf(frame: Rect): Prop[] {
     const { cols, rows, at } = this.fence(frame);
     const pegs: Prop[] = [];
     for (let col = 0; col <= cols; col++) for (let row = 0; row <= rows; row++) if (col === 0 || col === cols || row === 0 || row === rows) pegs.push({ def: this.art.peg, x: at(col, row).x, y: at(col, row).y + 3 });
@@ -660,7 +664,7 @@ export class TreasureHunt implements Minigame {
   }
 
   /** Piquets et corde tout autour ; ceux du bas passent devant. */
-  private drawRope(stand: Stand, frame: Rect): void {
+  protected drawRope(stand: Stand, frame: Rect): void {
     const { stage } = this.setup;
     const { cols, rows, at } = this.fence(frame);
     const peg = ({ x: px, y: py }: Point): void => void stage.item(this.art.peg, px, py + 3);
@@ -683,7 +687,7 @@ export class TreasureHunt implements Minigame {
     });
   }
 
-  private drawPlot(stand: Stand, plot: Plot, x: number, y: number): void {
+  protected drawPlot(stand: Stand, plot: Plot, x: number, y: number): void {
     const { stage } = this.setup;
     for (const hole of plot.holes) stand(y + hole.y, () => {
       // Le fanion se plante d'un coup, puis frémit.
@@ -700,14 +704,19 @@ export class TreasureHunt implements Minigame {
     });
   }
 
-  private drawSniffer(stand: Stand, sniffer: Sniffer): void {
+  /** À la fin, tout le monde est content. */
+  protected get isFeast(): boolean {
+    return true;
+  }
+
+  protected drawSniffer(stand: Stand, sniffer: Sniffer): void {
     const { stage } = this.setup;
     const { species, record } = sniffer.player;
     const { phase } = this;
     const at = this.toBeach(this.plot, sniffer);
     const [x, y] = [at.x - this.left, at.y];
     const mood = sniffer.isMoving ? undefined : sniffer.errands[0]?.mood;
-    const isHappy = mood === 'happy' || phase === 'over';
+    const isHappy = mood === 'happy' || (phase === 'over' && this.isFeast);
     // Dans la vague, il se laisse porter.
     const isAfloat = this.isFlooded(y);
     const hop = isAfloat ? 3 + Math.sin(this.time * 6) * 3 : mood === 'eager' ? Math.abs(Math.sin(this.time * 12)) * 5 : 0;
@@ -724,7 +733,7 @@ export class TreasureHunt implements Minigame {
   }
 
   /** La pelle flotte sous la souris, et plonge là où l'on creuse. */
-  private drawShovel(): void {
+  protected drawShovel(): void {
     const { stage } = this.setup;
     if (this.phase === 'striking') {
       const { x, y } = this.toBeach(this.plot, this.spot);
@@ -745,7 +754,7 @@ export class TreasureHunt implements Minigame {
   }
 
   /** Feuilles emportées par le vent. */
-  private drawGust(): void {
+  protected drawGust(): void {
     const age = this.sweepClock - this.tier.calm;
     if (!this.isSwept || age < -0.35 || age > SWEEP.rise + 0.35) return;
     const { stage } = this.setup;
@@ -756,14 +765,19 @@ export class TreasureHunt implements Minigame {
     }
   }
 
-  private slotAt(index: number): Point {
+  /** Là où file la prochaine trouvaille. */
+  protected get nextSlot(): Point {
+    return this.slotAt(this.found.length);
+  }
+
+  protected slotAt(index: number): Point {
     const { width, height } = this.setup.stage;
     const total = GOAL * (SLOT + 3) + 62;
     return { x: Math.round((width - total) / 2 + index * (SLOT + 3) + SLOT / 2), y: Math.round(height - 13) };
   }
 
   /** En bas : les six cases à remplir, et les coups de pelle qui restent. */
-  private drawTray(): void {
+  protected drawTray(): void {
     const { stage } = this.setup;
     const [first, last] = [this.slotAt(0), this.slotAt(GOAL - 1)];
     const middle = Math.round((first.x + last.x) / 2);
@@ -780,13 +794,13 @@ export class TreasureHunt implements Minigame {
     stage.text(`× ${this.strokes}`, x + 18, y - SLOT / 2 + 1, { size: 18, align: 'left', color: this.strokes <= 3 ? '#ff8379' : '#fffdf5' });
   }
 
-  private drawFind(find: number, x: number, y: number, scale: number): void {
+  protected drawFind(find: number, x: number, y: number, scale: number): void {
     if (find === CHEST) this.setup.stage.item(this.art.chest, x, y, { cell: 2, scale: scale * 0.35 });
     else this.setup.stage.item(this.art.finds, x, y, { cell: find, scale: scale * 0.6 });
   }
 
   /** Le trésor sort du trou, se laisse admirer, puis file dans sa case. */
-  private drawPrize(): void {
+  protected drawPrize(): void {
     const { prize, phase, phaseTime, setup, left } = this;
     if (!prize) return;
     const { stage } = setup;
@@ -802,7 +816,7 @@ export class TreasureHunt implements Minigame {
       if (phase === 'opening') stage.text(`${this.pries} / ${PRIES}`, x, y + 18, { size: 16, color: '#ffe873' });
       return;
     }
-    const slot = this.slotAt(this.found.length);
+    const slot = this.nextSlot;
     const rise = clamp(phaseTime / 0.28, 0, 1);
     const flight = clamp((phaseTime - 0.85) / (PRIZE_TIME - 0.85), 0, 1) ** 2;
     const [px, py] = [lerp(x, slot.x, flight), lerp(y - rise * 26, slot.y - 1, flight) - Math.sin(flight * Math.PI) * 20];
@@ -815,7 +829,7 @@ export class TreasureHunt implements Minigame {
   }
 
   /** Nom de la parcelle, et ce qu'elle a de particulier. */
-  private drawBanner(): void {
+  protected drawBanner(): void {
     const { banner, setup, plot, scene } = this;
     const age = this.phase === 'walking' ? this.phaseTime - 0.5 : banner - (plot.rank === 0 ? 0 : WALK_TIME) + 0.75;
     if (age < 0 || age > BANNER_TIME || (this.phase !== 'digging' && this.phase !== 'walking' && this.phase !== 'striking')) return;
@@ -826,7 +840,7 @@ export class TreasureHunt implements Minigame {
     setup.stage.text(subtitle, setup.stage.width / 2, y + 17, { size: 13, alpha });
   }
 
-  private describe(kind: PlotKind): readonly [string, string] {
+  protected describe(kind: PlotKind): readonly [string, string] {
     const { isSeaside } = this.setup.scenery;
     switch (kind) {
       case 'plain': return ['Cherchez !', 'Un trésor dort sous vos pieds'];
@@ -838,7 +852,7 @@ export class TreasureHunt implements Minigame {
   }
 }
 
-const onRock = (rock: Point, spot: Point): boolean => ((spot.x - rock.x) / ROCK.width) ** 2 + ((spot.y - rock.y) / ROCK.height) ** 2 < 1;
+export const onRock = (rock: Point, spot: Point): boolean => ((spot.x - rock.x) / ROCK.width) ** 2 + ((spot.y - rock.y) / ROCK.height) ** 2 < 1;
 
 const capital = (text: string): string => text.charAt(0).toLocaleUpperCase('fr') + text.slice(1);
 

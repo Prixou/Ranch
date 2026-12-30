@@ -1,5 +1,6 @@
 import { MEDALS } from '../core/types';
 import type { CapsuleKind, CreatureRecord, Direction, GameContent, ItemDef, Medal, MinigameId, Point, PusherRecord, Qualities, Scenery, SoundId, SpeciesDef } from '../core/types';
+import { DUEL_INFO } from './champions/info';
 import { FAIR_INFO } from './fair/info';
 import type { Sight, Stage } from './stage';
 
@@ -18,6 +19,8 @@ export interface MinigameSetup {
   wild: Player;
   /** Son inséparable, quand on joue avec les deux (voir `duo`). */
   mate?: Player | null;
+  /** Le champion du lieu, dans un duel : `wild` est alors l'ami du ranch qui joue pour nous. */
+  rival?: Player;
   /** Ami du ranch qui participe, pour les jeux qui en demandent un. */
   friend: Player | null;
   /** Espèces dont on n'a pas encore la peluche, pour la machine à pinces. */
@@ -409,6 +412,7 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
     cast: ['pokemon_0580', 'pokemon_0363'],
   },
   ...FAIR_INFO,
+  ...DUEL_INFO,
 };
 
 /** Temps d'attente avant le signal de départ, en secondes. */

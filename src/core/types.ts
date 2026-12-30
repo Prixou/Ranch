@@ -124,7 +124,7 @@ export interface ToyDef extends ItemDef {
 }
 
 /** Les rayons où se rangent les décorations, à la boutique comme dans l'inventaire. */
-export const DECOR_SHELVES = ['nature', 'path', 'light', 'cosy', 'play', 'pretty', 'beach', 'furniture', 'wall', 'paper', 'plush'] as const;
+export const DECOR_SHELVES = ['nature', 'path', 'light', 'cosy', 'play', 'pretty', 'beach', 'furniture', 'wall', 'paper', 'plush', 'cups'] as const;
 export type DecorShelf = (typeof DECOR_SHELVES)[number];
 
 export interface DecorDef extends ItemDef {
@@ -594,6 +594,17 @@ export interface StallDef {
   y: number;
 }
 
+/** Le champion d'un lieu ; son estrade est son étal, à ses pieds. */
+export interface ChampionDef extends StallDef {
+  game: DuelId;
+  /** Niveau du lieu à partir duquel il est là. */
+  level: number;
+  /** « Champion de la forêt ». */
+  title: string;
+  /** Hauteur de l'estrade, en pixels. */
+  up: number;
+}
+
 export interface AttractionDef extends StallDef {
   game: MinigameId;
   /** Niveau du lieu à partir duquel elle ouvre. */
@@ -637,6 +648,8 @@ export interface BiomeDef {
   levels: BiomeLevel[];
   species: BiomeSpecies[];
   attractions: AttractionDef[];
+  /** Celui qui attend sur son estrade, à battre une fois l'or obtenu dans tous les jeux du lieu. */
+  champion: ChampionDef | null;
   /** Boutique du lieu, ouverte dès le premier niveau. */
   shop: StallDef | null;
   /** Espèces qui s'y promènent pour le plaisir, sans qu'on puisse les emmener ; vide presque partout. */
@@ -651,7 +664,7 @@ export interface BiomeDef {
 }
 
 /** Un lieu tel qu'il est à son niveau du moment : sa carte agrandie, et ceux qui y vivent déjà. */
-export interface Habitat extends Pick<BiomeDef, 'id' | 'name' | 'species' | 'attractions' | 'shop' | 'guests' | 'games' | 'scenery' | 'place'>, Pick<BiomeLevel, 'population'> {
+export interface Habitat extends Pick<BiomeDef, 'id' | 'name' | 'species' | 'attractions' | 'champion' | 'shop' | 'guests' | 'games' | 'scenery' | 'place'>, Pick<BiomeLevel, 'population'> {
   extras: MinigameId[];
   level: number;
 }
@@ -749,7 +762,12 @@ export const QUALITIES = ['speed', 'power', 'technique', 'stamina', 'jump'] as c
 /** Qualités sportives, de 1 à 5. */
 export type Qualities = Record<(typeof QUALITIES)[number], number>;
 
-export const MINIGAMES = ['race', 'hide', 'berries', 'ball', 'treasure', 'surf', 'fishing', 'vine', 'rings', 'dance', 'smash', 'climb', 'bridge', 'slide', 'cart', 'fight', 'bricks', 'floor', 'arm', 'echo', 'lamp', 'skate', 'herd', 'guess', 'claw', 'whack', 'bumper', 'cans', 'balloons', 'striker', 'cups', 'pinball', 'pusher', 'hoops'] as const;
+/** Les duels des champions : un par lieu sauvage, de la forêt au volcan. */
+export const DUELS = ['harvest', 'hunt', 'summit', 'song', 'siege', 'collapse'] as const;
+export type DuelId = (typeof DUELS)[number];
+export const isDuel = (id: string): id is DuelId => DUELS.some((duel) => duel === id);
+
+export const MINIGAMES = ['race', 'hide', 'berries', 'ball', 'treasure', 'surf', 'fishing', 'vine', 'rings', 'dance', 'smash', 'climb', 'bridge', 'slide', 'cart', 'fight', 'bricks', 'floor', 'arm', 'echo', 'lamp', 'skate', 'herd', 'guess', 'claw', 'whack', 'bumper', 'cans', 'balloons', 'striker', 'cups', 'pinball', 'pusher', 'hoops', ...DUELS] as const;
 export type MinigameId = (typeof MINIGAMES)[number];
 
 export const MEDALS = ['bronze', 'silver', 'gold'] as const;
@@ -992,7 +1010,7 @@ export type OldFriend = (typeof OLD_FRIEND_IDS)[number];
 export const DISCOVERIES = [
   'adoption', 'rarity', 'shiny', 'wish', 'album', 'house', 'season',
   'mail', 'lostBall', 'worry', 'reporter', 'family', 'friends',
-  'undecided', 'hideaway', 'inseparable', 'duo', 'child',
+  'undecided', 'hideaway', 'inseparable', 'duo', 'child', 'champion',
   'petals', 'fireflies', 'leaves', 'snowpal',
 ] as const;
 export type DiscoveryId = (typeof DISCOVERIES)[number];

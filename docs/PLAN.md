@@ -470,6 +470,19 @@ Médailles : 1, 3 et 5 trésors. Réglé avec un joueur simulé : au hasard rien
 
 **Envies** : au ranch, un pensionnaire à la fois porte un point d'exclamation, « X veut faire de la liane ! ». Seules les attractions débloquées comptent, et toute nouvelle attraction s'y ajoute d'elle-même. Une envie toutes les 1 à 2 minutes et demie, qui passe au bout de 5 ; y répondre double le bonheur gagné. Réglages : `src/world/wishes.ts`.
 
+**Champions** (faits, `src/minigames/champions/`). Un champion attend dans chaque lieu sauvage, sur son estrade, dès le **niveau 2** du lieu. Il n'accepte un défi que si l'on a **l'or dans les trois jeux du lieu** ; sa fiche dit lesquels il manque, et un « ! » flotte sur lui dès qu'on peut le battre. Le duel n'est pas l'un de ces jeux en plus dur : c'est un jeu à part, où il joue vraiment contre nous. Un ami du ranch relève le défi à notre place, et en revient plus heureux, qu'il gagne ou non.
+
+| Lieu | Champion | Son duel | Il faut |
+| --- | --- | --- | --- |
+| Forêt | Ursaring | La grande cueillette | Plus de baies que lui en trois manches, sous le même arbre |
+| Plage | Krabboss | À qui le trésor ? | Trois trésors avant lui : chacun son tour, et les fanions servent aux deux |
+| Montagne | Chevroum | La course au sommet | Arriver en haut le premier ; celui du dessus fait rouler des pierres |
+| Grotte | Bruyverne | Le chant des cristaux | Deux manches : reprendre son air, puis l'allonger d'une note |
+| Neige | Blizzaroi | L'assaut des remparts | Le toucher jusqu'à ce qu'il se rende, avec trois cœurs |
+| Volcan | Braségali | Le dernier debout | Deux manches : chaque colonne touchée coule pour de bon |
+
+Trois paliers, de plus en plus durs, dans l'ordre : chaque **première victoire** donne son trophée de bronze, d'argent ou d'or, à poser au ranch ou dans la maison (rayon « Trophées » de Décorer). Ni pièces ni réputation : la réputation vient des adoptions, et ces trophées ne s'achètent pas. Le meilleur métal est épinglé sur la pancarte du lieu, dans Explorer. Les réglages sont dans `biome_<lieu>.json` (`champion`) et dans les `TIERS` de chaque duel, équilibrés par des robots : le bronze se gagne presque toujours, l'or demande de bien jouer.
+
 **Stands de la fête foraine** (faits, `src/minigames/fair/`). Neuf jeux coûtent 30 pièces du ranch la partie et rapportent des festidollars ; les deux machines se paient en festidollars et donnent des objets. Une partie rend aussi l'ami qui joue plus heureux, et garde le record.
 
 | Fête | Stands |
@@ -523,7 +536,7 @@ Ces attractions servent d'inspiration pour le principe ; les règles, les images
 
 ## Plus tard
 
-- **Mini-jeux, idées proposées** (à valider par le joueur) : la danse à deux inséparables ; un défi du jour, un jeu et une règle tirés au sort, une fois par jour ; dans chaque lieu, un champion à battre quand on a l'or partout.
+- **Mini-jeux, idées proposées** (à valider par le joueur) : la danse à deux inséparables ; un défi du jour, un jeu et une règle tirés au sort, une fois par jour. (Troisième idée, les champions : choisie et faite.)
 - **Machine à pinces** : une amélioration pour rapporter plus de trois lots par partie.
 - **Graphismes** : portraits, biomes et animations de mini-jeux seront embellis au fil des versions. Tout est en fichiers PNG, remplaçables sans toucher au code ; la taille d'un biome se règle dans son fichier.
 - **Maison** (achat, PC, intérieur, meubles et agrandissements : **faits**) : la collection personnelle du joueur, avec les 1025 espèces pour but. Huit niveaux, de 3 à 14 Pokémon. Les œufs y sont réservés. **Le PC se débloque avec elle** : avant, un ranch plein (12 places) n'accueille plus personne, il faut d'abord confier un Pokémon. Ceux qui étaient déjà au PC restent visibles et peuvent en sortir.

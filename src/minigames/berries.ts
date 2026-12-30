@@ -4,7 +4,7 @@ import { plural } from '../core/text';
 import { decorOf, drawSignal, READY_TIME, tierOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
 import { FACING, type Placement, type Prop } from './stage';
 
-const WAVES = 3;
+export const WAVES = 3;
 /** Le verger, du fond vers l'avant : combien d'arbres par rangée, et de combien elle recule. Serrés ainsi, tout fruit pend devant du feuillage. */
 const ROWS = [{ count: 4, back: 15 }, { count: 5, back: 0 }];
 const TREE_GAP = 74;
@@ -31,9 +31,9 @@ const MAX_DRIFT = 0.42;
 /** Temps qu'un fruit manqué reste au sol avant de disparaître. */
 const REST_TIME = 1;
 const LEAVES = ['#2f7d68', '#4a9f72', '#7cc484', '#b9e59f'];
-const SPARKLES = ['#ffe873', '#fffdf5', '#ffba52'];
+export const SPARKLES = ['#ffe873', '#fffdf5', '#ffba52'];
 
-interface Fruit {
+export interface Fruit {
   /** `null` pour une pomme de pin, ou ce qui en tient lieu ici. */
   berry: FoodDef | null;
   /** Écart avec le tronc du milieu. */
@@ -66,6 +66,16 @@ interface Speck {
   life: number;
 }
 
+/** Un panier, là où il est, avec ce qui en dépasse. */
+export interface Basket {
+  x: number;
+  bump: number;
+  tilt: number;
+  pile: readonly FoodDef[];
+  /** Sa case sur la planche ; 2 pour celui au ruban rouge. */
+  kind?: number;
+}
+
 /** Hauteur de branche la plus dégagée parmi quelques-unes, pour que les fruits ne se cachent pas entre eux. */
 function freeBranch(x: number, taken: readonly Point[]): number {
   const room = (y: number): number => Math.min(...taken.map((other) => Math.hypot(other.x - x, other.y - y)), 40);
@@ -75,33 +85,33 @@ function freeBranch(x: number, taken: readonly Point[]): number {
 /** L'arbre s'ébroue, les fruits tremblent puis se décrochent, et l'on promène le panier dessous. */
 export class BerryCatch implements Minigame {
   outcome: Outcome | null = null;
-  private time = 0;
-  private wave = 1;
-  private wind = 0;
+  protected time = 0;
+  protected wave = 1;
+  protected wind = 0;
   /** Temps écoulé depuis le « Prêt ? » de la manche. */
-  private signal = 0;
-  private wobble = 0;
-  private isRaining = false;
-  private fruits: Fruit[] = [];
-  private specks: Speck[] = [];
-  private pops: { text: string; color: string; x: number; age: number }[] = [];
-  private basket: number | null = null;
-  private aim: number | null = null;
-  private tilt = 0;
-  private bump = 0;
+  protected signal = 0;
+  protected wobble = 0;
+  protected isRaining = false;
+  protected fruits: Fruit[] = [];
+  protected specks: Speck[] = [];
+  protected pops: { text: string; color: string; x: number; age: number }[] = [];
+  protected basket: number | null = null;
+  protected aim: number | null = null;
+  protected tilt = 0;
+  protected bump = 0;
   /** Les dernières baies ramassées dépassent du panier. */
-  private readonly pile: FoodDef[] = [];
-  private steering = 0;
-  private berries = 0;
-  private caught = 0;
-  private cones = 0;
-  private cheer = 0;
+  protected readonly pile: FoodDef[] = [];
+  protected steering = 0;
+  protected berries = 0;
+  protected caught = 0;
+  protected cones = 0;
+  protected cheer = 0;
 
   /** Ce qu'il ne faut pas attraper : une pomme de pin, une noix de coco. */
-  private readonly cone: ItemDef | undefined;
-  private readonly wicker: ItemDef | undefined;
+  protected readonly cone: ItemDef | undefined;
+  protected readonly wicker: ItemDef | undefined;
 
-  constructor(private readonly setup: MinigameSetup) {
+  constructor(protected readonly setup: MinigameSetup) {
     this.cone = decorOf(setup.content, 'pinecone');
     this.wicker = decorOf(setup.content, 'orchard_basket');
   }
@@ -130,7 +140,7 @@ export class BerryCatch implements Minigame {
   // ── Manches ────────────────────────────────────────────────────────────────
 
   /** Les fruits de la manche mûrissent pendant le « Prêt ? » : on voit d'avance ce qui va tomber. */
-  private ripen(): void {
+  protected ripen(): void {
     const { difficulty, content, stage } = this.setup;
     const tier = tierOf(difficulty);
     const isLast = this.wave === WAVES;
@@ -162,29 +172,29 @@ export class BerryCatch implements Minigame {
   }
 
   /** Accélération d'un fruit qui tombe : plus forte à chaque manche. */
-  private get pull(): number {
+  protected get pull(): number {
     return GRAVITY * ([0.95, 1.25, 1.55][tierOf(this.setup.difficulty)]! + this.wave * 0.07);
   }
 
   /** Secondes que met un fruit à toucher le sol, depuis une branche de cette hauteur. */
-  private fallTime(branch: number): number {
+  protected fallTime(branch: number): number {
     return Math.sqrt((2 * (this.groundY - this.foot + branch)) / this.pull);
   }
 
-  private startRain(): void {
+  protected startRain(): void {
     this.isRaining = true;
     this.wobble = 0.7;
     this.setup.play('drop', 1.5, 0.7);
     for (let i = 0; i < 16; i++) this.shed(randomBetween(-SPREAD, SPREAD), this.foot - randomBetween(60, 110));
   }
 
-  private describeCones(): string {
+  protected describeCones(): string {
     const name = (this.cone?.name ?? 'pomme de pin').toLocaleLowerCase('fr');
     // « pommes de pin », mais « noix de coco »
     return plural(this.cones, name, name.replace(/^\S*[^\sxsz](?=\s|$)/, '$&s'));
   }
 
-  private endWave(): void {
+  protected endWave(): void {
     this.isRaining = false;
     this.fruits = [];
     this.signal = 0;
@@ -192,6 +202,10 @@ export class BerryCatch implements Minigame {
       this.wave++;
       return;
     }
+    this.finish();
+  }
+
+  protected finish(): void {
     const share = (this.caught - this.cones) / Math.max(1, this.berries);
     const medal = share >= 0.82 ? 'gold' : share >= 0.62 ? 'silver' : share >= 0.48 ? 'bronze' : null;
     this.outcome = { medal, berries: this.caught, summary: `${this.caught} baies sur ${this.berries}${this.cones > 0 ? ` · ${this.describeCones()}` : ''}` };
@@ -217,7 +231,7 @@ export class BerryCatch implements Minigame {
     if (this.fruits.every(({ state }) => state === 'gone') && this.pops.length === 0) this.endWave();
   }
 
-  private moveBasket(dt: number): void {
+  protected moveBasket(dt: number): void {
     const { stage } = this.setup;
     const from = this.basket ?? stage.width / 2;
     const target = this.aim ?? from + this.steering * BASKET_KEY_SPEED * dt;
@@ -227,7 +241,7 @@ export class BerryCatch implements Minigame {
     this.tilt += (lean - this.tilt) * (1 - Math.exp(-dt / 0.06));
   }
 
-  private moveFruit(fruit: Fruit, dt: number): void {
+  protected moveFruit(fruit: Fruit, dt: number): void {
     if (fruit.state === 'gone') return;
     if (fruit.delay > 0) {
       fruit.delay -= dt;
@@ -244,8 +258,7 @@ export class BerryCatch implements Minigame {
     fruit.x += fruit.vx * dt;
     fruit.y += fruit.vy * dt;
     fruit.angle += fruit.spin * dt;
-    const rim = this.groundY - 15;
-    if (fruit.state === 'falling' && fruit.y > rim && fruit.y < rim + 12 && Math.abs(this.middle + fruit.x - this.basket!) < (fruit.berry ? CATCH_WIDTH : CONE_WIDTH)) {
+    if (this.isOver(fruit, this.basket!)) {
       this.catch(fruit);
       return;
     }
@@ -253,13 +266,24 @@ export class BerryCatch implements Minigame {
     if (fruit.bounces > 0 && fruit.age > REST_TIME) fruit.state = 'gone';
   }
 
-  private drop(fruit: Fruit): void {
+  /** Hauteur du bord de notre panier. */
+  protected get rim(): number {
+    return this.groundY - 15;
+  }
+
+  /** Il tombe juste dans l'ouverture d'un panier placé là. */
+  protected isOver(fruit: Fruit, basket: number): boolean {
+    const rim = this.rim;
+    return fruit.state === 'falling' && fruit.y > rim && fruit.y < rim + 12 && Math.abs(this.middle + fruit.x - basket) < (fruit.berry ? CATCH_WIDTH : CONE_WIDTH);
+  }
+
+  protected drop(fruit: Fruit): void {
     Object.assign(fruit, { state: 'falling', age: 0, vx: this.wind, spin: randomBetween(1.5, 3.5) * (chance(0.5) ? 1 : -1) });
     this.setup.play('drop', 1.8, 0.25);
     for (let i = 0; i < 3; i++) this.shed(fruit.x + randomBetween(-6, 6), fruit.y - 14);
   }
 
-  private catch(fruit: Fruit): void {
+  protected catch(fruit: Fruit): void {
     this.bump = 0.22;
     if (fruit.berry) {
       fruit.state = 'gone';
@@ -268,19 +292,23 @@ export class BerryCatch implements Minigame {
       if (this.pile.length > PILE_SIZE) this.pile.shift();
       this.cheer = 0.6;
       this.pop('+1', '#ffe873');
-      this.burst(SPARKLES, this.basket! - this.middle, this.groundY - 16, 7);
+      this.burst(SPARKLES, this.basket! - this.middle, this.rim - 1, 7);
       this.setup.play('pickup', 1.2 + (this.caught % 6) * 0.08, 0.8);
       return;
     }
-    // La pomme de pin rebondit sur l'osier et repart au loin.
-    const side = this.middle + fruit.x < this.basket! ? -1 : 1;
-    Object.assign(fruit, { state: 'bouncing', age: 0, vx: side * randomBetween(55, 80), vy: -130, spin: side * 9 });
+    this.bounce(fruit, this.basket!);
     this.cones++;
     this.pop('Aïe !', '#ffb0a0');
     this.setup.play('drop', 0.7);
   }
 
-  private land(fruit: Fruit): void {
+  /** La pomme de pin rebondit sur l'osier et repart au loin. */
+  protected bounce(fruit: Fruit, basket: number): void {
+    const side = this.middle + fruit.x < basket ? -1 : 1;
+    Object.assign(fruit, { state: 'bouncing', age: 0, vx: side * randomBetween(55, 80), vy: -130, spin: side * 9 });
+  }
+
+  protected land(fruit: Fruit): void {
     if (fruit.bounces === 0) {
       fruit.state = 'bouncing';
       fruit.age = 0;
@@ -298,19 +326,19 @@ export class BerryCatch implements Minigame {
 
   // ── Feuilles et éclats ─────────────────────────────────────────────────────
 
-  private shed(x: number, y: number): void {
+  protected shed(x: number, y: number): void {
     this.specks.push({ color: pick(LEAVES)!, x, y, vx: randomBetween(-10, 10) + this.wind * 1.6, vy: randomBetween(16, 34), isLeaf: true, size: chance(0.5) ? 3 : 2, age: randomBetween(0, 0.3), life: randomBetween(1.4, 2.4) });
   }
 
-  private burst(colors: readonly string[], x: number, y: number, count: number): void {
+  protected burst(colors: readonly string[], x: number, y: number, count: number): void {
     for (let i = 0; i < count; i++) this.specks.push({ color: pick(colors)!, x: x + randomBetween(-8, 8), y, vx: randomBetween(-48, 48), vy: randomBetween(-85, -35), isLeaf: false, size: chance(0.4) ? 3 : 2, age: 0, life: randomBetween(0.3, 0.5) });
   }
 
-  private pop(text: string, color: string): void {
-    this.pops.push({ text, color, x: this.basket!, age: 0 });
+  protected pop(text: string, color: string, x = this.basket!): void {
+    this.pops.push({ text, color, x, age: 0 });
   }
 
-  private moveSpecks(dt: number): void {
+  protected moveSpecks(dt: number): void {
     for (const speck of this.specks) {
       speck.age += dt;
       if (!speck.isLeaf) speck.vy += 230 * dt;
@@ -324,17 +352,17 @@ export class BerryCatch implements Minigame {
 
   // ── Dessin ─────────────────────────────────────────────────────────────────
 
-  private get middle(): number {
+  protected get middle(): number {
     return this.setup.stage.width / 2;
   }
 
   /** Pied des arbres. */
-  private get foot(): number {
+  protected get foot(): number {
     return this.setup.stage.height * 0.62;
   }
 
   /** Là où se pose le panier, et où tombe ce qu'on manque. */
-  private get groundY(): number {
+  protected get groundY(): number {
     return this.setup.stage.height - 9;
   }
 
@@ -351,11 +379,15 @@ export class BerryCatch implements Minigame {
     for (const fruit of this.fruits) if (fruit.state === 'hanging' || fruit.state === 'bouncing') this.drawFruit(fruit);
     this.drawBasket();
     for (const { color, x, y, size } of this.specks) stage.speck(color, middle + x, y, size);
-    for (const { text, color, x, age } of this.pops) stage.text(text, x, this.groundY - 42 - age * 34, { size: 18 + Math.max(0, 0.12 - age) * 60, color, alpha: 1 - (age / 0.55) ** 3 });
-    if (!this.outcome) drawSignal(stage, this.signal, foot + 38);
+    for (const { text, color, x, age } of this.pops) stage.text(text, x, this.rim - 27 - age * 34, { size: 18 + Math.max(0, 0.12 - age) * 60, color, alpha: 1 - (age / 0.55) ** 3 });
+    if (!this.outcome) drawSignal(stage, this.signal, this.signalY);
   }
 
-  private drawOrchard(): void {
+  protected get signalY(): number {
+    return this.foot + 38;
+  }
+
+  protected drawOrchard(): void {
     const { stage, content } = this.setup;
     const { middle, foot } = this;
     stage.ground();
@@ -372,7 +404,7 @@ export class BerryCatch implements Minigame {
   }
 
   /** Il court secouer l'arbre au signal, puis revient regarder la récolte. */
-  private drawWild(): void {
+  protected drawWild(): void {
     const { stage, wild } = this.setup;
     const { record, species } = wild;
     const { middle, foot } = this;
@@ -387,7 +419,7 @@ export class BerryCatch implements Minigame {
     if (isCheering) stage.emote('heart', x, y - 40);
   }
 
-  private drawFruit(fruit: Fruit): void {
+  protected drawFruit(fruit: Fruit): void {
     const { x, state, angle, age, delay, spin } = fruit;
     const y = state === 'hanging' ? this.foot - fruit.branch : fruit.y;
     if (state === 'hanging') {
@@ -403,27 +435,30 @@ export class BerryCatch implements Minigame {
     this.paint(fruit, y, { angle, pivot: 0.5, squash: isLanding ? 0.25 : state === 'falling' ? -Math.min(0.12, fruit.vy / 2200) : 0 });
   }
 
-  private paint({ berry, x }: Fruit, y: number, placement: Placement): void {
+  protected paint({ berry, x }: Fruit, y: number, placement: Placement): void {
     const { stage } = this.setup;
     if (berry) stage.item(berry, this.middle + x, y, placement);
     else stage.item(this.cone, this.middle + x, y, placement);
   }
 
   /** Fond du panier, baies ramassées, fruits qui tombent, puis l'osier de devant : tout entre dedans. */
-  private drawBasket(): void {
+  protected drawBasket(baskets: readonly Basket[] = [{ x: this.basket ?? this.middle, bump: this.bump, tilt: this.tilt, pile: this.pile }], down = 0): void {
     const { stage } = this.setup;
-    const x = this.basket ?? this.middle;
-    const y = this.groundY + 1;
-    const squash = Math.sin((this.bump / 0.22) * Math.PI) * 0.16;
-    const angle = this.tilt;
-    stage.shadow(x, y - 2, 22);
-    stage.item(this.wicker, x, y + 6, { angle, squash });
-    this.pile.forEach((berry, i) => {
-      const [column, row] = i < 5 ? [i - 2, 0] : [i - 6.5, 1];
-      const [dx, dy] = [column * 7.5, -(16 + row * 6) * (1 - squash)];
-      stage.item(berry, x + dx - dy * angle, y + dy + dx * angle, { angle: angle + ((i * 37) % 7) * 0.12 - 0.36, pivot: 0.5, scale: 0.75 });
-    });
+    const y = this.groundY + 1 + down;
+    const isCarried = down < 0;
+    const squashOf = ({ bump }: Basket): number => Math.sin((bump / 0.22) * Math.PI) * 0.16;
+    for (const basket of baskets) {
+      const { x, tilt: angle, pile } = basket;
+      const squash = squashOf(basket);
+      if (!isCarried) stage.shadow(x, y - 2, 22);
+      stage.item(this.wicker, x, y + 6, { angle, squash, cell: basket.kind ?? 0 });
+      pile.forEach((berry, i) => {
+        const [column, row] = i < 5 ? [i - 2, 0] : [i - 6.5, 1];
+        const [dx, dy] = [column * 7.5, -(16 + row * 6) * (1 - squash)];
+        stage.item(berry, x + dx - dy * angle, y + dy + dx * angle, { angle: angle + ((i * 37) % 7) * 0.12 - 0.36, pivot: 0.5, scale: 0.75 });
+      });
+    }
     for (const fruit of this.fruits) if (fruit.state === 'falling') this.drawFruit(fruit);
-    stage.item(this.wicker, x, y + 6, { angle, squash, cell: 1 });
+    for (const basket of baskets) stage.item(this.wicker, basket.x, y + 6, { angle: basket.tilt, squash: squashOf(basket), cell: (basket.kind ?? 0) + 1 });
   }
 }

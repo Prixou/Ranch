@@ -101,6 +101,7 @@
   "games": ["race", "hide", "berries"],
   "extras": [{ "game": "ball" }],
   "attractions": [{ "game": "vine", "host": "pokemon_0114", "level": 2, "x": 76.2, "y": 19.4 }],
+  "champion": { "game": "harvest", "host": "pokemon_0217", "title": "Champion de la forêt", "stand": "champ_forest", "level": 2, "x": 69.4, "y": 28.2, "up": 37 },
   "place": {
     "name": "Forêt",
     "map": {

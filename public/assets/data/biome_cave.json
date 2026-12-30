@@ -124,6 +124,7 @@
       "decor_flower": "cave_rose"
     }
   },
+  "champion": { "game": "song", "host": "pokemon_0715", "title": "Champion de la grotte", "stand": "champ_cave", "level": 2, "x": 67.9, "y": 20.6, "up": 37 },
   "place": {
     "name": "Grotte",
     "map": {

@@ -72,6 +72,8 @@ export class Outing {
   private nextTender = TENDER_SECONDS[0];
   /** Pokémon du tutoriel : il ne s'en va pas. */
   private guest: string | null = null;
+  /** Le champion du lieu, sur son estrade. */
+  champion: Actor | null = null;
   /** Qui tient la boutique, s'il y en a une ici. */
   shopkeeper: Actor | null = null;
 
@@ -115,6 +117,8 @@ export class Outing {
     this.wasNight = clock.isNight;
     this.crowd = Math.floor(randomBetween(biome.population.min, biome.population.max + 1));
     for (const attraction of biome.attractions) this.installHost(attraction);
+    const { champion } = biome;
+    if (champion) this.champion = this.installHost({ host: champion.host, stand: null, x: champion.x, y: champion.y + 1 }, champion.up + 1);
     if (biome.shop) this.shopkeeper = this.installHost(biome.shop);
     if (!isTrial) this.settle(group);
     this.invite();
@@ -172,6 +176,7 @@ export class Outing {
 
   /** Celui qui tient cette attraction. */
   hostOf(game: MinigameId): Actor | undefined {
+    if (this.champion && game === this.biome.champion?.game) return this.champion;
     return this.world.hosts.find(({ wish }) => wish === game);
   }
 
@@ -183,9 +188,10 @@ export class Outing {
     if (actor) return actor;
     const stand = world.decor.filter(({ def, x, y }) => {
       const { frameWidth, frameHeight } = sprites.item(def);
-      return [biome.shop, ...biome.attractions].some((attraction) => attraction?.stand === def.id) && Math.abs(point.x - x) < (frameWidth * def.scale) / 2 && point.y < y && point.y > y - frameHeight * def.scale;
+      return [biome.shop, biome.champion, ...biome.attractions].some((attraction) => attraction?.stand === def.id) && Math.abs(point.x - x) < (frameWidth * def.scale) / 2 && point.y < y && point.y > y - frameHeight * def.scale;
     }).sort((a, b) => b.y - a.y)[0];
     if (stand && stand.def.id === biome.shop?.stand) return this.shopkeeper;
+    if (stand && stand.def.id === biome.champion?.stand) return this.champion;
     const game = biome.attractions.find((attraction) => stand?.def.id === attraction.stand)?.game;
     return (game && this.hostOf(game)) ?? null;
   }
@@ -200,6 +206,7 @@ export class Outing {
 
   /** Attraction que tient ce Pokémon ; `null` si c'est un simple habitant. */
   attractionOf(uid: string): MinigameId | null {
+    if (uid === this.champion?.uid) return this.biome.champion!.game;
     return this.world.hosts.find((host) => host.uid === uid)?.wish ?? null;
   }
 
@@ -409,12 +416,12 @@ export class Outing {
   }
 
   /** Il reste à sa place, attendant qu'on vienne jouer : ce n'est pas un sauvage à apprivoiser. */
-  private installHost({ game, host, x, y }: StallDef & { game?: MinigameId }): Actor | null {
+  private installHost({ game, host, x, y }: StallDef & { game?: MinigameId }, up = 0): Actor | null {
     const species = this.content.species.get(host);
     if (!species) return null;
     void this.sprites.whenReady(species, false);
     const record = newCreature({ uid: createUid('h'), speciesId: host, nickname: species.name, position: { x, y } });
-    const keeper = Object.assign(new Actor(record, species), { x, y, wish: game ?? null });
+    const keeper = Object.assign(new Actor(record, species), { x, y, wish: game ?? null, ...(up > 0 && { z: up, perch: up }) });
     this.world.hosts.push(keeper);
     return keeper;
   }

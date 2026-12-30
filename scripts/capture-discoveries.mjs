@@ -223,6 +223,24 @@ const VIEWS = {
       camera.centerOn({ x: place.x, y: place.y - 18 });
     });
   },
+  /** Le champion de la forêt, sur sa souche, qui attend qu'on le défie. */
+  async champion(page) {
+    await page.evaluate(async () => {
+      const { ranch } = window;
+      ranch.centre.reputation = 2500;
+      const forest = ranch.content.biomes.find(({ id }) => id === 'forest');
+      ranch.centre.medals = Object.fromEntries(forest.games.map((id) => [id, 'gold']));
+      await ranch.sprites.whenReady(ranch.content.species.get('pokemon_0217'), false);
+      ranch.explore(forest);
+      const { outing } = ranch;
+      for (const { creature } of outing.wild) outing.world.removeActor(creature.uid);
+      for (let i = 0; i < 40; i++) ranch.update(1 / 60);
+      ranch.update = () => {};
+      const { champion, renderer: { camera } } = outing;
+      camera.zoomTo(4);
+      camera.centerOn({ x: champion.x, y: champion.y - 44 });
+    });
+  },
   /** L'ami de papi en forêt : son goûter a roulé partout. */
   async friends(page) {
     await page.evaluate(async () => {

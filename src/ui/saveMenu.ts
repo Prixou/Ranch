@@ -1,3 +1,4 @@
+import type { MinigameId } from '../core/types';
 import type { Game, SavingStatus } from '../game';
 import { USES_PACKS } from '../assets/remoteSprites';
 import { confirmDialog, downloadBlob, fileStamp } from './dialogs';
@@ -108,8 +109,8 @@ export class SaveMenu {
   private chooseTrial(): void {
     this.toggle(false);
     const left = new Set<StageGameId>(STAGE_GAMES);
-    const groups = this.game.content.biomes.map(({ name, games, extras, attractions }) => {
-      const played = new Set([...games, ...[...extras, ...attractions].map(({ game }) => game)]);
+    const groups = this.game.content.biomes.map(({ name, games, extras, attractions, champion }) => {
+      const played = new Set<MinigameId>([...games, ...[...extras, ...attractions, ...(champion ? [champion] : [])].map(({ game }) => game)]);
       const own = [...left].filter((id) => played.has(id));
       for (const id of own) left.delete(id);
       return { name, own };

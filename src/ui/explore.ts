@@ -1,4 +1,5 @@
-import type { BiomeDef } from '../core/types';
+import { winsOver } from '../centre/champions';
+import { MEDALS, type BiomeDef, type Medal } from '../core/types';
 import type { Game } from '../game';
 import { levelOf } from '../house/house';
 import { coins } from './coins';
@@ -18,6 +19,8 @@ interface Place {
   /** Combien de niveaux il a, quand on les montre en étoiles. */
   levels?: number;
   isOpen: boolean;
+  /** Le plus beau trophée pris à son champion. */
+  cup?: Medal;
   /** Ce que l'on achète en le touchant : la maison, ou le prochain terrain du ranch. */
   price?: number;
   /** Réputation qui l'ouvre, si c'est elle qui manque. */
@@ -39,7 +42,7 @@ function wild(game: Game, biome: BiomeDef): Place {
   const text =
     biome.species.length === 0 ? `${biome.attractions.filter((place) => place.level <= level).length} / ${biome.attractions.length} jeux`
     : `${around.filter(({ id }) => game.pokedex.hasMet(id)).length} / ${around.length} espèces`;
-  return { id: biome.id, name: biome.name, text, level: level > 0 && biome.levels.length > 1 ? level : undefined, levels: biome.levels.length, isOpen: level > 0, reputation: biome.levels[0]!.reputation, go: () => game.explore(biome) };
+  return { id: biome.id, name: biome.name, text, level: level > 0 && biome.levels.length > 1 ? level : undefined, levels: biome.levels.length, cup: biome.champion ? MEDALS[winsOver(game.centre.medals, biome.champion.game) - 1] : undefined, isOpen: level > 0, reputation: biome.levels[0]!.reputation, go: () => game.explore(biome) };
 }
 
 const viewUrl = (id: string): string => new URL(`${import.meta.env.BASE_URL}assets/ui/map_${id}.png`, document.baseURI).href;
@@ -85,7 +88,7 @@ export function chooseOuting(game: Game): void {
   const canGrow = land !== null && land !== undefined && game.isOpen(land);
   const ranch: Place = { id: 'ranch', name: 'Le ranch', text: canGrow ? 'Agrandir' : 'Vous êtes ici', isOpen: true, price: canGrow ? game.priceOf(land) : undefined, reputation: null, go: () => (canGrow ? void offerExpansion(game) : undefined) };
   const places = [ranch, home(game), ...biomes.map((biome) => wild(game, biome))];
-  const draw = ({ id, name, text, level, levels, isOpen, price, reputation, go }: Place): HTMLElement => {
+  const draw = ({ id, name, text, level, levels, isOpen, cup, price, reputation, go }: Place): HTMLElement => {
     const { area: [x, y, width, height], sign, lock = sign } = SPOTS[id]!;
     const [signX, signY] = isOpen ? sign : lock;
     const style = `left:${share(x, MAP.width)};top:${share(y, MAP.height)};width:${share(width, MAP.width)};height:${share(height, MAP.height)}`;
@@ -95,7 +98,7 @@ export function chooseOuting(game: Game): void {
       : h('span', { class: 'land__stars', attrs: { role: 'img', 'aria-label': `Niveau ${level} sur ${levels}` } }, ...Array.from({ length: levels }, (_, i) => picture(i < level ? 'star' : 'star_off', 'land__star')));
     const spot = isOpen
       ? h('button', { type: 'button', class: 'land__spot', attrs: { style }, on: { click: () => (dialog.close(), go()) } },
-          h('span', { class: 'land__sign', attrs: at }, id === 'ranch' && picture('pin', 'land__pin'), h('strong', {}, name), rank, text && h('span', { class: level === undefined ? '' : 'land__more' }, text), price !== undefined && h('span', { class: 'land__price' }, coins(game, price))))
+          h('span', { class: 'land__sign', attrs: at }, id === 'ranch' && picture('pin', 'land__pin'), h('strong', {}, name), rank, cup && h('span', { class: 'land__cup', attrs: { role: 'img', 'aria-label': 'Champion battu' } }, menuIcon(game, cup, 32)), text && h('span', { class: level === undefined ? '' : 'land__more' }, text), price !== undefined && h('span', { class: 'land__price' }, coins(game, price))))
       : h('span', { class: 'land__spot', attrs: { style } }, h('span', { class: 'land__sign', attrs: at }, menuIcon(game, 'locked', 48), reputation !== null && h('span', { class: 'land__need' }, `Niveau ${reputation}`)));
     const mist = !isOpen && id !== 'home' && h('span', { class: 'land__mist', attrs: { style, 'aria-hidden': 'true' } }, picture('cloud_1', ''), picture('cloud_2', ''), picture('cloud_1', ''));
     return h('li', { class: `land land--${id}${isOpen ? '' : ' is-locked'}` }, h('img', { class: 'land__view', src: viewUrl(id), alt: isOpen ? '' : 'Lieu encore inconnu', draggable: false }), mist, spot);

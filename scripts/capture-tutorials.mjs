@@ -41,6 +41,13 @@ const GAMES = {
   floor: { code: 'floor/LavaFloor', wild: 'pokemon_0004', character: 'shy', biome: 'volcano', reputation: 9000, seed: 8, isWide: true },
   bricks: { code: 'bricks/BlockBreaker', wild: 'pokemon_0155', character: 'greedy', biome: 'volcano', reputation: 9000, seed: 5, isWide: true },
   fishing: { code: 'fishing/Fishing', wild: 'pokemon_0054', character: 'greedy', biome: 'beach', reputation: 40, seed: 21 },
+  // Les duels des champions : `won` est le trophée déjà gagné, qui fixe le palier.
+  harvest: { code: 'champions/harvest/HarvestDuel', biome: 'forest', reputation: 9000, seed: 4, isWide: true },
+  hunt: { code: 'champions/hunt/BuriedDuel', biome: 'beach', reputation: 9000, seed: 6, isWide: true },
+  summit: { code: 'champions/summit/SummitDuel', biome: 'mountain', reputation: 9000, seed: 5, won: 'bronze', isWide: true },
+  song: { code: 'champions/song/SongDuel', biome: 'cave', reputation: 9000, seed: 6, isWide: true },
+  siege: { code: 'champions/siege/SiegeDuel', biome: 'snow', reputation: 9000, seed: 5, won: 'bronze', isWide: true },
+  collapse: { code: 'champions/collapse/CollapseDuel', biome: 'volcano', reputation: 9000, seed: 8, won: 'silver', isWide: true },
   ...Object.fromEntries(Object.entries({ guess: ['GuessWho', 12], claw: ['PlushClaw', 3], whack: ['WhackMole', 5], bumper: ['BumperCars', 21], cans: ['CanKnock', 2], balloons: ['BalloonPop', 7], striker: ['HighStriker', 1], cups: ['CupShuffle', 4], pinball: ['PinballTable', 9], pusher: ['CoinPusher', 6], hoops: ['HoopShots', 3] }).map(([id, [name, seed]]) => [id, { code: `fair/${id}/${name}`, biome: 'fair', reputation: 1270, seed, isWide: true }])),
 };
 /** À deux inséparables : le second, et ce qui change par rapport à la partie seul. */
@@ -81,7 +88,7 @@ function holdTime() {
 }
 
 /** Dans la page : prépare la partie, toujours la même. */
-async function prepare({ id, code, character, biome, reputation, at, seed, friend, zoom, mate }) {
+async function prepare({ id, code, character, biome, reputation, at, seed, friend, zoom, mate, won }) {
   window.step(0);
   let last = seed;
   Math.random = () => (last = (last * 16807) % 2147483647) / 2147483647;
@@ -100,6 +107,11 @@ async function prepare({ id, code, character, biome, reputation, at, seed, frien
   if (['claw', 'pusher'].includes(id)) ranch.fair.buyToken(id);
   ranch.explore(ranch.content.biomes.find((other) => other.id === biome));
   const { outing } = ranch;
+  const isDuel = code?.startsWith('champions/');
+  if (isDuel) {
+    ranch.centre.medals = { ...Object.fromEntries(ranch.content.biomes.find((other) => other.id === biome).games.map((game) => [game, 'gold'])), ...(won && { [id]: won }) };
+    for (const { species } of [ranch.roster.all[0], outing.champion].map((one) => ({ species: ranch.content.species.get(one.speciesId ?? one.record.speciesId) }))) await ranch.sprites.whenReady(species, false);
+  }
   const first = outing.wild.find(({ creature }) => !mate || creature.speciesId !== mate);
   const second = mate && outing.wild.find(({ creature }) => creature.speciesId === mate);
   if (second) Object.assign(first, { mate: second.creature.uid, game: id }) && Object.assign(second, { mate: first.creature.uid, game: id });
@@ -124,7 +136,8 @@ async function prepare({ id, code, character, biome, reputation, at, seed, frien
       return update.call(this, dt);
     };
   }
-  if (['vine', 'rings', 'herd'].includes(id) || !first) ranch.events.emit('attractionChosen', { game: id, friendUid: ranch.roster.all[0].uid });
+  if (isDuel) ranch.events.emit('wildApproached', { uid: outing.champion.uid });
+  else if (['vine', 'rings', 'herd'].includes(id) || !first) ranch.events.emit('attractionChosen', { game: id, friendUid: ranch.roster.all[0].uid });
   else ranch.events.emit('wildApproached', { uid: first.creature.uid });
 }
 
@@ -171,14 +184,14 @@ async function addHand({ width, height }) {
 }
 
 /** Dans la page : joue une image, et renvoie la page du tutoriel qu'elle illustre, s'il en manque une. */
-function play({ id, width, height, zoom, isDuo }) {
+function play({ id, width, height, zoom, isDuo, only }) {
   const { ranch } = window;
   const game = id === 'hide' ? ranch.outing.search : window.minigame;
   if (!game) {
     window.step(40);
     return { page: 0, left: 1 };
   }
-  const state = (window.state ??= { time: 0, x: width / 2, y: height - 40, wait: 0, taken: [] });
+  const state = (window.state ??= { time: 0, x: width / 2, y: height - 40, wait: 0, taken: only ? [...Array(9).keys()].filter((page) => page !== only - 1) : [] });
   const SECONDS = 0.08;
   const middle = width / 2;
   const glide = (x, y, ease = 0.4) => {
@@ -1166,6 +1179,204 @@ function play({ id, width, height, zoom, isDuo }) {
     },
   };
 
+  /** Les duels des champions. */
+  Object.assign(players, {
+    harvest() {
+      const { fruits, his, basket } = game;
+      const falling = fruits.filter(({ state: at, delay, y }) => (at === 'falling' || (at === 'hanging' && delay < 0.1)) && y < game.rim);
+      const cones = falling.filter(({ berry, y }) => !berry && y > 90);
+      // Une baie à lui prendre, sous son nez, dès que la page des paniers est prise.
+      const wants = state.taken.includes(1) && !state.taken.includes(2) ? his.x - middle : state.x - middle;
+      const next = falling.filter(({ berry }) => berry).sort((a, b) => b.y - a.y || Math.abs(a.x - wants) - Math.abs(b.x - wants))[0];
+      let target = next ? middle + next.x : state.x;
+      const cone = cones.find(({ x }) => Math.abs(middle + x - target) < 30);
+      if (cone) target += target > middle + cone.x ? 34 : -34;
+      glide(target, height - 18, 0.4);
+      game.move({ x: state.x, y: state.y });
+      // Une pomme de pin qu'il n'a pas vue venir.
+      const trap = !state.taken.includes(3) && cones.find(({ x }) => Math.abs(middle + x - his.x) < 60 && Math.abs(middle + x - basket) > 40);
+      if (trap) Object.assign(his, { goal: middle + trap.x, thought: 1 });
+      return () => {
+        const pair = fruits.filter(({ berry, state: at, y }) => berry && at === 'falling' && y > 60 && y < game.rim - 20);
+        const prize = pair.find(({ x, y }) => y > 100 && Math.abs(middle + x - his.x) < 34 && Math.abs(middle + x - basket) < 34);
+        const side = next && Math.sign(middle + next.x - basket);
+        const isFree = game.pops.length === 0 && game.charge <= 0;
+        return [
+          game.caught > 4 && his.count > 3 && isFree && Math.abs(basket - his.x) > 60 && pair.length > 0,
+          isFree && pair.length > 1 && Math.abs(basket - his.x) > 56 && Math.abs(middle + next.x - basket) > 8 && { x: basket, y: height - 16, arrows: [[basket + side * 32, height - 20, side, 0]] },
+          isFree && prize && Math.abs(basket - his.x) < 40 && { x: basket, y: height - 16, arrows: [[middle + prize.x, prize.y - 26, 0, 1]] },
+          his.dazed > 0.2 && his.dazed < 0.52 && {},
+        ];
+      };
+    },
+
+    hunt() {
+      const { plot, left, mine, his } = game;
+      const corner = game.cornerOf(plot);
+      const [goal] = plot.treasures;
+      if (state.rank !== game.rank) Object.assign(goal, game.rank === 0 && { x: plot.width * 0.66, y: plot.height * 0.6 });
+      state.rank = game.rank;
+      // Deux trésors partout : le grand coffre départage.
+      if (game.rank === 0 && state.taken.includes(0) && mine.length === 0) {
+        mine.push(1);
+        his.push(2, 3);
+        game.rank = 3;
+      }
+      const mark = `${game.rank}-${plot.holes.length}`;
+      const count = plot.holes.length;
+      if (state.mark !== mark && game.turn === 'mine') {
+        state.mark = mark;
+        const wanted = game.rank === 0 ? [110, 74, 40, 3][Math.floor(count / 2)] ?? 3 : 3;
+        const wrong = (x, y) => Math.abs(Math.hypot(goal.x - x, goal.y - y) - wanted);
+        let best = Infinity;
+        for (let x = 16; x < plot.width - 16; x += 4) for (let y = 14; y < plot.height - 10; y += 4) {
+          const isFree = plot.rocks.every((rock) => Math.hypot(rock.x - x, rock.y - y) > 26) && plot.holes.every((hole) => Math.hypot(hole.x - x, hole.y - y) > 26);
+          if ((wanted < 5 || isFree) && wrong(x, y) < best) [best, state.dig] = [wrong(x, y), { x, y }];
+        }
+        state.wait = 2.2;
+      }
+      // Lui cherche encore : son coup de pince tombe un peu à côté.
+      if (game.plan && game.rank === 0 && Math.hypot(game.plan.spot.x - goal.x, game.plan.spot.y - goal.y) < 34) game.plan.spot = { x: goal.x - 46 + count * 6, y: goal.y - 30 };
+      const at = state.dig && { x: corner.x + state.dig.x - left, y: corner.y + state.dig.y };
+      const isMine = game.phase === 'digging' && game.turn === 'mine' && state.mark === mark;
+      const isFinal = plot.kind === 'chest';
+      if (at && isMine && state.wait < 0.6) glide(at.x, at.y, 0.45);
+      else glide(width - 24, height - 70, 0.3);
+      game.move({ x: state.x, y: state.y });
+      if (isMine && state.wait <= 0 && !isFinal) game.press(at);
+      return () => {
+        const { holes } = game.plot;
+        const last = holes.at(-1);
+        const isCalm = game.phase === 'digging' && game.pops.length === 0;
+        return [
+          game.phase === 'prize' && game.phaseTime > 0.4 && !game.isHisPrize && game.rank === 0,
+          game.turn === 'his' && game.plan?.hit > 0.1 && holes.length > 0 && game.phase === 'digging' && {},
+          isCalm && game.turn === 'mine' && holes.length > 3 && holes.length % 2 === 0 && last.age > 1 && { arrows: holes.slice(-2).map(({ x, y }) => [corner.x + x - left, corner.y + y - 44, 0, 1]) },
+          game.phase === 'digging' && holes.some(({ prints, age }) => prints.length > 3 && age < 3),
+          isFinal && game.phase === 'digging' && game.time - (state.finalAt ??= game.time) > 0.3,
+        ];
+      };
+    },
+
+    summit() {
+      const { goat, tier } = game;
+      const leads = (hold, depth) => depth === 0 || (game.rows[hold.row + 1] ?? []).some((up) => Math.abs(up.column - hold.column) <= 1 && leads(up, depth - 1));
+      const ready = game.time > 1.35 && game.hopAge >= game.hopTime && game.dazed <= 0;
+      const next = game.reach.filter((hold) => leads(hold, 4)).sort((a, b) => Number(b.hasBerry) - Number(a.hasBerry))[0] ?? game.reach[0];
+      const place = (hold) => game.onScreen(hold);
+      const ahead = goat.hold.row - game.hold.row;
+      // Pour la page des pierres, on le laisse passer devant ; sinon, côte à côte.
+      const lead = state.taken.includes(2) && !state.taken.includes(3) ? 4 : 1;
+      if (ahead > lead) goat.wait = Math.max(goat.wait, 0.2);
+      if (lead === 4 && ahead > 2 && game.pebbles.length === 0) game.nextPebble = Math.min(game.nextPebble, game.time + 0.3);
+      if (next) glide(place(next).x + 12, place(next).y + 14, 0.5);
+      if (ready && state.wait <= 0 && next && ahead >= (lead === 4 ? 3 : 0) && game.highest < tier.rows - 4) {
+        state.wait = 0.5;
+        game.go(next.column - game.hold.column);
+      }
+      return () => {
+        const isQuiet = ready && game.highest > 3 && ahead < 5 && ahead > -3;
+        const berry = game.reach.find((hold) => hold.hasBerry);
+        const pebble = game.pebbles.find((one) => one.from !== undefined && !one.isSpent && game.pebbleY(one) > 76 && game.pebbleY(one) < 130);
+        return [
+          isQuiet && game.hold.row > 8 && Math.abs(goat.hold.column - game.hold.column) > 0 && ahead < 3,
+          isQuiet && next.column !== game.hold.column && ahead < 3 && { x: place(next).x, y: place(next).y, isPressed: true },
+          isQuiet && berry && { x: place(berry).x, y: place(berry).y + 4, isPressed: true },
+          pebble && ahead > 2 && {},
+        ];
+      };
+    },
+
+    song() {
+      const { crystals, melody } = game;
+      // Il ne se trompe pas tant qu'il reste des images à prendre.
+      if (state.taken.length < 4) game.slip = null;
+      const isMine = game.phase === 'mine' && game.endedAt === null;
+      if (isMine && state.wait <= 0 && game.clock > (state.taken.includes(4) || melody.length < 3 ? 0.2 : 2.6)) {
+        const note = game.at < melody.length ? melody[game.at] : crystals.findIndex((_, i) => i !== melody.at(-1) && i !== melody.at(-2));
+        Object.assign(state, { x: crystals[note].x, y: crystals[note].y - 20, wait: 0.5, pressed: game.time, isOwn: game.at >= melody.length });
+        game.press({ x: state.x, y: state.y });
+      }
+      const isStruck = game.time - (state.pressed ?? -9) < 0.2;
+      return () => {
+        const isQuiet = game.effects.shouts.length === 0;
+        return [
+          melody.length > 2 && isMine && game.at > 0 && isStruck && isQuiet,
+          game.phase === 'his' && game.at > 1 && game.calls.some(({ age }) => age > 0.05 && age < 0.15),
+          isStruck && state.isOwn && melody.length > 2 && { x: state.x, y: state.y, isPressed: true },
+          game.phase === 'his' && melody.length > 4 && game.at > 2 && game.calls.some(({ age }) => age > 0.05 && age < 0.15),
+          isMine && melody.length > 2 && game.clock > 2.2 && isQuiet && { arrows: [[game.friend.x - 56, game.friend.y - 48, 1, 0]] },
+        ];
+      };
+    },
+
+    siege() {
+      const { balls, hero, boss, roller } = game;
+      const fort = game.fortOf(hero);
+      const isOut = boss.mode === 'run';
+      const isUp = boss.mode === 'peek' && game.home.rise > 0.9;
+      const isAttacked = balls.some(({ at, age, flight }) => at === hero && age > flight * 0.3);
+      const taken = (page) => state.taken.includes(page);
+      if (taken(3) && !taken(4) && boss.mode === 'hide' && !roller) game.runTo(null);
+      const ahead = isOut && { x: boss.x + (boss.to.x - boss.from.x) * 0.22, y: boss.y + (boss.to.y - boss.from.y) * 0.22 - 20 };
+      const goal = roller && roller.age > 0.9 ? { x: roller.x, y: roller.y - 22 } : isUp ? game.bodyOf(game.home) : taken(2) && !taken(3) && ahead;
+      const [bx, by] = [Math.max(16, Math.min(width - 30, goal ? goal.x : 0)), goal ? goal.y : 0];
+      if (game.held === null) {
+        if (goal && !isAttacked && game.time - hero.threwAt > 0.5) {
+          game.press({ x: bx, y: by });
+          Object.assign(state, { x: bx, y: by });
+        }
+      } else {
+        if (goal) game.move({ x: bx, y: by });
+        if (isAttacked || game.held > 0.55) game.release();
+      }
+      return () => {
+        const { held, aim } = game;
+        const theirs = balls.find(({ at, age, flight }) => at !== null && age > flight * 0.4 && age < flight * 0.75);
+        const calm = game.effects.shouts.length === 0;
+        const finger = { x: aim.x + 5, y: aim.y + 6, isPressed: true };
+        return [
+          isUp && game.time > 3 && calm && {},
+          held > 0.3 && isUp && calm && finger,
+          theirs && hero.rise < 0.1 && { arrows: [[fort.x + 30, fort.y - 16, 0, 1]] },
+          held > 0.12 && isOut && boss.clock > 0.25 && finger,
+          held > 0.1 && roller && roller.age > 1 && calm && finger,
+        ];
+      };
+    },
+
+    collapse() {
+      const { me, foe, columns, tier } = game;
+      const free = game.neighbours(me.on).filter((one) => game.isFree(one) && one !== foe.on && one.threat <= 0);
+      const reach = (from, other) => game.reachOf(from, other, 6, me.on);
+      const best = [...free].sort((a, b) => reach(b, foe.on) - reach(foe.on, b) - reach(a, foe.on) + reach(foe.on, a))[0];
+      if (!me.from && game.fallen === null && game.clock > 1.5 && best && (me.on.age > tier.holds * 0.45 || me.on.threat > 0)) {
+        Object.assign(state, { x: best.x, y: best.y, pressed: game.time });
+        game.press(best);
+      }
+      // Le feu et la coulée, ensemble, pour la dernière page.
+      const target = columns.find((one) => one.state === 'firm' && one.r !== me.on.r && one.r !== foe.on.r && Math.abs(one.x - middle) < 70 && one.y < height - 90);
+      if (!state.taken.includes(4) && game.clock > 3 && !state.isLit && target) {
+        state.isLit = true;
+        Object.assign(target, { threat: 1.35, isFire: true });
+        Object.assign(game, { nextFire: 9, nextSurge: 0 });
+      }
+      return () => {
+        const under = columns.filter((one) => one.state === 'under');
+        const isPlay = game.fallen === null && game.clock > 2 && game.effects.shouts.length === 0;
+        const near = Math.hypot(me.on.x - foe.on.x, me.on.y - foe.on.y);
+        const calm = columns.every(({ threat }) => threat <= 0);
+        return [
+          isPlay && under.length > 5 && near > 50,
+          isPlay && calm && under.length > 1 && game.time - state.pressed < 0.12 && { x: state.x, y: state.y, isPressed: true },
+          isPlay && calm && under.length > 3 && !me.from && free.length > 1 && { arrows: [...free].sort((a, b) => reach(b, foe.on) - reach(a, foe.on)).slice(0, 2).map(({ x, y }) => [x, y - 8, 0, 1]) },
+          isPlay && under.length > 3 && near < 130 && !foe.from && foe.on.y < height - 60 && game.reachOf(foe.on, me.on, 3) < 8 && { crosses: under.filter(({ x, y }) => Math.hypot(x - foe.on.x, y - foe.on.y) < 60).slice(0, 4).map(({ x, y }) => [x, y + 6]) },
+          game.fallen === null && columns.filter(({ threat }) => threat > 0.4).length > 2 && columns.some(({ threat, isFire }) => threat > 0.3 && threat < 0.95 && isFire) && {},
+        ];
+      };
+    },
+  });
+
   /** L'image « en duo » : le moment où l'on voit ce qui change à deux. */
   const pairs = {
     ball: () => game.phase === 'passing' && game.phaseTime > 0.2 && game.phaseTime < 0.4 && {},
@@ -1189,13 +1400,13 @@ function play({ id, width, height, zoom, isDuo }) {
   for (let i = 0; i < 2; i++) window.step(SECONDS * 500);
   const pages = isDuo && pairs[id] ? [pairs[id]()] : moments();
   // À la fête, jamais pendant le « Partez ! ».
-  const isEarly = (game.isOn !== undefined || ['skate', 'lamp', 'echo', 'arm', 'floor', 'bricks'].includes(id)) && game.time < 2.3;
+  const isEarly = (game.isOn !== undefined || ['skate', 'lamp', 'echo', 'arm', 'floor', 'bricks', 'song', 'collapse'].includes(id)) && game.time < 2.3;
   const page = isEarly ? -1 : pages.findIndex((moment, i) => moment && !state.taken.includes(i));
   if (page >= 0) {
     state.taken.push(page);
     window.point(pages[page]);
   }
-  return { page: page + 1, left: pages.length - state.taken.length };
+  return { page: page + 1, left: pages.filter((_, i) => !state.taken.includes(i)).length };
 }
 
 const browser = await chromium.launch();
@@ -1203,7 +1414,7 @@ const isDuo = process.argv[3] === 'duo';
 await Promise.all((process.argv[2] ? [process.argv[2]] : Object.keys(GAMES)).map(async (id) => {
   const { wild, extra = 0, isWide = false, isVast = false, ...game } = { ...GAMES[id], ...(isDuo && PAIRS[id]) };
   const { zoom, ...size } = isVast ? FIELD : isWide ? STAND : { zoom: ZOOM, width: WIDTH + extra, height: BAR + HEIGHT };
-  // GRAINE=7 : une autre suite de hasards, quand il manque une image.
+  // GRAINE=7 : une autre suite de hasards, quand il manque une image ; PAGE=4 : cette image-là seulement.
   game.seed = Number(process.env.GRAINE) || game.seed;
   const scale = zoom / DENSITY;
   const page = await browser.newPage({ viewport: { width: size.width * scale, height: size.height * scale }, deviceScaleFactor: DENSITY });
@@ -1226,14 +1437,14 @@ await Promise.all((process.argv[2] ? [process.argv[2]] : Object.keys(GAMES)).map
   await page.evaluate(addHand, size);
   await page.evaluate(prepare, { id, friend: FRIEND, zoom, ...game });
   await page.addStyleTag({ content: '.toasts, .play__bar, .zoom { display: none !important; } .play__shout { animation: none !important; }' });
-  await page.getByRole('button', { name: /^Jouer/ }).click();
+  await page.getByRole('button', { name: /^(Jouer|Défier)/ }).click();
   await page.waitForTimeout(800);
   for (let turn = 0, left = 1; left > 0; turn++) {
     if (turn > MAX_TURNS) {
       console.log(id, `: il manque ${left} image(s), prises :`, await page.evaluate(() => window.state?.taken));
       break;
     }
-    const shot = await page.evaluate(play, { id, zoom, isDuo, ...size });
+    const shot = await page.evaluate(play, { id, zoom, isDuo, only: Number(process.env.PAGE), ...size });
     left = shot.left;
     if (!shot.page) continue;
     const input = await page.screenshot({ clip: { x: 0, y: BAR * scale, width: (WIDTH * ZOOM) / DENSITY, height: (HEIGHT * ZOOM) / DENSITY } });

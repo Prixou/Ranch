@@ -11,7 +11,8 @@ import { EventBus } from './core/events';
 import type { GameEvents, ToastTone } from './core/gameEvents';
 import { chance, createUid, distance, pick } from './core/math';
 import { enumerate, plural } from './core/text';
-import { DISCOVERIES, FEATURES, RARITIES, type AttractionDef, type BiomeDef, type CreatureLocation, type CreatureRecord, type DaysRecord, type DecorDef, type DecorRecord, type DiscoveryId, type ExpansionDef, type Feature, type FoodDef, type GameContent, type GardenRecord, type HomeDef, type Household, type HomeRecord, type Medal, type MinigameId, type OldFriend, type Point, type RanchConfig, type Rarity, type Rect, type RequestRecord, type SeasonTrace, type SpeciesDef, type ToyDef, type WildRecord, type Wish, type WorksStep } from './core/types';
+import { DISCOVERIES, FEATURES, MEDALS, RARITIES, type AttractionDef, type BiomeDef, type ChampionDef, type CreatureLocation, type CreatureRecord, type DaysRecord, type DecorDef, type DecorRecord, type DiscoveryId, type ExpansionDef, type Feature, type FoodDef, type GameContent, type GardenRecord, type HomeDef, type Household, type HomeRecord, type Medal, type MinigameId, type OldFriend, type Point, type RanchConfig, type Rarity, type Rect, type RequestRecord, type SeasonTrace, type SpeciesDef, type ToyDef, type WildRecord, type Wish, type WorksStep } from './core/types';
+import { cupOf, isWorthy, winsOver } from './centre/champions';
 import { closeUp, frameOf } from './centre/gazette';
 import { FEAST_FRAME } from './centre/letters';
 import { contented, COSY, FEATURE_INFO, happinessLimitOf, levelOf, MAX_LEVEL, TOP_REPUTATION } from './centre/reputation';
@@ -639,6 +640,30 @@ export class Game {
     return this.content.biomes.flatMap((biome) => biome.attractions.filter(({ level }) => level <= this.levelOf(biome)).map((attraction) => ({ biome, attraction })));
   }
 
+  /** Où l'on en est avec le champion du lieu où l'on se promène ; `null` s'il n'y en a pas. */
+  get champion(): { def: ChampionDef; isReady: boolean; wins: number } | null {
+    const { champion: def, games } = this.outing?.biome ?? {};
+    return def && games ? { def, isReady: this.settings.sandbox || isWorthy(this.centre.medals, games), wins: winsOver(this.centre.medals, def.game) } : null;
+  }
+
+  /** Un « ! » au-dessus du champion : il accepte le défi, et il reste un trophée à gagner. */
+  callChampion(): void {
+    const { champion, outing } = this;
+    if (champion && outing?.champion) outing.champion.wish = champion.isReady && champion.wins < MEDALS.length && !outing.isTrial ? champion.def.game : null;
+  }
+
+  /** Fin d'un duel : l'ami qui a joué en ressort plus heureux, et la première victoire de chaque palier donne un trophée, à poser où l'on veut. */
+  settleDuel(friendUid: string, outcome: Outcome): { happiness: number; isHappier: boolean; cup: DecorDef | null } {
+    const { champion, outing } = this;
+    const { medal } = outcome;
+    if (!champion || !outing) return { happiness: 0, isHappier: false, cup: null };
+    const cup = medal && MEDALS.indexOf(medal) >= champion.wins ? (this.content.items.decorations.get(cupOf(outing.biome.id, medal)) ?? null) : null;
+    if (cup) this.world.garden.receiveSouvenir(cup.id);
+    const { happiness, isHappier } = this.enjoyAttraction(champion.def.game, friendUid, outcome);
+    this.callChampion();
+    return { happiness, isHappier, cup };
+  }
+
   /** Emmène un ami du ranch droit à une attraction. */
   visitAttraction(game: MinigameId, friendUid: string): void {
     const place = this.attractions.find(({ attraction }) => attraction.game === game);
@@ -716,7 +741,9 @@ export class Game {
     // Le jour où l'on découvre un lieu, on ne fait que le découvrir.
     const friend = replay ?? (before?.level === level ? OLD_FRIENDS.find((one) => this.isNear(one, biome.id, level)) : undefined);
     if (friend) this.meetFriend(this.outing, friend);
+    this.callChampion();
     this.events.emit('sceneChanged', undefined);
+    if (this.outing.champion && !replay && before?.level === level) this.teach('champion');
     if (!replay && level > (before?.level ?? 1)) this.toast(this.newsOf(biome), 'rare');
     this.save();
   }

@@ -38,18 +38,18 @@ const [SHARP, LOOSE] = [0.13, 0.27];
 const SERIES = [6, 14] as const;
 /** L'onde s'aplatit au sol, comme tout ce que l'on voit d'un peu au-dessus. */
 const SQUASH = 0.82;
-const NOTES = [0.75, 0.84, 0.94, 1.12, 1.26, 1.5, 1.68, 1.88, 2.25] as const;
-const GLOWS = ['#6fd0f2', '#b688f6', '#72dcae', '#f9cc58', '#f88cba'] as const;
+export const NOTES = [0.75, 0.84, 0.94, 1.12, 1.26, 1.5, 1.68, 1.88, 2.25] as const;
+export const GLOWS = ['#6fd0f2', '#b688f6', '#72dcae', '#f9cc58', '#f88cba'] as const;
 const TINTS = GLOWS.length;
 const DECORS = ['echo_crystal', 'echo_stand', 'cave_stalagmites', 'cave_stalagmite', 'cave_shrooms', 'cave_shroom_giant', 'cave_rock_small', 'cave_rock_big', 'cave_moss', 'cave_rose', 'cave_torch', 'cave_lilies'] as const;
 type DecorId = (typeof DECORS)[number];
 
-interface Singer extends Point {
+export interface Singer extends Point {
   player: Player;
   singing: number;
   voice: (typeof VOICES)[number];
 }
-interface Crystal extends Point {
+export interface Crystal extends Point {
   tint: number;
   /** Éclat laissé par la dernière note, de 1 à 0. */
   glow: number;
@@ -74,32 +74,32 @@ export class CrystalEcho implements Minigame {
   outcome: Outcome | null = null;
   readonly showsCursor = true;
   readonly sight = { width: 230, height: 330 };
-  private time = 0;
-  private points = 0;
-  private streak = 0;
-  private best = 0;
-  private hits = 0;
-  private asked = 0;
-  private rest = 0.3;
+  protected time = 0;
+  protected points = 0;
+  protected streak = 0;
+  protected best = 0;
+  protected hits = 0;
+  protected asked = 0;
+  protected rest = 0.3;
   /** Lumière de la grotte : elle monte avec la série. */
-  private shine = 0;
-  private endedAt: number | null = null;
-  private waves: Wave[] = [];
-  private readonly crystals: Crystal[] = [];
-  private centre!: Point;
+  protected shine = 0;
+  protected endedAt: number | null = null;
+  protected waves: Wave[] = [];
+  protected readonly crystals: Crystal[] = [];
+  protected centre!: Point;
   /** Celui qui chante, ou les deux qui se répondent. */
-  private readonly singers: Singer[];
-  private turn = 0;
-  private size = '';
-  private props: Prop[] = [];
-  private cave!: CaveScene;
-  private readonly dark = new Darkness('14 8 40');
-  private readonly tier: (typeof TIERS)[number];
-  private readonly scale: Scale;
-  private readonly effects: Effects;
-  private readonly decors: Record<DecorId, ItemDef | undefined>;
+  protected readonly singers: Singer[];
+  protected turn = 0;
+  protected size = '';
+  protected props: Prop[] = [];
+  protected cave!: CaveScene;
+  protected readonly dark = new Darkness('14 8 40');
+  protected readonly tier: (typeof TIERS)[number];
+  protected readonly scale: Scale;
+  protected readonly effects: Effects;
+  protected readonly decors: Record<DecorId, ItemDef | undefined>;
 
-  constructor(private readonly setup: MinigameSetup) {
+  constructor(protected readonly setup: MinigameSetup) {
     const { content, stage, difficulty } = setup;
     this.tier = TIERS[tierOf(difficulty)];
     this.scale = (setup.mate ? DUO_MEDAL_AT : MEDAL_AT)[tierOf(difficulty)]!;
@@ -126,13 +126,13 @@ export class CrystalEcho implements Minigame {
     return `${plural(this.points, 'point')} · ${left} s\n${goal ? goal.replace('points ', '') : 'Médaille d’or !'}`;
   }
 
-  private get isDuo(): boolean {
+  protected get isDuo(): boolean {
     return this.singers.length > 1;
   }
 
   // ── La salle ───────────────────────────────────────────────────────────────
 
-  private lay(): void {
+  protected lay(): void {
     const { width, height } = this.setup.stage;
     this.size = `${width}x${height}`;
     const [top, bottom] = [height > 420 ? 128 : 112, height - 24];
@@ -148,22 +148,30 @@ export class CrystalEcho implements Minigame {
     this.cave = new CaveScene([{ ax: centre.x - Math.max(0, rx - r), ay: centre.y - Math.max(0, ry - r), bx: centre.x + Math.max(0, rx - r), by: centre.y + Math.max(0, ry - r), r: r + 4 }, { ax: centre.x, ay: centre.y, bx: centre.x, by: height + 60, r: 34 }]);
     this.waves = [];
     this.crystals.length = 0;
-    const wanted = 8 + this.tier.cracked;
-    for (let tries = 0, space = 62; tries < 3000 && this.crystals.length < wanted; tries++) {
+    const { wanted, cracked } = this;
+    for (let tries = 0, space = wanted < 8 ? 104 : 62; tries < 3000 && this.crystals.length < wanted; tries++) {
       if (tries % 300 === 299) space -= 4;
       const at = { x: centre.x + randomBetween(-1, 1) * (rx - 26), y: centre.y + randomBetween(-1, 1) * (ry - 18) };
       const far = Math.min(...this.singers.map((one) => farFrom(one, at)));
       if (far < clear || at.y < top + 6 || at.y > bottom - 8 || at.x < 30 || at.x > width - 30 || this.cave.distance(at.x, at.y) > -14) continue;
       if (this.singers.some((one) => Math.abs(at.x - one.x) < 40 && at.y > one.y && farFrom(one, at) < clear + 22)) continue;
       if (this.crystals.some((one) => Math.hypot(one.x - at.x, (one.y - at.y) * 1.15) < space)) continue;
-      this.crystals.push({ ...at, tint: 0, glow: 0, shake: 0, isCracked: this.crystals.length < this.tier.cracked });
+      this.crystals.push({ ...at, tint: 0, glow: 0, shake: 0, isCracked: this.crystals.length < cracked });
     }
     // Plus il est loin, plus sa note est haute.
     this.crystals.sort((a, b) => farFrom(centre, a) - farFrom(centre, b)).forEach((one, i) => (one.tint = i % TINTS));
     this.props = this.scatter(width, height);
   }
 
-  private scatter(width: number, height: number): Prop[] {
+  /** Cristaux de la salle, et ceux d'entre eux qui sont fêlés. */
+  protected get wanted(): number {
+    return 8 + this.tier.cracked;
+  }
+  protected get cracked(): number {
+    return this.tier.cracked;
+  }
+
+  protected scatter(width: number, height: number): Prop[] {
     const { cave, decors, crystals } = this;
     const list: Prop[] = [];
     const kinds: DecorId[] = width > 400 ? ['cave_shroom_giant', 'cave_stalagmites', 'cave_shrooms', 'cave_rock_big', 'cave_stalagmite', 'cave_rose', 'cave_moss', 'cave_rock_small'] : ['cave_shrooms', 'cave_stalagmite', 'cave_rose', 'cave_moss', 'cave_rock_small'];
@@ -195,21 +203,21 @@ export class CrystalEcho implements Minigame {
   }
 
   /** Une note chantée quand rien ne passe casse la série. */
-  private waste(at: Point): void {
+  protected waste(at: Point): void {
     if (this.streak >= SERIES[0]) this.effects.say('Série perdue', '#d9d2f0', 20, at);
     this.streak = 0;
     this.setup.play('pet', 1.4, 0.25);
   }
-  private get bonus(): number {
+  protected get bonus(): number {
     return SERIES.filter((needed) => this.streak >= needed).length;
   }
 
   /** Secondes depuis le passage de l'onde ; négatif, elle arrive. */
-  private lateness({ radius, way, from }: Wave, { crystal }: Note): number {
+  protected lateness({ radius, way, from }: Wave, { crystal }: Note): number {
     return ((radius - farFrom(from, crystal)) * way) / this.tier.speed;
   }
 
-  private touch(crystal: Crystal): void {
+  protected touch(crystal: Crystal): void {
     if (this.time < READY_TIME || this.endedAt !== null) return;
     crystal.shake = 0.3;
     const at = { x: crystal.x, y: crystal.y - 30 };
@@ -243,7 +251,8 @@ export class CrystalEcho implements Minigame {
 
   // ── Déroulé ────────────────────────────────────────────────────────────────
 
-  update(dt: number): void {
+  /** Les lueurs et les voix s'éteignent peu à peu. */
+  protected fade(dt: number): void {
     const { stage } = this.setup;
     if (this.size !== `${stage.width}x${stage.height}`) this.lay();
     this.time += dt;
@@ -254,6 +263,10 @@ export class CrystalEcho implements Minigame {
       crystal.glow = Math.max(0, crystal.glow - dt * 0.9);
       crystal.shake = Math.max(0, crystal.shake - dt);
     }
+  }
+
+  update(dt: number): void {
+    this.fade(dt);
     if (this.time < READY_TIME) return;
     this.moveWaves(dt);
     if (this.endedAt !== null) {
@@ -277,7 +290,7 @@ export class CrystalEcho implements Minigame {
     this.setup.play(judge(this.scale, this.points).medal ? 'evolve' : 'pet', 1, 0.8);
   }
 
-  private sing(): void {
+  protected sing(): void {
     const { tier } = this;
     const singer = this.singers[this.turn]!;
     this.turn = (this.turn + 1) % this.singers.length;
@@ -302,7 +315,7 @@ export class CrystalEcho implements Minigame {
   }
 
   /** Dans combien de secondes l'onde traversera ces cristaux, à l'aller comme au retour. */
-  private passages(from: Point, crystals: readonly Crystal[], { radius, way, edge }: Pick<Wave, 'radius' | 'way' | 'edge'>): number[] {
+  protected passages(from: Point, crystals: readonly Crystal[], { radius, way, edge }: Pick<Wave, 'radius' | 'way' | 'edge'>): number[] {
     const { speed, returns } = this.tier;
     return crystals.flatMap((crystal) => {
       const far = farFrom(from, crystal);
@@ -311,7 +324,7 @@ export class CrystalEcho implements Minigame {
     });
   }
 
-  private moveWaves(dt: number): void {
+  protected moveWaves(dt: number): void {
     for (const wave of this.waves) {
       wave.radius += wave.way * this.tier.speed * dt;
       for (const note of wave.notes) {
@@ -331,13 +344,30 @@ export class CrystalEcho implements Minigame {
     this.waves = this.waves.filter(({ radius, way, edge }) => (way === 1 ? radius < edge + this.tier.speed * LOOSE : radius > 14));
   }
 
-  private finish(): void {
+  protected finish(): void {
     const names = this.singers.map(({ player }) => player.record.nickname).join(' et ');
     const { medal, goal } = judge(this.scale, this.points);
     this.outcome = { medal, berries: Math.round(this.hits / 10), summary: `${names} ${this.isDuo ? 'ont' : 'a'} fait chanter les cristaux ${this.hits} fois, dont ${this.best} de suite : ${plural(this.points, 'point')}.${goal ? ` Il en faut ${goal.replace('points ', '')}.` : ''}` };
   }
 
   // ── Dessin ─────────────────────────────────────────────────────────────────
+
+  /** Les cristaux qui attendent d'être touchés. */
+  protected get awaited(): Set<Crystal> {
+    return new Set(this.waves.flatMap(({ notes }) => notes.filter(({ isDone }) => !isDone).map(({ crystal }) => crystal)));
+  }
+  /** Ce que la salle a de noir. */
+  protected get depth(): number {
+    return 0.62 - this.shine * 0.5;
+  }
+  /** Ce qui brille par-dessus le noir. */
+  protected drawVoices(): void {
+    for (const wave of this.waves) this.drawWave(wave);
+  }
+  /** Le mot de la fin. */
+  protected get farewell(): string {
+    return 'Terminé !';
+  }
 
   draw(): void {
     const { stage } = this.setup;
@@ -347,7 +377,7 @@ export class CrystalEcho implements Minigame {
       still.cast([...props, ...crystals.map(({ x, y }) => ({ def: decors.cave_stalagmite, x, y }))]);
       for (const { def, x, y } of props) if (def === decors.echo_stand) still.item(def, x, y);
     });
-    const awaited = new Set(this.waves.flatMap(({ notes }) => notes.filter(({ isDone }) => !isDone).map(({ crystal }) => crystal)));
+    const { awaited } = this;
     const things: { y: number; draw: () => void }[] = [
       ...props.filter(({ def }) => def !== decors.echo_stand).map(({ def, x, y }) => ({ y, draw: () => void stage.item(def, x, y) })),
       ...crystals.map((crystal) => ({ y: crystal.y, draw: () => this.drawCrystal(crystal, awaited.has(crystal)) })),
@@ -359,15 +389,15 @@ export class CrystalEcho implements Minigame {
       ...crystals.map((one) => ({ x: one.x, y: one.y - 20, r: Math.round(one.isCracked ? 16 : 24 + (awaited.has(one) ? 12 : 0) + one.glow * 34) })),
       ...props.filter(({ def }) => def === decors.cave_shrooms || def === decors.cave_shroom_giant || def === decors.cave_rose).map(({ x, y }) => ({ x, y: y - 14, r: 26 })),
     ];
-    this.dark.draw(stage, lights, 0.62 - this.shine * 0.5);
-    for (const wave of this.waves) this.drawWave(wave);
+    this.dark.draw(stage, lights, this.depth);
+    this.drawVoices();
     this.effects.drawSpecks();
     this.effects.drawShouts();
     drawSignal(stage, time, stage.height * 0.36);
-    if (this.endedAt !== null) stage.text('Terminé !', stage.width / 2, stage.height * 0.34, { size: 36, color: '#ffe873' });
+    if (this.endedAt !== null) stage.text(this.farewell, stage.width / 2, stage.height * 0.34, { size: 36, color: '#ffe873' });
   }
 
-  private drawWave({ radius, way, notes, from }: Wave): void {
+  protected drawWave({ radius, way, notes, from }: Wave): void {
     const { stage } = this.setup;
     const { tier } = this;
     for (const [offset, size, color] of [[-way * 13, 1, from.voice[0]], [-way * 7, 2, from.voice[1]], [0, 3, from.voice[2]]] as const) {
@@ -393,7 +423,7 @@ export class CrystalEcho implements Minigame {
     }
   }
 
-  private drawCrystal({ x, y, tint, glow, shake, isCracked }: Crystal, isAwaited: boolean): void {
+  protected drawCrystal({ x, y, tint, glow, shake, isCracked }: Crystal, isAwaited: boolean): void {
     const { stage } = this.setup;
     const jolt = shake > 0 ? Math.round(Math.sin(shake * 60) * 2) : 0;
     const isLit = glow > 0.35 || (isAwaited && Math.sin(this.time * 9) > -0.2);
@@ -403,11 +433,10 @@ export class CrystalEcho implements Minigame {
     for (const [dx, dy] of [[-1, -38], [1, -35], [3, -32], [0, -29], [-2, -26], [1, -23], [3, -20], [1, -17]] as const) stage.speck('#1b1334', x + jolt + dx, y + dy, 2);
   }
 
-  private drawSinger({ x, y, singing, player }: Singer): void {
+  protected drawSinger({ x, y, singing, player }: Singer, isParty = this.endedAt !== null): void {
     const { stage } = this.setup;
     const { time } = this;
     const { species, record: { variant } } = player;
-    const isParty = this.endedAt !== null;
     stage.shadow(x, y - 1, 13);
     stage.creature({ species, variant, x, y: y + 2, z: isParty ? Math.abs(Math.sin(time * 7)) * 8 : singing > 0 ? Math.sin((singing / 0.7) * Math.PI) * 7 : 0, state: isParty || singing > 0 ? 'happy' : 'idle', facing: FACING.down, time });
     if (singing > 0) stage.emote('music', x + 14, y - stage.sizeOf(species, variant).height - 4);

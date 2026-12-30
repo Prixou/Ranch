@@ -36,16 +36,17 @@ export class OutingBar {
       const { attractions: all = [], species = [], name = '' } = game.outing?.biome ?? {};
       // Pour revoir une rencontre, on ne joue à rien d'autre.
       const attractions = isTrial ? [] : all;
-      this.attractions.replaceChildren(...(attractions.length > FEW ? [iconButton(menuIcon(game, 'stands'), 'Stands', () => this.chooseStand())] : attractions.map(({ game: id }) => this.attractionButton(id))), ...(game.outing?.shopkeeper && !isTrial ? [iconButton(menuIcon(game, 'shop'), 'Boutique', () => openShop(game)), iconButton(menuIcon(game, 'feats'), 'Succès', () => openAchievements(game), { badge: this.waiting })] : []));
+      const { champion = null } = isTrial ? {} : (game.outing?.biome ?? {});
+      this.attractions.replaceChildren(...(attractions.length > FEW ? [iconButton(menuIcon(game, 'stands'), 'Stands', () => this.chooseStand())] : attractions.map(({ game: id }) => this.attractionButton(id))), ...(champion ? [this.attractionButton(champion.game, 'Champion')] : []), ...(game.outing?.shopkeeper && !isTrial ? [iconButton(menuIcon(game, 'shop'), 'Boutique', () => openShop(game)), iconButton(menuIcon(game, 'feats'), 'Succès', () => openAchievements(game), { badge: this.waiting })] : []));
       this.renderPurse();
       if (game.outing && !isTrial) game.toast(species.length > 0 ? `${name} : touchez un Pokémon pour jouer avec lui.` : `${name} : touchez un stand pour y jouer.`);
     });
   }
 
-  /** Le Pokémon qui tient l'attraction lui sert d'icône. */
-  private attractionButton(id: MinigameId): HTMLButtonElement {
+  /** Le Pokémon qui tient l'attraction lui sert d'icône ; un seul mot dessous (« Troupeau »), pour tenir sur un petit écran. */
+  private attractionButton(id: MinigameId, label = MINIGAME_INFO[id].title.split(' ')[0]!): HTMLButtonElement {
     const host = this.game.outing?.hostOf(id);
-    return iconButton(host ? speciesPortrait(this.game, host.species, false, 56) : menuIcon(this.game, 'stands'), MINIGAME_INFO[id].title, () => this.goTo(id));
+    return iconButton(host ? speciesPortrait(this.game, host.species, false, 56) : menuIcon(this.game, 'stands'), label, () => this.goTo(id));
   }
 
   private renderPurse(): void {
