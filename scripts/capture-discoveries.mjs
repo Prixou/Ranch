@@ -164,6 +164,26 @@ const VIEWS = {
       camera.centerOn({ x: actor.x, y: actor.y - 18 });
     });
   },
+  /** L'auberge abandonnée, son « ! », et les deux premiers Pokémon prêts à s'y mettre. */
+  async works(page) {
+    await page.evaluate(async (friends) => {
+      const { ranch } = window;
+      const { world, renderer: { camera } } = ranch;
+      Object.assign(ranch.agenda, { repairs: 0, memories: 0, grounds: 0 });
+      ranch.layOutRanch();
+      await Promise.all(friends.map((id) => ranch.sprites.whenReady(ranch.content.species.get(id), false)));
+      for (const id of friends) ranch.adopt(id, false);
+      const { x, y } = ranch.inn;
+      world.actors.forEach((actor, i) => Object.assign(actor, { x: x - 52 + i * 104, y: y + 26, vx: 0, vy: 0 }));
+      for (const actor of world.actors) actor.mind.state = 'idle';
+      for (let i = 0; i < 4; i++) world.update(1 / 30);
+      for (const actor of world.actors) actor.face({ x, y: actor.y - 30 });
+      world.emotes = [];
+      world.update = () => {};
+      camera.zoomTo(1.5);
+      camera.centerOn({ x, y: y - 92 });
+    }, FRIENDS.slice(0, 2));
+  },
   /** Un shiny, en forêt, au milieu des autres. */
   async shiny(page) {
     await page.evaluate(async () => {

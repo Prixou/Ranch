@@ -614,17 +614,17 @@ export class Renderer {
   private drawWishes(): void {
     const { context, camera, world } = this;
     const image = this.bank.emote('surprise');
-    const spots = [...world.actors, ...world.hosts].flatMap((actor) => (actor.wish && !actor.isTaken && !world.care?.actors.includes(actor) ? [{ x: actor.x, y: actor.y - actor.z - world.headHeight(actor) - 1 }] : []));
-    if (world.notice) spots.push(world.notice);
+    const spots: (Point & { size?: number })[] = [...world.actors, ...world.hosts].flatMap((actor) => (actor.wish && !actor.isTaken && !world.care?.actors.includes(actor) ? [{ x: actor.x, y: actor.y - actor.z - world.headHeight(actor) - 1 }] : []));
+    spots.push(...world.notices);
     for (const goal of [world.hint, ...world.guests.goals]) if (goal) spots.push(this.withinView(goal));
     const hop = this.calm.matches ? 0 : Math.abs(Math.sin(world.time * 3.4)) * 4;
-    for (const { x, y } of spots) {
+    for (const { x, y, size = 1 } of spots) {
       const at = camera.toScreen({ x, y: y - hop });
       if (!image) {
         this.drawEmoteText(EMOTE_TEXT.surprise, at);
         continue;
       }
-      const scale = scaleToHeight(image, WISH_HEIGHT * camera.zoom);
+      const scale = scaleToHeight(image, WISH_HEIGHT * size * camera.zoom);
       const [width, height] = [Math.round(image.width * scale), Math.round(image.height * scale)];
       context.drawImage(image.bitmap, Math.round(at.x - width / 2), Math.round(at.y - height), width, height);
     }

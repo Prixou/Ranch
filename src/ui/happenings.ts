@@ -21,13 +21,17 @@ const REST = { first: 30, other: 90 };
 /** On ne regarde qu'autant de fois par seconde. */
 const CHECK = 0.25;
 const FAIR = 'fair';
+/** On regarde l'auberge en son milieu. */
+const INN_HEIGHT = 200;
 const WINDOWS = 'dialog[open], .reward, #ui.has-panel, #ui.is-inspecting, .popup:not([hidden])';
 
-/** Fait arriver une chose à la fois, et seulement quand le joueur est disponible : les travaux et les souvenirs, puis la vie du ranch. */
+/** Fait arriver une chose à la fois, et seulement quand le joueur est disponible : les travaux qu'il a lancés et les souvenirs, puis la vie du ranch. */
 export class Happenings {
   private calm = 0;
   private rest = 0;
   private wait = 0;
+  /** Le dernier chantier que l'on a annoncé. */
+  private told = -1;
 
   constructor(
     private readonly game: Game,
@@ -53,13 +57,25 @@ export class Happenings {
       return;
     }
     this.rest += wait;
-    if (this.calm < CALM.happening) return;
-    const { agenda } = game;
-    if (game.isWorksDue || agenda.memories < agenda.repairs) {
-      // Un niveau vient d'être fêté : on souffle un peu avant le chantier qu'il permet.
-      if (this.calm < CALM.scene || (game.isInnReady && this.rest < (agenda.grounds > 0 ? REST.other : REST.first))) return;
+    const { agenda, worksDone } = game;
+    if (game.isWorksAgreed) {
       this.rest = 0;
-      repairInn(game);
+      repairInn(game, game.worksAhead);
+      return;
+    }
+    if (this.calm < CALM.happening) return;
+    if (agenda.memories < agenda.repairs) {
+      if (this.calm < CALM.scene) return;
+      this.rest = 0;
+      repairInn(game, []);
+      return;
+    }
+    if (game.awaitsWorks && this.told !== worksDone) {
+      if (this.calm < CALM.scene) return;
+      this.told = worksDone;
+      this.calm = 0;
+      if (game.inn) game.renderer.camera.glideTo({ x: game.inn.x, y: game.inn.y - INN_HEIGHT / 2 });
+      if (!game.teach('works')) game.toast(`Les travaux peuvent ${worksDone === 0 ? 'commencer' : 'continuer'} : touchez l’auberge !`);
       return;
     }
     if (game.isFeastDue && this.rest >= REST.first) {
@@ -74,20 +90,19 @@ export class Happenings {
     game.perform(next);
   }
 
-  /** Une partie en cours, une fenêtre ouverte, une famille en chemin, un niveau à fêter : ce sera pour plus tard. */
+  /** Une partie en cours, une fenêtre ouverte, une famille en chemin, un niveau à fêter : ce sera pour plus tard. Une simple visite, elle, laisse la place aux travaux : rien de ce qu'elle apportait n'est perdu. */
   private get isBusy(): boolean {
     const { game, renown } = this;
-    return game.isStaging || game.isCovered || game.hasLive || game.house !== null || game.isEditing || game.tutorial !== null || game.world.partings.isBusy || !renown.isSettled || game.centre.level > game.settings.taughtLevel || document.querySelector(WINDOWS) !== null;
+    return game.isStaging || game.isCovered || (game.hasLive && !game.isWorksAgreed) || game.house !== null || game.isEditing || game.tutorial !== null || game.world.partings.isBusy || !renown.isSettled || game.centre.level > game.settings.taughtLevel || document.querySelector(WINDOWS) !== null;
   }
 }
 
 /** Un chantier : l'auberge d'abord, puis ce qui l'entoure. */
 const siteScene = (game: Game, step: number): Scene => (step < game.innSteps ? worksScene(game, step) : groundsScene(game, step, step - game.innSteps));
 
-/** Les étapes des travaux qui sont dues, puis le souvenir qu'elles réveillent ; ou ce souvenir seul, si l'on était parti avant de le voir. */
-function repairInn(game: Game): void {
+/** Les étapes des travaux que l'on a lancées, puis le souvenir qu'elles réveillent ; ou ce souvenir seul, si l'on était parti avant de le voir. */
+function repairInn(game: Game, steps: readonly number[]): void {
   const { agenda } = game;
-  const steps = game.isWorksDue ? game.worksAhead : [];
   const advance = (step: number): void => {
     if (game.worksDone === step) game.repair();
   };

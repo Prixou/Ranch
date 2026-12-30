@@ -1008,7 +1008,7 @@ export type OldFriend = (typeof OLD_FRIEND_IDS)[number];
 /** Le fil des jours au ranch, tel qu'il est sauvegardé (src/days). */
 /** Tout ce qui a sa page illustrée la première fois, en plus des niveaux et des travaux de l'auberge. */
 export const DISCOVERIES = [
-  'adoption', 'rarity', 'shiny', 'wish', 'album', 'house', 'season',
+  'adoption', 'rarity', 'shiny', 'wish', 'album', 'works', 'house', 'season',
   'mail', 'lostBall', 'worry', 'reporter', 'family', 'friends',
   'undecided', 'hideaway', 'inseparable', 'duo', 'child', 'champion',
   'petals', 'fireflies', 'leaves', 'snowpal',

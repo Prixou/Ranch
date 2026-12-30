@@ -206,8 +206,8 @@ export class World {
   roadside = nobody();
   /** Les autos de la fête foraine. */
   readonly rink = new Rink();
-  /** Endroits qui attendent le joueur, la boîte aux lettres pleine et ce qu'une visite lui demande : un « ! » sautille au-dessus. */
-  notice: Point | null = null;
+  /** Endroits qui attendent le joueur, la boîte aux lettres pleine, l'auberge dont les travaux peuvent commencer, et ce qu'une visite lui demande : un « ! » sautille au-dessus. */
+  notices: (Point & { size?: number })[] = [];
   hint: Point | null = null;
   /** Le petit souci du moment : ce que le joueur touche passe d'abord par là. */
   care: Care | null = null;

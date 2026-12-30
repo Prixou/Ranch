@@ -89,13 +89,13 @@ export function worksAt({ content }: Game): { level: number; label: string }[] {
 export const worksLessons = (game: Game, step: number): Page[] => WORKS[step]!(nextWorks(game, step + 1)).map(([image, title, text]) => ({ image: `level_${image}`, title, text }));
 
 /** Quand viendra ce chantier-là ; rien s'il est déjà fait. */
-function nextWorks({ content, centre, worksDone }: Game, step: number): string {
+function nextWorks({ content, centre, worksDone, welcomed }: Game, step: number): string {
   const next = content.ranch.renovation.steps[step];
   if (!next || worksDone > step) return '';
   const level = levelOf(next.points);
   if (level > centre.level) return `Prochain chantier au niveau ${level} : ${COMING[step]}.`;
   if (next.points > centre.reputation) return `La suite après quelques adoptions : ${COMING[step]}.`;
-  return next.pokemon > 0 ? `La suite quand vous aurez accueilli ${next.pokemon} Pokémon en tout : ${COMING[step]}.` : `Et déjà un nouveau chantier : ${COMING[step]} !`;
+  return next.pokemon > welcomed ? `La suite quand vous aurez accueilli ${next.pokemon} Pokémon en tout : ${COMING[step]}.` : `Et la suite, c’est quand vous voulez : ${COMING[step]} !`;
 }
 
 /** Tout ce que l'on apprend à ce niveau, hors mini-jeux des Pokémon sauvages : une page par nouveauté. */

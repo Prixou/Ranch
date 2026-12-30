@@ -61,6 +61,10 @@ const HARD_JOY = 1.5;
 const MAILBOX = { broken: 'mailbox_old', empty: 'mailbox', full: 'mailbox_full' } as const;
 /** Ce qui raconte le chantier de l'auberge quand on le touche. */
 const WORKS = /^(inn|works)_|_old$|^tree_fallen$/;
+/** L'auberge, à toutes ses étapes, puis le centre : c'est là que l'on donne le départ d'un chantier. */
+const INN = /^(inn(_old|_started|_almost)?|centre)$/;
+/** Son « ! », plus grand que celui d'un Pokémon, se tient sur la pointe du pignon, à cette distance du haut de son image : au-dessus du toit, un petit écran le cacherait. */
+const GABLE = { y: 50, size: 1.5 };
 /** Fin de matinée : si le facteur n'a croisé personne, le courrier est déjà dans la boîte. */
 const NOON = 12;
 /** Après autant d'heures réelles d'absence, on retrouve le ranch au matin du jour suivant. */
@@ -181,10 +185,13 @@ export class Game {
     this.watchGifts();
     this.watchSky();
     events.on('fairChanged', () => this.fetchPlushes());
-    events.on('rosterChanged', () => this.house?.sync(this.roster.in('active')));
+    events.on('rosterChanged', () => {
+      this.house?.sync(this.roster.in('active'));
+      this.raiseFlags();
+    });
     // Un niveau gagné peut apporter une nouveauté ou agrandir un lieu : la barre d'outils se met à jour.
     events.on('centreChanged', () => {
-      this.raiseFlag();
+      this.raiseFlags();
       const gained = FEATURES.filter((feature) => this.has(feature) && !this.world.unlocked.has(feature));
       const grown = this.content.biomes.filter((biome) => this.levelOf(biome) > (this.knownLevels.get(biome.id) ?? 0));
       if (gained.length + grown.length === 0) return;
@@ -515,6 +522,26 @@ export class Game {
     return next !== null && next.pokemon === 0 && next.points === 0;
   }
 
+  /** Le joueur a donné son accord : le chantier commence aussitôt, ou dès que la famille venue chercher son Pokémon est repartie. */
+  isWorksAgreed = false;
+
+  /** Il n'y manque plus que son accord : un « ! » sautille sur l'auberge. */
+  get awaitsWorks(): boolean {
+    return this.isWorksDue && !this.isWorksAgreed;
+  }
+
+  /** On le demande en touchant l'auberge. */
+  agreeToWorks(): void {
+    if (!this.awaitsWorks) return;
+    this.isWorksAgreed = true;
+    this.raiseFlags();
+    if (this.world.partings.isBusy) this.toast(this.worksNews);
+  }
+
+  get inn(): DecorInstance | undefined {
+    return this.world.decor.find(({ def }) => INN.test(def.id));
+  }
+
   /** Les étapes du chantier en cours : à l'auberge, une à la fois ; autour, toutes celles que l'on a méritées en même temps. */
   get worksAhead(): number[] {
     const { worksDone } = this;
@@ -526,6 +553,7 @@ export class Game {
   /** Les travaux avancent d'une étape. */
   repair(): void {
     const { agenda } = this;
+    this.isWorksAgreed = false;
     if (this.isInnReady) agenda.grounds++;
     else agenda.repairs++;
     if (this.worksDone === 1) agenda.note('mailbox', this.world.clock.day);
@@ -1093,22 +1121,26 @@ export class Game {
     return this.world.garden.stockOf(item) > 0 || (this.home?.decor.some((record) => record.item === item) ?? false);
   }
 
-  /** La boîte du portail montre son état : porte ouverte, drapeau levé et « ! » dès qu'il y a du courrier. */
-  private raiseFlag(): void {
-    const mailbox = this.mailbox;
+  /** La boîte du portail montre son état : porte ouverte, drapeau levé et « ! » dès qu'il y a du courrier. L'auberge a le sien quand on peut commencer des travaux. */
+  private raiseFlags(): void {
+    const { mailbox, inn } = this;
     const { decorations } = this.content.items;
     const hasMail = this.centre.unread > 0;
     if (mailbox) mailbox.def = decorations.get(hasMail ? MAILBOX.full : MAILBOX.empty) ?? mailbox.def;
-    this.world.notice = mailbox && hasMail ? { x: mailbox.x, y: this.world.boundsOf(mailbox.def, mailbox).y } : null;
+    const topOf = (decor: DecorInstance): number => this.world.boundsOf(decor.def, decor).y;
+    this.world.notices = [
+      ...(mailbox && hasMail ? [{ x: mailbox.x, y: topOf(mailbox) }] : []),
+      ...(inn && this.awaitsWorks ? [{ x: inn.x, y: topOf(inn) + GABLE.y, size: GABLE.size }] : []),
+    ];
   }
 
   private get mailbox(): DecorInstance | undefined {
     return this.world.decor.find(({ def }) => def.id === MAILBOX.empty || def.id === MAILBOX.full);
   }
 
-  /** Tout ce qui attend d'être réparé : le toucher dit ce qu'il manque encore. */
+  /** Tout ce qui attend d'être réparé : le toucher dit ce qu'il manque encore, ou propose de commencer. L'auberge aussi, même finie, tant qu'elle porte le « ! ». */
   private get works(): DecorInstance[] {
-    return this.nextWorks === null ? [] : this.world.decor.filter(({ def }) => WORKS.test(def.id));
+    return this.nextWorks === null ? [] : this.world.decor.filter(({ def }) => WORKS.test(def.id) || (this.isWorksDue && INN.test(def.id)));
   }
 
   // ── Créatures ──────────────────────────────────────────────────────────────
@@ -1549,6 +1581,7 @@ export class Game {
 
   /** Où en sont les travaux, en une phrase. */
   get worksNews(): string {
+    if (this.isWorksAgreed) return 'Tout le monde est prêt : les travaux commencent dès que la famille est repartie.';
     const { pokemon, points } = this.nextWorks ?? { pokemon: 0, points: 0 };
     const isNew = this.worksDone === 0;
     const start = isNew ? 'L’auberge a bien besoin de travaux.' : 'Les travaux avancent !';
@@ -1563,6 +1596,7 @@ export class Game {
     if (fixture === 'door') this.leaveHouse();
     else if (fixture === 'pc') this.events.emit('pcOpened', undefined);
     else if (fixture === 'mailbox') this.events.emit('mailboxOpened', undefined);
+    else if (fixture === 'works' && this.awaitsWorks) this.events.emit('worksOpened', undefined);
     else if (fixture === 'works') this.toast(this.worksNews);
     else if (fixture === 'neighbour') this.toast(this.neighbourAt(point)!.def.id === 'hamlet_child' ? AT_HOME : NOBODY);
     else if (fixture === 'toy') nudge(this.idleToyAt(point)!, point, this.land);
@@ -1589,7 +1623,7 @@ export class Game {
     this.settleTrace();
     this.world.applyContent(this.content, this.sprites);
     this.updateUnlocks();
-    this.raiseFlag();
+    this.raiseFlags();
     this.renderer.refresh(this.sprites);
   }
 

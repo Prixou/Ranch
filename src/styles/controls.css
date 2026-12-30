@@ -282,6 +282,24 @@ input[type='range']::-moz-range-thumb {
   gap: 10px;
 }
 
+/* Le chantier proposé, tel qu'il est aujourd'hui. */
+.site {
+  display: grid;
+  justify-items: center;
+}
+
+.site__note {
+  font-size: 0.88em;
+  opacity: 0.75;
+}
+
+/* Trop bas pour l'image : le texte et les boutons d'abord. */
+@media (max-height: 640px) {
+  .site {
+    display: none;
+  }
+}
+
 .toasts {
   display: grid;
   justify-items: center;

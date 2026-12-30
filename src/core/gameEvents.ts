@@ -21,6 +21,8 @@ export interface GameEvents {
   pcOpened: undefined;
   /** La boîte aux lettres du portail aussi. */
   mailboxOpened: undefined;
+  /** L'auberge aussi, quand un chantier n'attend plus que l'accord du joueur. */
+  worksOpened: undefined;
   /** Une famille entre au ranch chercher son Pokémon. */
   familyComes: undefined;
   /** Le jour du départ, son Pokémon s'est caché : elle l'attend là. */

@@ -19,6 +19,7 @@ const LESSONS: Record<DiscoveryId, readonly (readonly [image: string, title: str
   shiny: [['shiny', 'Un shiny !', 'Ses couleurs ne ressemblent à celles d’aucun autre, et c’est très, très rare. Une famille donnerait une fortune pour l’adopter, et tout le monde parlerait de vous… À moins que vous ne préfériez le garder ?']],
   wish: [['wish', 'Une envie !', 'Un « ! » au-dessus de la tête ? Ce Pokémon a envie d’une attraction. Touchez-le, puis « Allons-y ! » : jouer à ce qui lui plaît le rend deux fois plus heureux.']],
   album: [['album', 'Votre album', 'Vos photos sont rangées dans le jeu : touchez « Photos », en haut de l’écran, pour les revoir, leur donner une légende ou les trier. Rien ne s’enregistre sur votre appareil.']],
+  works: [['works', 'Les travaux', 'Un « ! » sautille sur l’auberge ? Vous avez de quoi commencer des travaux. Touchez-la pour voir ce qui est prévu, puis donnez le départ quand vous voulez : rien ne commence sans vous.']],
   house: [
     ['house', 'Votre maison', 'Avec l’outil Décorer, posez vos meubles où vous voulez : on en trouve à la boutique de la fête foraine. Vos Pokémon viennent y passer un moment, et vous pourrez l’agrandir.'],
     ['pc', 'Le PC', 'Plus de place au ranch ? Envoyez un Pokémon au PC, depuis sa fiche. Il y garde son bonheur et son surnom, et revient dès que vous le voulez.'],
@@ -50,7 +51,7 @@ const pagesOf = (id: DiscoveryId): Page[] => LESSONS[id].map(([image, title, tex
 /** Les pages à relire, rangées par thème : seulement ce que l'on a déjà rencontré. */
 const THEMES: readonly (readonly [string, readonly DiscoveryId[]])[] = [
   ['Vos Pokémon', ['adoption', 'rarity', 'shiny', 'wish', 'duo', 'inseparable', 'champion', 'worry']],
-  ['Le ranch', ['mail', 'album', 'house', 'season']],
+  ['Le ranch', ['works', 'mail', 'album', 'house', 'season']],
   ['Les visites', ['lostBall', 'friends', 'family', 'reporter', 'undecided', 'hideaway', 'child']],
   ['Les rendez-vous de saison', ['petals', 'fireflies', 'leaves', 'snowpal']],
 ];

@@ -33,6 +33,7 @@ import { openPapiLetter } from './letter';
 import { LevelUp } from './levelUp';
 import { tellStory } from './story';
 import { welcome } from './welcome';
+import { offerWorks } from './works';
 import { ZoomControls } from './zoomControls';
 
 interface Part {
@@ -162,6 +163,7 @@ export class Interface {
     if (game.unreadableSave !== null) lostNotice.show();
     game.events.on('pcOpened', () => menu.open(creatures, () => creatures.show('reserve')));
     game.events.on('mailboxOpened', () => openMailbox(game));
+    game.events.on('worksOpened', () => void offerWorks(game));
     game.events.on('sceneChanged', () => {
       creatures.toggle(false);
       centre.toggle(false);
