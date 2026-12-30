@@ -48,7 +48,7 @@ Des dessins originaux **dans l'esprit de Stardew Valley**, pour les cartes, les 
 
 Le ranch ouvre **vide** : ni Pokémon, ni arbres, ni visiteurs. Tout se débloque avec la réputation (voir « Les dix niveaux »).
 
-**Rien n'est offert au joueur** : ce qui se pose au ranch ou dans la maison s'achète ou se gagne, et c'est lui qui le met en place. Ne font exception que les cadeaux qu'il a lui-même demandés : la balle de l'enfant d'à côté, les rares cadeaux des familles, le Charme Chroma du niveau 10 et la une encadrée de la Gazette. Toute nouvelle idée passe par la boutique de la fête foraine, une machine ou un exploit.
+**Rien n'est offert au joueur** : ce qui se pose au ranch ou dans la maison s'achète ou se gagne, et c'est lui qui le met en place. Ne font exception que les cadeaux qu'il a lui-même demandés : la balle de l'enfant d'à côté, les rares cadeaux des familles, le Charme Chroma du niveau 10, la une encadrée de la Gazette et les petits bonus des secrets (voir « Les gens d'ici »). Toute nouvelle idée passe par la boutique de la fête foraine, une machine ou un exploit.
 
 **L'histoire** (écrite par le joueur, jouée à l'ouverture dans le vrai ranch, comme un petit film **sans une parole** : tout se lit dans les gestes, dans plusieurs coins du ranch (portail, auberge, pré, mare, ponton) ; chaque Pokémon part au portail avec sa famille, **Évoli, le Pokémon de cœur du grand-père, ne le quitte jamais**, et le film finit sur leur départ, puis le titre sur fond noir ; vient alors **la lettre de papi** (`src/ui/letter.ts`), qui explique la situation, avec une photo des beaux jours (`scripts/capture-letter.mjs`), à relire depuis les Réglages) : plus personne ne venait au ranch, car le grand-père n'arrivait plus à s'en occuper seul ; il peinait déjà à s'occuper de lui, dans son coin reculé. Une fois parti à la retraite, le joueur reprend le ranch et réalise son rêve : rendre heureux humains et Pokémon, en choisissant une famille adaptée à chaque Pokémon rencontré.
 
@@ -152,6 +152,53 @@ Les lettres de papi racontent ces chantiers après coup, du niveau 2 au niveau 7
 Toutes les scènes se revoient dans les Réglages, « Revoir une scène ».
 
 **Mis de côté** (le joueur n'est pas emballé) : les rencontres pendant les sorties. **Si on en a envie plus tard** : que la fête revienne chaque année, et des empreintes de Pokémon dans la neige du ranch.
+
+## Les gens d'ici
+
+Demandé par le joueur : que chaque personnage **serve à quelque chose** et cache **des bouts d'histoire**, qu'aucun ne soit là pour faire nombre, et des **petits secrets partout**, avec de petits bonus. De nouveaux personnages sont permis, s'ils servent.
+
+**Le principe.** Le joueur est quelqu'un que l'on ne voit pas : il **observe**. On touche quelqu'un, il s'arrête, se tourne vers nous et réagit ; parfois on remarque un détail, et une phrase s'écrit dans **le carnet**. C'est toujours une observation, jamais une réplique : personne ne parle. Pas d'événement de plus dans la journée, pas de fenêtre qui s'ouvre toute seule : un petit papier glisse en haut de l'écran et repart. Chacun a trois ou quatre bouts d'histoire ; le dernier se joue dans une petite scène, change quelque chose pour de bon, et l'on apprend enfin **son prénom**.
+
+**Se repérer** : une bulle « … » au-dessus de quelqu'un veut dire qu'il y a quelque chose à remarquer. Dans le carnet, ce qui manque est une **devinette**. La Gazette glisse une piste dans chaque numéro, et le marchand vend une **rumeur** par jour, qui dit où et quand.
+
+**Le carnet** (`src/secrets/`, `src/ui/notebook.ts`) a deux parties : « Les gens d'ici », une page par personnage, et « Petits secrets », lieu par lieu. Il retient tout dans `agenda.seen`, sous `note:<nom>`. Un secret de plus = une ligne dans `src/secrets/notes.ts`, et sa petite scène.
+
+| Qui | À quoi il sert | Son histoire |
+| --- | --- | --- |
+| **Le facteur** et Cadoizo | Il porte nos **cartes** : la famille à qui l'on écrit repasse le lendemain avec son Pokémon (un timbre, 5 pièces) | Il apporte les lettres de tout le monde et n'en reçoit jamais. On lui écrit |
+| **Le marchand** | **La trouvaille du jour** (un objet de la fête, en pièces du ranch) et **la rumeur** (10 pièces) | Il a dormi à l'auberge un soir d'orage sans pouvoir payer, et il est reparti avec la clé de la chambre du fond, celle qui manque dans la lettre du tableau des clés |
+| **Miaouss** | **Pile ou face**, une fois par jour, 10 pièces | Sa pièce a deux têtes de chat, mais c'est nous qui choisissons. Et quelqu'un passe parfois en ballon |
+| **La mamie d'à côté** | On arrose **le potager** une fois par jour ; au troisième arrosage, une caisse de courgettes, et tout le ranch est un peu plus heureux | Le sel que papi allait emprunter n'a jamais servi à rien : il y en a onze paquets à l'auberge |
+| **L'enfant d'à côté** | **L'Oberge**, sa boîte à chaussures : on allume sa lanterne le soir, un tout petit Pokémon y dort, et laisse une pièce ou deux | Elle grandit comme la nôtre, en trois fois, jusqu'à l'écriteau « Ici ossi, on adopte. » |
+| **La photographe** | Elle paie nos photos, et son journal donne une piste | Elle n'est sur aucune photo. On la prend, pour une fois |
+| **Le rédacteur en chef** | Une prime à chaque déguisement trouvé | C'est un Métamorph. Il se cache dans chaque lieu, en objet, avec toujours la même tête |
+| **Lucette** | Chacun de ses quatre as offre **une partie à la fête foraine** | Évoli les lui a volés, et les glisse dans les lettres de papi des niveaux 2, 4, 6 et 7. Voilà pourquoi, dans celle du niveau 8, elle gagne sans tricher |
+| **Papi et Évoli** | Ses lettres, ses conseils | Les trois trésors qu'Évoli a enterrés au ranch |
+| **La marcheuse** | Elle dit **où se trouve un Pokémon rare en ce moment** (c'est toujours vrai) | Elle fait le tour du monde à pied : elle part par la gauche et revient par la droite |
+| **Le lecteur** | **La page du jour** : où vit ce que cherche une famille du tableau | Il manque la dernière page de son livre, accrochée à la girouette de la tour. On la lui rend, il lève les yeux, et il **s'installe dans la tour** |
+| **La lavandière** | **Des draps propres** : les clients de l'auberge paient mieux | Elle est partie quand l'auberge n'a plus eu de draps à laver. Quand les clients reviennent, elle aussi : elle **rallume la chaumière** |
+| **La dame à la canne** | **La danse** : une fois par semaine, tout le ranch danse et devient plus heureux | Elle venait danser ici tous les samedis, sur la chanson du poste de radio |
+| **Le vieux capitaine** | **La lampe-tempête** allumée le soir fait venir un client le lendemain | Une nuit de gros temps, il a pris l'auberge pour un phare |
+
+**Un habitant par lieu**, avec un **coup de main** à donner : chaque jour, l'un d'eux (un seul, parmi les lieux ouverts) a besoin de nous. Un « ! » le dit sur la carte d'« Explorer ». On joue un mini-jeu du lieu, il paie 15, 25 ou 40 pièces selon la médaille, et son histoire avance. Une fois l'histoire finie, il nous rend un service à lui, une fois par visite.
+
+| Lieu | Qui | Coup de main | Son histoire | Son service |
+| --- | --- | --- | --- | --- |
+| Forêt | La garde forestière | Baie perchée | Elle compte les arbres, et il y en a toujours un de trop : un Simularbre | Elle montre du doigt un Pokémon que l'on ne connaît pas |
+| Plage | Le maître-nageur | Pêche | Il surveille la mer depuis vingt ans sans jamais y avoir mis un pied | Un coup de sifflet, et les nageurs reviennent au bord |
+| Fête foraine | Le forain | (le stand du jour) | Il fait tourner la grande roue, et n'est jamais monté dessus | Le **stand du jour** rapporte le double de festidollars |
+| Montagne | Le berger | Troupeau | Son treizième Wattouat est un nuage, et il ne veut pas qu'on le lui dise | Un air de flûte rassemble ceux des alentours |
+| Grotte | Le mineur | Wagonnet | Il cherche la sortie depuis mardi, en suivant ses propres flèches | Une géode à casser, quelques pièces dedans |
+| Neige | La cuisinière | Glissade | La soupe de papi était la sienne : c'était la cuisinière de l'auberge | Un chocolat chaud : la partie suivante est un cran plus facile |
+| Volcan | Le forgeron | Casse-briques | Il a forgé toutes les clés de l'auberge | Un porte-bonheur : une partie perdue se rejoue aussitôt |
+
+**Les deux maisons vides** du hameau restent « inoccupées pour le moment » tant que ces histoires ne sont pas finies. Le lecteur, puis la lavandière, les rouvrent : volets, lumière et cheminée.
+
+**Les bonus restent petits**, exception demandée par le joueur à « rien n'est offert » : 10 à 20 pièces pour un secret, 40 à 60 pour une histoire finie, quelques pièces pour ce qui revient chaque jour. En tout, moins de 3 000 pièces sur une partie qui en compte 116 000.
+
+### Les petits secrets
+
+Rien ne les annonce : on les devine, on les croise, on les touche. Une chose cachée brille à peine, de temps en temps. La plupart restent là une fois trouvés, juste pour le plaisir.
 
 ## Le ciel
 
