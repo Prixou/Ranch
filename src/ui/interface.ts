@@ -40,8 +40,8 @@ interface Part {
   update(dt: number): void;
 }
 
-/** Part de l'interface du bas que la vue peut découvrir : le reste montrerait trop de vide sous la carte. */
-const DOCK_SHARE = 0.55;
+/** Un peu d'air entre l'interface et le bord de la carte, en pixels d'écran. */
+const AIR = 16;
 
 /** Assemble tout ce qui est posé par-dessus le ranch. */
 export class Interface {
@@ -128,14 +128,19 @@ export class Interface {
     };
     new ResizeObserver(() => root.style.setProperty('--toolbar-height', `${toolbar.element.offsetHeight}px`)).observe(toolbar.element);
     keepProfileClear(game, profile.element);
-    // Au téléphone, le niveau et les outils cachent le bas du ranch, où se trouve la boîte aux lettres : on peut l'amener au-dessus.
-    const clearDock = (): void => {
-      const { camera, canvas } = game.renderer;
-      const covered = canvas.clientHeight - renown.element.getBoundingClientRect().top;
-      camera.floor = covered < canvas.clientHeight / 2 ? covered * DOCK_SHARE * (canvas.height / Math.max(1, canvas.clientHeight)) : 0;
+    // Les boutons du haut cachent le toit de l'auberge et, au téléphone, le niveau et les outils cachent le bas du ranch : la vue dépasse la carte d'autant.
+    const bars = [menu.element, outingBar.element, houseBar.element];
+    const clearEdges = (): void => {
+      const { camera, canvas } = game.scene.renderer;
+      const density = canvas.height / Math.max(1, canvas.clientHeight);
+      const [above, below] = [Math.max(...bars.map((bar) => bar.getBoundingClientRect().bottom)), canvas.clientHeight - renown.element.getBoundingClientRect().top];
+      const depth = (covered: number): number => (covered > 0 && covered < canvas.clientHeight / 2 ? (covered + AIR) * density : 0);
+      // Boutons rangés le temps d'une partie ou d'une photo : la vue ne saute pas.
+      if (above > 0) camera.ceiling = depth(above);
+      if (game.scene === game) camera.floor = depth(below);
     };
-    new ResizeObserver(clearDock).observe(renown.element);
-    new ResizeObserver(clearDock).observe(root);
+    for (const part of [...bars, renown.element, root]) new ResizeObserver(clearEdges).observe(part);
+    game.events.on('sceneChanged', () => requestAnimationFrame(clearEdges));
     // L'inventaire des décorations, ou une famille qui hésite, recouvre le bas du terrain : la vue peut descendre d'autant.
     const sheets = [editor.sheet, toolbar.choice.element];
     const clearSheet = (): void => {

@@ -23,6 +23,8 @@ export class Camera {
   overscroll = 0;
   /** Débord toujours permis sous la carte, en pixels d'écran : au téléphone, jauges et outils en cachent le bas. */
   floor = 0;
+  /** De même au-dessus de la carte : le menu en cache le haut, d'autant plus que la vue est éloignée. */
+  ceiling = 0;
   private worldWidth = 1;
   private worldHeight = 1;
   private destination: Point | null = null;
@@ -116,7 +118,7 @@ export class Camera {
     }
     if (!this.destination) return;
     // Le but est d'abord ramené dans la carte : près d'un bord, la vue s'en approche autant que possible.
-    const goal = this.withinWorld({ x: this.destination.x - hidden.left / this.zoom / 2, y: this.destination.y + Math.max(hidden.below, this.floor) / this.zoom / 2 });
+    const goal = this.withinWorld({ x: this.destination.x - hidden.left / this.zoom / 2, y: this.destination.y + (Math.max(hidden.below, this.floor) - this.ceiling) / this.zoom / 2 });
     this.x = damp(this.x, goal.x, this.pace, dt);
     this.y = damp(this.y, goal.y, this.pace, dt);
     if (distance(this, goal) < 0.5) this.destination = null;
@@ -151,7 +153,7 @@ export class Camera {
   private withinWorld({ x, y }: Point): Point {
     return {
       x: constrainAxis(x, this.width / this.zoom / 2, this.worldWidth, this.overscroll + this.hidden.left / this.zoom, this.overscroll),
-      y: constrainAxis(y, this.height / this.zoom / 2, this.worldHeight, this.overscroll, this.overscroll + Math.max(this.floor, this.hidden.below) / this.zoom),
+      y: constrainAxis(y, this.height / this.zoom / 2, this.worldHeight, Math.max(this.overscroll, this.ceiling / this.zoom), this.overscroll + Math.max(this.floor, this.hidden.below) / this.zoom),
     };
   }
 }

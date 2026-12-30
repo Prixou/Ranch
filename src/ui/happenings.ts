@@ -21,8 +21,8 @@ const REST = { first: 30, other: 90 };
 /** On ne regarde qu'autant de fois par seconde. */
 const CHECK = 0.25;
 const FAIR = 'fair';
-/** On regarde l'auberge en son milieu. */
-const INN_HEIGHT = 200;
+/** Ce que la vue vise pour montrer l'auberge, en pixels du monde au-dessus de son pied : assez haut pour que son « ! » sorte de sous le menu, même sur un petit écran. */
+const INN_SIGHT = 130;
 const WINDOWS = 'dialog[open], .reward, #ui.has-panel, #ui.is-inspecting, .popup:not([hidden])';
 
 /** Fait arriver une chose à la fois, et seulement quand le joueur est disponible : les travaux qu'il a lancés et les souvenirs, puis la vie du ranch. */
@@ -74,7 +74,7 @@ export class Happenings {
       if (this.calm < CALM.scene) return;
       this.told = worksDone;
       this.calm = 0;
-      if (game.inn) game.renderer.camera.glideTo({ x: game.inn.x, y: game.inn.y - INN_HEIGHT / 2 });
+      if (game.inn) game.renderer.camera.glideTo({ x: game.inn.x, y: game.inn.y - INN_SIGHT });
       if (!game.teach('works')) game.toast(`Les travaux peuvent ${worksDone === 0 ? 'commencer' : 'continuer'} : touchez l’auberge !`);
       return;
     }

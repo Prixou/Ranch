@@ -42,7 +42,7 @@ Des dessins originaux **dans l'esprit de Stardew Valley**, pour les cartes, les 
 
 **Les familles** (fait) : 24 familles de deux personnes, six par train de vie, dessinées en pied d'après un modèle choisi par le joueur (`scripts/families/`). Les mêmes existent en **petits marcheurs** à huit directions : après une adoption, la famille passe le portail, rejoint son Pokémon et repart avec lui. L'adoption est enregistrée avant la scène, on peut donc la manquer sans rien perdre.
 
-**Toutes les tailles d'écran** : tout reste accessible de 320 × 500 (petit téléphone, droit) à 667 × 340 (couché), jusqu'au grand écran. Le menu tient sur une rangée, une fenêtre trop haute défile sous son titre, une longue liste défile seule, et les boutons du bas restent visibles. Téléphone couché, l'image des tutoriels passe à gauche du texte. Tout nouvel écran se vérifie à ces tailles-là, en plus du PC (1280 × 760) et du téléphone (390 × 780).
+**Toutes les tailles d'écran** : tout reste accessible de 320 × 500 (petit téléphone, droit) à 667 × 340 (couché), jusqu'au grand écran. Le menu tient sur une rangée, une fenêtre trop haute défile sous son titre, une longue liste défile seule, et les boutons du bas restent visibles. Téléphone couché, l'image des tutoriels passe à gauche du texte. La vue peut dépasser la carte de tout ce que les boutons cachent, en haut comme en bas et à chaque zoom (`clearEdges`, `src/ui/interface.ts`) : rien ne reste coincé sous le menu. Tout nouvel écran se vérifie à ces tailles-là, en plus du PC (1280 × 760) et du téléphone (390 × 780).
 
 ## Le début de la partie
 
