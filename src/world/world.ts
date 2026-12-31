@@ -623,6 +623,7 @@ export class World {
     const top = (actors: readonly Actor[], margin: number): Actor | null => {
       let found: Actor | null = null;
       for (const actor of actors) {
+        if ((actor.opacity ?? 1) < 0.5) continue;
         const radius = actor.species.hitboxRadius;
         const center = { x: actor.x, y: actor.y - actor.z - radius };
         if (distance(point, center) <= radius + margin && (!found || actor.y > found.y)) found = actor;

@@ -71,17 +71,22 @@ export function playStar(game: Game, played: MinigameId): number {
   return 2;
 }
 
+/** Ce que dit l'étoile, à côté du stand du jour. */
+export function starText(game: Game, star: MinigameId): string {
+  const left = starLeft(game);
+  return `Le stand du jour : « ${MINIGAME_INFO[star].title} ». ${left > 0 ? `La médaille y est payée double, encore ${left} fois aujourd’hui.` : 'Vous l’avez déjà bien vidé : il en choisira un autre demain.'}`;
+}
+
 /** Il se tourne vers le stand du jour, et la vue y va. */
 export function* pointAtStar(stage: Backstage, who: Walker): Action {
   const { game, world } = stage;
   const star = starOf(game);
   const stand = star && game.outing?.biome.attractions.find((one) => one.game === star);
   if (!stand) return yield* stage.nod(who);
-  world.emoteAt(who, 46, 'surprise');
+  world.emoteAt(who, (who.z ?? 0) + 46, 'surprise');
   yield* stage.wait(0.3);
   yield* stage.swivel(who, stand, 0.3);
-  const left = starLeft(game);
-  game.events.emit('told', { by: 'showman', text: `Le stand du jour : « ${MINIGAME_INFO[star].title} ». ${left > 0 ? `La médaille y est payée double, encore ${left} fois aujourd’hui.` : 'Vous l’avez déjà bien vidé : il en choisira un autre demain.'}` });
+  game.events.emit('told', { by: 'showman', text: starText(game, star) });
   yield* stage.wait(0.5);
   stage.show(stand);
   yield* stage.wait(1.4);
@@ -111,6 +116,13 @@ const flute: Favour = function* (stage, who, isBusy) {
   yield* stage.wait(1.2);
 };
 
+/** Là où finit le sable, juste sous ce point. */
+export function waterline({ world: { terrain } }: Backstage, { x, y }: Point): number {
+  let edge = y;
+  while (terrain.depthAt(x, edge) <= 0 && edge < y + 260) edge += 2;
+  return edge;
+}
+
 /** Le maître-nageur siffle : ceux qui nageaient au loin reviennent devant sa chaise, le long de l'eau. */
 const whistle: Favour = function* (stage, who, isBusy) {
   const { game, world } = stage;
@@ -123,12 +135,7 @@ const whistle: Favour = function* (stage, who, isBusy) {
     game.events.emit('told', { by: 'lifeguard', text: 'Un grand coup de sifflet, et personne ne revient : il n’y avait personne au large.' });
     return yield* stage.nod(who, isBusy);
   }
-  /** Là où finit le sable, juste sous ce point. */
-  const shore = (x: number): Point => {
-    let y = who.y;
-    while (terrain.isWalkable(x, y) && y < who.y + 260) y += 6;
-    return { x, y: y + WHISTLE.reach };
-  };
+  const shore = (x: number): Point => ({ x, y: waterline(stage, { x, y: who.y }) + WHISTLE.reach });
   const slots = swimmers.map((_, i) => shore(who.x + (Math.ceil(i / 2) * (i % 2 === 0 ? 1 : -1) + 0.5) * WHISTLE.gap));
   const center = shore(who.x);
   world.assemble(center, assignSlots(swimmers, slots, center), WHISTLE.stay);

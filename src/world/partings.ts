@@ -55,6 +55,8 @@ export interface Walker extends Point {
   doubt?: number;
   /** Hauteur d'un saut, en pixels. */
   z?: number;
+  /** Ce qui cache le bas de son corps, sur tant de pixels : l'eau, ou le bord d'une nacelle. */
+  dip?: { depth: number; into: 'water' | 'seat' };
   /** Il se tait : points déjà affichés dans sa bulle, de 0 à 3. */
   dots?: number;
   /** Il y a quelque chose à remarquer chez lui : une petite bulle le dit. */

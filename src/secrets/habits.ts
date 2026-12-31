@@ -93,7 +93,7 @@ export const HABITS: ReadonlyMap<number, Habit> = new Map<number, Habit>([
   [ROWS.bulbizarreHome, { notices: story('captain', { horizon: always }) }],
   // ── Un habitant par lieu ──
   [ROWS.ranger, dweller('ranger', { count: always, extra: helped('ranger') })],
-  [ROWS.lifeguard, dweller('lifeguard', { dry: always })],
+  [ROWS.lifeguard, dweller('lifeguard', { dry: always, swim: (_, who) => (who.dip?.depth ?? 0) > 4 })],
   [ROWS.showman, dweller('showman', { wheel: always, ticket: ({ game }) => starPlays(game) >= 3 }, true)],
   [ROWS.shepherd, dweller('shepherd', { twelve: always, thirteen: helped('shepherd') })],
   [ROWS.miner, dweller('miner', { arrows: always, chalk: helped('miner') })],

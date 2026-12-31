@@ -5,7 +5,7 @@ import { FOLK } from './folk';
 import { NOOKS } from './nooks';
 
 /** Pages dont l'histoire n'est pas encore jouable : le carnet n'en dit rien. */
-const SOON: ReadonlySet<string> = new Set(['editor', 'ranger', 'lifeguard', 'showman', 'shepherd', 'miner', 'cook', 'smith', 'forest', 'beach', 'fair', 'mountain', 'cave', 'snow', 'volcano']);
+const SOON: ReadonlySet<string> = new Set(['miner', 'cook', 'smith', 'cave', 'snow', 'volcano']);
 const [PEOPLE, PLACES] = [FOLK, NOOKS].map((chapters) => chapters.filter(({ id }) => !SOON.has(id))) as [Chapter[], Chapter[]];
 
 /** Toutes les remarques, et la page où chacune s'écrit. */

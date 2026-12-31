@@ -271,7 +271,10 @@ const zigzag = () => sheet(17, 7, 1, 1, (image) => ZIGZAG.forEach((row, y) => [.
 
 // ── En montagne ─────────────────────────────────────────────────────────────────
 /** Les pierres du dessus, sans celle du dessous. */
-const stones = () => [[0, 3, 8.6, 4.4, 7, 9], [-1.2, 9.6, 6.4, 3.8, 5.6, 4], [0.6, 15, 4.6, 3.2, 4.2, 13], [0, 19.4, 2.8, 2.4, 2.6, 6]].map(([x, y, rx, ry, rz, seed], i) => ({ form: crag([x, y, 0], [rx, ry * 1.15, rz], seed, 5), colors: i % 2 ? STONE : SLATE, base: 2.4, seam: 1.2, paint: (a, b, c) => grain(a, b, c, 2.4, seed) * 0.9 }));
+const heap = (list) => list.map(([x, y, rx, ry, rz, seed], i) => ({ form: crag([x, y, 0], [rx, ry * 1.15, rz], seed, 5), colors: i % 2 ? STONE : SLATE, base: 2.4, seam: 1.2, paint: (a, b, c) => grain(a, b, c, 2.4, seed) * 0.9 }));
+const stones = () => heap([[0, 3, 8.6, 4.4, 7, 9], [-1.2, 9.6, 6.4, 3.8, 5.6, 4], [0.6, 15, 4.6, 3.2, 4.2, 13], [0, 19.4, 2.8, 2.4, 2.6, 6]]);
+/** Celle que l'on ajoute au sommet. */
+const pebble = () => heap([[0, 2, 3.4, 2.2, 3, 21]]);
 
 /** Deux petits croissants dans l'herbe : un sabot de chèvre, à gauche ou à droite. */
 const HOOF = ['.22.22.', '2112112', '1112111', '111.111', '.11.11.'];
@@ -337,6 +340,7 @@ export const LOCALS = [
   { id: 'flat_bucket', parts: flattened, frames: 3, view: LOW },
   { id: 'kecleon_zigzag', draw: zigzag },
   { id: 'cairn_top', parts: stones, flat: true, view: LOW },
+  { id: 'cairn_stone', parts: pebble, flat: true, view: LOW },
   { id: 'hoof_print', draw: hoof },
   { id: 'cave_torch_out', parts: () => torch(0, false), view: TALL },
   { id: 'alp_pal_turned', parts: () => mirrored(pal()), view: TALL },

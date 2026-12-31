@@ -51,8 +51,9 @@ export class Backstage extends Acting {
   private glance = 0;
   /** Ce que l'on retient d'une fois sur l'autre, tant que l'on reste ici. */
   readonly memory = new Map<string, unknown>();
-  /** Ce que ces petites scènes ont posé dans le décor. */
+  /** Ce que ces petites scènes ont posé dans le décor, et ce qu'elles ont mis de côté. */
   private readonly own = new Set<DecorInstance>();
+  private hidden: DecorInstance[] = [];
   /** Quelqu'un qui vit ici, et son Pokémon. */
   local: { readonly who: Walker; readonly mate: Actor; isAway?: boolean } | null = null;
 
@@ -85,8 +86,11 @@ export class Backstage extends Acting {
     const stage = [terrain, wings];
     const skipped = (clock.hour - this.hour + 24) % 24;
     this.hour = clock.hour;
+    const isNew = terrain !== this.stage[0];
     if (stage.some((one, i) => one !== this.stage[i]) || skipped > GAP) {
       this.stage = stage;
+      // Un terrain tout neuf a déjà retrouvé ses vrais décors.
+      if (isNew) this.hidden = [];
       this.start();
     }
     this.advance(dt);
@@ -202,7 +206,7 @@ export class Backstage extends Acting {
     const before = who.direction8;
     if (!isBusy) yield* this.pivot(who, 0, 0.22);
     const id = this.noticed(who);
-    if (id) this.carnet.find(id, { x: who.x, y: who.y - PERSON.height / 2 });
+    if (id) this.carnet.find(id, { x: who.x, y: who.y - (who.z ?? 0) - PERSON.height / 2 });
     // Une chose à la fois : ce qu'il a à vendre ou à raconter, ce sera en le touchant de nouveau.
     yield* (id ? undefined : habit?.greet?.(this, who, isBusy)) ?? this.nod(who, isBusy);
     if (!isBusy) yield* this.pivot(who, before, 0.28);
@@ -212,9 +216,10 @@ export class Backstage extends Acting {
   /** Un petit signe : une note, un cœur, ou un bond. */
   *nod(who: Walker, isBusy = false): Action {
     const { world } = this;
-    world.emoteAt(who, PERSON.height, chance(0.6) ? 'music' : 'heart', isBusy ? 1 : 2);
+    world.emoteAt(who, (who.z ?? 0) + PERSON.height, chance(0.6) ? 'music' : 'heart', isBusy ? 1 : 2);
     world.playSound('pet', 1.15, 0.6);
-    if (!isBusy && chance(0.4)) yield* this.jump(who);
+    // Assis tout en haut, ou dans l'eau, on ne saute pas.
+    if (!isBusy && !who.dip && chance(0.4)) yield* this.jump(who);
     if (!isBusy) yield* this.wait(0.9);
   }
 
@@ -253,9 +258,16 @@ export class Backstage extends Acting {
     this.world.decor = this.world.decor.filter((other) => other !== decor);
   }
 
+  /** Met de côté un vrai décor du lieu ; il revient quand les scènes recommencent. */
+  hide(decor: DecorInstance): void {
+    this.hidden.push(decor);
+    this.world.decor = this.world.decor.filter((other) => other !== decor);
+  }
+
   private clearDecor(): void {
-    if (this.own.size > 0) this.world.decor = this.world.decor.filter((decor) => !this.own.has(decor));
+    if (this.own.size + this.hidden.length > 0) this.world.decor = [...this.world.decor.filter((decor) => !this.own.has(decor)), ...this.hidden];
     this.own.clear();
+    this.hidden = [];
   }
 
   /** Le même objet, un peu changé : ouvert, plus grand, habité. */

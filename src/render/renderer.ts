@@ -258,7 +258,12 @@ export class Renderer {
       }
       if (!actor.perch && world.partings.opacityAt(actor) > 0.5) shadows.draw(context, camera, actor.x, actor.y, shadowRadius, actor.z + sprite.deformation.lift);
     }
-    for (const walker of world.people) if (world.partings.opacityAt(walker) > 0.5) shadows.draw(context, camera, walker.x, walker.y, WALKER_SHADOW);
+    for (const walker of world.people) {
+      if (world.partings.opacityAt(walker) <= 0.5) continue;
+      if (walker.dip?.into === 'water') for (const delay of [0, 0.5]) shadows.drawRipple(context, camera, walker.x, walker.y + 1, WALKER_SHADOW + 5, (world.time * (walker.isWalking ? 1.5 : 0.6) + delay) % 1);
+      // Assis dans une nacelle, il n'a pas d'ombre à lui.
+      else if (!walker.dip) shadows.draw(context, camera, walker.x, walker.y, WALKER_SHADOW);
+    }
   }
 
   /** Tout ce qui se dresse sur le sol, trié du fond vers l'avant selon la position des pieds. */
@@ -313,7 +318,7 @@ export class Renderer {
       drawables.push({
         depth: actor.depth,
         draw: () => {
-          const opacity = leaving.has(actor) ? world.partings.opacityAt(actor) : 1;
+          const opacity = leaving.has(actor) ? world.partings.opacityAt(actor) : (actor.opacity ?? 1);
           // Perchée, son ombre tombe sur ce qui la porte ; dans un baquet, l'eau s'écarte autour d'elle.
           if (actor.dip?.into === 'water') for (const delay of [0, 0.5]) shadows.drawRipple(context, camera, actor.x, actor.y - (actor.perch ?? 0) + 1, shadowRadiusOf(actor, sprite) * 0.8, (world.time * 0.7 + actor.phase + delay) % 1);
           else if (actor.perch && !actor.dip && opacity > 0.5) shadows.draw(context, camera, actor.x, actor.y - actor.perch, shadowRadiusOf(actor, sprite) * 0.9, actor.z - actor.perch + sprite.deformation.lift);
