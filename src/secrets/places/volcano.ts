@@ -159,8 +159,10 @@ function* hat(stage: Backstage): Action {
       }
     })(),
   );
+  // Il monte et descend sans arrêt : toucher le jet qui le porte suffit.
+  const jet = { x: geyser.x - 20, y: geyser.y - 112, width: 40, height: 108 };
   for (;;) {
-    yield* stage.touched(felt);
+    yield* touchedOne(stage, [felt, jet]);
     // Hop ! Un tour sur lui-même, et il retombe pile dessus.
     world.playSound('boing', 1.3, 0.6);
     world.spray(geyser, height, STEAM, { count: 14, power: 80, spread: 12 });
