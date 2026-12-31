@@ -45,6 +45,21 @@ const star = ([cx, cy, cz], R, r, thick) => {
   };
 };
 
+/** Le souffle de Magby : un jet de feu couché, mince à sa gueule, à droite, qui s'ouvre en langues pointues jusqu'au fer. Il jaillit, tremble, puis se détache. */
+const breath = (frame) => {
+  const [from, to] = [[0, 0.5], [0, 0.8], [0, 1], [0, 0.94], [0.52, 1]][frame];
+  const at = (t, up = 0) => [15 - t * 31, 6 + t * 6.5 + up, 0];
+  const swell = 1.4 + to * 3;
+  const wide = (t) => (frame === 4 ? 1 + Math.sin(clamp((t - from) / 0.3, 0, 1) * Math.PI) * 2 : 0.9 + clamp(t / (to * 0.62), 0, 1) ** 1.3 * swell);
+  const neck = from + (to - from) * 0.62;
+  const body = Array.from({ length: 6 }, (_, i) => [i, i + 1].map((k) => from + ((neck - from) * k) / 6)).map(([a, b]) => stick(at(a), at(b), wide(a), wide(b)));
+  const lick = (start, end, up, k) => stick(at(start, up * 0.3), at(end, up), wide(Math.min(start, neck)) * k, 0.25);
+  const shake = (i) => Math.sin(frame * 2.3 + i * 2) * 1.3;
+  const tongues = [lick(neck, to, 1.4 + shake(0), 0.86), lick(neck - 0.04, neck + (to - neck) * 0.62, 6.4 + shake(1), 0.66), lick(neck - 0.02, neck + (to - neck) * 0.66, -3.8 + shake(2) * 0.6, 0.6)];
+  if (frame > 0 && frame < 4) tongues.push(lick(neck * 0.62, neck * 0.86, 5.4 + shake(3), 0.6));
+  return [{ form: join(...body, ...tongues), colors: FLAME, base: 2.7, seam: 0.5, paint: (x, y) => { const t = (15 - x) / 31; return 2.4 - Math.abs(y - 6 - t * 6.5) * 0.62 - Math.max(0, t - neck * 0.8) * 5; } }];
+};
+
 // ── Les gens d'ici ──────────────────────────────────────────────────────────────
 /** La marmite de Marthe : un trépied, un foyer de pierres, une soupe qui fume, et une louche bien plus vieille qu'elle. */
 const pot = (frame) => {
@@ -325,6 +340,7 @@ const spinning = (frame) => {
 export const LOCALS = [
   { id: 'cook_pot', parts: pot, frames: 6, view: LOW },
   { id: 'smith_anvil', parts: anvil, frames: 2, view: LOW },
+  { id: 'fire_breath', parts: breath, frames: 5, flat: true, view: LOW },
   { id: 'chalk_arrow', draw: chalk },
   { id: 'duck_ring', parts: duck, frames: 3, view: LOW },
   { id: 'cloud_thirteen', parts: thirteen, frames: 4, flat: true, view: { plunge: 0.3, punch: 0.4, ink: '#7488c0' } },

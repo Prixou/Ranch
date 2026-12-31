@@ -1,0 +1,322 @@
+import { chance, randomBetween } from '../../core/math';
+import type { Point } from '../../core/types';
+import type { Action } from '../../story/acting';
+import { LAID, pound } from '../../story/crafts';
+import type { Actor } from '../../world/actor';
+import type { Walker } from '../../world/partings';
+import type { DecorInstance } from '../../world/things';
+import type { Backstage, Script } from '../backstage';
+import { helpsOf } from '../locals';
+import { passing } from '../ranch';
+import { champion, disguise, every, isLate, nearest, oneOf, OVER, resident, snore, sound, touchedOne, type Tile } from './common';
+
+const [SLUGMA, BALTOY] = ['pokemon_0218', 'pokemon_0343'] as const;
+const [FIRE, SPARKS, STEAM, DUST] = [
+  ['#fff3b0', '#ffb52e', '#ff6a1f'],
+  ['#ffffff', '#ffe27a', '#ffa52e'],
+  ['#ffffff', '#f1edf4', '#d9d2e0'],
+  ['#8a7078', '#6a525c', '#a98d92'],
+] as const;
+
+// ── Ferdinand, qui forge d'abord et cherche les portes ensuite ───────────────
+
+/** L'enclume, entre lui et Magby : où elle est, à quelle hauteur on frappe, et comment il tient son marteau. */
+const ANVIL = { x: 25, y: -1, top: 35 } as const;
+const HAMMER = { reach: 12, height: 25 } as const;
+/** Le souffle de Magby, image par image, et d'où il part. */
+const BREATH = { frames: [0, 1, 2, 3, 2, 3, 2, 4], pace: 0.1, x: 18, z: 17, angle: 0.56 } as const;
+const TRUSTED = 2;
+const [IRON, LOCK] = [0, 1] as const;
+
+function* forge(stage: Backstage, who: Walker, mate: Actor): Action {
+  const { carnet, game, world } = stage;
+  /** Il a retrouvé quelque chose, et n'ose pas y toucher. */
+  const isPuzzled = (): boolean => helpsOf(game, 'smith') >= TRUSTED && carnet.nextOf('smith') === 'smith.lock';
+  const anvil = stage.put('smith_anvil', { x: who.x + ANVIL.x, y: who.y + ANVIL.y }, { frame: isPuzzled() ? LOCK : IRON });
+  const hammer = stage.prop('hammer', { x: who.x + 14, y: who.y + 3, z: 0 }, { angle: LAID });
+  const strike = (): void => {
+    if (!stage.isInView(anvil, 20)) return;
+    world.spray({ x: anvil.x - 4, y: anvil.y + 1 }, ANVIL.top, SPARKS, { count: 5, power: 76, spread: 5 });
+    world.playSound('bell', 2.5 + Math.random() * 0.2, 0.12);
+    world.playSound('drop', 2, 0.25);
+  };
+  stage.aside(relic(stage, who, anvil, strike));
+  const listen = (): Action => stage.until(() => !who.isGreeting, 0.2);
+  for (;;) {
+    yield* listen();
+    yield* stage.swivel(who, anvil, 0.3);
+    if (isPuzzled()) {
+      yield* stage.wait(randomBetween(1, 2));
+      world.say('…', who, OVER);
+      yield* stage.wait(randomBetween(1.5, 2.5));
+      yield* listen();
+      yield* stage.turn(who, 0, 0.4);
+      yield* stage.wait(randomBetween(1, 2));
+      continue;
+    }
+    const end = stage.time + randomBetween(3, 5.5);
+    yield* pound(stage, who, hammer, 1, () => stage.time < end && !who.isGreeting, HAMMER, strike);
+    // Le fer refroidit : à Magby.
+    mate.face(anvil);
+    yield* stage.wait(0.5);
+    mate.jolt(0.2);
+    yield* breath(stage, mate);
+    yield* stage.wait(0.5);
+    yield* listen();
+    if (chance(0.45)) {
+      yield* stage.turn(who, 0, 0.3);
+      world.emoteAt(who, OVER, 'music');
+      mate.face({ x: mate.x, y: mate.y + 40 });
+      mate.hop(100);
+      yield* stage.wait(1.4);
+    }
+  }
+}
+
+/** Un petit souffle, tout droit sur le fer. */
+function* breath(stage: Backstage, mate: Actor): Action {
+  sound(stage, mate, 'wind', 1.6, 0.4);
+  const jet = stage.prop('fire_breath', { x: mate.x - BREATH.x, y: mate.y + 1, z: BREATH.z }, { frame: 0, angle: BREATH.angle });
+  for (const frame of BREATH.frames) {
+    jet.frame = frame;
+    yield* stage.wait(BREATH.pace);
+  }
+  stage.drop(jet);
+}
+
+/** Ce qui traîne sur l'enclume. */
+function* relic(stage: Backstage, who: Walker, anvil: DecorInstance, strike: () => void): Action {
+  const { carnet, world } = stage;
+  for (;;) {
+    yield* stage.touched(anvil);
+    strike();
+    if (anvil.frame === LOCK && carnet.nextOf('smith') === 'smith.lock') {
+      carnet.find('smith.lock', { x: anvil.x, y: anvil.y - 46 });
+      yield* stage.until(() => !who.isGreeting, 0.2);
+      world.emoteAt(who, OVER, 'surprise');
+      yield* stage.turn(who, 0, 0.2);
+      yield* stage.jump(who);
+      yield* stage.wait(0.5);
+      world.emoteAt(who, OVER, 'heart', 2);
+    }
+    yield* stage.wait(0.4);
+  }
+}
+
+// ── Les petits secrets ───────────────────────────────────────────────────────
+
+/** Les braseros, et la coupelle où l'on dort bien au chaud. */
+const BRAZIERS: readonly Tile[] = [[28, 58.6], [33, 58.6], [30.5, 33.6], [28.4, 44.6], [32.8, 44.6], [28.4, 19.4], [32.6, 19.4]];
+const BOWL = { z: 27, asleep: 5, awake: 2 } as const;
+
+function* ember(stage: Backstage): Action {
+  const { carnet, world } = stage;
+  for (const old of every(stage, 'volc_brazier_out')) stage.become(old, 'volc_brazier');
+  const post = nearest(stage, 'volc_brazier', stage.spot(...oneOf(stage, BRAZIERS, 111)!));
+  if (!post) return;
+  const seat = { x: post.x, y: post.y + 0.4, z: BOWL.z };
+  const snail = yield* passing(stage, SLUGMA, seat);
+  if (!snail) return;
+  stage.become(post, 'volc_brazier_out');
+  snail.face({ x: seat.x, y: seat.y + 40 });
+  for (let isAsleep = true; ; isAsleep = true) {
+    snail.dip = { depth: BOWL.asleep, into: 'seat' };
+    snail.mood = 'sleep';
+    stage.aside(snore(stage, snail, () => isAsleep, 2.8));
+    yield* touchedOne(stage, [snail, post]);
+    isAsleep = false;
+    snail.mood = 'idle';
+    snail.dip = { depth: BOWL.awake, into: 'seat' };
+    world.spray(seat, BOWL.z + 14, FIRE, { count: 16, power: 90, spread: 6 });
+    world.playSound('boing', 0.8, 0.5);
+    world.emote(snail, 'surprise');
+    yield* stage.wait(0.7);
+    carnet.find('volcano.ember', { x: seat.x, y: seat.y - 66 });
+    world.emote(snail, 'heart', 2);
+    yield* stage.wait(4);
+  }
+}
+
+/** Les geysers, et le dessus de leur nuage, image par image. */
+const GEYSERS: readonly Tile[] = [[13, 5.4], [7.4, 7.4], [17, 10], [8.4, 12.4], [20.6, 4]];
+const CLOUD = [56, 74, 97, 110, 110, 88, 73, 52] as const;
+const RIDE = { pace: 6, sunk: 9, follow: 13, leap: 58 } as const;
+
+function* hat(stage: Backstage): Action {
+  const { carnet, world } = stage;
+  const geyser = nearest(stage, 'volc_geyser', stage.spot(...oneOf(stage, GEYSERS, 112)!));
+  if (!geyser) return;
+  const felt = stage.prop('lost_hat', { x: geyser.x, y: geyser.y + 0.5, z: CLOUD[0] });
+  const flight = { up: 0, turn: 0 };
+  let height: number = CLOUD[0];
+  stage.aside(
+    (function* (): Action {
+      for (;;) {
+        const top = CLOUD[Math.floor(world.time * RIDE.pace) % CLOUD.length]! - RIDE.sunk;
+        height += (top - height) * Math.min(1, stage.dt * RIDE.follow);
+        Object.assign(felt, { x: geyser.x + Math.sin(stage.time * 1.7) * 3, z: height + flight.up, angle: Math.sin(stage.time * 2.3) * 0.18 + flight.turn });
+        yield;
+      }
+    })(),
+  );
+  for (;;) {
+    yield* stage.touched(felt);
+    // Hop ! Un tour sur lui-même, et il retombe pile dessus.
+    world.playSound('boing', 1.3, 0.6);
+    world.spray(geyser, height, STEAM, { count: 14, power: 80, spread: 12 });
+    yield* stage.during(1.1, (t) => Object.assign(flight, { up: RIDE.leap * 4 * t * (1 - t), turn: t * Math.PI * 2 }));
+    Object.assign(flight, { up: 0, turn: 0 });
+    carnet.find('volcano.hat', { x: geyser.x, y: geyser.y - 120 });
+    yield* stage.wait(0.5);
+  }
+}
+
+/** Les quatre statues du carrefour ; et par où sort celle qui s'ennuie. */
+const GUARDS: readonly Tile[] = [[26, 31.4], [35, 31.4], [26, 37], [35, 37]];
+const [STATUE, DIZZY] = ['volc_idol', 'volc_idol_spin'] as const;
+const SPIN = { sides: 4, steps: 13, first: 0.05, last: 0.24 } as const;
+
+function* idol(stage: Backstage): Action {
+  const { carnet, game, world } = stage;
+  if ((game.outing?.biome.level ?? 1) < 2) return;
+  for (const old of every(stage, DIZZY)) {
+    old.frame = undefined;
+    stage.become(old, STATUE);
+  }
+  const guards = GUARDS.map((tile) => nearest(stage, STATUE, stage.spot(...tile))).filter((one) => one !== undefined);
+  const bored = oneOf(stage, guards, 113);
+  if (!bored) return;
+  const grumble = (at: Point): void => {
+    world.playSound('drop', 0.45, 0.6);
+    world.spray(at, 3, DUST, { count: 8, power: 34, spread: 26 });
+  };
+  // Les autres sont en pierre, tout simplement.
+  for (const other of guards) {
+    if (other === bored) continue;
+    stage.aside(
+      (function* (): Action {
+        for (;;) {
+          yield* stage.touched(other);
+          grumble(other);
+          yield* stage.wait(0.4);
+        }
+      })(),
+    );
+  }
+  bored.frame = 0;
+  stage.become(bored, DIZZY);
+  let isDancing = false;
+  // Dès que l'on a le dos tourné…
+  stage.aside(
+    (function* (): Action {
+      for (;;) {
+        yield* stage.until(() => !stage.isInView(bored, 50));
+        if (!isDancing) bored.frame = 1 + Math.floor(Math.random() * (SPIN.sides - 1));
+        yield* stage.until(() => stage.isInView(bored, 0), 0.3);
+      }
+    })(),
+  );
+  for (;;) {
+    yield* stage.touched(bored);
+    isDancing = true;
+    grumble(bored);
+    const from: number = bored.frame ?? 0;
+    const steps = SPIN.steps + ((SPIN.sides * 5 - from - SPIN.steps) % SPIN.sides);
+    for (let i = 1; i <= steps; i++) {
+      bored.frame = (from + i) % SPIN.sides;
+      if (i % 3 === 1) world.playSound('creak', 1.3 - (i / steps) * 0.6, 0.5);
+      yield* stage.wait(SPIN.first + (SPIN.last - SPIN.first) * (i / steps) ** 2);
+    }
+    // Celui qui la faisait tourner sort de derrière.
+    const behind = { x: bored.x, y: bored.y - 7 };
+    const top = yield* passing(stage, BALTOY, behind);
+    if (!top) return;
+    yield* stage.walk(top, 74, [{ x: bored.x + 48, y: behind.y }, { x: bored.x + 46, y: bored.y + 9 }], true);
+    world.playSound('boing', 1.6, 0.5);
+    yield* stage.during(1.1, (t) => (top.direction8 = Math.floor(t * 24) % 8));
+    top.direction8 = 0;
+    world.emote(top, 'music', 2);
+    carnet.find('volcano.idol', { x: top.x, y: top.y - 30 });
+    yield* stage.wait(3);
+    yield* stage.walk(top, 60, [{ x: bored.x + 48, y: behind.y }, behind], true);
+    stage.dismiss(top);
+    isDancing = false;
+    yield* stage.wait(0.6);
+  }
+}
+
+/** Le gâteau, au pied de l'estrade, et la hauteur de ses bougies. */
+const CAKE: Tile = [20.1, 34.3];
+const CANDLES = { z: 36, blown: 2 } as const;
+
+function* candles(stage: Backstage): Action {
+  const { carnet, world } = stage;
+  const bird = yield* champion(stage);
+  const spot = stage.spot(...CAKE);
+  for (;;) {
+    yield* stage.until(() => isLate(stage), 1);
+    if (!(yield* stage.unseen(spot, 14, 50))) continue;
+    const cake = stage.put('birthday_cake', spot, { frame: 0 });
+    let isLit = true;
+    stage.aside(
+      (function* (): Action {
+        while (stage.world.decor.includes(cake)) {
+          if (isLit) cake.frame = Math.floor(stage.time * 5) % 2;
+          yield;
+        }
+      })(),
+    );
+    const light = (isOn: boolean): void => {
+      isLit = isOn;
+      cake.isDark = !isOn;
+      if (!isOn) cake.frame = CANDLES.blown;
+    };
+    /** Un grand souffle, tout le feu s'en mêle, et elles se rallument. */
+    stage.aside(
+      (function* (): Action {
+        while (stage.world.decor.includes(cake)) {
+          bird.face(cake);
+          yield* stage.wait(randomBetween(1.6, 3));
+          yield* stage.during(0.5, (t) => (bird.lean = -0.1 * t));
+          sound(stage, cake, 'wind', 1.7, 0.5);
+          bird.lean = 0.12;
+          for (let i = 0; i < 5; i++) {
+            world.spray({ x: cake.x - 6, y: cake.y + 1 }, CANDLES.z, STEAM, { count: 2, power: 26, spread: 7, side: 44 });
+            if (i === 1) light(false);
+            yield* stage.wait(0.09);
+          }
+          bird.lean = 0;
+          world.emote(bird, 'music');
+          yield* stage.wait(1.7);
+          // Souffler, chez lui, c'est cracher du feu.
+          bird.jolt(0.2);
+          sound(stage, cake, 'firework', 2.2, 0.15);
+          world.spray({ x: cake.x, y: cake.y + 1 }, CANDLES.z, FIRE, { count: 14, power: 62, spread: 8 });
+          light(true);
+          yield* stage.wait(0.3);
+          world.emote(bird, 'surprise');
+        }
+        Object.assign(bird, { lean: 0 });
+        bird.face({ x: bird.x, y: bird.y + 40 });
+      })(),
+    );
+    while (isLate(stage)) {
+      if (!(yield* stage.touched(cake, { whilst: () => isLate(stage) }))) break;
+      world.playSound('pet', 1.2, 0.7);
+      world.emote(bird, 'heart', 3);
+      carnet.find('volcano.candles', { x: cake.x, y: cake.y - 46 });
+      yield* stage.wait(1.5);
+    }
+    yield* stage.unseen(spot, 20, 50);
+    stage.take(cake);
+  }
+}
+
+export const VOLCANO: readonly Script[] = [
+  resident(forge, { x: -18, y: -14, width: 98, height: 24 }),
+  ember,
+  hat,
+  idol,
+  candles,
+  disguise('editor.volcano', 'ditto_idol', [[38.4, 34.6], [21.2, 41.4], [48.6, 40.6]], { x: 0, z: 34, isHot: true }),
+];

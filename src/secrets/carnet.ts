@@ -4,12 +4,8 @@ import type { Chapter, Note } from './chapter';
 import { FOLK } from './folk';
 import { NOOKS } from './nooks';
 
-/** Pages dont l'histoire n'est pas encore jouable : le carnet n'en dit rien. */
-const SOON: ReadonlySet<string> = new Set(['smith', 'volcano']);
-const [PEOPLE, PLACES] = [FOLK, NOOKS].map((chapters) => chapters.filter(({ id }) => !SOON.has(id))) as [Chapter[], Chapter[]];
-
 /** Toutes les remarques, et la page où chacune s'écrit. */
-export const NOTES: ReadonlyMap<string, { note: Note; chapter: Chapter }> = new Map([...PEOPLE, ...PLACES].flatMap((chapter) => chapter.notes.map((note) => [note.id, { note, chapter }] as const)));
+export const NOTES: ReadonlyMap<string, { note: Note; chapter: Chapter }> = new Map([...FOLK, ...NOOKS].flatMap((chapter) => chapter.notes.map((note) => [note.id, { note, chapter }] as const)));
 
 /** Tout se range avec les événements du ranch (`agenda.seen`) : ce que l'on a remarqué, les rumeurs entendues, et de petits comptes. */
 const FOUND = 'note:';
@@ -106,11 +102,11 @@ export class Carnet {
 
   /** Les pages que l'on peut déjà lire. */
   get folk(): Chapter[] {
-    return PEOPLE.filter((chapter) => chapter.isOpen(this.game));
+    return FOLK.filter((chapter) => chapter.isOpen(this.game));
   }
 
   get nooks(): Chapter[] {
-    return PLACES.filter((chapter) => chapter.isOpen(this.game));
+    return NOOKS.filter((chapter) => chapter.isOpen(this.game));
   }
 
   found({ notes }: Chapter): Note[] {

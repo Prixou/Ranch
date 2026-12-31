@@ -77,8 +77,11 @@ export function swing(stage: Acting, friend: Actor, tool: Prop, side: number, is
   });
 }
 
-/** Quelqu'un tape du marteau, de ce côté. */
-export function pound(stage: Acting, person: Walker, tool: Prop, side: number, isGoing: () => boolean): Action {
+/** À portée de bras, à hauteur de ceinture : une planche, un piquet. */
+const PLANK = { reach: 12, height: 11 };
+
+/** Quelqu'un tape du marteau, de ce côté ; `onHit` : ce que fait chaque coup. */
+export function pound(stage: Acting, person: Walker, tool: Prop, side: number, isGoing: () => boolean, { reach, height } = PLANK, onHit = (): void => stage.world.playSound('drop', 1.7 + Math.random() * 0.3, 0.3)): Action {
   const pace = 0.46 + Math.random() * 0.12;
   let [beat, isDown] = [Math.random(), false];
   return handle(stage, person, tool, side, isGoing, () => {
@@ -86,9 +89,9 @@ export function pound(stage: Acting, person: Walker, tool: Prop, side: number, i
     const lift = beat < 0.7 ? beat / 0.7 : 1 - (beat - 0.7) / 0.3;
     if (beat > 0.95 !== isDown) {
       isDown = !isDown;
-      if (isDown) stage.world.playSound('drop', 1.7 + Math.random() * 0.3, 0.3);
+      if (isDown) onHit();
     }
-    return { x: side * 12, y: 0.6, z: 11 + lift * 10, angle: side * (0.9 - lift * 1.7) };
+    return { x: side * reach, y: 0.6, z: height + lift * 10, angle: side * (0.9 - lift * 1.7) };
   });
 }
 

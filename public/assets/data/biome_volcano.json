@@ -67,7 +67,7 @@
     { "id": "pokemon_0909", "rarity": "rare", "level": 3 },
     { "id": "pokemon_0935", "rarity": "rare", "level": 3 }
   ],
-  "resident": { "host": "pokemon_0240", "x": 34.7, "y": 50.2, "side": 66 },
+  "resident": { "host": "pokemon_0240", "x": 34.7, "y": 50.2, "side": 61 },
   "attractions": [],
   "games": ["arm", "floor", "bricks"],
   "extras": [

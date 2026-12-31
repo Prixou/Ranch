@@ -358,10 +358,11 @@ export class SpriteBank {
     return this.optional((this.season && seasonalShadow[this.season]) || shadow);
   }
 
-  /** Combien d'ombres tient cette image : un décor animé ou qui se balance n'en a qu'une, un décor en plusieurs dessins a la sienne pour chacun. */
+  /** Combien d'ombres tient cette image : un décor animé, qui se balance ou qui change d'aspect n'en a qu'une, un décor en plusieurs dessins a la sienne pour chacun. */
   shadowCount(def: ItemDef & Partial<Pick<DecorDef, 'use'>>): number {
     const sheet = this.item(def);
-    return sheet.def.fps > 0 || def.use?.sway ? 1 : sheet.frameCount;
+    const isShared = sheet.def.fps > 0 || def.use?.sway || (this.shadow(def)?.width ?? 0) < sheet.frameWidth * sheet.frameCount * 0.8;
+    return isShared ? 1 : sheet.frameCount;
   }
 
   emote(kind: EmoteKind): LoadedImage | null {
