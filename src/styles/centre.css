@@ -2306,9 +2306,7 @@ body:has(> .story.is-memory) .ranch {
   gap: 6px;
   max-height: 46vh;
   margin: 12px 0 18px;
-  padding: 0;
   overflow-y: auto;
-  list-style: none;
 }
 
 .renown-step {

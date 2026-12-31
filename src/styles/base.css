@@ -63,12 +63,14 @@ body {
 h2,
 h3,
 p,
+ol,
 ul,
 figure {
   margin: 0;
   padding: 0;
 }
 
+ol,
 ul {
   list-style: none;
 }
