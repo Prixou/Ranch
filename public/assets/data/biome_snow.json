@@ -64,7 +64,7 @@
     { "id": "pokemon_0881", "rarity": "rare", "level": 3 },
     { "id": "pokemon_0996", "rarity": "rare", "level": 3 }
   ],
-  "resident": { "host": "pokemon_0446", "x": 18.2, "y": 29.7, "side": -36 },
+  "resident": { "host": "pokemon_0446", "x": 18.9, "y": 30.2, "side": -100 },
   "attractions": [],
   "games": ["slide", "fight", "skate"],
   "extras": [

@@ -46,8 +46,9 @@ export class ApproachTool implements Tool {
       outing.search.tap(world);
       return;
     }
-    // Un Pokémon juste sous le doigt passe devant ; à côté, c'est aux gens et à ce qui se cache.
-    if (!outing.world.actorAt(world) && this.game.backstage?.touch(world)) return;
+    // Un Pokémon juste sous le doigt passe devant ; à côté, c'est aux gens et à ce qui se cache. Le champion, lui, attend : ce qu'il porte d'abord.
+    const under = outing.world.actorAt(world);
+    if ((!under || under === outing.champion) && this.game.backstage?.touch(world)) return;
     const actor = outing.actorAt(world, REACH);
     if (actor) events.emit('wildApproached', { uid: actor.uid });
     else outing.reunion?.greet(world);
