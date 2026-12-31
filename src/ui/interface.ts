@@ -173,7 +173,7 @@ export class Interface {
 
     showFailures(game.startupFailures);
     if (game.unreadableSave !== null) lostNotice.show();
-    game.events.on('pcOpened', () => menu.open(creatures, () => creatures.show('reserve')));
+    game.events.on('computerOpened', () => menu.open(creatures, () => creatures.show('reserve')));
     game.events.on('mailboxOpened', () => openMailbox(game));
     game.events.on('worksOpened', () => void offerWorks(game));
     game.events.on('stallOpened', () => openStall(game));

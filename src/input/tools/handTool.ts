@@ -38,7 +38,7 @@ export class HandTool implements Tool {
     }
     // Un paquet passe avant tout : son porteur se tient souvent juste derrière.
     this.parcel = world.gifts.at(point.world);
-    // La balle que l'on attend de nous aussi : les Pokémon jouent tout autour.
+    // La balle que l'on attend de nous aussi : les animaux jouent tout autour.
     const lost = this.parcel ? null : world.lostToyAt(point.world);
     this.target = this.parcel || lost ? null : world.actorAt(point.world, 3);
     this.toy = lost ?? (this.parcel || this.target ? null : world.toyAt(point.world));
@@ -93,7 +93,7 @@ export class HandTool implements Tool {
     }
   }
 
-  /** Clic sur quelqu'un : il nous salue ; sur un arbre : on cueille ses baies ; dans la maison, sur la porte ou le PC : on s'en sert ; dans le vide, on referme la fiche de la créature sélectionnée. */
+  /** Clic sur quelqu'un : il nous salue ; sur un arbre : on cueille ses baies ; dans la maison, sur la porte ou l'ordinateur : on s'en sert ; dans le vide, on referme la fiche de la créature sélectionnée. */
   click(point: PointerPoint): void {
     const { care } = this.game.land;
     if (care?.isTarget?.(point.world)) care.tapped?.(point.world);

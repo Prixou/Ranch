@@ -8,7 +8,7 @@ import { helpsOf } from '../locals';
 import { passing } from '../ranch';
 import { amuse, champion, disguise, every, isLate, OVER, peep, resident, rise, snore, type Tile } from './common';
 
-const [SUDOWOODO, NINJASK, AIPOM] = ['pokemon_0185', 'pokemon_0291', 'pokemon_0190'] as const;
+const [BEETLE, FERRET, SQUIRREL] = ['ramure', 'ficelle', 'volute'] as const;
 const [LEAVES, PIPS, GLOW] = [
   ['#cfe88a', '#8fc45c', '#5f9a44'],
   ['#6b3f24', '#8a5a34', '#f4e2b0'],
@@ -45,7 +45,7 @@ const GROVES: readonly Tile[] = [[22.9, 29.3], [36.4, 32.4], [38.3, 15.4], [26.4
 /** Il faut l'avoir aidée tant de fois pour qu'il se laisse compter. */
 const TRUSTED = 2;
 
-/** L'arbre de trop n'est pas un arbre. Touché trop tôt, il fait semblant ; et dès qu'on regarde ailleurs, il est ailleurs. */
+/** L'arbre de trop n'est pas un arbre : c'est Ramure, et ses grands bois. Touché trop tôt, il fait semblant ; et dès qu'on regarde ailleurs, il est ailleurs. */
 function* extraTree(stage: Backstage): Action {
   const { carnet, game, world } = stage;
   const home = game.outing?.biome.resident;
@@ -54,7 +54,7 @@ function* extraTree(stage: Backstage): Action {
   let place = Math.floor(stage.luck(41) * GROVES.length);
   const grove = (step = 0) => stage.spot(...GROVES[(place + step) % GROVES.length]!);
   const isHome = carnet.has('ranger.tree');
-  const tree = yield* passing(stage, SUDOWOODO, isHome ? beside : grove());
+  const tree = yield* passing(stage, BEETLE, isHome ? beside : grove());
   if (!tree) return;
   tree.face({ x: tree.x, y: tree.y + 60 });
   let isUneasy = false;
@@ -75,7 +75,7 @@ function* extraTree(stage: Backstage): Action {
   }
   if (!isHome) {
     carnet.find('ranger.tree', { x: tree.x, y: tree.y - 30 });
-    world.playSound('evolve', 1.3, 0.5);
+    world.playSound('fanfare', 1.3, 0.5);
     world.spray(tree, 22, LEAVES, { count: 16, power: 80, spread: 12 });
     tree.hop(150);
     world.emote(tree, 'heart', 3);
@@ -101,10 +101,10 @@ const RUSH = { reach: 92, step: 20, pace: 0.12, caught: 1.2 } as const;
 /** Quelque chose traverse les hautes herbes, trop vite pour qu'on le voie : on ne voit que l'herbe qui bouge. */
 function* rush(stage: Backstage): Action {
   const { carnet, world } = stage;
-  const species = yield* stage.summon({ speciesId: NINJASK, variant: false });
+  const species = yield* stage.summon({ speciesId: FERRET, variant: false });
   if (!species) return;
   for (;;) {
-    yield* stage.wait(randomBetween(6, carnet.has('forest.ninjask') ? 34 : 14));
+    yield* stage.wait(randomBetween(6, carnet.has('forest.rush') ? 34 : 14));
     const patch = PATCHES.map((one) => stage.spot(...one)).find((one) => stage.isInView(one, 50));
     if (!patch) continue;
     const tufts = every(stage, 'tall_grass').filter((tuft) => distance(tuft, patch) < RUSH.reach * 1.3);
@@ -135,15 +135,16 @@ function* rush(stage: Backstage): Action {
     // Pour le typage : c'est une autre action qui l'attrape.
     const tuft = caught as DecorInstance | null;
     if (!tuft) continue;
-    const bug = stage.friend(NINJASK, { x: tuft.x, y: tuft.y });
-    Object.assign(bug, { z: 10, perch: 10 });
+    const ferret = stage.friend(FERRET, { x: tuft.x, y: tuft.y + 1 });
+    ferret.hop(130);
     world.spray(tuft, 10, LEAVES, { count: 18, power: 110, spread: 12 });
     world.playSound('pickup', 2, 0.7);
-    world.emote(bug, 'surprise');
-    yield* stage.wait(0.45);
-    carnet.find('forest.ninjask', { x: tuft.x, y: tuft.y - 20 });
-    yield* stage.glide(bug, { x: tuft.x + way * 900, y: tuft.y - 120, z: 210 }, 0.9);
-    stage.dismiss(bug);
+    world.emote(ferret, 'surprise');
+    yield* stage.wait(0.6);
+    carnet.find('forest.rush', { x: tuft.x, y: tuft.y - 20 });
+    // Il file ventre à terre, et l'herbe s'ouvre derrière lui.
+    yield* stage.glide(ferret, { x: tuft.x + way * 900, y: tuft.y + 6, z: 0 }, 1.1, 9);
+    stage.dismiss(ferret);
   }
 }
 
@@ -155,74 +156,74 @@ function* branch(stage: Backstage): Action {
   const tree = stage.decor('great_tree');
   if (!tree) return;
   const seat = { x: tree.x + BRANCH.x, y: tree.y + 1, z: BRANCH.z };
-  const monkey = yield* passing(stage, AIPOM, seat);
-  if (!monkey) return;
-  monkey.dip = { depth: BRANCH.hidden, into: 'leaves' };
-  monkey.face({ x: seat.x - 20, y: seat.y + 60 });
+  const squirrel = yield* passing(stage, SQUIRREL, seat);
+  if (!squirrel) return;
+  squirrel.dip = { depth: BRANCH.hidden, into: 'leaves' };
+  squirrel.face({ x: seat.x - 20, y: seat.y + 60 });
   const nook = { x: seat.x - 22, y: seat.y - seat.z - 34, width: 44, height: 46 };
   const spit = (): void => {
     world.spray({ x: seat.x - 4, y: seat.y + 10 }, seat.z + 4, PIPS, { count: 2, power: 24, spread: 4 });
     if (stage.isInView({ x: seat.x, y: seat.y - seat.z }, 0)) world.playSound('drop', 2.2, 0.25);
   };
-  while (yield* peep(stage, monkey, { ...BRANCH, things: [monkey, nook], onPeep: spit })) {
+  while (yield* peep(stage, squirrel, { ...BRANCH, things: [squirrel, nook], onPeep: spit })) {
     world.playSound('rustle', 1.1);
     world.spray({ x: seat.x, y: seat.y + 2 }, seat.z, LEAVES, { count: 14, power: 60, spread: 16 });
-    yield* rise(stage, monkey, 0, 0.3);
-    world.emote(monkey, 'surprise');
-    carnet.find('forest.aipom', { x: seat.x, y: seat.y - seat.z });
-    monkey.hop(90);
+    yield* rise(stage, squirrel, 0, 0.3);
+    world.emote(squirrel, 'surprise');
+    carnet.find('forest.branch', { x: seat.x, y: seat.y - seat.z });
+    squirrel.hop(90);
     yield* stage.wait(1.6);
     for (const rest of [0.2, 0.2, 0.5]) {
       spit();
       yield* stage.wait(rest);
     }
-    yield* rise(stage, monkey, BRANCH.hidden, 0.4);
+    yield* rise(stage, squirrel, BRANCH.hidden, 0.4);
     yield* stage.wait(2);
   }
 }
 
-/** La nuit, Ursaring dort avec sa peluche ; quand on la touche, il la cache, trop tard. */
+/** La nuit, Ronce dort avec sa peluche ; quand on la touche, il la cache, trop tard. */
 function* cuddly(stage: Backstage): Action {
   const { carnet, world } = stage;
-  const bear = yield* champion(stage);
+  const boar = yield* champion(stage);
   for (;;) {
     yield* stage.until(() => isLate(stage), 1);
-    const stand = bear.perch ?? 0;
-    const beside = { x: bear.x - 27, y: bear.y + 1 };
-    const toy = stage.prop('plush_0216', { ...beside, z: stand });
+    const stand = boar.perch ?? 0;
+    const beside = { x: boar.x - 27, y: boar.y + 1 };
+    const toy = stage.prop('plush_octobre', { ...beside, z: stand });
     let isAsleep = true;
     const doze = (): void => {
-      bear.mood = 'sleep';
-      stage.aside(snore(stage, bear, () => isAsleep && isLate(stage)));
+      boar.mood = 'sleep';
+      stage.aside(snore(stage, boar, () => isAsleep && isLate(stage)));
     };
     doze();
     while (isLate(stage)) {
       if (!(yield* stage.touched(toy, { whilst: () => isLate(stage) }))) break;
       isAsleep = false;
-      bear.mood = 'idle';
+      boar.mood = 'idle';
       world.playSound('boing', 1.4, 0.6);
-      world.emote(bear, 'surprise');
-      bear.hop(110);
+      world.emote(boar, 'surprise');
+      boar.hop(110);
       yield* stage.wait(0.4);
-      carnet.find('forest.bear', { x: toy.x, y: toy.y - stand });
+      carnet.find('forest.cuddly', { x: toy.x, y: toy.y - stand });
       // Derrière son dos, ni vu ni connu.
-      toy.depth = bear.y - 1;
-      yield* stage.during(0.4, (t) => (toy.x = beside.x + (bear.x - beside.x) * t));
+      toy.depth = boar.y - 1;
+      yield* stage.during(0.4, (t) => (toy.x = beside.x + (boar.x - beside.x) * t));
       for (const side of [-60, 60, 0]) {
-        bear.face({ x: bear.x + side, y: bear.y + 40 });
+        boar.face({ x: boar.x + side, y: boar.y + 40 });
         yield* stage.wait(0.55);
       }
-      world.emote(bear, 'music');
+      world.emote(boar, 'music');
       yield* stage.wait(1.6);
-      yield* stage.during(0.5, (t) => (toy.x = bear.x + (beside.x - bear.x) * t));
+      yield* stage.during(0.5, (t) => (toy.x = boar.x + (beside.x - boar.x) * t));
       toy.depth = undefined;
       isAsleep = true;
       doze();
     }
     // Au matin, il la range.
-    bear.mood = 'idle';
-    toy.depth = bear.y - 1;
-    yield* stage.during(0.4, (t) => (toy.x = beside.x + (bear.x - beside.x) * t));
+    boar.mood = 'idle';
+    toy.depth = boar.y - 1;
+    yield* stage.during(0.4, (t) => (toy.x = beside.x + (boar.x - beside.x) * t));
     stage.drop(toy);
   }
 }
@@ -270,7 +271,7 @@ function* choir(stage: Backstage): Action {
             world.emote(actor, 'music');
           }
           carnet.find('forest.choir', { x: singer.x, y: singer.y - 20 });
-          world.playSound('evolve', 1.2, 0.5);
+          world.playSound('fanfare', 1.2, 0.5);
           isConcert = false;
         }
       })(),

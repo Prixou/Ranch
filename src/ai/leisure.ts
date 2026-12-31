@@ -1,6 +1,5 @@
 import { clamp, distance, weighted } from '../core/math';
 import { GAME_ACTIONS, type DecorDef, type GameAction, type LeisureAction, type Point, type UseSpot } from '../core/types';
-import { mapScale } from '../assets/sheet';
 import type { Actor } from '../world/actor';
 import type { DecorInstance } from '../world/things';
 import type { World } from '../world/world';
@@ -15,7 +14,7 @@ const GROUND_SLACK = 24;
 const JUMP_LENGTH = 42;
 /** Par-dessus un accoudoir ou un bord de lit. */
 const CLIMB_LENGTH = 64;
-const FAVORITE_TYPE = 3;
+const FAVORITE_HOME = 3;
 /** Reposée devant ce qui se regarde ou se sent, une créature nous tournerait le dos et le cacherait : à moins de tant de pixels près, elle se met à côté. */
 const SIDEWAYS = 26;
 /** Sous la pluie, un abri passe avant presque tout le reste. */
@@ -47,7 +46,7 @@ export interface Leisure {
   from: Point;
 }
 
-/** Largeur au-delà de laquelle un Pokémon ne tient pas sur ce jeu, en pixels du monde. */
+/** Largeur au-delà de laquelle un animal ne tient pas sur ce jeu, en pixels du monde. */
 const WIDEST: Record<GameAction, number> = { slide: 38, bounce: 50, splash: 42, dive: 50, dig: 50, swing: 36, seesaw: 38 };
 
 export const isGame = (action: LeisureAction | undefined): action is GameAction => (GAME_ACTIONS as readonly string[]).includes(action ?? '');
@@ -104,7 +103,7 @@ export function reserve(world: World, self: Actor, decor: DecorInstance, near?: 
   const { hitboxRadius } = self.species;
   const isSmall = hitboxRadius <= SMALL_ENOUGH;
   if (action === 'hide' && !isSmall) return null;
-  if (isGame(action) && widthOf(world, self) > WIDEST[action]) return null;
+  if (isGame(action) && widthOf(self) > WIDEST[action]) return null;
   // Trop grande pour s'installer dessus, elle se met devant.
   const spots = isSmall || def.use.spots.every(({ z }) => z === 0) ? def.use.spots : around(def);
   const start = Math.floor(Math.random() * spots.length);
@@ -120,11 +119,8 @@ export function reserve(world: World, self: Actor, decor: DecorInstance, near?: 
   return null;
 }
 
-/** Largeur visible d'une créature de face, en pixels du monde. */
-export const widthOf = (world: World, self: Actor): number => {
-  const { sheet } = world.poseOf(self);
-  return sheet.visibleArea.width * mapScale(self.species, sheet);
-};
+/** Place que prend un animal en largeur, entre sa vue de face et sa vue de profil, en pixels du monde. */
+export const widthOf = ({ species: { body, size } }: Actor): number => ((body.front.width + body.side.width) / 2) * size;
 
 /** La décoration réservée, tant qu'elle se trouve toujours là. */
 export const pieceOf = (world: World, leisure: Leisure): DecorInstance | undefined => world.decor.find((decor) => decor.def === leisure.def && isAt(leisure, decor));
@@ -157,12 +153,12 @@ function settle(world: World, decor: DecorInstance, spot: UseSpot, girth: number
   return distance(seat, wanted) < GROUND_SLACK ? { approach: seat, seat, height: 0 } : null;
 }
 
-/** Envie qu'a cette créature d'une décoration, selon ses types, ses besoins et l'heure. */
+/** Envie qu'a cette créature d'une décoration, selon le lieu d'où elle vient, ses besoins et l'heure. */
 function appeal(world: World, { species, record }: Actor, { use, glow }: DecorDef): number {
-  const { action, types } = use!;
+  const { action, homes } = use!;
   const { hour } = world.clock;
   const isDark = world.ambience && (hour >= 17 || hour < 7);
-  const taste = use!.appeal * (types.some((type) => species.types.includes(type)) ? FAVORITE_TYPE : 1);
+  const taste = use!.appeal * (homes.includes(species.home) ? FAVORITE_HOME : 1);
   switch (action) {
     case 'nap':
       return taste * clamp(2.2 - record.energy * 2.2, 0.15, 2);

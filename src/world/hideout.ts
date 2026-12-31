@@ -7,7 +7,7 @@ import type { World } from './world';
 
 /** Il ne se cache ni à deux pas, ni à l'autre bout du ranch. */
 const RANGE = { least: 100, most: 460 } as const;
-/** Part de lui que l'objet doit cacher, au moins ; un gros Pokémon dépasse, et c'est drôle. */
+/** Part de lui que l'objet doit cacher, au moins ; un gros animal dépasse, et c'est drôle. */
 const COVER = { least: 0.34, enough: 0.8 } as const;
 /** Finesse de cette mesure, en pixels. */
 const GRAIN = 4;
@@ -20,7 +20,7 @@ export interface Hideout {
   way: readonly Point[];
 }
 
-/** Où ce Pokémon peut se cacher, en partant de là ; `null` s'il n'y a rien à sa taille dans les parages. */
+/** Où cet animal peut se cacher, en partant de là ; `null` s'il n'y a rien à sa taille dans les parages. */
 export function findHideout(world: World, actor: Actor, from: Point): Hideout | null {
   const { terrain } = world;
   const places = world.decor.flatMap((decor) => {
@@ -42,7 +42,7 @@ export function findHideout(world: World, actor: Actor, from: Point): Hideout | 
 
 /** Part de lui, de 0 à 1, que l'image de cet objet recouvre quand il se tient là. */
 function coverOf(world: World, actor: Actor, decor: DecorInstance, foot: Point): number {
-  const half = clamp(widthOf(world, actor) * 0.4, 8, 60);
+  const half = clamp(widthOf(actor) * 0.4, 8, 60);
   const height = Math.max(12, world.headHeight(actor) * 0.9);
   let [points, covered] = [0, 0];
   for (let dx = -half; dx <= half; dx += GRAIN) {

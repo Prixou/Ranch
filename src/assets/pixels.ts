@@ -97,30 +97,10 @@ export function decodeImage(data: string): Promise<ImageBitmap> {
 const HUE_BINS = 36;
 /** Écart de teinte, en degrés, au-delà duquel une couleur n'est plus considérée comme dominante. */
 const HUE_REACH = 60;
-/** Changement moyen par pixel, sur 255, en dessous duquel une variante ne se distinguerait pas. */
-const VISIBLE_CHANGE = 9;
-/** Dorure d'un pelage sans couleur : du violet nuit pour les ombres au crème pour les lumières. */
-const GILDING: readonly [number, number, number][] = [[42, 28, 78], [216, 150, 60], [255, 238, 182]];
-
 /** Copie de l'image où seule la teinte dominante tourne de `degrees` : une baie rouge devient bleue mais sa feuille reste verte. */
 export function shiftDominantHue(source: ImageSource, degrees: number): HTMLCanvasElement {
   const pixels = readPixels(source);
   rotateHue(pixels.data, dominantHue(pixels.data), degrees);
-  return toCanvas(pixels);
-}
-
-/** Teinte à faire tourner pour obtenir la variante rare, ou `null` pour un pelage gris, noir ou blanc, à dorer. */
-export function coatHue(source: ImageSource, degrees: number): number | null {
-  const { data } = readPixels(source);
-  const hue = dominantHue(data);
-  return rotateHue(data, hue, degrees) < VISIBLE_CHANGE ? null : hue;
-}
-
-/** Couleurs d'une variante rare : le pelage de teinte `coat` en change, pas les yeux ; sans teinte, il devient doré. */
-export function recolorVariant(source: ImageSource, coat: number | null, degrees: number): HTMLCanvasElement {
-  const pixels = readPixels(source);
-  if (coat === null) gild(pixels.data);
-  else rotateHue(pixels.data, coat, degrees);
   return toCanvas(pixels);
 }
 
@@ -147,32 +127,18 @@ function dominantHue(data: Uint8ClampedArray): number {
   return dominant * 10 + 5;
 }
 
-/** Fait tourner sur place les teintes proches de `center` ; renvoie le changement moyen des pixels visibles, sur 255. */
-function rotateHue(data: Uint8ClampedArray, center: number, degrees: number): number {
+/** Fait tourner sur place les teintes proches de `center`. */
+function rotateHue(data: Uint8ClampedArray, center: number, degrees: number): void {
   const hsl: [number, number, number] = [0, 0, 0];
-  let visible = 0;
-  let change = 0;
   for (let i = 0; i < data.length; i += 4) {
     if (data[i + 3] === 0) continue;
-    visible++;
     toHsl(data[i]!, data[i + 1]!, data[i + 2]!, hsl);
     const gap = Math.abs(((hsl[0] - center + 540) % 360) - 180);
     if (gap > HUE_REACH) continue;
     const [r, g, b] = fromHsl((hsl[0] + degrees + 720) % 360, hsl[1], hsl[2]);
-    change += Math.abs(r - data[i]!) + Math.abs(g - data[i + 1]!) + Math.abs(b - data[i + 2]!);
     data[i] = r;
     data[i + 1] = g;
     data[i + 2] = b;
-  }
-  return change / Math.max(1, visible * 3);
-}
-
-/** Remplace chaque couleur par celle de la dorure qui a la même clarté. */
-function gild(data: Uint8ClampedArray): void {
-  for (let i = 0; i < data.length; i += 4) {
-    const light = ((data[i]! * 0.3 + data[i + 1]! * 0.59 + data[i + 2]! * 0.11) / 255) * (GILDING.length - 1);
-    const step = Math.min(GILDING.length - 2, Math.floor(light));
-    for (let channel = 0; channel < 3; channel++) data[i + channel] = lerp(GILDING[step]![channel]!, GILDING[step + 1]![channel]!, light - step);
   }
 }
 

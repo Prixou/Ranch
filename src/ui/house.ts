@@ -10,7 +10,7 @@ export async function offerHouse(game: Game, onBought: () => void): Promise<void
   const confirmed = await confirmDialog({
     title: 'Acheter la maison ?',
     details: [
-      h('p', {}, 'Vous aurez enfin un chez-vous, avec un PC pour garder tous les Pokémon que vous voulez.'),
+      h('p', {}, 'Vous aurez enfin un chez-vous. Et son ordinateur trouve une place chez les voisins à tous les animaux que vous voulez garder.'),
       h('p', {}, 'L’auberge deviendra un vrai centre d’adoption, et les familles vous enverront des lettres et des photos : une boîte aux lettres vous attendra devant le portail.'),
       h('p', {}, price === 0 ? 'C’est offert.' : `Elle coûte ${amount(price)} pièces${missing > 0 ? ` : il en manque ${amount(missing)}` : ''}.`),
     ],

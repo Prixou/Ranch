@@ -16,7 +16,7 @@ export class AlbumWindow {
   private readonly count = h('span', { class: 'album__count' });
   private readonly back = button('‹ Album', () => this.showPage());
   private readonly favorites = h('button', { type: 'button', class: 'choice', on: { click: () => this.toggleFavorites() } }, 'Favorites');
-  private readonly species = h('select', { class: 'field album__species', attrs: { 'aria-label': 'Montrer les photos d’un Pokémon' }, on: { change: () => this.renderGrid() } });
+  private readonly species = h('select', { class: 'field album__species', attrs: { 'aria-label': 'Montrer les photos d’un animal' }, on: { change: () => this.renderGrid() } });
   private readonly filters = h('div', { class: 'album__filters' }, this.favorites, this.species);
   private readonly grid = h('ul', { class: 'album__grid' });
   private readonly empty = h('p', { class: 'album__empty' });
@@ -128,7 +128,7 @@ export class AlbumWindow {
     const nameOf = (id: string): string => this.game.content.species.get(id)?.name ?? id;
     const options = [...counts].sort(([a], [b]) => nameOf(a).localeCompare(nameOf(b), 'fr')).map(([id, count]) => h('option', { value: id }, `${nameOf(id)} (${count})`));
     const chosen = this.species.value;
-    this.species.replaceChildren(h('option', { value: ALL_SPECIES }, 'Tous les Pokémon'), ...options);
+    this.species.replaceChildren(h('option', { value: ALL_SPECIES }, 'Tous les animaux'), ...options);
     this.species.value = counts.has(chosen) ? chosen : ALL_SPECIES;
   }
 

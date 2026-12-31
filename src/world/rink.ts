@@ -1,4 +1,4 @@
-import { pmdDirectionFromVector } from '../assets/pmd';
+import { directionOf } from '../assets/directions';
 import { chance, clamp, damp, distance, pick, randomBetween } from '../core/math';
 import type { Point } from '../core/types';
 import type { Actor } from './actor';
@@ -18,7 +18,7 @@ const PACE = [50, 66] as const;
 const TURN = 2.3;
 const JOLT = 0.26;
 /** Les trois autos : leur couleur sur la planche, et qui les conduit. */
-const CREW = [[0, 'pokemon_0025'], [3, 'pokemon_0183'], [5, 'pokemon_0175']] as const;
+const CREW = [[0, 'igloo'], [3, 'grelot'], [5, 'flocon']] as const;
 
 /** De combien tourner pour passer d'un cap à l'autre, par le plus court. */
 const turnBetween = (from: number, to: number): number => Math.atan2(Math.sin(to - from), Math.cos(to - from));
@@ -77,7 +77,7 @@ export class Rink {
       Object.assign(car, { x, y });
       const { driver } = car;
       const at = this.placeOf(car);
-      Object.assign(driver, { x: at.x - Math.cos(car.angle) * 3, y: at.y - Math.sin(car.angle) * 2, z: SEAT + this.liftOf(car) * 1.6, direction8: pmdDirectionFromVector(Math.cos(car.angle), Math.sin(car.angle)) });
+      Object.assign(driver, { x: at.x - Math.cos(car.angle) * 3, y: at.y - Math.sin(car.angle) * 2, z: SEAT + this.liftOf(car) * 1.6, direction8: directionOf(Math.cos(car.angle), Math.sin(car.angle)) });
       driver.poseTime += dt;
     }
   }

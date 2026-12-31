@@ -1,4 +1,4 @@
-import { mapScale } from '../assets/sheet';
+import { widthOf } from '../ai/leisure';
 import { chance, clamp, distance, pick, randomBetween } from '../core/math';
 import type { CreatureRecord, Point, SpeciesDef } from '../core/types';
 import { FACING } from '../minigames/stage';
@@ -81,7 +81,7 @@ export class Hider {
   constructor(
     private readonly search: Search,
     readonly record: CreatureRecord,
-    private readonly species: SpeciesDef,
+    species: SpeciesDef,
   ) {
     const { world, places } = search;
     this.actor = new Actor(record, species);
@@ -397,16 +397,14 @@ export class Hider {
 
   /** Il sort le bout du museau sur le côté, puis se ravise. */
   private showPeek(peek: { side: -1 | 1; age: number }, hideout: DecorInstance, dt: number): void {
-    const { world, places } = this.search;
+    const { places } = this.search;
     peek.age += dt;
     if (peek.age > this.peekLength) {
       this.peek = null;
       return;
     }
     const bounds = places.boundsOf(hideout);
-    const { sheet } = world.poseOf(this.actor);
-    const width = sheet.visibleArea.width * mapScale(this.species, sheet);
-    const reach = Math.max(4, bounds.width / 2 - width / 2) + Math.sin((peek.age / this.peekLength) * Math.PI) * PEEK - 2;
+    const reach = Math.max(4, bounds.width / 2 - widthOf(this.actor) / 2) + Math.sin((peek.age / this.peekLength) * Math.PI) * PEEK - 2;
     Object.assign(this.actor, {
       x: hideout.x + peek.side * reach,
       y: hideout.y - 1,

@@ -24,7 +24,7 @@ const SPREAD = 118;
 const ABOVE_FINGER = 34;
 const SHEPHERD_SPEED = 128;
 const SPEED_GIFT = 7;
-/** Distance à laquelle un Wattouat s'écarte du berger, et allure de sa fuite. */
+/** Distance à laquelle un mouton s'écarte du berger, et allure de sa fuite. */
 const FEAR = 62;
 const FEAR_GIFT = 2.5;
 const FLEE_SPEED = 74;
@@ -41,9 +41,9 @@ const PUPPY_FEAR = 58;
 const WARNING = 1.1;
 /** En difficile : entre deux coups de tonnerre, et la durée du grondement qui prévient. */
 const THUNDER = { every: [11, 16], rumble: 1.6 } as const;
-const [SHEEP, PUPPY] = ['pokemon_0179', 'pokemon_0744'] as const;
+const [SHEEP, PUPPY] = ['sieste', 'avalanche'] as const;
 /** Ils nagent en rond dans l'étang. */
-const SWIMMERS = ['pokemon_0054', 'pokemon_0194'] as const;
+const SWIMMERS = ['copeau', 'froufrou'] as const;
 /** Un sapin s'efface devant ce qu'il cache. */
 const FADED = 0.42;
 
@@ -64,7 +64,7 @@ interface Sheep extends Point {
   goal: Point | null;
   rest: number;
 }
-/** Un Rocabot qui veut jouer : il traverse le pré et disperse tout le monde, sauf si le berger va vers lui. */
+/** Avalanche veut jouer : il traverse le pré et disperse tout le monde, sauf si le berger va vers lui. */
 interface Puppy extends Point {
   way: 1 | -1;
   wait: number;
@@ -76,7 +76,7 @@ const toward = (vx: number, vy: number): number => Math.round(((Math.atan2(vx, v
 const WOOL = ['#fffdf5', '#ffeeb0', '#ffe07a'] as const;
 const PINK_WOOL = ['#fff0f6', '#ffc4dc', '#f58db4'] as const;
 
-/** Le berger suit la souris ou le doigt ; les Wattouat s'écartent de lui : on les pousse ainsi jusque dans l'enclos. */
+/** Le berger suit la souris ou le doigt ; les moutons s'écartent de lui : on les pousse ainsi jusque dans l'enclos. */
 export class FlockDrive implements Minigame {
   outcome: Outcome | null = null;
   readonly showsCursor = true;
@@ -152,7 +152,7 @@ export class FlockDrive implements Minigame {
   get hint(): string {
     if (this.endedAt !== null) return 'Terminé !';
     if (this.isHard && this.nextThunder < THUNDER.rumble) return 'Ça gronde… le tonnerre va les effrayer !';
-    if (this.puppy && !this.puppy.isBeaten) return 'Rocabot veut jouer : foncez vers lui !';
+    if (this.puppy && !this.puppy.isBeaten) return 'Avalanche veut jouer : foncez vers lui !';
     if (this.pause > 0) return 'Au complet ! Un autre troupeau arrive';
     if (this.time < 7) return this.pasture.advice;
     if (this.home < 2) return 'Passez derrière eux : ils s’écartent de vous';
@@ -443,7 +443,7 @@ export class FlockDrive implements Minigame {
     this.nextPuppy = this.isHard ? randomBetween(8, 12) : randomBetween(13, 18);
   }
 
-  /** Rocabot traverse à hauteur du troupeau, là où rien ne lui barre la route. */
+  /** Avalanche traverse à hauteur du troupeau, là où rien ne lui barre la route. */
   private dashRow(): number {
     const herd = this.outside;
     const middle = herd.reduce((sum, { y }) => sum + y, 0) / herd.length;
@@ -454,7 +454,7 @@ export class FlockDrive implements Minigame {
     return bottom;
   }
 
-  /** Les sapins s'effacent peu à peu devant le berger et les Wattouat. */
+  /** Les sapins s'effacent peu à peu devant le berger et les moutons. */
   private veil(dt: number): void {
     this.pasture.obstacles.forEach((tree, i) => {
       if (!tree.isTall) return;
@@ -481,7 +481,7 @@ export class FlockDrive implements Minigame {
 
   private finish(): void {
     const { nickname } = this.friend.record;
-    const summary = this.home === 0 ? `${nickname} a surtout admiré le paysage : aucun Wattouat n’est rentré.` : `${nickname} a ramené ${plural(this.home, 'Wattouat', 'Wattouat')}${this.herds > 0 ? `, dont ${plural(this.herds, 'troupeau', 'troupeaux')} au complet` : ''} !`;
+    const summary = this.home === 0 ? `${nickname} a surtout admiré le paysage : aucun mouton n’est rentré.` : `${nickname} a ramené ${plural(this.home, 'mouton')}${this.herds > 0 ? `, dont ${plural(this.herds, 'troupeau', 'troupeaux')} au complet` : ''} !`;
     this.outcome = { medal: this.award, points: this.points, summary };
   }
 
@@ -633,7 +633,7 @@ export class FlockDrive implements Minigame {
     }
   }
 
-  /** Le museau de Rocabot dépasse du bord d'où il va surgir. */
+  /** Le museau d'Avalanche dépasse du bord d'où il va surgir. */
   private drawWarning({ way, y, wait }: Puppy): void {
     const { stage } = this.setup;
     const x = clamp(stage.width / 2 - way * (this.half - 6), 20, stage.width - 20);

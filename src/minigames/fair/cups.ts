@@ -25,7 +25,7 @@ interface Swap {
   isFeint: boolean;
 }
 
-/** La table de M. Mime : trois gobelets, une baie, et l'on ne cligne pas des yeux. */
+/** La table de Larcin : trois gobelets, une baie, et l'on ne cligne pas des yeux. */
 export class CupShuffle extends Stand {
   private round = 1;
   private lives = LIVES;
@@ -54,7 +54,7 @@ export class CupShuffle extends Stand {
   }
 
   protected override get summary(): string {
-    return this.points > 0 ? `Vous avez suivi la baie pendant ${plural(this.points, 'manche')}.` : 'M. Mime est trop fort… cette fois !';
+    return this.points > 0 ? `Vous avez suivi la baie pendant ${plural(this.points, 'manche')}.` : 'Larcin a encore tout rangé ailleurs !';
   }
 
   // ── Manches ────────────────────────────────────────────────────────────────

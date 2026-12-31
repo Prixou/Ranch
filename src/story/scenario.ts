@@ -44,25 +44,25 @@ function* welcome(stage: Stage): Action {
   const { world } = stage;
   stage.hour = 8.6;
   stage.show(GATE);
-  const marill = stage.friend(FRIENDS.marill, at(18, 26.8));
+  const lazuli = stage.friend(FRIENDS.lazuli, at(18, 26.8));
   const elder = stage.person(ROWS.elder, at(18.6, 16.4));
-  const evoli = stage.friend(FRIENDS.evoli, at(19.6, 15.8), elder);
+  const nuance = stage.friend(FRIENDS.nuance, at(19.6, 15.8), elder);
   yield* stage.wait(0.4);
   stage.aside(stage.curtain(false, 1.4));
   yield* stage.wait(0.6);
   stage.gate(true);
-  yield* stage.walk(marill, 66, [at(17.6, 21.9)], true);
+  yield* stage.walk(lazuli, 66, [at(17.6, 21.9)], true);
   stage.gate(false);
-  marill.hop(110);
-  world.emote(marill, 'music', 2);
-  yield* stage.together(stage.walk(elder, 96, [at(18.8, 21)], true), stage.walk(evoli, 96, [at(20.1, 21.4)], true));
-  stage.look(elder, marill);
-  stage.look(evoli, marill);
-  stage.look(marill, elder);
+  lazuli.hop(110);
+  world.emote(lazuli, 'music', 2);
+  yield* stage.together(stage.walk(elder, 96, [at(18.8, 21)], true), stage.walk(nuance, 96, [at(20.1, 21.4)], true));
+  stage.look(elder, lazuli);
+  stage.look(nuance, lazuli);
+  stage.look(lazuli, elder);
   world.emoteAt(elder, 46, 'surprise');
   world.playSound('pet');
   yield* stage.jump(elder, 3);
-  for (const friend of [marill, evoli]) {
+  for (const friend of [lazuli, nuance]) {
     world.emote(friend, 'heart', 3);
     friend.hop(130);
   }
@@ -74,10 +74,10 @@ function* welcome(stage: Stage): Action {
 function* meal(stage: Stage): Action {
   stage.cut('spring', 11, at(12.8, 11));
   const elder = stage.person(ROWS.elder, YARD, 1);
-  const { evoli, pikachu, marill, bulbizarre, roucool } = gather(stage, elder, { evoli: at(11.8, 12.3), pikachu: at(14.9, 11.5), marill: at(12.4, 13.6), bulbizarre: at(15.2, 13), roucool: at(10.4, 13) });
+  const { nuance, nimbo, lazuli, ploc, grenat } = gather(stage, elder, { nuance: at(11.8, 12.3), nimbo: at(14.9, 11.5), lazuli: at(12.4, 13.6), ploc: at(15.2, 13), grenat: at(10.4, 13) });
   yield* stage.curtain(false, 1.3);
   yield* stage.together(
-    ...[pikachu, marill, evoli, bulbizarre, roucool].map(function* (friend, i) {
+    ...[nimbo, lazuli, nuance, ploc, grenat].map(function* (friend, i) {
       yield* stage.wait(i * 0.5);
       stage.look(elder, friend);
       yield* stage.feed(friend, elder, i);
@@ -93,11 +93,11 @@ function* meal(stage: Stage): Action {
 function* playBall(stage: Stage): Action {
   stage.cut('spring', 14, MEADOW);
   const elder = stage.person(ROWS.elder, at(10.2, 17.8), 1);
-  const { evoli, pikachu, marill } = gather(stage, elder, { evoli: at(8, 18.2), pikachu: at(12.6, 17.4), marill: at(12, 19.5), bulbizarre: at(8.6, 19.8), roucool: at(10.4, 20) });
+  const { nuance, nimbo, lazuli } = gather(stage, elder, { nuance: at(8, 18.2), nimbo: at(12.6, 17.4), lazuli: at(12, 19.5), ploc: at(8.6, 19.8), grenat: at(10.4, 20) });
   const ball = stage.ball({ x: elder.x + 9, y: elder.y + 2 });
   ball.z = 16;
   yield* stage.curtain(false, 1.3);
-  for (const player of [pikachu, evoli, marill]) {
+  for (const player of [nimbo, nuance, lazuli]) {
     stage.look(elder, player);
     for (const friend of stage.friends) stage.look(friend, friend === player ? elder : player);
     yield* stage.together(stage.jump(elder), stage.toss(ball, beside(player, elder)));
@@ -149,22 +149,22 @@ function* race(stage: Stage): Action {
   all.length = 0;
 }
 
-/** Le soir, au bout du ponton, rien qu'eux deux : Évoli est son Pokémon de cœur. */
+/** Le soir, au bout du ponton, rien qu'eux deux : Nuance est son animal de cœur. */
 function* onTheDock(stage: Stage): Action {
   const { world } = stage;
   stage.cut('spring', 18.6, at(29.6, 9.3));
   const elder = stage.person(ROWS.elder, DOCK);
-  const evoli = stage.friend(FRIENDS.evoli, { x: DOCK.x + 21, y: DOCK.y + 1 }, { x: DOCK.x + 21, y: DOCK.y + 60 });
+  const nuance = stage.friend(FRIENDS.nuance, { x: DOCK.x + 21, y: DOCK.y + 1 }, { x: DOCK.x + 21, y: DOCK.y + 60 });
   // Posé sur les planches, pas dans l'eau.
-  evoli.perch = 0;
+  nuance.perch = 0;
   yield* stage.curtain(false, 1.5);
   yield* stage.wait(1.2);
   yield* stage.turn(elder, 2, 0.25);
-  stage.look(evoli, elder);
+  stage.look(nuance, elder);
   yield* stage.wait(0.5);
-  evoli.mood = 'happy';
-  evoli.hop(110);
-  world.emote(evoli, 'heart', 2);
+  nuance.mood = 'happy';
+  nuance.hop(110);
+  world.emote(nuance, 'heart', 2);
   world.emoteAt(elder, 46, 'heart', 2);
   world.playSound('pet');
   yield* stage.wait(1.6);
@@ -186,7 +186,7 @@ function* theYears(stage: Stage): Action {
   stage.cut('summer', 11, GATE);
   stage.gate(true);
   let elder = stage.person(ROWS.elder, at(16.4, 21.7), 1);
-  const { pikachu, bulbizarre, roucool, marill } = gather(stage, elder, { evoli: at(15.1, 22), bulbizarre: at(18.7, 21.7), pikachu: at(19.2, 20.4), roucool: at(17.5, 20.2), marill: at(15.7, 20.3) });
+  const { nimbo, ploc, grenat, lazuli } = gather(stage, elder, { nuance: at(15.1, 22), ploc: at(18.7, 21.7), nimbo: at(19.2, 20.4), grenat: at(17.5, 20.2), lazuli: at(15.7, 20.3) });
   /** La famille attend derrière le portail : deux lignes de la planche des marcheurs, la seconde est la plus petite. */
   const family = (row: number): [Walker, Walker] => [stage.person(row, at(17.5, 24.7), 4), stage.person(row + 1, at(18.8, 24.9), 4)];
   /** Un adieu : il fait la joie des siens, et le grand-père les regarde s'éloigner. */
@@ -223,20 +223,20 @@ function* theYears(stage: Stage): Action {
     yield* stage.wait(2.6);
     return people;
   };
-  const first = family(ROWS.bulbizarreHome);
+  const first = family(ROWS.plocHome);
   yield* stage.curtain(false, 1.5);
-  yield* depart(bulbizarre, first);
-  yield* depart(pikachu, yield* pass('autumn', 0, ROWS.pikachuHome));
+  yield* depart(ploc, first);
+  yield* depart(nimbo, yield* pass('autumn', 0, ROWS.nimboHome));
   elder = stage.recast(elder, ROWS.retired);
-  yield* depart(roucool, yield* pass('winter', 1, ROWS.roucoolHome));
-  yield* depart(marill, yield* pass('spring', 2, ROWS.marillHome));
+  yield* depart(grenat, yield* pass('winter', 1, ROWS.grenatHome));
+  yield* depart(lazuli, yield* pass('spring', 2, ROWS.lazuliHome));
   stage.gate(false);
   elder.direction8 = 0;
   yield* stage.wait(1.2);
   yield* stage.curtain(true, 1.5);
 }
 
-/** Un soir de pluie. L'auberge se fatigue, l'herbe est partout, et il est seul avec Évoli. */
+/** Un soir de pluie. L'auberge se fatigue, l'herbe est partout, et il est seul avec Nuance. */
 function* aloneTogether(stage: Stage): Action {
   const { world } = stage;
   stage.cut('autumn', 18.4, INN, 'rain');
@@ -244,14 +244,14 @@ function* aloneTogether(stage: Stage): Action {
   stage.swap('inn', 'inn_tired');
   stage.grow('tall_grass', WILD[3]!);
   const old = stage.person(ROWS.retired, DOOR);
-  const evoli = stage.friend(FRIENDS.evoli, at(8.3, 10.9), old);
+  const nuance = stage.friend(FRIENDS.nuance, at(8.3, 10.9), old);
   // Il a pris leur vieux ballon sous le bras.
   const ball = stage.ball({ x: old.x + 9, y: old.y + 2 });
   let isHeld = true;
   stage.aside(stage.hold(old, ball, 14, () => isHeld));
   yield* stage.curtain(false, 1.5);
   let isTogether = true;
-  stage.aside(stage.follow(evoli, old, 30, 60, () => isTogether));
+  stage.aside(stage.follow(nuance, old, 30, 60, () => isTogether));
   yield* stage.walk(old, 22, [at(11.7, 11.5)]);
   // Il regarde d'un côté, puis de l'autre : personne.
   yield* stage.turn(old, 2, 0.5);
@@ -260,21 +260,21 @@ function* aloneTogether(stage: Stage): Action {
   yield* stage.wait(1);
   // Il lance encore le ballon. Pas bien loin.
   isTogether = false;
-  stage.look(evoli, at(13, 12));
+  stage.look(nuance, at(13, 12));
   yield* stage.turn(old, 1, 0.5);
   yield* stage.wait(0.8);
   isHeld = false;
   yield* stage.toss(ball, at(12.9, 12.1), 9, 0.6);
-  yield* stage.walk(evoli, 80, [at(11.2, 12.4), at(12.2, 12.6), at(13.3, 12.2)], true);
-  stage.look(evoli, old);
-  evoli.hop(90);
-  yield* stage.together(stage.toss(ball, at(12.1, 11.8), 7, 0.6), stage.walk(evoli, 60, [at(12.5, 12)], true));
-  world.emote(evoli, 'heart', 2);
+  yield* stage.walk(nuance, 80, [at(11.2, 12.4), at(12.2, 12.6), at(13.3, 12.2)], true);
+  stage.look(nuance, old);
+  nuance.hop(90);
+  yield* stage.together(stage.toss(ball, at(12.1, 11.8), 7, 0.6), stage.walk(nuance, 60, [at(12.5, 12)], true));
+  world.emote(nuance, 'heart', 2);
   world.playSound('pet', 0.9, 0.7);
   yield* stage.wait(1.3);
-  // Il rentre, à petits pas ; Évoli le suit, et le ballon reste sous la pluie.
+  // Il rentre, à petits pas ; Nuance le suit, et le ballon reste sous la pluie.
   isTogether = true;
-  stage.aside(stage.follow(evoli, old, 26, 50, () => isTogether));
+  stage.aside(stage.follow(nuance, old, 26, 50, () => isTogether));
   yield* stage.together(
     stage.walk(old, 22, [at(9.6, 10.6)]),
     (function* () {
@@ -290,9 +290,9 @@ function* farewell(stage: Stage): Action {
   const { world } = stage;
   stage.cut('summer', 18.4, at(18, 18.6));
   const elder = stage.person(ROWS.packed, at(18.5, 17));
-  const evoli = stage.friend(FRIENDS.evoli, at(19.5, 16.8), elder);
+  const nuance = stage.friend(FRIENDS.nuance, at(19.5, 16.8), elder);
   let isTogether = true;
-  stage.aside(stage.follow(evoli, elder, 3, 60, () => isTogether, 31));
+  stage.aside(stage.follow(nuance, elder, 3, 60, () => isTogether, 31));
   stage.aside(stage.time(20, 26));
   yield* stage.wait(0.5);
   stage.aside(stage.curtain(false, 1.4));
@@ -303,7 +303,7 @@ function* farewell(stage: Stage): Action {
   isTogether = false;
   yield* stage.wait(1);
   // Il marche lentement, mais se retourne d'un seul mouvement.
-  stage.look(evoli, at(18.7, 10));
+  stage.look(nuance, at(18.7, 10));
   yield* stage.turn(elder, 4, 0.32);
   yield* stage.wait(1.3);
   elder.dots = 0;
@@ -312,7 +312,7 @@ function* farewell(stage: Stage): Action {
     elder.dots = i;
     world.playSound('drop', 0.6, 0.25);
   }
-  stage.look(evoli, elder);
+  stage.look(nuance, elder);
   yield* stage.wait(1.6);
   elder.dots = undefined;
   yield* stage.wait(0.6);
@@ -320,7 +320,7 @@ function* farewell(stage: Stage): Action {
   yield* stage.wait(0.5);
   stage.aside(stage.curtain(true, 5.5));
   isTogether = true;
-  stage.aside(stage.follow(evoli, elder, 3, 60, () => isTogether, 31));
+  stage.aside(stage.follow(nuance, elder, 3, 60, () => isTogether, 31));
   yield* stage.together(stage.walk(elder, 18, [at(17.9, 25.9)], true), stage.wait(5.8));
   isTogether = false;
 }

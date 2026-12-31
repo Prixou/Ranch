@@ -31,7 +31,7 @@ const RING_TIME = 4.5;
 const PER_LAMP = 6;
 const LIGHTS = LAMPS.length * PER_LAMP;
 const RING_BONUS = 2;
-/** Une pièce versée sur tant : Miaouss regarnit la machine de ce qui y manque le plus. */
+/** Une pièce versée sur tant : Pépite regarnit la machine de ce qui y manque le plus. */
 const RESTOCK = 14;
 /** Ce que vaut ce qui tombe devant, rendu en entier au gobelet. */
 const WORTH: Readonly<Record<number, number>> = { [PLAIN]: 1, [GOLDEN]: 3, [GEM]: 6 };
@@ -75,7 +75,7 @@ interface Spin {
   result: readonly [number, number, number];
 }
 
-/** La machine de Miaouss : le poussoir va et vient, tout s'entasse et finit par tomber. Rien ne s'y perd d'une partie à l'autre. */
+/** La machine de Pépite : le poussoir va et vient, tout s'entasse et finit par tomber. Rien ne s'y perd d'une partie à l'autre. */
 export class CoinPusher extends Stand {
   override readonly sight = { width: WIDE, height: TALL + TOP, least: 300 };
   private readonly table = new PusherTable();
@@ -248,7 +248,7 @@ export class CoinPusher extends Stand {
   private announce(): void {
     this.glee = 2;
     this.effects.say('UN TICKET D’OR !', '#ffe873', 24, { x: this.corner.x + WIDE / 2, y: Math.max(TOP + 30, this.corner.y + 100) });
-    this.play('evolve', 1.7, 0.6);
+    this.play('fanfare', 1.7, 0.6);
   }
 
   private sortOf(kind: number): number {
@@ -352,7 +352,7 @@ export class CoinPusher extends Stand {
     if (!this.spin && this.spins > 0 && isOn) {
       this.spins--;
       this.spin = { age: 0, result: this.draw3() };
-      this.play('evolve', 1.8, 0.3);
+      this.play('fanfare', 1.8, 0.3);
     }
     const { spin } = this;
     if (!spin) return;
@@ -387,7 +387,7 @@ export class CoinPusher extends Stand {
     this.glee = 2.4;
     this.effects.say(PRIZES[a]!.name, '#ffe873', a === JACKPOT ? 28 : 21, at);
     this.effects.burst([...GOLD, '#ffc4df', '#b8dcf8'], at, a === JACKPOT ? 70 : 36, 210);
-    this.play('evolve', a === JACKPOT ? 1.6 : 1.2, 0.8);
+    this.play('fanfare', a === JACKPOT ? 1.6 : 1.2, 0.8);
     if (a === RAIN) this.shower(8);
     else if (a === JACKPOT) {
       this.shower(this.pot);
@@ -432,7 +432,7 @@ export class CoinPusher extends Stand {
     const news = kind === STAR ? this.catchStar() : kind === MEDAL ? this.catchMedal(sort) : kind === TICKET ? this.catchTicket() : this.catchPod(sort);
     this.effects.say(news, '#ffe873', 20, { x: this.corner.x + WIDE / 2, y: at.y - 30 });
     this.effects.burst(GOLD, at, 40, 200);
-    this.play('evolve', 1.4, 0.6);
+    this.play('fanfare', 1.4, 0.6);
   }
 
   private catchStar(): string {
@@ -652,7 +652,7 @@ export class CoinPusher extends Stand {
     if (this.won.length > 0) this.prop('ticket', corner.x + 26, corner.y + 336);
   }
 
-  /** Miaouss et l'ami : de chaque côté s'il y a la place, sinon perchés sur le meuble. */
+  /** Pépite et l'ami : de chaque côté s'il y a la place, sinon perchés sur le meuble. */
   private drawWatchers(): void {
     const { stage, corner } = this;
     const isGlad = this.glee > 0;

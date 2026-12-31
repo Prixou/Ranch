@@ -45,7 +45,7 @@ function wild(game: Game, biome: BiomeDef): Place {
   const around = biome.species.filter((kind) => kind.level <= level);
   const text =
     biome.species.length === 0 ? `${biome.attractions.filter((place) => place.level <= level).length} / ${biome.attractions.length} jeux`
-    : `${around.filter(({ id }) => game.pokedex.hasMet(id)).length} / ${around.length} espèces`;
+    : `${around.filter(({ id }) => game.bestiary.hasMet(id)).length} / ${around.length} espèces`;
   return { id: biome.id, name: biome.name, text, level: level > 0 && biome.levels.length > 1 ? level : undefined, levels: biome.levels.length, isCalling: askerOf(game)?.place === biome.id, cup: biome.champion ? MEDALS[winsOver(game.centre.medals, biome.champion.game) - 1] : undefined, isOpen: level > 0, reputation: biome.levels[0]!.reputation, go: () => game.explore(biome) };
 }
 
@@ -76,8 +76,8 @@ function mapWidth(): number {
   return Math.floor(MAP.width * (whole > room * 0.8 ? whole : room));
 }
 
-/** Les Pokémon gravés dans la marge : Dracaufeu et Grolem. */
-const ENGRAVED = ['pokemon_0006', 'pokemon_0076'];
+/** Les animaux gravés dans la marge, comme sur les vieilles cartes : l'aigle des vents et la baleine. */
+const ENGRAVED = ['autan', 'embrun'];
 /** Quelques étoiles semées sur le papier, en pourcentages de l'écran. */
 const STARS = [[17, 52], [4, 72], [16.5, 87], [84, 8], [95, 27], [84.5, 48], [95, 60], [84, 90]] as const;
 

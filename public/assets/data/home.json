@@ -3,7 +3,7 @@
   "wallRows": 3,
   "wall": "wall_plain",
   "floor": "floor_wood",
-  "pc": { "item": "home_pc", "x": 1.3, "y": 3.7 },
+  "computer": { "item": "home_computer", "x": 1.3, "y": 3.7 },
   "door": "home_door",
   "levels": [
     { "name": "La petite maison", "cost": 0, "residents": 3, "decor": 60,

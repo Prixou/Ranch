@@ -1,5 +1,5 @@
 /**
- * Prend la photo jointe à la lettre du grand-père : lui, Évoli et tous les autres, devant l'auberge.
+ * Prend la photo jointe à la lettre du grand-père : lui, Nuance et tous les autres, devant l'auberge.
  *
  *     npx vite --mode page --port 4310        puis        node scripts/capture-letter.mjs
  *

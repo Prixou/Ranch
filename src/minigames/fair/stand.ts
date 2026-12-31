@@ -112,7 +112,7 @@ export abstract class Stand implements Minigame {
     if (this.endedAt !== null) return;
     this.endedAt = this.time;
     this.left = Math.max(0, this.left);
-    this.play(this.medal ? 'evolve' : 'pet', 1, 0.8);
+    this.play(this.medal ? 'fanfare' : 'pet', 1, 0.8);
     this.crowd.cheer(this.medal ? 2 : 0.5);
   }
 
@@ -192,7 +192,7 @@ export abstract class Stand implements Minigame {
   /** Hôte et ami qui regardent : ils sautent de joie à la fin, ou dès que `isHappy`. */
   protected watch(player: Player, x: number, y: number, isHappy = false, pose: Pose = {}): void {
     const { stage } = this;
-    const { width } = stage.sizeOf(player.species, player.record.variant);
+    const { width } = stage.sizeOf(player.species);
     stage.shadow(x, y, width * (pose.scale ?? 2) * 0.42);
     const state = isHappy || this.endedAt !== null ? 'happy' : 'idle';
     this.creature(player, x, y, { state, ...pose });

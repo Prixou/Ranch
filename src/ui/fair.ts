@@ -131,7 +131,7 @@ export function openAchievements(game: Game): void {
     const isReady = done >= total && !isClaimed;
     const claim = button('Récupérer', () => {
       if (!fair.claim(one)) return;
-      game.audio.play('evolve', { volume: 0.7 });
+      game.audio.play('fanfare', { volume: 0.7 });
       game.save();
     }, 'button button--primary button--small');
     claim.prepend(bills(game, one.reward));

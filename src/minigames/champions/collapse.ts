@@ -166,11 +166,11 @@ export class CollapseDuel extends LavaFloor {
     this.effects.say(isMine ? 'Manche gagnée !' : 'Manche perdue', isMine ? '#ffe873' : '#ffd0c4', 28, { x: this.setup.stage.width / 2, y: this.setup.stage.height * 0.42 });
     if (Math.max(this.wins.mine, this.wins.his) >= NEEDED) {
       this.endedAt = this.time;
-      this.setup.play(this.hasWon ? 'evolve' : 'pet', 1, 0.8);
+      this.setup.play(this.hasWon ? 'fanfare' : 'pet', 1, 0.8);
     }
   }
 
-  // ── Braségali ──────────────────────────────────────────────────────────────
+  // ── Le champion ────────────────────────────────────────────────────────────
 
   private think(): void {
     const { foe, level } = this;
@@ -211,8 +211,8 @@ export class CollapseDuel extends LavaFloor {
     if (this.endedAt !== null || who.burnt > 0 || this.clock > READY_TIME + 2.2 || who !== this.me) return;
     // Au départ, une flèche rappelle qui est qui.
     const { stage } = this.setup;
-    const { species, record: { variant } } = who.player;
-    const y = who.on.y - stage.sizeOf(species, variant).height - 12 + Math.sin(this.time * 7) * 3;
+    const { species } = who.player;
+    const y = who.on.y - stage.sizeOf(species).height - 12 + Math.sin(this.time * 7) * 3;
     if (who.from) return;
     stage.text('Vous', who.on.x, y - 8, { size: 15, color: '#ffe873' });
     for (let k = 0; k < 5; k++) stage.fill('#ffe873', { x: who.on.x - 5 + k, y: y + k, width: 10 - k * 2, height: 1 });

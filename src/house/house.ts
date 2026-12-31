@@ -11,7 +11,7 @@ import type { DayClock } from '../world/clock';
 import type { DecorInstance } from '../world/things';
 import { World } from '../world/world';
 
-/** Au-delà de cette carrure, un Pokémon ne passe pas la porte. */
+/** Au-delà de cette carrure, un animal ne passe pas la porte. */
 const DOORWAY = 30;
 /** Bord que l'on garde autour de la pièce en choisissant le zoom, en pixels du monde. */
 const FRAME = 24;
@@ -26,7 +26,7 @@ const THICKNESS = 32;
 /** De quoi amener le mur du fond et la porte loin des boutons. */
 const OVERSCROLL = 70;
 
-/** L'intérieur de la maison : un petit monde à part, avec les meubles du joueur et quelques Pokémon du ranch. */
+/** L'intérieur de la maison : un petit monde à part, avec les meubles du joueur et quelques animaux du ranch. */
 export class House {
   readonly world: World;
   readonly renderer: Renderer;
@@ -42,7 +42,7 @@ export class House {
     private readonly clock: DayClock,
     /** Décorations en réserve, les mêmes qu'au ranch. */
     stock: Map<string, number>,
-    /** Pokémon du ranch, parmi lesquels quelques-uns entrent se reposer. */
+    /** Les animaux du ranch, parmi lesquels quelques-uns entrent se reposer. */
     residents: readonly CreatureRecord[],
     { ambience, unlocked, happinessLimit }: { ambience: boolean; unlocked: ReadonlySet<Feature>; happinessLimit: number },
   ) {
@@ -86,15 +86,15 @@ export class House {
     this.renderer.draw(view);
   }
 
-  /** La porte ou le PC, si l'on touche l'un des deux. */
-  fixtureAt(point: Point): 'door' | 'pc' | null {
-    const { door, pc } = this.content.home;
+  /** La porte ou l'ordinateur, si l'on touche l'un des deux. */
+  fixtureAt(point: Point): 'door' | 'computer' | null {
+    const { door, computer } = this.content.home;
     const at = ({ def, x, y, own }: DecorInstance): boolean => {
       const box = this.world.boundsOf(def, { x, y });
       return !own && point.x >= box.x && point.x <= box.x + box.width && point.y >= box.y && point.y <= box.y + box.height;
     };
     const found = this.world.decor.find(at)?.def.id;
-    return found === undefined ? null : found === door ? 'door' : found === pc?.item ? 'pc' : null;
+    return found === undefined ? null : found === door ? 'door' : found === computer?.item ? 'computer' : null;
   }
 
   /** Change le papier peint ou le sol. */
@@ -202,7 +202,7 @@ function wallsOf(rooms: readonly Rect[], passages: readonly Rect[]): Area[] {
 /** La maison, décrite comme une carte du jeu : un sol nu, sans saison, sans visiteurs. */
 function roomOf({ ranch, home }: GameContent, level: number): RanchConfig {
   const { rooms, passages, decor } = levelOf({ home } as GameContent, level);
-  const { tileSize, wall, pc, door } = home;
+  const { tileSize, wall, computer, door } = home;
   const [main] = rooms as [Room];
   const [middle, foot] = [main.x + main.width / 2, main.y + main.height];
   const [cols, rows] = [Math.max(...rooms.map(({ x, width }) => x + width)) / tileSize, Math.max(...rooms.map(({ y, height }) => y + height)) / tileSize];
@@ -231,7 +231,7 @@ function roomOf({ ranch, home }: GameContent, level: number): RanchConfig {
       ...passages.map(({ x, y, width, height }) => ({ shape: 'rect' as const, x: x - MARGIN, y: y - MARGIN / 2, width: width + MARGIN * 2, height: height + MARGIN })),
     ],
     obstacles: wallsOf(rooms, passages),
-    decor: [...(pc ? [{ ...pc, x: main.x + pc.x, y: main.y + pc.y }] : []), { item: door, x: middle, y: foot }],
+    decor: [...(computer ? [{ ...computer, x: main.x + computer.x, y: main.y + computer.y }] : []), { item: door, x: middle, y: foot }],
     spawn: { x: middle, y: foot - tileSize },
     view: { x: middle, y: main.y + main.height / 2 },
     limits: { ...ranch.limits, decor },

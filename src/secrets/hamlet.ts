@@ -1,13 +1,13 @@
 import { randomBetween } from '../core/math';
 import type { Point } from '../core/types';
 import type { Action } from '../story/acting';
-import { MIAOUSS, ROWS } from '../story/cast';
+import { FRIENDS, PEPITE, ROWS } from '../story/cast';
 import type { DecorInstance } from '../world/things';
 import type { Backstage, Script } from './backstage';
 import { SHEETS } from './folk';
 import { isDay, passing } from './ranch';
 
-const [VOLBEAT, POLIWAG, ZIGZAGOON] = ['pokemon_0313', 'pokemon_0060', 'pokemon_0263'] as const;
+const [FIREFLY, BATHER, DAHU] = ['loupiote', 'bulle', 'guingois'] as const;
 const [WATER, LEAVES, GOLD] = [
   ['#dff6ff', '#8ed2f6', '#58a8e6'],
   ['#cfe88a', '#8fc45c', '#5f9a44'],
@@ -79,7 +79,7 @@ function* patch(stage: Backstage): Action {
     bed.rustle = 0.5;
     world.spray(bed, 16, LEAVES, { count: 16, power: 60, spread: 38 });
     stage.become(bed, BEDS[grown()]!);
-    world.playSound('evolve', 1.5, 0.4);
+    world.playSound('fanfare', 1.5, 0.4);
     if (times % HARVEST !== 0) continue;
     // Trois arrosages : une caisse de courgettes, et tout le ranch se régale.
     const corner = { x: bed.x + CRATE.x, y: bed.y + CRATE.y };
@@ -110,10 +110,10 @@ function* stall(stage: Backstage): Action {
   }
 }
 
-/** Miaouss compte la caisse, puis propose une partie de pile ou face. */
-function* cat(stage: Backstage): Action {
+/** Pépite compte la caisse, puis propose une partie de pile ou face. */
+function* clerk(stage: Backstage): Action {
   const { carnet, world, game } = stage;
-  const own = () => world.roadside.actors.find(({ record }) => record.speciesId === MIAOUSS);
+  const own = () => world.roadside.actors.find(({ record }) => record.speciesId === PEPITE);
   for (;;) {
     yield* stage.until(() => own() !== undefined, 0.1);
     const paw = own()!;
@@ -124,7 +124,7 @@ function* cat(stage: Backstage): Action {
       const coin = stage.prop('toss_coin', { x: paw.x + 4, y: paw.y + 1, z: 22 }, { frame: 0 });
       yield* stage.during(0.7, (t) => Object.assign(coin, { z: 22 + 34 * 4 * t * (1 - t), frame: Math.floor(t * 12) % 4 }));
       stage.drop(coin);
-      if (carnet.find('meowth.till', { x: paw.x, y: paw.y - 20 })) {
+      if (carnet.find('pepite.till', { x: paw.x, y: paw.y - 20 })) {
         yield* stage.wait(0.6);
         continue;
       }
@@ -135,14 +135,14 @@ function* cat(stage: Backstage): Action {
   }
 }
 
-/** Certains soirs, un ballon à deux oreilles se pose derrière la haie. Miaouss regarde ailleurs. */
+/** Certains soirs, un ballon masqué se pose derrière la haie. Pépite met ses pièces à l'abri, et regarde ailleurs. */
 function* balloon(stage: Backstage): Action {
   const { carnet, world } = stage;
   const isEvening = (): boolean => stage.isTime([16.5, 18.2]);
-  yield* stage.until(() => carnet.nextOf('meowth') === 'meowth.balloon' && isEvening() && stage.luck(31) < 0.65, 2);
+  yield* stage.until(() => carnet.nextOf('pepite') === 'pepite.balloon' && isEvening() && stage.luck(31) < 0.65, 2);
   const spot = stage.spot(24.65, 33.05);
   const sky = { x: spot.x + 260, y: spot.y - 40, z: 420 };
-  const ship = stage.prop('rocket_balloon', sky, { depth: spot.y });
+  const ship = stage.prop('masked_balloon', sky, { depth: spot.y });
   yield* stage.glide(ship, { ...spot, z: 0 }, stage.isInView(spot) ? 7 : 0.1);
   let isLeaving = false;
   stage.aside(
@@ -155,7 +155,7 @@ function* balloon(stage: Backstage): Action {
   );
   const isTouched = yield* stage.touched(ship, { whilst: isEvening });
   isLeaving = true;
-  const paw = world.roadside.actors.find(({ record }) => record.speciesId === MIAOUSS);
+  const paw = world.roadside.actors.find(({ record }) => record.speciesId === PEPITE);
   if (isTouched) {
     world.playSound('boing', 0.8);
     if (paw) {
@@ -174,7 +174,7 @@ function* balloon(stage: Backstage): Action {
   const star = stage.prop('pond_star', { x: spot.x + 214, y: spot.y - 60, z: 566 }, { depth: 1e5 });
   world.playSound('bell', 2.1, 0.5);
   world.spray(star, star.z, GOLD, { count: 12, power: 70, spread: 6 });
-  carnet.find('meowth.balloon', { x: spot.x, y: spot.y - 40 });
+  carnet.find('pepite.balloon', { x: spot.x, y: spot.y - 40 });
   yield* stage.fade(star, 1, 0, 1.4);
   stage.drop(star);
 }
@@ -229,7 +229,7 @@ function* washing(stage: Backstage): Action {
   world.playSound('creak', 0.9);
   for (const [dx, z] of [[-40, 10], [-14, 30], [12, 12], [38, 24]] as const) stage.puff({ x: house.x + dx, y: house.y + 3, z }, 0.9, Math.abs(dx) / 220);
   yield* stage.wait(0.35);
-  world.playSound('evolve', 1.1, 0.6);
+  world.playSound('fanfare', 1.1, 0.6);
   carnet.find('launderer.home', { x: house.x, y: house.y - 60 });
   game.moveIn(ROWS.launderer);
 }
@@ -333,7 +333,7 @@ function* moveIn(stage: Backstage): Action {
   yield* stage.until(() => carnet.has('reader.tower') && stage.isTime([18.5, 8]) && game.isCalm, 2);
   for (const [dx, z] of [[-38, 8], [-12, 34], [14, 14], [36, 40], [0, 70]] as const) stage.puff({ x: tower.x + dx, y: tower.y + 3, z }, 0.9, Math.abs(dx) / 200);
   yield* stage.wait(0.35);
-  world.playSound('evolve', 1.1, 0.6);
+  world.playSound('fanfare', 1.1, 0.6);
   game.moveIn(ROWS.reader);
 }
 
@@ -373,7 +373,7 @@ function* lodger(stage: Backstage): Action {
     const isTouched = yield* stage.touched({ ...zone, x: tower.x + zone.x, y: tower.y + zone.y }, { whilst: () => isNight() && world.decor.includes(tower) });
     isInside = false;
     if (isTouched) {
-      const bug = yield* passing(stage, VOLBEAT, { x: light.x, y: tower.y + 2, z: z - 6 });
+      const bug = yield* passing(stage, FIREFLY, { x: light.x, y: tower.y + 2, z: z - 6 });
       stage.drop(light);
       if (bug) {
         stage.aside(stage.fade(bug, 0, 1, 0.25));
@@ -415,28 +415,28 @@ function* trough(stage: Backstage): Action {
     const isTouched = yield* stage.touched(basin, { whilst: isUp });
     isIn = false;
     if (!isTouched) continue;
-    const tadpole = yield* passing(stage, POLIWAG, { ...pool, z: 12 });
-    if (!tadpole) return;
+    const bather = yield* passing(stage, BATHER, { ...pool, z: 12 });
+    if (!bather) return;
     world.playSound('splash', 1.4, 0.6);
     world.spray({ x: pool.x, y: basin.y }, 28, WATER, { count: 14, power: 90, spread: 12 });
-    tadpole.face({ x: pool.x + 8, y: pool.y + 30 });
-    tadpole.perch = 20;
-    tadpole.hop(170);
+    bather.face({ x: pool.x + 8, y: pool.y + 30 });
+    bather.perch = 20;
+    bather.hop(170);
     yield* stage.wait(0.7);
-    world.emote(tadpole, 'heart', 3);
+    world.emote(bather, 'heart', 3);
     carnet.find('hamlet.trough', { x: pool.x, y: pool.y - 30 });
     yield* stage.wait(2.6);
-    tadpole.hop(120);
+    bather.hop(120);
     yield* stage.wait(0.35);
     world.spray({ x: pool.x, y: basin.y }, 26, WATER, { count: 12, power: 80, spread: 10 });
     world.playSound('splash', 1.6, 0.5);
-    yield* stage.fade(tadpole, 1, 0, 0.12);
-    stage.dismiss(tadpole);
+    yield* stage.fade(bather, 1, 0, 0.12);
+    stage.dismiss(bather);
     yield* stage.wait(40);
   }
 }
 
-/** Un Zigzaton passe, à sa façon. */
+/** Un dahu passe. Il a deux pattes plus courtes que les autres : sur le plat, il va en zigzag. */
 function* zigzag(stage: Backstage): Action {
   const { carnet, world } = stage;
   yield* stage.wait(randomBetween(15, 40));
@@ -445,7 +445,7 @@ function* zigzag(stage: Backstage): Action {
     const pole = stage.decor('signpost');
     if (!pole) return;
     const { width } = world.terrain;
-    const beast = yield* passing(stage, ZIGZAGOON, { x: width + 40, y: pole.y + 58 });
+    const beast = yield* passing(stage, DAHU, { x: width + 40, y: pole.y + 58 });
     if (!beast) return;
     let isGoing = true;
     let isHeld = false;
@@ -499,18 +499,18 @@ function* dinner(stage: Backstage): Action {
   yield* stage.until(() => carnet.nextOf('granny') === 'granny.shaker' && game.agenda.since('feast', world.clock.day) >= 1 && stage.isTime([19.1, 20.6]) && game.isCalm && !world.roadside.people.some(({ row }) => row === ROWS.granny), 2);
   const house = stage.decor('hamlet_child');
   if (!house) return;
-  yield* stage.summon({ speciesId: 'pokemon_0133', variant: false });
+  yield* stage.summon({ speciesId: FRIENDS.nuance, variant: false });
   const lane = house.y + 27;
   const door = { x: house.x - 30, y: house.y - 5 };
   // Il attend à côté du pas de la porte : quand elle ouvre, on la voit.
   const step = { x: door.x - 25, y: house.y + 11 };
   const papi = stage.person(ROWS.retired, { x: world.terrain.width + 44, y: lane }, 6);
-  const fox = stage.friend('pokemon_0133', { x: papi.x + 26, y: lane + 6 });
+  const nuance = stage.friend(FRIENDS.nuance, { x: papi.x + 26, y: lane + 6 });
   let isTogether = true;
-  stage.aside(stage.follow(fox, papi, 25, 150, () => isTogether));
+  stage.aside(stage.follow(nuance, papi, 25, 150, () => isTogether));
   stage.show({ x: house.x + 40, y: house.y - 30 });
   papi.x = Math.min(papi.x, house.x + 520);
-  fox.x = papi.x + 26;
+  nuance.x = papi.x + 26;
   yield* stage.walk(papi, 46, [{ x: step.x + 8, y: lane }, step], true);
   yield* stage.turn(papi, 3, 0.4);
   isTogether = false;
@@ -526,7 +526,7 @@ function* dinner(stage: Backstage): Action {
   world.emoteAt(granny, 44, 'heart', 2);
   yield* stage.wait(1.1);
   world.emoteAt(papi, 44, 'heart', 3);
-  fox.hop(130);
+  nuance.hop(130);
   yield* stage.wait(1.3);
   carnet.find('granny.shaker', { x: house.x - 20, y: house.y - 40 });
   yield* stage.wait(1.2);
@@ -536,16 +536,16 @@ function* dinner(stage: Backstage): Action {
   yield* stage.walk(papi, 40, [{ x: door.x, y: house.y + 8 }, door], true);
   yield* stage.fade(papi, 1, 0, 0.35);
   stage.dismiss(papi);
-  // Évoli jette un dernier coup d'œil dehors, puis file à table.
-  fox.face({ x: fox.x + 10, y: fox.y + 30 });
+  // Nuance jette un dernier coup d'œil dehors, puis file à table.
+  nuance.face({ x: nuance.x + 10, y: nuance.y + 30 });
   yield* stage.wait(0.8);
-  yield* stage.walk(fox, 90, [{ x: door.x, y: house.y + 12 }, door], true);
-  yield* stage.fade(fox, 1, 0, 0.3);
-  stage.dismiss(fox);
+  yield* stage.walk(nuance, 90, [{ x: door.x, y: house.y + 12 }, door], true);
+  yield* stage.fade(nuance, 1, 0, 0.3);
+  stage.dismiss(nuance);
   for (let i = 0; i < 5; i++) {
     world.emoteAt({ x: house.x + 30, y: house.y + 2 }, 60, i % 2 === 0 ? 'music' : 'heart', 1);
     yield* stage.wait(2.4);
   }
 }
 
-export const HAMLET: readonly Script[] = [shaker, patch, stall, cat, balloon, washing, socks, post, vane, moveIn, lodger, trough, zigzag, dinner];
+export const HAMLET: readonly Script[] = [shaker, patch, stall, clerk, balloon, washing, socks, post, vane, moveIn, lodger, trough, zigzag, dinner];

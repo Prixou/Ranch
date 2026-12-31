@@ -62,13 +62,13 @@ export type Nature = Pick<CreatureRecord, 'character' | 'qualities' | 'happiness
 /** Presque tous sont autour de 1 ; à peine un sur cent descend sous 0,6 ou dépasse 1,4. */
 export const drawZest = (): number => Math.round((0.5 + (Math.random() + Math.random() + Math.random()) / 3) * 100) / 100;
 
-/** Caractère et qualités d'un Pokémon qu'on rencontre pour la première fois. */
+/** Caractère et qualités d'un animal qu'on rencontre pour la première fois. */
 export function newNature(character: Character = pick(CHARACTERS)!): Nature {
   const qualities = Object.fromEntries(QUALITIES.map((name) => [name, clamp(Math.round(randomBetween(0.6, 4.4)) + (CHARACTER_INFO[character].gift === name ? 1 : 0), 1, 5)])) as Qualities;
   return { character, qualities, happiness: Math.round(randomBetween(10, 25)), zest: drawZest() };
 }
 
-/** Fiche d'un Pokémon qui entre dans la partie ; `traits` : ce que l'on en sait déjà. */
+/** Fiche d'un animal qui entre dans la partie ; `traits` : ce que l'on en sait déjà. */
 export function newCreature(traits: Pick<CreatureRecord, 'uid' | 'speciesId' | 'nickname'> & Partial<CreatureRecord>): CreatureRecord {
   return { variant: false, friendship: 0, treats: { day: 0, count: 0 }, energy: 1, ...newNature(), location: 'active', position: null, adoptedAt: Date.now(), ...traits };
 }

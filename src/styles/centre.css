@@ -756,7 +756,7 @@
 .atlas__scroll--3 { bottom: 0; left: 0; transform: scaleY(-1); }
 .atlas__scroll--4 { bottom: 0; right: 0; transform: scale(-1); }
 
-/* Les Pokémon de la marge : leurs images d'origine, passées à l'encre brune. */
+/* Les animaux de la marge : leurs images d'origine, passées à l'encre brune. */
 .atlas__beast {
   opacity: 0.5;
   filter: grayscale(1) contrast(1.15) sepia(0.75) saturate(1.5) brightness(0.86);
@@ -769,8 +769,8 @@
   height: auto !important;
 }
 
-.atlas__beast--pokemon_0006 { top: 30%; left: 2%; }
-.atlas__beast--pokemon_0076 { bottom: 13%; right: 2%; }
+.atlas__beast--autan { top: 30%; left: 2%; }
+.atlas__beast--embrun { bottom: 13%; right: 2%; }
 
 .atlas__sun {
   top: 9%;
@@ -988,15 +988,15 @@ button.land__spot:focus-visible .land__sign {
   .dialog--atlas h2 { top: 16px; left: 22px; font-size: 24px; }
   .dialog--atlas .dialog__actions { bottom: 18px; left: 22px; }
   .atlas__sun { top: 17%; }
-  .atlas__beast--pokemon_0006 { top: 42%; }
+  .atlas__beast--autan { top: 42%; }
 }
 
 /* Écran en hauteur : les gravures vont au-dessus et en dessous de la terre. */
 @media (orientation: portrait) {
   .atlas__sun { top: 3%; left: 5%; }
   .atlas__moon { top: 5%; right: 8%; }
-  .atlas__beast--pokemon_0006 { top: auto; bottom: 4%; left: 6%; }
-  .atlas__beast--pokemon_0076 { bottom: 4%; right: 6%; }
+  .atlas__beast--autan { top: auto; bottom: 4%; left: 6%; }
+  .atlas__beast--embrun { bottom: 4%; right: 6%; }
   .atlas__star:nth-last-child(1), .atlas__star:nth-last-child(5), .atlas__star:nth-last-child(6), .atlas__star:nth-last-child(7) { display: none; }
 }
 
@@ -1082,7 +1082,7 @@ button.land__spot:focus-visible .land__sign {
   font-size: 34px;
 }
 
-.farewell__shiny,
+.farewell__chroma,
 .farewell__reputation {
   font-weight: 800;
 }
@@ -1280,7 +1280,7 @@ button.land__spot:focus-visible .land__sign {
   pointer-events: none;
 }
 
-/* Yeux fermés, le temps que le Pokémon se cache. */
+/* Yeux fermés, le temps que l'animal se cache. */
 .play__curtain {
   position: fixed;
   inset: 0;
@@ -1461,7 +1461,7 @@ button.land__spot:focus-visible .land__sign {
   gap: 4px;
 }
 
-/* La rareté d'un Pokémon sauvage : un écriteau sculpté, et le cadre de son portrait. */
+/* La rareté d'un animal sauvage : un écriteau sculpté, et le cadre de son portrait. */
 .picture {
   display: block;
   image-rendering: pixelated;
@@ -2120,7 +2120,7 @@ body:has(> .story.is-memory) .ranch {
   flex: none;
 }
 
-/* Pokémon en pension : ce dont il a envie, et ce que vaudra sa journée. */
+/* Animal en pension : ce dont il a envie, et ce que vaudra sa journée. */
 .boarding {
   display: grid;
   gap: 6px;

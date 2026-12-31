@@ -1,10 +1,8 @@
 import type { Portrait } from '../assets/bank';
 import type { LoadedImage } from '../assets/loader';
-import { showRemoteSprite } from '../assets/remoteSprites';
 import type { SpriteSheet } from '../assets/sheet';
 import type { DecorDef, Fancy, SpeciesDef } from '../core/types';
 import type { Game } from '../game';
-import { pokemonSpriteUrl } from '../data/species';
 import { h } from './dom';
 
 /**
@@ -52,26 +50,8 @@ function thumbnail(source: Portrait | null, size: number, className: string): HT
   return canvas;
 }
 
-export function speciesPortrait(game: Game, species: SpeciesDef, variant: boolean, size: number): HTMLElement {
-  if (species.dex !== null) {
-    const img = h('img', {
-      class: 'portrait__img',
-      attrs: {
-        alt: '',
-        loading: 'lazy',
-        decoding: 'async',
-        draggable: 'false',
-        'aria-hidden': 'true',
-      },
-    });
-    showRemoteSprite(img, pokemonSpriteUrl(species.dex, variant, false));
-    const wrap = h('span', { class: 'portrait portrait--pokemon', attrs: { 'aria-hidden': 'true' } }, img);
-    wrap.style.width = `${size}px`;
-    wrap.style.height = `${size}px`;
-    return wrap;
-  }
-  return thumbnail(game.sprites.portrait(species, variant), size, 'portrait');
-}
+/** Un animal, de trois quarts. */
+export const speciesPortrait = (game: Game, species: SpeciesDef, isChroma: boolean, size: number): HTMLCanvasElement => thumbnail(game.sprites.portrait(species, isChroma), size, 'portrait');
 
 /** Décoration ; un arbre fruitier montre sa baie dans un coin, car tous ont le même feuillage. */
 export function decorIcon({ sprites, content }: Game, def: DecorDef, size: number): HTMLCanvasElement {
@@ -95,7 +75,7 @@ export function sheetPicture(sheet: SpriteSheet, scale: number, frame = 0): HTML
   return canvas;
 }
 
-/** Ce dont un Pokémon en pension a envie. */
+/** Ce dont un animal en pension a envie. */
 export function fancyIcon(game: Game, fancy: Fancy, size: number): HTMLElement {
   if (fancy.kind === 'pet') return imageIcon(game.sprites.icon('hand'), size);
   if (fancy.kind === 'friend') {

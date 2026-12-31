@@ -26,11 +26,11 @@ const FADE = [6, 40] as const;
 const MEETING = 96;
 /** Dans le même sens, on laisse cette place à la famille de devant. */
 const ROOM = 27;
-/** En chemin, une famille s'arrête voir d'autres Pokémon : combien au plus, à quel détour près, et à quelle distance. */
+/** En chemin, une famille s'arrête voir d'autres animaux : combien au plus, à quel détour près, et à quelle distance. */
 const VISITS = 2;
 const DETOUR = 220;
 const GLANCE = 40;
-/** Déjà sur place, elle attend son Pokémon à cette distance d'elle, sans compter sa carrure. */
+/** Déjà sur place, elle attend son animal à cette distance d'elle, sans compter sa carrure. */
 const WELCOME = 22;
 /** Six familles de deux personnes par train de vie, dans l'ordre de la planche. */
 const RANKS: readonly Wealth[] = ['modest', 'average', 'wealthy', 'patron'];
@@ -48,7 +48,7 @@ export function familyRows({ look, wealth, who }: Household): number[] {
 export interface Walker extends Point {
   /** Sa ligne sur la planche des marcheurs. */
   readonly row: number;
-  /** Orientation sur 8 directions, comme les Pokémon. */
+  /** Orientation sur 8 directions, comme les animaux. */
   direction8: number;
   stride: number;
   /** Secondes depuis lesquelles il voudrait se tourner : il ne tourne pas la tête pour un rien. */
@@ -95,7 +95,7 @@ export interface Cast {
 export const nobody = (): Cast => ({ people: [], actors: [], props: [] });
 
 /**
- * Les familles qui viennent chercher leur Pokémon, et regardent les autres en passant. L'adoption est déjà faite et enregistrée : ceci n'est
+ * Les familles qui viennent chercher leur animal, et regardent les autres en passant. L'adoption est déjà faite et enregistrée : ceci n'est
  * que le spectacle, que l'on peut manquer sans rien perdre.
  */
 export class Partings {
@@ -110,7 +110,7 @@ export class Partings {
 
   constructor(private readonly world: World) {}
 
-  /** Le Pokémon a quitté le ranch, avec son inséparable s'il en a un ; il attend sur place que sa famille arrive. `duo` : elle est déjà là, et c'est lui qui la rejoint. */
+  /** L'animal a quitté le ranch, avec son inséparable s'il en a un ; il attend sur place que sa famille arrive. `duo` : elle est déjà là, et c'est lui qui la rejoint. */
   add(actors: readonly Actor[], household: Household, duo?: Duo): void {
     const { gate, world, cast } = this;
     const [actor] = actors;
@@ -130,10 +130,10 @@ export class Partings {
     const xs = people.map(({ x }) => x);
     const side = Math.sign(actor.x - (Math.min(...xs) + Math.max(...xs)) / 2) || 1;
     const [edge] = [...people].sort((a, b) => side * (b.x - a.x)) as [Walker];
-    return { x: edge.x + side * (WELCOME + widthOf(this.world, actor) / 2), y: Math.max(...people.map(({ y }) => y)) - 4 };
+    return { x: edge.x + side * (WELCOME + widthOf(actor) / 2), y: Math.max(...people.map(({ y }) => y)) - 4 };
   }
 
-  /** Les au revoir sont dits : les familles se mettent en route. `isPlayful` : le Pokémon se cache, s'il trouve où. */
+  /** Les au revoir sont dits : les familles se mettent en route. `isPlayful` : l'animal se cache, s'il trouve où. */
   begin(isPlayful = false): { view: Point; isHiding: boolean } | null {
     const waiting = this.parties.filter(({ phase }) => phase === 'waiting');
     const { world, gate } = this;
@@ -175,7 +175,7 @@ export class Partings {
       const leg = [route.at(-1)!, ...path];
       const stop = pointAt(leg, Math.max(0, lengthOf(leg) - GLANCE));
       const at = lengthOf(route) + Math.max(0, lengthOf(leg) - GLANCE);
-      // On garde le trajet jusqu'à l'arrêt : le reste mènerait sur les pattes du Pokémon.
+      // On garde le trajet jusqu'à l'arrêt : le reste mènerait sur les pattes de l'animal.
       let walked = 0;
       for (const [i, point] of path.entries()) {
         walked += distance(leg[i]!, point);
@@ -215,7 +215,7 @@ export class Partings {
     return 1 - clamp((Math.max(-x, x - width, y - height) - FADE[0]) / (FADE[1] - FADE[0]), 0, 1);
   }
 
-  /** Le bout du chemin, tout en bas, passé le pont et le hameau : on n'y voit plus personne, pas même le Pokémon qui suit sa famille. */
+  /** Le bout du chemin, tout en bas, passé le pont et le hameau : on n'y voit plus personne, pas même l'animal qui suit sa famille. */
   get road(): Point {
     return { x: this.gate?.x ?? this.world.terrain.width / 2, y: this.world.terrain.height + FADE[1] + REACH };
   }
@@ -231,7 +231,7 @@ export class Partings {
     return this.parties.filter((other) => other !== party && other.isShown && other.time >= 0);
   }
 
-  /** Personne ne se tient déjà là : ni une autre famille, ni un Pokémon du ranch. */
+  /** Personne ne se tient déjà là : ni une autre famille, ni un animal du ranch. */
   isFree(spot: Point, party: Party): boolean {
     return [...this.world.actors, ...this.othersThan(party).flatMap(({ duo, actors }) => [...duo.people, ...actors])].every((who) => distance(who, spot) > ELBOWS);
   }

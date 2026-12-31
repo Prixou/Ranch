@@ -53,7 +53,7 @@ interface Lot extends Point {
 
 type Phase = 'aim' | 'down' | keyof typeof TIMES | 'wait';
 
-/** La machine de Krabboss : on vise, la pince descend, et on la referme soi-même. Quelques coups pour sortir plusieurs lots. */
+/** La machine de Ronin : on vise, la pince descend, et on la referme soi-même. Quelques coups pour sortir plusieurs lots. */
 export class PlushClaw extends Stand {
   private lots: Lot[] = [];
   private tries: number;
@@ -390,7 +390,7 @@ export class PlushClaw extends Stand {
     const isRare = lot.kind !== 'small';
     this.effects.burst(GOLD, at, isRare ? 44 : 20, isRare ? 210 : 140);
     this.effects.say({ small: 'Une capsule !', plush: 'Une peluche !', golden: 'La capsule dorée !' }[lot.kind], '#ffe873', isRare ? 24 : 20, at);
-    this.play('evolve', isRare ? 1.7 : 1.4, 0.7);
+    this.play('fanfare', isRare ? 1.7 : 1.4, 0.7);
     if (lot.kind === 'golden') this.achieve('master');
   }
 

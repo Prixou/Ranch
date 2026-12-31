@@ -28,10 +28,10 @@ const PARADES = [[0, 1, 2, 5, 8], [6, 7, 8, 5, 2], [0, 3, 6, 7, 8], [2, 4, 6], [
 const EARTH = ['#a0663f', '#d8a56b', '#5a3524'];
 
 const KINDS = {
-  plain: { species: 'pokemon_0050', hits: 1, points: 1, stay: 1 },
-  gold: { species: 'pokemon_0050', hits: 1, points: 3, stay: 0.85 },
-  trio: { species: 'pokemon_0051', hits: 3, points: 5, stay: 1.9 },
-  friend: { species: 'pokemon_0133', hits: 1, points: -3, stay: 1.15 },
+  plain: { species: 'boussole', hits: 1, points: 1, stay: 1 },
+  gold: { species: 'boussole', hits: 1, points: 3, stay: 0.85 },
+  tough: { species: 'tetu', hits: 3, points: 5, stay: 1.9 },
+  friend: { species: 'nuance', hits: 1, points: -3, stay: 1.15 },
 } as const;
 
 interface Mole {
@@ -48,7 +48,7 @@ interface Mole {
   isDown: boolean;
 }
 
-/** Le stand de Forgerette : un plateau de gazon percé de neuf trous, un maillet de bois. */
+/** Le stand de Toc-Toc : un plateau de gazon percé de neuf trous, un maillet de bois. */
 export class WhackMole extends Stand {
   private moles: Mole[] = [];
   private wait = 0.3;
@@ -56,7 +56,7 @@ export class WhackMole extends Stand {
   private nextParade = 9;
   private combo = 0;
   private hits = 0;
-  private trios = 0;
+  private toughs = 0;
   private isGentle = true;
   private blow: { at: Point; age: number; isHit: boolean } | null = null;
   /** Où se trouve la souris ; rien au doigt. */
@@ -76,7 +76,7 @@ export class WhackMole extends Stand {
 
   protected get advice(): string {
     if (this.isRush) return 'Tapez, tapez, tapez !';
-    return this.bonus > 1 ? `${this.combo} coups de suite : points ×${this.bonus} !` : 'Tapez les Taupiqueur, mais pas Évoli !';
+    return this.bonus > 1 ? `${this.combo} coups de suite : points ×${this.bonus} !` : 'Tapez les taupes, mais pas Nuance !';
   }
 
   // ── Terrain ────────────────────────────────────────────────────────────────
@@ -133,7 +133,7 @@ export class WhackMole extends Stand {
     if (hole === undefined || this.moles.length >= CROWD) return;
     const luck = Math.random();
     const has = (kind: Mole['kind']): boolean => this.moles.some((mole) => mole.kind === kind);
-    const kind = luck < 0.1 ? 'gold' : luck < 0.2 && progress > 0.12 && !has('trio') ? 'trio' : luck < 0.38 && progress > 0.06 && !has('friend') ? 'friend' : 'plain';
+    const kind = luck < 0.1 ? 'gold' : luck < 0.2 && progress > 0.12 && !has('tough') ? 'tough' : luck < 0.38 && progress > 0.06 && !has('friend') ? 'friend' : 'plain';
     this.moles.push({ kind, hole, age: 0, stay: (STAY[0] + (STAY[1] - STAY[0]) * progress) * KINDS[kind].stay, hits: KINDS[kind].hits, leftAt: null, dizzy: 0, struck: null, isDown: false });
   }
 
@@ -175,11 +175,11 @@ export class WhackMole extends Stand {
       return;
     }
     this.knock(mole);
-    if (mole.kind === 'trio' && ++this.trios >= 2) this.achieve('trio');
-    this.win(points * this.bonus, at, mole.kind === 'trio' ? 'Costaud !' : '');
+    if (mole.kind === 'tough' && ++this.toughs >= 2) this.achieve('tough');
+    this.win(points * this.bonus, at, mole.kind === 'tough' ? 'Costaud !' : '');
     if (COMBOS.some(([needed]) => needed === this.combo)) {
       this.effects.say(`Points ×${this.bonus} !`, '#c4f0b0', 24, { x: this.stage.width / 2, y: this.booth.top });
-      this.play('evolve', 1.5, 0.5);
+      this.play('fanfare', 1.5, 0.5);
     }
   }
 
@@ -274,7 +274,7 @@ export class WhackMole extends Stand {
     const { stage } = this;
     const species = this.species(KINDS[mole.kind].species);
     if (!species) return;
-    const size = stage.sizeOf(species, false).height * 2;
+    const size = stage.sizeOf(species).height * 2;
     const out = this.out(mole);
     const since = mole.struck === null ? 1 : mole.age - mole.struck;
     // Sous le coup, il s'enfonce d'un bon tiers, tremble, puis remonte ou disparaît.
@@ -288,7 +288,7 @@ export class WhackMole extends Stand {
     }
     if (since < 0.07) stage.creature({ ...pose, tint: '#fffdf5', alpha: 0.85 });
     if (mole.isDown && out > 0.2) for (let i = 0; i < 3; i++) stage.text('★', x + Math.cos(mole.age * 9 + i * 2.1) * 20, y - size * 0.6 + Math.sin(mole.age * 9 + i * 2.1) * 6, { size: 12, color: '#ffe873' });
-    if (mole.kind === 'trio' && mole.hits < 3 && !mole.isDown) stage.text('✦'.repeat(3 - mole.hits), x, y - size - 4, { size: 12, color: '#ffe873' });
+    if (mole.kind === 'tough' && mole.hits < 3 && !mole.isDown) stage.text('✦'.repeat(3 - mole.hits), x, y - size - 4, { size: 12, color: '#ffe873' });
   }
 
   /** Il s'abat d'un coup sec, rebondit, puis s'efface aussitôt pour laisser voir. */

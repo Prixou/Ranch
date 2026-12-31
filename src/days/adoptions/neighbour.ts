@@ -29,7 +29,7 @@ const NEAR = 15;
 const CHARMS: readonly string[] = ['mignon', 'petit', 'rose', 'bleu'];
 const DREAM = 3.4;
 
-/** Bien après la balle perdue, l'enfant d'à côté ose enfin entrer : il voudrait un Pokémon à lui, et sa demande s'affiche au tableau. */
+/** Bien après la balle perdue, l'enfant d'à côté ose enfin entrer : il voudrait un animal à lui, et sa demande s'affiche au tableau. */
 export const neighbourAsks: Happening = {
   id: 'neighbourAsks',
   slot: 'midday',
@@ -41,7 +41,7 @@ export const neighbourAsks: Happening = {
   settle: (game) => post(game, { kind: 'trait', value: CHARMS[0]! }),
 };
 
-/** Sa demande est au tableau, ou il a déjà son Pokémon. */
+/** Sa demande est au tableau, ou il a déjà son animal. */
 const hasAsked = ({ centre: { requests, album } }: Game): boolean => [...requests, ...album].some(({ who }) => who === 'neighbour');
 
 /** Qui va à sa rencontre : quelqu'un de mignon, pas trop grand, et qui n'a pas trop de chemin à faire. */
@@ -52,14 +52,14 @@ function hostOf(game: Game): Actor | undefined {
   const delay = (actor: Actor): number => distance(actor, gate) / (actor.species.speed * EAGER);
   const rank = (actor: Actor): number => Number(!actor.species.traits.includes(CHARMS[0]!)) + 2 * Number(delay(actor) > ARRIVAL.best);
   return awake(game)
-    .filter((actor) => widthOf(world, actor) <= LARGEST.width && world.headHeight(actor) <= LARGEST.height && !world.marine.has(actor.species.id) && delay(actor) < ARRIVAL.most)
+    .filter((actor) => widthOf(actor) <= LARGEST.width && world.headHeight(actor) <= LARGEST.height && !world.marine.has(actor.species.id) && delay(actor) < ARRIVAL.most)
     .sort((a, b) => rank(a) - rank(b) || delay(a) - delay(b))[0];
 }
 
 /** Quelqu'un comme lui. */
-function wishLike({ traits, types }: SpeciesDef): Wish {
+function wishLike({ home, traits }: SpeciesDef): Wish {
   const trait = CHARMS.find((one) => traits.includes(one)) ?? traits[0];
-  return trait ? { kind: 'trait', value: trait } : { kind: 'type', value: types[0]! };
+  return trait ? { kind: 'trait', value: trait } : { kind: 'home', value: home };
 }
 
 /** Sa demande rejoint le tableau, une seule fois, et y reste aussi longtemps qu'il le faut. */
@@ -89,7 +89,7 @@ function* ask(live: Live): Action {
   const { child, way } = leaveHome(live, ROWS.neighbour, PACE.brisk);
   live.point({ x: gate.x, y: gate.y - 62 });
   const hall = world.terrain.nearestWalkable({ x: gate.x - 8, y: gate.y - HALL });
-  const place = world.terrain.nearestWalkable({ x: hall.x + NEAR + widthOf(world, host) / 2, y: hall.y + 3 });
+  const place = world.terrain.nearestWalkable({ x: hall.x + NEAR + widthOf(host) / 2, y: hall.y + 3 });
 
   // … et devant le portail, il hésite : et s'il rentrait chez lui ? Mais quelqu'un l'a vu, et vient à sa rencontre.
   let isMeeting = true;
@@ -131,7 +131,7 @@ function* ask(live: Live): Action {
   child.wants = { picture: [{ kind: 'friend', uid: host.uid }], since: world.time };
   world.playSound('pickup', 1.2);
   if (!isTrial) post(game, wishLike(host.species));
-  if (isTrial || !game.teach('child')) game.toast(`L’enfant d’à côté voudrait un Pokémon à lui !${isTrial ? '' : ' Sa demande est dans Adoptions.'}`, 'rare');
+  if (isTrial || !game.teach('child')) game.toast(`L’enfant d’à côté voudrait un animal à lui !${isTrial ? '' : ' Sa demande est dans Adoptions.'}`, 'rare');
   yield* live.wait(DREAM);
   child.wants = undefined;
   yield* live.jump(child, 1);

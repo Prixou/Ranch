@@ -12,13 +12,13 @@ const HANDS = 5;
 /** Le chemin des promeneurs, entre le stand et les bancs. */
 const PATH = 23.5;
 /** Il tient le stand ; les autres se promènent. */
-const HOST = 'pokemon_0424';
-const GUESTS = ['pokemon_0311', 'pokemon_0312'] as const;
+const HOST = 'virgule';
+const GUESTS = ['pioupiou', 'duvet'] as const;
 
-/** L'enfant d'à côté gagne un ballon tout neuf à la fête. L'ancien sera pour l'un de nos Pokémon, qui n'a rien perdu du spectacle. */
+/** L'enfant d'à côté gagne un ballon tout neuf à la fête. L'ancien sera pour l'un de nos animaux, qui n'a rien perdu du spectacle. */
 export function wonBallScene(game: Game, fair: BiomeDef): Scene {
   const closest = [...game.roster.in('active'), ...game.roster.in('reserve')].sort((a, b) => b.happiness - a.happiness)[0];
-  const own: Role = closest ? [closest.speciesId, closest.variant] : [FRIENDS.pikachu, false];
+  const own: Role = closest ? [closest.speciesId, closest.variant] : [FRIENDS.nimbo, false];
   return {
     label: 'À la fête foraine, l’enfant d’à côté gagne un ballon et nous donne le sien',
     cast: [own, ...[HOST, ...GUESTS].map((id) => [id, false] as const)],
@@ -67,11 +67,11 @@ export function wonBallScene(game: Game, fair: BiomeDef): Scene {
       let isHeld = true;
       stage.aside(stage.hold(child, prize, HANDS, () => isHeld));
       child.direction8 = 0;
-      world.playSound('evolve', 1.1, 0.7);
+      world.playSound('fanfare', 1.1, 0.7);
       world.emoteAt(child, 42, 'heart', 2);
       yield* stage.jump(child, 3);
 
-      // Notre Pokémon lui rapporte l'ancien, du bout du museau.
+      // Notre animal lui rapporte l'ancien, du bout du museau.
       stage.aside(
         (function* () {
           yield* stage.wait(0.5);

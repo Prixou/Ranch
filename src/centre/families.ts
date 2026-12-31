@@ -6,7 +6,7 @@ import { COSY, happinessLimitOf, MAX_LEVEL } from './reputation';
 
 /**
  * Chances de voir venir chaque famille, au premier puis au dernier niveau de réputation, ce qu'elle donne au centre
- * et combien elle fait parler de vous. Les deux dernières sont rares : elles veulent un Pokémon comblé (`happiness`), et ne viennent qu'une fois que c'est possible.
+ * et combien elle fait parler de vous. Les deux dernières sont rares : elles veulent un animal comblé (`happiness`), et ne viennent qu'une fois que c'est possible.
  */
 const MEANS: Record<Wealth, { chance: readonly [number, number]; donation: readonly [number, number]; renown: number; happiness?: number }> = {
   modest: { chance: [60, 38], donation: [60, 120], renown: 1 },
@@ -16,12 +16,12 @@ const MEANS: Record<Wealth, { chance: readonly [number, number]; donation: reado
 };
 /** Les autres familles demandent presque tout ce qu'on peut atteindre à ce moment-là, sans dépasser ce plafond ; au premier niveau, ce que donnent les caresses. */
 const ORDINARY = { share: 0.9, max: 80 } as const;
-/** Chance qu'un mécène ne jure que par un shiny. */
-const SHINY_WISH = 0.05;
-/** Chance de vouloir une espèce précise ; bien plus faible si elle est rare, car il faut alors des dizaines de sorties. Puis part des types parmi les autres envies. */
+/** Chance qu'un mécène ne jure que par un chromatique. */
+const CHROMA_WISH = 0.05;
+/** Chance de vouloir une espèce précise ; bien plus faible si elle est rare, car il faut alors des dizaines de sorties. Puis part du lieu d'où il vient parmi les autres envies, dès que l'on peut choisir entre plusieurs. */
 const SPECIES_WISH = { ordinary: 0.08, picky: 0.45 } as const;
 const RARE_SPECIES_WISH = { ordinary: 0.02, picky: 0.08 } as const;
-const TYPE_SHARE = 0.4;
+const HOME_SHARE = 0.4;
 /** La couleur est une envie parmi d'autres : elle revient moins souvent que l'allure. */
 const COLOURS: readonly string[] = ['bleu', 'brun', 'vert', 'rose', 'violet', 'rouge', 'blanc', 'jaune'];
 /** Le don suit les étoiles : une adoption bâclée rapporte peu, une adoption parfaite est une belle somme. */
@@ -32,12 +32,11 @@ const RARITY_BONUS: Record<Rarity, { donation: number; reputation: number }> = {
   common: { donation: 1, reputation: 1 },
   uncommon: { donation: 1.5, reputation: 2 },
   rare: { donation: 3, reputation: 4 },
-  legendary: { donation: 3, reputation: 4 },
 };
-/** Un shiny est rarissime : sa famille donne en conséquence. */
-export const SHINY_BONUS = 8;
+/** Un chromatique est rarissime : sa famille donne en conséquence. */
+export const CHROMA_BONUS = 8;
 /** Et tout le monde parle de cette adoption-là : une seule en vaut dix en réputation. */
-export const SHINY_RENOWN = 10;
+export const CHROMA_RENOWN = 10;
 
 const NAMES = ['Aubépin', 'Belorme', 'Castagne', 'Dufour', 'Esteban', 'Fontanel', 'Garrigue', 'Hirondel', 'Jolivet', 'Kerlann', 'Lavigne', 'Marchais', 'Noisel', 'Okoye', 'Pervenche', 'Quintin', 'Rosier', 'Sabatier', 'Tamura', 'Valois', 'Benali', 'Costa', 'Delmas', 'Nguyen', 'Moreau', 'Sorbier', 'Tilleul', 'Morvan'];
 
@@ -49,8 +48,8 @@ const GREETINGS: Record<Wealth, readonly string[]> = {
   patron: ['Le domaine compte douze fontaines, et personne pour y jouer.', 'Mon chauffeur attend, mais je prendrai tout mon temps.', 'J’admire votre travail, et je tiens à le soutenir.'],
 };
 const NEEDS = ['Nous cherchons un compagnon heureux de vivre.', 'L’important, c’est qu’il ait le sourire.', 'Il faudra qu’il aime les câlins.'];
-/** Ce que disaient les familles quand elles ne demandaient rien, ou un Pokémon qui aime la compagnie. */
-const OLD_NEEDS = ['Le reste, nous l’apprendrons ensemble.', 'Nous prendrons le temps de faire connaissance.', 'Il y a du monde chez nous : il devra aimer la compagnie.', 'Il partagera la maison avec d’autres Pokémon.'];
+/** Ce que disaient les familles quand elles ne demandaient rien, ou un animal qui aime la compagnie. */
+const OLD_NEEDS = ['Le reste, nous l’apprendrons ensemble.', 'Nous prendrons le temps de faire connaissance.', 'Il y a du monde chez nous : il devra aimer la compagnie.', 'Il partagera la maison avec d’autres animaux.'];
 
 /** Une famille rare : elle demande beaucoup, et récompense bien mieux. */
 export const isPicky = (wealth: Wealth): boolean => MEANS[wealth].happiness !== undefined;
@@ -58,7 +57,7 @@ export const isPicky = (wealth: Wealth): boolean => MEANS[wealth].happiness !== 
 /** Le bonheur demandé, à ce niveau de réputation. */
 export const targetFor = (wealth: Wealth, level: number): number => MEANS[wealth].happiness ?? (level === 1 ? COSY : Math.min(ORDINARY.max, Math.round((happinessLimitOf(level) * ORDINARY.share) / 5) * 5));
 
-/** Les milieux d'où l'on vient, à ce niveau : les plus fortunés attendent qu'on puisse vraiment combler un Pokémon. */
+/** Les milieux d'où l'on vient, à ce niveau : les plus fortunés attendent qu'on puisse vraiment combler un animal. */
 export const wealthsAt = (level: number): Wealth[] => WEALTHS.filter((wealth) => (MEANS[wealth].happiness ?? 0) <= happinessLimitOf(level));
 
 function drawWealth(level: number): Wealth {
@@ -66,14 +65,13 @@ function drawWealth(level: number): Wealth {
   return weighted(wealthsAt(level), (wealth) => lerp(...MEANS[wealth].chance, progress)) ?? 'modest';
 }
 
-/** Une envie à laquelle répond au moins cette espèce : le plus souvent une allure ou un type, rarement elle seule. */
-function drawWish({ id, types, traits }: SpeciesDef, isRare: boolean, wealth: Wealth): Wish {
-  if (wealth === 'patron' && chance(SHINY_WISH)) return { kind: 'shiny', value: 'shiny' };
-  const type = pick(types);
+/** Une envie à laquelle répond au moins cette espèce : le plus souvent une allure ou un lieu, rarement elle seule. */
+function drawWish({ id, home, rarity, traits }: SpeciesDef, wealth: Wealth, hasPlaces: boolean): Wish {
+  if (wealth === 'patron' && chance(CHROMA_WISH)) return { kind: 'chroma', value: 'chromatique' };
   const trait = weighted(traits, (one) => (COLOURS.includes(one) ? 1 : 2));
-  const wish = isRare ? RARE_SPECIES_WISH : SPECIES_WISH;
-  if (chance(isPicky(wealth) ? wish.picky : wish.ordinary) || (!type && !trait)) return { kind: 'species', value: id };
-  return type && (!trait || chance(TYPE_SHARE)) ? { kind: 'type', value: type } : { kind: 'trait', value: trait! };
+  const wish = rarity === 'rare' ? RARE_SPECIES_WISH : SPECIES_WISH;
+  if (chance(isPicky(wealth) ? wish.picky : wish.ordinary) || (!hasPlaces && !trait)) return { kind: 'species', value: id };
+  return hasPlaces && (!trait || chance(HOME_SHARE)) ? { kind: 'home', value: home } : { kind: 'trait', value: trait! };
 }
 
 /** Un nom de famille, différent de ceux qui attendent déjà. */
@@ -88,12 +86,18 @@ export const householdName = ({ family, who }: Pick<RequestRecord, 'family' | 'w
 /** La même chose en titre : « Famille Rosier ». */
 export const householdTitle = ({ family, who }: Pick<RequestRecord, 'family' | 'who'>): string => (who ? capitalized(KNOWN_AS[who]) : `Famille ${family}`);
 
+interface Country {
+  drawSpecies: (isPicky: boolean) => SpeciesDef | undefined;
+  /** Plusieurs lieux sont ouverts : venir de l'un ou de l'autre fait une différence. */
+  hasPlaces: () => boolean;
+}
+
 /** Compose une demande à laquelle on peut réellement répondre. */
-export function composeRequest({ drawSpecies, rarityOf }: { drawSpecies: (isPicky: boolean) => SpeciesDef | undefined; rarityOf: (species: SpeciesDef) => Rarity }, level: number, others: readonly RequestRecord[]): RequestRecord | null {
+export function composeRequest({ drawSpecies, hasPlaces }: Country, level: number, others: readonly RequestRecord[]): RequestRecord | null {
   const wealth = drawWealth(level);
   const species = drawSpecies(isPicky(wealth));
   if (!species) return null;
-  const wish = drawWish(species, rarityOf(species) === 'rare', wealth);
+  const wish = drawWish(species, wealth, hasPlaces());
   return {
     id: createUid('f'),
     family: drawName(others),
@@ -123,10 +127,10 @@ export interface Match {
   stars: number;
 }
 
-export function grants({ kind, value }: Wish, { id, types, traits }: SpeciesDef, isShiny: boolean): boolean {
-  if (kind === 'shiny') return isShiny;
+export function grants({ kind, value }: Wish, { id, home, traits }: SpeciesDef, isChroma: boolean): boolean {
+  if (kind === 'chroma') return isChroma;
   if (kind === 'species') return id === value;
-  return (kind === 'type' ? types : traits).includes(value);
+  return kind === 'home' ? home === value : traits.includes(value);
 }
 
 export function matchOf({ wish, temperament, target }: RequestRecord, record: CreatureRecord, species: SpeciesDef): Match {
@@ -139,7 +143,7 @@ export function matchOf({ wish, temperament, target }: RequestRecord, record: Cr
   return { ...match, stars };
 }
 
-/** Un Pokémon qui s'en irait avec cette famille : celui qu'on lui choisit, ou son inséparable. */
+/** Un animal qui s'en irait avec cette famille : celui qu'on lui choisit, ou son inséparable. */
 export interface Leaver {
   record: CreatureRecord;
   species: SpeciesDef;
@@ -154,10 +158,10 @@ export function matchTogether(request: RequestRecord, all: readonly Pick<Leaver,
 }
 
 /** Don au centre, au hasard dans les moyens de la famille. */
-export function drawDonation(wealth: Wealth, stars: number, rarity: Rarity, isShiny: boolean): number {
-  const amount = randomBetween(...MEANS[wealth].donation) * (STAR_BONUS[stars] ?? 1) * RARITY_BONUS[rarity].donation * (isShiny ? SHINY_BONUS : 1);
+export function drawDonation(wealth: Wealth, stars: number, rarity: Rarity, isChroma: boolean): number {
+  const amount = randomBetween(...MEANS[wealth].donation) * (STAR_BONUS[stars] ?? 1) * RARITY_BONUS[rarity].donation * (isChroma ? CHROMA_BONUS : 1);
   return Math.round(amount / 5) * 5;
 }
 
-export const reputationFor = (wealth: Wealth, stars: number, rarity: Rarity, isShiny: boolean): number =>
-  (STAR_RENOWN[stars] ?? 0) * MEANS[wealth].renown * RARITY_BONUS[rarity].reputation * (isShiny ? SHINY_RENOWN : 1);
+export const reputationFor = (wealth: Wealth, stars: number, rarity: Rarity, isChroma: boolean): number =>
+  (STAR_RENOWN[stars] ?? 0) * MEANS[wealth].renown * RARITY_BONUS[rarity].reputation * (isChroma ? CHROMA_RENOWN : 1);

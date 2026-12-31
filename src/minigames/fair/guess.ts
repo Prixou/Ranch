@@ -12,8 +12,11 @@ const MISTAKE = 2;
 const HINTS = 2;
 /** Devinettes préparées d'avance : leurs images ont le temps d'arriver. */
 const AHEAD = 3;
-/** Les plus connus d'abord, puis tout le monde : combien de questions avant d'élargir, et jusqu'à quel numéro. */
-const POOLS = [[7, 151], [12, 251], [18, 493], [Infinity, Infinity]] as const;
+/** Ceux que l'on a déjà vus d'abord, puis tous ceux des mêmes lieux, puis tout le monde : combien de questions avant d'élargir. */
+const SEEN_UNTIL = 8;
+const NEAR_UNTIL = 16;
+/** En dessous, les mêmes noms reviendraient trop souvent. */
+const ENOUGH = 10;
 const SHADE = '#3b2742';
 const SIGN = { width: 108, height: 34 };
 
@@ -27,7 +30,7 @@ interface Riddle {
   isReady: boolean;
 }
 
-/** Le théâtre d'ombres de Métamorph : quatre noms, un seul est le bon. */
+/** Le théâtre d'ombres : quatre noms, un seul est le bon. */
 export class GuessWho extends Stand {
   private readonly queue: Riddle[] = [];
   private readonly met = new Set<string>();
@@ -55,9 +58,9 @@ export class GuessWho extends Stand {
   }
 
   protected get advice(): string {
-    if (!this.riddle) return 'Métamorph appelle le suivant…';
+    if (!this.riddle) return `${this.host.record.nickname} appelle le suivant…`;
     if (this.chosen !== null) return this.chosen === this.riddle.species.name ? 'Bien vu !' : `C’était ${this.riddle.species.name} !`;
-    return this.hints > 0 ? `Quel est ce Pokémon ? Touchez ${this.friend.record.nickname} pour un indice (${this.hints})` : 'Quel est ce Pokémon ?';
+    return this.hints > 0 ? `Quel est cet animal ? Touchez ${this.friend.record.nickname} pour un indice (${this.hints})` : 'Quel est cet animal ?';
   }
 
   protected override get pace(): number {
@@ -69,8 +72,7 @@ export class GuessWho extends Stand {
   private prepare(): void {
     while (this.queue.length < AHEAD) {
       const rank = this.asked + this.queue.length;
-      const limit = POOLS.find(([count]) => rank < count)![1];
-      const pool = [...this.setup.content.species.values()].filter(({ id, dex, isShelved }) => !isShelved && dex !== null && dex <= limit && !this.met.has(id));
+      const pool = this.poolAt(rank);
       const species = pick(pool);
       if (!species) return;
       this.met.add(species.id);
@@ -78,7 +80,7 @@ export class GuessWho extends Stand {
       this.queue.push(riddle);
       void this.stage.sprites.whenReady(species, false).then(() => {
         // Une image introuvable : on passe au suivant.
-        if (this.stage.sprites.animation(species, 'idle', false).sheet.isPmd) riddle.isReady = true;
+        if (this.stage.sprites.animation(species, 'idle', false).isAnimal) riddle.isReady = true;
         else if (this.queue.includes(riddle)) {
           this.queue.splice(this.queue.indexOf(riddle), 1);
           this.prepare();
@@ -87,15 +89,27 @@ export class GuessWho extends Stand {
     }
   }
 
-  /** Trois autres noms, de plus en plus proches : du même type, puis de la même famille. */
-  private namesFor({ dex, name, types }: SpeciesDef, pool: readonly SpeciesDef[], rank: number): string[] {
+  /** Parmi qui choisir la question suivante. */
+  private poolAt(rank: number): SpeciesDef[] {
+    const { content, known = [] } = this.setup;
+    const all = [...content.species.values()].filter(({ id }) => !this.met.has(id));
+    const seen = all.filter(({ id }) => known.includes(id));
+    if (rank < SEEN_UNTIL && seen.length >= ENOUGH) return seen;
+    const homes = new Set(known.map((id) => content.species.get(id)?.home));
+    const near = all.filter(({ home }) => homes.has(home));
+    return rank < NEAR_UNTIL && near.length >= ENOUGH ? near : all;
+  }
+
+  /** Trois autres noms, de plus en plus proches : du même lieu, puis de ceux qui lui ressemblent. */
+  private namesFor({ name, home, traits }: SpeciesDef, pool: readonly SpeciesDef[], rank: number): string[] {
     const names = new Set([name]);
     const add = (candidates: readonly SpeciesDef[], until: number): void => {
       const others = candidates.filter((other) => !names.has(other.name));
       while (names.size < until && others.length > 0) names.add(others.splice(Math.floor(Math.random() * others.length), 1)[0]!.name);
     };
-    if (rank > 11) add(pool.filter((other) => Math.abs(other.dex! - dex!) <= 2), 2);
-    if (rank > 7) add(pool.filter((other) => other.types[0] === types[0]), 3);
+    const neighbours = pool.filter((other) => other.home === home);
+    if (rank > 11) add(neighbours.filter((other) => other.traits.filter((trait) => traits.includes(trait)).length > 1), 2);
+    if (rank > 7) add(neighbours, 3);
     add(pool, 4);
     return [...names].map((text) => ({ text, luck: Math.random() })).sort((a, b) => a.luck - b.luck).map(({ text }) => text);
   }
@@ -198,7 +212,7 @@ export class GuessWho extends Stand {
     else stage.text('…', width / 2, sheet.y + sheet.height / 2, { size: 30 });
     const side = Math.max(26, sheet.x - 22);
     this.watch(this.host, side, floor + 6, this.chosen !== null);
-    const { width: w, height: h } = stage.sizeOf(this.friend.species, this.friend.record.variant);
+    const { width: w, height: h } = stage.sizeOf(this.friend.species);
     this.friendAt = { x: width - side - w, y: floor + 8 - h * 2, width: w * 2, height: h * 2 };
     this.watch(this.friend, width - side, floor + 8, this.chosen === riddle?.species.name);
     if (this.hints > 0 && this.chosen === null) stage.text('?', width - side, this.friendAt.y - 6 - Math.abs(Math.sin(this.time * 3)) * 3, { size: 20, color: '#c4f0b0' });
@@ -235,7 +249,7 @@ export class GuessWho extends Stand {
 
   private present({ species, way }: Riddle): void {
     const { stage, sheet, age } = this;
-    const { width, height } = stage.sizeOf(species, false);
+    const { width, height } = stage.sizeOf(species);
     const scale = clamp(Math.floor(Math.min((sheet.height - 22) / height, (sheet.width - 20) / width)), 1, 5);
     const x = sheet.x + sheet.width / 2;
     const y = sheet.y + sheet.height - Math.max(10, (sheet.height - height * scale) / 2);

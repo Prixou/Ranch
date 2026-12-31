@@ -25,7 +25,7 @@ const SQUASH = 0.8;
 const RIM = { x: 34, y: 16 } as const;
 /** Un petit tas se touche dans ce rayon. */
 const TOUCH = 30;
-/** Personne n'y touche : au bout de ce temps, en secondes, un Pokémon commence tout seul, et les autres suivent. */
+/** Personne n'y touche : au bout de ce temps, en secondes, un animal commence tout seul, et les autres suivent. */
 const INITIATIVE = 24;
 const BREATH = 2;
 const LEAVES = { mound: 26, heap: 15, loose: 34 } as const;
@@ -46,7 +46,7 @@ export const leaves = rendezvous({
 
 interface Heap extends Point {
   prop: Prop;
-  /** Il attend qu'on le touche, puis qu'un Pokémon soit libre, puis il glisse, puis il n'est plus là. */
+  /** Il attend qu'on le touche, puis qu'un animal soit libre, puis il glisse, puis il n'est plus là. */
   state: 'idle' | 'called' | 'pushed' | 'in';
 }
 
@@ -90,7 +90,7 @@ function* play(live: Live, place: Point): Action {
   const heaps = heapsAround(world, place).map((at): Heap => ({ ...at, prop: live.prop(heapDef, at, { frame: 0, opacity: 0 }), state: 'idle' }));
   let crew = crewOf(live, place, HEAPS);
   const drift = live.prop(mound, place, { frame: 0, opacity: 0 });
-  explain(live, center, 'Touchez les petits tas : les Pokémon les poussent jusqu’au grand !', 'leaves');
+  explain(live, center, 'Touchez les petits tas : les animaux les poussent jusqu’au grand !', 'leaves');
   world.playSound('wind', 1.1, 0.8);
   for (const actor of crew) {
     live.borrow(actor, live.isTrial);
@@ -209,7 +209,7 @@ function* play(live: Live, place: Point): Action {
   }
   yield* live.wait(0.9);
   const { trace } = world;
-  for (const actor of trace ? crew.sort((a, b) => widthOf(world, a) - widthOf(world, b)) : []) {
+  for (const actor of trace ? crew.sort((a, b) => widthOf(a) - widthOf(b)) : []) {
     if (live.has(actor) && live.borrow(actor) && live.treat(actor, trace!)) yield* live.wait(0.9);
   }
   yield* live.wait(3.5);
@@ -255,7 +255,7 @@ function* settleDown(live: Live, crew: readonly Actor[], center: Point, heaps: r
 function* push(live: Live, actor: Actor, heap: Heap, center: Point, leaf: ItemDef): Action<boolean> {
   const { world } = live;
   const way = heading(center, heap);
-  const reach = 15 + Math.max(8, widthOf(world, actor) * 0.42);
+  const reach = 15 + Math.max(8, widthOf(actor) * 0.42);
   const isGoing = (): boolean => live.has(actor) && actor.mind.state === 'fret';
   yield* live.send(actor, { x: heap.x + way.x * reach, y: heap.y + way.y * reach * 0.9 }, 1.6);
   if (!isGoing() || distance(actor, heap) > reach + 16) return false;

@@ -3,19 +3,17 @@ import type { LoadedImage } from '../assets/loader';
 import { createCanvas, repeatTile } from '../assets/pixels';
 import type { SpriteSheet } from '../assets/sheet';
 import { clamp } from '../core/math';
-import type { AnimState, Direction, EmoteKind, ItemDef, Land, RanchConfig, Rect, SpeciesDef, TileKind } from '../core/types';
+import type { AnimState, EmoteKind, ItemDef, Land, RanchConfig, Rect, SpeciesDef, TileKind } from '../core/types';
 import { FRINGE, lookOf, paintClearing, paintFringe, paintVerge, VERGE, type Look } from '../render/land';
 import { ShadeInk } from '../render/shade';
-import { proceduralLift } from './pose';
 
 /** Place minimale à montrer, en pixels de jeu : le zoom entier le plus grand qui la respecte est retenu. */
 const MIN_WIDTH = 220;
 const MIN_HEIGHT = 230;
 /** Couleur d'un sol dont l'image manque. */
 const PLAIN: Record<TileKind, string> = { ground: '#73a76d', path: '#e6cb9d', water: '#3a9ccb' };
-const DIRECTIONS: readonly Direction[] = ['down', 'right', 'right', 'right', 'up', 'left', 'left', 'left'];
 
-/** Sens des planches PMD : 0 = bas, 2 = droite, 4 = haut, 6 = gauche. */
+/** Vers où regarde un animal : la ligne de sa planche. */
 export const FACING = { down: 0, right: 2, up: 4, left: 6 } as const;
 
 export interface CreaturePose {
@@ -31,6 +29,8 @@ export interface CreaturePose {
   alpha?: number;
   /** Inclinaison autour du sommet de la tête, en radians : il pend à quelque chose. */
   angle?: number;
+  /** En boule : combien de quarts de tour il a faits autour de son milieu, en nombre entier pour rester net. */
+  roll?: number;
   /** Ne montre que ce qui tient dans ce cadre. */
   clip?: Rect;
   /** Agrandissement, en nombre entier pour rester net. */
@@ -304,26 +304,19 @@ export class Stage {
     for (const { def, x, y, ...placement } of props) this.item(def, x, y, placement);
   }
 
-  /** Taille visible d'un Pokémon à l'arrêt, en pixels de jeu. */
-  sizeOf(species: SpeciesDef, variant: boolean): { width: number; height: number } {
-    const { sheet } = this.sprites.animation(species, 'idle', variant);
-    const scale = this.scaleOf(sheet, species);
-    return { width: sheet.visibleArea.width * scale, height: sheet.visibleArea.height * scale };
+  /** Taille visible d'un animal à l'arrêt, de face puis de profil, en pixels de jeu. */
+  sizeOf({ body: { front, side } }: SpeciesDef): { width: number; height: number; length: number } {
+    return { width: front.width, height: Math.max(front.height, side.height), length: side.width };
   }
 
-  creature({ species, variant, x, y, z = 0, state = 'idle', facing = FACING.down, time, alpha = 1, angle = 0, clip, scale: size = 1, tint }: CreaturePose): void {
+  creature({ species, variant, x, y, z = 0, state = 'idle', facing = FACING.down, time, alpha = 1, angle = 0, roll = 0, clip, scale: size = 1, tint }: CreaturePose): void {
     const { context } = this;
-    const direction = DIRECTIONS[facing] ?? 'down';
-    const { sheet, motion } = this.sprites.animation(species, state, variant, direction);
-    const frame = sheet.frameAt(time);
-    const source = sheet.isPmd ? sheet.frameRectAtRow(frame, facing) : sheet.frameRect(frame, direction);
-    const scale = this.scaleOf(sheet, species) * size;
-    const width = source.width * scale;
-    const height = source.height * scale;
+    const sheet = this.sprites.animation(species, state, variant);
+    const source = sheet.frameAtTurn(sheet.frameAt(time), facing);
+    const width = source.width * size;
+    const height = source.height * size;
     const left = this.snap(x - width / 2);
-    const top = this.snap(y - z - proceduralLift(motion, time) * size - height + sheet.bottomMargin * scale);
-    // Un sprite sans planche de directions regarde toujours du même côté : on le retourne au besoin.
-    const isFlipped = !sheet.isPmd && sheet.mode !== 'grid_4dir' && !sheet.isMissing && direction !== 'up' && direction !== 'down' && (direction === 'right') !== (species.facing === 'right');
+    const top = this.snap(y - z - height + sheet.bottomMargin * size);
     context.save();
     context.globalAlpha = alpha;
     if (clip) {
@@ -332,14 +325,16 @@ export class Stage {
       context.clip();
     }
     if (angle !== 0) {
-      const head = this.snap(y - z - sheet.visibleArea.height * scale);
+      const head = this.snap(y - z - sheet.visibleArea.height * size);
       context.translate(this.snap(x), head);
       context.rotate(angle);
       context.translate(-this.snap(x), -head);
     }
-    if (isFlipped) {
-      context.translate(left * 2 + width, 0);
-      context.scale(-1, 1);
+    if (roll % 4 !== 0) {
+      const middle = this.snap(y - z - (this.sizeOf(species).height * size) / 2);
+      context.translate(this.snap(x), middle);
+      context.rotate(roll * (Math.PI / 2));
+      context.translate(-this.snap(x), -middle);
     }
     context.drawImage(tint ? this.silhouetteOf(sheet, tint) : sheet.image, source.x, source.y, source.width, source.height, left, top, width, height);
     context.restore();
@@ -469,10 +464,6 @@ export class Stage {
     }
     context.globalAlpha = 1;
     return box;
-  }
-
-  private scaleOf(sheet: SpriteSheet, species: SpeciesDef): number {
-    return sheet.isPmd ? 1 : species.scale;
   }
 
   /** Aligne sur les pixels de l'écran, pour que rien ne scintille en se déplaçant. */

@@ -68,7 +68,7 @@ const turnOf = (angle: number): number => Math.atan2(Math.sin(angle), Math.cos(a
 
 const placeOf = (rank: number): string => (rank === 1 ? '1er' : `${rank}e`);
 
-/** La piste de Vrombi : on fonce, on cogne, on évite. */
+/** La piste de Pagaille : on fonce, on cogne, on évite. */
 export class BumperCars extends Stand {
   private readonly cars: Car[];
   private readonly me: Car;
@@ -222,7 +222,7 @@ export class BumperCars extends Stand {
       const isMine = winner === this.me;
       if (isMine) this.effects.say('Turbo !', '#5bd6c4', 24, bolt);
       this.effects.burst(STARS, bolt, 20, 150);
-      this.play('evolve', isMine ? 1.7 : 1.2, isMine ? 0.5 : 0.25);
+      this.play('fanfare', isMine ? 1.7 : 1.2, isMine ? 0.5 : 0.25);
       this.bolt = null;
       winner.turbo = TURBO_TIME;
     }

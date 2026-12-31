@@ -7,7 +7,7 @@ import type { Actor } from '../world/actor';
 import type { Happening } from './agenda';
 import type { Live } from './live';
 
-/** Il attend sa balle ce temps-là, en secondes : ensuite, un Pokémon du ranch la lui renvoie. */
+/** Il attend sa balle ce temps-là, en secondes : ensuite, un animal du ranch la lui renvoie. */
 const PATIENCE = 80;
 /** Il revient jouer trop près de la clôture au bout d'autant de jours. */
 const COMES_BACK = 3;
@@ -18,11 +18,11 @@ const HIDEOUT = { item: 'hay_bale', x: -14, y: -14 } as const;
 const PACE = { walk: 84, run: 112, most: 150 } as const;
 /** La balle vole à cette vitesse, sans jamais aller trop vite pour qu'on la suive des yeux. */
 const THROW = { speed: 430, least: 0.8, most: 2.6 } as const;
-/** Un Pokémon du ranch va la chercher jusqu'à cette distance. */
+/** Un animal du ranch va la chercher jusqu'à cette distance. */
 const ERRAND = 700;
 /** Hauteur de ses mains : la clôture ne cache pas sa balle. */
 const HANDS = 8;
-/** Son Pokémon l'accompagne à cet écart ; un trop gros resterait à la maison. */
+/** Son animal l'accompagne à cet écart ; un trop gros resterait à la maison. */
 export const ELBOWS = 25;
 const LARGEST = { width: 40, height: 44 } as const;
 /** Angle permis, de chaque côté, pour que la balle lancée soit bien pour lui. */
@@ -56,7 +56,7 @@ function* play(live: Live): Action {
     return (isBack = true);
   };
   const child = live.person(ROWS.neighbour, home, 6);
-  // Son Pokémon, s'il en a un, ne le quitte pas, et saute avec lui pour voir par-dessus la clôture.
+  // Son animal, s'il en a un, ne le quitte pas, et saute avec lui pour voir par-dessus la clôture.
   let isOut = true;
   const side = Math.sign(place.x - home.x) || 1;
   if (friend) live.aside(live.follow(friend, child, 2, PACE.most * 1.3, () => isOut, side * ELBOWS));
@@ -78,7 +78,7 @@ function* play(live: Live): Action {
       yield* jump(1);
       next = 2.6;
     }
-    // Personne ne l'a vue : un Pokémon du ranch court la chercher.
+    // Personne ne l'a vue : un animal du ranch court la chercher.
     const helper = waited > PATIENCE && ball.isResting && !ball.isHeld ? live.around(ball, ERRAND).find((actor) => live.borrow(actor)) : undefined;
     if (helper) {
       const side = Math.sign(helper.x - ball.x) || 1;
@@ -135,7 +135,7 @@ export function* friendOf(live: Live, spot: Point): Action<Actor | null> {
   const species = entry && (yield* live.summon(entry));
   if (!entry || !species || species.speed === 0) return null;
   const friend = live.friend(entry.speciesId, spot, undefined, entry.variant);
-  if (widthOf(world, friend) <= LARGEST.width && world.headHeight(friend) <= LARGEST.height) return friend;
+  if (widthOf(friend) <= LARGEST.width && world.headHeight(friend) <= LARGEST.height) return friend;
   live.dismiss(friend);
   return null;
 }

@@ -1,50 +1,43 @@
-import { ANIM_KEYS, RARITIES, type AnimKey, type SpeciesDef, type SpriteDef } from '../core/types';
+import { ANIM_STATES, HOMES, RARITIES, type AnimState, type FramesDef, type SpeciesDef, type ViewDef } from '../core/types';
+import { clamp } from '../core/math';
 import type { Diagnostics } from './diagnostics';
 import { Reader, isObject, type JsonObject } from './reader';
-import { readSprite, wholeImage } from './sprites';
 import { suggestion } from './suggest';
 
 export const CREATURES_FILE = 'data/creatures.json';
-const DEFAULT_SHINY_CHANCE = 1 / 8192;
+const DEFAULT_CHROMA_CHANCE = 1 / 8192;
 
-const POKE_SPRITE_BASE = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon';
-const PMD_SPRITE_BASE = 'https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master/sprite';
+/** Les portraits, dans l'ordre de creatures.json (voir scripts/animals/build.py). */
+export const PORTRAIT_SIZE = 96;
+export const PORTRAITS_PER_ROW = 14;
+export const portraitsFile = (isChroma: boolean): string => `animals/portraits${isChroma ? '_chroma' : ''}.webp`;
 
-/** URL officielle du sprite Pokémon pixel-art (96×96, normal ou shiny, face ou dos). */
-export function pokemonSpriteUrl(dex: number, shiny: boolean, back = false): string {
-  const folder = back ? (shiny ? 'back/shiny/' : 'back/') : shiny ? 'shiny/' : '';
-  return `${POKE_SPRITE_BASE}/${folder}${dex}.png`;
-}
+/** L'image d'un animal, relative à public/assets/ : ses quatre planches, l'une sous l'autre. */
+export const animalFile = (id: string, isChroma: boolean): string => `animals/${id}${isChroma ? '_chroma' : ''}.webp`;
 
-/** Dossier des planches animées 8 directions PMDCollab (normal ou shiny). */
-export function pmdSpriteBaseUrl(dex: number, shiny: boolean): string {
-  const padded = String(dex).padStart(4, '0');
-  return shiny ? `${PMD_SPRITE_BASE}/${padded}/0000/0001` : `${PMD_SPRITE_BASE}/${padded}`;
-}
-
-/** Dossier des images d'une espèce, relatif à public/assets/. */
-export const speciesFolder = (id: string): string => `creatures/${id}/`;
+/** Durée de chaque image, en soixantièmes de seconde : tous les animaux bougent sur le même rythme. */
+type Rhythm = Readonly<Record<AnimState, readonly number[]>>;
+const TICKS_PER_SECOND = 60;
+const STILL: Rhythm = { idle: [60], walk: [60], sleep: [60], happy: [60] };
 
 /** Refuse un registre sans liste d'espèces : le ranch s'ouvrirait vide, sans explication. */
 export function requireSpeciesList(json: unknown): void {
-  if (Array.isArray(json) || (isObject(json) && Array.isArray(json.creatures))) return;
+  if (isObject(json) && Array.isArray(json.creatures)) return;
   const near = isObject(json) && json.creatures === undefined ? Object.keys(json).find((key) => suggestion(key, ['creatures'])) : undefined;
   throw new Error(`la liste « creatures » est absente${near ? ` : renommez « ${near} »` : ''}`);
 }
 
-/**
- * Lit creatures.json. Accepte `{ "creatures": [ … ] }` ou directement une liste ; une entrée
- * inutilisable est ignorée avec un avertissement, sans gêner les autres.
- */
+/** Lit creatures.json ; une entrée inutilisable est ignorée avec un avertissement, sans gêner les autres. */
 export function readSpeciesRegistry(json: unknown, diagnostics: Diagnostics): Map<string, SpeciesDef> {
   const registry = new Map<string, SpeciesDef>();
-  const root = new Reader(Array.isArray(json) ? { creatures: json } : json, CREATURES_FILE, diagnostics);
+  const root = new Reader(json, CREATURES_FILE, diagnostics);
+  const rhythm = readRhythm(root);
   root.list('creatures').forEach((entry, index) => {
-    if (!isObject(entry) || typeof entry.id !== 'string' || !/^[^/\\]+$/.test(entry.id.trim())) {
+    if (!isObject(entry) || typeof entry.id !== 'string' || !/^[a-z0-9_]+$/.test(entry.id.trim())) {
       diagnostics.error(CREATURES_FILE, `creatures[${index}] : « id » manquant ou invalide, espèce ignorée`);
       return;
     }
-    const species = readSpecies(entry, diagnostics);
+    const species = readSpecies(entry, index + 1, rhythm, diagnostics);
     if (registry.has(species.id)) diagnostics.warn(CREATURES_FILE, `${species.id} est défini deux fois : la dernière définition l'emporte`);
     registry.set(species.id, species);
   });
@@ -52,98 +45,103 @@ export function readSpeciesRegistry(json: unknown, diagnostics: Diagnostics): Ma
   return registry;
 }
 
-/** Valide un bloc d'espèce ; sert aussi à l'inspecteur après une modification en direct. */
-export function readSpecies(raw: JsonObject, diagnostics: Diagnostics): SpeciesDef {
+function readRhythm(root: Reader): Rhythm {
+  const block = root.child('rhythm');
+  const read = (state: AnimState): number[] => block.list(state).filter((ticks): ticks is number => typeof ticks === 'number' && ticks > 0);
+  return Object.fromEntries(ANIM_STATES.map((state) => [state, block.has(state) ? read(state) : STILL[state]])) as Record<AnimState, number[]>;
+}
+
+/** La même fiche, relue avec d'autres valeurs : l'inspecteur s'en sert après une modification en direct. */
+export function reread(species: SpeciesDef, raw: JsonObject, diagnostics: Diagnostics): SpeciesDef {
+  const rhythm = Object.fromEntries(ANIM_STATES.map((state) => [state, species.frames[state].durations.map((seconds) => seconds * TICKS_PER_SECOND)])) as Record<AnimState, number[]>;
+  return readSpecies(raw, species.number, rhythm, diagnostics);
+}
+
+function readSpecies(raw: JsonObject, number: number, rhythm: Rhythm, diagnostics: Diagnostics): SpeciesDef {
   const id = String(raw.id).trim();
   const reader = new Reader(raw, CREATURES_FILE, diagnostics, id);
-  const dex = typeof raw.dex === 'number' && Number.isInteger(raw.dex) && raw.dex > 0 ? raw.dex : null;
-  const gen = typeof raw.gen === 'number' && Number.isInteger(raw.gen) && raw.gen > 0 ? raw.gen : null;
-  const types = Array.isArray(raw.types) ? raw.types.filter((t): t is string => typeof t === 'string') : [];
-  const traits = Array.isArray(raw.traits) ? raw.traits.filter((t): t is string => typeof t === 'string') : [];
-  // Déclare ces clés comme reconnues pour ne pas spammer les diagnostics de l'inspecteur.
-  if (reader.has('dex')) reader.raw('dex');
-  if (reader.has('gen')) reader.raw('gen');
-  if (reader.has('types')) reader.raw('types');
-  if (reader.has('traits')) reader.raw('traits');
-  if (reader.has('autoOffsetY')) reader.raw('autoOffsetY');
-
-  const isPokemon = dex !== null;
+  const body = readBody(reader);
   const species: SpeciesDef = {
     id: reader.text('id', id),
-    dex,
-    gen,
-    types,
-    traits,
+    number,
+    home: reader.choice('home', HOMES, 'forest'),
     rarity: reader.choice('rarity', RARITIES, 'common'),
-    isShelved: reader.flag('shelved', false),
-    evolvesFrom: reader.optionalText('evolvesFrom'),
+    traits: reader.texts('traits'),
     name: reader.text('name', id),
-    category: reader.text('category', types[0] ?? 'Sans catégorie'),
-    // Vide, elle est simplement masquée : rien à signaler.
-    description: reader.raw('description') === '' ? '' : reader.text('description', ''),
+    category: reader.text('category', 'Animal'),
+    description: reader.text('description', ''),
     speed: reader.number('speed', 40, { min: 0, max: 1000 }),
     favoriteFood: reader.optionalText('favoriteFood'),
-    variantChance: reader.number('variantChance', isPokemon ? DEFAULT_SHINY_CHANCE : 0.05, { min: 0, max: 1 }),
-    scale: reader.number('scale', isPokemon ? 0.7 : 1, { min: 0.01, max: 50 }),
+    weathers: reader.texts('weathers'),
+    seasons: reader.texts('seasons'),
+    canSwim: reader.flag('swims', false),
+    canFly: reader.flag('flies', false),
+    isNocturnal: reader.flag('nocturnal', false),
+    variantChance: reader.number('variantChance', DEFAULT_CHROMA_CHANCE, { min: 0, max: 1 }),
     size: reader.number('size', 1, { min: 0.5, max: 2 }),
-    offsetY: reader.number('offsetY', 0, { min: -4096, max: 4096 }),
-    autoOffsetY: raw.autoOffsetY === true || isPokemon,
-    hitboxRadius: reader.number('hitboxRadius', 14, { min: 1, max: 1000 }),
-    shadowRadius: reader.number('shadowRadius', 12, { min: 0, max: 1000 }),
-    facing: reader.choice('facing', ['right', 'left'], isPokemon ? 'left' : 'right'),
-    icon: reader.optionalText('icon'),
-    animations: isPokemon
-      ? {
-          idle: wholeImage('idle.png'),
-          variant: wholeImage('variant.png'),
-        }
-      : readAnimations(reader, diagnostics),
+    hitboxRadius: reader.number('hitboxRadius', girthOf(body), { min: 1, max: 100 }),
+    frames: readFrames(reader, rhythm),
+    body,
     raw,
   };
   reader.reportUnknownKeys();
   return species;
 }
 
-function readAnimations(species: Reader, diagnostics: Diagnostics): Partial<Record<AnimKey, SpriteDef>> {
-  const block = species.child('animations');
-  const animations: Partial<Record<AnimKey, SpriteDef>> = {};
-  for (const key of ANIM_KEYS) {
-    if (!block.has(key)) continue;
-    const value = block.raw(key);
-    // Raccourci accepté : "idle": "idle.png" équivaut à { "file": "idle.png" }.
-    animations[key] = readSprite(block.child(key, typeof value === 'string' ? { file: value } : value), `${key}.png`);
-  }
-  // idle.png est obligatoire : sans déclaration, on suppose une image fixe.
-  animations.idle ??= readSprite(new Reader({}, CREATURES_FILE, diagnostics), 'idle.png');
-  return animations;
+/** Place qu'il prend au sol, d'après ce que l'on voit de lui de face et de profil. */
+const girthOf = ({ front, side }: SpeciesDef['body']): number => Math.round(clamp(((front.width + side.width) / 4) * 0.95, 9, 17));
+
+function readBody(species: Reader): SpeciesDef['body'] {
+  const block = species.child('body');
+  const view = (key: string): ViewDef => {
+    const [width = 32, height = 32, below = 0] = numbers(block.list(key));
+    return { width, height, below };
+  };
+  return { front: view('front'), side: view('side'), back: view('back') };
 }
 
-/** Espèce de secours pour une créature sauvegardée dont l'espèce a disparu de creatures.json. */
+function readFrames(species: Reader, rhythm: Rhythm): SpeciesDef['frames'] {
+  const block = species.child('frames');
+  const read = (state: AnimState): FramesDef => {
+    const [width = 32, height = 32, ground = 0] = numbers(block.list(state));
+    return { width, height, ground, durations: rhythm[state].map((ticks) => ticks / TICKS_PER_SECOND) };
+  };
+  return Object.fromEntries(ANIM_STATES.map((state) => [state, read(state)])) as Record<AnimState, FramesDef>;
+}
+
+const numbers = (list: readonly unknown[]): number[] => list.map(Number).filter(Number.isFinite);
+
+/** Au plus bas, ses pattes descendent d'autant de lignes sous le milieu de son corps ; un animal qui flotte garde un peu d'air sous lui. */
+const HOVER = 3;
+export const reachOf = ({ body }: SpeciesDef): number => (body.side.below > 0 ? body.side.below : HOVER);
+
+export const isUnknown = ({ number }: SpeciesDef): boolean => number === 0;
+
+/** Espèce de secours pour un animal sauvegardé dont l'espèce a disparu de creatures.json. */
 export function unknownSpecies(id: string): SpeciesDef {
+  const frames: FramesDef = { width: 32, height: 32, ground: 0, durations: [1] };
+  const view: ViewDef = { width: 32, height: 32, below: 0 };
   return {
     id,
-    dex: null,
-    gen: null,
+    number: 0,
+    home: 'forest',
     rarity: 'common',
-    isShelved: false,
-    evolvesFrom: null,
-    types: [],
     traits: [],
     name: id,
     category: 'Espèce absente',
-    description: `« ${id} » n'existe plus dans creatures.json. Rétablissez son bloc pour la retrouver intacte.`,
+    description: `« ${id} » n'existe plus dans creatures.json. Rétablissez son bloc pour le retrouver intact.`,
     speed: 40,
     favoriteFood: null,
+    weathers: [],
+    seasons: [],
+    canSwim: false,
+    canFly: false,
+    isNocturnal: false,
     variantChance: 0,
-    scale: 1,
     size: 1,
-    offsetY: 0,
-    autoOffsetY: false,
-    hitboxRadius: 16,
-    shadowRadius: 14,
-    facing: 'right',
-    icon: null,
-    animations: { idle: wholeImage('idle.png') },
+    hitboxRadius: 14,
+    frames: { idle: frames, walk: frames, sleep: frames, happy: frames },
+    body: { front: view, side: view, back: view },
     raw: { id },
   };
 }

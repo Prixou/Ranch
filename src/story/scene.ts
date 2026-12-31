@@ -2,8 +2,8 @@ import type { GardenRecord, RanchConfig } from '../core/types';
 import type { Action } from './acting';
 import type { Stage } from './stage';
 
-/** Une espèce à préparer avant le lever du rideau, et si c'est sa version shiny. */
-export type Role = readonly [speciesId: string, isShiny: boolean];
+/** Une espèce à préparer avant le lever du rideau, et si c'est sa version chromatique. */
+export type Role = readonly [speciesId: string, isChroma: boolean];
 
 /** Une petite scène en plein écran, sans un mot. */
 export interface Scene {

@@ -1,10 +1,10 @@
-import { steer } from '../assets/pmd';
+import { steer } from '../assets/directions';
 import { distance, pick, randomBetween } from '../core/math';
 import type { Point, SpeciesDef } from '../core/types';
 import type { Game } from '../game';
 import { Acting, type Action } from '../story/acting';
 import { TOURS } from '../secrets/hamlet';
-import { FRIENDS, MIAOUSS, ROWS } from '../story/cast';
+import { FRIENDS, PEPITE, ROWS } from '../story/cast';
 import type { Actor } from '../world/actor';
 import { lengthOf, pointAt, trot } from '../world/duo';
 import { familyRows, type Cast, type Walker } from '../world/partings';
@@ -19,19 +19,19 @@ const CROSSROADS = { half: 44, stop: 30, above: 150, patience: 8 } as const;
 const PACE = { walk: 52, trot: 66, run: 150 } as const;
 /** Secondes entre deux passages : tant qu'il n'y a que la route, puis une fois le hameau remis à neuf. */
 const REST = { road: [26, 55], hamlet: [14, 34] } as const;
-/** Les heures où l'on marche sur la route, et où un Pokémon sauvage la traverse. */
+/** Les heures où l'on marche sur la route, et où un animal sauvage la traverse. */
 const DAYTIME = { people: [7, 20], wild: [5.5, 22] } as const;
 /** Les espèces que l'on peut croiser aujourd'hui ; ni trop grandes, ni aquatiques. */
 const POOL = { count: 6, size: 1.1 } as const;
-/** Une fois sur combien : c'est un Pokémon sauvage ; quelqu'un s'arrête voir l'étal ; il vient avec son Pokémon. */
+/** Une fois sur combien : c'est un animal sauvage ; quelqu'un s'arrête voir l'étal ; il vient avec son animal. */
 const ODDS = { wild: { road: 0.5, hamlet: 0.35 }, browse: 0.7, pet: 0.65, pair: 0.5 } as const;
 /** Les tours du monde de la marcheuse : jours entre deux passages, et ce qu'elle laisse à chaque fois, à cet endroit devant le poteau. */
 const TOUR = { days: 2, stop: 15, pause: 0.5 } as const;
-/** Le marchand : ses heures, sa place derrière l'étal, sur un petit marchepied, et celle de Miaouss, à côté. */
-const SHOP = { hours: [8.5, 18], post: { x: 0, y: -10 }, corner: { x: -64, y: -13 }, cat: { x: -61, y: 9 }, client: 6, stool: 10, room: 70 } as const;
+/** Le marchand : ses heures, sa place derrière l'étal, sur un petit marchepied, et celle de Pépite, à côté. */
+const SHOP = { hours: [8.5, 18], post: { x: 0, y: -10 }, corner: { x: -64, y: -13 }, clerk: { x: -61, y: 9 }, client: 6, stool: 10, room: 70 } as const;
 /** Secondes qu'il faut pour poser ses affaires, avant de ressortir. */
 const SETTLING = 5;
-/** Miaouss le suit à cette distance. */
+/** Pépite le suit à cette distance. */
 const BEHIND = 26;
 /** Il manque plus de tant d'heures depuis tout à l'heure : on était ailleurs, et chacun est déjà à sa place. */
 const GAP = 0.4;
@@ -154,15 +154,15 @@ export class Passersby extends Acting {
     return isToRight ? way : way.reverse();
   }
 
-  /** Des gens qui se promènent, souvent avec un Pokémon ; ils s'arrêtent parfois devant l'étal. */
+  /** Des gens qui se promènent, souvent avec un animal ; ils s'arrêtent parfois devant l'étal. */
   private *stroll(isToRight: boolean, isSettled: boolean): Action {
     this.lanes.add(isToRight);
     const route = this.route(isToRight);
     const [start] = route as [Point];
     const rows = this.someone(isToRight);
-    const isCaptain = rows.includes(ROWS.bulbizarreHome);
+    const isCaptain = rows.includes(ROWS.plocHome);
     const isOnTour = rows.includes(ROWS.walker);
-    const pet = isCaptain || Math.random() < ODDS.pet ? yield* this.summon({ speciesId: isCaptain ? FRIENDS.bulbizarre : this.today().id, variant: false }) : undefined;
+    const pet = isCaptain || Math.random() < ODDS.pet ? yield* this.summon({ speciesId: isCaptain ? FRIENDS.ploc : this.today().id, variant: false }) : undefined;
     const people = rows.map((row) => this.person(row, start, isToRight ? 2 : 6));
     const group: Member[] = people.map((who, i) => ({ who, lag: i * 17, aside: i * -7 }));
     if (pet) group.push({ who: this.friend(pet.id, start), lag: 32 + (people.length - 1) * 16, aside: -2 });
@@ -183,7 +183,7 @@ export class Passersby extends Acting {
     return (Math.random() < ODDS.pair ? pick(pairs.filter(isFree)) : pick(alone)) ?? pick(pairs.filter(isFree)) ?? [0, 1];
   }
 
-  /** Ceux que l'on finit par connaître : la marcheuse part toujours par la gauche, le lecteur passe tant qu'il n'habite pas ici, et le vieux capitaine revient avec Bulbizarre. */
+  /** Ceux que l'on finit par connaître : la marcheuse part toujours par la gauche, le lecteur passe tant qu'il n'habite pas ici, et le vieux capitaine revient avec Ploc. */
   private loners(isToRight: boolean): number[][] {
     const { carnet, agenda } = this.game;
     const isAway = carnet.has('walker.left') && !carnet.has('walker.right') ? carnet.since('walker.left') < TOUR.days : carnet.has('walker.right') && !carnet.isDone(TOURS) && carnet.sinceLast(TOURS) < TOUR.days;
@@ -191,7 +191,7 @@ export class Passersby extends Acting {
       ...(isToRight || isAway ? [] : [[ROWS.walker]]),
       ...(carnet.has('reader.tower') ? [] : [[ROWS.reader]]),
       [ROWS.dancer],
-      ...(agenda.timesOf('bulbizarre') > 0 ? [[ROWS.bulbizarreHome]] : []),
+      ...(agenda.timesOf('ploc') > 0 ? [[ROWS.plocHome]] : []),
     ];
   }
 
@@ -217,18 +217,18 @@ export class Passersby extends Acting {
     yield* this.wait(0.2);
     for (const person of people) this.aside(this.turn(person, 4, 0.24));
     const merchant = this.cast.people.find(({ row }) => row === ROWS.merchant);
-    const cat = this.friends.find(({ record }) => record.speciesId === MIAOUSS);
+    const clerk = this.friends.find(({ record }) => record.speciesId === PEPITE);
     yield* this.wait(0.8);
     if (merchant) this.world.emoteAt(merchant, 44, 'music');
     yield* this.wait(1.2);
-    if (cat) {
-      cat.hop(110);
-      this.world.emote(cat, 'heart', 2);
+    if (clerk) {
+      clerk.hop(110);
+      this.world.emote(clerk, 'heart', 2);
     }
     yield* this.wait(randomBetween(1, 2.5));
   }
 
-  /** Un ou plusieurs Pokémon sauvages traversent, s'arrêtent un instant pour regarder autour d'eux, puis filent. */
+  /** Un ou plusieurs animaux sauvages traversent, s'arrêtent un instant pour regarder autour d'eux, puis filent. */
   private *wander(isToRight: boolean): Action {
     this.lanes.add(isToRight);
     const route = this.route(isToRight);
@@ -253,7 +253,7 @@ export class Passersby extends Acting {
     const { day } = this.world.clock;
     if (day !== this.day) {
       const { species } = this.content;
-      const wild = [...species.values()].filter(({ id, isShelved, rarity, speed, size = 1, types }) => !isShelved && rarity === 'common' && speed > 0 && size < POOL.size && !types.includes('Eau') && id !== MIAOUSS);
+      const wild = [...species.values()].filter(({ id, canSwim, rarity, speed, size }) => rarity === 'common' && speed > 0 && size < POOL.size && !canSwim && id !== PEPITE);
       this.pool = Array.from({ length: POOL.count }, () => pick(wild)!);
       this.day = day;
     }
@@ -306,7 +306,7 @@ export class Passersby extends Acting {
 
   // ── Le hameau ──────────────────────────────────────────────────────────────
 
-  /** Le marchand arrive le matin avec Miaouss, tient son étal toute la journée, puis le couvre et s'en va. */
+  /** Le marchand arrive le matin avec Pépite, tient son étal toute la journée, puis le couvre et s'en va. */
   private *keepShop(): Action {
     const stall = this.find('market_stall', 'market_stall_open');
     if (!stall) return;
@@ -315,35 +315,35 @@ export class Passersby extends Acting {
     const isOpen = (): boolean => this.isTime(SHOP.hours);
     let isHere = isOpen();
     open(isHere);
-    yield* this.summon({ speciesId: MIAOUSS, variant: false });
+    yield* this.summon({ speciesId: PEPITE, variant: false });
     for (;;) {
       while (!isHere && !isOpen()) yield* this.wait(1);
       const route = this.route(true);
       const merchant = this.person(ROWS.merchant, isHere ? spot(SHOP.post) : route[0]!, isHere ? 0 : 2);
       if (isHere) merchant.z = SHOP.stool;
-      const cat = this.friend(MIAOUSS, isHere ? spot(SHOP.cat) : route[0]!);
+      const clerk = this.friend(PEPITE, isHere ? spot(SHOP.clerk) : route[0]!);
       const turning = spot(SHOP.corner);
       if (!isHere) {
         while (this.lanes.has(true)) yield* this.wait(1);
         this.lanes.add(true);
         const way = [...route.slice(0, -1), { x: turning.x, y: route.at(-1)!.y }];
         let isTogether = true;
-        this.aside(this.follow(cat, merchant, BEHIND, PACE.run, () => isTogether));
+        this.aside(this.follow(clerk, merchant, BEHIND, PACE.run, () => isTogether));
         yield* this.walk(merchant, PACE.walk, way, true);
-        yield* this.giveWay(turning, merchant, cat);
+        yield* this.giveWay(turning, merchant, clerk);
         yield* this.walk(merchant, PACE.walk, [turning], true);
         this.lanes.delete(true);
         isTogether = false;
-        yield* this.together(this.walk(cat, PACE.walk, [spot(SHOP.cat)], true), this.walk(merchant, PACE.walk, [spot(SHOP.post)], true));
+        yield* this.together(this.walk(clerk, PACE.walk, [spot(SHOP.clerk)], true), this.walk(merchant, PACE.walk, [spot(SHOP.post)], true));
         yield* this.during(0.25, (t) => (merchant.z = SHOP.stool * t));
         yield* this.turn(merchant, 0, 0.4);
         yield* this.shake(stall, () => open(true));
       }
-      this.look(cat, { x: cat.x, y: cat.y + 20 });
+      this.look(clerk, { x: clerk.x, y: clerk.y + 20 });
       while (isOpen()) {
         yield* this.wait(randomBetween(3, 8));
         yield* this.turn(merchant, pick([0, 0, 1, 7])!, 0.3);
-        if (Math.random() < 0.2) cat.hop(90);
+        if (Math.random() < 0.2) clerk.hop(90);
       }
       yield* this.turn(merchant, 0, 0.3);
       yield* this.shake(stall, () => open(false));
@@ -354,12 +354,12 @@ export class Passersby extends Acting {
       let isTogether = true;
       yield* this.during(0.25, (t) => (merchant.z = SHOP.stool * (1 - t)));
       yield* this.walk(merchant, PACE.walk, [turning], true);
-      yield* this.giveWay(turning, merchant, cat);
-      this.aside(this.follow(cat, merchant, BEHIND, PACE.run, () => isTogether));
+      yield* this.giveWay(turning, merchant, clerk);
+      this.aside(this.follow(clerk, merchant, BEHIND, PACE.run, () => isTogether));
       yield* this.walk(merchant, PACE.walk, [{ x: turning.x, y: lane.y }, { x: lane.x + BEHIND, y: lane.y }], true);
       isTogether = false;
       this.dismiss(merchant);
-      this.dismiss(cat);
+      this.dismiss(clerk);
       this.lanes.delete(true);
     }
   }

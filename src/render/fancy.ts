@@ -22,7 +22,7 @@ interface Picture {
   source: Rect;
 }
 
-/** Ce dont a envie un Pokémon en pension ou quelqu'un de passage, et ce que voudrait voir la photographe, en images au-dessus de leur tête. */
+/** Ce dont a envie un animal en pension ou quelqu'un de passage, et ce que voudrait voir la photographe, en images au-dessus de leur tête. */
 export function drawFancies(context: CanvasRenderingContext2D, camera: Camera, bank: SpriteBank, world: World, isCalm: boolean): void {
   const { brief } = world;
   for (const { shown, actor, since } of world.guests.all) if (shown && actor) drawBubble(context, camera, bank, world, [shown], { x: actor.x, y: actor.y - actor.z - world.headHeight(actor) - 1 }, since, isCalm);
@@ -68,7 +68,7 @@ function pictureOf(world: World, bank: SpriteBank, fancy: Fancy): Picture | null
   }
   if (fancy.kind === 'friend') {
     const friend = world.findActor(fancy.uid);
-    return friend ? front(bank.animation(friend.species, 'idle', friend.record.variant).sheet) : null;
+    return friend ? front(bank.animation(friend.species, 'idle', friend.record.variant)) : null;
   }
   const def = fancy.kind === 'ball' ? world.ballDef : world.decorDef(fancy.item);
   return def ? front(bank.item(def)) : null;

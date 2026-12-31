@@ -125,7 +125,7 @@ function* horn(stage: Backstage): Action {
   const post = world.terrain.nearestWalkable({ x: light.x - 26, y: light.y + 16 });
   const way = wayIn(stage, post);
   if (!way) return;
-  yield* stage.summon({ speciesId: FRIENDS.bulbizarre, variant: false });
+  yield* stage.summon({ speciesId: FRIENDS.ploc, variant: false });
   for (const pitch of [0.42, 0.42]) {
     world.playSound('bell', pitch, 0.9);
     yield* stage.wait(1.6);
@@ -136,8 +136,8 @@ function* horn(stage: Backstage): Action {
   const { gate } = world.partings;
   const lane = (stage.decor('signpost')?.y ?? gate!.y + 330) + 27;
   const start = { x: Math.min(world.terrain.width + 44, gate!.x + 420), y: lane };
-  const captain = stage.person(ROWS.bulbizarreHome, start, 6);
-  const friend = stage.friend(FRIENDS.bulbizarre, { x: start.x + 28, y: lane + 4 });
+  const captain = stage.person(ROWS.plocHome, start, 6);
+  const friend = stage.friend(FRIENDS.ploc, { x: start.x + 28, y: lane + 4 });
   let isWalking = true;
   stage.aside(stage.follow(friend, captain, 28, 150, () => isWalking));
   stage.show(light);

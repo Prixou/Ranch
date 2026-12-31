@@ -202,7 +202,6 @@
   transition: transform 0.14s ease-out;
 }
 
-.pick__icon .portrait__img,
 .pick__icon .icon {
   width: 48px !important;
   height: 48px !important;
@@ -381,7 +380,7 @@ h3.popup__title {
   }
 }
 
-/* Une famille hésite entre trois Pokémon : leurs cartes, et le bouton pour choisir. */
+/* Une famille hésite entre trois animaux : leurs cartes, et le bouton pour choisir. */
 .hesitation {
   display: grid;
   gap: 8px;
@@ -538,7 +537,7 @@ h3.popup__title {
   font: 700 14px/1.2 var(--font-text);
 }
 
-/* L'image de ce dont il a envie, à côté du Pokémon en pension. */
+/* L'image de ce dont il a envie, à côté de l'animal en pension. */
 .visitor__fancy {
   display: grid;
 }
@@ -1092,7 +1091,6 @@ h3.popup__title {
     height: calc(var(--pick) - 2px);
   }
 
-  .pick__icon .portrait__img,
   .pick__icon .icon {
     width: calc(var(--pick) * 0.65) !important;
     height: calc(var(--pick) * 0.65) !important;

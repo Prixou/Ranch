@@ -240,7 +240,7 @@ export const WALLPAPERS = {
   wall_stars: ['Papier peint étoilé', tile((x, y) => { const [i, j] = [x >> 4, y >> 4]; const [u, v] = [Math.abs((x % 16) - 8), Math.abs((y % 16) - 8)]; const big = (i + j) % 2; return u + v < (big ? 4 : 2) && Math.min(u, v) < (big ? 2 : 1) ? '#ffe48d' : (x * 7 + y * 13) % 61 === 0 ? '#8f8fd0' : '#3f4486'; })],
   wall_bricks: ['Mur de briques', tile((x, y) => { const row = y >> 3; const u = mod(x + (row % 2) * 8, 16); return y % 8 === 7 || u === 15 ? '#e6cfb2' : y % 8 === 0 || u === 0 ? '#dd8a6a' : hash((x + (row % 2) * 8) >> 4, row, 6) > 0.5 ? '#c86d53' : '#b95f4a'; })],
   wall_planks: ['Lambris de bois', tile((x, y) => (x % 8 === 7 ? '#7d5136' : x % 8 === 0 ? '#d8a874' : valueNoise(x / 1.4, y / 7, 5) > 0.3 ? '#b9855a' : '#c79465'))],
-  wall_pokeball: ['Papier peint Poké Ball', tile((x, y) => { if (((x >> 4) + (y >> 4)) % 2) return '#fbe6c4'; const [u, v] = [(x % 16) - 7.5, (y % 16) - 7.5]; const d = Math.hypot(u, v); return d > 5.6 ? '#fbe6c4' : d < 1.4 ? '#ffffff' : Math.abs(v) < 1 || d < 2.4 ? '#6b4a58' : v < 0 ? '#e8737a' : '#ffffff'; })],
+  wall_paws: ['Papier peint Poké Ball', tile((x, y) => { if (((x >> 4) + (y >> 4)) % 2) return '#fbe6c4'; const [u, v] = [(x % 16) - 7.5, (y % 16) - 7.5]; const d = Math.hypot(u, v); return d > 5.6 ? '#fbe6c4' : d < 1.4 ? '#ffffff' : Math.abs(v) < 1 || d < 2.4 ? '#6b4a58' : v < 0 ? '#e8737a' : '#ffffff'; })],
 };
 export const FLOORS = {
   floor_chess: ['Damier noir et blanc', tile((x, y) => (((x >> 4) + (y >> 4)) % 2 ? (x % 16 === 0 || y % 16 === 0 ? '#6a6480' : '#4a4560') : x % 16 === 0 || y % 16 === 0 ? '#ffffff' : '#ece8e2'))],
@@ -292,7 +292,7 @@ export const HOME = [
   drawn('rug_heart', 'Tapis cœur', 22, thick(rug(100, 92, heart(38), (u, v, d) => (heart(27)(u, v) < 0 ? { colors: PINK, by: 1 } : { colors: RED, by: 0 }))), RUG),
   drawn('rug_cloud', 'Tapis nuage', 20, thick(rug(96, 76, cloud, (u, v, d) => ({ colors: BLUE, by: d < -8 ? 2 : 1 }))), RUG),
   drawn('rug_leaf', 'Tapis feuille', 20, thick(rug(88, 88, leaf, (u, v) => (Math.abs(u - v) < 2 || (Math.abs((((u + v) * 0.7 - Math.abs(u - v) * 0.7 + 200) % 14) - 7) < 1.1) ? { colors: GREEN, by: 2 } : { colors: GREEN, by: 0 }))), RUG),
-  drawn('rug_ball', 'Tapis Poké Ball', 26, thick(rug(100, 100, (u, v) => Math.hypot(u, v) - 48, (u, v) => { const d = Math.hypot(u, v); return d < 8 ? { colors: CREAM, by: 1.4 } : d < 14 || Math.abs(v) < 4 ? { colors: NIGHT, by: -1.4 } : v < 0 ? { colors: RED, by: 0 } : { colors: CREAM, by: 0.8 }; })), RUG),
+  drawn('rug_paw', 'Tapis Poké Ball', 26, thick(rug(100, 100, (u, v) => Math.hypot(u, v) - 48, (u, v) => { const d = Math.hypot(u, v); return d < 8 ? { colors: CREAM, by: 1.4 } : d < 14 || Math.abs(v) < 4 ? { colors: NIGHT, by: -1.4 } : v < 0 ? { colors: RED, by: 0 } : { colors: CREAM, by: 0.8 }; })), RUG),
   ...Object.entries(WALLPAPERS).map(([id, [name, draw]]) => drawn(id, name, 45, draw, { mount: 'wallpaper' })),
   ...Object.entries(FLOORS).map(([id, [name, draw]]) => drawn(id, name, 45, draw, { mount: 'floor' })),
 ];

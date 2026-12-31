@@ -41,7 +41,7 @@ interface Home {
 /** Selon son train de vie, une famille n'a pas les mêmes murs que ses voisins. */
 const STYLES: Record<Wealth, { papers: readonly string[]; floors: readonly string[]; rugs: readonly string[]; pictures: readonly string[] }> = {
   modest: { papers: ['wall_plain', 'wall_planks', 'wall_stripes'], floors: ['floor_wood', 'floor_light'], rugs: ['rug_leaf', 'home_rug'], pictures: ['home_picture', 'picture_woods'] },
-  average: { papers: ['wall_leaf', 'wall_sky', 'wall_stripes'], floors: ['floor_light', 'floor_wood'], rugs: ['home_rug', 'rug_ball'], pictures: ['picture_sea', 'picture_ball'] },
+  average: { papers: ['wall_leaf', 'wall_sky', 'wall_stripes'], floors: ['floor_light', 'floor_wood'], rugs: ['home_rug', 'rug_paw'], pictures: ['picture_sea', 'picture_paw'] },
   wealthy: { papers: ['wall_rose', 'wall_leaf', 'wall_sky'], floors: ['floor_herringbone', 'floor_light'], rugs: ['home_mat', 'rug_cloud'], pictures: ['wall_mirror', 'picture_sea'] },
   patron: { papers: ['wall_stars', 'wall_rose', 'wall_stripes'], floors: ['floor_herringbone', 'floor_carpet'], rugs: ['rug_star', 'home_mat'], pictures: ['wall_map', 'wall_mirror'] },
 };
@@ -75,10 +75,10 @@ const FRAMES = { first: 23, step: 43, y: 50, picture: { x: -13, y: -32, width: 2
 type Placed = readonly [name: string, x: number, y: number, side?: number];
 const isPhotoOnly = (name: string): name is ShadedImage => (PHOTO_SHADOWS as readonly string[]).includes(name);
 
-/** Où et comment pose le Pokémon. */
+/** Où et comment pose l'animal. */
 type Pose = Partial<CreaturePose> & { x: number; y: number };
 
-/** Photo d'un Pokémon dans sa nouvelle vie : un vrai lieu, qui bouge un peu. */
+/** Photo d'un animal dans sa nouvelle vie : un vrai lieu, qui bouge un peu. */
 export class PostcardPainter {
   private time = 0;
   private readonly stage: Stage;
@@ -241,7 +241,7 @@ export class PostcardPainter {
     this.stage.item(this.decor('bush'), x, y);
   }
 
-  pokemon({ x, y, z = 0, ...pose }: Pose): void {
+  animal({ x, y, z = 0, ...pose }: Pose): void {
     const { species, variant } = this.card;
     if (!pose.clip) this.stage.shadow(x, y - 1, Math.max(6, Math.min(26, this.size.width * 0.4)) * (1 - Math.min(0.5, z / 40)));
     this.stage.creature({ species, variant, time: this.time, ...pose, x, y, z });
@@ -259,7 +259,7 @@ export class PostcardPainter {
   }
 
   get size(): { width: number; height: number } {
-    return this.stage.sizeOf(this.card.species, this.card.variant);
+    return this.stage.sizeOf(this.card.species);
   }
 
   /** Son portrait au mur, devant un coin de ciel ; (x, y) : le bas du cadre. */
@@ -269,14 +269,14 @@ export class PostcardPainter {
       SKIES.day.forEach((color, i) => this.stage.fill(color, { ...area, y: area.y + i * 9, height: 10 }));
       this.stage.carpet('ground', [{ ...area, y: area.y + 34, height: 16 }]);
       this.stage.shadow(x, area.y + 41, 11);
-      this.pokemon({ x, y: area.y + Math.max(42, this.size.height + 3), clip: area, time: 0 });
+      this.animal({ x, y: area.y + Math.max(42, this.size.height + 3), clip: area, time: 0 });
     });
     this.prop('cadre', x, y);
   }
 
   /** Les quatre amis de papi, au mur de sa chambre ; un cadre reste vide tant que la photo n'est pas arrivée. */
   friends(): void {
-    (['marill', 'bulbizarre', 'pikachu', 'roucool'] as const).forEach((id, i) => {
+    (['lazuli', 'ploc', 'nimbo', 'grenat'] as const).forEach((id, i) => {
       const [x, y] = [FRAMES.first + i * FRAMES.step, FRAMES.y];
       const species = this.card.wall?.includes(id) ? this.content.species.get(FRIENDS[id]) : undefined;
       this.prop(species ? `ami_${id}` : 'ami_vide', x, y);
@@ -320,14 +320,14 @@ const SHOTS: Record<PhotoPlace, (photo: PostcardPainter) => void> = {
   // ── Premiers jours
   hall(p) {
     p.corridor();
-    p.pokemon({ x: 96, y: 110, state: 'sleep' });
+    p.animal({ x: 96, y: 110, state: 'sleep' });
     p.light('evening');
     p.emote('zzz', 118, 108);
   },
   cushion(p) {
     p.salon('night');
     p.set(['cushion_violet', 84, 116]);
-    p.pokemon({ x: 84, y: 107 });
+    p.animal({ x: 84, y: 107 });
     p.light('night');
     p.glow(160, 28);
   },
@@ -337,40 +337,40 @@ const SHOTS: Record<PhotoPlace, (photo: PostcardPainter) => void> = {
     p.meadow(p.loop(14));
     for (let i = 0; i < 2; i++) p.set(['pine', ((i / 2 + 1 - p.loop(5)) % 1) * 380 - 90, 78]);
     p.prop('train', PHOTO_WIDTH / 2, PHOTO_HEIGHT);
-    p.pokemon({ x: 84, y: 111 - Math.round(p.sway(0.7)), facing: FACING.right });
+    p.animal({ x: 84, y: 111 - Math.round(p.sway(0.7)), facing: FACING.right });
   },
   // ── La vie de tous les jours
   race(p) {
     p.garden('day');
     p.set(['maison', 122, 104]);
-    p.pokemon({ x: 16 + p.loop(3) * 144, y: 116, state: 'walk', facing: FACING.right });
+    p.animal({ x: 16 + p.loop(3) * 144, y: 116, state: 'walk', facing: FACING.right });
   },
   street(p) {
     p.garden('morning');
     p.set(['maison_bleue', 54, 102], ['mailbox', 146, 98]);
-    p.pokemon({ x: 82 + p.sway(6) * 32, y: 116, state: 'walk', facing: p.loop(6) < 0.5 ? FACING.right : FACING.left });
+    p.animal({ x: 82 + p.sway(6) * 32, y: 116, state: 'walk', facing: p.loop(6) < 0.5 ? FACING.right : FACING.left });
   },
   curtain(p) {
     p.salon('day');
     p.set(['home_sofa', 98, 106]);
-    p.pokemon({ x: 118, y: 90 });
+    p.animal({ x: 118, y: 90 });
     p.emote('heart', 138, 90);
   },
   hideout(p) {
     p.bedroom('day');
     // Sa tête dépasse du lit, puis se cache.
-    p.pokemon({ x: 86, y: 62 + Math.round(p.size.height * (0.72 - p.sway(5) * 0.47)), clip: { x: 0, y: 0, width: PHOTO_WIDTH, height: 84 } });
+    p.animal({ x: 86, y: 62 + Math.round(p.size.height * (0.72 - p.sway(5) * 0.47)), clip: { x: 0, y: 0, width: PHOTO_WIDTH, height: 84 } });
     p.set(['home_bed', 86, 120, 1]);
   },
   shelf(p) {
     p.kitchen('day');
     const jump = Math.abs(Math.sin(p.loop(1.4) * Math.PI));
     p.set(['table', 98, 122]);
-    p.pokemon({ x: 98, y: 95, z: jump * 9, state: 'happy' });
+    p.animal({ x: 98, y: 95, z: jump * 9, state: 'happy' });
   },
   snack(p) {
     p.kitchen('day');
-    p.pokemon({ x: 88, y: 96 });
+    p.animal({ x: 88, y: 96 });
     p.set(['table', 88, 126]);
     p.thing('food_berry', 64, 103);
     p.thing('food_berry_blue', 112, 103);
@@ -378,34 +378,34 @@ const SHOTS: Record<PhotoPlace, (photo: PostcardPainter) => void> = {
   socks(p) {
     p.bedroom('day');
     p.set(['chaussette_bleue', 30, 96], ['chaussette', 146, 100], ['chaussette', 52, 118], ['chaussette_bleue', 150, 120]);
-    p.pokemon({ x: 90, y: 112, state: 'happy' });
+    p.animal({ x: 90, y: 112, state: 'happy' });
     p.prop('chaussette', 122, 78 + Math.round(p.sway(1.2) * 18), { angle: p.sway(1.2) });
   },
   ball(p) {
     p.garden('day');
     p.set(['tree', 24, 86]);
     const flight = p.loop(1.8);
-    p.pokemon({ x: 74, y: 112, state: 'happy', facing: FACING.right });
+    p.animal({ x: 74, y: 112, state: 'happy', facing: FACING.right });
     p.thing('toy_ball', 134, 112 - Math.round(Math.sin(flight * Math.PI) * 38), { angle: flight * TAU, pivot: 0.5 });
   },
   thunder(p) {
     p.salon('storm');
     p.set(['cushion_red', 84, 116]);
-    p.pokemon({ x: 84, y: 107, state: 'sleep' });
+    p.animal({ x: 84, y: 107, state: 'sleep' });
     p.light('storm');
     p.glow(160, 28);
     p.emote('heart', 108, 106);
   },
   vacuum(p) {
     p.salon('day');
-    p.pokemon({ x: 128, y: 108, facing: FACING.left });
+    p.animal({ x: 128, y: 108, facing: FACING.left });
     p.set(['aspirateur', 52 + Math.round(p.sway(4) * 12), 114]);
     p.emote('surprise', 146, 106);
   },
   morning(p) {
     p.garden('morning');
     p.set(['tree', 150, 88], ['planter', 28, 98]);
-    p.pokemon({ x: 84, y: 110, state: 'happy' });
+    p.animal({ x: 84, y: 110, state: 'happy' });
     p.light('morning');
     p.emote('music', 112, 108);
     p.emote('music', 56, 118);
@@ -413,54 +413,54 @@ const SHOTS: Record<PhotoPlace, (photo: PostcardPainter) => void> = {
   neighbours(p) {
     p.garden('day');
     p.set(['maison', 18, 102], ['maison_bleue', 154, 102]);
-    p.pokemon({ x: 86, y: 114, state: 'happy' });
+    p.animal({ x: 86, y: 114, state: 'happy' });
     p.emote('heart', 110, 110);
   },
   drawers(p) {
     p.room({ sky: 'day', window: 40 });
     p.rug(84, 'rug_star');
     p.set(['commode_ouverte', 124, 104], ['chaussette_bleue', 38, 104], ['cle', 104, 120]);
-    p.pokemon({ x: 74, y: 112, facing: FACING.right });
+    p.animal({ x: 74, y: 112, facing: FACING.right });
   },
   rain(p) {
     p.salon('rain');
-    p.pokemon({ x: 40, y: 94, facing: FACING.up });
+    p.animal({ x: 40, y: 94, facing: FACING.up });
     p.light('rain');
     p.glow(160, 28);
   },
   gate(p) {
     p.garden('day');
     p.set(['tree', 164, 84], ['gate', 62, 96]);
-    p.pokemon({ x: 104, y: 114, state: 'happy' });
+    p.animal({ x: 104, y: 114, state: 'happy' });
   },
   nap(p) {
     p.salon('day');
     p.set(['home_sofa', 92, 108]);
-    p.pokemon({ x: 92, y: 92, state: 'sleep' });
+    p.animal({ x: 92, y: 92, state: 'sleep' });
     p.emote('zzz', 116, 90);
   },
   sofa(p) {
     p.salon('day');
     const push = Math.round(p.sway(4) * 12);
     p.set(['home_sofa', 108 + push, 108]);
-    p.pokemon({ x: 36 + push, y: 114, state: 'walk', facing: FACING.right });
+    p.animal({ x: 36 + push, y: 114, state: 'walk', facing: FACING.right });
   },
   watering(p) {
     p.garden('morning');
     p.set(['bed_tulips', 30, 88], ['planter', 78, 88], ['bed_tulips', 146, 88], ['watering_can', 130, 114]);
-    p.pokemon({ x: 82, y: 114 });
+    p.animal({ x: 82, y: 114 });
   },
   evening(p) {
     p.garden('evening');
     p.set(['maison', 58, 102], ['lantern', 138, 98]);
-    p.pokemon({ x: 112, y: 116, facing: p.loop(6) < 0.5 ? FACING.left : FACING.right });
+    p.animal({ x: 112, y: 116, facing: p.loop(6) < 0.5 ? FACING.left : FACING.right });
     p.light('evening');
     p.glow(159, 60, 26);
   },
   teddy(p) {
     p.bedroom('night');
-    p.pokemon({ x: 74, y: 112, state: 'sleep' });
-    p.set(['plush_0216', 112, 114]);
+    p.animal({ x: 74, y: 112, state: 'sleep' });
+    p.set(['plush_octobre', 112, 114]);
     p.light('night');
     p.emote('zzz', 96, 110);
   },
@@ -468,30 +468,30 @@ const SHOTS: Record<PhotoPlace, (photo: PostcardPainter) => void> = {
   home(p) {
     p.garden('day');
     p.set(['tree', 154, 86], ['maison', 62, 102]);
-    p.pokemon({ x: 88, y: 116, state: 'happy' });
+    p.animal({ x: 88, y: 116, state: 'happy' });
     p.emote('heart', 114, 110);
   },
   cake(p) {
     p.room({ sky: 'evening', window: 36, hung: [['wall_pennants', 118, 34]] });
     p.rug();
-    p.pokemon({ x: 40, y: 112, state: 'happy', facing: FACING.right });
+    p.animal({ x: 40, y: 112, state: 'happy', facing: FACING.right });
     p.set(['table', 116, 118]);
     p.set(['gateau', 116, 96]);
   },
   portrait(p) {
     p.corridor([]);
-    // Le Pokémon pose dans le cadre du mur, et devant.
+    // L'animal pose dans le cadre du mur, et devant.
     p.picture(99, 65);
-    p.pokemon({ x: 99, y: 112 });
+    p.animal({ x: 99, y: 112 });
   },
-  // ── Chez papi : le Pokémon de ces photos est Évoli
+  // ── Chez papi : l'animal de ces photos est Nuance
   cards(p) {
     p.room({ sky: 'day', window: 88, hung: [['picture_sea', 30, 48], ['home_clock', 150, 52]] });
     p.person(ROWS.retired, 48, 102, FACING.right);
     p.person(ROWS.lucette, 130, 102, FACING.left);
     p.set(['cartes', 89, 114]);
     // Lucette triche, et il la fixe.
-    p.pokemon({ x: 146, y: 120, facing: 5 });
+    p.animal({ x: 146, y: 120, facing: 5 });
   },
   trolley(p) {
     p.room({ hung: [['picture_woods', 96, 46], ['sconce_red', 60, 44], ['sconce_red', 132, 44]] });
@@ -499,14 +499,14 @@ const SHOTS: Record<PhotoPlace, (photo: PostcardPainter) => void> = {
     p.prop('porte', 162, WALL + 2);
     const step = Math.round(p.sway(9) * 14);
     p.set(['chariot', 104 + step, 108]);
-    p.pokemon({ x: 52 + step, y: 114, state: 'walk', facing: FACING.right });
+    p.animal({ x: 52 + step, y: 114, state: 'walk', facing: FACING.right });
   },
   funfair(p) {
     p.room({ sky: 'evening', window: 46, hung: [['home_picture', 112, 48]] });
     p.rug();
     p.person(ROWS.retired, 46, 94, FACING.up);
     p.set(['home_basket', 122, 114]);
-    p.pokemon({ x: 122, y: 100, state: 'sleep' });
+    p.animal({ x: 122, y: 100, state: 'sleep' });
     p.light('evening');
     p.emote('music', 82, 44, 0);
     p.emote('zzz', 146, 100);
@@ -517,7 +517,7 @@ const SHOTS: Record<PhotoPlace, (photo: PostcardPainter) => void> = {
     p.person(ROWS.retired, 82, 94, FACING.down);
     // Officiellement, personne n'a rien vu.
     p.set(['trou', 60, 114]);
-    p.pokemon({ x: 108, y: 114, facing: FACING.right });
+    p.animal({ x: 108, y: 114, facing: FACING.right });
   },
   pancakes(p) {
     p.room({ sky: 'day', window: 36, hung: [['home_clock', 140, 52]] });
@@ -525,14 +525,14 @@ const SHOTS: Record<PhotoPlace, (photo: PostcardPainter) => void> = {
     p.person(ROWS.retired, 88, 92, FACING.down);
     p.set(['table', 88, 124]);
     p.set(['crepes', 106, 104]);
-    p.pokemon({ x: 142, y: 116, facing: 6 });
+    p.animal({ x: 142, y: 116, facing: 6 });
     p.emote('heart', 160, 112);
   },
   napping(p) {
     p.room({ hung: [['wall_pennants', 72, 36]] });
     p.rug(74);
-    p.set(['home_pc', 152, 88], ['home_basket', 74, 112]);
-    p.pokemon({ x: 74, y: 98, state: 'sleep' });
+    p.set(['home_computer', 152, 88], ['home_basket', 74, 112]);
+    p.animal({ x: 74, y: 98, state: 'sleep' });
     p.person(ROWS.retired, 120, 110, 7);
     p.emote('zzz', 98, 98);
   },
@@ -540,7 +540,7 @@ const SHOTS: Record<PhotoPlace, (photo: PostcardPainter) => void> = {
     p.room({ sky: 'evening', window: 132 });
     p.rug();
     p.set(['home_lamp', 24, 86], ['gift_armchair', 74, 108]);
-    p.pokemon({ x: 74, y: 86 });
+    p.animal({ x: 74, y: 86 });
     p.person(ROWS.retired, 116, 110, 7);
     p.light('evening');
     p.glow(24, 30);
@@ -549,7 +549,7 @@ const SHOTS: Record<PhotoPlace, (photo: PostcardPainter) => void> = {
   waiting(p) {
     p.room({ sky: 'evening', window: 76, hung: [['picture_sea', 142, 48]] });
     p.rug(76);
-    p.pokemon({ x: 64, y: 98, facing: FACING.up });
+    p.animal({ x: 64, y: 98, facing: FACING.up });
     p.person(ROWS.retired, 96, 100, FACING.up);
     p.light('evening');
   },
@@ -557,29 +557,29 @@ const SHOTS: Record<PhotoPlace, (photo: PostcardPainter) => void> = {
     p.garden('morning');
     p.set(['tree', 158, 84], ['maison_bleue', 50, 100]);
     p.person(ROWS.packed, 92, 114, FACING.down);
-    p.pokemon({ x: 122, y: 116 });
+    p.animal({ x: 122, y: 116 });
     p.light('morning');
     p.emote('heart', 140, 112);
   },
-  /** Papi et Évoli regardent le mur : un ami de plus. */
+  /** Papi et Nuance regardent le mur : un ami de plus. */
   wall(p) {
     p.room({});
     p.rug(88);
     p.friends();
     p.person(ROWS.retired, 72, 112, FACING.up);
-    p.pokemon({ x: 104, y: 112, facing: FACING.up });
+    p.animal({ x: 104, y: 112, facing: FACING.up });
     p.emote('heart', 124, 112);
   },
   /** La vraie photo de la fête est dans la lettre ; sans elle, son mur, où elle a trouvé place. */
   feast(p) {
     SHOTS.wall(p);
   },
-  /** Le facteur, devant la boîte réparée, et son Cadoizo. */
+  /** Le facteur, devant la boîte réparée, et son Escale. */
   letterbox(p) {
     p.garden('morning');
     p.set(['tree', 20, 86], ['mailbox', 118, 98]);
     p.person(ROWS.postman, 84, 110, FACING.down);
-    p.pokemon({ x: 48, y: 114 });
+    p.animal({ x: 48, y: 114 });
     p.light('morning');
   },
 };

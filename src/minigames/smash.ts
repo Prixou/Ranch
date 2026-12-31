@@ -21,12 +21,14 @@ const STUN_TIME = 0.75;
 const SLIP_TIME = 0.32;
 /** Part des géodes dans l'éboulement final. */
 const VEIN = 0.55;
-const BOMB = 'pokemon_0100';
+const PRICKLY = 'bogue';
+/** Ses piquants, et ce que l'on en garde dans la patte. */
+const SPINES = ['#4b2f22', '#7a4a2c', '#b9783f', '#f4dcae'];
 /** Par palier : l'écart entre deux rochers au départ et à la fin, leur descente en secondes, et la part de chaque surprise. */
 const TIERS = [
-  { gap: [0.98, 0.62], fall: 1.9, slate: 0.12, bomb: 0, twin: 0 },
-  { gap: [0.84, 0.5], fall: 1.6, slate: 0.18, bomb: 0.1, twin: 0.06 },
-  { gap: [0.72, 0.4], fall: 1.35, slate: 0.2, bomb: 0.18, twin: 0.16 },
+  { gap: [0.98, 0.62], fall: 1.9, slate: 0.12, prickly: 0, twin: 0 },
+  { gap: [0.84, 0.5], fall: 1.6, slate: 0.18, prickly: 0.1, twin: 0.06 },
+  { gap: [0.72, 0.4], fall: 1.35, slate: 0.2, prickly: 0.18, twin: 0.16 },
 ] as const;
 const MEDAL_AT: readonly Scale[] = [
   [['gold', 210], ['silver', 115], ['bronze', 45]],
@@ -42,7 +44,7 @@ const KINDS = {
 
 type Lane = 0 | 1 | 2;
 interface Boulder {
-  kind: keyof typeof KINDS | 'bomb';
+  kind: keyof typeof KINDS | 'prickly';
   lane: Lane;
   /** Quand il passe sur la ligne. */
   due: number;
@@ -96,11 +98,11 @@ export class RockSmash implements Minigame {
 
   get hint(): string {
     if (this.endedAt !== null) return 'Terminé !';
-    if (this.stunned > 0) return 'Boum ! Laissez passer les Voltorbe.';
+    if (this.stunned > 0) return 'Aïe, ça pique ! Laissez passer les hérissons.';
     if (this.broken < 4) return 'Touchez le couloir quand le rocher entre dans le cercle';
     if (this.isRush) return 'Des géodes à la pelle : cassez tout !';
     if (this.multiplier > 1) return `Chaque rocher compte ${this.multiplier === 2 ? 'double' : 'triple'} !`;
-    return this.tier.bomb > 0 ? 'Cassez les rochers, laissez passer les Voltorbe' : 'Un rocher fendu demande deux coups';
+    return this.tier.prickly > 0 ? 'Cassez les rochers, laissez passer les hérissons' : 'Un rocher fendu demande deux coups';
   }
 
   get score(): string {
@@ -144,7 +146,7 @@ export class RockSmash implements Minigame {
   tap(side: Direction): void {
     const lane = clamp(this.lane + (side === 'left' ? -1 : side === 'right' ? 1 : 0), 0, 2) as Lane;
     const rock = this.nearest(lane);
-    if (lane === this.lane || (rock && rock.kind !== 'bomb' && Math.abs(rock.due - this.time) <= GOOD)) this.hit(lane);
+    if (lane === this.lane || (rock && rock.kind !== 'prickly' && Math.abs(rock.due - this.time) <= GOOD)) this.hit(lane);
     else if (this.canAct) this.lane = lane;
   }
 
@@ -175,7 +177,7 @@ export class RockSmash implements Minigame {
       this.setup.play('drop', 1.3, 0.3);
       return;
     }
-    if (rock.kind === 'bomb') return this.explode(rock, at);
+    if (rock.kind === 'prickly') return this.prick(rock, at);
     const isPerfect = gap(rock) <= PERFECT;
     this.flashes.push({ ...at, age: 0 });
     rock.left--;
@@ -203,14 +205,14 @@ export class RockSmash implements Minigame {
     this.setup.play('pickup', 0.9 + Math.min(this.series, 24) * 0.03, isPerfect ? 0.8 : 0.45);
   }
 
-  private explode(rock: Boulder, at: Point): void {
-    rock.state = 'broken';
+  /** Il s'est piqué sur un hérisson, qui continue sa route sans se réveiller. */
+  private prick(rock: Boulder, at: Point): void {
+    rock.state = 'gone';
     this.series = 0;
     this.stunned = STUN_TIME;
-    this.flashes.push({ ...at, age: -0.12 });
-    this.effects.burst(['#ffd873', '#ff8a4a', '#e3564a', '#fffdf5'], at, 30, 240);
-    this.effects.say('Boum !', '#ffb0a0', 26, at);
-    this.setup.play('drop', 0.45, 1);
+    this.effects.burst(SPINES, at, 26, 210);
+    this.effects.say('Aïe !', '#ffb0a0', 26, at);
+    this.setup.play('boing', 1.5, 0.8);
   }
 
   // ── Déroulé ────────────────────────────────────────────────────────────────
@@ -237,7 +239,7 @@ export class RockSmash implements Minigame {
     for (const rock of this.rocks) {
       if (rock.state !== 'coming' || this.time < rock.due + GOOD) continue;
       rock.state = 'gone';
-      if (rock.kind === 'bomb') continue;
+      if (rock.kind === 'prickly') continue;
       if (this.series >= SERIES[0]) this.effects.say('Série perdue', '#ffd0c4', 18, { x: this.laneX(rock.lane), y: this.strikeY });
       this.series = 0;
     }
@@ -245,7 +247,7 @@ export class RockSmash implements Minigame {
     if (this.endedAt === null && this.time >= end) {
       this.endedAt = this.time;
       this.effects.burst(CONFETTI, { x: this.setup.stage.width / 2, y: this.strikeY - 60 }, 34, 190);
-      this.setup.play(judge(this.scale, this.points).medal ? 'evolve' : 'pet', 1, 0.8);
+      this.setup.play(judge(this.scale, this.points).medal ? 'fanfare' : 'pet', 1, 0.8);
     } else if (this.endedAt !== null && this.time > this.endedAt + PARTY_TIME) this.finish();
   }
 
@@ -257,10 +259,10 @@ export class RockSmash implements Minigame {
     this.count++;
     const isWarm = this.count > 5;
     const isVein = this.nextDue > READY_TIME + GAME_TIME - FINALE + 0.6;
-    const kind = isVein ? (chance(VEIN) ? 'geode' : 'stone') : this.count % 11 === 0 ? 'geode' : isWarm && chance(tier.bomb) ? 'bomb' : isWarm && chance(tier.slate) ? 'slate' : 'stone';
+    const kind = isVein ? (chance(VEIN) ? 'geode' : 'stone') : this.count % 11 === 0 ? 'geode' : isWarm && chance(tier.prickly) ? 'prickly' : isWarm && chance(tier.slate) ? 'slate' : 'stone';
     const rock = (one: Boulder['kind'], at: Lane): void => void this.rocks.push({ kind: one, lane: at, due: this.nextDue, rebound: null, left: one === 'slate' ? 2 : 1, state: 'coming' });
     rock(kind, lane);
-    if (isWarm && kind === 'stone' && chance(tier.twin)) rock(!isVein && tier.bomb > 0 && chance(0.4) ? 'bomb' : 'stone', ((lane + pick([1, 2])!) % 3) as Lane);
+    if (isWarm && kind === 'stone' && chance(tier.twin)) rock(!isVein && tier.prickly > 0 && chance(0.4) ? 'prickly' : 'stone', ((lane + pick([1, 2])!) % 3) as Lane);
     this.lastLane = lane;
     // Une ardoise retombe un temps plus tard : la place reste libre.
     this.nextDue += gap * (kind === 'slate' ? 2 : 1);
@@ -317,15 +319,15 @@ export class RockSmash implements Minigame {
     return { x, y, z: Math.abs(Math.sin(roll * Math.PI * 2.5)) * 15 * (1 - Math.min(1, roll)), run: p * 260 };
   }
 
-  private drawRock({ kind, state, lane }: Boulder, { x, y, z, run }: ReturnType<RockSmash['placeOf']>): void {
+  private drawRock({ kind, state }: Boulder, { x, y, z, run }: ReturnType<RockSmash['placeOf']>): void {
     const { stage, content } = this.setup;
     if (y > stage.height + 50 || y < this.wall.top - 40) return;
     if (y > this.wall.foot) stage.shadow(x, y + 4, clamp(17 - z * 0.12, 8, 17));
-    const bomb = content.species.get(BOMB);
-    if (kind === 'bomb') {
-      if (bomb) stage.creature({ species: bomb, variant: false, x, y: y + 8, z, state: 'idle', facing: FACING.down, time: this.time + lane, angle: Math.sin(run / 9) * 0.35 });
-      // Une étincelle qui prévient.
-      if (Math.floor(this.time * 9) % 2) stage.speck('#ffe873', x + 9, y - 22 - z, 3);
+    if (kind === 'prickly') {
+      const species = content.species.get(PRICKLY);
+      // Roulé en boule, il montre tour à tour son nez, puis ses piquants à l'envers.
+      const isOver = Math.floor(run / 13) % 2 !== 0;
+      if (species) stage.creature({ species, variant: false, x, y: y + 8, z, state: 'sleep', facing: isOver ? FACING.up : FACING.down, time: 0, roll: isOver ? 2 : 0 });
       return;
     }
     const cell = KINDS[kind].sheet * 6 + (((Math.floor(run / 9) % 6) + 6) % 6);
@@ -340,9 +342,9 @@ export class RockSmash implements Minigame {
       const [x, y] = [this.laneX(lane), this.strikeY + 4];
       const next = this.rocks.filter((rock) => rock.lane === lane && rock.state === 'coming').sort((a, b) => a.due - b.due)[0];
       const wait = next ? next.due - this.time : 9;
-      const isNow = Math.abs(wait) < PERFECT && next!.kind !== 'bomb';
+      const isNow = Math.abs(wait) < PERFECT && next!.kind !== 'prickly';
       stage.item(this.mark, x, y + 21, { cell: isNow ? 1 : 0 });
-      if (next && next.kind !== 'bomb' && wait > 0 && wait < 0.7 && this.tier.bomb < 0.15) this.ring(x, y, 25 + wait * 42, 2, `rgb(255 232 115 / ${Math.round((1 - wait / 0.7) * 90)}%)`);
+      if (next && next.kind !== 'prickly' && wait > 0 && wait < 0.7 && this.tier.prickly < 0.15) this.ring(x, y, 25 + wait * 42, 2, `rgb(255 232 115 / ${Math.round((1 - wait / 0.7) * 90)}%)`);
     }
   }
 

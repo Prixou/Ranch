@@ -161,21 +161,20 @@ export class Sky {
 
   /** Vrai si cette espèce est dans son élément par le temps qu'il fait. */
   suits(species: SpeciesDef): boolean {
-    return this.isFelt && species.types.some((type) => this.weather!.types.includes(type));
+    return this.isFelt && species.weathers.includes(this.weather!.id);
   }
 
   /** Combien le temps et la saison donnent envie à cette espèce de passer au ranch. */
   appeal(species: SpeciesDef): number {
-    const isInSeason = species.types.some((type) => this.season?.types.includes(type));
+    const isInSeason = this.season !== null && species.seasons.includes(this.season.id);
     return (this.suits(species) ? FAVORITE_WEATHER : 1) * (isInSeason ? FAVORITE_SEASON : 1);
   }
 
   /** Temps et saisons que cette espèce préfère. */
   favoritesOf(species: SpeciesDef): { weathers: WeatherDef[]; seasons: SeasonDef[] } {
     const { seasons, weather } = this.config;
-    const isLiked = ({ types }: { types: string[] }): boolean => types.some((type) => species.types.includes(type));
     if (!this.enabled) return { weathers: [], seasons: [] };
-    return { weathers: weather.enabled ? weather.list.filter(isLiked) : [], seasons: seasons.enabled ? seasons.list.filter(isLiked) : [] };
+    return { weathers: weather.enabled ? weather.list.filter(({ id }) => species.weathers.includes(id)) : [], seasons: seasons.enabled ? seasons.list.filter(({ id }) => species.seasons.includes(id)) : [] };
   }
 
   update(dt: number): void {

@@ -1,4 +1,5 @@
-import type { CreatureRecord, SpeciesDef } from '../../core/types';
+import { HOMES, type CreatureRecord, type HomeId, type SpeciesDef } from '../../core/types';
+import { HOME_INFO } from '../../data/homes';
 import type { Game } from '../../game';
 import { h } from '../dom';
 
@@ -17,7 +18,7 @@ export class CreatureFilters {
     attrs: { 'aria-label': 'Chercher un surnom' },
   });
   private readonly species = h('select', { class: 'field filters__species', attrs: { 'aria-label': 'Filtrer par espèce' } });
-  private readonly rare = h('button', { type: 'button', class: 'choice', attrs: { 'aria-pressed': 'false' }, title: 'N’afficher que les Pokémon Shiny' }, '✨ Shiny');
+  private readonly rare = h('button', { type: 'button', class: 'choice', attrs: { 'aria-pressed': 'false' }, title: 'N’afficher que les animaux chromatiques' }, '✨ Chromatique');
   readonly element = h('div', { class: 'filters' }, this.search, this.species, this.rare);
   private rareOnly = false;
 
@@ -45,25 +46,25 @@ export class CreatureFilters {
     this.setRareOnly(false);
   }
 
-  /** Liste les espèces présentes, rangées par catégorie/type, avec le nombre de créatures concernées. */
+  /** Liste les espèces présentes, rangées par lieu, avec le nombre de créatures concernées. */
   refresh(records: readonly CreatureRecord[]): void {
     const counts = new Map<string, number>();
     for (const { speciesId } of records) counts.set(speciesId, (counts.get(speciesId) ?? 0) + 1);
 
-    const categories = new Map<string, SpeciesDef[]>();
+    const homes = new Map<HomeId, SpeciesDef[]>();
     for (const speciesId of counts.keys()) {
       const species = this.game.content.species.get(speciesId) ?? this.game.speciesOf(records.find((r) => r.speciesId === speciesId)!);
-      categories.set(species.category, [...(categories.get(species.category) ?? []), species]);
+      homes.set(species.home, [...(homes.get(species.home) ?? []), species]);
     }
 
     const chosen = this.species.value;
     this.species.replaceChildren(
-      h('option', { value: ALL_SPECIES }, 'Tous les Pokémon'),
-      ...[...categories].sort(([a], [b]) => a.localeCompare(b, 'fr')).map(([label, list]) =>
+      h('option', { value: ALL_SPECIES }, 'Tous les animaux'),
+      ...HOMES.filter((home) => homes.has(home)).map((home) =>
         h(
           'optgroup',
-          { label },
-          ...list.sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(({ id, name }) => h('option', { value: id }, `${name} (${counts.get(id) ?? 0})`)),
+          { label: HOME_INFO[home].name },
+          ...homes.get(home)!.sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(({ id, name }) => h('option', { value: id }, `${name} (${counts.get(id) ?? 0})`)),
         ),
       ),
     );

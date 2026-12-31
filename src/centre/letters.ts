@@ -1,5 +1,6 @@
 import { chance, pick, randomBetween } from '../core/math';
-import type { Character, Household, LetterGift, LetterRecord, MailConfig, OldFriend } from '../core/types';
+import { aroundName, withName } from '../core/text';
+import type { Character, HomeId, Household, LetterGift, LetterRecord, MailConfig, OldFriend } from '../core/types';
 import { householdTitle } from './families';
 
 /** Lieux des photos jointes aux lettres ; chacun est composé dans src/render/postcard.ts. */
@@ -24,7 +25,7 @@ const FRESH = 0.65;
 /** Jour de la lettre suivante ; `null` quand la famille a tout raconté. */
 export const nextLetterOn = (sent: number, today: number): number | null => (DELAYS[sent] ? today + Math.round(randomBetween(...DELAYS[sent])) : null);
 
-/** Ceux qui écrivent sans avoir de Pokémon confié : la lettre porte leur nom à sa place. */
+/** Ceux qui écrivent sans que l'on leur ait confié personne : la lettre porte leur nom à la place. */
 const FRIENDS = { papi: 'Papi', postman: 'Le facteur', lucette: 'Lucette' } as const;
 export type Friend = keyof typeof FRIENDS;
 export const isFriend = (uid: string): uid is Friend => uid in FRIENDS;
@@ -82,7 +83,7 @@ const TOGETHER = ['{ami} ne le quitte pas d’une semelle.', '{ami} va très bie
 
 const THANKS = ['P.-S. : nous avons glissé quelque chose pour vous dans l’enveloppe.', 'Acceptez ce petit présent, vous l’avez bien mérité.', 'Voici de quoi vous remercier. Il y a tout notre cœur dedans.'];
 
-/** Ce qui arrive à un Pokémon de ce caractère. */
+/** Ce qui arrive à un animal de ce caractère. */
 const DAILY: Record<Character, readonly Template[]> = {
   fast: [
     ['{nom} arrive toujours à la porte avant nous. On a renoncé à faire la course.', 'race'],
@@ -146,33 +147,46 @@ const DAILY: Record<Character, readonly Template[]> = {
   ],
 };
 
-/** Ce qui arrive à un Pokémon de ce type. */
-const BY_TYPE: Record<string, readonly Template[]> = {
-  Normal: [['{nom} n’a rien fait d’extraordinaire cette semaine. C’était parfait.', 'nap']],
-  Feu: [['On a rangé le radiateur. Avec {nom}, le salon est chaud tout l’hiver.', 'cushion'], ['{nom} a voulu allumer les bougies. Il nous reste une moitié de gâteau.', 'cake']],
-  Eau: [['Depuis que {nom} est là, le jardin n’a plus jamais soif. Nous non plus : il vise mal.', 'watering'], ['{nom} a pris son bain tout seul. Puis le couloir a pris le sien.', 'hall']],
-  Plante: [['Les plantes de la maison poussent toutes du côté où dort {nom}.', 'cushion'], ['{nom} passe ses matinées dans les fleurs. On l’arrose une fois sur deux, sans faire exprès.', 'watering']],
-  Électrik: [['La lampe du salon s’allume quand {nom} rit. On n’achète plus d’ampoules.', 'sofa'], ['{nom} a regardé l’orage comme on regarde un vieil ami.', 'thunder']],
-  Glace: [['Quand il fait chaud, toute la famille fait la sieste autour de {nom}.', 'nap']],
-  Combat: [['{nom} s’entraîne avec les coussins. Les coussins perdent.', 'cushion']],
-  Poison: [['Personne n’ose dire à {nom} qu’il sent un peu fort. On ouvre la fenêtre, et on l’aime.', 'curtain']],
-  Sol: [['Le potager a été retourné en une nuit. Merci à {nom}, même si on avait déjà planté.', 'watering']],
-  Vol: [['{nom} fait un tour au-dessus des toits chaque matin, puis il vient réclamer son petit-déjeuner.', 'morning'], ['Les volets s’ouvrent avec {nom}, maintenant. À six heures.', 'curtain']],
-  Psy: [['{nom} sait ce qu’il y a au dîner avant nous.', 'snack']],
-  Insecte: [['{nom} nous a montré une fleur que nous n’avions jamais vue. Elle était dans notre jardin.', 'watering']],
-  Roche: [['{nom} sert de cale-porte, et il prend cela très au sérieux.', 'hall']],
-  Spectre: [['On a cherché {nom} tout l’après-midi. Il était dans le mur.', 'hideout']],
-  Dragon: [['{nom} garde le portail. Personne ne le lui a demandé, mais on se sent en sécurité.', 'gate']],
-  Ténèbres: [['{nom} ne dort presque pas la nuit. Il veille sur nous depuis le jardin.', 'evening']],
-  Acier: [['{nom} adore les cuillères. On mange beaucoup de tartines.', 'snack']],
-  Fée: [['Depuis que {nom} est là, même l’oncle grognon sourit.', 'neighbours']],
+/** Ce qui arrive à un animal venu de ce lieu. */
+const BY_HOME: Record<HomeId, readonly Template[]> = {
+  forest: [
+    ['Les plantes de la maison poussent toutes du côté où dort {nom}.', 'cushion'],
+    ['{nom} nous a montré une fleur que nous n’avions jamais vue. Elle était dans notre jardin.', 'watering'],
+    ['{nom} passe ses matinées dans les fleurs. On l’arrose une fois sur deux, sans faire exprès.', 'watering'],
+  ],
+  beach: [
+    ['{nom} a pris son bain tout seul. Puis le couloir a pris le sien.', 'hall'],
+    ['Au premier coup de tonnerre, {nom} a réclamé la porte : il voulait voir les flaques avant tout le monde.', 'rain'],
+    ['On retrouve du sable dans les tiroirs. Nous n’habitons pourtant pas près de la mer. {nom} regarde ailleurs.', 'drawers'],
+  ],
+  mountain: [
+    ['{nom} s’entraîne avec les coussins. Les coussins perdent.', 'cushion'],
+    ['{nom} garde le portail. Personne ne le lui a demandé, mais on se sent en sécurité.', 'gate'],
+    ['{nom} sert de cale-porte, et il prend cela très au sérieux.', 'hall'],
+  ],
+  cave: [
+    ['On a cherché {nom} tout l’après-midi. Il dormait dans le placard à balais, bien au noir.', 'hideout'],
+    ['{nom} ne dort presque pas la nuit. Il veille sur nous depuis le jardin.', 'evening'],
+    ['{nom} aime tout ce qui brille. On mange la soupe à la fourchette, en attendant qu’il rende les cuillères.', 'snack'],
+  ],
+  snow: [
+    ['Quand il fait chaud, toute la famille fait la sieste autour de {nom}.', 'nap'],
+    ['On a trouvé {nom} assis devant la porte du frigo. Il a l’air de se souvenir de quelque chose.', 'snack'],
+    ['Au premier flocon, {nom} a réveillé toute la rue. Personne n’a dormi, et tout le monde était dehors.', 'neighbours'],
+  ],
+  volcano: [
+    ['On a rangé le radiateur. Avec {nom}, le salon est chaud tout l’hiver.', 'cushion'],
+    ['{nom} a voulu s’occuper des bougies. Il nous reste une moitié de gâteau.', 'cake'],
+    ['{nom} a choisi la place la plus chaude du salon. C’était la nôtre.', 'sofa'],
+  ],
 };
 
 interface Sending {
   /** Numéro de la lettre ; 0 pour la première. */
   sent: number;
   character: Character;
-  types: readonly string[];
+  /** Le lieu d'où il vient ; absent si l'on ne sait plus. */
+  home?: HomeId;
   nickname: string;
   family: string;
   who?: Household['who'];
@@ -185,85 +199,85 @@ interface Sending {
   known: readonly string[];
 }
 
-export function writeLetter({ sent, character, types, nickname, family, who, hasGift = false, partner, place, known }: Sending): string {
+export function writeLetter({ sent, character, home, nickname, family, who, hasGift = false, partner, place, known }: Sending): string {
   const isLast = sent === LETTERS_PER_FAMILY - 1;
   const own = who && FROM_NEIGHBOUR[sent];
-  const templates = own ? [own] : sent === 0 ? FIRST : isLast ? LAST : [...DAILY[character], ...types.flatMap((type) => BY_TYPE[type] ?? [])];
-  const fresh = templates.filter(([text]) => !known.some((letter) => tells(letter, text.split('{nom}'))));
+  const templates = own ? [own] : sent === 0 ? FIRST : isLast ? LAST : [...DAILY[character], ...(home ? BY_HOME[home] : [])];
+  const fresh = templates.filter(([text]) => !known.some((letter) => tells(letter, aroundName(text))));
   const [text] = pick(fresh.length > 0 ? fresh : templates)!;
   const closing = isLast && !own ? ` Merci encore, et bon courage ${place} !` : '';
   const thanks = hasGift ? ` ${pick(THANKS)}` : '';
   const other = partner ? ` ${pick(TOGETHER)!.replace('{ami}', partner)}` : '';
-  return `${text.replaceAll('{nom}', nickname)}${other}${closing}${thanks}\n— ${householdTitle({ family, who })}`;
+  return `${withName(text, nickname)}${other}${closing}${thanks}\n— ${householdTitle({ family, who })}`;
 }
 
 const tells = (letter: string, parts: readonly string[]): boolean => parts.every((part) => letter.includes(part));
 
 // ── Papi ─────────────────────────────────────────────────────────────────────
 
-/** Une lettre par niveau gagné, le lendemain matin : il raconte sa vie et celle d’Évoli, jamais les règles du jeu. */
+/** Une lettre par niveau gagné, le lendemain matin : il raconte sa vie et celle de Nuance, jamais les règles du jeu. */
 const FROM_PAPI: Record<number, Template> = {
   2: [
-    'Coucou,\nLe facteur est passé me voir. On peut de nouveau venir chez toi par la route, à ce qu’il dit. Le vieux pont, je l’avais construit de mes mains ; le tien ne grince même pas. J’ai fait semblant d’avoir une poussière dans l’œil.\nIci, on joue aux cartes l’après-midi. Lucette triche. Évoli le sait : il la fixe sans cligner des yeux.\nJe t’embrasse.',
+    'Coucou,\nLe facteur est passé me voir. On peut de nouveau venir chez toi par la route, à ce qu’il dit. Le vieux pont, je l’avais construit de mes mains ; le tien ne grince même pas. J’ai fait semblant d’avoir une poussière dans l’œil.\nIci, on joue aux cartes l’après-midi. Lucette triche. Nuance le sait : elle la fixe sans cligner des yeux.\nJe t’embrasse.',
     'cards',
   ],
   3: [
-    'Coucou,\nOn m’a raconté que des gens ont fait la route exprès pour t’aider à tout remettre debout. De mon temps, ils venaient surtout parce qu’ils étaient perdus.\nÉvoli s’est fait un ami : le chariot du goûter. Il l’accompagne de chambre en chambre, tous les jours à quatre heures.\nRepose-toi un peu, aussi.',
+    'Coucou,\nOn m’a raconté que des gens ont fait la route exprès pour t’aider à tout remettre debout. De mon temps, ils venaient surtout parce qu’ils étaient perdus.\nNuance s’est fait un ami : le chariot du goûter. Elle l’accompagne de chambre en chambre, tous les jours à quatre heures.\nRepose-toi un peu, aussi.',
     'trolley',
   ],
   4: [
-    'Coucou,\nLes lanternes du chemin brillent de nouveau, à ce qu’on dit. J’en avais planté la moitié : celles qui penchaient. Et la fête foraine est revenue ! J’entends la musique depuis ma fenêtre.\nMon voisin de chambre ronfle si fort qu’Évoli dort maintenant avec une patte sur l’oreille.\nAmuse-toi pour moi !',
+    'Coucou,\nLes lanternes du chemin brillent de nouveau, à ce qu’on dit. J’en avais planté la moitié : celles qui penchaient. Et la fête foraine est revenue ! J’entends la musique depuis ma fenêtre.\nMon voisin de chambre ronfle si fort que Nuance dort maintenant avec une patte sur l’oreille.\nAmuse-toi pour moi !',
     'funfair',
   ],
   5: [
-    'Coucou,\nLe facteur se plaint : son sac est plus lourd, avec tout le courrier que tu reçois. Il se plaint avec un grand sourire. Il dit aussi que les maisons d’à côté sont comme neuves, et qu’il n’y manque que des gens. C’est là-bas que j’allais emprunter du sel.\nÉvoli a creusé un trou au milieu des tulipes. Officiellement, personne n’a rien vu.\nJe pense bien à toi.',
+    'Coucou,\nLe facteur se plaint : son sac est plus lourd, avec tout le courrier que tu reçois. Il se plaint avec un grand sourire. Il dit aussi que les maisons d’à côté sont comme neuves, et qu’il n’y manque que des gens. C’est là-bas que j’allais emprunter du sel.\nNuance a creusé un trou au milieu des tulipes. Officiellement, personne n’a rien vu.\nJe pense bien à toi.',
     'tulips',
   ],
   6: [
-    'Coucou,\nOn parle de toi à la salle à manger ! Le cousin de la cuisinière est passé voir ta mare. Il en est revenu trempé, et il veut déjà y retourner. J’ai fait de belles siestes, sur ce ponton.\nÉvoli a pris du poids. Moi aussi. C’est la faute des crêpes du jeudi.\nJe suis fier de toi.',
+    'Coucou,\nOn parle de toi à la salle à manger ! Le cousin de la cuisinière est passé voir ta mare. Il en est revenu trempé, et il veut déjà y retourner. J’ai fait de belles siestes, sur ce ponton.\nNuance a pris du poids. Moi aussi. C’est la faute des crêpes du jeudi.\nJe suis fier de toi.',
     'pancakes',
   ],
   7: [
-    'Coucou,\nOn m’a montré une photo sur l’ordinateur de l’accueil : une belle auberge, un jardin en fleurs, du monde partout. J’ai demandé où c’était. « Mais c’est chez vous ! » Je l’ai regardée jusqu’au dîner.\nÉvoli a gagné le concours de sieste. Il n’y avait que lui, mais quand même.\nCouvre-toi bien, si tu vas jusqu’à la neige.',
+    'Coucou,\nOn m’a montré une photo sur l’ordinateur de l’accueil : une belle auberge, un jardin en fleurs, du monde partout. J’ai demandé où c’était. « Mais c’est chez vous ! » Je l’ai regardée jusqu’au dîner.\nNuance a gagné le concours de sieste. Il n’y avait qu’elle, mais quand même.\nCouvre-toi bien, si tu vas jusqu’à la neige.',
     'napping',
   ],
   8: [
-    'Coucou,\nQuand j’ai ouvert l’auberge, il y avait trois chaises, et l’une des trois ne tenait pas debout. Regarde où tu en es aujourd’hui.\nLucette m’a enfin battu sans tricher. Je crois que c’était pire.\nÉvoli t’envoie une léchouille. C’est la tache, en bas de la lettre.',
+    'Coucou,\nQuand j’ai ouvert l’auberge, il y avait trois chaises, et l’une des trois ne tenait pas debout. Regarde où tu en es aujourd’hui.\nLucette m’a enfin battu sans tricher. Je crois que c’était pire.\nNuance t’envoie une léchouille. C’est la tache, en bas de la lettre.',
     'armchair',
   ],
   9: [
-    'Coucou,\nCette nuit, j’ai rêvé de l’auberge. Il y avait du monde à toutes les fenêtres, et ça sentait la soupe.\nEn me réveillant, je me suis dit que ce n’était pas un rêve : c’est comme ça chez toi, maintenant.\nÉvoli regarde la route tous les soirs. Je crois qu’il attend quelque chose.',
+    'Coucou,\nCette nuit, j’ai rêvé de l’auberge. Il y avait du monde à toutes les fenêtres, et ça sentait la soupe.\nEn me réveillant, je me suis dit que ce n’était pas un rêve : c’est comme ça chez toi, maintenant.\nNuance regarde la route tous les soirs. Je crois qu’elle attend quelque chose.',
     'waiting',
   ],
   10: [
-    'Coucou,\nVoilà, je n’ai plus rien à t’apprendre. C’est même toi qui pourrais me donner des leçons.\nTon rêve, tu l’as fait. Des gens heureux, des Pokémon heureux : je n’aurais jamais cru revoir ça devant notre vieille porte.\nGarde-moi une place à table. On ne sait jamais.',
+    'Coucou,\nVoilà, je n’ai plus rien à t’apprendre. C’est même toi qui pourrais me donner des leçons.\nTon rêve, tu l’as fait. Des gens heureux, des animaux heureux : je n’aurais jamais cru revoir ça devant notre vieille porte.\nGarde-moi une place à table. On ne sait jamais.',
     'leaving',
   ],
 };
 
 /** Le tout premier mot dans la boîte réparée. */
-const FROM_POSTMAN: Template = ['Bonjour,\nÇa fait plaisir de revoir cette boîte aux lettres debout !\nJe passe tous les matins. Les jours où je n’ai rien pour vous, je viendrai quand même dire bonjour : Cadoizo y tient beaucoup.', 'letterbox'];
+const FROM_POSTMAN: Template = ['Bonjour,\nÇa fait plaisir de revoir cette boîte aux lettres debout !\nJe passe tous les matins. Les jours où je n’ai rien pour vous, je viendrai quand même dire bonjour : Escale y tient beaucoup.', 'letterbox'];
 
 /** Ceux à qui l’on a écrit, et Lucette, dont on a retrouvé les quatre as. */
 const REPLIES = {
   /** Sa toute première lettre reçue. */
   thanks: {
     from: 'postman',
-    text: 'Bonjour,\nJ’ai reconnu votre écriture avant de lire l’adresse : je l’ai portée dans tout le pays.\nJ’ai lu la lettre debout. Puis assis. Puis encore debout. C’est la première que je reçois, voyez-vous. D’habitude, je fais seulement semblant d’en chercher une au fond du sac.\nCelle que Cadoizo garde sous l’aile, c’est moi qui l’avais écrite. On va pouvoir la ranger.\nPour vos cartes, ne mettez plus de timbre. Je saurai où aller.',
+    text: 'Bonjour,\nJ’ai reconnu votre écriture avant de lire l’adresse : je l’ai portée dans tout le pays.\nJ’ai lu la lettre debout. Puis assis. Puis encore debout. C’est la première que je reçois, voyez-vous. D’habitude, je fais seulement semblant d’en chercher une au fond du sac.\nCelle qu’Escale garde sous l’aile, c’est moi qui l’avais écrite. On va pouvoir la ranger.\nPour vos cartes, ne mettez plus de timbre. Je saurai où aller.',
     place: 'letterbox',
     signature: 'Anselme',
   },
   /** Onze paquets de sel, et une explication. */
   salt: {
     from: 'papi',
-    text: 'Coucou,\nTon enveloppe a craqué sous la dent. Évoli a tout léché, il a bu pendant une heure.\nOnze paquets ? Il devait m’en manquer un douzième.\nTu sais, il y a des portes auxquelles on n’ose pas frapper sans raison. Le sel, c’est une très bonne raison. Elle ouvrait toujours tout de suite, la salière déjà à la main.\nOn n’en a jamais parlé. On parlait surtout de courgettes.',
+    text: 'Coucou,\nTon enveloppe a craqué sous la dent. Nuance a tout léché, elle a bu pendant une heure.\nOnze paquets ? Il devait m’en manquer un douzième.\nTu sais, il y a des portes auxquelles on n’ose pas frapper sans raison. Le sel, c’est une très bonne raison. Elle ouvrait toujours tout de suite, la salière déjà à la main.\nOn n’en a jamais parlé. On parlait surtout de courgettes.',
     place: 'pancakes',
     signature: 'Papi',
   },
   /** Les quatre as sont chez nous. */
   aces: {
     from: 'lucette',
-    text: 'Bonjour,\nIl paraît que mes quatre as sont chez vous. Gardez-les : je vous les offre, bien encadrés.\nSans eux, j’ai perdu onze parties d’affilée. Je ne me suis jamais autant amusée.\nVotre grand-père dit que je triche encore. C’est vrai, mais plus aux cartes : je lui prends ses crêpes.\nÉvoli a tout vu. Il a eu la moitié.',
+    text: 'Bonjour,\nIl paraît que mes quatre as sont chez vous. Gardez-les : je vous les offre, bien encadrés.\nSans eux, j’ai perdu onze parties d’affilée. Je ne me suis jamais autant amusée.\nVotre grand-père dit que je triche encore. C’est vrai, mais plus aux cartes : je lui prends ses crêpes.\nNuance a tout vu. Elle a eu la moitié.',
     place: 'cards',
     signature: 'Lucette',
   },
@@ -280,23 +294,23 @@ export const levelIn = (letter: string): number => Number(Object.entries(FROM_PA
 
 /** Il a reçu la photo d’un de ses quatre amis : il le raconte tel qu’il l’a connu, et se souvient d’un objet de l’auberge, vendu depuis à la fête foraine. `known` : la phrase à laquelle on reconnaît sa lettre, même ancienne. */
 const FOR_A_PHOTO: Record<OldFriend, { text: string; known: string; item: string }> = {
-  marill: {
-    text: 'Coucou,\nMarill ! Toujours aussi rond, toujours aussi gourmand. J’ai montré la photo à tout le couloir, et Évoli a voulu la renifler : il y a une trace de truffe dans le coin.\nMarill avait signé le livre d’or de l’auberge avec la patte mouillée : la page gondole encore. Je l’ai vendu à la boutique de la fête foraine, le jour où j’ai fermé. Il y est peut-être toujours.',
-    known: 'Toujours aussi rond, toujours aussi gourmand.',
+  lazuli: {
+    text: 'Coucou,\nLazuli ! Toujours aussi bleue, toujours aussi gourmande. J’ai montré la photo à tout le couloir, et Nuance a voulu la renifler : il y a une trace de truffe dans le coin.\nLazuli avait signé le livre d’or de l’auberge avec la patte mouillée : la page gondole encore. Je l’ai vendu à la boutique de la fête foraine, le jour où j’ai fermé. Il y est peut-être toujours.',
+    known: 'Toujours aussi bleue, toujours aussi gourmande.',
     item: 'inn_guestbook',
   },
-  bulbizarre: {
-    text: 'Coucou,\nBulbizarre à la plage ! Quand il est arrivé chez moi, il avait peur d’une flaque. Maintenant, il a son parasol, comme une vedette.\nUn capitaine m’avait laissé sa lampe, un soir de gros temps. Il disait que l’auberge était le phare du coin. Évoli a essayé de la souffler, elle a tenu bon. Elle doit briller à la boutique de la fête foraine, maintenant.',
-    known: 'il avait peur d’une flaque.',
+  ploc: {
+    text: 'Coucou,\nPloc à la plage ! Chez moi, elle sautait dans toutes les flaques, exprès. Maintenant, elle a la mer entière, et son parasol, comme une vedette.\nUn capitaine m’avait laissé sa lampe, un soir de gros temps. Il disait que l’auberge était le phare du coin. Nuance a essayé de la souffler : la lampe a tenu bon. Elle doit briller à la boutique de la fête foraine, maintenant.',
+    known: 'elle sautait dans toutes les flaques, exprès.',
     item: 'inn_stormlamp',
   },
-  pikachu: {
-    text: 'Coucou,\nPikachu a relancé la grande roue ? Ça ne m’étonne pas : chez moi, il rallumait la radio rien qu’en éternuant.\nCette vieille radio ne capte qu’une seule station, et seulement quand on danse devant. La boutique de la fête foraine me l’a rachetée. Lucette me demande souvent pourquoi j’ai fait ça.',
-    known: 'il rallumait la radio rien qu’en éternuant.',
+  nimbo: {
+    text: 'Coucou,\nNimbo a relancé la grande roue ? Ça ne m’étonne pas : chez moi, il rallumait la radio rien qu’en se secouant.\nCette vieille radio ne capte qu’une seule station, et seulement quand on danse devant. La boutique de la fête foraine me l’a rachetée. Lucette me demande souvent pourquoi j’ai fait ça.',
+    known: 'il rallumait la radio rien qu’en se secouant.',
     item: 'inn_radio',
   },
-  roucool: {
-    text: 'Coucou,\nRoucool rapporte le linge, maintenant ! À l’auberge, il rapportait les clés que les voyageurs oubliaient de rendre. Toutes, sauf une : celle de la chambre du fond.\nLe tableau des clés est parti à la boutique de la fête foraine, avec le reste. Si tu retrouves la dernière clé, laisse-la : on dort très bien la porte ouverte.',
+  grenat: {
+    text: 'Coucou,\nGrenat rapporte le linge, maintenant ! À l’auberge, il rapportait les clés que les voyageurs oubliaient de rendre. Toutes, sauf une : celle de la chambre du fond.\nLe tableau des clés est parti à la boutique de la fête foraine, avec le reste. Si tu retrouves la dernière clé, laisse-la : on dort très bien la porte ouverte.',
     known: 'Toutes, sauf une : celle de la chambre du fond.',
     item: 'inn_keys',
   },
@@ -307,13 +321,14 @@ export const memoryIn = (letter: string): string | null => Object.values(FOR_A_P
 const FULL_WALL = 'Voilà, ils sont tous les quatre au mur. Ma chambre n’a jamais été aussi pleine.';
 
 /** Il lui manque encore des photos : papi dit combien, et où il croit savoir ses amis. */
-const EMPTY_FRAMES: Template = ['Coucou,\nJ’ai accroché quatre cadres au mur de ma chambre, un pour chacun de mes vieux amis. {nom} pour moi.\nÉvoli dort juste en dessous. Je crois qu’il garde la place.', 'wall'];
+const EMPTY_FRAMES: Template = ['Coucou,\nJ’ai accroché quatre cadres au mur de ma chambre, un pour chacun de mes vieux amis. {nom} pour moi.\nNuance dort juste en dessous. Je crois qu’elle garde la place.', 'wall'];
 const FRAMES_LEFT = ['', 'Il m’en reste un à remplir.', 'Il m’en reste deux à remplir.', 'Il m’en reste trois à remplir.', 'Ils sont encore tous vides.'];
-const WHEREABOUTS: Record<OldFriend, string> = { marill: 'Marill est parti vivre en forêt.', bulbizarre: 'Bulbizarre s’est installé à la plage.', pikachu: 'Pikachu ne quitte plus la fête foraine.', roucool: 'Roucool niche à la montagne.' };
+const WHEREABOUTS: Record<OldFriend, string> = { lazuli: 'Lazuli s’est endormie sur la rivière, et réveillée en forêt : elle y est restée.', ploc: 'Ploc s’est installée à la plage.', nimbo: 'Nimbo ne quitte plus la fête foraine.', grenat: 'Grenat niche à la montagne.' };
+const SHE: readonly OldFriend[] = ['lazuli', 'ploc'];
 
 /** Le lendemain de la fête : il est reparti sans un bruit, et la photo est dans l’enveloppe. */
 const AFTER_THE_FEAST: Template = [
-  'Coucou,\nQuand le soleil s’est levé, tout le monde dormait encore. Alors nous sommes repartis sur la pointe des pieds, Évoli et moi. Il sentait la tarte.\nQuand j’ai ouvert l’auberge, il y avait trois chaises. Hier soir, j’ai compté treize assiettes.\nLa photographe a tiré sa photo en double. La mienne est au-dessus de mon lit, et voici la tienne.\nGarde-nous une place à table. Évoli connaît le chemin.',
+  'Coucou,\nQuand le soleil s’est levé, tout le monde dormait encore. Alors nous sommes repartis sur la pointe des pieds, Nuance et moi. Elle sentait la tarte.\nQuand j’ai ouvert l’auberge, il y avait trois chaises. Hier soir, j’ai compté treize assiettes.\nLa photographe a tiré sa photo en double. La mienne est au-dessus de mon lit, et voici la tienne.\nGarde-nous une place à table. Nuance connaît le chemin.',
   'feast',
 ];
 /** Le cadre où va la photo de cette soirée. */
@@ -329,14 +344,14 @@ export function friendLetter(from: 'postman' | 'feast' | Reply | number | OldFri
     const { text } = FOR_A_PHOTO[from as OldFriend];
     return { uid: 'papi', text: isWallFull ? `${text}\n${FULL_WALL}` : text };
   }
-  const missing = [FRAMES_LEFT[from.length], ...from.map((id) => WHEREABOUTS[id]), `Si tu passes par là aux beaux jours, embrasse-${from.length > 1 ? 'les' : 'le'}`];
+  const missing = [FRAMES_LEFT[from.length], ...from.map((id) => WHEREABOUTS[id]), `Si tu passes par là aux beaux jours, embrasse-${from.length > 1 ? 'les' : SHE.includes(from[0]!) ? 'la' : 'le'}`];
   return { uid: 'papi', text: EMPTY_FRAMES[0].replace('{nom}', missing.join(' ')) };
 }
 
-/** Les nouvelles du ranch changent au fil des versions ; ce qu'Évoli et les voisins de papi font là-bas, non : c'est à cela que l'on reconnaît sa lettre. */
+/** Les nouvelles du ranch changent au fil des versions ; ce que Nuance et les voisins de papi font là-bas, non : c'est à cela que l'on reconnaît sa lettre. */
 const fromPapi = ([text, place]: Template): Template => [text.split('\n')[2]!, place];
 
-const TEMPLATES = [...FIRST, ...LAST, ...FROM_NEIGHBOUR, ...Object.values(DAILY).flat(), ...Object.values(BY_TYPE).flat(), ...Object.values(FROM_PAPI).map(fromPapi), ...Object.values(FOR_A_PHOTO).map(({ known }): Template => [known, 'wall']), ...Object.values(REPLIES).map(({ text, place }): Template => [text, place]), EMPTY_FRAMES, AFTER_THE_FEAST, FROM_POSTMAN].map(([text, place]) => ({ parts: text.split('{nom}'), place }));
+const TEMPLATES = [...FIRST, ...LAST, ...FROM_NEIGHBOUR, ...Object.values(DAILY).flat(), ...Object.values(BY_HOME).flat(), ...Object.values(FROM_PAPI).map(fromPapi), ...Object.values(FOR_A_PHOTO).map(({ known }): Template => [known, 'wall']), ...Object.values(REPLIES).map(({ text, place }): Template => [text, place]), EMPTY_FRAMES, AFTER_THE_FEAST, FROM_POSTMAN].map(([text, place]) => ({ parts: aroundName(text), place }));
 
 /** Lieu de la photo d’une lettre, retrouvé d’après son texte : les lettres déjà reçues ont ainsi la leur. */
 export function placeOf(letter: string): PhotoPlace {

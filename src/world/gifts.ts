@@ -136,7 +136,7 @@ export class Gifts {
 
   /** Souvenirs que les créatures peuvent offrir. */
   get catalogue(): DecorDef[] {
-    return [...this.content.items.decorations.values()].filter(({ giftTypes }) => giftTypes.length > 0);
+    return [...this.content.items.decorations.values()].filter(({ giftHomes }) => giftHomes.length > 0);
   }
 
   private get config() {
@@ -147,21 +147,21 @@ export class Gifts {
   private chooseGiver(): Actor | undefined {
     if (this.content.items.gifts.length === 0) return undefined;
     const friends = this.world.actors.filter(
-      (actor) => isAvailable(actor) && actor.isResident && !actor.evolvesInto && !actor.isAloft && actor.mind.state !== 'sleep' && actor.species.speed > 0 && actor.record.happiness >= this.config.happiness,
+      (actor) => isAvailable(actor) && actor.isResident && !actor.isAloft && actor.mind.state !== 'sleep' && actor.species.speed > 0 && actor.record.happiness >= this.config.happiness,
     );
     const others = friends.filter(({ uid }) => uid !== this.lastGiver);
     const candidates = others.length > 0 ? others : friends;
     return weighted(candidates, ({ record }) => record.happiness) ?? candidates[0];
   }
 
-  /** Souvenir assorti aux types de la créature : d'abord ceux que le joueur n'a pas encore. */
+  /** Souvenir du lieu d'où vient la créature : d'abord ceux que le joueur n'a pas encore. */
   private chooseSouvenir({ species }: Actor): DecorDef | undefined {
     const { souvenirs } = this.world.garden;
     const isExpected = (id: string): boolean => this.parcels.some(({ souvenir }) => souvenir === id);
     // Le tout premier cadeau est toujours un souvenir.
     const isFirst = souvenirs.size === 0 && this.parcels.length === 0;
     if (!isFirst && !this.prefersSouvenirs && !chance(this.config.souvenirChance)) return undefined;
-    const matching = this.catalogue.filter(({ giftTypes }) => giftTypes.some((type) => species.types.includes(type)));
+    const matching = this.catalogue.filter(({ giftHomes }) => giftHomes.includes(species.home));
     const fresh = matching.filter(({ id }) => !souvenirs.has(id) && !isExpected(id));
     if (fresh.length > 0) return pick(fresh);
     return this.prefersSouvenirs || chance(DUPLICATE_CHANCE) ? pick(matching) : undefined;

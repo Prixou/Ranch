@@ -119,7 +119,7 @@ export class SummitDuel extends WallClimb {
     if (!hadBerry || this.endedAt !== null || this.dazed > 0) return;
     this.berries = 0;
     const target = this.rows[Math.min(this.tier.rows, this.hold.row + 2)]!.find(({ isSafe }) => isSafe)!;
-    this.setup.play('evolve', 1.9, 0.35);
+    this.setup.play('fanfare', 1.9, 0.35);
     this.hop(target, 0.3);
   }
 

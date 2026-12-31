@@ -12,7 +12,7 @@ import { describeChase } from '../minigames/chase';
 import { Stage } from '../minigames/stage';
 import { WINS_NEEDED } from '../outing/outing';
 import { FULL_TRUST } from '../world/visitors';
-import { FAMILIAR_AFTER } from '../save/pokedex';
+import { FAMILIAR_AFTER } from '../save/bestiary';
 import { holds, spend, starLeft, starOf } from '../secrets/favours';
 import { giveHand, helpsOf, WAGES } from '../secrets/locals';
 import type { GameEvents } from '../core/gameEvents';
@@ -32,13 +32,13 @@ import { read } from './discoveries';
 import { chapterOf, nameOn } from './notebook';
 import { rarityBanner, rarityPortrait } from './rarity';
 
-/** Chance qu'un Pokémon qui demande plusieurs victoires ait envie d'un autre jeu pour la partie suivante. */
+/** Chance qu'un animal qui demande plusieurs victoires ait envie d'un autre jeu pour la partie suivante. */
 const CHANGE_OF_MIND = 0.3;
 /** Évite qu'une image lente ne fasse traverser un obstacle. */
 const MAX_STEP = 1 / 60;
 /** Les flèches, pour les jeux qui se servent des quatre. */
 const ARROWS: Partial<Record<string, Direction>> = { ArrowUp: 'up', ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'down' };
-/** Difficultés proposées à l'essai : d'un Pokémon courant à un légendaire. */
+/** Difficultés proposées à l'essai : d'un animal courant à un légendaire. */
 const TRIAL_LEVELS = [1, 3, 5] as const;
 /** Les trois trophées d'un champion, à ces trois difficultés. */
 const METALS = ['Bronze', 'Argent', 'Or'] as const;
@@ -47,7 +47,7 @@ const COMFORT = 2;
 /** Difficulté du premier coup de main que l'on donne à quelqu'un, puis des suivants. */
 const ERRAND = { first: 1, next: 3 } as const;
 
-/** Rencontre avec un Pokémon sauvage : on fait connaissance, on joue, et l'on devient amis. */
+/** Rencontre avec un animal sauvage : on fait connaissance, on joue, et l'on devient amis. */
 export class Playground {
   private readonly canvas = h('canvas', { class: 'play__canvas', attrs: { 'aria-label': 'Mini-jeu', tabindex: '-1' } });
   private readonly hint = h('p', { class: 'play__hint', attrs: { 'aria-live': 'polite' } });
@@ -72,7 +72,7 @@ export class Playground {
   private host: Actor | null = null;
   /** Le coup de main que l'on est en train de donner. */
   private errand: GameEvents['errandOffered'] | null = null;
-  /** Essai lancé depuis l'inspecteur : des Pokémon de passage, et rien ne compte. */
+  /** Essai lancé depuis l'inspecteur : des animaux de passage, et rien ne compte. */
   private trial: { biome: BiomeDef; wild: Player; mate: Player; isDuo: boolean; friend: Player } | null = null;
   private minigame: Minigame | null = null;
   private stage: Stage | null = null;
@@ -146,7 +146,7 @@ export class Playground {
   update(dt: number): void {
     this.followSearch();
     const { minigame, stage } = this;
-    // Souvent, c'est le Pokémon ou le panier qui tient lieu de pointeur.
+    // Souvent, c'est l'animal ou le panier qui tient lieu de pointeur.
     this.game.isCovered = minigame !== null && stage !== null && !this.canvas.hidden;
     this.canvas.classList.toggle('hides-cursor', minigame !== null && !minigame.outcome && !minigame.showsCursor);
     if (!minigame || !stage) return;
@@ -166,7 +166,7 @@ export class Playground {
     this.award.replaceChildren(...(medal ? [menuIcon(this.game, medal, 40)] : []));
     if (!isBetter) return;
     this.award.animate([{ transform: 'translate(46px, 92px) scale(3.2) rotate(-14deg)', opacity: 0 }, { transform: 'translate(46px, 92px) scale(3) rotate(6deg)', opacity: 1, offset: 0.22 }, { transform: 'translate(46px, 92px) scale(3)', opacity: 1, offset: 0.62 }, { transform: 'none' }], { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 1100, easing: 'ease-in-out' });
-    this.game.audio.play('evolve', { volume: 0.45, pitch: 1 + MEDALS.indexOf(medal!) * 0.12 });
+    this.game.audio.play('fanfare', { volume: 0.45, pitch: 1 + MEDALS.indexOf(medal!) * 0.12 });
   }
 
   private followSearch(): void {
@@ -204,7 +204,7 @@ export class Playground {
     this.host = null;
     outing.isPaused = true;
     const { creature } = encounter;
-    for (const { creature } of this.party) game.pokedex.see(creature.speciesId);
+    for (const { creature } of this.party) game.bestiary.see(creature.speciesId);
     this.gameId = this.gameFor(encounter);
     this.difficulty = this.softened(outing.difficultyOf(encounter));
     this.showIntro();
@@ -212,8 +212,8 @@ export class Playground {
       this.dialog.showModal();
       this.focusMain();
     };
-    // Un shiny, ou un Pokémon qu'une seule victoire ne suffit pas à convaincre : on l'explique d'abord, une fois pour toutes.
-    const news = ([mate && 'duo', this.party.some(({ creature }) => creature.variant) && 'shiny', WINS_NEEDED[outing.rarityOf(creature.speciesId)] > 1 && 'rarity'] as const).find((id) => id && !game.knows(id));
+    // Un animal chromatique, ou un animal qu'une seule victoire ne suffit pas à convaincre : on l'explique d'abord, une fois pour toutes.
+    const news = ([mate && 'duo', this.party.some(({ creature }) => creature.variant) && 'chroma', WINS_NEEDED[outing.rarityOf(creature.speciesId)] > 1 && 'rarity'] as const).find((id) => id && !game.knows(id));
     if (!news) begin();
     else
       read(game, news, () => {
@@ -305,7 +305,7 @@ export class Playground {
       !mate && !encounter.game && gameId !== this.favoriteOf(creature.character) && h('p', { class: 'play__small' }, 'Il aurait aimé être poursuivi : revenez avec un ami au ranch.'),
       best && h('p', { class: 'play__small' }, `Votre record : ${MEDAL_LABEL[best].toLocaleLowerCase('fr')}`),
       mate ? game.canLure(encounter) && h('p', { class: 'play__small' }, `Vous les connaissez bien tous les deux : ${plural(LURE_PRICE * 2, 'baie')} suffisent, sans jouer.`) : this.acquaintance(species),
-      isFull && h('p', { class: 'play__warning' }, mate ? `Il leur faut deux places au ranch (${game.activeLimit} en tout). Confiez d’abord un Pokémon à une famille, dans Adoptions, puis revenez les voir.` : `Votre ranch est complet (${game.activeLimit} places). Confiez d’abord un Pokémon à une famille, dans Adoptions, puis revenez le voir.`),
+      isFull && h('p', { class: 'play__warning' }, mate ? `Il leur faut deux places au ranch (${game.activeLimit} en tout). Confiez d’abord un animal à une famille, dans Adoptions, puis revenez les voir.` : `Votre ranch est complet (${game.activeLimit} places). Confiez d’abord un animal à une famille, dans Adoptions, puis revenez le voir.`),
       h('div', { class: 'dialog__actions' }, button('Plus tard', () => this.dialog.close()), game.canLure(encounter) && this.lureButton(encounter), play),
     );
   }
@@ -357,7 +357,7 @@ export class Playground {
     this.encounter = this.mate = null;
     this.gameId = id;
     outing.isPaused = true;
-    game.pokedex.see(host.record.speciesId);
+    game.bestiary.see(host.record.speciesId);
     // Un champion propose d'office le prochain trophée à gagner.
     this.difficulty = game.champion && isDuel(id) ? TRIAL_LEVELS[Math.min(game.champion.wins, MEDALS.length - 1)]! : 1;
     this.showStall();
@@ -393,7 +393,7 @@ export class Playground {
         h('h3', {}, 'Il attend un adversaire à sa taille'),
         h('p', {}, `Gagnez l’or dans les ${habitat.games.length} jeux d’ici, et il acceptera votre défi.`),
         conditions(game, habitat.games),
-        h('p', { class: 'play__small' }, 'Les Pokémon du lieu vous proposent ces jeux : plus vous jouez bien, plus la médaille est belle.'),
+        h('p', { class: 'play__small' }, 'Les animaux du lieu vous proposent ces jeux : plus vous jouez bien, plus la médaille est belle.'),
         h('div', { class: 'dialog__actions' }, button('Je reviendrai !', () => this.dialog.close(), 'button button--primary')),
       );
     const play = this.playButton(() => this.showChampion(), 'Défier');
@@ -421,7 +421,7 @@ export class Playground {
     const { name } = host.species;
     const isMore = cup !== null && wins < MEDALS.length;
     if (isMore) this.difficulty = TRIAL_LEVELS[wins]!;
-    game.audio.play(medal ? 'evolve' : 'pet', { volume: 0.7 });
+    game.audio.play(medal ? 'fanfare' : 'pet', { volume: 0.7 });
     this.showCard(
       h('h2', {}, medal ? 'Victoire !' : 'Pas cette fois !'),
       h('p', {}, summary),
@@ -500,7 +500,7 @@ export class Playground {
 
   // ── Coups de main ──────────────────────────────────────────────────────────
 
-  /** Quelqu'un du lieu a besoin de nous : son Pokémon nous attend déjà. */
+  /** Quelqu'un du lieu a besoin de nous : son animal nous attend déjà. */
   private lend(errand: GameEvents['errandOffered']): void {
     const { game } = this;
     const { outing } = game;
@@ -512,7 +512,7 @@ export class Playground {
     // La première fois, tout doucement ; ensuite, on nous fait confiance.
     this.difficulty = helpsOf(game, local.id) === 0 ? ERRAND.first : ERRAND.next;
     outing.isPaused = true;
-    game.pokedex.see(mate.record.speciesId);
+    game.bestiary.see(mate.record.speciesId);
     this.showErrand();
     this.dialog.showModal();
     this.focusMain();
@@ -550,7 +550,7 @@ export class Playground {
     const { name, id } = mate.species;
     if (picked > 0) game.world.garden.receiveBerries(picked);
     const loot = picked > 0 && game.usesBerries && h('p', { class: 'play__small' }, `Il y en avait même trop : +${plural(picked, 'baie')} au panier du ranch`);
-    game.audio.play(medal ? 'evolve' : 'pet', { volume: 0.7 });
+    game.audio.play(medal ? 'fanfare' : 'pet', { volume: 0.7 });
     if (!medal)
       return this.showCard(
         this.medal(null),
@@ -563,7 +563,7 @@ export class Playground {
     const thanks = job.thanks[helpsOf(game, local.id) % job.thanks.length]!;
     const { champion } = game;
     giveHand(game, local.id);
-    game.pokedex.see(id);
+    game.bestiary.see(id);
     // C'est une vraie partie de ce jeu : la médaille compte.
     game.centre.score(gameId, medal, points, this.difficulty > 1);
     game.centre.earn(WAGES[medal]);
@@ -608,7 +608,7 @@ export class Playground {
     this.showTrial();
   }
 
-  /** Un Pokémon de ce lieu, le temps d'un essai. */
+  /** Un animal de ce lieu, le temps d'un essai. */
   private passerBy(biome: BiomeDef): Player {
     const { species: all } = this.game.content;
     const species = pick([...biome.species.map(({ id }) => id), ...biome.guests].flatMap((id) => all.get(id) ?? [])) ?? [...all.values()][0]!;
@@ -639,13 +639,13 @@ export class Playground {
       places.length > 1 && this.choices('Lieu', places),
       tiers && this.choices('Difficulté', levels),
       tiers && h('p', { class: 'play__small' }, tiers[tierOf(this.difficulty)]),
-      duo && this.choices('Avec', ['Un Pokémon', 'Deux inséparables'].map((label, i) => ({ label, isChosen: trial.isDuo === (i === 1), choose: () => { trial.isDuo = i === 1; this.showTrial(); } }))),
+      duo && this.choices('Avec', ['Un animal', 'Deux inséparables'].map((label, i) => ({ label, isChosen: trial.isDuo === (i === 1), choose: () => { trial.isDuo = i === 1; this.showTrial(); } }))),
       h('div', { class: 'dialog__actions' }, button('Fermer', () => this.dialog.close()), this.playButton(() => this.showTrial())),
     );
   }
 
   private finishTrial({ medal, summary }: Outcome): void {
-    this.game.audio.play(medal ? 'evolve' : 'pet', { volume: 0.7 });
+    this.game.audio.play(medal ? 'fanfare' : 'pet', { volume: 0.7 });
     this.showCard(
       this.medal(medal),
       h('p', {}, summary),
@@ -663,7 +663,7 @@ export class Playground {
     const hasWon = medal !== null || (takings?.prizes.length ?? 0) > 0;
     const gauge = new Gauge();
     gauge.set(happinessText(friend.happiness), friend.happiness, friend.happiness >= READY_LEVEL);
-    game.audio.play(hasWon ? 'evolve' : 'pet', { volume: 0.7 });
+    game.audio.play(hasWon ? 'fanfare' : 'pet', { volume: 0.7 });
     this.showCard(
       medal === null && hasWon ? h('h2', {}, 'Gagné !') : game.fair.leftIn(gameId) > 0 ? h('h2', {}, 'À tout à l’heure !') : gameId === 'pusher' ? h('h2', {}, 'Le gobelet est vide') : this.medal(medal),
       h('p', {}, summary),
@@ -707,8 +707,8 @@ export class Playground {
 
   /** Ce que l'on sait de l'espèce : autant de points que d'amis, jusqu'à la connaître assez pour ne plus jouer. */
   private acquaintance({ id, name }: SpeciesDef): HTMLElement {
-    const { pokedex, world } = this.game;
-    const count = pokedex.friendsOf(id);
+    const { bestiary, world } = this.game;
+    const count = bestiary.friendsOf(id);
     const left = FAMILIAR_AFTER - count;
     const news =
       left > 0
@@ -752,8 +752,8 @@ export class Playground {
   private welcome(friends: readonly CreatureRecord[]): HTMLElement[] {
     const names = this.namesOf(friends);
     const isHome = friends.every(({ location }) => location === 'active');
-    if (friends.length > 1) return [h('h3', {}, `${names} sont vos amis !`), h('p', {}, isHome ? 'Ils filent au ranch, côte à côte, où ils vous attendront.' : 'Le ranch est complet : ils vous attendent au PC.')];
-    return [h('h3', {}, `${names} est votre ami !`), h('p', {}, isHome ? 'Il file au ranch, où il vous attendra.' : 'Le ranch est complet : il vous attend au PC.')];
+    if (friends.length > 1) return [h('h3', {}, `${names} sont vos amis !`), h('p', {}, isHome ? 'Ils filent au ranch, côte à côte, où ils vous attendront.' : 'Le ranch est complet : ils vous attendent chez les voisins.')];
+    return [h('h3', {}, `${names} est votre ami !`), h('p', {}, isHome ? 'Il file au ranch, où il vous attendra.' : 'Le ranch est complet : il vous attend chez les voisins.')];
   }
 
   private namesOf(all: readonly CreatureRecord[]): string {
@@ -817,15 +817,15 @@ export class Playground {
     if (!creature || !biome) return;
     const { scenery, place } = biome;
     const rival = this.rivalIn(biome);
-    // Pour un coup de main, le Pokémon de celui que l'on aide se débrouille très bien tout seul.
+    // Pour un coup de main, l'animal de celui que l'on aide se débrouille très bien tout seul.
     const runner = MINIGAME_INFO[this.gameId].friend && !errand ? (trial?.friend.record ?? game.roster.find(this.friendUid)) : undefined;
     const friend: Player | null = runner ? { record: runner, species: game.speciesOf(runner) } : null;
     // Contre un champion, c'est l'ami du ranch qui joue pour nous.
     const wild: Player = rival && friend ? friend : { record: creature, species: game.speciesOf(creature) };
     const mate: Player | null = trial ? (trial.isDuo ? trial.mate : null) : partner && { record: partner.creature, species: game.speciesOf(partner.creature) };
     this.showCard(h('p', {}, 'On se prépare…'));
-    const { cast = [], shinyCast = [] } = MINIGAME_INFO[this.gameId];
-    const extras = [cast, shinyCast].flatMap((ids, i) => ids.flatMap((id) => game.content.species.get(id) ?? []).map((species) => game.sprites.whenReady(species, i === 1)));
+    const { cast = [], chromaCast = [] } = MINIGAME_INFO[this.gameId];
+    const extras = [cast, chromaCast].flatMap((ids, i) => ids.flatMap((id) => game.content.species.get(id) ?? []).map((species) => game.sprites.whenReady(species, i === 1)));
     await Promise.all([...[wild, mate, friend, rival].map((player) => player && game.sprites.whenReady(player.species, player.record.variant)), ...extras]);
     // La fenêtre a pu être fermée entre-temps.
     if (this.encounter !== encounter || this.host !== host || this.trial !== trial || this.errand !== errand || !this.dialog.open) return;
@@ -845,7 +845,7 @@ export class Playground {
     this.bar.hidden = this.canvas.hidden = false;
     this.stage = new Stage(this.canvas, game.sprites, scenery.tileFiles, place.land);
     this.stage.fit();
-    this.minigame = startMinigame(this.gameId, { stage: this.stage, content: dressed(game.content, scenery), scenery, wild, mate, rival, friend, missing: game.fair.missingPlushes, ...(trial ? {} : { pusher: game.fair.pusher, keepPusher: (record: PusherRecord) => void (game.fair.pusher = record) }), difficulty: this.difficulty, play: (id, pitch = 1, volume = 1) => game.audio.play(id, { pitch, volume }) });
+    this.minigame = startMinigame(this.gameId, { stage: this.stage, content: dressed(game.content, scenery), scenery, wild, mate, rival, friend, missing: game.fair.missingPlushes, known: game.bestiary.snapshot().seen, ...(trial ? {} : { pusher: game.fair.pusher, keepPusher: (record: PusherRecord) => void (game.fair.pusher = record) }), difficulty: this.difficulty, play: (id, pitch = 1, volume = 1) => game.audio.play(id, { pitch, volume }) });
     // Le clavier doit répondre tout de suite, sans bouton sous la barre d'espace.
     this.canvas.focus();
   }
@@ -877,7 +877,7 @@ export class Playground {
     if (picked > 0) game.world.garden.receiveBerries(picked);
     const loot = picked > 0 && game.usesBerries && h('p', { class: 'play__small' }, `+${plural(picked, 'baie')} au panier du ranch`);
     const isFriend = creature.friendship >= FULL_TRUST;
-    game.audio.play(medal ? 'evolve' : 'pet', { volume: 0.7 });
+    game.audio.play(medal ? 'fanfare' : 'pet', { volume: 0.7 });
     if (isFriend) {
       // L'amitié est acquise dès maintenant : fermer la fenêtre ne doit pas la faire perdre.
       const friends = game.befriendWild(encounter);

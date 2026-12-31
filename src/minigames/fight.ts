@@ -9,7 +9,7 @@ import { FACING, type Prop } from './stage';
 
 /** Durée de la bataille. */
 const LAST = 50;
-/** Par palier : combien se montrent à la fois, combien de temps, pause entre deux, part de ceux qui lancent, vol de leur boule, boules en l'air à la fois, coureurs et avalanche de Charibari (toutes les … secondes). */
+/** Par palier : combien se montrent à la fois, combien de temps, pause entre deux, part de ceux qui lancent, vol de leur boule, boules en l'air à la fois, coureurs et avalanche de Congère (toutes les … secondes). */
 export const FIGHT_TIERS = [
   { shown: 2, up: 2.9, rest: 0.75, throwers: 0.45, flight: 1.35, inAir: 1, runner: 0, roller: 0 },
   { shown: 3, up: 2.4, rest: 0.6, throwers: 0.55, flight: 1.15, inAir: 1, runner: 6.5, roller: 0 },
@@ -34,7 +34,7 @@ const PARTY_TIME = 2.6;
 const [RUN_SPEED, ROLL_TIME] = [92, 4.8];
 /** Un doigt cache ce qu'il vise : la mire se tient au-dessus. */
 const OVER_FINGER = 34;
-const GIANT = 'pokemon_0878';
+const GIANT = 'congere';
 export const FLAKES = ['#ffffff', '#e6eefa', '#c8d8f0'] as const;
 const DECORS = ['fight_wall', 'fight_glacier', 'fight_fort', 'fight_heap', 'fight_ball', 'fight_bigball', 'fight_splat', 'fight_clump', 'slide_snowball', 'frost_lantern', 'frost_skis', 'frost_cocoa', 'frost_balls', 'frost_shards', 'frost_feast', 'alp_pal', 'alp_mound', 'snowy_rock_big', 'snowy_rock_small', 'snowy_bush', 'pine'] as const;
 type DecorId = (typeof DECORS)[number];
@@ -310,7 +310,7 @@ export class SnowballFight implements Minigame {
     this.held = null;
     this.roller = null;
     this.balls = this.balls.filter(({ at }) => !at);
-    this.setup.play(judge(this.scale, this.points).medal ? 'evolve' : 'pet', 1, 0.8);
+    this.setup.play(judge(this.scale, this.points).medal ? 'fanfare' : 'pet', 1, 0.8);
   }
 
   protected grow(dt: number): void {
@@ -348,7 +348,7 @@ export class SnowballFight implements Minigame {
     }
   }
 
-  /** Charibari se tient sur la terrasse, entre deux remparts. */
+  /** Congère se tient sur la terrasse, entre deux remparts. */
   protected get giantPlace(): Point {
     const { center, ledge } = this.glade;
     const x = center + (this.spots.length > 5 ? 74 : 0);
@@ -409,7 +409,7 @@ export class SnowballFight implements Minigame {
 
   /** Taille visible de celui qui se montre au-dessus d'un rempart. */
   protected bodyOf({ x, y, kind, species, rise }: Spot): { x: number; y: number; half: number; tall: number } {
-    const { width, height } = species ? this.setup.stage.sizeOf(species, false) : { width: 30, height: 30 };
+    const { width, height } = species ? this.setup.stage.sizeOf(species) : { width: 30, height: 30 };
     const tall = height * rise + 4;
     return { x, y: y - FEET[kind] - 2 - tall / 2, half: Math.max(15, width / 2), tall };
   }
@@ -541,7 +541,7 @@ export class SnowballFight implements Minigame {
     const { stage } = this.setup;
     const { x, y, kind, species, state, age, rise, throwsAt } = spot;
     if (species && rise > 0.04) {
-      const { height } = stage.sizeOf(species, false);
+      const { height } = stage.sizeOf(species);
       const feet = y - FEET[kind] + (1 - rise) * (height + 10);
       const warm = state === 'up' && age > throwsAt - 0.6 && age < throwsAt;
       const shake = state === 'hit' ? Math.round(Math.sin(age * 40) * 1.5) : 0;
@@ -611,7 +611,7 @@ export class SnowballFight implements Minigame {
     const { snowed, player: { species, record: { variant } } } = one;
     const [fort, hero, held] = [this.fortOf(one), this.feetOf(one), one === this.hero ? this.held : null];
     const isParty = this.isFeast;
-    const { height } = stage.sizeOf(species, variant);
+    const { height } = stage.sizeOf(species);
     stage.item(this.decors.fight_fort, fort.x, fort.y);
     const shake = snowed > 0 ? Math.round(Math.sin(this.time * 38) * 1.6) : 0;
     stage.shadow(hero.x, hero.y - 1, 13);

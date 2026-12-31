@@ -15,7 +15,7 @@ export interface MinigameSetup {
   /** Le décor y est déjà celui du lieu (voir dressed). */
   content: GameContent;
   scenery: Scenery;
-  /** Pokémon sauvage avec qui l'on joue. */
+  /** Animal sauvage avec qui l'on joue. */
   wild: Player;
   /** Son inséparable, quand on joue avec les deux (voir `duo`). */
   mate?: Player | null;
@@ -25,6 +25,8 @@ export interface MinigameSetup {
   friend: Player | null;
   /** Espèces dont on n'a pas encore la peluche, pour la machine à pinces. */
   missing?: readonly string[];
+  /** Espèces déjà vues, pour les devinettes. */
+  known?: readonly string[];
   /** 1 = facile ; chaque cran resserre un peu le jeu. */
   difficulty: number;
   play: (sound: SoundId, pitch?: number, volume?: number) => void;
@@ -99,13 +101,13 @@ export interface MinigameInfo {
   tiers?: readonly [string, string, string];
   /** Pour les jeux qui demandent un ami du ranch : à qui l'on fait appel, et les qualités à montrer pour le choisir (aucune à la fête). */
   friend: { question: string; missing: string; qualities: readonly (keyof Qualities)[] } | null;
-  /** Ce qui change quand on y joue avec deux inséparables ; absent, le jeu ne se joue qu'avec un seul Pokémon. Sa page de tutoriel : `tuto_<jeu>_duo`. */
+  /** Ce qui change quand on y joue avec deux inséparables ; absent, le jeu ne se joue qu'avec un seul animal. Sa page de tutoriel : `tuto_<jeu>_duo`. */
   duo?: string;
   /** Espèces croisées pendant la partie, dont il faut les images. */
   cast?: readonly string[];
   /** Celles que l'on croise aussi en chromatique. */
-  shinyCast?: readonly string[];
-  /** Pour une attraction : ce dont un Pokémon a envie (« veut … »), ce que l'on compte, et combien il en faut pour chaque médaille ; `null` pour une machine, qui donne des lots. */
+  chromaCast?: readonly string[];
+  /** Pour une attraction : ce dont un animal a envie (« veut … »), ce que l'on compte, et combien il en faut pour chaque médaille ; `null` pour une machine, qui donne des lots. */
   attraction?: { wish: string; /** Ce que change le mode difficile, une fois le lieu au complet, et ses médailles. */ hard?: string; hardMedalAt?: Record<Medal, number>; unit: string; medalAt: Record<Medal, number> | null; /** Les médailles vont aux trois premiers, quel que soit leur score. */ isRanked?: boolean };
 }
 
@@ -120,7 +122,7 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
       ['Bondissez !', 'Juste derrière lui, touchez l’écran, cliquez ou appuyez sur Espace pour l’attraper.'],
     ],
     tiers: ['Il court à votre portée, un obstacle à la fois.', 'Il va plus vite, et les obstacles barrent souvent deux couloirs.', 'Il file, les obstacles se resserrent, et de grosses pierres dévalent le sentier.'],
-    friend: { question: 'Qui courra pour vous ?', missing: 'Il faut un ami au ranch pour courir. Jouez d’abord avec un Pokémon d’un autre caractère.', qualities: ['speed', 'jump'] },
+    friend: { question: 'Qui courra pour vous ?', missing: 'Il faut un ami au ranch pour courir. Jouez d’abord avec un animal d’un autre caractère.', qualities: ['speed', 'jump'] },
   },
   hide: {
     title: 'Cache-cache',
@@ -178,11 +180,11 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
     rules: [
       ['Tenez, lâchez', 'Tenez le doigt, le bouton ou Espace : il monte la vague. Lâchez : il redescend.'],
       ['Sautez !', 'Prenez de l’élan depuis le creux jusqu’à la crête. En l’air, tenez pour une vrille, puis lâchez pour vous rétablir : 3 points par tour.'],
-      ['Gare aux obstacles', 'Évitez ou sautez les rochers. Là où il y a des bulles, un Magicarpe va bondir ! Une chute fait perdre du temps.'],
+      ['Gare aux obstacles', 'Évitez ou sautez les rochers. Là où il y a des bulles, un poisson volant va bondir ! Une chute fait perdre du temps.'],
     ],
-    tiers: ['Une vague tranquille, un obstacle à la fois.', 'La vague accélère, les Magicarpes sautent plus tôt et les rochers vont par deux.', 'Une vague lancée à toute allure, des obstacles dès le départ, et chaque chute coûte 5 secondes au lieu de 3.'],
+    tiers: ['Une vague tranquille, un obstacle à la fois.', 'La vague accélère, les poissons volants sautent plus tôt et les rochers vont par deux.', 'Une vague lancée à toute allure, des obstacles dès le départ, et chaque chute coûte 5 secondes au lieu de 3.'],
     friend: null,
-    cast: ['pokemon_0129'],
+    cast: ['ricochet'],
   },
   fishing: {
     title: 'Pêche',
@@ -195,7 +197,7 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
     ],
     tiers: ['Les poissons mordent franchement et se débattent peu.', 'Il faut ferrer plus vite, et ils tirent plus longtemps.', 'Une demi-seconde pour ferrer, de longues secousses, et des poissons méfiants.'],
     friend: null,
-    cast: ['pokemon_0129', 'pokemon_0370', 'pokemon_0223', 'pokemon_0211', 'pokemon_0320'],
+    cast: ['bouffi', 'ricochet', 'abysse', 'rancune', 'houle'],
   },
   vine: {
     title: 'Liane',
@@ -203,39 +205,39 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
     rules: [
       ['Lâchez dans l’étoile', 'Touchez l’écran, cliquez ou appuyez sur Espace quand votre ami y passe : il s’envole vers la liane suivante.'],
       ['Parfait !', 'Pile dans l’étoile, le lâcher est parfait. Trois de suite donnent un grand élan.'],
-      ['Les pièges', 'Une toile colle, une liane usée casse vite. S’il tombe, il remonte, mais le temps passe.'],
+      ['Les pièges', 'Une toile colle, une liane usée casse vite. S’il tombe, il remonte, mais le temps passe. Une fois, Mollo le paresseux le rattrape : il était déjà là.'],
     ],
     friend: { question: 'Qui se balancera ?', missing: 'Il faut un ami au ranch pour se balancer.', qualities: ['jump', 'technique'] },
-    attraction: { wish: 'faire de la liane', hard: 'On part du sous-bois, le vent balance toutes les lianes, et Saquedeneu ne rattrape plus personne.', unit: 'liane', medalAt: { bronze: 5, silver: 12, gold: 22 }, hardMedalAt: { bronze: 7, silver: 17, gold: 30 } },
-    cast: ['pokemon_0012', 'pokemon_0114', 'pokemon_0167'],
+    attraction: { wish: 'faire de la liane', hard: 'On part du sous-bois, le vent balance toutes les lianes, et Mollo ne rattrape plus personne.', unit: 'liane', medalAt: { bronze: 5, silver: 12, gold: 22 }, hardMedalAt: { bronze: 7, silver: 17, gold: 30 } },
+    cast: ['phalene', 'mollo', 'plic'],
   },
   rings: {
     title: 'Anneaux',
     goal: 'Traversez un maximum d’anneaux au-dessus de la mer.',
     rules: [
-      ['Guidez Bekipan', 'Il suit la souris, ou le doigt. Au clavier, prenez les flèches. Suivez les perles : elles mènent d’un anneau à l’autre.'],
+      ['Guidez Escale', 'Il suit la souris, ou le doigt. Au clavier, prenez les flèches. Suivez les perles : elles mènent d’un anneau à l’autre.'],
       ['Petit anneau, gros score', 'Rouge et blanc : 1 point, bleu : 2, doré : 5, étoilé : 8. Une figure passée en entier vaut 5 points de plus.'],
       ['L’ouragan', 'Perles et anneaux remplissent la jauge. Pleine, elle ouvre une porte arc-en-ciel : foncez dedans, et enchaînez les anneaux à toute allure !'],
-      ['Gardez la série', 'Six anneaux sans se cogner, et chacun compte double ; quinze, et c’est triple ! Évitez les roches, les Goélise, et les bulles d’où bondit un Wailord.'],
+      ['Gardez la série', 'Six anneaux sans se cogner, et chacun compte double ; quinze, et c’est triple ! Évitez les roches, les goélands, et les bulles d’où bondit une baleine.'],
     ],
-    friend: { question: 'Qui montera sur Bekipan ?', missing: 'Il faut un ami au ranch pour s’envoler.', qualities: ['speed', 'technique'] },
-    attraction: { wish: 'voler avec Bekipan', hard: 'Bekipan file plus vite, le vent pousse plus fort, et tous les pièges sont là dès le départ.', unit: 'point', medalAt: { bronze: 70, silver: 160, gold: 260 }, hardMedalAt: { bronze: 95, silver: 200, gold: 320 } },
-    cast: ['pokemon_0279', 'pokemon_0278', 'pokemon_0321'],
+    friend: { question: 'Qui montera sur Escale ?', missing: 'Il faut un ami au ranch pour s’envoler.', qualities: ['speed', 'technique'] },
+    attraction: { wish: 'voler avec Escale', hard: 'Escale file plus vite, le vent pousse plus fort, et tous les pièges sont là dès le départ.', unit: 'point', medalAt: { bronze: 70, silver: 160, gold: 260 }, hardMedalAt: { bronze: 95, silver: 200, gold: 320 } },
+    cast: ['escale', 'rapine', 'embrun'],
   },
   herd: {
-    title: 'Troupeau de Wattouat',
-    goal: 'Ramenez un maximum de Wattouat dans l’enclos avant la fin du temps.',
+    title: 'Troupeau de moutons',
+    goal: 'Ramenez un maximum de moutons dans l’enclos avant la fin du temps.',
     rules: [
-      ['Guidez votre berger', 'Votre ami suit la souris, ou le doigt. Au clavier, prenez les flèches. Les Wattouat s’écartent de lui : passez derrière eux et poussez-les vers l’entrée.'],
-      ['Par trois, c’est mieux', 'Chaque Wattouat vaut 1 point, le rose 3. Quand trois entrent à la suite, vous gagnez un point de plus.'],
-      ['Le dormeur', 'Rien ne le fait bouger de loin : venez tout près pour le réveiller.'],
-      ['Rocabot veut jouer', 'Un « ! » annonce d’où il surgit. Foncez vers lui, ou il disperse le troupeau.'],
+      ['Guidez votre berger', 'Votre ami suit la souris, ou le doigt. Au clavier, prenez les flèches. Les moutons s’écartent de lui : passez derrière eux et poussez-les vers l’entrée.'],
+      ['Par trois, c’est mieux', 'Chaque mouton vaut 1 point, celui au bonnet vert 3. Quand trois entrent à la suite, vous gagnez un point de plus.'],
+      ['Le dormeur', 'Ils marchent tous en dormant, mais l’un d’eux dort pour de bon : venez tout près pour le réveiller.'],
+      ['Avalanche veut jouer', 'Un « ! » annonce d’où il surgit, et il ne sait pas s’arrêter. Foncez vers lui, ou il disperse le troupeau.'],
       ['Six prés différents', 'Rochers, eau, murets, souches et foin arrêtent tout le monde. Cherchez les ponts et les passages.'],
     ],
     friend: { question: 'Qui sera votre berger ?', missing: 'Il faut un ami au ranch pour garder le troupeau.', qualities: ['speed', 'technique'] },
-    attraction: { wish: 'garder les Wattouat', hard: 'L’orage gronde : le tonnerre disperse le troupeau, Rocabot vient plus souvent, et les Wattouat courent plus vite.', unit: 'point', medalAt: { bronze: 8, silver: 16, gold: 24 }, hardMedalAt: { bronze: 9, silver: 17, gold: 25 } },
-    cast: ['pokemon_0179', 'pokemon_0744', 'pokemon_0181'],
-    shinyCast: ['pokemon_0179'],
+    attraction: { wish: 'garder les moutons', hard: 'L’orage gronde : le tonnerre disperse le troupeau, Avalanche vient plus souvent, et les moutons courent plus vite.', unit: 'point', medalAt: { bronze: 8, silver: 16, gold: 24 }, hardMedalAt: { bronze: 9, silver: 17, gold: 25 } },
+    cast: ['sieste', 'avalanche', 'copeau', 'froufrou'],
+    chromaCast: ['sieste'],
   },
   dance: {
     title: 'Danse',
@@ -244,11 +246,11 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
       ['Suivez la musique', 'Chaque note descend son couloir. Touchez la dalle au moment où elle s’y pose ; au clavier, prenez les quatre flèches.'],
       ['Pile sur le temps', 'Bien au milieu, le pas est parfait. Une étoile compte double. Enchaînez huit pas, et toute la plage vient danser !'],
       ['La ronde', 'Quand les tambours arrivent, touchez n’importe où, le plus vite possible, pour remplir la jauge.'],
-      ['Gare aux Krabby', 'Ils traversent la piste à leur tour : laissez-les passer, ils pincent !'],
+      ['Gare à Castagne', 'Elle traverse parfois la piste à son tour : laissez-la passer, elle cogne !'],
     ],
-    tiers: ['Un air tranquille, une note par temps, et pas de Krabby.', 'Le rythme s’accélère, et des Krabby se glissent entre les notes.', 'Un morceau endiablé, des notes très serrées, et des Krabby partout.'],
+    tiers: ['Un air tranquille, une note par temps, et Castagne n’est pas là.', 'Le rythme s’accélère, et Castagne se glisse entre les notes.', 'Un morceau endiablé, des notes très serrées, et Castagne passe sans arrêt.'],
     friend: null,
-    cast: ['pokemon_0098', 'pokemon_0054', 'pokemon_0116', 'pokemon_0393'],
+    cast: ['castagne', 'pompon', 'clarine', 'bouee'],
   },
   smash: {
     title: 'Casse-rochers',
@@ -257,11 +259,11 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
       ['Au bon moment', 'Quand un rocher entre dans son cercle de galets, touchez ou cliquez son couloir. Au clavier, les flèches vous décalent d’un couloir, et Espace frappe sur place.'],
       ['Gardez la série', 'Pile au centre, c’est parfait : 3 points. Huit rochers de suite comptent double, vingt comptent triple ! Un coup dans le vide le fait trébucher un instant.'],
       ['Regardez bien', 'Un rocher fendu demande deux coups. Une géode pleine de cristaux vaut 5 points, et il en tombe tout un filon à la fin !'],
-      ['Pas touche !', 'Laissez passer les Voltorbe : ils explosent, et la série repart de zéro.'],
+      ['Pas touche !', 'Laissez passer les hérissons : ça pique, et la série repart de zéro.'],
     ],
-    tiers: ['Des rochers un par un, et aucun Voltorbe.', 'Ils tombent plus vite, et des Voltorbe se glissent parmi eux.', 'Une avalanche : des rochers par deux, et des Voltorbe partout.'],
+    tiers: ['Des rochers un par un, et aucun hérisson.', 'Ils tombent plus vite, et des hérissons roulent parmi eux.', 'Une avalanche : des rochers par deux, et des hérissons partout.'],
     friend: null,
-    cast: ['pokemon_0100'],
+    cast: ['bogue'],
   },
   climb: {
     title: 'Escalade',
@@ -287,7 +289,7 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
     duo: 'Ils marchent l’un derrière l’autre, encordés, et penchent ensemble. Devant un trou, restez du bon côté jusqu’à ce que le second soit passé !',
     tiers: ['Un pont calme, quelques planches en moins.', 'Plus long, plus de trous, et le vent souffle plus fort.', 'Le pont se balance sans arrêt, et les bourrasques s’enchaînent.'],
     friend: null,
-    cast: ['pokemon_0021'],
+    cast: ['autan'],
   },
   slide: {
     title: 'Glissade',
@@ -298,36 +300,36 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
       ['Évitez, sautez', 'Un rocher vous change en boule de neige ! Un tremplin vous fait voler par-dessus.'],
       ['Restez sur la piste', 'La poudreuse des bords freine beaucoup. Les pentes raides, elles, font filer la luge.'],
     ],
-    tiers: ['Une piste large, peu d’obstacles.', 'De la glace où l’on dérape, et des Obalie qui roulent en travers.', 'Une avalanche vous poursuit : si vous traînez, elle vous emporte !'],
+    tiers: ['Une piste large, peu d’obstacles.', 'De la glace où l’on dérape, et Pelote, l’oiseau tout rond, qui roule en travers.', 'Une avalanche vous poursuit : si vous traînez, elle vous emporte !'],
     friend: null,
-    cast: ['pokemon_0363'],
+    cast: ['pelote'],
   },
   cart: {
     title: 'Wagonnet',
     goal: 'Rapportez un maximum de cristaux jusqu’au bout de la mine.',
     rules: [
       ['Sautez !', 'Le wagonnet roule tout seul. Touchez l’écran, cliquez ou appuyez sur Espace pour sauter ; tenez pour aller plus haut.'],
-      ['Regardez la voie', 'Sautez par-dessus les trous et les éboulis. Un éboulis, un Nosferapti ou une chute coûtent cinq cristaux.'],
-      ['Restez en bas', 'Des Nosferapti volent à hauteur de saut : passez dessous sans sauter.'],
+      ['Regardez la voie', 'Sautez par-dessus les trous et les éboulis. Un éboulis, une chauve-souris ou une chute coûtent cinq cristaux.'],
+      ['Restez en bas', 'Des chauves-souris volent à hauteur de saut : passez dessous sans sauter.'],
       ['La voie du haut', 'Un cristal bleu vaut 1, un violet vaut 3. Les violets attendent sur les voies hautes et au bout des tremplins. Un filon ramassé en entier rapporte 4 cristaux de plus.'],
     ],
     tiers: ['Une bonne allure et de petits trous.', 'Plus vite, des trous plus larges et des éboulis sous les voies hautes.', 'La mine est dans le noir : votre lanterne n’éclaire que quelques mètres devant vous.'],
     friend: null,
-    cast: ['pokemon_0041'],
+    cast: ['echo'],
   },
   fight: {
     title: 'Boules de neige',
     goal: 'Touchez ceux d’en face avec vos boules de neige avant la fin du temps.',
     rules: [
-      ['Visez, relâchez', 'Tenez appuyé : votre Pokémon se dresse et vise. Suivez une cible, puis relâchez pour lancer.'],
+      ['Visez, relâchez', 'Tenez appuyé : votre animal se dresse et vise. Suivez une cible, puis relâchez pour lancer.'],
       ['À l’abri !', 'Relâché, il se baisse derrière le fort et rien ne l’atteint. Un « ! » au-dessus d’une tête annonce une boule : lancez vite et baissez-vous.'],
       ['La grosse boule', 'Tenez un peu plus longtemps : la boule grossit et éclabousse tout autour. De quoi en toucher deux d’un coup !'],
       ['La série', 'Au bout de trois touches sans rater, chacune compte double. Une boule perdue ou reçue remet la série à zéro. Ceux que vous touchez se méfient : changez de cible ! À la fin, tout le monde sort : lancez !'],
     ],
     duo: 'Un fort chacun ! Touchez à gauche ou à droite pour choisir qui lance. Si l’un est visé, faites lancer l’autre pendant qu’il se baisse.',
-    tiers: ['Peu de monde en face, et chacun prend son temps.', 'Des coureurs traversent la clairière : ils valent 2 points.', 'Dans la tempête, Charibari pousse des boules géantes : cassez-les avant qu’elles n’arrivent !'],
+    tiers: ['Peu de monde en face, et chacun prend son temps.', 'Des coureurs traversent la clairière : ils valent 2 points.', 'Dans la tempête, Congère pousse des boules géantes : cassez-les avant qu’elles n’arrivent !'],
     friend: null,
-    cast: ['pokemon_0225', 'pokemon_0238', 'pokemon_0363', 'pokemon_0399', 'pokemon_0401', 'pokemon_0417', 'pokemon_0506', 'pokemon_0531', 'pokemon_0580', 'pokemon_0582', 'pokemon_0659', 'pokemon_0728', 'pokemon_0878'],
+    cast: ['mitaine', 'pelote', 'grelot', 'flocon', 'duvet', 'maille', 'igloo', 'vapeur', 'gresil', 'neve', 'borea', 'edredon', 'congere'],
   },
   bricks: {
     title: 'Casse-briques',
@@ -341,9 +343,9 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
       ['Une boule perdue ?', 'Une autre arrive aussitôt, mais trois blocs repoussent dans le mur.'],
     ],
     duo: 'Deux petits boucliers en miroir : quand l’un va à gauche, l’autre va à droite. Et chacun lance sa boule !',
-    tiers: ['Un mur, une boule.', 'Un Limagma se promène devant le mur et renvoie la boule.', 'Un Magby rebâtit le mur derrière vous : dépêchez-vous !'],
+    tiers: ['Un mur, une boule.', 'Scorie, le scarabée, se promène devant le mur et renvoie la boule.', 'Bourbe rebâtit le mur avec de la boue derrière vous : dépêchez-vous !'],
     friend: null,
-    cast: ['pokemon_0218', 'pokemon_0240'],
+    cast: ['scorie', 'bourbe'],
   },
   floor: {
     title: 'Le sol est en lave',
@@ -356,7 +358,7 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
     ],
     tiers: ['La lave, et rien d’autre.', 'Des boules de feu tombent : fuyez les cercles rouges.', 'La lave monte par rangées entières. Quand une rangée rougeoie, quittez-la !'],
     friend: null,
-    cast: ['pokemon_0218', 'pokemon_0240', 'pokemon_0322'],
+    cast: ['scorie', 'bourbe', 'cocorico'],
   },
   arm: {
     title: 'Bras de fer',
@@ -370,7 +372,7 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
     ],
     tiers: ['Des adversaires bien patients.', 'L’anneau fait parfois une pause en chemin : ne vous laissez pas avoir !', 'Plus vite, plus fort, et encore plus de feintes.'],
     friend: null,
-    cast: ['pokemon_0322', 'pokemon_0776', 'pokemon_0324', 'pokemon_0240', 'pokemon_0554', 'pokemon_0909', 'pokemon_0004', 'pokemon_0498', 'pokemon_0155'],
+    cast: ['bulle', 'pagaille', 'basalte', 'rictus', 'ronron', 'tignasse', 'oasis', 'bourbe', 'apis'],
   },
   echo: {
     title: 'Écho des cristaux',
@@ -394,9 +396,9 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
       ['Ramenez la file', 'La flèche bleue indique la sortie. Seuls ceux qui la passent comptent !'],
       ['Gardez de l’huile', 'La lumière baisse avec le temps. Les champignons lumineux la ravivent.'],
     ],
-    tiers: ['Une promenade dans le noir.', 'Des Sonistrelle dorment : trop de lumière les réveille, et elles soufflent la flamme !', 'Réveillées, elles font fuir le dernier de la file.'],
+    tiers: ['Une promenade dans le noir.', 'Des chauves-souris dorment : trop de lumière les réveille, et elles soufflent la flamme !', 'Réveillées, elles font fuir le dernier de la file.'],
     friend: null,
-    cast: ['pokemon_0714', 'pokemon_0104', 'pokemon_0194', 'pokemon_0529', 'pokemon_0607', 'pokemon_0969'],
+    cast: ['echo', 'paillette', 'froufrou', 'boussole', 'lueur', 'dodu'],
   },
   skate: {
     title: 'Patinage',
@@ -409,7 +411,7 @@ export const MINIGAME_INFO: Record<MinigameId, MinigameInfo> = {
     ],
     tiers: ['La glace est à vous.', 'D’autres patineurs coupent votre trace, et des glaçons dérivent.', 'La glace cède à l’intérieur de vos boucles : choisissez bien où tourner !'],
     friend: null,
-    cast: ['pokemon_0580', 'pokemon_0363'],
+    cast: ['duvet', 'mitaine'],
   },
   ...FAIR_INFO,
   ...DUEL_INFO,

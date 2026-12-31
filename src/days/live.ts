@@ -9,12 +9,12 @@ import type { Actor } from '../world/actor';
 import type { DecorInstance, Toy } from '../world/things';
 import type { Happening } from './agenda';
 
-/** À cette distance, les Pokémon du ranch saluent qui passe. */
+/** À cette distance, les animaux du ranch saluent qui passe. */
 const GREET = 130;
 /** Secondes pour retrouver la lumière du moment. */
 const BACK = 1.2;
 
-/** Une petite chose qui se joue dans le vrai ranch, au milieu des Pokémon du joueur, sans rien interrompre. */
+/** Une petite chose qui se joue dans le vrai ranch, au milieu des animaux du joueur, sans rien interrompre. */
 export class Live extends Acting {
   constructor(
     readonly game: Game,
@@ -108,13 +108,13 @@ export class Live extends Acting {
     return Object.assign(this.ball(spot, this.game.agenda.hasBall), { isBorrowed: true });
   }
 
-  /** Lâchée, elle rebondit encore un peu, puis suit sa propre course : nos Pokémon peuvent jouer avec. */
+  /** Lâchée, elle rebondit encore un peu, puis suit sa propre course : nos animaux peuvent jouer avec. */
   *bounce(ball: Toy): Action {
     Object.assign(ball, { isHeld: false, depth: null, idleFor: 0, vx: -22, vy: 12, vz: 130 });
     yield* this.wait(0.7);
   }
 
-  // ── Pokémon du ranch ───────────────────────────────────────────────────────
+  // ── Animaux du ranch ───────────────────────────────────────────────────────
 
   /** Il laisse ses occupations, dès qu'il est disponible, et ne suit plus que la scène ; faux tant qu'il fait autre chose. `isAsleep` : on le réveille. */
   borrow(actor: Actor, isAsleep = false): boolean {
@@ -143,13 +143,13 @@ export class Live extends Acting {
     return true;
   }
 
-  /** Un Pokémon de passage n'est plus au ranch : sa fiche se referme. */
+  /** Un animal de passage n'est plus au ranch : sa fiche se referme. */
   farewell(actor: Actor): void {
     if (this.game.view.selectedUid === actor.uid) this.game.select(null);
     this.world.removeActor(actor.uid);
   }
 
-  /** Il est toujours au ranch : ni adopté, ni parti au PC entre-temps. */
+  /** Il est toujours au ranch : ni adopté, ni parti chez les voisins entre-temps. */
   has(actor: Actor): boolean {
     return this.world.actors.includes(actor);
   }
@@ -163,7 +163,7 @@ export class Live extends Acting {
     while (mind.state === 'fret' && mind.path.length > 0) yield;
   }
 
-  /** Les Pokémon du ranch éveillés les plus proches. */
+  /** Les animaux du ranch éveillés les plus proches. */
   around(spot: Point, reach = GREET): Actor[] {
     return this.world.actors.filter((actor) => !actor.isAloft && actor.mood !== 'sleep' && distance(actor, spot) < reach).sort((a, b) => distance(a, spot) - distance(b, spot));
   }

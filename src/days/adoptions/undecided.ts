@@ -32,7 +32,7 @@ const ARC = { xs: [32, 44, 31], gap: 34, share: 0.78, more: 8 } as const;
 const EAGER = 1.6;
 const ARRIVAL = 9;
 
-/** Une famille qui hésite entre trois Pokémon : on les lui présente, et c'est à nous de choisir. */
+/** Une famille qui hésite entre trois animaux : on les lui présente, et c'est à nous de choisir. */
 export const undecided: Happening = {
   id: 'undecided',
   slot: 'midday',
@@ -60,7 +60,7 @@ interface Setting {
 function visitOf(game: Game, isTrial: boolean): { request: RequestRecord; suitors: readonly Suitor[]; setting: Setting } | undefined {
   const { world, centre } = game;
   const { gate } = world.partings;
-  const ready = awake(game).filter((actor) => widthOf(world, actor) <= LARGEST.width && world.headHeight(actor) <= LARGEST.height && !world.marine.has(actor.species.id) && !game.partnerOf(actor.uid));
+  const ready = awake(game).filter((actor) => widthOf(actor) <= LARGEST.width && world.headHeight(actor) <= LARGEST.height && !world.marine.has(actor.species.id) && !game.partnerOf(actor.uid));
   if (!gate || ready.length < CHOICES) return undefined;
   const requests = centre.requests.filter(({ who }) => !who);
   for (const request of [...requests, ...(isTrial ? [someone()] : [])]) {
@@ -75,7 +75,7 @@ function visitOf(game: Game, isTrial: boolean): { request: RequestRecord; suitor
 function shortlist(game: Game, request: RequestRecord, ready: readonly Actor[], near: Point, isTrial: boolean): Suitor[] {
   const all = ready
     .map((actor) => ({ actor, stars: starsOf(request, actor, isTrial) }))
-    .filter(({ actor, stars }) => stars > 0 && game.rarityOf(actor.species) !== 'legendary')
+    .filter(({ stars }) => stars > 0)
     .sort((a, b) => distance(a.actor, near) - distance(b.actor, near));
   const best = [...all].sort((a, b) => b.stars - a.stars)[0];
   if (!best) return [];
@@ -180,7 +180,7 @@ function* farewell(live: Live, first: Walker, suitors: readonly Suitor[]): Actio
   yield* live.wait(2.4);
 }
 
-/** Elle les regarde l'un après l'autre, et ne sait pas ; chaque Pokémon qu'on lui présente gagne autant de cœurs que d'étoiles. */
+/** Elle les regarde l'un après l'autre, et ne sait pas ; chaque animal qu'on lui présente gagne autant de cœurs que d'étoiles. */
 class Hesitation implements Choice {
   picked: Option | null = null;
   isClosed = false;
@@ -208,7 +208,7 @@ class Hesitation implements Choice {
       isKnown: false,
     }));
     this.focus = suitors[1]!.actor;
-    // Dès que le Pokémon est choisi, c'est lui que l'on regarde.
+    // Dès que l'animal est choisi, c'est lui que l'on regarde.
     const isTheirs = (): boolean => !this.isClosed && live.world.partings.cast.people.includes(duo.people[0]);
     for (const person of duo.people) live.aside(live.gaze(person, () => this.focus, isTheirs));
     live.aside(this.ponder());

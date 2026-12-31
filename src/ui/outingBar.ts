@@ -39,11 +39,11 @@ export class OutingBar {
       const { champion = null } = isTrial ? {} : (game.outing?.biome ?? {});
       this.attractions.replaceChildren(...(attractions.length > FEW ? [iconButton(menuIcon(game, 'stands'), 'Stands', () => this.chooseStand())] : attractions.map(({ game: id }) => this.attractionButton(id))), ...(champion ? [this.attractionButton(champion.game, 'Champion')] : []), ...(game.outing?.shopkeeper && !isTrial ? [iconButton(menuIcon(game, 'shop'), 'Boutique', () => openShop(game)), iconButton(menuIcon(game, 'feats'), 'Succès', () => openAchievements(game), { badge: this.waiting })] : []));
       this.renderPurse();
-      if (game.outing && !isTrial) game.toast(species.length > 0 ? `${name} : touchez un Pokémon pour jouer avec lui.` : `${name} : touchez un stand pour y jouer.`);
+      if (game.outing && !isTrial) game.toast(species.length > 0 ? `${name} : touchez un animal pour jouer avec lui.` : `${name} : touchez un stand pour y jouer.`);
     });
   }
 
-  /** Le Pokémon qui tient l'attraction lui sert d'icône ; un seul mot dessous (« Troupeau »), pour tenir sur un petit écran. */
+  /** L'animal qui tient l'attraction lui sert d'icône ; un seul mot dessous (« Troupeau »), pour tenir sur un petit écran. */
   private attractionButton(id: MinigameId, label = MINIGAME_INFO[id].title.split(' ')[0]!): HTMLButtonElement {
     const host = this.game.outing?.hostOf(id);
     return iconButton(host ? speciesPortrait(this.game, host.species, false, 56) : menuIcon(this.game, 'stands'), label, () => this.goTo(id));
@@ -103,7 +103,7 @@ export class OutingBar {
     const { clock, actors, sky } = outing.world;
     const { weather } = sky;
     // Le beau temps va sans dire ; tout autre temps prend la place du reste, pour tenir sur un téléphone.
-    const rest = weather && (weather.particles || weather.isWindy) ? weather.name.toLocaleLowerCase('fr') : `${clock.isNight ? 'nuit' : 'jour'} · ${outing.biome.species.length > 0 ? `${actors.length} Pokémon` : plural(outing.biome.attractions.length, 'stand')}`;
+    const rest = weather && (weather.particles || weather.isWindy) ? weather.name.toLocaleLowerCase('fr') : `${clock.isNight ? 'nuit' : 'jour'} · ${outing.biome.species.length > 0 ? plural(actors.length, 'animal', 'animaux') : plural(outing.biome.attractions.length, 'stand')}`;
     setText(this.place, outing.biome.name);
     setText(this.time, `${clock.label} · ${rest}`);
   }

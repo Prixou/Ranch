@@ -4,7 +4,6 @@ import { switchState, think } from '../ai/brain';
 import { settleToy } from '../ai/behaviours/games';
 import { isGame, isStanding, reserve, type Leisure } from '../ai/leisure';
 import type { SpriteBank } from '../assets/bank';
-import { mapScale } from '../assets/sheet';
 import { newCreature } from '../centre/nature';
 import { contented, COSY } from '../centre/reputation';
 import type { EventBus } from '../core/events';
@@ -14,7 +13,7 @@ import type { Print } from '../outing/trail';
 import type { CreatureRecord, DecorDef, DecorRecord, EmoteKind, Fancy, Feature, FoodDef, GameContent, ItemDef, LeisureAction, Point, RanchConfig, Rect, RequestRecord, SeasonTrace, SoundId, ToyDef, SpeciesDef } from '../core/types';
 import type { Diagnostics } from '../data/diagnostics';
 import { RANCH_FILE } from '../data/ranch';
-import { unknownSpecies } from '../data/species';
+import { reachOf, unknownSpecies } from '../data/species';
 import { Actor } from './actor';
 import { DayClock } from './clock';
 import { colliders, placeDecor } from './decor';
@@ -40,9 +39,9 @@ const FOOD_MATERIAL: Material = { bounce: 0.42, friction: 6, carry: 18 };
 /** Élan qu'un jouet garde en retombant sur la rive. */
 const TOY_CARRY = 110;
 const MAX_FLING_SPEED = 620;
-/** Autour de la balle que quelqu'un attend, un toucher à cette distance compte : elle roule, et les Pokémon la poussent. */
+/** Autour de la balle que quelqu'un attend, un toucher à cette distance compte : elle roule, et les animaux la poussent. */
 const LOST_TOY_REACH = 18;
-/** Pixels ajoutés autour d'un Pokémon qui a besoin de nous : un doigt est épais, et il bouge. */
+/** Pixels ajoutés autour d'un animal qui a besoin de nous : un doigt est épais, et il bouge. */
 const CARE_MARGIN = 9;
 /** Un jouet lâché hors de l'enclos rejoint la rive en suivant l'élan du geste pendant ce temps. */
 const FLING_REACH = 0.5;
@@ -198,11 +197,11 @@ export class World {
   readonly nursery: Nursery;
   readonly garden: Garden;
   readonly gifts: Gifts;
-  /** Les Pokémon que des voyageurs laissent en pension. */
+  /** Les animaux que des voyageurs laissent en pension. */
   readonly guests: Guests;
   readonly sky: Sky;
   readonly wishes = new Wishes(this);
-  /** Familles venues chercher le Pokémon qu'on leur a confié. */
+  /** Familles venues chercher l'animal qu'on leur a confié. */
   readonly partings = new Partings(this);
   /** Qui passe sur la route, et le hameau devant le ranch : ils n'y entrent jamais. */
   roadside = nobody();
@@ -221,10 +220,10 @@ export class World {
   attention: Point | null = null;
   /** Nouveautés déjà obtenues par le joueur ; les autres n'ont encore aucun effet. */
   unlocked: ReadonlySet<Feature> = new Set();
-  /** Bonheur qu'un Pokémon peut atteindre pour l'instant : il grandit avec la réputation. */
+  /** Bonheur qu'un animal peut atteindre pour l'instant : il grandit avec la réputation. */
   happinessLimit = 100;
-  /** Chances qu'un nouveau venu soit shiny, Charmes Chroma compris. */
-  shinyOdds: (species: SpeciesDef) => number = ({ variantChance }) => variantChance;
+  /** Chances qu'un nouveau venu soit chromatique, prismes compris. */
+  chromaOdds: (species: SpeciesDef) => number = ({ variantChance }) => variantChance;
   /** L'inséparable de cette créature, s'il est au ranch lui aussi. */
   partnerOf: (actor: Actor) => Actor | undefined = () => undefined;
   /** Espèces du lieu qui vivent dans l'eau et n'en sortent pas. */
@@ -255,8 +254,8 @@ export class World {
   }
 
   /** Une fois que l'on peut dessiner cette espèce. */
-  whenDrawable(species: SpeciesDef, isShiny: boolean): Promise<void> {
-    return this.sprites.whenReady(species, isShiny);
+  whenDrawable(species: SpeciesDef, isChroma: boolean): Promise<void> {
+    return this.sprites.whenReady(species, isChroma);
   }
 
   /** Adopte des registres et des images relus, sans toucher aux créatures ni aux objets en jeu. */
@@ -326,7 +325,6 @@ export class World {
     for (const actor of this.actors) {
       actor.wantX = 0;
       actor.wantY = 0;
-      if (actor.evolvesInto && actor.mind.state !== 'evolve' && !actor.isAloft) switchState(actor, this, actor.perch === null ? 'evolve' : 'falling');
       think(actor, this, dt);
     }
     this.keepApart();
@@ -335,7 +333,7 @@ export class World {
       this.move(actor, dt);
       actor.trackProgress(dt);
       if (this.terrain.shore) this.leaveTrack(actor, walked);
-      if (actor.mind.state !== 'evolve' || !actor.evolvesInto) actor.glow = Math.max(0, actor.glow - dt * GLOW_FADE);
+      actor.glow = Math.max(0, actor.glow - dt * GLOW_FADE);
     }
     this.updateThings(dt);
     this.updateEmotes(dt);
@@ -363,10 +361,10 @@ export class World {
     this.tracks.push({ x: x - vy * side, y: y + vx * side * 0.6, fadesAt: this.time + TRACK_LIFE });
   }
 
-  /** Là où il y a la mer, les types Eau et les espèces marines nagent jusqu'au large ; dans une mare, seuls restent les poissons. */
-  canSwim({ id, types }: SpeciesDef): boolean {
+  /** Là où il y a la mer, qui sait nager va jusqu'au large ; dans une mare, seuls restent ceux qui y vivent. */
+  canSwim({ id, canSwim }: SpeciesDef): boolean {
     if (this.terrain.hasPools) return this.marine.has(id);
-    return this.terrain.shore !== null && (types.includes('Eau') || this.marine.has(id));
+    return this.terrain.shore !== null && (canSwim || this.marine.has(id));
   }
 
   /** Au bord de la mer, qui sait nager reste volontiers dans l'eau et les autres au sec ; un poisson n'en sort jamais. */
@@ -451,7 +449,7 @@ export class World {
     return [...this.partings.people, ...this.roadside.people, ...this.wings.people];
   }
 
-  /** Les Pokémon qui les accompagnent. */
+  /** Les animaux qui les accompagnent. */
   get extras(): Actor[] {
     return [...this.partings.actors, ...this.roadside.actors, ...this.wings.actors];
   }
@@ -463,7 +461,7 @@ export class World {
 
   /** Un geste tendre, autant que l'on veut : les premiers de la journée le rendent un peu plus heureux, sans dépasser `COSY`. */
   pet(actor: Actor): void {
-    if (actor.isAloft || actor.evolvesInto || actor.visit?.isLeaving) return;
+    if (actor.isAloft || actor.visit?.isLeaving) return;
     if (this.care?.actors.includes(actor)) {
       this.care.petted(actor);
       return;
@@ -528,7 +526,7 @@ export class World {
 
   /** La place libre sous une créature que l'on tient, sur un objet où l'on s'installe. */
   private seatUnder(actor: Actor): Leisure | null {
-    if (actor.species.speed === 0 || actor.evolvesInto) return null;
+    if (actor.species.speed === 0) return null;
     const feet = { x: actor.x, y: actor.y - actor.z };
     const isUnder = ({ def, x, y }: DecorInstance): boolean => {
       const { width, height } = def.collider ?? { width: 20, height: 12 };
@@ -561,20 +559,6 @@ export class World {
     Object.assign(toy, { vx: side * randomBetween(70, 120), vy: randomBetween(-20, 30), vz: 110 });
   }
 
-  /** Fait prendre à une créature la forme qu'elle attendait. */
-  transform(actor: Actor): void {
-    const { evolvesInto, species } = actor;
-    if (!evolvesInto) return;
-    actor.evolvesInto = null;
-    actor.record.speciesId = evolvesInto.id;
-    actor.species = this.speciesOf(actor.record);
-    actor.glow = 1;
-    actor.jolt(-5);
-    this.emote(actor, 'music', 3);
-    this.emote(actor, 'heart', 3);
-    this.events.emit('creatureEvolved', { uid: actor.uid, from: species });
-  }
-
   /** Fin d'une conversation : une créature du ranch rassure un visiteur, ou un couple trouve un œuf. */
   chatEnded(a: Actor, b: Actor): void {
     if (this.unlocked.has('company')) for (const friend of [a, b]) this.nurture(friend, 1, COSY);
@@ -605,8 +589,7 @@ export class World {
     if (count >= this.content.ranch.limits.comfortsPerDay) return;
     record.comforts = { day, count: count + 1 };
     this.nurture(actor, 1, COSY);
-    const isFavorite = def.use?.types.some((type) => actor.species.types.includes(type)) ?? false;
-    if (isFavorite) this.emote(actor, 'heart', 3);
+    if (def.use?.homes.includes(actor.species.home)) this.emote(actor, 'heart', 3);
   }
 
   /** Vrai si la créature est posée sur une décoration, ou à côté, et que celle-ci n'a pas bougé. */
@@ -903,16 +886,15 @@ export class World {
     return this.sprites.item(def).isVisibleAt((point.x - x) / def.scale, (point.y - y) / def.scale);
   }
 
-  /** Planche de la créature au repos. */
+  /** Planche de l'animal au repos. */
   poseOf(actor: Actor): ReturnType<SpriteBank['animation']> {
     return this.sprites.animation(actor.species, 'idle', actor.record.variant);
   }
 
   /** Hauteur du sommet visible de la créature au-dessus de ses pieds. */
-  headHeight(actor: Actor): number {
-    const { sheet } = this.poseOf(actor);
-    const offsetY = sheet.isPmd || (actor.species.autoOffsetY && !sheet.isMissing) ? sheet.bottomMargin : actor.species.offsetY;
-    return (sheet.frameHeight - sheet.visibleArea.y - offsetY) * mapScale(actor.species, sheet);
+  headHeight({ species }: Pick<Actor, 'species'>): number {
+    const { front } = species.body;
+    return (front.height - front.below + reachOf(species)) * species.size;
   }
 
   /** Le temps vient de changer : chacun peut avoir envie de bouger. */
@@ -920,7 +902,7 @@ export class World {
     for (const { mind } of this.actors) mind.leisureCooldown = Math.min(mind.leisureCooldown, randomBetween(1, 10));
   }
 
-  /** Coup de tonnerre au loin : les Pokémon éveillés lèvent la tête, ceux que l'orage amuse se réjouissent. */
+  /** Coup de tonnerre au loin : les animaux éveillés lèvent la tête, ceux que l'orage amuse se réjouissent. */
   thunder(): void {
     this.playSound('thunder', 1, 0.6);
     for (const actor of this.actors) if (!actor.isAloft && actor.mood !== 'sleep' && chance(0.35)) this.emote(actor, this.sky.suits(actor.species) ? 'music' : 'surprise');
@@ -1109,7 +1091,6 @@ function pushWeight(actor: Actor): number {
     case 'falling':
     case 'sleep':
     case 'eat':
-    case 'evolve':
     case 'brood':
     case 'fret':
     case 'pose':

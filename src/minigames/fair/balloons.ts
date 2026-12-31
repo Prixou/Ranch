@@ -10,7 +10,7 @@ const RADIUS = 15;
 const REACH = 21;
 const RAINBOW_REACH = 74;
 const PRICE = 5;
-/** Un ballon de la couleur annoncée par Grodrive, qui en change après ce temps. */
+/** Un ballon de la couleur annoncée par Voltige, qui en change après ce temps. */
 const BONUS = 3;
 const ORDER_TIME = [7, 10] as const;
 /** Part des ballons qui ont cette couleur. */
@@ -27,7 +27,7 @@ const NAMES = ['rouges', 'bleus', 'verts', 'jaunes', 'roses'] as const;
 const [GOLDEN, RAINBOW] = [5, 6];
 
 interface Balloon extends Point {
-  /** Case de sa planche ; −1 : un Baudrive. */
+  /** Case de sa planche ; −1 : Ombrelle, qui n'est pas un ballon. */
   kind: number;
   speed: number;
   phase: number;
@@ -42,7 +42,7 @@ interface Dart {
   cell: number;
 }
 
-/** Le panneau de Grodrive : des ballons montent devant la cible, un par fléchette, et ceux de la couleur qu'il annonce valent trois fois plus. */
+/** Le panneau de Voltige : des ballons montent devant la cible, un par fléchette, et ceux de la couleur qu'elle annonce valent trois fois plus. */
 export class BalloonPop extends Stand {
   private balloons: Balloon[] = [];
   private wait = 0;
@@ -61,7 +61,7 @@ export class BalloonPop extends Stand {
   private aim: Point | null = null;
   private sulk = 0;
 
-  /** Aucun Baudrive touché. */
+  /** Ombrelle n'a jamais été touchée. */
   private isCalm = true;
 
   constructor(setup: MinigameSetup) {
@@ -72,9 +72,9 @@ export class BalloonPop extends Stand {
 
   protected get advice(): string {
     if (this.isRush) return `Rien que des ballons ${NAMES[this.order.kind]} !`;
-    if (this.sulk > 0) return 'Baudrive boude… Ne le touchez pas !';
+    if (this.sulk > 0) return 'Ombrelle boude… Ne la touchez pas !';
     if (Math.abs(this.wind) > 12) return 'Un coup de vent !';
-    return `Grodrive veut des ballons ${NAMES[this.order.kind]} : ${BONUS} points !`;
+    return `Voltige veut des ballons ${NAMES[this.order.kind]} : ${BONUS} points !`;
   }
 
   protected override get bouquet(): string {
@@ -91,11 +91,11 @@ export class BalloonPop extends Stand {
     return clamp(x, this.stage.width / 2 - reach, this.stage.width / 2 + reach);
   }
 
-  /** Grodrive change de couleur. */
+  /** Voltige change de couleur. */
   private announce(): void {
     const kinds = COLORS.map((_, kind) => kind).filter((kind) => kind !== this.order.kind);
     Object.assign(this.order, { kind: pick(kinds) ?? 0, left: randomBetween(...ORDER_TIME), age: 0 });
-    if (this.isOn) this.play('evolve', 1.3, 0.35);
+    if (this.isOn) this.play('fanfare', 1.3, 0.35);
   }
 
   /** Quelques ballons s'envolent ensemble, chacun de sa couleur. */
@@ -184,7 +184,7 @@ export class BalloonPop extends Stand {
     if (near.kind < 0) {
       this.sulk = 1.6;
       this.isCalm = false;
-      this.win(-PRICE, near, 'Baudrive !');
+      this.win(-PRICE, near, 'Ombrelle !');
       this.play('pet', 0.55, 0.9);
       near.speed *= 3.5;
       this.hits.streak = 0;
@@ -194,7 +194,7 @@ export class BalloonPop extends Stand {
       this.achieve('golden');
       this.win(PRICE, near, 'Doré !');
       this.effects.burst(GOLD, near, 22, 150);
-      this.play('evolve', 1.8, 0.45);
+      this.play('fanfare', 1.8, 0.45);
       this.balloons.splice(this.balloons.indexOf(near), 1);
       return;
     }
@@ -263,7 +263,7 @@ export class BalloonPop extends Stand {
     // En haut du panneau, il s'envole et disparaît.
     const alpha = clamp((y - this.beam + 14) / 30, 0, 1);
     if (kind < 0) {
-      const species = this.species('pokemon_0425');
+      const species = this.species('ombrelle');
       if (species) this.stage.creature({ species, variant: false, x, y: y + 34, scale: 2, time: this.time + phase, alpha });
       return;
     }
@@ -272,7 +272,7 @@ export class BalloonPop extends Stand {
     if (kind >= GOLDEN) this.glitter({ x: x - 14, y: y - 16, width: 28, height: 32 }, Math.round(phase * 9));
   }
 
-  /** Une pancarte pendue à la poutre : le ballon que Grodrive demande, et ce qu'il vaut. */
+  /** Une pancarte pendue à la poutre : le ballon que Voltige demande, et ce qu'il vaut. */
   private drawOrder(): void {
     const { stage, order, beam } = this;
     const x = Math.round(stage.width / 2);

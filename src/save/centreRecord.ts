@@ -29,7 +29,7 @@ export function readCentre(value: unknown, today: number, readRecord: (entry: Js
   return {
     money: whole(value.money),
     hasHouse: value.hasHouse === true,
-    hasCharm: value.hasCharm === true,
+    hasPrism: value.hasPrism === true,
     reputation: whole(value.reputation),
     requests: objects(value.requests).flatMap((entry) => {
       const wish = isObject(entry.wish) ? entry.wish : {};
@@ -44,7 +44,7 @@ export function readCentre(value: unknown, today: number, readRecord: (entry: Js
           look: whole(entry.look),
           wealth,
           ...readWho(entry.who),
-          wish: { kind: WISHES.find((kind) => kind === wish.kind) ?? 'type', value: wish.value },
+          wish: { kind: WISHES.find((kind) => kind === wish.kind) ?? 'trait', value: wish.value },
           // L'ancienne jauge de confiance est devenue le bonheur.
           target: target < LOWEST_TARGET ? highest : Math.min(target, highest),
           temperament: oneOf(TEMPERAMENTS, entry.temperament),
@@ -58,7 +58,7 @@ export function readCentre(value: unknown, today: number, readRecord: (entry: Js
         {
           uid: entry.uid,
           speciesId: entry.speciesId,
-          nickname: text(entry.nickname, 'Pokémon'),
+          nickname: text(entry.nickname, 'Animal'),
           variant: entry.variant === true,
           character: oneOf(CHARACTERS, entry.character),
           family: text(entry.family, '?'),

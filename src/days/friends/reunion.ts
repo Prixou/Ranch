@@ -13,7 +13,7 @@ import type { Friend } from './friend';
 const GLIDE = 2.6;
 /** Pour la photo : on touche le groupe n'importe où, à cette distance de son milieu. */
 const GROUP = { side: 74, above: 78, below: 20 };
-/** Le « ! » se tient à cette hauteur au-dessus de la tête de leur Pokémon. */
+/** Le « ! » se tient à cette hauteur au-dessus de la tête de leur animal. */
 const ABOVE = 14;
 /** Sur la photo, ce que l'on voit de sol devant leurs pieds. */
 const FEET = 26;

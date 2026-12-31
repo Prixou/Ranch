@@ -252,7 +252,7 @@ export class LakeSkate implements Minigame {
     if (this.berries.length < (this.isRush ? RUSH.berries : this.tier.berries) - 1) this.sow();
     if (this.time - READY_TIME < LAST) return;
     this.endedAt = this.time;
-    this.setup.play(judge(this.scale, this.points).medal ? 'evolve' : 'pet', 1, 0.8);
+    this.setup.play(judge(this.scale, this.points).medal ? 'fanfare' : 'pet', 1, 0.8);
   }
 
   private skate(dt: number): void {

@@ -22,7 +22,7 @@ export const pail = worry('pail', (game) => curious(game) !== undefined, play);
 const curious = (game: Game): Actor | undefined =>
   awake(game).find((actor) => {
     const height = game.world.headHeight(actor);
-    return height >= FITS.low && height <= FITS.high && widthOf(game.world, actor) <= FITS.width;
+    return height >= FITS.low && height <= FITS.high && widthOf(actor) <= FITS.width;
   });
 
 function* play(live: Live): Action {

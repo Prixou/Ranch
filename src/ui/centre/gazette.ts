@@ -3,7 +3,7 @@ import type { PageRecord } from '../../core/types';
 import type { Game } from '../../game';
 import { NOTES } from '../../secrets/carnet';
 import { CONFESSION } from '../../secrets/news';
-import { DITTO } from '../../secrets/places/common';
+import { EDITOR } from '../../secrets/places/common';
 import { h } from '../dom';
 import { menuIcon } from '../iconButton';
 import { speciesPortrait } from '../images';
@@ -47,7 +47,7 @@ function insert(game: Game, id: string): HTMLElement | null {
   const { note } = NOTES.get(id) ?? {};
   if (!note) return null;
   if (id === CONFESSION) {
-    const editor = game.content.species.get(DITTO);
+    const editor = game.content.species.get(EDITOR);
     return h(
       'section',
       { class: 'gazette__insert' },

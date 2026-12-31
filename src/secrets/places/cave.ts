@@ -1,4 +1,4 @@
-import { pmdDirectionFromVector } from '../../assets/pmd';
+import { directionOf } from '../../assets/directions';
 import { chance, randomBetween } from '../../core/math';
 import type { Point } from '../../core/types';
 import type { Action } from '../../story/acting';
@@ -9,9 +9,9 @@ import { helpsOf } from '../locals';
 import { passing } from '../ranch';
 import { champion, claim, disguise, every, isLate, lookalikes, nearest, oneOf, OVER, resident, snore, sound, touchedOne, type Tile } from './common';
 
-const [LITWICK, SABLEYE, CARBINK, ZUBAT, CUBONE] = ['pokemon_0607', 'pokemon_0302', 'pokemon_0703', 'pokemon_0041', 'pokemon_0104'] as const;
-const [VIOLET, SPARKS, CRYSTAL] = [
-  ['#e2c8ff', '#b98cff', '#ffffff'],
+const [GECKO, AYEAYE, ARMADILLO, SABER] = ['lueur', 'insomnie', 'agate', 'relique'] as const;
+const [GLOW, SPARKS, CRYSTAL] = [
+  ['#eaffd2', '#b6f58a', '#ffffff'],
   ['#ffe9a0', '#ffb347', '#ff7a3c'],
   ['#ffffff', '#c9a2ff', '#8fe6ff', '#ffb3e6'],
 ] as const;
@@ -36,7 +36,7 @@ function* wander(stage: Backstage, who: Walker, mate: Actor): Action {
   };
   for (let i = 0; i < LOOP.arrows; i++) {
     const [from, to] = [at(i), at(i + 1)];
-    stage.put('chalk_arrow', at(i + 0.5), { frame: pmdDirectionFromVector(to.x - from.x, to.y - from.y) });
+    stage.put('chalk_arrow', at(i + 0.5), { frame: directionOf(to.x - from.x, to.y - from.y) });
   }
   if (carnet.has('miner.exit')) stage.put('chalk_arrow', stage.spot(...EXIT_ARROW), { frame: 0 });
   let step = Math.floor(Math.random() * LOOP.arrows);
@@ -112,23 +112,32 @@ function* torch(stage: Backstage): Action {
   const post = nearest(stage, 'cave_torch', stage.spot(...oneOf(stage, TORCHES, 91)!));
   if (!post) return;
   const seat = { x: post.x, y: post.y + 0.4, z: CUP };
-  const candle = yield* passing(stage, LITWICK, seat);
-  if (!candle) return;
+  const gecko = yield* passing(stage, GECKO, seat);
+  if (!gecko) return;
   stage.become(post, 'cave_torch_out');
   lookalikes(stage, every(stage, 'cave_torch'), (other) => {
     world.playSound('rustle', 1.9, 0.35);
     world.spray({ x: other.x, y: other.y + 1 }, CUP + 14, SPARKS, { count: 16, power: 76, spread: 5 });
   });
-  candle.face({ x: seat.x, y: seat.y + 40 });
-  while (yield* touchedOne(stage, [candle, post])) {
-    // Pris sur le fait : sa flamme monte d'un coup.
-    world.spray(seat, CUP + 16, VIOLET, { count: 16, power: 70, spread: 6 });
+  gecko.face({ x: seat.x, y: seat.y + 40 });
+  // Il brille comme il peut.
+  stage.aside(
+    (function* (): Action {
+      for (;;) {
+        gecko.glow = 0.22 + Math.sin(stage.time * 2.2) * 0.12;
+        yield;
+      }
+    })(),
+  );
+  while (yield* touchedOne(stage, [gecko, post])) {
+    // Pris sur le fait : il s'allume d'un coup.
+    world.spray(seat, CUP + 16, GLOW, { count: 16, power: 70, spread: 6 });
     world.playSound('boing', 1.5, 0.5);
-    world.emote(candle, 'surprise');
-    candle.jolt(0.2);
+    world.emote(gecko, 'surprise');
+    gecko.jolt(0.2);
     yield* stage.wait(0.7);
     carnet.find('cave.torch', { x: seat.x, y: seat.y - CUP - 24 });
-    world.emote(candle, 'heart', 2);
+    world.emote(gecko, 'heart', 2);
     yield* stage.wait(1.4);
   }
 }
@@ -141,7 +150,7 @@ function* cart(stage: Backstage): Action {
   const wagon = stage.decor('cave_wagon');
   if (!wagon) return;
   const seat = { x: wagon.x + WAGON.x, y: wagon.y + 0.4, z: WAGON.rim };
-  const sleeper = yield* passing(stage, SABLEYE, seat);
+  const sleeper = yield* passing(stage, AYEAYE, seat);
   if (!sleeper) return;
   let truck = wagon;
   sleeper.dip = { depth: WAGON.hidden, into: 'seat' };
@@ -202,7 +211,7 @@ function* sneeze(stage: Backstage): Action {
     world.spray(other, 34, CRYSTAL, { count: 16, power: 70, spread: 18 });
   });
   const seat = { x: home.x, y: home.y + 0.4, z: HOLLOW.z };
-  const jewel = yield* passing(stage, CARBINK, seat);
+  const jewel = yield* passing(stage, ARMADILLO, seat);
   if (!jewel) return;
   jewel.dip = { depth: HOLLOW.deep, into: 'seat' };
   jewel.face({ x: seat.x, y: seat.y + 40 });
@@ -244,29 +253,29 @@ function* sneeze(stage: Backstage): Action {
   }
 }
 
-/** Autour de l'estrade, là où l'on s'endort le mieux. */
-const DORMITORY: readonly Tile[] = [[64.2, 19.9], [65.4, 20.8], [70.8, 19.6], [71.8, 20.6]];
+/** Autour de l'estrade, là où l'on s'endort le mieux, et qui y dort. */
+const DORMITORY: readonly (readonly [species: string, tile: Tile])[] = [['dodu', [64.2, 19.9]], ['paillette', [65.4, 20.8]], ['bille', [70.8, 19.6]], ['froufrou', [71.8, 20.6]]];
 
-/** Elle dort, et cela s'entend ; un doigt la réveille un instant. */
-function* slumber(stage: Backstage, bat: Actor): Action {
+/** Il dort, et cela s'entend ; un doigt le réveille un instant. */
+function* slumber(stage: Backstage, sleeper: Actor): Action {
   const { carnet, world } = stage;
   stage.aside(
     (function* (): Action {
       while (isLate(stage)) {
         yield* stage.wait(randomBetween(1.6, 3.4));
-        if (bat.mood === 'sleep') world.emote(bat, 'zzz');
+        if (sleeper.mood === 'sleep') world.emote(sleeper, 'zzz');
       }
     })(),
   );
-  while (yield* stage.touched(bat, { whilst: () => isLate(stage) })) {
-    bat.mood = 'idle';
-    world.emote(bat, 'surprise');
-    bat.hop(90);
-    carnet.find('cave.lullaby', { x: bat.x, y: bat.y - 26 });
+  while (yield* stage.touched(sleeper, { whilst: () => isLate(stage) })) {
+    sleeper.mood = 'idle';
+    world.emote(sleeper, 'surprise');
+    sleeper.hop(90);
+    carnet.find('cave.lullaby', { x: sleeper.x, y: sleeper.y - 26 });
     yield* stage.wait(2.2);
     if (!isLate(stage)) return;
-    world.emote(bat, 'zzz', 2);
-    bat.mood = 'sleep';
+    world.emote(sleeper, 'zzz', 2);
+    sleeper.mood = 'sleep';
   }
 }
 
@@ -275,15 +284,15 @@ function* lullaby(stage: Backstage): Action {
   const singer = yield* champion(stage);
   for (;;) {
     yield* stage.until(() => isLate(stage), 1);
-    if (!(yield* stage.unseen(stage.spot(...DORMITORY[1]!, 2), 12, 200))) continue;
-    const bats: Actor[] = [];
-    for (const [i, tile] of DORMITORY.entries()) {
-      const bat = yield* passing(stage, ZUBAT, stage.spot(...tile, 2));
-      if (!bat) continue;
-      bat.mood = 'sleep';
-      bat.face({ x: bat.x + (i % 2 ? 30 : -30), y: bat.y + 40 });
-      bats.push(bat);
-      stage.aside(slumber(stage, bat));
+    if (!(yield* stage.unseen(stage.spot(...DORMITORY[1]![1], 2), 12, 200))) continue;
+    const crowd: Actor[] = [];
+    for (const [i, [species, tile]] of DORMITORY.entries()) {
+      const sleeper = yield* passing(stage, species, stage.spot(...tile, 2));
+      if (!sleeper) continue;
+      sleeper.mood = 'sleep';
+      sleeper.face({ x: sleeper.x + (i % 2 ? 30 : -30), y: sleeper.y + 40 });
+      crowd.push(sleeper);
+      stage.aside(slumber(stage, sleeper));
     }
     // Un grand concert, sans un son.
     while (isLate(stage)) {
@@ -292,10 +301,10 @@ function* lullaby(stage: Backstage): Action {
       singer.lean = 0;
       yield* stage.wait(0.4);
     }
-    for (const bat of bats) {
-      bat.mood = 'idle';
-      yield* stage.until(() => !stage.isInView(bat, 60), 1);
-      stage.dismiss(bat);
+    for (const sleeper of crowd) {
+      sleeper.mood = 'idle';
+      yield* stage.until(() => !stage.isInView(sleeper, 60), 1);
+      stage.dismiss(sleeper);
     }
   }
 }
@@ -308,7 +317,7 @@ function* bone(stage: Backstage): Action {
   if ((game.outing?.biome.level ?? 1) < 3 || !stage.decor('cave_skeleton')) return;
   const spot = stage.spot(...BESIDE);
   claim(stage, 'bone', { x: spot.x - 16, y: spot.y - 10, width: 32, height: 16 });
-  const friend = yield* passing(stage, CUBONE, spot);
+  const friend = yield* passing(stage, SABER, spot);
   if (!friend) return;
   const watch = (): void => friend.face({ x: spot.x - 4, y: spot.y - 40 });
   watch();
@@ -335,5 +344,5 @@ export const CAVE: readonly Script[] = [
   sneeze,
   lullaby,
   bone,
-  disguise('editor.cave', 'ditto_shroom', [[13.1, 31.9], [12.1, 36.9], [20.4, 33.6]], { x: 0, z: 28 }),
+  disguise('editor.cave', 'mime_shroom', [[13.1, 31.9], [12.1, 36.9], [20.4, 33.6]], { x: 0, z: 28 }),
 ];

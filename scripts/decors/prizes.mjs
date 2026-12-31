@@ -10,7 +10,7 @@ const NIGHT = ramp('#141736 #1e2350 #2c3470 #46509a #6f7cc8 #a9b5ee #e4eaff');
 const mod = (a, b) => ((a % b) + b) % b;
 const flip = (form) => (x, y, z) => form(Math.abs(x), y, z);
 
-/** La machine de Miaouss : on y voit le tas de pièces, et le poussoir va et vient. `isBig` : le stand de la fête, garni de bien plus de pièces. */
+/** La machine de Pépite : on y voit le tas de pièces, et le poussoir va et vient. `isBig` : le stand de la fête, garni de bien plus de pièces. */
 const machine = (isBig) => (frame) => {
   const push = 1.6 - Math.cos((frame / 4) * TAU) * 2;
   const heap = isBig ? Array.from({ length: 58 }, (_, i) => { const [a, b] = [mod(i * 0.618, 1), mod(i * 0.755, 1)]; return [a * 32 - 16, (1 - b) * 9 + mod(i * 0.41, 1) * 2, b * 14 - 1]; }) : [[-13, 5, 9], [-6, 6, 10], [2, 5, 9], [9, 6, 10], [15, 5, 8], [-10, 8, 6], [-1, 9, 6], [7, 8.6, 6], [-15, 8, 4], [13, 9, 5], [4, 11, 4], [-6, 11, 4]];
@@ -78,5 +78,5 @@ export const PRIZES = [
   { id: 'fair_pusher', parts: larger(1.9, machine(true)), snow: 3, view: { plunge: 0.42, punch: 0.6, reach: 170 } },
   { id: 'prize_pusher', parts: machine(false), frames: 4, view: { plunge: 0.5, punch: 0.6 } },
   { id: 'prize_piggy', parts: piggy, view: { plunge: 0.55, punch: 0.6 } },
-  { id: 'prize_koban', parts: koban, view: { plunge: 0.45, punch: 0.6 } },
+  { id: 'prize_coin', parts: koban, view: { plunge: 0.45, punch: 0.6 } },
 ];

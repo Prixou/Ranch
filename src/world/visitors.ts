@@ -35,7 +35,7 @@ export interface Visit {
   isGone: boolean;
 }
 
-export type Moment = 'day' | 'night' | 'any';
+export type Moment = 'day' | 'night';
 
 /**
  * Les visiteurs sauvages : qui vient, quand et par où. Ils vivent dans l'enclos comme les autres
@@ -90,12 +90,12 @@ export class Visitors {
     const friend = speciesId === undefined && chance(RETURN_CHANCE) ? this.recall() : undefined;
     const species = content.species.get(speciesId ?? friend?.speciesId ?? '') ?? this.draw();
     if (!species) return null;
-    const isShiny = variant ?? friend?.variant ?? chance(this.world.shinyOdds(species));
+    const isChroma = variant ?? friend?.variant ?? chance(this.world.chromaOdds(species));
     this.expected++;
-    await this.sprites.whenReady(species, isShiny);
+    await this.sprites.whenReady(species, isChroma);
     if (season !== this.season) return null;
     this.expected--;
-    const record = newCreature({ uid: createUid('v'), speciesId: species.id, nickname: species.name, variant: isShiny, friendship: friend?.trust ?? 0, energy: 0.9 });
+    const record = newCreature({ uid: createUid('v'), speciesId: species.id, nickname: species.name, variant: isChroma, friendship: friend?.trust ?? 0, energy: 0.9 });
     const shore = this.comesByWater(species) ? this.shoreGate() : null;
     const { entrance, landing } = shore ?? this.woodsGate();
     const actor = this.world.addActor(record);
@@ -143,15 +143,13 @@ export class Visitors {
     }
   }
 
-  /** Moment où l'espèce sort le plus volontiers ; les types nocturnes l'emportent. */
-  momentOf(species: SpeciesDef): Moment {
-    const likes = (types: readonly string[]): boolean => species.types.some((type) => types.includes(type));
-    if (likes(this.config.nightTypes)) return 'night';
-    return likes(this.config.dayTypes) ? 'day' : 'any';
+  /** Moment où l'espèce sort le plus volontiers. */
+  momentOf({ isNocturnal }: SpeciesDef): Moment {
+    return isNocturnal ? 'night' : 'day';
   }
 
-  comesByWater(species: SpeciesDef): boolean {
-    return species.types.some((type) => this.config.shoreTypes.includes(type));
+  comesByWater({ canSwim }: SpeciesDef): boolean {
+    return canSwim;
   }
 
   private get config() {
@@ -192,7 +190,7 @@ export class Visitors {
   }
 
   private recall(): Acquaintance | undefined {
-    const candidates = this.acquaintances.filter(({ speciesId }) => this.content.species.get(speciesId)?.isShelved === false);
+    const candidates = this.acquaintances.filter(({ speciesId }) => this.content.species.has(speciesId));
     const friend = candidates.length > 0 ? pick(candidates) : undefined;
     if (friend) this.acquaintances = this.acquaintances.filter((known) => known !== friend);
     return friend;
@@ -202,7 +200,6 @@ export class Visitors {
   private draw(): SpeciesDef | undefined {
     const byRarity = new Map<Rarity, SpeciesDef[]>();
     for (const species of this.content.species.values()) {
-      if (species.isShelved) continue;
       const list = byRarity.get(species.rarity);
       if (list) list.push(species);
       else byRarity.set(species.rarity, [species]);
@@ -216,7 +213,6 @@ export class Visitors {
     // Sans cycle jour et nuit, il fait toujours jour : chaque espèce peut alors venir à toute heure.
     if (!this.world.ambience) return novelty;
     const moment = this.momentOf(species);
-    if (moment === 'any') return novelty;
     return novelty * ((moment === 'night') === this.world.clock.isNight ? FAVORITE_MOMENT : WRONG_MOMENT);
   }
 

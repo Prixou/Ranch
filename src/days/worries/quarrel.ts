@@ -23,11 +23,11 @@ const HUFF = 30;
 /** On vérifie toute la place, pas après pas : une touffe d'herbe haute suffirait à cacher l'un des deux. */
 const STEP = 10;
 
-/** Deux Pokémon se rentrent dedans, et se tournent le dos : à nous de les réconcilier. */
+/** Deux animaux se rentrent dedans, et se tournent le dos : à nous de les réconcilier. */
 export const quarrel = worry('quarrel', (game) => pairOf(game) !== undefined, play);
 
 const pairOf = (game: Game): [Actor, Actor] | undefined => {
-  const ready = awake(game).filter((actor) => widthOf(game.world, actor) <= WIDEST).slice(0, 9);
+  const ready = awake(game).filter((actor) => widthOf(actor) <= WIDEST).slice(0, 9);
   return ready.flatMap((a, i) => ready.slice(i + 1).map((b): [Actor, Actor] => [a, b])).filter(([a, b]) => distance(a, b) < NEIGHBOURS).sort((one, other) => distance(...one) - distance(...other))[0];
 };
 
@@ -51,7 +51,7 @@ function* play(live: Live): Action {
   const [left, right] = pair.sort((a, b) => a.x - b.x) as [Actor, Actor];
   const spot = arena(world, { x: (left.x + right.x) / 2, y: (left.y + right.y) / 2 });
   if (!spot || !live.borrow(left) || !live.borrow(right)) return;
-  const reach = (widthOf(world, left) + widthOf(world, right)) * 0.42;
+  const reach = (widthOf(left) + widthOf(right)) * 0.42;
   yield* live.together(live.send(left, { x: spot.x - reach / 2 - RUN_UP, y: spot.y }, 1.3), live.send(right, { x: spot.x + reach / 2 + RUN_UP, y: spot.y }, 1.3));
   if (!(yield* gather(live, pair))) return;
   // Ils courent sans regarder devant eux… et boum.

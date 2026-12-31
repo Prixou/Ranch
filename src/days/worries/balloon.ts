@@ -11,7 +11,7 @@ import { awake, explain, gather, mope, thank, untilHelped, worry } from './worry
 /** On secoue l'arbre trois fois, et le ballon se décroche. */
 const SHAKES = 3;
 const TREE = /^(tree|berry_tree)/;
-/** L'arbre se voit en entier, ballon compris, et un Pokémon peut s'en approcher à cette distance. */
+/** L'arbre se voit en entier, ballon compris, et un animal peut s'en approcher à cette distance. */
 const SKY = 160;
 const REACH = 125;
 /** Où le ballon se prend dans les branches : à côté du tronc, la ficelle sous le haut du feuillage. */
@@ -30,7 +30,7 @@ const LEAVES: Record<string, readonly string[]> = {
   winter: ['#ffffff', '#e2edf3', '#cbdbe6', '#a9c0d3'],
 };
 
-/** Un ballon échappé de la fête se prend dans un arbre, sous le nez d'un Pokémon qui le voulait. */
+/** Un ballon échappé de la fête se prend dans un arbre, sous le nez d'un animal qui le voulait. */
 export const balloon = worry('balloon', (game) => awake(game).length > 0 && treeNear(game) !== undefined, play);
 
 /** L'arbre le plus proche de ce que regarde le joueur, que rien ne cache, et la place au pied, côté ranch. */

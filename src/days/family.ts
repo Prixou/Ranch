@@ -23,14 +23,14 @@ const SETTLED = 2;
 /** Jusqu'où ils entrent, au-dessus du portail. */
 const HALL = 104;
 const RUN = 150;
-/** Leur Pokémon connaît le chemin : il marche devant, à cette distance, sans compter sa carrure. */
+/** Leur animal connaît le chemin : il marche devant, à cette distance, sans compter sa carrure. */
 const LEAD = 30;
 /** Secondes que dure la visite ; bien moins quand c'est pour revoir la scène. */
 const STAY = { real: 105, trial: 26 } as const;
-/** Bonheur gagné par un Pokémon du ranch qui a papoté avec lui, au bout d'autant de secondes. */
+/** Bonheur gagné par un animal du ranch qui a papoté avec lui, au bout d'autant de secondes. */
 const JOY = 2;
 const CHAT = 2.4;
-/** On pose un Pokémon à cette distance d'un autre : ils se saluent, dès que l'autre a fini ce qu'il faisait. */
+/** On pose un animal à cette distance d'un autre : ils se saluent, dès que l'autre a fini ce qu'il faisait. */
 const BESIDE_IT = 62;
 const PATIENCE = 6;
 /** Il court d'abord vers ceux du ranch qui sont à cette distance. */
@@ -42,7 +42,7 @@ const DROPS = [8, 20, -6, 32, 46] as const;
 /** Aux retrouvailles, elle l'entoure. */
 const AROUND = 15;
 
-/** Une famille repasse avec le Pokémon qu'on lui a confié : il retrouve les nôtres, joue un moment, puis ils repartent ensemble. */
+/** Une famille repasse avec l'animal qu'on lui a confié : il retrouve les nôtres, joue un moment, puis ils repartent ensemble. */
 export const familyReturns: Happening = {
   id: 'family',
   slot: 'midday',
@@ -70,7 +70,7 @@ function callerOf(game: Game): ConfidedRecord | undefined {
 
 /** Pour voir la scène avant d'avoir confié qui que ce soit. */
 function someone({ content }: Game): Pick<ConfidedRecord, 'uid' | 'speciesId' | 'nickname' | 'variant' | 'family' | keyof Household> {
-  const { id, name } = pick([...content.species.values()].filter(({ isShelved, rarity, speed }) => !isShelved && rarity === 'common' && speed > 0))!;
+  const { id, name } = pick([...content.species.values()].filter(({ rarity, speed }) => rarity === 'common' && speed > 0))!;
   return { uid: createUid('t'), speciesId: id, nickname: name, variant: false, family: drawName(), look: Math.floor(Math.random() * 6), wealth: pick(WEALTHS)! };
 }
 
@@ -86,7 +86,7 @@ function* visit(live: Live): Action {
   const people = abreast(familyRows(caller), start).map(({ row, ...spot }) => live.person(row, spot, 4));
   const duo = new Duo(world, people);
   const newcomer = live.friend(caller.speciesId, start, gate, caller.variant);
-  const lead = LEAD + widthOf(world, newcomer) / 2;
+  const lead = LEAD + widthOf(newcomer) / 2;
   newcomer.y -= lead;
   if (isFirst) live.point({ x: gate.x, y: gate.y - 70 });
   const [inside, hall] = [DOORSTEP, HALL].map((far) => world.terrain.nearestWalkable({ x: gate.x, y: gate.y - far })) as [Point, Point];
@@ -108,7 +108,7 @@ function* visit(live: Live): Action {
   live.dismiss(newcomer);
   live.borrow(actor);
   const hasPage = live.teach('family');
-  game.toast(`${nickname} repasse avec ${householdName(caller)} !${isFirst && !hasPage ? ' Posez un de nos Pokémon près de lui : ils papotent, et le nôtre gagne du bonheur.' : ''}`, 'rare');
+  game.toast(`${nickname} repasse avec ${householdName(caller)} !${isFirst && !hasPage ? ' Posez un de nos animaux près de lui : ils papotent, et le nôtre gagne du bonheur.' : ''}`, 'rare');
 
   let isHere = true;
   const isGoing = (): boolean => isHere;
@@ -253,7 +253,7 @@ function* watch(live: Live, duo: Duo, actor: Actor, isGoing: () => boolean): Act
 /** Ce que l'on regarde : lui, ou l'objet sur lequel il joue, et la moitié de sa largeur. */
 function focusOf(world: World, actor: Actor): Point & { half: number } {
   const decor = actor.leisure && actor.mind.isSettled ? actor.leisure : null;
-  if (!decor) return { x: actor.x, y: actor.y, half: widthOf(world, actor) / 2 };
+  if (!decor) return { x: actor.x, y: actor.y, half: widthOf(actor) / 2 };
   const { x, y, width, height } = world.boundsOf(decor.def, decor.decor);
   return { x: x + width / 2, y: y + height, half: width / 2 };
 }
@@ -292,7 +292,7 @@ function* leave(live: Live, duo: Duo, actor: Actor, lead: number): Action {
   pet.hop(110);
   yield* live.wait(0.45);
 
-  const half = widthOf(world, pet) / 2;
+  const half = widthOf(pet) / 2;
   const middle = { x: (first.x + second.x) / 2, y: Math.max(first.y, second.y) };
   const spot = terrain.nearestWalkable({ x: middle.x, y: middle.y + 12 });
   yield* live.walk(pet, RUN, [spot]);

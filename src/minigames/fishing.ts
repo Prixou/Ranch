@@ -51,11 +51,11 @@ interface Kind {
 
 /** Plus l'ombre est grosse, plus la prise vaut de points, et plus elle se débat. */
 const KINDS: readonly Kind[] = [
-  { id: 'pokemon_0129', name: 'Magicarpe', points: 1, size: 10, fight: [0.45, 1.9], weight: 1.15, odds: 5, from: 0 },
-  { id: 'pokemon_0370', name: 'Lovdisc', points: 1, size: 9, fight: [0.4, 1.7], weight: 1.2, odds: 4, from: 0 },
-  { id: 'pokemon_0223', name: 'Rémoraid', points: 2, size: 14, fight: [0.6, 1.5], weight: 1, odds: 4, from: 0 },
-  { id: 'pokemon_0211', name: 'Qwilfish', points: 2, size: 14, fight: [0.75, 1.5], weight: 0.95, odds: 3, from: 10 },
-  { id: 'pokemon_0320', name: 'Wailmer', points: 4, size: 24, fight: [0.9, 1.25], weight: 0.72, odds: 3.2, from: 16 },
+  { id: 'bouffi', name: 'Bouffi', points: 1, size: 10, fight: [0.45, 1.9], weight: 1.15, odds: 5, from: 0 },
+  { id: 'ricochet', name: 'Ricochet', points: 1, size: 9, fight: [0.4, 1.7], weight: 1.2, odds: 4, from: 0 },
+  { id: 'abysse', name: 'Abysse', points: 2, size: 14, fight: [0.6, 1.5], weight: 1, odds: 4, from: 0 },
+  { id: 'rancune', name: 'Rancune', points: 2, size: 14, fight: [0.75, 1.5], weight: 0.95, odds: 3, from: 10 },
+  { id: 'houle', name: 'Houle', points: 4, size: 24, fight: [0.9, 1.25], weight: 0.72, odds: 3.2, from: 16 },
 ];
 
 interface Fish extends Point {
@@ -112,7 +112,7 @@ export class Fishing implements Minigame {
     this.effects = new Effects(setup.stage, { gravity: 260, lift: 50, tall: 0.7, life: [0.3, 0.6], last: 1.1, above: 16, rise: 16, ceiling: 70 });
     this.tier = TIERS[tierOf(setup.difficulty)];
     this.scene = new FishingScene(setup);
-    this.size = setup.stage.sizeOf(setup.wild.species, setup.wild.record.variant);
+    this.size = setup.stage.sizeOf(setup.wild.species);
     this.species = setup.content.species;
     this.float = { ...this.tip };
     for (let i = 0; i < 4; i++) this.addFish(i);
@@ -257,7 +257,7 @@ export class Fishing implements Minigame {
   private enter(phase: Phase): void {
     this.phase = phase;
     this.phaseTime = 0;
-    if (phase === 'over') this.setup.play('evolve', 1, 0.6);
+    if (phase === 'over') this.setup.play('fanfare', 1, 0.6);
   }
 
   // ── Déroulement ────────────────────────────────────────────────────────────

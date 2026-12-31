@@ -1,9 +1,10 @@
 import type { Adoption } from '../../centre/centre';
-import { householdName, matchOf, MAX_STARS, reputationFor, SHINY_BONUS, SHINY_RENOWN, STAR_BONUS, type Leaver } from '../../centre/families';
+import { householdName, matchOf, MAX_STARS, reputationFor, CHROMA_BONUS, CHROMA_RENOWN, STAR_BONUS, type Leaver } from '../../centre/families';
 import { CHARACTER_INFO, happinessText } from '../../centre/nature';
 import { progressOf, thresholdOf } from '../../centre/reputation';
 import { capitalized, enumerate, plural } from '../../core/text';
 import type { CreatureRecord, RequestRecord, SpeciesDef } from '../../core/types';
+import { HOME_INFO, isHome } from '../../data/homes';
 import type { Game } from '../../game';
 import { amount } from '../coins';
 import { confirmDialog } from '../dialogs';
@@ -27,17 +28,21 @@ const renownOf = ({ wealth }: RequestRecord, leavers: readonly Leaver[]): number
 /** Les étoiles de chacun ; le nom ne sert qu'à deux. */
 const starsOf = (leavers: readonly Leaver[]): HTMLElement[] => leavers.map(({ record, stars: count }) => (leavers.length > 1 ? h('p', { class: 'farewell__stars' }, record.nickname, stars(count, MAX_STARS)) : stars(count, MAX_STARS)));
 
+/** Ceux-là se disent avant : « un petit animal ». */
+const BEFORE: readonly string[] = ['petit', 'grand'];
+
 /** Ce que la famille aimerait le plus, en clair. */
 export function wishOf(game: Game, { wish: { kind, value } }: RequestRecord): string {
-  if (kind === 'shiny') return 'Un shiny, n’importe lequel';
-  if (kind === 'trait') return `Un Pokémon ${value}`;
-  return kind === 'type' ? `Le type ${value}` : (game.content.species.get(value)?.name ?? value);
+  if (kind === 'chroma') return 'Un chromatique, n’importe lequel';
+  if (kind === 'trait') return BEFORE.includes(value) ? `Un ${value} animal` : `Un animal ${value}`;
+  if (kind === 'home') return `Un animal ${isHome(value) ? HOME_INFO[value].from : value}`;
+  return game.content.species.get(value)?.name ?? value;
 }
 
-/** Ce que ce Pokémon répond à cette envie, en un ou deux mots. */
+/** Ce que cet animal répond à cette envie, en un ou deux mots. */
 function answerTo({ wish: { kind, value } }: RequestRecord, species: SpeciesDef): string {
-  if (kind === 'trait' || kind === 'shiny') return value;
-  return kind === 'type' ? species.types.join(' / ') : species.name;
+  if (kind === 'trait' || kind === 'chroma') return value;
+  return kind === 'home' ? HOME_INFO[species.home].name : species.name;
 }
 
 /** Tous les pensionnaires, les mieux assortis d'abord ; la famille repart avec celui qu'on lui confie. */
@@ -46,7 +51,6 @@ export function chooseCompanion(game: Game, request: RequestRecord): Promise<voi
     const candidates = game.roster
       .in('active')
       .map((record) => ({ record, species: game.speciesOf(record), match: matchOf(request, record, game.speciesOf(record)), leavers: game.leaversFor(request, record) }))
-      .filter(({ leavers }) => leavers.every(({ rarity }) => rarity !== 'legendary'))
       .sort((a, b) => b.match.stars - a.match.stars || Number(b.match.wish) - Number(a.match.wish));
     const tick = (isMet: boolean, label: string): HTMLElement => h('span', { class: `tick${isMet ? ' is-met' : ''}` }, `${isMet ? '★' : '☆'} ${label}`);
     const dialog = h(
@@ -93,15 +97,15 @@ export async function confide(game: Game, request: RequestRecord, record: Creatu
   const leavers = game.leaversFor(request, record);
   const names = namesOf(leavers);
   const isPair = leavers.length > 1;
-  const shiny = leavers.find((leaver) => leaver.record.variant);
+  const chroma = leavers.find((leaver) => leaver.record.variant);
   const last = leavers.filter(({ species }) => game.roster.all.filter(({ speciesId }) => speciesId === species.id).length === 1);
   const agreed = await confirmDialog({
     title: `Confier ${names} ?`,
     details: [
       ...starsOf(leavers),
       h('p', {}, `${isPair ? 'Ces deux inséparables partiront ensemble,' : `${names} partira`} pour toujours${isPair ? ',' : ''} avec ${householdName(request)}.${game.hasMailbox ? ` Des lettres vous donneront de ${isPair ? 'leurs' : 'ses'} nouvelles.` : ''}`),
-      shiny && h('p', { class: 'farewell__shiny' }, `✨ ${isPair ? shiny.record.nickname : 'Il'} est shiny : ${isPair ? 'pour lui, ' : ''}le don sera ${SHINY_BONUS} fois plus grand, et votre réputation grandira ${SHINY_RENOWN} fois plus.`),
-      last.length > 0 && h('p', {}, last.length > 1 ? `C’est votre seul ${last[0]!.species.name} et votre seul ${last[1]!.species.name}. Leurs espèces restent au Pokédex, et vous pourrez en rencontrer d’autres.` : `C’est votre seul ${last[0]!.species.name}. Son espèce reste au Pokédex, et vous pourrez en rencontrer d’autres.`),
+      chroma && h('p', { class: 'farewell__chroma' }, `✨ ${isPair ? chroma.record.nickname : 'Il'} est chromatique : ${isPair ? 'pour lui, ' : ''}le don sera ${CHROMA_BONUS} fois plus grand, et votre réputation grandira ${CHROMA_RENOWN} fois plus.`),
+      last.length > 0 && h('p', {}, last.length > 1 ? `C’est votre seul ${last[0]!.species.name} et votre seul ${last[1]!.species.name}. Leurs espèces restent au Bestiaire, et vous pourrez en rencontrer d’autres.` : `C’est votre seul ${last[0]!.species.name}. Son espèce reste au Bestiaire, et vous pourrez en rencontrer d’autres.`),
     ],
     confirmLabel: 'Confier',
     cancelLabel: isPair ? 'Les garder' : 'Le garder',
@@ -124,7 +128,7 @@ function celebrate(game: Game, { request, leavers, donation, reputation, newLeve
     h('div', { class: 'farewell__pair' }, familyPortrait(game, request, 'pair'), h('span', { class: 'farewell__heart', attrs: { 'aria-hidden': 'true' } }, '♥'), h('div', { class: 'farewell__friends' }, ...leavers.map(({ record, species }) => speciesPortrait(game, species, record.variant, 96)))),
     ...starsOf(leavers),
     h('p', {}, `${request.who ? 'Sa famille' : capitalized(householdName(request))} donne ${amount(donation)} pièces ${game.centre.hasHouse ? 'au centre' : 'à l’auberge'}.`),
-    leavers.some(({ record }) => record.variant) && h('p', { class: 'farewell__shiny' }, `✨ Don de shiny : ${SHINY_BONUS} fois plus !`),
+    leavers.some(({ record }) => record.variant) && h('p', { class: 'farewell__chroma' }, `✨ Un chromatique : le don est ${CHROMA_BONUS} fois plus grand !`),
 ...(reputation > 0
       ? [
           h('p', { class: 'farewell__reputation' }, `Réputation : +${plural(reputation, 'point')}`),

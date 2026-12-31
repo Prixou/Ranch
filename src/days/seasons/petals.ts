@@ -28,7 +28,7 @@ const GUST = 4.5;
 /** Le tourbillon : sa durée, et la hauteur où il emporte les pétales. */
 const WHIRL = { seconds: 4.6, high: 66, turns: 2 } as const;
 
-/** Le printemps : on secoue un cerisier, les Pokémon courent après les pétales… et le vent les prend dans sa ronde. */
+/** Le printemps : on secoue un cerisier, les animaux courent après les pétales… et le vent les prend dans sa ronde. */
 export const petals = rendezvous({
   id: 'petals',
   season: 'spring',
@@ -62,7 +62,7 @@ function* play(live: Live, place: Point): Action {
   const center = { x: place.x, y: place.y - CARPET.height / 2 };
   const top = { x: tree.x, y: tree.y - CROWN.hint };
   let crew = crewOf(live, center, CREW);
-  explain(live, { x: (tree.x + center.x) / 2, y: (tree.y + center.y) / 2 - 24 }, 'Secouez le cerisier : les Pokémon adorent courir après les pétales !', 'petals');
+  explain(live, { x: (tree.x + center.x) / 2, y: (tree.y + center.y) / 2 - 24 }, 'Secouez le cerisier : les animaux adorent courir après les pétales !', 'petals');
   const shake = (count: number): void => {
     tree.rustle = 0.5;
     world.playSound('rustle', randomBetween(0.95, 1.15), 0.9);

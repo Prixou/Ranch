@@ -44,7 +44,7 @@ export class NameTag {
     const { camera, canvas } = renderer;
     const { offsetWidth: width, offsetHeight: height } = this.element;
     const ratio = canvas.width / Math.max(1, canvas.clientWidth);
-    const below = camera.toScreen({ x: actor.x, y: actor.y + actor.species.shadowRadius * 0.4 + 4 });
+    const below = camera.toScreen({ x: actor.x, y: actor.y + actor.species.hitboxRadius * 0.4 + 4 });
     const x = clamp(below.x / ratio - width / 2, MARGIN, canvas.clientWidth - width - MARGIN);
     const y = clamp(below.y / ratio, MARGIN, canvas.clientHeight - height - MARGIN);
     this.element.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;

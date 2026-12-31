@@ -160,7 +160,7 @@ export class CentrePanel {
               h('div', {}, h('strong', {}, `${entry.variant ? '✨ ' : ''}${entry.nickname}`), h('p', { class: 'centre__next' }, `${householdTitle(entry)}, ${entry.confidedOn ? `jour ${entry.confidedOn}` : `le ${longDate(new Date(entry.confidedAt))}`}`), stars(entry.stars, entry.maxStars)),
             ),
           )
-        : [h('li', { class: 'creatures__empty' }, 'L’album gardera le souvenir de chaque Pokémon confié.')]),
+        : [h('li', { class: 'creatures__empty' }, 'L’album gardera le souvenir de chaque animal confié.')]),
     );
   }
 }

@@ -43,13 +43,13 @@ const PLAYING = 90;
 const COSY: ReadonlySet<LeisureAction> = new Set(['nap', 'sit', 'dance', 'eat']);
 const TASTE = { game: 5, cosy: 1 } as const;
 const POSES: Partial<Record<LeisureAction, string>> = {
-  slide: 'Un Pokémon qui glisse', bounce: 'Un Pokémon qui saute', splash: 'Un Pokémon qui barbote', dive: 'Un Pokémon qui plonge', dig: 'Un Pokémon qui creuse',
-  swing: 'Un Pokémon qui se balance', seesaw: 'Un Pokémon sur la bascule', nap: 'Un Pokémon qui fait la sieste', sit: 'Un Pokémon bien installé', dance: 'Un Pokémon qui danse', eat: 'Un Pokémon à la gamelle',
+  slide: 'Un animal qui glisse', bounce: 'Un animal qui saute', splash: 'Un animal qui barbote', dive: 'Un animal qui plonge', dig: 'Un animal qui creuse',
+  swing: 'Un animal qui se balance', seesaw: 'Un animal sur la bascule', nap: 'Un animal qui fait la sieste', sit: 'Un animal bien installé', dance: 'Un animal qui danse', eat: 'Un animal à la gamelle',
 };
 
-/** Ce que l'on voit d'un Pokémon, des pattes à la tête. */
+/** Ce que l'on voit d'un animal, des pattes à la tête. */
 function boxOf(world: World, actor: Actor): Rect {
-  const [width, height] = [widthOf(world, actor), world.headHeight(actor)];
+  const [width, height] = [widthOf(actor), world.headHeight(actor)];
   return { x: actor.x - width / 2, y: actor.y - actor.z - height, width, height: height + 3 };
 }
 
@@ -60,7 +60,7 @@ export function frameAround(world: World, actors: readonly Actor[], props: reado
   return { x, y, width: Math.max(...boxes.map((box) => box.x + box.width)) - x, height: Math.max(...boxes.map((box) => box.y + box.height)) - y };
 }
 
-/** Un Pokémon tout content, juste après une caresse. */
+/** Un animal tout content, juste après une caresse. */
 function joy(live: Live): Idea | null {
   const { world, game } = live;
   const actor = pick(awake(game).slice(0, NEAREST));
@@ -101,7 +101,7 @@ function place(live: Live): Idea | null {
     scoop: action,
     picture: [{ kind: 'place', item: id }],
     label: POSES[action]!,
-    advice: `Portez d’abord un Pokémon jusque-là : ${name.toLocaleLowerCase('fr')}.`,
+    advice: `Portez d’abord un animal jusque-là : ${name.toLocaleLowerCase('fr')}.`,
     cast: () => usersOf(id).slice(0, 1),
     spot: () => world.boundsOf(decor.def, decor),
     props: () => world.decor.filter(({ def, x, y }) => def.id === id && usersOf(id).slice(0, 1).some(({ leisure }) => leisure?.decor.x === x && leisure.decor.y === y)).map((one) => world.boundsOf(one.def, one)),
@@ -172,7 +172,7 @@ function ball(live: Live): Idea | null {
   return {
     scoop: 'ball',
     picture: [{ kind: 'ball' }],
-    label: 'Un Pokémon qui joue à la balle',
+    label: 'Un animal qui joue à la balle',
     advice: 'Lancez la balle, puis prenez la photo quand quelqu’un joue avec.',
     cast: () => [player()].filter((one) => one !== undefined),
     spot: () => ballBox() ?? start,

@@ -8,7 +8,7 @@ import { SurfScene, type Ripple } from './surfScene';
 
 /** Durée du trajet jusqu'à la plage, en secondes. */
 const RIDE_TIME = 45;
-/** Par palier : secondes perdues à chaque chute, allure, premier tiers où sautent les Magicarpes, premier tiers et part des rochers par deux. */
+/** Par palier : secondes perdues à chaque chute, allure, premier tiers où sautent les poissons volants, premier tiers et part des rochers par deux. */
 const TIERS = [
   { penalty: 3, haste: 1, leapers: 1, pairs: 2, pairShare: 0.35 },
   { penalty: 4, haste: 1.18, leapers: 0, pairs: 1, pairShare: 0.45 },
@@ -41,16 +41,16 @@ const PARTY_TIME = 1.7;
 const GAP = [150, 215] as const;
 const STAR_REACH = 21;
 const HIT_REACH = 17;
-/** Le Magicarpe s'annonce par des bulles, puis saute. */
+/** Le poisson volant s'annonce par des bulles, puis saute. */
 const LEAP_TIME = 1.5;
-const LEAPER = 'pokemon_0129';
+const LEAPER = 'ricochet';
 const SPARKS = ['#ffe873', '#fffdf5', '#ffba52'];
 const FOAM = ['#ffffff', '#dff6fa', '#a9e3ee'];
 
 /** Ce qui change en route. */
 const LEGS = [
   { until: 1 / 3, name: '' },
-  { until: 2 / 3, name: 'Le banc de Magicarpes' },
+  { until: 2 / 3, name: 'Le banc de poissons volants' },
   { until: 1, name: 'La grande vague' },
 ] as const;
 
@@ -62,7 +62,7 @@ interface Thing {
   item?: string;
   d: number;
   level: number;
-  /** Pour un Magicarpe : temps depuis qu'il s'est annoncé, ou `null`. */
+  /** Pour un poisson volant : temps depuis qu'il s'est annoncé, ou `null`. */
   leap: number | null;
   isGone: boolean;
 }
@@ -104,7 +104,7 @@ export class SurfRide implements Minigame {
     this.effects = new Effects(setup.stage, { gravity: 220, lift: 40, life: [0.3, 0.65], last: 0.9, above: 10, rise: 22, ceiling: 56 });
     this.tier = TIERS[tierOf(setup.difficulty)];
     this.scene = new SurfScene(setup.stage, setup.content);
-    this.size = setup.stage.sizeOf(setup.wild.species, setup.wild.record.variant);
+    this.size = setup.stage.sizeOf(setup.wild.species);
     this.leaper = setup.content.species.get(LEAPER);
     this.y = this.faceY(0.55);
   }
@@ -282,7 +282,7 @@ export class SurfRide implements Minigame {
   private arrive(): void {
     this.enter('over');
     this.effects.burst(SPARKS, { x: this.x, y: this.y - 20 }, 26, 160);
-    this.setup.play('evolve', 1, 0.7);
+    this.setup.play('fanfare', 1, 0.7);
   }
 
   private enter(phase: Phase): void {
@@ -359,7 +359,7 @@ export class SurfRide implements Minigame {
         this.effects.burst(SPARKS, at, 6, 80);
         this.setup.play('pickup', 1.1 + (this.points % 6) * 0.07, 0.5);
       } else if (this.safe === 0) {
-        // Un récif se saute ; un Magicarpe, lui, vole aussi.
+        // Un récif se saute ; un poisson volant, lui, vole aussi.
         if (thing.kind === 'rock' && this.phase === 'flying') continue;
         const foot = thing.kind === 'rock' ? { x: this.x, y: this.y } : body;
         if (Math.abs(at.x - foot.x) < HIT_REACH + (thing.kind === 'rock' ? 4 : 0) && Math.abs(at.y - foot.y) < HIT_REACH) {
@@ -457,7 +457,7 @@ export class SurfRide implements Minigame {
     stage.emote('surprise', x, y - 20);
   }
 
-  /** Le Pokémon et sa planche tournent d'un bloc, autour de leur milieu. */
+  /** L'animal et sa planche tournent d'un bloc, autour de leur milieu. */
   private drawRider(): void {
     if (this.safe > LANDING_TIME && Math.floor(this.time * 12) % 2 === 0) return;
     const { stage, content, wild } = this.setup;

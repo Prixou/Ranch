@@ -21,7 +21,7 @@ interface Ride extends Point {
   def: ItemDef;
 }
 
-/** Ils sont dessinés comme les Pokémon des stands : deux fois plus grands que le décor. */
+/** Ils sont dessinés comme les animaux des stands : deux fois plus grands que le décor. */
 const SCALE = 2;
 /** Place que prend quelqu'un accoudé à la clôture. */
 const ELBOW = 50;

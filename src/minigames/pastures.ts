@@ -13,7 +13,7 @@ export interface Ground {
 export interface Obstacle extends Point {
   id: string;
   cell: number;
-  /** Assez haut pour cacher un Wattouat : il s'efface quand il y en a un derrière. */
+  /** Assez haut pour cacher un mouton : il s'efface quand il y en a un derrière. */
   isTall: boolean;
 }
 interface Solid extends Point {

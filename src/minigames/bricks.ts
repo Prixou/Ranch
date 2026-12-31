@@ -26,7 +26,7 @@ const PARTY_TIME = 2.6;
 const [WIDE, DEEP] = [31, 23];
 const [HALF_WIDE, HALF_DEEP] = [15, 11];
 const BALL = 6;
-/** Portée du bouclier de part et d'autre, et sa distance devant le Pokémon. */
+/** Portée du bouclier de part et d'autre, et sa distance devant l'animal. */
 const [REACH, AHEAD] = [35, 13];
 /** À deux : chacun un bouclier plus petit, et chacun sa boule ; le mur compte d'autant plus de basalte. */
 const DUO_REACH = 26;
@@ -295,7 +295,7 @@ export class BlockBreaker implements Minigame {
     if (this.time - READY_TIME < this.lasts && this.blocks.length > 0) return;
     this.endedAt = this.time;
     this.balls = [];
-    this.setup.play(judge(this.scale, this.percent).medal ? 'evolve' : 'pet', 1, 0.8);
+    this.setup.play(judge(this.scale, this.percent).medal ? 'fanfare' : 'pet', 1, 0.8);
   }
 
   /** La flèche se balance : on choisit où part la boule. */

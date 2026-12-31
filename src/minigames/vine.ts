@@ -46,7 +46,7 @@ const FAIR = 7;
 const LEAVES = ['#8ed06f', '#5fae62', '#3f8a5b'] as const;
 const PETALS = ['#ffe3f0', '#ff9ec8', '#e86fa8'] as const;
 const GOLD = ['#ffe873', '#fffdf5', '#ffba52'] as const;
-const [BUTTERFLY, RESCUER, SPIDER] = ['pokemon_0012', 'pokemon_0114', 'pokemon_0167'] as const;
+const [BUTTERFLY, RESCUER, SPIDER] = ['phalene', 'mollo', 'plic'] as const;
 
 type Phase = 'swinging' | 'flying' | 'riding' | 'stuck' | 'landed' | 'over';
 
@@ -121,7 +121,7 @@ export class VineSwing implements Minigame {
     const { stage, difficulty } = setup;
     const { record, species } = setup.friend ?? setup.wild;
     this.scene = new VineScene(setup);
-    this.size = stage.sizeOf(species, record.variant);
+    this.size = stage.sizeOf(species);
     this.leap = LEAP + (record.qualities.jump - 3) * LEAP_GIFT;
     this.stretch = STRETCH + (record.qualities.technique - 3) * STRETCH_GIFT;
     // En difficile : tout de suite les toiles et les lianes capricieuses, du vent partout, et personne pour rattraper.
@@ -142,7 +142,7 @@ export class VineSwing implements Minigame {
 
   get hint(): string {
     if (this.phase === 'over') return 'Terminé !';
-    if (this.phase === 'stuck') return 'Une toile de Mimigal ! Il se décolle…';
+    if (this.phase === 'stuck') return 'Une toile d’araignée ! Il se décolle…';
     if (this.phase === 'landed' || (this.phase === 'riding' && this.ride === 'climb')) return 'Dans les feuilles ! Il remonte…';
     const { kind } = this.vines[this.held]!;
     if (kind === 'worn') return 'Liane usée : lâchez avant qu’elle ne casse !';
@@ -170,7 +170,7 @@ export class VineSwing implements Minigame {
     if (this.combo === COMBO) {
       this.combo = 0;
       this.say('Grand élan !');
-      this.setup.play('evolve', 1.5, 0.5);
+      this.setup.play('fanfare', 1.5, 0.5);
       this.board('rush');
     } else if (isGood && vine.kind === 'flower') {
       this.say(isPerfect ? 'Parfait !' : 'Quelle envolée !', '#ffc4df');
@@ -215,7 +215,7 @@ export class VineSwing implements Minigame {
     // La dernière envolée se termine toujours : on ne coupe pas un saut en plein vol.
     if (this.timeLeft <= 0 && this.phase === 'swinging') {
       this.enter('over');
-      this.setup.play(this.award ? 'evolve' : 'pet', 1, 0.8);
+      this.setup.play(this.award ? 'fanfare' : 'pet', 1, 0.8);
     }
     if (this.phase === 'over' && this.phaseTime > PARTY_TIME) this.finish();
   }
@@ -251,8 +251,8 @@ export class VineSwing implements Minigame {
     const vine = this.vines[this.held]!;
     if (vine.butterfly && this.isTouching(this.butterflyAt(vine), hand, 20)) {
       vine.butterfly = null;
-      this.say('Papilusion !', '#d9ccff');
-      this.setup.play('evolve', 1.8, 0.4);
+      this.say('Phalène !', '#d9ccff');
+      this.setup.play('fanfare', 1.8, 0.4);
       return this.board('butterfly');
     }
     if (this.isCaughtIn(vine, hand)) {
@@ -271,7 +271,7 @@ export class VineSwing implements Minigame {
     hand.y = DROP - this.size.height * 0.7;
     this.combo = 0;
     this.scatter({ x: hand.x, y: DROP - 6 }, 16, LEAVES);
-    // Saquedeneu ne rattrape qu'une fois.
+    // Mollo ne rattrape qu'une fois : il lui faut le temps de s'en remettre.
     if (this.hasRescuer && this.guest(RESCUER)) {
       this.hasRescuer = false;
       this.say('Rattrapé !', '#c4f0b0');
@@ -336,7 +336,7 @@ export class VineSwing implements Minigame {
     this.timeLeft += ZONE_TIME;
     this.banner = { text: ZONES[zone]!.name, age: 0 };
     this.say(`+${ZONE_TIME} s`);
-    this.setup.play('evolve', 1.2, 0.6);
+    this.setup.play('fanfare', 1.2, 0.6);
   }
 
   private pickBerry(): void {
@@ -566,15 +566,15 @@ export class VineSwing implements Minigame {
       }
       if (vine.berry) stage.item(content.items.foods[0], at(vine.berry).x, at(vine.berry).y + 8 + Math.sin(time * 4 + i) * 2);
       if (vine.web) this.drawWeb(at(vine.web), at({ x: 0, y: 0 }).y);
-      const papilusion = vine.butterfly && this.guest(BUTTERFLY);
-      if (papilusion) {
+      const butterfly = vine.butterfly && this.guest(BUTTERFLY);
+      if (butterfly) {
         const spot = at(this.butterflyAt(vine));
-        stage.creature({ species: papilusion, variant: false, x: spot.x, y: spot.y + 14, state: 'walk', facing: FACING.left, time });
+        stage.creature({ species: butterfly, variant: false, x: spot.x, y: spot.y + 14, state: 'walk', facing: FACING.left, time });
       }
     }
   }
 
-  /** La toile, et Mimigal au bout de son fil. */
+  /** La toile, et Plic au bout de son fil. */
   private drawWeb({ x, y }: Point, top: number): void {
     const { stage, content } = this.setup;
     const species = this.guest(SPIDER);
@@ -584,7 +584,7 @@ export class VineSwing implements Minigame {
     if (species) stage.creature({ species, variant: false, x, y: y - 8 + bob, state: this.phase === 'stuck' ? 'happy' : 'idle', facing: FACING.down, time: this.time });
   }
 
-  /** Saquedeneu surgit des feuilles et le relance. */
+  /** Mollo surgit des feuilles, à son allure, et le relance. */
   private drawRescuer(at: (point: Point) => Point): void {
     const species = this.guest(RESCUER);
     if (!species || this.phase !== 'riding' || this.ride !== 'rescue') return;
@@ -615,8 +615,8 @@ export class VineSwing implements Minigame {
     const lean = isRiding ? (this.ride === 'rush' ? (this.phaseTime / RIDES.rush.time) * Math.PI * 2 : 0) : isMoving ? clamp(this.velocity.y / 900, -0.4, 0.4) : -this.swing.angle * 0.8;
     const state = this.phase === 'over' && this.award ? 'happy' : isMoving ? 'walk' : 'idle';
     stage.creature({ ...look, state, time: this.time * (isMoving ? 2 : 1), angle: lean });
-    const papilusion = isRiding && this.ride === 'butterfly' && this.guest(BUTTERFLY);
-    if (papilusion) stage.creature({ species: papilusion, variant: false, x: hand.x, y: hand.y - 1, state: 'walk', facing: FACING.right, time: this.time * 2 });
+    const butterfly = isRiding && this.ride === 'butterfly' && this.guest(BUTTERFLY);
+    if (butterfly) stage.creature({ species: butterfly, variant: false, x: hand.x, y: hand.y - 1, state: 'walk', facing: FACING.right, time: this.time * 2 });
   }
 
   /** L'étoile, et quelques points qui montrent le chemin de sa main. */

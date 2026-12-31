@@ -6,7 +6,7 @@ import { menuIcon } from './iconButton';
 const TEXT = [
   'Coucou,',
   'Ça y est, je prends ma retraite. Je me fais vieux, tu sais : tenir l’auberge et m’occuper de moi, tout seul, je n’y arrivais plus.',
-  'Alors je suis parti en maison de retraite. Ne t’inquiète pas : on y est bien, et ils ont accepté Évoli. Il dort déjà au pied de mon lit.',
+  'Alors je suis parti en maison de retraite. Ne t’inquiète pas : on y est bien, et ils ont accepté Nuance. Elle dort déjà au pied de mon lit.',
   'Fermer l’auberge pour toujours, je n’ai pas pu. Elle est à toi, maintenant : je te l’offre. J’espère que tu en feras bon usage.',
   'Prends bien soin de toi. Je t’embrasse fort.',
 ];
@@ -16,7 +16,7 @@ export function openPapiLetter(game: Game, { isSealed = false, next = () => {} }
   const body = h('div', { class: 'mail__body' });
   const dialog = h('dialog', { class: 'dialog mail papi', attrs: { 'aria-label': 'Lettre de papi' } }, body);
   const open = (): void => {
-    const photo = h('img', { src: new URL(`${import.meta.env.BASE_URL}assets/ui/letter_photo.webp`, document.baseURI).href, alt: 'Papi, Évoli et tous ses Pokémon devant l’auberge', draggable: false });
+    const photo = h('img', { src: new URL(`${import.meta.env.BASE_URL}assets/ui/letter_photo.webp`, document.baseURI).href, alt: 'Papi, Nuance et tous ses animaux devant l’auberge', draggable: false });
     const done = button(isSealed ? 'Garder la lettre' : 'Fermer', () => dialog.close(), 'button button--primary');
     body.replaceChildren(
       h('figure', { class: 'snapshot' }, photo, h('figcaption', {}, 'Nos beaux jours')),

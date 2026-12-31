@@ -20,18 +20,18 @@
     ],
     "whack": [
       { "id": "combo", "name": "10 coups de suite", "bonus": 2 },
-      { "id": "trio", "name": "2 Triopikeur assommés", "bonus": 2 },
-      { "id": "gentle", "name": "20 coups réussis sans toucher Évoli", "bonus": 3 }
+      { "id": "tough", "name": "Têtu assommé deux fois", "bonus": 2 },
+      { "id": "gentle", "name": "20 coups réussis sans toucher Nuance", "bonus": 3 }
     ],
     "cans": [
       { "id": "strike", "name": "Un strike", "bonus": 2 },
       { "id": "golden", "name": "2 boîtes dorées", "bonus": 2 },
-      { "id": "boom", "name": "5 boîtes soufflées par Voltorbe", "bonus": 3 }
+      { "id": "boom", "name": "5 boîtes renversées par Sursaut", "bonus": 3 }
     ],
     "balloons": [
       { "id": "color", "name": "20 ballons de la bonne couleur", "bonus": 2 },
       { "id": "golden", "name": "Un ballon doré", "bonus": 2 },
-      { "id": "calm", "name": "30 points sans fâcher Baudrive", "bonus": 3 }
+      { "id": "calm", "name": "30 points sans fâcher Ombrelle", "bonus": 3 }
     ],
     "cups": [
       { "id": "four", "name": "Quatre gobelets suivis", "bonus": 2 },
@@ -49,7 +49,7 @@
       { "id": "safe", "name": "Jamais touché dans le dos", "bonus": 3 }
     ],
     "pinball": [
-      { "id": "catch", "name": "18 Pokémon attrapés", "bonus": 2 },
+      { "id": "catch", "name": "18 animaux attrapés", "bonus": 2 },
       { "id": "ramp", "name": "2 passages par la rampe", "bonus": 2 },
       { "id": "triple", "name": "Points multipliés par 3", "bonus": 3 }
     ]
@@ -57,11 +57,11 @@
   "achievements": [
     { "id": "hoops_master", "name": "Main d’or", "text": "Basket : 15 paniers de suite, sans en rater un.", "game": "hoops", "mark": "hoops.master", "reward": 80 },
     { "id": "striker_master", "name": "Trois fois la cloche", "text": "Cloche de force : la faire sonner à chacun des coups.", "game": "striker", "mark": "striker.master", "reward": 60 },
-    { "id": "whack_master", "name": "Réflexes d’acier", "text": "Tape-Taupiqueur : 40 coups de suite.", "game": "whack", "mark": "whack.master", "reward": 80 },
+    { "id": "whack_master", "name": "Réflexes d’acier", "text": "Tape-Taupe : 40 coups de suite.", "game": "whack", "mark": "whack.master", "reward": 80 },
     { "id": "cans_master", "name": "Boum, boum, boum", "text": "Chamboule-tout : 3 strikes de suite.", "game": "cans", "mark": "cans.master", "reward": 80 },
     { "id": "balloons_master", "name": "Feu d’artifice", "text": "Tir aux ballons : 20 ballons de la couleur annoncée de suite.", "game": "balloons", "mark": "balloons.master", "reward": 80 },
     { "id": "cups_master", "name": "L’œil du magicien", "text": "Trois gobelets : 12 manches sans perdre une vie.", "game": "cups", "mark": "cups.master", "reward": 100 },
-    { "id": "guess_master", "name": "Professeur Pokémon", "text": "Quel est ce Pokémon : 20 bonnes réponses de suite.", "game": "guess", "mark": "guess.master", "reward": 100 },
+    { "id": "guess_master", "name": "L’ami des animaux", "text": "Quel est cet animal : 20 bonnes réponses de suite.", "game": "guess", "mark": "guess.master", "reward": 100 },
     { "id": "bumper_master", "name": "Roi de la piste", "text": "Autos tamponneuses : finir 1er avec 20 points d’avance.", "game": "bumper", "mark": "bumper.master", "reward": 80 },
     { "id": "pinball_master", "name": "Bille en tête", "text": "Flipper : 800 points en une partie.", "game": "pinball", "mark": "pinball.master", "reward": 100 },
     { "id": "claw_master", "name": "Pince magique", "text": "Machine à pinces : sortir une capsule dorée.", "game": "claw", "mark": "claw.master", "reward": 150 },
@@ -70,7 +70,7 @@
     { "id": "feats", "name": "Touche-à-tout", "text": "Réussir au moins une fois chacun des exploits.", "stat": "feats", "reward": 250 },
     { "id": "plushes", "name": "Doudous au complet", "text": "Gagner les huit peluches de la machine à pinces.", "stat": "plushes", "reward": 150 },
     { "id": "capsules", "name": "Collection secrète", "text": "Gagner tous les objets des tickets d’or de la machine à pièces.", "stat": "capsules", "reward": 150 },
-    { "id": "series", "name": "Trésor de Miaouss", "text": "Gagner les trois grands lots de la machine à pièces, avec ses huit médailles.", "stat": "series", "reward": 200 },
+    { "id": "series", "name": "Trésor de Pépite", "text": "Gagner les trois grands lots de la machine à pièces, avec ses huit médailles.", "stat": "series", "reward": 200 },
     { "id": "plays", "name": "Âme foraine", "text": "Jouer 200 parties à la fête.", "stat": "plays", "count": 200, "reward": 150 },
     { "id": "bought", "name": "Le meilleur client", "text": "Acheter 60 décorations différentes à la boutique.", "stat": "bought", "count": 60, "reward": 300 }
   ],
@@ -81,19 +81,19 @@
     "exclusive": ["home_globe", "home_gumball", "home_jukebox", "home_luckycat", "home_musicbox"],
     "small": ["decor_flower", "mushrooms", "garden_fence", "stone", "bush", "planter", "home_stool", "home_plant", "home_rug", "home_picture", "tree", "pine", "bench", "home_clock", "home_lights", "fair_bunch", "lantern", "souvenir_shell"],
     "golden": ["gold_statue", "gold_fountain", "gold_luckycat"],
-    "series": ["prize_pusher", "prize_piggy", "prize_koban"]
+    "series": ["prize_pusher", "prize_piggy", "prize_coin"]
   },
   "aisles": [
     { "id": "house", "name": "Maison", "icon": "home_sofa", "shelves": [
       { "name": "Meubles", "note": "Pour l’intérieur de votre maison.", "items": ["home_sofa", "armchair_red", "armchair_green", "armchair_violet", "home_table", "table_round", "table_cloth", "table_low", "tea_table", "chair_red", "chair_blue", "chair_gold", "home_stool", "home_shelf", "dresser_oak", "dresser_blue", "wardrobe", "desk", "home_bed", "home_fireplace", "coat_rack", "umbrella_stand"] },
       { "name": "Souvenirs de l’auberge", "note": "Les objets du temps de papi, dont il parle dans ses lettres. Il n’y en a qu’un de chaque.", "items": ["inn_guestbook", "inn_stormlamp", "inn_radio", "inn_keys"] },
       { "name": "Cuisine et bain", "note": "Pour cuisiner, et pour se laver après.", "items": ["stove", "fridge_mint", "fridge_pink", "sink", "bathtub", "crate_red", "crate_blue", "crate_gold"] },
-      { "name": "Tapis et coussins", "note": "Tout ce qui est moelleux. Vos Pokémon adorent.", "items": ["home_rug", "home_mat", "rug_star", "rug_heart", "rug_cloud", "rug_leaf", "rug_ball", "cushion_red", "cushion_blue", "cushion_gold", "cushion_violet", "home_basket"] },
+      { "name": "Tapis et coussins", "note": "Tout ce qui est moelleux. Vos animaux adorent.", "items": ["home_rug", "home_mat", "rug_star", "rug_heart", "rug_cloud", "rug_leaf", "rug_paw", "cushion_red", "cushion_blue", "cushion_gold", "cushion_violet", "home_basket"] },
       { "name": "Lumières", "note": "Pour les soirées à la maison.", "items": ["home_lamp", "bedlamp_blue", "bedlamp_red", "bedlamp_violet", "candelabra", "firefly_jar", "jack_lantern"] },
       { "name": "Plantes", "note": "Un peu de vert à l’intérieur.", "items": ["home_plant", "vase_blue", "vase_red", "vase_violet", "planter", "pot_geranium", "pot_cactus", "pot_fern", "pot_bonsai", "watering_can"] },
       { "name": "Loisirs", "note": "De quoi s’amuser, pour eux comme pour vous.", "items": ["television", "piano", "guitar", "gramophone", "aquarium", "telescope", "easel", "book_pile", "toy_chest", "toy_blocks", "toy_train", "ball_pit"] },
-      { "name": "Au mur", "note": "À accrocher au mur de votre maison.", "items": ["home_picture", "home_clock", "home_window", "home_lights", "picture_sea", "picture_woods", "picture_ball", "wall_map", "wall_mirror", "wall_shelf", "sconce_red", "sconce_blue", "wall_pennants", "wall_ivy"] },
-      { "name": "Papiers peints", "note": "À choisir dans votre maison, autant de fois que vous voulez.", "items": ["wall_sky", "wall_leaf", "wall_rose", "wall_stripes", "wall_stars", "wall_bricks", "wall_planks", "wall_pokeball"] },
+      { "name": "Au mur", "note": "À accrocher au mur de votre maison.", "items": ["home_picture", "home_clock", "home_window", "home_lights", "picture_sea", "picture_woods", "picture_paw", "wall_map", "wall_mirror", "wall_shelf", "sconce_red", "sconce_blue", "wall_pennants", "wall_ivy"] },
+      { "name": "Papiers peints", "note": "À choisir dans votre maison, autant de fois que vous voulez.", "items": ["wall_sky", "wall_leaf", "wall_rose", "wall_stripes", "wall_stars", "wall_bricks", "wall_planks", "wall_paws"] },
       { "name": "Sols", "note": "À choisir dans votre maison, autant de fois que vous voulez.", "items": ["floor_light", "floor_tiles", "floor_carpet", "floor_chess", "floor_stone", "floor_tatami", "floor_grass", "floor_herringbone"] }
     ] },
     { "id": "inn", "name": "Auberge", "icon": "kennel_red", "shelves": [
@@ -102,8 +102,8 @@
       { "name": "Arbres et rochers", "note": "Pour faire de l’ombre, ou un coin sauvage.", "items": ["tree", "pine", "berry_tree", "berry_tree_blue", "berry_tree_gold", "log", "stump", "mushrooms", "stone", "moss_rock", "old_pillar"] },
       { "name": "Chemins", "note": "Posés côte à côte, ils se raccordent tout seuls.", "items": ["path_slabs", "path_logs", "path_bricks", "path_gravel", "path_petals", "garden_fence"] },
       { "name": "Lumières", "note": "Elles s’allument à la tombée du jour.", "items": ["lantern", "streetlamp_black", "streetlamp_white", "lamp_stone", "campfire", "beach_torch", "glow_mushrooms", "firefly_jar", "jack_lantern"] },
-      { "name": "Repos", "note": "Vos Pokémon s’en servent, et en ressortent un peu plus heureux.", "items": ["bench", "picnic_table", "tea_table", "garden_chair_red", "garden_chair_blue", "garden_chair_green", "picnic_red", "picnic_blue", "picnic_green", "hammock_red", "hammock_blue", "hammock_green", "tent_red", "tent_blue", "tent_green", "kennel_red", "kennel_blue", "kennel_gold"] },
-      { "name": "Aire de jeux", "note": "Posez-les où vous voulez au ranch, vos Pokémon y vont tout seuls. Plus il y en a, moins les pensionnaires ont besoin de vous.", "items": ["straw_pile", "tub", "sandpit", "tyre_swing", "seesaw", "plank_slide", "ball_pit", "pool_blue", "pool_pink", "slide_red", "slide_blue", "yard_trampoline"] },
+      { "name": "Repos", "note": "Vos animaux s’en servent, et en ressortent un peu plus heureux.", "items": ["bench", "picnic_table", "tea_table", "garden_chair_red", "garden_chair_blue", "garden_chair_green", "picnic_red", "picnic_blue", "picnic_green", "hammock_red", "hammock_blue", "hammock_green", "tent_red", "tent_blue", "tent_green", "kennel_red", "kennel_blue", "kennel_gold"] },
+      { "name": "Aire de jeux", "note": "Posez-les où vous voulez au ranch, vos animaux y vont tout seuls. Plus il y en a, moins les pensionnaires ont besoin de vous.", "items": ["straw_pile", "tub", "sandpit", "tyre_swing", "seesaw", "plank_slide", "ball_pit", "pool_blue", "pool_pink", "slide_red", "slide_blue", "yard_trampoline"] },
       { "name": "Jardin et ferme", "note": "Les petites choses qui font une auberge vivante.", "items": ["yard_fountain", "birdbath", "sundial", "scarecrow", "barrow", "windmill", "water_pump", "milk_can", "weather_vane", "watering_can", "crate_red", "crate_blue", "crate_gold", "woodpile", "barrel", "hay_bale", "pumpkins", "snowman"] },
       { "name": "Plage", "note": "Les vacances sans quitter l’auberge.", "items": ["parasol", "parasol_blue", "parasol_yellow", "deckchair", "towel", "towel_blue", "towel_green", "sandcastle", "bucket", "swim_ring", "swim_ring_blue", "rowboat", "lifeguard_chair", "beach_cabin", "beach_cabin_blue", "beach_cabin_green", "palm", "palm_dwarf", "starfish", "seashells", "giant_clam", "coral_red", "coral_violet", "anemone"] }
     ] },
@@ -111,7 +111,7 @@
       { "name": "Tickets", "note": "Pour les deux machines du fond de la fête.", "tickets": true, "items": [] },
       { "name": "Air de fête", "note": "Un peu de la fête à rapporter à l’auberge.", "items": ["fair_bunch", "fair_cart", "yard_flags", "lampion_red", "lampion_gold", "lampion_blue"] },
       { "name": "Souvenirs", "note": "Des trouvailles que l’on ne voit qu’ici.", "items": ["souvenir_sunflower", "souvenir_pinwheel", "souvenir_totem", "souvenir_brazier", "souvenir_hive", "souvenir_shell", "souvenir_cushion", "souvenir_crystal", "souvenir_spark", "souvenir_orb"] },
-      { "name": "Grandes Balls", "note": "Énormes, et impossibles à lancer.", "items": ["yard_statue", "giant_poke", "giant_great", "giant_ultra", "giant_master", "giant_premier"] }
+      { "name": "En très grand", "note": "Énormes, et impossibles à perdre.", "items": ["yard_statue", "marble_red", "marble_blue", "marble_gold", "marble_violet", "marble_white"] }
     ] }
   ],
   "shop": [
@@ -179,8 +179,8 @@
     { "item": "topiary_bird", "price": 40 }, { "item": "bush_hydrangea_blue", "price": 16 }, { "item": "bush_hydrangea_pink", "price": 16 }, { "item": "bush_snowball", "price": 14 }, { "item": "bush_rose", "price": 16 }, { "item": "bush_rose_white", "price": 16 }, { "item": "bush_lilac", "price": 18 },
     { "item": "bush_rhodo", "price": 18 }, { "item": "bush_broom", "price": 12 }, { "item": "bush_holly", "price": 14 }, { "item": "bush_blueberry", "price": 12 }, { "item": "bush_maple", "price": 18 },
     { "item": "hedge", "price": 8 }, { "item": "hedge_bloom", "price": 12 }, { "item": "rose_arch_pink", "price": 60 },
-    { "item": "rose_arch_red", "price": 60 }, { "item": "rose_arch_gold", "price": 60 }, { "item": "giant_poke", "price": 50 }, { "item": "giant_great", "price": 60 },
-    { "item": "giant_ultra", "price": 80 }, { "item": "giant_master", "price": 150 }, { "item": "giant_premier", "price": 60 }, { "item": "streetlamp_black", "price": 35 },
+    { "item": "rose_arch_red", "price": 60 }, { "item": "rose_arch_gold", "price": 60 }, { "item": "marble_red", "price": 50 }, { "item": "marble_blue", "price": 60 },
+    { "item": "marble_gold", "price": 80 }, { "item": "marble_violet", "price": 150 }, { "item": "marble_white", "price": 60 }, { "item": "streetlamp_black", "price": 35 },
     { "item": "streetlamp_white", "price": 35 }, { "item": "lamp_stone", "price": 40 }, { "item": "lampion_red", "price": 22 }, { "item": "lampion_gold", "price": 22 },
     { "item": "lampion_blue", "price": 22 }, { "item": "firefly_jar", "price": 28 }, { "item": "picnic_red", "price": 18 }, { "item": "picnic_blue", "price": 18 },
     { "item": "picnic_green", "price": 18 }, { "item": "picnic_table", "price": 45 }, { "item": "garden_chair_red", "price": 18 }, { "item": "garden_chair_blue", "price": 18 },
@@ -205,10 +205,10 @@
     { "item": "vase_violet", "price": 16 }, { "item": "toy_chest", "price": 45 }, { "item": "toy_blocks", "price": 12 }, { "item": "toy_train", "price": 30 },
     { "item": "coat_rack", "price": 26 }, { "item": "umbrella_stand", "price": 20 }, { "item": "book_pile", "price": 14 }, { "item": "candelabra", "price": 30 },
     { "item": "rug_star", "price": 22 }, { "item": "rug_heart", "price": 22 }, { "item": "rug_cloud", "price": 20 }, { "item": "rug_leaf", "price": 20 },
-    { "item": "rug_ball", "price": 26 }, { "item": "picture_sea", "price": 18 }, { "item": "picture_woods", "price": 18 }, { "item": "picture_ball", "price": 18 },
+    { "item": "rug_paw", "price": 26 }, { "item": "picture_sea", "price": 18 }, { "item": "picture_woods", "price": 18 }, { "item": "picture_paw", "price": 18 },
     { "item": "wall_map", "price": 24 }, { "item": "wall_mirror", "price": 30 }, { "item": "wall_shelf", "price": 26 }, { "item": "sconce_red", "price": 22 },
     { "item": "sconce_blue", "price": 22 }, { "item": "wall_pennants", "price": 18 }, { "item": "wall_ivy", "price": 18 }, { "item": "wall_stripes", "price": 45 },
-    { "item": "wall_stars", "price": 45 }, { "item": "wall_bricks", "price": 45 }, { "item": "wall_planks", "price": 45 }, { "item": "wall_pokeball", "price": 45 },
+    { "item": "wall_stars", "price": 45 }, { "item": "wall_bricks", "price": 45 }, { "item": "wall_planks", "price": 45 }, { "item": "wall_paws", "price": 45 },
     { "item": "floor_chess", "price": 45 }, { "item": "floor_stone", "price": 45 }, { "item": "floor_tatami", "price": 45 }, { "item": "floor_grass", "price": 45 },
     { "item": "floor_herringbone", "price": 45 }, { "item": "deckchair", "price": 25 }, { "item": "parasol_blue", "price": 30 }, { "item": "parasol_yellow", "price": 30 },
     { "item": "towel", "price": 12 }, { "item": "towel_blue", "price": 12 }, { "item": "towel_green", "price": 12 }, { "item": "sandcastle", "price": 35 },
@@ -218,6 +218,6 @@
     { "item": "fern", "price": 8 }, { "item": "beach_cabin", "price": 90 }, { "item": "beach_cabin_blue", "price": 90 }, { "item": "beach_cabin_green", "price": 90 },
     { "item": "giant_clam", "price": 60 }, { "item": "coral_red", "price": 25 }, { "item": "coral_violet", "price": 25 }, { "item": "anemone", "price": 20 },
     { "item": "bucket", "price": 10 }, { "item": "fair_cart", "price": 70 },
-    { "item": "inn_guestbook", "price": 45, "after": "marill" }, { "item": "inn_stormlamp", "price": 40, "after": "bulbizarre" }, { "item": "inn_radio", "price": 60, "after": "pikachu" }, { "item": "inn_keys", "price": 35, "after": "roucool" }
+    { "item": "inn_guestbook", "price": 45, "after": "lazuli" }, { "item": "inn_stormlamp", "price": 40, "after": "ploc" }, { "item": "inn_radio", "price": 60, "after": "nimbo" }, { "item": "inn_keys", "price": 35, "after": "grenat" }
   ]
 }

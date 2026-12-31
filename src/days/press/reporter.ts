@@ -180,7 +180,7 @@ function* attend(live: Live, brief: Assignment): Action {
       rest = STAY;
     }
     if ((glance -= live.dt) < 0) {
-      // Vers le Pokémon, puis vers nous : alors, cette photo ?
+      // Vers l'animal, puis vers nous : alors, cette photo ?
       const isAway = her.direction8 !== 0;
       if (isAway) her.direction8 = 0;
       else live.look(her, middleOf(spot));
@@ -206,7 +206,7 @@ function* celebrate(live: Live, her: Walker, cast: readonly Actor[]): Action {
   her.direction8 = 0;
   yield* live.wait(0.35);
   world.emoteAt(her, 44, 'heart', 5);
-  world.playSound('evolve', 1.2, 0.6);
+  world.playSound('fanfare', 1.2, 0.6);
   for (let i = 0; i < 3; i++) world.fly(world.decorDef('tip_coin'), { x: her.x + (i - 1) * 9, y: her.y }, 34, i);
   if (!isTrial) {
     game.centre.earn(amount);

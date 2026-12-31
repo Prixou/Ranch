@@ -1,4 +1,5 @@
 import { clamp, pick } from '../core/math';
+import { withName } from '../core/text';
 import type { ConfidedRecord, LeisureAction, PageRecord, Rect } from '../core/types';
 import { householdName } from './families';
 
@@ -88,24 +89,24 @@ const ELSE: readonly Article[] = [['On s’amuse au ranch, et ça se voit', '{no
 const BRIEFS: readonly string[] = [
   'Météo : beau sur le ranch. Partout ailleurs, on verra bien.',
   'Cartes : Lucette gagne encore. Une enquête est ouverte.',
-  'Courrier : Cadoizo a livré une lettre tout seul. À la mauvaise adresse, mais tout seul.',
+  'Courrier : Escale a livré une lettre tout seul. À la mauvaise adresse, mais tout seul.',
   'À donner : trois kilos de courgettes. Urgent.',
-  'Sport : un Ramoloss a terminé la course d’hier.',
+  'Sport : Mollo a terminé la course d’hier.',
   'Cuisine : la recette de la soupe de papi reste secrète. Il l’a oubliée.',
   'Sieste : le championnat est reporté, personne ne s’est réveillé.',
-  'Logement : cherche voisins calmes. Signé : un Ronflex.',
+  'Logement : cherche voisins calmes. Signé : Roupille.',
   'Fête foraine : la grande roue tourne toujours dans le même sens. Des lecteurs s’interrogent.',
-  'Rectificatif : hier, nous avons écrit « Pikachou ». Il nous l’a fait remarquer.',
-  'Emploi : un Métamorph veut travailler au journal. Ou alors, c’était le rédacteur en chef.',
-  'Objets trouvés : un parapluie, deux gants gauches, un Taupiqueur.',
+  'Rectificatif : hier, nous avons écrit que Grognon était fâché. C’est sa tête.',
+  'Emploi : un canard veut travailler au journal. Ou un castor. Ou alors, c’était le rédacteur en chef.',
+  'Objets trouvés : un parapluie, deux gants gauches, et Boussole, encore perdue.',
   'Horoscope : journée idéale pour adopter quelqu’un.',
-  'Faits divers : le bruit de la nuit venait du toit. C’était un Hoothoot.',
+  'Faits divers : le bruit de la nuit venait du toit. C’était Plumelune, et la lune était pleine.',
 ];
 /** Une adoption reste une nouvelle pendant autant de jours. */
 const FRESH = 4;
 
 const listed = (names: readonly string[]): string => (names.length < 2 ? (names[0] ?? 'Quelqu’un') : `${names.slice(0, -1).join(', ')} et ${names.at(-1)!}`);
-const fill = (text: string, names: readonly string[]): string => text.replaceAll('{noms}', listed(names)).replaceAll('{nom}', names[0] ?? 'Quelqu’un');
+const fill = (text: string, names: readonly string[]): string => withName(text.replaceAll('{noms}', listed(names)), names[0] ?? 'Quelqu’un');
 /** Ce que l'on n'a pas encore lu dans les numéros gardés, s'il en reste. */
 const unread = <Entry>(entries: readonly Entry[], isKnown: (entry: Entry) => boolean): Entry => {
   const fresh = entries.filter((entry) => !isKnown(entry));
@@ -127,7 +128,7 @@ export function writeBriefs({ pages, album, residents, today }: { pages: readonl
   return [news && !told.includes(news) ? news : count, unread(BRIEFS, (brief) => told.includes(brief))];
 }
 
-/** Largeurs de photo possibles, en pixels du monde ; la hauteur en fait les deux tiers. Seul, un Pokémon a de l'air et du décor autour de lui ; une bande de copains remplit l'image. */
+/** Largeurs de photo possibles, en pixels du monde ; la hauteur en fait les deux tiers. Seul, un animal a de l'air et du décor autour de lui ; une bande de copains remplit l'image. */
 const WIDTHS = [96, 120, 144, 180, 216, 264, 320, 400] as const;
 const FILL = { alone: { width: 0.66, height: 0.46 }, together: { width: 0.76, height: 0.72 } } as const;
 

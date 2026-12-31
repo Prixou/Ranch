@@ -9,7 +9,7 @@ const PAUSE: readonly [number, number] = [60, 150];
 /** Une envie laissée de côté finit par passer. */
 const PATIENCE = 300;
 
-/** De temps en temps, un Pokémon du ranch a envie d'une attraction : un point d'exclamation le signale. */
+/** De temps en temps, un animal du ranch a envie d'une attraction : un point d'exclamation le signale. */
 export class Wishes {
   /** Attractions déjà ouvertes : personne ne réclame les autres. */
   games: readonly MinigameId[] = [];
@@ -27,7 +27,7 @@ export class Wishes {
     this.countdown -= dt;
     const { wisher, world } = this;
     if (wisher) {
-      // Il a pu partir au PC ou dans une famille, avoir joué, ou se lasser.
+      // Il a pu partir chez les voisins ou dans une famille, avoir joué, ou se lasser.
       if (wisher.wish && this.countdown > 0 && world.actors.includes(wisher)) return;
       wisher.wish = null;
       this.wisher = null;

@@ -11,7 +11,7 @@ const PITCH = 14;
 const PEAK = 88;
 /** Le pont, puis un piton où souffler, et ainsi de suite. */
 const SPANS = 3;
-/** Demi-largeur du tablier, et jusqu'où le Pokémon peut glisser avant de basculer. */
+/** Demi-largeur du tablier, et jusqu'où l'animal peut glisser avant de basculer. */
 const DECK = 42;
 const REACH = 33;
 /** Ce qui l'entraîne quand il est déjà penché, ce que vaut une poussée, et ce qui l'apaise. */
@@ -32,7 +32,7 @@ const LEASH = 42;
 const DUO_SPACE = 3.5;
 /** Au-delà de ces faux pas, il préfère faire demi-tour. */
 const MOST = 7;
-const BIRD = 'pokemon_0021';
+const BIRD = 'autan';
 /** Par palier : planches par tronçon, allure, trous (planches entre deux), roulis, vent (force, secondes entre deux). */
 const TIERS = [
   { planks: 56, speed: 62, every: 15, hole: 3, sway: 0.42, wind: 1.5, calm: 5.4, birds: false },
@@ -76,7 +76,7 @@ interface Gust {
   age: number;
 }
 
-/** Un long pont qui tangue au-dessus de la vallée : on rééquilibre le Pokémon, et l'on penche du bon côté quand des planches manquent. */
+/** Un long pont qui tangue au-dessus de la vallée : on rééquilibre l'animal, et l'on penche du bon côté quand des planches manquent. */
 export class RopeBridge implements Minigame {
   outcome: Outcome | null = null;
   readonly showsCursor = true;
@@ -349,7 +349,7 @@ export class RopeBridge implements Minigame {
     if (this.endedAt !== null) return;
     this.endedAt = this.time;
     this.gust = null;
-    this.setup.play(this.medal ? 'evolve' : 'pet', 1, 0.8);
+    this.setup.play(this.medal ? 'fanfare' : 'pet', 1, 0.8);
     if (this.isAcross) this.effects.burst(CONFETTI, this.place, 40, 220);
   }
 
@@ -377,7 +377,7 @@ export class RopeBridge implements Minigame {
   private get middle(): number {
     return Math.round(this.setup.stage.width / 2);
   }
-  /** Place du Pokémon sur l'écran ; il avance un peu vers le haut à l'arrivée. */
+  /** Place de l'animal sur l'écran ; il avance un peu vers le haut à l'arrivée. */
   private get foot(): number {
     const { height } = this.setup.stage;
     return Math.round(height * 0.72);
@@ -632,7 +632,7 @@ export class RopeBridge implements Minigame {
       else for (let k = 0; k < 4; k++) stage.fill(`rgb(255 255 255 / ${Math.round(strong * (34 + k * 20))}%)`, { x: Math.round(x + gust.way * k * 11), y: Math.round(y + Math.sin((run + k * 11) / 34 + i) * 2), width: 11, height: k > 1 ? 2 : 1 });
     }
     if (!this.tier.birds) return;
-    // Un Piafabec passe avec la bourrasque.
+    // Autan passe avec la bourrasque : c'est peut-être lui qui l'a levée.
     const run = clamp(gust.age / WIND_TIME, 0, 1) * (width + 120);
     const x = gust.way > 0 ? run - 60 : width + 60 - run;
     if (this.bird) stage.creature({ species: this.bird, variant: false, x, y: this.foot - 34, z: 20 + Math.sin(this.time * 9) * 5, state: 'walk', facing: gust.way > 0 ? FACING.right : FACING.left, time: this.time * 2 });

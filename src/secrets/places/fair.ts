@@ -9,7 +9,7 @@ import { pointAtStar, starLeft, starOf, starPlays, starText } from '../favours';
 import { isDay, passing } from '../ranch';
 import { claim, disguise, every, hover, lookalikes, nearest, oneOf, OVER, peep, resident, rise, sound, touchedOne, type Tile } from './common';
 
-const [DIGLETT, DRIFLOON] = ['pokemon_0050', 'pokemon_0425'] as const;
+const [MOLE, JELLYFISH] = ['boussole', 'ombrelle'] as const;
 const [WATER, LEAVES] = [
   ['#8ed2f6', '#dff6ff', '#4aa3e0'],
   ['#cfe88a', '#8fc45c', '#5f9a44'],
@@ -92,7 +92,7 @@ function* ride(stage: Backstage, who: Walker, wheel: DecorInstance, isHidden: ()
   if (local) local.isAway = false;
 }
 
-/** Spinda tourne comme la roue. Ensuite, c'est tout le reste qui tourne. */
+/** Bambou tourne comme la roue. Ensuite, c'est tout le reste qui tourne. */
 function* twirl(stage: Backstage, mate: Actor): Action {
   for (;;) {
     yield* stage.wait(randomBetween(3, 8));
@@ -207,7 +207,7 @@ function* star(stage: Backstage): Action {
 
 // ── Les petits secrets ───────────────────────────────────────────────────────
 
-/** Les tonneaux de fleurs où il creuse, et jusqu'où il en sort. */
+/** Les tonneaux de fleurs où elle creuse, et jusqu'où elle en sort. */
 const POTS: readonly Tile[] = [[12.4, 24.5], [4.9, 13.1], [4.4, 20.7], [41.6, 20.7], [40.6, 13.1]];
 const POT = { z: 20, hidden: 22, shown: 5, every: [2, 4.5] } as const;
 
@@ -222,7 +222,7 @@ function* digger(stage: Backstage): Action {
     world.spray(other, 34, LEAVES, { count: 14, power: 60, spread: 12 });
   });
   const seat = { x: pot.x, y: pot.y + 0.4, z: POT.z };
-  const mole = yield* passing(stage, DIGLETT, seat);
+  const mole = yield* passing(stage, MOLE, seat);
   if (!mole) return;
   mole.dip = { depth: POT.hidden, into: 'leaves' };
   const look = (): void => mole.face({ x: seat.x + (chance(0.4) ? randomBetween(-60, 60) : 0), y: seat.y + 40 });
@@ -244,7 +244,7 @@ function* digger(stage: Backstage): Action {
   }
 }
 
-/** Kecleon garde sa boutique sans se montrer. Son zigzag, lui, reste. */
+/** Brocante prend la couleur du mur. Ses trésors, eux, restent. */
 const STRIPE = { at: { x: 0, z: 9 }, often: [22, 36], seldom: [60, 110], gone: 8 } as const;
 
 function* stripe(stage: Backstage): Action {
@@ -256,18 +256,18 @@ function* stripe(stage: Backstage): Action {
     const [least, most] = carnet.has('fair.stripe') ? STRIPE.seldom : STRIPE.often;
     yield* stage.wait(randomBetween(least, most));
     keeper.face({ x: keeper.x, y: keeper.y + 40 });
-    const belt = stage.prop('kecleon_zigzag', { x: keeper.x + STRIPE.at.x, y: keeper.y + 0.3, z: STRIPE.at.z }, { opacity: 0 });
-    stage.aside(stage.fade(belt, 0, 1, 0.3));
+    const trove = stage.prop('hidden_trove', { x: keeper.x + STRIPE.at.x, y: keeper.y + 0.3, z: STRIPE.at.z }, { opacity: 0 });
+    stage.aside(stage.fade(trove, 0, 1, 0.3));
     yield* stage.fade(keeper, 1, 0, 0.8);
     keeper.opacity = 0;
     const end = stage.time + STRIPE.gone;
-    const isFound = yield* stage.touched(belt, { whilst: () => stage.time < end });
+    const isFound = yield* stage.touched(trove, { whilst: () => stage.time < end });
     if (isFound) {
       world.playSound('boing', 1.4, 0.6);
-      carnet.find('fair.stripe', { x: belt.x, y: belt.y - 14 });
+      carnet.find('fair.stripe', { x: trove.x, y: trove.y - 14 });
     }
     yield* stage.fade(keeper, 0, 1, isFound ? 0.2 : 0.8);
-    stage.drop(belt);
+    stage.drop(trove);
     if (isFound) {
       keeper.hop(110);
       world.emote(keeper, 'surprise');
@@ -275,7 +275,7 @@ function* stripe(stage: Backstage): Action {
   }
 }
 
-/** Les bouquets où il se glisse, la place du dernier ballon, et les deux qui s'envolent avec lui. */
+/** Les bouquets où elle se glisse, la place du dernier ballon, et les deux qui s'envolent avec elle. */
 const BUNCHES: readonly Tile[] = [[18.6, 13.1], [17.6, 20.9], [19.2, 27.6], [26.8, 27.6]];
 const BALLOON = { x: 22, z: 50, seconds: 9 } as const;
 
@@ -290,13 +290,13 @@ function* balloon(stage: Backstage): Action {
   });
   if (!bunch) return;
   const seat = { x: bunch.x + BALLOON.x, y: bunch.y + 0.4, z: BALLOON.z };
-  const drifter = yield* passing(stage, DRIFLOON, seat);
+  const drifter = yield* passing(stage, JELLYFISH, seat);
   if (!drifter) return;
-  // Il est tenu par un fil, pas posé sur quelque chose.
+  // Elle est tenue par un fil, pas posée sur quelque chose.
   drifter.perch = null;
   let isTied = true;
   stage.aside(hover(stage, drifter, seat, () => isTied));
-  // Il fait le ballon. Parfois, il oublie, et il regarde autour de lui.
+  // Elle fait le ballon. Parfois, elle oublie, et elle regarde autour d'elle.
   stage.aside(
     (function* (): Action {
       while (isTied) {

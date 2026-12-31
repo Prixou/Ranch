@@ -20,18 +20,11 @@ export interface Rect {
 export const DIRECTIONS = ['down', 'left', 'right', 'up'] as const;
 export type Direction = (typeof DIRECTIONS)[number];
 
-export const SPRITE_MODES = ['single_png', 'strip', 'grid_4dir'] as const;
+export const SPRITE_MODES = ['single_png', 'strip'] as const;
 export type SpriteMode = (typeof SPRITE_MODES)[number];
 
 export const ANIM_STATES = ['idle', 'walk', 'sleep', 'happy'] as const;
 export type AnimState = (typeof ANIM_STATES)[number];
-
-/**
- * Clés reconnues dans `animations`. `variant` est le repos de la variante rare ;
- * `variant_walk`, `variant_sleep` et `variant_happy` permettent de lui donner un jeu complet.
- */
-export const ANIM_KEYS = [...ANIM_STATES, 'variant', 'variant_walk', 'variant_sleep', 'variant_happy'] as const;
-export type AnimKey = (typeof ANIM_KEYS)[number];
 
 export interface SpriteDef {
   file: string;
@@ -41,25 +34,38 @@ export interface SpriteDef {
   frameHeight: number | null;
   frameCount: number | null;
   fps: number;
-  rowOrder: Direction[];
 }
 
 // ── creatures.json ───────────────────────────────────────────────────────────
 
+/** Les lieux où vivent les animaux, dans l'ordre où ils s'ouvrent. */
+export const HOMES = ['forest', 'beach', 'mountain', 'cave', 'snow', 'volcano'] as const;
+export type HomeId = (typeof HOMES)[number];
+
+/** Une planche d'un animal : la taille de ses cases, combien de lignes y séparent le sol du bas, et la durée de chaque image, en secondes. */
+export interface FramesDef {
+  width: number;
+  height: number;
+  ground: number;
+  durations: readonly number[];
+}
+
+/** Ce que l'on voit d'un animal debout, en pixels ; `below` : lignes du dessin plus basses que le sol sous son milieu. */
+export interface ViewDef {
+  width: number;
+  height: number;
+  below: number;
+}
+
+/** Un animal du Bestiaire. */
 export interface SpeciesDef {
   id: string;
-  /** Numéro du Pokédex national (1 à 1025) pour charger les sprites Pokémon à la demande. */
-  dex: number | null;
-  /** Génération Pokémon (1 à 9). */
-  gen: number | null;
+  /** Sa page dans le Bestiaire, à partir de 1. */
+  number: number;
+  /** Le lieu où il vit. */
+  home: HomeId;
   /** Fréquence de ses visites au ranch. */
   rarity: Rarity;
-  /** Mise de côté tant que ses animations manquent : rien ne permet de l'obtenir. */
-  isShelved: boolean;
-  /** Espèce dont celle-ci est l'évolution. */
-  evolvesFrom: string | null;
-  /** Types Pokémon (en français). */
-  types: string[];
   /** Ce qui saute aux yeux, au masculin singulier : « mignon », « grand », « bleu »… Les familles s'en servent. */
   traits: string[];
   name: string;
@@ -68,21 +74,20 @@ export interface SpeciesDef {
   /** Vitesse de marche, en pixels du monde par seconde. */
   speed: number;
   favoriteFood: string | null;
-  /** Probabilité (0 à 1) qu'une nouvelle créature soit shiny (variante rare). */
+  /** Le temps et les saisons qu'il préfère, par leur identifiant. */
+  weathers: string[];
+  seasons: string[];
+  canSwim: boolean;
+  canFly: boolean;
+  /** Il sort plutôt la nuit. */
+  isNocturnal: boolean;
+  /** Probabilité (0 à 1) qu'un nouveau venu soit chromatique. */
   variantChance: number;
-  scale: number;
-  /** Sa carrure sur la carte, d'après sa vraie taille : 0,8, 1, 1,2 ou 1,4. */
+  /** Sa carrure sur la carte : 1, tel qu'il est dessiné. */
   size: number;
-  /** Pixels vides sous les pieds dans l'image source : le sprite est descendu d'autant. */
-  offsetY: number;
-  /** Calcule automatiquement `offsetY` depuis la marge transparente basse du sprite. */
-  autoOffsetY: boolean;
   hitboxRadius: number;
-  shadowRadius: number;
-  /** Sens du regard dans l'image source (modes single_png et strip). */
-  facing: 'left' | 'right';
-  icon: string | null;
-  animations: Partial<Record<AnimKey, SpriteDef>>;
+  frames: Readonly<Record<AnimState, FramesDef>>;
+  body: { readonly front: ViewDef; readonly side: ViewDef; readonly back: ViewDef };
   /** Bloc d'origine tel qu'écrit dans creatures.json, conservé pour l'inspecteur. */
   raw: Record<string, unknown>;
 }
@@ -93,7 +98,7 @@ export interface ItemDef {
   id: string;
   name: string;
   sprite: SpriteDef;
-  /** Peluche de cette espèce : son image vient de celle du Pokémon. */
+  /** Peluche de cet animal : son image vient de la sienne. */
   plush: string | null;
   /** Une du journal encadrée, et laquelle : la photo du joueur se glisse dans son image. */
   page: number | null;
@@ -156,8 +161,8 @@ export interface DecorDef extends ItemDef {
   /** Carreaux qui s'allument la nuit, depuis le pied du décor. */
   windows: Rect[];
   harvest: HarvestDef | null;
-  /** Types des créatures qui peuvent l'offrir en souvenir ; vide = jamais offerte. */
-  giftTypes: string[];
+  /** Ceux qui peuvent l'offrir en souvenir, par le lieu où ils vivent ; vide = jamais offerte. */
+  giftHomes: HomeId[];
   /** Ce que les créatures en font ; `null` = un simple ornement. */
   use: DecorUse | null;
 }
@@ -170,8 +175,8 @@ export type LeisureAction = (typeof LEISURE_ACTIONS)[number];
 
 export interface DecorUse {
   action: LeisureAction;
-  /** Types que cette décoration attire le plus. */
-  types: string[];
+  /** Ceux qu'elle attire le plus, par le lieu où ils vivent. */
+  homes: HomeId[];
   /** Attrait par rapport aux autres décorations (1 = normal). */
   appeal: number;
   /** On vient aussi s'y abriter de la pluie. */
@@ -221,14 +226,14 @@ export type SoilKind = (typeof SOIL_KINDS)[number];
 export const EMOTES = ['heart', 'zzz', 'music', 'surprise', 'sulk', 'tear'] as const;
 export type EmoteKind = (typeof EMOTES)[number];
 
-export const SOUND_IDS = ['pet', 'pickup', 'drop', 'eat', 'bell', 'evolve', 'hatch', 'rain', 'wind', 'thunder', 'waves', 'splash', 'rustle', 'boing', 'creak', 'shutter', 'firework'] as const;
+export const SOUND_IDS = ['pet', 'pickup', 'drop', 'eat', 'bell', 'fanfare', 'hatch', 'rain', 'wind', 'thunder', 'waves', 'splash', 'rustle', 'boing', 'creak', 'shutter', 'firework'] as const;
 export type SoundId = (typeof SOUND_IDS)[number];
 
 /** Icônes des menus, dessinées dans scripts/decors/icons.mjs. */
 /** Façon de poser une décoration : où l'on veut, ou calée sur les cases du sol. */
 export type Placement = 'free' | 'cells';
 
-export const MENU_ICONS = ['explore', 'adoptions', 'mail', 'pokemon', 'photos', 'notebook', 'settings', 'feats', 'shop', 'stands', 'home', 'grow', 'walls', 'locked', 'level', 'place', 'turn', 'tidy', 'mow', 'sow', 'free', 'cells', 'gold', 'silver', 'bronze'] as const;
+export const MENU_ICONS = ['explore', 'adoptions', 'mail', 'animals', 'photos', 'notebook', 'settings', 'feats', 'shop', 'stands', 'home', 'grow', 'walls', 'locked', 'level', 'place', 'turn', 'tidy', 'mow', 'sow', 'free', 'cells', 'gold', 'silver', 'bronze'] as const;
 export type MenuIcon = (typeof MENU_ICONS)[number];
 export type UiIcon = `menu_${MenuIcon}` | 'hand' | 'bell' | 'camera' | 'decor' | 'bill' | 'coin' | 'basket' | 'walkers' | 'thought' | 'wish' | 'wish_wide' | 'friends' | FamilySheet;
 /** Planche de portraits de familles, une par train de vie. */
@@ -243,9 +248,9 @@ export interface DecorPlacement extends Point {
   item: string;
 }
 
-/** Ce qu'attend un chantier pour commencer : des Pokémon accueillis en tout, ou des points de réputation. */
+/** Ce qu'attend un chantier pour commencer : des animaux accueillis en tout, ou des points de réputation. */
 export interface WorksStep {
-  pokemon: number;
+  animals: number;
   points: number;
 }
 
@@ -362,10 +367,10 @@ export interface DayNightConfig {
   tints: Tint[];
 }
 
-export const RARITIES = ['common', 'uncommon', 'rare', 'legendary'] as const;
+export const RARITIES = ['common', 'uncommon', 'rare'] as const;
 export type Rarity = (typeof RARITIES)[number];
 
-/** Passages de créatures sauvages. Les listes contiennent des types, tels qu'écrits dans creatures.json. */
+/** Passages d'animaux sauvages. */
 export interface VisitorsConfig {
   enabled: boolean;
   /** Visiteurs présents en même temps. */
@@ -373,10 +378,6 @@ export interface VisitorsConfig {
   /** Attente entre deux arrivées, au plus court et au plus long. */
   everySeconds: [number, number];
   staySeconds: [number, number];
-  nightTypes: string[];
-  dayTypes: string[];
-  /** Types qui arrivent par l'eau. */
-  shoreTypes: string[];
   /** `chance` : part relative des visites ; `trustPerMeal` : confiance gagnée par nourriture, sur 100. */
   rarities: Record<Rarity, { chance: number; trustPerMeal: number }>;
 }
@@ -390,12 +391,12 @@ export interface EggsConfig {
   everySeconds: [number, number];
   /** Durée d'incubation d'un œuf laissé seul ; couvé, il éclot deux fois plus vite. */
   hatchSeconds: number;
-  /** Multiplie la chance de variante rare d'un nouveau-né. */
-  shinyBoost: number;
+  /** Multiplie la chance qu'un nouveau-né soit chromatique. */
+  chromaBoost: number;
 }
 
-/** Ce qui s'obtient en cours de partie. `toy` : la balle, que donne l'enfant d'à côté ; `ballgame` : le jeu de la balle des Pokémon joueurs ; `company` : les discussions entre pensionnaires les rendent un peu plus heureux ; `charm` : un Charme Chroma. */
-export const FEATURES = ['food', 'toy', 'ballgame', 'shovel', 'decor', 'company', 'gifts', 'charm', 'pc'] as const;
+/** Ce qui s'obtient en cours de partie. `toy` : la balle, que donne l'enfant d'à côté ; `ballgame` : le jeu de la balle des animaux joueurs ; `company` : les discussions entre pensionnaires les rendent un peu plus heureux ; `prism` : un prisme, qui double les chances de croiser un animal chromatique ; `computer` : l'ordinateur de la maison, qui trouve aux animaux une place chez les voisins. */
+export const FEATURES = ['food', 'toy', 'ballgame', 'shovel', 'decor', 'company', 'gifts', 'prism', 'computer'] as const;
 export type Feature = (typeof FEATURES)[number];
 
 export interface GiftsConfig {
@@ -432,8 +433,6 @@ export interface SeasonDef {
   name: string;
   icon: string | null;
   message: string;
-  /** Types de visiteurs plus fréquents. */
-  types: string[];
   tileFiles: Partial<Record<TileKind, string>>;
   /** Sols des biomes : image de toute l'année → image de saison. */
   repaint: Record<string, string>;
@@ -452,8 +451,6 @@ export interface WeatherDef {
   icon: string | null;
   nightIcon: string | null;
   message: string;
-  /** Types qui adorent ce temps. */
-  types: string[];
   tint: [number, number, number];
   growth: number;
   isWet: boolean;
@@ -541,18 +538,16 @@ export interface RanchConfig {
   rooms?: { areas: Rect[]; passages: Rect[] };
   limits: { activeCreatures: number; treatsPerDay: number; playsPerDay: number; petsPerDay: number; comfortsPerDay: number; foods: number; toys: number; decor: number; photos: number };
   expansions: ExpansionDef[];
-  /** Le Charme Chroma qui s'achète, une fois la réputation assez grande. */
-  charm: { cost: number; reputation: number };
+  /** Le prisme qui s'achète, une fois la réputation assez grande. */
+  prism: { cost: number; reputation: number };
   /** Maison à acheter, niveau de réputation qu'elle demande, et bâtiments du ranch avant (l'auberge) puis après. */
   house: { cost: number; reputation: number; before: DecorPlacement[]; after: DecorPlacement[] };
-  /** Travaux de l'auberge : combien de Pokémon il faut pour chaque étape, et les bâtiments du ranch avant la première, avant la deuxième… ; ensuite, `house.before`. `empty` : ce que montrent, une fois réparées, les maisons du hameau où personne ne vit encore. */
+  /** Travaux de l'auberge : combien d'animaux il faut pour chaque étape, et les bâtiments du ranch avant la première, avant la deuxième… ; ensuite, `house.before`. `empty` : ce que montrent, une fois réparées, les maisons du hameau où personne ne vit encore. */
   renovation: { steps: WorksStep[]; looks: DecorPlacement[][]; grounds: WornGround[]; empty: WornGround };
   /** Les familles qui viennent : combien attendent au tableau, et minutes entre deux arrivées, au premier puis au dernier niveau de réputation. */
   families: { board: number; minutes: [number, number] };
   mail: MailConfig;
   visitors: VisitorsConfig;
-  /** `happiness` : bonheur demandé (sur 100) pour la première évolution d'une lignée, puis pour les suivantes. */
-  evolution: { enabled: boolean; happiness: [number, number] };
   eggs: EggsConfig;
   gifts: GiftsConfig;
   /** Niveau de réputation qui donne accès à chaque nouveauté ; `null` tant qu'aucune étape ne la donne. */
@@ -594,9 +589,9 @@ export interface StallDef {
   y: number;
 }
 
-/** Quelqu'un qui vit dans un lieu depuis toujours, avec son Pokémon à côté de lui (voir src/secrets/locals.ts). */
+/** Quelqu'un qui vit dans un lieu depuis toujours, avec son animal à côté de lui (voir src/secrets/locals.ts). */
 export interface ResidentDef extends Point {
-  /** Son Pokémon. */
+  /** Son animal. */
   host: string;
   /** Écart entre les deux, en pixels : à droite, ou à gauche s'il est négatif. */
   side: number;
@@ -623,7 +618,7 @@ export interface AttractionDef extends StallDef {
 export interface BiomeLevel {
   /** Niveau de réputation demandé. */
   reputation: number;
-  /** Pokémon que l'on trouve en arrivant, de `min` à `max`, et `limit` au plus en même temps quand on reste. */
+  /** Animaux que l'on trouve en arrivant, de `min` à `max`, et `limit` au plus en même temps quand on reste. */
   population: { min: number; max: number; limit: number };
   /** Ce qui change, annoncé au joueur ; vide pour le premier. */
   news: string;
@@ -765,7 +760,7 @@ export interface GameContent {
 // ── Caractère, jeux et adoptions ─────────────────────────────────────────────
 
 export const CHARACTERS = ['fast', 'shy', 'greedy', 'playful', 'wary', 'cheerful', 'curious', 'clever', 'strong', 'anxious'] as const;
-/** Tempérament propre à chaque Pokémon, quelle que soit son espèce : il choisit le mini-jeu et compte pour l'adoption. */
+/** Tempérament propre à chaque animal, quelle que soit son espèce : il choisit le mini-jeu et compte pour l'adoption. */
 export type Character = (typeof CHARACTERS)[number];
 
 export const QUALITIES = ['speed', 'power', 'technique', 'stamina', 'jump'] as const;
@@ -790,8 +785,8 @@ export const TEMPERAMENTS = ['calm', 'sporty', 'lively', 'warm'] as const;
 /** Groupe de caractères qu'une famille recherche. */
 export type Temperament = (typeof TEMPERAMENTS)[number];
 
-/** Une espèce, un type, un trait commun à plusieurs espèces (« mignon »), ou n'importe quel shiny. */
-export const WISHES = ['species', 'type', 'trait', 'shiny'] as const;
+/** Une espèce, un lieu d'où il vient, un trait commun à plusieurs espèces (« mignon »), ou n'importe quel animal chromatique. */
+export const WISHES = ['species', 'home', 'trait', 'chroma'] as const;
 export interface Wish {
   kind: (typeof WISHES)[number];
   value: string;
@@ -820,7 +815,7 @@ export interface RequestRecord extends Household {
   message: string;
 }
 
-/** Pokémon confié à une famille. */
+/** Animal confié à une famille. */
 export interface ConfidedRecord extends Household {
   uid: string;
   speciesId: string;
@@ -846,7 +841,7 @@ export interface ConfidedRecord extends Household {
 
 export interface LetterRecord {
   id: string;
-  /** Pokémon confié dont elle parle ; « papi » pour une lettre de papi. */
+  /** L'animal confié dont elle parle ; « papi » pour une lettre de papi. */
   uid: string;
   text: string;
   /** Saison de la photo jointe ; `null` pour les lettres d'avant les saisons. */
@@ -882,7 +877,7 @@ export interface PageRecord {
 
 export type LetterGift = { kind: 'decor'; item: string } | { kind: 'coins'; amount: number };
 
-/** Pokémon sauvage croisé dans un biome ; sa confiance est l'amitié de sa fiche. */
+/** Animal sauvage croisé dans un biome ; sa confiance est l'amitié de sa fiche. */
 export interface WildRecord {
   creature: CreatureRecord;
   /** Mini-jeux déjà gagnés avec lui. */
@@ -929,7 +924,7 @@ export interface PusherRecord {
   /** Cagnotte des rouleaux, et voyants déjà allumés (en tiers). */
   pot: number;
   charge: number;
-  /** Médailles de Miaouss déjà trouvées, par numéro. */
+  /** Médailles de Pépite déjà trouvées, par numéro. */
   medals: number[];
   /** Tickets d'or et grands lots tombés, pas encore remis, et ce que valent les capsules. */
   won: CapsuleKind[];
@@ -950,7 +945,7 @@ export interface HomeLevel {
   /** Ce que les travaux changent, dit avant de payer. */
   news: string;
   cost: number;
-  /** Pokémon qui viennent s'y reposer, et meubles que l'on peut y poser. */
+  /** Combien d'animaux viennent s'y reposer, et de meubles l'on peut y poser. */
   residents: number;
   decor: number;
   /** Les pièces, mur du fond compris, en pixels ; la première est la principale, où donne la porte. */
@@ -966,7 +961,7 @@ export interface HomeDef {
   /** Papier peint et sol d'origine. */
   wallpaper: string;
   floor: string;
-  pc: DecorPlacement | null;
+  computer: DecorPlacement | null;
   door: string;
   /** La maison à chaque niveau ; le premier est compris dans l'achat. */
   levels: HomeLevel[];
@@ -990,7 +985,7 @@ export interface CentreRecord {
   /** Maison achetée : l'auberge est devenue un vrai centre d'adoption. */
   hasHouse: boolean;
   /** Charme Chroma acheté. */
-  hasCharm: boolean;
+  hasPrism: boolean;
   reputation: number;
   requests: RequestRecord[];
   album: ConfidedRecord[];
@@ -1013,14 +1008,14 @@ export interface CentreRecord {
   biomes: Record<string, WildGroup>;
 }
 
-/** Les quatre Pokémon que papi a confiés à des familles avant de partir. */
-export const OLD_FRIEND_IDS = ['marill', 'bulbizarre', 'pikachu', 'roucool'] as const;
+/** Les quatre animaux que papi a confiés à des familles avant de partir. */
+export const OLD_FRIEND_IDS = ['lazuli', 'ploc', 'nimbo', 'grenat'] as const;
 export type OldFriend = (typeof OLD_FRIEND_IDS)[number];
 
 /** Le fil des jours au ranch, tel qu'il est sauvegardé (src/days). */
 /** Tout ce qui a sa page illustrée la première fois, en plus des niveaux et des travaux de l'auberge. */
 export const DISCOVERIES = [
-  'adoption', 'rarity', 'shiny', 'wish', 'album', 'works', 'house', 'season',
+  'adoption', 'rarity', 'chroma', 'wish', 'album', 'works', 'house', 'season',
   'mail', 'lostBall', 'worry', 'reporter', 'family', 'friends', 'carnet', 'helper',
   'undecided', 'hideaway', 'inseparable', 'duo', 'child', 'champion',
   'petals', 'fireflies', 'leaves', 'snowpal',
@@ -1038,7 +1033,7 @@ export interface DaysRecord {
   hasBall: boolean;
   /** Dernier niveau pour lequel papi a écrit. */
   papi: number;
-  /** Les Pokémon inséparables, deux par deux : la famille de l'un adoptera l'autre aussi. */
+  /** Les animaux inséparables, deux par deux : la famille de l'un adoptera l'autre aussi. */
   duos: [string, string][];
   /** Ce qu'a laissé le rendez-vous de cette saison, là où il a eu lieu ; il disparaît avec elle. */
   trace: SeasonTrace | null;
@@ -1070,7 +1065,7 @@ export interface SkyRecord {
 
 export type CreatureLocation = 'active' | 'reserve';
 
-/** Tout ce qui est sauvegardé à propos d'une créature, qu'elle soit au ranch ou au PC. */
+/** Tout ce qui est sauvegardé à propos d'une créature, qu'elle soit au ranch ou chez les voisins. */
 export interface CreatureRecord {
   uid: string;
   speciesId: string;
@@ -1106,10 +1101,10 @@ export interface VisitRecord {
   staysFor: number;
 }
 
-/** Ce qui ferait plaisir à un Pokémon en pension : un objet du ranch où l'installer, un copain, la balle ou une caresse. */
+/** Ce qui ferait plaisir à un animal en pension : un objet du ranch où l'installer, un copain, la balle ou une caresse. */
 export type Fancy = { kind: 'place'; item: string } | { kind: 'friend'; uid: string } | { kind: 'ball' } | { kind: 'pet' };
 
-/** Un Pokémon laissé en pension à l'auberge, jusqu'au lendemain. */
+/** Un animal laissé en pension à l'auberge, jusqu'au lendemain. */
 export interface StayRecord {
   creature: CreatureRecord;
   /** Qui l'a laissé : sa ligne sur la planche des marcheurs. */

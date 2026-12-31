@@ -10,7 +10,7 @@ import type { Live } from './live';
 /** Le premier pas à l'intérieur ; et l'allure d'une famille en visite, en pixels par seconde. */
 export const DOORSTEP = 40;
 const PACE = 76;
-/** Son Pokémon trotte sans jamais se laisser distancer. */
+/** Son animal trotte sans jamais se laisser distancer. */
 const RUN = 150;
 /** Une épaule contre l'autre, et la hauteur de ce qui s'envole au-dessus des têtes. */
 export const SHOULDER = 22;
@@ -20,7 +20,7 @@ const STEP = 12;
 /** D'autres gens approchent : on se met à la file. */
 const MEETING = 90;
 
-/** Les deux personnes marchent ensemble jusqu'au bout de ce trajet ; `pet` : leur Pokémon marche devant, et s'arrête au bout avant elles. */
+/** Les deux personnes marchent ensemble jusqu'au bout de ce trajet ; `pet` : leur animal marche devant, et s'arrête au bout avant elles. */
 export function* march(live: Live, duo: Duo, route: readonly Point[], { pet, lead = 0, isGoing = () => true }: { pet?: Actor; lead?: number; isGoing?: () => boolean } = {}): Action {
   const { partings } = live.world;
   const end = lengthOf(route) - lead;

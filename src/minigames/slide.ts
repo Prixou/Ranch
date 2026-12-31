@@ -7,7 +7,7 @@ import { decorOf, drawSignal, READY_TIME, tierOf, type Minigame, type MinigameSe
 import { DROP, PAN, SlideScene, type Course } from './slideScene';
 import { FACING, type Prop } from './stage';
 
-/** Par palier : longueur, allure, demi-largeur de la piste, distance entre deux portes, part des portes suivies d'un obstacle, glace vive, Obalie, avalanche. */
+/** Par palier : longueur, allure, demi-largeur de la piste, distance entre deux portes, part des portes suivies d'un obstacle, glace vive, oiseaux tout ronds, avalanche. */
 const TIERS = [
   { length: 6300, speed: 122, half: 86, step: 176, busy: 0.62, ice: 0, rollers: 0, avalanche: false },
   { length: 7400, speed: 136, half: 78, step: 172, busy: 0.8, ice: 6, rollers: 0.4, avalanche: false },
@@ -35,7 +35,7 @@ const PARTY_TIME = 2.6;
 const METRE = 14;
 /** L'avalanche ne prend jamais plus d'avance ni de retard. */
 const FAR = 250;
-const ROLLER = 'pokemon_0363';
+const ROLLER = 'pelote';
 const FLAKES = ['#ffffff', '#e6eefa', '#c8d8f0'] as const;
 const DECORS = ['slide_sled', 'slide_snowball', 'slide_avalanche', 'frost_flag_red', 'frost_flag_blue', 'frost_banner', 'frost_kicker', 'frost_moguls', 'frost_lift', 'frost_chalet', 'frost_skis', 'frost_cocoa', 'frost_shards', 'snowy_rock_small', 'snowy_rock_big', 'snowy_bush', 'alp_pal', 'alp_mound', 'pine', 'tree'] as const;
 type DecorId = (typeof DECORS)[number];
@@ -53,7 +53,7 @@ interface Thing {
   d: number;
   reach: number;
   isDone: boolean;
-  /** Une Obalie se met à rouler quand il approche. */
+  /** Pelote se met à rouler quand il approche. */
   way: number;
 }
 
@@ -280,7 +280,7 @@ export class SnowSlide implements Minigame {
     if (this.distance < this.tier.length) return;
     this.endedAt = this.time;
     this.tumble = null;
-    this.setup.play(this.medal ? 'evolve' : 'pet', 1, 0.8);
+    this.setup.play(this.medal ? 'fanfare' : 'pet', 1, 0.8);
     this.effects.burst(CONFETTI, this.place, 44, 230);
   }
 
@@ -379,7 +379,7 @@ export class SnowSlide implements Minigame {
         this.setup.play('pet', isBig ? 1.5 : 1.9, isBig ? 0.8 : 0.4);
       } else if (this.safe <= 0) {
         one.isDone = one.kind === 'hit';
-        this.crash(one.kind === 'roller' ? 'Oups, une Obalie !' : 'Badaboum ! Le voilà en boule de neige');
+        this.crash(one.kind === 'roller' ? 'Oups, ce n’était pas une boule de neige !' : 'Badaboum ! Le voilà en boule de neige');
       }
     }
   }
@@ -509,7 +509,7 @@ export class SnowSlide implements Minigame {
       const isRolling = d - this.distance < 215;
       const at = this.screenX(x);
       stage.shadow(at, y, 10);
-      stage.creature({ species: this.roller, variant: false, x: at, y, z: isRolling ? Math.abs(Math.sin(this.time * 9)) * 4 : 0, state: isRolling ? 'walk' : 'idle', facing: way > 0 ? FACING.right : FACING.left, time: this.time * 1.7 });
+      stage.creature({ species: this.roller, variant: false, x: at, y, z: isRolling ? Math.abs(Math.sin(this.time * 9)) * 4 : 0, state: isRolling ? 'sleep' : 'idle', facing: way > 0 ? FACING.right : FACING.left, time: isRolling ? 0 : this.time * 1.7, roll: isRolling ? Math.floor(this.time * 9) * way : 0 });
       if (!isRolling && Math.sin(this.time * 8) > 0) stage.text('!', at, y - 38, { size: 20, color: '#ffe873' });
     }
   }

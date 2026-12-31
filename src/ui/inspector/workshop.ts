@@ -1,7 +1,7 @@
-import { ANIM_KEYS, type AnimKey, type SpeciesDef } from '../../core/types';
+import type { SpeciesDef } from '../../core/types';
 import { Diagnostics } from '../../data/diagnostics';
 import { isObject, type JsonObject } from '../../data/reader';
-import { readSpecies } from '../../data/species';
+import { reread } from '../../data/species';
 import type { Game } from '../../game';
 
 interface Draft {
@@ -12,9 +12,6 @@ interface Draft {
   /** Dernier bloc copié par le joueur, sinon `base` : la différence avec `block` n'existe que dans l'inspecteur. */
   copied: JsonObject;
 }
-
-/** Valeurs à écrire dans un bloc ; `null` retire le champ (retour à la valeur automatique). */
-export type Changes = Record<string, unknown>;
 
 /**
  * Réglages en direct des espèces. Chaque modification est écrite dans une copie du bloc JSON, puis
@@ -38,23 +35,14 @@ export class SpeciesWorkshop {
     return draft !== undefined && !isSame(draft.block, draft.base);
   }
 
-  change(species: SpeciesDef, changes: Changes): void {
-    this.edit(species, (block) => {
-      merge(block, changes);
-      keepAccepted(block, changes, readSpecies(block, new Diagnostics()));
-    });
-  }
-
-  changeAnimation(species: SpeciesDef, key: AnimKey, changes: Changes): void {
-    this.edit(species, (block) => {
-      const animations = isObject(block.animations) ? block.animations : {};
-      const current = animations[key];
-      // La forme courte "idle": "idle.png" devient un objet pour accueillir le réglage.
-      animations[key] = isObject(current) ? current : { file: typeof current === 'string' ? current : `${key}.png` };
-      merge(animations[key] as JsonObject, changes);
-      block.animations = animations;
-      keepAccepted(animations[key] as JsonObject, changes, readSpecies(block, new Diagnostics()).animations[key]);
-    });
+  /** Chaque nombre est borné par le jeu au besoin : le bloc copié dit ce que montre l'écran. */
+  change(species: SpeciesDef, changes: Partial<Pick<SpeciesDef, 'size' | 'hitboxRadius' | 'speed'>>): void {
+    const draft = this.drafts.get(species.id) ?? { base: species.raw, block: structuredClone(species.raw), copied: species.raw };
+    this.drafts.set(species.id, draft);
+    Object.assign(draft.block, changes);
+    const accepted = reread(species, draft.block, new Diagnostics());
+    for (const key of Object.keys(changes) as (keyof typeof changes)[]) draft.block[key] = accepted[key];
+    this.apply(species, draft.block);
   }
 
   /** Le bloc vient d'être copié : ses réglages sont désormais entre les mains du joueur. */
@@ -66,13 +54,6 @@ export class SpeciesWorkshop {
   reset(species: SpeciesDef): void {
     this.drafts.delete(species.id);
     this.apply(species, species.raw);
-  }
-
-  private edit(species: SpeciesDef, change: (block: JsonObject) => void): void {
-    const draft = this.drafts.get(species.id) ?? { base: species.raw, block: structuredClone(species.raw), copied: species.raw };
-    this.drafts.set(species.id, draft);
-    change(draft.block);
-    this.apply(species, draft.block);
   }
 
   /**
@@ -92,26 +73,11 @@ export class SpeciesWorkshop {
   }
 
   private apply(species: SpeciesDef, block: JsonObject): void {
-    const { raw } = species;
-    const edited = readSpecies(block, new Diagnostics());
-    if (slicing(edited) === slicing(species)) {
-      // Même découpage : on garde les planches, qui lisent fps et rowOrder en direct.
-      for (const key of ANIM_KEYS) Object.assign(species.animations[key] ?? {}, edited.animations[key]);
-      Object.assign(species, edited, { raw, animations: species.animations });
-    } else {
-      Object.assign(species, edited, { raw });
-      this.game.sprites.buildSpecies(species);
-    }
+    Object.assign(species, reread(species, block, new Diagnostics()), { raw: species.raw });
+    this.game.sprites.rebuild(species);
     this.game.events.emit('speciesEdited', { speciesId: species.id });
   }
 }
-
-/** Empreinte de tout ce qui oblige à redécouper les images. */
-const slicing = ({ animations }: SpeciesDef): string =>
-  JSON.stringify(ANIM_KEYS.map((key) => {
-    const def = animations[key];
-    return def && [def.file, def.mode, def.frameWidth, def.frameHeight, def.frameCount];
-  }));
 
 const isSame = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
@@ -125,18 +91,4 @@ function replay(before: JsonObject, after: JsonObject, target: JsonObject): Json
     else result[key] = isObject(from) && isObject(to) && isObject(current) ? replay(from, to, current) : structuredClone(to);
   }
   return result;
-}
-
-/** Remplace chaque nombre qui vient d'être saisi par celui que le jeu a retenu, borné au besoin : le bloc copié dit ce que montre l'écran. */
-function keepAccepted(target: JsonObject, changes: Changes, accepted: object | undefined): void {
-  for (const [key, value] of Object.entries(accepted ?? {})) {
-    if (typeof changes[key] === 'number' && typeof value === 'number') target[key] = value;
-  }
-}
-
-function merge(target: JsonObject, changes: Changes): void {
-  for (const [key, value] of Object.entries(changes)) {
-    if (value === null) delete target[key];
-    else target[key] = value;
-  }
 }

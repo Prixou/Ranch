@@ -19,24 +19,24 @@ export interface GameEvents {
   centreChanged: undefined;
   /** Festidollars, tickets, succès ou objets de la fête. */
   fairChanged: undefined;
-  /** Le PC de la maison vient d'être touché. */
-  pcOpened: undefined;
+  /** L'ordinateur de la maison vient d'être touché. */
+  computerOpened: undefined;
   /** La boîte aux lettres du portail aussi. */
   mailboxOpened: undefined;
   /** L'auberge aussi, quand un chantier n'attend plus que l'accord du joueur. */
   worksOpened: undefined;
-  /** L'étal du marchand, au hameau ; Miaouss et sa pièce, juste à côté. */
+  /** L'étal du marchand, au hameau ; Pépite et sa pièce, juste à côté. */
   stallOpened: undefined;
   tossOpened: undefined;
-  /** Quelqu'un qui vit ici a besoin d'un coup de main ; `mate` : son Pokémon, qui jouera avec nous. */
+  /** Quelqu'un qui vit ici a besoin d'un coup de main ; `mate` : son animal, qui jouera avec nous. */
   errandOffered: { local: Local; mate: Actor };
   /** On vient de remarquer un détail : il s'écrit dans le carnet. */
   noted: { id: string };
   /** Quelqu'un nous apprend quelque chose, sans que ce soit un secret ; `by` : sa page du carnet. */
   told: { by: string; text: string };
-  /** Une famille entre au ranch chercher son Pokémon. */
+  /** Une famille entre au ranch chercher son animal. */
   familyComes: undefined;
-  /** Le jour du départ, son Pokémon s'est caché : elle l'attend là. */
+  /** Le jour du départ, son animal s'est caché : elle l'attend là. */
   companionHides: { name: string; at: Point };
   /** Une famille se présente au tableau. */
   familyArrived: { family: string };
@@ -48,7 +48,7 @@ export interface GameEvents {
   friendPosed: { name: string; area: Rect };
   /** On part explorer, ou l'on rentre au ranch. */
   sceneChanged: undefined;
-  /** Le joueur s'approche d'un Pokémon sauvage, dans un biome. */
+  /** Le joueur s'approche d'un animal sauvage, dans un biome. */
   wildApproached: { uid: string };
   /** On se rend à une attraction avec un ami du ranch. */
   attractionChosen: { game: MinigameId; friendUid: string };
@@ -75,7 +75,7 @@ export interface GameEvents {
   /** Sa jauge de confiance vient de se remplir : on peut l'accueillir. */
   visitorTrusts: { uid: string };
   visitorLeft: { uid: string };
-  /** Un Pokémon en pension arrive ou repart, a une envie, ou vient d'être comblé. */
+  /** Un animal en pension arrive ou repart, a une envie, ou vient d'être comblé. */
   guestChanged: { guest: Guest };
   /** Des pièces gagnées au ranch, à cet endroit, et parfois un peu de réputation. */
   coinsEarned: { amount: number; from: Point; praise?: number };

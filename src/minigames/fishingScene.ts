@@ -1,4 +1,4 @@
-import { pmdDirectionFromVector } from '../assets/pmd';
+import { directionOf } from '../assets/directions';
 import { lerp, valueNoise } from '../core/math';
 import type { ItemDef, Point, SpeciesDef } from '../core/types';
 import { decorOf, type MinigameSetup } from './minigame';
@@ -54,9 +54,9 @@ export class FishingScene {
   /** Un poisson sous la surface : sa vraie silhouette, noyée dans l'eau ; en attendant son image, un corps en fuseau et une queue qui bat. */
   drawShade({ x, y }: Point, size: number, heading: number, time: number, alpha: number, mood: keyof typeof SHADES, species?: SpeciesDef): void {
     const { stage } = this.setup;
-    if (species && stage.sprites.animation(species, 'walk', false).sheet.isPmd) {
-      const [scale, tall] = [Math.max(1, size / 11), stage.sizeOf(species, false).height];
-      const place = { species, variant: false, x, scale, facing: pmdDirectionFromVector(Math.cos(heading), Math.sin(heading)), state: 'walk' as const, time: time * (mood === 'wild' ? 3 : mood === 'restless' ? 2 : 1) };
+    if (species && stage.sprites.animation(species, 'walk', false).isAnimal) {
+      const [scale, tall] = [Math.max(1, size / 11), stage.sizeOf(species).height];
+      const place = { species, variant: false, x, scale, facing: directionOf(Math.cos(heading), Math.sin(heading)), state: 'walk' as const, time: time * (mood === 'wild' ? 3 : mood === 'restless' ? 2 : 1) };
       stage.creature({ ...place, y: y + (tall * scale) / 2 + 5, alpha: alpha * 0.22, tint: '#0c2f5c' });
       stage.creature({ ...place, y: y + (tall * scale) / 2, alpha: alpha * 0.9 });
       return stage.creature({ ...place, y: y + (tall * scale) / 2, alpha: alpha * (mood === 'calm' ? 0.72 : 0.62), tint: mood === 'calm' ? '#1c5c9c' : SHADES[mood] });

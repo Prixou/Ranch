@@ -165,7 +165,7 @@ const pancakes = () => [
   { form: (x, y, z) => { const a = Math.atan2(z, x); return Math.max(Math.hypot(x + 1, z - 1) - 5.4 - Math.sin(a * 3) * 1.8, Math.abs(y - 12.4) - 0.7) * 0.7; }, colors: RED, base: 2.9, seam: 0.6 },
   { form: turn(box([-1, 14, 0.6], [2.3, 1.2, 1.9], 0.5), 0.4, [0, 2], [-1, 14, 0.6]), colors: GOLD, base: 4, seam: 0.8 },
 ];
-/** Le trou d'Évoli : de la terre fraîche partout, et deux tulipes les racines en l'air. */
+/** Le trou de Nuance : de la terre fraîche partout, et deux tulipes les racines en l'air. */
 const dugHole = () => {
   const tulip = (x, z, lean, colors) => [
     { form: stick([x, 4, z], [x + lean, 6.4, z + 5], 0.9, 0.7), colors: GREEN, base: 2.8, seam: 0.8 },
@@ -179,7 +179,7 @@ const dugHole = () => {
     ...tulip(-15, -4, -4, PINK), ...tulip(14, 2, 5, GOLD),
   ];
 };
-/** Une léchouille d'Évoli, séchée sur le papier. */
+/** Une léchouille de Nuance, séchée sur le papier. */
 const lick = () => {
   const image = new Raster(58, 30);
   for (let y = 0; y < 30; y++)
@@ -221,7 +221,7 @@ const train = () => carve(TRAIN.width, TRAIN.height, compartment(), { cx: TRAIN.
 const MADE = [
   { id: 'fenetre', parts: () => casement(true), ...WALL }, { id: 'cadre', parts: portraitFrame, ...WALL },
   // Le mur de papi : quatre cadres, et ce qui les remplit un par un.
-  ...[['vide', DARK, ART.blank], ['marill', OAK, ART.glade], ['bulbizarre', OAK, ART.shore], ['pikachu', OAK, ART.wheel], ['roucool', OAK, ART.chalet]].map(([id, colors, art]) => ({ id: `ami_${id}`, parts: frame(40, 38, colors, art), ...WALL })),
+  ...[['vide', DARK, ART.blank], ['lazuli', OAK, ART.glade], ['ploc', OAK, ART.shore], ['nimbo', OAK, ART.wheel], ['grenat', OAK, ART.chalet]].map(([id, colors, art]) => ({ id: `ami_${id}`, parts: frame(40, 38, colors, art), ...WALL })),
   { id: 'porte', parts: innerDoor, ...WALL }, { id: 'confitures', parts: jamShelf, ...WALL },
   { id: 'commode_ouverte', parts: openDresser }, { id: 'table', parts: table }, { id: 'gateau', parts: cake, view: LOW }, { id: 'aspirateur', parts: vacuum, view: LOW },
   { id: 'chaussette', parts: sock(RED, CREAM) }, { id: 'chaussette_bleue', parts: sock(BLUE, CREAM) }, { id: 'cle', parts: key },

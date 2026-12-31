@@ -14,7 +14,7 @@ const POSTMAN_READ = 'read:postman';
 /** Une carte qui n'a pas trouvé son jour s'oublie au bout de tant de jours. */
 const WAIT = 5;
 
-/** Elle peut repasser avec son Pokémon : il marche, et personne de la famille n'attend déjà au tableau. */
+/** Elle peut repasser avec son animal : il marche, et personne de la famille n'attend déjà au tableau. */
 export function canReturn({ centre, content, world }: Game, { speciesId, partner, confidedOn = 0, ...family }: ConfidedRecord): boolean {
   const busy = new Set(centre.requests.flatMap(familyRows));
   return !partner && world.clock.day > confidedOn && (content.species.get(speciesId)?.speed ?? 0) > 0 && !familyRows(family).some((row) => busy.has(row));

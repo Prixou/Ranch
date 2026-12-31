@@ -10,7 +10,7 @@ import { helpsOf } from '../locals';
 import { passing } from '../ranch';
 import { champion, disguise, every, isLate, lookalikes, nearest, oneOf, OVER, resident, snore, sound, touchedOne, type Tile } from './common';
 
-const [SLUGMA, BALTOY] = ['pokemon_0218', 'pokemon_0343'] as const;
+const [EMBER, MEERKAT] = ['tison', 'mirage'] as const;
 const [FIRE, SPARKS, STEAM, DUST] = [
   ['#fff3b0', '#ffb52e', '#ff6a1f'],
   ['#ffffff', '#ffe27a', '#ffa52e'],
@@ -20,11 +20,11 @@ const [FIRE, SPARKS, STEAM, DUST] = [
 
 // ── Ferdinand, qui forge d'abord et cherche les portes ensuite ───────────────
 
-/** L'enclume, entre lui et Magby : où elle est, à quelle hauteur on frappe, et comment il tient son marteau. */
+/** Son enclume, entre lui et l'animal du même nom : où elle est, à quelle hauteur on frappe, et comment il tient son marteau. */
 const ANVIL = { x: 25, y: -1, top: 35 } as const;
 const HAMMER = { reach: 12, height: 25 } as const;
-/** Le souffle de Magby, image par image, et d'où il part. */
-const BREATH = { frames: [0, 1, 2, 3, 2, 3, 2, 4], pace: 0.1, x: 18, z: 17, angle: 0.56 } as const;
+/** Les pas d'Enclume : trois coups sourds, un silence, trois coups sourds. Le temps après chacun, en secondes. */
+const STEPS = [0.12, 0.12, 0.95, 0.12, 0.12, 0.4] as const;
 const TRUSTED = 2;
 const [IRON, LOCK] = [0, 1] as const;
 
@@ -56,12 +56,13 @@ function* forge(stage: Backstage, who: Walker, mate: Actor): Action {
     }
     const end = stage.time + randomBetween(3, 5.5);
     yield* pound(stage, who, hammer, 1, () => stage.time < end && !who.isGreeting, HAMMER, strike);
-    // Le fer refroidit : à Magby.
+    // Il manque quelques bons coups : à Enclume.
     mate.face(anvil);
     yield* stage.wait(0.5);
-    mate.jolt(0.2);
-    yield* breath(stage, mate);
-    yield* stage.wait(0.5);
+    for (const rest of STEPS) {
+      yield* stomp(stage, mate, anvil, strike);
+      yield* stage.wait(rest);
+    }
     yield* listen();
     if (chance(0.45)) {
       yield* stage.turn(who, 0, 0.3);
@@ -73,15 +74,16 @@ function* forge(stage: Backstage, who: Walker, mate: Actor): Action {
   }
 }
 
-/** Un petit souffle, tout droit sur le fer. */
-function* breath(stage: Backstage, mate: Actor): Action {
-  sound(stage, mate, 'wind', 1.6, 0.4);
-  const jet = stage.prop('fire_breath', { x: mate.x - BREATH.x, y: mate.y + 1, z: BREATH.z }, { frame: 0, angle: BREATH.angle });
-  for (const frame of BREATH.frames) {
-    jet.frame = frame;
-    yield* stage.wait(BREATH.pace);
-  }
-  stage.drop(jet);
+/** Il tape du pied, et tout ce qui est posé là fait un petit bond. */
+function* stomp(stage: Backstage, mate: Actor, anvil: DecorInstance, strike: () => void): Action {
+  const { world } = stage;
+  mate.hop(64);
+  yield* stage.wait(0.12);
+  while (!mate.isGrounded) yield;
+  sound(stage, mate, 'drop', 0.42, 0.7);
+  if (stage.isInView(mate, 20)) world.spray(mate, 2, DUST, { count: 7, power: 44, spread: 22 });
+  anvil.rustle = 0.14;
+  strike();
 }
 
 /** Ce qui traîne sur l'enclume. */
@@ -115,28 +117,28 @@ function* ember(stage: Backstage): Action {
   const post = nearest(stage, 'volc_brazier', stage.spot(...oneOf(stage, BRAZIERS, 111)!));
   if (!post) return;
   const seat = { x: post.x, y: post.y + 0.4, z: BOWL.z };
-  const snail = yield* passing(stage, SLUGMA, seat);
-  if (!snail) return;
+  const sleeper = yield* passing(stage, EMBER, seat);
+  if (!sleeper) return;
   stage.become(post, 'volc_brazier_out');
   lookalikes(stage, every(stage, 'volc_brazier'), (other) => {
     world.playSound('rustle', 1.8, 0.4);
     world.spray({ x: other.x, y: other.y + 1 }, BOWL.z + 10, FIRE, { count: 16, power: 84, spread: 7 });
   });
-  snail.face({ x: seat.x, y: seat.y + 40 });
+  sleeper.face({ x: seat.x, y: seat.y + 40 });
   for (let isAsleep = true; ; isAsleep = true) {
-    snail.dip = { depth: BOWL.asleep, into: 'seat' };
-    snail.mood = 'sleep';
-    stage.aside(snore(stage, snail, () => isAsleep, 2.8));
-    yield* touchedOne(stage, [snail, post]);
+    sleeper.dip = { depth: BOWL.asleep, into: 'seat' };
+    sleeper.mood = 'sleep';
+    stage.aside(snore(stage, sleeper, () => isAsleep, 2.8));
+    yield* touchedOne(stage, [sleeper, post]);
     isAsleep = false;
-    snail.mood = 'idle';
-    snail.dip = { depth: BOWL.awake, into: 'seat' };
+    sleeper.mood = 'idle';
+    sleeper.dip = { depth: BOWL.awake, into: 'seat' };
     world.spray(seat, BOWL.z + 14, FIRE, { count: 16, power: 90, spread: 6 });
     world.playSound('boing', 0.8, 0.5);
-    world.emote(snail, 'surprise');
+    world.emote(sleeper, 'surprise');
     yield* stage.wait(0.7);
     carnet.find('volcano.ember', { x: seat.x, y: seat.y - 66 });
-    world.emote(snail, 'heart', 2);
+    world.emote(sleeper, 'heart', 2);
     yield* stage.wait(4);
   }
 }
@@ -181,7 +183,7 @@ function* hat(stage: Backstage): Action {
   }
 }
 
-/** Les quatre statues du carrefour ; et par où sort celle qui s'ennuie. */
+/** Les quatre statues du carrefour ; l'une d'elles tourne : quelqu'un guette, derrière. */
 const GUARDS: readonly Tile[] = [[26, 31.4], [35, 31.4], [26, 37], [35, 37]];
 const [STATUE, DIZZY] = ['volc_idol', 'volc_idol_spin'] as const;
 const SPIN = { sides: 4, steps: 13, first: 0.05, last: 0.24 } as const;
@@ -226,19 +228,19 @@ function* idol(stage: Backstage): Action {
       if (i % 3 === 1) world.playSound('creak', 1.3 - (i / steps) * 0.6, 0.5);
       yield* stage.wait(SPIN.first + (SPIN.last - SPIN.first) * (i / steps) ** 2);
     }
-    // Celui qui la faisait tourner sort de derrière.
+    // Celui qui la faisait tourner sort de derrière, et regarde partout, au cas où.
     const behind = { x: bored.x, y: bored.y - 7 };
-    const top = yield* passing(stage, BALTOY, behind);
-    if (!top) return;
-    yield* stage.walk(top, 74, [{ x: bored.x + 48, y: behind.y }, { x: bored.x + 46, y: bored.y + 9 }], true);
+    const guard = yield* passing(stage, MEERKAT, behind);
+    if (!guard) return;
+    yield* stage.walk(guard, 74, [{ x: bored.x + 48, y: behind.y }, { x: bored.x + 46, y: bored.y + 9 }], true);
     world.playSound('boing', 1.6, 0.5);
-    yield* stage.during(1.1, (t) => (top.direction8 = Math.floor(t * 24) % 8));
-    top.direction8 = 0;
-    world.emote(top, 'music', 2);
-    carnet.find('volcano.idol', { x: top.x, y: top.y - 30 });
+    yield* stage.during(1.1, (t) => (guard.direction8 = Math.floor(t * 24) % 8));
+    guard.direction8 = 0;
+    world.emote(guard, 'music', 2);
+    carnet.find('volcano.idol', { x: guard.x, y: guard.y - 30 });
     yield* stage.wait(3);
-    yield* stage.walk(top, 60, [{ x: bored.x + 48, y: behind.y }, behind], true);
-    stage.dismiss(top);
+    yield* stage.walk(guard, 60, [{ x: bored.x + 48, y: behind.y }, behind], true);
+    stage.dismiss(guard);
     isDancing = false;
     yield* stage.wait(0.6);
   }
@@ -317,5 +319,5 @@ export const VOLCANO: readonly Script[] = [
   hat,
   idol,
   candles,
-  disguise('editor.volcano', 'ditto_idol', [[38.4, 34.6], [21.2, 41.4], [48.6, 40.6]], { x: 0, z: 34, isHot: true }),
+  disguise('editor.volcano', 'mime_idol', [[38.4, 34.6], [21.2, 41.4], [48.6, 40.6]], { x: 0, z: 34, isHot: true }),
 ];

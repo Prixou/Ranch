@@ -1,4 +1,5 @@
 import { householdTitle } from '../../centre/families';
+import { ofName } from '../../core/text';
 import type { ConfidedRecord } from '../../core/types';
 import { canReturn, CARD, POSTMAN_CARD, SALT_CARD } from '../../days/post';
 import type { Game } from '../../game';
@@ -30,7 +31,7 @@ function cardsOf(game: Game): Card[] {
     to: householdTitle(entry),
     portrait: familyPortrait(game, entry, 'faces'),
     about: `${entry.nickname} vit chez eux.`,
-    text: `Bonjour,\nIci, tout le monde demande des nouvelles de ${entry.nickname}. Passez nous voir quand vous voulez : demain, par exemple !`,
+    text: `Bonjour,\nIci, tout le monde demande des nouvelles ${ofName(entry.nickname)}. Passez nous voir quand vous voulez : demain, par exemple !`,
     sent: `La carte est dans la boîte. ${householdTitle(entry)} passera sans doute demain, avec ${entry.nickname}.`,
   });
   return [
@@ -58,7 +59,7 @@ export function writingDesk(game: Game, show: (...content: (Node | false)[]) => 
       head(isFree ? 'Une carte par jour, et le facteur ne veut plus de timbre.' : `Une carte par jour. Le timbre coûte ${STAMP} pièces.`),
       cards.length > 0
         ? h('ul', { class: 'mail__kept' }, ...cards.map((card) => h('li', {}, h('button', { type: 'button', class: 'kept', on: { click: () => read(card) } }, card.portrait, h('span', {}, h('strong', {}, card.to), h('span', {}, card.about))))))
-        : h('p', { class: 'dialog__details' }, 'Personne à qui écrire pour le moment. Une fois un Pokémon confié à une famille, vous pourrez l’inviter à repasser.'),
+        : h('p', { class: 'dialog__details' }, 'Personne à qui écrire pour le moment. Une fois un animal confié à une famille, vous pourrez l’inviter à repasser.'),
       h('div', { class: 'dialog__actions' }, back()),
     );
   };

@@ -20,7 +20,7 @@ export class LevelUp {
 
   update(dt: number): void {
     const { game, renown } = this;
-    // Plusieurs niveaux d'un coup, avec un shiny : chacun a sa fête, l'un après l'autre.
+    // Plusieurs niveaux d'un coup, avec un animal chromatique : chacun a sa fête, l'un après l'autre.
     const level = game.settings.taughtLevel + 1;
     if (game.centre.level < level) return;
     const isBusy = !renown.isSettled || game.isSeeingOff || game.outing || game.house || game.isEditing || document.querySelector('dialog[open], .reward');
@@ -28,7 +28,7 @@ export class LevelUp {
     if (this.wait > 0) return;
     this.wait = PAUSE;
     game.changeSettings({ taughtLevel: level });
-    game.world.playSound('evolve');
+    game.world.playSound('fanfare');
     // La famille attendait la fin de la fête pour passer le portail.
     openLessons(game, level, () => void (level === game.centre.level && game.sendFamily()));
   }

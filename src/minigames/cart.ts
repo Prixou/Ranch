@@ -26,12 +26,12 @@ const [LAUNCH, FLIGHT] = [330, 275];
 const RESCUE_TIME = 1;
 const SAFE_TIME = 1.2;
 const PARTY_TIME = 2.6;
-/** Cristaux perdus : contre un éboulis ou un Nosferapti, puis dans le vide. */
+/** Cristaux perdus : contre un éboulis ou une chauve-souris, puis dans le vide. */
 const [KNOCK, FALL] = [5, 5];
-/** Hauteur des cristaux au-dessus de la voie, et des Nosferapti. */
+/** Hauteur des cristaux au-dessus de la voie, et des chauves-souris. */
 const [LOW, HIGH] = [20, 66];
 const METRE = 14;
-const BAT = 'pokemon_0041';
+const BAT = 'echo';
 /** Hauteur de la ligne des rails dans l'image de la voie, et dans celle de son bout cassé. */
 const [RAIL, STUMP] = [22, 36];
 const BLUE = ['#6fd0f2', '#dcfaff', '#37a0dc'] as const;
@@ -116,7 +116,7 @@ export class MineCart implements Minigame {
     this.effects = new Effects(setup.stage, { gravity: 420, lift: 70, life: [0.3, 0.7], last: 0.9, above: 46, rise: 28, ceiling: 46 });
     this.decors = Object.fromEntries(DECORS.map((id) => [id, decorOf(setup.content, id)])) as MineCart['decors'];
     this.bat = setup.content.species.get(BAT);
-    this.seat = clamp(63 - setup.stage.sizeOf(setup.wild.species, setup.wild.record.variant).height, 22, 34);
+    this.seat = clamp(63 - setup.stage.sizeOf(setup.wild.species).height, 22, 34);
     this.length = this.layTrack();
     this.rail = this.lastRail = this.rails[0]!;
     const total = this.gems.reduce((sum, { worth }) => sum + worth, 0) + new Set(this.gems.map(({ seam }) => seam)).size * SEAM;
@@ -125,11 +125,11 @@ export class MineCart implements Minigame {
 
   get hint(): string {
     if (this.endedAt !== null) return 'Terminus !';
-    if (this.rescue) return 'Des Nosferapti vous repêchent !';
+    if (this.rescue) return 'Des chauves-souris vous repêchent !';
     if (this.time < this.messageUntil) return this.message;
     if (this.isLaunched) return 'Il s’envole !';
     const next = this.hazards.find(({ x, isDone }) => !isDone && x > this.x && x < this.x + 290);
-    if (next?.kind === 'bat') return 'Des Nosferapti : ne sautez pas !';
+    if (next?.kind === 'bat') return 'Des chauves-souris : ne sautez pas !';
     if (next) return 'Un éboulis : sautez !';
     const { to, isRamp } = this.rail ?? this.lastRail;
     if (!isRamp && to - this.x < 290 && to < this.length) return 'La voie est coupée : sautez !';
@@ -284,7 +284,7 @@ export class MineCart implements Minigame {
     this.meet();
     if (this.x < this.length) return;
     this.endedAt = this.time;
-    this.setup.play(this.award ? 'evolve' : 'pet', 1, 0.8);
+    this.setup.play(this.award ? 'fanfare' : 'pet', 1, 0.8);
     this.effects.burst(CONFETTI, this.place, 44, 230);
   }
 
@@ -371,7 +371,7 @@ export class MineCart implements Minigame {
         this.cheered = this.time;
         this.effects.say(`Filon complet ! +${SEAM}`, '#ffe873', 26, { x: at.x, y: at.y - 20 });
         this.effects.burst(SPARKS, at, 18, 150);
-        this.setup.play('evolve', 1.6, 0.35);
+        this.setup.play('fanfare', 1.6, 0.35);
       } else if (gem.worth > 1 && this.time - this.cheered > 0.5) {
         this.cheered = this.time;
         this.effects.say('+3', '#e6d0ff', 20, { x: at.x, y: at.y + 34 });
@@ -387,7 +387,7 @@ export class MineCart implements Minigame {
       this.speed *= one.kind === 'bat' ? 0.8 : 0.5;
       const at = { x: this.screenX(one.x), y: this.screenY(one.y) - 8 };
       this.effects.burst(one.kind === 'bat' ? ['#8c6fd0', '#5b52aa'] : ['#978abe', '#55477e', '#e6e0f6'], at, 20, 190);
-      this.drop(KNOCK, one.kind === 'bat' ? 'Un Nosferapti ! Restez sur la voie dessous' : 'Un éboulis ! Il fallait sauter');
+      this.drop(KNOCK, one.kind === 'bat' ? 'Une chauve-souris ! Restez sur la voie dessous' : 'Un éboulis ! Il fallait sauter');
     }
   }
 
@@ -407,7 +407,7 @@ export class MineCart implements Minigame {
     // Toujours sur la voie du bas, après le trou.
     const next = this.rails.find(({ isHigh, to }) => !isHigh && to > this.x + 60)!;
     const x = Math.max(next.from + 40, this.x);
-    this.drop(FALL, 'Des Nosferapti vous repêchent !');
+    this.drop(FALL, 'Des chauves-souris vous repêchent !');
     this.rescue = { age: 0, from: { x: this.x, y: this.y }, to: { x, y: this.heightOn(next, x) } };
     this.lastRail = next;
   }

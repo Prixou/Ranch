@@ -1,4 +1,4 @@
-// La machine à pièces de Miaouss : l'intérieur vu en vraie perspective, le meuble laqué, et tout ce qui roule dedans. Tout est sculpté en volume.
+// La machine à pièces de Pépite : l'intérieur vu en vraie perspective, le meuble laqué, et tout ce qui roule dedans. Tout est sculpté en volume.
 import { sheet, TAU, valueNoise } from './kit.mjs';
 import { ramp } from './art.mjs';
 import { CREAM, PAINT } from './fair.mjs';
@@ -121,7 +121,7 @@ const cabinet = () => {
       const row = Math.abs(x) > 102 ? 0.2 : valueNoise(x / 14, y / 5, 3) > 0.35 ? 0.4 : 0;
       return y < lift(290) && y > lift(330) ? { colors: LACQUER, by: mod(x + y, 9) < 0.9 ? -0.9 : 0.2 } : row;
     } },
-    // Le fronton : deux oreilles de Miaouss, un bandeau d'enseigne, sa pièce d'or au milieu.
+    // Le fronton : deux oreilles de Pépite, un bandeau d'enseigne, sa pièce d'or au milieu.
     { form: flip((x, y, z) => { const [u, v] = [x - 78, y - lift(27)]; return Math.max((Math.abs(u + v * 0.16) - 18 * (1 - v / 26) ** 0.8) * 0.7, -v, Math.abs(z - 5) - 6); }), colors: ramp('#17121f #2a2236 #3f3550 #594d6c #7c6f92 #aea3c2'), base: 2.3, seam: 1, paint: (x, y, z, n) => { const [u, v] = [Math.abs(x) - 78, y - lift(27)]; return n[2] > 0.4 && v > 0 && Math.abs(u + v * 0.16) < 11 * (1 - v / 18) ? { colors: ramp('#5c2f2a #8d4a3a #c07a58 #e6a87c #f6cfa4 #fff0d4'), by: 0.8 } : 0; } },
     { form: (x, y, z) => { const top = lift(27) + 9 * Math.cos((x / 112) * 1.5); return Math.max(Math.abs(x) - 108, y - top, lift(42) - y, Math.abs(z - 6) - 11) * 0.8; }, colors: WINE, base: 2.4, seam: 1, paint: (x, y, z, n) => { if (n[2] < 0.5) return { colors: gold, by: -0.2 }; const top = lift(27) + 9 * Math.cos((x / 112) * 1.5); return top - y < 2.6 || y < lift(39.6) || Math.abs(x) > 105 ? { colors: gold, by: top - y < 2.6 ? 0.6 : 0 } : mod(x + y, 7) < 0.8 || mod(x - y, 7) < 0.8 ? 0.7 : 0; } },
     { form: koban, colors: gold, base: 2.4, seam: 1, paint: (x, y, z, n) => { const [u, v] = [x, y - lift(15)]; const r = Math.hypot(u * 1.5, v); return n[2] > 0.5 && r < 11 && r > 9.4 ? -1.4 : n[2] > 0.5 && ((Math.abs(u) < 1.1 && Math.abs(v) < 6) || (Math.abs(v) < 0.9 && Math.abs(u) < 3)) ? -1.8 : 0; } },
@@ -170,7 +170,7 @@ const lots = (w, h, list, parts, options) => () => sheet(w, h, list.length, 1, (
 /** Les gemmes, taillées à facettes. */
 const facet = (x, y, z) => { const a = Math.round((Math.atan2(z, x) / TAU) * 8) / 8 * TAU; const r = x * Math.cos(a) + z * Math.sin(a); return Math.max(r * 0.72 + y * 0.7 - 11.6, r * 0.8 - y * 0.6 - 3.2, y - 10.4, -y); };
 const gem = lots(24, 24, [teal, coral, violet], (tint) => [{ form: facet, colors: tint, base: 2.2, paint: (x, y, z, n) => (n[1] > 0.95 ? 0.6 : Math.hypot(n[0] + 0.5, n[1] - 0.7) < 0.3 ? 2 : 0) }], { foot: 19 });
-/** Les huit médailles de Miaouss : bronze, email de couleur, un emblème. */
+/** Les huit médailles de Pépite : bronze, email de couleur, un emblème. */
 const EMBLEMS = [
   [green, (x, y) => Math.max(Math.hypot(x - 2.6, y) - 5.6, Math.hypot(x + 2.6, y) - 5.6) < 0 && Math.abs(x) > 0.5],
   [blue, (x, y) => (y < 0 ? Math.hypot(x, y + 0.6) < 3.6 : Math.abs(x) < 3.6 * (1 - y / 5.6))],
@@ -264,6 +264,6 @@ const key = (w, h, tint, half) => lots(w, h, [0, 1], (isDown) => [
 /** Identifiant → dessin, dans items/. */
 export const PUSHER = {
   play_den: interior(false), play_den_front: interior(true), play_ram: ram, play_casing: casing,
-  play_chip: coins, play_gem: gem, play_medal: medal(26, 24, 1, true), play_medal_small: medal(16, 18, 0.62, false), play_pod: capsule, play_lucky: lucky, play_charm: charm, play_ticket: ticket,
+  play_chip: coins, play_gem: gem, play_medal: medal(26, 24, 1, true), play_medal_small: medal(16, 18, 0.62, false), play_pod: capsule, play_lucky: lucky, play_prism: charm, play_ticket: ticket,
   play_ring: ring, play_nozzle: spout, play_symbol: symbol, play_go: key(102, 38, yellow, 48), play_ten: key(46, 38, coral, 20),
 };

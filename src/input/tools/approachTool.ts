@@ -2,10 +2,10 @@ import type { Game } from '../../game';
 import type { Grip } from '../../world/grip';
 import type { PointerPoint, Tool } from './tool';
 
-/** Tolérance autour d'un Pokémon sauvage, en pixels du monde : au doigt, viser une chenille est difficile. */
+/** Tolérance autour d'un animal sauvage, en pixels du monde : au doigt, viser une chenille est difficile. */
 const REACH = 8;
 
-/** Promenade dans un biome : un clic sur un Pokémon sauvage engage la rencontre ; pendant un cache-cache, il fouille une cachette. */
+/** Promenade dans un biome : un clic sur un animal sauvage engage la rencontre ; pendant un cache-cache, il fouille une cachette. */
 export class ApproachTool implements Tool {
   /** Ce que l'on tient d'une petite scène, le temps du geste. */
   private held: Grip | null = null;
@@ -46,7 +46,7 @@ export class ApproachTool implements Tool {
       outing.search.tap(world);
       return;
     }
-    // Un Pokémon juste sous le doigt passe devant ; à côté, c'est aux gens et à ce qui se cache. Le champion, lui, attend : ce qu'il porte d'abord.
+    // Un animal juste sous le doigt passe devant ; à côté, c'est aux gens et à ce qui se cache. Le champion, lui, attend : ce qu'il porte d'abord.
     const under = outing.world.actorAt(world);
     if ((!under || under === outing.champion) && this.game.backstage?.touch(world)) return;
     const actor = outing.actorAt(world, REACH);

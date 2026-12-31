@@ -1,8 +1,9 @@
 import { repeatTile } from '../../assets/pixels';
 import { newCreature } from '../../centre/nature';
+import { clamp } from '../../core/math';
 import type { AnimState, Direction, SpeciesDef } from '../../core/types';
 import type { Game } from '../../game';
-import { drawActor, placeActor, type PlacedSprite } from '../../render/actorSprite';
+import { drawActor, footprintOf, placeActor, type PlacedSprite } from '../../render/actorSprite';
 import { Camera } from '../../render/camera';
 import { drawGuides } from '../../render/debugOverlay';
 import { ShadowPainter } from '../../render/shadows';
@@ -10,7 +11,7 @@ import { Actor } from '../../world/actor';
 import { h } from '../dom';
 
 const MAX_ZOOM = 5;
-/** Marge laissée pour agrandir la créature sans que l'aperçu change d'échelle. */
+/** Marge laissée autour de l'animal. */
 const HEADROOM = 1.2;
 const GROUND_COLOR = '#ff2d2d';
 
@@ -22,12 +23,10 @@ export class PreviewStage {
   private readonly camera = new Camera();
   private readonly shadows = new ShadowPainter();
   private actor: Actor | null = null;
-  private initialScale = 1;
 
   constructor(private readonly game: Game) {}
 
   show(species: SpeciesDef, variant: boolean): void {
-    if (this.actor?.species !== species) this.initialScale = species.scale;
     this.actor = new Actor(newCreature({ uid: 'apercu', speciesId: species.id, nickname: '', variant }), species);
   }
 
@@ -51,7 +50,7 @@ export class PreviewStage {
     this.drawGround(context, width, height);
 
     const sprite = placeActor(actor, game.sprites, camera);
-    this.shadows.draw(context, camera, 0, 0, actor.species.shadowRadius);
+    this.shadows.drawUnder(context, camera, 0, 0, footprintOf(actor, sprite.sheet));
     drawActor(context, actor, sprite);
     const line = Math.max(1, Math.round(window.devicePixelRatio));
     context.fillStyle = GROUND_COLOR;
@@ -60,14 +59,11 @@ export class PreviewStage {
     return sprite;
   }
 
-  /** Pose les pieds au centre, vers le bas de l'aperçu, au plus grand zoom entier possible ; un dessin immense est réduit pour tenir. */
+  /** Pose les pieds au centre, vers le bas de l'aperçu, au plus grand zoom entier possible. */
   private frameCamera({ species, record }: Actor, width: number, height: number): void {
-    const { sheet } = this.game.sprites.animation(species, this.state, record.variant);
-    const fit = (scale: number): number => Math.min(width / (sheet.frameWidth * scale), (height * 0.8) / (sheet.frameHeight * scale));
-    const roomy = fit(Math.max(species.scale, this.initialScale * HEADROOM));
-    const tight = fit(species.scale);
-    const wanted = roomy >= 1 ? roomy : tight >= 1 ? tight : tight / HEADROOM;
-    const zoom = wanted >= 1 ? Math.min(Math.floor(wanted), Math.round(MAX_ZOOM * window.devicePixelRatio)) : wanted;
+    const { frameWidth, frameHeight } = this.game.sprites.animation(species, this.state, record.variant);
+    const fit = Math.min(width / frameWidth, (height * 0.8) / frameHeight) / (species.size * HEADROOM);
+    const zoom = clamp(Math.floor(fit), 1, Math.round(MAX_ZOOM * window.devicePixelRatio));
     Object.assign(this.camera, { width, height, zoom, x: 0 });
     this.camera.y = -(height * 0.3) / this.camera.zoom;
   }

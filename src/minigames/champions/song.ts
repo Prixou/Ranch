@@ -181,7 +181,7 @@ export class SongDuel extends CrystalEcho {
     this.phase = 'between';
     this.clock = 0;
     this.effects.say(isMine ? 'Manche gagnée !' : 'Manche perdue', isMine ? '#ffe873' : '#ffd0c4', 28, { x: this.setup.stage.width / 2, y: this.setup.stage.height * 0.42 });
-    this.setup.play(isMine ? 'evolve' : 'pet', 1.1, 0.5);
+    this.setup.play(isMine ? 'fanfare' : 'pet', 1.1, 0.5);
     if (Math.max(this.wins.mine, this.wins.his) < NEEDED) return;
     this.endedAt = this.time;
   }
@@ -276,7 +276,7 @@ export class SongDuel extends CrystalEcho {
     const step = Math.min(16, (stage.width - 40) / asked);
     const wide = step * asked;
     const left = clamp(this.friend.x - wide / 2, 12, stage.width - 12 - wide);
-    const y = Math.round(this.friend.y - stage.sizeOf(this.friend.player.species, this.friend.player.record.variant).height - 26);
+    const y = Math.round(this.friend.y - stage.sizeOf(this.friend.player.species).height - 26);
     stage.fill('rgb(20 12 44 / 78%)', { x: left - 5, y: y - 9, width: wide + 10, height: 22 });
     for (let i = 0; i < asked; i++) {
       const x = Math.round(left + step * (i + 0.5));

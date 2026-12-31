@@ -39,7 +39,7 @@ export function readFair(json: unknown, diagnostics: Diagnostics): FairDef {
       count: one.number('count', 1, PRICE),
       reward: one.number('reward', 50, PRICE),
     })),
-    shop: root.children('shop').map((one) => ({ item: one.text('item', ''), price: one.number('price', 10, PRICE), after: one.has('after') ? one.choice('after', OLD_FRIEND_IDS, 'marill') : null })),
+    shop: root.children('shop').map((one) => ({ item: one.text('item', ''), price: one.number('price', 10, PRICE), after: one.has('after') ? one.choice('after', OLD_FRIEND_IDS, 'lazuli') : null })),
     aisles: root.children('aisles').map((aisle) => ({
       id: aisle.text('id', ''),
       name: aisle.text('name', ''),

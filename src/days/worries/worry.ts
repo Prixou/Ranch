@@ -10,7 +10,7 @@ import type { Live } from '../live';
 
 /** Personne ne vient : au bout de ce temps, en secondes, le souci se règle tout seul. */
 const PATIENCE = 100;
-/** Bonheur gagné par un Pokémon que l'on a aidé. */
+/** Bonheur gagné par un animal que l'on a aidé. */
 const JOY = 3;
 /** Le même souci ne revient pas avant autant de jours. */
 const EVERY = 3;
@@ -18,7 +18,7 @@ const EVERY = 3;
 const ABOVE = 10;
 const ASIDE = 12;
 
-/** Un petit souci du soir, les jours où personne ne vient chercher son Pokémon : il se règle en dix secondes, et rien de triste n'arrive si on l'oublie. */
+/** Un petit souci du soir, les jours où personne ne vient chercher son animal : il se règle en dix secondes, et rien de triste n'arrive si on l'oublie. */
 export const worry = (id: string, hasSomeone: Happening['canHappen'], play: Happening['play'], { hours = [17, 23], when = () => true }: { hours?: Happening['hours']; when?: Happening['canHappen'] } = {}): Happening => ({
   id,
   slot: 'evening',
@@ -29,9 +29,9 @@ export const worry = (id: string, hasSomeone: Happening['canHappen'], play: Happ
   play,
 });
 
-/** Les Pokémon du ranch éveillés que l'on peut déranger, les plus proches de ce que regarde le joueur d'abord. */
+/** Les animaux du ranch éveillés que l'on peut déranger, les plus proches de ce que regarde le joueur d'abord. */
 export const awake = ({ world, renderer: { camera } }: Game): Actor[] =>
-  world.actors.filter((actor) => actor.isResident && isAvailable(actor) && !actor.evolvesInto && actor.species.speed > 0).sort((a, b) => distance(a, camera) - distance(b, camera));
+  world.actors.filter((actor) => actor.isResident && isAvailable(actor) && actor.species.speed > 0).sort((a, b) => distance(a, camera) - distance(b, camera));
 
 /** On y marche, et rien de ce qui est posé devant ne le cache ; `girth` : de quoi voir aussi ses flancs, à tant de pixels de chaque côté. */
 export const isClear = (world: World, { x, y }: Point, girth = 0): boolean =>

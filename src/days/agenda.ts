@@ -7,7 +7,7 @@ import type { Live } from './live';
 /** Trois moments par jour, et une seule petite chose à chacun : de quoi ne pas s'ennuyer, sans jamais submerger le joueur. */
 export type Slot = 'morning' | 'midday' | 'evening';
 
-/** Une petite chose qui arrive au ranch, au milieu des Pokémon. */
+/** Une petite chose qui arrive au ranch, au milieu des animaux. */
 export interface Happening {
   readonly id: string;
   readonly slot: Slot;
@@ -25,7 +25,7 @@ export interface Happening {
   readonly isBrief?: boolean;
   /** On l'a fait venir : elle passe devant les autres dès aujourd'hui, sans attendre son tour. */
   isCalled?(game: Game): boolean;
-  /** Ce que font les Pokémon qui la jouent ; absent : ils ont un petit souci. */
+  /** Ce que font les animaux qui la jouent ; absent : ils ont un petit souci. */
   readonly pastime?: string;
   canHappen(game: Game): boolean;
   /** Il y a au ranch quelqu'un pour la jouer, quels que soient le jour et l'heure ; absent : elle vient avec les siens. */

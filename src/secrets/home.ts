@@ -4,18 +4,18 @@ import type { Action } from '../story/acting';
 import type { Backstage, Script } from './backstage';
 import { passing } from './ranch';
 
-const [PORYGON, MIMIKYU] = ['pokemon_0137', 'pokemon_0778'] as const;
+const [MOUSE, SPIDER] = ['grelot', 'plic'] as const;
 const PIXELS = ['#8ef0ff', '#ff8ad8', '#fff4a8', '#ffffff'] as const;
 /** Un tapis poussé de moins que ça n'a rien découvert. */
 const SHIFT = 24;
 const RUG = /rug/;
 
-/** De temps en temps, l'écran du PC clignote tout seul. */
-function* porygon(stage: Backstage): Action {
+/** De temps en temps, l'écran de l'ordinateur clignote tout seul. Il a une souris, une vraie. */
+function* mouse(stage: Backstage): Action {
   const { carnet, world } = stage;
   yield* stage.wait(randomBetween(6, 14));
   for (;;) {
-    const screen = stage.decor('home_pc');
+    const screen = stage.decor('home_computer');
     if (!screen) return;
     let left = 7;
     let isOn = true;
@@ -30,19 +30,19 @@ function* porygon(stage: Backstage): Action {
     const isTouched = yield* stage.touched(screen, { whilst: () => (left -= stage.dt) > 0 });
     isOn = false;
     if (!isTouched) {
-      yield* stage.wait(carnet.has('home.porygon') ? randomBetween(60, 120) : randomBetween(12, 26));
+      yield* stage.wait(carnet.has('home.mouse') ? randomBetween(60, 120) : randomBetween(12, 26));
       continue;
     }
-    const clerk = yield* passing(stage, PORYGON, { x: screen.x, y: screen.y + 2, z: 30 });
+    const clerk = yield* passing(stage, MOUSE, { x: screen.x, y: screen.y + 2, z: 30 });
     if (!clerk) return;
-    world.playSound('evolve', 1.6, 0.6);
+    world.playSound('fanfare', 1.6, 0.6);
     world.spray({ x: screen.x, y: screen.y + 2 }, 40, PIXELS, { count: 22, power: 120, spread: 16 });
     const spot = world.terrain.nearestWalkable({ x: screen.x + 6, y: screen.y + 34 });
     yield* stage.together(stage.fade(clerk, 0, 1, 0.3), stage.glide(clerk, { ...spot, z: 0 }, 0.7, 14));
     clerk.perch = null;
     clerk.face({ x: spot.x, y: spot.y + 40 });
     world.emote(clerk, 'surprise');
-    carnet.find('home.porygon', { x: spot.x, y: spot.y - 20 });
+    carnet.find('home.mouse', { x: spot.x, y: spot.y - 20 });
     yield* stage.wait(2.4);
     world.emote(clerk, 'music', 2);
     yield* stage.wait(0.8);
@@ -62,7 +62,7 @@ function* plush(stage: Backstage): Action {
   if (!toy || (carnet.has('home.plush') && stage.luck(47) > 0.4)) return;
   const side = world.terrain.isWalkable(toy.x + 30, toy.y + 4) ? 1 : -1;
   const spot = world.terrain.nearestWalkable({ x: toy.x + side * 30, y: toy.y + 5 });
-  const fake = yield* passing(stage, MIMIKYU, spot);
+  const fake = yield* passing(stage, SPIDER, spot);
   if (!fake) return;
   fake.face({ x: spot.x, y: spot.y + 40 });
   yield* stage.touched(fake);
@@ -104,4 +104,4 @@ function* rug(stage: Backstage): Action {
   stage.drop(coin);
 }
 
-export const HOME: readonly Script[] = [porygon, plush, rug];
+export const HOME: readonly Script[] = [mouse, plush, rug];

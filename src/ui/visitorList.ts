@@ -1,3 +1,4 @@
+import { ofName } from '../core/text';
 import type { Fancy } from '../core/types';
 import type { Game } from '../game';
 import type { Actor } from '../world/actor';
@@ -15,7 +16,7 @@ interface Chip {
   update(): void;
 }
 
-/** Sous l'enseigne : le Pokémon en pension, les visiteurs, les œufs et les cadeaux du moment. Un clic amène la vue sur eux. */
+/** Sous l'enseigne : l'animal en pension, les visiteurs, les œufs et les cadeaux du moment. Un clic amène la vue sur eux. */
 export class VisitorList {
   readonly element = h('div', { class: 'visitors', hidden: true, attrs: { role: 'group', 'aria-label': 'Pension, visiteurs, œufs et cadeaux' } });
   private readonly cards = new Map<string, Chip>();
@@ -72,7 +73,7 @@ class VisitorChip {
   }
 }
 
-/** Le Pokémon laissé par un voyageur, avec l'image de ce dont il a envie. */
+/** L'animal laissé par un voyageur, avec l'image de ce dont il a envie. */
 class GuestChip implements Chip {
   private readonly mood = h('span', { class: 'visitor__from' });
   private readonly fancy = h('span', { class: 'visitor__fancy' });
@@ -86,7 +87,7 @@ class GuestChip implements Chip {
     const { creature } = guest.stay;
     this.element = h(
       'button',
-      { type: 'button', class: 'visitor', title: 'Aller voir ce Pokémon en pension', on: { click: () => this.visit() } },
+      { type: 'button', class: 'visitor', title: 'Aller voir cet animal en pension', on: { click: () => this.visit() } },
       speciesPortrait(game, game.speciesOf(creature), creature.variant, PORTRAIT_SIZE),
       h('span', { class: 'visitor__text' }, h('strong', { class: 'visitor__name' }, creature.nickname), this.mood),
       this.fancy,
@@ -148,7 +149,7 @@ class ParcelChip implements Chip {
       'button',
       { type: 'button', class: 'visitor', title: 'Aller voir ce cadeau', on: { click: () => game.renderer.camera.glideTo(parcel) } },
       sheetIcon(game.sprites.item(parcel.def), PORTRAIT_SIZE),
-      h('span', { class: 'visitor__text' }, h('strong', { class: 'visitor__name' }, 'Un cadeau'), h('span', { class: 'visitor__from' }, `de ${parcel.giverName}`)),
+      h('span', { class: 'visitor__text' }, h('strong', { class: 'visitor__name' }, 'Un cadeau'), h('span', { class: 'visitor__from' }, ofName(parcel.giverName))),
     );
   }
 

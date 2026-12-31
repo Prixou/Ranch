@@ -40,7 +40,7 @@ const GAUGES: readonly ((time: number) => number)[] = [
 
 const shuffled = <T>(list: readonly T[]): T[] => list.map((one) => [Math.random(), one] as const).sort(([a], [b]) => a - b).map(([, one]) => one);
 
-/** La tour de Machopeur : un gros marteau, une jauge, une cloche tout en haut. */
+/** La tour de Menhir : un gros marteau, une jauge, une cloche tout en haut. */
 export class HighStriker extends Stand {
   private blow = 0;
   /** Les jauges de cette partie : jamais la même suite. */
@@ -189,7 +189,7 @@ export class HighStriker extends Stand {
 
   private drawFriend(): void {
     const { phase, age, floor } = this;
-    const { width } = this.stage.sizeOf(this.friend.species, this.friend.record.variant);
+    const { width } = this.stage.sizeOf(this.friend.species);
     const x = this.pad - 44 - width / 2;
     const isGlad = this.rung > 0 || (phase === 'rest' && this.reach > 0.85);
     this.watch(this.friend, x, floor + 14, isGlad, { facing: FACING.right });

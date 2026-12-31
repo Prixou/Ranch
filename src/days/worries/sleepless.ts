@@ -18,7 +18,7 @@ export const sleepless = worry('sleepless', (game) => dreamer(game) !== undefine
 /** Quelqu'un qui dort dans l'herbe de préférence, sinon un couche-tard ; le plus proche de ce que regarde le joueur. */
 function dreamer({ world, renderer: { camera } }: Game): Actor | undefined {
   const rank = (actor: Actor): number => distance(actor, camera) + (actor.mind.state === 'sleep' ? 0 : 400);
-  return world.actors.filter((actor) => actor.isResident && !actor.evolvesInto && (actor.mind.state === 'sleep' || isAvailable(actor)) && isClear(world, actor, GIRTH)).sort((a, b) => rank(a) - rank(b))[0];
+  return world.actors.filter((actor) => actor.isResident && (actor.mind.state === 'sleep' || isAvailable(actor)) && isClear(world, actor, GIRTH)).sort((a, b) => rank(a) - rank(b))[0];
 }
 
 function* play(live: Live): Action {

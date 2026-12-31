@@ -90,7 +90,7 @@ export const HABITS: ReadonlyMap<number, Habit> = new Map<number, Habit>([
     },
   ],
   [ROWS.dancer, { notices: story('dancer', { beat: always, tune: after('dancer.beat') }) }],
-  [ROWS.bulbizarreHome, { notices: story('captain', { horizon: always }) }],
+  [ROWS.plocHome, { notices: story('captain', { horizon: always }) }],
   // ── Un habitant par lieu ──
   [ROWS.ranger, dweller('ranger', { count: always, extra: helped('ranger') })],
   [ROWS.lifeguard, dweller('lifeguard', { dry: always, swim: (_, who) => (who.dip?.depth ?? 0) > 4 })],

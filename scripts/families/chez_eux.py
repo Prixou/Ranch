@@ -107,7 +107,7 @@ FAMILLES = {
   (lambda: dedans('wall_leaf', 'floor_wood'), [('home_shelf', 32, 60), ('home_shelf', 146, 60), ('home_window', 88, 40)], [('book_pile', 152, 84)], 'S', 'S'),
   (PRE, [('bush_lilac', 88, 40), ('bush_rose', 34, 44), ('gift_birdhouse', 22, 72), ('bench', 146, 62)], [('bed_daisies', 150, 86)], 'SE', 'SO'),
   (lambda: dedans('wall_sky', 'floor_light'), [('aquarium', 32, 62), ('picture_sea', 88, 30), ('home_plant', 154, 64), ('chair_blue', 132, 58)], [], 'S', 'SO'),
-  (lambda: dedans('wall_bricks', 'floor_herringbone'), [('piano', 34, 64), ('picture_ball', 88, 32), ('gramophone', 134, 60), ('guitar', 158, 66)], [], 'SE', 'S'),
+  (lambda: dedans('wall_bricks', 'floor_herringbone'), [('piano', 34, 64), ('picture_paw', 88, 32), ('gramophone', 134, 60), ('guitar', 158, 66)], [], 'SE', 'S'),
   (BOIS, [('pine', 20, 58), ('tree', 84, 34), ('pine', 164, 44), ('tent_red', 142, 66)], [('campfire', 28, 87)], 'S', 'S'),
   (lambda: dedans('wall_stars', 'floor_wood'), [('home_lights', 88, 26), ('home_jukebox', 28, 66), ('home_gumball', 142, 62), ('home_stool', 160, 74)], [], 'S', 'SO'),
  ],
@@ -124,7 +124,7 @@ FAMILLES = {
   (lambda: dedans('wall_stripes', 'floor_carpet'), [('home_fireplace', 38, 62), ('picture_woods', 104, 30), ('gift_clock', 150, 66)], [], 'S', 'SO'),
   (PRE, [('yard_fountain', 88, 62), ('hedge_bloom', 14, 36), ('hedge_bloom', 162, 36), ('streetlamp_black', 24, 72), ('streetlamp_black', 152, 72)], [], 'SE', 'SO'),
   (PRE, [('hedge', 28, 38), ('hedge', 60, 38), ('hedge', 92, 38), ('hedge', 124, 38), ('hedge', 156, 38), ('topiary_spiral', 24, 72), ('topiary_ears', 152, 72)], [], 'S', 'S'),
-  (lambda: dedans('wall_pokeball', 'floor_chess'), [('gold_luckycat', 28, 66), ('wall_mirror', 88, 38), ('prize_koban', 148, 66)], [], 'S', 'SO'),
+  (lambda: dedans('wall_paws', 'floor_chess'), [('gold_luckycat', 28, 66), ('wall_mirror', 88, 38), ('prize_coin', 148, 66)], [], 'S', 'SO'),
   (lambda: dedans('wall_rose', 'floor_light'), [('armchair_violet', 26, 66), ('home_window', 88, 40), ('dresser_blue', 148, 60)], [('tea_table', 152, 86)], 'SE', 'S'),
  ],
 }

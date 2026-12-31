@@ -1,7 +1,7 @@
 import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { createUid, lerp, randomBetween } from '../core/math';
-import { MEDALS, type CentreRecord, type ConfidedRecord, type LetterRecord, type Medal, type MinigameId, type PageRecord, type RanchConfig, type Rarity, type RequestRecord, type SpeciesDef, type WildGroup } from '../core/types';
+import { MEDALS, type CentreRecord, type ConfidedRecord, type HomeId, type LetterRecord, type Medal, type MinigameId, type PageRecord, type RanchConfig, type RequestRecord, type SpeciesDef, type WildGroup } from '../core/types';
 import { composeRequest, drawDonation, isPicky, MAX_STARS, reputationFor, type Leaver } from './families';
 import { frameOf, isKept, writeArticle, writeBriefs, type Scoop } from './gazette';
 import { drawGift, friendLetter, letterToWrite, nextLetterOn, pickSender, writeLetter } from './letters';
@@ -21,8 +21,9 @@ interface Surroundings {
   rules: () => Pick<RanchConfig, 'families' | 'mail'>;
   /** Tire une espèce que le joueur peut trouver ; peu courante si `isPicky`. */
   drawSpecies: (isPicky: boolean) => SpeciesDef | undefined;
-  rarityOf: (species: SpeciesDef) => Rarity;
-  typesOf: (speciesId: string) => readonly string[];
+  /** Plusieurs lieux où vivent des animaux sont ouverts. */
+  hasPlaces: () => boolean;
+  homeOf: (speciesId: string) => HomeId | undefined;
   /** Jour du ranch. */
   today: () => number;
 }
@@ -42,7 +43,7 @@ export class Centre {
   money = 0;
   /** Avant la maison, on tient une auberge ; ensuite, un centre d'adoption. */
   hasHouse = false;
-  hasCharm = false;
+  hasPrism = false;
   reputation = 0;
   requests: RequestRecord[] = [];
   album: ConfidedRecord[] = [];
@@ -69,13 +70,13 @@ export class Centre {
   ) {}
 
   restore(saved: CentreRecord | null): void {
-    const { money = 0, hasHouse = false, hasCharm = false, reputation = 0, requests = [], album = [], letters = [], pages = [], proof = null, nextFamilyAt = null, keepsakes = [], medals = {}, records = {}, hardRecords = {}, biomes = {} } = saved ?? {};
-    Object.assign(this, structuredClone({ money, hasHouse, hasCharm, reputation, requests, album, letters, pages, proof, nextFamilyAt, keepsakes, medals, records, hardRecords, biomes }));
+    const { money = 0, hasHouse = false, hasPrism = false, reputation = 0, requests = [], album = [], letters = [], pages = [], proof = null, nextFamilyAt = null, keepsakes = [], medals = {}, records = {}, hardRecords = {}, biomes = {} } = saved ?? {};
+    Object.assign(this, structuredClone({ money, hasHouse, hasPrism, reputation, requests, album, letters, pages, proof, nextFamilyAt, keepsakes, medals, records, hardRecords, biomes }));
   }
 
   snapshot(): Omit<CentreRecord, 'fair' | 'home'> {
-    const { money, hasHouse, hasCharm, reputation, requests, album, letters, pages, proof, nextFamilyAt, keepsakes, medals, records, hardRecords, biomes } = this;
-    return { money, hasHouse, hasCharm, reputation, requests, album, letters, pages, proof, nextFamilyAt, keepsakes, medals, records, hardRecords, biomes };
+    const { money, hasHouse, hasPrism, reputation, requests, album, letters, pages, proof, nextFamilyAt, keepsakes, medals, records, hardRecords, biomes } = this;
+    return { money, hasHouse, hasPrism, reputation, requests, album, letters, pages, proof, nextFamilyAt, keepsakes, medals, records, hardRecords, biomes };
   }
 
   get level(): number {
@@ -162,7 +163,7 @@ export class Centre {
     this.changed();
   }
 
-  /** Confie un Pokémon, ou deux inséparables ; `null` si la famille n'y retrouve rien de ce qu'elle cherchait. */
+  /** Confie un animal, ou deux inséparables ; `null` si la famille n'y retrouve rien de ce qu'elle cherchait. */
   confide(request: RequestRecord, leavers: readonly Leaver[]): Adoption | null {
     if (leavers.some(({ stars }) => stars === 0) || !this.requests.includes(request)) return null;
     const { level } = this;
@@ -288,7 +289,7 @@ export class Centre {
     return this.proof !== null && this.proof.day < this.around.today();
   }
 
-  /** Il arrive avec le courrier, et sa une encadrée est dedans ; `residents` : combien de Pokémon vivent au ranch ; `lead` : de quoi parle son encart. */
+  /** Il arrive avec le courrier, et sa une encadrée est dedans ; `residents` : combien d'animaux vivent au ranch ; `lead` : de quoi parle son encart. */
   deliverPaper(residents: number, lead: string | null = null): void {
     const { proof, album } = this;
     if (!proof || this.isBoxFull) return;
@@ -300,7 +301,7 @@ export class Centre {
     this.receive({ uid: 'gazette', text: page.headline, page: page.issue, gift: { kind: 'decor', item: frameOf(page) } });
   }
 
-  /** Dépose la lettre du matin, une seule : un mot du facteur, une lettre de papi, sinon des nouvelles d'un Pokémon confié. */
+  /** Dépose la lettre du matin, une seule : un mot du facteur, une lettre de papi, sinon des nouvelles d'un animal confié. */
   deliver(from: Parameters<typeof friendLetter>[0] | null, isWallFull = false): void {
     if (this.isBoxFull) return;
     const letter = (from !== null && friendLetter(from, isWallFull)) || this.writeNews();
@@ -322,7 +323,7 @@ export class Centre {
     const gift = drawGift(this.around.rules().mail, stars, this.keepsakes);
     if (gift?.kind === 'decor') this.keepsakes.push(gift.item);
     const sent = letterToWrite(sender.letters, today - confidedOn);
-    const text = writeLetter({ sent, character, types: this.around.typesOf(speciesId), nickname, family, who, hasGift: gift !== null, partner: this.album.find((entry) => entry.uid === partner)?.nickname, place: this.hasHouse ? 'au centre' : 'à l’auberge', known: this.letters.map((letter) => letter.text) });
+    const text = writeLetter({ sent, character, home: this.around.homeOf(speciesId), nickname, family, who, hasGift: gift !== null, partner: this.album.find((entry) => entry.uid === partner)?.nickname, place: this.hasHouse ? 'au centre' : 'à l’auberge', known: this.letters.map((letter) => letter.text) });
     sender.letters = sent + 1;
     sender.nextLetterAt = nextLetterOn(sender.letters, today);
     return { uid, text, gift };

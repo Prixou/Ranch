@@ -84,7 +84,7 @@ export class HarvestDuel extends BerryCatch {
     }
     this.hasWon = this.caught > this.his.count;
     this.endedAt = this.time;
-    this.setup.play(this.hasWon ? 'evolve' : 'pet', 1, 0.6);
+    this.setup.play(this.hasWon ? 'fanfare' : 'pet', 1, 0.6);
     for (const x of [-90, 0, 90]) this.burst(CONFETTI, x, this.foot - 30, this.hasWon ? 16 : 6);
   }
 
@@ -159,8 +159,8 @@ export class HarvestDuel extends BerryCatch {
   }
 
   /** De combien un porteur soulève son panier. */
-  private liftOf({ species, record }: Player): number {
-    return clamp(this.setup.stage.sizeOf(species, record.variant).height - 1, ...HEAD);
+  private liftOf({ species }: Player): number {
+    return clamp(this.setup.stage.sizeOf(species).height - 1, ...HEAD);
   }
 
   protected override get rim(): number {

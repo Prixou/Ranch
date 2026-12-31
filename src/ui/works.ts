@@ -5,7 +5,7 @@ import { sheetPicture } from './images';
 
 /** Ce que l'on fera à chaque étape des travaux, et ce que l'on trouve là pour le moment. */
 const PLANS: readonly (readonly [item: string, text: string])[] = [
-  ['inn_old', 'Vos Pokémon sont assez nombreux pour vous aider : on rouvre la porte, et on redresse la boîte aux lettres.'],
+  ['inn_old', 'Vos animaux sont assez nombreux pour vous aider : on rouvre la porte, et on redresse la boîte aux lettres.'],
   ['inn_started', 'Il est temps de refaire le toit : l’auberge pourra accueillir ses premiers clients.'],
   ['inn_almost', 'Encore un grand coup de peinture, et l’auberge sera prête.'],
   ['tree_fallen', 'L’enfant d’à côté et une famille viennent vous aider : on dégage la route, on répare son pont, puis la clôture et le portail.'],

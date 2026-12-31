@@ -10,12 +10,12 @@ import { iconButton, menuIcon } from './iconButton';
 import type { Notebook } from './notebook';
 import type { SaveMenu } from './saveMenu';
 
-/** Icônes du haut de l'écran : exploration, adoptions, Pokémon, succès, photos, carnet et réglages. */
+/** Icônes du haut de l'écran : exploration, adoptions, animaux, succès, photos, carnet et réglages. */
 export class MenuBar {
   private readonly count = h('span', { class: 'pick__badge pick__badge--quiet' });
   private readonly families = h('span', { class: 'pick__badge' });
   private readonly waiting = h('span', { class: 'pick__badge' });
-  // Une fois le PC obtenu, lâcher une créature sur ce bouton l'y envoie, même panneau fermé.
+  // Une fois l'ordinateur obtenu, lâcher une créature sur ce bouton l'y envoie, même panneau fermé.
   private readonly creatures: HTMLButtonElement;
   private readonly adoptions: HTMLButtonElement;
   private readonly feats: HTMLButtonElement;
@@ -30,9 +30,9 @@ export class MenuBar {
     album: AlbumWindow,
     notebook: Notebook,
   ) {
-    const explore = iconButton(menuIcon(game, 'explore'), 'Explorer', () => chooseOuting(game), { title: 'Partir à la rencontre des Pokémon sauvages (E)' });
+    const explore = iconButton(menuIcon(game, 'explore'), 'Explorer', () => chooseOuting(game), { title: 'Partir à la rencontre des animaux sauvages (E)' });
     this.adoptions = iconButton(menuIcon(game, 'adoptions'), 'Adoptions', () => this.open(centre), { title: 'Familles et album (T)', badge: this.families });
-    this.creatures = iconButton(menuIcon(game, 'pokemon'), 'Pokémon', () => this.open(panel), { title: 'Vos Pokémon et le Pokédex (C)', badge: this.count });
+    this.creatures = iconButton(menuIcon(game, 'animals'), 'Animaux', () => this.open(panel), { title: 'Vos animaux et le Bestiaire (C)', badge: this.count });
     this.feats = iconButton(menuIcon(game, 'feats'), 'Succès', () => openAchievements(game), { title: 'Les grands succès de la fête foraine', badge: this.waiting });
     this.feats.classList.add('pick--feats');
     const photos = iconButton(menuIcon(game, 'photos'), 'Photos', () => void album.open(), { title: 'Vos photos du ranch (P)' });
@@ -59,7 +59,7 @@ export class MenuBar {
   update(): void {
     const { roster, activeLimit } = this.game;
     setText(this.count, `${roster.in('active').length}/${activeLimit}`);
-    acceptCreatures(this.creatures, this.game.has('pc'));
+    acceptCreatures(this.creatures, this.game.has('computer'));
     showBadge(this.families, this.game.centre.newcomers);
     const { fair } = this.game;
     // La liste entière est à la fête ; ici, on signale seulement une récompense à prendre.

@@ -28,7 +28,7 @@ const BODY = { size: 4, x: -1, y: -5 } as const;
 const TOP = { size: 3, x: -1, y: 0.5, z: 25, front: 24 } as const;
 /** On la touche dans ce rayon, au moins. */
 const TOUCH = 24;
-/** Personne ne la roule : au bout de ce temps, en secondes, les Pokémon s'y mettent tout seuls, et ne font plus que souffler entre deux élans. */
+/** Personne ne la roule : au bout de ce temps, en secondes, les animaux s'y mettent tout seuls, et ne font plus que souffler entre deux élans. */
 const INITIATIVE = 20;
 const BREATH = 0.7;
 /** Un coup de patte la fait rouler jusque-là. */
@@ -41,9 +41,9 @@ const POSTS: readonly Point[] = [{ x: -42, y: 6 }, { x: -26, y: 36 }, { x: 22, y
 const CHILD = { x: 48, y: 10, walk: 84, run: 104, hands: 9 } as const;
 const SNOW = ['#ffffff', '#e2edfa', '#b5cbe9', '#94b0da'];
 /** Rien ne les fait bouger de là. */
-const STEADY = new Set(['enjoy', 'brood', 'evolve', 'depart', 'held', 'falling']);
+const STEADY = new Set(['enjoy', 'brood', 'fanfare', 'depart', 'held', 'falling']);
 
-/** L'hiver : l'enfant d'à côté apporte une écharpe, on roule la neige tous ensemble, et un Pikachu tout blanc reste au milieu du ranch. */
+/** L'hiver : l'enfant d'à côté apporte une écharpe, on roule la neige tous ensemble, et un grand lapin tout blanc reste au milieu du ranch. */
 export const snowpal = rendezvous({
   id: 'snowpal',
   season: 'winter',
@@ -169,7 +169,7 @@ function* play(live: Live, place: Point): Action {
   yield* live.wait(0.42);
   live.drop(scarf);
   game.leaveTrace({ season: 'winter', ...place }, isTrial);
-  world.playSound('evolve', 1.15, 0.5);
+  world.playSound('fanfare', 1.15, 0.5);
   yield* live.wait(0.6);
   live.aside(live.jump(child, 3));
   world.emoteAt(child, HEAD, 'heart', 3);
@@ -210,7 +210,7 @@ function* fadeWith({ world }: Live, person: Walker, prop: Prop, isGoing: () => b
   prop.opacity = 1;
 }
 
-/** Son Pokémon vient à côté de lui, et regarde la même chose. */
+/** Son animal vient à côté de lui, et regarde la même chose. */
 function* beside(live: Live, friend: Actor, child: Walker, focus: () => Point, isGoing: () => boolean): Action {
   yield* live.walk(friend, CHILD.walk, [{ x: child.x + ELBOWS, y: child.y + 3 }], true);
   while (isGoing()) {
@@ -302,7 +302,7 @@ function slide(live: Live, ball: Snowball, dx: number, dy: number): boolean {
 function makeWay({ world, dt }: Live, ball: Snowball, pusher?: Actor): void {
   for (const actor of world.actors) {
     if (actor === pusher || STEADY.has(actor.mind.state)) continue;
-    const room = radiusOf(ball) + Math.max(8, widthOf(world, actor) * 0.36);
+    const room = radiusOf(ball) + Math.max(8, widthOf(actor) * 0.36);
     const [dx, dy] = [actor.x - ball.x, (actor.y - ball.y) * 1.4];
     const gap = Math.hypot(dx, dy);
     if (gap >= room) continue;
@@ -318,7 +318,7 @@ function makeWay({ world, dt }: Live, ball: Snowball, pusher?: Actor): void {
   }
 }
 
-/** On la roule jusqu'à cette taille, d'un doigt ; un simple toucher, ou l'ennui, et un Pokémon la pousse un peu. Rend ceux qui sont toujours là. */
+/** On la roule jusqu'à cette taille, d'un doigt ; un simple toucher, ou l'ennui, et un animal la pousse un peu. Rend ceux qui sont toujours là. */
 function* grow(live: Live, ball: Snowball, goal: number, crew: Actor[], place: Point, patience: number, helpers: { isHelped: boolean }, cheer: () => void): Action<Actor[]> {
   const { world } = live;
   let finger: Point | null = null;
@@ -428,7 +428,7 @@ function routeTo({ terrain, partings }: World, from: Point, to: Point): Point[] 
   return route.filter((step, i) => distance(step, route[i - 1] ?? from) > 6 || i === route.length - 1);
 }
 
-/** Où un Pokémon la pousse : un peu plus loin dans la neige, sans s'éloigner de la place du bonhomme ni passer au travers de quelqu'un. */
+/** Où un animal la pousse : un peu plus loin dans la neige, sans s'éloigner de la place du bonhomme ni passer au travers de quelqu'un. */
 function shoveTo(world: World, ball: Snowball, place: Point): Point {
   const isAside = (to: Point): boolean => world.partings.people.every((person) => distance(closest(ball, to, person), person) > Math.min(BERTH + 4, distance(ball, person) - 1));
   const isGood = (to: Point): boolean => isSnowy(world, to) && Math.abs(to.x - place.x) < YARD.x && Math.abs(to.y - place.y - 20) < YARD.y && isAside(to) && world.terrain.isLineFree(ball, to);
@@ -451,7 +451,7 @@ function* escort(live: Live, crew: readonly Actor[], ball: Snowball, isBusy: (ac
   // Et personne ne reste planté devant elle : on ne la verrait plus.
   const isHiding = (actor: Actor): boolean => {
     const down = actor.y - ball.y;
-    return down > 0 && down < world.headHeight(actor) && Math.abs(actor.x - ball.x) < widthOf(world, actor) / 2 + 4;
+    return down > 0 && down < world.headHeight(actor) && Math.abs(actor.x - ball.x) < widthOf(actor) / 2 + 4;
   };
   const trot = function* (actor: Actor, rank: number): Action {
     const near = 48 + (rank % 2) * 14;
@@ -485,7 +485,7 @@ function* push(live: Live, actor: Actor, ball: Snowball, to: Point, isGoing: () 
   const route = routeTo(world, ball, to);
   const [first] = route;
   if (!first || distance(ball, to) < 1) return true;
-  const reach = radiusOf(ball) + Math.max(6, widthOf(world, actor) * 0.4);
+  const reach = radiusOf(ball) + Math.max(6, widthOf(actor) * 0.4);
   const gap = distance(ball, first);
   const behind = { x: ball.x - ((first.x - ball.x) / gap) * reach, y: ball.y - ((first.y - ball.y) / gap) * reach * 0.86 };
   const isOn = (): boolean => isGoing() && isFree(live, actor);

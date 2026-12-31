@@ -20,28 +20,28 @@ const stand = ({ question, wish, unit = 'point', medals, ...info }: Notice): Min
 
 /** Celui qui tient chaque stand : il se montre aussi dans le jeu. */
 export const HOSTS: Record<StandId, string> = {
-  guess: 'pokemon_0132',
-  claw: 'pokemon_0099',
-  whack: 'pokemon_0957',
-  bumper: 'pokemon_0965',
-  cans: 'pokemon_0424',
-  balloons: 'pokemon_0426',
-  striker: 'pokemon_0067',
-  cups: 'pokemon_0122',
-  pinball: 'pokemon_0101',
-  pusher: 'pokemon_0052',
-  hoops: 'pokemon_0766',
+  guess: 'melimelo',
+  claw: 'ronin',
+  whack: 'toctoc',
+  bumper: 'pagaille',
+  cans: 'virgule',
+  balloons: 'voltige',
+  striker: 'menhir',
+  cups: 'larcin',
+  pinball: 'bille',
+  pusher: 'pepite',
+  hoops: 'rebond',
 };
 
-/** Peluches de la machine à pinces, pilotes des autos, et Pokémon qui se promènent sur le flipper. */
-export const PLUSHES = ['pokemon_0025', 'pokemon_0133', 'pokemon_0039', 'pokemon_0175', 'pokemon_0054', 'pokemon_0183', 'pokemon_0216', 'pokemon_0151'] as const;
-export const DRIVERS = ['pokemon_0052', 'pokemon_0056', 'pokemon_0104', 'pokemon_0447', 'pokemon_0509'] as const;
-export const ROLLERS = ['pokemon_0025', 'pokemon_0172', 'pokemon_0417', 'pokemon_0311'] as const;
+/** Peluches de la machine à pinces, pilotes des autos, et animaux qui se promènent sur le flipper. */
+export const PLUSHES = ['soufflin', 'nuance', 'bambou', 'pompon', 'bouee', 'flocon', 'octobre', 'borea'] as const;
+export const DRIVERS = ['frange', 'avalanche', 'comete', 'hargne', 'panique'] as const;
+export const ROLLERS = ['bajoue', 'sursaut', 'paillette', 'grelot'] as const;
 
 export const FAIR_INFO: Record<StandId, MinigameInfo> = {
   guess: stand({
-    title: 'Quel est ce Pokémon ?',
-    goal: 'Reconnaissez un maximum de Pokémon cachés derrière le drap.',
+    title: 'Quel est cet animal ?',
+    goal: 'Reconnaissez un maximum d’animaux cachés derrière le drap.',
     rules: [
       ['Choisissez son nom', 'Regardez bien l’ombre, puis touchez la bonne pancarte : 2 points. Ses couleurs reviennent toutes seules au bout de 4 secondes, et il ne vaut plus que 1 point.'],
       ['Des surprises', 'Parfois il défile, tourne sur lui-même, ou ne se montre qu’à la lueur d’une lampe ou de tout près.'],
@@ -67,19 +67,19 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
     cast: [HOSTS.claw, ...PLUSHES],
   }),
   whack: stand({
-    title: 'Tape-Taupiqueur',
-    goal: 'Tapez sur les Taupiqueur dès qu’ils sortent de leur trou.',
+    title: 'Tape-Taupe',
+    goal: 'Tapez sur les taupes dès qu’elles sortent de leur trou.',
     rules: [
-      ['Tapez !', 'Touchez ou cliquez sur chaque Taupiqueur avant qu’il ne rentre. Un doré vaut 3 points. À la fin, ils sortent de partout !'],
-      ['Trois coups', 'Un Triopikeur est coriace : il faut le taper trois fois, pour 5 points.'],
-      ['Pas Évoli !', 'Il passe juste la tête pour regarder. Le toucher vous coûte 3 points.'],
+      ['Tapez !', 'Touchez ou cliquez sur chaque taupe avant qu’elle ne rentre. Une dorée vaut 3 points. À la fin, elles sortent de partout !'],
+      ['Trois coups', 'Têtu ne recule jamais : il faut le taper trois fois, pour 5 points.'],
+      ['Pas Nuance !', 'Elle passe juste la tête pour regarder. La toucher vous coûte 3 points.'],
       ['Sans rater', 'Cinq coups réussis de suite doublent vos points, douze les triplent. Un coup dans le vide, et tout est à refaire.'],
-      ['La farandole', 'De temps en temps, ils sortent l’un après l’autre, de trou en trou. Le dernier est doré !'],
+      ['La farandole', 'De temps en temps, elles sortent l’une après l’autre, de trou en trou. La dernière est dorée !'],
     ],
     question: 'Qui tiendra le maillet avec vous ?',
-    wish: 'taper des Taupiqueur',
+    wish: 'taper des taupes',
     medals: [50, 125, 175],
-    cast: [HOSTS.whack, 'pokemon_0050', 'pokemon_0051', 'pokemon_0133'],
+    cast: [HOSTS.whack, 'boussole', 'tetu', 'nuance'],
   }),
   bumper: stand({
     title: 'Autos tamponneuses',
@@ -104,27 +104,27 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
       ['Tirez, lâchez', 'Tirez la balle en arrière comme avec un lance-pierre : les points montrent où elle va. Puis lâchez.'],
       ['Visez le bas', 'Une boîte sans appui tombe toute seule. Une étagère vidée rapporte 3 points de plus.'],
       ['Strike !', 'Tout faire tomber d’un seul coup vous rend votre balle.'],
-      ['Boum !', 'Un Voltorbe se cache parfois parmi les boîtes : touchez-le, il fait tout sauter autour de lui.'],
+      ['Un sursaut !', 'Une gerboise se cache parfois parmi les boîtes : touchez-la, elle bondit et fait tout sauter autour d’elle.'],
       ['Au clavier', 'Espace fait danser une mire devant les boîtes. Appuyez encore quand elle est au bon endroit.'],
     ],
     question: 'Qui lancera avec vous ?',
     wish: 'jouer au chamboule-tout',
     medals: [8, 24, 40],
-    cast: [HOSTS.cans, 'pokemon_0100'],
+    cast: [HOSTS.cans, 'sursaut'],
   }),
   balloons: stand({
     title: 'Tir aux ballons',
     goal: 'Éclatez les ballons à coups de fléchettes, avant qu’ils ne s’envolent.',
     rules: [
       ['Lancez une fléchette', 'Touchez ou cliquez sur un ballon : la fléchette y file et l’éclate. Une fléchette, un ballon : 1 point.'],
-      ['La couleur de Grodrive', 'La pancarte montre la couleur qu’il demande : ces ballons-là valent 3 points. Il en change souvent, gardez un œil dessus ! À la fin, c’est le grand lâcher !'],
+      ['La couleur de Voltige', 'La pancarte montre la couleur qu’elle demande : ces ballons-là valent 3 points. Elle en change souvent, gardez un œil dessus ! À la fin, c’est le grand lâcher !'],
       ['Les plus précieux', 'Un ballon doré vaut 5 points. L’arc-en-ciel fait éclater tout ce qui l’entoure.'],
-      ['Pas Baudrive !', 'Il flotte parmi les ballons : le viser vous coûte 5 points.'],
+      ['Pas Ombrelle !', 'Cette méduse flotte parmi les ballons : la viser vous coûte 5 points.'],
     ],
     question: 'Qui tirera avec vous ?',
     wish: 'éclater des ballons',
     medals: [70, 120, 170],
-    cast: [HOSTS.balloons, 'pokemon_0425'],
+    cast: [HOSTS.balloons, 'ombrelle'],
   }),
   striker: stand({
     title: 'Cloche de force',
@@ -143,7 +143,7 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
     title: 'Les trois gobelets',
     goal: 'Suivez des yeux le gobelet qui cache la baie.',
     rules: [
-      ['Regardez bien', 'M. Mime cache une baie sous un gobelet, puis les mélange de plus en plus vite.'],
+      ['Regardez bien', 'Larcin cache une baie sous un gobelet, puis il range tout ailleurs, de plus en plus vite.'],
       ['Où est-elle ?', 'Quand tout s’arrête, touchez le bon gobelet.'],
       ['Trois essais', 'Vous pouvez vous tromper deux fois. À la troisième, c’est fini. Méfiez-vous de ses feintes !'],
     ],
@@ -155,18 +155,18 @@ export const FAIR_INFO: Record<StandId, MinigameInfo> = {
   }),
   pinball: stand({
     title: 'Flipper',
-    goal: 'Gardez la Poké Ball en jeu et envoyez-la sur les Pokémon.',
+    goal: 'Gardez la bille en jeu et envoyez-la sur les animaux.',
     rules: [
       ['Les batteurs', 'Touchez la moitié gauche ou droite de l’écran. Au clavier, les flèches, ou Espace pour les deux.'],
-      ['Attrapez-les !', 'Un Pokémon touché rentre dans la Poké Ball : 10 points, et un autre arrive.'],
+      ['Attrapez-les !', 'Un animal touché file se cacher : 10 points, et un autre arrive.'],
       ['La rampe', 'Lancez la bille dedans : elle remonte vers les étoiles, et vos points augmentent. Les quatre étoiles allumées font de même.'],
-      ['Les gardiens', 'Votre ami et Électrode veillent sur les couloirs du bord : chacun renvoie la bille une fois par balle. Quatre Pokémon attrapés les font revenir.'],
-      ['Trois balles', 'Entre les batteurs ou dans un couloir fléché de rouge, la Poké Ball est perdue. À la troisième, c’est fini. Si aucun batteur ne l’a touchée, elle revient.'],
+      ['Les gardiens', 'Votre ami et un cloporte roulé en boule veillent sur les couloirs du bord : chacun renvoie la bille une fois. Quatre animaux attrapés les font revenir.'],
+      ['Trois billes', 'Entre les batteurs ou dans un couloir fléché de rouge, la bille est perdue. À la troisième, c’est fini. Si aucun batteur ne l’a touchée, elle revient.'],
     ],
     question: 'Qui jouera avec vous ?',
     wish: 'jouer au flipper',
     medals: [100, 200, 350],
-    cast: [HOSTS.pinball, ...ROLLERS, 'pokemon_0100'],
+    cast: [HOSTS.pinball, ...ROLLERS, 'pelote'],
   }),
   pusher: stand({
     title: 'Machine à pièces',

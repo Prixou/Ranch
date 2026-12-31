@@ -35,10 +35,10 @@ export class DebugOverlay {
       const sprite = placeActor(actor, bank, camera);
       drawGuides(context, camera, actor, sprite, line);
 
-      const file = sprite.sheet.path.split('/').slice(2).join('/') || sprite.sheet.path;
+      const { sheet } = sprite;
       const details = [
-        sprite.sheet.isMissing ? `${file} introuvable` : sprite.fallback ? `${file} (repli : ${actor.pose})` : file,
-        sprite.sheet.frameCount > 1 ? `${sprite.frame + 1}/${sprite.sheet.frameCount}` : null,
+        sheet.isMissing ? 'espèce inconnue' : sheet.isAnimal ? `${sheet.path} (${actor.pose})` : `${actor.species.name} : images en route`,
+        sheet.frameCount > 1 ? `${sprite.frame + 1}/${sheet.frameCount}` : null,
         activityOf(actor),
       ];
       drawLabel(context, details.filter(Boolean).join(' · '), { x: sprite.box.x + sprite.box.width / 2, y: sprite.box.y }, camera, actor.species.id === view.speciesId);

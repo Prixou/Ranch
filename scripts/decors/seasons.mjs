@@ -1,4 +1,4 @@
-// Les rendez-vous de saison : le tas de feuilles de l'automne, le Pikachu de neige de l'hiver, les pétales du printemps.
+// Les rendez-vous de saison : le tas de feuilles de l'automne, le Nimbo de neige de l'hiver, les pétales du printemps.
 import { lerp, Raster, TAU, valueNoise } from './kit.mjs';
 import { LEAF, ramp } from './art.mjs';
 import { hash } from './build.mjs';
@@ -68,7 +68,7 @@ const pile = (stage) => leaves(stage / (PILE - 1), PILE_SIZE);
 export const HEAP = 4;
 const smallHeap = (stage) => leaves(stage / (HEAP - 1), { wide: 14, tall: 11.5, deep: 9.5, seed: 9 });
 
-// ── La boule de neige qui roule, et le Pikachu de neige ──────────────────────
+// ── La boule de neige qui roule, et le Nimbo de neige ──────────────────────
 const SNOW = LEAF.snow;
 const FLURRY = ramp('#7f9cca #b3c9e8 #d2e1f4 #e9f2fb #f8fbff #ffffff');
 const COAL = ramp('#0f0c18 #1c1826 #2f2a3d #474159 #6a6480 #948fa8 #cbc8d8');

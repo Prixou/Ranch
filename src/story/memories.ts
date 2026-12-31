@@ -13,18 +13,18 @@ const DOOR = at(9.35, 10.6);
 export const MEMORIES: readonly Scene[] = [
   { label: 'Un souvenir : le tout premier pensionnaire de l’auberge', cast: TROUPE, isMemory: true, play: firstNight },
   { label: 'Un souvenir : un soir d’été, autour du feu', cast: TROUPE, isMemory: true, play: summerEvening },
-  { label: 'Un souvenir : la photo de papi et de ses Pokémon', cast: TROUPE, isMemory: true, play: thePhoto },
+  { label: 'Un souvenir : la photo de papi et de ses animaux', cast: TROUPE, isMemory: true, play: thePhoto },
 ];
 
-/** Un soir de pluie, l'auberge vient d'ouvrir et personne ne vient. Puis un petit Pikachu trempé s'arrête devant la porte. */
+/** Un soir de pluie, l'auberge vient d'ouvrir et personne ne vient. Puis un petit Nimbo trempé s'arrête devant la porte. */
 function* firstNight(stage: Stage): Action {
   const { world } = stage;
   stage.cut('autumn', 19.6, at(10.2, 9.8), 'rain');
   stage.swap('inn', 'inn_dark');
   stage.remove('bowl');
   const elder = stage.person(ROWS.elder, at(9.3, 10.9));
-  const evoli = stage.friend(FRIENDS.evoli, at(8.3, 11.1), at(9, 14));
-  const stray = stage.friend(FRIENDS.pikachu, at(16.4, 12.5), elder);
+  const nuance = stage.friend(FRIENDS.nuance, at(8.3, 11.1), at(9, 14));
+  const stray = stage.friend(FRIENDS.nimbo, at(16.4, 12.5), elder);
   yield* stage.curtain(false, 1.3);
   yield* stage.wait(0.5);
   // Il attend, un pas à gauche, un regard à droite.
@@ -35,17 +35,17 @@ function* firstNight(stage: Stage): Action {
   yield* stage.walk(stray, 38, [at(13.2, 12.3), at(12.2, 12)], true);
   stage.look(stray, elder);
   stray.jolt(4);
-  world.emote(evoli, 'surprise');
-  stage.look(evoli, stray);
-  evoli.hop(110);
+  world.emote(nuance, 'surprise');
+  stage.look(nuance, stray);
+  nuance.hop(110);
   yield* stage.wait(0.35);
   world.emoteAt(elder, 46, 'surprise');
   yield* stage.turn(elder, 1, 0.3);
   stray.jolt(4);
   yield* stage.wait(0.5);
-  yield* stage.together(stage.walk(elder, 74, [at(11.35, 11.8)], true), stage.walk(evoli, 80, [at(11.5, 12.9)], true));
+  yield* stage.together(stage.walk(elder, 74, [at(11.35, 11.8)], true), stage.walk(nuance, 80, [at(11.5, 12.9)], true));
   stage.look(elder, stray);
-  stage.look(evoli, stray);
+  stage.look(nuance, stray);
   yield* stage.wait(0.4);
   world.playSound('pet');
   world.emoteAt(elder, 46, 'heart');
@@ -61,9 +61,9 @@ function* firstNight(stage: Stage): Action {
       yield* stage.wait(delay);
       yield* stage.walk(who, speed, [spot], true);
     })();
-  yield* stage.together(home(elder, 52, 0, DOOR), home(stray, 52, 0.4, at(10.6, 10.9)), home(evoli, 66, 0, at(8.1, 10.9)));
+  yield* stage.together(home(elder, 52, 0, DOOR), home(stray, 52, 0.4, at(10.6, 10.9)), home(nuance, 66, 0, at(8.1, 10.9)));
   elder.direction8 = 0;
-  for (const friend of [stray, evoli]) stage.look(friend, { x: friend.x, y: friend.y + 50 });
+  for (const friend of [stray, nuance]) stage.look(friend, { x: friend.x, y: friend.y + 50 });
   world.emoteAt(elder, 46, 'heart', 2);
   stray.hop(110);
   yield* stage.wait(1.4);
@@ -134,7 +134,7 @@ function* thePhoto(stage: Stage): Action {
   const camera = stage.prop('photo_tripod', at(9.4, 13.9));
   const elder = stage.person(ROWS.elder, at(10.35, 13.8), 4);
   const place = (id: string, x: number, y: number): Actor => stage.friend(id, at(x, y), at(x, y + 3));
-  const troupe = [place(FRIENDS.evoli, 10.2, 11.25), place(FRIENDS.pikachu, 8.55, 11.3), place(FRIENDS.marill, 11.05, 10.95), place(FRIENDS.bulbizarre, 7.7, 10.95), place(FRIENDS.roucool, 9.4, 11.75)];
+  const troupe = [place(FRIENDS.nuance, 10.2, 11.25), place(FRIENDS.nimbo, 8.55, 11.3), place(FRIENDS.lazuli, 11.05, 10.95), place(FRIENDS.ploc, 7.7, 10.95), place(FRIENDS.grenat, 9.4, 11.75)];
   yield* stage.curtain(false, 1.3);
   yield* stage.wait(0.4);
   // Il règle l'appareil ; les petits ont du mal à tenir en place.

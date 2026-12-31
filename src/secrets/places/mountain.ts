@@ -9,10 +9,10 @@ import { helpsOf } from '../locals';
 import { passing } from '../ranch';
 import { champion, disguise, every, hover, isLate, lookalikes, nearest, oneOf, OVER, pause, resident, touchedOne, type Tile } from './common';
 
-const [MAREEP, CHIMECHO, GEODUDE, SNORUNT] = ['pokemon_0179', 'pokemon_0358', 'pokemon_0074', 'pokemon_0361'] as const;
+const [SHEEP, BAT, TOAD, PUPPY] = ['sieste', 'echo', 'gravier', 'igloo'] as const;
 const WOOL = ['#ffffff', '#eef3ff', '#cdd9f5'] as const;
 
-// ── Célestin, qui compte ses Wattouat ────────────────────────────────────────
+// ── Célestin, qui compte ses moutons ─────────────────────────────────────────
 
 /** Les trois qui ne le quittent pas, autour de ses pieds, et combien il en a en tout. */
 const FLOCK: readonly Point[] = [{ x: -52, y: 6 }, { x: -22, y: 42 }, { x: 26, y: -30 }];
@@ -26,7 +26,7 @@ function* tally(stage: Backstage, who: Walker, mate: Actor): Action {
   const { carnet, world } = stage;
   const flock: Actor[] = [];
   for (const { x, y } of FLOCK) {
-    const sheep = yield* passing(stage, MAREEP, { x: who.x + x, y: who.y + y });
+    const sheep = yield* passing(stage, SHEEP, { x: who.x + x, y: who.y + y });
     if (sheep) flock.push(sheep);
   }
   if (flock.length === 0) return;
@@ -72,7 +72,7 @@ function* tally(stage: Backstage, who: Walker, mate: Actor): Action {
   }
 }
 
-/** Un Wattouat qui broute : il regarde ailleurs, il fait un pas, il revient. */
+/** Un mouton qui broute : il regarde ailleurs, il fait un pas, il revient. */
 function* graze(stage: Backstage, sheep: Actor): Action {
   const home = { x: sheep.x, y: sheep.y };
   for (;;) {
@@ -148,29 +148,29 @@ function* echo(stage: Backstage): Action {
     const view = game.scene.renderer.camera.visibleArea();
     const seat = { x: bell.x + BELL.seat.x, y: bell.y + BELL.seat.y, z: BELL.seat.z };
     const sky = { x: Math.min(view.x - 40, seat.x - 240), y: seat.y, z: 130 };
-    const chime = yield* passing(stage, CHIMECHO, sky);
-    if (!chime) return;
-    chime.perch = null;
-    yield* stage.glide(chime, seat, Math.min(4, distance(sky, seat) / 190), 26);
+    const bat = yield* passing(stage, BAT, sky);
+    if (!bat) return;
+    bat.perch = null;
+    yield* stage.glide(bat, seat, Math.min(4, distance(sky, seat) / 190), 26);
     let isHere = true;
-    stage.aside(hover(stage, chime, seat, () => isHere));
-    chime.face({ x: seat.x, y: seat.y + 40 });
+    stage.aside(hover(stage, bat, seat, () => isHere));
+    bat.face({ x: seat.x, y: seat.y + 40 });
     world.playSound('bell', 1.7, 0.8);
-    world.emote(chime, 'music', 2);
+    world.emote(bat, 'music', 2);
     carnet.find('mountain.echo', { x: seat.x, y: seat.y - seat.z - 20 });
     // Tant qu'il est là, il répond tout de suite.
     const end = stage.time + BELL.stay;
-    while (yield* touchedOne(stage, [bell, chime], () => stage.time < end)) {
+    while (yield* touchedOne(stage, [bell, bat], () => stage.time < end)) {
       bell.rustle = 0.3;
       world.playSound('bell', 1, 0.8);
       yield* stage.wait(0.3);
       world.playSound('bell', 1.7, 0.8);
-      world.emote(chime, chance(0.5) ? 'heart' : 'music', 2);
+      world.emote(bat, chance(0.5) ? 'heart' : 'music', 2);
     }
     isHere = false;
     yield;
-    yield* stage.glide(chime, sky, 4, 20);
-    stage.dismiss(chime);
+    yield* stage.glide(bat, sky, 4, 20);
+    stage.dismiss(bat);
   }
 }
 
@@ -188,17 +188,17 @@ function* cairn(stage: Backstage): Action {
     world.playSound('drop', 1.6, 0.4);
     world.spray(other, 24, PEBBLES, { count: 12, power: 60, spread: 10 });
   });
-  const rocky = yield* passing(stage, GEODUDE, heap);
-  if (!rocky) return;
+  const toad = yield* passing(stage, TOAD, heap);
+  if (!toad) return;
   stage.hide(heap);
-  rocky.face({ x: rocky.x, y: rocky.y + 40 });
+  toad.face({ x: toad.x, y: toad.y + 40 });
   // Le reste du tas, en équilibre sur sa tête, et la pierre que l'on y ajoute.
   const load = [{ prop: stage.prop('cairn_top', { x: heap.x, y: heap.y + 0.3, z: 0 }), up: -4 }];
-  const height = world.headHeight(rocky);
+  const height = world.headHeight(toad);
   stage.aside(
     (function* (): Action {
       for (;;) {
-        for (const { prop, up } of load) Object.assign(prop, { x: rocky.x, y: rocky.y + 0.3 + up / 100, z: rocky.z + height + up });
+        for (const { prop, up } of load) Object.assign(prop, { x: toad.x, y: toad.y + 0.3 + up / 100, z: toad.z + height + up });
         yield;
       }
     })(),
@@ -209,25 +209,25 @@ function* cairn(stage: Backstage): Action {
       for (;;) {
         yield* stage.wait(randomBetween(2.5, 6));
         for (const side of [-40, 0]) {
-          rocky.face({ x: rocky.x + side, y: rocky.y + 40 });
+          toad.face({ x: toad.x + side, y: toad.y + 40 });
           yield* stage.wait(0.5);
         }
       }
     })(),
   );
-  while (yield* touchedOne(stage, [rocky, load[0]!.prop])) {
+  while (yield* touchedOne(stage, [toad, load[0]!.prop])) {
     if (load.length === 1) {
       const stone = stage.prop('cairn_stone', { x: heap.x - 26, y: heap.y + 14, z: 20 });
       const top = height + 18;
-      yield* stage.glide(stone, { x: rocky.x, y: rocky.y + 0.6, z: top }, 0.5, 22);
+      yield* stage.glide(stone, { x: toad.x, y: toad.y + 0.6, z: top }, 0.5, 22);
       load.push({ prop: stone, up: 18 });
       world.playSound('drop', 1.5, 0.7);
       yield* stage.wait(0.5);
     }
-    world.emote(rocky, 'heart', 2);
-    rocky.hop(80);
+    world.emote(toad, 'heart', 2);
+    toad.hop(80);
     world.playSound('pet', 0.8, 0.7);
-    carnet.find('mountain.cairn', { x: rocky.x, y: rocky.y - 40 });
+    carnet.find('mountain.cairn', { x: toad.x, y: toad.y - 40 });
     yield* stage.wait(1);
   }
 }
@@ -311,7 +311,7 @@ function* knock(stage: Backstage): Action {
     yield* rap(igloo, 0.95, true);
     yield* stage.wait(0.6);
     const door = { x: igloo.x + DOOR.x, y: igloo.y + DOOR.y };
-    const guest = yield* passing(stage, SNORUNT, door);
+    const guest = yield* passing(stage, PUPPY, door);
     if (!guest) return;
     guest.face({ x: door.x, y: door.y + 40 });
     stage.aside(stage.fade(guest, 0, 1, 0.35));

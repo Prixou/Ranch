@@ -199,7 +199,7 @@ export class LanternWalk implements Minigame {
     this.eye.y = damp(this.eye.y, this.spot.y, 4, dt);
     if (this.oil > 0 && this.saved < this.tier.lost) return;
     this.endedAt = this.time;
-    this.setup.play(judge(this.scale, this.saved).medal ? 'evolve' : 'pet', 1, 0.8);
+    this.setup.play(judge(this.scale, this.saved).medal ? 'fanfare' : 'pet', 1, 0.8);
   }
 
   private get left(): number {

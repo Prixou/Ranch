@@ -38,7 +38,7 @@ const KICK = 205;
 const RAMP = { from: { x: 174, y: 214 }, bend: { x: 196, y: 176 }, to: { x: 192, y: 90 }, mouth: 14, speed: 110, time: 0.6 };
 const RAMP_POINTS = 5;
 const TOP_BONUS = 5;
-/** Là où veillent les gardiens, dans les couloirs du bord, l'élan qu'ils rendent à la bille, et les Pokémon à attraper pour les faire revenir. */
+/** Là où veillent les gardiens, dans les couloirs du bord, l'élan qu'ils rendent à la bille, et les animaux à attraper pour les faire revenir. */
 const GUARD = { y: 338, push: 450, recall: 4 };
 const SIDES = ['left', 'right'] as const;
 type Side = (typeof SIDES)[number];
@@ -72,7 +72,7 @@ interface Roller extends Point {
   away: number;
 }
 
-/** Le plateau d'Électrode : deux batteurs, trois Voltorbe, et des Pokémon qui se promènent. */
+/** Le plateau de Bille, le cloporte : deux batteurs, trois oiseaux tout ronds, et des animaux qui se promènent. */
 export class PinballTable extends Stand {
   /** Le plateau presque entier. Dans une fenêtre basse, mieux vaut le voir en grand et suivre la bille. */
   override readonly sight = { width: 222, height: 340, least: 236 };
@@ -100,9 +100,9 @@ export class PinballTable extends Stand {
   private stuck = 0;
   /** Depuis quand la bille dort sur un batteur levé, et ce qu'il reste de la secousse qui les fait retomber. */
   private asleep = 0;
-  /** Un gardien par couloir : l'ami à gauche, Électrode à droite. Chacun sauve la bille une fois, puis `leap` dit ce qui reste de son bond. */
+  /** Un gardien par couloir : l'ami à gauche, le cloporte à droite. Chacun sauve la bille une fois, puis `leap` dit ce qui reste de son bond. */
   private readonly guards = { left: { isReady: true, leap: 0 }, right: { isReady: true, leap: 0 } };
-  /** Pokémon attrapés depuis le dernier retour des gardiens. */
+  /** Animaux attrapés depuis le dernier retour des gardiens. */
   private calls = 0;
   /** Vrai dès qu'un batteur a touché la bille : on a eu sa chance. */
   private wasPlayed = false;
@@ -119,7 +119,7 @@ export class PinballTable extends Stand {
     if (!this.ball) return this.spare > 0 ? 'Attention, elle arrive !' : 'C’était la dernière…';
     if (this.isDoomed) return this.saver > 0 || !this.wasPlayed ? 'Le couloir ! Heureusement, elle reviendra' : 'Aïe, le couloir du bord…';
     if (this.saver > 0) return 'Gauche ou droite : touchez de chaque côté pour frapper';
-    return this.bonus > 1 ? `Points ×${this.bonus} ! Visez la rampe et les Pokémon` : 'Visez la rampe et les Pokémon';
+    return this.bonus > 1 ? `Points ×${this.bonus} ! Visez la rampe et les animaux` : 'Visez la rampe et les animaux';
   }
 
   override get score(): string {
@@ -127,7 +127,7 @@ export class PinballTable extends Stand {
   }
 
   protected override get summary(): string {
-    return this.caught > 0 ? `${plural(this.points, 'point')}, et ${this.caught} Pokémon attrapés !` : super.summary;
+    return this.caught > 0 ? `${plural(this.points, 'point')}, et ${plural(this.caught, 'animal attrapé', 'animaux attrapés')} !` : super.summary;
   }
 
   // ── Batteurs ───────────────────────────────────────────────────────────────
@@ -230,7 +230,7 @@ export class PinballTable extends Stand {
     for (const side of SIDES) this.hitFlipper(ball, side);
     // Coincée quelque part : une pichenette.
     this.stuck = speed < 14 && ball.y < FLIPPER.y - 40 ? this.stuck + dt : 0;
-    // Calée sur un batteur levé : Électrode secoue la table, elle repart.
+    // Calée sur un batteur levé : le cloporte secoue la table, elle repart.
     this.shaken -= dt;
     this.asleep = speed < 26 && ball.y >= FLIPPER.y - 40 && this.shaken <= 0 ? this.asleep + dt : 0;
     if (this.asleep > ASLEEP) {
@@ -286,7 +286,7 @@ export class PinballTable extends Stand {
       if (++this.caught >= 18) this.achieve('catch');
       this.earn(ROLLER_POINTS, roller, 'Attrapé !');
       this.effects.burst(GOLD, this.onStage({ x: roller.x, y: roller.y - 12 }), 24, 150);
-      this.play('evolve', 1.6, 0.5);
+      this.play('fanfare', 1.6, 0.5);
       this.recall();
       // Il l'arrête presque : à vous de la rattraper.
       ball.vx *= 0.5;
@@ -296,7 +296,7 @@ export class PinballTable extends Stand {
 
   // ── Rampe et sauvetage ─────────────────────────────────────────────────────
 
-  /** Quelques Pokémon attrapés, et les gardiens partis reprennent leur poste. */
+  /** Quelques animaux attrapés, et les gardiens partis reprennent leur poste. */
   private recall(): void {
     if (SIDES.every((side) => this.guards[side].isReady)) return void (this.calls = 0);
     if (++this.calls < GUARD.recall) return;
@@ -334,7 +334,7 @@ export class PinballTable extends Stand {
     const at = this.onStage({ x: ball.x, y: ball.y - 20 });
     this.effects.say('Sauvée !', '#c4f0b0', 26, this.onStage({ x: WIDE / 2, y: 300 }));
     this.effects.burst(GOLD, at, 22, 150);
-    this.play('evolve', 1.6, 0.6);
+    this.play('fanfare', 1.6, 0.6);
   }
 
   /** Un cran de plus au multiplicateur. */
@@ -342,7 +342,7 @@ export class PinballTable extends Stand {
     if (this.bonus < TOP_BONUS) this.bonus++;
     if (this.bonus >= 3) this.achieve('triple');
     this.effects.say(`Points ×${this.bonus} !`, '#c4f0b0', 26, this.onStage({ x: WIDE / 2, y: 100 }));
-    this.play('evolve', 1.2, 0.6);
+    this.play('fanfare', 1.2, 0.6);
   }
 
   private crossLanes(ball: Ball): void {
@@ -453,12 +453,12 @@ export class PinballTable extends Stand {
     const stage = still;
     const middle = left + WIDE / 2;
     const at = (side: number, px: number): number => (side ? left + WIDE - px : left + px);
-    // Un carré de prairie, sa clairière sous les Voltorbe, un sentier devant les batteurs.
+    // Un carré de prairie, sa clairière sous les oiseaux tout ronds, un sentier devant les batteurs.
     stage.carpet('ground', [{ x: left + 6, y: 24, width: WIDE - 12, height: TALL - 24 }]);
     this.mow(stage, left);
     stage.image(stage.clearing(166, 104), middle, 194);
     stage.image(stage.clearing(116, 62), middle, TALL - 6);
-    // Une grande Poké Ball tracée à la craie, là où passent les Pokémon.
+    // Une grande Poké Ball tracée à la craie, là où passent les animaux.
     const chalk = 'rgb(255 253 245 / 62%)';
     for (const radius of [40, 12]) {
       const ring = new Path2D();
@@ -566,7 +566,7 @@ export class PinballTable extends Stand {
     return !this.guards[side].isReady && this.guards[side].leap <= 0;
   }
 
-  /** L'ami ou Électrode, prêt à bondir dans son couloir. */
+  /** L'ami ou le cloporte, prêt à bondir dans son couloir. */
   private drawGuard(side: Side): void {
     if (this.isAway(side)) return;
     const { leap } = this.guards[side];
@@ -588,7 +588,7 @@ export class PinballTable extends Stand {
     const { x, y } = this.onStage(at);
     stage.shadow(x, y + 12, 20);
     this.prop('mushroom', x, y + 19, { cell: bump > 0 ? 1 : 0, squash: bump });
-    const species = this.species('pokemon_0100');
+    const species = this.species('pelote');
     if (species) stage.creature({ species, variant: false, x, y: y + 6 - bump * 16, time: time + index * 0.7, scale: 1 });
   }
 

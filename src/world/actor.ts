@@ -1,5 +1,5 @@
 import type { AnimState, CreatureRecord, Direction, MinigameId, Point, SpeciesDef } from '../core/types';
-import { steer } from '../assets/pmd';
+import { steer } from '../assets/directions';
 import type { Leisure } from '../ai/leisure';
 import type { StateId } from '../ai/states';
 import type { Body } from './physics';
@@ -61,8 +61,6 @@ export class Actor implements Body {
   family: string | null = null;
   /** Attraction dont elle a envie, ou qu'elle tient : un point d'exclamation la signale. */
   wish: MinigameId | null = null;
-  /** Forme qu'elle s'apprête à prendre ; son évolution commence dès qu'elle a les pattes au sol. */
-  evolvesInto: SpeciesDef | null = null;
   /** Décoration dont elle profite, ou vers laquelle elle se dirige. */
   leisure: Leisure | null = null;
   /** Hauteur à laquelle elle est installée sur une décoration ; `null` = au sol. */
@@ -89,7 +87,7 @@ export class Actor implements Body {
   private squeezeFor = 0;
 
   direction: Direction = 'down';
-  /** Orientation sur 8 directions (lignes 0..7 des planches PMDCollab). */
+  /** Orientation sur 8 directions : la ligne de sa planche (voir assets/directions.ts). */
   direction8 = 0;
   /** Dernier côté regardé : 1 vers la droite, -1 vers la gauche. */
   facing: 1 | -1 = Math.random() < 0.5 ? 1 : -1;
@@ -97,7 +95,7 @@ export class Actor implements Body {
   mood: AnimState = 'idle';
   pose: AnimState = 'idle';
   poseTime = Math.random() * 3;
-  /** Distance parcourue : cadence le rebond de marche procédural. */
+  /** Distance parcourue : elle espace les traces de pas. */
   stride = 0;
 
   /** Décalage de ses petits rythmes, de 0 à 1 : tout le monde ne bouge pas en cadence. */

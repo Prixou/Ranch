@@ -242,7 +242,7 @@ export class LavaFloor implements Minigame {
     if (this.time - READY_TIME < LAST) return;
     this.endedAt = this.time;
     this.me.burnt = 0;
-    play(judge(this.scale, this.points).medal ? 'evolve' : 'pet', 1, 0.8);
+    play(judge(this.scale, this.points).medal ? 'fanfare' : 'pet', 1, 0.8);
   }
 
   protected advance(who: Hopper, dt: number): void {

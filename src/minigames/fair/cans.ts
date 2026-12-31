@@ -11,7 +11,7 @@ const FLIGHT = 0.42;
 /** Tirage le plus long, et de combien la balle monte et s'écarte pour chaque pixel tiré. */
 const PULL = 74;
 const RISE = 1;
-/** Rayon où la balle bouscule les boîtes, et celui d'un Voltorbe qui explose. */
+/** Rayon où la balle bouscule les boîtes, et celui de Sursaut, qui bondit. */
 const HIT = 17;
 const BLAST = 62;
 /** Temps qu'une boîte reste dans l'herbe. */
@@ -19,6 +19,9 @@ const LYING = 0.42;
 const CAN = { width: 24, height: 25 };
 const [GOLDEN, TRAP] = [4, 6];
 const SPARKS = ['#f1f3f6', '#cdd2da', '#ffe873'];
+const DUST = ['#e8d3a2', '#fffdf5', '#ffe873', '#c99a5f'];
+/** Le bond de Sursaut, en secondes et en pixels. */
+const LEAP = { time: 0.75, high: 92, far: 130 } as const;
 
 /** Formes de piles, de haut en bas, de la plus simple à la plus haute ; un caractère vaut une demi-boîte. */
 const SHAPES = [
@@ -74,7 +77,7 @@ interface Can extends Point {
   landed: number;
 }
 
-/** L'étagère suspendue de Capidextre : on tire, on lâche, tout dégringole. */
+/** L'étagère suspendue de Virgule : on tire, on lâche, tout dégringole. */
 export class CanKnock extends Stand {
   private balls = BALLS;
   private shelf = 0;
@@ -90,6 +93,8 @@ export class CanKnock extends Stand {
   private strikes = 0;
   private goldens = 0;
   private blown = 0;
+  /** Sursaut a senti bouger quelque chose : elle est déjà loin. */
+  private startled: (Point & { age: number }) | null = null;
 
   constructor(setup: MinigameSetup) {
     super(setup, 'cans');
@@ -108,7 +113,7 @@ export class CanKnock extends Stand {
 
   // ── Piles ──────────────────────────────────────────────────────────────────
 
-  /** Une pile au hasard, de plus en plus haute ; dorées et Voltorbe n'y sont jamais à la même place. */
+  /** Une pile au hasard, de plus en plus haute ; dorées et Sursaut n'y sont jamais à la même place. */
   private stack(): void {
     const { shelf } = this;
     const level = shelf < 2 ? 0 : shelf < 5 ? 1 : 2;
@@ -121,7 +126,7 @@ export class CanKnock extends Stand {
     const high = this.cans.filter(({ row }) => row > 0);
     if (shelf > 0 && Math.random() < 0.75) pick(high)!.kind = GOLDEN;
     if (shelf > 4 && Math.random() < 0.6) pick(high)!.kind = GOLDEN;
-    // Le premier Voltorbe attend toujours sur la troisième étagère.
+    // La première fois, Sursaut attend toujours sur la troisième étagère.
     if (shelf === 2 || (shelf > 2 && Math.random() < 0.6)) pick(this.cans.filter(({ row, kind }) => row < 2 && kind !== GOLDEN))!.kind = TRAP;
   }
 
@@ -231,7 +236,7 @@ export class CanKnock extends Stand {
       const gap = Math.hypot(Math.max(0, Math.abs(at.x - middle.x) - 8), Math.max(0, Math.abs(at.y - middle.y) - 8));
       if (can.isFalling || gap > reach - 8) continue;
       isHit = true;
-      if (can.kind === TRAP) this.explode(middle);
+      if (can.kind === TRAP) this.startle(middle);
       this.topple(can, (middle.x - at.x) * 9 + randomBetween(-30, 30), -randomBetween(120, 210));
     }
     this.play(isHit ? 'drop' : 'pet', isHit ? 1.6 : 0.7, 0.8);
@@ -239,10 +244,12 @@ export class CanKnock extends Stand {
     this.crumble();
   }
 
-  private explode(at: Point): void {
-    this.effects.burst(['#ffe873', '#ff9a4a', '#ec6b5e', '#fffdf5'], at, 40, 220);
-    this.effects.say('BOUM !', '#ffb35c', 28, at);
-    this.play('thunder', 1.4, 0.5);
+  /** Une balle, et elle bondit : tout ce qui l'entoure part avec elle. */
+  private startle(at: Point): void {
+    this.startled = { x: at.x, y: at.y + CAN.height / 2, age: 0 };
+    this.effects.burst(DUST, at, 34, 220);
+    this.effects.say('Quel sursaut !', '#ffb35c', 26, at);
+    this.play('boing', 1.2, 1);
     for (const can of this.cans) {
       const { x, y } = this.standing(can);
       if (!can.isFalling && distance({ x, y: y - CAN.height / 2 }, at) < BLAST) {
@@ -278,6 +285,7 @@ export class CanKnock extends Stand {
 
   private fall(dt: number): void {
     const { yard } = this;
+    if (this.startled && (this.startled.age += dt) > LEAP.time) this.startled = null;
     for (const can of this.cans) {
       if (!can.isFalling || (can.wait -= dt) > 0) continue;
       can.vy += 620 * dt;
@@ -307,7 +315,7 @@ export class CanKnock extends Stand {
       this.balls++;
       this.effects.say('+1 balle', '#c4f0b0', 18, { x: at.x, y: at.y + 34 });
     }
-    this.play('evolve', 1.3, 0.6);
+    this.play('fanfare', 1.3, 0.6);
     this.fresh = 0.7;
   }
 
@@ -326,6 +334,7 @@ export class CanKnock extends Stand {
     this.watch(this.host, side, rest.y + 22, shot !== null && shot.felled > 2, { facing: FACING.right });
     this.watch(this.friend, width - side, rest.y + 22, shot !== null && shot.felled > 2, { facing: 5 });
     if (this.fresh <= 0) for (const can of [...this.cans].sort((a, b) => a.row - b.row)) this.drawCan(can);
+    this.drawStartled();
     this.drawSling(rest);
     if (this.grip && this.pull.y > 4) this.drawAim();
     if (this.sighted !== null) this.drawSight(this.mire);
@@ -364,13 +373,22 @@ export class CanKnock extends Stand {
     const { stage } = this;
     const { x, y } = can.isFalling && can.wait <= 0 ? can : this.standing(can);
     if (can.kind === TRAP) {
-      const species = this.species('pokemon_0100');
+      const species = this.species('sursaut');
       this.prop('crate', x, y + 7, { angle: can.angle, pivot: 0.5, alpha: Math.min(1, (LYING - can.landed) * 5) });
       if (species && !can.isFalling) stage.creature({ species, variant: false, x, y: y - 3, time: this.time + can.column, scale: 1 });
       return;
     }
     this.prop('can', x, y + 7, { cell: can.kind, angle: can.angle, pivot: 0.5, alpha: Math.min(1, (LYING - can.landed) * 5) });
     if (can.kind === GOLDEN) this.glitter({ x: x - 11, y: y - 25, width: 22, height: 24 }, can.row);
+  }
+
+  /** Un seul bond, de côté, et elle est derrière le bois. */
+  private drawStartled(): void {
+    const species = this.startled && this.species('sursaut');
+    if (!this.startled || !species) return;
+    const { x, y, age } = this.startled;
+    const [t, way] = [age / LEAP.time, x < this.stage.width / 2 ? -1 : 1];
+    this.stage.creature({ species, variant: false, x: x + way * t * LEAP.far, y, z: Math.sin(t * Math.PI) * LEAP.high + t * 12, state: 'happy', facing: way > 0 ? FACING.right : FACING.left, time: 0.09, alpha: Math.min(1, (1 - t) * 5) });
   }
 
   private drawSling(rest: Point): void {

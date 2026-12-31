@@ -3,11 +3,11 @@ import type { Point } from '../core/types';
 import { innOf } from '../days/worries/roof';
 import type { Game } from '../game';
 import type { Action } from '../story/acting';
-import { CADOIZO } from '../story/cast';
+import { ESCALE } from '../story/cast';
 import type { DecorInstance } from '../world/things';
 import type { Backstage, Script } from './backstage';
 
-const [HOOTHOOT, GHOST, MAGIKARP, SNORLAX, JOLTIK, FURRET] = ['pokemon_0163', 'pokemon_0092', 'pokemon_0129', 'pokemon_0143', 'pokemon_0595', 'pokemon_0161'] as const;
+const [OWL, GHOST, FISH, SLEEPER, FOX] = ['plumelune', 'hantise', 'bouffi', 'roupille', 'rouquin'] as const;
 const [EARTH, LEAVES, GOLD, WATER] = [
   ['#6b4226', '#8a5a34', '#a8743f'],
   ['#d9f7a0', '#8fd16a', '#fff8d8'],
@@ -17,7 +17,7 @@ const [EARTH, LEAVES, GOLD, WATER] = [
 /** Ce que rapporte le trèfle du jour, une fois que l'on sait qu'il y en a un. */
 const CLOVER = 5;
 
-/** Un Pokémon de passage, sorti de nulle part une fois prêt à être dessiné. */
+/** Un animal de passage, sorti de nulle part une fois prêt à être dessiné. */
 export function* passing(stage: Backstage, speciesId: string, spot: Point & { z?: number }): Action<ReturnType<Backstage['friend']> | null> {
   const species = yield* stage.summon({ speciesId, variant: false });
   if (!species) return null;
@@ -113,7 +113,7 @@ function* fallingStar(stage: Backstage): Action {
   }
 }
 
-/** Certaines nuits, Hoothoot dort sur le toit. */
+/** Certaines nuits, Plumelune se pose sur le toit. */
 function* owl(stage: Backstage): Action {
   const { world } = stage;
   const isNight = (): boolean => stage.isTime([21.6, 5.6]);
@@ -123,7 +123,7 @@ function* owl(stage: Backstage): Action {
     if (!inn) return;
     const roof = { x: inn.x + 38, y: inn.y + 3, z: 122 };
     const away = { x: inn.x + 420, y: inn.y - 60, z: 260 };
-    const bird = yield* passing(stage, HOOTHOOT, away);
+    const bird = yield* passing(stage, OWL, away);
     if (!bird) return;
     const isUnseen = yield* stage.unseen({ x: roof.x, y: roof.y - roof.z }, 3);
     if (isUnseen) Object.assign(bird, roof);
@@ -152,7 +152,7 @@ function* owl(stage: Backstage): Action {
   }
 }
 
-/** À minuit, Fantominus fait sa ronde. */
+/** À minuit, Hantise fait sa ronde. */
 function* ghost(stage: Backstage): Action {
   const { world } = stage;
   const isLate = (): boolean => stage.isTime([0, 1]);
@@ -187,14 +187,14 @@ function* ghost(stage: Backstage): Action {
   }
 }
 
-/** Certains matins, Magicarpe s'entraîne dans la mare. */
+/** Certains matins, Bouffi s'entraîne dans la mare. */
 function* splash(stage: Backstage): Action {
   const { world } = stage;
   const isMorning = (): boolean => stage.isTime([7, 11.5]);
   for (;;) {
     yield* stage.until(() => isMorning() && isDay(stage, 11, 'ranch.splash'), 2);
     const spot = stage.spot(30.6, 12.2);
-    const fish = yield* passing(stage, MAGIKARP, spot);
+    const fish = yield* passing(stage, FISH, spot);
     if (!fish) return;
     fish.opacity = 0;
     fish.face({ x: spot.x + 12, y: spot.y + 24 });
@@ -233,14 +233,14 @@ function* splash(stage: Backstage): Action {
   }
 }
 
-/** Certains jours, Ronflex dort au bord du chemin, dehors. */
+/** Certains jours, Roupille dort au bord du chemin, dehors. */
 function* nap(stage: Backstage): Action {
   const { world } = stage;
   const isAfternoon = (): boolean => stage.isTime([12.5, 18.5]);
   for (;;) {
     yield* stage.until(() => isAfternoon() && isDay(stage, 17, 'ranch.nap', 0.6, 0.3), 2);
     const spot = stage.spot(21.6, 26.1);
-    const beast = yield* passing(stage, SNORLAX, { x: world.terrain.width + 80, y: spot.y + 6 });
+    const beast = yield* passing(stage, SLEEPER, { x: world.terrain.width + 80, y: spot.y + 6 });
     if (!beast) return;
     yield* stage.settle(beast, [{ x: spot.x + 60, y: spot.y + 4 }], spot, 62);
     beast.face({ x: spot.x - 14, y: spot.y + 26 });
@@ -260,15 +260,17 @@ function* nap(stage: Backstage): Action {
       world.emote(beast, 'zzz', 2);
       yield* stage.wait(0.5);
       if (touches % 3 !== 0) continue;
-      // Il se retourne, et la terre tremble un peu.
+      // Il se lève, regarde les fleurs d'un côté, puis de l'autre, et reprend où il en était.
       beast.mood = 'idle';
       beast.hop(60);
-      yield* stage.wait(0.4);
+      for (const side of [-60, 60]) {
+        yield* stage.wait(0.7);
+        beast.face({ x: spot.x + side, y: spot.y + 26 });
+      }
+      yield* stage.wait(0.7);
       beast.face({ x: spot.x + (touches % 2 === 0 ? -14 : 14), y: spot.y + 26 });
-      for (const dx of [-24, 0, 24]) stage.puff({ x: spot.x + dx, y: spot.y + 3, z: 4 }, 0.6, Math.abs(dx) / 300);
-      world.playSound('drop', 0.5);
-      yield* stage.wait(0.4);
       beast.mood = 'sleep';
+      world.emote(beast, 'zzz', 3);
       stage.carnet.find('ranch.nap', { x: spot.x, y: spot.y - 20 });
     }
     beast.mood = 'idle';
@@ -325,7 +327,7 @@ function* twinkle(stage: Backstage, spot: Point): Action {
 export function playFormula(game: Game): void {
   const { world, carnet } = game;
   if (game.scene !== game) return;
-  world.playSound('evolve', 1.3);
+  world.playSound('fanfare', 1.3);
   for (const [i, actor] of world.actors.entries()) {
     if (actor.isAloft) continue;
     actor.hop(150 + (i % 4) * 25);
@@ -353,7 +355,7 @@ function* knock(stage: Backstage): Action {
   }
 }
 
-/** Les trésors d'Évoli : un petit tas de terre, trois coups, et ce qu'il y avait enterré. */
+/** Les trésors de Nuance : un petit tas de terre, trois coups, et ce qu'il y avait enterré. */
 const TREASURES = [
   { id: 'papi.buttons', x: 24.1, y: 13.6, find: 0 },
   { id: 'papi.slipper', x: 3.3, y: 7.4, find: 1 },
@@ -366,7 +368,7 @@ function* dig(stage: Backstage, { id, x, y, find }: (typeof TREASURES)[number]):
   yield* stage.until(() => carnet.nextOf('papi') === id && carnet.folk.some((page) => page.id === 'papi' && carnet.riddles(page).length > 0), 2);
   const spot = beside(stage, stage.spot(x, y));
   if (stage.isInView(spot)) yield* stage.unseen(spot, 20);
-  const mound = stage.put('evoli_mound', spot, { frame: 0 });
+  const mound = stage.put('nuance_mound', spot, { frame: 0 });
   let isHidden = true;
   stage.aside(stage.glint(() => ({ ...spot, z: 6 }), () => isHidden));
   for (let depth = 1; depth <= 3; depth++) {
@@ -378,7 +380,7 @@ function* dig(stage: Backstage, { id, x, y, find }: (typeof TREASURES)[number]):
     yield* stage.wait(0.28);
   }
   isHidden = false;
-  const found = stage.prop('evoli_finds', { ...spot, y: spot.y + 1, z: 0 }, { frame: find });
+  const found = stage.prop('nuance_finds', { ...spot, y: spot.y + 1, z: 0 }, { frame: find });
   world.playSound('pickup', 1.2);
   yield* stage.during(0.5, (t) => (found.z = 26 * t));
   world.spray(spot, 34, GOLD, { count: 12, power: 60, spread: 16 });
@@ -391,10 +393,10 @@ function* dig(stage: Backstage, { id, x, y, find }: (typeof TREASURES)[number]):
   game.save();
 }
 
-/** Le matin, Cadoizo attend dans l'entrée : il a quelque chose sous l'aile. */
+/** Le matin, Escale attend dans l'entrée : il a quelque chose sous l'aile. */
 function* envelope(stage: Backstage): Action {
   const { carnet, world } = stage;
-  const bird = () => world.partings.cast.actors.find(({ record }) => record.speciesId === CADOIZO);
+  const bird = () => world.partings.cast.actors.find(({ record }) => record.speciesId === ESCALE);
   for (;;) {
     yield* stage.until(() => bird() !== undefined && carnet.has('postman.bag'), 0.6);
     const own = bird()!;
@@ -421,7 +423,7 @@ function* envelope(stage: Backstage): Action {
 }
 
 /** L'Oberge, derrière la paille : une lanterne, un tout petit client, une pièce ou deux. */
-const TINY = ['pokemon_0595', 'pokemon_0010', 'pokemon_0013', 'pokemon_0265', 'pokemon_0664', 'pokemon_0742', 'pokemon_0824', 'pokemon_0872'] as const;
+const TINY = ['gommette', 'bille', 'loupiote', 'bourdine', 'plic', 'scorie', 'berceuse', 'etincelle'] as const;
 export const OBERGE_NIGHTS = 'oberge';
 
 function* oberge(stage: Backstage): Action {
@@ -455,7 +457,7 @@ function* oberge(stage: Backstage): Action {
     game.save();
     yield* stage.wait(1.2);
     // Il sort des hautes herbes, et passe la clôture d'un bond.
-    const guest = yield* passing(stage, nights === 1 ? JOLTIK : TINY[Math.floor(stage.luck(23) * TINY.length)]!, grass);
+    const guest = yield* passing(stage, TINY[nights === 1 ? 0 : Math.floor(stage.luck(23) * TINY.length)]!, grass);
     if (!guest) continue;
     world.playSound('rustle', 1.5, 0.5);
     world.spray(grass, 8, LEAVES, { count: 8, power: 50, spread: 12 });
@@ -551,23 +553,23 @@ function* burrow(stage: Backstage): Action {
   isWaiting = false;
   world.playSound('rustle', 1.2);
   world.spray(spot, 6, EARTH, { count: 10, power: 80, spread: 12 });
-  const weasel = yield* passing(stage, FURRET, { x: spot.x, y: spot.y + 2 });
+  const fox = yield* passing(stage, FOX, { x: spot.x, y: spot.y + 2 });
   hole.frame = 1;
-  if (!weasel) return void carnet.find('launderer.pair', spot);
-  weasel.hop(130);
-  world.emote(weasel, 'surprise');
+  if (!fox) return void carnet.find('launderer.pair', spot);
+  fox.hop(130);
+  world.emote(fox, 'surprise');
   const sock = stage.prop('lone_sock', { x: spot.x, y: spot.y + 6, z: 10 });
   yield* stage.wait(0.8);
-  yield* stage.walk(weasel, 60, [{ x: spot.x - 30, y: spot.y + 16 }], true);
-  weasel.face({ x: spot.x - 10, y: spot.y + 40 });
+  yield* stage.walk(fox, 60, [{ x: spot.x - 30, y: spot.y + 16 }], true);
+  fox.face({ x: spot.x - 10, y: spot.y + 40 });
   yield* stage.during(0.4, (t) => Object.assign(sock, { y: spot.y + 6 + 8 * t, z: 10 * (1 - t) }));
-  world.emote(weasel, 'heart', 3);
+  world.emote(fox, 'heart', 3);
   carnet.find('launderer.pair', spot);
   yield* stage.wait(3);
-  yield* stage.walk(weasel, 80, [{ x: spot.x, y: spot.y + 4 }], true);
-  yield* stage.fade(weasel, 1, 0, 0.25);
+  yield* stage.walk(fox, 80, [{ x: spot.x, y: spot.y + 4 }], true);
+  yield* stage.fade(fox, 1, 0, 0.25);
   yield* stage.fade(sock, 1, 0, 0.4);
-  stage.dismiss(weasel);
+  stage.dismiss(fox);
   stage.drop(sock);
 }
 

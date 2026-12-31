@@ -16,7 +16,7 @@ const SPREAD_MAX = 20;
 const BERRY_CHANCE = 0.16;
 /** Trajet de la main où une toile gêne : les lâchers tardifs en haut, les lâchers trop pressés en bas. */
 const [HIGH_WEB, LOW_WEB] = [34, 102];
-/** Papilusion ne passe pas plus souvent. */
+/** Le papillon ne passe pas plus souvent. */
 const BUTTERFLY_EVERY = 9;
 
 export interface Zone {
@@ -55,7 +55,7 @@ export interface Vine extends Point {
   spin: number;
   /** Une liane usée s'est rompue : il n'en reste qu'un bout, jusqu'à ce qu'il remonte. */
   isBroken: boolean;
-  /** En l'air, juste après elle : une baie, une toile de Mimigal, Papilusion. */
+  /** En l'air, juste après elle : une baie, une toile d'araignée, un papillon. */
   berry: Point | null;
   web: Point | null;
   butterfly: Point | null;

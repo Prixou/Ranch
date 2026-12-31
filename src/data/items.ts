@@ -1,5 +1,5 @@
 import { around } from '../ai/leisure';
-import { DECOR_SHELVES, LEISURE_ACTIONS, LIGHTS, type DecorDef, type DecorShelf, type DecorUse, type FoodDef, type HarvestDef, type ItemCatalog, type ItemDef, type ToyDef, type UseSpot } from '../core/types';
+import { DECOR_SHELVES, HOMES, LEISURE_ACTIONS, LIGHTS, type DecorDef, type DecorShelf, type DecorUse, type FoodDef, type HarvestDef, type HomeId, type ItemCatalog, type ItemDef, type ToyDef, type UseSpot } from '../core/types';
 import type { Diagnostics } from './diagnostics';
 import { Reader } from './reader';
 import { readSprite } from './sprites';
@@ -102,7 +102,7 @@ function readDecor(reader: Reader, base: ItemDef): DecorDef {
     lamps: reader.children('lamps').map((lamp) => ({ x: lamp.number('x', 0), y: lamp.number('y', 0) })),
     windows: reader.children('windows').map((pane) => ({ x: pane.number('x', 0), y: pane.number('y', 0), width: pane.number('width', 8), height: pane.number('height', 8) })),
     harvest: reader.has('harvest') ? readHarvest(reader.child('harvest')) : null,
-    giftTypes: reader.has('giftTypes') ? reader.texts('giftTypes') : [],
+    giftHomes: readHomes(reader, 'giftHomes'),
     use: reader.has('use') ? readUse(reader.child('use'), collider) : null,
   };
   def.shelf = reader.choice('shelf', DECOR_SHELVES, usualShelf(def));
@@ -148,6 +148,13 @@ function readSway(reader: Reader): DecorUse['sway'] {
   return { x: sway.number('x', 0, OFFSET), z: sway.number('z', 0, OFFSET), angle: sway.number('angle', 0, { min: -2, max: 2 }) };
 }
 
+/** Des lieux où vivent des animaux, par leur identifiant. */
+function readHomes(reader: Reader, key: 'homes' | 'giftHomes'): HomeId[] {
+  const known = reader.texts(key).filter((id): id is HomeId => HOMES.some((home) => home === id));
+  if (known.length < reader.list(key).length) reader.warn(`« ${key} » : valeurs possibles : ${HOMES.join(', ')}`);
+  return known;
+}
+
 function readTrack(reader: Reader): DecorUse['track'] {
   if (!reader.has('track')) return null;
   const track = reader.child('track');
@@ -159,7 +166,7 @@ function readUse(reader: Reader, collider: DecorDef['collider']): DecorUse {
   const spots = readSpots(reader);
   return {
     action: reader.choice('action', LEISURE_ACTIONS, 'admire'),
-    types: reader.has('types') ? reader.texts('types') : [],
+    homes: readHomes(reader, 'homes'),
     appeal: reader.number('appeal', 1, { min: 0, max: 100 }),
     isShelter: reader.flag('shelter', false),
     spots: spots.length > 0 ? spots : around({ collider }),

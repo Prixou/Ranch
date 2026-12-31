@@ -285,7 +285,7 @@ export class WallClimb implements Minigame {
       const target = this.rows[Math.min(this.tier.rows, hold.row + 3)]!.find(({ isSafe }) => isSafe)!;
       this.effects.say('Boing !', '#ffe873', 24, this.onScreen(hold));
       this.effects.burst(CONFETTI, this.onScreen(hold), 14, 130);
-      setup.play('evolve', 1.7, 0.4);
+      setup.play('fanfare', 1.7, 0.4);
       this.queued = null;
       return this.hop(target, 0.42);
     }
@@ -331,7 +331,7 @@ export class WallClimb implements Minigame {
   protected end(): void {
     if (this.endedAt !== null) return;
     this.endedAt = this.time;
-    this.setup.play(this.award ? 'evolve' : 'pet', 1, 0.8);
+    this.setup.play(this.award ? 'fanfare' : 'pet', 1, 0.8);
     if (this.isUp) this.effects.burst(CONFETTI, this.onScreen(this.hold), 40, 220);
   }
 

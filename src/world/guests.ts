@@ -27,7 +27,7 @@ const RETRY = 6;
 /** Secondes au bout desquelles il s'impatiente : il sautille sur place de temps en temps, ou part jouer si le ranch a de quoi. */
 const PATIENCE = 45;
 const FIDGET = 7;
-/** Secondes entre les premières envies de deux Pokémon arrivés ensemble. */
+/** Secondes entre les premières envies de deux animaux arrivés ensemble. */
 const APART = 14;
 /** Ce que l'on préfère, quand on a le choix : les jeux d'abord. Tout ce qui se regarde ou se sent compte pour une seule envie, comme les copains. */
 const TASTE = { game: 6, place: 2, sight: 3, friend: 4, ball: 3, pet: 2 } as const;
@@ -62,7 +62,7 @@ export const soloShare = (world: World): number => {
   return Math.min(SOLO.most, Math.ceil(games.size / SOLO.every));
 };
 
-/** Un Pokémon en pension : un voyageur le laisse à l'auberge jusqu'au lendemain. Il vit au ranch comme les autres, sans en faire partie, montre de temps en temps ce dont il a envie, et dort dans une chambre. */
+/** Un animal en pension : un voyageur le laisse à l'auberge jusqu'au lendemain. Il vit au ranch comme les autres, sans en faire partie, montre de temps en temps ce dont il a envie, et dort dans une chambre. */
 export class Guest {
   /** Il est rentré dormir : personne ne le voit avant le matin. */
   isInside = false;
@@ -265,7 +265,7 @@ export class Guest {
     this.countdown = stay.fancy ? PATIENCE : randomBetween(...PAUSE);
     world.emote(actor, 'heart', 6);
     world.fly(world.decorDef('tip_coin'), actor, world.headHeight(actor) + 10, 2);
-    world.playSound('evolve', 1.25, 0.6);
+    world.playSound('fanfare', 1.25, 0.6);
     this.events.emit('guestChanged', { guest: this });
   }
 
@@ -367,7 +367,7 @@ export class Guests {
     this.isExpecting = true;
     const stays = draw().filter(({ creature }) => {
       const species = world.speciesOf(creature);
-      return species !== undefined && widthOf(world, new Actor(creature, species)) <= WIDEST;
+      return species !== undefined && widthOf(new Actor(creature, species)) <= WIDEST;
     });
     await Promise.all(stays.map(({ creature }) => sprites.whenReady(world.speciesOf(creature)!, creature.variant)));
     if (round !== this.round) return;

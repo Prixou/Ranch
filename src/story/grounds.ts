@@ -5,12 +5,12 @@ import type { Actor } from '../world/actor';
 import { familyRows, type Prop, type Walker } from '../world/partings';
 import type { DecorInstance } from '../world/things';
 import type { Action } from './acting';
-import { CADOIZO, MIAOUSS, ROWS } from './cast';
+import { ESCALE, PEPITE, ROWS } from './cast';
 import { atFeet, crewOf, hand, isSmall, LAID, mow, nameOf, pound, rejoice, sideOf, swing } from './crafts';
 import type { Role, Scene } from './scene';
 import type { Stage } from './stage';
 
-/** Des gens à qui l'on a confié un Pokémon : ils reviennent aider, avec lui. */
+/** Des gens à qui l'on a confié un animal : ils reviennent aider, avec lui. */
 interface Party {
   rows: number[];
   pet: Role;
@@ -22,7 +22,7 @@ interface Site {
   /** Tout ce que l'on verra une fois le chantier fini. */
   next: DecorInstance[];
   gate: Point;
-  /** Les Pokémon du joueur, assez petits pour ne cacher personne. */
+  /** Les animaux du joueur, assez petits pour ne cacher personne. */
   crew: readonly Role[];
   parties: readonly Party[];
 }
@@ -34,7 +34,7 @@ interface Screen extends Point {
 }
 
 const HEAD = 44;
-/** On prépare plus de Pokémon qu'il n'en faut : les plus grands resteront au pré. */
+/** On prépare plus d'animaux qu'il n'en faut : les plus grands resteront au pré. */
 const CHOICE = 10;
 const DROPS = ['#e9fbff', '#9fe0f6', '#5bb6e6'];
 
@@ -58,7 +58,7 @@ export function groundsScene(game: Game, step: number, rank: number): Scene {
   const { gate } = game.world.partings;
   return {
     label,
-    cast: [...candidates, ...parties.map(({ pet }) => pet), [CADOIZO, false], [MIAOUSS, false]],
+    cast: [...candidates, ...parties.map(({ pet }) => pet), [ESCALE, false], [PEPITE, false]],
     ranch: game.ranchAt(step),
     garden: clearSites(game.world.garden.snapshot(), gate),
     *play(stage) {
@@ -105,8 +105,8 @@ function* openTheRoad({ stage, season, next, crew, parties }: Site): Action {
   stage.cut(season, 9.5, spot(-14, -26));
   const child = stage.person(ROWS.neighbour, spot(-78, -36), 1);
   const postman = stage.person(ROWS.postman, spot(30, 8), 5);
-  const bird = stage.friend(CADOIZO, spot(70, 14), tree);
-  const own = crew.map(([id, isShiny], i) => stage.friend(id, spot([-52, -104, -4, 62][i]!, [12, -6, 20, -14][i]!), tree, isShiny));
+  const bird = stage.friend(ESCALE, spot(70, 14), tree);
+  const own = crew.map(([id, isChroma], i) => stage.friend(id, spot([-52, -104, -4, 62][i]!, [12, -6, 20, -14][i]!), tree, isChroma));
   const porters = [...own, bird];
   let isWorking = true;
   stage.aside(pound(stage, child, stage.prop('hammer', child, { z: 12 }), 1, () => isWorking));
@@ -158,7 +158,7 @@ function* openTheRoad({ stage, season, next, crew, parties }: Site): Action {
   yield* veil(stage, [{ x: ruin.x, y: ruin.y + 4, width: 108, height: 132 }], 0.8);
   world.decor = next.concat(changesOf(world.decor, next).filter(({ def }) => def.id === 'tall_grass'));
   isWorking = false;
-  world.playSound('evolve', 1, 0.6);
+  world.playSound('fanfare', 1, 0.6);
   yield* stage.wait(1.3);
 
   // Il est solide ? On court jusqu'au milieu, et l'on saute dessus.
@@ -182,13 +182,13 @@ function* openTheRoad({ stage, season, next, crew, parties }: Site): Action {
   yield* celebrate(stage, [child, postman, ...people], [...porters, ...(pet ? [pet] : [])]);
 }
 
-/** Un matin, l'enfant d'à côté est déjà là ; une première famille revient, son Pokémon chargé d'une planche. */
+/** Un matin, l'enfant d'à côté est déjà là ; une première famille revient, son animal chargé d'une planche. */
 function* mendFence({ stage, season, next, gate, crew, parties }: Site): Action {
   const { world } = stage;
   const spot = (dx: number, dy: number): Point => ({ x: gate.x + dx, y: gate.y + dy });
   stage.cut(season, 10, spot(0, -30));
-  // Les Pokémon dehors, autour du panneau et au bord du chemin ; les gens dedans : on voit leur visage au-dessus des planches.
-  const own = crew.map(([id, isShiny], i) => stage.friend(id, spot([42, -58, 106, -92][i]!, [48, 54, 46, 52][i]!), spot(i % 2 ? -60 : 73, 0), isShiny));
+  // Les animaux dehors, autour du panneau et au bord du chemin ; les gens dedans : on voit leur visage au-dessus des planches.
+  const own = crew.map(([id, isChroma], i) => stage.friend(id, spot([42, -58, 106, -92][i]!, [48, 54, 46, 52][i]!), spot(i % 2 ? -60 : 73, 0), isChroma));
   const [carpenters, porters] = [own.filter((_, i) => i % 2 === 0), own.filter((_, i) => i % 2 === 1)];
   const loads = porters.map((friend) => loaded(stage, friend));
   const child = stage.person(ROWS.neighbour, spot(22, -44), 0);
@@ -262,9 +262,9 @@ function* lightThePath({ stage, season, next, crew, parties }: Site): Action {
   stage.cut(season, 18.6, beside(far, -14, -34));
 
   const postman = stage.person(ROWS.postman, beside(far, -21, 5), 2);
-  const bird = stage.friend(CADOIZO, beside(far, 34, 12), far);
+  const bird = stage.friend(ESCALE, beside(far, 34, 12), far);
   const child = stage.person(ROWS.neighbour, beside(middle, -21, 5), 2);
-  const own = crew.map(([id, isShiny], i) => stage.friend(id, beside(i === 2 ? far : middle, [38, -56, -62][i]!, [14, 22, 26][i]!), i === 2 ? far : middle, isShiny));
+  const own = crew.map(([id, isChroma], i) => stage.friend(id, beside(i === 2 ? far : middle, [38, -56, -62][i]!, [14, 22, 26][i]!), i === 2 ? far : middle, isChroma));
   const [party] = parties;
   const people = party ? party.rows.map((row, i) => stage.person(row, beside(near, i ? 26 : -21, i ? 12 : 5), i ? 6 : 2)) : [];
   const pet = party && stage.friend(party.pet[0], beside(near, -58, 20), near, party.pet[1]);
@@ -293,7 +293,7 @@ function* lightThePath({ stage, season, next, crew, parties }: Site): Action {
     yield* veil(stage, [{ ...beside(lamp, 4, 4), width: 66, height: 76 }, ...thorns.map(({ x, y }) => ({ x, y: y + 2, width: 76, height: 40 }))], 0.6);
     world.decor = renewed(world.decor, next, (place) => distance(place, lamp) < 10 || thorns.some(({ x, y }) => x === place.x && y === place.y));
     going[i]!();
-    world.playSound('evolve', 1.1 + i * 0.12, 0.6);
+    world.playSound('fanfare', 1.1 + i * 0.12, 0.6);
     yield* stage.wait(0.8);
     for (const person of hands) {
       stage.aside(stage.turn(person, 0, 0.2));
@@ -313,7 +313,7 @@ function* lightThePath({ stage, season, next, crew, parties }: Site): Action {
           yield* stage.wait(0.5);
           yield* veil(stage, [{ ...beside(lit, 4, 4), width: 66, height: 76 }], 0.6);
           world.decor = renewed(world.decor, next, (place) => distance(place, lit) < 10);
-          world.playSound('evolve', 1.18, 0.4);
+          world.playSound('fanfare', 1.18, 0.4);
         })(),
       );
     yield* stage.pan({ x: near.x - 48, y: near.y - 26 }, 3);
@@ -342,14 +342,14 @@ function* wakeTheHamlet({ stage, season, next, crew, parties }: Site): Action {
   // Devant la chaumière, une famille venue aider ; à la maison haute, une autre, le facteur, et qui vit chez l'enfant d'à côté.
   const [first, second] = parties;
   const helpers = first ? first.rows.map((row, i) => stage.person(row, from(thatch, i ? -8 : -50, i ? 14 : 12), i ? 5 : 1)) : [];
-  const own = crew.map(([id, isShiny], i) => stage.friend(id, from(thatch, [-28, 14, -84][i]!, [38, 44, 30][i]!), thatch, isShiny));
+  const own = crew.map(([id, isChroma], i) => stage.friend(id, from(thatch, [-28, 14, -84][i]!, [38, 44, 30][i]!), thatch, isChroma));
   const pet = first && stage.friend(first.pet[0], from(thatch, 80, 40), thatch, first.pet[1]);
   const merchant = stage.person(ROWS.merchant, from(stall, -62, 12), 2);
-  const cat = stage.friend(MIAOUSS, from(stall, -84, 20), stall);
+  const cat = stage.friend(PEPITE, from(stall, -84, 20), stall);
   const gardener = stage.person(ROWS.granny, from(tower, -40, 16), 1);
   const others = second ? second.rows.map((row, i) => stage.person(row, from(tower, i ? 62 : 22, i ? 16 : 14), 7)) : [];
   const postman = stage.person(ROWS.postman, from(tower, -14, 26), 3);
-  const bird = stage.friend(CADOIZO, from(tower, -84, 34), tower);
+  const bird = stage.friend(ESCALE, from(tower, -84, 34), tower);
   const mate = second && stage.friend(second.pet[0], from(tower, 92, 32), tower, second.pet[1]);
   let isWorking = true;
   for (const person of helpers) stage.aside(pound(stage, person, stage.prop('hammer', person, { z: 12 }), sideOf(person, from(thatch, -30, 0)), () => isWorking));
@@ -376,7 +376,7 @@ function* wakeTheHamlet({ stage, season, next, crew, parties }: Site): Action {
   const open = world.decorDef('market_stall_open');
   const shown = next.map((decor) => (decor === stall && open ? { ...decor, def: open } : decor));
   world.decor = renewed(world.decor, shown, (place) => distance(place, stall) < 46);
-  world.playSound('evolve', 1.1, 0.5);
+  world.playSound('fanfare', 1.1, 0.5);
   yield* stage.wait(0.9);
   world.emoteAt(merchant, HEAD, 'music');
   yield* stage.turn(merchant, 0, 0.3);
@@ -416,7 +416,7 @@ function* reopen(stage: Stage, ruin: DecorInstance, next: readonly DecorInstance
   const thorns = changesOf(world.decor, next).filter((decor) => decor.def.id === 'brambles' && Math.abs(decor.x - ruin.x) < 230);
   yield* veil(stage, [{ x: ruin.x, y: ruin.y + 4, width: 148, height: 148 }, ...thorns.map(({ x, y }) => ({ x, y: y + 2, width: 76, height: 40 }))], 0.8);
   world.decor = renewed(world.decor.filter((decor) => !thorns.includes(decor)), next, near);
-  world.playSound('evolve', 1, 0.6);
+  world.playSound('fanfare', 1, 0.6);
   yield* stage.wait(0.9);
   stage.fade(1.4, () => (world.decor = renewed(world.decor, next, ({ x, y }) => y > ruin.y - 200 && Math.abs(x - ruin.x) < 270 && next.every(({ def, ...at }) => def.id !== 'market_stall' || distance(at, { x, y }) > 10))));
 }
@@ -432,7 +432,7 @@ function* rebuildDock({ stage, season, next, crew, parties }: Site): Action {
   const people = parties.flatMap(({ rows }, k) => rows.map((row, i) => stage.person(row, spot((k ? 1 : -1) * (41 + i * 26), i * 4 - 4), k ? 7 : 1)));
   const pets = parties.map(({ pet }, k) => stage.friend(pet[0], spot(k ? 96 : -96, 12), dock, pet[1]));
   const child = stage.person(ROWS.neighbour, spot(0, -10), 0);
-  const own = crew.map(([id, isShiny], i) => stage.friend(id, spot([-116, 118, -126][i]!, [34, 40, 4][i]!), dock, isShiny));
+  const own = crew.map(([id, isChroma], i) => stage.friend(id, spot([-116, 118, -126][i]!, [34, 40, 4][i]!), dock, isChroma));
   const helpers = [...own, ...pets];
   let isWorking = true;
   for (const [i, person] of people.entries()) stage.aside(pound(stage, person, stage.prop('hammer', person, { z: 12 }), i < 2 && person.x < dock.x ? 1 : -1, () => isWorking));
@@ -503,8 +503,8 @@ function* bringBackGarden({ stage, season, next, crew, parties }: Site): Action 
   const postman = stage.person(ROWS.postman, spot(36, -6), 7);
   const child = stage.person(ROWS.neighbour, spot(2, 32), 4);
   const pets = parties.map(({ pet }, i) => stage.friend(pet[0], spot([-78, 70, 26][i]!, [54, 54, 60][i]!), barrel, pet[1]));
-  const bird = stage.friend(CADOIZO, spot(98, 34), barrel);
-  const own = crew.map(([id, isShiny], i) => stage.friend(id, spot([-46, -8, 52][i]!, [66, 70, 76][i]!), barrel, isShiny));
+  const bird = stage.friend(ESCALE, spot(98, 34), barrel);
+  const own = crew.map(([id, isChroma], i) => stage.friend(id, spot([-46, -8, 52][i]!, [66, 70, 76][i]!), barrel, isChroma));
   const friends = [...pets, bird, ...own];
   let isWatering = true;
   for (const person of people.filter((_, i) => i % 2 === 1)) stage.aside(water(stage, person, sideOf(person, barrel), () => isWatering));
@@ -522,7 +522,7 @@ function* bringBackGarden({ stage, season, next, crew, parties }: Site): Action 
   yield* veil(stage, [{ ...spot(0, 4), width: 54, height: 46 }, ...thorns.map(({ x, y }) => ({ x, y: y + 2, width: 76, height: 40 }))], 0.6);
   world.decor = renewed(world.decor, next, (place) => distance(place, barrel) < 4 || thorns.some(({ x, y }) => x === place.x && y === place.y));
   isAtIt = false;
-  world.playSound('evolve', 1, 0.6);
+  world.playSound('fanfare', 1, 0.6);
   yield* stage.wait(1.7);
   // Et l'arrosage fait son effet : les feuilles poussent, les fleurs s'ouvrent.
   stage.fade(2.4, () => (world.decor = next));
@@ -609,7 +609,7 @@ function* veil(stage: Stage, screens: readonly Screen[], seconds: number): Actio
   yield* stage.wait(seconds);
 }
 
-/** On saute de joie, les gens comme les Pokémon. */
+/** On saute de joie, les gens comme les animaux. */
 function* celebrate(stage: Stage, people: readonly Walker[], friends: readonly Actor[]): Action {
   yield* stage.together(
     rejoice(stage, friends),

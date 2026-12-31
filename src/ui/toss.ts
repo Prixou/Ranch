@@ -1,13 +1,13 @@
 import { chance } from '../core/math';
 import type { Game } from '../game';
-import { MIAOUSS } from '../story/cast';
+import { PEPITE } from '../story/cast';
 import { coins } from './coins';
 import { button, h } from './dom';
 import { speciesPortrait } from './images';
 
 /** Dix pièces à gagner ou à perdre, une fois par jour. */
 const [STAKE, DAILY, HEADS] = [10, 'toss', 'heads'] as const;
-/** Sa pièce a deux têtes de chat : il ne s'en aperçoit qu'au bout d'autant de défaites. */
+/** Sa pièce a deux têtes de hamster : il ne s'en aperçoit qu'au bout d'autant de défaites. */
 const CAUGHT = 3;
 const COIN = 96;
 /** Le vol de la pièce : secondes, tours, et hauteur en pixels. */
@@ -16,13 +16,13 @@ type Side = 'face' | 'pile';
 /** Les deux faces sur la planche, et la tranche entre les deux. */
 const FRAMES = { face: 0, edge: 1, pile: 2 } as const;
 
-/** Pile ou face avec Miaouss. */
+/** Pile ou face avec Pépite. */
 export function openToss(game: Game): void {
   if (document.querySelector('dialog[open]')) return;
   const { carnet, centre, sprites, content } = game;
   const def = content.items.decorations.get('toss_coin');
-  const species = content.species.get(MIAOUSS);
-  const isTrick = !carnet.has('meowth.coin');
+  const species = content.species.get(PEPITE);
+  const isTrick = !carnet.has('pepite.coin');
   const canvas = h('canvas', { class: 'toss__coin', width: 32, height: 32, attrs: { 'aria-hidden': 'true' } });
   const paint = (frame: number): void => {
     const context = canvas.getContext('2d');
@@ -71,21 +71,21 @@ export function openToss(game: Game): void {
       canvas.style.transform = `translateY(${-FLIGHT.height * 4 * t * (1 - t)}px)`;
       if (t < 1) return void requestAnimationFrame(turn);
       isFlying = false;
-      game.audio.play(isWon ? 'evolve' : 'drop', { pitch: isWon ? 1.4 : 0.8 });
+      game.audio.play(isWon ? 'fanfare' : 'drop', { pitch: isWon ? 1.4 : 0.8 });
       const heads = isTrick && isWon ? carnet.tick(HEADS) : 0;
       const isCaught = heads >= CAUGHT;
       show(
-        `${side === 'face' ? 'Face' : 'Pile'} ! ${isCaught ? 'Encore. Miaouss regarde sa pièce, puis nous, puis sa pièce.' : isWon ? 'Miaouss vous tend dix pièces, une par une.' : 'Miaouss range vos dix pièces, très content de lui.'}`,
+        `${side === 'face' ? 'Face' : 'Pile'} ! ${isCaught ? 'Encore. Pépite regarde sa pièce, puis nous, puis sa pièce.' : isWon ? 'Pépite vous tend dix pièces, une par une.' : 'Pépite range vos dix pièces, très content de lui.'}`,
         close('À demain'),
       );
-      if (isCaught) carnet.find('meowth.coin');
+      if (isCaught) carnet.find('pepite.coin');
     };
     requestAnimationFrame(turn);
   };
 
   paint(FRAMES.face);
-  if (carnet.isDone(DAILY)) show('Miaouss a déjà rangé sa pièce. Une partie par jour, pas plus.', close('Fermer'));
-  else if (centre.money < STAKE) show(`Il faut ${STAKE} pièces pour jouer. Miaouss a vérifié.`, close('Fermer'));
+  if (carnet.isDone(DAILY)) show('Pépite a déjà rangé sa pièce. Une partie par jour, pas plus.', close('Fermer'));
+  else if (centre.money < STAKE) show(`Il faut ${STAKE} pièces pour jouer. Pépite a vérifié.`, close('Fermer'));
   else show('Dix pièces à gagner, dix pièces à perdre. Une partie par jour.', close('Plus tard'), button('Pile', () => play('pile')), button('Face', () => play('face'), 'button button--primary'));
   dialog.addEventListener('close', () => dialog.remove());
   document.body.append(dialog);

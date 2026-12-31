@@ -1,5 +1,5 @@
 import { parseJson } from '../data/json';
-import { packedImage } from './remoteSprites';
+import { packedImage } from './packs';
 
 export interface LoadedImage {
   path: string;
@@ -35,11 +35,13 @@ export class AssetLoader {
   }
 
   image(path: string): Promise<LoadedImage | null> {
-    let pending = this.images.get(path);
-    if (!pending) {
-      pending = this.loadImage(path);
-      this.images.set(path, pending);
-    }
+    const known = this.images.get(path);
+    if (known) return known;
+    const { images } = this;
+    const pending = this.loadImage(path);
+    images.set(path, pending);
+    // Un échec ne se retient pas : la prochaine demande aura peut-être plus de chance.
+    void pending.then((image) => { if (!image) images.delete(path); });
     return pending;
   }
 

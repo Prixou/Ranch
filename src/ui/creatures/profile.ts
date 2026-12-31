@@ -1,6 +1,7 @@
 import { CHARACTER_INFO, happinessText, QUALITY_LABEL, READY_LEVEL } from '../../centre/nature';
-import { enumerate } from '../../core/text';
+import { enumerate, ofName } from '../../core/text';
 import { QUALITIES, type CreatureRecord } from '../../core/types';
+import { HOME_INFO } from '../../data/homes';
 import { Gauge } from '../coins';
 import type { Game } from '../../game';
 import { FULL_TRUST, PETTABLE_TRUST } from '../../world/visitors';
@@ -10,8 +11,7 @@ import { button, h, longDate, setText } from '../dom';
 import { hearts, updateHearts } from '../hearts';
 import { sheetIcon, speciesPortrait } from '../images';
 import { Boarding } from './boarding';
-import { chooseEvolution } from './evolution';
-import { describeActivity, describeEvolution, describeLimit, describeNeed, describeTrust, describeWish } from './mood';
+import { describeActivity, describeLimit, describeNeed, describeTrust, describeWish } from './mood';
 
 const PORTRAIT_SIZE = 80;
 const FOOD_ICON_SIZE = 32;
@@ -32,9 +32,9 @@ export class ProfileCard {
     title: 'Cliquer pour renommer',
   });
   private readonly species = h('p', { class: 'profile__species' });
-  private readonly rare = h('span', { class: 'badge badge--rare' }, '✨ Shiny');
+  private readonly rare = h('span', { class: 'badge badge--rare' }, '✨ Chromatique');
   private readonly gauge = hearts(0);
-  /** Visiteur : comment gagner sa confiance ; de passage : chez qui il vit ; pensionnaire : quand il évoluera, ou pourquoi son bonheur ne monte plus. À côté de la photo, pour rester visible sur un téléphone. */
+  /** Visiteur : comment gagner sa confiance ; de passage : chez qui il vit ; pensionnaire : pourquoi son bonheur ne monte plus. À côté de la photo, pour rester visible sur un téléphone. */
   private readonly advice = h('p', { class: 'profile__advice' });
   /** Son inséparable, avec qui il partira. */
   private readonly bond = h('p', { class: 'profile__bond', hidden: true });
@@ -44,7 +44,7 @@ export class ProfileCard {
   /** Attraction dont il a envie, et comment y aller. */
   private readonly wishText = h('strong');
   private readonly wish = h('div', { class: 'profile__wish', hidden: true }, this.wishText, button('Allons-y !', () => this.grantWish(), 'button button--primary button--small'));
-  /** Ce qui remplace tout le reste pour un Pokémon en pension. */
+  /** Ce qui remplace tout le reste pour un animal en pension. */
   private readonly boarding: Boarding;
   private readonly happiness = new Gauge();
   private readonly readiness = h('div', { class: 'profile__gauges' }, this.happiness.element);
@@ -53,7 +53,6 @@ export class ProfileCard {
   private readonly favorite = h('p', { class: 'profile__favorite' });
   private readonly since = h('p', { class: 'profile__since' });
   private readonly welcomeButton = button('Accueillir', () => this.welcome(), 'button button--primary');
-  private readonly evolveButton = button('Faire évoluer', () => void this.evolve(), 'button button--primary');
   private readonly petButton = button('Caresser', () => this.pet());
   private readonly moveButton = button('', () => this.move());
   private readonly releaseButton = button('Relâcher…', () => void this.part(), 'button button--quiet');
@@ -83,7 +82,7 @@ export class ProfileCard {
       this.description,
       this.favorite,
       this.since,
-      h('div', { class: 'profile__actions' }, this.welcomeButton, this.evolveButton, this.petButton, this.moveButton, this.releaseButton),
+      h('div', { class: 'profile__actions' }, this.welcomeButton, this.petButton, this.moveButton, this.releaseButton),
     );
     this.element.firstElementChild?.setAttribute('aria-label', 'Fermer la fiche');
 
@@ -115,7 +114,6 @@ export class ProfileCard {
     else if (!actor?.visit) {
       setText(this.activity, describeActivity(actor));
       setText(this.need, describeNeed(this.game, record));
-      this.evolveButton.disabled = !!actor?.evolvesInto;
     } else {
       setText(this.advice, describeTrust(actor));
       this.welcomeButton.disabled = record.friendship < FULL_TRUST || actor.visit.isLeaving;
@@ -132,7 +130,7 @@ export class ProfileCard {
     return this.game.world.findActor(this.game.view.selectedUid)?.visit != null;
   }
 
-  /** En pension : ce Pokémon a déjà quelqu'un, qui revient ce soir. */
+  /** En pension : cet animal a déjà quelqu'un, qui revient ce soir. */
   private get isGuest(): boolean {
     return this.game.world.findActor(this.game.view.selectedUid)?.isGuest === true;
   }
@@ -156,30 +154,28 @@ export class ProfileCard {
     this.wild.classList.toggle('is-long', name.length > LONG_NICKNAME);
     // Ne pas écraser un surnom en cours de saisie.
     if (document.activeElement !== this.nickname) this.showNickname(record.nickname);
-    const labelTypes = species.types.length > 0 ? species.types.join(' / ') : species.category;
-    const dexLabel = species.dex !== null ? `#${String(species.dex).padStart(4, '0')} · ` : '';
-    setText(this.species, `${dexLabel}${species.name} · ${labelTypes}`);
+    setText(this.species, `${species.name} · ${species.category}`);
     this.rare.hidden = !record.variant;
-    this.portrait.classList.toggle('is-shiny', record.variant);
+    this.portrait.classList.toggle('is-chroma', record.variant);
     setText(this.description, species.description);
     this.description.hidden = !isOurs || species.description === '';
     this.mood.hidden = this.since.hidden = this.readiness.hidden = this.nature.hidden = !isOurs;
     this.boarding.element.hidden = !isGuest;
     const partner = isOurs ? game.partnerOf(record.uid) : undefined;
     this.bond.hidden = !partner;
-    if (partner) setText(this.bond, `♥ Inséparable de ${partner.nickname} : la famille de l’un adoptera l’autre aussi.`);
+    if (partner) setText(this.bond, `♥ Inséparable ${ofName(partner.nickname)} : la famille de l’un adoptera l’autre aussi.`);
     if (isGuest) this.boarding.update();
-    setText(this.nature, `Caractère ${CHARACTER_INFO[record.character].label} · ${species.traits.length > 0 ? `${enumerate(species.traits)} · ` : ''}${QUALITIES.map((name) => `${QUALITY_LABEL[name]} ${record.qualities[name]}`).join(', ')}`);
+    setText(this.nature, `Vient ${HOME_INFO[species.home].from} · Caractère ${CHARACTER_INFO[record.character].label} · ${species.traits.length > 0 ? `${enumerate(species.traits)} · ` : ''}${QUALITIES.map((name) => `${QUALITY_LABEL[name]} ${record.qualities[name]}`).join(', ')}`);
     this.renderPortrait();
     this.renderFavorite(isGuest ? null : species.favoriteFood);
     setText(this.since, `Au ranch depuis le ${longDate(new Date(record.adoptedAt))}`);
     this.welcomeButton.hidden = !isWild;
-    this.moveButton.hidden = !isOurs || (record.location === 'active' && !this.game.has('pc'));
+    this.moveButton.hidden = !isOurs || (record.location === 'active' && !this.game.has('computer'));
     this.releaseButton.hidden = isGuest || family !== null;
     this.releaseButton.disabled = false;
     setText(this.releaseButton, isWild ? 'Laisser repartir' : 'Relâcher…');
     this.renderTrust();
-    setText(this.moveButton, record.location === 'active' ? 'Envoyer au PC' : 'Faire venir au ranch');
+    setText(this.moveButton, record.location === 'active' ? 'Envoyer chez les voisins' : 'Faire venir au ranch');
   }
 
   /** Ce qui rassure les familles. */
@@ -193,7 +189,7 @@ export class ProfileCard {
     const { record, isWild, isGuest, family } = this;
     if (!record) return;
     if (isGuest || family !== null) {
-      this.gauge.hidden = this.evolveButton.hidden = true;
+      this.gauge.hidden = true;
       this.petButton.hidden = this.advice.hidden = false;
       setText(this.advice, isGuest ? 'En pension à l’auberge : son voyageur revient le lendemain matin.' : `De passage avec ${family} : ils repartent dans quelques minutes.`);
       return;
@@ -203,11 +199,9 @@ export class ProfileCard {
     this.gauge.hidden = !isWild;
     if (isWild) updateHearts(this.gauge, record.friendship, 'Confiance');
     this.petButton.hidden = record.location !== 'active' || (isWild && record.friendship < PETTABLE_TRUST);
-    const evolution = isWild ? '' : describeEvolution(this.game, record);
-    const advice = evolution || describeLimit(this.game, record);
+    const advice = describeLimit(this.game, record);
     if (!isWild) setText(this.advice, advice);
     this.advice.hidden = !isWild && advice === '';
-    this.evolveButton.hidden = evolution === '' || record.location !== 'active' || record.happiness < this.game.evolutionHappiness(record.speciesId);
   }
 
   private renderPortrait(): void {
@@ -258,13 +252,6 @@ export class ProfileCard {
     if (record) this.game.welcome(record.uid);
   }
 
-  private async evolve(): Promise<void> {
-    const { game, record } = this;
-    if (!record) return;
-    const into = await chooseEvolution(game, record, game.evolutionsOf(record.speciesId));
-    if (into) await game.evolve(record.uid, into);
-  }
-
   /** Un visiteur repart librement ; un pensionnaire, seulement après confirmation. */
   private async part(): Promise<void> {
     const actor = this.game.world.findActor(this.game.view.selectedUid);
@@ -279,7 +266,7 @@ export class ProfileCard {
     const confirmed = await confirmDialog({
       title: `Relâcher ${record.nickname} ?`,
       details: [
-        h('p', {}, `${record.nickname} quittera définitivement le ranch. ${this.game.has('pc') ? 'Pour faire de la place sans lui dire adieu, envoyez-le plutôt au PC.' : 'Pour faire de la place, vous pouvez aussi le confier à une famille, qui vous donnera de ses nouvelles.'}`),
+        h('p', {}, `${record.nickname} quittera définitivement le ranch. ${this.game.has('computer') ? 'Pour faire de la place sans lui dire adieu, envoyez-le plutôt chez les voisins.' : 'Pour faire de la place, vous pouvez aussi le confier à une famille, qui vous donnera de ses nouvelles.'}`),
         partner && h('p', {}, `${partner.nickname}, son inséparable, restera au ranch.`),
       ],
       confirmLabel: 'Relâcher',

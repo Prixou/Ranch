@@ -1,4 +1,5 @@
 import { createUid, distance } from '../core/math';
+import { ofName } from '../core/text';
 import type { Rect } from '../core/types';
 import type { Game } from '../game';
 import { PHOTO_VIEW, Renderer } from '../render/renderer';
@@ -165,7 +166,7 @@ export class PhotoBooth {
       'figure',
       { class: `print${friend ? ' print--friend' : ''}`, attrs: { role: 'status' } },
       !friend && close,
-      h('img', { src: url, alt: friend ? `Photo de ${friend} et de sa famille` : 'Photo du ranch qui vient d’être prise' }),
+      h('img', { src: url, alt: friend ? `Photo ${ofName(friend)} et de sa famille` : 'Photo du ranch qui vient d’être prise' }),
       friend ? h('figcaption', {}, photo.caption) : h('figcaption', {}, isFrontPage ? 'Pour la une du journal !' : isKept ? 'Dans l’album !' : 'Photo non gardée', where),
       friend ? button(isTrial ? 'Fermer' : 'Envoyer à papi', send, 'button button--primary') : !photo.isPanorama && !isFrontPage && button('Photographier tout le ranch', () => void this.shootPanorama()),
     );

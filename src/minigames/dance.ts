@@ -6,7 +6,7 @@ import { drawTube } from './gauge';
 import { decorOf, tierOf, type Minigame, type MinigameSetup, type Outcome } from './minigame';
 import { FACING, type Prop } from './stage';
 
-/** Par palier : battements par minute, mesures du morceau, richesse du rythme, Krabby glissés parmi les notes, et coups à donner dans une ronde. */
+/** Par palier : battements par minute, mesures du morceau, richesse du rythme, passages de Castagne parmi les notes, et coups à donner dans une ronde. */
 const TIERS = [
   { tempo: 92, bars: 15, rich: 0, crabs: 0, drum: 8 },
   { tempo: 106, bars: 18, rich: 1, crabs: 0.45, drum: 11 },
@@ -51,13 +51,13 @@ const FLOOR = 236;
 const HOP = 0.17;
 /** Hauteur d'une dalle au-dessus du plancher. */
 const RISE = 9;
-const CRAB = 'pokemon_0098';
-const CROWD = ['pokemon_0054', 'pokemon_0116', 'pokemon_0393', 'pokemon_0098'] as const;
+const BOXER = 'castagne';
+const CROWD = ['pompon', 'clarine', 'bouee', 'castagne'] as const;
 
 interface Note {
   side: Side;
   beat: number;
-  kind: 'step' | 'star' | 'crab';
+  kind: 'step' | 'star' | 'boxer';
   result: 'perfect' | 'good' | 'missed' | null;
 }
 interface Roundel {
@@ -88,7 +88,7 @@ export class SandDance implements Minigame {
   private readonly tier: (typeof TIERS)[number];
   private readonly effects: Effects;
   private readonly crowd: SpeciesDef[];
-  private readonly crab: SpeciesDef | undefined;
+  private readonly boxer: SpeciesDef | undefined;
   private readonly decors: Record<'pads' | 'notes', ItemDef | undefined>;
 
   constructor(private readonly setup: MinigameSetup) {
@@ -97,7 +97,7 @@ export class SandDance implements Minigame {
     this.length = this.tier.bars * BEATS;
     this.effects = new Effects(stage, { gravity: 190, lift: 60, life: [0.4, 0.9], last: 0.7, above: 22, rise: 30 });
     this.crowd = CROWD.filter((id) => id !== wild.species.id).flatMap((id) => content.species.get(id) ?? []);
-    this.crab = content.species.get(CRAB);
+    this.boxer = content.species.get(BOXER);
     this.decors = { pads: decorOf(content, 'dance_pads'), notes: decorOf(content, 'dance_notes') };
     this.compose();
   }
@@ -106,7 +106,7 @@ export class SandDance implements Minigame {
     if (this.endedAt !== null) return 'Bravo, l’artiste !';
     if (this.roundel) return 'La ronde : touchez n’importe où, le plus vite possible !';
     if (this.now < 0) return 'Touchez chaque dalle quand sa note arrive dessus';
-    if (this.notes.some(({ kind, beat, result }) => kind === 'crab' && !result && beat - this.now < 3 && beat > this.now)) return 'Un Krabby ! Laissez-le passer';
+    if (this.notes.some(({ kind, beat, result }) => kind === 'boxer' && !result && beat - this.now < 3 && beat > this.now)) return 'Castagne ! Laissez-la passer';
     return this.heat > 1 ? 'Toute la plage danse avec vous !' : this.heat > 0 ? 'La fête monte, continuez !' : 'Suivez la musique';
   }
 
@@ -147,13 +147,13 @@ export class SandDance implements Minigame {
       const line = verse === 0 || isAnswer || phrase.length === 0 ? this.write(clamp(tier.rich + Math.floor((bar / tier.bars) * 2.2), 0, 3)) : phrase;
       if (!isAnswer) phrase = line;
       const own: Note[] = line.map(({ side, beat }, i) => ({ side, beat: bar * BEATS + beat, kind: verse === 3 && i === line.length - 1 ? 'star' : 'step', result: null }));
-      // Un Krabby se promène dans un couloir voisin, jamais en même temps qu'une vraie note.
+      // Castagne se promène dans un couloir voisin, jamais en même temps qu'une vraie note.
       if (bar > 2 && Math.random() < tier.crabs) {
         const free = [0.5, 1, 1.5, 2.5, 3, 3.5].filter((beat) => own.every((note) => Math.abs(note.beat - bar * BEATS - beat) >= 0.5));
         const beat = pick(free);
         if (beat !== undefined) {
           const near = own.filter((note) => Math.abs(note.beat - bar * BEATS - beat) < 1).map(({ side }) => side);
-          own.push({ side: pick(SIDES.filter((side) => !near.includes(side)))!, beat: bar * BEATS + beat, kind: 'crab', result: null });
+          own.push({ side: pick(SIDES.filter((side) => !near.includes(side)))!, beat: bar * BEATS + beat, kind: 'boxer', result: null });
         }
       }
       notes.push(...own.sort((a, b) => a.beat - b.beat));
@@ -192,12 +192,12 @@ export class SandDance implements Minigame {
     // La note la plus proche dans le temps est jugée ; un pas dans le vide ne coûte rien.
     const gap = (note: Note): number => Math.abs(note.beat - this.now) * beat;
     const near = this.notes.filter((note) => note.result === null && gap(note) <= GOOD).sort((a, b) => gap(a) - gap(b));
-    const crab = near.find((note) => note.kind === 'crab' && note.side === side);
-    const note = near.find(({ kind }) => kind !== 'crab');
+    const boxer = near.find((note) => note.kind === 'boxer' && note.side === side);
+    const note = near.find(({ kind }) => kind !== 'boxer');
     if (note?.side === side) return this.land(note, gap(note) <= PERFECT);
     this.hop(side);
-    if (crab) {
-      crab.result = 'missed';
+    if (boxer) {
+      boxer.result = 'missed';
       this.earned = Math.max(0, this.earned - 1);
       this.fail(side, 'Pincé !');
     } else if (note) {
@@ -221,7 +221,7 @@ export class SandDance implements Minigame {
     const isStar = note.kind === 'star';
     this.effects.burst(isStar ? CONFETTI : [color, '#ffffff'], at, isStar ? 26 : isPerfect ? 12 : 6, isStar ? 170 : 100);
     this.effects.say(isStar ? 'Étoile !' : isPerfect ? 'Parfait !' : 'Bien', isPerfect || isStar ? '#ffe873' : '#fffdf5', isStar ? 26 : isPerfect ? 21 : 17, at);
-    this.setup.play(isStar ? 'evolve' : 'pickup', isStar ? 1.5 : pitch, isStar ? 0.4 : 0.9);
+    this.setup.play(isStar ? 'fanfare' : 'pickup', isStar ? 1.5 : pitch, isStar ? 0.4 : 0.9);
     if (this.heat > before) {
       this.effects.say(this.heat > 1 ? 'Quelle ambiance !' : 'La fête commence !', '#ffb8dc', 28, { x: this.setup.stage.width / 2, y: this.top + 46 });
       this.effects.burst(CONFETTI, { x: this.setup.stage.width / 2, y: this.top + 30 }, 40, 210);
@@ -241,7 +241,7 @@ export class SandDance implements Minigame {
     this.combo += 2;
     this.effects.say('Quelle ronde !', '#ffe873', 30, { x: this.setup.stage.width / 2, y: this.floorY - 60 });
     this.effects.burst(CONFETTI, { x: this.setup.stage.width / 2, y: this.floorY - 40 }, 44, 220);
-    this.setup.play('evolve', 1.5, 0.4);
+    this.setup.play('fanfare', 1.5, 0.4);
   }
 
   private fail(side: Side, word: string): void {
@@ -281,14 +281,14 @@ export class SandDance implements Minigame {
     for (const note of this.notes) {
       if (note.result !== null || (this.now - note.beat) * this.beat <= GOOD) continue;
       note.result = 'missed';
-      if (note.kind === 'crab') continue;
+      if (note.kind === 'boxer') continue;
       this.asked += note.kind === 'star' ? STAR_WORTH : 1;
       this.combo = 0;
       this.effects.say('Raté', '#ffd0c4', 15, this.placeOf(note.side));
     }
     if (this.now < this.length + 0.8) return;
     this.endedAt = this.time;
-    this.setup.play(this.medal ? 'evolve' : 'pet', 1, 0.8);
+    this.setup.play(this.medal ? 'fanfare' : 'pet', 1, 0.8);
     this.effects.burst(CONFETTI, { x: this.setup.stage.width / 2, y: this.floorY - 50 }, 60, 260);
   }
 
@@ -429,9 +429,9 @@ export class SandDance implements Minigame {
       const isLost = left < 0 && result === 'missed';
       const z = Math.abs(Math.sin(left * Math.PI)) * 9 + (Math.abs(left) < 0.3 ? RISE * (1 - Math.abs(left) / 0.3) : 0);
       const alpha = isLost ? Math.max(0, 1 + left / 0.7) : Math.min(1, (AHEAD - left) * 4);
-      stage.shadow(x, y + 2, kind === 'crab' ? 10 : 9);
-      if (kind === 'crab') {
-        if (this.crab) stage.creature({ species: this.crab, variant: false, x, y: y + 4, z: z * 0.5, state: 'walk', facing: FACING.down, time: this.time * 1.4, alpha });
+      stage.shadow(x, y + 2, kind === 'boxer' ? 10 : 9);
+      if (kind === 'boxer') {
+        if (this.boxer) stage.creature({ species: this.boxer, variant: false, x, y: y + 4, z: z * 0.5, state: 'walk', facing: FACING.down, time: this.time * 1.4, alpha });
         stage.text('!', x + 13, y - 24, { size: 17, color: '#ff8f85' });
         continue;
       }

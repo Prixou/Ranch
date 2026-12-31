@@ -40,7 +40,7 @@ GRAND_PERE.append({**GRAND_PERE[1],'objet':['canne','valise']})
 GENS=[
  # le facteur
  q('m','rose','roux','courte','vert','bleu','pantalon nuit',frange='balayee',col='chemise',cravate='jaune',chapeau=('marin','bleu','jaune'),objet=['sac'],sac='marron',moustache='roux',chaus='noir'),
- # les familles des quatre amis de papi : Marill, Bulbizarre, Pikachu, Roucool
+ # les familles des quatre amis de papi : Lazuli, Ploc, Nimbo, Grenat
  q('f','clair','blond','longue','bleu','rosev','jupe bleu',frange='droite',col='rond',chapeau=('bandeau','turquoise'),chaus='marron'),q('f','clair','blond','chignon','bleu','vert','jean jean',objet=['sac'],col='rond'),
  q('m','hale','blanc','courte','bleu','creme','pantalon nuit',veste=('longue','nuit'),boutons=1,barbe='blanc',chapeau=('marin','creme','nuit'),chaus='noir'),q('e','hale','brune','courte','bleu','creme','short nuit',motif='raies',m2='bleu',manche='c',chaus='rouge',chapeau=('marin','creme','rouge')),
  q('m','rose','chatain','courte','brune','bleu','pantalon creme',frange='balayee',col='chemise',lunettes='noir'),q('e','rose','chatain','queue','brune','jaune','short jean',manche='c',chaus='turquoise',semelle=1),

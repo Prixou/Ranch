@@ -7,7 +7,6 @@
 .adoption,
 .companion,
 .biome,
-.evolution,
 .ware,
 .feat,
 .steps li,
@@ -401,7 +400,6 @@
     padding: 4px 49px 22px 0;
   }
 
-  .panel-head .portrait__img,
   .panel-head > .icon {
     width: 34px !important;
     height: 34px !important;

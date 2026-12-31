@@ -4,7 +4,6 @@ import type { EventBus } from '../core/events';
 import type { GameEvents } from '../core/gameEvents';
 import { chance, distance, pick, randomBetween } from '../core/math';
 import type { EggRecord, GameContent, Point, SpeciesDef } from '../core/types';
-import { ancestry } from '../data/lineage';
 import type { Actor } from './actor';
 import { stepBody, type Material } from './physics';
 import { Egg } from './things';
@@ -94,12 +93,12 @@ export class Nursery {
 
   lay(a: Actor, b: Actor): Egg | null {
     const { items, species } = this.content;
-    // Le petit naît toujours au premier stade de la lignée d'un de ses parents.
-    const child = ancestry(species, pick([a, b])!.species.id).at(-1);
+    // Le petit est de l'espèce d'un de ses parents.
+    const child = species.get(pick([a, b])!.species.id);
     if (items.eggs.length === 0 || !child) return null;
     const egg = new Egg(pick(items.eggs)!, this.world.terrain.nearestWalkable({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + 4 }));
     egg.speciesId = child.id;
-    egg.variant = chance(this.world.shinyOdds(child) * this.config.shinyBoost);
+    egg.variant = chance(this.world.chromaOdds(child) * this.config.chromaBoost);
     egg.parents = [a.uid, b.uid];
     egg.z = 6;
     egg.vz = 170;
@@ -128,13 +127,13 @@ export class Nursery {
     return this.content.ranch.eggs;
   }
 
-  private isReady({ isResident, evolvesInto, record, species }: Actor): boolean {
-    return isResident && !evolvesInto && species.rarity !== 'legendary' && !species.isShelved && this.content.species.has(species.id) && record.happiness >= this.config.happiness;
+  private isReady({ isResident, record, species }: Actor): boolean {
+    return isResident && this.content.species.has(species.id) && record.happiness >= this.config.happiness;
   }
 
-  /** Un type en commun suffit ; sans types, il faut la même espèce. */
+  /** Il suffit de venir du même lieu. */
   private areCompatible(a: SpeciesDef, b: SpeciesDef): boolean {
-    return a.id === b.id || a.types.some((type) => b.types.includes(type));
+    return a.home === b.home;
   }
 
   private matchmake(): void {

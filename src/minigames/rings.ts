@@ -41,10 +41,10 @@ const RUSH_TIME = 5;
 const RUSH_PACE = 1.9;
 const RUSH_ROW = 58;
 const PEARL_REACH = 19;
-/** Wailord : à quelle distance il s'annonce, puis bondit. */
+/** La baleine : à quelle distance elle s'annonce, puis bondit. */
 const [BUBBLES, LEAP] = [330, 150];
 const PARTY_TIME = 1.7;
-const [CARRIER, GULL, WHALE] = ['pokemon_0279', 'pokemon_0278', 'pokemon_0321'] as const;
+const [CARRIER, GULL, WHALE] = ['escale', 'rapine', 'embrun'] as const;
 
 /** Les anneaux, dans l'ordre de leur planche : le trou, de quoi se glisser dedans, et les points. */
 const KINDS = {
@@ -74,7 +74,7 @@ interface Pearl {
   d: number;
   isTaken: boolean;
 }
-/** Ce qu'il faut contourner : une aiguille de roche, un Goélise qui traverse, ou un Wailord qui bondit. */
+/** Ce qu'il faut contourner : une aiguille de roche, un goéland qui traverse, ou une baleine qui bondit. */
 interface Hurdle {
   kind: 'spire' | 'gull' | 'whale';
   x: number;
@@ -97,7 +97,7 @@ const FOAM = ['#ffffff', '#dff4fa', '#b3dfee'] as const;
 /** Teintes du ciel sur la mer, du matin au soir. */
 const SKIES: readonly [at: number, color: string, strength: number][] = [[0, '255 240 200', 0.06], [0.45, '255 240 200', 0], [0.75, '255 170 96', 0.16], [1, '206 92 140', 0.24]];
 
-/** Sur le dos de Bekipan : on glisse d'un anneau à l'autre au-dessus de la mer, les petits valent plus que les grands. */
+/** Sur le dos d'Escale : on glisse d'un anneau à l'autre au-dessus de la mer, les petits valent plus que les grands. */
 export class RingFlight implements Minigame {
   outcome: Outcome | null = null;
   private time = 0;
@@ -166,7 +166,7 @@ export class RingFlight implements Minigame {
     if (this.rush > 0) return 'L’ouragan ! Rien ne l’arrête : enchaînez !';
     if (this.dazed > 0) return 'Aïe ! La série repart de zéro.';
     if (this.gusts.some((gust) => this.isIn(gust))) return 'Un courant d’air vous pousse !';
-    if (this.hurdles.some(({ kind, d }) => kind === 'whale' && d - this.reach < BUBBLES && d > this.reach)) return 'Des bulles… un Wailord va bondir !';
+    if (this.hurdles.some(({ kind, d }) => kind === 'whale' && d - this.reach < BUBBLES && d > this.reach)) return 'Des bulles… une baleine va bondir !';
     if (this.charge >= CHARGE) return 'La porte arc-en-ciel s’ouvre : passez dedans !';
     if (this.passed < 3) return 'Passez au milieu des anneaux';
     return this.multiplier > 1 ? `Chaque anneau compte ${this.multiplier === 2 ? 'double' : 'triple'} !` : 'Plus un anneau est petit, plus il rapporte';
@@ -275,7 +275,7 @@ export class RingFlight implements Minigame {
         for (let i = 0; i < 3; i++) this.ring(i === 1 ? 'gold' : 'blue', way * lerp(-34, 40, i / 2), i);
         return 3.4;
       },
-      // Une bande de Goélise.
+      // Une bande de goélands.
       () => {
         const way = pick([-1, 1] as const)!;
         this.hurdles.push({ kind: 'gull', x: way * -120, d: this.nextRow + 10, way }, { kind: 'gull', x: way * -165, d: this.nextRow + 46, way });
@@ -288,7 +288,7 @@ export class RingFlight implements Minigame {
         this.ring('star', 0, 0.2, 62);
         return 1.5;
       },
-      // Un Wailord bondit d'un côté ; de l'autre, de quoi se consoler du détour.
+      // La baleine bondit d'un côté ; de l'autre, de quoi se consoler du détour.
       () => {
         const way = pick([-1, 1] as const)!;
         this.hurdles.push({ kind: 'whale', x: way * 44, d: this.nextRow + ROW, way });
@@ -338,7 +338,7 @@ export class RingFlight implements Minigame {
     }
     this.nextRow = from + count * RUSH_ROW + 130;
     this.effects.say('L’ouragan !', '#ffe873', 34, { x: this.setup.stage.width / 2, y: this.y - 70 });
-    this.setup.play('evolve', 1.4, 0.6);
+    this.setup.play('fanfare', 1.4, 0.6);
   }
 
   // ── Simulation ─────────────────────────────────────────────────────────────
@@ -393,7 +393,7 @@ export class RingFlight implements Minigame {
     if (this.time > READY_TIME) this.timeLeft = Math.max(0, this.timeLeft - dt);
     if (this.timeLeft <= 0) {
       this.endedAt = this.time;
-      this.setup.play(this.award ? 'evolve' : 'pet', 1, 0.8);
+      this.setup.play(this.award ? 'fanfare' : 'pet', 1, 0.8);
     }
   }
 
@@ -434,7 +434,7 @@ export class RingFlight implements Minigame {
     this.looping = LOOP_TIME;
     this.effects.say(`Figure complète ! +${FIGURE}`, '#ffb8dc', 25, { x: at.x, y: at.y - 40 });
     this.effects.burst(CONFETTI, at, 26, 170);
-    this.setup.play('evolve', 1.7, 0.35);
+    this.setup.play('fanfare', 1.7, 0.35);
   }
 
   private collect(pearl: Pearl): void {
@@ -580,7 +580,7 @@ export class RingFlight implements Minigame {
     }
   }
 
-  /** Bekipan de dos, et l'ami bien accroché dessus. */
+  /** Escale de dos, et l'ami bien accroché dessus. */
   private drawFlyer(middle: number): void {
     const { stage, wild } = this.setup;
     const { friend, time, lean } = this;

@@ -125,7 +125,7 @@ export class BallRally implements Minigame {
     const players = setup.mate ? [setup.wild, setup.mate] : [setup.wild];
     this.partners = players.map((player, i) => {
       const home = players.length > 1 ? (i === 0 ? -HALF : HALF) : 0;
-      return { player, size: setup.stage.sizeOf(player.species, player.record.variant), from: home, to: home, hop: 9 };
+      return { player, size: setup.stage.sizeOf(player.species), from: home, to: home, hop: 9 };
     });
     this.holder = this.partners[0]!;
     this.moveBall(0);
@@ -411,7 +411,7 @@ export class BallRally implements Minigame {
   private celebrate(): void {
     this.enter('over');
     for (const one of this.partners) this.effects.burst(SPARKS, { x: this.xOf(one), y: this.farY - 20 }, 24 / this.partners.length, 150);
-    this.setup.play('evolve', 1, 0.7);
+    this.setup.play('fanfare', 1, 0.7);
   }
 
   private finish(): void {

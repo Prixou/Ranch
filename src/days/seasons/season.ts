@@ -30,7 +30,7 @@ interface Rendezvous {
   season: string;
   slot: Slot;
   hours: Happening['hours'];
-  /** Ce que font les Pokémon qui y sont. */
+  /** Ce que font les animaux qui y sont. */
   pastime: string;
   /** Où il a lieu, et où il laissera sa trace ; toujours au même endroit tant que rien ne change au ranch. */
   place(world: World): Point | null;
@@ -47,10 +47,10 @@ export function rendezvous({ id, season, slot, hours, pastime, place: seek, play
     pastime,
     every: EVERY,
     isBrief: true,
-    hasSomeone: ({ world }) => world.actors.some((actor) => isPlayful(world, actor) && canWake(actor)),
+    hasSomeone: ({ world }) => world.actors.some((actor) => isPlayful(actor) && canWake(actor)),
     canHappen: (game) => {
       const { sky } = game.world;
-      return sky.season?.id === season && sky.dayOfSeason >= FROM && awake(game).filter((actor) => isPlayful(game.world, actor)).length >= LEAST && place(game.world) !== null;
+      return sky.season?.id === season && sky.dayOfSeason >= FROM && awake(game).filter((actor) => isPlayful(actor)).length >= LEAST && place(game.world) !== null;
     },
     *play(live) {
       const { game, world, isTrial } = live;
@@ -87,12 +87,12 @@ function remembered(seek: Rendezvous['place']): Rendezvous['place'] {
 }
 
 const canWake = (actor: Actor): boolean => isAvailable(actor) || actor.mind.state === 'sleep';
-const isPlayful = (world: World, actor: Actor): boolean => actor.isResident && !actor.evolvesInto && actor.species.speed > 0 && widthOf(world, actor) <= LARGEST;
+const isPlayful = (actor: Actor): boolean => actor.isResident && actor.species.speed > 0 && widthOf(actor) <= LARGEST;
 
 /** Ceux qui viennent s'amuser, les plus proches d'abord ; pour revoir la scène, on réveille aussi ceux qui dorment. */
 export function crewOf({ world, isTrial }: Live, place: Point, most: number): Actor[] {
   return world.actors
-    .filter((actor) => isPlayful(world, actor) && (isTrial ? canWake(actor) : isAvailable(actor)))
+    .filter((actor) => isPlayful(actor) && (isTrial ? canWake(actor) : isAvailable(actor)))
     .sort((a, b) => distance(a, place) - distance(b, place))
     .slice(0, most);
 }

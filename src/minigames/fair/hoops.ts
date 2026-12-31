@@ -49,7 +49,7 @@ interface Feint {
 
 const smooth = (t: number): number => clamp(t, 0, 1) ** 2 * (3 - 2 * clamp(t, 0, 1));
 
-/** Le panier de Quartermac : on lance le ballon d'un geste, vers là où le panneau sera. */
+/** Le panier de Rebond : on lance le ballon d'un geste, vers là où le panneau sera. */
 export class HoopShots extends Stand {
   private shots: Shot[] = [];
   private streak = 0;
@@ -82,7 +82,7 @@ export class HoopShots extends Stand {
   }
 
   protected get advice(): string {
-    if (this.feint && this.time < this.feint.start) return 'Quartermac prépare une feinte…';
+    if (this.feint && this.time < this.feint.start) return 'Rebond prépare une feinte…';
     if (this.isRush) return 'Rien que des ballons dorés : tirez !';
     if (this.isGolden) return 'Le ballon doré : points doublés !';
     if (this.isOnFire) return 'En feu ! Chaque panier compte double';
@@ -185,7 +185,7 @@ export class HoopShots extends Stand {
     this.shots = this.shots.filter(({ age }) => age < FLIGHT + 0.8);
   }
 
-  /** Quartermac tire sur le panneau : il tremble d'abord, puis change d'avis. */
+  /** Rebond tire sur le panneau : il tremble d'abord, puis change d'avis. */
   private trick(): void {
     const { feint, drift, time } = this;
     if (feint) {
@@ -231,7 +231,7 @@ export class HoopShots extends Stand {
     this.play('pickup', isPerfect ? 1.5 : 1.2, 0.7);
     if (this.streak === STREAK) {
       this.effects.say('En feu !', '#ff9a4a', 28, { x: this.stage.width / 2, y: this.stage.height * 0.5 });
-      this.play('evolve', 1.5, 0.5);
+      this.play('fanfare', 1.5, 0.5);
     }
   }
 

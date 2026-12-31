@@ -1,6 +1,5 @@
 import type { MinigameId } from '../core/types';
 import type { Game, SavingStatus } from '../game';
-import { USES_PACKS } from '../assets/remoteSprites';
 import { confirmDialog, downloadBlob, fileStamp } from './dialogs';
 import { button, h, longDate, setText } from './dom';
 import { lessonsLearned } from './discoveries';
@@ -66,7 +65,6 @@ export class SaveMenu {
       this.testHint,
       this.sandbox,
       this.sandboxHint,
-      USES_PACKS && h('p', { class: 'popup__hint' }, 'Sprites animés : PMDCollab (CC BY-NC 4.0). Sprites fixes : PokeAPI. Pokémon © The Pokémon Company.'),
       button('Inspecteur d’assets (F2)', () => (this.toggle(false), this.inspect()), 'button button--quiet'),
       button('Nouvelle partie…', () => void this.startOver(), 'button button--quiet'),
     );
@@ -176,7 +174,7 @@ export class SaveMenu {
     this.sound.setAttribute('aria-pressed', String(!muted));
     this.dayNight.setAttribute('aria-pressed', String(dayNight));
     this.sandbox.setAttribute('aria-pressed', String(sandbox));
-    setText(this.sandboxHint, sandbox ? 'Tous les Pokémon s’adoptent librement dans le Pokédex, et tout le reste est offert et ouvert.' : 'Le Pokédex se remplit en explorant. Les dons des familles paient les terrains, et les baies, les décorations.');
+    setText(this.sandboxHint, sandbox ? 'Tous les animaux s’adoptent librement dans le Bestiaire, et tout le reste est offert et ouvert.' : 'Le Bestiaire se remplit en explorant. Les dons des familles paient les terrains, et les baies, les décorations.');
   }
 
   private showSky(): void {
@@ -198,7 +196,7 @@ export class SaveMenu {
     const confirmed = await confirmDialog({
       title: 'Commencer une nouvelle partie ?',
       details: [
-        h('p', {}, `Vos ${plural(this.game.roster.all.length, 'créature')} et votre Pokédex seront remplacés par un nouveau départ, avec un centre tout neuf.`),
+        h('p', {}, `Vos ${plural(this.game.roster.all.length, 'animal', 'animaux')} et votre Bestiaire seront remplacés par un nouveau départ, avec un centre tout neuf.`),
         h('p', {}, 'Pensez à exporter la partie en cours avant, si vous voulez la garder. L’album photo, lui, ne bouge pas.'),
       ],
       confirmLabel: 'Recommencer',

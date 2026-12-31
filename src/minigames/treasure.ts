@@ -1,4 +1,4 @@
-import { pmdDirectionFromVector } from '../assets/pmd';
+import { directionOf } from '../assets/directions';
 import { chance, clamp, distance, lerp, pick, randomBetween, TAU } from '../core/math';
 import { enumerate, plural } from '../core/text';
 import type { ItemDef, Medal, Point, Rect } from '../core/types';
@@ -422,7 +422,7 @@ export class TreasureHunt implements Minigame {
     this.sparkle({ x: from.x, y: from.y - 26 }, 34);
     this.pop('Le grand coffre !', '#ffe873', { x: from.x, y: from.y - 62 }, 24);
     this.found.push(CHEST);
-    this.setup.play('evolve', 1, 0.8);
+    this.setup.play('fanfare', 1, 0.8);
     this.enter('over');
   }
 
@@ -549,7 +549,7 @@ export class TreasureHunt implements Minigame {
     if (errand.to) {
       const [dx, dy] = [errand.to.x - sniffer.x, errand.to.y - sniffer.y];
       const [away, step] = [Math.hypot(dx, dy), (errand.speed ?? RUN) * dt];
-      if (away > 1) sniffer.facing = pmdDirectionFromVector(dx, dy);
+      if (away > 1) sniffer.facing = directionOf(dx, dy);
       if (away <= step) sniffer.errands.shift();
       const share = away <= step ? 1 : step / away;
       sniffer.x += dx * share;
@@ -558,7 +558,7 @@ export class TreasureHunt implements Minigame {
       if (errand.trail) this.leavePrint(sniffer, errand.trail, Math.min(step, away), Math.atan2(dy, dx));
       return;
     }
-    if (errand.heading !== undefined) sniffer.facing = pmdDirectionFromVector(Math.cos(errand.heading), Math.sin(errand.heading));
+    if (errand.heading !== undefined) sniffer.facing = directionOf(Math.cos(errand.heading), Math.sin(errand.heading));
     sniffer.waited += dt;
     if (sniffer.waited < (errand.pause ?? 0)) return;
     sniffer.waited = 0;
@@ -725,7 +725,7 @@ export class TreasureHunt implements Minigame {
       if (!isAfloat) stage.shadow(x, y - 1, 12);
       stage.creature({ species, variant: record.variant, x, y: y + nod, z: hop, state: isHappy ? 'happy' : sniffer.isMoving ? 'walk' : 'idle', facing: phase === 'over' ? FACING.down : sniffer.facing, time: this.time * (sniffer.isMoving ? 1.8 : 1) });
       // Content, il saute sur place : le cœur reste au-dessus de son bond.
-      const above = y - Math.max(38, stage.sizeOf(species, record.variant).height + (isHappy ? 23 : 14));
+      const above = y - Math.max(38, stage.sizeOf(species).height + (isHappy ? 23 : 14));
       if (isHappy) stage.emote('heart', x, above);
       else if (mood === 'eager') stage.emote('surprise', x, above);
       else if (mood === 'puzzled') stage.text('?', x, above - 4, { size: 20, color: '#b9e4ff' });

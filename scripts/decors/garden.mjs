@@ -328,7 +328,7 @@ export const GARDEN = [
   w('pot_bonsai', 'Bonsaï', 30, bonsai, [30, 10], { deep: 1.35, room: 'any', use: { action: 'admire', types: ['Plante', 'Combat'] } }),
   w('topiary_balls', 'Buis en boules', 25, topBalls, [20, 10], { snow: 2 }),
   w('topiary_spiral', 'Buis en spirale', 28, topCone, [20, 10], { snow: 2 }),
-  w('topiary_ears', 'Buis Pikachu', 45, topEars, [20, 10], { snow: 2, use: { action: 'admire', types: ['Électrik', 'Plante'] } }),
+  w('topiary_ears', 'Buis Nimbo', 45, topEars, [20, 10], { snow: 2, use: { action: 'admire', types: ['Électrik', 'Plante'] } }),
   w('topiary_bird', 'Buis oiseau', 40, topWing, [22, 10], { snow: 2, use: { action: 'admire', types: ['Vol', 'Plante'] } }),
   w('hedge', 'Haie taillée', 8, hedge(false), [32, 10], { deep: 1.5, grid: 16, snow: 3 }),
   w('hedge_bloom', 'Haie fleurie', 12, hedge(true), [32, 10], { deep: 1.5, grid: 16, snow: 3 }),

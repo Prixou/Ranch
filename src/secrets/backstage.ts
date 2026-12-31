@@ -1,5 +1,5 @@
 import { widthOf } from '../ai/leisure';
-import { pmdDirectionFromVector } from '../assets/pmd';
+import { directionOf } from '../assets/directions';
 import { chance, distance } from '../core/math';
 import type { DecorDef, Point, Rect } from '../core/types';
 import type { Game } from '../game';
@@ -15,7 +15,7 @@ import { HABITS } from './habits';
 /** Un petit rien qui se joue sans fin dans un coin du monde, et que rien n'annonce. */
 export type Script = (stage: Backstage) => Action;
 
-/** Ce que l'on peut toucher : quelqu'un, un Pokémon, un accessoire, un décor, ou un coin du monde. */
+/** Ce que l'on peut toucher : quelqu'un, un animal, un accessoire, un décor, ou un coin du monde. */
 export type Thing = Walker | Actor | Prop | DecorInstance | Rect;
 
 interface Target {
@@ -54,7 +54,7 @@ export class Backstage extends Acting {
   /** Ce que ces petites scènes ont posé dans le décor, et ce qu'elles ont mis de côté. */
   private readonly own = new Set<DecorInstance>();
   private hidden: DecorInstance[] = [];
-  /** Quelqu'un qui vit ici, et son Pokémon. */
+  /** Quelqu'un qui vit ici, et son animal. */
   local: { readonly who: Walker; readonly mate: Actor; isAway?: boolean } | null = null;
 
   constructor(
@@ -148,7 +148,7 @@ export class Backstage extends Acting {
   private areaOf(thing: Thing): Rect {
     const { world } = this;
     if (thing instanceof Actor) {
-      const [half, height] = [Math.max(14, widthOf(world, thing) / 2), Math.max(26, world.headHeight(thing))];
+      const [half, height] = [Math.max(14, widthOf(thing) / 2), Math.max(26, world.headHeight(thing))];
       return { x: thing.x - half, y: thing.y - thing.z - height, width: half * 2, height: height + PERSON.feet };
     }
     if ('row' in thing) return { x: thing.x - PERSON.half, y: thing.y - (thing.z ?? 0) - PERSON.height, width: PERSON.half * 2, height: PERSON.height + PERSON.feet };
@@ -201,7 +201,7 @@ export class Backstage extends Acting {
     const habit = HABITS.get(who.row);
     who.isGreeting = true;
     for (let time = 0; who.isWalking && time < BRAKE; time += this.dt) yield;
-    // Une famille venue chercher son Pokémon ne s'arrête pas pour nous.
+    // Une famille venue chercher son animal ne s'arrête pas pour nous.
     const isBusy = who.isWalking;
     const before = who.direction8;
     if (!isBusy) yield* this.pivot(who, 0, 0.22);
@@ -225,10 +225,10 @@ export class Backstage extends Acting {
 
   /** Se tourne vers ceci, même pendant qu'il nous regarde. */
   *swivel(who: Walker, focus: Point, seconds = 0.3): Action {
-    yield* this.pivot(who, pmdDirectionFromVector(focus.x - who.x, focus.y - who.y), seconds);
+    yield* this.pivot(who, directionOf(focus.x - who.x, focus.y - who.y), seconds);
   }
 
-  /** Le Pokémon de quelqu'un. */
+  /** L'animal de quelqu'un. */
   private *pet(actor: Actor): Action {
     this.world.emote(actor, chance(0.6) ? 'heart' : 'music', 3);
     this.world.playSound('pet');

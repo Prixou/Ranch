@@ -148,6 +148,6 @@ export const SALON = [
   { id: 'home_shelf', parts: shelf, view: STANDING },
   { id: 'home_fireplace', parts: fireplace, frames: 4, view: STANDING },
   { id: 'home_jukebox', parts: jukebox, frames: 6, view: STANDING },
-  { id: 'home_pc', parts: pc, frames: 4, view: STANDING },
+  { id: 'home_computer', parts: pc, frames: 4, view: STANDING },
   { id: 'fair_wheel', parts: wheel, frames: 8, snow: 2, view: { plunge: 0.5, punch: 0.6, reach: 170 } },
 ];

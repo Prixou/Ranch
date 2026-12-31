@@ -63,9 +63,9 @@ export class Stage extends Acting {
     this.resize(canvas.width, canvas.height);
   }
 
-  /** Attend les images de ces Pokémon ; `true` : leur version shiny. */
-  async prepare(species: readonly (readonly [id: string, isShiny: boolean])[]): Promise<void> {
-    await Promise.all(species.map(([id, isShiny]) => ({ def: this.content.species.get(id), isShiny })).map(({ def, isShiny }) => def && this.sprites.whenReady(def, isShiny)));
+  /** Attend les images de ces animaux ; `true` : leur version chromatique. */
+  async prepare(species: readonly (readonly [id: string, isChroma: boolean])[]): Promise<void> {
+    await Promise.all(species.map(([id, isChroma]) => ({ def: this.content.species.get(id), isChroma })).map(({ def, isChroma }) => def && this.sprites.whenReady(def, isChroma)));
   }
 
   leave(): void {

@@ -1,24 +1,22 @@
 import type { SpriteBank } from '../assets/bank';
 import { clamp } from '../core/math';
-import { mapScale, type SpriteSheet } from '../assets/sheet';
+import type { SpriteSheet } from '../assets/sheet';
 import type { Point, Rect } from '../core/types';
 import type { Actor } from '../world/actor';
 import { CRUMBS, type Filling } from '../world/things';
+import { reachOf } from '../data/species';
 import type { Camera } from './camera';
-import { proceduralDeformation, type Deformation } from './motion';
+import type { Footprint } from './shadows';
 
 /** Où et comment dessiner une créature : partagé par le rendu et par les repères de l'inspecteur. */
 export interface PlacedSprite {
   sheet: SpriteSheet;
-  fallback: boolean;
   frame: number;
   source: Rect;
   /** Point de contact avec le sol à l'écran, hauteur de saut comprise. */
   foot: Point;
   /** Cadre de la frame à l'écran, avant déformation. */
   box: Rect;
-  flip: boolean;
-  deformation: Deformation;
   /** Ce qui trempe dans l'eau, en pixels à l'écran ; 0 au sec. */
   sunk: number;
 }
@@ -36,39 +34,35 @@ const BITES = [0, -2, 1, -1, 2, -3, 0, 1, -2, 0, 2, -1];
 /** `depth` : profondeur de l'eau à ses pieds, de 0 à 1 (voir Terrain.depthAt). */
 export function placeActor(actor: Actor, bank: SpriteBank, camera: Camera, depth = 0): PlacedSprite {
   const { species } = actor;
-  const { sheet, motion, fallback } = bank.animation(species, actor.pose, actor.record.variant, actor.direction);
+  const sheet = bank.animation(species, actor.pose, actor.record.variant);
   const frame = sheet.frameAt(actor.poseTime);
-  const isPmd = sheet.isPmd;
-  const source = isPmd ? sheet.frameRectAtRow(frame, actor.direction8) : sheet.frameRect(frame, actor.direction);
-  const deformation = proceduralDeformation(motion, actor);
-  const scale = mapScale(species, sheet) * camera.zoom;
+  const source = sheet.frameAtTurn(frame, actor.direction8);
+  const scale = species.size * camera.zoom;
   const width = Math.max(1, Math.round(source.width * scale));
   const height = Math.max(1, Math.round(source.height * scale));
-  const ground = camera.toScreen({ x: actor.x, y: actor.y - actor.z - deformation.lift });
+  const ground = camera.toScreen({ x: actor.x, y: actor.y - actor.z });
   const foot = { x: Math.round(ground.x), y: Math.round(ground.y) };
-  const offsetY = isPmd || (species.autoOffsetY && !sheet.isMissing) ? sheet.bottomMargin : species.offsetY;
-  const body = sheet.visibleArea.height * mapScale(species, sheet);
-  const sunk = actor.dip ? Math.round(actor.dip.depth) * camera.zoom : depth === 0 || actor.perch !== null ? 0 : Math.max(0, Math.round(depth * MAX_SUNK * body - actor.z - deformation.lift)) * camera.zoom;
-  const isBackSprite = !isPmd && species.dex !== null && actor.direction === 'up' && !fallback;
-  return {
-    sheet,
-    fallback,
-    frame,
-    source,
-    foot,
-    // Ancrage en bas au centre ; offsetY rattrape les lignes transparentes sous les pieds.
-    box: { x: foot.x - Math.round(width / 2), y: foot.y - height + Math.round(offsetY * scale), width, height },
-    // Les planches PMD (8 dir) et grid_4dir ont déjà chaque direction dessinée : jamais de miroir horizontal.
-    flip: !isPmd && !isBackSprite && sheet.mode !== 'grid_4dir' && !sheet.isMissing && (actor.facing === 1) !== (species.facing === 'right'),
-    deformation,
-    sunk,
-  };
+  const body = sheet.visibleArea.height * species.size;
+  const sunk = actor.dip ? Math.round(actor.dip.depth) * camera.zoom : depth === 0 || actor.perch !== null ? 0 : Math.max(0, Math.round(depth * MAX_SUNK * body - actor.z)) * camera.zoom;
+  // Ancrage en bas au centre : les lignes sous ses pattes descendent plus bas que le point de contact.
+  return { sheet, frame, source, foot, box: { x: foot.x - Math.round(width / 2), y: foot.y - height + Math.round(sheet.bottomMargin * scale), width, height }, sunk };
+}
+
+/** Part du dessin qui touche vraiment le sol, et ce que la vue de biais écrase de sa longueur. */
+const SOLE = 0.88;
+const PLUNGE = 0.5;
+
+/** La place d'un animal au sol : aussi large que lui, et aussi profonde qu'il est long. */
+export function footprintOf({ species, direction8 }: Pick<Actor, 'species' | 'direction8'>, sheet: SpriteSheet): Footprint {
+  if (!sheet.isAnimal) return { rx: 0, ry: 0, up: 0 };
+  const { front, side } = species.body;
+  const angle = (direction8 * Math.PI) / 4;
+  const spread = (across: number, along: number): number => (Math.hypot(across * Math.cos(angle), along * Math.sin(angle)) / 2) * SOLE * species.size;
+  return { rx: Math.max(6, spread(front.width, side.width)), ry: Math.max(3, spread(side.width, front.width) * PLUNGE), up: reachOf(species) * species.size };
 }
 
 export function drawActor(context: CanvasRenderingContext2D, actor: Actor, sprite: PlacedSprite, time = 0): void {
-  const { sheet, source, foot, box, flip, deformation } = sprite;
-  const scaleX = deformation.scaleX * (1 + actor.squash * 0.7);
-  const scaleY = deformation.scaleY * (1 - actor.squash);
+  const { sheet, source, foot, box } = sprite;
 
   context.save();
   context.translate(foot.x, foot.y);
@@ -79,9 +73,9 @@ export function drawActor(context: CanvasRenderingContext2D, actor: Actor, sprit
     context.rotate(actor.tilt);
     context.translate(0, grip);
   }
-  if (deformation.lean !== 0 || actor.lean !== 0) context.rotate(deformation.lean * actor.facing + actor.lean);
-  context.scale(flip ? -scaleX : scaleX, scaleY);
-  if (sprite.sunk > 0) drawWading(context, sprite, actor.dip?.into ?? 'water');
+  if (actor.lean !== 0) context.rotate(actor.lean);
+  context.scale(1 + actor.squash * 0.7, 1 - actor.squash);
+  if (sprite.sunk > 0) drawWading(context, sprite, sheet.spanAt(actor.direction8), actor.dip?.into ?? 'water');
   else context.drawImage(sheet.image, source.x, source.y, source.width, source.height, box.x - foot.x, box.y - foot.y, box.width, box.height);
   if (actor.glow > 0 && !sheet.isMissing) {
     context.globalAlpha = actor.glow;
@@ -90,16 +84,15 @@ export function drawActor(context: CanvasRenderingContext2D, actor: Actor, sprit
   context.restore();
 
   if (actor.record.variant && !sheet.isMissing) {
-    drawShinySparkles(context, actor, sprite, time);
+    drawSparkles(context, actor, sprite, time);
   }
   if (sheet.isMissing) drawMissingLabel(context, sheet.path, box);
 }
 
 /** Dans l'eau : le bas du corps se devine sous la surface, qui épouse sa rondeur ; dans la paille ou le sable, il disparaît. L'origine du contexte est au point de contact. */
-function drawWading(context: CanvasRenderingContext2D, { sheet, source, foot, box, sunk }: PlacedSprite, into: Filling): void {
+function drawWading(context: CanvasRenderingContext2D, { sheet, source, foot, box, sunk }: PlacedSprite, { x, width }: Pick<Rect, 'x' | 'width'>, into: Filling): void {
   const scale = box.height / source.height;
   const [left, top] = [box.x - foot.x, box.y - foot.y + sunk];
-  const { x, width } = sheet.visibleArea;
   for (let column = x; column < x + width; column += STRIP) {
     const u = (column + STRIP / 2 - x - width / 2) / (width / 2);
     // Le dessin commence parfois sur une colonne impaire.
@@ -133,7 +126,7 @@ function drawWading(context: CanvasRenderingContext2D, { sheet, source, foot, bo
 const GLOW_COLOR = '#fffbe8';
 let scratch: CanvasRenderingContext2D | null = null;
 
-/** Contour plein de l'image courante, dessiné dans un canvas réutilisé : l'éclat d'une évolution. */
+/** Contour plein de l'image courante, dessiné dans un canvas réutilisé : l'éclat d'une éclosion. */
 function silhouette({ sheet, source }: PlacedSprite): HTMLCanvasElement {
   scratch ??= document.createElement('canvas').getContext('2d')!;
   const { canvas } = scratch;
@@ -147,15 +140,15 @@ function silhouette({ sheet, source }: PlacedSprite): HTMLCanvasElement {
   return canvas;
 }
 
-/** Étoiles scintillantes dorées autour des Pokémon shiny directement dans le ranch. */
-function drawShinySparkles(context: CanvasRenderingContext2D, actor: Actor, sprite: PlacedSprite, time: number): void {
+/** Étoiles scintillantes dorées autour des animaux chromatiques. */
+function drawSparkles(context: CanvasRenderingContext2D, actor: Actor, sprite: PlacedSprite, time: number): void {
   const { box, sheet } = sprite;
   const vis = sheet.visibleArea;
   const rx = Math.max(12, (vis.width * (box.width / Math.max(1, sheet.frameWidth))) * 0.52);
   const ry = Math.max(12, (vis.height * (box.height / Math.max(1, sheet.frameHeight))) * 0.52);
   const cx = box.x + box.width / 2;
   const cy = box.y + (vis.y + vis.height * 0.45) * (box.height / Math.max(1, sheet.frameHeight));
-  // Graine stable par créature pour désynchroniser le scintillement entre shiny.
+  // Graine stable par animal, pour que deux d'entre eux ne scintillent pas ensemble.
   let seed = 0;
   for (let i = 0; i < actor.uid.length; i++) seed = (seed * 31 + actor.uid.charCodeAt(i)) | 0;
 

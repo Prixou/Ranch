@@ -2,7 +2,7 @@ import { FEATURE_INFO, happinessLimitOf, MAX_LEVEL, MILESTONES, progressOf, thre
 import { plural } from '../core/text';
 import { FEATURES } from '../core/types';
 import type { Game } from '../game';
-import { charmGoal } from './charm';
+import { prismGoal } from './prism';
 import { amount } from './coins';
 import { button, h, setText } from './dom';
 import { menuIcon } from './iconButton';
@@ -17,17 +17,17 @@ export interface Milestone {
 
 /** Tout ce que la réputation apporte, du premier niveau au dernier. */
 export function milestonesOf(game: Game): Milestone[] {
-  const { unlocks, house, charm, expansions, limits } = game.content.ranch;
+  const { unlocks, house, prism, expansions, limits } = game.content.ranch;
   const features = FEATURES.map((feature) => ({ level: unlocks[feature] ?? 0, label: FEATURE_INFO[feature].label, isReady: true }));
   const places = game.content.biomes.flatMap(({ name, levels }) => levels.map(({ reputation }, i) => ({ level: reputation, label: i === 0 ? name : `${name} s’agrandit`, isReady: true })));
   const home = { level: house.reputation ?? 0, label: `La maison, à acheter ${amount(game.priceOf(house))} pièces`, isReady: true };
-  const second = { level: charm.reputation, label: `Un second Charme Chroma, à acheter ${amount(game.priceOf(charm))} pièces`, isReady: true };
+  const second = { level: prism.reputation, label: `Un second prisme, à acheter ${amount(game.priceOf(prism))} pièces`, isReady: true };
   // Le ranch affiché compte déjà les terrains achetés : on repart de ses places du début.
   let seats = expansions.slice(0, game.world.garden.expansions).reduce((count, { activeCreatures }) => count - activeCreatures, limits.activeCreatures);
   const grounds = expansions.map((ground) => ({ level: ground.reputation ?? 0, label: `${ground.name}, pour ${(seats += ground.activeCreatures)} places au ranch (${amount(game.priceOf(ground))} pièces)`, isReady: true }));
   const joys = Array.from({ length: MAX_LEVEL }, (_, i) => i + 1)
     .filter((level) => level > 1 && happinessLimitOf(level) > happinessLimitOf(level - 1))
-    .map((level) => ({ level, label: `Vos Pokémon peuvent atteindre ${happinessLimitOf(level)} de bonheur`, isReady: true }));
+    .map((level) => ({ level, label: `Vos animaux peuvent atteindre ${happinessLimitOf(level)} de bonheur`, isReady: true }));
   const works = worksAt(game).map((one) => ({ ...one, isReady: true }));
   return [...places, ...features, ...works, second, home, ...grounds, ...joys, ...MILESTONES].filter(({ level }) => level > 0).sort((a, b) => a.level - b.level);
 }
@@ -140,9 +140,9 @@ export function showRenown(game: Game): void {
     { class: 'dialog renown-dialog', attrs: { 'aria-labelledby': 'renown-title' } },
     h('h2', { id: 'renown-title' }, `Réputation : niveau ${current}`),
     h('p', {}, needed === null ? 'Tout le monde vous connaît !' : `Encore ${plural(needed - gained, 'point')} avant le niveau ${current + 1}.`),
-    h('p', { class: 'renown-dialog__help' }, 'Chaque adoption en rapporte : plus la famille met d’étoiles et plus le Pokémon est rare, plus elle en parle autour d’elle. À partir du niveau 6, de rares familles récompensent bien mieux que les autres. Les clients de l’auberge aident un peu aussi : un point pour deux envies comblées.'),
+    h('p', { class: 'renown-dialog__help' }, 'Chaque adoption en rapporte : plus la famille met d’étoiles et plus l’animal est rare, plus elle en parle autour d’elle. À partir du niveau 6, de rares familles récompensent bien mieux que les autres. Les clients de l’auberge aident un peu aussi : un point pour deux envies comblées.'),
     list,
-    charmGoal(game, () => dialog.close()) ?? false,
+    prismGoal(game, () => dialog.close()) ?? false,
     h('div', { class: 'dialog__actions' }, button('Fermer', () => dialog.close(), 'button button--primary')),
   );
   dialog.addEventListener('close', () => dialog.remove());

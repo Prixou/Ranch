@@ -17,12 +17,12 @@ import { FULL_TRUST } from '../world/visitors';
 import { World } from '../world/world';
 import { Search } from './search';
 
-/** Part de chaque rareté parmi les Pokémon croisés. */
-const RARITY_ODDS: Record<Rarity, number> = { common: 80, uncommon: 17, rare: 3, legendary: 0 };
+/** Part de chaque rareté parmi les animaux croisés. */
+const RARITY_ODDS: Record<Rarity, number> = { common: 80, uncommon: 17, rare: 3 };
 /** Mini-jeux à gagner pour devenir amis. */
-export const WINS_NEEDED: Record<Rarity, number> = { common: 1, uncommon: 2, rare: 3, legendary: 5 };
+export const WINS_NEEDED: Record<Rarity, number> = { common: 1, uncommon: 2, rare: 3 };
 /** Difficulté du premier mini-jeu ; chaque victoire en ajoute un cran. */
-const FIRST_DIFFICULTY: Record<Rarity, number> = { common: 1, uncommon: 2, rare: 3, legendary: 4 };
+const FIRST_DIFFICULTY: Record<Rarity, number> = { common: 1, uncommon: 2, rare: 3 };
 /** Perdre rapproche quand même un peu. */
 const CONSOLATION = 10;
 /** Les espèces de la nuit se montrent volontiers, le peu de temps qu'elles sont là. */
@@ -32,7 +32,7 @@ const ARRIVAL_SECONDS: readonly [number, number] = [14, 30];
 /** Au-delà du monde trouvé en arrivant, les suivants se font attendre, et seulement tant que l'on reste. */
 const CROWD_SECONDS: readonly [number, number] = [60, 120];
 const MINUTE = 60_000;
-/** Un Pokémon reste de 20 à 30 minutes, en temps réel, que l'on soit là ou non. */
+/** Un animal reste de 20 à 30 minutes, en temps réel, que l'on soit là ou non. */
 const STAY_MS: readonly [number, number] = [20 * MINUTE, 30 * MINUTE];
 /** Celui que l'on découvre en arrivant, ou avec qui l'on vient de jouer, ne part pas avant 5 minutes. */
 const GRACE_MS = 5 * MINUTE;
@@ -44,8 +44,9 @@ const PLACES_TRIED = 5;
 /** Part des arrivées qui se font à deux : des inséparables, à une place l'un de l'autre. */
 const PAIR_ODDS = 0.12;
 const BESIDE = [24, 44] as const;
-/** Souvent, deux inséparables se ressemblent : la même espèce, ou presque. */
-const KINSHIP = { twin: 3, type: 1.5, other: 0.25 } as const;
+/** Souvent, deux inséparables se ressemblent : la même espèce, ou la même allure (`ALIKE` traits en commun). */
+const KINSHIP = { twin: 3, alike: 1.5, other: 0.25 } as const;
+const ALIKE = 2;
 /** De temps en temps, un petit cœur entre deux inséparables, s'ils sont côte à côte. */
 const TENDER_SECONDS: readonly [number, number] = [2.5, 5];
 const TENDER_REACH = 80;
@@ -66,11 +67,11 @@ export class Outing {
   reunion: Reunion | null = null;
   private readonly wild: WildRecord[] = [];
   private nextArrival: number;
-  /** Combien de Pokémon peuplent le biome à cette visite, avant que d'autres ne s'y ajoutent. */
+  /** Combien d'animaux peuplent le biome à cette visite, avant que d'autres ne s'y ajoutent. */
   private readonly crowd: number;
   private wasNight: boolean;
   private nextTender = TENDER_SECONDS[0];
-  /** Pokémon du tutoriel : il ne s'en va pas. */
+  /** L'animal du tutoriel : il ne s'en va pas. */
   private guest: string | null = null;
   /** Le champion du lieu, sur son estrade. */
   champion: Actor | null = null;
@@ -88,7 +89,7 @@ export class Outing {
     private readonly clock: DayClock,
     /** Ciel du ranch : c'est le même au-dessus du biome. */
     sky: Sky,
-    private readonly shinyOdds: World['shinyOdds'],
+    private readonly chromaOdds: World['chromaOdds'],
     group: WildGroup | undefined,
     ambience: boolean,
     /** Pour revoir une rencontre : un beau jour, personne à apprivoiser, et rien ne change dans la partie. */
@@ -204,7 +205,7 @@ export class Outing {
     this.world.playSound('pet');
   }
 
-  /** Attraction que tient ce Pokémon ; `null` si c'est un simple habitant. */
+  /** Attraction que tient cet animal ; `null` si c'est un simple habitant. */
   attractionOf(uid: string): MinigameId | null {
     if (uid === this.champion?.uid) return this.biome.champion!.game;
     return this.world.hosts.find((host) => host.uid === uid)?.wish ?? null;
@@ -243,7 +244,7 @@ export class Outing {
     this.search = null;
   }
 
-  /** Tutoriel : un Pokémon attend au centre de la vue, d'humeur à cueillir des baies. */
+  /** Tutoriel : un animal attend au centre de la vue, d'humeur à cueillir des baies. */
   awaitPlayer(kind: BiomeSpecies): string | null {
     const position = this.world.terrain.randomWalkable(this.biome.place.view, 20, 90);
     const encounter = this.arrive(kind, {}, { variant: false, ...(position && { position }), ...newNature('greedy') });
@@ -343,7 +344,7 @@ export class Outing {
       const species = all.get(other.id);
       return species !== undefined && species.speed > 0 && other.rarity === kind.rarity && other.isNocturnal === kind.isNocturnal && other.isMarine === kind.isMarine && this.world.canSwim(species) === this.world.canSwim(own);
     };
-    return weighted(this.biome.species.filter(isMatch), ({ id }) => (id === kind.id ? KINSHIP.twin : all.get(id)!.types.some((type) => own.types.includes(type)) ? KINSHIP.type : KINSHIP.other));
+    return weighted(this.biome.species.filter(isMatch), ({ id }) => (id === kind.id ? KINSHIP.twin : all.get(id)!.traits.filter((trait) => own.traits.includes(trait)).length >= ALIKE ? KINSHIP.alike : KINSHIP.other));
   }
 
   /** Deux inséparables se regardent, et un cœur s'envole : on les reconnaît de loin. */
@@ -409,7 +410,10 @@ export class Outing {
   /** Tire une rareté, puis l'une de ses espèces dehors à cette heure : ni l'heure, ni le temps qu'il fait, ni les doublons ne changent la part des rares. `since` : seulement celles arrivées à ce niveau du lieu. */
   private draw(since = 1): BiomeSpecies | undefined {
     const around = this.biome.species.filter((kind) => kind.level >= since && this.isAround(kind) && this.content.species.has(kind.id));
-    const rarity = weighted(RARITIES.filter((name) => around.some((kind) => kind.rarity === name)), (name) => RARITY_ODDS[name]);
+    const [found, missing] = [true, false].map((isFound) => RARITIES.filter((name) => around.some((kind) => kind.rarity === name) === isFound)) as [Rarity[], Rarity[]];
+    // Personne de commun parmi les nouveaux venus : les peu communs prennent sa part, pas les rares.
+    const spare = missing.reduce((sum, name) => sum + RARITY_ODDS[name], 0);
+    const rarity = weighted(found, (name) => RARITY_ODDS[name] + (name === found[0] ? spare : 0));
     // Déjà croisée dans le coin : on préfère varier.
     const isHere = ({ id }: BiomeSpecies): boolean => this.world.actors.some(({ record }) => record.speciesId === id);
     return weighted(around.filter((kind) => kind.rarity === rarity), (kind) => this.appealOf(kind.id) * (kind.isNocturnal ? NIGHT_BOOST : 1) * (isHere(kind) ? 0.25 : 1));
@@ -437,7 +441,7 @@ export class Outing {
       uid: createUid('w'),
       speciesId: species.id,
       nickname: species.name,
-      variant: chance(this.shinyOdds(species)),
+      variant: chance(this.chromaOdds(species)),
       energy: randomBetween(0.5, 1),
       position: this.freeSpot(species, isHidden),
       ...traits,

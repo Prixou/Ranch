@@ -6,7 +6,7 @@ import { button, h, setText } from './dom';
 import { speciesPortrait } from './images';
 
 const PORTRAIT_SIZE = 56;
-/** Ce que ses étoiles disent d'un Pokémon : une, deux, trois. */
+/** Ce que ses étoiles disent d'un animal : une, deux, trois. */
 const LIKES = ['lui plaît un peu.', 'lui plaît beaucoup.', ': c’est le coup de foudre !'] as const;
 
 interface Card {
@@ -15,10 +15,10 @@ interface Card {
   verdict: HTMLElement;
 }
 
-/** Au-dessus des outils : une famille hésite entre trois Pokémon ; on les lui présente, puis on choisit. */
+/** Au-dessus des outils : une famille hésite entre trois animaux ; on les lui présente, puis on choisit. */
 export class ChoiceCard {
   private readonly title = h('p', { class: 'hesitation__title', attrs: { 'aria-live': 'polite' } });
-  private readonly list = h('div', { class: 'hesitation__options', attrs: { role: 'group', 'aria-label': 'Les trois Pokémon' } });
+  private readonly list = h('div', { class: 'hesitation__options', attrs: { role: 'group', 'aria-label': 'Les trois animaux' } });
   private readonly agree = button('Confier', () => this.confide(), 'button button--primary button--small');
   readonly element = h('section', { class: 'hesitation', hidden: true, attrs: { 'aria-label': 'Une famille hésite' } }, this.title, this.list, h('div', { class: 'hesitation__actions' }, button('Une autre fois', () => this.shown?.close(), 'button button--quiet button--small'), this.agree));
   private shown: Choice | null = null;
@@ -43,7 +43,7 @@ export class ChoiceCard {
     }
     const name = picked?.actor.record.nickname;
     const verdict = picked?.isKnown ? `${name} ${LIKES[picked.stars - 1] ?? LIKES[0]}` : null;
-    setText(this.title, verdict ?? (picked ? `La famille ${request.family} regarde ${name}…` : `La famille ${request.family} hésite entre trois Pokémon. Touchez-les pour les présenter.`));
+    setText(this.title, verdict ?? (picked ? `La famille ${request.family} regarde ${name}…` : `La famille ${request.family} hésite entre trois animaux. Touchez-les pour les présenter.`));
     this.agree.disabled = !picked?.isKnown;
     setText(this.agree, name ? `Confier ${name}` : 'Confier');
   }

@@ -309,7 +309,7 @@ function dig(self: Actor, leisure: Leisure, _toy: DecorInstance, world: World): 
   return true;
 }
 
-// ── Balançoire en pneu et Ponyta à bascule ───────────────────────────────────
+// ── Balançoire en pneu et poney à bascule ────────────────────────────────────
 
 /** Il se donne de l'élan ; la balançoire, elle, continue un moment toute seule (voir World.settle). */
 function swing(self: Actor, leisure: Leisure, toy: DecorInstance, world: World, dt: number): boolean {

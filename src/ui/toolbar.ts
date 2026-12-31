@@ -15,7 +15,7 @@ const TOOLS: readonly { id: ToolId | 'photo'; label: string; help: string }[] = 
   { id: 'hand', label: 'Main', help: 'Cliquer pour caresser, glisser pour déplacer' },
   { id: 'food', label: 'Nourriture', help: 'Cliquer dans le ranch pour lancer une baie' },
   { id: 'toy', label: 'Balle', help: 'Glisser puis relâcher pour lancer la balle' },
-  { id: 'bell', label: 'Cloche', help: 'Réunit tous vos Pokémon, pour une photo par exemple ; cliquer dans le ranch pour choisir l’endroit' },
+  { id: 'bell', label: 'Cloche', help: 'Réunit tous vos animaux, pour une photo par exemple ; cliquer dans le ranch pour choisir l’endroit' },
   { id: 'photo', label: 'Photo', help: 'Photographier le ranch, sans l’interface, pour l’album' },
   { id: 'decor', label: 'Décorer', help: 'Mettre le jeu en pause pour poser, déplacer ou ranger vos décorations' },
 ];
@@ -28,7 +28,7 @@ interface Choice {
   icon?: HTMLElement;
 }
 
-/** Barre d'outils du bas, surmontée des options de l'outil en main et de ce que l'on nous demande : une photo, ou de choisir un Pokémon. */
+/** Barre d'outils du bas, surmontée des options de l'outil en main et de ce que l'on nous demande : une photo, ou de choisir un animal. */
 export class Toolbar {
   private readonly slots = h('div', { class: 'toolbar__slots' });
   private readonly options = h('div', { class: 'toolbar__options', attrs: { role: 'group' } });

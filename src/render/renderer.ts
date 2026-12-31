@@ -5,7 +5,7 @@ import { clamp, lerp } from '../core/math';
 import type { DecorDef, EmoteKind, ItemDef, LightKind, Point, Rect } from '../core/types';
 import { FOOD_BITES, poseFrame, type DecorInstance } from '../world/things';
 import type { World } from '../world/world';
-import { drawActor, drawMissingLabel, placeActor } from './actorSprite';
+import { drawActor, drawMissingLabel, footprintOf, placeActor } from './actorSprite';
 import { Camera } from './camera';
 import { CellLayer, drawCells } from './cells';
 import { drawFancies } from './fancy';
@@ -21,7 +21,7 @@ import { lookOf } from './land';
 import type { RoomLayer } from './room';
 import { Paths } from './paths';
 import { ShadeLayer } from './shade';
-import { ShadowPainter } from './shadows';
+import { round, ShadowPainter, wider } from './shadows';
 import { drawThought, drawWalker } from './walkers';
 import { drawMist, drawParticles, drawSplashes } from './weather';
 
@@ -97,8 +97,6 @@ const LOW = 20;
 const UNDERFOOT = 12;
 /** La vague de balles descend d'autant sous la surface : elle cache la coupe de celui qui s'y enfonce. */
 const COVER_DROP = 8;
-/** Rayon de l'ombre d'une créature, d'après ce qu'on voit d'elle. */
-const shadowRadiusOf = ({ species }: World['actors'][number], { sheet }: ReturnType<typeof placeActor>): number => (sheet.isPmd ? Math.max(8, Math.round(sheet.visibleArea.width * species.size * 0.44)) : species.shadowRadius * species.size);
 
 /** Dessine le ranch dans son canvas. Aucune forme de décor ici : seulement des PNG, des ombres et des repères. */
 /** Étalé au sol ou accroché au mur : rien ne passe jamais derrière. */
@@ -248,19 +246,19 @@ export class Renderer {
     for (const { def, x, y, z } of [...world.foods, ...world.toys, ...world.nursery.eggs, ...world.gifts.parcels.filter(({ carrierUid }) => !carrierUid)]) shadows.draw(context, camera, x, y, def.shadowRadius * def.scale, z);
     for (const { x, y, z, shadow } of world.props) if (shadow) shadows.draw(context, camera, x, y, shadow, z);
     for (const { actor, sprite } of placements) {
-      const shadowRadius = shadowRadiusOf(actor, sprite);
-      if (actor.uid === view.selectedUid) shadows.drawRing(context, camera, actor.x, actor.y, shadowRadius + 5);
+      const footprint = footprintOf(actor, sprite.sheet);
+      if (actor.uid === view.selectedUid) shadows.drawRing(context, camera, actor.x, actor.y, wider(footprint, 5));
       if (sprite.sunk > 0 && !actor.dip) {
         // En mouvement, les ronds se succèdent plus vite.
         const pace = actor.speed > 5 ? 1.5 : 0.6;
-        for (const delay of [0, 0.5]) shadows.drawRipple(context, camera, actor.x, actor.y + 1, shadowRadius, (world.time * pace + actor.phase + delay) % 1);
+        for (const delay of [0, 0.5]) shadows.drawRipple(context, camera, actor.x, actor.y + 1, footprint, (world.time * pace + actor.phase + delay) % 1);
         continue;
       }
-      if (!actor.perch && world.partings.opacityAt(actor) > 0.5) shadows.draw(context, camera, actor.x, actor.y, shadowRadius, actor.z + sprite.deformation.lift);
+      if (!actor.perch && world.partings.opacityAt(actor) > 0.5) shadows.drawUnder(context, camera, actor.x, actor.y, footprint, actor.z);
     }
     for (const walker of world.people) {
       if (world.partings.opacityAt(walker) <= 0.5) continue;
-      if (walker.dip?.into === 'water') for (const delay of [0, 0.5]) shadows.drawRipple(context, camera, walker.x, walker.y + 1, WALKER_SHADOW + 5, (world.time * (walker.isWalking ? 1.5 : 0.6) + delay) % 1);
+      if (walker.dip?.into === 'water') for (const delay of [0, 0.5]) shadows.drawRipple(context, camera, walker.x, walker.y + 1, round(WALKER_SHADOW + 5), (world.time * (walker.isWalking ? 1.5 : 0.6) + delay) % 1);
       // Assis dans une nacelle, il n'a pas d'ombre à lui.
       else if (!walker.dip) shadows.draw(context, camera, walker.x, walker.y, WALKER_SHADOW);
     }
@@ -320,8 +318,8 @@ export class Renderer {
         draw: () => {
           const opacity = leaving.has(actor) ? world.partings.opacityAt(actor) : (actor.opacity ?? 1);
           // Perchée, son ombre tombe sur ce qui la porte ; dans un baquet, l'eau s'écarte autour d'elle.
-          if (actor.dip?.into === 'water') for (const delay of [0, 0.5]) shadows.drawRipple(context, camera, actor.x, actor.y - (actor.perch ?? 0) + 1, shadowRadiusOf(actor, sprite) * 0.8, (world.time * 0.7 + actor.phase + delay) % 1);
-          else if (actor.perch && !actor.dip && opacity > 0.5) shadows.draw(context, camera, actor.x, actor.y - actor.perch, shadowRadiusOf(actor, sprite) * 0.9, actor.z - actor.perch + sprite.deformation.lift);
+          if (actor.dip?.into === 'water') for (const delay of [0, 0.5]) shadows.drawRipple(context, camera, actor.x, actor.y - (actor.perch ?? 0) + 1, footprintOf(actor, sprite.sheet), (world.time * 0.7 + actor.phase + delay) % 1);
+          else if (actor.perch && !actor.dip && opacity > 0.5) shadows.drawUnder(context, camera, actor.x, actor.y - actor.perch, footprintOf(actor, sprite.sheet), actor.z - actor.perch);
           context.globalAlpha = opacity;
           drawActor(context, actor, sprite, world.time);
           context.globalAlpha = 1;
@@ -684,7 +682,7 @@ export class Renderer {
     const { context, camera, shadows } = this;
     if (cells) drawCells(context, camera, cells, isBlocked);
     if (ring) {
-      shadows.drawRing(context, camera, ground.x, ground.y, ring);
+      shadows.drawRing(context, camera, ground.x, ground.y, round(ring));
       return;
     }
     const shadow = this.bank.shadow(item);

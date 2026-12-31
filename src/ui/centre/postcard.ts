@@ -1,3 +1,4 @@
+import { ofName } from '../../core/text';
 import { placeOf } from '../../centre/letters';
 import type { ConfidedRecord, LetterRecord } from '../../core/types';
 import { unknownSpecies } from '../../data/species';
@@ -8,7 +9,7 @@ import { h } from '../dom';
 /** Images par seconde : assez pour vivre, sans fatiguer le téléphone. */
 const RATE = 12;
 
-/** Le Pokémon de la photo, et la famille chez qui il vit ; sans elle, il est chez papi. */
+/** L'animal de la photo, et la famille chez qui il vit ; sans elle, il est chez papi. */
 export type Subject = Pick<ConfidedRecord, 'speciesId' | 'nickname' | 'variant'> & Partial<Pick<ConfidedRecord, 'look' | 'wealth' | 'confidedAt'>>;
 
 interface Frame {
@@ -30,9 +31,9 @@ export class Postcards {
     this.frames = [];
   }
 
-  /** Photo jointe à une lettre ; sans lettre, le Pokémon devant sa nouvelle maison. */
+  /** Photo jointe à une lettre ; sans lettre, l'animal devant sa nouvelle maison. */
   create(subject: Subject, letter?: LetterRecord): HTMLElement {
-    const canvas = h('canvas', { width: PHOTO_WIDTH, height: PHOTO_HEIGHT, attrs: { role: 'img', 'aria-label': `Photo de ${subject.nickname}` } });
+    const canvas = h('canvas', { width: PHOTO_WIDTH, height: PHOTO_HEIGHT, attrs: { role: 'img', 'aria-label': `Photo ${ofName(subject.nickname)}` } });
     this.frames.push({ canvas, letter, subject, painter: null });
     return h('figure', { class: 'snapshot' }, canvas);
   }

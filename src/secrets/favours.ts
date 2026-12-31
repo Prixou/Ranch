@@ -94,7 +94,7 @@ export function* pointAtStar(stage: Backstage, who: Walker): Action {
   yield* stage.wait(1.4);
 }
 
-// ── Appeler les Pokémon du lieu ──────────────────────────────────────────────
+// ── Appeler les animaux du lieu ──────────────────────────────────────────────
 
 /** Combien accourent au plus, de combien de pixels à la ronde, et combien de secondes ils restent. */
 const TUNE = { most: 10, from: 1000, stay: 14 } as const;
@@ -121,7 +121,7 @@ const flute: Favour = function* (stage, who, isBusy) {
   };
   yield* play([0.8, 1, 1.2, 1.6, 1.2, 1.6], 0.24, 0.8);
   world.assemble(center, assignSlots(near, slots, center), TUNE.stay);
-  stage.game.events.emit('told', { by: 'shepherd', text: `${near.length > 1 ? `${near.length} Pokémon ont` : 'Un Pokémon a'} entendu la flûte. Ils viennent l’écouter, tout près d’ici.` });
+  stage.game.events.emit('told', { by: 'shepherd', text: `${near.length > 1 ? `${near.length} animaux ont` : 'Un animal a'} entendu la flûte. Ils viennent l’écouter, tout près d’ici.` });
   // Il joue tant qu'on l'écoute.
   yield* play([1.2, 1, 1.2, 0.8, 1, 1.2, 1.6, 1.2, 1, 0.8, 1, 0.8], 0.95, 0.4);
   stage.drop(pipe);
@@ -151,17 +151,17 @@ const whistle: Favour = function* (stage, who, isBusy) {
   const center = shore(who.x);
   world.assemble(center, assignSlots(swimmers, slots, center), WHISTLE.stay);
   game.scene.renderer.camera.glideTo({ x: who.x, y: (who.y + center.y) / 2 + 20 });
-  game.events.emit('told', { by: 'lifeguard', text: `Un grand coup de sifflet : ${swimmers.length > 1 ? `${swimmers.length} Pokémon reviennent` : 'un Pokémon revient'} au bord.` });
+  game.events.emit('told', { by: 'lifeguard', text: `Un grand coup de sifflet : ${swimmers.length > 1 ? `${swimmers.length} animaux reviennent` : 'un animal revient'} au bord.` });
   yield* stage.wait(1.2);
 };
 
-const RANKS: Readonly<Record<Rarity, number>> = { common: 0, uncommon: 1, rare: 2, legendary: 3 };
+const RANKS: Readonly<Record<Rarity, number>> = { common: 0, uncommon: 1, rare: 2 };
 
-/** La garde forestière envoie Caninos vers quelqu'un que l'on n'a jamais rencontré, ou vers le plus rare des environs. */
+/** La garde forestière envoie Rallonge vers quelqu'un que l'on n'a jamais rencontré, ou vers le plus rare des environs. */
 const lead: Favour = function* (stage, who, isBusy) {
   const { game, local, world } = stage;
   const { outing } = game;
-  const found = outing && world.actors.filter((actor) => outing.find(actor.uid) && !actor.isTaken).map((actor) => ({ actor, isNew: !game.pokedex.hasMet(actor.record.speciesId), rank: RANKS[outing.rarityOf(actor.record.speciesId)] + (actor.record.variant ? 9 : 0) }));
+  const found = outing && world.actors.filter((actor) => outing.find(actor.uid) && !actor.isTaken).map((actor) => ({ actor, isNew: !game.bestiary.hasMet(actor.record.speciesId), rank: RANKS[outing.rarityOf(actor.record.speciesId)] + (actor.record.variant ? 9 : 0) }));
   const [first] = (found ?? []).sort((a, b) => Number(b.isNew) - Number(a.isNew) || b.rank - a.rank || distance(a.actor, who) - distance(b.actor, who));
   if (!first || !local || local.who !== who || local.isAway) return yield* stage.nod(who, isBusy);
   const { actor, isNew } = first;
@@ -171,7 +171,7 @@ const lead: Favour = function* (stage, who, isBusy) {
   stage.aside(fetch(stage, actor, { x: spot.x, y: spot.y }));
   yield* stage.wait(0.6);
   const { name } = actor.species;
-  game.events.emit('told', { by: 'ranger', text: isNew ? `Caninos file tout droit vers ${name}. Vous ne vous êtes encore jamais rencontrés.` : `Vous connaissez tout le monde ici. Caninos file quand même vers ${name} : c’est le plus rare des environs.` });
+  game.events.emit('told', { by: 'ranger', text: isNew ? `Rallonge file tout droit vers ${name}. Vous ne vous êtes encore jamais rencontrés.` : `Vous connaissez tout le monde ici. Rallonge file quand même vers ${name} : c’est le plus rare des environs.` });
   stage.game.scene.renderer.camera.glideTo(spot);
   yield* stage.wait(1.2);
 };
@@ -226,5 +226,5 @@ export const FAVOURS: Readonly<Record<LocalId, Favour>> = {
     return `Il fend une géode d’un petit coup sec. Dedans : ${sum} pièces. Il vous les donne. Lui, il cherchait la sortie.`;
   }),
   cook: daily('cook', 'cocoa', ['#fff6e0', '#e8c08a', '#ffffff'], () => 'Un chocolat chaud, rien que pour vous. Il vous donnera du courage : la prochaine partie difficile le sera un peu moins.', (game) => holds(game, 'cocoa')),
-  smith: daily('smith', 'charm', ['#ffd257', '#ff9a3c', '#fff3c4'], () => 'Un petit marteau en porte-bonheur, encore tiède. La prochaine partie perdue avec un Pokémon sauvage comptera quand même.', (game) => holds(game, 'charm')),
+  smith: daily('smith', 'charm', ['#ffd257', '#ff9a3c', '#fff3c4'], () => 'Un petit marteau en porte-bonheur, encore tiède. La prochaine partie perdue avec un animal sauvage comptera quand même.', (game) => holds(game, 'charm')),
 };

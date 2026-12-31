@@ -31,7 +31,7 @@ export function readHomeDef(json: unknown, diagnostics: Diagnostics): HomeDef {
     wall: root.number('wallRows', 3, { min: 1, max: 5, integer: true }) * TILE,
     wallpaper: root.text('wall', 'wall_plain'),
     floor: root.text('floor', 'floor_wood'),
-    pc: root.has('pc') ? place(root.child('pc')) : null,
+    computer: root.has('computer') ? place(root.child('computer')) : null,
     door: root.text('door', 'home_door'),
     levels: levels.length > 0 && levels.every(({ rooms }) => rooms.length > 0) ? levels : [{ name: 'La maison', news: '', cost: 0, residents: 3, decor: 60, rooms: [{ id: 'main', x: 0, y: 0, width: 10 * TILE, height: 11 * TILE }], passages: [] }],
     start: root.children('start').map(place),
@@ -40,6 +40,6 @@ export function readHomeDef(json: unknown, diagnostics: Diagnostics): HomeDef {
   return home;
 }
 
-export function checkHome({ wallpaper, floor, pc, door, start }: HomeDef, { decorations }: ItemCatalog, diagnostics: Diagnostics): void {
-  for (const id of [wallpaper, floor, door, ...(pc ? [pc.item] : []), ...start.map(({ item }) => item)]) if (!decorations.has(id)) diagnostics.warn(HOME_FILE, `aucune décoration « ${id} » dans items.json${suggestion(id, decorations.keys())}`);
+export function checkHome({ wallpaper, floor, computer, door, start }: HomeDef, { decorations }: ItemCatalog, diagnostics: Diagnostics): void {
+  for (const id of [wallpaper, floor, door, ...(computer ? [computer.item] : []), ...start.map(({ item }) => item)]) if (!decorations.has(id)) diagnostics.warn(HOME_FILE, `aucune décoration « ${id} » dans items.json${suggestion(id, decorations.keys())}`);
 }

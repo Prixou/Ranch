@@ -104,7 +104,7 @@ const nestParts = () => {
     { form: (x, y, z) => Math.max(Math.abs(x) - 8.6, Math.abs(z) - 7.4, 42 - y, -gable(x, y) * 0.74 + 0.6), colors: CREAM, base: 2.6, seam: 1, paint: (x, y, z, n) => (n[2] > 0.6 && Math.hypot(x, y - 50.4) < 3.3 ? '#2a1424' : n[2] > 0.6 && Math.hypot(x, y - 50.4) < 4.4 ? { colors: OAK, by: 0.4 } : Math.floor(y) % 4 === 0 ? -0.9 : 0) },
     { form: (x, y, z) => Math.max(Math.abs(gable(x, y)) * 0.74 - 1.4, Math.abs(z) - 10, Math.abs(x) - 13), colors: BLUE, base: 2.4, seam: 1.2, paint: (x, y, z) => (Math.abs(x) % 4 < 0.9 || (z + 40 + (Math.floor(Math.abs(x) / 4) % 2) * 2) % 4 < 0.8 ? -1 : 0) },
     { form: stick([0, 45.4, 7], [0, 45.4, 11.4], 0.9), colors: OAK, base: 3, seam: 1 },
-    // Un petit Roucool de bois peint, perché sur le toit.
+    // Un petit Grenat de bois peint, perché sur le toit.
     { form: join(egg([-3.4, 62.4, 5], [3.6, 3.4, 4.6]), ball([-3.4, 66, 8.2], 2.9)), colors: OAK, base: 2.8, seam: 1.2, paint: (x, y, z) => (y < 62.4 && z > 5 ? { colors: CREAM, by: 0.4 } : Math.hypot(Math.abs(x + 3.4) - 1.7, y - 66.4) < 0.8 && z > 9 ? '#1b1430' : 0) },
     { form: join(stick([-3.4, 65.4, 10.6], [-3.4, 65, 12.4], 1, 0.3)), colors: GOLD, base: 3, seam: 1 },
     // Le lierre monte en spirale.

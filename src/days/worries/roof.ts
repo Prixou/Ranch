@@ -27,7 +27,7 @@ function climber(game: Game): Actor | undefined {
   const inn = innOf(world);
   if (!inn) return undefined;
   return awake(game)
-    .filter((actor) => widthOf(world, actor) <= FITS.width && world.headHeight(actor) <= FITS.height && distance(actor, inn) < FITS.reach)
+    .filter((actor) => widthOf(actor) <= FITS.width && world.headHeight(actor) <= FITS.height && distance(actor, inn) < FITS.reach)
     .sort((a, b) => distance(a, inn) - distance(b, inn))[0];
 }
 

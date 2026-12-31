@@ -32,7 +32,7 @@ const COMPASS = ['à l’est', 'au sud-est', 'au sud', 'au sud-ouest', 'à l’o
 
 type Phase = 'hiding' | 'playing' | 'over';
 
-/** Cache-cache grandeur nature, sans temps mort, avec un Pokémon ou deux inséparables : on suit leurs traces, puis on les attrape en pleine course, ou on les débusque de nouveau là où ils viennent d'entrer. */
+/** Cache-cache grandeur nature, sans temps mort, avec un animal ou deux inséparables : on suit leurs traces, puis on les attrape en pleine course, ou on les débusque de nouveau là où ils viennent d'entrer. */
 export class Search {
   outcome: Outcome | null = null;
   phase: Phase = 'hiding';

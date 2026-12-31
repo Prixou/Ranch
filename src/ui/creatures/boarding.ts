@@ -7,7 +7,7 @@ import { describeFancy } from './mood';
 
 const PICTURE = 44;
 
-/** Dans la fiche d'un Pokémon en pension : ce dont il a envie, comment le lui offrir, et ce que rapportera son séjour. */
+/** Dans la fiche d'un animal en pension : ce dont il a envie, comment le lui offrir, et ce que rapportera son séjour. */
 export class Boarding {
   private readonly picture = h('span', { class: 'boarding__picture' });
   private readonly want = h('strong');

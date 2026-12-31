@@ -169,7 +169,7 @@ export const gumball = () => {
     { form: join(cone([0, 60, 0], 3, 8.4, 7.8), egg([0, 63, 0], [7.2, 3, 7.2]), ball([0, 67, 0], 2.2)), colors: RED, base: 2.6, seam: 1 },
   ];
 };
-/** Le Miaouss porte-bonheur : `wave` lève la patte. */
+/** Le Pépite porte-bonheur : `wave` lève la patte. */
 export const luckyCat = (isGold) => (frame) => {
   const [fur, cloak, dark] = isGold ? [GOLD, GOLD, OAK] : [CREAM, RED, NIGHT];
   const lift = frame ? 3.4 : 0;
@@ -307,7 +307,7 @@ export const thick = (draw, depth = 3) => () => {
 /** Ce qui s'accroche se voit de face, d'un rien au-dessus, et jette son ombre sur le mur. */
 const WALL = { view: { plunge: 0.34, punch: 0.6, mellow: 0.6 }, flat: true, hung: true };
 export const HANGINGS = [
-  ['home_picture', frame(44, 36, GOLD, ART.valley)], ['picture_sea', frame(44, 36, GOLD, ART.sea)], ['picture_woods', frame(44, 36, OAK, ART.woods)], ['picture_ball', frame(34, 34, BLUE, ART.ball)], ['wall_map', frame(54, 40, DARK, ART.map)],
+  ['home_picture', frame(44, 36, GOLD, ART.valley)], ['picture_sea', frame(44, 36, GOLD, ART.sea)], ['picture_woods', frame(44, 36, OAK, ART.woods)], ['picture_paw', frame(34, 34, BLUE, ART.ball)], ['wall_map', frame(54, 40, DARK, ART.map)],
   ['home_clock', cuckoo], ['home_window', () => casement()], ['wall_mirror', lookingGlass], ['wall_shelf', wallShelf], ['sconce_red', sconce(RED)], ['sconce_blue', sconce(BLUE)], ['wall_pennants', bunting], ['wall_ivy', hangingPlant],
 ].map(([id, parts]) => ({ id, parts, ...WALL }));
 export const FURNITURE = [

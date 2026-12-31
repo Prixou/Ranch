@@ -82,7 +82,7 @@ export class SiegeDuel extends SnowballFight {
     return this.boss.mode === 'run' ? 'Il est à découvert : visez devant lui !' : 'Tenez appuyé pour viser';
   }
 
-  // ── Blizzaroi ──────────────────────────────────────────────────────────────
+  // ── Le champion ────────────────────────────────────────────────────────────
 
   private get home(): Spot {
     return this.spots[this.boss.spot]!;
@@ -235,7 +235,7 @@ export class SiegeDuel extends SnowballFight {
     this.roller = null;
     this.balls = [];
     if (this.hearts <= 0) this.heroes[0]!.snowed = 99;
-    this.setup.play(mode === 'beaten' ? 'evolve' : 'pet', 1, 0.8);
+    this.setup.play(mode === 'beaten' ? 'fanfare' : 'pet', 1, 0.8);
   }
 
   override update(dt: number): void {
@@ -279,7 +279,7 @@ export class SiegeDuel extends SnowballFight {
     const isBuried = mode === 'beaten' && clock < BURIED;
     const sink = isBuried ? clamp(clock / 0.3, 0, 1) * 9 : 0;
     stage.creature({ species, variant, x: x + shake, y: y + sink, z, state: mode === 'proud' || isHeaving || (mode === 'beaten' && !isBuried) ? 'happy' : isRunning ? 'walk' : 'idle', facing, time: this.time * (isRunning ? 1.7 : 1), ...(sink > 0 ? { clip: { x: x - 60, y: y - 120, width: 120, height: 118 } } : {}) });
-    const head = y - stage.sizeOf(species, variant).height;
+    const head = y - stage.sizeOf(species).height;
     if (isBuried) {
       stage.item(this.decors.fight_heap, x, y + 6);
       stage.item(this.decors.fight_clump, x + shake, head + sink + 14);

@@ -1,4 +1,4 @@
-// Ce qui se cache au ranch, au hameau et dans les poches des gens d'ici : l'Oberge en carton, les trésors d'Évoli, le sel d'Odette, les as de Lucette, sculptés en volume.
+// Ce qui se cache au ranch, au hameau et dans les poches des gens d'ici : l'Oberge en carton, les trésors de Nuance, le sel d'Odette, les as de Lucette, sculptés en volume.
 import { Raster, sheet, TAU, valueNoise } from './kit.mjs';
 import { LEAF, ramp, TURF } from './art.mjs';
 import { blades as sprigs, BLUE, blossoms, CREAM, DARK, FLAME, flip, GOLD, grain, GREEN, IRON, OAK, PINK, post, RED, STONE, TEAL, wood } from './gifts.mjs';
@@ -91,7 +91,7 @@ const SKIN = ramp('#7a4034 #b06a4c #d8946a #f0b98c #fbd6ae #ffe9cd #fff6ea');
 const SNAPSHOT = ['....yyyyy.....', '...yyyyyyy....', '...rrrrrrr....', '.yyyyyyyyyyy..', '...sssssss....', '...skssksss...', '...sssnssss...', '...wwwwwww....', '....wssssw....', '...cbcccbc....', '..ccbcccbcc...', '..scbbbbbcs...', '...cbbbbbc....', '....bb.bb.....', '....dd.dd.....'];
 const SNAP = { y: { colors: GOLD, by: 0.6 }, r: { colors: RED, by: -0.6 }, s: { colors: SKIN, by: 0.6 }, n: { colors: SKIN, by: -0.8 }, k: INKY, w: { colors: CREAM, by: 2 }, c: { colors: CREAM, by: 0.4 }, b: { colors: BLUE, by: -1 }, d: { colors: DARK, by: 0 } };
 
-/** Ce qu'Évoli avait enterré. */
+/** Ce que Nuance avait enterré. */
 const FINDS = [
   // Trois boutons, une cuillère et un bouchon.
   () => {
@@ -320,7 +320,7 @@ const crate = () => {
   ];
 };
 
-/** La pièce de Miaouss : une tête de chat d'un côté, une patte de l'autre. */
+/** La pièce de Pépite : une tête de chat d'un côté, une patte de l'autre. */
 const COIN = 15;
 const cat = (u, v) => {
   const ear = [-1, 1].some((side) => { const [a, b] = [u * side - 5.6, v - 5.4]; return b > -2 && b < 5.6 && Math.abs(a - b * 0.2) < 3.4 - b * 0.55; });
@@ -449,8 +449,8 @@ const firefly = () => { const image = new Raster(10, 10); GLOW.forEach((row, y) 
 export const SECRETS = [
   { id: 'clover', parts: clover, turf: true, view: LOW },
   { id: 'pond_star', draw: twinkle },
-  { id: 'evoli_mound', parts: mound, frames: 4, turf: true, view: LOW },
-  { id: 'evoli_finds', parts: (find) => FINDS[find](), frames: 3, flat: true, view: LOW },
+  { id: 'nuance_mound', parts: mound, frames: 4, turf: true, view: LOW },
+  { id: 'nuance_finds', parts: (find) => FINDS[find](), frames: 3, flat: true, view: LOW },
   { id: 'oberge_1', parts: oberge(1), turf: true, snow: 2, view: LOW },
   { id: 'oberge_2', parts: oberge(2), turf: true, snow: 2, view: LOW },
   { id: 'oberge_3', parts: oberge(3), turf: true, snow: 2, view: LOW },
@@ -463,7 +463,7 @@ export const SECRETS = [
   { id: 'veg_patch_3', parts: garden(2), turf: true, snow: 2, view: LOW },
   { id: 'courgette_crate', parts: crate, view: LOW },
   { id: 'toss_coin', draw: coin },
-  { id: 'rocket_balloon', parts: balloon, flat: true, view: { plunge: 0.3, punch: 0.6 } },
+  { id: 'masked_balloon', parts: balloon, flat: true, view: { plunge: 0.3, punch: 0.6 } },
   { id: 'hamlet_line', parts: () => [...line(), ...shift([{ form: box([0, 0, 0], [1, 2.6, 1.6], 0.4), colors: OAK, base: 3.6, seam: 0.8 }], 13, 36.6)], turf: true, snow: 1, view: LOW },
   { id: 'pebbles', parts: pebbles, frames: 5, flat: true, view: LOW },
   { id: 'torn_page', parts: page, flat: true, view: { plunge: 0.3, punch: 0.4 } },

@@ -7,15 +7,15 @@ import { twinkle, type Glimmer } from '../../world/glimmers';
 import type { World } from '../../world/world';
 import type { Live } from '../live';
 import { explain, isClear, thank } from '../worries/worry';
-import { BALL, COUNT, HEART, STAR, type Figure } from './figures';
+import { COUNT, HEART, PAW, STAR, type Figure } from './figures';
 import { crewOf, rendezvous } from './season';
 
 /** Le dessin flotte au-dessus de la mare : à cette distance de son milieu, à cette hauteur, et son rayon. */
 const SKY = { y: 38, z: 66, size: 54 } as const;
-/** Muciole trace la moitié gauche du cœur, Lumivole l'autre ; ils se tiennent ensuite de chaque côté. */
+/** Deux Loupiotes tracent chacune une moitié du cœur, puis se tiennent de chaque côté. */
 const LEADERS = [
-  { species: 'pokemon_0313', side: -1 },
-  { species: 'pokemon_0314', side: 1 },
+  { species: 'loupiote', side: -1 },
+  { species: 'loupiote', side: 1 },
 ] as const;
 const POST = { x: 98, y: 36, z: 58 } as const;
 /** Leur vol, en secondes : l'arrivée, leur moitié du cœur, puis leur place, à cette distance de sa fin. */
@@ -35,7 +35,7 @@ const APART = { lights: 46, seats: 42 } as const;
 /** Autour de la rive : l'angle, à partir du plus près de nous, et la distance de l'eau. */
 const MEADOW = { angles: [12, -14, 36, -38, 25, -26, 47, -48, 57, -58, 0], away: [46, 68, 90, 30], wide: 132 } as const;
 const SEATS = { angles: [0, 27, -27, 52, -52], away: 13 } as const;
-/** Personne ne les ramène : au bout de ce temps, en secondes, Muciole et Lumivole vont les chercher une à une. */
+/** Personne ne les ramène : au bout de ce temps, en secondes, les deux Loupiotes vont les chercher une à une. */
 const INITIATIVE = { first: 24, next: 3 } as const;
 /** Une note plus haute à chaque luciole retrouvée. */
 const NOTES = [1.5, 1.6875, 1.875, 2.25, 2.5, 3] as const;
@@ -52,7 +52,7 @@ export const fireflies = rendezvous({
 });
 
 interface Light extends Glimmer {
-  /** Sa place dans le dessin ; -1 : elle accompagne Muciole ou Lumivole. */
+  /** Sa place dans le dessin ; -1 : elle accompagne une Loupiote. */
   slot: number;
   /** En vol, perdue dans l'herbe, ou à sa place dans le dessin. */
   state: 'flying' | 'lost' | 'set';
@@ -183,7 +183,7 @@ function* play(live: Live, pond: Point): Action {
     const leader: Leader = { side, post, actor: live.friend(species, start, pond), lamp: Object.assign(kindle(-1, start), { reach: 20, glow: 0.8 }), isBusy: true };
     return { leader, course, arrival, file: [...file, ...strays] };
   });
-  world.playSound('evolve', 0.7, 0.35);
+  world.playSound('fanfare', 0.7, 0.35);
   for (let time = 0; time < FLIGHT.arrive + FLIGHT.draw + FLIGHT.rest; time += live.dt) {
     for (const { leader, course, arrival, file } of flights) {
       const reach = progress(time, arrival, course.length);
@@ -258,7 +258,7 @@ function* play(live: Live, pond: Point): Action {
   // ── Le dessin prend vie ────────────────────────────────────────────────────
   yield* live.wait(0.6);
   crew = crew.filter((actor) => live.has(actor));
-  world.playSound('evolve', 1, 0.7);
+  world.playSound('fanfare', 1, 0.7);
   for (const isLast of [false, true]) {
     if (isLast) for (const actor of crew) if (live.borrow(actor)) world.emote(actor, 'heart', 2);
     yield* live.during(0.45, (t) => Object.assign(drawing, { size: 1 + 0.16 * Math.sin(Math.PI * t), shine: 1 + 0.5 * Math.sin(Math.PI * t) }));
@@ -272,10 +272,10 @@ function* play(live: Live, pond: Point): Action {
   drawing.tilt = 0;
   reshape(STAR);
   yield* live.wait(0.7);
-  reshape(BALL);
+  reshape(PAW);
   world.playSound('bell', 1.875, 0.3);
   yield* live.wait(1.4);
-  // Trois petites secousses… et c'est gagné !
+  // Et la patte nous fait coucou, trois fois.
   for (const side of [1, -1, 1]) {
     world.playSound('drop', 1.5, 0.35);
     yield* live.during(0.4, (t) => (drawing.tilt = 0.3 * side * Math.sin(Math.PI * t)));
@@ -292,7 +292,7 @@ function* play(live: Live, pond: Point): Action {
   // ── Elles resteront là tout l'été ──────────────────────────────────────────
   game.leaveTrace({ season: 'summer', ...pond }, live.isTrial);
   isShown = false;
-  world.playSound('evolve', 1.3, 0.35);
+  world.playSound('fanfare', 1.3, 0.35);
   const free = lights.filter(({ slot }) => slot >= 0).map((light, i) => ({ light, from: { ...light }, seat: glimmers.swarm[i] }));
   const scatter = live.during(3.2, (t) => {
     for (const { light, from, seat } of free) {

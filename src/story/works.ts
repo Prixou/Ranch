@@ -25,12 +25,12 @@ const ROOF = { x: INN.x - 78, y: INN.y + 3, up: 118 };
 
 /** Ce que montre chaque étape : on rebouche, on refait le toit, on repeint et on fête ça. */
 const STEPS = [
-  { label: 'Vos Pokémon commencent à réparer l’auberge', play: patchUp },
-  { label: 'Vos Pokémon refont le toit de l’auberge', play: raiseRoof },
+  { label: 'Vos animaux commencent à réparer l’auberge', play: patchUp },
+  { label: 'Vos animaux refont le toit de l’auberge', play: raiseRoof },
   { label: 'L’auberge est réparée : la fête commence', play: celebrate },
 ] as const;
 
-/** Une étape des travaux, jouée par les Pokémon du joueur, dans son propre ranch et à sa saison. */
+/** Une étape des travaux, jouée par les animaux du joueur, dans son propre ranch et à sa saison. */
 export function worksScene(game: Game, step: number): Scene {
   const { label, play } = STEPS[step]!;
   const cast = crewOf(game, SPOTS.length);
@@ -57,7 +57,7 @@ const clearYard = (garden: GardenRecord): GardenRecord => ({ ...garden, decor: g
 
 /** Un matin, à la file, des planches sur la tête ; quelques coups de marteau, beaucoup de poussière, et la porte s'ouvre à nouveau. */
 function* patchUp(stage: Stage, cast: readonly Role[], next: DecorInstance[]): Action {
-  const crew = cast.map(([id, isShiny], i) => stage.friend(id, at(14.6 + i * 1.5, LINE), INN, isShiny));
+  const crew = cast.map(([id, isChroma], i) => stage.friend(id, at(14.6 + i * 1.5, LINE), INN, isChroma));
   let isCarrying = true;
   // Un sur deux porte aussi une planche, son marteau posé dessus.
   const planks = crew.filter((_, i) => i % 2 === 0).map((friend) => {
@@ -179,7 +179,7 @@ function* celebrate(stage: Stage, cast: readonly Role[], next: DecorInstance[]):
 
 /** Chacun à sa place : les plus grands derrière, les plus petits devant. */
 function place(stage: Stage, cast: readonly Role[]): Actor[] {
-  const crew = cast.map(([id, isShiny]) => stage.friend(id, INN, undefined, isShiny));
+  const crew = cast.map(([id, isChroma]) => stage.friend(id, INN, undefined, isChroma));
   const spots = SPOTS.slice(0, crew.length).sort((a, b) => a.y - b.y);
   const byHeight = [...crew].sort((a, b) => stage.world.headHeight(b) - stage.world.headHeight(a));
   for (const [i, friend] of byHeight.entries()) {

@@ -44,8 +44,8 @@ export class CreatureCell {
       this.name,
       this.gauge,
     );
-    const shinyStar = record.variant ? h('span', { class: 'cell__shiny', attrs: { 'aria-label': 'Shiny' } }, '✨') : null;
-    this.element = h('li', { class: `cell${record.variant ? ' is-rare' : ''}` }, this.open, ...(shinyStar ? [shinyStar] : []), this.move);
+    const chromaStar = record.variant ? h('span', { class: 'cell__chroma', attrs: { 'aria-label': 'Chromatique' } }, '✨') : null;
+    this.element = h('li', { class: `cell${record.variant ? ' is-rare' : ''}` }, this.open, ...(chromaStar ? [chromaStar] : []), this.move);
     this.refresh();
   }
 
@@ -53,11 +53,11 @@ export class CreatureCell {
     const { record } = this;
     const isActive = record.location === 'active';
     setText(this.name, record.nickname);
-    this.open.title = `${record.nickname} · ${this.game.speciesOf(record).name}${record.variant ? ' ✨ Shiny' : ''}`;
+    this.open.title = `${record.nickname} · ${this.game.speciesOf(record).name}${record.variant ? ' ✨ Chromatique' : ''}`;
     updateHearts(this.gauge, record.happiness);
     this.open.setAttribute('aria-pressed', String(this.game.view.selectedUid === record.uid));
-    this.move.hidden = isActive && !this.game.has('pc');
-    const action = isActive ? `Envoyer ${record.nickname} au PC` : `Faire venir ${record.nickname} au ranch`;
+    this.move.hidden = isActive && !this.game.has('computer');
+    const action = isActive ? `Envoyer ${record.nickname} chez les voisins` : `Faire venir ${record.nickname} au ranch`;
     setText(this.move, isActive ? '→' : '←');
     this.move.title = action;
     this.move.setAttribute('aria-label', action);
@@ -72,7 +72,7 @@ export class CreatureCell {
     this.game.transfer(this.record.uid, this.record.location === 'active' ? 'reserve' : 'active', arriveAt);
   }
 
-  // ── Glisser du PC vers le ranch ───────────────────────────────────────────
+  // ── Glisser de chez les voisins vers le ranch ───────────────────────────────────────────
 
   private onPointerDown(event: PointerEvent): void {
     this.wasDragged = false;

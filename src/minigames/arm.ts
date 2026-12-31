@@ -311,7 +311,7 @@ export class HeadPush implements Minigame {
       return this.begin('enter');
     }
     this.endedAt = this.time;
-    this.setup.play(this.wins > 0 ? 'evolve' : 'pet', 1, 0.8);
+    this.setup.play(this.wins > 0 ? 'fanfare' : 'pet', 1, 0.8);
   }
 
   private finish(): void {
@@ -370,8 +370,8 @@ export class HeadPush implements Minigame {
     const { species, record: { variant } } = wild;
     const x = centre.x + shown * span;
     const { y } = centre;
-    const half = stage.sizeOf(species, variant).width * 0.3 + 3;
-    const other = rival ? stage.sizeOf(rival, false).width * 0.3 + 3 : 14;
+    const half = stage.sizeOf(species).width * 0.3 + 3;
+    const other = rival ? stage.sizeOf(rival).width * 0.3 + 3 : 14;
     const shake = phase === 'fight' ? Math.round(Math.sin(time * 38)) : 0;
     const thrust = this.jolt > 0 ? Math.round(Math.sin((this.jolt / 0.25) * Math.PI) * 4) : 0;
     const isParty = this.endedAt !== null;
@@ -385,7 +385,7 @@ export class HeadPush implements Minigame {
       const isCharging = this.beat?.kind === 'charge' && !this.beat.isDone;
       stage.shadow(theirs.x, y - 1, 13);
       stage.creature({ species: rival, variant: false, x: theirs.x, y, z: theirs.z, state: phase === 'fight' || phase === 'enter' ? 'walk' : 'idle', facing: FACING.left, time: time * (isCharging ? 3 : 1.3), angle: phase === 'leave' && hasWon ? fly * Math.PI * 2 : phase === 'fight' ? -0.08 : 0 });
-      if (isCharging) stage.emote('surprise', theirs.x, y - stage.sizeOf(rival, false).height - 4);
+      if (isCharging) stage.emote('surprise', theirs.x, y - stage.sizeOf(rival).height - 4);
     }
     stage.creature({ species, variant, x: mine.x + (phase === 'fight' ? -shake : 0), y, z: mine.z, state: isParty || (phase === 'leave' && hasWon) ? 'happy' : tired > 0 ? 'idle' : 'walk', facing: isParty ? FACING.down : FACING.right, time: time * 1.3, angle: phase === 'leave' && !hasWon ? -fly * Math.PI * 2 : phase === 'fight' ? 0.08 : 0 });
     // Des gouttes quand il souffle.

@@ -1,4 +1,4 @@
-import { pmdDirectionFromVector, steer, twist, TWIST } from '../assets/pmd';
+import { directionOf, steer, twist, TWIST } from '../assets/directions';
 import { newCreature } from '../centre/nature';
 import { clamp, distance, lerp } from '../core/math';
 import type { GameContent, ItemDef, Point, SpeciesDef, ToyDef } from '../core/types';
@@ -46,7 +46,7 @@ function trace(steps: readonly Point[], length: number): { spot: Point; heading:
 
 export const at = (x: number, y: number): Point => ({ x: x * TILE, y: y * TILE });
 
-/** De quoi jouer une scène sans un mot, dans n'importe quel monde : des gens qui marchent, des Pokémon, un ballon, quelques accessoires. */
+/** De quoi jouer une scène sans un mot, dans n'importe quel monde : des gens qui marchent, des animaux, un ballon, quelques accessoires. */
 export class Acting {
   /** Secondes écoulées depuis l'image précédente. */
   dt = 0;
@@ -122,7 +122,7 @@ export class Acting {
     return actor;
   }
 
-  /** Attend que l'on puisse dessiner ce Pokémon ; rien s'il n'est plus dans le jeu. */
+  /** Attend que l'on puisse dessiner cet animal ; rien s'il n'est plus dans le jeu. */
   *summon({ speciesId, variant }: { speciesId: string; variant: boolean }): Action<SpeciesDef | undefined> {
     const species = this.content.species.get(speciesId);
     let isReady = !species;
@@ -270,7 +270,7 @@ export class Acting {
     yield* this.wait(Math.random() * 1.5);
     while (isGoing()) {
       const { x, y } = focus();
-      const toward = pmdDirectionFromVector(x - person.x, y - person.y);
+      const toward = directionOf(x - person.x, y - person.y);
       const aside = toward === 0 ? (Math.random() < 0.5 ? 1 : 7) : 0;
       const facing = person.direction8 === toward ? aside : toward;
       if (!person.isWalking) yield* this.turn(person, facing, 0.24);

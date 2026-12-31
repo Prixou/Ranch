@@ -68,7 +68,7 @@ const fold = (x, z) => Math.max(0, valueNoise(x / 4, z / 4, 7)) * 1.6 + clamp((9
 /** 0 : fermé, dans la main ; 1 : fermé, planté ; puis il s'ouvre, jusqu'au parasol de la plage. */
 const parasolOpening = (frame) => parasol(RED, [0, 0, 0.3, 0.6, 0.86, 1.08, 1][frame], frame > 0)();
 
-// ── Les étincelles de Pikachu ────────────────────────────────────────────────
+// ── Les étincelles de Nimbo ────────────────────────────────────────────────
 /** Un petit éclair : épais au milieu, pointu aux deux bouts. */
 const zigzag = (points, r = 1.5) => {
   const last = points.length - 1;

@@ -10,7 +10,7 @@ import type { Acting, Action } from './acting';
 import type { Role } from './scene';
 import type { Stage } from './stage';
 
-/** Un Pokémon plus grand que cela cacherait tout le monde. */
+/** Un animal plus grand que cela cacherait tout le monde. */
 const LARGEST = { width: 46, height: 42 };
 
 /** Les pensionnaires d'abord, les derniers arrivés en tête, puis ceux que l'on a confiés : ils reviennent donner un coup de patte. */
@@ -23,7 +23,7 @@ export function isSmall({ world, content }: Game, [id, variant]: Role): boolean 
   const species = content.species.get(id);
   if (!species) return false;
   const actor = new Actor(newCreature({ uid: id, speciesId: id, nickname: '', variant }), species);
-  return !world.poseOf(actor).sheet.isMissing && widthOf(world, actor) <= LARGEST.width && world.headHeight(actor) <= LARGEST.height;
+  return !world.poseOf(actor).isMissing && widthOf(actor) <= LARGEST.width && world.headHeight(actor) <= LARGEST.height;
 }
 
 /** Une planche s'envole en cloche jusqu'à sa place. */
@@ -121,7 +121,7 @@ export const nameOf = ({ def, x, y }: DecorInstance): string => `${def.id} ${Mat
 /** Tous regardent le résultat, se retournent vers nous, et sautent de joie. */
 export function* rejoice(stage: Stage, crew: readonly Actor[]): Action {
   const { world } = stage;
-  world.playSound('evolve', 1, 0.8);
+  world.playSound('fanfare', 1, 0.8);
   for (const friend of crew) {
     stage.look(friend, { x: friend.x, y: friend.y + 60 });
     friend.mood = 'happy';

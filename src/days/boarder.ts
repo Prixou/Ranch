@@ -18,14 +18,14 @@ const EVERY = 2;
 /** Où il passe à l'intérieur. */
 const INSIDE = { x: -4, y: -64 } as const;
 const PACE = 88;
-/** À quelle distance son Pokémon le suit, sans compter sa carrure, et à quelle vitesse il court vers lui. */
+/** À quelle distance son animal le suit, sans compter sa carrure, et à quelle vitesse il court vers lui. */
 const HEEL = 17;
 const RUN = 150;
 /** Son bagage, à bout de bras. */
 const HAND = { x: 10, z: 3 } as const;
 /** Ceux qui voyagent ensemble se suivent : secondes entre deux arrivées, entre deux au revoir, et entre deux départs. */
 const FILE = { come: 2.3, part: 0.45, leave: 0.75 } as const;
-/** Le dernier arrivé n'a plus la place de poser son Pokémon à côté de lui : il le pose devant. */
+/** Le dernier arrivé n'a plus la place de poser son animal à côté de lui : il le pose devant. */
 const AHEAD = { x: 9, y: 29 } as const;
 /** Au pied des marches, chacun attend son tour ici ; le matin, chacun fait quelques pas jusque-là. */
 const QUEUE = [{ x: 0, y: 22 }, { x: -30, y: 27 }, { x: 28, y: 30 }] as const;
@@ -45,7 +45,7 @@ const TIP = { base: 6, step: 1.2 } as const;
 const MEANS: Record<Wealth, { share: number; purse: number }> = { modest: { share: 5, purse: 0.8 }, average: { share: 5, purse: 1 }, wealthy: { share: 2, purse: 1.6 }, patron: { share: 1, purse: 2.5 } };
 const ROWS_EACH = 12;
 
-/** Des voyageurs laissent leur Pokémon à l'auberge jusqu'au lendemain : un seul d'abord, puis deux ou trois ensemble. */
+/** Des voyageurs laissent leur animal à l'auberge jusqu'au lendemain : un seul d'abord, puis deux ou trois ensemble. */
 export const guestArrives: Happening = {
   id: 'guest',
   slot: 'midday',
@@ -58,7 +58,7 @@ export const guestArrives: Happening = {
   settle: (game) => void game.openStays(),
 };
 
-/** Le soir, leurs Pokémon rentrent dormir. */
+/** Le soir, leurs animaux rentrent dormir. */
 export const guestSleeps: Happening = {
   id: 'guestSleeps',
   slot: 'evening',
@@ -93,7 +93,7 @@ export const guestLeaves: Happening = {
   settle: (game) => game.closeStays(),
 };
 
-/** Un voyageur, son Pokémon et son bagage ; `spot` : où il le pose. */
+/** Un voyageur, son animal et son bagage ; `spot` : où il le pose. */
 interface Party {
   man: Walker;
   pet: Actor;
@@ -110,7 +110,7 @@ function drawStays(game: Game, rooms: number): StayRecord[] {
     const wealth = weighted(wealthsAt(centre.level), (one) => MEANS[one].share) ?? 'modest';
     const rank = WEALTHS.indexOf(wealth);
     const owner = pick(Array.from({ length: ROWS_EACH }, (_, i) => rank * ROWS_EACH + i).filter((row) => !taken.has(row)));
-    const species = pick([...content.species.values()].filter(({ id, isShelved, rarity, speed }) => !isShelved && rarity !== 'legendary' && speed > 0 && !known.has(id)));
+    const species = pick([...content.species.values()].filter(({ id, speed }) => speed > 0 && !known.has(id)));
     if (owner === undefined || !species) return [];
     taken.add(owner);
     known.add(species.id);
@@ -152,7 +152,7 @@ function* arrive(live: Live): Action {
   yield* departAll(live, parties);
 }
 
-/** Il arrive par la route, son Pokémon sur les talons, et pose son bagage devant l'auberge. */
+/** Il arrive par la route, son animal sur les talons, et pose son bagage devant l'auberge. */
 function* come(live: Live, stay: StayRecord, spot: Point, rank: number): Action<Party> {
   const { world, game } = live;
   const { gate, road } = world.partings;
@@ -162,7 +162,7 @@ function* come(live: Live, stay: StayRecord, spot: Point, rank: number): Action<
   const pet = live.friend(stay.creature.speciesId, { x: man.x + 27, y: man.y + 14 }, gate!, stay.creature.variant);
   const bag = live.prop('guest_bag', man);
   let isTravelling = true;
-  live.aside(live.follow(pet, man, heelOf(live, pet), RUN, () => isTravelling));
+  live.aside(live.follow(pet, man, heelOf(pet), RUN, () => isTravelling));
   live.aside(grip(live, man, bag, () => isTravelling));
   if (isShown) live.point({ x: gate!.x - 24, y: gate!.y - 60 });
   yield* live.walk(man, PACE, [{ x: gate!.x + INSIDE.x, y: gate!.y + INSIDE.y }], true);
@@ -171,7 +171,7 @@ function* come(live: Live, stay: StayRecord, spot: Point, rank: number): Action<
   const beside = { x: spot.x - HAND.x - 2, y: spot.y + 1 };
   yield* live.walk(man, PACE, [{ x: beside.x, y: door.y }]);
   isTravelling = false;
-  const seat = rank < 2 ? { x: beside.x - heelOf(live, pet), y: beside.y + 9 } : { x: beside.x + AHEAD.x, y: beside.y + AHEAD.y };
+  const seat = rank < 2 ? { x: beside.x - heelOf(pet), y: beside.y + 9 } : { x: beside.x + AHEAD.x, y: beside.y + AHEAD.y };
   yield* live.together(live.walk(man, PACE, [beside], true), live.walk(pet, PACE, [world.terrain.nearestWalkable(seat)]));
   yield* putDown(live, bag, spot);
   live.look(man, pet);
@@ -273,7 +273,7 @@ function* snore(live: Live, inn: Point, times: number): Action {
   }
 }
 
-/** Le Pokémon en pension suit maintenant la scène, d'où il était. */
+/** L'animal en pension suit maintenant la scène, d'où il était. */
 function embody(live: Live, { creature }: StayRecord, at: Point & { z?: number }, from?: Actor): Actor {
   const { game } = live;
   if (game.view.selectedUid === creature.uid) game.select(null);
@@ -443,7 +443,7 @@ function* fetch(live: Live): Action {
   );
 }
 
-/** Quelqu'un qui revient chercher le sien : `enter` le fait venir au bout de la route, `meet` lui rend son Pokémon et son bagage. */
+/** Quelqu'un qui revient chercher le sien : `enter` le fait venir au bout de la route, `meet` lui rend son animal et son bagage. */
 interface Reunion {
   spot: Point;
   guest?: Guest;
@@ -469,13 +469,13 @@ function* returnAll(live: Live, reunions: readonly Reunion[]): Action {
     }),
   );
   for (const { pet, man, bag } of parties) {
-    live.aside(live.follow(pet, man, heelOf(live, pet), RUN, () => true));
+    live.aside(live.follow(pet, man, heelOf(pet), RUN, () => true));
     live.aside(grip(live, man, bag, () => true));
   }
   yield* departAll(live, parties);
 }
 
-/** Il va jusqu'à la porte, ou à côté de son bagage quand ils sont plusieurs ; son Pokémon court vers lui, et il reprend sa valise. */
+/** Il va jusqu'à la porte, ou à côté de son bagage quand ils sont plusieurs ; son animal court vers lui, et il reprend sa valise. */
 function* reunite(live: Live, man: Walker, { spot, guest, meet }: Reunion, isGroup: boolean): Action<Party> {
   const { world, game } = live;
   const { door } = game.porch;
@@ -486,7 +486,7 @@ function* reunite(live: Live, man: Walker, { spot, guest, meet }: Reunion, isGro
   const { pet, bag } = party;
   live.look(man, pet);
   const side = isGroup ? -1 : Math.sign(pet.x - man.x) || 1;
-  yield* live.walk(pet, RUN, [world.terrain.nearestWalkable(isGroup && spot.x > door.x + 40 ? { x: man.x + AHEAD.x, y: man.y + AHEAD.y - 6 } : { x: man.x + side * heelOf(live, pet), y: man.y + 9 })]);
+  yield* live.walk(pet, RUN, [world.terrain.nearestWalkable(isGroup && spot.x > door.x + 40 ? { x: man.x + AHEAD.x, y: man.y + AHEAD.y - 6 } : { x: man.x + side * heelOf(pet), y: man.y + 9 })]);
   live.look(pet, man);
   live.look(man, pet);
   world.emote(pet, 'heart', 5);
@@ -502,8 +502,8 @@ function* reunite(live: Live, man: Walker, { spot, guest, meet }: Reunion, isGro
   return party;
 }
 
-/** Un gros Pokémon laisse plus de place : on voit toujours les deux. */
-const heelOf = ({ world }: Live, pet: Actor): number => HEEL + widthOf(world, pet) * 0.55;
+/** Un gros animal laisse plus de place : on voit toujours les deux. */
+const heelOf = (pet: Actor): number => HEEL + widthOf(pet) * 0.55;
 
 /** Repart par le portail, et disparaît sur le chemin. */
 function* depart(live: Live, man: Walker): Action {

@@ -7,11 +7,11 @@ export const ROWS = {
   retired: 49,
   packed: 50,
   postman: 51,
-  /** Les familles des quatre amis de papi : Marill, Bulbizarre, Pikachu, Roucool. */
-  marillHome: 52,
-  bulbizarreHome: 54,
-  pikachuHome: 56,
-  roucoolHome: 58,
+  /** Les familles des quatre amis de papi : Lazuli, Ploc, Nimbo, Grenat. */
+  lazuliHome: 52,
+  plocHome: 54,
+  nimboHome: 56,
+  grenatHome: 58,
   /** L'enfant d'à côté. */
   neighbour: 60,
   reporter: 61,
@@ -42,11 +42,11 @@ export const PORTRAITS = {
   ranger: 12, lifeguard: 13, showman: 14, shepherd: 15, miner: 16, cook: 17, smith: 18,
 } as const;
 
-/** Évoli est le Pokémon de cœur du grand-père : il ne le quitte jamais. */
-export const FRIENDS = { evoli: 'pokemon_0133', pikachu: 'pokemon_0025', bulbizarre: 'pokemon_0001', marill: 'pokemon_0183', roucool: 'pokemon_0016' } as const;
+/** Nuance est l'animal de cœur du grand-père : elle ne le quitte jamais. */
+export const FRIENDS = { nuance: 'nuance', nimbo: 'nimbo', ploc: 'ploc', lazuli: 'lazuli', grenat: 'grenat' } as const;
 
-/** Miaouss tient la caisse du marchand. */
-export const MIAOUSS = 'pokemon_0052';
+/** Pépite tient la caisse du marchand. */
+export const PEPITE = 'pepite';
 
-/** Cadoizo porte le sac du facteur. */
-export const CADOIZO = 'pokemon_0225';
+/** Escale porte le sac du facteur. */
+export const ESCALE = 'escale';

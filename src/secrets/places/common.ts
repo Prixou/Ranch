@@ -11,7 +11,8 @@ import { passing } from '../ranch';
 /** Un endroit de la carte, en cases de son plan d'origine. */
 export type Tile = readonly [number, number];
 
-export const DITTO = 'pokemon_0132';
+/** Le rédacteur en chef de la Gazette. */
+export const EDITOR = 'melimelo';
 /** Au-dessus de la tête de quelqu'un, en pixels. */
 export const OVER = 46;
 /** La nuit, les champions se croient seuls. */
@@ -33,7 +34,7 @@ export function sound(stage: Backstage, at: Point, id: SoundId, pitch = 1, volum
   if (stage.isInView(at, 20)) stage.world.playSound(id, pitch, volume);
 }
 
-/** Ce coin est pris : les Pokémon du lieu le contournent. Une fois par carte, les scènes recommencent souvent. */
+/** Ce coin est pris : les animaux du lieu le contournent. Une fois par carte, les scènes recommencent souvent. */
 export function claim(stage: Backstage, key: string, area: Rect, star = ''): void {
   const { game, memory, world } = stage;
   if (memory.get(key) === world.terrain) return;
@@ -180,7 +181,7 @@ export function* snore(stage: Backstage, who: Actor, isGoing: () => boolean, eve
 /** Ce qu'il fait de ses journées, sans fin. */
 type Routine = (stage: Backstage, who: Walker, mate: Actor) => Action;
 
-/** Quelqu'un vit ici : son coin reste libre, son Pokémon ne le quitte pas. `room` : ce qu'il occupe, autour de ses pieds. */
+/** Quelqu'un vit ici : son coin reste libre, son animal ne le quitte pas. `room` : ce qu'il occupe, autour de ses pieds. */
 export const resident = (routine: Routine, room?: Rect): Script =>
   function* (stage) {
     const { game } = stage;
@@ -215,7 +216,7 @@ function* beckon(stage: Backstage, who: Walker, local: Local): Action {
   }
 }
 
-/** Ces jours-là, toucher son Pokémon revient à lui parler. */
+/** Ces jours-là, toucher son animal revient à lui parler. */
 function* attend(stage: Backstage, who: Walker, mate: Actor, local: Local): Action {
   const isWaiting = (): boolean => askerOf(stage.game) === local && !stage.local?.isAway;
   for (;;) {
@@ -225,7 +226,7 @@ function* attend(stage: Backstage, who: Walker, mate: Actor, local: Local): Acti
   }
 }
 
-/** Son Pokémon ne tient pas en place : il le regarde, il nous regarde, il saute. */
+/** Son animal ne tient pas en place : il le regarde, il nous regarde, il saute. */
 export function* amuse(stage: Backstage, mate: Actor, who: Point, isFree: () => boolean = () => true): Action {
   for (;;) {
     yield* stage.wait(randomBetween(2.4, 5.5));
@@ -242,29 +243,29 @@ export function* amuse(stage: Backstage, mate: Actor, who: Point, isFree: () => 
 
 // ── Le rédacteur en chef de la Gazette ───────────────────────────────────────
 
-/** Son sourire, posé sur ce dont il a pris la forme : de combien il est à côté de ses pieds, et à quelle hauteur. */
-interface Smile {
+/** Ses yeux et son bec, qui dépassent de son déguisement : de combien ils sont à côté de ses pieds, et à quelle hauteur. */
+interface Bill {
   readonly x: number;
   readonly z: number;
   /** Sur une pierre sombre, il luit. */
   readonly isHot?: boolean;
 }
 
-/** Un objet du lieu, avec un sourire tout droit : Métamorph. Une fois reconnu, il s'en va, et n'y revient plus. */
-export const disguise = (id: string, item: string, spots: readonly Tile[], smile: Smile): Script =>
+/** Un objet du lieu, avec un bec tout plat : Méli-Mélo. Une fois reconnu, il s'en va, et n'y revient plus. */
+export const disguise = (id: string, item: string, spots: readonly Tile[], bill: Bill): Script =>
   function* (stage) {
     const { carnet, game, world } = stage;
     if (game.tutorial || carnet.has(id) || game.agenda.timesOf('reporter') === 0) return;
-    const species = yield* stage.summon({ speciesId: DITTO, variant: false });
+    const species = yield* stage.summon({ speciesId: EDITOR, variant: false });
     const tile = oneOf(stage, spots, 61);
     if (!species || !tile) return;
     const spot = stage.spot(...tile);
     const def = world.decorDef(item);
     if (!def) return;
-    claim(stage, `ditto ${tile.join()}`, { x: spot.x - 18, y: spot.y - 8, width: 36, height: 12 });
+    claim(stage, `editor ${tile.join()}`, { x: spot.x - 18, y: spot.y - 8, width: 36, height: 12 });
     const thing = stage.put(item, spot);
-    const calm = smile.isHot ? 2 : 0;
-    const face = stage.prop('ditto_face', { x: spot.x + smile.x, y: spot.y + 0.4, z: smile.z }, { frame: calm });
+    const calm = bill.isHot ? 2 : 0;
+    const face = stage.prop('mime_face', { x: spot.x + bill.x, y: spot.y + 0.4, z: bill.z }, { frame: calm });
     let isHere = true;
     // Il cligne des yeux.
     stage.aside(
@@ -291,7 +292,7 @@ export const disguise = (id: string, item: string, spots: readonly Tile[], smile
       yield* stage.during(0.32, (t) => {
         body.x = from + way * 22 * t;
         body.z = 13 * 4 * t * (1 - t);
-        Object.assign(face, { x: body.x + smile.x, z: body.z + smile.z });
+        Object.assign(face, { x: body.x + bill.x, z: body.z + bill.z });
       });
       world.playSound('drop', 1.3, 0.4);
       yield* stage.wait(0.08);
@@ -300,10 +301,10 @@ export const disguise = (id: string, item: string, spots: readonly Tile[], smile
     yield* stage.wait(0.12);
     stage.drop(body);
     stage.drop(face);
-    const ditto = stage.friend(DITTO, { x: body.x, y: body.y });
-    ditto.face({ x: ditto.x, y: ditto.y + 60 });
-    ditto.hop(130);
-    world.emote(ditto, 'music', 2);
+    const editor = stage.friend(EDITOR, { x: body.x, y: body.y });
+    editor.face({ x: editor.x, y: editor.y + 60 });
+    editor.hop(130);
+    world.emote(editor, 'music', 2);
     yield* stage.wait(0.9);
-    yield* escape(stage, ditto, 135);
+    yield* escape(stage, editor, 135);
   };

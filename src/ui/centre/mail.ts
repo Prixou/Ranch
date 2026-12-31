@@ -5,7 +5,7 @@ import type { DecorDef, LetterRecord } from '../../core/types';
 import { photoFile } from '../../data/photos';
 import type { Game } from '../../game';
 import { ACES, type Ace } from '../../secrets/folk';
-import { CADOIZO, FRIENDS } from '../../story/cast';
+import { ESCALE, FRIENDS } from '../../story/cast';
 import { amount } from '../coins';
 import { button, h, longDate } from '../dom';
 import { bills } from '../fair';
@@ -28,13 +28,13 @@ interface Sender {
   subject?: Subject;
 }
 
-/** Le Pokémon de papi et celui du facteur posent sur leurs photos. */
+/** L'animal de papi et celui du facteur posent sur leurs photos. */
 const COMPANIONS: Record<Friend, Subject> = {
-  papi: { speciesId: FRIENDS.evoli, nickname: 'papi et Évoli', variant: false },
-  postman: { speciesId: CADOIZO, nickname: 'Cadoizo et du facteur', variant: false },
-  lucette: { speciesId: FRIENDS.evoli, nickname: 'Évoli et de Lucette', variant: false },
+  papi: { speciesId: FRIENDS.nuance, nickname: 'papi et Nuance', variant: false },
+  postman: { speciesId: ESCALE, nickname: 'Escale et du facteur', variant: false },
+  lucette: { speciesId: FRIENDS.nuance, nickname: 'Nuance et de Lucette', variant: false },
 };
-const SIGNATURES: Record<Friend, string> = { papi: 'Papi', postman: 'Votre facteur, et Cadoizo', lucette: 'Lucette' };
+const SIGNATURES: Record<Friend, string> = { papi: 'Papi', postman: 'Votre facteur, et Escale', lucette: 'Lucette' };
 /** Ce que l'on comprend en lisant certaines réponses. */
 const UNDERSTOOD = { thanks: 'postman.letter', salt: 'granny.pinch', aces: null } as const;
 const [ACE_ITEM, ACE_SCALE] = ['lucette_aces', 2] as const;

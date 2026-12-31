@@ -199,25 +199,21 @@
   "view": { "x": 15.4, "y": 10.9 },
   "limits": { "activeCreatures": 12, "treatsPerDay": 3, "playsPerDay": 3, "petsPerDay": 4, "comfortsPerDay": 4, "foods": 24, "toys": 3, "decor": 300, "photos": 100 },
   "visitors": {
-    "_aide": "Passages de créatures sauvages. Les types s'écrivent comme dans creatures.json ; « chance » est une part relative, « trustPerMeal » la confiance gagnée par baie (sur 100, doublée pour la préférée). Coupés : les Pokémon se rencontrent maintenant dans les biomes.",
+    "_aide": "Passages d'animaux sauvages : les nocturnes la nuit, ceux qui nagent par la mare. « chance » est une part relative, « trustPerMeal » la confiance gagnée par baie (sur 100, doublée pour la préférée). Coupés : les animaux se rencontrent maintenant dans les biomes.",
     "enabled": false,
     "max": 2,
     "everySeconds": { "min": 60, "max": 150 },
     "staySeconds": { "min": 180, "max": 300 },
-    "nightTypes": ["Spectre", "Ténèbres"],
-    "dayTypes": ["Insecte", "Plante", "Feu"],
-    "shoreTypes": ["Eau"],
     "rarities": {
       "common": { "chance": 58, "trustPerMeal": 34 },
       "uncommon": { "chance": 28, "trustPerMeal": 25 },
-      "rare": { "chance": 12, "trustPerMeal": 17 },
-      "legendary": { "chance": 2, "trustPerMeal": 10 }
+      "rare": { "chance": 12, "trustPerMeal": 17 }
     }
   },
   "renovation": {
-    "_aide": "Travaux. stages : l'auberge, étape par étape, quand le ranch a accueilli assez de Pokémon (pokemon, ceux que l'on a confiés compris) ; before : ce que l'on voit jusque-là. grounds : ensuite ses alentours, quand la réputation atteint autant de points (points) ; ceux qui ont les mêmes points se font d'une traite ; worn : l'objet neuf et ce que l'on voit à sa place, absent : ce qui n'y est pas encore, seeds : les semis où un objet sur deux est abîmé, wild : ce qui a poussé partout. after : l'auberge finie. empty : les maisons du hameau où personne ne vit encore, et ce qui n'y est donc pas (absent) ; pour en habiter une, la retirer d'ici. Les souvenirs de papi, eux, se passent devant house.before.",
+    "_aide": "Travaux. stages : l'auberge, étape par étape, quand le ranch a accueilli assez d'animaux (animals, ceux que l'on a confiés compris) ; before : ce que l'on voit jusque-là. grounds : ensuite ses alentours, quand la réputation atteint autant de points (points) ; ceux qui ont les mêmes points se font d'une traite ; worn : l'objet neuf et ce que l'on voit à sa place, absent : ce qui n'y est pas encore, seeds : les semis où un objet sur deux est abîmé, wild : ce qui a poussé partout. after : l'auberge finie. empty : les maisons du hameau où personne ne vit encore, et ce qui n'y est donc pas (absent) ; pour en habiter une, la retirer d'ici. Les souvenirs de papi, eux, se passent devant house.before.",
     "stages": [
-      { "pokemon": 2, "before": [
+      { "animals": 2, "before": [
         {"item": "inn_old", "x": 9.3, "y": 9.6}, {"item": "mailbox_old", "x": 15.8, "y": 22.05}, {"item": "tall_grass", "x": 6.48, "y": 10.53}, {"item": "tall_grass", "x": 14.74, "y": 10.55},
         {"item": "tall_grass", "x": 16.12, "y": 10.68}, {"item": "tall_grass", "x": 12.44, "y": 10.71}, {"item": "tall_grass", "x": 13.91, "y": 10.79}, {"item": "tall_grass", "x": 5.4, "y": 10.83},
         {"item": "tall_grass", "x": 12.89, "y": 10.9}, {"item": "tall_grass", "x": 15.35, "y": 10.95}, {"item": "tall_grass", "x": 8.3, "y": 11.03}, {"item": "tall_grass", "x": 10.41, "y": 11.08},
@@ -235,12 +231,12 @@
         {"item": "tall_grass", "x": 15.05, "y": 9.6}, {"item": "tall_grass", "x": 14.8, "y": 21.52}, {"item": "tall_grass", "x": 16.64, "y": 21.62}, {"item": "tall_grass", "x": 14.77, "y": 22.07},
         {"item": "tall_grass", "x": 16.6, "y": 22.28}, {"item": "tall_grass", "x": 14.42, "y": 22.37}, {"item": "tall_grass", "x": 16.9, "y": 22.66}, {"item": "tall_grass", "x": 14.79, "y": 22.76}
       ] },
-      { "pokemon": 3, "before": [
+      { "animals": 3, "before": [
         {"item": "inn_started", "x": 9.3, "y": 9.6}, {"item": "works_bench", "x": 13.8, "y": 7.4}, {"item": "mailbox", "x": 15.8, "y": 22.05}, {"item": "tall_grass", "x": 6.48, "y": 10.53},
         {"item": "tall_grass", "x": 13.91, "y": 10.79}, {"item": "tall_grass", "x": 7.33, "y": 11.3}, {"item": "tall_grass", "x": 12.68, "y": 11.46}, {"item": "tall_grass", "x": 14.43, "y": 11.62},
         {"item": "tall_grass", "x": 5.41, "y": 11.79}, {"item": "tall_grass", "x": 12.94, "y": 12.39}, {"item": "tall_grass", "x": 14.98, "y": 13.27}
       ] },
-      { "pokemon": 5, "before": [
+      { "animals": 5, "before": [
         {"item": "inn_almost", "x": 9.3, "y": 9.6}, {"item": "works_paint", "x": 13.7, "y": 7.4}, {"item": "mailbox", "x": 15.8, "y": 22.05}
       ] }
     ],
@@ -368,8 +364,8 @@
     "before": [{ "item": "inn", "x": 9.3, "y": 9.6 }],
     "after": [{ "item": "centre", "x": 9.3, "y": 9.6 }, { "item": "mailbox", "x": 15.8, "y": 22.05 }]
   },
-  "charm": {
-    "_aide": "Le Charme Chroma qui s'achète (cost, en pièces) au niveau de réputation demandé (reputation, de 1 à 10) : il double encore les chances de shiny.",
+  "prism": {
+    "_aide": "Le prisme qui s'achète (cost, en pièces) au niveau de réputation demandé (reputation, de 1 à 10) : il double encore les chances de rencontrer un animal chromatique.",
     "cost": 50000,
     "reputation": 10
   },
@@ -398,23 +394,17 @@
         { "item": "reeds", "x": 49, "y": 13.6 }, { "item": "reeds", "x": 53, "y": 13.6 }, { "item": "reeds", "x": 52.4, "y": 16.8 }, { "item": "reeds", "x": 49.6, "y": 16.6 }, { "item": "stone", "x": 56.4, "y": 16.8 }, { "item": "lantern", "x": 46.4, "y": 19.8 }, { "item": "log", "x": 55.2, "y": 20.4 }, { "item": "stump", "x": 47.2, "y": 10.4 }, { "item": "planter", "x": 56.6, "y": 27.4 }],
       "scatter": [{ "item": "decor_flower", "x": 46, "y": 8, "width": 11, "height": 20, "spacing": 1.8, "jitter": 0.95, "density": 0.35, "seed": 303 }], "ponds": [{ "x": 47.5, "y": 11, "width": 7, "height": 7 }] }
   ],
-  "evolution": {
-    "_aide": "Mise de côté : trop facile pour l'instant. Bonheur demandé, sur 100 : pour la première évolution d'une lignée, puis pour les suivantes. Les lignées se lisent dans creatures.json, champ « evolvesFrom ».",
-    "enabled": false,
-    "firstHappiness": 60,
-    "nextHappiness": 100
-  },
   "eggs": {
-    "_aide": "Deux créatures assez heureuses et partageant un type trouvent parfois un œuf. Couvé, il éclot deux fois plus vite que « hatchSeconds ». Coupés en attendant la maison ; ceux déjà trouvés écloront.",
+    "_aide": "Deux créatures assez heureuses, venues du même lieu, trouvent parfois un œuf. Couvé, il éclot deux fois plus vite que « hatchSeconds ». Coupés en attendant la maison ; ceux déjà trouvés écloront.",
     "enabled": false,
     "max": 2,
     "happiness": 60,
     "everySeconds": { "min": 150, "max": 360 },
     "hatchSeconds": 300,
-    "shinyBoost": 4
+    "chromaBoost": 4
   },
   "unlocks": {
-    "_aide": "Nouveautés absentes au début du jeu : niveau de réputation (1 à 10) qui les donne, ou null pour les mettre de côté (c'est encore le cas des baies à lancer et des cadeaux ; niveaux prévus dans docs/PLAN.md). « toy » : la balle au ranch, que l'enfant d'à côté donne à la fête foraine ; « ballgame » : le jeu de la balle avec les Pokémon joueurs. « shovel » : la pelle, et le jeu du trésor avec les curieux. « company » : la compagnie des autres rend un peu plus heureux, et la cloche les réunit ; « charm » : un Charme Chroma, qui double les chances de shiny ; « pc » : le PC, prévu avec la maison (sans lui, un ranch plein n'accueille plus personne). Le bac à sable donne tout.",
+    "_aide": "Nouveautés absentes au début du jeu : niveau de réputation (1 à 10) qui les donne, ou null pour les mettre de côté (c'est encore le cas des baies à lancer et des cadeaux ; niveaux prévus dans docs/PLAN.md). « toy » : la balle au ranch, que l'enfant d'à côté donne à la fête foraine ; « ballgame » : le jeu de la balle avec les animaux joueurs. « shovel » : la pelle, et le jeu du trésor avec les curieux. « company » : la compagnie des autres rend un peu plus heureux, et la cloche les réunit ; « prism » : un prisme, qui double les chances de rencontrer un animal chromatique ; « computer » : l'ordinateur, prévu avec la maison, qui trouve aux animaux une place chez les voisins (sans lui, un ranch plein n'accueille plus personne). Le bac à sable donne tout.",
     "food": null,
     "toy": null,
     "ballgame": 2,
@@ -422,11 +412,11 @@
     "decor": 4,
     "company": 5,
     "gifts": null,
-    "charm": 10,
-    "pc": null
+    "prism": 10,
+    "computer": null
   },
   "gifts": {
-    "_aide": "Une créature assez heureuse apporte parfois un paquet : des baies, ou un souvenir assorti à ses types (« giftTypes » dans items.json). Mis de côté : « enabled » et le niveau dans « unlocks » les remettent.",
+    "_aide": "Une créature assez heureuse apporte parfois un paquet : des baies, ou un souvenir du lieu d'où elle vient (« giftHomes » dans items.json). Mis de côté : « enabled » et le niveau dans « unlocks » les remettent.",
     "enabled": false,
     "max": 3,
     "happiness": 40,
@@ -434,7 +424,7 @@
     "berries": { "min": 4, "max": 9 },
     "souvenirChance": 0.4
   },
-  "firstFriend": "pokemon_0010",
+  "firstFriend": "soufflin",
   "starters": [],
   "nicknames": [],
   "dayNight": {
@@ -460,21 +450,21 @@
     "enabled": true,
     "days": 7,
     "list": [
-      { "id": "spring", "name": "Printemps", "message": "Les arbres se couvrent de fleurs.", "types": ["Plante", "Fée"],
+      { "id": "spring", "name": "Printemps", "message": "Les arbres se couvrent de fleurs.",
         "tiles": { "ground": "environment/seasons/ground_tile_spring.png" }, "repaint": { "environment/forest_ground_tile.png": "environment/seasons/forest_ground_spring.png", "environment/alp_ground_tile.png": "environment/seasons/alp_ground_spring.png", "environment/beach_dune_tile.png": "environment/seasons/beach_dune_spring.png" },
         "weather": { "clear": 45, "rain": 30, "wind": 16, "fog": 9 },
         "drift": { "file": "weather/petal.png", "mode": "strip", "frameWidth": 5, "frameHeight": 5, "fps": 3, "count": 7, "fall": 16, "drift": -12, "sway": 14 },
         "gust": { "file": "weather/petal.png", "mode": "strip", "frameWidth": 5, "frameHeight": 5, "fps": 6, "count": 60, "fall": 38, "drift": -130, "sway": 16 } },
-      { "id": "summer", "name": "Été", "message": "Les nuits se remplissent de lucioles.", "types": ["Feu", "Insecte"],
+      { "id": "summer", "name": "Été", "message": "Les nuits se remplissent de lucioles.",
         "weather": { "clear": 58, "storm": 20, "rain": 10, "wind": 12 },
         "drift": { "file": "weather/firefly.png", "mode": "strip", "frameWidth": 9, "frameHeight": 9, "fps": 3, "count": 16, "fall": 2, "drift": 3, "sway": 26, "when": "night", "glows": true },
         "gust": { "file": "weather/green_leaf.png", "mode": "strip", "frameWidth": 8, "frameHeight": 8, "fps": 7, "count": 26, "fall": 36, "drift": -140, "sway": 18 } },
-      { "id": "autumn", "name": "Automne", "message": "Les feuilles roussissent et s’envolent.", "types": ["Spectre", "Sol"],
+      { "id": "autumn", "name": "Automne", "message": "Les feuilles roussissent et s’envolent.",
         "tiles": { "ground": "environment/seasons/ground_tile_autumn.png" }, "repaint": { "environment/forest_ground_tile.png": "environment/seasons/forest_ground_autumn.png", "environment/alp_ground_tile.png": "environment/seasons/alp_ground_autumn.png", "environment/beach_dune_tile.png": "environment/seasons/beach_dune_autumn.png" },
         "weather": { "clear": 32, "rain": 26, "wind": 26, "fog": 16 },
         "drift": { "file": "weather/leaf.png", "mode": "strip", "frameWidth": 8, "frameHeight": 8, "fps": 4, "count": 7, "fall": 22, "drift": -14, "sway": 16 },
         "gust": { "file": "weather/leaf.png", "mode": "strip", "frameWidth": 8, "frameHeight": 8, "fps": 7, "count": 48, "fall": 40, "drift": -140, "sway": 18 } },
-      { "id": "winter", "name": "Hiver", "message": "La neige recouvre le ranch.", "types": ["Glace", "Acier"],
+      { "id": "winter", "name": "Hiver", "message": "La neige recouvre le ranch.",
         "tiles": { "ground": "environment/seasons/ground_tile_winter.png", "path": "environment/seasons/path_tile_winter.png", "water": "environment/seasons/water_tile_winter.png" }, "repaint": { "environment/forest_ground_tile.png": "environment/seasons/forest_ground_winter.png", "environment/alp_ground_tile.png": "environment/seasons/alp_ground_winter.png", "environment/alp_path_tile.png": "environment/seasons/path_tile_winter.png", "environment/beach_sand_tile.png": "environment/seasons/beach_sand_winter.png", "environment/beach_dune_tile.png": "environment/seasons/beach_dune_winter.png", "environment/beach_sea_tile.png": "environment/seasons/beach_sea_winter.png" },
         "tints": [{ "hour": 0, "color": "#a6b2e6" }, { "hour": 5, "color": "#acb3e3" }, { "hour": 7, "color": "#f3d9e4" }, { "hour": 9, "color": "#ffffff" }, { "hour": 15.5, "color": "#ffffff" }, { "hour": 17.5, "color": "#fde6ea" }, { "hour": 19, "color": "#eecbdd" }, { "hour": 20.5, "color": "#bab4df" }, { "hour": 22, "color": "#a6b2e6" }],
         "weather": { "clear": 40, "snow": 46, "fog": 14 },
@@ -482,20 +472,20 @@
     ]
   },
   "weather": {
-    "_aide": "Le temps change toutes les « everySeconds ». Les « types » cités l'adorent : ils passent plus souvent et sautent de joie. « growth » accélère les baies ; « wet » donne envie de s'abriter, « cold » de se réchauffer.",
+    "_aide": "Le temps change toutes les « everySeconds ». Ceux qui l'aiment (« weathers » dans creatures.json) passent plus souvent et sautent de joie. « growth » accélère les baies ; « wet » donne envie de s'abriter, « cold » de se réchauffer.",
     "enabled": true,
     "everySeconds": { "min": 90, "max": 210 },
     "list": [
       { "id": "clear", "name": "Beau temps", "nightIcon": "ui/weather_night.png" },
-      { "id": "rain", "name": "Pluie", "message": "Voilà la pluie : les baies poussent deux fois plus vite.", "types": ["Eau", "Électrik", "Insecte"], "tint": "#ccd8ea", "growth": 2, "wet": true, "sound": "rain",
+      { "id": "rain", "name": "Pluie", "message": "Voilà la pluie : les baies poussent deux fois plus vite.", "tint": "#ccd8ea", "growth": 2, "wet": true, "sound": "rain",
         "particles": { "file": "weather/raindrop.png", "count": 95, "fall": 460, "drift": -115, "splash": { "file": "weather/splash.png", "mode": "strip", "frameWidth": 9, "frameHeight": 5 } } },
-      { "id": "storm", "name": "Orage", "message": "L’orage gronde au loin : les baies poussent deux fois plus vite.", "types": ["Électrik", "Dragon", "Eau"], "tint": "#a9b2d2", "growth": 2, "wet": true, "lightning": true, "sound": "rain",
+      { "id": "storm", "name": "Orage", "message": "L’orage gronde au loin : les baies poussent deux fois plus vite.", "tint": "#a9b2d2", "growth": 2, "wet": true, "lightning": true, "sound": "rain",
         "particles": { "file": "weather/raindrop.png", "count": 150, "fall": 560, "drift": -140, "splash": { "file": "weather/splash.png", "mode": "strip", "frameWidth": 9, "frameHeight": 5 } } },
-      { "id": "snow", "name": "Neige", "message": "Il neige ! Un brasero serait le bienvenu.", "types": ["Glace", "Acier"], "tint": "#e6edf8", "cold": true,
+      { "id": "snow", "name": "Neige", "message": "Il neige ! Un brasero serait le bienvenu.", "tint": "#e6edf8", "cold": true,
         "particles": { "file": "weather/snowflake.png", "mode": "strip", "frameWidth": 7, "frameHeight": 7, "fps": 0, "count": 95, "fall": 34, "drift": -9, "sway": 12 } },
-      { "id": "wind", "name": "Grand vent", "message": "Le vent se lève.", "types": ["Vol", "Dragon", "Plante"], "windy": true, "sound": "wind",
+      { "id": "wind", "name": "Grand vent", "message": "Le vent se lève.", "windy": true, "sound": "wind",
         "particles": { "file": "weather/green_leaf.png", "mode": "strip", "frameWidth": 8, "frameHeight": 8, "fps": 7, "count": 26, "fall": 36, "drift": -140, "sway": 18 } },
-      { "id": "fog", "name": "Brume", "message": "La brume tombe sur le ranch.", "types": ["Spectre", "Ténèbres", "Psy"], "tint": "#e4e4f2",
+      { "id": "fog", "name": "Brume", "message": "La brume tombe sur le ranch.", "tint": "#e4e4f2",
         "particles": { "file": "weather/fog.png", "count": 9, "fall": 1, "drift": 9, "sway": 14, "opacity": 0.85 } }
     ]
   },
@@ -521,7 +511,7 @@
     "drop": "audio/drop.wav",
     "eat": "audio/eat.wav",
     "bell": "audio/bell.wav",
-    "evolve": "audio/evolve.wav",
+    "fanfare": "audio/fanfare.wav",
     "hatch": "audio/hatch.wav",
     "rain": "audio/rain.wav",
     "wind": "audio/wind.wav",

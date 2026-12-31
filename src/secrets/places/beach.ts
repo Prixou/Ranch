@@ -9,7 +9,7 @@ import { helpsOf } from '../locals';
 import { isDay, passing } from '../ranch';
 import { amuse, champion, claim, disguise, every, isLate, lookalikes, oneOf, OVER, resident, rise, sound, touchedOne, type Tile } from './common';
 
-const SANDYGAST = 'pokemon_0769';
+const [EEL, SLUG, SHARK] = ['rancune', 'pantoufle', 'houle'] as const;
 const [FOAM, SAND, LAMP] = [
   ['#ffffff', '#dff6ff', '#8ed2f6'],
   ['#fbe7b2', '#e9c787', '#c79a5c'],
@@ -194,7 +194,7 @@ function* bathe(stage: Backstage, who: Walker, mate: Actor, { nook, home, isTher
   yield* stage.until(() => isAshore, 0.3);
 }
 
-/** Tiplouf nage autour de lui, par grands ronds : ce n'est pas si terrible. */
+/** Bouée nage autour de lui, par grands ronds : ce n'est pas si terrible. */
 function* swimAround(stage: Backstage, mate: Actor, { x, y }: Point, isGoing: () => boolean): Action {
   for (let i = 0; isGoing(); i++) {
     const angle = (i / 10) * Math.PI * 2;
@@ -205,31 +205,51 @@ function* swimAround(stage: Backstage, mate: Actor, { x, y }: Point, isGoing: ()
 
 // ── Les petits secrets ───────────────────────────────────────────────────────
 
-/** On raconte qu'il y a quelque chose sous le camion. */
-const TRUCK = { place: [43.1, 24.9], push: 30 } as const;
+/** Le chapeau d'un magicien, oublié sur le sable : de combien on le soulève, et tous les combien il remue tout seul. */
+const HAT = { place: [43.1, 24.9], up: 34, tilt: -0.4, stir: [3, 7], stay: 3.4 } as const;
 
-function* truck(stage: Backstage): Action {
-  const { carnet, memory, world } = stage;
-  const { x, y } = stage.spot(...TRUCK.place);
-  claim(stage, 'truck', { x: x - 36, y: y - 12, width: 72 + TRUCK.push, height: 18 });
-  const lorry = stage.put('toy_truck', { x: memory.has('pushed') ? x + TRUCK.push : x, y });
-  if (memory.has('pushed')) return;
-  yield* stage.touched(lorry);
-  memory.set('pushed', true);
-  const rolling = stage.prop(lorry.def, { x, y, z: 0 }, { shadow: 26 });
-  stage.take(lorry);
-  for (let i = 1; i <= 3; i++) {
-    const from = rolling.x;
-    world.playSound('creak', 0.7 + i * 0.1, 0.7);
-    for (const dx of [-22, -10, 18]) world.spray({ x: from + dx, y: y + 1 }, 2, SAND, { count: 4, power: 34, spread: 5, side: -20 });
-    yield* stage.during(0.4, (t) => (rolling.x = from + (TRUCK.push / 3) * t * (2 - t)));
-    yield* stage.wait(0.2);
+function* hat(stage: Backstage): Action {
+  const { carnet, world } = stage;
+  const spot = stage.spot(...HAT.place);
+  claim(stage, 'hat', { x: spot.x - 26, y: spot.y - 12, width: 52, height: 18 });
+  let felt = stage.put('top_hat', spot);
+  // Quelqu'un gigote là-dessous.
+  stage.aside(
+    (function* (): Action {
+      for (;;) {
+        yield* stage.wait(randomBetween(...HAT.stir));
+        felt.rustle = 0.3;
+        if (world.decor.includes(felt)) sound(stage, felt, 'rustle', 1.7, 0.25);
+      }
+    })(),
+  );
+  for (;;) {
+    yield* stage.touched(felt);
+    felt.rustle = 0.3;
+    const slug = yield* passing(stage, SLUG, { x: spot.x, y: spot.y - 1 });
+    if (!slug) return;
+    slug.face({ x: spot.x, y: spot.y + 60 });
+    // On le soulève : il y avait bien un lapin. Enfin, presque.
+    const lifted = stage.prop(felt.def, { ...spot, z: 0 }, { shadow: 16 });
+    stage.take(felt);
+    world.playSound('boing', 1.3, 0.6);
+    world.spray(spot, 3, SAND, { count: 10, power: 46, spread: 14 });
+    yield* stage.during(0.45, (t) => Object.assign(lifted, { z: HAT.up * t * (2 - t), angle: HAT.tilt * t }));
+    world.emote(slug, 'surprise');
+    slug.hop(90);
+    yield* stage.wait(0.6);
+    carnet.find('beach.hat', { x: spot.x, y: spot.y - 26 });
+    yield* stage.wait(1.2);
+    world.emote(slug, 'heart', 2);
+    yield* stage.wait(HAT.stay);
+    // Il fait un peu chaud, dehors.
+    yield* stage.during(0.4, (t) => Object.assign(lifted, { z: HAT.up * (1 - t * t), angle: HAT.tilt * (1 - t) }));
+    world.playSound('drop', 1.2, 0.6);
+    world.spray(spot, 2, SAND, { count: 8, power: 40, spread: 16 });
+    stage.dismiss(slug);
+    stage.drop(lifted);
+    felt = stage.put('top_hat', spot);
   }
-  stage.drop(rolling);
-  stage.put('toy_truck', { x: x + TRUCK.push, y });
-  // On regarde bien. Encore un peu.
-  yield* stage.wait(1.3);
-  carnet.find('beach.truck', { x: x - 16, y: y - 6 });
 }
 
 /** Où la mer pose ses bouteilles, et ce qu'elles racontent une fois la première lue. */
@@ -273,7 +293,7 @@ function* bottle(stage: Backstage): Action {
   game.events.emit('told', { by: 'beach', text: `Une bouteille à la mer, et quelques pièces au fond. ${oneOf(stage, LETTERS, 53)}` });
 }
 
-/** Le soir, un château a une tour de plus que le matin : où elle pousse, à côté de chacun. */
+/** Le soir, un château a une tour de plus que le matin, et cette tour nous surveille : où elle pousse, à côté de chacun. */
 const CASTLE = { hours: [17, 21], deep: 5, gone: 34 } as const;
 const TOWERS: readonly Tile[] = [[26.05, 27.4], [33.85, 27.45], [13.15, 27]];
 
@@ -298,39 +318,41 @@ function* castle(stage: Backstage): Action {
   for (;;) {
     yield* stage.until(isOpen, 1);
     if (!(yield* stage.unseen(spot, 20))) continue;
-    const ghost = yield* passing(stage, SANDYGAST, spot);
-    if (!ghost) return;
-    ghost.dip = { depth: CASTLE.deep, into: 'sand' };
-    ghost.face({ x: spot.x, y: spot.y + 60 });
+    const eel = yield* passing(stage, EEL, spot);
+    if (!eel) return;
+    eel.dip = { depth: CASTLE.deep, into: 'sand' };
+    eel.face({ x: spot.x, y: spot.y + 60 });
     isHaunted = true;
     // Toucher le château ou sa nouvelle tour, c'est pareil.
-    while (yield* touchedOne(stage, [keep, ghost], isOpen)) {
+    while (yield* touchedOne(stage, [keep, eel], isOpen)) {
       world.spray(spot, 6, SAND, { count: 16, power: 60, spread: 16 });
       world.playSound('drop', 0.9, 0.6);
-      yield* rise(stage, ghost, 0, 0.3);
-      world.emote(ghost, 'surprise');
+      yield* rise(stage, eel, 0, 0.3);
+      world.emote(eel, 'surprise');
       yield* stage.wait(0.35);
       carnet.find('beach.castle', { x: spot.x, y: spot.y - 20 });
-      ghost.hop(110);
-      yield* stage.wait(0.8);
-      world.emote(ghost, 'heart', 2);
+      // C'était peut-être nous, sur sa queue. Elle hésite.
+      world.emote(eel, 'sulk');
+      yield* stage.wait(1.1);
+      eel.hop(90);
+      world.emote(eel, 'heart', 2);
       yield* stage.wait(1.4);
-      yield* rise(stage, ghost, CASTLE.deep, 0.6);
+      yield* rise(stage, eel, CASTLE.deep, 0.6);
     }
     isHaunted = false;
-    // La nuit tombe : il rentre sous le sable.
-    yield* rise(stage, ghost, CASTLE.gone, 1.4);
-    stage.dismiss(ghost);
+    // La nuit tombe : elle rentre sous le sable.
+    yield* rise(stage, eel, CASTLE.gone, 1.4);
+    stage.dismiss(eel);
     yield* stage.until(() => !isOpen(), 1);
   }
 }
 
-/** Les seaux que Krabboss a salués d'un peu trop près, sur son îlot. */
+/** Les seaux que Cobalt a salués d'un peu trop près, sur son îlot. */
 const PAILS: readonly Tile[] = [[28.15, 55.75], [27.3, 57.6], [24.75, 57.0]];
 
 function* salute(stage: Backstage): Action {
   const { carnet, world } = stage;
-  const crab = yield* champion(stage);
+  const lobster = yield* champion(stage);
   let isCaught = false;
   for (const [i, tile] of PAILS.entries()) {
     const pail = stage.put('flat_bucket', stage.spot(...tile, 2), { frame: i });
@@ -342,27 +364,27 @@ function* salute(stage: Backstage): Action {
           world.playSound('drop', 1.6, 0.6);
           if (isLate(stage)) {
             isCaught = true;
-            carnet.find('beach.crab', { x: pail.x, y: pail.y - 12 });
+            carnet.find('beach.salute', { x: pail.x, y: pail.y - 12 });
           }
           yield* stage.wait(0.4);
         }
       })(),
     );
   }
-  const sea = { x: crab.x + 260, y: crab.y + 170 };
+  const sea = { x: lobster.x + 260, y: lobster.y + 170 };
   for (;;) {
     yield* stage.until(() => isLate(stage), 1);
     while (isLate(stage)) {
-      crab.face(sea);
+      lobster.face(sea);
       // Un grand bonjour, sans un bruit.
-      yield* stage.during(2.4, (t) => (crab.lean = Math.sin(t * Math.PI * 6) * 0.16 * Math.sin(t * Math.PI)));
-      crab.lean = 0;
+      yield* stage.during(2.4, (t) => (lobster.lean = Math.sin(t * Math.PI * 6) * 0.16 * Math.sin(t * Math.PI)));
+      lobster.lean = 0;
       yield* stage.wait(0.7);
       if (isCaught) {
         isCaught = false;
-        crab.face({ x: crab.x, y: crab.y + 60 });
-        crab.hop(90);
-        world.emote(crab, 'surprise');
+        lobster.face({ x: lobster.x, y: lobster.y + 60 });
+        lobster.hop(90);
+        world.emote(lobster, 'surprise');
         yield* stage.wait(2);
         continue;
       }
@@ -371,50 +393,88 @@ function* salute(stage: Backstage): Action {
         world.spray(sea, 6, LAMP, { count: 5, power: 16, spread: 3 });
         yield* stage.wait(0.4);
       }
-      world.emote(crab, 'heart');
+      world.emote(lobster, 'heart');
       yield* stage.wait(randomBetween(1.5, 3.5));
     }
   }
 }
 
-/** Tout à droite de la carte, le long du rivage : quelque chose qui ne devrait pas être là. `run` : ce qu'il parcourt, en px. */
-const GLITCH = { place: [63.2, 31.35], run: 74, patience: 5, stay: 9 } as const;
+/** Tout à droite de la carte : un aileron longe la côte, puis continue sur le sable. `run` : ce qu'il parcourt dans l'eau, `inland` : et sur le sable, en px ; `out` : sa distance du bord. */
+const FIN = { place: [63.2, 31.35], run: 84, inland: 40, out: 13, patience: 4, pace: 34, deep: 30, stay: 2.8 } as const;
+const [LEFTWARD, RIGHTWARD] = [0, 1] as const;
 
-function* glitch(stage: Backstage): Action {
-  const { carnet } = stage;
+function* fin(stage: Backstage): Action {
+  const { carnet, world } = stage;
   // Mesuré depuis le bord de la carte : le plan s'élargit juste à côté.
-  const right = stage.spot(...GLITCH.place);
-  const middle = { x: right.x - GLITCH.run / 2, y: right.y };
+  const right = stage.spot(...FIN.place);
+  const middle = { x: right.x - FIN.run / 2, y: right.y };
+  const shore = (x: number): number => waterline(stage, { x, y: right.y - 40 });
+  const course = Array.from({ length: 8 }, (_, i): Point => {
+    const x = right.x - (FIN.run * i) / 7;
+    return { x, y: shore(x) + FIN.out };
+  });
+  const end = course.at(-1)!;
+  const beach = { x: end.x - FIN.inland * 0.6, y: end.y - FIN.out - FIN.inland };
   for (;;) {
     // Il attend qu'on l'attende.
-    for (let time = 0; time < GLITCH.patience; time = stage.isInView(middle, -10) ? time + stage.dt : 0) yield;
-    const block = stage.prop('glitch_block', { ...right, z: 0 });
+    for (let time = 0; time < FIN.patience; time = stage.isInView(middle, -10) ? time + stage.dt : 0) yield;
+    const blade = stage.prop('shark_fin', { ...course[0]!, z: 0 }, { frame: LEFTWARD, opacity: 0 });
     let isTouched = false;
     stage.aside(
       (function* (): Action {
-        isTouched = yield* stage.touched(block, { whilst: () => stage.props.includes(block) });
+        isTouched = yield* stage.touched(blade, { whilst: () => stage.props.includes(blade) });
       })(),
     );
-    const end = stage.time + GLITCH.stay;
-    let place = 0;
-    for (let i = 0; stage.time < end && !isTouched; i++) {
-      // De haut en bas, puis de bas en haut, par à-coups : il longe la côte.
-      place = Math.abs(((i / 9) % 2) - 1);
-      const x = Math.round((right.x - GLITCH.run * (1 - place)) / 8) * 8;
-      const shore = waterline(stage, { x, y: right.y - 40 });
-      Object.assign(block, { x, y: Math.round(shore / 8) * 8 + (i % 3 === 0 ? 8 : 0), opacity: i % 7 === 3 ? 0.35 : 1 });
-      sound(stage, block, 'pickup', 0.45 + (i % 4) * 0.35, 0.16);
-      if (i === 8) carnet.find('beach.glitch', { x: block.x, y: block.y - 20 });
-      yield* stage.wait(0.16);
-    }
-    carnet.find('beach.glitch', { x: block.x, y: block.y - 20 });
-    for (const opacity of [0, 1, 0, 0.6, 0]) {
-      block.opacity = opacity;
-      yield* stage.wait(0.06);
-    }
-    stage.drop(block);
-    // On n'est jamais tout à fait sûr de l'avoir vu.
-    yield* stage.wait(randomBetween(60, 120));
+    const isWet = (): boolean => blade.y > shore(blade.x);
+    /** L'eau s'ouvre derrière lui. Ou le sable. */
+    const cruise = function* (stops: readonly Point[], isOver: () => boolean): Action {
+      let wake = 0;
+      for (const { x, y } of stops) {
+        while (!isOver()) {
+          const [dx, dy] = [x - blade.x, y - blade.y];
+          const gap = Math.hypot(dx, dy);
+          if (gap < 0.5) break;
+          const step = Math.min(gap, FIN.pace * stage.dt);
+          Object.assign(blade, { x: blade.x + (dx / gap) * step, y: blade.y + (dy / gap) * step, frame: dx > 0 ? RIGHTWARD : LEFTWARD });
+          wake -= stage.dt;
+          if (wake <= 0) {
+            wake = 0.1;
+            world.spray({ x: blade.x + (dx > 0 ? -9 : 9), y: blade.y + 1 }, 1, isWet() ? FOAM : SAND, { count: 2, power: 32, spread: 3 });
+          }
+          yield;
+        }
+      }
+    };
+    stage.aside(stage.fade(blade, 0, 1, 0.8));
+    yield* cruise(course, () => isTouched);
+    sound(stage, blade, 'rustle', 0.6, 0.5);
+    yield* cruise([beach], () => isTouched);
+    // Il n'y a plus d'eau depuis un moment. Il n'a rien remarqué.
+    const shark = yield* passing(stage, SHARK, blade);
+    if (!shark) return;
+    const back = { x: blade.x, y: blade.y };
+    const into = isWet() ? 'water' : 'sand';
+    shark.dip = { depth: FIN.deep, into };
+    shark.face({ x: back.x, y: back.y + 60 });
+    blade.opacity = 0;
+    world.spray(back, 3, into === 'water' ? FOAM : SAND, { count: 18, power: 80, spread: 16 });
+    sound(stage, back, 'splash', into === 'water' ? 0.9 : 0.6, 0.6);
+    yield* rise(stage, shark, 0, 0.35);
+    world.emote(shark, isTouched ? 'surprise' : 'music');
+    yield* stage.wait(0.5);
+    carnet.find('beach.fin', { x: back.x, y: back.y - 30 });
+    yield* stage.wait(FIN.stay);
+    world.emote(shark, 'heart');
+    yield* stage.wait(0.8);
+    yield* rise(stage, shark, FIN.deep, 0.4);
+    world.spray(back, 2, into === 'water' ? FOAM : SAND, { count: 12, power: 60, spread: 14 });
+    stage.dismiss(shark);
+    // Et il repart comme il est venu.
+    blade.opacity = undefined;
+    yield* cruise([...course].reverse(), () => false);
+    yield* stage.fade(blade, 1, 0, 0.8);
+    stage.drop(blade);
+    yield* stage.wait(randomBetween(40, 80));
   }
 }
 
@@ -458,11 +518,11 @@ function* clam(stage: Backstage): Action {
 
 export const BEACH: readonly Script[] = [
   resident(watch, { x: -50, y: -12, width: 72, height: 22 }),
-  truck,
+  hat,
   bottle,
   castle,
   salute,
-  glitch,
+  fin,
   clam,
   disguise('editor.beach', 'bucket', [[19.3, 22.5], [39.4, 23.2], [17, 26.6]], { x: -13, z: 22 }),
 ];

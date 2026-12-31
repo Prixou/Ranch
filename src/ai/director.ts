@@ -189,7 +189,7 @@ export class Director {
 
 }
 
-export const canRelax = (actor: Actor): boolean => isAvailable(actor) && !actor.visit && !actor.evolvesInto && actor.species.speed > 0;
+export const canRelax = (actor: Actor): boolean => isAvailable(actor) && !actor.visit && actor.species.speed > 0;
 
 function mostMotivated(world: World, actors: readonly Actor[], food: Food): Actor | null {
   let best: Actor | null = null;

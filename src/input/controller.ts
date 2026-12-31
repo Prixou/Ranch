@@ -49,7 +49,7 @@ export class InputController {
   hoveredUid: string | null = null;
   private readonly tools: Record<ToolId, Tool>;
   private readonly decorTool: DecorTool;
-  /** Dans un biome, un seul outil : s'approcher d'un Pokémon. */
+  /** Dans un biome, un seul outil : s'approcher d'un animal. */
   private readonly approach: Tool;
   private readonly canvas: HTMLCanvasElement;
   private gesture: Gesture | null = null;

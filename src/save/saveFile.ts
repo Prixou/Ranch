@@ -7,13 +7,13 @@ import { parseJson } from '../data/json';
 import { isObject, type JsonObject } from '../data/reader';
 import { FORMATIONS, type Formation } from '../world/formation';
 import { readCentre, readDecor } from './centreRecord';
-import type { PokedexRecord } from './pokedex';
+import type { BestiaryRecord } from './bestiary';
 
 export const SAVE_FORMAT = 'ranch-creatures';
 /**
  * 2 : le ranch est devenu un centre d'adoption. Une partie plus ancienne est convertie à l'ouverture (voir Game.restore).
  * 3 : les autos tamponneuses comptent autrement, leur ancien record est effacé une fois.
- * 4 : le bonheur se gagne bien plus lentement ; celui des Pokémon déjà au ranch ou au PC repart une fois du bas.
+ * 4 : le bonheur se gagne bien plus lentement ; celui des animaux déjà au ranch ou chez les voisins repart une fois du bas.
  */
 const SAVE_VERSION = 5;
 export const NICKNAME_MAX_LENGTH = 24;
@@ -50,9 +50,9 @@ export interface SaveFile {
   clock: { hour: number; day: number };
   settings: Settings;
   creatures: CreatureRecord[];
-  pokedex: PokedexRecord;
+  bestiary: BestiaryRecord;
   visitors: VisitRecord[];
-  /** Les Pokémon en pension à l'auberge. */
+  /** Les animaux en pension à l'auberge. */
   guests: StayRecord[];
   acquaintances: Acquaintance[];
   eggs: EggRecord[];
@@ -124,7 +124,7 @@ export function parseSaveFile(text: string): SaveReading {
       taughtLevel: number(settings.taughtLevel, levelOf(readCentre(json.centre, clock.day, readRecord)?.reputation ?? 0), 1, MAX_LEVEL),
     },
     creatures: [...creatures.values()],
-    pokedex: readPokedex(json.pokedex),
+    bestiary: readBestiary(json.bestiary),
     visitors: readVisitors(json.visitors, creatures),
     // Avant, l'auberge n'avait qu'une chambre.
     guests: (Array.isArray(json.guests) ? json.guests : [json.guest]).flatMap((stay) => readStay(stay, creatures) ?? []),
@@ -191,11 +191,11 @@ function readSky(value: unknown): SkyRecord | null {
 export const cleanNickname = (value: string): string => [...value.replace(/\s+/g, ' ').trim()].slice(0, NICKNAME_MAX_LENGTH).join('').trim();
 
 const LEGACY_SPECIES_MAP: Record<string, { speciesId: string; name: string }> = {
-  blob_vert: { speciesId: 'pokemon_0001', name: 'Bulbizarre' },
-  renard_pixel: { speciesId: 'pokemon_0133', name: 'Évoli' },
+  blob_vert: { speciesId: 'pokemon_0001', name: 'Ploc' },
+  renard_pixel: { speciesId: 'pokemon_0133', name: 'Nuance' },
   lapin_nuage: { speciesId: 'pokemon_0039', name: 'Rondoudou' },
   chouette_prune: { speciesId: 'pokemon_0163', name: 'Hoothoot' },
-  poussin_soleil: { speciesId: 'pokemon_0025', name: 'Pikachu' },
+  poussin_soleil: { speciesId: 'pokemon_0025', name: 'Nimbo' },
   axolotl_rose: { speciesId: 'pokemon_0194', name: 'Axoloto' },
 };
 
@@ -229,7 +229,7 @@ function readRecord(entry: JsonObject): CreatureRecord | null {
   };
 }
 
-function readPokedex(value: unknown): PokedexRecord {
+function readBestiary(value: unknown): BestiaryRecord {
   const ids = (list: unknown): string[] => (Array.isArray(list) ? list.filter((id): id is string => typeof id === 'string') : []);
   if (!isObject(value)) return { seen: [], met: [], befriended: null };
   const befriended = isObject(value.befriended) ? Object.fromEntries(Object.entries(value.befriended).map(([id, count]) => [id, Math.floor(number(count, 0, 0, 1e6))])) : null;

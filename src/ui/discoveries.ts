@@ -12,42 +12,42 @@ const LULL = 40;
 /** Ce que l'on apprend la première fois que chaque chose arrive : une page, rarement deux. */
 const LESSONS: Record<DiscoveryId, readonly (readonly [image: string, title: string, text: string])[]> = {
   adoption: [
-    ['board', 'Trouver une famille', 'Chaque famille dit ce qu’elle cherche. Touchez « Proposer… » pour choisir un de vos Pokémon : plus il lui correspond, plus il y a d’étoiles, de pièces et de réputation.'],
-    ['care', 'Le bonheur', 'Toutes les familles veulent un Pokémon heureux. Touchez un Pokémon du ranch pour ouvrir sa fiche, puis « Caresser » : quelques caresses par jour lui font du bien.'],
+    ['board', 'Trouver une famille', 'Chaque famille dit ce qu’elle cherche. Touchez « Proposer… » pour choisir un de vos animaux : plus il lui correspond, plus il y a d’étoiles, de pièces et de réputation.'],
+    ['care', 'Le bonheur', 'Toutes les familles veulent un animal heureux. Touchez un animal du ranch pour ouvrir sa fiche, puis « Caresser » : quelques caresses par jour lui font du bien.'],
   ],
-  rarity: [['uncommon', 'Un Pokémon plus rare', 'Une seule victoire ne suffit pas : il en faut deux pour un Pokémon peu commun, et trois pour un rare. Mais une famille donne bien plus de pièces pour l’adopter.']],
-  shiny: [['shiny', 'Un shiny !', 'Ses couleurs ne ressemblent à celles d’aucun autre, et c’est très, très rare. Une famille donnerait une fortune pour l’adopter, et tout le monde parlerait de vous… À moins que vous ne préfériez le garder ?']],
-  wish: [['wish', 'Une envie !', 'Un « ! » au-dessus de la tête ? Ce Pokémon a envie d’une attraction. Touchez-le, puis « Allons-y ! » : jouer à ce qui lui plaît le rend deux fois plus heureux.']],
+  rarity: [['uncommon', 'Un animal plus rare', 'Une seule victoire ne suffit pas : il en faut deux pour un animal peu commun, et trois pour un rare. Mais une famille donne bien plus de pièces pour l’adopter.']],
+  chroma: [['chroma', 'Un chromatique !', 'Ses couleurs ne ressemblent à celles d’aucun autre, et c’est très, très rare. Une famille donnerait une fortune pour l’adopter, et tout le monde parlerait de vous… À moins que vous ne préfériez le garder ?']],
+  wish: [['wish', 'Une envie !', 'Un « ! » au-dessus de la tête ? Cet animal a envie d’une attraction. Touchez-le, puis « Allons-y ! » : jouer à ce qui lui plaît le rend deux fois plus heureux.']],
   album: [['album', 'Votre album', 'Vos photos sont rangées dans le jeu : touchez « Photos », en haut de l’écran, pour les revoir, leur donner une légende ou les trier. Rien ne s’enregistre sur votre appareil.']],
   helper: [
-    ['helper', 'Un coup de main', 'Un « ! » sur la carte ? Là-bas, quelqu’un a besoin de vous aujourd’hui. Touchez cette personne : son Pokémon joue avec vous, et n’importe quelle médaille suffit pour l’aider.'],
+    ['helper', 'Un coup de main', 'Un « ! » sur la carte ? Là-bas, quelqu’un a besoin de vous aujourd’hui. Touchez cette personne : son animal joue avec vous, et n’importe quelle médaille suffit pour l’aider.'],
     ['helper_2', 'Et en échange', 'Un service en vaut un autre. Plus vous aidez quelqu’un, plus vous en apprenez sur lui, et un jour, c’est lui qui vous donne un coup de main.'],
   ],
   works: [['works', 'Les travaux', 'Un « ! » sautille sur l’auberge ? Vous avez de quoi commencer des travaux. Touchez-la pour voir ce qui est prévu, puis donnez le départ quand vous voulez : rien ne commence sans vous.']],
   house: [
-    ['house', 'Votre maison', 'Avec l’outil Décorer, posez vos meubles où vous voulez : on en trouve à la boutique de la fête foraine. Vos Pokémon viennent y passer un moment, et vous pourrez l’agrandir.'],
-    ['pc', 'Le PC', 'Plus de place au ranch ? Envoyez un Pokémon au PC, depuis sa fiche. Il y garde son bonheur et son surnom, et revient dès que vous le voulez.'],
+    ['house', 'Votre maison', 'Avec l’outil Décorer, posez vos meubles où vous voulez : on en trouve à la boutique de la fête foraine. Vos animaux viennent y passer un moment, et vous pourrez l’agrandir.'],
+    ['computer', 'L’ordinateur', 'Plus de place au ranch ? Depuis la fiche d’un animal, votre ordinateur lui trouve une place chez les voisins. Il y garde son bonheur et son surnom, et revient dès que vous le voulez.'],
   ],
-  season: [['season', 'Une nouvelle saison', 'Une saison dure sept jours. Les arbres, l’herbe et la lumière changent, et chaque saison a son rendez-vous au ranch : un moment à passer avec vos Pokémon.']],
-  mail: [['mail', 'Le courrier', 'Une lettre vous attend ! Touchez la boîte aux lettres, près du portail, pour l’ouvrir. Le facteur passe chaque matin, avec des nouvelles des Pokémon que vous avez confiés.']],
+  season: [['season', 'Une nouvelle saison', 'Une saison dure sept jours. Les arbres, l’herbe et la lumière changent, et chaque saison a son rendez-vous au ranch : un moment à passer avec vos animaux.']],
+  mail: [['mail', 'Le courrier', 'Une lettre vous attend ! Touchez la boîte aux lettres, près du portail, pour l’ouvrir. Le facteur passe chaque matin, avec des nouvelles des animaux que vous avez confiés.']],
   lostBall: [['ball', 'La balle perdue', 'La balle de l’enfant d’à côté est tombée au ranch. Touchez-la pour la renvoyer par-dessus la clôture : on vous attend de l’autre côté !']],
   carnet: [
     ['carnet', 'Votre carnet', 'Touchez les gens que vous croisez : on remarque parfois un petit détail, et il s’écrit dans votre carnet. Trois petits points au-dessus d’une tête ? Cette personne a quelque chose à vous montrer.'],
     ['secret', 'Des secrets partout', 'Un éclat dans l’herbe, un bruit sur un toit, une drôle de souche… Touchez ce qui vous intrigue, au ranch comme en promenade : il y a souvent une petite surprise, et quelques pièces.'],
   ],
-  worry: [['worry', 'Un petit souci', 'Parfois, un Pokémon a besoin de vous. Suivez le « ! », et touchez-le ou portez-le au bon endroit. Rien de grave : si vous êtes ailleurs, cela finit toujours par s’arranger.']],
+  worry: [['worry', 'Un petit souci', 'Parfois, un animal a besoin de vous. Suivez le « ! », et touchez-le ou portez-le au bon endroit. Rien de grave : si vous êtes ailleurs, cela finit toujours par s’arranger.']],
   reporter: [['reporter', 'La photographe', 'Elle prépare son journal, et sa bulle montre la photo qu’elle aimerait. Choisissez l’outil Photo, en bas de l’écran, et prenez la scène : elle vous paie, et votre photo fait la une du lendemain !']],
-  family: [['family', 'Une famille repasse', 'Un Pokémon que vous avez confié revient vous dire bonjour. Posez un de vos Pokémon près de lui : ils papotent, et le vôtre gagne du bonheur.']],
+  family: [['family', 'Une famille repasse', 'Un animal que vous avez confié revient vous dire bonjour. Posez un de vos animaux près de lui : ils papotent, et le vôtre gagne du bonheur.']],
   friends: [['friends', 'Les amis de papi', 'Papi avait quatre amis au ranch, partis vivre ailleurs. En voici un, avec sa famille ! Donnez-lui un coup de main, puis prenez-les en photo : papi sera si content d’avoir des nouvelles.']],
-  undecided: [['undecided', 'Une famille hésite', 'Trois de vos Pokémon lui plaisent. Touchez-les un par un pour les présenter : les étoiles montrent lequel lui va le mieux. Puis confiez celui que vous choisissez.']],
+  undecided: [['undecided', 'Une famille hésite', 'Trois de vos animaux lui plaisent. Touchez-les un par un pour les présenter : les étoiles montrent lequel lui va le mieux. Puis confiez celui que vous choisissez.']],
   hideaway: [['hideaway', 'Une dernière partie', 'Au moment de partir, il s’est caché ! Cherchez ce qui remue, puis touchez-le : sa famille l’attend au portail.']],
-  inseparable: [['inseparable', 'Les inséparables', 'Deux de vos Pokémon ne se quittent plus. Le jour où vous confierez l’un à une famille, elle adoptera l’autre aussi : deux adoptions d’un coup !']],
+  inseparable: [['inseparable', 'Les inséparables', 'Deux de vos animaux ne se quittent plus. Le jour où vous confierez l’un à une famille, elle adoptera l’autre aussi : deux adoptions d’un coup !']],
   duo: [['duo', 'Deux inséparables', 'Un petit cœur s’envole entre eux ? Ces deux-là ne se quittent pas. Ils proposent un jeu en duo, un peu différent : gagnez, et les deux vous suivent au ranch ! Il leur faut deux places, et une même famille les adoptera tous les deux.']],
   champion: [['champion', 'Le champion du lieu', 'Sur son estrade, un champion attend un adversaire à sa taille. Gagnez l’or dans les trois jeux du lieu : il acceptera votre défi. Trois victoires à remporter, trois trophées à poser chez vous !']],
-  child: [['child', 'Un rêve d’enfant', 'À force de regarder par-dessus la clôture, l’enfant d’à côté voudrait un Pokémon à son tour. Sa demande vous attend dans Adoptions, et elle y restera : rien ne presse.']],
-  petals: [['petals', 'La pluie de pétales', 'Le cerisier est en fleur. Touchez-le trois fois pour le secouer : les pétales s’envolent, et vos Pokémon adorent courir après !']],
+  child: [['child', 'Un rêve d’enfant', 'À force de regarder par-dessus la clôture, l’enfant d’à côté voudrait un animal à son tour. Sa demande vous attend dans Adoptions, et elle y restera : rien ne presse.']],
+  petals: [['petals', 'La pluie de pétales', 'Le cerisier est en fleur. Touchez-le trois fois pour le secouer : les pétales s’envolent, et vos animaux adorent courir après !']],
   fireflies: [['fireflies', 'La nuit des lucioles', 'Des lucioles se sont perdues dans l’herbe. Touchez-les : elles rejoignent les autres au-dessus de la mare, pour finir leur dessin.']],
-  leaves: [['leaves', 'Le grand tas de feuilles', 'Touchez les petits tas : vos Pokémon les poussent jusqu’au grand. Et quand tout y est, à qui le premier plongeon ?']],
+  leaves: [['leaves', 'Le grand tas de feuilles', 'Touchez les petits tas : vos animaux les poussent jusqu’au grand. Et quand tout y est, à qui le premier plongeon ?']],
   snowpal: [['snowpal', 'Le bonhomme de neige', 'L’enfant d’à côté a une idée. Faites rouler la boule dans la neige, elle grossit : une pour le corps, puis une pour la tête !']],
 };
 
@@ -58,7 +58,7 @@ const pagesOf = (id: DiscoveryId): Page[] => LESSONS[id].map(([image, title, tex
 
 /** Les pages à relire, rangées par thème : seulement ce que l'on a déjà rencontré. */
 const THEMES: readonly (readonly [string, readonly DiscoveryId[]])[] = [
-  ['Vos Pokémon', ['adoption', 'rarity', 'shiny', 'wish', 'duo', 'inseparable', 'champion', 'worry']],
+  ['Vos animaux', ['adoption', 'rarity', 'chroma', 'wish', 'duo', 'inseparable', 'champion', 'worry']],
   ['Le ranch', ['works', 'mail', 'album', 'carnet', 'house', 'season']],
   ['Les visites', ['lostBall', 'friends', 'helper', 'family', 'reporter', 'undecided', 'hideaway', 'child']],
   ['Les rendez-vous de saison', ['petals', 'fireflies', 'leaves', 'snowpal']],

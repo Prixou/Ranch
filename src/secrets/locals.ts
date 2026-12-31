@@ -5,7 +5,7 @@ import { isPlaceOpen } from './chapter';
 
 export type LocalId = 'ranger' | 'lifeguard' | 'showman' | 'shepherd' | 'miner' | 'cook' | 'smith';
 
-/** Un coup de main : un jeu du lieu, joué avec le Pokémon de celui qui le demande. */
+/** Un coup de main : un jeu du lieu, joué avec l'animal de celui qui le demande. */
 interface Errand {
   readonly game: MinigameId;
   /** Ce qui ne va pas aujourd'hui, et ce qui se passe une fois que c'est réglé : dans l'ordre, puis de nouveau. */
@@ -13,7 +13,7 @@ interface Errand {
   readonly thanks: readonly string[];
 }
 
-/** Quelqu'un qui vit dans un lieu ; sa place et son Pokémon sont dans la fiche du lieu (`resident`), son histoire dans folk.ts. */
+/** Quelqu'un qui vit dans un lieu ; sa place et son animal sont dans la fiche du lieu (`resident`), son histoire dans folk.ts. */
 export interface Local {
   /** Sa page du carnet, et son portrait. */
   readonly id: LocalId;
@@ -32,11 +32,11 @@ export const LOCALS: readonly Local[] = [
     errand: {
       game: 'berries',
       asks: [
-        'La mangeoire de la forêt est vide. Caninos sait où sont les meilleures branches : il manque quelqu’un pour tenir le panier.',
-        'Les Pokémon du bois préparent l’hiver, même en été. Il leur faut des baies, et Caninos n’a pas de bras.',
-        'Il reste des baies tout en haut, là où personne ne monte. Caninos a déjà essayé. Deux fois.',
+        'La mangeoire de la forêt est vide. Rallonge sait où sont les meilleures branches, mais elles sont hautes, et ses pattes sont courtes.',
+        'Les animaux du bois préparent l’hiver, même en été. Il leur faut des baies, et Rallonge n’a pas de bras.',
+        'Il reste des baies tout en haut, là où personne ne monte. Rallonge a déjà essayé. Deux fois.',
       ],
-      thanks: ['Elle compte les baies, une par une. Le compte est bon !', 'La mangeoire est pleine. Caninos a goûté, pour vérifier.', 'Elle range le panier, et note quelque chose dans son calepin. Sûrement un chiffre.'],
+      thanks: ['Elle compte les baies, une par une. Le compte est bon !', 'La mangeoire est pleine. Rallonge a goûté, pour vérifier. Sa queue remue encore.', 'Elle range le panier, et note quelque chose dans son calepin. Sûrement un chiffre.'],
     },
   },
   {
@@ -46,11 +46,11 @@ export const LOCALS: readonly Local[] = [
     errand: {
       game: 'fishing',
       asks: [
-        'Tiplouf voudrait du poisson pour son goûter. Le maître-nageur aimerait l’aider, mais il faudrait s’approcher de l’eau.',
+        'Bouée voudrait du poisson pour son goûter. Le maître-nageur aimerait l’aider, mais il faudrait s’approcher de l’eau.',
         'Des poissons viennent chatouiller les pieds des baigneurs. Il faudrait les emmener plus loin, tout doucement.',
-        'Il a promis un poisson à Tiplouf. Il regarde la mer. La mer le regarde.',
+        'Il a promis un poisson à Bouée. Il regarde la mer. La mer le regarde.',
       ],
-      thanks: ['Il applaudit très fort, sans quitter le sable sec.', 'La baignade est de nouveau tranquille. Il siffle un petit air de victoire.', 'Tiplouf a mangé pour trois. Il ne bougera plus aujourd’hui.'],
+      thanks: ['Il applaudit très fort, sans quitter le sable sec.', 'La baignade est de nouveau tranquille. Il siffle un petit air de victoire.', 'Bouée a mangé pour trois. Il flotte sans rien faire, maintenant.'],
     },
   },
   { id: 'showman', place: 'fair', row: ROWS.showman, errand: null },
@@ -61,11 +61,11 @@ export const LOCALS: readonly Local[] = [
     errand: {
       game: 'herd',
       asks: [
-        'Il s’est endormi en les comptant, et les Wattouat en ont profité. Voltoutou est prêt : il ne manque que quelqu’un d’éveillé.',
-        'La barrière est restée ouverte. Ce doit être le vent. Voltoutou regarde ailleurs.',
-        'Les Wattouat ont trouvé de l’herbe meilleure, un peu trop loin. C’est l’heure de rentrer.',
+        'Il s’est endormi en les comptant, et les moutons en ont profité. Refuge est prêt : il ne manque que quelqu’un d’éveillé.',
+        'La barrière est restée ouverte. Ce doit être le vent. Refuge regarde ailleurs.',
+        'Les moutons ont trouvé de l’herbe meilleure, un peu trop loin. C’est l’heure de rentrer.',
       ],
-      thanks: ['Il les recompte un par un, et s’endort au septième.', 'Tout le monde est rentré. Il ferme la barrière, puis vérifie. Puis vérifie encore.', 'Voltoutou est très fier. Le berger le sera aussi, dès qu’il se réveillera.'],
+      thanks: ['Il les recompte un par un, et s’endort au septième.', 'Tout le monde est rentré. Il ferme la barrière, puis vérifie. Puis vérifie encore.', 'Refuge a sauvé tout le troupeau, et un caillou. Il est très fier. Le berger le sera aussi, dès qu’il se réveillera.'],
     },
   },
   {
@@ -75,11 +75,11 @@ export const LOCALS: readonly Local[] = [
     errand: {
       game: 'cart',
       asks: [
-        'Ses cristaux attendent au fond de la mine. Rototaupe veut bien prendre le wagonnet. Le mineur, lui, préfère marcher.',
+        'Ses cristaux attendent au fond de la mine. Boussole veut bien prendre le wagonnet : lui, au moins, sait où il va. Il suit les rails.',
         'Un wagonnet plein est resté là-bas. Ou peut-être de l’autre côté. Les flèches ne sont pas d’accord entre elles.',
         'Il lui faut des cristaux pour éclairer son chemin. Enfin, ses chemins.',
       ],
-      thanks: ['Il range les cristaux dans son casque. Puis dans ses poches. Puis dans ses bottes.', 'Rototaupe lève le pouce. Il n’en a pas, mais on a compris.', 'Il y voit bien mieux. Il repart aussitôt, dans la mauvaise direction.'],
+      thanks: ['Il range les cristaux dans son casque. Puis dans ses poches. Puis dans ses bottes.', 'Boussole montre le nord, puis elle part au sud. C’est sa façon de dire merci.', 'Il y voit bien mieux. Il repart aussitôt, dans la mauvaise direction.'],
     },
   },
   {
@@ -89,11 +89,11 @@ export const LOCALS: readonly Local[] = [
     errand: {
       game: 'slide',
       asks: [
-        'Sa soupe refroidit, et le chalet est tout en bas de la piste. Goinfrex veut bien la livrer en luge. Il a promis de ne pas y goûter.',
-        'On attend la soupe au chalet. C’est Goinfrex qui tient la marmite. C’est un peu inquiétant.',
+        'Sa soupe refroidit, et le chalet est tout en bas de la piste. Baron veut bien la livrer en luge. Il a promis de ne pas y goûter.',
+        'On attend la soupe au chalet. C’est Baron qui tient la marmite. Il a déjà lissé sa moustache. C’est un peu inquiétant.',
         'Les skieurs ont faim. Il faut descendre la soupe, vite, et sans en renverser.',
       ],
-      thanks: ['La soupe est arrivée chaude. Presque toute. Goinfrex se lèche les babines.', 'Au chalet, tout le monde en a repris. Elle vous en garde un bol.', 'Elle remplit déjà la marmite suivante. Goinfrex a apporté sa cuillère.'],
+      thanks: ['La soupe est arrivée chaude. Presque toute. Baron s’essuie la moustache.', 'Au chalet, tout le monde en a repris. Elle vous en garde un bol.', 'Elle remplit déjà la marmite suivante. Baron attend qu’on lui souhaite bon appétit.'],
     },
   },
   {
@@ -103,11 +103,11 @@ export const LOCALS: readonly Local[] = [
     errand: {
       game: 'bricks',
       asks: [
-        'Un mur de pierre bouche l’entrée de sa forge. Magby a une boule de lave, un bouclier, et beaucoup d’enthousiasme.',
+        'Un mur de pierre bouche l’entrée de sa forge. Enclume a une boule de lave, un bouclier, et beaucoup d’enthousiasme.',
         'Il lui faut du bon métal, et il est derrière ce mur. Le mur, lui, n’est pas au courant.',
         'Quelqu’un a encore construit un mur au mauvais endroit. C’était peut-être lui.',
       ],
-      thanks: ['Il ramasse un bloc, le soupèse, et sourit dans sa barbe.', 'Le métal est parfait. Il a déjà une idée de clé.', 'Magby crache une petite flamme de fierté. Une manche en garde le souvenir.'],
+      thanks: ['Il ramasse un bloc, le soupèse, et sourit dans sa barbe.', 'Le métal est parfait. Il a déjà une idée de clé.', 'Enclume tape du pied. Trois coups sourds, un silence, trois coups sourds. C’est un compliment.'],
     },
   },
 ];

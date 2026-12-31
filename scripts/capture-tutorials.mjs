@@ -938,7 +938,7 @@ function play({ id, width, height, zoom, isDuo, only }) {
       const spot = (mole) => ({ x: game.holeAt(mole.hole).x, y: game.holeAt(mole.hole).y - 18 });
       const ready = game.moles.find(({ kind, leftAt, age }) => kind !== 'friend' && leftAt === null && age > 0.4);
       if (ready && state.wait <= 0) {
-        Object.assign(state, spot(ready), { wait: ready.kind === 'trio' ? 0.4 : 0.24 });
+        Object.assign(state, spot(ready), { wait: ready.kind === 'tough' ? 0.4 : 0.24 });
         game.press(spot(ready));
       }
       return () => {
@@ -948,7 +948,7 @@ function play({ id, width, height, zoom, isDuo, only }) {
         return [
           out.length > 1 && hit,
           game.combo > 0 && game.combo < 4 && hit && { x: state.x, y: state.y, isPressed: true },
-          hit && out.some(({ kind, hits }) => kind === 'trio' && hits === 1),
+          hit && out.some(({ kind, hits }) => kind === 'tough' && hits === 1),
           guest && !game.blow && { crosses: [[spot(guest).x, spot(guest).y - 32]] },
           game.combo === 5 && hit,
           game.parade.length > 0 && game.parade.length < 4 && out.length > 0,

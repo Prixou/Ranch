@@ -122,7 +122,7 @@ function repairInn(game: Game, steps: readonly number[]): void {
   });
 }
 
-/** Un soir, papi et Évoli reviennent, et tout le monde est là. On retrouve le ranch au matin. */
+/** Un soir, papi et Nuance reviennent, et tout le monde est là. On retrouve le ranch au matin. */
 function reunite(game: Game): void {
   const { day } = game.world.clock;
   playScenes(game, feastScenes(game, (photo) => game.openFeast(photo)), () => game.closeFeast(day));
@@ -159,7 +159,7 @@ export function replaysOf(game: Game): { name: string; own: Replay[] }[] {
     play: () => {
       if (!isFree()) return;
       const happening = HAPPENINGS.find((one) => one.id === id);
-      if (happening?.hasSomeone?.(game) === false) game.toast('Aucun Pokémon du ranch n’est disponible pour cette scène.');
+      if (happening?.hasSomeone?.(game) === false) game.toast('Aucun animal du ranch n’est disponible pour cette scène.');
       else if (happening) game.perform(happening, true);
     },
   });

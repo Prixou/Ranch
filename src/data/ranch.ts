@@ -72,7 +72,7 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics, file = 
   const files = map.child('tiles');
   const limits = root.child('limits');
   const house = root.child('house');
-  const charm = root.child('charm');
+  const prism = root.child('prism');
   // Débord permis autour de la carte.
   const across = { min: -cols, max: cols * 2 };
   const down = { min: -rows, max: rows * 2 };
@@ -138,13 +138,12 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics, file = 
       photos: limits.number('photos', 100, { min: 0, max: 1000, integer: true }),
     },
     expansions: readExpansions(root, cols, rows, tileSize),
-    charm: { cost: charm.number('cost', 50000, { min: 0, max: 1e6, integer: true }), reputation: charm.number('reputation', 10, { min: 1, max: MAX_LEVEL, integer: true }) },
+    prism: { cost: prism.number('cost', 50000, { min: 0, max: 1e6, integer: true }), reputation: prism.number('reputation', 10, { min: 1, max: MAX_LEVEL, integer: true }) },
     house: { cost: house.number('cost', 3000, { min: 0, max: 1e6, integer: true }), reputation: house.number('reputation', 1, { min: 1, max: MAX_LEVEL, integer: true }), before: readPlacements(house, 'before', tileSize), after: readPlacements(house, 'after', tileSize) },
     renovation: readRenovation(root.child('renovation'), tileSize),
     families: readFamilies(root.child('families')),
     mail: readMail(root.child('mail')),
     visitors: readVisitors(root.child('visitors')),
-    evolution: readEvolution(root.child('evolution')),
     eggs: readEggs(root.child('eggs')),
     gifts: readGifts(root.child('gifts')),
     unlocks: readUnlocks(root.child('unlocks')),
@@ -257,8 +256,8 @@ function readRenovation(reader: Reader, tileSize: number): RanchConfig['renovati
   const [stages, grounds] = [reader.children('stages'), reader.children('grounds')];
   return {
     steps: [
-      ...stages.map((stage, i) => ({ pokemon: stage.number('pokemon', i + 1, { min: 1, max: 1000, integer: true }), points: 0 })),
-      ...grounds.map((ground) => ({ pokemon: 0, points: ground.number('points', 1, { min: 1, max: 100000, integer: true }) })),
+      ...stages.map((stage, i) => ({ animals: stage.number('animals', i + 1, { min: 1, max: 1000, integer: true }), points: 0 })),
+      ...grounds.map((ground) => ({ animals: 0, points: ground.number('points', 1, { min: 1, max: 100000, integer: true }) })),
     ],
     looks: [...stages.map((stage) => readPlacements(stage, 'before', tileSize)), readPlacements(reader, 'after', tileSize)],
     grounds: grounds.map((ground) => readWorn(ground, tileSize)),
@@ -314,14 +313,10 @@ const VISITOR_DEFAULTS: VisitorsConfig = {
   max: 2,
   everySeconds: [60, 150],
   staySeconds: [180, 300],
-  nightTypes: ['Spectre', 'Ténèbres'],
-  dayTypes: ['Insecte', 'Plante', 'Feu'],
-  shoreTypes: ['Eau'],
   rarities: {
     common: { chance: 58, trustPerMeal: 34 },
     uncommon: { chance: 28, trustPerMeal: 25 },
     rare: { chance: 12, trustPerMeal: 17 },
-    legendary: { chance: 2, trustPerMeal: 10 },
   },
 };
 
@@ -332,12 +327,6 @@ function readSpan(range: Reader, [min, max]: readonly [number, number]): [number
   return [shortest, Math.max(shortest, range.number('max', Math.max(max, shortest), seconds))];
 }
 
-function readEvolution(reader: Reader): RanchConfig['evolution'] {
-  const points = { min: 0, max: 100 };
-  const first = reader.number('firstHappiness', 60, points);
-  return { enabled: reader.flag('enabled', true), happiness: [first, reader.number('nextHappiness', Math.max(first, 100), points)] };
-}
-
 function readEggs(reader: Reader): EggsConfig {
   return {
     enabled: reader.flag('enabled', true),
@@ -345,7 +334,7 @@ function readEggs(reader: Reader): EggsConfig {
     happiness: reader.number('happiness', 60, { min: 0, max: 100 }),
     everySeconds: readSpan(reader.child('everySeconds'), [150, 360]),
     hatchSeconds: reader.number('hatchSeconds', 300, { min: 5, max: 86400 }),
-    shinyBoost: reader.number('shinyBoost', 4, { min: 0, max: 1000 }),
+    chromaBoost: reader.number('chromaBoost', 4, { min: 0, max: 1000 }),
   };
 }
 
@@ -382,16 +371,12 @@ function readMail(reader: Reader): MailConfig {
 }
 
 function readVisitors(reader: Reader): VisitorsConfig {
-  const types = (key: 'nightTypes' | 'dayTypes' | 'shoreTypes'): string[] => (reader.has(key) ? reader.texts(key) : VISITOR_DEFAULTS[key]);
   const rarities = reader.child('rarities');
   return {
     enabled: reader.flag('enabled', VISITOR_DEFAULTS.enabled),
     max: reader.number('max', VISITOR_DEFAULTS.max, { min: 1, max: 10, integer: true }),
     everySeconds: readSpan(reader.child('everySeconds'), VISITOR_DEFAULTS.everySeconds),
     staySeconds: readSpan(reader.child('staySeconds'), VISITOR_DEFAULTS.staySeconds),
-    nightTypes: types('nightTypes'),
-    dayTypes: types('dayTypes'),
-    shoreTypes: types('shoreTypes'),
     rarities: Object.fromEntries(
       RARITIES.map((name) => {
         const rarity = rarities.child(name);

@@ -57,20 +57,8 @@ const SWIPE = 16;
 const OBSTACLES = ['stone', 'log', 'bush', 'hay_bale', 'puddle'] as const;
 type ObstacleKind = (typeof OBSTACLES)[number];
 
-interface Trail {
-  id: TrailId;
-  types: readonly string[];
-  /** Part de chaque obstacle, dans l'ordre d'OBSTACLES. */
-  mix: readonly number[];
-}
-
-/** Le sauvage choisit un sentier à son goût. */
-const TRAILS: readonly Trail[] = [
-  { id: 'wet', types: ['Eau', 'Poison', 'Glace'], mix: [2, 2, 1, 0, 6] },
-  { id: 'rocky', types: ['Roche', 'Sol', 'Acier', 'Combat'], mix: [7, 1, 1, 0, 1] },
-  { id: 'wild', types: ['Plante', 'Insecte', 'Fée'], mix: [1, 4, 5, 0, 1] },
-];
-const PLAIN_TRAIL: Trail = { id: 'plain', types: [], mix: [2, 3, 1, 4, 2] };
+/** Part de chaque obstacle sur chaque sentier, dans l'ordre d'OBSTACLES. */
+const MIXES: Record<TrailId, readonly number[]> = { wet: [2, 2, 1, 0, 6], rocky: [7, 1, 1, 0, 1], wild: [1, 4, 5, 0, 1], plain: [2, 3, 1, 4, 2] };
 
 interface Style {
   label: string;
@@ -91,10 +79,16 @@ const STYLES: Partial<Record<Character, Style>> = {
 };
 const STEADY: Style = { label: 'il garde une allure régulière', pace: () => 1, nerve: 1, feint: 0, rolls: null };
 
-const trailOf = ({ types }: SpeciesDef): Trail => TRAILS.find((trail) => types.some((type) => trail.types.includes(type))) ?? PLAIN_TRAIL;
+/** Le sentier par où il s'enfuit : les costauds préfèrent les rochers, les petits filent sous les branches, et qui aime l'eau saute dans les flaques. */
+function trailOf({ canSwim, traits, weathers }: SpeciesDef): TrailId {
+  const isSmall = traits.includes('petit');
+  if (traits.includes('costaud')) return 'rocky';
+  if (canSwim ? !isSmall : weathers.includes('rain')) return 'wet';
+  return isSmall ? 'wild' : 'plain';
+}
 
 /** Ce que ce sauvage-là réserve à son poursuivant. */
-export const describeChase = (species: SpeciesDef, character: Character, { trails }: Scenery): string => `${trails[trailOf(species).id]} : ${(STYLES[character] ?? STEADY).label}.`;
+export const describeChase = (species: SpeciesDef, character: Character, { trails }: Scenery): string => `${trails[trailOf(species)]} : ${(STYLES[character] ?? STEADY).label}.`;
 
 interface Obstacle {
   kind: ObstacleKind;
@@ -181,8 +175,8 @@ export class Chase implements Minigame {
     this.reach = REACH + (jump - 3) * REACH_GIFT;
     this.nerve = Math.max(0.27, 0.5 - difficulty * 0.045) * this.style.nerve;
     this.rollIn = this.style.rolls ?? Infinity;
-    this.canFly = friend?.species.types.includes('Vol') ?? false;
-    this.layOut(trailOf(wild.species).mix, difficulty);
+    this.canFly = friend?.species.canFly ?? false;
+    this.layOut(MIXES[trailOf(wild.species)], difficulty);
   }
 
   /** Rangées d'obstacles : il reste toujours au moins un couloir libre, et le temps de le rejoindre. */
@@ -571,7 +565,7 @@ export class Chase implements Minigame {
     const progress = leap ? Math.min(1, leap.age / LEAP_TIME) : 0;
     // Un bond réussi l'amène à côté du sauvage, sans le recouvrir.
     const beside = this.wild.x > 0 ? -1 : 1;
-    const landing = { x: this.wild.x + beside * Math.max(26, (stage.sizeOf(species, record.variant).width + stage.sizeOf(wild.species, wild.record.variant).width) / 2), y: this.wild.d - 2 };
+    const landing = { x: this.wild.x + beside * Math.max(26, (stage.sizeOf(species).width + stage.sizeOf(wild.species).width) / 2), y: this.wild.d - 2 };
     const at = leap?.isCatch ? { x: leap.from.x + (landing.x - leap.from.x) * progress, y: leap.from.y + (landing.y - leap.from.y) * progress } : { x: friend.x, y: friend.d };
     const [x, y] = [middle + at.x, toY(at.y)];
     const isParty = leap?.isCatch === true && progress === 1;

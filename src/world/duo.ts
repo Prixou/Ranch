@@ -1,4 +1,4 @@
-import { steer, WINDING } from '../assets/pmd';
+import { steer, WINDING } from '../assets/directions';
 import { clamp, distance, lerp } from '../core/math';
 import type { Point } from '../core/types';
 import type { Actor } from './actor';
@@ -183,7 +183,7 @@ function around(person: Point, [dx, dy]: readonly [number, number], other: Point
   return [awayX * short, awayY * short];
 }
 
-/** Leur Pokémon, qui marche avec elles sans rien décider : un pas vers ce point, et il regarde où il va. */
+/** Leur animal, qui marche avec elles sans rien décider : un pas vers ce point, et il regarde où il va. */
 export function trot(actor: Actor, target: Point | null, speed: number, dt: number): void {
   const gap = target ? distance(actor, target) : 0;
   const move = Math.min(gap, speed * dt);

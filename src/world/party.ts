@@ -1,5 +1,5 @@
 import { widthOf } from '../ai/leisure';
-import { steer, twist, TWIST } from '../assets/pmd';
+import { steer, twist, TWIST } from '../assets/directions';
 import { chance, clamp, distance, randomBetween } from '../core/math';
 import type { Point } from '../core/types';
 import type { Actor } from './actor';
@@ -11,17 +11,17 @@ import type { World } from './world';
 /** Allure d'une famille, en pixels par seconde ; elle presse le pas si le ranch est grand. */
 const PACE = 72;
 const LONGEST_WALK = 13;
-/** Une famille s'arrête à cette distance de son Pokémon. */
+/** Une famille s'arrête à cette distance de son animal. */
 export const REACH = 32;
 /** Et de chaque côté de lui, aux retrouvailles ; sans la place, un peu plus en arrière. */
 const STANDS = [{ far: 25, up: 3 }, { far: 20, up: 17 }, { far: 12, up: 25 }] as const;
 const HELLO = 2.6;
-/** Au départ, le Pokémon attend au plus autant de secondes que sa famille passe devant ; qui se tient de l'autre côté passe derrière lui, à cette distance. */
+/** Au départ, l'animal attend au plus autant de secondes que sa famille passe devant ; qui se tient de l'autre côté passe derrière lui, à cette distance. */
 const PATIENCE = 1.4;
 const BACK = 13;
 /** On cherche au plus près sur un trajet, tous les tant de pixels. */
 const FINE = 4;
-/** En chemin, la famille s'arrête voir d'autres Pokémon : à quelle distance, et combien de temps. Parti trop loin entre-temps, on ne s'arrête plus pour lui. */
+/** En chemin, la famille s'arrête voir d'autres animaux : à quelle distance, et combien de temps. Parti trop loin entre-temps, on ne s'arrête plus pour lui. */
 const GLANCE = { reach: 40, time: 1.7, gone: 110 } as const;
 /** Il court rejoindre son inséparable, ou sa cachette. */
 const RUN = 150;
@@ -39,7 +39,7 @@ const DOT = 0.4;
 /** Au-dessus de leurs têtes. */
 const HEAD = 44;
 
-/** Un Pokémon qui s'en va, et le bout de chemin qu'il fait de son côté : jusqu'à son inséparable, ou jusqu'à sa cachette. */
+/** Un animal qui s'en va, et le bout de chemin qu'il fait de son côté : jusqu'à son inséparable, ou jusqu'à sa cachette. */
 interface Pet {
   readonly actor: Actor;
   way: readonly Point[];
@@ -59,7 +59,7 @@ interface Hiding extends Hideout {
   next: number;
 }
 
-/** Une famille et le Pokémon qu'on lui confie : elle vient, le retrouve, et ils s'en vont. */
+/** Une famille et l'animal qu'on lui confie : elle vient, le retrouve, et ils s'en vont. */
 export class Party {
   phase: 'waiting' | 'coming' | 'looking' | 'searching' | 'greeting' | 'leaving' = 'waiting';
   route: readonly Point[];
@@ -87,7 +87,7 @@ export class Party {
     /** Celui que l'on a choisi, et son inséparable s'il en a un. */
     readonly actors: readonly Actor[],
     readonly duo: Duo,
-    /** Du bout du chemin jusqu'au Pokémon, par le plus court. */
+    /** Du bout du chemin jusqu'à l'animal, par le plus court. */
     readonly direct: readonly Point[],
     /** Elle est déjà là : elle a choisi sur place. */
     readonly isHere: boolean,
@@ -113,7 +113,7 @@ export class Party {
     return this.phase === 'coming' || this.phase === 'leaving';
   }
 
-  /** Elle marche vers le portail, et non vers son Pokémon. */
+  /** Elle marche vers le portail, et non vers son animal. */
   get isLeaving(): boolean {
     return this.phase === 'leaving';
   }
@@ -222,7 +222,7 @@ export class Party {
     for (const visit of visits) visit.at += more;
   }
 
-  /** Elle s'arrête voir un autre Pokémon ; s'il dort, on le regarde sans le réveiller. */
+  /** Elle s'arrête voir un autre animal ; s'il dort, on le regarde sans le réveiller. */
   private look(friend: Actor): void {
     Object.assign(this, { phase: 'looking', time: 0 });
     if (friend.mood !== 'sleep') {
@@ -264,7 +264,7 @@ export class Party {
     return spots;
   }
 
-  /** On rentre : qui est le plus près du chemin ouvre la marche, de là où il se tient ; l'autre passe derrière le Pokémon et le rejoint. */
+  /** On rentre : qui est le plus près du chemin ouvre la marche, de là où il se tient ; l'autre passe derrière l'animal et le rejoint. */
   private leave(): void {
     const { duo, direct, world } = this;
     const [actor] = this.actors as [Actor];
@@ -280,7 +280,7 @@ export class Party {
     }
   }
 
-  // ── Le Pokémon ─────────────────────────────────────────────────────────────
+  // ── L'animal ─────────────────────────────────────────────────────────────
 
   /** Ce qui reste à parcourir quand la première personne est au bout du chemin : tout le monde doit avoir quitté l'image. */
   private get queue(): number {
@@ -290,7 +290,7 @@ export class Party {
   /** De l'un à l'autre, quand ils marchent ou attendent ensemble. */
   private get gap(): number {
     const [first, second] = this.actors;
-    return second ? (widthOf(this.world, first!) + widthOf(this.world, second)) * 0.4 + SIDE_BY_SIDE : 0;
+    return second ? (widthOf(first!) + widthOf(second)) * 0.4 + SIDE_BY_SIDE : 0;
   }
 
   /** De là où il est jusqu'à côté de son inséparable. */
@@ -433,7 +433,7 @@ export class Party {
     const { hiding, world } = this;
     const [actor] = this.actors as [Actor];
     if (!hiding) return false;
-    const half = Math.max(12, widthOf(world, actor) / 2);
+    const half = Math.max(12, widthOf(actor) / 2);
     return world.isDrawnAt(hiding.decor.def, hiding.decor, point) || (Math.abs(point.x - actor.x) < half && point.y < actor.y + 4 && point.y > actor.y - world.headHeight(actor) - 6);
   }
 

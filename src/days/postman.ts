@@ -1,5 +1,5 @@
 import { clamp } from '../core/math';
-import { CADOIZO, ROWS } from '../story/cast';
+import { ESCALE, ROWS } from '../story/cast';
 import type { Action } from '../story/acting';
 import type { Happening } from './agenda';
 import type { Live } from './live';
@@ -12,7 +12,7 @@ const PACE = 88;
 /** Il tient sa lettre à cette hauteur : on doit voir la tête qu'il fait. */
 const HELD = 9;
 
-/** Chaque matin, dès que la boîte aux lettres tient debout : le facteur dépose le courrier, son Cadoizo sur les talons. */
+/** Chaque matin, dès que la boîte aux lettres tient debout : le facteur dépose le courrier, Escale sur les talons. */
 export const postman: Happening = {
   id: 'postman',
   slot: 'morning',
@@ -31,14 +31,14 @@ function* deliver(live: Live): Action {
     if (!live.isTrial) game.receiveMail();
   };
   if (!gate || !box) return post();
-  yield* live.summon({ speciesId: CADOIZO, variant: false });
+  yield* live.summon({ speciesId: ESCALE, variant: false });
   const man = live.person(ROWS.postman, { x: gate.x + 6, y: world.partings.road.y }, 4);
-  const bird = live.friend(CADOIZO, { x: man.x + 27, y: man.y + 12 }, gate);
+  const bird = live.friend(ESCALE, { x: man.x + 27, y: man.y + 12 }, gate);
   let isTogether = true;
   const follow = (): void => live.aside(live.follow(bird, man, 3, 130, () => isTogether, 27));
   follow();
   if (live.isFirst) live.point({ x: gate.x - 24, y: gate.y - 60 });
-  // Cadoizo attend dans l'entrée ; lui fait le tour du battant ouvert, qui le cacherait.
+  // Escale attend dans l'entrée ; lui fait le tour du battant ouvert, qui le cacherait.
   const inside = { x: gate.x - 4, y: gate.y - 64 };
   yield* live.walk(man, PACE, [inside], true);
   isTogether = false;

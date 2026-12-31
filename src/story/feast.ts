@@ -1,4 +1,4 @@
-import { steer, twist, TWIST } from '../assets/pmd';
+import { steer, twist, TWIST } from '../assets/directions';
 import { clamp, lerp, pick } from '../core/math';
 import type { CreatureRecord, GardenRecord, Point, Rect } from '../core/types';
 import type { Game } from '../game';
@@ -6,7 +6,7 @@ import { snap } from '../render/snap';
 import type { Actor } from '../world/actor';
 import type { Prop, Walker } from '../world/partings';
 import type { Action } from './acting';
-import { CADOIZO, FRIENDS, ROWS } from './cast';
+import { ESCALE, FRIENDS, ROWS } from './cast';
 import { isSmall } from './crafts';
 import { firework, type Bloom, type Color } from './fireworks';
 import type { Role, Scene } from './scene';
@@ -35,13 +35,13 @@ const RING = { x: 78, y: 50 };
 
 const at = (dx: number, y: number): Point => ({ x: TABLE.x + dx, y });
 /** À table, de part et d'autre du fauteuil ; personne derrière la soupe ni derrière le gâteau. */
-const DINERS = [[ROWS.marillHome + 1, -104], [ROWS.bulbizarreHome, -78], [ROWS.lucette, -26], [ROWS.postman, 26], [ROWS.pikachuHome, 78], [ROWS.roucoolHome, 104]] as const;
+const DINERS = [[ROWS.lazuliHome + 1, -104], [ROWS.plocHome, -78], [ROWS.lucette, -26], [ROWS.postman, 26], [ROWS.nimboHome, 78], [ROWS.grenatHome, 104]] as const;
 /** Les plus jeunes, devant, et la place de la photographe à côté d'eux. */
-const YOUNG = [[ROWS.bulbizarreHome + 1, -97], [ROWS.neighbour, -66], [ROWS.marillHome, -34], [ROWS.pikachuHome + 1, 34], [ROWS.roucoolHome + 1, 66]] as const;
+const YOUNG = [[ROWS.plocHome + 1, -97], [ROWS.neighbour, -66], [ROWS.lazuliHome, -34], [ROWS.nimboHome + 1, 34], [ROWS.grenatHome + 1, 66]] as const;
 const KIDS = 402;
 const LAST = at(98, KIDS);
 /** Les amis de papi sur la photo, et près du feu avant qu'il n'arrive. */
-const TROUPE = ['marill', 'pikachu', 'bulbizarre', 'roucool'] as const;
+const TROUPE = ['lazuli', 'nimbo', 'ploc', 'grenat'] as const;
 const POSES = [-44, -15, 15, 44].map((dx) => at(dx, 418));
 const HEARTH = [[-58, 494], [58, 494], [-76, 466], [76, 466]].map(([dx, y]) => at(dx!, y!));
 /** Ceux du joueur, tout devant, à cet écart ; on en prépare davantage, au cas où il y aurait des géants. */
@@ -56,7 +56,7 @@ interface Evening {
   season: string;
   gate: Point;
   crew: readonly Role[];
-  /** Le Pokémon de l'enfant d'à côté, s'il en a un. */
+  /** L'animal de l'enfant d'à côté, s'il en a un. */
   pet: Role | null;
 }
 
@@ -84,7 +84,7 @@ function sceneOf(game: Game, label: string, play: (evening: Evening) => Action):
   const candidates = candidatesOf(game, pet);
   return {
     label,
-    cast: [...Object.values(FRIENDS), CADOIZO].map((id): Role => [id, false]).concat(candidates, pet ? [pet] : []),
+    cast: [...Object.values(FRIENDS), ESCALE].map((id): Role => [id, false]).concat(candidates, pet ? [pet] : []),
     ranch: game.finishedRanch,
     garden: clearYard(game.world.garden.snapshot(), game.world.partings.gate),
     *play(stage) {
@@ -95,9 +95,9 @@ function sceneOf(game: Game, label: string, play: (evening: Evening) => Action):
   };
 }
 
-/** Les Pokémon du joueur, les plus heureux d'abord, puis ceux qu'il a confiés ; un deuxième Évoli ou un deuxième Pikachu se confondrait avec ceux de papi. */
+/** Les animaux du joueur, les plus heureux d'abord, puis ceux qu'il a confiés ; un deuxième Nuance ou un deuxième Nimbo se confondrait avec ceux de papi. */
 function candidatesOf({ roster, centre, world, content }: Game, pet: Role | null): Role[] {
-  const known: readonly string[] = [...Object.values(FRIENDS), CADOIZO, ...(pet ? [pet[0]] : [])];
+  const known: readonly string[] = [...Object.values(FRIENDS), ESCALE, ...(pet ? [pet[0]] : [])];
   const own = [...roster.in('active'), ...roster.in('reserve')].sort((a, b) => b.friendship + b.happiness - a.friendship - a.happiness);
   const party: Pick<CreatureRecord, 'speciesId' | 'variant'>[] = own.length > 0 ? own : [...centre.album].reverse();
   return party
@@ -137,18 +137,18 @@ function* print({ stage, season, crew }: Evening, keep: (photo: string) => void)
   const { papi } = FAMILY;
   stage.person(ROWS.retired, papi);
   stage.person(ROWS.reporter, LAST);
-  const evoli = facing(stage, [FRIENDS.evoli, false], FAMILY.evoli);
-  Object.assign(evoli, { z: BOARD, perch: BOARD });
+  const nuance = facing(stage, [FRIENDS.nuance, false], FAMILY.nuance);
+  Object.assign(nuance, { z: BOARD, perch: BOARD });
   for (const [i, name] of TROUPE.entries()) facing(stage, [FRIENDS[name], false], POSES[i]!);
   serve(stage, DISHES);
   yield* stage.wait(0.1);
   keep(snap(stage.renderer, PHOTO, 1).toDataURL('image/webp', 1));
 }
 
-/** Papi à sa place, et Évoli devant lui. */
-const FAMILY = { papi: { x: SEAT.x, y: BENCH }, evoli: { x: TABLE.x + 7, y: TABLE.y + 0.8 } };
+/** Papi à sa place, et Nuance devant lui. */
+const FAMILY = { papi: { x: SEAT.x, y: BENCH }, nuance: { x: TABLE.x + 7, y: TABLE.y + 0.8 } };
 
-const facing = (stage: Stage, [id, isShiny]: Role, spot: Point): Actor => stage.friend(id, spot, { x: spot.x, y: spot.y + 60 }, isShiny);
+const facing = (stage: Stage, [id, isChroma]: Role, spot: Point): Actor => stage.friend(id, spot, { x: spot.x, y: spot.y + 60 }, isChroma);
 
 interface Company {
   diners: Walker[];
@@ -158,11 +158,11 @@ interface Company {
   crew: Actor[];
 }
 
-/** Ceux qui sont déjà là : à table, les enfants devant, et tout devant les Pokémon du joueur. */
+/** Ceux qui sont déjà là : à table, les enfants devant, et tout devant les animaux du joueur. */
 function company({ stage, crew }: Pick<Evening, 'stage' | 'crew'>): Company {
   const diners = DINERS.map(([row, dx]) => stage.person(row, at(dx, BENCH)));
   const children = YOUNG.map(([row, dx]) => stage.person(row, at(dx, KIDS)));
-  const bird = facing(stage, [CADOIZO, false], at(-80, 419));
+  const bird = facing(stage, [ESCALE, false], at(-80, 419));
   const front = frontOf(crew);
   return { diners, children, people: [...diners, ...children], bird, crew: crew.map((role, i) => facing(stage, role, front[i]!)) };
 }
@@ -220,13 +220,13 @@ function* arrivals({ stage, season, gate, crew, pet }: Evening): Action {
   const { world } = stage;
   const spot = (dx: number, dy: number): Point => ({ x: gate.x + dx, y: gate.y + dy });
   stage.cut(season, HOURS.arrivals, spot(-4, -40));
-  /** Une personne ou deux, et leur Pokémon derrière. */
+  /** Une personne ou deux, et leur animal derrière. */
   const groups: [rows: number[], pet: string | null][] = [
-    [[ROWS.postman], CADOIZO],
-    [[ROWS.marillHome, ROWS.marillHome + 1], FRIENDS.marill],
-    [[ROWS.bulbizarreHome, ROWS.bulbizarreHome + 1], FRIENDS.bulbizarre],
-    [[ROWS.pikachuHome, ROWS.pikachuHome + 1], FRIENDS.pikachu],
-    [[ROWS.roucoolHome, ROWS.roucoolHome + 1], FRIENDS.roucool],
+    [[ROWS.postman], ESCALE],
+    [[ROWS.lazuliHome, ROWS.lazuliHome + 1], FRIENDS.lazuli],
+    [[ROWS.plocHome, ROWS.plocHome + 1], FRIENDS.ploc],
+    [[ROWS.nimboHome, ROWS.nimboHome + 1], FRIENDS.nimbo],
+    [[ROWS.grenatHome, ROWS.grenatHome + 1], FRIENDS.grenat],
     [[ROWS.lucette, ROWS.reporter], null],
   ];
   const guests: Walker[] = [];
@@ -242,10 +242,10 @@ function* arrivals({ stage, season, gate, crew, pet }: Evening): Action {
     }
     if (friend) stage.aside(stage.walk(stage.friend(friend, spot(2, back + 32), gate), 58, route(2), true));
   }
-  // L'enfant d'à côté les accueille, avec les Pokémon de la maison, à l'écart de la boîte aux lettres et au-dessus de la clôture.
+  // L'enfant d'à côté les accueille, avec les animaux de la maison, à l'écart de la boîte aux lettres et au-dessus de la clôture.
   const child = stage.person(ROWS.neighbour, spot(66, -36), 7);
   const corners = [spot(-105, -40), spot(91, -75), spot(-102, -76)];
-  const hosts = [...crew.slice(0, 3).map(([id, isShiny], i) => stage.friend(id, corners[i]!, gate, isShiny)), ...(pet ? [stage.friend(pet[0], spot(97, -40), gate, pet[1])] : [])];
+  const hosts = [...crew.slice(0, 3).map(([id, isChroma], i) => stage.friend(id, corners[i]!, gate, isChroma)), ...(pet ? [stage.friend(pet[0], spot(97, -40), gate, pet[1])] : [])];
   const nearest = (): Point => [...guests].sort((a, b) => Math.abs(a.y - gate.y + 24) - Math.abs(b.y - gate.y + 24))[0]!;
   stage.aside(stage.gaze(child, nearest, () => !isOver));
   stage.aside(stage.frolic(hosts, () => !isOver));
@@ -273,7 +273,7 @@ function* supper({ stage, season, crew }: Evening): Action {
   for (const person of people) stage.aside(mingle(stage, person, () => focus, () => isHere));
   stage.aside(laughter(stage, people, () => isMerry));
   stage.aside(stage.frolic([...troupe, bird], () => isMerry));
-  // Trois Pokémon apportent les plats ; à moins de trois, ce qui manque est déjà servi.
+  // Trois animaux apportent les plats ; à moins de trois, ce qui manque est déjà servi.
   const porters = own.slice(0, DISHES.length);
   const front = frontOf(own);
   serve(stage, DISHES.slice(porters.length));
@@ -318,22 +318,22 @@ function* supper({ stage, season, crew }: Evening): Action {
   yield* stage.wait(0.9);
   lucette.dots = undefined;
 
-  // Pikachu a entendu quelque chose.
+  // Nimbo a entendu quelque chose.
   const road = { x: TABLE.x + 260, y: 470 };
-  const [marill, pikachu, bulbizarre, roucool] = troupe as [Actor, Actor, Actor, Actor];
-  stage.look(pikachu, road);
-  pikachu.hop(150);
-  world.emote(pikachu, 'surprise');
+  const [lazuli, nimbo, ploc, grenat] = troupe as [Actor, Actor, Actor, Actor];
+  stage.look(nimbo, road);
+  nimbo.hop(150);
+  world.emote(nimbo, 'surprise');
   yield* stage.wait(0.6);
   focus = road;
-  for (const friend of [marill, bulbizarre, roucool, ...own, bird]) {
+  for (const friend of [lazuli, ploc, grenat, ...own, bird]) {
     stage.look(friend, road);
     if (!own.includes(friend)) world.emote(friend, 'surprise');
     friend.hop(110);
     yield* stage.wait(0.07);
   }
   yield* stage.wait(0.35);
-  for (const [i, friend] of [pikachu, roucool, marill, bulbizarre].entries())
+  for (const [i, friend] of [nimbo, grenat, lazuli, ploc].entries())
     stage.aside(
       (function* () {
         yield* stage.wait(i * 0.16);
@@ -346,15 +346,15 @@ function* supper({ stage, season, crew }: Evening): Action {
   isHere = false;
 }
 
-/** Sur la route, dans la nuit : papi et Évoli. Il s'arrête où il s'était retourné le jour du départ, il hésite… et l'on accourt. */
+/** Sur la route, dans la nuit : papi et Nuance. Il s'arrête où il s'était retourné le jour du départ, il hésite… et l'on accourt. */
 function* homecoming({ stage, season, gate }: Evening): Action {
   const { world } = stage;
   const spot = (dx: number, dy: number): Point => ({ x: gate.x + dx, y: gate.y + dy });
   stage.cut(season, HOURS.homecoming, spot(-4, -36));
   const papi = stage.person(ROWS.retired, spot(-7, 172), 4);
-  const evoli = stage.friend(FRIENDS.evoli, { x: papi.x + 29, y: papi.y - 1 }, gate);
+  const nuance = stage.friend(FRIENDS.nuance, { x: papi.x + 29, y: papi.y - 1 }, gate);
   let isTogether = true;
-  stage.aside(stage.follow(evoli, papi, 3, 70, () => isTogether, 29));
+  stage.aside(stage.follow(nuance, papi, 3, 70, () => isTogether, 29));
   stage.aside(stage.curtain(false, 1.6));
   yield* stage.walk(papi, 36, [spot(-7, -29)], true);
   isTogether = false;
@@ -365,21 +365,21 @@ function* homecoming({ stage, season, gate }: Evening): Action {
     yield* stage.wait(0.55);
     world.playSound('drop', 0.6, 0.25);
   }
-  stage.look(evoli, papi);
+  stage.look(nuance, papi);
   yield* stage.wait(0.9);
   papi.dots = undefined;
 
-  // Tous les quatre, au grand galop. Évoli file à leur rencontre, et papi passe enfin le portail.
+  // Tous les quatre, au grand galop. Nuance file à leur rencontre, et papi passe enfin le portail.
   const places = [spot(-37, -84), spot(28, -112), spot(-14, -120), spot(48, -84)];
   const troupe = TROUPE.map((name, i) => stage.friend(FRIENDS[name], spot(10 + (i % 2) * 26, -318 - i * 34), papi));
-  stage.look(evoli, spot(26, -200));
-  evoli.hop(130);
-  world.emote(evoli, 'surprise');
+  stage.look(nuance, spot(26, -200));
+  nuance.hop(130);
+  world.emote(nuance, 'surprise');
   yield* stage.turn(papi, 4, 0.12);
   yield* stage.wait(0.35);
   yield* stage.together(
     stage.walk(papi, 34, [spot(2, -76)], true),
-    stage.walk(evoli, 120, [spot(28, -66)], true),
+    stage.walk(nuance, 120, [spot(28, -66)], true),
     ...troupe.map(function* (friend, i) {
       yield* stage.walk(friend, 168, [spot(24 + (i % 2 ? 8 : -8), -170), places[i]!], true);
       stage.look(friend, papi);
@@ -387,12 +387,12 @@ function* homecoming({ stage, season, gate }: Evening): Action {
       world.emote(friend, 'heart', 2);
     }),
   );
-  stage.look(evoli, papi);
+  stage.look(nuance, papi);
   world.playSound('pet');
   world.emoteAt(papi, HEAD + 2, 'heart', 3);
   yield* stage.jump(papi, 2);
   let isGlad = true;
-  stage.aside(stage.frolic([...troupe, evoli], () => isGlad));
+  stage.aside(stage.frolic([...troupe, nuance], () => isGlad));
   for (const friend of troupe) friend.mood = 'happy';
   // Il les reconnaît un par un.
   for (const i of [0, 2, 1, 3]) {
@@ -406,7 +406,7 @@ function* homecoming({ stage, season, gate }: Evening): Action {
 
   // Et ils l'emmènent.
   isTogether = true;
-  stage.aside(stage.follow(evoli, papi, 3, 80, () => isTogether, 29));
+  stage.aside(stage.follow(nuance, papi, 3, 80, () => isTogether, 29));
   // Dans l'ordre où ils sont, de gauche à droite : personne ne coupe la route à personne.
   for (const [k, i] of [0, 2, 1, 3].entries()) stage.aside(stage.walk(troupe[i]!, 66, [spot(14 + (k - 1.5) * 21, -156 - (k % 2) * 20), spot(30 + (k - 1.5) * 21, -380)], true));
   stage.aside(stage.pan(spot(8, -110), 3.4));
@@ -423,7 +423,7 @@ function* together({ stage, season, crew }: Evening): Action {
   const { people, crew: own, bird } = company({ stage, crew });
   serve(stage, DISHES);
   const papi = stage.person(ROWS.retired, at(174, 402), 6);
-  const evoli = stage.friend(FRIENDS.evoli, at(200, 405), TABLE);
+  const nuance = stage.friend(FRIENDS.nuance, at(200, 405), TABLE);
   // Ses quatre amis lui ouvrent la route, chacun vers sa place.
   const troupe = TROUPE.map((name, i) => stage.friend(FRIENDS[name], at(72 + i * 24, POSES[i]!.y + (i % 2)), TABLE));
   const camera = stage.prop('photo_tripod', at(40, 480));
@@ -456,13 +456,13 @@ function* together({ stage, season, crew }: Evening): Action {
   let isAtTable = false;
   stage.aside(
     (function* () {
-      yield* stage.walk(evoli, 48, [at(126, 394)], true);
-      stage.look(evoli, papi);
+      yield* stage.walk(nuance, 48, [at(126, 394)], true);
+      stage.look(nuance, papi);
       yield* stage.wait(0.7);
       // Faire le tour ? Par la table, c'est plus court.
-      yield* leap(stage, evoli, at(88, FAMILY.evoli.y), BOARD, 26);
-      yield* stage.walk(evoli, 44, [at(24, FAMILY.evoli.y)], true);
-      stage.look(evoli, papi);
+      yield* leap(stage, nuance, at(88, FAMILY.nuance.y), BOARD, 26);
+      yield* stage.walk(nuance, 44, [at(24, FAMILY.nuance.y)], true);
+      stage.look(nuance, papi);
       isAtTable = true;
     })(),
   );
@@ -480,14 +480,14 @@ function* together({ stage, season, crew }: Evening): Action {
   world.emoteAt(papi, HEAD, 'heart', 3);
   yield* cheer(stage, people, 2);
   while (!isAtTable) yield;
-  yield* leap(stage, evoli, FAMILY.evoli, BOARD, 30);
-  splash(stage, evoli);
+  yield* leap(stage, nuance, FAMILY.nuance, BOARD, 30);
+  splash(stage, nuance);
   yield* stage.wait(0.9);
 
   // La photographe règle l'appareil ; vite, à sa place !
   isMerry = false;
   focus = camera;
-  for (const friend of [...troupe, ...crowd, evoli]) stage.look(friend, { x: friend.x, y: friend.y + 60 });
+  for (const friend of [...troupe, ...crowd, nuance]) stage.look(friend, { x: friend.x, y: friend.y + 60 });
   yield* stage.turn(reporter, 6, 0.2);
   for (let i = 0; i < 2; i++) {
     world.playSound('drop', 1.8, 0.4);
@@ -528,11 +528,11 @@ function* leap(stage: Stage, friend: Actor, to: Point, height: number, arc: numb
 }
 
 /** Les quatre pattes dans la tarte. */
-function splash(stage: Stage, evoli: Actor): void {
-  evoli.face({ x: evoli.x, y: evoli.y + 60 });
+function splash(stage: Stage, nuance: Actor): void {
+  nuance.face({ x: nuance.x, y: nuance.y + 60 });
   stage.world.playSound('eat', 1, 0.7);
-  stage.world.spray({ x: evoli.x - 4, y: evoli.y + 1 }, BOARD + 4, ['#dfa24c', '#f3c674', '#e3564a'], { count: 12, power: 90, spread: 12 });
-  stage.world.emote(evoli, 'heart', 2);
+  stage.world.spray({ x: nuance.x - 4, y: nuance.y + 1 }, BOARD + 4, ['#dfa24c', '#f3c674', '#e3564a'], { count: 12, power: 90, spread: 12 });
+  stage.world.emote(nuance, 'heart', 2);
 }
 
 /** Autour du feu, tout le monde danse, comme un soir d'été d'autrefois ; puis chacun lève la tête. */
@@ -541,12 +541,12 @@ function* dance({ stage, season, crew, pet }: Evening): Action {
   stage.cut(season, HOURS.dance, VIEW.fire);
   serve(stage, LEFTOVERS);
   // Les grands en demi-cercle derrière le feu, les autres sur les côtés : personne ne cache les danseurs.
-  const row = [ROWS.marillHome + 1, ROWS.bulbizarreHome, ROWS.marillHome, ROWS.neighbour, ROWS.retired, ROWS.lucette, ROWS.postman, ROWS.roucoolHome, ROWS.pikachuHome];
+  const row = [ROWS.lazuliHome + 1, ROWS.plocHome, ROWS.lazuliHome, ROWS.neighbour, ROWS.retired, ROWS.lucette, ROWS.postman, ROWS.grenatHome, ROWS.nimboHome];
   const behind = row.map((one, i) => stage.person(one, at((i - 4) * 26, 440 + ((i - 4) / 4) ** 2 * 34)));
   const papi = behind[4]!;
-  const beside = ([[ROWS.bulbizarreHome + 1, -106, 530, 2], [ROWS.roucoolHome + 1, 106, 530, 6], [ROWS.pikachuHome + 1, 98, 584, 5], [ROWS.reporter, -100, 584, 3]] as const).map(([one, dx, y, side]) => stage.person(one, at(dx, y), side));
+  const beside = ([[ROWS.plocHome + 1, -106, 530, 2], [ROWS.grenatHome + 1, 106, 530, 6], [ROWS.nimboHome + 1, 98, 584, 5], [ROWS.reporter, -100, 584, 3]] as const).map(([one, dx, y, side]) => stage.person(one, at(dx, y), side));
   const people = [...behind, ...beside];
-  const dancers = [...Object.values(FRIENDS).map((id): Role => [id, false]), ...(pet ? [pet] : []), ...crew].slice(0, 9).map(([id, isShiny]) => stage.friend(id, FIRE, undefined, isShiny));
+  const dancers = [...Object.values(FRIENDS).map((id): Role => [id, false]), ...(pet ? [pet] : []), ...crew].slice(0, 9).map(([id, isChroma]) => stage.friend(id, FIRE, undefined, isChroma));
   /** Une ronde : chacun sur son rayon. */
   const ring = (turn: number): void => {
     for (const [i, friend] of dancers.entries()) {
@@ -640,15 +640,15 @@ function* embers({ stage, season, crew }: Evening): Action {
   world.decor = world.decor.map((decor) => (decor.def.id === 'feast_table' ? { ...decor, isDark: true } : decor));
   serve(stage, LEFTOVERS);
   const papi = stage.person(ROWS.retired, at(-36, 498), 1);
-  const asleep = ([id, isShiny]: Role, [dx, y]: readonly [number, number]): Actor => Object.assign(stage.friend(id, at(dx, y), FIRE, isShiny), { mood: 'sleep' });
-  const evoli = asleep([FRIENDS.evoli, false], [-42, 526]);
+  const asleep = ([id, isChroma]: Role, [dx, y]: readonly [number, number]): Actor => Object.assign(stage.friend(id, at(dx, y), FIRE, isChroma), { mood: 'sleep' });
+  const nuance = asleep([FRIENDS.nuance, false], [-42, 526]);
   const beds = [[-14, 556], [26, 560], [56, 540], [62, 512], [-84, 520], [100, 548], [-72, 566], [84, 582], [-28, 590]] as const;
   const sleepers = [...TROUPE.map((name): Role => [FRIENDS[name], false]), ...crew].map((role, i) => asleep(role, beds[i]!));
   let isNight = true;
   stage.aside(
     (function* () {
       while (isNight) {
-        world.emote(pick([evoli, ...sleepers])!, 'zzz');
+        world.emote(pick([nuance, ...sleepers])!, 'zzz');
         yield* stage.wait(0.8 + Math.random() * 0.6);
       }
     })(),

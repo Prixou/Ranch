@@ -287,7 +287,7 @@ export class CrystalEcho implements Minigame {
     if (left > 0 && (left > 4 || this.waves.length > 0)) return;
     this.endedAt = this.time;
     this.waves = [];
-    this.setup.play(judge(this.scale, this.points).medal ? 'evolve' : 'pet', 1, 0.8);
+    this.setup.play(judge(this.scale, this.points).medal ? 'fanfare' : 'pet', 1, 0.8);
   }
 
   protected sing(): void {
@@ -439,7 +439,7 @@ export class CrystalEcho implements Minigame {
     const { species, record: { variant } } = player;
     stage.shadow(x, y - 1, 13);
     stage.creature({ species, variant, x, y: y + 2, z: isParty ? Math.abs(Math.sin(time * 7)) * 8 : singing > 0 ? Math.sin((singing / 0.7) * Math.PI) * 7 : 0, state: isParty || singing > 0 ? 'happy' : 'idle', facing: FACING.down, time });
-    if (singing > 0) stage.emote('music', x + 14, y - stage.sizeOf(species, variant).height - 4);
+    if (singing > 0) stage.emote('music', x + 14, y - stage.sizeOf(species).height - 4);
   }
 }
 

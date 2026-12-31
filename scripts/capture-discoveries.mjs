@@ -189,7 +189,7 @@ const VIEWS = {
       const { world, renderer: { camera } } = ranch;
       ranch.centre.reputation = 2500;
       ranch.world.clock.hour = 11;
-      const mound = () => world.decor.find(({ def }) => def.id === 'evoli_mound');
+      const mound = () => world.decor.find(({ def }) => def.id === 'nuance_mound');
       for (let i = 0; i < 600 && !mound(); i++) ranch.update(1 / 60);
       const { x, y } = mound();
       // Quelqu'un l'a senti avant nous.
@@ -366,7 +366,7 @@ const VIEWS = {
     await page.evaluate(async () => {
       const { ranch } = window;
       const { OLD_FRIENDS } = await import('/src/days/friends/index.ts');
-      const friend = OLD_FRIENDS.find(({ id }) => id === 'marill');
+      const friend = OLD_FRIENDS.find(({ id }) => id === 'lazuli');
       await ranch.sprites.whenReady(ranch.content.species.get('pokemon_0183'), false);
       ranch.explore(ranch.content.biomes.find(({ id }) => id === friend.place), friend);
       const { outing } = ranch;

@@ -3,7 +3,7 @@ import type { Game } from '../game';
 import { h } from './dom';
 import { sheetPicture, speciesPortrait } from './images';
 
-export const RARITY_LABEL: Record<Rarity, string> = { common: 'Commun', uncommon: 'Peu commun', rare: 'Rare', legendary: 'Légendaire' };
+export const RARITY_LABEL: Record<Rarity, string> = { common: 'Commun', uncommon: 'Peu commun', rare: 'Rare' };
 /** Pixels de l'écran pour un pixel du dessin. */
 const SCALE = 2;
 
@@ -12,7 +12,7 @@ const picture = (game: Game, id: string): HTMLElement | false => {
   return def ? sheetPicture(game.sprites.item(def), SCALE) : false;
 };
 
-/** L'écriteau d'un Pokémon sauvage : sa rareté en grand. */
+/** L'écriteau d'un animal sauvage : sa rareté en grand. */
 export function rarityBanner(game: Game, rarity: Rarity): HTMLElement {
   return h('div', { class: `rarity rarity--${rarity}` }, picture(game, `rarity_${rarity}`), h('strong', {}, RARITY_LABEL[rarity]));
 }

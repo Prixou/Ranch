@@ -148,7 +148,7 @@ export class BuriedDuel extends TreasureHunt {
     const [friend] = this.sniffers;
     const winner = this.hasWon ? friend! : this.crab;
     for (const one of this.sniffers) one.errands = one === winner ? [{ pause: 99, mood: 'happy', heading: Math.PI / 2 }] : [{ pause: 99, heading: Math.PI / 2 }];
-    this.setup.play(this.hasWon ? 'evolve' : 'pet', 1, 0.6);
+    this.setup.play(this.hasWon ? 'fanfare' : 'pet', 1, 0.6);
   }
 
   override update(dt: number): void {
