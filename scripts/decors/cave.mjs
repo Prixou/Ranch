@@ -15,7 +15,7 @@ const STEM = ramp('#4b4570 #746d98 #a29cbf #cbc6de #e6e2f0 #f8f6fc #ffffff');
 const MOSS = ramp('#173a44 #235a5c #35807a #55a890 #84cca8 #bfeccb #eafff0');
 
 const rough = (x, y, z) => grain(x, y, z, 3, 7) * 0.9 + grain(x, y, z, 1.4, 3) * 0.35;
-const boulder = (at, size, seed, base = 2.1) => ({ form: crag(at, size, seed), colors: ROCK, base, paint: (x, y, z, n) => (n[1] * 0.5 + valueNoise(x / 5, z / 5, seed) > 0.95 ? { colors: MOSS, by: 0.5 } : rough(x, y, z)) });
+export const boulder = (at, size, seed, base = 2.1) => ({ form: crag(at, size, seed), colors: ROCK, base, paint: (x, y, z, n) => (n[1] * 0.5 + valueNoise(x / 5, z / 5, seed) > 0.95 ? { colors: MOSS, by: 0.5 } : rough(x, y, z)) });
 /** Une chandelle de calcaire : des bourrelets qui s'amincissent, luisants d'eau. */
 const drip = (x, y, z, n, cy = 0) => Math.sin((y - cy) / 2.6 + valueNoise(x / 5, z / 5, 4) * 3) * 0.55 + grain(x * 2, y * 0.3, z, 3, 9) * 0.8 + (n[0] < -0.5 && valueNoise(x / 3, y / 9, 2) > 0.2 ? 0.8 : 0);
 const candle = (list) => ({
@@ -71,7 +71,7 @@ const violet = () => [...cluster(VIOLET, [[4, -8, 98, 13, 0.08], [-18, -2, 72, 1
 const rose = () => cluster(ROSE, [[0, -1, 30, 5.4, 0.04], [9, 2, 20, 4.4, 0.42], [-9, 2, 22, 4.6, -0.38], [2, 7, 12, 3.2, 0.1, 0.4]]);
 
 /** Un champignon : un pied, un chapeau bombé à pastilles, des lamelles qui éclairent dessous. */
-const shroom = (x, z, h, r, lean = 0, seed = 1) => {
+export const shroom = (x, z, h, r, lean = 0, seed = 1) => {
   const top = [x + lean, h, z];
   const tall = r * 0.66;
   const cap = (px, py, pz) => { const k = Math.hypot((px - top[0]) / r, (py - h) / tall, (pz - z) / r); return Math.max((k - 1) * tall * 0.9, h - 1.5 - py + Math.hypot(px - top[0], pz - z) * 0.08); };
@@ -98,10 +98,10 @@ export const flame = (x, y, z, frame, size = 1) => {
   const tongue = (h, r, k) => join(egg([x, y + r * 0.7, z], [r, r * 1.05, r]), stick([x, y + r, z], [x + sway * k, y + h, z], r * 0.72, 0.3));
   return [{ form: tongue((13 + Math.sin((frame / 6) * TAU * 2) * 1.6) * size, 4.6 * size, 1), colors: FLAME, base: 3.4, seam: 0.5, paint: (px, py) => 1.6 - ((py - y) / (13 * size)) * 2.4 }];
 };
-const torch = (frame) => [
+export const torch = (frame, isLit = true) => [
   { form: stick([0, 0, 0], [0, 38, 0], 2.8, 2.4), colors: OAK, base: 2.1, paint: post },
   { form: join(cone([0, 34, 0], 9, 3.4, 6.4), torus([0, 43, 0], 6, 1.2), torus([0, 34, 0], 3.4, 1.1)), colors: IRON, base: 2.6, seam: 1 },
-  ...flame(0, 43, 0, frame, 1.15), boulder([-6, 2, 3], [6, 5, 5], 6), boulder([6, 2, 4], [6, 4, 5], 13),
+  ...(isLit ? flame(0, 43, 0, frame, 1.15) : []), boulder([-6, 2, 3], [6, 5, 5], 6), boulder([6, 2, 4], [6, 4, 5], 13),
 ];
 /** Un portique de mine, sa lanterne et ses planches clouées. */
 const beams = () => [

@@ -157,11 +157,11 @@ const igloo = () => {
     drifts([[-33, 14, 13], [-22, 30, 9], [23, 31, 10], [37, 10, 11]]),
   ];
 };
-/** Un bonhomme de neige coiffé d'un bonnet, son écharpe au vent, qui a pris un air de Polarhume. */
-const pal = () => {
+/** Un bonhomme de neige coiffé d'un haut-de-forme, son écharpe au cou. `isBlank` : ni visage, ni carotte. */
+export const pal = (isBlank = false) => {
   const face = (x, y, z, n) => {
     const [u, v] = [Math.abs(x), y - 37];
-    if (z < 6) return soft(x, y, z);
+    if (isBlank || z < 6) return soft(x, y, z);
     if (Math.hypot(x + 6, y - 40.6) < 1.1 || Math.hypot(x - 4, y - 40.6) < 1.1) return '#ffffff';
     if (Math.hypot((u - 5) / 2, (v - 2.6) / 2.9) < 1) return '#2b2036';
     if (Math.hypot((u - 8.4) / 2.6, (v + 3) / 1.7) < 1) return '#ffb3b0';
@@ -171,7 +171,7 @@ const pal = () => {
     powder(egg([0, 13, 0], [17, 15, 16]), 1.9, 1.4),
     { form: ball([0, 37, 1], 13.4), colors: SNOW, base: 2, seam: 1.4, paint: face },
     { form: join(ball([0, 17, 15.4], 1.9), ball([0, 9.4, 15.6], 1.9)), colors: BLUE, base: 1.9, seam: 0.7 },
-    { form: stick([0, 36, 13], [2, 35, 23], 2.5, 0.7), colors: FLAME, base: 2.1, seam: 1 },
+    ...(isBlank ? [] : [{ form: stick([0, 36, 13], [2, 35, 23], 2.5, 0.7), colors: FLAME, base: 2.1, seam: 1 }]),
     // L'écharpe tricotée : deux tours, et son pan à franges qui pend devant.
     { form: join(torus([0, 25, 1], 10.6, 3.5), stick([8, 24, 11], [11, 11, 16], 3.2, 3.6), ball([8, 25, 11], 3.8)), colors: RED, base: 2.1, seam: 1.1, paint: (x, y, z) => ((x > 5 && y < 22 ? Math.floor(y / 3) : Math.floor((Math.atan2(z, x) / TAU) * 20)) % 3 === 0 ? { colors: CREAM, by: 0.2 } : 0) },
     { form: join(...[8.6, 11.4, 14].map((x) => stick([x, 9, 17], [x + 0.6, 5.4, 18], 0.9))), colors: CREAM, base: 2.4, seam: 0.6 },

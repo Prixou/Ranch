@@ -136,13 +136,13 @@ const skull = () => [
   rock([-27, 3, 10], [12, 8, 8], 7), rock([28, 2, 6], [12, 7, 8], 13),
 ];
 /** Une grande tête de pierre qui veille, la lave dans la bouche. */
-const idol = () => [
-  { form: cut(join(box([0, 34, 0], [21, 34, 16], 6), box([0, 53, 8], [23, 4, 13], 2), box([0, 38, 15], [4.4, 13, 7], 2.4), flip(box([22, 40, 0], [4, 12, 8], 2)), box([0, 12, 11], [15, 9, 9], 3)), box([0, 16, 20], [10, 3.6, 9], 1)), colors: BASALT, base: 2.2, paint: (x, y, z) => (z > 8 && Math.abs(y - 44) < 3 && Math.abs(Math.abs(x) - 11) < 5 ? { colors: LAVA, by: 1.8 } : Math.abs(y - 62) < 1.4 || (Math.abs(y - 62) < 4 && Math.abs(((x + z + 60) % 10) - 5) < 0.8) ? { colors: LAVA, by: 0.6 } : rough(x, y, z)) },
-  { form: box([0, 16, 13], [11, 4, 3]), colors: LAVA, base: 3.4, seam: 0.6 }, rock([-24, 3, 12], [11, 8, 8], 5), rock([24, 2, 13], [10, 7, 7], 16),
+export const idol = (isBlank = false) => [
+  { form: cut(join(box([0, 34, 0], [21, 34, 16], 6), box([0, 53, 8], [23, 4, 13], 2), ...(isBlank ? [] : [box([0, 38, 15], [4.4, 13, 7], 2.4)]), flip(box([22, 40, 0], [4, 12, 8], 2)), box([0, 12, 11], [15, 9, 9], 3)), ...(isBlank ? [] : [box([0, 16, 20], [10, 3.6, 9], 1)])), colors: BASALT, base: 2.2, paint: (x, y, z) => (!isBlank && z > 8 && Math.abs(y - 44) < 3 && Math.abs(Math.abs(x) - 11) < 5 ? { colors: LAVA, by: 1.8 } : Math.abs(y - 62) < 1.4 || (Math.abs(y - 62) < 4 && Math.abs(((x + z + 60) % 10) - 5) < 0.8) ? { colors: LAVA, by: 0.6 } : rough(x, y, z)) },
+  ...(isBlank ? [] : [{ form: box([0, 16, 13], [11, 4, 3]), colors: LAVA, base: 3.4, seam: 0.6 }]), rock([-24, 3, 12], [11, 8, 8], 5), rock([24, 2, 13], [10, 7, 7], 16),
 ];
-const brazier = (frame) => [
+export const brazier = (frame, isLit = true) => [
   { form: join(stick([-11, 0, 7], [2, 27, 0], 1.7), stick([11, 0, 7], [-2, 27, 0], 1.7), stick([0, 0, -11], [0, 27, 0], 1.7)), colors: DARK, base: 2.4, paint: post },
-  { form: cut(cone([0, 24, 0], 9, 6, 11), cone([0, 30, 0], 5, 9, 9.4)), colors: IRON, base: 2.4, seam: 1 }, ...flame(0, 31, 0, frame, 1.7), ...flame(-4, 31, 3, (frame + 2) % 6, 1), ...flame(5, 31, 2, (frame + 4) % 6, 1.1),
+  { form: cut(cone([0, 24, 0], 9, 6, 11), cone([0, 30, 0], 5, 9, 9.4)), colors: IRON, base: 2.4, seam: 1 }, ...(isLit ? [...flame(0, 31, 0, frame, 1.7), ...flame(-4, 31, 3, (frame + 2) % 6, 1), ...flame(5, 31, 2, (frame + 4) % 6, 1.1)] : []),
 ];
 
 /** La porte du volcan : deux faisceaux de basalte fendus de lave, un linteau gravé d'une flamme, des vasques allumées. */
