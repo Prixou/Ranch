@@ -11,7 +11,7 @@ import { passing } from '../ranch';
 /** Un endroit de la carte, en cases de son plan d'origine. */
 export type Tile = readonly [number, number];
 
-const DITTO = 'pokemon_0132';
+export const DITTO = 'pokemon_0132';
 /** Au-dessus de la tête de quelqu'un, en pixels. */
 export const OVER = 46;
 /** La nuit, les champions se croient seuls. */

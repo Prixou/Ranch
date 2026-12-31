@@ -288,12 +288,12 @@ export class Centre {
     return this.proof !== null && this.proof.day < this.around.today();
   }
 
-  /** Il arrive avec le courrier, et sa une encadrée est dedans ; `residents` : combien de Pokémon vivent au ranch. */
-  deliverPaper(residents: number): void {
+  /** Il arrive avec le courrier, et sa une encadrée est dedans ; `residents` : combien de Pokémon vivent au ranch ; `lead` : de quoi parle son encart. */
+  deliverPaper(residents: number, lead: string | null = null): void {
     const { proof, album } = this;
     if (!proof || this.isBoxFull) return;
     const day = this.around.today();
-    const page = { ...proof, day, briefs: writeBriefs({ pages: this.pages, album, residents, today: day }) };
+    const page = { ...proof, day, briefs: writeBriefs({ pages: this.pages, album, residents, today: day }), ...(lead === null ? {} : { lead }) };
     this.proof = null;
     this.pages = [...this.pages, page].filter((one) => isKept(one, page));
     this.letters = this.letters.filter(({ page: issue }) => issue === undefined || this.pages.some((one) => one.issue === issue));

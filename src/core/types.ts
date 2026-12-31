@@ -876,6 +876,8 @@ export interface PageRecord {
   story: string;
   /** Les petites nouvelles, sous la photo. */
   briefs: string[];
+  /** De quoi parle l'encart : une remarque du carnet que l'on n'a pas encore faite. */
+  lead?: string;
 }
 
 export type LetterGift = { kind: 'decor'; item: string } | { kind: 'coins'; amount: number };

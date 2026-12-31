@@ -43,6 +43,7 @@ import { Carnet } from './secrets/carnet';
 import { playStar } from './secrets/favours';
 import { ACES } from './secrets/folk';
 import { keepsakes, vacant } from './secrets/keepsakes';
+import { CONFESSION, leadOfTheDay } from './secrets/news';
 import { CLEAN_SHEETS, NIGHTS } from './secrets/hamlet';
 import { HOME_SECRETS, PLACE_SECRETS, RANCH_SECRETS } from './secrets/scripts';
 import { Stage, type Theatre } from './story/stage';
@@ -1159,7 +1160,7 @@ export class Game {
     if (hasLetterForPostman(this)) postmanReads(this);
     if (post === null || centre.isBoxFull) return;
     if (post === 'paper') {
-      centre.deliverPaper(this.roster.in('active').length);
+      centre.deliverPaper(this.roster.in('active').length, leadOfTheDay(this));
       void this.hangPhotos();
     } else if (post === 'postman') centre.deliver(post);
     else if (post === 'level') centre.deliver(++agenda.papi);
@@ -1180,6 +1181,9 @@ export class Game {
     if (!letter) return false;
     if (letter.gift?.kind === 'decor' && !(letter.page !== undefined && this.owns(letter.gift.item))) this.world.garden.receiveSouvenir(letter.gift.item);
     this.world.playSound(letter.gift ? 'evolve' : 'pickup', 1.2);
+    const { lead } = this.centre.pages.find(({ issue }) => issue === letter.page) ?? {};
+    if (lead === CONFESSION) this.carnet.find(lead);
+    else if (lead !== undefined) this.carnet.hear(lead);
     this.save();
     return true;
   }

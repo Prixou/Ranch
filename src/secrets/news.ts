@@ -26,6 +26,16 @@ export function rareAround(game: Game): string {
   return `La marcheuse revient de loin. Elle n’a croisé personne de rare, mais elle montre un chemin : on n’est pas allé ${placed(quiet?.id ?? '')} depuis un moment.`;
 }
 
+/** Ce que la rédaction de la Gazette finit par avouer. */
+export const CONFESSION = 'editor.confession';
+
+/** L'encart du prochain numéro : les aveux de la rédaction, une fois qu'on l'a reconnue partout ; sinon, une piste qui n'est pas encore dans le carnet. */
+export function leadOfTheDay({ carnet, centre: { pages } }: Game): string | null {
+  const isPrinted = (id: string): boolean => pages.some(({ lead }) => lead === id);
+  if (carnet.nextOf('editor') === CONFESSION && !isPrinted(CONFESSION)) return CONFESSION;
+  return pick(carnet.leads().filter(({ id }) => id !== CONFESSION && !isPrinted(id)))?.id ?? null;
+}
+
 /** La page du jour du lecteur : où se promène ce que cherche une famille du tableau. */
 export function wishOfTheDay(game: Game): string | null {
   const { biomes, species: all } = game.content;

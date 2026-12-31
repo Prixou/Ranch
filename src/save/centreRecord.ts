@@ -129,6 +129,7 @@ function readPage(value: unknown): PageRecord | null {
     headline: text(value.headline),
     story: text(value.story),
     briefs: texts(value.briefs),
+    ...(typeof value.lead === 'string' ? { lead: value.lead } : {}),
   };
 }
 

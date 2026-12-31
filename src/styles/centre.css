@@ -495,6 +495,57 @@
   content: '\00a0: ';
 }
 
+/* Un encart à découper, comme dans les vieux journaux. */
+.gazette__insert {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 2px dashed currentcolor;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.gazette__insert > :not(div) {
+  flex: none;
+}
+
+@media (max-width: 480px) {
+  .gazette__insert > .portrait {
+    margin-inline: -14px;
+  }
+}
+
+@media (max-width: 360px) {
+  .gazette__insert > :not(div, .gazette__stamp) {
+    display: none;
+  }
+}
+
+.gazette__insert > div {
+  display: grid;
+  gap: 4px;
+}
+
+.gazette__insert h4 {
+  margin: 0;
+  font: 400 22px/1 var(--font-title);
+}
+
+.gazette__stamp {
+  position: absolute;
+  top: -16px;
+  right: 10px;
+  padding: 3px 9px;
+  border: 2px solid currentcolor;
+  border-radius: 3px;
+  background: #f3e6c4;
+  color: var(--berry-dark);
+  font: 400 17px/1 var(--font-title);
+  rotate: 4deg;
+}
+
 /* ── Fenêtres ──────────────────────────────────────────────────────────────── */
 
 .companions__list,
