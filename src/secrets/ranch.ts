@@ -199,26 +199,35 @@ function* splash(stage: Backstage): Action {
     fish.opacity = 0;
     fish.face({ x: spot.x + 12, y: spot.y + 24 });
     let seen = 0;
+    let isLeaping = false;
     const leap = function* (): Action {
+      isLeaping = true;
       world.spray(spot, 3, WATER, { count: 12, power: 95, spread: 12 });
       world.playSound('splash', 1.3, stage.isInView(spot) ? 0.45 : 0);
       fish.opacity = undefined;
       fish.hop(170);
       while (!fish.isGrounded || fish.vz > 0) yield;
       world.spray(spot, 3, WATER, { count: 9, power: 70, spread: 14 });
+      isLeaping = false;
     };
     stage.aside(stage.fade(fish, 0, 1, 0.8));
-    while (isMorning()) {
-      let isWaiting = true;
-      let rest = randomBetween(2.4, 5);
-      const isTouched = yield* stage.touched(fish, { whilst: () => isWaiting && ((rest -= stage.dt), rest > 0) && isMorning() });
-      isWaiting = false;
-      yield* leap();
-      if (!isTouched) continue;
+    // Il s'entraîne, qu'on le regarde ou non.
+    stage.aside(
+      (function* (): Action {
+        while (isMorning()) {
+          yield* stage.wait(randomBetween(2.4, 5));
+          if (!isLeaping && isMorning()) yield* leap();
+        }
+      })(),
+    );
+    while (yield* stage.touched(fish, { whilst: isMorning })) {
+      if (isLeaping) while (isLeaping) yield;
+      else yield* leap();
       seen++;
       world.emote(fish, seen === 3 ? 'heart' : 'music', seen === 3 ? 3 : 1);
       if (seen >= 3) stage.carnet.find('ranch.splash', spot);
     }
+    while (isLeaping) yield;
     yield* stage.fade(fish, 1, 0, 0.8);
     stage.dismiss(fish);
   }

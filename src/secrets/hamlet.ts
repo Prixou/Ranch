@@ -98,7 +98,7 @@ function* patch(stage: Backstage): Action {
 function* stall(stage: Backstage): Action {
   const { world } = stage;
   for (;;) {
-    yield* stage.until(() => stage.decor('market_stall_open') !== undefined, 1);
+    yield* stage.until(() => stage.decor('market_stall_open') !== undefined, 0.1);
     const shop = stage.decor('market_stall_open')!;
     const isOpen = (): boolean => shop.def.id === 'market_stall_open' && world.decor.includes(shop);
     while (yield* stage.touched(shop, { isPlain: true, whilst: isOpen })) {
@@ -115,7 +115,7 @@ function* cat(stage: Backstage): Action {
   const { carnet, world, game } = stage;
   const own = () => world.roadside.actors.find(({ record }) => record.speciesId === MIAOUSS);
   for (;;) {
-    yield* stage.until(() => own() !== undefined, 1);
+    yield* stage.until(() => own() !== undefined, 0.1);
     const paw = own()!;
     const isHere = (): boolean => world.roadside.actors.includes(paw);
     while (yield* stage.touched(paw, { isPlain: true, whilst: isHere })) {

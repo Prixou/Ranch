@@ -7,11 +7,12 @@ import type { Walker } from '../../world/partings';
 import type { Backstage, Script } from '../backstage';
 import { helpsOf } from '../locals';
 import { passing } from '../ranch';
-import { champion, claim, disguise, every, isLate, nearest, oneOf, OVER, resident, snore, sound, touchedOne, type Tile } from './common';
+import { champion, claim, disguise, every, isLate, lookalikes, nearest, oneOf, OVER, resident, snore, sound, touchedOne, type Tile } from './common';
 
 const [LITWICK, SABLEYE, CARBINK, ZUBAT, CUBONE] = ['pokemon_0607', 'pokemon_0302', 'pokemon_0703', 'pokemon_0041', 'pokemon_0104'] as const;
-const [VIOLET, CRYSTAL] = [
+const [VIOLET, SPARKS, CRYSTAL] = [
   ['#e2c8ff', '#b98cff', '#ffffff'],
+  ['#ffe9a0', '#ffb347', '#ff7a3c'],
   ['#ffffff', '#c9a2ff', '#8fe6ff', '#ffb3e6'],
 ] as const;
 
@@ -114,6 +115,10 @@ function* torch(stage: Backstage): Action {
   const candle = yield* passing(stage, LITWICK, seat);
   if (!candle) return;
   stage.become(post, 'cave_torch_out');
+  lookalikes(stage, every(stage, 'cave_torch'), (other) => {
+    world.playSound('rustle', 1.9, 0.35);
+    world.spray({ x: other.x, y: other.y + 1 }, CUP + 14, SPARKS, { count: 16, power: 76, spread: 5 });
+  });
   candle.face({ x: seat.x, y: seat.y + 40 });
   while (yield* touchedOne(stage, [candle, post])) {
     // Pris sur le fait : sa flamme monte d'un coup.
@@ -192,25 +197,18 @@ function* sneeze(stage: Backstage): Action {
   const home = oneOf(stage, geodes, 92);
   if (!home) return;
   // Les autres sont de vrais cristaux : ils tintent.
-  for (const other of geodes) {
-    if (other === home) continue;
-    stage.aside(
-      (function* (): Action {
-        for (;;) {
-          yield* stage.touched(other);
-          world.playSound('bell', 2.1, 0.35);
-          world.spray(other, 40, CRYSTAL, { count: 8, power: 50, spread: 18 });
-          yield* stage.wait(0.3);
-        }
-      })(),
-    );
-  }
+  lookalikes(stage, geodes.filter((other) => other !== home), (other) => {
+    world.playSound('bell', 2.1, 0.35);
+    world.spray(other, 34, CRYSTAL, { count: 16, power: 70, spread: 18 });
+  });
   const seat = { x: home.x, y: home.y + 0.4, z: HOLLOW.z };
   const jewel = yield* passing(stage, CARBINK, seat);
   if (!jewel) return;
   jewel.dip = { depth: HOLLOW.deep, into: 'seat' };
   jewel.face({ x: seat.x, y: seat.y + 40 });
+  let [isSneezing, isCaught] = [false, false];
   const achoo = function* (): Action {
+    isSneezing = true;
     yield* stage.during(0.7, (t) => (jewel.lean = -0.16 * Math.sin((t * Math.PI) / 2)));
     jewel.lean = 0.12;
     jewel.jolt(0.3);
@@ -219,12 +217,22 @@ function* sneeze(stage: Backstage): Action {
     sound(stage, home, 'bell', 2.4, 0.3);
     yield* stage.wait(0.2);
     jewel.lean = 0;
+    isSneezing = false;
   };
+  stage.aside(
+    (function* (): Action {
+      for (;;) {
+        yield* stage.wait(randomBetween(7, 13));
+        if (!isCaught) yield* achoo();
+      }
+    })(),
+  );
   for (;;) {
-    const next = stage.time + randomBetween(7, 13);
-    const isFound = yield* touchedOne(stage, [jewel, home], () => stage.time < next);
-    yield* achoo();
-    if (!isFound) continue;
+    yield* touchedOne(stage, [jewel, home]);
+    isCaught = true;
+    // Il éternuait justement ? Alors on l'a entendu.
+    if (isSneezing) while (isSneezing) yield;
+    else yield* achoo();
     world.emote(jewel, 'surprise');
     yield* stage.wait(0.5);
     carnet.find('cave.sneeze', { x: seat.x, y: seat.y - 60 });
@@ -232,14 +240,38 @@ function* sneeze(stage: Backstage): Action {
     yield* stage.during(1.4, (t) => (jewel.glow = Math.sin(t * Math.PI) * 0.85));
     jewel.glow = 0;
     world.emote(jewel, 'heart', 2);
+    isCaught = false;
   }
 }
 
 /** Autour de l'estrade, là où l'on s'endort le mieux. */
 const DORMITORY: readonly Tile[] = [[64.2, 19.9], [65.4, 20.8], [70.8, 19.6], [71.8, 20.6]];
 
-function* lullaby(stage: Backstage): Action {
+/** Elle dort, et cela s'entend ; un doigt la réveille un instant. */
+function* slumber(stage: Backstage, bat: Actor): Action {
   const { carnet, world } = stage;
+  stage.aside(
+    (function* (): Action {
+      while (isLate(stage)) {
+        yield* stage.wait(randomBetween(1.6, 3.4));
+        if (bat.mood === 'sleep') world.emote(bat, 'zzz');
+      }
+    })(),
+  );
+  while (yield* stage.touched(bat, { whilst: () => isLate(stage) })) {
+    bat.mood = 'idle';
+    world.emote(bat, 'surprise');
+    bat.hop(90);
+    carnet.find('cave.lullaby', { x: bat.x, y: bat.y - 26 });
+    yield* stage.wait(2.2);
+    if (!isLate(stage)) return;
+    world.emote(bat, 'zzz', 2);
+    bat.mood = 'sleep';
+  }
+}
+
+function* lullaby(stage: Backstage): Action {
+  const { world } = stage;
   const singer = yield* champion(stage);
   for (;;) {
     yield* stage.until(() => isLate(stage), 1);
@@ -251,22 +283,7 @@ function* lullaby(stage: Backstage): Action {
       bat.mood = 'sleep';
       bat.face({ x: bat.x + (i % 2 ? 30 : -30), y: bat.y + 40 });
       bats.push(bat);
-      stage.aside(
-        (function* (): Action {
-          while (isLate(stage)) {
-            yield* stage.wait(randomBetween(1.6, 3.4));
-            if (bat.mood === 'sleep') world.emote(bat, 'zzz');
-            if (!(yield* stage.touched(bat, { whilst: () => bat.mood === 'sleep' && isLate(stage) && chance(0.995) }))) continue;
-            bat.mood = 'idle';
-            world.emote(bat, 'surprise');
-            bat.hop(90);
-            carnet.find('cave.lullaby', { x: bat.x, y: bat.y - 26 });
-            yield* stage.wait(2.2);
-            world.emote(bat, 'zzz', 2);
-            bat.mood = 'sleep';
-          }
-        })(),
-      );
+      stage.aside(slumber(stage, bat));
     }
     // Un grand concert, sans un son.
     while (isLate(stage)) {

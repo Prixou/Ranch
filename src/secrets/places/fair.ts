@@ -7,10 +7,13 @@ import type { DecorInstance } from '../../world/things';
 import type { Backstage, Script } from '../backstage';
 import { pointAtStar, starLeft, starOf, starPlays, starText } from '../favours';
 import { isDay, passing } from '../ranch';
-import { claim, disguise, hover, nearest, oneOf, OVER, peep, resident, rise, sound, touchedOne, type Tile } from './common';
+import { claim, disguise, every, hover, lookalikes, nearest, oneOf, OVER, peep, resident, rise, sound, touchedOne, type Tile } from './common';
 
 const [DIGLETT, DRIFLOON] = ['pokemon_0050', 'pokemon_0425'] as const;
-const WATER = ['#8ed2f6', '#dff6ff', '#4aa3e0'] as const;
+const [WATER, LEAVES] = [
+  ['#8ed2f6', '#dff6ff', '#4aa3e0'],
+  ['#cfe88a', '#8fc45c', '#5f9a44'],
+] as const;
 
 // ── Firmin, et sa grande roue ────────────────────────────────────────────────
 
@@ -212,6 +215,12 @@ function* digger(stage: Backstage): Action {
   const { carnet, world } = stage;
   const pot = nearest(stage, 'planter', stage.spot(...oneOf(stage, POTS, 71)!));
   if (!pot) return;
+  // Dans les autres, il n'y a que des fleurs.
+  lookalikes(stage, every(stage, 'planter').filter((other) => other !== pot), (other) => {
+    other.rustle = 0.25;
+    world.playSound('rustle', 1.4, 0.4);
+    world.spray(other, 34, LEAVES, { count: 14, power: 60, spread: 12 });
+  });
   const seat = { x: pot.x, y: pot.y + 0.4, z: POT.z };
   const mole = yield* passing(stage, DIGLETT, seat);
   if (!mole) return;
@@ -272,8 +281,13 @@ const BALLOON = { x: 22, z: 50, seconds: 9 } as const;
 
 function* balloon(stage: Backstage): Action {
   const { carnet, world } = stage;
-  if (!isDay(stage, 74, 'fair.balloon', 1, 0.4) || carnet.isDone('balloon')) return;
-  const bunch = nearest(stage, 'fair_bunch', stage.spot(...oneOf(stage, BUNCHES, 75)!));
+  const isHere = isDay(stage, 74, 'fair.balloon', 1, 0.4) && !carnet.isDone('balloon');
+  const bunch = isHere ? nearest(stage, 'fair_bunch', stage.spot(...oneOf(stage, BUNCHES, 75)!)) : undefined;
+  // De vrais ballons : ils se cognent.
+  lookalikes(stage, every(stage, 'fair_bunch').filter((other) => other !== bunch), (other) => {
+    other.rustle = 0.3;
+    world.playSound('boing', 2, 0.25);
+  });
   if (!bunch) return;
   const seat = { x: bunch.x + BALLOON.x, y: bunch.y + 0.4, z: BALLOON.z };
   const drifter = yield* passing(stage, DRIFLOON, seat);

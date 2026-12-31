@@ -7,7 +7,7 @@ import type { Backstage, Script } from '../backstage';
 import { waterline } from '../favours';
 import { helpsOf } from '../locals';
 import { isDay, passing } from '../ranch';
-import { amuse, champion, claim, disguise, every, isLate, oneOf, OVER, resident, rise, sound, touchedOne, type Tile } from './common';
+import { amuse, champion, claim, disguise, every, isLate, lookalikes, oneOf, OVER, resident, rise, sound, touchedOne, type Tile } from './common';
 
 const SANDYGAST = 'pokemon_0769';
 const [FOAM, SAND, LAMP] = [
@@ -280,9 +280,21 @@ const TOWERS: readonly Tile[] = [[26.05, 27.4], [33.85, 27.45], [13.15, 27]];
 function* castle(stage: Backstage): Action {
   const { carnet, world } = stage;
   const spot = stage.spot(...oneOf(stage, TOWERS, 54)!);
-  const [keep] = every(stage, 'sandcastle').sort((a, b) => distance(a, spot) - distance(b, spot));
+  const [keep, ...others] = every(stage, 'sandcastle').sort((a, b) => distance(a, spot) - distance(b, spot));
   if (!keep) return;
   const isOpen = (): boolean => stage.isTime(CASTLE.hours);
+  // Du sable, rien que du sable.
+  let isHaunted = false;
+  lookalikes(
+    stage,
+    [keep, ...others],
+    (other) => {
+      other.rustle = 0.2;
+      world.playSound('drop', 1.4, 0.35);
+      world.spray(other, 20, SAND, { count: 16, power: 60, spread: 22 });
+    },
+    (other) => other !== keep || !isHaunted,
+  );
   for (;;) {
     yield* stage.until(isOpen, 1);
     if (!(yield* stage.unseen(spot, 20))) continue;
@@ -290,6 +302,7 @@ function* castle(stage: Backstage): Action {
     if (!ghost) return;
     ghost.dip = { depth: CASTLE.deep, into: 'sand' };
     ghost.face({ x: spot.x, y: spot.y + 60 });
+    isHaunted = true;
     // Toucher le château ou sa nouvelle tour, c'est pareil.
     while (yield* touchedOne(stage, [keep, ghost], isOpen)) {
       world.spray(spot, 6, SAND, { count: 16, power: 60, spread: 16 });
@@ -304,6 +317,7 @@ function* castle(stage: Backstage): Action {
       yield* stage.wait(1.4);
       yield* rise(stage, ghost, CASTLE.deep, 0.6);
     }
+    isHaunted = false;
     // La nuit tombe : il rentre sous le sable.
     yield* rise(stage, ghost, CASTLE.gone, 1.4);
     stage.dismiss(ghost);
@@ -413,6 +427,11 @@ function* clam(stage: Backstage): Action {
   const shell = oneOf(stage, shells, 55);
   if (!shell) return;
   for (const other of shells) if (other !== shell && other.def.id !== 'giant_clam') stage.become(other, 'giant_clam');
+  lookalikes(stage, shells.filter((other) => other !== shell), (other) => {
+    other.rustle = 0.2;
+    world.playSound('creak', 1.9, 0.3);
+    world.spray(other, 26, FOAM, { count: 16, power: 70, spread: 20 });
+  });
   for (;;) {
     stage.become(shell, 'giant_clam_shut');
     for (let last = -Infinity; ; ) {

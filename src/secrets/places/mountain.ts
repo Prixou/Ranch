@@ -7,7 +7,7 @@ import type { DecorInstance } from '../../world/things';
 import type { Backstage, Script } from '../backstage';
 import { helpsOf } from '../locals';
 import { passing } from '../ranch';
-import { champion, disguise, hover, isLate, nearest, oneOf, OVER, pause, resident, touchedOne, type Tile } from './common';
+import { champion, disguise, every, hover, isLate, lookalikes, nearest, oneOf, OVER, pause, resident, touchedOne, type Tile } from './common';
 
 const [MAREEP, CHIMECHO, GEODUDE, SNORUNT] = ['pokemon_0179', 'pokemon_0358', 'pokemon_0074', 'pokemon_0361'] as const;
 const WOOL = ['#ffffff', '#eef3ff', '#cdd9f5'] as const;
@@ -175,12 +175,19 @@ function* echo(stage: Backstage): Action {
 }
 
 /** Les tas de pierres du lieu ; l'un d'eux, chaque jour, respire. */
+const PEBBLES = ['#d9d6d0', '#a8a4a0', '#77737a'] as const;
 const CAIRNS: readonly Tile[] = [[23.6, 14.8], [38.6, 43.4], [53.2, 24.2]];
 
 function* cairn(stage: Backstage): Action {
   const { carnet, world } = stage;
   const heap = nearest(stage, 'alp_cairn', stage.spot(...oneOf(stage, CAIRNS, 81)!));
   if (!heap) return;
+  // Les autres sont de vraies pierres.
+  lookalikes(stage, every(stage, 'alp_cairn').filter((other) => other !== heap), (other) => {
+    other.rustle = 0.2;
+    world.playSound('drop', 1.6, 0.4);
+    world.spray(other, 24, PEBBLES, { count: 12, power: 60, spread: 10 });
+  });
   const rocky = yield* passing(stage, GEODUDE, heap);
   if (!rocky) return;
   stage.hide(heap);

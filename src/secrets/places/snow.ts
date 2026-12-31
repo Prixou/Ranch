@@ -7,7 +7,7 @@ import type { DecorInstance } from '../../world/things';
 import type { Backstage, Script } from '../backstage';
 import { helpsOf } from '../locals';
 import { passing } from '../ranch';
-import { champion, claim, disguise, every, isLate, nearest, OVER, peep, resident, rise, sound, touchedOne, type Tile } from './common';
+import { champion, claim, disguise, every, isLate, lookalikes, nearest, OVER, pause, peep, resident, rise, sound, touchedOne, type Tile } from './common';
 
 const [SPHEAL, CUBCHOO] = ['pokemon_0363', 'pokemon_0613'] as const;
 const [SOUP, FLAKES, SPLASH] = [
@@ -154,10 +154,22 @@ function* hole(stage: Backstage): Action {
     world.playSound('splash', 1.4, 0.7);
   };
   seal.dip = { depth: WELL.hidden, into: 'water' };
+  // Partout où il n'est pas, il n'y a que des bulles.
+  let isIn = true;
+  lookalikes(
+    stage,
+    holes,
+    (other) => {
+      world.spray(water(other), WELL.z, SPLASH, { count: 14, power: 60, spread: 10 });
+      world.playSound('splash', 2, 0.3);
+    },
+    (other) => !isIn || other !== holes[at],
+  );
   for (let count = 0; ; ) {
     seal.face({ x: seal.x, y: seal.y + 40 });
-    yield* peep(stage, seal, { things: [seal, holes[at]!], hidden: WELL.hidden, shown: WELL.shown, every: [1.5, 4] });
+    yield* peep(stage, seal, { things: [seal, holes[at]!], hidden: WELL.hidden, shown: WELL.shown, every: [1.5, 4], isUp: count > 0 });
     count++;
+    isIn = false;
     world.emote(seal, 'surprise');
     plop();
     yield* rise(stage, seal, WELL.hidden, 0.2);
@@ -168,14 +180,13 @@ function* hole(stage: Backstage): Action {
     stage.show(holes[at]!);
     yield* stage.wait(1.1);
     plop();
+    isIn = true;
     yield* rise(stage, seal, WELL.shown, 0.25);
     world.emote(seal, 'music');
     if (count % WELL.touches === 0) {
       carnet.find('snow.hole', { x: seal.x, y: seal.y - 46 });
       world.emote(seal, 'heart', 2);
     }
-    yield* stage.wait(1.6);
-    yield* rise(stage, seal, WELL.hidden, 0.35);
   }
 }
 
@@ -205,31 +216,42 @@ function* cocoa(stage: Backstage): Action {
   );
   const front = (): void => cub.face({ x: cub.x, y: cub.y + 40 });
   front();
+  let isCaught = false;
+  const isAlone = (): boolean => !isCaught;
+  // Personne ne regarde ? Une petite gorgée.
+  stage.aside(
+    (function* (): Action {
+      for (;;) {
+        yield* stage.wait(randomBetween(3, 6));
+        if (isCaught) continue;
+        cub.face(mugs);
+        yield* pause(stage, 0.6, isAlone);
+        if (isCaught) continue;
+        sound(stage, cub, 'eat', 0.8, 0.35);
+        cub.jolt(0.12);
+        yield* pause(stage, 0.8, isAlone);
+        if (isCaught) continue;
+        isSmeared = true;
+        front();
+      }
+    })(),
+  );
   for (;;) {
-    const next = stage.time + randomBetween(3, 6);
-    if (yield* touchedOne(stage, [cub, mugs], () => stage.time < next)) {
-      // Qui, moi ?
-      front();
-      isSmeared = true;
-      world.emote(cub, 'surprise');
-      cub.hop(90);
-      yield* stage.wait(0.6);
-      carnet.find('snow.cocoa', { x: cub.x, y: cub.y - 34 });
-      yield* stage.wait(2);
-      isSmeared = false;
-      sound(stage, cub, 'eat', 1.4, 0.4);
-      world.emote(cub, 'heart', 2);
-      yield* stage.wait(1.5);
-      continue;
-    }
-    // Personne ne regarde ? Une petite gorgée.
-    cub.face(mugs);
-    yield* stage.wait(0.6);
-    sound(stage, cub, 'eat', 0.8, 0.35);
-    cub.jolt(0.12);
-    yield* stage.wait(0.8);
-    isSmeared = true;
+    yield* touchedOne(stage, [cub, mugs]);
+    isCaught = true;
+    // Qui, moi ?
     front();
+    isSmeared = true;
+    world.emote(cub, 'surprise');
+    cub.hop(90);
+    yield* stage.wait(0.6);
+    carnet.find('snow.cocoa', { x: cub.x, y: cub.y - 34 });
+    yield* stage.wait(2);
+    isSmeared = false;
+    sound(stage, cub, 'eat', 1.4, 0.4);
+    world.emote(cub, 'heart', 2);
+    yield* stage.wait(1.5);
+    isCaught = false;
   }
 }
 

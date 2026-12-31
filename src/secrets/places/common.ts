@@ -64,6 +64,22 @@ export function* touchedOne(stage: Backstage, things: readonly Thing[], whilst: 
   return isTouched;
 }
 
+/** Ceux qui lui ressemblent, mais où il n'y a personne : un doigt les fait répondre un peu, et l'on sait que ce n'est pas là. */
+export function lookalikes(stage: Backstage, things: readonly DecorInstance[], answer: (one: DecorInstance) => void, isEmpty: (one: DecorInstance) => boolean = () => true): void {
+  for (const one of things) {
+    stage.aside(
+      (function* (): Action {
+        for (;;) {
+          yield* stage.until(() => isEmpty(one), 0.1);
+          if (!(yield* stage.touched(one, { whilst: () => isEmpty(one) }))) continue;
+          answer(one);
+          yield* stage.wait(0.3);
+        }
+      })(),
+    );
+  }
+}
+
 /** Il se montre peu à peu, ou s'enfonce : dans un pot, un trou, un tas de feuilles. */
 export function* rise(stage: Backstage, who: Actor, to: number, seconds = 0.35, whilst: () => boolean = () => true): Action {
   const { dip } = who;
@@ -87,17 +103,23 @@ interface Hideout {
   readonly hidden: number;
   readonly shown: number;
   readonly every: readonly [number, number];
+  /** Il a déjà la tête dehors : il ne la rentre que dans un moment. */
+  readonly isUp?: boolean;
   whilst?: () => boolean;
   /** Ce qu'il fait, le temps que l'on aperçoit sa tête. */
   onPeep?: () => void;
 }
 
 /** Il passe la tête de temps en temps ; vrai dès qu'on le touche, lui ou ce qui le cache. */
-export function* peep(stage: Backstage, who: Actor, { things, hidden, shown, every: [least, most], whilst = () => true, onPeep }: Hideout): Action<boolean> {
+export function* peep(stage: Backstage, who: Actor, { things, hidden, shown, every: [least, most], isUp = false, whilst = () => true, onPeep }: Hideout): Action<boolean> {
   let isWaiting = true;
   const isGoing = (): boolean => isWaiting && whilst();
   stage.aside(
     (function* (): Action {
+      if (isUp) {
+        yield* pause(stage, 1.6, isGoing);
+        yield* rise(stage, who, hidden, 0.35, isGoing);
+      }
       while (isGoing()) {
         yield* pause(stage, randomBetween(least, most), isGoing);
         yield* rise(stage, who, shown, 0.35, isGoing);

@@ -8,7 +8,7 @@ import type { DecorInstance } from '../../world/things';
 import type { Backstage, Script } from '../backstage';
 import { helpsOf } from '../locals';
 import { passing } from '../ranch';
-import { champion, disguise, every, isLate, nearest, oneOf, OVER, resident, snore, sound, touchedOne, type Tile } from './common';
+import { champion, disguise, every, isLate, lookalikes, nearest, oneOf, OVER, resident, snore, sound, touchedOne, type Tile } from './common';
 
 const [SLUGMA, BALTOY] = ['pokemon_0218', 'pokemon_0343'] as const;
 const [FIRE, SPARKS, STEAM, DUST] = [
@@ -118,6 +118,10 @@ function* ember(stage: Backstage): Action {
   const snail = yield* passing(stage, SLUGMA, seat);
   if (!snail) return;
   stage.become(post, 'volc_brazier_out');
+  lookalikes(stage, every(stage, 'volc_brazier'), (other) => {
+    world.playSound('rustle', 1.8, 0.4);
+    world.spray({ x: other.x, y: other.y + 1 }, BOWL.z + 10, FIRE, { count: 16, power: 84, spread: 7 });
+  });
   snail.face({ x: seat.x, y: seat.y + 40 });
   for (let isAsleep = true; ; isAsleep = true) {
     snail.dip = { depth: BOWL.asleep, into: 'seat' };
@@ -146,6 +150,10 @@ function* hat(stage: Backstage): Action {
   const { carnet, world } = stage;
   const geyser = nearest(stage, 'volc_geyser', stage.spot(...oneOf(stage, GEYSERS, 112)!));
   if (!geyser) return;
+  lookalikes(stage, every(stage, 'volc_geyser').filter((other) => other !== geyser), (other) => {
+    world.playSound('wind', 1.8, 0.35);
+    world.spray(other, 40, STEAM, { count: 20, power: 90, spread: 12 });
+  });
   const felt = stage.prop('lost_hat', { x: geyser.x, y: geyser.y + 0.5, z: CLOUD[0] });
   const flight = { up: 0, turn: 0 };
   let height: number = CLOUD[0];
@@ -190,21 +198,10 @@ function* idol(stage: Backstage): Action {
   if (!bored) return;
   const grumble = (at: Point): void => {
     world.playSound('drop', 0.45, 0.6);
-    world.spray(at, 3, DUST, { count: 8, power: 34, spread: 26 });
+    world.spray(at, 3, DUST, { count: 16, power: 44, spread: 30 });
   };
   // Les autres sont en pierre, tout simplement.
-  for (const other of guards) {
-    if (other === bored) continue;
-    stage.aside(
-      (function* (): Action {
-        for (;;) {
-          yield* stage.touched(other);
-          grumble(other);
-          yield* stage.wait(0.4);
-        }
-      })(),
-    );
-  }
+  lookalikes(stage, guards.filter((other) => other !== bored), grumble);
   bored.frame = 0;
   stage.become(bored, DIZZY);
   let isDancing = false;
