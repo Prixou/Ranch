@@ -40,6 +40,7 @@ import { cleanNickname, createSaveFile, DEFAULT_SETTINGS, parseSaveFile, type Sa
 import { SaveStorage } from './save/storage';
 import { Backstage } from './secrets/backstage';
 import { Carnet } from './secrets/carnet';
+import { playStar } from './secrets/favours';
 import { ACES } from './secrets/folk';
 import { keepsakes, vacant } from './secrets/keepsakes';
 import { CLEAN_SHEETS, NIGHTS } from './secrets/hamlet';
@@ -800,7 +801,7 @@ export class Game {
   /** Fin d'une partie : l'ami qui a joué est plus heureux, deux fois plus s'il en avait envie ; à la fête, on gagne aussi quelques festidollars. */
   enjoyAttraction(game: MinigameId, friendUid: string, outcome: Outcome, isHard = false): { happiness: number; isHappier: boolean; hadWish: boolean; isRecord: boolean; takings: Takings | null } {
     const { medal, points = 0 } = outcome;
-    const takings = this.fair.collect(game, outcome);
+    const takings = this.fair.collect(game, outcome, playStar(this, game));
     // Les machines donnent des lots : ni points ni médaille.
     const isMachine = this.fair.machineOf(game) !== undefined;
     const isRecord = !isMachine && this.centre.score(game, medal, points, isHard);

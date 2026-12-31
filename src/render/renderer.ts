@@ -655,7 +655,8 @@ export class Renderer {
     const { context, camera, world } = this;
     const call = world.bellCall;
     const image = this.bank.icon('bell');
-    if (!call || !image) return;
+    // Une flûte ou un sifflet appelle aussi : pas de clochette, alors.
+    if (!call || call.stay !== undefined || !image) return;
     const age = world.time - call.startedAt;
     if (age > BELL_SWING_DURATION) return;
     const fade = 1 - age / BELL_SWING_DURATION;

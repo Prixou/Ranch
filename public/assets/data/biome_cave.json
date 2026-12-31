@@ -91,6 +91,7 @@
     { "id": "pokemon_0885", "rarity": "rare", "level": 3 },
     { "id": "pokemon_0999", "rarity": "rare", "level": 3 }
   ],
+  "resident": { "host": "pokemon_0529", "x": 27.1, "y": 43.9, "side": 0 },
   "attractions": [],
   "games": ["cart", "lamp", "echo"],
   "extras": [{"game": "ball"}],

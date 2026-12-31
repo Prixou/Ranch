@@ -81,6 +81,17 @@ export class Carnet {
     return this.count(key);
   }
 
+  /** Combien de fois aujourd'hui, et une de plus : ce compte-là repart de zéro chaque matin. */
+  countToday(key: string): number {
+    return this.isDone(key) ? this.count(key) : 0;
+  }
+
+  tickToday(key: string): number {
+    const times = this.countToday(key) + 1;
+    this.game.agenda.seen[TALLY + key] = { day: this.today, times };
+    return times;
+  }
+
   /** Vrai si c'est déjà arrivé aujourd'hui. */
   isDone(key: string): boolean {
     return this.game.agenda.since(TALLY + key, this.today) <= 0;

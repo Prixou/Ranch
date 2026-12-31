@@ -100,6 +100,7 @@
   ],
   "games": ["race", "hide", "berries"],
   "extras": [{ "game": "ball" }],
+  "resident": { "host": "pokemon_0058", "x": 30.5, "y": 22.6, "side": 32 },
   "attractions": [{ "game": "vine", "host": "pokemon_0114", "level": 2, "x": 76.2, "y": 19.4 }],
   "champion": { "game": "harvest", "host": "pokemon_0217", "title": "Champion de la forêt", "stand": "champ_forest", "level": 2, "x": 69.4, "y": 28.2, "up": 37 },
   "place": {

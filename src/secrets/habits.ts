@@ -1,7 +1,11 @@
+import type { Game } from '../game';
 import type { Action } from '../story/acting';
 import { ROWS } from '../story/cast';
 import type { Walker } from '../world/partings';
 import type { Backstage } from './backstage';
+import { FAVOURS, starPlays } from './favours';
+import { FOLK } from './folk';
+import { askerOf, helpsOf, localOf, type LocalId } from './locals';
 import { rareAround, wishOfTheDay } from './news';
 
 /** Comment quelqu'un réagit quand on le touche. */
@@ -34,6 +38,28 @@ function* tell(stage: Backstage, who: Walker, isBusy: boolean, key: string, news
   yield* stage.nod(who, isBusy);
 }
 
+/** On l'a déjà aidé tant de fois. */
+const helped = (id: LocalId, times = 1): Moment => ({ game }) => helpsOf(game, id) >= times;
+
+const isKnown = ({ carnet }: Game, id: string): boolean => carnet.isComplete(FOLK.find((chapter) => chapter.id === id)!);
+
+/** Quelqu'un qui vit dans un lieu : le jour où il a besoin de nous, il le demande ; son histoire connue, c'est lui qui nous rend service. */
+const dweller = (id: LocalId, moments: Readonly<Record<string, Moment>>, isAlwaysHelpful = false): Habit => ({
+  notices: story(id, moments),
+  *greet(stage, who, isBusy) {
+    const { game, local, world } = stage;
+    const asker = askerOf(game);
+    if (local?.who === who && asker && asker === localOf(who.row)) {
+      world.emoteAt(who, 46, 'surprise');
+      world.playSound('pet', 1.15, 0.6);
+      yield* stage.wait(0.4);
+      game.events.emit('errandOffered', { local: asker, mate: local.mate });
+      return yield* stage.wait(0.6);
+    }
+    yield* isAlwaysHelpful || isKnown(game, id) ? FAVOURS[id](stage, who, isBusy) : stage.nod(who, isBusy);
+  },
+});
+
 export const HABITS: ReadonlyMap<number, Habit> = new Map<number, Habit>([
   [ROWS.postman, { notices: story('postman', { salute: always, bag: after('postman.salute') }) }],
   [
@@ -65,4 +91,12 @@ export const HABITS: ReadonlyMap<number, Habit> = new Map<number, Habit>([
   ],
   [ROWS.dancer, { notices: story('dancer', { beat: always, tune: after('dancer.beat') }) }],
   [ROWS.bulbizarreHome, { notices: story('captain', { horizon: always }) }],
+  // ── Un habitant par lieu ──
+  [ROWS.ranger, dweller('ranger', { count: always, extra: helped('ranger') })],
+  [ROWS.lifeguard, dweller('lifeguard', { dry: always })],
+  [ROWS.showman, dweller('showman', { wheel: always, ticket: ({ game }) => starPlays(game) >= 3 }, true)],
+  [ROWS.shepherd, dweller('shepherd', { twelve: always, thirteen: helped('shepherd') })],
+  [ROWS.miner, dweller('miner', { arrows: always, chalk: helped('miner') })],
+  [ROWS.cook, dweller('cook', { soup: always, ladle: helped('cook') })],
+  [ROWS.smith, dweller('smith', { keys: always, stamp: helped('smith') })],
 ]);

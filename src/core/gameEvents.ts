@@ -1,3 +1,5 @@
+import type { Local } from '../secrets/locals';
+import type { Actor } from '../world/actor';
 import type { Guest } from '../world/guests';
 import type { Egg, Parcel } from '../world/things';
 import type { DecorDef, MinigameId, Point, Rect, SeasonDef, SoundId, SpeciesDef, WeatherDef } from './types';
@@ -26,6 +28,8 @@ export interface GameEvents {
   /** L'étal du marchand, au hameau ; Miaouss et sa pièce, juste à côté. */
   stallOpened: undefined;
   tossOpened: undefined;
+  /** Quelqu'un qui vit ici a besoin d'un coup de main ; `mate` : son Pokémon, qui jouera avec nous. */
+  errandOffered: { local: Local; mate: Actor };
   /** On vient de remarquer un détail : il s'écrit dans le carnet. */
   noted: { id: string };
   /** Quelqu'un nous apprend quelque chose, sans que ce soit un secret ; `by` : sa page du carnet. */

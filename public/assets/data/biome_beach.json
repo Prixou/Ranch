@@ -79,6 +79,7 @@
     { "id": "pokemon_0882", "rarity": "rare", "level": 3 },
     { "id": "pokemon_0912", "rarity": "rare", "level": 3 }
   ],
+  "resident": { "host": "pokemon_0393", "x": 28.75, "y": 26.1, "side": -32 },
   "attractions": [{ "game": "rings", "host": "pokemon_0279", "level": 2, "x": 41, "y": 50.8 }],
   "games": ["surf", "treasure", "fishing"],
   "extras": [{ "game": "ball" }, { "game": "dance", "level": 2 }],

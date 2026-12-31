@@ -9,6 +9,7 @@
   ],
   "shop": { "host": "pokemon_0352", "stand": "fair_shop", "x": 17.7, "y": 14 },
   "guests": ["pokemon_0025", "pokemon_0175", "pokemon_0039", "pokemon_0183", "pokemon_0311", "pokemon_0312", "pokemon_0417", "pokemon_0506", "pokemon_0572", "pokemon_0684", "pokemon_0685", "pokemon_0172", "pokemon_0173", "pokemon_0827", "pokemon_0831", "pokemon_0835", "pokemon_0921", "pokemon_0926", "pokemon_0133", "pokemon_0035", "pokemon_0300", "pokemon_0403", "pokemon_0053", "pokemon_0216"],
+  "resident": { "host": "pokemon_0327", "x": 26.95, "y": 13.7, "side": 32 },
   "attractions": [
     { "game": "guess", "host": "pokemon_0132", "stand": "fair_theatre", "x": 11.9, "y": 13.90 },
     { "game": "hoops", "host": "pokemon_0766", "stand": "fair_hoops", "x": 33.8, "y": 13.90 },

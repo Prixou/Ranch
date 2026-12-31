@@ -1,5 +1,5 @@
 import { MAX_LEVEL } from '../centre/reputation';
-import { DUELS, MINIGAMES, RARITIES, TRAILS, type BiomeDef, type BiomeLevel, type ChampionDef, type GameContent, type Habitat, type MinigameId, type RanchConfig, type Scenery, type StallDef, type TrailId } from '../core/types';
+import { DUELS, MINIGAMES, RARITIES, TRAILS, type BiomeDef, type BiomeLevel, type ChampionDef, type GameContent, type Habitat, type MinigameId, type Point, type RanchConfig, type ResidentDef, type Scenery, type StallDef, type TrailId } from '../core/types';
 import { carry, expandRanch } from '../world/expansion';
 import type { Diagnostics } from './diagnostics';
 import { readRanchConfig } from './ranch';
@@ -30,6 +30,7 @@ export function readBiome(json: unknown, file: string, diagnostics: Diagnostics)
     attractions: root.children('attractions').map((reader) => ({ game: reader.choice('game', MINIGAMES, 'vine'), level: level(reader), ...readStall(reader, place) })),
     champion: root.has('champion') ? readChampion(root.child('champion'), place, level) : null,
     shop: root.has('shop') ? readStall(root.child('shop'), place) : null,
+    resident: root.has('resident') ? readResident(root.child('resident'), place) : null,
     guests: root.texts('guests'),
     games: readGames(root),
     extras: root.children('extras').map((reader) => ({ game: reader.choice('game', MINIGAMES, 'ball'), level: level(reader) })),
@@ -42,6 +43,8 @@ export function readBiome(json: unknown, file: string, diagnostics: Diagnostics)
 }
 
 const readStall = (reader: Reader, { tileSize }: RanchConfig): StallDef => ({ host: reader.text('host', ''), stand: reader.optionalText('stand'), x: reader.number('x', 0) * tileSize, y: reader.number('y', 0) * tileSize });
+
+const readResident = (reader: Reader, { tileSize }: RanchConfig): ResidentDef => ({ host: reader.text('host', ''), side: reader.number('side', 30), x: reader.number('x', 0) * tileSize, y: reader.number('y', 0) * tileSize });
 
 const readChampion = (reader: Reader, place: RanchConfig, level: (reader: Reader) => number): ChampionDef => ({ game: reader.choice('game', DUELS, 'harvest'), level: level(reader), title: reader.text('title', 'Champion du lieu'), up: reader.number('up', 0, { min: 0, max: 200 }), ...readStall(reader, place) });
 
@@ -82,19 +85,19 @@ function readLevel(reader: Reader): BiomeLevel {
 }
 
 /** Le lieu à ce niveau : chaque niveau après le premier agrandit la carte et amène du monde. */
-export function habitatOf({ id, name, levels, species, attractions, champion, shop, guests, games, extras, scenery, place }: BiomeDef, level: number): Habitat {
+export function habitatOf({ id, name, levels, species, attractions, champion, shop, resident, guests, games, extras, scenery, place }: BiomeDef, level: number): Habitat {
   const isThere = (item: { level: number }): boolean => item.level <= level;
   /** Celui qui s'est installé à ce niveau-là suit le terrain quand la carte grandit ensuite. */
-  const settled = <Stall extends StallDef>(stall: Stall, since: number): Stall => ({ ...stall, ...carry({ x: stall.x, y: stall.y }, place.expansions.slice(since - 1, level - 1), place.tileSize) });
+  const settled = <Stall extends Point>(stall: Stall, since: number): Stall => ({ ...stall, ...carry({ x: stall.x, y: stall.y }, place.expansions.slice(since - 1, level - 1), place.tileSize) });
   const master = champion && isThere(champion) ? settled(champion, champion.level) : null;
   const land = expandRanch(place, level - 1);
-  return { id, name, level, population: levels[level - 1]!.population, species: species.filter(isThere), champion: master, attractions: attractions.filter(isThere).map((attraction) => settled(attraction, attraction.level)), shop: shop && settled(shop, 1), guests, games, extras: extras.filter(isThere).map(({ game }) => game), scenery, place: master?.stand ? { ...land, decor: [...land.decor, { item: master.stand, x: master.x, y: master.y }] } : land };
+  return { id, name, level, population: levels[level - 1]!.population, species: species.filter(isThere), champion: master, attractions: attractions.filter(isThere).map((attraction) => settled(attraction, attraction.level)), shop: shop && settled(shop, 1), resident: resident && settled(resident, 1), guests, games, extras: extras.filter(isThere).map(({ game }) => game), scenery, place: master?.stand ? { ...land, decor: [...land.decor, { item: master.stand, x: master.x, y: master.y }] } : land };
 }
 
 /** Contenu tel que le verra le monde d'un biome : sa carte, avec le ciel, les sons et les images communes du ranch. */
-export function contentOf(content: GameContent, { place, attractions, champion, shop }: Habitat): GameContent {
+export function contentOf(content: GameContent, { place, attractions, champion, shop, resident }: Habitat): GameContent {
   const { dayNight, emotes, icons, sounds, nicknames } = content.ranch;
-  return { ...content, ranch: { ...place, clearings: [...attractions, champion, shop].filter((one) => one !== null), dayNight, emotes, icons, sounds, nicknames } };
+  return { ...content, ranch: { ...place, clearings: [...attractions, champion, shop, resident, resident && { x: resident.x + resident.side, y: resident.y }].filter((one) => one !== null), dayNight, emotes, icons, sounds, nicknames } };
 }
 
 /** Contenu tel que le verra un mini-jeu : le décor du lieu y joue le rôle de celui de la forêt. */

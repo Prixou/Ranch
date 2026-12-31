@@ -1,4 +1,5 @@
 import { widthOf } from '../ai/leisure';
+import { pmdDirectionFromVector } from '../assets/pmd';
 import { chance, distance } from '../core/math';
 import type { DecorDef, Point, Rect } from '../core/types';
 import type { Game } from '../game';
@@ -52,6 +53,8 @@ export class Backstage extends Acting {
   readonly memory = new Map<string, unknown>();
   /** Ce que ces petites scènes ont posé dans le décor. */
   private readonly own = new Set<DecorInstance>();
+  /** Quelqu'un qui vit ici, et son Pokémon. */
+  local: { readonly who: Walker; readonly mate: Actor; isAway?: boolean } | null = null;
 
   constructor(
     readonly game: Game,
@@ -98,6 +101,8 @@ export class Backstage extends Acting {
     this.empty();
     this.targets.clear();
     this.clearDecor();
+    this.local = null;
+    this.world.notices = this.game.outing?.world === this.world ? [] : this.world.notices;
     for (const person of this.people) person.isGreeting = false;
     for (const script of this.scripts) this.aside(script(this));
   }
@@ -213,6 +218,11 @@ export class Backstage extends Acting {
     if (!isBusy) yield* this.wait(0.9);
   }
 
+  /** Se tourne vers ceci, même pendant qu'il nous regarde. */
+  *swivel(who: Walker, focus: Point, seconds = 0.3): Action {
+    yield* this.pivot(who, pmdDirectionFromVector(focus.x - who.x, focus.y - who.y), seconds);
+  }
+
   /** Le Pokémon de quelqu'un. */
   private *pet(actor: Actor): Action {
     this.world.emote(actor, chance(0.6) ? 'heart' : 'music', 3);
@@ -255,10 +265,11 @@ export class Backstage extends Acting {
     world.decor = [...world.decor];
   }
 
-  /** Un coin du ranch, en cases du plan d'origine : il suit le terrain quand on l'agrandit. */
-  spot(x: number, y: number): Point {
-    const { ranch } = this.content;
-    return carry({ x: x * ranch.tileSize, y: y * ranch.tileSize }, ranch.expansions.slice(0, this.world.garden.expansions), ranch.tileSize);
+  /** Un coin du monde, en cases de son plan d'origine, ou de son plan agrandi jusqu'à ce niveau : il suit le terrain quand on l'agrandit encore. */
+  spot(x: number, y: number, since = 1): Point {
+    const { outing } = this.game;
+    const [land, grown] = outing?.world === this.world ? [outing.biome.place, outing.biome.level - 1] : [this.content.ranch, this.world.garden.expansions];
+    return carry({ x: x * land.tileSize, y: y * land.tileSize }, land.expansions.slice(since - 1, grown), land.tileSize);
   }
 
   /** Le jour d'aujourd'hui décide, et n'en change pas d'avis : de 0 à 1. */

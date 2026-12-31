@@ -879,6 +879,21 @@ button.land__spot:focus-visible .land__sign {
   height: auto !important;
 }
 
+/* Quelqu'un y attend un coup de main : un « ! » sautille au coin de la pancarte. */
+.land__call {
+  position: absolute;
+  bottom: calc(100% - 6px);
+  left: 2px;
+  line-height: 0;
+  filter: drop-shadow(0 2px 1px rgb(29 20 51 / 40%));
+  animation: atlas-pin 0.5s ease-in-out infinite alternate;
+}
+
+.land__call .icon {
+  width: clamp(24px, calc(var(--map) * 24 / 440), 48px) !important;
+  height: auto !important;
+}
+
 .land__star {
   width: clamp(9px, calc(var(--map) * 9 / 440), 18px);
 }
@@ -1866,6 +1881,21 @@ body:has(> .story.is-memory) .ranch {
     padding-inline: 8px;
     font-size: 17px;
   }
+}
+
+/* Ce que rapporte un coup de main : une somme par médaille. */
+.wages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 16px;
+}
+
+.wages > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .play__small {

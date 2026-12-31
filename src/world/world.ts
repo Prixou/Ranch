@@ -142,6 +142,8 @@ export interface Option {
 export interface BellCall extends Point {
   startedAt: number;
   endsAt: number;
+  /** Secondes de plus qu'ils passent ensemble, une fois tous arrivés ; sinon, le temps d'une réunion. */
+  stay?: number;
   /** Place réservée à chaque créature de l'enclos, y compris celles qui sont en l'air au moment de l'appel. */
   places: ReadonlyMap<Actor, Point>;
 }
@@ -637,10 +639,15 @@ export class World {
     // Un visiteur sauvage ne connaît pas encore la cloche.
     const residents = this.actors.filter((actor) => !actor.visit);
     const { center, slots } = arrangeFormation(formation, this.terrain.nearestWalkable(point), residents.length, this.terrain);
-    // Chaque créature qui se met en route repousse la fin de la réunion : voir le comportement « gather ».
-    this.bellCall = { ...center, startedAt: this.time, endsAt: this.time + REUNION_DURATION, places: assignSlots(residents, slots, center) };
+    this.assemble(center, assignSlots(residents, slots, center));
     this.playSound('bell');
-    for (const actor of residents) if (!actor.isAloft) switchState(actor, this, actor.perch === null ? 'gather' : 'falling');
+  }
+
+  /** Chacun rejoint sa place, et y reste un moment. */
+  assemble(center: Point, places: ReadonlyMap<Actor, Point>, stay?: number): void {
+    // Chaque créature qui se met en route repousse la fin de la réunion : voir le comportement « gather ».
+    this.bellCall = { ...center, startedAt: this.time, endsAt: this.time + (stay ?? REUNION_DURATION), stay, places };
+    for (const actor of places.keys()) if (!actor.isAloft) switchState(actor, this, actor.perch === null ? 'gather' : 'falling');
   }
 
   /** Vrai si la cloche appelle encore cette créature : portée au moment de l'appel, elle y répond en touchant le sol. */

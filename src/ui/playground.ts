@@ -13,6 +13,9 @@ import { Stage } from '../minigames/stage';
 import { WINS_NEEDED } from '../outing/outing';
 import { FULL_TRUST } from '../world/visitors';
 import { FAMILIAR_AFTER } from '../save/pokedex';
+import { holds, spend, starLeft, starOf } from '../secrets/favours';
+import { giveHand, helpsOf, WAGES } from '../secrets/locals';
+import type { GameEvents } from '../core/gameEvents';
 import type { Actor } from '../world/actor';
 import { berries } from './basket';
 import { describeLimit } from './creatures/mood';
@@ -24,7 +27,9 @@ import { hearts } from './hearts';
 import { menuIcon } from './iconButton';
 import { sheetIcon, speciesPortrait } from './images';
 import { illustratedPages } from './pages';
+import { friendPortrait } from './centre/family';
 import { read } from './discoveries';
+import { chapterOf, nameOn } from './notebook';
 import { rarityBanner, rarityPortrait } from './rarity';
 
 /** Chance qu'un Pokémon qui demande plusieurs victoires ait envie d'un autre jeu pour la partie suivante. */
@@ -37,7 +42,10 @@ const ARROWS: Partial<Record<string, Direction>> = { ArrowUp: 'up', ArrowLeft: '
 const TRIAL_LEVELS = [1, 3, 5] as const;
 /** Les trois trophées d'un champion, à ces trois difficultés. */
 const METALS = ['Bronze', 'Argent', 'Or'] as const;
-
+/** Ce qu'un chocolat chaud retire à la difficulté : un palier. */
+const COMFORT = 2;
+/** Difficulté du premier coup de main que l'on donne à quelqu'un, puis des suivants. */
+const ERRAND = { first: 1, next: 3 } as const;
 
 /** Rencontre avec un Pokémon sauvage : on fait connaissance, on joue, et l'on devient amis. */
 export class Playground {
@@ -62,6 +70,8 @@ export class Playground {
   private mate: WildRecord | null = null;
   /** Celui qui tient l'attraction où l'on se trouve ; `null` pendant une rencontre. */
   private host: Actor | null = null;
+  /** Le coup de main que l'on est en train de donner. */
+  private errand: GameEvents['errandOffered'] | null = null;
   /** Essai lancé depuis l'inspecteur : des Pokémon de passage, et rien ne compte. */
   private trial: { biome: BiomeDef; wild: Player; mate: Player; isDuo: boolean; friend: Player } | null = null;
   private minigame: Minigame | null = null;
@@ -87,6 +97,7 @@ export class Playground {
       this.friendUid = friendUid;
       this.visit(id);
     });
+    game.events.on('errandOffered', (errand) => this.lend(errand));
     this.dialog.addEventListener('cancel', (event) => {
       if (!this.minigame?.quit) return;
       event.preventDefault();
@@ -195,7 +206,7 @@ export class Playground {
     const { creature } = encounter;
     for (const { creature } of this.party) game.pokedex.see(creature.speciesId);
     this.gameId = this.gameFor(encounter);
-    this.difficulty = outing.difficultyOf(encounter);
+    this.difficulty = this.softened(outing.difficultyOf(encounter));
     this.showIntro();
     const begin = (): void => {
       this.dialog.showModal();
@@ -209,6 +220,17 @@ export class Playground {
         game.learn(news);
         begin();
       });
+  }
+
+  /** Un chocolat chaud dans le ventre, on joue un palier en dessous. */
+  private softened(difficulty: number): number {
+    return holds(this.game, 'cocoa') ? Math.max(1, difficulty - COMFORT) : difficulty;
+  }
+
+  /** Vrai si le chocolat chaud va servir à cette partie-là. */
+  private get isComforted(): boolean {
+    const { encounter, game } = this;
+    return encounter !== null && game.outing !== null && this.difficulty < game.outing.difficultyOf(encounter);
   }
 
   /** Ceux avec qui l'on fait connaissance : un sauvage, ou deux inséparables. */
@@ -277,6 +299,7 @@ export class Playground {
       h('h3', {}, `${mate ? 'Ils proposent' : 'Il propose'} : ${title.toLocaleLowerCase('fr')}${mate ? ', en duo' : ''}`),
       h('p', {}, `${(mate && duo) || goal} `, this.helpButton(() => this.showIntro())),
       tiers && h('p', { class: 'play__small' }, h('strong', {}, TIER_LABEL[tier]), ` : ${tiers[tier]}`),
+      this.isComforted && h('p', { class: 'play__change' }, 'Votre chocolat chaud vous donne du courage : un palier plus facile, pour cette partie.'),
       friend && h('p', { class: 'play__small' }, describeChase(species, creature.character, game.outing.biome.scenery)),
       friend && this.friendPicker(),
       !mate && !encounter.game && gameId !== this.favoriteOf(creature.character) && h('p', { class: 'play__small' }, 'Il aurait aimé être poursuivi : revenez avec un ami au ranch.'),
@@ -441,6 +464,7 @@ export class Playground {
       this.friendPicker(),
       h('p', { class: 'play__small' }, !medalAt ? 'Ici, on gagne des lots : ni points, ni classement, ni chronomètre.' : isRanked ? 'Or : 1re place · Argent : 2e · Bronze : 3e' : `Bronze : ${plural(medalAt.bronze, unit)} · Argent : ${medalAt.silver} · Or : ${medalAt.gold}`),
       featList(game, gameId),
+      starOf(game) === gameId && h('p', { class: 'fair__purse' }, h('strong', {}, starLeft(game) > 0 ? `★ Stand du jour : la médaille est payée double, encore ${plural(starLeft(game), 'partie')}.` : '★ Stand du jour : vous avez joué toutes les parties payées double. À demain !')),
       game.playsAce(gameId) && h('p', { class: 'fair__purse' }, h('strong', {}, 'Un as de Lucette paie cette partie.')),
       entry > 0 && h('p', { class: 'fair__purse' }, 'La partie se paie en pièces · en poche : ', coins(game, game.centre.money)),
       missing > 0 && h('p', { class: 'play__warning' }, `Il vous manque ${plural(missing, 'pièce')} : les familles en donnent à chaque adoption.`),
@@ -472,6 +496,90 @@ export class Playground {
     buy.append(bills(game, fair.priceOf(price)));
     buy.disabled = fair.priceOf(price) > fair.money;
     return buy;
+  }
+
+  // ── Coups de main ──────────────────────────────────────────────────────────
+
+  /** Quelqu'un du lieu a besoin de nous : son Pokémon nous attend déjà. */
+  private lend(errand: GameEvents['errandOffered']): void {
+    const { game } = this;
+    const { outing } = game;
+    const { local, mate } = errand;
+    if (!outing || !local.errand || this.dialog.open || outing.search) return;
+    this.errand = errand;
+    this.encounter = this.mate = this.host = null;
+    this.gameId = local.errand.game;
+    // La première fois, tout doucement ; ensuite, on nous fait confiance.
+    this.difficulty = helpsOf(game, local.id) === 0 ? ERRAND.first : ERRAND.next;
+    outing.isPaused = true;
+    game.pokedex.see(mate.record.speciesId);
+    this.showErrand();
+    this.dialog.showModal();
+    this.focusMain();
+  }
+
+  /** Son portrait, et son nom si l'on connaît toute son histoire. */
+  private errandHead(title: string): HTMLElement {
+    const { local } = this.errand!;
+    return h('div', { class: 'play__head' }, friendPortrait(this.game, local.id, 'pair'), h('div', {}, h('h2', {}, title), h('p', {}, nameOn(this.game, chapterOf(local.id)!))));
+  }
+
+  private showErrand(): void {
+    const { game, errand, gameId } = this;
+    const job = errand?.local.errand;
+    if (!errand || !job) return;
+    const { title, goal, tiers } = MINIGAME_INFO[gameId];
+    const tier = tierOf(this.difficulty);
+    this.showCard(
+      this.errandHead('Un coup de main ?'),
+      h('p', {}, job.asks[helpsOf(game, errand.local.id) % job.asks.length]!),
+      h('h3', {}, `${title}, avec ${errand.mate.species.name}`),
+      h('p', {}, `${goal} `, this.helpButton(() => this.showErrand())),
+      tiers && h('p', { class: 'play__small' }, h('strong', {}, TIER_LABEL[tier]), ` : ${tiers[tier]}`),
+      h('p', { class: 'wages' }, ...MEDALS.map((medal) => h('span', { attrs: { title: MEDAL_LABEL[medal] } }, menuIcon(game, medal, 32), coins(game, WAGES[medal])))),
+      h('div', { class: 'dialog__actions' }, button('Plus tard', () => this.dialog.close()), this.playButton(() => this.showErrand(), 'Aider')),
+    );
+  }
+
+  /** Un service rendu ne se rend qu'une fois ; raté, on recommence autant que l'on veut. */
+  private finishErrand({ medal, summary, berries: picked = 0, points = 0 }: Outcome): void {
+    const { game, errand, gameId } = this;
+    const job = errand?.local.errand;
+    if (!errand || !job) return this.dialog.close();
+    const { local, mate } = errand;
+    const { name, id } = mate.species;
+    if (picked > 0) game.world.garden.receiveBerries(picked);
+    const loot = picked > 0 && game.usesBerries && h('p', { class: 'play__small' }, `Il y en avait même trop : +${plural(picked, 'baie')} au panier du ranch`);
+    game.audio.play(medal ? 'evolve' : 'pet', { volume: 0.7 });
+    if (!medal)
+      return this.showCard(
+        this.medal(null),
+        h('p', {}, summary),
+        speciesPortrait(game, mate.species, false, 96),
+        h('p', {}, `${name} ne vous en veut pas du tout, et il est prêt à recommencer.`),
+        loot,
+        h('div', { class: 'dialog__actions' }, button('Plus tard', () => this.dialog.close()), button('Réessayer', () => this.showErrand(), 'button button--primary')),
+      );
+    const thanks = job.thanks[helpsOf(game, local.id) % job.thanks.length]!;
+    const { champion } = game;
+    giveHand(game, local.id);
+    game.pokedex.see(id);
+    // C'est une vraie partie de ce jeu : la médaille compte.
+    game.centre.score(gameId, medal, points, this.difficulty > 1);
+    game.centre.earn(WAGES[medal]);
+    const call = champion && !champion.isReady && game.champion?.isReady && h('p', { class: 'play__change' }, `L’or dans tous les jeux d’ici ! ${game.outing?.champion?.species.name} accepte votre défi.`);
+    game.callChampion();
+    this.showCard(
+      this.medal(medal),
+      h('p', {}, summary),
+      this.errandHead('Merci !'),
+      h('p', {}, thanks),
+      h('p', { class: 'wages' }, h('strong', {}, 'Pour vous : '), coins(game, WAGES[medal])),
+      loot,
+      call,
+      h('div', { class: 'dialog__actions' }, button('Avec plaisir !', () => this.dialog.close(), 'button button--primary')),
+    );
+    game.save();
   }
 
   // ── Essai ──────────────────────────────────────────────────────────────────
@@ -569,14 +677,14 @@ export class Playground {
   }
 
   /** Ce que la partie rapporte : la médaille, chaque exploit, et ce que contenaient les capsules. */
-  private takings({ medal, purse, feats, prizes, reached }: Takings): HTMLElement {
+  private takings({ medal, isDouble, purse, feats, prizes, reached }: Takings): HTMLElement {
     const { game } = this;
     const total = medal + purse + feats.reduce((sum, { bonus }) => sum + bonus, 0);
     const line = (name: string, value: number): HTMLElement => h('li', {}, h('span', {}, name), bills(game, value, '+'));
     return h(
       'div',
       { class: 'exploits takings' },
-      h('ul', {}, medal > 0 && line('La partie', medal), purse > 0 && line('Les capsules', purse), ...feats.map(({ name, bonus }) => line(`★ ${name}`, bonus)), total > 0 && h('li', { class: 'takings__total' }, h('strong', {}, 'Gagné'), bills(game, total, '+'))),
+      h('ul', {}, medal > 0 && line(isDouble ? 'La partie, payée double' : 'La partie', medal), purse > 0 && line('Les capsules', purse), ...feats.map(({ name, bonus }) => line(`★ ${name}`, bonus)), total > 0 && h('li', { class: 'takings__total' }, h('strong', {}, 'Gagné'), bills(game, total, '+'))),
       ...prizes.map((prize) => prizeCard(game, prize)),
       ...reached.map(({ name }) => h('p', { class: 'takings__reached' }, `Grand succès : ${name} ! Récompense à prendre dans « Succès ».`)),
     );
@@ -703,13 +811,14 @@ export class Playground {
   // ── Pendant ────────────────────────────────────────────────────────────────
 
   private async start(): Promise<void> {
-    const { game, encounter, mate: partner, host, trial } = this;
-    const creature = trial?.wild.record ?? encounter?.creature ?? host?.record;
+    const { game, encounter, mate: partner, host, trial, errand } = this;
+    const creature = trial?.wild.record ?? encounter?.creature ?? errand?.mate.record ?? host?.record;
     const biome = trial?.biome ?? game.outing?.biome;
     if (!creature || !biome) return;
     const { scenery, place } = biome;
     const rival = this.rivalIn(biome);
-    const runner = MINIGAME_INFO[this.gameId].friend ? (trial?.friend.record ?? game.roster.find(this.friendUid)) : undefined;
+    // Pour un coup de main, le Pokémon de celui que l'on aide se débrouille très bien tout seul.
+    const runner = MINIGAME_INFO[this.gameId].friend && !errand ? (trial?.friend.record ?? game.roster.find(this.friendUid)) : undefined;
     const friend: Player | null = runner ? { record: runner, species: game.speciesOf(runner) } : null;
     // Contre un champion, c'est l'ami du ranch qui joue pour nous.
     const wild: Player = rival && friend ? friend : { record: creature, species: game.speciesOf(creature) };
@@ -719,7 +828,8 @@ export class Playground {
     const extras = [cast, shinyCast].flatMap((ids, i) => ids.flatMap((id) => game.content.species.get(id) ?? []).map((species) => game.sprites.whenReady(species, i === 1)));
     await Promise.all([...[wild, mate, friend, rival].map((player) => player && game.sprites.whenReady(player.species, player.record.variant)), ...extras]);
     // La fenêtre a pu être fermée entre-temps.
-    if (this.encounter !== encounter || this.host !== host || this.trial !== trial || !this.dialog.open) return;
+    if (this.encounter !== encounter || this.host !== host || this.trial !== trial || this.errand !== errand || !this.dialog.open) return;
+    if (this.isComforted) spend(game, 'cocoa');
     if (this.gameId === 'hide') {
       if (!encounter || !game.outing) return;
       game.outing.isPaused = false;
@@ -744,17 +854,23 @@ export class Playground {
 
   private finish(outcome: Outcome): void {
     const { game, encounter, mate } = this;
-    const { medal, summary, berries: picked = 0 } = outcome;
+    const { summary, berries: picked = 0 } = outcome;
     this.minigame = null;
     if (this.trial) return this.finishTrial(outcome);
+    if (this.errand) return this.finishErrand(outcome);
     if (this.host) return isDuel(this.gameId) ? this.finishDuel(outcome) : this.finishAttraction(outcome);
     if (!encounter || !game.outing) return;
+    // Le porte-bonheur du forgeron : cette partie perdue compte comme une victoire, sans médaille au tableau.
+    const isLucky = !outcome.medal && spend(game, 'charm');
+    const medal = outcome.medal ?? (isLucky ? 'bronze' : null);
     const { creature } = encounter;
     const creatures = this.party.map((one) => one.creature);
     const names = this.namesOf(creatures);
     const wasReady = game.champion?.isReady ?? true;
     game.outing.reward(encounter, medal);
-    const reward = medal ? game.centre.award(this.gameId, medal, this.difficulty) : 0;
+    const reward = outcome.medal ? game.centre.award(this.gameId, outcome.medal, this.difficulty) : 0;
+    const title = isLucky ? h('h2', {}, 'Presque… et pourtant !') : this.medal(medal);
+    const luck = isLucky && h('p', { class: 'play__change' }, 'Le porte-bonheur du forgeron a tinté : cette partie compte quand même !');
     // La dernière médaille d'or qui manquait : le champion du lieu accepte le défi.
     const call = !wasReady && game.champion?.isReady && h('p', { class: 'play__change' }, `L’or dans tous les jeux d’ici ! ${game.outing.champion?.species.name} accepte votre défi.`);
     game.callChampion();
@@ -767,8 +883,9 @@ export class Playground {
       const friends = game.befriendWild(encounter);
       this.encounter = this.mate = null;
       this.showCard(
-        this.medal(medal),
+        title,
         h('p', {}, summary),
+        luck,
         ...this.portraits(friends, 120),
         ...this.welcome(friends),
         loot,
@@ -778,11 +895,12 @@ export class Playground {
       );
       return;
     }
-    this.difficulty = game.outing.difficultyOf(encounter);
+    this.difficulty = this.softened(game.outing.difficultyOf(encounter));
     const hasChanged = this.changeMind(encounter);
     this.showCard(
-      this.medal(medal),
+      title,
       h('p', {}, summary),
+      luck,
       ...this.portraits(creatures, 96),
       hearts(creature.friendship),
       h('p', {}, mate ? (medal ? `${names} se sont bien amusés, et veulent déjà rejouer.` : `Pas grave ! ${names} vous aiment quand même un peu plus.`) : medal ? `${names} s’est bien amusé, et veut déjà rejouer.` : `Pas grave ! ${names} vous aime quand même un peu plus.`),
@@ -827,6 +945,7 @@ export class Playground {
     this.encounter = this.mate = null;
     this.host = null;
     this.trial = null;
+    this.errand = null;
     this.game.outing?.endSearch();
     if (this.game.outing) this.game.outing.isPaused = false;
   }

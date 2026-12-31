@@ -594,6 +594,14 @@ export interface StallDef {
   y: number;
 }
 
+/** Quelqu'un qui vit dans un lieu depuis toujours, avec son Pokémon à côté de lui (voir src/secrets/locals.ts). */
+export interface ResidentDef extends Point {
+  /** Son Pokémon. */
+  host: string;
+  /** Écart entre les deux, en pixels : à droite, ou à gauche s'il est négatif. */
+  side: number;
+}
+
 /** Le champion d'un lieu ; son estrade est son étal, à ses pieds. */
 export interface ChampionDef extends StallDef {
   game: DuelId;
@@ -652,6 +660,8 @@ export interface BiomeDef {
   champion: ChampionDef | null;
   /** Boutique du lieu, ouverte dès le premier niveau. */
   shop: StallDef | null;
+  /** Celui ou celle qui y vit, et qui a parfois besoin d'un coup de main. */
+  resident: ResidentDef | null;
   /** Espèces qui s'y promènent pour le plaisir, sans qu'on puisse les emmener ; vide presque partout. */
   guests: string[];
   /** Les trois jeux propres au lieu : pour les fonceurs, les discrets, puis les gourmands (voir gameOf). */
@@ -664,7 +674,7 @@ export interface BiomeDef {
 }
 
 /** Un lieu tel qu'il est à son niveau du moment : sa carte agrandie, et ceux qui y vivent déjà. */
-export interface Habitat extends Pick<BiomeDef, 'id' | 'name' | 'species' | 'attractions' | 'champion' | 'shop' | 'guests' | 'games' | 'scenery' | 'place'>, Pick<BiomeLevel, 'population'> {
+export interface Habitat extends Pick<BiomeDef, 'id' | 'name' | 'species' | 'attractions' | 'champion' | 'shop' | 'resident' | 'guests' | 'games' | 'scenery' | 'place'>, Pick<BiomeLevel, 'population'> {
   extras: MinigameId[];
   level: number;
 }
@@ -1009,7 +1019,7 @@ export type OldFriend = (typeof OLD_FRIEND_IDS)[number];
 /** Tout ce qui a sa page illustrée la première fois, en plus des niveaux et des travaux de l'auberge. */
 export const DISCOVERIES = [
   'adoption', 'rarity', 'shiny', 'wish', 'album', 'works', 'house', 'season',
-  'mail', 'lostBall', 'worry', 'reporter', 'family', 'friends', 'carnet',
+  'mail', 'lostBall', 'worry', 'reporter', 'family', 'friends', 'carnet', 'helper',
   'undecided', 'hideaway', 'inseparable', 'duo', 'child', 'champion',
   'petals', 'fireflies', 'leaves', 'snowpal',
 ] as const;

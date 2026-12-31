@@ -6,7 +6,7 @@ import type { Game } from '../game';
 import { Actor } from '../world/actor';
 import type { Prop, Walker } from '../world/partings';
 import type { DecorInstance } from '../world/things';
-import type { Action } from './acting';
+import type { Acting, Action } from './acting';
 import type { Role } from './scene';
 import type { Stage } from './stage';
 
@@ -43,7 +43,7 @@ export const sideOf = ({ x }: Point, focus: Point): number => Math.sign(focus.x 
 export const atFeet = (who: Point, side: number): Point => ({ x: who.x + side * 14, y: who.y + 3 });
 
 /** Prend son outil et s'en sert tant que `isGoing` le dit, puis le repose à terre, de ce côté ; `pose` : où il est à cet instant, par rapport à lui. */
-function* handle(stage: Stage, friend: Point & { z?: number }, tool: Prop, side: number, isGoing: () => boolean, pose: () => { x: number; y: number; z: number; angle: number }): Action {
+function* handle(stage: Acting, friend: Point & { z?: number }, tool: Prop, side: number, isGoing: () => boolean, pose: () => { x: number; y: number; z: number; angle: number }): Action {
   const { x, y, z, angle } = tool;
   for (let grasp = 0; isGoing() || (friend.z ?? 0) > 40; ) {
     const held = pose();
@@ -60,7 +60,7 @@ function* handle(stage: Stage, friend: Point & { z?: number }, tool: Prop, side:
 }
 
 /** Le marteau se lève, puis frappe. */
-export function swing(stage: Stage, friend: Actor, tool: Prop, side: number, isGoing: () => boolean): Action {
+export function swing(stage: Acting, friend: Actor, tool: Prop, side: number, isGoing: () => boolean): Action {
   const pace = 0.4 + Math.random() * 0.1;
   let [beat, isDown] = [Math.random(), false];
   return handle(stage, friend, tool, side, isGoing, () => {
@@ -78,7 +78,7 @@ export function swing(stage: Stage, friend: Actor, tool: Prop, side: number, isG
 }
 
 /** Quelqu'un tape du marteau, de ce côté. */
-export function pound(stage: Stage, person: Walker, tool: Prop, side: number, isGoing: () => boolean): Action {
+export function pound(stage: Acting, person: Walker, tool: Prop, side: number, isGoing: () => boolean): Action {
   const pace = 0.46 + Math.random() * 0.12;
   let [beat, isDown] = [Math.random(), false];
   return handle(stage, person, tool, side, isGoing, () => {

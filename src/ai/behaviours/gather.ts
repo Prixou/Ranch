@@ -20,10 +20,11 @@ export const gather: Behaviour = {
     const call = world.bellCall;
     const place = call?.places.get(self);
     if (!call || !place) return;
-    setCourse(self, world, world.terrain.nearestWalkable(place));
+    const swims = world.canSwim(self.species);
+    setCourse(self, world, world.terrain.nearestWalkable(place, swims));
     // On attend les plus éloignées, sauf celles qui ne se déplacent jamais.
     const trip = self.species.speed > 0 ? distance(self, place) / GATHERING_PACE : 0;
-    call.endsAt = Math.max(call.endsAt, world.time + trip + REUNION_DURATION);
+    call.endsAt = Math.max(call.endsAt, world.time + trip + (call.stay ?? REUNION_DURATION));
   },
   update(self, world, dt) {
     const { mind } = self;
@@ -39,7 +40,7 @@ export const gather: Behaviour = {
     if (mind.timer <= 0) {
       mind.timer = randomBetween(0.9, 1.7);
       const place = call.places.get(self);
-      if (place && self.species.speed > 0 && distance(self, place) > CLOSE_ENOUGH && setCourse(self, world, world.terrain.nearestWalkable(place))) {
+      if (place && self.species.speed > 0 && distance(self, place) > CLOSE_ENOUGH && setCourse(self, world, world.terrain.nearestWalkable(place, world.canSwim(self.species)))) {
         self.mood = 'idle';
         return null;
       }
