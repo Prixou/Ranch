@@ -38,7 +38,7 @@ export const CHROMA_BONUS = 8;
 /** Et tout le monde parle de cette adoption-là : une seule en vaut dix en réputation. */
 export const CHROMA_RENOWN = 10;
 
-const NAMES = ['Aubépin', 'Belorme', 'Castagne', 'Dufour', 'Esteban', 'Fontanel', 'Garrigue', 'Hirondel', 'Jolivet', 'Kerlann', 'Lavigne', 'Marchais', 'Noisel', 'Okoye', 'Pervenche', 'Quintin', 'Rosier', 'Sabatier', 'Tamura', 'Valois', 'Benali', 'Costa', 'Delmas', 'Nguyen', 'Moreau', 'Sorbier', 'Tilleul', 'Morvan'];
+const NAMES = ['Aubépin', 'Belorme', 'Cassagne', 'Dufour', 'Esteban', 'Fontanel', 'Garrigue', 'Hirondel', 'Jolivet', 'Kerlann', 'Lavigne', 'Marchais', 'Noisel', 'Okoye', 'Pervenche', 'Quintin', 'Rosier', 'Sabatier', 'Tamura', 'Valois', 'Benali', 'Costa', 'Delmas', 'Nguyen', 'Moreau', 'Sorbier', 'Tilleul', 'Morvan'];
 
 /** La façon de se présenter laisse deviner les moyens de la famille, sans jamais les dire. */
 const GREETINGS: Record<Wealth, readonly string[]> = {

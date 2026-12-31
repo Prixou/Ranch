@@ -1,4 +1,4 @@
-const DATABASE = 'ranch-creatures.album';
+const DATABASE = 'la-clairiere.album';
 const STORE = 'photos';
 /** Au-delà, le navigateur ne répondra plus : la photo est rendue au joueur autrement. */
 const PATIENCE_MS = 6000;

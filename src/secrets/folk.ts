@@ -67,7 +67,7 @@ export const FOLK: readonly Chapter[] = [
     'reporter',
     {
       title: 'La photographe',
-      name: 'Violette',
+      name: 'Églantine',
       picture: { portrait: PORTRAITS.reporter },
       use: 'Elle paie vos photos, et son journal donne une piste à chaque numéro.',
       where: 'Au ranch, les jours où elle prépare sa Gazette',
@@ -76,7 +76,7 @@ export const FOLK: readonly Chapter[] = [
     {
       absent: { text: 'Elle photographie tout le monde. Sur aucune photo, on ne la voit.', riddle: 'Il manque toujours quelqu’un sur ses photos.', clue: 'Quand elle vient au ranch pour son journal, touchez-la.', coins: 10 },
       smile: { text: 'Juste avant d’appuyer, elle sourit. Derrière l’appareil, personne ne le remarque.', riddle: 'Que fait-elle, cachée derrière son appareil ?', clue: 'À sa prochaine visite, touchez-la de nouveau.', coins: 10 },
-      front: { text: 'Pour une fois, c’est elle que l’on a prise en photo. Elle ne savait plus quoi faire de ses mains. La photo est au mur de son bureau, signée « Violette ».', riddle: 'Et si, pour une fois, c’était elle, sur la photo ?', clue: 'À sa visite suivante, choisissez l’outil Photo et prenez-la, elle, bien au milieu.', coins: 40 },
+      front: { text: 'Pour une fois, c’est elle que l’on a prise en photo. Elle ne savait plus quoi faire de ses mains. La photo est au mur de son bureau, signée « Églantine ».', riddle: 'Et si, pour une fois, c’était elle, sur la photo ?', clue: 'À sa visite suivante, choisissez l’outil Photo et prenez-la, elle, bien au milieu.', coins: 40 },
     },
   ),
   // ── Le hameau ──────────────────────────────────────────────────────────────
@@ -84,7 +84,7 @@ export const FOLK: readonly Chapter[] = [
     'child',
     {
       title: 'L’enfant d’à côté',
-      name: 'Sacha',
+      name: 'Malo',
       picture: { portrait: PORTRAITS.neighbour },
       use: 'L’Oberge : allumez sa lanterne le soir, un tout petit client y dormira, et laissera une pièce ou deux.',
       useFrom: 'child.oberge',
@@ -95,7 +95,7 @@ export const FOLK: readonly Chapter[] = [
       oberge: { text: 'Derrière les bottes de paille, une boîte à chaussures avec une porte. Au-dessus, quelqu’un a écrit « OBERGE ».', riddle: 'L’enfant d’à côté prépare quelque chose, derrière la paille.', clue: 'Au ranch, tout au nord, à droite des bottes de paille.', coins: 10 },
       full: { text: 'Ce soir, l’Oberge affiche complet : une coccinelle y dort, les pattes en l’air.', riddle: 'Une auberge sans client, c’est triste. Surtout le soir.', clue: 'À la nuit tombée, touchez l’Oberge pour allumer sa petite lanterne, puis attendez.', coins: 10 },
       plan: { text: 'L’Oberge a un étage de plus. Le chantier n’a prévenu personne.', riddle: 'Une petite auberge, cela grandit aussi.', clue: `Allumez la lanterne de l’Oberge ${OBERGE.plan} soirs en tout, puis revenez voir.`, coins: 20 },
-      sign: { text: 'Un nouvel écriteau : « Ici ossi, on adopte. » En bas, en tout petit : « Direksion : Sacha ».', riddle: 'Il ne manque plus qu’un écriteau.', clue: `Après ${OBERGE.sign} petits clients, l’enfant d’à côté sort ses feutres.`, coins: 50 },
+      sign: { text: 'Un nouvel écriteau : « Ici ossi, on adopte. » En bas, en tout petit : « Direksion : Malo ».', riddle: 'Il ne manque plus qu’un écriteau.', clue: `Après ${OBERGE.sign} petits clients, l’enfant d’à côté sort ses feutres.`, coins: 50 },
     },
   ),
   someone(
@@ -152,7 +152,7 @@ export const FOLK: readonly Chapter[] = [
     'launderer',
     {
       title: 'La lavandière',
-      name: 'Blanche',
+      name: 'Colette',
       picture: { portrait: PORTRAITS.launderer },
       use: 'Des draps propres : les voyageurs dont vous gardez l’animal paient un peu mieux.',
       useFrom: 'launderer.home',
@@ -163,7 +163,7 @@ export const FOLK: readonly Chapter[] = [
       pole: { text: 'Au hameau, deux poteaux et une corde à linge vide. Quelqu’un y a laissé une pince.', riddle: 'Au bout du hameau, une corde attend quelque chose.', clue: 'Au hameau, tout à droite : touchez la corde à linge vide.', coins: 10 },
       home: { text: 'Les voyageurs reviennent, les draps aussi. La cheminée de la chaumière fume de nouveau.', riddle: 'Plus de voyageurs, plus de draps à laver. Et si les voyageurs revenaient ?', clue: `Gardez des animaux à l’auberge pendant ${SHEETS} nuits en tout, puis allez voir la chaumière.`, coins: 40 },
       sock: { text: 'Une chaussette toute seule, pliée avec soin. Elle attend sa sœur depuis vingt ans.', riddle: 'Sur sa corde à linge, il manque toujours quelque chose.', clue: 'Au hameau, touchez la corde à linge de la lavandière.', coins: 10 },
-      pair: { text: 'Rouquin dormait dedans : il aime les paires, et il lui en manquait la moitié, à lui aussi. Les deux chaussettes sont de nouveau sur la même corde, et Blanche en a tricoté une troisième, toute petite.', riddle: 'Au ranch, un terrier a l’air bien confortable.', clue: 'Au ranch, tout à l’est, au pied des arbres : un bout de laine rouge dépasse d’un trou.', coins: 50 },
+      pair: { text: 'Rouquin dormait dedans : il aime les paires, et il lui en manquait la moitié, à lui aussi. Les deux chaussettes sont de nouveau sur la même corde, et Colette en a tricoté une troisième, toute petite.', riddle: 'Au ranch, un terrier a l’air bien confortable.', clue: 'Au ranch, tout à l’est, au pied des arbres : un bout de laine rouge dépasse d’un trou.', coins: 50 },
     },
   ),
   // ── Sur la route ───────────────────────────────────────────────────────────

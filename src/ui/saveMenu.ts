@@ -94,13 +94,13 @@ export class SaveMenu {
 
   async export(): Promise<void> {
     const blob = new Blob([JSON.stringify(this.game.snapshot(), null, 2)], { type: 'application/json' });
-    const isSaved = await downloadBlob(blob, `ranch-sauvegarde-${fileStamp()}.json`);
+    const isSaved = await downloadBlob(blob, `la-clairiere-sauvegarde-${fileStamp()}.json`);
     this.toggle(false);
     if (!isSaved) {
       this.game.toast('La sauvegarde n’a pas été téléchargée.', 'warning');
       return;
     }
-    this.game.toast(`Sauvegarde exportée : ${plural(this.game.roster.all.length, 'créature')}.`);
+    this.game.toast(`Sauvegarde exportée : ${plural(this.game.roster.all.length, 'animal', 'animaux')}.`);
   }
 
   /** Tous les mini-jeux, rangés par lieu. */
@@ -219,7 +219,7 @@ export class SaveMenu {
       const confirmed = await confirmDialog({
         title: 'Importer cette sauvegarde ?',
         details: [
-          h('p', {}, `Sauvegarde${savedOn} : ${plural(save.creatures.length, 'créature')}, jour ${save.clock.day}.`),
+          h('p', {}, `Sauvegarde${savedOn} : ${plural(save.creatures.length, 'animal', 'animaux')}, jour ${save.clock.day}.`),
           skipped > 0 && h('p', {}, `${plural(skipped, 'fiche illisible', 'fiches illisibles')} dans ce fichier : ${skipped > 1 ? 'elles seront ignorées' : 'elle sera ignorée'}.`),
           h('p', {}, 'La partie en cours sera remplacée : pensez à l’exporter avant, si vous voulez la garder.'),
         ],

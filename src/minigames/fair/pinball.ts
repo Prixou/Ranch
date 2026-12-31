@@ -43,6 +43,8 @@ const GUARD = { y: 338, push: 450, recall: 4 };
 const SIDES = ['left', 'right'] as const;
 type Side = (typeof SIDES)[number];
 const SPARKS = ['#ffe873', '#fffdf5', '#5bd6c4'];
+/** L'empreinte du plateau : le coussinet, puis les quatre doigts ; le milieu, la largeur, la hauteur et le penchant de chacun. */
+const PAW = [[0, 13, 23, 18, 0], [-31, -4, 8.5, 12, -0.4], [-12, -23, 9, 13, -0.12], [12, -23, 9, 13, 0.12], [31, -4, 8.5, 12, 0.4]] as const;
 
 /** Glissières des bords : leur abscisse et leur haut, puis le dos des rebonds. */
 const [RAIL, RAIL_TOP, SLING] = [25, 288, 46];
@@ -123,7 +125,7 @@ export class PinballTable extends Stand {
   }
 
   override get score(): string {
-    return this.tally(plural(this.spare + (this.ball ? 1 : 0), 'balle'));
+    return this.tally(plural(this.spare + (this.ball ? 1 : 0), 'bille'));
   }
 
   protected override get summary(): string {
@@ -445,7 +447,7 @@ export class PinballTable extends Stand {
     else this.drawBall(0.45);
     for (const side of SIDES) this.drawGuard(side);
     for (const side of SIDES) this.drawFlipper(side);
-    if (this.saver > 0 && this.ball) stage.text('Balle protégée', width / 2, this.onStage({ x: 0, y: TALL - 24 }).y, { size: 15, color: '#c4f0b0', alpha: this.saver < 2 ? 0.5 + Math.sin(this.time * 14) * 0.4 : 0.9 });
+    if (this.saver > 0 && this.ball) stage.text('Bille protégée', width / 2, this.onStage({ x: 0, y: TALL - 24 }).y, { size: 15, color: '#c4f0b0', alpha: this.saver < 2 ? 0.5 + Math.sin(this.time * 14) * 0.4 : 0.9 });
   }
 
   /** Le plateau peint : il glisse d'un bloc avec la caméra. */
@@ -458,15 +460,13 @@ export class PinballTable extends Stand {
     this.mow(stage, left);
     stage.image(stage.clearing(166, 104), middle, 194);
     stage.image(stage.clearing(116, 62), middle, TALL - 6);
-    // Une grande Poké Ball tracée à la craie, là où passent les animaux.
-    const chalk = 'rgb(255 253 245 / 62%)';
-    for (const radius of [40, 12]) {
-      const ring = new Path2D();
-      ring.arc(middle, 246, radius, 0, Math.PI * 2);
-      ring.arc(middle, 246, radius - 3, 0, Math.PI * 2, true);
-      stage.fill(chalk, ring);
+    // Une grande empreinte de patte tracée à la craie, là où passent les animaux.
+    for (const [x, y, wide, high, tilt] of PAW) {
+      const pad = new Path2D();
+      pad.ellipse(middle + x, 246 + y, wide, high, tilt, 0, Math.PI * 2);
+      pad.ellipse(middle + x, 246 + y, wide - 3, high - 3, tilt, 0, Math.PI * 2, true);
+      stage.fill('rgb(255 253 245 / 62%)', pad);
     }
-    for (const x of [middle - 38, middle + 12]) stage.fill(chalk, { x, y: 245, width: 26, height: 3 });
     // Les couloirs de perte : une ravine de terre sombre, qui file vers le bas.
     for (const side of [0, 1]) {
       const x = side ? left + WIDE - RAIL : left + 8;
@@ -574,7 +574,9 @@ export class PinballTable extends Stand {
     const at = this.onStage({ x: side === 'left' ? 17 : WIDE - 17, y: GUARD.y + 30 });
     const z = leap > 0 ? Math.sin((1 - leap / 0.7) * Math.PI) * 34 : Math.abs(Math.sin(this.time * 4 + (side === 'left' ? 0 : 1))) * 3;
     this.stage.shadow(at.x, at.y, 11);
-    this.stage.creature({ species, variant: record.variant, x: at.x, y: at.y + 2, z, time: this.time, scale: 1, facing: side === 'left' ? 1 : 7, alpha: leap > 0 ? Math.min(1, leap * 4) : 1 });
+    // Le cloporte attend roulé en boule, et tourne sur lui-même quand il bondit.
+    const pose = side === 'left' ? ({ facing: 1 } as const) : ({ facing: 7, state: 'sleep', roll: leap > 0 ? Math.floor(this.time * 10) : 0 } as const);
+    this.stage.creature({ species, variant: record.variant, x: at.x, y: at.y + 2, z, time: this.time, scale: 1, ...pose, alpha: leap > 0 ? Math.min(1, leap * 4) : 1 });
   }
 
   private drawLane(x: number, isLit: boolean): void {

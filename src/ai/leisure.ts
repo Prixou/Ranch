@@ -100,10 +100,10 @@ export function reserve(world: World, self: Actor, decor: DecorInstance, near?: 
   if (!def.use) return null;
   const action = def.use.isShelter && wantsShelter(world, self) ? 'shelter' : def.use.action;
   if (action === 'shelter' && !wantsShelter(world, self)) return null;
-  const { hitboxRadius } = self.species;
+  const { hitboxRadius, body, size } = self.species;
   const isSmall = hitboxRadius <= SMALL_ENOUGH;
   if (action === 'hide' && !isSmall) return null;
-  if (isGame(action) && widthOf(self) > WIDEST[action]) return null;
+  if (isGame(action) && (!isSmall || widthOf(self) > WIDEST[action])) return null;
   // Trop grande pour s'installer dessus, elle se met devant.
   const spots = isSmall || def.use.spots.every(({ z }) => z === 0) ? def.use.spots : around(def);
   const start = Math.floor(Math.random() * spots.length);
@@ -113,7 +113,7 @@ export function reserve(world: World, self: Actor, decor: DecorInstance, near?: 
   for (const index of order.sort((a, b) => gap(a) - gap(b))) {
     const spot = spots[index]!;
     if (world.actors.some(({ leisure }) => leisure?.index === index && isAt(leisure, decor))) continue;
-    const place = settle(world, decor, spot, Math.max(0, hitboxRadius - 10), action === 'hide');
+    const place = settle(world, decor, spot, Math.max(0, hitboxRadius - 10), action === 'hide' ? body.front.below * size : null);
     if (place) return { def, action, decor: { x: decor.x, y: decor.y }, index, ...place, isOver: false, landing: null, isCheered: false, phase: '', since: 0, rounds: 0, count: -1, span: 0, from: { x: 0, y: 0 } };
   }
   return null;
@@ -138,10 +138,11 @@ export function around({ collider }: Pick<DecorDef, 'collider'>): UseSpot[] {
 
 const isAt = ({ decor }: Leisure, { x, y }: Point): boolean => decor.x === x && decor.y === y;
 
-function settle(world: World, decor: DecorInstance, spot: UseSpot, girth: number, isInside: boolean): Pick<Leisure, 'approach' | 'seat' | 'height'> | null {
+/** `tuck` : de combien reculer, caché derrière un buisson, pour que les pattes ne dépassent pas dessous. */
+function settle(world: World, decor: DecorInstance, spot: UseSpot, girth: number, tuck: number | null): Pick<Leisure, 'approach' | 'seat' | 'height'> | null {
   const { terrain } = world;
-  if (spot.z > 0 || isInside) {
-    const seat = { x: decor.x + spot.x, y: decor.y + spot.y };
+  if (spot.z > 0 || tuck !== null) {
+    const seat = { x: decor.x + spot.x, y: decor.y + spot.y - (spot.y < 0 ? (tuck ?? 0) : 0) };
     const { width, height } = decor.def.collider ?? { width: 0, height: 0 };
     // Vu de dos, un siège s'aborde par derrière lui, ou par le côté.
     const doors = spot.z > 0 && spot.y < 0 ? [{ x: seat.x, y: decor.y - height - 10 }, { x: decor.x - width / 2 - 12, y: seat.y }, { x: decor.x + width / 2 + 12, y: seat.y }] : [{ x: seat.x, y: decor.y + 12 }];

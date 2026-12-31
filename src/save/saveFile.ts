@@ -9,7 +9,7 @@ import { FORMATIONS, type Formation } from '../world/formation';
 import { readCentre, readDecor } from './centreRecord';
 import type { BestiaryRecord } from './bestiary';
 
-export const SAVE_FORMAT = 'ranch-creatures';
+export const SAVE_FORMAT = 'la-clairiere';
 /**
  * 2 : le ranch est devenu un centre d'adoption. Une partie plus ancienne est convertie à l'ouverture (voir Game.restore).
  * 3 : les autos tamponneuses comptent autrement, leur ancien record est effacé une fois.
@@ -27,7 +27,7 @@ export interface Settings {
   decorId: string | null;
   /** Décorer : poser où l'on veut, ou case par case. */
   placement: Placement;
-  /** Bac à sable : le Pokédex est ouvert et l'adoption libre. Sinon, il faut les rencontrer en explorant. */
+  /** Bac à sable : le Bestiaire est ouvert et l'adoption libre. Sinon, il faut les rencontrer en explorant. */
   sandbox: boolean;
   /** Météo et saisons. */
   weather: boolean;
@@ -190,19 +190,9 @@ function readSky(value: unknown): SkyRecord | null {
 /** Nettoie un surnom saisi ou importé. */
 export const cleanNickname = (value: string): string => [...value.replace(/\s+/g, ' ').trim()].slice(0, NICKNAME_MAX_LENGTH).join('').trim();
 
-const LEGACY_SPECIES_MAP: Record<string, { speciesId: string; name: string }> = {
-  blob_vert: { speciesId: 'pokemon_0001', name: 'Ploc' },
-  renard_pixel: { speciesId: 'pokemon_0133', name: 'Nuance' },
-  lapin_nuage: { speciesId: 'pokemon_0039', name: 'Rondoudou' },
-  chouette_prune: { speciesId: 'pokemon_0163', name: 'Hoothoot' },
-  poussin_soleil: { speciesId: 'pokemon_0025', name: 'Nimbo' },
-  axolotl_rose: { speciesId: 'pokemon_0194', name: 'Axoloto' },
-};
-
 function readRecord(entry: JsonObject): CreatureRecord | null {
   if (typeof entry.speciesId !== 'string' || entry.speciesId === '') return null;
-  const legacy = LEGACY_SPECIES_MAP[entry.speciesId];
-  const speciesId = legacy ? legacy.speciesId : entry.speciesId;
+  const { speciesId } = entry;
   // Une fiche d'avant le centre reçoit un caractère, qu'elle gardera.
   const nature = newNature(CHARACTERS.find((character) => character === entry.character));
   const qualities = isObject(entry.qualities) ? entry.qualities : {};
@@ -210,7 +200,7 @@ function readRecord(entry: JsonObject): CreatureRecord | null {
   return {
     uid: typeof entry.uid === 'string' && entry.uid !== '' ? entry.uid : createUid('c'),
     speciesId,
-    nickname: rawName || legacy?.name || speciesId,
+    nickname: rawName || speciesId,
     variant: entry.shiny === true || entry.variant === true,
     friendship: number(entry.friendship, 0, 0, 100),
     treats: isObject(entry.treats) ? { day: number(entry.treats.day, 0, 0, 1e9), count: number(entry.treats.count, 0, 0, 1000) } : { day: 0, count: 0 },

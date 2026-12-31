@@ -348,6 +348,18 @@ export function friendLetter(from: 'postman' | 'feast' | Reply | number | OldFri
   return { uid: 'papi', text: EMPTY_FRAMES[0].replace('{nom}', missing.join(' ')) };
 }
 
+/** Les longs mots d’une lettre : ceux qui disent de quoi elle parle. */
+const wordsOf = (letter: string): string[] => letter.match(/\p{L}{5,}/gu) ?? [];
+
+/** La même lettre de papi, du facteur ou de Lucette, telle qu’elle s’écrit aujourd’hui ; `null` si l’on n’y reconnaît rien. */
+export function retold(letter: string): string | null {
+  const known = new Set(wordsOf(letter));
+  const shareOf = (text: string): number => wordsOf(text).filter((word) => known.has(word)).length / wordsOf(text).length;
+  const [best] = [FROM_POSTMAN[0], ...Object.values(FROM_PAPI).map(([text]) => text), ...Object.values(FOR_A_PHOTO).map(({ text }) => text), ...Object.values(REPLIES).map(({ text }) => text)].map((text) => ({ text, share: shareOf(text) })).sort((a, b) => b.share - a.share);
+  if (!best || best.share < 0.4) return null;
+  return letter.includes(FULL_WALL) ? `${best.text}\n${FULL_WALL}` : best.text;
+}
+
 /** Les nouvelles du ranch changent au fil des versions ; ce que Nuance et les voisins de papi font là-bas, non : c'est à cela que l'on reconnaît sa lettre. */
 const fromPapi = ([text, place]: Template): Template => [text.split('\n')[2]!, place];
 

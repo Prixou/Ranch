@@ -370,8 +370,9 @@ export class HeadPush implements Minigame {
     const { species, record: { variant } } = wild;
     const x = centre.x + shown * span;
     const { y } = centre;
-    const half = stage.sizeOf(species).width * 0.3 + 3;
-    const other = rival ? stage.sizeOf(rival).width * 0.3 + 3 : 14;
+    // De profil, les deux museaux se touchent.
+    const half = stage.sizeOf(species).length / 2 - 2;
+    const other = rival ? stage.sizeOf(rival).length / 2 - 2 : 14;
     const shake = phase === 'fight' ? Math.round(Math.sin(time * 38)) : 0;
     const thrust = this.jolt > 0 ? Math.round(Math.sin((this.jolt / 0.25) * Math.PI) * 4) : 0;
     const isParty = this.endedAt !== null;

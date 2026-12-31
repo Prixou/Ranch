@@ -26,6 +26,8 @@ const TIERS = [
 const CELL = { grass: 0, snow: 3, dirt: 5, mushroom: 6, lit: 7 } as const;
 /** Dans la planche des corniches, là où l'on pose les pieds. */
 const LEDGE_FOOT = 27;
+/** L'empreinte du médaillon : le coussinet, puis les quatre doigts ; la gauche, le haut, la largeur et la hauteur de chaque trait. */
+const PAW = [[-1, 0, 3, 1], [-2, 1, 5, 3], [-4, -1, 2, 2], [-2, -4, 2, 2], [1, -4, 2, 2], [3, -1, 2, 2]] as const;
 /** Côtés de la paroi, qui se répète, et de sa cascade. */
 const [WALL, FALL] = [256, 64];
 const DECORS = ['climb_wall', 'climb_holds', 'climb_ledge', 'climb_plants', 'climb_fall', 'climb_clouds', 'alp_flowers', 'alp_cairn', 'alp_bell', 'alp_windsock', 'pine', 'alp_rock_small', 'alp_rock_big', 'fern', 'bush_rhodo'] as const;
@@ -582,13 +584,12 @@ export class WallClimb implements Minigame {
         if (k < 10) stage.fill(isWon ? dark : '#6d6685', { x: x - 5 - k, y: y + 1 + wave, width: 1, height: half });
       }
     }
-    // Sa Poké Ball, qui monte avec lui.
+    // Son médaillon à l'empreinte de patte, qui monte avec lui.
     const y = Math.round(top + tall * (1 - this.highest / this.tier.rows));
-    for (const [color, r] of [['#2b1c3c', 6], ['#f4f1ee', 5]] as const) for (let row = -r; row <= r; row++) {
+    for (const [color, r, lift] of [['#2b1c3c', 7, 0], ['#a8612c', 6, 0], ['#e0a05a', 6, 1], ['#f6cf8c', 4, 1]] as const) for (let row = -r; row <= r - lift; row++) {
       const half = Math.round(Math.sqrt(r * r - row * row));
-      stage.fill(color === '#f4f1ee' && row < 0 ? '#e3564a' : color, { x: x - half, y: y + row, width: half * 2, height: 1 });
+      stage.fill(color, { x: x - half, y: y + row, width: half * 2, height: 1 });
     }
-    stage.fill('#2b1c3c', { x: x - 5, y: y, width: 10, height: 1 });
-    stage.fill('#fffdf5', { x: x - 1, y: y - 1, width: 3, height: 3 });
+    for (const [left, up, width, height] of PAW) stage.fill('#7a3f22', { x: x + left, y: y + up, width, height });
   }
 }

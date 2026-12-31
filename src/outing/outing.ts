@@ -27,6 +27,8 @@ const FIRST_DIFFICULTY: Record<Rarity, number> = { common: 1, uncommon: 2, rare:
 const CONSOLATION = 10;
 /** Les espèces de la nuit se montrent volontiers, le peu de temps qu'elles sont là. */
 const NIGHT_BOOST = 2.5;
+/** Chaque semblable déjà dehors divise par quatre les chances d'en voir venir un autre. */
+const REPEAT = 0.25;
 /** Une place libre est reprise au bout de ce temps, que l'on soit là ou non : revenir sur ses pas ne fait venir personne. */
 const ARRIVAL_SECONDS: readonly [number, number] = [14, 30];
 /** Au-delà du monde trouvé en arrivant, les suivants se font attendre, et seulement tant que l'on reste. */
@@ -414,9 +416,9 @@ export class Outing {
     // Personne de commun parmi les nouveaux venus : les peu communs prennent sa part, pas les rares.
     const spare = missing.reduce((sum, name) => sum + RARITY_ODDS[name], 0);
     const rarity = weighted(found, (name) => RARITY_ODDS[name] + (name === found[0] ? spare : 0));
-    // Déjà croisée dans le coin : on préfère varier.
-    const isHere = ({ id }: BiomeSpecies): boolean => this.world.actors.some(({ record }) => record.speciesId === id);
-    return weighted(around.filter((kind) => kind.rarity === rarity), (kind) => this.appealOf(kind.id) * (kind.isNocturnal ? NIGHT_BOOST : 1) * (isHere(kind) ? 0.25 : 1));
+    // Déjà croisée dans le coin : on préfère varier, et d'autant plus qu'il y en a beaucoup.
+    const present = ({ id }: BiomeSpecies): number => this.world.actors.filter(({ record }) => record.speciesId === id).length;
+    return weighted(around.filter((kind) => kind.rarity === rarity), (kind) => this.appealOf(kind.id) * (kind.isNocturnal ? NIGHT_BOOST : 1) * REPEAT ** present(kind));
   }
 
   /** Il reste à sa place, attendant qu'on vienne jouer : ce n'est pas un sauvage à apprivoiser. */

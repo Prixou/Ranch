@@ -56,7 +56,8 @@ def frame(c, pal, state, i, direction, k=1.0, size=SIZE, origin=GROUND):
         if state == 'idle': P.update(br=0, eye='open')
     m = Model(); m.detail = 3 if k > 1.5 else 1; s = P['sq']
     with m.push(scale=(1/math.sqrt(s), 1/math.sqrt(s), s)): c['fn'](m, P)
-    return render(m, direction, {'line': '#2a2036', **pal}, size, origin, k, P['z'])
+    # À égalité, la première couleur citée l'emporte : le trait, quand l'animal n'en choisit pas, vient en dernier.
+    return render(m, direction, {**pal, 'line': pal.get('line', '#2a2036')}, size, origin, k, P['z'])
 
 
 def spread(mask):

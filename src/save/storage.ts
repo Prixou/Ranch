@@ -1,14 +1,14 @@
 import { createUid } from '../core/math';
 import { parseSaveFile, type SaveFile } from './saveFile';
 
-const KEY = 'ranch-creatures.save';
+const KEY = 'la-clairiere.partie';
 /** La partie de test a sa propre place : elle ne touche jamais à la vraie. */
-const TEST_KEY = 'ranch-creatures.save.test';
+const TEST_KEY = 'la-clairiere.partie.test';
 /** Présent tant que l'on joue la partie de test. */
-const TESTING_KEY = 'ranch-creatures.test';
-const BROKEN_KEY = 'ranch-creatures.save.illisible';
+const TESTING_KEY = 'la-clairiere.test';
+const BROKEN_KEY = 'la-clairiere.partie.illisible';
 /** Retient quel onglet a ouvert la partie en dernier. */
-const TAB_KEY = 'ranch-creatures.onglet';
+const TAB_KEY = 'la-clairiere.onglet';
 
 /** Sauvegarde dans le navigateur. Un stockage plein ou désactivé n'empêche jamais de jouer. */
 export class SaveStorage {

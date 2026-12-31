@@ -35,6 +35,7 @@ import { Renderer, type ViewState } from './render/renderer';
 import { Album } from './save/album';
 import { Bestiary } from './save/bestiary';
 import { Roster } from './save/roster';
+import { fromFormer } from './save/former';
 import { cleanNickname, createSaveFile, DEFAULT_SETTINGS, parseSaveFile, type SaveFile, type SaveReading, type Settings } from './save/saveFile';
 import { SaveStorage } from './save/storage';
 import { Backstage } from './secrets/backstage';
@@ -1819,9 +1820,9 @@ export class Game {
     this.storage.forgetUnreadable();
   }
 
-  /** Vérifie un fichier de sauvegarde sans l'appliquer ; lève une erreur explicite s'il est inutilisable. */
+  /** Vérifie un fichier de sauvegarde sans l'appliquer, même venu de l'ancienne version ; lève une erreur explicite s'il est inutilisable. */
   async readSaveFile(file: File): Promise<SaveReading> {
-    return parseSaveFile(await file.text());
+    return parseSaveFile(fromFormer(await file.text(), (id) => this.content.species.get(id)?.name ?? id));
   }
 
   /** Remplace la partie en cours par une sauvegarde importée. */

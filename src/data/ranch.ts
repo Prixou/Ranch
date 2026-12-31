@@ -121,7 +121,7 @@ export function readRanchConfig(json: unknown, diagnostics: Diagnostics, file = 
     mist: readZones(root, 'mist', tileSize),
     grounds: readGrounds(root, tileSize),
     shafts: readPoints(root, 'shafts', tileSize),
-    daylight: root.has('daylight') ? { from: px(root.child('daylight').number('from', 0)), to: px(root.child('daylight').number('to', 1)) } : null,
+    daylight: root.has('daylight') ? readDaylight(root.child('daylight'), tileSize) : null,
     decks: readZones(root, 'decks', tileSize),
     spawn: point(root.child('spawn'), cols / 2, rows / 2),
     view: point(root.child('view'), cols / 2, rows / 2),
@@ -248,6 +248,8 @@ const readZones = (reader: Reader, key: 'mist' | 'decks' | 'trails', tileSize: n
 const readPoints = (reader: Reader, key: string, tileSize: number): Point[] => reader.children(key).map((spot) => ({ x: spot.number('x', 0) * tileSize, y: spot.number('y', 0) * tileSize }));
 
 const readGrounds = (reader: Reader, tileSize: number): GroundPatch[] => reader.children('grounds').map((spot) => ({ look: spot.choice('look', GROUNDS, 'cave'), x: spot.number('x', 0) * tileSize, y: spot.number('y', 0) * tileSize }));
+
+const readDaylight = (zone: Reader, tileSize: number): { from: number; to: number } => ({ from: zone.number('from', 0) * tileSize, to: zone.number('to', 1) * tileSize });
 
 const readPlacements = (reader: Reader, key: string, tileSize: number): DecorPlacement[] =>
   reader.children(key).map((place) => ({ item: place.text('item', ''), x: place.number('x', 0) * tileSize, y: place.number('y', 0) * tileSize }));
