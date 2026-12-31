@@ -1,7 +1,7 @@
 // Le journal du coin : l'éclair de l'appareil photo, et la une dans son cadre. La photo du joueur s'y glisse dans le jeu.
 import { ramp } from './art.mjs';
 import { hash } from './build.mjs';
-import { CREAM, GOLD } from './gifts.mjs';
+import { GOLD } from './gifts.mjs';
 import { frame } from './interior.mjs';
 import { box } from './solid.mjs';
 

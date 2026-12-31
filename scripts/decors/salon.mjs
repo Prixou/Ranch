@@ -4,7 +4,8 @@ import { hash } from './build.mjs';
 import { ramp } from './art.mjs';
 import { VIOLET } from './garden.mjs';
 import { BLUE, CREAM, DARK, FLAME, flip, GOLD, GREEN, IRON, OAK, PINK, RED, STONE, TEAL, wood } from './gifts.mjs';
-import { ball, box, cone, cut, egg, join, stick, turn } from './solid.mjs';
+import { ball, both, box, cone, cut, egg, hoop, join, stick, turn } from './solid.mjs';
+import { paw } from './beasts.mjs';
 
 const NIGHT = ramp('#15121f #262234 #3a354c #565069 #7d7890 #b3b0c0 #e8e6ee');
 const ORANGE = ramp('#5e2414 #a3441a #d86a1e #f58b2c #ffb04e #ffd488 #fff0c4');
@@ -27,10 +28,11 @@ const shelf = () => [
   { form: cut(box([0, 38, 0], [33, 38, 11], 0.6), ...SHELVES.map((y) => box([0, y + 9, 6], [29, 9, 12]))), colors: OAK, base: 2.2, paint: (x, y, z, n) => (z < -4 && n[2] > 0.6 ? { colors: DARK, by: -1.6 } : wood(x, y, z)) },
   { form: join(box([0, 77.6, 0], [35.4, 1.8, 12.8], 0.7), box([0, 3, 1], [34.6, 3, 11.6], 0.6)), colors: OAK, base: 2.7, seam: 1, paint: wood },
   ...row(-28, 2, 53, 2), ...row(14, 28, 53, 5), ...row(-28, -14, 31, 8), ...row(1, 28, 31, 11), ...row(-28, 8, 9, 14),
-  // Ce que l'on glisse entre les livres : un pot, une Poké Ball, un coquillage doré.
+  // Ce que l'on glisse entre les livres : un pot, un globe, un coquillage doré.
   { form: cone([8, 53, 4], 6, 2.8, 3.6), colors: ORANGE, base: 2.6, seam: 1 },
   { form: join(ball([8, 62, 4], 4), ball([4.6, 61, 5], 2.8), ball([11.4, 61, 5], 2.8)), colors: GREEN, base: 2.8, seam: 1 },
-  { form: ball([-7, 36.4, 4], 5.4), colors: RED, base: 2.7, seam: 1, paint: (x, y, z) => (Math.hypot(x + 7, y - 36.4) < 1.6 && z > 4 ? { colors: CREAM, by: 1.6 } : Math.abs(y - 36.4) < 0.8 ? { colors: NIGHT, by: 0 } : y < 36.4 ? { colors: CREAM, by: 1 } : 0) },
+  { form: join(cone([-7, 31, 4], 1.2, 3.4, 2.8), stick([-7, 31, 4], [-7, 34, 4], 0.9), both(hoop([-7, 38.6, 4], 5.7, 0.7), (x, y) => (y - 38.6) * 0.5 - x - 7)), colors: GOLD, base: 2.8, seam: 0.8 },
+  { form: ball([-7, 38.6, 4], 4.9), colors: BLUE, base: 2.8, seam: 1, paint: (x, y, z) => (valueNoise(x / 2.6 + 3, y / 2.4, 8) > 0.12 ? { colors: GREEN, by: 0.4 } : 0) },
   { form: join(egg([18, 13, 4], [5.4, 4, 4.4]), egg([18, 10, 5], [7, 1.6, 5])), colors: GOLD, base: 2.8, seam: 1 },
   // Sur le dessus : une plante qui retombe et une pile de livres.
   { form: cone([-20, 79, 0], 7, 4, 5.4), colors: BLUE, base: 2.6, seam: 1 },
@@ -91,8 +93,7 @@ const pc = (frame) => [
   { form: box([0, 53, 4], [17.4, 15, 1], 0.8), colors: NIGHT, base: 1.6, seam: 1, paint: (x, y, z, n) => {
     if (n[2] < 0.6 || (Math.abs(x) / 15.6) ** 6 + (Math.abs(y - 53) / 13) ** 6 > 1) return 0;
     const [u, v] = [x, y - 53];
-    const r = Math.hypot(u, v);
-    if (r < 7.6) return r > 6.6 || Math.abs(v) < 0.8 ? (r < 2.4 ? { colors: CREAM, by: 2.6 } : { colors: NIGHT, by: 1 }) : r < 2.4 ? { colors: r > 1.5 ? NIGHT : CREAM, by: 2 } : v > 0 ? { colors: RED, by: 2 } : { colors: CREAM, by: 3 };
+    if (paw(u / 9.4, v / 9) < 0) return { colors: CREAM, by: 2.6 + v * 0.05 };
     return { colors: BLUE, by: 1.6 + (Math.floor(y + frame * 2) % 5 === 0 ? 1 : 0) + (u + v < -14 ? 1 : 0) };
   } },
   { form: join(cone([13, 71, -5], 3, 2.6, 2), stick([13, 73, -5], [13, 79, -5], 0.8), ball([13, 80, -5], 2)), colors: GOLD, base: 2.8, seam: 1, paint: (x, y) => (y > 78 ? { colors: frame % 2 ? FLAME : RED, by: 1.4 } : 0) },

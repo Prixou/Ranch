@@ -54,13 +54,15 @@ const letter = () => [
   { form: box([0, 12, 0], [19, 12, 4.6], 1.6), colors: CREAM, base: 2.4, seam: 1.4, paint: (x, y, z, n) => { if (n[2] < 0.5) return 0; const k = y - 13 - Math.abs(x) * 0.62; return k > 0 ? { colors: coral, by: Math.abs(k) < 1.2 ? -1 : -0.4 } : y < 12 - Math.abs(x) * 0.1 && Math.abs(y - (11 - Math.abs(x) * 0.55)) < 0.8 ? -1 : 0; } },
   { form: slab(heart(0, 12.4, 6), 2.2), at: 5, colors: BERRY, base: 2.9, seam: 1 },
 ].map(({ at = 0, form, ...part }) => ({ ...part, form: at ? (x, y, z) => form(x, y, z - at) : form }));
-const pokeball = () => [{ form: ball([0, 19, 0], 19), colors: coral, base: 2.6, paint: (x, y, z, n) => {
-  const r = Math.hypot(x, y - 18);
-  if (n[2] > 0 && r < 3.4) return { colors: PAPER, by: 1.4 };
-  if ((n[2] > 0 && r < 6.2) || Math.abs(y - 18) < 1.7) return DARK;
-  if (y < 18) return { colors: PAPER, by: 0.2 };
-  return Math.hypot(n[0] + 0.5, n[1] - 0.62) < 0.2 ? '#ffffff' : Math.hypot(n[0] + 0.5, n[1] - 0.62) < 0.36 ? 1 : 0;
-} }];
+/** Une bonne grosse patte, ses coussinets roses tournés vers nous. */
+const velvet = () => {
+  const toes = [[-13, 24.6], [-4.9, 31], [4.9, 31], [13, 24.6]];
+  return [
+    { form: join(egg([0, 13.6, 0], [15.6, 13.4, 6.4]), ...toes.map(([x, y]) => egg([x, y, 0], [6.4, 7.4, 5.6]))), colors: orange, base: 2.7, paint: (x, y, z, n) => (n[1] > 0.8 ? 0.6 : 0) },
+    { form: join(egg([0, 12.6, 5.4], [8.8, 5.8, 3]), flip(egg([5.4, 9.6, 5.2], [4.8, 4.2, 2.8]))), colors: pink, base: 3, seam: 1 },
+    { form: join(...toes.map(([x, y]) => egg([x * 0.98, y + 0.6, 4.8], [3, 4, 2.2]))), colors: pink, base: 3, seam: 1 },
+  ];
+};
 /** Deux tirages cornés, l'un devant l'autre ; sur le premier, une prairie au soleil. */
 const photos = () => [
   { form: turn(box([-3, 22, -4], [15, 15, 1.2], 0.6), -0.22, [0, 1], [-3, 22, -4]), colors: PAPER, base: 2.2, paint: (x, y, z, n) => (n[2] > 0.5 && Math.abs(x + 3) < 12 && y > 14 && y < 34 ? { colors: orange, by: 0.4 } : 0) },
@@ -216,7 +218,7 @@ const draw = (size, parts, { yaw = 0.42, foot = size - 4, plunge = 0.36, k = 1, 
   return size === SIZE ? image.outline('#fffaf0') : image;
 };
 const MENUS = {
-  explore: [map, { yaw: 0.2 }], adoptions: [adopted, { yaw: 0.3 }], mail: [letter, { yaw: 0.3 }], pokemon: [pokeball, { yaw: 0.2 }], photos: [photos, { yaw: 0.3 }], notebook: [notebook, { yaw: 0.34 }], settings: [gear], feats: [trophy, { yaw: 0.25 }], shop: [bag, { foot: SIZE - 7 }], stands: [tent, { k: 0.86, foot: SIZE - 8 }],
+  explore: [map, { yaw: 0.2 }], adoptions: [adopted, { yaw: 0.3 }], mail: [letter, { yaw: 0.3 }], animals: [velvet, { yaw: 0.24 }], photos: [photos, { yaw: 0.3 }], notebook: [notebook, { yaw: 0.34 }], settings: [gear], feats: [trophy, { yaw: 0.25 }], shop: [bag, { foot: SIZE - 7 }], stands: [tent, { k: 0.86, foot: SIZE - 8 }],
   home: [cottage, { yaw: 0.5, k: 0.94, foot: SIZE - 8 }], grow: [hammer, { yaw: 0.35 }], walls: [roller, { yaw: 0.3, k: 0.94 }], locked: [lock, { foot: SIZE - 7 }], level: [lucky, { yaw: 0.25 }], place: [pot, { yaw: 0 }], turn: [around, { yaw: 0.3 }], tidy: [crate, { yaw: 0.3, k: 0.92, foot: SIZE - 8 }], mow: [sickle, { yaw: 0.25 }], sow: [seeds, { yaw: 0.3, foot: SIZE - 9 }],
   gold: [medal(gold), { yaw: 0.18 }], silver: [medal(STEEL), { yaw: 0.18 }], bronze: [medal(BRONZE), { yaw: 0.18 }],
   free: [anywhere, { yaw: 0.25 }], cells: [board, { yaw: 0.5, k: 0.8, foot: SIZE - 17, plunge: 0.66 }],

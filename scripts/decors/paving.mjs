@@ -2,7 +2,7 @@
 import { TAU, clamp, sheet, valueNoise } from './kit.mjs';
 import { hash } from './build.mjs';
 import { ramp } from './art.mjs';
-import { CREAM, DARK, GOLD, GREEN, OAK, PINK } from './gifts.mjs';
+import { CREAM, DARK, GOLD, GREEN, OAK } from './gifts.mjs';
 
 /** Une case, la marge où déborder, et la longueur au bout de laquelle le motif recommence. */
 const [CELL, PAD, SPAN] = [32, 4, 64];

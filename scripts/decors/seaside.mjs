@@ -130,11 +130,21 @@ const lifebuoy = () => [
   // La corde, tendue d'une attache à l'autre.
   { form: (x, y, z) => { const a = Math.atan2(z, x); const slack = Math.abs(Math.sin(a * 2 + 0.78)); return Math.hypot(Math.hypot(x, z) - 25.4 - slack * 2.6, y - 4.6 + slack * 1.4) - 1; }, colors: GOLD, base: 2.4, seam: 1, paint: (x, y, z) => (Math.floor((Math.atan2(z, x) * 26) + 80) % 2 ? -0.9 : 0.4) },
 ];
-const lapras = () => [
-  { form: (x, y, z) => torus([0, 3, 0], 18, 7.4)(x, (y - 3) * 1.12 + 3, z), colors: BLUE, base: 2.4, paint: (x, y, z) => { const a = Math.atan2(z, x); const spot = [0.5, 1.45, 2.4, 3.5, 4.6].some((at) => Math.hypot(((a + TAU - at + Math.PI) % TAU) - Math.PI, (Math.hypot(x, z) - 19) / 26) < 0.15); return spot && y > 6 ? -1.5 : y < 3.4 ? { colors: CREAM, by: 0.2 } : 0; } },
-  { form: join(stick([18, 6, 2], [24, 17, 3], 5.6, 4.2), stick([24, 17, 3], [22.5, 25, 4], 4.2, 4), egg([20.6, 29, 5], [7, 5.4, 5.2]), egg([15.4, 27.6, 6.4], [4, 3.2, 3.6])), colors: BLUE, base: 2.6, paint: (x, y, z) => (Math.hypot(x - 17.6, y - 30.4, z - 9.6) < 1.7 ? '#1b1430' : Math.hypot(x - 17, y - 31.4, z - 10) < 1.6 ? '#ffffff' : x < 23 && y < 24 && y > 7 && z > 3 ? { colors: CREAM, by: 0.4 } : 0) },
-  { form: join(stick([20.4, 33, 5], [19, 39, 5], 1.6, 0.7)), colors: CREAM, base: 3 },
-  { form: join(stick([25.6, 31, 3], [30, 34, 2], 2.2, 1.4), stick([25, 31, 7.6], [28.6, 32, 10], 2, 1.3)), colors: BLUE, base: 1.9 },
+const NIGHT = ramp('#15121f #262234 #3a354c #565069 #7d7890 #b3b0c0 #ffffff');
+/** La bouée dauphin : la tête et son sourire à droite, la nageoire dans le dos, la queue dressée à gauche. */
+const dolphin = () => [
+  { form: (x, y, z) => torus([0, 3, 0], 18, 7.4)(x, (y - 3) * 1.12 + 3, z), colors: BLUE, base: 2.4, paint: (x, y, z, n) => (y < 3.4 ? { colors: CREAM, by: 0.2 } : n[1] > 0.86 ? 0.5 : 0) },
+  { form: join(egg([19.6, 12, 7], [9.6, 8.6, 8]), stick([26, 8.4, 9.6], [34.4, 7.4, 10.6], 3.6, 2.2)), colors: BLUE, base: 2.7, seam: 1.4, paint: (x, y, z, n) => {
+    // Le sourire remonte vers la joue ; dessous, le menton est clair.
+    const smile = y - 7.2 - Math.max(0, 25 - x) * 0.34;
+    if (z < 6) return n[1] > 0.84 ? 0.7 : 0;
+    if (Math.abs(smile) < 0.62 && x > 19) return { colors: NIGHT, by: -0.7 };
+    return smile < 0 ? { colors: CREAM, by: 0.7 } : Math.abs(x - 27.6 - (y - 9) * 0.3) < 0.6 ? -1.2 : n[1] > 0.84 ? 0.7 : 0;
+  } },
+  { form: egg([20.4, 13.4, 14.4], [1.9, 2.5, 1.2]), colors: NIGHT, base: 1, seam: 99, paint: (x, y) => (x < 20.4 && y > 13.8 ? 5 : -0.6) },
+  { form: (x, y, z) => join(stick([4, 7, 0], [1, 13, 0], 5, 3.4), stick([1, 13, 0], [-5, 20, 0], 3.4, 0.7))(x, y, (z + 19) * 1.7) * 0.7, colors: BLUE, base: 2.4, seam: 1 },
+  { form: join(stick([-18, 6, 2], [-26, 16, 2], 5.4, 2.4), turn(egg([-30, 19.6, 2], [5, 2.3, 2]), 0.42, [0, 1], [-26, 17, 2]), turn(egg([-22.4, 20.4, 2], [5.4, 2.3, 2]), 0.76, [0, 1], [-26, 17, 2])), colors: BLUE, base: 2.6, seam: 1.4 },
+  { form: turn(egg([9, 3.4, 23.6], [6.4, 1.7, 4]), 0.36, [0, 1], [9, 3.4, 23.6]), colors: BLUE, base: 2.2, seam: 1.2 },
 ];
 const afloat = (parts, [w, h], foot, [rx, ry], tilt = 0.05) => () =>
   sheet(w, h, RING_FRAMES, 1, (image, frame) => {
@@ -144,7 +154,7 @@ const afloat = (parts, [w, h], foot, [rx, ry], tilt = 0.05) => () =>
     return image;
   });
 const swimRing = afloat(lifebuoy, RING, 32, [29, 15]);
-const laprasRing = afloat(lapras, [74, 62], 46, [28, 15]);
+const dolphinRing = afloat(dolphin, [74, 62], 46, [28, 15]);
 /** Balise : un gros flotteur rayé, sa cage de fer et son feu. */
 const beacon = () => [
   { form: (x, y, z) => { const r = y < 0 ? 11 : y < 9 ? 12 : 12 - (y - 9) * 1.1; return Math.max((Math.hypot(x, z) - r) * 0.72, y - 15, -4 - y); }, colors: CORAL, base: 2.4, paint: (x, y) => (y > 4.6 && y < 9.4 ? { colors: CREAM, by: 0.5 } : y < 1.6 ? { colors: GREEN, by: -1 } : 0) },
@@ -281,8 +291,23 @@ const torch = () => {
 };
 
 // ── L'épave ──────────────────────────────────────────────────────────────────
+/** Un vieux bleu de bateau, passé par le sel. */
+const PAINTED = ramp('#16233f #24406b #3a6296 #5c8abb #8fb6d6 #c5dcea #f0f7fa');
 const WRECK = { width: 226, height: 150, cx: 108, foot: 116 };
-const wreckPose = (form) => turn(turn(form, 0.13, [1, 2]), 0.26, [0, 2]);
+/** La figure de proue : un dauphin de bois peint, qui bondit devant l'étrave. */
+export const prow = () => [
+  { form: join(stick([77, 13, 2], [88, 23, 2], 2, 4.4), stick([88, 23, 2], [97, 34, 2], 4.4, 4.4), egg([103, 40, 2], [7.4, 6.6, 6.2]), stick([109, 37.4, 3], [116.4, 35, 3], 2.8, 1.7)), colors: PAINTED, base: 2.7, seam: 1.4, paint: (x, y, z) => {
+    if (z > 3 && Math.hypot(x - 100.4, y - 42.2) < 0.8) return '#ffffff';
+    if (z > 3 && Math.hypot((x - 101.2) / 1.7, (y - 40.8) / 2.3) < 1) return '#1b1430';
+    const jaw = y - 36.6 + (x - 103) * 0.12;
+    if (Math.abs(jaw) < 0.7 && x > 99.6) return -2.6;
+    // La peinture s'écaille : le bois revient dessous.
+    if (valueNoise(x / 3.4, y / 2.6 + z / 5, 23) > 0.68) return { colors: HULL, by: 0.6 };
+    return jaw < 0 && y - 18 < (x - 86.4) * 1.12 ? { colors: CREAM, by: -0.2 } : 0;
+  } },
+  { form: join(stick([90, 30, 2], [83, 36.4, 2], 2.8, 0.8), stick([94, 27, 6], [88.6, 18.6, 10], 2.5, 1)), colors: PAINTED, base: 2.5, seam: 1.2 },
+];
+export const wreckPose = (form) => turn(turn(form, 0.13, [1, 2]), 0.26, [0, 2]);
 const wreckParts = (snow) => {
   const sheer = (x) => 27 + ((x + 6) / 80) ** 2 * 13;
   const deck = (x) => sheer(x) - 9;
@@ -320,10 +345,9 @@ const wreckParts = (snow) => {
     { form: stick([10, 53, 10], [76, 26, 31], 2.4, 1.9), colors: HULL, base: 3, paint: wood },
     // La voile, déchirée, qui pend de la vergue sur le flanc.
     { form: (x, y, z) => { const t = (x - 26) / 38; const cz = 19 + (x - 26) * 0.32 + Math.sin(x / 3.4 + y / 14) * 1.7 + (sailTop(x) - y) * 0.13; const low = 9 + Math.abs(Math.sin(x / 4.3)) * 9 + (x > 50 ? 6 : 0) + (Math.abs(x - 41) < 1.6 ? 15 : 0); return Math.max(Math.abs(z - cz) - 1, Math.abs(t - 0.5) * 38 - 19, y - sailTop(x), low - y) * 0.6; }, colors: ramp('#7d6e78 #a3969a #c9bdb4 #e4d9c8 #f6eedd #fffaf0'), base: 2.5, seam: 1, paint: (x, y) => (Math.abs(y - 25 + (x - 26) * 0.2) < 2.6 ? { colors: CORAL, by: 0.4 } : Math.sin(x / 3.4 + y / 14) * 0.6) },
-    // Le beaupré et la figure de proue : un Lokhlass de bois peint.
+    // Le beaupré et la figure de proue : un dauphin de bois peint, qui bondit.
     { form: stick([74, 36, 0], [101, 52, 0], 2.4, 1.6), colors: HULL, base: 3 },
-    { form: join(stick([85, 25, 0], [97, 33, 0], 5.4, 4.6), stick([97, 33, 0], [99, 45, 0], 4.6, 3.8), egg([101.6, 48.6, 0], [6.6, 5, 5]), egg([107, 47, 0], [3.8, 3, 3.4]), stick([97.4, 51, 3], [92.6, 54, 5], 2, 1.2)), colors: BLUE, base: 2.6, seam: 1.4, paint: (x, y, z) => (Math.hypot(x - 104, y - 50, z - 4.4) < 1.5 ? '#1b1430' : 0) },
-    { form: stick([101, 53, 0], [103, 59, 0], 1.5, 0.6), colors: CREAM, base: 3 },
+    ...prow(),
     // Une ancre rouillée au bout de sa chaîne, et des coquillages collés au bois.
     { form: join(stick([-40, 1.6, 45], [-29, 2, 41], 1.5), stick([-46, 1.6, 41], [-42, 2, 49], 1.8), stick([-46, 1.6, 41], [-42, 4, 39], 1.6, 0.8), stick([-42, 2, 49], [-37, 4, 49], 1.6, 0.8), torus([-27, 2, 40.4], 2.4, 0.9)), colors: ramp('#33181c #5f2c22 #8d462a #b0653a #cf8a55 #e8b485'), base: 2.4 },
     { form: join(...[[-62, 9], [-54, 7], [-47, 11], [-38, 6], [-30, 9], [44, 8], [52, 11], [60, 9], [-20, 5], [38, 13]].map(([x, y]) => ball([x, y, half(x, y) - 0.4], 1.7))), colors: CREAM, base: 2.6, seam: 1 },
@@ -341,7 +365,7 @@ export const SEASIDE = {
   ...Object.fromEntries(Object.keys(CORALS).map((id) => [id, coral(id)])),
   giant_clam: clam,
   swim_ring: swimRing,
-  swim_ring_blue: laprasRing,
+  swim_ring_blue: dolphinRing,
   buoy,
   lifeguard_chair: chair,
   deckchair: lounger(false),

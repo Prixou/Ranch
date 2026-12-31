@@ -4,6 +4,7 @@ import { ramp } from './art.mjs';
 import { ART } from './pictures.mjs';
 import { blossoms, BLUE, CREAM, DARK, FLAME, flip, GOLD, grain, GREEN, IRON, OAK, PINK, post, RED, ROOF, TEAL, wood } from './gifts.mjs';
 import { ball, both, box, cone, cut, egg, hoop, join, stick, torus, turn } from './solid.mjs';
+import { paw, placed } from './beasts.mjs';
 
 const VIOLET = ramp('#2f1a55 #54308a #7d4fc0 #a57de0 #c9acf4 #e6d6ff #faf5ff');
 const CLAY = ramp('#4a1f1c #84402c #b4623c #d5834f #ecaa73 #f9cf9f #ffeacb');
@@ -169,27 +170,28 @@ export const gumball = () => {
     { form: join(cone([0, 60, 0], 3, 8.4, 7.8), egg([0, 63, 0], [7.2, 3, 7.2]), ball([0, 67, 0], 2.2)), colors: RED, base: 2.6, seam: 1 },
   ];
 };
-/** Le Pépite porte-bonheur : `wave` lève la patte. */
+/** Le chat porte-bonheur, une pièce à la patte serrée contre lui : `frame` lève l'autre patte. */
 export const luckyCat = (isGold) => (frame) => {
-  const [fur, cloak, dark] = isGold ? [GOLD, GOLD, OAK] : [CREAM, RED, NIGHT];
+  const [fur, cloak] = isGold ? [GOLD, GOLD] : [CREAM, RED];
+  /** Un chat blanc a ses taches : une rousse sur l'œil gauche, une brune sur l'oreille droite. */
+  const coat = (x, y, z) => (isGold ? 0 : Math.hypot((x + 9) * 0.9, y - 41, z * 0.5) < 7.6 ? { colors: OAK, by: 1 } : Math.hypot(x - 11, y - 44, z * 0.5) < 6.4 ? { colors: DARK, by: 0.2 } : 0);
   const lift = frame ? 3.4 : 0;
   const ink = { colors: NIGHT, by: -1.6 };
   return [
     { form: join(cone([0, 0, 0], 5, 17, 16), torus([0, 5, 0], 15.4, 1.4)), colors: cloak, base: isGold ? 1.8 : 2.2, paint: (x, y) => (Math.abs(y - 2.4) < 0.7 ? { colors: GOLD, by: 0.8 } : 0) },
     { form: join(egg([0, 15, 0], [13, 12, 11]), flip(egg([8, 7.4, 8], [5, 3.4, 5]))), colors: fur, base: 3.2, seam: 1 },
-    { form: egg([0, 34, 1], [14, 11, 11]), colors: fur, base: 3.3, seam: 1.2, paint: (x, y, z) => { if (z < 4) return 0; const u = Math.abs(x); return Math.abs(Math.hypot(u - 5.4, (y - 33.4) * 1.1) - 2.4) < 0.6 && y > 33.6 ? ink : Math.hypot(x, y - 31) < 1 ? { colors: PINK, by: 0 } : Math.abs(Math.hypot(u - 1.6, y - 29.4) - 1.6) < 0.5 && y < 29.4 ? ink : Math.hypot(u - 9, y - 29.6) < 1.7 ? { colors: PINK, by: 0.8 } : 0; } },
-    { form: flip((x, y, z) => Math.max((Math.abs(x - 9.4) + (y - 42) * 0.6 - 5.4) * 0.8, Math.abs(z) - 2.4, 40 - y)), colors: dark, base: isGold ? 2.2 : 0.6, seam: 1, paint: (x, y, z, n) => (n[2] > 0.4 && Math.abs(Math.abs(x) - 9.4) + (y - 42) * 0.6 < 3 ? { colors: PINK, by: 2.4 } : 0) },
-    { form: egg([0, 44.4, 6], [3.6, 4.6, 2]), colors: GOLD, base: 2.9, seam: 1, paint: (x, y) => (Math.abs(x) < 0.7 && Math.abs(y - 44.4) < 2.6 ? -1.6 : 0) },
+    { form: egg([0, 34, 1], [14, 11, 11]), colors: fur, base: 3.3, seam: 1.2, paint: (x, y, z) => { if (z < 4) return 0; const u = Math.abs(x); return Math.abs(Math.hypot(u - 5.4, (y - 33.4) * 1.1) - 2.4) < 0.6 && y > 33.6 ? ink : Math.hypot(x, y - 31) < 1 ? { colors: PINK, by: 0 } : Math.abs(Math.hypot(u - 1.6, y - 29.4) - 1.6) < 0.5 && y < 29.4 ? ink : Math.hypot(u - 9, y - 29.6) < 1.7 ? { colors: PINK, by: 0.8 } : coat(x, y, z); } },
+    { form: flip((x, y, z) => Math.max((Math.abs(x - 9.4) + (y - 42) * 0.6 - 5.4) * 0.8, Math.abs(z) - 2.4, 40 - y)), colors: fur, base: 2.9, seam: 1, paint: (x, y, z, n) => (n[2] > 0.4 && Math.abs(Math.abs(x) - 9.4) + (y - 42) * 0.6 < 3.1 ? { colors: isGold ? OAK : PINK, by: isGold ? 0 : 0.4 } : coat(x, y, z)) },
     { form: flip(join(stick([12, 33, 8], [19, 34.6, 8], 0.5), stick([12, 31, 8], [19, 30, 8], 0.5))), colors: NIGHT, base: 1.4, seam: 0.6 },
     // Le collier et son grelot, la patte qui salue, la grosse pièce serrée contre lui.
     { form: torus([0, 24, 1], 9.4, 1.7), colors: RED, base: 2.5, seam: 1 },
     { form: ball([0, 22, 11.4], 2.6), colors: GOLD, base: 2.9, seam: 1, paint: (x, y) => (Math.abs(y - 21.4) < 0.5 ? -1.6 : 0) },
     { form: join(stick([13, 18, 4], [17.6, 27, 5], 3.6, 3.8), egg([17.4 - lift * 0.4, 33 + lift, 6.4 + lift * 0.4], [4.8, 5, 4.4]), stick([17.6, 27, 5], [17.4 - lift * 0.4, 33 + lift, 6], 3.8)), colors: fur, base: 2.7, seam: 1 },
-    { form: turn(egg([-7, 13, 13], [6, 8, 2]), 0.12, [0, 1], [-7, 13, 13]), colors: GOLD, base: 2.7, seam: 1, paint: (x, y) => (Math.abs(Math.hypot((x + 7) / 6, (y - 13) / 8) - 0.74) < 0.08 ? -1.3 : Math.abs(x + 7) < 0.8 && Math.abs(y - 13) < 4 ? -1.4 : 0) },
-    { form: egg([-12, 13, 14], [3.4, 3, 2.8]), colors: fur, base: 2.8, seam: 1 },
+    { form: (x, y, z) => Math.max(Math.hypot(x + 6.4, y - 13.4) - 7.6, Math.abs(z - 13.4) - 1.3) - 0.3, colors: GOLD, base: 2.8, seam: 1, paint: (x, y) => (Math.hypot(x + 6.4, y - 13.4) > 6.3 ? 0.9 : paw((x + 6.4) / 5.6, (y - 12.8) / 6) < 0 ? -1.9 : 0) },
+    { form: egg([-13, 13, 14.4], [3.4, 3, 2.8]), colors: fur, base: 2.8, seam: 1 },
   ];
 };
-/** La boîte à musique : un petit Mélofée tourne sur son plateau de velours. */
+/** La boîte à musique : une petite souris en tutu tourne sur son plateau de velours. */
 export const musicBox = () => [
   feet(17, 8, 4, GOLD),
   { form: cut(box([0, 11, 0], [22, 8, 12], 1.2), box([0, 20, 0], [19.6, 6, 9.6], 0.4)), colors: VIOLET, base: 2.1, seam: 1, paint: (x, y, z, n) => { if (n[2] < 0.6) return 0; const u = ((x + 77) % 11) - 5.5; return Math.hypot(u, y - 10) < 1.2 ? { colors: GOLD, by: 1 } : Math.hypot(Math.abs(u) - 1.6, Math.abs(y - 10) - 1.6) < 1.5 ? { colors: PINK, by: 0.8 } : 0; } },
@@ -197,11 +199,15 @@ export const musicBox = () => [
   { form: box([0, 15, 0], [19.6, 1, 9.6]), colors: RED, base: 1.8, seam: 0.8, paint: (x, y, z) => cloth(x * 2, y, z * 2) },
   { form: turn(box([0, 31, -13], [22, 12, 1.8], 1.4), -0.12, [1, 2], [0, 19, -12]), colors: VIOLET, base: 2.5, seam: 1, paint: (x, y, z, n) => { if (n[2] < 0.6) return 0; const e = Math.min(20 - Math.abs(x), 10.4 - Math.abs(y - 31)); return e < 0 ? 0 : e < 1.3 ? { colors: GOLD, by: 0.8 } : (Math.abs(x + y) % 13 < 3 ? { colors: BLUE, by: 2.4 } : { colors: BLUE, by: 1.4 }); } },
   { form: cone([0, 15.6, 1], 1.6, 6.4), colors: GOLD, base: 2.8, seam: 1 },
-  // Il est modelé plus petit que nature, puis agrandi d'un tiers.
-  ...[
-    { form: join(egg([0, 8, 0], [6.8, 7, 5.6]), flip(stick([4, 12.4, 0], [6.6, 16.6, -1], 2.4, 1)), flip(stick([5, 7, 2], [9.2, 9.6, 3], 1.7, 1.3)), flip(egg([3, 1.6, 2], [2.4, 1.7, 3]))), colors: PINK, base: 3, seam: 1, paint: (x, y, z) => (z < 2 ? (y > 15 ? { colors: DARK, by: -1 } : 0) : Math.max(Math.abs(Math.abs(x) - 2.5) - 0.7, Math.abs(y - 9) - 1.2) < 0 ? { colors: NIGHT, by: -3 } : Math.hypot(Math.abs(x) - 4.6, y - 6.8) < 1 ? { colors: RED, by: 1 } : Math.max(Math.abs(x) - 0.7, Math.abs(y - 6.4) - 0.5) < 0 ? { colors: RED, by: -1 } : 0) },
-    { form: join(ball([0.6, 14.4, 2.4], 1.8)), colors: PINK, base: 3.6, seam: 0.8 },
-  ].map(({ form, paint, ...part }) => ({ ...part, form: (x, y, z) => form(x / 1.36, (y - 17) / 1.36, (z - 1) / 1.36) * 1.36, paint: paint && ((x, y, z, n) => paint(x / 1.36, (y - 17) / 1.36, (z - 1) / 1.36, n)) })),
+  // Sur une pointe, les bras en couronne, le tutu qui s'ouvre.
+  ...placed([
+    { form: join(stick([0, 0, 0], [0.4, 8, 0], 1.1, 1.5), stick([0.8, 8, 1], [4.4, 5, 3.4], 1.5, 1.2), stick([4.4, 5, 3.4], [2, 2.6, 3], 1.2, 0.9)), colors: CREAM, base: 3, seam: 0.8 },
+    { form: (x, y, z) => { const r = Math.hypot(x, z); return Math.max(Math.abs(y - 9.4 + r * 0.24 - Math.sin(Math.atan2(z, x) * 9) * r * 0.06) - 1.3, r - 8.6) * 0.7; }, colors: PINK, base: 3, seam: 1, paint: (x, y, z) => (Math.hypot(x, z) > 7.2 ? 1.2 : Math.sin(Math.atan2(z, x) * 9) > 0.5 ? -0.9 : 0) },
+    { form: egg([0, 12.4, 0], [2.8, 3.4, 2.4]), colors: PINK, base: 2.6, seam: 0.9 },
+    { form: flip(join(stick([2.4, 14, 0.4], [6.8, 17.6, 1.4], 1, 0.9), stick([6.8, 17.6, 1.4], [5, 24.6, 1.2], 0.9, 0.9))), colors: CREAM, base: 3, seam: 0.8 },
+    { form: flip(egg([4, 22.2, -0.6], [2.9, 3, 1.1])), colors: CREAM, base: 2.8, seam: 0.9, paint: (x, y, z, n) => (n[2] > 0.3 && Math.hypot(Math.abs(x) - 4, y - 22) < 1.9 ? { colors: PINK, by: 0.6 } : 0) },
+    { form: join(ball([0, 18.4, 0.6], 3.7), egg([0, 17.4, 3.4], [1.8, 1.5, 1.6])), colors: CREAM, base: 3.1, seam: 1, paint: (x, y, z) => (z > 1.6 && Math.hypot(Math.abs(x) - 1.7, (y - 19) * 0.8) < 0.75 ? { colors: NIGHT, by: -3 } : z > 4.4 && Math.hypot(x, y - 17.8) < 0.8 ? { colors: RED, by: 0 } : 0) },
+  ], [0, 17, 1], 1.16),
   { form: join(egg([0, 13.4, 12.6], [2.6, 3, 1.4])), colors: GOLD, base: 3, seam: 1 },
   { form: join(stick([22, 11, 2], [27, 11, 2], 1), stick([27, 11, 2], [27, 15.6, 2], 1), ball([27, 16.4, 2], 1.8)), colors: GOLD, base: 2.8, seam: 1 },
 ];
@@ -256,7 +262,9 @@ const wallShelf = () => [
   { form: flip(join(stick([19, 0, 1], [19, 8, 1], 1.4), stick([19, 1.4, 1], [19, 8, 9], 1.4))), colors: OAK, base: 2.4, paint: post },
   { form: box([0, 9.6, 5], [28, 1.6, 6.6], 0.8), colors: OAK, base: 2.8, seam: 1, paint: wood },
   ...[[-24, 6.4, 2.2, RED, 0], [-19.4, 8, 2.2, BLUE, 0], [-15, 5.8, 2, GOLD, 0], [-9.6, 7.4, 2.2, TEAL, -0.24]].map(([x, h, w, colors, a]) => ({ form: turn(box([x, 11.2 + h, 5], [w, h, 4.6], 0.6), a, [0, 1], [x, 11.2, 5]), colors, base: 2.6, seam: 1, paint: (px, y) => (Math.abs(y - 11.2 - h * 1.5) < 0.8 || Math.abs(y - 11.2 - h * 0.4) < 0.5 ? { colors: GOLD, by: 1.4 } : 0) })),
-  { form: ball([4, 16.4, 5], 5.2), colors: RED, base: 2.6, seam: 1, paint: (x, y, z) => (z > 8 && Math.hypot(x - 4, y - 16.4) < 1.5 ? { colors: CREAM, by: 1.6 } : Math.abs(y - 16.4) < 0.8 ? { colors: NIGHT, by: -1 } : y < 16.4 ? { colors: CREAM, by: 0.8 } : 0) },
+  // Une pelote, dont un brin pend du bord.
+  { form: ball([4, 16.4, 5], 5.2), colors: RED, base: 2.6, seam: 1, paint: (x, y, z) => { const [u, v] = [x - 4, y - 16.4]; const wound = Math.hypot(u + 3, v - 2) < 4.4 ? u * 0.5 + v * 1.1 : u * 1.1 - v * 0.5 + z * 0.2; return ((wound % 1.9) + 1.9) % 1.9 < 0.7 ? -1.2 : 0.4; } },
+  { form: join(stick([7, 12.4, 9], [9, 11.4, 11.8], 0.7), stick([9, 11.4, 11.8], [10, 4, 12.2], 0.7), stick([10, 4, 12.2], [8, 1.4, 12.2], 0.7)), colors: RED, base: 2.8, seam: 0.7 },
   { form: join(cone([19, 11.2, 5], 6.4, 3.6, 5), torus([19, 17.6, 5], 4.8, 0.9)), colors: CLAY, base: 2.6, seam: 1 },
   bush(join(ball([19, 23, 5], 5), ball([14, 20.6, 6], 3.2), ball([24, 20.6, 6], 3.4), stick([24.6, 20, 9], [27, 6, 12], 1.9, 1.1), stick([14, 19, 10], [12.6, 11, 12], 1.6, 1))),
 ];
@@ -307,7 +315,7 @@ export const thick = (draw, depth = 3) => () => {
 /** Ce qui s'accroche se voit de face, d'un rien au-dessus, et jette son ombre sur le mur. */
 const WALL = { view: { plunge: 0.34, punch: 0.6, mellow: 0.6 }, flat: true, hung: true };
 export const HANGINGS = [
-  ['home_picture', frame(44, 36, GOLD, ART.valley)], ['picture_sea', frame(44, 36, GOLD, ART.sea)], ['picture_woods', frame(44, 36, OAK, ART.woods)], ['picture_paw', frame(34, 34, BLUE, ART.ball)], ['wall_map', frame(54, 40, DARK, ART.map)],
+  ['home_picture', frame(44, 36, GOLD, ART.valley)], ['picture_sea', frame(44, 36, GOLD, ART.sea)], ['picture_woods', frame(44, 36, OAK, ART.woods)], ['picture_paw', frame(34, 34, BLUE, ART.paw)], ['wall_map', frame(54, 40, DARK, ART.map)],
   ['home_clock', cuckoo], ['home_window', () => casement()], ['wall_mirror', lookingGlass], ['wall_shelf', wallShelf], ['sconce_red', sconce(RED)], ['sconce_blue', sconce(BLUE)], ['wall_pennants', bunting], ['wall_ivy', hangingPlant],
 ].map(([id, parts]) => ({ id, parts, ...WALL }));
 export const FURNITURE = [

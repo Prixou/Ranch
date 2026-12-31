@@ -1,4 +1,4 @@
-// Pour les jeux : la danse sur la plage, les anneaux de Bekipan, et le quai du wagonnet.
+// Pour les jeux : la danse sur la plage, les anneaux du vol au-dessus des vagues, et le quai du wagonnet.
 import { cover, mix, sheet, TAU, valueNoise } from './kit.mjs';
 import { ramp } from './art.mjs';
 import { tone } from './yard.mjs';
@@ -75,7 +75,7 @@ const floor = () => sheet(FLOOR.width, FLOOR.height, 1, 1, (image) => {
   });
 });
 
-// ── Les anneaux de Bekipan ───────────────────────────────────────────────────
+// ── Les anneaux du vol ───────────────────────────────────────────────────────
 /** Du plus large au plus étroit : la bouée, le collier de coquillages, l'or, l'étoilé, et la porte d'arc-en-ciel. */
 const HOOPS = [[24, 4], [19.5, 3.8], [14.6, 3.2], [18, 3.4], [25, 4.2]];
 const round = (count, r, make) => join(...Array.from({ length: count }, (_, i) => make(Math.cos((i / count) * TAU) * r, Math.sin((i / count) * TAU) * r, i)));

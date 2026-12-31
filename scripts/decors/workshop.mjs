@@ -11,7 +11,7 @@ const VIEW = { plunge: 0.8, punch: 0.9 };
 /** Ce qui est haut, mince ou tout rond se regarde de plus bas : sa face y compte davantage. */
 const VIEWS = [
   [/^snowman/, { plunge: 0.36, punch: 0.6 }],
-  [/^giant_/, { plunge: 0.5, punch: 0.6 }],
+  [/^marble_/, { plunge: 0.5, punch: 0.6 }],
   [/^(streetlamp|lamp_stone|lampion|firefly|scarecrow|weather_vane|windmill|candelabra|coat_rack|vase|bedlamp|rose_arch|pot_|topiary|umbrella|milk_can|watering|easel|guitar|telescope|gramophone|kennel|alp_(spire|cairn|bell|windsock|chalet))/, { plunge: 0.62, punch: 0.7 }],
   [/^(picnic_(red|blue|green)|hammock|cushion)/, { plunge: 0.76, punch: 0.4 }],
 ];

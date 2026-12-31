@@ -1,5 +1,5 @@
 // Ce que l'on ne voit que sur les photos des lettres : la fenêtre ouverte sur le dehors, le compartiment du train, et de quoi raconter une journée.
-import { Raster, TAU, clamp, valueNoise } from './kit.mjs';
+import { Raster, clamp, valueNoise } from './kit.mjs';
 import { ramp } from './art.mjs';
 import { BLUE, CREAM, DARK, FLAME, GOLD, GREEN, IRON, OAK, PINK, RED, ROOF, TEAL, flip, grain, post, wood } from './gifts.mjs';
 import { casement, dresser, feet, frame, knobs, panels } from './interior.mjs';

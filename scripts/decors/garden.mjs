@@ -11,7 +11,6 @@ export const CLAY = ramp('#4a1f1c #84402c #b4623c #d5834f #ecaa73 #f9cf9f #ffeac
 export const WATER = ramp('#1f5f9c #2f82c0 #46a3d8 #74c4ea #b2e4f6 #f2fcff');
 export const SAND = ramp('#8a6238 #b98d50 #d9b26c #eccf8d #f7e3ad #fdf3d0 #ffffff');
 export const DIRT = ramp('#2a1a1c #45292a #623c33 #7d5240 #986a50 #b18564 #caa27d');
-const SNOW = ramp('#6f8dbd #a3bfe0 #c4d7ee #dce9f6 #eef5fc #ffffff #ffffff');
 const PUMPKIN = ramp('#5e2414 #a3441a #d86a1e #f58b2c #ffb04e #ffd488 #fff0c4');
 const NIGHT = ramp('#15121f #262234 #3a354c #565069 #7d7890 #b3b0c0 #e8e6ee');
 
@@ -21,7 +20,6 @@ const leafy = (x, y, z, n = [0, 0.4, 0]) => valueNoise((x + z * 0.5) / 1.9, (y -
 export const shrub = (form, base = 2.2) => ({ form: (x, y, z) => form(x, y, z) - valueNoise(x / 3 + z / 4, y / 3 - z / 4, 7) * 0.8, colors: GREEN, base, seam: 1.4, paint: leafy });
 const at = (n, make) => Array.from({ length: n }, (_, i) => make(i));
 const around = (n, r, make, from = 0) => at(n, (i) => make(Math.cos(((i + from) / n) * TAU) * r, Math.sin(((i + from) / n) * TAU) * r, i));
-const stripes = (step, a, b, key = (x) => x) => (x, y, z) => ({ colors: Math.floor(key(x, y, z) / step + 100) % 2 ? a : b });
 
 // ── Parterres ────────────────────────────────────────────────────────────────
 const trough = () => [
@@ -52,7 +50,18 @@ const tub = () => [{ form: box([0, 6, 0], [9.4, 6, 9.4], 0.8), colors: CREAM, ba
 const trunk = (top) => ({ form: stick([0, 11, 0], [0, top, 0], 2), colors: OAK, base: 2.4, seam: 1, paint: post });
 const topBalls = () => [...tub(), trunk(24), shrub(ball([0, 28, 0], 11)), trunk(42), shrub(ball([0, 46, 0], 7.6), 2.4)];
 const topCone = () => [...tub(), shrub((x, y, z) => { const a = Math.atan2(z, x) / TAU; const h = (y - 14) / 44; const r = (1 - h) * 12.5 + 0.6; const f = (((y / 11 - a) % 1) + 1) % 1; return Math.max((Math.hypot(x, z) - r + (f < 0.24 ? 3.4 : 0)) * 0.55, 13 - y, y - 57); }), { form: ball([0, 58, 0], 2.4), colors: GOLD, base: 3, seam: 1 }];
-const topEars = () => [...tub(), shrub(join(egg([0, 25, 0], [11, 12, 9.6]), egg([0, 42, 1], [10, 9, 9]))), ...[-1, 1].map((s) => ({ ...shrub(turn(egg([s * 8, 57, 0], [2.8, 11, 2.6]), -s * 0.42, [0, 1], [s * 5, 48, 0]), 2.4), paint: (x, y) => (y > 61 ? { colors: NIGHT, by: 0.6 } : leafy(x, y, 0)) })), { form: flip(ball([5.4, 40, 9.6], 2)), colors: RED, base: 2.6, seam: 1 }, { form: flip(ball([3.6, 44.4, 9.4], 1.3)), colors: NIGHT, base: 0.6, seam: 1 }];
+/** Un lapin assis : deux baies pour les yeux, un bouton de rose pour le nez, des pâquerettes pour la queue. */
+const topRabbit = () => [
+  ...tub(),
+  { form: join(ball([11.4, 17.4, -5], 4.4), ball([13.6, 20, -4], 2.8), ball([13, 15, -3], 2.8)), colors: CREAM, base: 4, seam: 1.2, paint: (x, y, z) => (Math.hypot(((x + 40) % 4) - 2, ((y + z * 0.4 + 40) % 4) - 2) < 0.8 ? { colors: GOLD, by: 0.4 } : valueNoise(x / 1.6, y / 1.6, 5) * 1.2) },
+  shrub(join(egg([0, 23, 0], [10.4, 11, 9.4]), flip(egg([7, 17.4, 4.6], [5, 5.8, 6])))),
+  shrub(flip(egg([3.7, 15, 10], [2.7, 3.6, 2.4])), 2.7),
+  // L'oreille droite est dressée ; la gauche se casse à mi-hauteur.
+  ...[stick([4.2, 46, -0.6], [6, 63, -1.4], 3.1, 2.5), join(stick([-4.2, 46, -0.6], [-6.2, 57, -1.2], 3.1, 2.9), stick([-6.2, 57, -1.2], [-12.6, 59, 1.6], 2.9, 1.9))].map((form) => shrub(form, 2.4)),
+  shrub(join(egg([0, 40.4, 1.6], [9.6, 8.4, 8.6]), flip(egg([4, 37.6, 7], [3.8, 3, 3])))),
+  { form: flip(ball([4.3, 42.4, 8.6], 1.9)), colors: NIGHT, base: 0, seam: 99, paint: (x, y) => (y > 43.2 && x - Math.sign(x) * 4.3 < -0.4 ? '#ffffff' : -3) },
+  { form: ball([0, 39.8, 10.4], 1.6), colors: PINK, base: 2.8, seam: 1 },
+];
 const topWing = () => [...tub(), shrub(join(egg([0, 24, 0], [12, 10, 10]), stick([8, 28, 0], [10, 44, 2], 4.4, 3.4), ball([11, 46, 2], 5.2), turn(egg([-15, 30, 0], [9, 4.4, 5]), -0.7, [0, 1], [-10, 28, 0]))), { form: stick([15, 45, 3], [21, 43.6, 4], 1.9, 0.6), colors: GOLD, base: 2.6, seam: 1 }, { form: ball([12.6, 47.6, 6.6], 1.1), colors: NIGHT, base: 0.6, seam: 1 }];
 const hedge = (blooms) => () => [shrub(box([0, 11, 0], [16, 11, 8], 1.4), 2), ...(blooms ? blossoms([[-12, 17, 8.4, PINK, 2.2], [-4, 21, 5, CREAM, 2.2], [3, 14, 8.6, PINK, 2.3], [11, 19, 8, CREAM, 2.2], [-8, 8, 8.8, CREAM, 2], [12, 7, 8.8, PINK, 2], [9, 23, 0, PINK, 2.1], [-12, 23, -2, CREAM, 2]]) : [])];
 const arch = (colors) => () => {
@@ -65,17 +74,32 @@ const arch = (colors) => () => {
   ];
 };
 
-// ── Grandes balls ────────────────────────────────────────────────────────────
-const giant = (top, under, extra = null, belt = NIGHT) => () => {
-  const [cy, r] = [18, 18];
-  return [
-    { form: ball([0, cy, 0], r), colors: under, base: 2.4, paint: (x, y, z) => { const h = y - cy; const front = Math.hypot(x, h) ; if (z > 0 && front < 6.6) return { colors: NIGHT, by: -1 }; if (Math.abs(h) < 1.7) return { colors: belt, by: belt === NIGHT ? -1 : 0.4 }; return h > 0 ? (extra?.(x, h, z) ?? { colors: top }) : 0; } },
-    { form: ball([0, cy, 15.4], 4), colors: CREAM, base: 3.4, seam: 1, paint: (x, y) => (Math.hypot(x, y - cy) < 1.9 ? -1.4 : 0) },
-  ];
-};
-const superMark = (x, h, z) => (Math.abs(Math.abs(x) - 9) < 2.6 && h > 5 && z > -6 ? { colors: RED } : null);
-const hyperMark = (x, h, z) => (Math.abs(Math.abs(x) - 8) < 2.3 || (h > 13 && Math.abs(x) < 8 && z > -4) ? { colors: GOLD } : null);
-const masterMark = (x, h, z) => (Math.hypot(Math.abs(x) - 11, h - 9) < 4.4 && z > 0 ? { colors: PINK } : z > 6 && h > 7 && h < 14 && Math.abs(x) < 5 && (Math.abs(x) > 3.4 || Math.abs(h - 14 + (3.4 - Math.abs(x)) * 1.2) < 1.3) ? { colors: CREAM, by: 1 } : null);
+// ── Billes géantes ───────────────────────────────────────────────────────────
+const CLEAR = ramp('#24525f #3f7f88 #6fb0b0 #9fd6cf #c9efe6 #f0fffb');
+const AMBER = ramp('#5a2e14 #a35c1c #d98f2c #f3b94a #fbdc84 #fff6d0');
+const DUSK = ramp('#1f1440 #3b2474 #5f3fa6 #8a68cf #b99df0 #ead9ff');
+const MILK = ramp('#7c7390 #a9a3ba #cfcbd8 #e9e6ea #f8f5f0 #ffffff');
+/** Une bille de verre, et des rubans torsadés pris dedans : une rampe par brin. */
+const marble = (glass, ...ribbons) => () => [{ form: ball([0, 18, 0], 18), colors: glass, base: 2, paint: (x, y, z, n) => {
+  // Le disque tel qu'on le voit : `u` vers la droite, `v` vers le haut.
+  const [u, v] = [n[0], n[1] * 0.878 - n[2] * 0.479];
+  const r = Math.hypot(u, v);
+  const spot = (cx, cy, a, b) => { const [p, q] = [u - cx, v - cy]; return Math.hypot((p * 0.76 + q * 0.65) / a, (q * 0.76 - p * 0.65) / b) < 1; };
+  if (spot(-0.44, 0.5, 0.27, 0.13) || spot(-0.7, 0.16, 0.08, 0.07)) return '#ffffff';
+  const [a, b] = [u * 0.86 - v * 0.5, u * 0.5 + v * 0.86];
+  let [near, tone] = [-2, null];
+  ribbons.forEach((colors, i) => {
+    const twist = b * 2.9 + (i / ribbons.length) * TAU;
+    const [off, depth] = [Math.sin(twist) * 0.36 * (1 - b * b), Math.cos(twist)];
+    const half = (0.13 + 0.1 * Math.abs(depth)) * (1 - (b / 0.88) ** 4);
+    const at = (a - off) / half;
+    if (half > 0 && Math.abs(at) < 1 && depth > near) [near, tone] = [depth, colors[Math.round(Math.min(6, Math.max(1, 3.1 + depth * 1.3 - at * 0.9)))]];
+  });
+  if (tone && r < 0.9) return tone;
+  // La lumière traverse et se ramasse en bas à droite ; le tour, plus épais, est plus sombre.
+  const focus = Math.max(0, (u - v) * 0.72 - 0.2) * (r > 0.62 && r < 0.88 ? 3.4 : 1.2);
+  return glass[Math.round(Math.min(5, Math.max(0, 2.5 + focus - (r > 0.9 ? 2.2 : r > 0.8 ? 0.6 : 0) + (v - u) * 0.5)))];
+} }];
 
 // ── Lumières ─────────────────────────────────────────────────────────────────
 const glass = (x, y, z, n) => ({ colors: FLAME, by: 2.4 - Math.hypot(x, z) * 0.1 + n[2] * 0.4 });
@@ -316,50 +340,50 @@ const SIT = (z) => ({ action: 'sit', spots: [{ x: 0, z }] });
 const w = (id, name, price, parts, box, more = {}) => ({ id, name, price, parts, box, ...more });
 const tints = (id, name, price, make, box, more, list) => list.map(([suffix, label, ...colors]) => w(`${id}_${suffix}`, `${name} ${label}`, price, make(...colors), box, more));
 
-/** Une entrée par décoration : nom, prix à la boutique de la fête, volumes, place au sol, et ce que les Pokémon en font. */
+/** Une entrée par décoration : nom, prix à la boutique de la fête, volumes, place au sol, et ce que les animaux en font. */
 export const GARDEN = [
-  w('bed_tulips', 'Bac de tulipes', 14, tulips, [46, 16], { deep: 1.5, use: { action: 'sniff', types: ['Plante', 'Insecte'] } }),
-  w('bed_daisies', 'Bac de marguerites', 14, daisies, [46, 16], { deep: 1.5, use: { action: 'sniff', types: ['Plante', 'Fée'] } }),
-  w('bed_lavender', 'Bac de lavande', 16, lavender, [46, 16], { deep: 1.5, use: { action: 'sniff', types: ['Poison', 'Insecte'] } }),
-  w('bed_pansies', 'Bac de pensées', 14, pansies, [46, 16], { deep: 1.5, use: { action: 'sniff', types: ['Fée', 'Psy'] } }),
-  w('pot_geranium', 'Géranium en pot', 10, geranium, [18, 8], { room: 'any', use: { action: 'sniff', types: ['Plante'] } }),
-  w('pot_cactus', 'Cactus fleuri', 12, cactus, [18, 8], { room: 'any', use: { action: 'admire', types: ['Plante', 'Sol'] } }),
-  w('pot_fern', 'Fougère en pot', 12, fernPot, [16, 8], { room: 'any', use: { action: 'sniff', types: ['Plante', 'Insecte'] } }),
-  w('pot_bonsai', 'Bonsaï', 30, bonsai, [30, 10], { deep: 1.35, room: 'any', use: { action: 'admire', types: ['Plante', 'Combat'] } }),
+  w('bed_tulips', 'Bac de tulipes', 14, tulips, [46, 16], { deep: 1.5, use: { action: 'sniff' } }),
+  w('bed_daisies', 'Bac de marguerites', 14, daisies, [46, 16], { deep: 1.5, use: { action: 'sniff' } }),
+  w('bed_lavender', 'Bac de lavande', 16, lavender, [46, 16], { deep: 1.5, use: { action: 'sniff' } }),
+  w('bed_pansies', 'Bac de pensées', 14, pansies, [46, 16], { deep: 1.5, use: { action: 'sniff' } }),
+  w('pot_geranium', 'Géranium en pot', 10, geranium, [18, 8], { room: 'any', use: { action: 'sniff' } }),
+  w('pot_cactus', 'Cactus fleuri', 12, cactus, [18, 8], { room: 'any', use: { action: 'admire' } }),
+  w('pot_fern', 'Fougère en pot', 12, fernPot, [16, 8], { room: 'any', use: { action: 'sniff' } }),
+  w('pot_bonsai', 'Bonsaï', 30, bonsai, [30, 10], { deep: 1.35, room: 'any', use: { action: 'admire' } }),
   w('topiary_balls', 'Buis en boules', 25, topBalls, [20, 10], { snow: 2 }),
   w('topiary_spiral', 'Buis en spirale', 28, topCone, [20, 10], { snow: 2 }),
-  w('topiary_ears', 'Buis Nimbo', 45, topEars, [20, 10], { snow: 2, use: { action: 'admire', types: ['Électrik', 'Plante'] } }),
-  w('topiary_bird', 'Buis oiseau', 40, topWing, [22, 10], { snow: 2, use: { action: 'admire', types: ['Vol', 'Plante'] } }),
+  w('topiary_ears', 'Buis lapin', 45, topRabbit, [20, 10], { snow: 2, use: { action: 'admire' } }),
+  w('topiary_bird', 'Buis oiseau', 40, topWing, [22, 10], { snow: 2, use: { action: 'admire' } }),
   w('hedge', 'Haie taillée', 8, hedge(false), [32, 10], { deep: 1.5, grid: 16, snow: 3 }),
   w('hedge_bloom', 'Haie fleurie', 12, hedge(true), [32, 10], { deep: 1.5, grid: 16, snow: 3 }),
   ...tints('rose_arch', 'Arche de roses', 60, arch, [60, 8], { deep: 1.5, snow: 3 }, [['pink', 'roses', PINK], ['red', 'rouges', RED], ['gold', 'jaunes', GOLD]]),
-  ...[['poke', 'Poké Ball', RED, CREAM], ['great', 'Super Ball', BLUE, CREAM, superMark], ['ultra', 'Hyper Ball', NIGHT, CREAM, hyperMark], ['master', 'Master Ball', VIOLET, CREAM, masterMark], ['premier', 'Honor Ball', CREAM, CREAM, null, RED]].map(([id, name, ...args], i) => w(`giant_${id}`, `${name} géante`, [50, 60, 80, 150, 60][i], giant(...args), [34, 14], { room: 'any', snow: 2, use: { action: 'admire' } })),
+  ...tints('marble', 'Bille géante', 60, marble, [34, 14], { room: 'any', snow: 2, use: { action: 'admire' } }, [['red', 'rouge', CLEAR, RED, GOLD, CREAM], ['blue', 'bleue', CLEAR, BLUE, CREAM, TEAL], ['gold', 'dorée', AMBER, CREAM, GOLD], ['violet', 'violette', DUSK, PINK, CREAM, BLUE], ['white', 'blanche', MILK, PINK, BLUE, GOLD]]),
   ...tints('streetlamp', 'Réverbère', 35, streetlamp, [14, 6], { glow: 96, lamps: [{ x: 0, y: -58 }], snow: 2 }, [['black', 'noir', NIGHT, IRON], ['white', 'blanc', CREAM, GOLD]]),
-  w('lamp_stone', 'Lanterne de pierre', 40, stonelamp, [24, 10], { glow: 74, lamps: [{ x: 0, y: -28 }], snow: 3, use: { action: 'admire', types: ['Roche', 'Spectre'] } }),
+  w('lamp_stone', 'Lanterne de pierre', 40, stonelamp, [24, 10], { glow: 74, lamps: [{ x: 0, y: -28 }], snow: 3, use: { action: 'admire' } }),
   ...tints('lampion', 'Lampion', 22, lampion, [12, 6], { glow: 72, lamps: [{ x: 7, y: -34 }], snow: 1 }, [['red', 'rouge', RED], ['gold', 'jaune', GOLD], ['blue', 'bleu', BLUE]]),
-  w('firefly_jar', 'Bocal à lucioles', 28, fireflies, [18, 8], { room: 'any', glow: 62, lamps: [{ x: 0, y: -10 }], use: { action: 'admire', types: ['Insecte', 'Électrik'] } }),
+  w('firefly_jar', 'Bocal à lucioles', 28, fireflies, [18, 8], { room: 'any', glow: 62, lamps: [{ x: 0, y: -10 }], use: { action: 'admire' } }),
   ...tints('picnic', 'Nappe de pique-nique', 18, cloth, null, { flat: true, use: { action: 'nap', spots: [{ x: -10, y: -10 }] } }, [['red', 'rouge', RED], ['blue', 'bleue', BLUE], ['green', 'verte', TEAL]]),
   w('picnic_table', 'Table de pique-nique', 45, picnicTable, [62, 34], { deep: 1.35, snow: 2, use: { action: 'eat', spots: [{ x: -12, y: 3 }, { x: 13, y: 3 }] } }),
   ...tints('garden_chair', 'Chaise de jardin', 18, chair, [22, 14], { deep: 1.2, turns: 14, snow: 2, use: SIT(14) }, [['red', 'rouge', RED], ['blue', 'bleue', BLUE], ['green', 'verte', TEAL]]),
-  w('tea_table', 'Table à thé', 30, teaTable, [34, 16], { room: 'any', use: { action: 'admire', types: ['Fée', 'Normal'] } }),
+  w('tea_table', 'Table à thé', 30, teaTable, [34, 16], { room: 'any', use: { action: 'admire' } }),
   ...tints('hammock', 'Hamac', 55, hammock, [88, 10], { deep: 1.6, snow: 2, use: { action: 'nap', spots: [{ x: 0, z: 12 }] } }, [['red', 'rouge', RED], ['blue', 'bleu', BLUE], ['green', 'vert', TEAL]]),
-  w('birdbath', 'Bain d’oiseaux', 40, birdbath, [24, 12], { snow: 2, use: { action: 'admire', types: ['Vol', 'Eau'] } }),
-  w('sundial', 'Cadran solaire', 45, sundial, [24, 12], { deep: 1.2, snow: 2, use: { action: 'admire', types: ['Psy', 'Feu'] } }),
-  w('scarecrow', 'Épouvantail', 30, scarecrow, [16, 8], { snow: 2, use: { action: 'dance', types: ['Vol', 'Spectre'] } }),
-  w('barrow', 'Brouette fleurie', 35, barrow, [42, 16], { deep: 1.35, snow: 2, use: { action: 'sniff', types: ['Plante', 'Sol'] } }),
-  w('watering_can', 'Arrosoir fleuri', 14, can, [20, 8], { deep: 1.2, room: 'any', use: { action: 'sniff', types: ['Eau', 'Plante'] } }),
-  w('windmill', 'Petit moulin', 90, windmill, [30, 16], { snow: 2, use: { action: 'admire', types: ['Vol', 'Dragon'] } }),
-  w('water_pump', 'Pompe à eau', 45, pump, [36, 18], { deep: 1.2, snow: 2, use: { action: 'admire', types: ['Eau', 'Sol'] } }),
-  w('campfire', 'Feu de camp', 50, campfire, [40, 22], { frames: 4, fps: 7, glow: 100, lamps: [{ x: 0, y: -14 }], use: { action: 'warm', types: ['Feu'] } }),
+  w('birdbath', 'Bain d’oiseaux', 40, birdbath, [24, 12], { snow: 2, use: { action: 'admire' } }),
+  w('sundial', 'Cadran solaire', 45, sundial, [24, 12], { deep: 1.2, snow: 2, use: { action: 'admire' } }),
+  w('scarecrow', 'Épouvantail', 30, scarecrow, [16, 8], { snow: 2, use: { action: 'dance' } }),
+  w('barrow', 'Brouette fleurie', 35, barrow, [42, 16], { deep: 1.35, snow: 2, use: { action: 'sniff' } }),
+  w('watering_can', 'Arrosoir fleuri', 14, can, [20, 8], { deep: 1.2, room: 'any', use: { action: 'sniff' } }),
+  w('windmill', 'Petit moulin', 90, windmill, [30, 16], { snow: 2, use: { action: 'admire' } }),
+  w('water_pump', 'Pompe à eau', 45, pump, [36, 18], { deep: 1.2, snow: 2, use: { action: 'admire' } }),
+  w('campfire', 'Feu de camp', 50, campfire, [40, 22], { frames: 4, fps: 7, glow: 100, lamps: [{ x: 0, y: -14 }], use: { action: 'warm' } }),
   ...tints('tent', 'Tente', 70, tent, [58, 30], { deep: 1.25, snow: 3, use: { action: 'shelter', shelter: true, spots: [{ x: 0, y: 7 }] } }, [['red', 'rouge', RED], ['blue', 'bleue', BLUE], ['green', 'verte', TEAL]]),
   ...tints('kennel', 'Niche', 45, kennel, [36, 26], { deep: 1.3, snow: 4, use: { action: 'shelter', shelter: true, spots: [{ x: 0, y: 7 }] } }, [['red', 'rouge', RED], ['blue', 'bleue', BLUE], ['gold', 'jaune', GOLD]]),
-  ...tints('slide', 'Toboggan', 80, slide, [58, 18], { deep: 1.6, snow: 2, use: { action: 'dance', types: ['Normal', 'Eau'] } }, [['red', 'rouge', RED], ['blue', 'bleu', BLUE]]),
-  w('ball_pit', 'Bassin de balles', 65, ballpit, [58, 30], { room: 'any', use: { action: 'dance', types: ['Normal', 'Fée'], spots: [{ x: 0, y: 1, z: 12 }] } }),
-  ...tints('pool', 'Piscine gonflable', 70, pool, [64, 34], { frames: 4, fps: 5, use: { action: 'admire', types: ['Eau', 'Glace'], spots: [{ x: 12, y: 1, z: 14 }] } }, [['blue', 'bleue', BLUE, CREAM], ['pink', 'rose', PINK, GOLD]]),
-  w('snowman', 'Bonhomme de neige', 35, snowman, [26, 12], { use: { action: 'admire', types: ['Glace'] } }),
-  w('pumpkins', 'Citrouilles', 18, pumpkins, [40, 16], { snow: 2, use: { action: 'sniff', types: ['Plante', 'Spectre'] } }),
-  w('jack_lantern', 'Citrouille-lanterne', 26, jack, [28, 12], { room: 'any', glow: 60, lamps: [{ x: 0, y: -10 }], use: { action: 'admire', types: ['Spectre', 'Ténèbres'] } }),
+  ...tints('slide', 'Toboggan', 80, slide, [58, 18], { deep: 1.6, snow: 2, use: { action: 'dance' } }, [['red', 'rouge', RED], ['blue', 'bleu', BLUE]]),
+  w('ball_pit', 'Bassin de balles', 65, ballpit, [58, 30], { room: 'any', use: { action: 'dance', spots: [{ x: 0, y: 1, z: 12 }] } }),
+  ...tints('pool', 'Piscine gonflable', 70, pool, [64, 34], { frames: 4, fps: 5, use: { action: 'admire', spots: [{ x: 12, y: 1, z: 14 }] } }, [['blue', 'bleue', BLUE, CREAM], ['pink', 'rose', PINK, GOLD]]),
+  w('snowman', 'Bonhomme de neige', 35, snowman, [26, 12], { use: { action: 'admire' } }),
+  w('pumpkins', 'Citrouilles', 18, pumpkins, [40, 16], { snow: 2, use: { action: 'sniff' } }),
+  w('jack_lantern', 'Citrouille-lanterne', 26, jack, [28, 12], { room: 'any', glow: 60, lamps: [{ x: 0, y: -10 }], use: { action: 'admire' } }),
   ...tints('crate', 'Cageot de baies', 16, crate, [36, 14], { deep: 1.45, room: 'any', use: { action: 'eat' } }, [['red', 'rouges', RED, GREEN], ['blue', 'bleues', BLUE, GREEN], ['gold', 'dorées', GOLD, GREEN]]),
-  w('milk_can', 'Pot à lait fleuri', 20, milk, [18, 8], { snow: 2, use: { action: 'sniff', types: ['Normal', 'Fée'] } }),
-  w('weather_vane', 'Girouette', 40, vane, [14, 6], { snow: 1, use: { action: 'admire', types: ['Vol', 'Électrik'] } }),
+  w('milk_can', 'Pot à lait fleuri', 20, milk, [18, 8], { snow: 2, use: { action: 'sniff' } }),
+  w('weather_vane', 'Girouette', 40, vane, [14, 6], { snow: 1, use: { action: 'admire' } }),
 ];

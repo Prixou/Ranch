@@ -1,13 +1,12 @@
-// La rareté d'un Pokémon sauvage, sur sa fiche : un écriteau à emblème et la niche de son portrait. Tout est sculpté, de face.
+// La rareté d'un animal sauvage, sur sa fiche : un écriteau à emblème et la niche de son portrait. Tout est sculpté, de face.
 import { sheet, TAU, valueNoise } from './kit.mjs';
 import { ramp } from './art.mjs';
 import { CREAM, PAINT } from './fair.mjs';
 import { ball, both, box, carve, cut, egg, hoop, join, stick } from './solid.mjs';
 
-const { coral, blue, violet, gold, green, yellow } = PAINT;
+const { blue, violet, gold, green, yellow } = PAINT;
 const SILVER = ramp('#2d3048 #565b78 #8c93ab #b9c0cf #dde2ea #ffffff');
 const TIMBER = ramp('#2c1710 #4c2a1a #714226 #95603a #b98553 #dcb381');
-const BRONZE = ramp('#2c1710 #55301c #875227 #b5793a #dba75c #f6d59a');
 const FRONT = { plunge: 0.1, punch: 0.45 };
 /** Tout se dessine autour de (0, 0), puis se pose debout sur le sol de l'atelier. */
 const raise = (parts, by) => parts.map(({ form, paint, base = 2.1, ...part }) => ({ ...part, base: base - 0.5, form: (x, y, z) => form(x, y - by, z), ...(paint && { paint: (x, y, z, n) => paint(x, y - by, z, n) }) }));
@@ -30,18 +29,11 @@ const sapphire = () => [
 const star = () => [
   { form: join(egg([0, 0, 9], [5.6, 5.6, 4.4]), ...petals(5, 12.6, 8).map(([x, y]) => stick([0, 0, 9], [x, y, 8], 4.6, 1.1))), colors: yellow, base: 2.8, seam: 1, paint: (x, y, z, n) => (glint(n, -0.3, 0.5, 0.25) ? 1.2 : 0) },
 ];
-/** Légendaire : une couronne. */
-const crown = () => [
-  { form: join(box([0, -6, 8], [10.4, 2.8, 4], 1.4), ...[-9, 0, 9].map((x) => stick([x * 0.8, -5, 8], [x * 1.1, x ? 5.4 : 8, 8], 3.8, 1.2)), ...[-9, 0, 9].map((x) => ball([x * 1.14, x ? 7 : 10, 8], 2.1))), colors: gold, base: 2.8, seam: 1 },
-  { form: join(ball([0, -6, 12], 2.2), ball([-6.4, -6, 11.6], 1.6), ball([6.4, -6, 11.6], 1.6)), colors: blue, base: 3, seam: 0.8, paint: (x, y, z, n) => (glint(n) ? 2 : 0) },
-];
-
 /** Émail, monture, emblème, et la force de l'éclat au fond de la niche. */
 const LOOKS = {
   common: { enamel: ramp('#24331c #35502a #4b6f38 #668c48 #8cab63 #bccf92'), metal: TIMBER, emblem: clover, seat: CREAM, shine: 0 },
   uncommon: { enamel: ramp('#101f4a #1a357a #2a54ab #4579cf #78a5e6 #bcd8f8'), metal: SILVER, emblem: sapphire, seat: SILVER, shine: 0.35 },
   rare: { enamel: ramp('#260f45 #431c72 #6630a0 #8b4fc6 #b482e2 #dfc2f6'), metal: gold, emblem: star, seat: violet, shine: 0.8 },
-  legendary: { enamel: ramp('#4a0d16 #7a1822 #ab2a2c #d2503f #ee8b68 #fbcba6'), metal: gold, emblem: crown, seat: coral, shine: 1 },
 };
 
 // ── L'écriteau ───────────────────────────────────────────────────────────────

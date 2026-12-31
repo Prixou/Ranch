@@ -36,7 +36,7 @@ def bulle():
             q=((x-9.5-k*8)/2.5)**2+((y-10.5)/2.5)**2<1;c[q]=(110,62,34,255);c[q&(y<10)&(x<9.5+k*8)]=(168,104,58,255)
     return Image.fromarray(a)
 def envie(ajout=0):
-    """La bulle d'un Pokémon qui a une envie : le jeu dessine dedans ce qu'il voudrait ; avec `ajout` pixels de plus, il y tient plusieurs dessins."""
+    """La bulle d'un animal qui a une envie : le jeu dessine dedans ce qu'il voudrait ; avec `ajout` pixels de plus, il y tient plusieurs dessins."""
     m=ajout/2;milieu=[(22.5,13.8,12,11.6),(23.5+m,12.8,13,11.8),(24.5+ajout,13.8,12,11.6)] if ajout else [(23.5,13.4,14,12.2)]
     return Image.fromarray(nuage(48+ajout,44,1,[(12.5,15,11.4,11.6),*milieu,(34.5+ajout,15,11.4,11.6),(23.5+m,19.6,19.4+m,9),(23+m,33.4,3.6,2.7),(20.6+m,39,2,1.7)])[0])
 if __name__=='__main__':

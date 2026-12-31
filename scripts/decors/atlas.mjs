@@ -15,7 +15,6 @@ import { VOLCANO, mount } from './volcano.mjs';
 export const ATLAS = { width: 440, height: 400, spill: 50 };
 const { width: W, height: H } = ATLAS;
 
-const SOIL = ramp('#2e1b28 #4a2c3a #6b4342 #8d5c4a #ad7a57 #c99a6c #e0b98a');
 const VIOLET = ramp('#3c1a78 #6a36b8 #9a62e2 #c493f6 #e4c6ff #f8ecff #ffffff');
 const BASALT = ramp('#1a121c #33232e #4e3840 #6b5054 #8d6e6c #b59590 #dcc6bc');
 const EARTH = ramp('#4a2c3a #6b4342 #8d5c4a #ad7a57 #c99a6c #e0b98a');

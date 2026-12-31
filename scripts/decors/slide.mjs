@@ -7,7 +7,7 @@ import { powder, SNOW } from './summit.mjs';
 /** Du virage à gauche au virage à droite. */
 const YAWS = [0.72, 0.36, 0, -0.36, -0.72];
 const runner = (x) => join(stick([x, 2, -19], [x, 2, 10], 1.7), stick([x, 2, 10], [x, 5, 17], 1.7), stick([x, 5, 17], [x, 11, 20], 1.7), stick([x, 11, 20], [x, 15, 17], 1.6));
-/** L'assise et les patins, sous le Pokémon. */
+/** L'assise et les patins, sous l'animal. */
 const seat = () => [
   { form: join(runner(-13), runner(13)), colors: IRON, base: 2.6, seam: 0.9 },
   { form: join(...[-13, 13].flatMap((x) => [-13, 4].map((z) => stick([x, 2, z], [x * 0.94, 9, z], 1.8)))), colors: OAK, base: 1.8, seam: 0.9 },

@@ -7,7 +7,7 @@ import { thick } from './interior.mjs';
 import { layer } from './objects.mjs';
 import { Shade } from './shade.mjs';
 
-const { coral, blue, green, yellow, violet, pink, teal, orange, navy, gold } = PAINT;
+const { coral, blue, green, yellow, pink, teal, navy, gold } = PAINT;
 const IRON = ramp('#241f33 #45425c #6d6c88 #9d9fb4 #cdd2da #f1f3f6');
 const tone = (colors, value) => colors[clamp(Math.round(value), 0, colors.length - 1)];
 

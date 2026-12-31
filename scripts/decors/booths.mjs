@@ -1,7 +1,7 @@
 // Les stands de la fête : des pavillons ronds ou à pans coupés, bâtis étage par étage. On voit le dessus des comptoirs, le creux et le toit.
 import { Raster, clamp, cover, INK, lerp, mix, random, TAU, valueNoise } from './kit.mjs';
 import { LEAF, WOOD, pixels, ramp } from './art.mjs';
-import { balloon, ball, bulbs, CREAM, medallion, PAINT, SIGNS } from './fair.mjs';
+import { balloon, ball, bulbs, CREAM, medallion, PAINT, SIGNS, VELVET } from './fair.mjs';
 import { layer } from './objects.mjs';
 import { snowOn } from './plants.mjs';
 import { Shade } from './shade.mjs';
@@ -9,7 +9,7 @@ import { lathe, OAK, orb, round, tone, turned } from './yard.mjs';
 
 const { coral, blue, green, yellow, violet, pink, teal, orange, navy, gold } = PAINT;
 const IRON = ramp('#241f33 #45425c #6d6c88 #9d9fb4 #cdd2da #f1f3f6');
-const FUR = ramp('#43201a #6d3821 #97552d #c07d42 #dda25f #f0c68c');
+const ROSY = ramp('#7a3448 #b05a68 #e08a8c #f7b0a8 #ffd2c8 #fff0ea');
 const GLASS = ramp('#2f4f86 #4b7db8 #7fb2dc #b7dbef #e2f4fb #ffffff');
 
 /** Deux plans possibles : rond, ou à huit pans. `edge` est la distance au centre, `rim` le bord de devant. */
@@ -184,10 +184,15 @@ const toy = (image, x, y, colors, ears = 'round', r = 6) => {
   }, colors[0]);
   image.set(x - 3, y - 1, INK).set(x + 2, y - 1, INK).set(x - 1, y + 1, colors[0]).set(x, y + 1, colors[0]);
 };
+/** Une taupe qui sort de son trou : son pelage de velours, son museau rose, ses deux grandes mains posées au bord. */
 const mole = (image, x, y) => {
   image.ellipse(x, y, 11, 5, (px, py, u, v) => (Math.hypot(u, v) > 0.8 ? '#7a5230' : v < 0 ? '#1f1210' : '#3a241a'));
-  lathe(image, x, y + 3, [[0, 7.4], [8, 7.4], [12, 6], [15, 3], [16, 1.4]], ({ u, h, slope }) => tone(FUR, 2.6 + round(u) * 2.4 + clamp(slope, 0, 1.4)), { ink: FUR[0] });
-  pixels(image, x - 4, y - 8, ['k......k', 'k..pp..k', '..pppp..', '...pp...'], { k: '#2a1520', p: '#f58f9c' });
+  lathe(image, x, y + 3, [[0, 7.4], [8, 7.6], [12, 6.2], [15, 3.4], [17, 1.2]], ({ u, h, slope }) => tone(VELVET, 2.2 + round(u) * 2.4 + clamp(slope, 0, 1.4)), { ink: VELVET[0] });
+  pixels(image, x - 5, y - 8, ['.wk....wk.', '.kk....kk.', '.kk.pp.kk.', 'c..pPPp..c', '....dd....'], { k: '#14101f', w: '#ffffff', p: '#ffc0bc', P: '#f58f9c', d: '#a34f63', c: '#c98aa0' });
+  for (const s of [-1, 1]) {
+    layer(image, (one) => one.ellipse(x + s * 8, y + 3, 3.4, 2.6, ball(ROSY, 3.2)), ROSY[0]);
+    for (const k of [-2, 0, 2]) image.set(x + s * 8 + k - (s > 0 ? 1 : 0), y + 5, '#fff6ea');
+  }
 };
 
 // ── Les pavillons ────────────────────────────────────────────────────────────
@@ -202,7 +207,7 @@ const theatre = () =>
         if (y > 114 + (1 - u * u) * -5 + 4) return null;
         return Math.hypot(u / 0.9, (y - 97) / 19) < 1 ? CREAM[5] : tone(CREAM, 2.6 - u * 0.7);
       }));
-      pixels(image, CX - 12, 86, EARS, { k: '#3b2742' });
+      pixels(image, CX - 11, 87, HARE, { k: '#3b2742' });
       for (const s of [-1, 1])
         layer(image, (one) => cover(one, CX - 52, 66, CX + 52, 124, (x, y) => {
           const far = (x + 0.5 - CX) * s;
@@ -447,8 +452,8 @@ const claw = () =>
 
 // ── L'arche, les mâts et la charrette ────────────────────────────────────────
 
-/** La silhouette du drap : un petit Pokémon à grandes oreilles. */
-const EARS = ['.kk..............kk.....', '.kkk............kkk.....', '.kkkk..........kkkk..kkk', '..kkk..........kkk..kkkk', '..kkkk........kkkk.kkkkk', '...kkkkkkkkkkkkkk..kkkkk', '....kkkkkkkkkkkk....kkkk', '...kkkkkkkkkkkkkk..kkkk.', '..kkkkkkkkkkkkkkkk.kkk..', '..kkkkkkkkkkkkkkkk.kkkk.', '..kkkkkkkkkkkkkkkk..kkkk', '..kkkkkkkkkkkkkkkk.kkkk.', '...kkkkkkkkkkkkkk.kkkk..', '....kkkkkkkkkkkk..kkk...', '...kkkkkkkkkkkkkkkkk....', '..kkkkkkkkkkkkkkkkk.....', '..kkkkkkkkkkkkkkkkk.....', '.kk.kkkkkkkkkkkk.kk.....', '....kkkkkkkkkkkk........', '....kkkkkkkkkkkk........', '...kkkkk....kkkkk.......'];
+/** La silhouette du drap : un lièvre, ses longues oreilles dressées. */
+const HARE = ['..........kk...kk.....', '..........kkk..kkk....', '..........kkk..kkk....', '..........kkkk.kkkk...', '...........kkk..kkk...', '...........kkkk.kkk...', '............kkkkkkk...', '............kkkkkkkk..', '...........kkkkkkkkkk.', '...........kkkkkkkkkkk', '...........kkkkkkkkkkk', '...........kkkkkkkkkk.', '......kkkkkkkkkkkkk...', '....kkkkkkkkkkkkkk....', '...kkkkkkkkkkkkkkk....', '..kkkkkkkkkkkkkkkk....', '..kkkkkkkkkkkkkkkk....', 'kkkkkkkkkkkkkkkkkk....', 'kkkkkkkkkkkkkkkkk.....', 'kkkkkkkkkkkkkkkkk.....', '.kkkkkkkkkkkkkkkk.....', '..kkkkkkkkkkkkkkkk....', '..kkkkkkkkkk..kkkkk...', '...kkkkkkkkk..kkkkk...'];
 
 /** Identifiant → dessin, dans environment/. */
 export const BOOTHS = {

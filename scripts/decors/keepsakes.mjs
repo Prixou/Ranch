@@ -2,14 +2,12 @@
 import { TAU, clamp, valueNoise } from './kit.mjs';
 import { ramp } from './art.mjs';
 import { BLUE, CREAM, DARK, FLAME, GOLD, GREEN, IRON, OAK, PINK, RED, TEAL, flip, post, wood } from './gifts.mjs';
-import { ball, both, box, cone, cut, egg, hoop, join, stick, torus, turn } from './solid.mjs';
+import { ball, both, box, cone, egg, hoop, join, stick, torus, turn } from './solid.mjs';
 
 const NIGHT = ramp('#15121f #262234 #3a354c #565069 #7d7890 #b3b0c0 #e8e6ee');
 const ROPE = ramp('#5d4030 #8d6641 #b98d57 #d9b176 #edd09b #fae7c2 #fff8e6');
 const GLASS = ramp('#8a4a1c #d07a22 #ffab36 #ffd25e #ffe994 #fff7d0 #ffffff');
-const VIOLET = ramp('#2f1a55 #54308a #7d4fc0 #a57de0 #c9acf4 #e6d6ff #faf5ff');
 const mod = (a, b) => ((a % b) + b) % b;
-const at = (n, make) => Array.from({ length: n }, (_, i) => make(i));
 
 // ── Le livre d'or ────────────────────────────────────────────────────────────
 /** Le pupitre penche vers nous : tout ce qui est posé dessus suit la même pente. */

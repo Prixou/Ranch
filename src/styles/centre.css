@@ -1533,8 +1533,7 @@ button.land__spot:focus-visible .land__sign {
   }
 }
 
-.rarity--rare,
-.rarity--legendary {
+.rarity--rare {
   animation: rarity 0.45s steps(6);
 }
 

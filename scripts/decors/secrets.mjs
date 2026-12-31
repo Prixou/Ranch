@@ -4,6 +4,7 @@ import { LEAF, ramp, TURF } from './art.mjs';
 import { blades as sprigs, BLUE, blossoms, CREAM, DARK, FLAME, flip, GOLD, grain, GREEN, IRON, OAK, PINK, post, RED, STONE, TEAL, wood } from './gifts.mjs';
 import { frame } from './interior.mjs';
 import { line } from './reunion.mjs';
+import { hamster, paw } from './beasts.mjs';
 import { ball, both, box, carve, cone, cut, egg, hoop, join, stick, torus, turn } from './solid.mjs';
 
 const PLUNGE = 0.56;
@@ -14,7 +15,6 @@ const PAPER = ramp('#7d5636 #b18a57 #d9b980 #f3dfb0 #fff3d4 #fffdf0 #ffffff');
 const WICKER = ramp('#4a2a1c #7c4a28 #ab7038 #cf9850 #e8bd74 #f8dda2 #fff3d0');
 const COURGETTE = ramp('#10301f #1b4d2a #2c6e35 #4a9142 #74b155 #a8d077 #dff0b4');
 const TILE = ramp('#4a1a22 #86302c #b84a34 #dc6d3f #f0935a #fbbd86 #ffe3bd');
-const PLUM = ramp('#2b1740 #46285f #60397e #7d529c #9b71b8 #bd96d4 #dfbfec');
 const SALT = ramp('#5d6d9a #93a6c8 #c3d0e3 #e3eaf3 #f6f8fb #ffffff #ffffff');
 const INKY = '#2a1a2c';
 
@@ -320,17 +320,8 @@ const crate = () => {
   ];
 };
 
-/** La pièce de Pépite : une tête de chat d'un côté, une patte de l'autre. */
+/** La pièce de Pépite : sa tête d'un côté, une patte de l'autre. */
 const COIN = 15;
-const cat = (u, v) => {
-  const ear = [-1, 1].some((side) => { const [a, b] = [u * side - 5.6, v - 5.4]; return b > -2 && b < 5.6 && Math.abs(a - b * 0.2) < 3.4 - b * 0.55; });
-  const head = Math.hypot(u / 8.6, (v + 0.6) / 6.8) < 1;
-  if (!head && !ear) return 0;
-  if (Math.hypot(u, (v - 4.6) * 0.8) < 2) return 2;
-  if ([-1, 1].some((side) => Math.hypot((u * side - 3.6) / 1.3, (v - 0.4) / 2) < 1)) return 3;
-  return Math.abs(v + 3.2 - Math.abs(Math.abs(u) - 1.7) * 0.7) < 0.7 && Math.abs(u) < 3.6 ? 3 : (Math.abs(u) > 5.4 && Math.abs(Math.abs(v + 2) - 1.2) < 0.55) ? 3 : 1;
-};
-const paw = (u, v) => (Math.hypot(u / 5, (v + 3) / 4) < 1 || [[-6, 1.4], [-2.2, 5], [2.2, 5], [6, 1.4]].some(([a, b]) => Math.hypot((u - a) / 1.9, (v - b) / 2.4) < 1) ? 1 : 0);
 const coin = () => sheet(36, 36, 4, 1, (image, i) => {
   const side = i % 2 === 1;
   const lean = side ? 1.22 : 0.16;
@@ -342,32 +333,36 @@ const coin = () => sheet(36, 36, 4, 1, (image, i) => {
     const d = Math.hypot(x, v);
     if (d > 13.2) return 0.9;
     if (d > 12) return -1.6;
-    const mark = i === 0 || i === 1 ? cat(x, v) : paw(x, v);
-    return mark === 1 ? 1.2 : mark === 2 ? { colors: CREAM, by: 2 } : mark === 3 ? -2.4 : -0.5;
+    if (i > 1) return paw(x / 9.4, (v + 0.4) / 9.4) < 0 ? 1.4 : -0.7;
+    return [-0.7, 1, { colors: CREAM, by: 1.4 }, -2.4][hamster(x, v)];
   };
   image.blit(carve(36, 36, [{ form, colors: GOLD, base: 2.5, paint }], { plunge: 0.1, punch: 0.4, foot: 35 }));
 });
 
-/** Un ballon à deux grandes oreilles. */
+/** Un ballon à deux oreilles rondes et au regard masqué. */
+const PELT = ramp('#262532 #45444f #6a6975 #908f9d #b7b6c2 #d9d9e1 #f4f4f7');
+const MASK = ramp('#15121f #262234 #383347 #4d475e #676078 #8a839a #b7b1c2');
 const balloon = () => {
   const [Y, R] = [72, 27];
   const skin = (x, y, z) => Math.min(ball([0, Y, 0], R)(x, y, z), cone([0, Y - 36, 0], 22, 7, 21)(x, y, z) + 0.6);
-  const charm = (x, y) => Math.hypot(x / 4.4, (y - Y - 15) / 6.4);
   return [
-    { form: skin, colors: CREAM, base: 2.3, paint: (x, y, z, n) => {
+    { form: skin, colors: PELT, base: 2.6, paint: (x, y, z, n) => {
       const [u, v] = [Math.abs(x), y - Y];
       if (y < Y - 25) return { colors: DARK, by: mod(Math.atan2(z, x) * 5, 1) < 0.2 ? -1.4 : 0.6 };
       if (n[2] > 0.1) {
-        // De grands yeux fendus, un sourire de chat, des moustaches.
-        const eye = Math.hypot((u - 9.4) / 5, (v - 2) / 6.4);
-        if (eye < 1) return u > 8.6 && u < 10.4 ? INKY : eye > 0.82 ? INKY : { colors: CREAM, by: 3 };
-        if (Math.abs(v + 8.6 - Math.abs(u - 4) * 0.6) < 0.9 && u < 8) return INKY;
-        if (u > 17 && u < 25 && (Math.abs(v + 3 - (u - 17) * 0.16) < 0.7 || Math.abs(v + 7.4 + (u - 17) * 0.1) < 0.7)) return INKY;
+        // Deux yeux d'ambre au milieu du masque, un museau clair, une truffe et un sourire en coin.
+        const eye = Math.hypot((u - 9) / 3.4, (v - 0.4) / 4);
+        if (eye < 1) return Math.hypot(u - 9, (v - 0.2) * 0.8) < 1.7 ? INKY : Math.hypot(x - Math.sign(x) * 9 + 1.6, v - 2) < 1.3 ? { colors: CREAM, by: 3 } : { colors: GOLD, by: 1.6 };
+        if (Math.hypot(u / 3, (v + 6.6) / 2.2) < 1) return v > -6 && x < 0 && u < 1.8 ? { colors: MASK, by: 2 } : INKY;
+        if (Math.abs(v + 12 - Math.abs(u - 3) * 0.5) < 0.8 && u < 6.4) return INKY;
+        if (Math.hypot((u - 10.6 - v * 0.2) / 10.4, (v - 0.4 - u * 0.04) / 5.8) < 1) return { colors: MASK, by: 0.2 };
+        if (Math.hypot(u / 9.6, (v + 10) / 6.4) < 1) return { colors: CREAM, by: 0.8 };
+        if (Math.hypot((u - 11) / 12.6, (v - 1.6) / 9) < 1) return { colors: CREAM, by: 0.4 };
+        if (u < 2.2 && v > 4) return { colors: MASK, by: 0.8 };
       }
       return Math.abs(mod(Math.atan2(z, x) * 3.2 + 0.5, 1) - 0.5) < 0.03 ? -1 : 0;
     } },
-    ...[-1, 1].map((side) => ({ form: turn((x, y, z) => Math.max(Math.hypot((x - side * 19) / 1, z / 0.62) - 10 + (y - Y - 14) * 0.42, Y + 10 - y, y - Y - 37) * 0.78, side * -0.32, [0, 1], [side * 16, Y + 16, 0]), colors: DARK, base: 2.4, seam: 1.6, paint: (x, y, z, n) => (n[2] > 0.4 && Math.abs(x - side * 21) < 3.6 - (y - Y - 20) * 0.16 && y < Y + 32 ? { colors: PINK, by: 0.6 } : 0) })),
-    { form: turn(egg([0, Y + 15, 21], [4.6, 7, 2.4]), -0.5, [1, 2], [0, Y + 15, 21]), colors: GOLD, base: 3, seam: 1.4, paint: (x, y) => (charm(x, y) > 0.72 ? -0.9 : 0.6) },
+    { form: flip(turn(egg([19, Y + 23, 0], [8, 10, 5.4]), 0.42, [0, 1], [19, Y + 23, 0])), colors: PELT, base: 2.7, seam: 1.6, paint: (x, y, z, n) => { const r = Math.hypot((Math.abs(x) - 18.6) / 5, (y - Y - 23) / 6.4); return n[2] < 0.3 ? 0 : r < 1 ? { colors: MASK, by: 1 } : r < 1.4 ? { colors: CREAM, by: 0.2 } : 0; } },
     // Les cordages et la nacelle d'osier.
     { form: join(...[[-8, 5], [8, 5], [-8, -5], [8, -5]].map(([x, z]) => stick([x, 14, z], [x * 0.7, Y - 34, z * 0.7], 0.6))), colors: DARK, base: 3, seam: 0.8 },
     { form: cut(box([0, 8, 0], [10.4, 7.4, 7.4], 1.6), box([0, 13, 0], [8.6, 6, 5.8], 1)), colors: WICKER, base: 2.5, seam: 1, paint: (x, y, z, n) => { const u = Math.abs(n[0]) > 0.7 ? z : x; return (Math.floor((u + 40) / 2.6) + Math.floor(y / 2.4)) % 2 ? -0.9 : 0.6; } },

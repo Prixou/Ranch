@@ -54,7 +54,6 @@ const capsule = cells(34, 34, [violet, coral, teal, orange, gold], (tint, i) => 
     },
   },
   { form: torus([0, 14.5, 0], 13.3, 1.5), colors: tint === gold ? gold : CREAM, base: 3 },
-  { form: egg([0, 14, 13.6], [2.6, 2.6, 1.6]), colors: gold, base: 3 },
 ], { foot: 29 });
 
 // ── Le chamboule-tout ────────────────────────────────────────────────────────
@@ -84,7 +83,7 @@ const can = cells(30, 42, MOTIFS, ({ tint, fruit }) => [
   { form: join(torus([0, 28, 0], 10.6, 1.1), torus([0, 0.8, 0], 10.8, 1.1)), colors: STEEL, base: 3.2 },
   { form: torus([1.5, 28.8, 2], 3, 0.9), colors: STEEL, base: 3.6, seam: 0.4 },
 ], { foot: 34.5 });
-/** La caisse à claire-voie où se cache un Voltorbe. */
+/** La caisse à claire-voie où se cache Sursaut. */
 const crate = one(34, 42, () => [
   { form: cut(box([0, 14, 0], [13, 14, 9], 0.6), box([0, 14, 6], [9.6, 10.4, 10])), colors: WOOD, base: 2.6, paint: (x, y, z, n) => (n[2] > 0.5 && z < 0 ? { colors: BARK, by: -1.6 } : grain(x * 1.4, y, z)) },
   { form: join(...[-1, 1].flatMap((s) => [box([s * 11.6, 14, 9], [1.9, 14, 1.2], 0.4)]), ...[1.9, 26].map((y) => box([0, y, 9.4], [13, 1.9, 1.2], 0.4))), colors: WOOD, base: 3.2 },
@@ -142,7 +141,7 @@ const balloons = () => sheet(40, 68, 7, 1, (image, i) => {
   image.blit(carve(40, 68, rich(balloon(tint, i)), { ...VIEW, foot: 54.5, plunge: 0.36 }));
 });
 
-/** Ceux qui s'échappent de la fête, à la taille des Pokémon du ranch : une couleur par case, la ficelle dessous. */
+/** Ceux qui s'échappent de la fête, à la taille des animaux du ranch : une couleur par case, la ficelle dessous. */
 const STRAYS = [coral, blue, yellow, pink, violet];
 const strays = () => sheet(24, 46, STRAYS.length, 1, (image, i) => {
   for (let y = 24; y < 45; y++) image.set(Math.round(12 + Math.sin((y - 24) * 0.42) * 1.6 * Math.min(1, (y - 24) / 6)), y, STRING[y % 4 === 3 ? 1 : 0]);
@@ -286,15 +285,15 @@ const token = cells(32, 28, [0, 1], (_, lit) => [
   { form: torus([0, 4.2, 0], 11.8, 1.5), colors: lit ? gold : BARK, base: lit ? 2.6 : 2.8 },
 ], { foot: 15, plunge: 0.86 });
 
-/** La bille : une vraie petite Poké Ball. */
+/** La bille du flipper, en acier poli : un éclat de lampe en haut, le reflet de la table qui remonte sur son bord. */
 const steel = one(18, 18, () => [{
-  form: ball([0, 7.4, 0], 6.9), colors: CREAM, base: 3, paint: (x, y, z, n) => {
+  form: ball([0, 7.4, 0], 6.9), colors: STEEL, base: 3, paint: (x, y, z, n) => {
     const v = n[1] * 0.9 - n[2] * 0.25;
-    const eye = Math.hypot(n[0], v);
-    if (n[2] > 0 && eye < 0.24) return CREAM[5];
-    if ((n[2] > 0 && eye < 0.4) || Math.abs(v) < 0.12) return '#2a1b33';
-    if (Math.hypot(n[0] + 0.5, n[1] - 0.72) < 0.2) return '#ffffff';
-    return v > 0 ? { colors: coral, by: 0 } : 0;
+    const lamp = Math.hypot(n[0] + 0.4, v - 0.4);
+    if (lamp < 0.2) return '#ffffff';
+    if (lamp < 0.36) return 2.2;
+    const far = Math.hypot(n[0], v);
+    return n[0] - v > 0.62 && far > 0.7 && far < 0.92 ? 1.8 : -0.5 - (n[0] - v) * 0.5;
   },
 }], { foot: 15.3 });
 

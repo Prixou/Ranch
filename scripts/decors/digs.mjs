@@ -4,7 +4,7 @@ import { WOOD, ramp } from './art.mjs';
 import { CREAM, PAINT } from './fair.mjs';
 import { ball, both, box, carve, cone, cut, egg, hoop, join, stick, torus, turn } from './solid.mjs';
 
-const { coral, blue, violet, teal, pink, gold } = PAINT;
+const { coral, blue, teal, gold } = PAINT;
 const STEEL = ramp('#241f33 #45425c #6d6c88 #9d9fb4 #cdd2da #f1f3f6');
 const PEARL = ramp('#6a5a8c #a294c0 #cdbfe0 #ece4f5 #fdf9ff #ffffff');
 const OYSTER = ramp('#2f2c40 #4d4a62 #6f6c86 #959099 #bdb6b8 #dfd8d2');

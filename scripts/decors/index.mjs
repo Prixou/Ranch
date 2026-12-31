@@ -74,7 +74,7 @@ import { HAMLET } from './hamlet.mjs';
 import { OVERGROWN, OVERGROWN_SEASONS, OVERGROWN_SHADOWS, RUINS } from './ruins.mjs';
 import { build } from './workshop.mjs';
 
-const { blue, green, violet } = B.TINTS;
+const { blue, green } = B.TINTS;
 /** La neige des toits. */
 const SNOW = ramp('#6f8dbd #a3bfe0 #c4d7ee #dce9f6 #eef5fc #ffffff #ffffff');
 

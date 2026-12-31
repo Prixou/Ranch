@@ -3,7 +3,7 @@ import { lerp, Raster, TAU, valueNoise } from './kit.mjs';
 import { LEAF, ramp } from './art.mjs';
 import { hash } from './build.mjs';
 import { CREAM, OAK, RED, flip } from './gifts.mjs';
-import { ball, both, box, egg, join, stick, torus, turn } from './solid.mjs';
+import { ball, egg, join, stick, torus, turn } from './solid.mjs';
 import { cloud } from './works.mjs';
 
 const at = (n, make) => Array.from({ length: n }, (_, i) => make(i));
@@ -88,7 +88,7 @@ const rolling = (index) => {
 };
 
 const lumpy = (form, size = 1) => (x, y, z) => (form(x, y, z) + valueNoise(x / 6 + z / 9, y / 6, 4) * 0.5 * size) * 0.86;
-/** Il se monte morceau par morceau : le corps, la tête, les oreilles et la queue, le visage, l'écharpe. */
+/** Un lapin de neige. Il se monte morceau par morceau : le corps, la tête, les oreilles et la queue, le visage, l'écharpe. */
 export const PAL = 5;
 const BODY = 14;
 const HEAD_AT = 34;
@@ -100,14 +100,14 @@ const pal = (stage) => [
     if (z < 4 || stage < 3) return 0;
     const u = Math.abs(x);
     // Des yeux de charbon avec leur éclat, un petit nez, et le sourire en deux arcs.
-    if (Math.hypot(u - 5.4, (y - 36.6) * 0.92) < 1.95) return Math.hypot(u - 5.4 + (x > 0 ? 0.6 : -0.6), y - 37.6) < 0.75 ? { colors: CREAM, by: 3 } : { colors: COAL, by: -3 };
+    if (Math.hypot((u - 5.4) / 2, (y - 36) / 2.7) < 1) return x - Math.sign(x) * 5.4 < -0.1 && y > 36.8 ? { colors: COAL, by: 1.6 } : { colors: COAL, by: -3 };
     if (Math.max(Math.abs(x) - 0.9, Math.abs(y - 34.2) - 0.55) < 0) return { colors: COAL, by: -2 };
     return u < 3.6 && Math.abs(y - 31.9 + Math.sin((u / 3.6) * Math.PI) * 1.1) < 0.55 ? { colors: COAL, by: -1 } : 0;
   } }]),
   ...(stage < 2 ? [] : [
-    // Ses longues oreilles, au bout noirci de charbon, et sa queue en éclair.
-    { form: flip(lumpy(stick([7, 43, 0.4], [15.4, 61, -0.6], 4.5, 1.9), 0.6)), colors: SNOW, base: 3.3, seam: 1.2, paint: (x, y) => (y > 55 - (Math.floor(Math.abs(x)) % 2) ? { colors: COAL, by: -0.6 } : 0) },
-    { form: both(join(stick([11, 8, -8], [19, 12, -9], 2), stick([19, 12, -9], [16.4, 19, -9], 2.4), stick([16.4, 19, -9], [27, 24, -10], 2.8), stick([27, 24, -10], [24, 34, -10], 3.6, 4.4)), box([20, 20, -9], [14, 20, 1.9], 0.6)), colors: SNOW, base: 2.7, seam: 1.2, paint: (x, y) => (y < 12 ? { colors: OAK, by: 0.4 } : 0) },
+    // Ses longues oreilles bien rondes, creusées au doigt, et sa queue en boule.
+    { form: flip(turn(lumpy(egg([6.6, 54, -0.4], [4.4, 12.4, 3.4]), 0.6), 0.13, [0, 1], [6.6, 44, 0])), colors: SNOW, base: 3.1, seam: 1.2, paint: (x, y, z, n) => (n[2] > 0.3 && Math.hypot((Math.abs(x) - 7.6 - (y - 44) * -0.1) / 2, (y - 53.4) / 8.4) < 1 ? -1.5 : 0) },
+    { form: lumpy(ball([15.6, 9, -8.6], 5.8), 1.4), colors: SNOW, base: 3, seam: 1.2 },
     // Deux petites pattes sur le ventre, et les pieds.
     { form: flip(lumpy(egg([9.4, 19.6, 9.4], [3.6, 3, 3]), 0.5)), colors: SNOW, base: 2.9, seam: 1.1 },
     { form: flip(lumpy(egg([7.6, 1.8, 12.4], [4.6, 2.6, 4.2]), 0.5)), colors: SNOW, base: 2.9, seam: 1.1 },

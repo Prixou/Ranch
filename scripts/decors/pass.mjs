@@ -3,9 +3,11 @@ import { random, TAU, valueNoise } from './kit.mjs';
 import { ramp } from './art.mjs';
 import { crag } from './alps.mjs';
 import { BLUE, CREAM, DARK, FLAME, flip, GOLD, grain, GREEN, IRON, OAK, post, RED, STONE, wood } from './gifts.mjs';
-import { ball, both, box, cone, cut, egg, hoop, join, stick } from './solid.mjs';
+import { ball, both, box, cone, cut, egg, hoop, join, stick, turn } from './solid.mjs';
 
 const SLATES = ramp('#241c30 #40324a #5f4c62 #806a78 #a28b90 #c6b2ae #e8dace');
+/** La peau claire d'un museau de mouton. */
+const MUZZLE = ramp('#5a3034 #94595a #c98f84 #eabfac #fadccb #fff0e4 #ffffff');
 const THATCH = ramp('#4a2a20 #7a4a2a #a8743a #cf9f50 #e9c574 #f8e2a0 #fff5cf');
 const CRYSTAL = ramp('#2c2a78 #4a4fb8 #6d86e6 #92bdf7 #bfe3ff #e8faff #ffffff');
 const ROSE = ramp('#5a1c5e #92308a #c95cb4 #ee93d2 #ffc4ea #ffe6f8 #ffffff');
@@ -31,7 +33,7 @@ const stack = (half, along, seed) => {
 };
 const drystone = () => [...stack(17, 0, 3), tufts([[-10, 9], [8, 9]])];
 const drystoneSide = () => stack(24, 2, 8);
-/** Un pilier d'entrée : pierres, chapeau, et une clochette de Wattouat. */
+/** Un pilier d'entrée : pierres, chapeau, et une clochette de mouton. */
 const gate = () => [
   ...[[0, 4, 9], [1, 12, 8.4], [2, 20, 8], [3, 27, 7.4]].map(([i, y, r]) => ({ form: crag([i % 2 ? 0.6 : -0.4, y, 0], [r * 1.12, 5.6, r], 60 + i, 6), colors: i % 2 ? SLATES : STONE, base: 2.3, seam: 1.1, paint: mossy })),
   { form: crag([0, 33, 0], [9.6, 3, 8], 66, 6), colors: STONE, base: 2.4, seam: 1.2, paint: mossy },
@@ -64,9 +66,11 @@ const fold = () => {
       paint: (x, y, z) => { const row = Math.abs(Math.abs(z) + valueNoise(x / 6, 1, 4) * 1.6) % 9; return valueNoise(x / 6, z / 6, 9) > 0.68 ? { colors: GREEN, by: 0.4 } : (row < 1.2 ? -1.5 : row < 3 ? 0.6 : 0) + valueNoise(x / 0.9, z / 7, 7) * 0.9; },
     },
     { form: join(stick([-W - 6, 75, 0], [W + 6, 75, 0], 3.6)), colors: THATCH, base: 3, seam: 1, paint: (x) => (Math.floor((x + 90) / 7) % 2 ? -0.9 : 0.4) },
-    // L'enseigne : une tête de Wattouat dans sa laine.
-    { form: join(...[[-5, 0], [5, 0], [0, 4], [-4, 6], [4, 6], [0, -2]].map(([x, y]) => ball([-12 + x * 1.2, 43 + y * 1.2, D + 11], 5.4))), colors: CREAM, base: 2.8, seam: 1.2 },
-    { form: egg([-12, 43.4, D + 15.4], [5.4, 5.6, 3.4]), colors: BLUE, base: 2, seam: 1, paint: (x, y) => (Math.abs(Math.abs(x + 12) - 2.4) < 0.9 && Math.abs(y - 44.4) < 1.3 ? { colors: IRON, by: -2 } : 0) },
+    // L'enseigne : une tête de mouton dans sa laine.
+    { form: join(...[[-5, 0], [5, 0], [0, 5.4], [-4.4, 4], [4.4, 4], [0, -2]].map(([x, y]) => ball([-12 + x * 1.2, 42 + y * 1.2, D + 11], 5))), colors: CREAM, base: 2.8, seam: 1.2 },
+    { form: (x, y, z) => join(...[-1, 1].map((side) => turn(egg([-12 + side * 9.4, 42.6, D + 14], [4.8, 2.4, 1.8]), side * -0.42, [0, 1], [-12 + side * 6, 43.6, D + 14])))(x, y, z), colors: MUZZLE, base: 2.8, seam: 1 },
+    { form: join(egg([-12, 42.8, D + 15.4], [4.9, 6, 3.4]), egg([-12, 39.6, D + 16.6], [3.6, 3, 3])), colors: MUZZLE, base: 2.9, seam: 1, paint: (x, y) => { const u = Math.abs(x + 12); return Math.abs(u - 2.6) < 0.9 && Math.abs(y - 44.2) < 1.3 ? { colors: IRON, by: -3 } : Math.hypot(u / 1.6, y - 40) < 0.9 ? { colors: IRON, by: -2 } : 0; } },
+    { form: join(...[[-3.4, 0], [0, 1], [3.4, 0]].map(([x, y]) => ball([-12 + x, 48.6 + y, D + 14.6], 2.9))), colors: CREAM, base: 3.1, seam: 1 },
     // Du foin contre le mur, un seau, un banc de pierre.
     { form: join(egg([44, 4, D + 7], [10, 9, 7]), egg([36, 2, D + 10], [7, 6, 5])), colors: THATCH, base: 3, seam: 1.2, paint: (x, y, z) => grain(x * 2, y * 0.7, z, 2, 6) * 1.4 },
     { form: cut(cone([10, 0, D + 9], 9, 4.4, 5.6), cone([10, 6, D + 9], 9, 4, 5)), colors: OAK, base: 2.8, seam: 1, paint: (x, y) => (Math.abs(y - 6) < 0.9 ? { colors: IRON, by: 1 } : 0) },

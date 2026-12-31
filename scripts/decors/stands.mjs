@@ -5,11 +5,9 @@ import { boards, hash } from './build.mjs';
 import { layer } from './objects.mjs';
 import { awning, ball, CREAM, medallion, PAINT, SIGNS } from './fair.mjs';
 
-const { coral, blue, green, yellow, violet, pink, teal, orange, navy, gold } = PAINT;
+const { coral, blue, green, yellow, teal, orange, gold } = PAINT;
 const IRON = ramp('#241f33 #45425c #6d6c88 #9d9fb4 #cdd2da #f1f3f6');
 const tone = (colors, value) => colors[clamp(Math.round(value), 0, colors.length - 1)];
-/** Étoile à cinq branches : la distance au centre qu'elle atteint dans cette direction. */
-const star = (dx, dy, r) => Math.hypot(dx, dy) < r * (0.42 + Math.abs(((((Math.atan2(dx, -dy) / TAU) * 5 + 6) % 1) + 1) % 1 - 0.5) * 1.16);
 const each = (w, h, list, draw) => () => sheet(w, h, list.length, 1, (image, i) => draw(image, list[i], i));
 
 const floor = () => cover(new Raster(80, 40), 0, 0, 80, 40, boards(WOOD, { board: 10, top: 0, seed: 9, base: 4 }));
@@ -30,7 +28,7 @@ const pow = () => {
   return image;
 };
 
-// ── Quel est ce Pokémon ? ────────────────────────────────────────────────────
+// ── Qui est-ce ? ────────────────────────────────────────────────────
 
 /** Pancarte : au repos, juste, fausse, écartée. */
 const sign = each(108, 34, [CREAM, ramp('#1f5a3a #2f8a4c #5cba62 #a5e08c #cdf2ae #ecffd6'), ramp('#5c1f2a #9c3540 #d9605c #f4a08f #fbc6b6 #ffe6dc'), ramp('#6b5d63 #8d8086 #a89ca0 #bfb4b5 #cfc6c5 #dcd5d3')], (image, paper) => {
@@ -51,7 +49,7 @@ const chute = () => {
   return image;
 };
 
-// ── Tape-Taupiqueur ──────────────────────────────────────────────────────────
+// ── Tape-Taupe ──────────────────────────────────────────────────────────
 
 /** Un trou du plateau, cerclé de bois ; `front` : seulement le bord qui passe devant celui qui sort. */
 const burrow = (front) => () => {
@@ -111,20 +109,6 @@ const bolt = () => {
 // ── Le chamboule-tout ────────────────────────────────────────────────────────
 
 const LEAFY = ramp('#1d5038 #2f7a44 #55a84f #9bd66a');
-/** Les fruits des étiquettes : cerises, baie bleue, poire, citron. */
-const FRUITS = [
-  ['....gg...', '...g..g..', '..g...g..', '.rr...rr.', 'rwrr.rwrr', 'rrrd.rrrd', '.rd...rd.'],
-  ['...gg....', '..ggGg...', '.rrrrrr..', 'rwwrrrrr.', 'rwrrrrrd.', 'rrrrrrdd.', '.rrrddd..'],
-  ['....g....', '...gG....', '...rr....', '..rwrr...', '.rwrrrd..', '.rrrrrd..', '..rrdd...'],
-  ['.....gg..', '..rrrg...', '.rwwrrr..', 'rwrrrrrr.', 'rrrrrrrd.', '.rrrrdd..', '...ddr...'],
-];
-const JUICE = [
-  { r: '#e2434a', w: '#ffc2b0', d: '#9c2438' },
-  { r: '#4a78d8', w: '#c4dcff', d: '#2f3f94' },
-  { r: '#7fc04a', w: '#e8f7a8', d: '#3f8440' },
-  { r: '#f7c33c', w: '#fff3b4', d: '#c9812a' },
-];
-const BARK = ramp('#3c2430 #5c3630 #7d4b35 #a1683f #c08a50 #dcb27c');
 const ROPE = ramp('#7a5236 #a67747 #cda066 #e8c78c #f8e4b4');
 const rope = () => cover(new Raster(6, 8), 0, 0, 6, 8, (x, y) => (x === 0 || x === 5 ? INK : tone(ROPE, 3.2 - x * 0.3 - ((y + x) % 4 === 0 ? 1.4 : 0))));
 /** Portique : la poutre et ses poteaux, à répéter. */
@@ -142,7 +126,6 @@ const pennants = () =>
 
 // ── Le tir aux ballons ───────────────────────────────────────────────────────
 
-const RAINBOW = [coral, orange, yellow, green, blue, violet];
 /** Fléchette, pointe en haut : l'acier, le fût de laiton, l'empennage de couleur. */
 const darts = each(18, 34, [coral, blue, green, yellow], (image, tint) => {
   layer(image, (one) => {
@@ -216,12 +199,6 @@ const tower = each(56, 32, [blue, teal, green, yellow, orange, coral], (image, t
 
 // ── Le flipper ───────────────────────────────────────────────────────────────
 
-
-// ── La machine à pièces ──────────────────────────────────────────────────────
-
-/** Pièce couchée : ordinaire, dorée, étoile, « +5 ». */
-/** Chaque pièce en quatre tailles, du fond de la machine vers le bord : elles restent nettes. */
-const SIZES = [0.8, 0.87, 0.94, 1];
 
 // ── Le basket ────────────────────────────────────────────────────────────────
 

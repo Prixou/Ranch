@@ -6,8 +6,10 @@ import { CREAM, PAINT } from './fair.mjs';
 import { layer, ROCKS } from './objects.mjs';
 import { snowOn, tuft } from './plants.mjs';
 import { Shade } from './shade.mjs';
+import { box, carve, castOf } from './solid.mjs';
+import { dormouse, paw } from './beasts.mjs';
 
-const { coral, green, yellow, violet, pink, teal, orange, navy, gold } = PAINT;
+const { coral, green, yellow, pink, teal, navy, gold } = PAINT;
 export const tone = (colors, value) => colors[clamp(Math.round(value), 0, colors.length - 1)];
 export const OAK = ramp('#2f1722 #562d28 #7d4730 #a4653a #c78949 #e2b063 #f5d694');
 const IRON = ramp('#17131f #2c2838 #474357 #6b6880 #9a99ad #cfd0d9');
@@ -136,15 +138,15 @@ const fountain = (colors = ROCKS, green = true) => () =>
     }, { cap: (u, v) => tone(colors, 5 - u * 0.6) });
     const bowl = surface + 5 - 13 * 0.38 - 38;
     pool(bowl, 24, 0.36, 2, 12);
-    // Le haut : une colonne, et une Poké Ball sculptée d'où jaillit l'eau.
+    // Le haut : une colonne, et une pomme de pin sculptée d'où jaillit l'eau.
     lathe(image, cx, bowl + 5, [[0, 8], [2, 8], [3, 5], [9, 4], [12, 7], [14, 7]], carved(colors, { base: 3.7, seed: 9 }));
     const top = bowl - 17;
-    layer(image, (one) => one.ellipse(cx, top, 8, 7.8, (x, y, u, v) => {
-      const belt = Math.abs(v - 0.16 + u * u * 0.2);
-      if (Math.hypot(u, v - 0.16) < 0.2) return colors.at(-1);
-      if (belt < 0.12 || Math.hypot(u, v - 0.16) < 0.38) return colors[1];
-      return orb(colors, 3.9, 5, 0.4)(x, y, u, v);
-    }));
+    lathe(image, cx, top + 10, [[0, 4.4], [1, 6.4], [4, 8], [7, 8.2], [11, 6.8], [15, 4.4], [17, 2]], ({ u, a, h, slope }) => {
+      // Des écailles en quinconce : le bord de chacune prend le jour, son creux reste dans l'ombre.
+      const row = Math.floor(h / 3);
+      const f = (((a * 6 + (row % 2) * 0.5) % 1) + 1) % 1;
+      return tone(colors, 3.3 + round(u) * 2.2 + clamp(slope, 0, 1) + (Math.abs(f - 0.5) > 0.36 ? -1.7 : h % 3 === 2 ? 1.1 : h % 3 === 0 ? -0.9 : 0.2));
+    }, { flat: 0.36 });
     for (const [side, i] of [[-1, 0], [1, 1]]) fall([cx - 1, top - 9], [cx + side * 15, bowl + 5], 2, i * 3 + 1, 5);
     image.rect(cx - 1, top - 12 - (frame % 2), 3, 5, '#ffffff').rect(cx, top - 14 + (frame % 3), 1, 2, '#c5ebf8');
     spokes([158, 125, 90, 55, 22], (c, s, i) => fall([Math.round(cx + c * 27) - 1, Math.round(bowl + s * 10) + 1], [Math.round(cx + c * 34) - 1, Math.round(surface + s * 12)], i % 2 ? 2 : 3, i * 2));
@@ -159,42 +161,45 @@ const fountain = (colors = ROCKS, green = true) => () =>
 
 // ── La statue ────────────────────────────────────────────────────────────────
 
+/** Nuance taillée dans la pierre, assise sur deux dalles ; `green` : la mousse et le lierre l'ont gagnée. */
+const STATUE = { width: 62, height: 82, cx: 30, foot: 73 };
+const statueParts = (colors = ROCKS, green = true) => {
+  const { tail, body, feet, head, ears, nose, arms, nut } = dormouse();
+  const [SOLE, k] = [24, 1.02];
+  const up = (form) => (x, y, z) => form(x / k, (y - SOLE) / k, (z + 1) / k) * k;
+  /** La pierre a du grain ; la mousse prend sur ce qui regarde le ciel, et au pied. */
+  const stone = (x, y, z, n) => (green && n[1] > 0.35 && valueNoise(x / 3.4 + 3, z / 2.6 + y / 5, 12) > 0.4 ? { colors: GREENS, by: 0.7 } : valueNoise(x / 2.4, (y + z) / 2, 7) * 0.8);
+  const block = (joints, low) => (x, y, z, n) => {
+    if (green && valueNoise((x + z) / 4, y / 3, 6) > 0.3 + (y - low) / 14) return { colors: GREENS, by: 0.3 };
+    if (n[1] > 0.8) return 1 + valueNoise(x / 3, z / 2.4, 3) * 0.7;
+    return (joints.some((at) => Math.abs(x - at) < 0.6) ? -1.6 : 0) - 0.3 + valueNoise((x + z) / 3, y / 2.2, 3) * 0.9;
+  };
+  /** Les yeux plissés de contentement, un sourire : trois traits de ciseau. */
+  const face = (x, y, z, n) => {
+    const [u, v] = [Math.abs(x) / k, (y - SOLE) / k];
+    const lid = Math.abs(v - 32.6 + ((u - 5.8) / 2.5) ** 2 * 1.9) < 0.75 && Math.abs(u - 5.8) < 2.6;
+    const smile = Math.abs(v - 25.2 - Math.abs(u - 1.5) * -0.6) < 0.7 && u < 2.7;
+    return z > 6 && (lid || smile) ? -2.6 : stone(x, y, z, n);
+  };
+  const plume = (x, y, z, n) => (Math.sin(y * 0.8 + Math.abs(x - 22) * 0.9) > 0.6 ? -1 : 0) + (y > SOLE + 30 ? 1.3 : 0) + valueNoise(x / 2, y / 2, 4) * 0.5;
+  /** Une petite patte gravée dans le laiton. */
+  const mark = (x, y) => ['..a.a..', 'a.....a', 'a.aaa.a', '..aaa..', '.aaaaa.', '.aa.aa.'][Math.floor((20.4 - y) * 0.86)]?.[Math.floor(x + 3.5)] === 'a';
+  return [
+    { form: box([0, 5, 0], [25, 5, 13.4], 0.6), colors, base: 2.5, paint: block([-8, 9], 0) },
+    { form: box([0, 17, 0], [19, 7, 11], 0.6), colors, base: 2.6, seam: 1.4, paint: block([], 10) },
+    { form: (x, y, z) => Math.max(Math.hypot(x, y - 17) - 5.6, Math.abs(z - 11) - 1.2), colors: GILT, base: 2.7, seam: 1, paint: (x, y) => (Math.hypot(x, y - 17) > 4.8 ? 0.8 : mark(x, y) ? -2.4 : 0.2) },
+    { form: up(tail), colors, base: 2.5, seam: 1.4, paint: plume },
+    { form: up(body), colors, base: 2.6, seam: 1.4, paint: stone },
+    { form: up(feet), colors, base: 2.9, seam: 1, paint: (x, y, z) => (Math.abs(Math.abs(Math.abs(x) - 6.4) - 1.2) < 0.4 && z > 10 ? -1.5 : 0) },
+    { form: up(ears), colors, base: 2.6, seam: 1.2, paint: (x, y, z, n) => (Math.hypot(Math.abs(x) / k - 12.6, (y - SOLE) / k - 40.4) < 5.2 && n[2] > 0.3 ? -1.2 : stone(x, y, z, n)) },
+    { form: up(head), colors, base: 2.6, seam: 1.4, paint: face },
+    { form: up(nose), colors, base: 0, seam: 99, paint: () => -2 },
+    { form: up(arms), colors, base: 2.7, seam: 1.1 },
+    { form: up(nut), colors: colors === ROCKS ? OAK : colors, base: 3, seam: 1, paint: (x, y) => (y < SOLE + 14.6 ? 0 : colors === ROCKS ? { colors: STRAW, by: -0.4 } : 0.9) },
+  ];
+};
 const statue = (colors = ROCKS, green = true) => () => {
-  const image = new Raster(60, 82);
-  /** Une dalle : son dessus, puis sa face aux arêtes usées. */
-  const slab = (x0, x1, foot, depth, height, seed, face = null) =>
-    layer(image, (one) => {
-      cover(one, x0, foot - height - depth, x1, foot - height, (x, y) => (((x === x0 || x === x1 - 1) && y === foot - height - depth) ? null : tone(colors, 4.9 - ((x - x0) / (x1 - x0)) * 0.8 + valueNoise(x / 3, y / 2, seed) * 0.8)));
-      cover(one, x0, foot - height, x1, foot, (x, y) => {
-        const [k, l] = [x - x0, y - foot + height];
-        const own = face?.(k, l, x, y);
-        if (own) return own;
-        const worn = l === 0 ? 1.6 : l === height - 1 ? -1.2 : k === 0 ? 0.9 : k >= x1 - x0 - 2 ? -1.2 : 0;
-        if (green && valueNoise(x / 4, y / 3, seed + 3) > 0.25 + (foot - y) / 14) return tone(GREENS, 3.4 - k / 40 + (hash(x, y) - 0.5) * 1.6);
-        return tone(colors, 3.1 + worn - (k / (x1 - x0)) * 1.1 + valueNoise(x / 3, y / 2.2, seed) * 0.9 + (hash(x, y, seed) > 0.95 ? -1 : 0));
-      });
-    });
-  slab(5, 55, 80, 11, 10, 3, (k, l) => (l > 1 && l < 9 && (k === 17 || k === 34) ? colors[1] : null));
-  slab(11, 49, 65, 8, 15, 6, (k, l) => {
-    // Un médaillon de laiton gravé d'une feuille.
-    const d = Math.hypot(k + 0.5 - 19, (l + 0.5 - 7.5) * 1.05);
-    return d > 6.2 ? null : d > 5 ? INK : d > 4 ? gold[4] : pixelAt(['..a...', '.aaa..', 'aaaaa.', '.aaaa.', '..aa..', '...a..'], k - 16, l - 5) ? gold[1] : tone(gold, 3.4 - (k - 19 + l - 7) * 0.12);
-  });
-  // L'ombre de la boule sur le socle.
-  cover(image, 14, 43, 49, 50, (x, y) => (image.opaque(x, y) && Math.hypot((x - 32) / 15, (y - 46) / 4) < 1 ? mix(image.get(x, y), '#2a1636', 0.42) : null));
-  layer(image, (one) => one.ellipse(30, 26, 21, 20.6, (x, y, u, v) => {
-    const belt = v - 0.14 + u * u * 0.2;
-    const button = Math.hypot(u, v - 0.14);
-    if (button < 0.14) return tone(colors, 6 - (u + v) * 4);
-    if (button < 0.2) return colors[2];
-    if (button < 0.3) return tone(colors, 4.6 - (u + v - 0.14) * 3);
-    if (button < 0.37 || Math.abs(belt) < 0.05) return colors[0];
-    if (Math.abs(belt) < 0.1) return belt > 0 ? colors[5] : colors[1];
-    if (green && v < -0.35 && valueNoise(x / 4, y / 3, 12) > 0.15 - (v + 0.35) * 0.4) return tone(GREENS, 4 - u * 1.2 + (hash(x, y) - 0.5) * 1.6);
-    const crack = Math.abs(u - 0.45 - valueNoise(v * 5, 1, 4) * 0.12) < 0.03 && v > 0.3;
-    return crack ? colors[1] : orb(colors, 3.5, 7, 0.75)(x, y, u, v);
-  }));
-  for (const [x, y] of [[17, 16], [18, 15], [19, 14], [17, 17], [20, 13]]) image.set(x, y, colors.at(-1));
+  const image = carve(STATUE.width, STATUE.height, statueParts(colors, green), STATUE);
   if (green) {
     ivy(image, [[8, 72, 5, 5], [13, 64, 4, 5], [6, 78, 5, 3], [14, 56, 3, 4]], 4);
     pixels(image, 9, 69, ['.a.', 'aba', '.a.'], { a: '#ffffff', b: yellow[4] });
@@ -202,7 +207,6 @@ const statue = (colors = ROCKS, green = true) => () => {
   }
   return image;
 };
-const pixelAt = (rows, x, y) => rows[y]?.[x] === 'a';
 
 // ── Trampoline, fanions, ballons ─────────────────────────────────────────────
 
@@ -243,10 +247,9 @@ const trampoline = ({ green = true, sink = 0 } = {}) => {
     if (d > 0.93) return navy[0];
     // Creusée, la toile glisse vers le bas : le fond s'assombrit, le bord de devant prend la lumière.
     const low = (v * 15.6 - sink * (1 - d * d)) / 15.6;
-    const deep = Math.hypot(u, low);
     const shade = sink ? (v < 0 ? -sink * 0.22 : sink * 0.12) * (1 - Math.abs(u)) : 0;
-    // Une Poké Ball imprimée au milieu.
-    if (deep < 0.5 && (deep > 0.42 || (Math.abs(low) < 0.08 && deep > 0.16) || (deep < 0.17 && deep > 0.1))) return tone(teal, 3.2 + thread + shade);
+    // Une empreinte de patte imprimée au milieu.
+    if (paw(u / 0.6, -low / 0.6) < 0) return tone(teal, 3.4 + thread + shade);
     return tone(navy, 2.2 + d * d * 1.2 + (u + v > 0.5 ? 0.5 : 0) - (u + v < -0.6 ? 0.9 : 0) + thread + shade);
   });
   if (green) grass(image, [[22, 73], [72, 72], [46, 75], [8, 60]]);
@@ -461,7 +464,7 @@ export const YARD_SNOW = {
 const cast = (draw, touch) => () => draw(new Shade()).soften(1).touch(touch).image();
 export const YARD_SHADOWS = {
   yard_fountain: cast((s) => s.drum(0, 22, 53, 0, 18, 53, 0.4).drum(0, 22, 27, 44, 52, 27, 0.4).drum(0, 22, 7, 0, 84), (t) => t.drum(0, 22, 53, 0, 1, 53, 0.4)),
-  yard_statue: cast((s) => s.box([-25, 25], [2, 14], [0, 10]).box([-19, 19], [4, 12], [10, 26]).ball(0, 8, 46, 20, 20), (t) => t.box([-25, 25], [1, 13], [0, 1])),
+  yard_statue: () => castOf(statueParts(), { cx: STATUE.cx - STATUE.width / 2, foot: STATUE.height - STATUE.foot, wide: 32, tall: 76, deep: 16 }).soften(1).image(),
   yard_trampoline: cast((s) => s.drum(0, 24, 43, 13, 22, 43, 0.58), (t) => { for (const [x, y] of TRAMPOLINE_FEET) t.box([x - 3, x + 3], [23 - y, 26 - y], [0, 13]); return t; }),
   souvenir_sunflower: cast((s) => s.bar([0, 4, 0], [0, 4, 54], 2).solid([[-17, 4, 58], [-10, 4, 44], [10, 4, 44], [17, 4, 58], [10, 4, 74], [-10, 4, 74]]).solid([[-17, 4, 18], [0, 4, 10], [17, 4, 15], [0, 4, 16]]), (t) => t.drum(0, 5, 13, 0, 1, 13, 0.3)),
   souvenir_pinwheel: cast((s) => s.drum(0, 8, 15, 0, 12, 13).drum(0, 8, 12, 12, 42, 8).drum(0, 8, 13, 40, 58, 1).ball(0, 5, 48, 24, 24, 0.12), (t) => t.drum(0, 7, 15, 0, 1)),

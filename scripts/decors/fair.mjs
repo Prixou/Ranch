@@ -58,12 +58,15 @@ export function medallion(image, cx, cy, tint, draw, r = 14) {
   return image;
 }
 
+/** Le pelage de velours des taupes. */
+export const VELVET = ramp('#1b172a #302c48 #474367 #65608c #8a85b2 #b6b2d6');
 /** Les dessins des médaillons, centrés sur (cx, cy). */
 export const SIGNS = {
   mole: (one, cx, cy) => {
-    one.fill(cx - 6, cy - 6, cx + 6, cy + 6, (x, y) => Math.hypot((x - cx) / 5.5, (Math.min(y, cy) - cy) / 6.4) < 1 && y < cy + 5, (x, y, u) => tone(ramp('#5a2c1d #8a4a28 #b56a35 #d68f4f'), 2.4 - u));
-    pixels(one, cx - 3, cy - 2, ['k....k', 'k.pp.k', '..pp..'], { k: '#2a1520', p: '#f58f9c' });
-    one.rect(cx - 8, cy + 4, 16, 3, '#6d4a2a');
+    one.fill(cx - 7, cy - 8, cx + 7, cy + 6, (x, y) => Math.hypot((x - cx) / 6, (Math.min(y, cy) - cy) / 7.4) < 1 && y < cy + 5, (x, y, u) => tone(VELVET, 3.3 - u * 1.4 + (cy - y) * 0.14));
+    pixels(one, cx - 4, cy - 3, ['wk....wk', 'kk....kk', '..pPPp..', '...PP...', '...dd...'], { k: '#14101f', w: '#ffffff', p: '#ffc0bc', P: '#f58f9c', d: '#a34f63' });
+    one.rect(cx - 9, cy + 5, 18, 3, '#6d4a2a');
+    for (const s of [-1, 1]) one.ellipse(cx + s * 6.6, cy + 5, 2.8, 2.2, (x, y, u, v) => (v > 0.4 ? '#fff6ea' : u + v < 0 ? '#ffd2c8' : '#f7a8a4'));
   },
   can: (one, cx, cy) => {
     for (const [x, y] of [

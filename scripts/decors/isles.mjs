@@ -8,7 +8,7 @@ import { shade, STONE } from './build.mjs';
 import { crown } from './trees.mjs';
 import { lathe, round, tone } from './yard.mjs';
 
-const { coral, blue, yellow, violet, green } = TINTS;
+const { coral, blue, yellow } = TINTS;
 const ROPE = ramp('#5c3b2c #96693f #cfa161 #f2d597');
 
 /** Le ponton du large, à la suite de la jetée : [longueur, largeur]. */
@@ -59,19 +59,6 @@ const bridge = () => {
 };
 
 // ── Le portique des anneaux, et la piste de danse ────────────────────────────
-/** Un anneau de face. */
-const hoop = (image, cx, cy, r, colors, { thick = 4, stripe = null } = {}) =>
-  layer(image, (one) => cover(one, cx - r - 3, cy - r - 3, cx + r + 4, cy + r + 5, (x, y) => {
-    const [dx, dy] = [x + 0.5 - cx, y + 0.5 - cy];
-    // Deux cercles décalés : on voit la tranche de l'anneau, par en dessous en haut, par-dessus en bas.
-    const front = Math.abs(Math.hypot(dx, dy) - r + thick / 2) <= thick / 2;
-    const back = Math.abs(Math.hypot(dx, dy + 2.5) - r + thick / 2) <= thick / 2;
-    if (!front && !back) return null;
-    const a = Math.atan2(dy, dx);
-    const own = stripe && Math.floor(((a + Math.PI) / (Math.PI * 2)) * 8) % 2 ? stripe : colors;
-    return tone(own, front ? 3.3 - (dx + dy) / r + (Math.abs(Math.hypot(dx, dy) - r + 1.4) < 0.8 ? 0.8 : 0) : 1.6 - dy / r);
-  }));
-
 const CREAM = ramp('#8b6a63 #c5a691 #e6d0b4 #f7e9cf #fff8e8 #ffffff');
 
 /** Le sable de la piste, puis la neige : bord, bourrelet, clair, tassé, ombre des pas. */

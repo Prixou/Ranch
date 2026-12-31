@@ -1,12 +1,13 @@
 // Les meubles et bibelots de la maison en vente à la boutique, sculptés en volume ; puis ce qui s'accroche, se déroule ou se colle.
 import { clamp, cover, Raster, TAU, valueNoise } from './kit.mjs';
 import { hash } from './build.mjs';
-import { pixels, ramp } from './art.mjs';
+import { ramp } from './art.mjs';
 import { layer } from './objects.mjs';
 import { CLAY, SAND, shrub, VIOLET, WATER } from './garden.mjs';
 import { blossoms, BLUE, CREAM, DARK, FLAME, flip, GOLD, GREEN, IRON, OAK, PINK, post, RED, TEAL, wood } from './gifts.mjs';
 import { dresser, fridge, sink, stove, thick, wardrobe } from './interior.mjs';
 import { ball, both, box, cone, cut, egg, hoop, join, stick, torus, turn } from './solid.mjs';
+import { paw } from './beasts.mjs';
 
 const NIGHT = ramp('#15121f #262234 #3a354c #565069 #7d7890 #b3b0c0 #e8e6ee');
 const PALE = ramp('#7a5a44 #a8845f #ccaa7d #e3c79b #f3dfb8 #fdf1d6 #ffffff');
@@ -235,12 +236,14 @@ const leaf = (u, v) => { const [a, b] = [(u + v) * 0.707, (u - v) * 0.707]; retu
 // ── Papiers peints et sols : des carreaux à répéter ──────────────────────────
 const tile = (paint) => () => cover(new Raster(32, 32), 0, 0, 32, 32, paint);
 const mod = (value, by) => ((value % by) + by) % by;
+/** Une empreinte de patte, claire en haut à gauche, sombre en bas à droite. */
+const PRINT = ['..ab..ab..', '..bb..bb..', 'ab.b..b.ab', 'bb......bc', '.b.aabb.b.', '..aabbbb..', '.aabbbbbc.', '.bbb..bcc.'];
 export const WALLPAPERS = {
   wall_stripes: ['Papier peint rayé', tile((x) => (x % 16 < 8 ? (x % 16 === 0 || x % 16 === 7 ? '#8cc3ae' : '#a8d8c4') : '#f3f0dc'))],
   wall_stars: ['Papier peint étoilé', tile((x, y) => { const [i, j] = [x >> 4, y >> 4]; const [u, v] = [Math.abs((x % 16) - 8), Math.abs((y % 16) - 8)]; const big = (i + j) % 2; return u + v < (big ? 4 : 2) && Math.min(u, v) < (big ? 2 : 1) ? '#ffe48d' : (x * 7 + y * 13) % 61 === 0 ? '#8f8fd0' : '#3f4486'; })],
   wall_bricks: ['Mur de briques', tile((x, y) => { const row = y >> 3; const u = mod(x + (row % 2) * 8, 16); return y % 8 === 7 || u === 15 ? '#e6cfb2' : y % 8 === 0 || u === 0 ? '#dd8a6a' : hash((x + (row % 2) * 8) >> 4, row, 6) > 0.5 ? '#c86d53' : '#b95f4a'; })],
   wall_planks: ['Lambris de bois', tile((x, y) => (x % 8 === 7 ? '#7d5136' : x % 8 === 0 ? '#d8a874' : valueNoise(x / 1.4, y / 7, 5) > 0.3 ? '#b9855a' : '#c79465'))],
-  wall_paws: ['Papier peint Poké Ball', tile((x, y) => { if (((x >> 4) + (y >> 4)) % 2) return '#fbe6c4'; const [u, v] = [(x % 16) - 7.5, (y % 16) - 7.5]; const d = Math.hypot(u, v); return d > 5.6 ? '#fbe6c4' : d < 1.4 ? '#ffffff' : Math.abs(v) < 1 || d < 2.4 ? '#6b4a58' : v < 0 ? '#e8737a' : '#ffffff'; })],
+  wall_paws: ['Papier peint à petites pattes', tile((x, y) => { const [i, j] = [x >> 4, y >> 4]; const own = PRINT[(y % 16) - 4]?.[(x % 16) - 3]; return (i + j) % 2 || !own || own === '.' ? (y % 16 === 0 && (i + j) % 2 && x % 16 === 0 ? '#f3d5ac' : '#fbe6c4') : { a: '#f2a99b', b: '#e58578', c: '#c9665f' }[own]; })],
 };
 export const FLOORS = {
   floor_chess: ['Damier noir et blanc', tile((x, y) => (((x >> 4) + (y >> 4)) % 2 ? (x % 16 === 0 || y % 16 === 0 ? '#6a6480' : '#4a4560') : x % 16 === 0 || y % 16 === 0 ? '#ffffff' : '#ece8e2'))],
@@ -257,42 +260,42 @@ const drawn = (id, name, price, draw, more) => ({ id, name, price, draw, room: '
 const RUG = { flat: true };
 
 export const HOME = [
-  ...tints('armchair', 'Fauteuil', 35, armchair, [40, 26], { deep: 1.2, turns: 20, use: { action: 'nap', types: ['Normal'], spots: [{ x: 0, z: 18 }] } }, [['red', 'rouge', RED], ['green', 'vert', TEAL], ['violet', 'violet', VIOLET]]),
+  ...tints('armchair', 'Fauteuil', 35, armchair, [40, 26], { deep: 1.2, turns: 20, use: { action: 'nap', spots: [{ x: 0, z: 18 }] } }, [['red', 'rouge', RED], ['green', 'vert', TEAL], ['violet', 'violet', VIOLET]]),
   ...tints('chair', 'Chaise', 14, diningChair, [20, 14], { deep: 1.2, turns: 14, use: { action: 'sit', spots: [{ x: 0, z: 15 }] } }, [['red', 'rouge', RED], ['blue', 'bleue', BLUE], ['gold', 'jaune', GOLD]]),
   w('table_round', 'Table ronde', 30, roundTable(false), [44, 22], { use: { action: 'eat' } }),
   w('table_cloth', 'Table nappée', 38, roundTable(true), [46, 24], { use: { action: 'eat' } }),
   w('table_low', 'Table basse', 24, coffee, [56, 22], { deep: 1.4 }),
-  w('desk', 'Bureau', 45, desk, [58, 22], { deep: 1.35, glow: 56, lamps: [{ x: -14, y: -36 }], use: { action: 'admire', types: ['Psy', 'Normal'] } }),
+  w('desk', 'Bureau', 45, desk, [58, 22], { deep: 1.35, glow: 56, lamps: [{ x: -14, y: -36 }], use: { action: 'admire' } }),
   w('dresser_oak', 'Commode en bois', 40, dresser(OAK, DARK), [44, 18], { deep: 1.45 }),
   w('dresser_blue', 'Commode bleue', 40, dresser(BLUE, PALE), [44, 18], { deep: 1.45 }),
-  w('wardrobe', 'Armoire fleurie', 60, wardrobe, [46, 20], { deep: 1.35, use: { action: 'hide', types: ['Spectre', 'Ténèbres'] } }),
-  w('stove', 'Cuisinière', 65, stove, [38, 24], { deep: 1.2, glow: 48, lamps: [{ x: 0, y: -14 }], use: { action: 'warm', types: ['Feu', 'Normal'] } }),
-  w('fridge_mint', 'Réfrigérateur menthe', 60, fridge(TEAL), [34, 20], { deep: 1.3, use: { action: 'snack', types: ['Glace', 'Normal'] } }),
-  w('fridge_pink', 'Réfrigérateur rose', 60, fridge(PINK), [34, 20], { deep: 1.3, use: { action: 'snack', types: ['Glace', 'Fée'] } }),
-  w('sink', 'Évier', 45, sink, [52, 22], { deep: 1.3, use: { action: 'admire', types: ['Eau'] } }),
-  w('bathtub', 'Baignoire', 85, tub, [64, 26], { deep: 1.15, use: { action: 'nap', types: ['Eau'], spots: [{ x: -4, y: 1, z: 20 }] } }),
-  w('aquarium', 'Aquarium', 95, aquarium, [50, 18], { deep: 1.45, frames: 4, fps: 3, glow: 60, light: "cool", lamps: [{ x: 0, y: -28 }], use: { action: 'admire', types: ['Eau', 'Psy'] } }),
-  w('television', 'Télévision', 80, tv, [40, 18], { deep: 1.35, glow: 54, light: "cool", lamps: [{ x: -4, y: -18 }], use: { action: 'admire', types: ['Électrik', 'Normal'] } }),
-  w('piano', 'Piano droit', 140, piano, [60, 26], { deep: 1.35, use: { action: 'dance', types: ['Fée', 'Normal'] } }),
-  w('guitar', 'Guitare', 45, guitar, [22, 14], { use: { action: 'dance', types: ['Roche', 'Électrik'] } }),
-  w('gramophone', 'Gramophone', 70, gramophone, [26, 18], { deep: 1.2, use: { action: 'dance', types: ['Fée', 'Psy'] } }),
-  w('telescope', 'Télescope', 75, telescope, [30, 18], { use: { action: 'admire', types: ['Psy', 'Dragon'] } }),
-  w('easel', 'Chevalet', 40, easel, [30, 16], { use: { action: 'admire', types: ['Fée', 'Plante'] } }),
+  w('wardrobe', 'Armoire fleurie', 60, wardrobe, [46, 20], { deep: 1.35, use: { action: 'hide' } }),
+  w('stove', 'Cuisinière', 65, stove, [38, 24], { deep: 1.2, glow: 48, lamps: [{ x: 0, y: -14 }], use: { action: 'warm' } }),
+  w('fridge_mint', 'Réfrigérateur menthe', 60, fridge(TEAL), [34, 20], { deep: 1.3, use: { action: 'snack' } }),
+  w('fridge_pink', 'Réfrigérateur rose', 60, fridge(PINK), [34, 20], { deep: 1.3, use: { action: 'snack' } }),
+  w('sink', 'Évier', 45, sink, [52, 22], { deep: 1.3, use: { action: 'admire' } }),
+  w('bathtub', 'Baignoire', 85, tub, [64, 26], { deep: 1.15, use: { action: 'nap', spots: [{ x: -4, y: 1, z: 20 }] } }),
+  w('aquarium', 'Aquarium', 95, aquarium, [50, 18], { deep: 1.45, frames: 4, fps: 3, glow: 60, light: "cool", lamps: [{ x: 0, y: -28 }], use: { action: 'admire' } }),
+  w('television', 'Télévision', 80, tv, [40, 18], { deep: 1.35, glow: 54, light: "cool", lamps: [{ x: -4, y: -18 }], use: { action: 'admire' } }),
+  w('piano', 'Piano droit', 140, piano, [60, 26], { deep: 1.35, use: { action: 'dance' } }),
+  w('guitar', 'Guitare', 45, guitar, [22, 14], { use: { action: 'dance' } }),
+  w('gramophone', 'Gramophone', 70, gramophone, [26, 18], { deep: 1.2, use: { action: 'dance' } }),
+  w('telescope', 'Télescope', 75, telescope, [30, 18], { use: { action: 'admire' } }),
+  w('easel', 'Chevalet', 40, easel, [30, 16], { use: { action: 'admire' } }),
   ...tints('cushion', 'Coussin', 16, cushion, [32, 16], { deep: 1.1, use: { action: 'nap', spots: [{ x: 0, z: 9 }] } }, [['red', 'à pois', RED, (x, z) => Math.hypot(((x + 40) % 10) - 5, ((z + 40) % 13) - 6.5) < 2.4], ['blue', 'étoilé', BLUE, (x, z) => starAt(9, 4)(x, z * 0.9) < 0], ['gold', 'soleil', GOLD, (x, z) => Math.abs(Math.hypot(x, z) - 7) < 1.2 || Math.hypot(x, z) < 3], ['violet', 'lune', VIOLET, (x, z) => Math.hypot(x, z) < 8 && Math.hypot(x - 4, z + 2) > 7]]),
   ...tints('bedlamp', 'Lampe de chevet', 22, tableLamp, [20, 12], { deep: 1.15, glow: 72, lamps: [{ x: 0, y: -27 }] }, [['blue', 'bleue', BLUE, CREAM], ['red', 'rouge', RED, CREAM], ['violet', 'violette', VIOLET, PINK]]),
-  ...tints('vase', 'Vase', 16, vase, [16, 8], { use: { action: 'sniff', types: ['Plante', 'Fée'] } }, [['blue', 'bleu', BLUE, PINK], ['red', 'rouge', RED, GOLD], ['violet', 'violet', VIOLET, BLUE]]),
-  w('toy_chest', 'Coffre à jouets', 45, toyChest, [42, 20], { deep: 1.25, use: { action: 'dance', types: ['Normal', 'Fée'] } }),
-  w('toy_blocks', 'Cubes de couleur', 12, blocks, [34, 14], { use: { action: 'dance', types: ['Normal', 'Combat'] } }),
-  w('toy_train', 'Petit train', 30, train, [54, 12], { deep: 1.4, use: { action: 'admire', types: ['Acier', 'Normal'] } }),
+  ...tints('vase', 'Vase', 16, vase, [16, 8], { use: { action: 'sniff' } }, [['blue', 'bleu', BLUE, PINK], ['red', 'rouge', RED, GOLD], ['violet', 'violet', VIOLET, BLUE]]),
+  w('toy_chest', 'Coffre à jouets', 45, toyChest, [42, 20], { deep: 1.25, use: { action: 'dance' } }),
+  w('toy_blocks', 'Cubes de couleur', 12, blocks, [34, 14], { use: { action: 'dance' } }),
+  w('toy_train', 'Petit train', 30, train, [54, 12], { deep: 1.4, use: { action: 'admire' } }),
   w('coat_rack', 'Portemanteau', 26, coatRack, [20, 12]),
   w('umbrella_stand', 'Porte-parapluies', 20, umbrellas, [16, 10]),
-  w('book_pile', 'Pile de livres', 14, books, [26, 14], { deep: 1.2, use: { action: 'admire', types: ['Psy'] } }),
-  w('candelabra', 'Chandelier', 30, candles, [18, 8], { glow: 70, lamps: [{ x: 0, y: -36 }], use: { action: 'admire', types: ['Spectre', 'Feu'] } }),
+  w('book_pile', 'Pile de livres', 14, books, [26, 14], { deep: 1.2, use: { action: 'admire' } }),
+  w('candelabra', 'Chandelier', 30, candles, [18, 8], { glow: 70, lamps: [{ x: 0, y: -36 }], use: { action: 'admire' } }),
   drawn('rug_star', 'Tapis étoile', 22, thick(rug(100, 100, starAt(48, 27), (u, v, d) => (d < -9 && d > -13 ? { colors: CREAM, by: 1 } : { colors: GOLD, by: d < -13 ? 0.8 : 0 }))), RUG),
   drawn('rug_heart', 'Tapis cœur', 22, thick(rug(100, 92, heart(38), (u, v, d) => (heart(27)(u, v) < 0 ? { colors: PINK, by: 1 } : { colors: RED, by: 0 }))), RUG),
   drawn('rug_cloud', 'Tapis nuage', 20, thick(rug(96, 76, cloud, (u, v, d) => ({ colors: BLUE, by: d < -8 ? 2 : 1 }))), RUG),
   drawn('rug_leaf', 'Tapis feuille', 20, thick(rug(88, 88, leaf, (u, v) => (Math.abs(u - v) < 2 || (Math.abs((((u + v) * 0.7 - Math.abs(u - v) * 0.7 + 200) % 14) - 7) < 1.1) ? { colors: GREEN, by: 2 } : { colors: GREEN, by: 0 }))), RUG),
-  drawn('rug_paw', 'Tapis Poké Ball', 26, thick(rug(100, 100, (u, v) => Math.hypot(u, v) - 48, (u, v) => { const d = Math.hypot(u, v); return d < 8 ? { colors: CREAM, by: 1.4 } : d < 14 || Math.abs(v) < 4 ? { colors: NIGHT, by: -1.4 } : v < 0 ? { colors: RED, by: 0 } : { colors: CREAM, by: 0.8 }; })), RUG),
+  drawn('rug_paw', 'Tapis Patte de velours', 26, thick(rug(100, 100, (u, v) => Math.hypot(u, v) - 48, (u, v, d) => { const pad = paw(u / 36, -v / 36) * 36; return d > -7 ? { colors: PINK, by: -0.4 } : pad < 0 ? { colors: PINK, by: pad < -4 ? 0.9 : 0.1 } : { colors: CREAM, by: 0.8 - (pad < 1.4 ? 1.3 : 0) }; })), RUG),
   ...Object.entries(WALLPAPERS).map(([id, [name, draw]]) => drawn(id, name, 45, draw, { mount: 'wallpaper' })),
   ...Object.entries(FLOORS).map(([id, [name, draw]]) => drawn(id, name, 45, draw, { mount: 'floor' })),
 ];

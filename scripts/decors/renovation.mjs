@@ -1,6 +1,6 @@
 // L'auberge avant et pendant les travaux : le même bâtiment, abîmé par les années, puis réparé peu à peu.
 import { Raster, clamp, cover, mix, rgba, valueNoise, INK } from './kit.mjs';
-import { LEAF, WOOD, foliage, outline, pixels, ramp, sprinkle } from './art.mjs';
+import { LEAF, foliage, outline, ramp, sprinkle } from './art.mjs';
 import { BLOOMS, BRICK, hash, shade, stones } from './build.mjs';
 import { LODGE, hedge, ledge, railing, square } from './lodge.mjs';
 import { tuft } from './plants.mjs';

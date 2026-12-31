@@ -2,7 +2,7 @@
 import { clamp, cover, lerp, Raster, sheet, TAU, valueNoise } from './kit.mjs';
 import { LEAF, ramp } from './art.mjs';
 import { snowOn } from './plants.mjs';
-import { ball, both, box, carve, castOf, cone, cut, egg, hoop, join, poseAt, stick, turn } from './solid.mjs';
+import { ball, both, box, carve, castOf, cone, cut, egg, hoop, join, poseAt, stick, torus, turn } from './solid.mjs';
 
 export const OAK = ramp('#2f1722 #562d28 #7d4730 #a4653a #c78949 #e2b063 #f5d694');
 export const DARK = ramp('#2a161f #452428 #6a3830 #8d4f3a #b06c48 #cf925f #ebbd86');
@@ -186,7 +186,8 @@ export const chairParts = () => {
   ];
 };
 
-// ── Le Ponyta à bascule ──────────────────────────────────────────────────────
+// ── Le poney à bascule ──────────────────────────────────────────────────────
+const MANE = ramp('#3a1a18 #6a2f22 #9a4c2a #c4703a #e29c58 #f5c88a #ffeac4');
 const PONY = { width: 88, height: 82, foot: 66, cx: 46 };
 /** Il se balance : ses dessins, d'arrière en avant, et l'angle au bout de sa course. */
 export const ROCK = { poses: 5, reach: 0.12, radius: 62, room: 10 };
@@ -196,8 +197,8 @@ const meld = (soft, ...all) => (x, y, z) => all.reduce((near, one) => {
   if (near === null) return d;
   return Math.min(near, d) - (Math.max(soft - Math.abs(near - d), 0) ** 2) / (4 * soft);
 }, null);
-/** Une langue de feu sculptée dans le bois : large à la base, courbe, et pointue au bout. */
-const lick = (...spots) => meld(1.6, ...spots.slice(1).map(([x, y, r], i) => { const [x0, y0, r0] = spots[i]; return stick([x0, y0, 0], [x, y, 0], r0, r); }));
+/** Une mèche de laine, de point en point `[x, y, z, épaisseur]` : épaisse à la racine, courbe, et fine au bout. */
+const lock = (...spots) => meld(1.6, ...spots.slice(1).map(([x, y, z, r], i) => { const [x0, y0, z0, r0] = spots[i]; return stick([x0, y0, z0], [x, y, z], r0, r); }));
 /** Le même des deux côtés de l'animal. */
 const twin = (one) => (x, y, z) => one(x, y, Math.abs(z));
 export const ponyParts = () => {
@@ -208,8 +209,8 @@ export const ponyParts = () => {
   const head = turn(meld(4, egg([24, 56, 0], [8.8, 7.6, 7.2]), egg([33, 54.6, 0], [6, 5, 5.4])), -0.34, [0, 1], [24, 56, 0]);
   // Dans l'axe de la tête : le long du chanfrein, puis de haut en bas.
   const face = (x, y) => { const [c, s] = [Math.cos(-0.34), Math.sin(-0.34)]; const [u, v] = [x - 24, y - 56]; return [u * c + v * s, v * c - u * s]; };
-  const fire = (x, y, away) => clamp(1.9 - away / 4.6 + valueNoise(x / 4, y / 5, 7) * 0.4, -1.3, 1.9);
-  const alongNeck = (x, y) => { const t = clamp(((x - 9) * 14 + (y - 37) * 24) / 772, 0, 1); return Math.hypot(x - 9 - 14 * t, y - 37 - 24 * t); };
+  /** Les brins de laine, dans le sens où tombe la mèche. */
+  const strands = (lean) => (x, y, z) => valueNoise((x - y * lean) / 1.15, (y + x * lean) / 6 + z / 9, 7) * 1.5;
   return [
     { form: join(rocker(8), rocker(-8)), colors: BLUE, base: 2.1, paint: (x, y, z, n) => { const end = Math.hypot(Math.abs(x) - 30, y - 11.6); return end < 4.4 ? (end < 1.5 ? { colors: GOLD, by: 0.8 } : end > 2.5 && end < 3.2 ? { colors: GOLD, by: 0 } : 0) : Math.abs(n[2]) > 0.6 && Math.abs(Math.hypot(x, y - 62) - 59.6) < 0.75 ? { colors: GOLD, by: 0.4 } : 0; } },
     { form: join(box([-15.6, 5.2, 0], [2.4, 1.3, 9], 0.6), box([15.6, 5.2, 0], [2.4, 1.3, 9], 0.6)), colors: OAK, base: 3, seam: 1, paint: wood },
@@ -226,10 +227,11 @@ export const ponyParts = () => {
       return Math.abs(v + 3 - ((u - 12) / 5) ** 2) < 0.6 && u > 9 && Math.abs(z) > 1.6 ? { colors: DARK, by: 0.6 } : 0;
     } },
     { form: twin(meld(1, stick([18, 61.6, 4.4], [15.4, 67, 5.6], 2.5, 1.9), stick([15.4, 67, 5.6], [14.8, 70.6, 5.6], 1.9, 0.4))), colors: CREAM, base: 3, seam: 1, paint: (x, y, z) => (z > 5.4 && y > 63.6 && y < 68.6 ? { colors: PINK, by: 0.2 } : 0) },
-    // La crinière et la queue : des flammes sculptées, claires au cœur, rouges au bout.
-    { form: (x, y, z) => meld(2.4, lick([23, 62, 4.4], [18.4, 65.4, 3.6], [17.6, 73.6, 0.5]), lick([19, 57, 5], [10, 61.4, 4], [6.2, 70.4, 0.5]), lick([15, 50, 5], [4.6, 53, 4], [-1.4, 61, 0.5]), lick([11, 43, 4.6], [1.6, 44.6, 3.6], [-4.4, 50.6, 0.5]))(x, y, z * 1.15), colors: FLAME, base: 2.5, seam: 1, paint: (x, y) => fire(x, y, alongNeck(x, y) - 2.4) },
-    { form: lick([24, 62, 3], [29.4, 64.6, 2.4], [31.4, 69.4, 0.4]), colors: FLAME, base: 2.9, seam: 1, paint: (x, y) => clamp((67 - y) / 3, -1, 1.2) },
-    { form: (x, y, z) => meld(3, lick([-16, 33, 3.4], [-25, 37, 6.4], [-27, 48, 4.6], [-21.6, 60, 0.5]), lick([-25, 37, 5.6], [-34, 44, 4.4], [-35.6, 55, 0.5]), lick([-24, 34, 5], [-35.4, 33, 3.8], [-42.4, 39.4, 0.5]))(x, y, z * 1.1), colors: FLAME, base: 2.5, seam: 1, paint: (x, y) => fire(x, y, Math.hypot(x + 24, (y - 37) * 0.8) - 2) },
+    // La crinière et la queue : des mèches de laine, qui retombent des deux côtés de l'encolure.
+    { form: twin(meld(1.4, ...[[23, 62.4], [19.4, 57.6], [16, 52], [12.8, 46.4]].map(([x, y], i) => lock([x, y, 1.6, 3.4], [x - 5.6, y - 1.4, 5.8, 3.7], [x - 7.6 + i * 0.5, y - 7.4, 7.4, 2.9], [x - 6 + i * 0.4, y - 13, 7.6, 0.6])))), colors: MANE, base: 2.5, seam: 1, paint: strands(0.35) },
+    { form: join(lock([22.6, 63.4, 0, 3.2], [28, 64.4, 1.4, 3], [31.6, 60, 3.4, 2.2], [32, 55.6, 4.4, 0.5]), lock([23, 63, -1, 3], [27.6, 65, -3, 2.4], [31, 61, -4.4, 0.6])), colors: MANE, base: 2.8, seam: 1, paint: strands(-0.5) },
+    { form: meld(2, lock([-16, 33, 0, 3], [-23.4, 37, 0, 4.4], [-30, 32.6, 0.6, 5.2], [-32.6, 24, 1, 4.4], [-37.4, 17.4, 1.4, 0.7]), lock([-28, 33, 2.4, 4], [-28.6, 24, 3, 3.4], [-31.4, 15.4, 2.6, 0.6])), colors: MANE, base: 2.5, seam: 1, paint: strands(0.12) },
+    { form: join(turn(torus([-19, 35, 0], 3, 1.5), 1.15, [0, 1], [-19, 35, 0]), ...[-1, 1].map((s) => egg([-19.6, 38.6, s * 3.6], [2.2, 1.9, 3]))), colors: RED, base: 2.8, seam: 1 },
     // Le tapis de selle, la selle de cuir, les rênes et la poignée.
     { form: (x, y, z) => Math.max(meld(6, egg([-1, 29.6, 0], [16, 9.7, 9.5]), ball([-10.6, 30.4, 0], 9.6))(x, y, z), 23.4 - y, Math.abs(x + 3) - 9), colors: BLUE, base: 2.4, seam: 1, paint: (x, y) => (Math.abs(Math.abs(x + 3) - 8) < 0.8 || y < 25 ? { colors: GOLD, by: 0.4 } : y < 27.6 && Math.floor((x + 60) / 3) % 2 ? { colors: CREAM, by: 0.4 } : 0) },
     { form: meld(2.4, egg([-3, 38.4, 0], [7.4, 2.6, 5.8]), egg([-9.6, 40.6, 0], [2.4, 3.6, 5.4]), egg([4, 40.4, 0], [2.2, 3.2, 3.6])), colors: RED, base: 2.7, seam: 1 },
@@ -244,7 +246,7 @@ const rolled = (parts, a, R) => {
   const back = (x, y, z) => { const [u, v] = [x + R * a, y - R]; return [u * c + v * s, v * c - u * s + R, z]; };
   return parts.map(({ form, paint, ...part }) => ({ ...part, form: (x, y, z) => form(...back(x, y, z)), paint: paint && ((x, y, z, n) => paint(...back(x, y, z), n)) }));
 };
-/** Le Ponyta à ce moment de son balancement. */
+/** Le poney à ce moment de son balancement. */
 export const ponyRocking = (i) => rolled(ponyParts(), -ROCK.reach * poseAt(i, ROCK.poses), ROCK.radius);
 const pony = () => {
   const [width, cx] = [PONY.width + ROCK.room * 2, PONY.cx + ROCK.room];

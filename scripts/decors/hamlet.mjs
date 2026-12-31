@@ -206,8 +206,9 @@ const tower = (isShut) => {
     },
     { isRoof: true, form: (x, y, z) => Math.max((y - top(x, z)) * 0.68, 84 - y, Math.abs(x) - W - 7, Math.abs(z) - D - 7), colors: PLUM, base: 2.5, seam: 1.6, paint: (x, y, z, n) => (y < 86.6 ? { colors: DARK, by: 0.9 } : Math.abs(Math.abs(x) * 1.02 - Math.abs(z) * 1.16) < 2 ? 1.2 : slate(Math.abs(n[0]) > Math.abs(n[2]) ? z : x, y)) },
     { form: join(stick([0, 122, 0], [0, 142, 0], 1.1), ball([0, 127, 0], 2.6), stick([-7, 134, 0], [7, 134, 0], 0.8)), colors: IRON, base: 3, seam: 1 },
-    // La girouette : un Magicarpe en tôle, qui regarde d'où vient le vent.
-    { form: join(egg([1, 146, 0], [6.4, 4.6, 1.6]), stick([-4, 146, 0], [-10, 150.6, 0], 1.2, 1.9), stick([-4, 146, 0], [-10, 141.6, 0], 1.2, 1.9), stick([-1, 149, 0], [2, 153.6, 0], 1.6, 0.8), stick([3, 149, 0], [6, 152, 0], 1.2, 0.6)), colors: RED, base: 2.6, seam: 1, paint: (x, y) => (Math.hypot(x - 4.4, y - 147) < 1.2 ? { colors: CREAM, by: 2 } : x < -6 || y > 150.4 ? { colors: GOLD, by: 1 } : 0) },
+    // La girouette : un coq en tôle, qui regarde d'où vient le vent.
+    { form: join(egg([0, 144.8, 0], [6, 4.3, 1.6]), stick([3.6, 146, 0], [5.8, 150.6, 0], 2.6, 1.9), stick([-4, 146, 0], [-8.6, 152.4, 0], 1.7, 0.9), stick([-4.6, 145, 0], [-11, 149.4, 0], 1.7, 0.9), stick([-4.6, 143.6, 0], [-10.6, 145, 0], 1.4, 0.8)), colors: RED, base: 2.6, seam: 1, paint: (x, y) => (Math.hypot(x - 6.2, y - 151) < 0.8 ? { colors: CREAM, by: 2 } : x < -5.4 || (x > 0 && y > 146.6 && y < 148) ? { colors: GOLD, by: 1 } : 0) },
+    { form: join(stick([7.4, 150.6, 0], [9.8, 149.8, 0], 1, 0.4), ball([4.6, 153, 0], 1.1), ball([6.4, 153.4, 0], 1.1), stick([7, 148.6, 0], [7, 147, 0], 0.9)), colors: GOLD, base: 3, seam: 0.8 },
     ...flue([19, 92, -10], 22, 14),
     // L'appentis, plein de bois et de tonneaux.
     { form: both(box([49, 18, -3], [15, 18, 22]), (x, y) => (y - 45 + (x - 35) * 0.5) * 0.9), colors: OAK, base: 1.7, seam: 1.4, paint: (x, y, z, n) => (n[2] < 0.6 ? (mod(z + 40, 6) < 1 ? -1.4 : wood(z, y, x)) : x > 38 && x < 60 && y < 27 ? { colors: IRON, by: -1.2 } : mod(x, 6) < 1 ? -1.4 : wood(x, y, z)) },

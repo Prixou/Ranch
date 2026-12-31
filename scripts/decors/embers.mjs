@@ -60,7 +60,7 @@ const rolling = (frame) => {
 };
 const balls = () => sheet(20, 22, 6, 1, (image, frame) => image.blit(carve(20, 22, rolling(frame), { cx: 10, foot: 17, plunge: 0.6, punch: 0.6 })));
 
-/** Le bouclier : un arc de pierre cerclé de bronze, que le Pokémon pousse devant lui. */
+/** Le bouclier : un arc de pierre cerclé de bronze, que l'animal pousse devant lui. */
 const shield = () => {
   const arc = (r0, r1, h, low = 0) => both(cut(cone([0, low, 26], h, r1), cone([0, low - 1, 26], h + 2, r0)), box([0, 10, -9], [29, 20, 13]));
   return [

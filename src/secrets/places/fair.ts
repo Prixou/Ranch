@@ -245,7 +245,7 @@ function* digger(stage: Backstage): Action {
 }
 
 /** Brocante prend la couleur du mur. Ses trésors, eux, restent. */
-const STRIPE = { at: { x: 0, z: 9 }, often: [22, 36], seldom: [60, 110], gone: 8 } as const;
+const STRIPE = { at: { x: 0, z: 7 }, often: [22, 36], seldom: [60, 110], gone: 8 } as const;
 
 function* stripe(stage: Backstage): Action {
   const { carnet, game, world } = stage;

@@ -1,9 +1,9 @@
 // Les alentours de l'auberge à l'abandon, sculptés en volume : ils tiennent la place exacte de ce que l'on répare ensuite (clôture, portail, lanternes, ponton…).
 import { clamp, cover, random, Raster, sheet, valueNoise } from './kit.mjs';
 import { BARK, DRY, foliage, LEAF, outline, ramp, TURF } from './art.mjs';
-import { blades as sprigs, CREAM, flip, grain, IRON, post, RED, STONE, wood } from './gifts.mjs';
+import { blades as sprigs, CREAM, grain, IRON, post, RED, STONE } from './gifts.mjs';
 import { snowOn } from './plants.mjs';
-import { ball, both, box, carve, castOf, cone, cut, egg, hoop, join, stick, torus, turn } from './solid.mjs';
+import { ball, both, box, carve, castOf, cone, cut, egg, join, stick, torus, turn } from './solid.mjs';
 import { shadeSheet } from './shade.mjs';
 
 /** Vieux bois délavé par la pluie, sa cassure encore claire, et la rouille. */

@@ -120,7 +120,7 @@ const budding = (tufts, { count, gap }, seed) => {
   return new Map(chosen.map((tuft, k) => [tuft, k]));
 };
 
-/** Un buisson reste bas : on le regarde d'au-dessus, et un Pokémon dépasse derrière. */
+/** Un buisson reste bas : on le regarde d'au-dessus, et un animal dépasse derrière. */
 const SQUAT = 0.74;
 const low = (y) => FOOT - (FOOT - y) * SQUAT;
 const settled = ({ domes, twigs, ...form }) => ({ ...form, domes: domes.map(([x, y, rx, ry]) => [x, low(y), rx, ry * 0.86]), twigs: twigs?.map(([x0, x1, y]) => [x0, x1, low(y)]) });

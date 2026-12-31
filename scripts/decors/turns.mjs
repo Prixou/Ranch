@@ -112,7 +112,7 @@ const SIDES = Object.keys(YAW);
 const pieces = { home_sofa: sofaParts, home_bed: bedParts, gift_armchair: chairParts, gift_pony: ponyParts, gift_cart: cartParts, bench: () => benchParts(LEAF.summer) };
 const each = (ids, draw) => Object.fromEntries(ids.flatMap((id) => SIDES.map((side) => draw(id, side))));
 
-/** Le Ponyta à bascule se balance, de quelque côté qu'on le regarde. */
+/** Le poney à bascule se balance, de quelque côté qu'on le regarde. */
 const rocking = (side) => {
   const poses = Array.from({ length: ROCK.poses }, (_, i) => carve(W, H, facing(ponyRocking(i), YAW[side]), { foot: FOOT, reach: 210 }));
   let [half, top, low] = [0, H, 0];

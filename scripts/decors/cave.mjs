@@ -280,7 +280,7 @@ const spring = (frame) => {
   ];
 };
 const FOSSIL = ramp('#4a3440 #7a5c56 #a88870 #cfb292 #e8d2b0 #f8ecd2 #fffaf0');
-/** Un très grand Pokémon d'autrefois, endormi dans le sable : crâne, échine, côtes et queue. */
+/** Un très grand animal d'autrefois, endormi dans le sable : crâne, échine, côtes et queue. */
 const skeleton = () => {
   const spine = Array.from({ length: 22 }, (_, i) => { const t = i / 21; const x = -44 + t * 128; return [x, 30 + Math.sin(t * Math.PI * 0.9) * 17 - t * t * 38, Math.sin(t * 3.2) * -7, 5.4 - Math.abs(t - 0.32) * 5]; });
   const rib = (x, top, z, R, k) => (px, py, pz) => { const [u, v] = [pz - z, (py - top + R * 0.92) * 0.94]; const lean = (px - x) + (top - py) * 0.16; return Math.max(Math.hypot(Math.hypot(u, v) - R, lean) - 2.5 + Math.max(0, top - py) * 0.02 * k, py - top - 1); };

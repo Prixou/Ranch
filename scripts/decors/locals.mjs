@@ -1,9 +1,9 @@
 // Les gens des sept lieux, et ce qui s'y cache : marmite, enclume, bouée à tête de canard, nuage en forme de mouton, flèches à la craie, puis les secrets de chaque lieu, sculptés en volume.
 import { crag } from './alps.mjs';
-import { LEAF, ramp } from './art.mjs';
+import { ramp } from './art.mjs';
 import { boulder, flame, shroom, torch } from './cave.mjs';
-import { blades, BLUE, CREAM, DARK, FLAME, flip, GOLD, grain, GREEN, IRON, OAK, PINK, post, RED, STONE, TEAL, wood } from './gifts.mjs';
-import { clamp, random, rgba, sheet, TAU, valueNoise } from './kit.mjs';
+import { BLUE, CREAM, DARK, FLAME, GOLD, grain, GREEN, IRON, OAK, PINK, post, RED, STONE, wood } from './gifts.mjs';
+import { sheet, TAU, valueNoise } from './kit.mjs';
 import { ball, both, box, cone, cut, egg, facing, hoop, join, stick, torus, turn } from './solid.mjs';
 import { pal } from './summit.mjs';
 import { brazier, idol } from './volcano.mjs';
@@ -54,22 +54,6 @@ const flute = () => {
   ];
 };
 
-/** Le souffle de Magby : un jet de feu couché, mince à sa gueule, à droite, qui s'ouvre en langues pointues jusqu'au fer. Il jaillit, tremble, puis se détache. */
-const breath = (frame) => {
-  const [from, to] = [[0, 0.5], [0, 0.8], [0, 1], [0, 0.94], [0.52, 1]][frame];
-  const at = (t, up = 0) => [15 - t * 31, 6 + t * 6.5 + up, 0];
-  const swell = 1.4 + to * 3;
-  const wide = (t) => (frame === 4 ? 1 + Math.sin(clamp((t - from) / 0.3, 0, 1) * Math.PI) * 2 : 0.9 + clamp(t / (to * 0.62), 0, 1) ** 1.3 * swell);
-  const neck = from + (to - from) * 0.62;
-  const body = Array.from({ length: 6 }, (_, i) => [i, i + 1].map((k) => from + ((neck - from) * k) / 6)).map(([a, b]) => stick(at(a), at(b), wide(a), wide(b)));
-  const lick = (start, end, up, k) => stick(at(start, up * 0.3), at(end, up), wide(Math.min(start, neck)) * k, 0.25);
-  const shake = (i) => Math.sin(frame * 2.3 + i * 2) * 1.3;
-  const tongues = [lick(neck, to, 1.4 + shake(0), 0.86), lick(neck - 0.04, neck + (to - neck) * 0.62, 6.4 + shake(1), 0.66), lick(neck - 0.02, neck + (to - neck) * 0.66, -3.8 + shake(2) * 0.6, 0.6)];
-  if (frame > 0 && frame < 4) tongues.push(lick(neck * 0.62, neck * 0.86, 5.4 + shake(3), 0.6));
-  return [{ form: join(...body, ...tongues), colors: FLAME, base: 2.7, seam: 0.5, paint: (x, y) => { const t = (15 - x) / 31; return 2.4 - Math.abs(y - 6 - t * 6.5) * 0.62 - Math.max(0, t - neck * 0.8) * 5; } }];
-};
-
-// ── Les gens d'ici ──────────────────────────────────────────────────────────────
 /** La marmite de Marthe : un trépied, un foyer de pierres, une soupe qui fume, et une louche bien plus vieille qu'elle. */
 const pot = (frame) => {
   const outer = egg([0, 23.5, 0], [15.6, 12.6, 13.6]);
@@ -140,22 +124,22 @@ const chalk = () => sheet(CHALK[0], CHALK[1], 8, 1, (image, i) => {
     }
 });
 
-/** La bouée d'Octave : une tête de Psykokwak, trois cheveux, un air inquiet. `half` : entière, seulement l'arrière, seulement l'avant, pour qu'il puisse la mettre. */
+/** La bouée d'Octave : un canard au bec orange, une plume folle sur la tête. `half` : entière, seulement l'arrière, seulement l'avant, pour qu'il puisse la mettre. */
 const DUCK = ramp('#8a5418 #c58722 #ecb832 #fbd850 #ffea86 #fff6be #ffffff');
+const BEAK = ramp('#6a2410 #a8431a #dc6c1c #f7922e #ffb554 #ffd890 #fff2d0');
 const duck = (half) => {
   const side = half === 0 ? () => -1 : half === 1 ? (x, y, z) => z : (x, y, z) => -z;
   const ring = (x, y, z) => Math.hypot(Math.hypot(x, z) - 12.6, (y - 5.6) * 1.06) - 4.9;
-  const eye = (x, y) => [-1, 1].find((k) => Math.hypot(x - k * 3.7, y - 17.4) < 2.3);
   return [
     { form: ring, colors: DUCK, base: 2.7, paint: (x, y, z, n) => (Math.abs(mod(Math.atan2(z, x) / TAU * 6 + 0.25, 1) - 0.5) < 0.035 ? -1 : n[1] > 0.8 && x < -4 ? 0.7 : 0) },
-    { form: join(ball([0, 15, 12.6], 7.9), egg([0, 11, 12], [7.4, 6, 6.4])), colors: DUCK, base: 2.8, seam: 1.2, paint: (x, y, z) => {
-      if (z < 15) return 0;
-      const at = eye(x, y);
-      if (at !== undefined) return Math.hypot(x - at * 3.4, y - 17.2) < 0.95 ? INKY : { colors: CREAM, by: 3 };
-      return 0;
+    { form: join(ball([0, 15.4, 12.6], 7.7), egg([0, 11.4, 12], [7.2, 6, 6.4])), colors: DUCK, base: 2.8, seam: 1.2, paint: (x, y, z, n) => {
+      if (z < 14) return n[1] > 0.84 ? 0.8 : 0;
+      const [u, v] = [x - Math.sign(x) * 3.7, y - 16.6];
+      if (Math.abs(u) < 1.5 && Math.abs(v) < 2) return u < 0 && v > 0.4 ? '#ffffff' : INKY;
+      return Math.hypot(Math.abs(x) - 6, y - 12.8) < 1.5 ? { colors: PINK, by: 1.2 } : n[1] > 0.84 ? 0.8 : 0;
     } },
-    { form: join((x, y, z) => egg([0, 12, 19.6], [6.2, 2.3, 4.4])(x, y + Math.abs(x) * 0.14, z), egg([0, 10.4, 19], [4.4, 1.5, 3.4])), colors: CREAM, base: 2.7, seam: 1, paint: (x, y, z) => (Math.abs(y - 10.9 - Math.abs(x) * 0.05) < 0.55 && z > 18 ? -2 : Math.hypot(Math.abs(x) - 1.6, y - 14) < 0.6 ? -2.6 : 0) },
-    { form: join(stick([0, 22, 11.4], [0, 27.4, 10.6], 0.9, 0.5), stick([-1.4, 21.8, 11.4], [-4.6, 26, 10.8], 0.9, 0.5), stick([1.4, 21.8, 11.4], [4.6, 26, 10.8], 0.9, 0.5)), colors: IRON, base: 1.6, seam: 0.8 },
+    { form: join((x, y, z) => egg([0, 12.8, 20.4], [4.2, 1.8, 4])(x, y + Math.abs(x) * 0.12, z), egg([0, 11.4, 19.6], [3, 1.3, 3])), colors: BEAK, base: 2.9, seam: 1, paint: (x, y, z) => (Math.abs(y - 11.9 + Math.abs(x) * 0.1) < 0.5 && z > 18 ? -2.2 : Math.hypot(Math.abs(x) - 1.4, z - 20.6) < 0.6 && y > 13 ? -2.4 : 0) },
+    { form: join(stick([0, 22, 11.6], [-1, 25.6, 11], 1.7, 1.2), stick([-1, 25.6, 11], [-3.8, 27, 11], 1.2, 0.5)), colors: DUCK, base: 3.2, seam: 0.8 },
     { form: join(egg([0, 9.6, -17.4], [3, 2.6, 3.4]), stick([0, 10, -18], [0, 13.4, -21], 1.7, 0.6)), colors: DUCK, base: 2.8, seam: 1 },
   ].map((part) => ({ ...part, form: both(part.form, side) }));
 };
@@ -193,34 +177,29 @@ const daystar = (frame) => {
 };
 
 // ── Le rédacteur en chef, déguisé ───────────────────────────────────────────────
-/** Deux petits yeux et un sourire tout droit : les mêmes partout. Les deux derniers luisent, comme ceux des statues. */
-const SMILE = [['..#......#..', '............', '............', '.#........#.', '..########..'], ['............', '.###....###.', '............', '.#........#.', '..########..']];
-const smile = () => sheet(12, 6, 4, 1, (image, i) => SMILE[i % 2].forEach((row, y) => [...row].forEach((mark, x) => {
-  if (mark !== '#') return;
-  image.set(x, y, i < 2 ? INKY : '#ffb03a');
-  if (i > 1) image.set(x, y + 1, '#e0561f');
-})));
+/** Deux petits yeux et un large bec plat d'ornithorynque : les mêmes partout. Ouverts, puis fermés ; les deux derniers luisent, comme ceux des statues. */
+const BILL = ['...oooooooo...', '.oollllggggdo.', 'ollgokggkoggdo', 'ogggggggggggdo', '.oooooooooooo.'];
+const FACES = [['..we......we..', '..ee......ee..', '..ee......ee..', ...BILL], ['..............', '.e..e....e..e.', '..ee......ee..', ...BILL]];
+const FLESH = [{ o: INKY, e: INKY, w: '#ffffff', l: '#aaa4c4', g: '#7c7696', d: '#57516f', k: '#332c48' }, { o: '#7a2410', e: '#ffb03a', w: '#fff0b0', l: '#ffd060', g: '#f79a30', d: '#d8641e', k: '#7a2410' }];
+const smile = () => sheet(14, 8, 4, 1, (image, i) => FACES[i % 2].forEach((row, y) => [...row].forEach((mark, x) => { if (mark !== '.') image.set(x, y, FLESH[i >> 1][mark]); })));
 
 // ── À la plage ──────────────────────────────────────────────────────────────────
-/** Le petit camion en bois. Dessous, il n'y a rien. */
-const truck = () => {
-  const wheel = (x, z) => (px, y, pz) => Math.max(Math.hypot(px - x, y - 4.6) - 4.6, Math.abs(pz - z) - 1.5);
-  const hubs = [-14, -4.6, 15.4];
-  const rim = (x, y) => hubs.some((at) => Math.hypot(x - at, y - 4.6) < 1.9);
-  const slats = (x, y, z, n) => (n[1] > 0.7 ? wood(x, y, z) + 0.4 : mod(y, 3.4) < 0.9 ? -1.7 : wood(x, y, z));
+/** Un chapeau de magicien, posé sur le sable. Dessous, il y a quelqu'un. */
+const SILK = ramp('#0f0d18 #1b1a2b #2b2b44 #42456a #666c96 #9aa1c4 #dfe3f2');
+const topper = () => {
+  const brim = (x, y, z) => { const r = Math.hypot(x / 18.4, z / 13.6); return Math.max((r - 1) * 12, Math.abs(y - 1.8 - Math.max(0, Math.abs(x) - 11) ** 2 * 0.07) - 1.1) * 0.7; };
+  const crown = (x, y, z) => Math.max(Math.hypot(x, z * 1.16) - 12 - (y - 16) ** 2 * 0.006, y - 29, 1.6 - y) * 0.9;
+  const sheen = (x, z) => Math.abs(Math.atan2(x + 1, z) + 0.72);
   return [
-    { form: join(...hubs.flatMap((x) => [wheel(x, 9.4), wheel(x, -8)])), colors: DARK, base: 2.2, seam: 1, paint: (x, y, z, n) => (n[2] > 0.6 && rim(x, y) ? { colors: GOLD, by: 0.4 } : 0) },
-    { form: box([0.6, 7, 0], [21.4, 1.5, 7.6], 0.5), colors: DARK, base: 2.8, seam: 1 },
-    { form: cut(box([-8, 13.4, 0], [13, 5, 8.6], 0.5), box([-8, 17, 0], [11.6, 6, 7.2])), colors: OAK, base: 3, seam: 1, paint: slats },
-    { form: box([-8, 10, 0], [11.8, 1.2, 7.4]), colors: OAK, base: 1.7 },
-    // La cabine et le capot, peints en rouge ; la peinture s'écaille aux coins.
-    { form: join(box([11, 15.4, 0], [5.4, 7.4, 8], 1.6), box([18.6, 11.4, 0], [3.8, 3.6, 7.6], 1.4)), colors: RED, base: 2.5, seam: 1.2, paint: (x, y, z, n) => {
-      if (n[2] > 0.6 && Math.abs(x - 11.4) < 3.2 && Math.abs(y - 18) < 2.6) return { colors: BLUE, by: x + y < 29.6 ? 2 : 0.8 };
-      if (n[2] > 0.6 && Math.abs(x - 11.4) < 4.2 && Math.abs(y - 18) < 3.6) return -1.2;
-      return valueNoise(x / 2, y / 2 + z / 3, 9) > 0.55 ? { colors: OAK, by: 1 } : 0;
+    { form: brim, colors: SILK, base: 2.6, paint: (x, y, z) => (Math.hypot(x / 18.4, z / 13.6) > 0.92 ? 1.1 : 0) },
+    { form: crown, colors: SILK, base: 2.3, seam: 1.2, paint: (x, y, z, n) => {
+      if (n[1] > 0.7) return Math.hypot(x, z * 1.16) > 10.8 ? 1.3 : 0.5;
+      // La soie : un reflet étroit, du haut en bas.
+      return sheen(x, z) < 0.12 ? 2.2 : sheen(x, z) < 0.3 ? 0.9 : 0;
     } },
-    { form: ball([22, 11.6, 5], 1.6), colors: GOLD, base: 3.8, seam: 0.8 },
-    { form: join(...[[22.4, 7, 6], [26, 3, 8], [29.6, 1.2, 11], [31, 1, 14]].map((at, i, all) => (i ? stick(all[i - 1], at, 0.6) : ball(at, 0.8)))), colors: CREAM, base: 2.6, seam: 0.8 },
+    { form: both((x, y, z) => crown(x, y, z) - 0.8, (x, y) => Math.abs(y - 6.6) - 3), colors: RED, base: 2.5, seam: 1, paint: (x, y) => (Math.abs(y - 6.6) > 2.3 ? -0.8 : 0) },
+    // Une étoile d'or retient le ruban.
+    { form: star([6.6, 7.4, 11.6], 4, 1.8, 1.4), colors: GOLD, base: 3.2, seam: 1 },
   ];
 };
 
@@ -252,21 +231,15 @@ const shut = () => {
   ];
 };
 
-/** Un petit carré de pixels qui n'a rien à faire là. */
-const NOISE = ['#f8f4ff', '#d4a8e8', '#9060b8', '#382848', '#f0a0b8', '#f8f4ff', '#c8c0d8'];
-const glitch = () => sheet(26, 40, 6, 1, (image, i) => {
-  const next = random(17 + i * 5);
-  const tiles = Array.from({ length: 3 }, () => Array.from({ length: 5 }, () => [Math.floor(next() * 5), Math.floor(next() * NOISE.length), Math.floor(next() * NOISE.length)]));
-  const slips = Array.from({ length: 10 }, () => (next() < 0.3 ? Math.round((next() - 0.5) * 5) : 0));
-  for (let y = 0; y < 40; y++)
-    for (let x = 0; x < 24; x++) {
-      if (x < 8 && y < 24) continue;
-      const [kind, a, b] = tiles[Math.floor(x / 8)][Math.floor(y / 8)];
-      const [u, v] = [x % 8, y % 8];
-      const isOn = [u % 2 === v % 2, v % 2 === 0, u % 3 === 0 || v % 4 === 0, (u + v) % 4 < 2, Math.hypot(u - 3.5, v - 3.5) < 2.6][kind];
-      image.set(clamp(x + 1 + slips[Math.floor(y / 4)], 0, 25), y, NOISE[isOn ? a : b]);
-    }
-});
+/** Un aileron de requin, tout seul : il file vers la gauche, puis vers la droite. */
+const SHARK = ramp('#121c2c #1f3346 #33546f #4a7696 #6f9db8 #a5cbdb #e4f3f8');
+const fin = (frame) => {
+  const one = [{
+    form: (x, y, z) => join(stick([-3, -3, 0], [-1, 7, 0], 9, 6.6), stick([-1, 7, 0], [3.6, 15, 0], 6.6, 3.6), stick([3.6, 15, 0], [8, 20.4, 0], 3.6, 1.5))(x, y, z * 2.6) * 0.5,
+    colors: SHARK, base: 2.6, paint: (x, y, z, n) => (n[0] < -0.4 ? 1.2 : Math.abs(x - 4.6 + y * 0.12) < 0.7 && y > 2 && y < 9 ? -1.2 : 0) - (y < 2.4 ? 0.9 : 0),
+  }];
+  return frame === 0 ? one : mirrored(one);
+};
 
 /** Un seau de plage aplati par une grosse pince : plissé en accordéon, l'anse de travers. */
 const flattened = (i) => {
@@ -289,9 +262,10 @@ const flattened = (i) => {
 };
 
 // ── À la fête ───────────────────────────────────────────────────────────────────
-/** Le zigzag de Kecleon, tout seul en l'air. */
-const ZIGZAG = ['.................', '.11.....11.....1.', '1221...1221...12.', '12321.123321.1232', '.12331233.1231233', '..13333....13333.', '...131......131..'];
-const zigzag = () => sheet(17, 7, 1, 1, (image) => ZIGZAG.forEach((row, y) => [...row].forEach((mark, x) => { if (mark !== '.') image.set(x, y, ['#7a1c34', '#d83e4a', '#ff8a76'][mark - 1]); })));
+/** Ce que Brocante tient au bout des bras, resté tout seul en l'air : la longue-vue, le coquillage, la bouteille et la boule d'ambre. */
+const TROVE = ['.......................aa...', '......................abba..', '..caac................defd..', '.cghbic...............defd..', '.cibbic..............deeefd.', '.cibbic..............jkfflj.', '.cmnnmc..............jklolj.', '.cpqqpc...............jrsj..', '.tuvvvt..............wxxxxw.', '.tvvvyt..............wximzw.', '.tyyyAt..............wzmmpc.', '..tBB....................c..'];
+const TINTS = { a: '#281a15', b: '#a4703f', c: '#4a280d', d: '#1b3132', e: '#5fbf96', f: '#4c9e89', g: '#ffe293', h: '#d3af87', i: '#ffcb45', j: '#5c4431', k: '#fff4d8', l: '#c4a886', m: '#e99f21', n: '#7f573b', o: '#deccae', p: '#b4711b', q: '#614131', r: '#ebc38a', s: '#3e7971', t: '#56322f', u: '#ffe6d8', v: '#ffd0bc', w: '#361e14', x: '#d8923a', y: '#d7aa9d', z: '#ae6d33', A: '#bd8579', B: '#b93538' };
+const trove = () => sheet(28, 12, 1, 1, (image) => TROVE.forEach((row, y) => [...row].forEach((mark, x) => { if (mark !== '.') image.set(x, y, TINTS[mark]); })));
 
 // ── En montagne ─────────────────────────────────────────────────────────────────
 /** Les pierres du dessus, sans celle du dessous. */
@@ -349,7 +323,6 @@ const spinning = (frame) => {
 export const LOCALS = [
   { id: 'cook_pot', parts: pot, frames: 6, view: LOW },
   { id: 'smith_anvil', parts: anvil, frames: 2, view: LOW },
-  { id: 'fire_breath', parts: breath, frames: 5, flat: true, view: LOW },
   { id: 'shepherd_flute', parts: flute, flat: true, view: LOW },
   { id: 'chalk_arrow', draw: chalk },
   { id: 'duck_ring', parts: duck, frames: 3, view: LOW },
@@ -359,12 +332,12 @@ export const LOCALS = [
   { id: 'mime_shroom', parts: () => shroom(0, 0, 32, 18, 2, 2), view: TALL },
   { id: 'mime_pal', parts: () => pal(true), view: TALL },
   { id: 'mime_idol', parts: () => idol(true), view: TALL },
-  { id: 'top_hat', parts: truck, view: LOW },
+  { id: 'top_hat', parts: topper, view: LOW },
   { id: 'message_bottle', parts: bottle, view: LOW },
-  { id: 'shark_fin', draw: glitch },
+  { id: 'shark_fin', parts: fin, frames: 2, flat: true, view: { plunge: 0.3, punch: 0.5 } },
   { id: 'giant_clam_shut', parts: shut, snow: 2, view: LOW },
   { id: 'flat_bucket', parts: flattened, frames: 3, view: LOW },
-  { id: 'hidden_trove', draw: zigzag },
+  { id: 'hidden_trove', draw: trove },
   { id: 'cairn_top', parts: stones, flat: true, view: LOW },
   { id: 'cairn_stone', parts: pebble, flat: true, view: LOW },
   { id: 'hoof_print', draw: hoof },

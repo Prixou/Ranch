@@ -4,8 +4,10 @@ import { ramp } from './art.mjs';
 import { VIOLET } from './garden.mjs';
 import { BLUE, CREAM, DARK, flip, GOLD, GREEN, IRON, OAK, PINK, RED, STONE, TEAL, wood } from './gifts.mjs';
 import { ball, box, cone, egg, join, stick, torus, turn } from './solid.mjs';
+import { paw } from './beasts.mjs';
 
 const NIGHT = ramp('#15121f #262234 #3a354c #565069 #7d7890 #b3b0c0 #e8e6ee');
+const ORANGE = ramp('#5e2414 #a3441a #d86a1e #f58b2c #ffb04e #ffd488 #fff0c4');
 const TINTS = [RED, GOLD, TEAL, BLUE, PINK, GREEN, VIOLET];
 const at = (n, make) => Array.from({ length: n }, (_, i) => make(i));
 const mod = (a, b) => ((a % b) + b) % b;
@@ -61,12 +63,16 @@ const merry = (frame) => {
     { form: mount(0, join(egg([0, 17.6, 0], [5.6, 5, 6]), egg([-4.4, 21.6, 0], [1.8, 2.8, 4]))), colors: RED, base: 2.5, seam: 1, paint: drawn((u, y) => (y < 14.6 || Math.abs(u) > 4.6 ? { colors: GOLD, by: 1 } : 0)) },
     { form: mount(0, join(ball([8.4, 31.6, 0], 2.7), ball([5.8, 28, 0], 3), ball([4, 24, 0], 2.8), ball([12, 32, 0], 2), stick([-10, 17, 0], [-16, 15, 0], 2.6, 3.2), stick([-16, 15, 0], [-18, 8, 0], 3, 0.8))), colors: VIOLET, base: 3, seam: 1 },
   ];
-  // L'autre monture : une barque-Lokhlass, son cou, sa carapace et son collier.
-  const lapras = [
-    { form: mount(1, both(join(egg([0, 11.6, 0], [13, 6.4, 7]), stick([8, 13, 0], [11.4, 26, 0], 4.4, 3), egg([13.4, 28.6, 0], [5.4, 3.8, 3.8]), stick([9.6, 30, 2.6], [6.6, 32.4, 3.4], 1.5, 0.9), stick([13, 32, 0], [13.6, 35.4, 0], 1.2, 0.4), egg([7, 6.6, 8], [5, 1.8, 3.4]), egg([-9, 6.6, 7], [4, 1.6, 3])))), colors: BLUE, base: 2.9, seam: 1.6,
-      paint: drawn((u, y) => (Math.abs(u - 14.8) < 0.95 && Math.abs(y - 29.4) < 1.1 ? { colors: DARK, by: -2 } : y < 9.4 || (u > 10.6 + (y - 12) * 0.24 && y < 25) ? { colors: CREAM, by: 0 } : 0)) },
-    { form: mount(1, join(egg([-2.4, 16.4, 0], [8.6, 5, 6.6]), ball([-6, 20.4, 0], 1.8), ball([-1, 21.4, 2.6], 1.6))), colors: STONE, base: 2.7, seam: 1 },
-    { form: mount(1, (u, y, v) => turn(torus([9, 18, 0], 4.4, 1.5), 0.3, [0, 1], [9, 18, 0])(u, y, v)), colors: PINK, base: 2.9, seam: 1 },
+  // L'autre monture : un cygne, son coussin entre les ailes, sa petite couronne.
+  const swan = [
+    { form: mount(1, join(egg([0, 11.8, 0], [12.6, 6.8, 7]), stick([-9, 13.4, 0], [-16.4, 19, 0], 4.4, 1), stick([7.4, 13, 0], [13.6, 19.4, 0], 4.8, 3.3), stick([13.6, 19.4, 0], [11, 27.4, 0], 3.3, 2.6), stick([11, 27.4, 0], [12.6, 31.4, 0], 2.6, 2.8), egg([13.8, 32.2, 0], [4.2, 3.3, 3.3]))), colors: CREAM, base: 3.3, seam: 1.6,
+      paint: drawn((u, y, v) => (Math.hypot(u - 15.2, (y - 33) * 0.9) < 0.95 && Math.abs(v) > 1.6 ? { colors: NIGHT, by: -3 } : y < 8 ? -0.8 : 0)) },
+    // Les ailes, relevées, avec leurs rangs de plumes.
+    { form: mount(1, both(turn(egg([-3.6, 16, 7], [10.4, 5.6, 2]), -0.34, [0, 1], [-3.6, 16, 7]))), colors: CREAM, base: 3.4, seam: 1.2, paint: drawn((u, y) => (mod(u + (y - 16) * 0.7, 4.4) < 0.9 && u < 3 ? -1.5 : 0)) },
+    { form: mount(1, join(stick([16.8, 31.6, 0], [21, 29.6, 0], 2, 0.9))), colors: ORANGE, base: 2.8, seam: 1, paint: drawn((u) => (u < 17.6 ? { colors: NIGHT, by: -2.6 } : 0)) },
+    { form: mount(1, (u, y, v) => Math.max(Math.abs(Math.hypot(u - 13, v) - 2) - 0.7, 34.4 - y, y - 37 - Math.abs(Math.sin(Math.atan2(v, u - 13) * 2.5)) * 1.8) * 0.8), colors: GOLD, base: 3.2, seam: 1 },
+    { form: mount(1, egg([-1, 18, 0], [6, 2.6, 5.6])), colors: PINK, base: 2.9, seam: 1, paint: drawn((u, y) => (y < 17.2 ? { colors: GOLD, by: 0.8 } : 0)) },
+    { form: mount(1, join(turn(torus([12.6, 21.6, 0], 3.4, 1.1), 0.36, [0, 1], [12.6, 21.6, 0]), ball([16.2, 20.4, 0], 1.6))), colors: PINK, base: 2.8, seam: 1, paint: drawn((u) => (u > 15.4 ? { colors: GOLD, by: 0.8 } : 0)) },
   ];
   const lamp = (n, r, y) => (x, py, z) => { const a = Math.round((swirl(x, z) / TAU) * n) * (TAU / n) + spin; return Math.hypot(x - Math.cos(a) * r, py - y, z - Math.sin(a) * r) - 1.9; };
   return [
@@ -87,7 +93,7 @@ const merry = (frame) => {
     } },
     // Les barres torsadées, de part en part.
     { form: (x, y, z) => { const { u, v } = seat(x, z); return Math.max(Math.hypot(u, v) - 1.3, 8 - y, y - 104); }, colors: GOLD, base: 3, seam: 0.8, paint: (x, y, z) => (mod(y + frame, 6) < 3 ? 0.9 : -0.7) },
-    ...pony, ...lapras,
+    ...pony, ...swan,
     // Le toit et son feston, puis le lanterneau.
     { form: tent(RIM, ROOF + 2, 15, ROOF + 24, 16), colors: RED, base: 1.9, seam: 1.4, paint: stripes(16, RED) },
     { form: (x, y, z) => Math.max(Math.abs(Math.hypot(x, z) - RIM) - 1.6, ROOF - 9 - y, y - ROOF - 2), colors: GOLD, base: 2, seam: 1.4, paint: frieze },
@@ -199,7 +205,7 @@ const pinball = (frame) => {
     // Le lance-bille et le monnayeur.
     { form: join(stick([22, 36, 40], [22, 36, 48], 1.4), ball([22, 36, 49], 3)), colors: IRON, base: 3, seam: 1 },
     { form: box([-4, 29, 40.6], [8, 4.6, 1.2], 0.5), colors: NIGHT, base: 2.6, seam: 1, paint: (x, y) => (Math.abs(x + 4) < 1 && Math.abs(y - 29) < 2.6 ? { colors: GOLD, by: 2.4 } : 0) },
-    // Le fronton : une Poké Ball dans un soleil, le score, une couronne d'ampoules.
+    // Le fronton : une empreinte de patte dans un soleil, le score, une couronne d'ampoules.
     { form: box([0, 62, -37], [25, 16, 5], 1), colors: RED, base: 2.2, seam: 1 },
     { form: box([0, 96, -37], [34, 27, 7], 2), colors: VIOLET, base: 1.8, seam: 1.2, paint: (x, y, z, n) => {
       if (n[2] < 0.7) return 0.2;
@@ -207,7 +213,7 @@ const pinball = (frame) => {
       if (y < 84) return Math.abs(x) < 22 && y > 75.6 && y < 82.4 ? { colors: NIGHT, by: mod(x + 22, 7.4) > 1.8 && Math.abs(y - 79) < 2.4 ? -1.4 : -1.8, ...(mod(x + 22, 7.4) > 2 && mod(x + 22, 7.4) < 6 && Math.abs(y - 79) < 2.2 && !(mod(x + 22, 7.4) > 3.2 && mod(x + 22, 7.4) < 4.8 && Math.abs(y - 79) < 1) ? { colors: GOLD, by: 2 } : {}) } : { colors: PINK, by: 0.4 };
       const [u, v] = [x, y - 101];
       const r = Math.hypot(u, v);
-      if (r < 11.6) return r > 10.4 ? { colors: NIGHT, by: -1 } : r < 3.4 ? { colors: CREAM, by: r < 2 ? 2 : -3 } : Math.abs(v) < 1 ? { colors: NIGHT, by: -1 } : v > 0 ? { colors: RED, by: 0.8 } : { colors: CREAM, by: 1.4 };
+      if (r < 11.6) return r > 10.4 ? { colors: NIGHT, by: -1 } : paw(u / 8.6, (v + 0.6) / 8.6) < 0 ? { colors: CREAM, by: 2 } : { colors: RED, by: 0.6 - v * 0.03 };
       return mod((Math.atan2(v, u) / TAU) * 14, 1) < 0.5 ? { colors: GOLD, by: 1 } : { colors: PINK, by: 0.8 };
     } },
     ...[0, 1].map((odd) => ({ form: join(...at(8, (i) => i).filter((i) => lit(i) === !!odd).map((i) => ball([(i - 3.5) * 8.4, 121.4, -30], 1.8))), colors: GOLD, base: odd ? 4.8 : 3.2, seam: 0.7 })),

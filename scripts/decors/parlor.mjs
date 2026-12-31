@@ -6,7 +6,7 @@ import { PAINT } from './fair.mjs';
 import { layer } from './objects.mjs';
 import { lathe, OAK, round, tone, turned } from './yard.mjs';
 
-const { coral, blue, yellow, violet, pink, teal, orange, navy, gold } = PAINT;
+const { coral, orange } = PAINT;
 const BRASS = ramp('#4a2413 #8a4f1d #c47f26 #e8ac38 #f9d264 #ffec9e #fffbe0');
 
   (colors, x0, y0, x1, y1, base = 3, seed = 1) =>
