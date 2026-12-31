@@ -286,6 +286,7 @@
 
 .mail__body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
 
@@ -305,6 +306,13 @@
     padding-inline: 10px;
     font-size: 18px;
     white-space: nowrap;
+  }
+}
+
+@media (max-width: 350px) {
+  .mail .dialog__actions .button {
+    padding-inline: 5px;
+    font-size: 15px;
   }
 }
 

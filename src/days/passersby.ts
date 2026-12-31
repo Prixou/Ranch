@@ -3,7 +3,8 @@ import { distance, pick, randomBetween } from '../core/math';
 import type { Point, SpeciesDef } from '../core/types';
 import type { Game } from '../game';
 import { Acting, type Action } from '../story/acting';
-import { MIAOUSS, ROWS } from '../story/cast';
+import { TOURS } from '../secrets/hamlet';
+import { FRIENDS, MIAOUSS, ROWS } from '../story/cast';
 import type { Actor } from '../world/actor';
 import { lengthOf, pointAt, trot } from '../world/duo';
 import { familyRows, type Cast, type Walker } from '../world/partings';
@@ -24,9 +25,12 @@ const DAYTIME = { people: [7, 20], wild: [5.5, 22] } as const;
 const POOL = { count: 6, size: 1.1 } as const;
 /** Une fois sur combien : c'est un Pokémon sauvage ; quelqu'un s'arrête voir l'étal ; il vient avec son Pokémon. */
 const ODDS = { wild: { road: 0.5, hamlet: 0.35 }, browse: 0.7, pet: 0.65, pair: 0.5 } as const;
-const STROLLERS = 3;
+/** Les tours du monde de la marcheuse : jours entre deux passages, et ce qu'elle laisse à chaque fois, à cet endroit devant le poteau. */
+const TOUR = { days: 2, stop: 15, pause: 0.5 } as const;
 /** Le marchand : ses heures, sa place derrière l'étal, sur un petit marchepied, et celle de Miaouss, à côté. */
 const SHOP = { hours: [8.5, 18], post: { x: 0, y: -10 }, corner: { x: -64, y: -13 }, cat: { x: -61, y: 9 }, client: 6, stool: 10, room: 70 } as const;
+/** Secondes qu'il faut pour poser ses affaires, avant de ressortir. */
+const SETTLING = 5;
 /** Miaouss le suit à cette distance. */
 const BEHIND = 26;
 /** Il manque plus de tant d'heures depuis tout à l'heure : on était ailleurs, et chacun est déjà à sa place. */
@@ -42,10 +46,12 @@ interface Resident {
   hours: readonly Hours[];
   work: readonly { item: string; way: readonly Point[]; spots: readonly Point[] }[];
   isWatering?: boolean;
+  /** Un livre à la main : il reste face à nous. */
+  isReading?: boolean;
 }
 
 const RESIDENTS: readonly Resident[] = [
-  { row: ROWS.gardener, house: 'hamlet_child', door: { x: -30, y: -5 }, hours: [[7.5, 11.5], [15, 19]], isWatering: true, work: [{ item: 'veg_patch', way: [{ x: 62, y: 22 }], spots: [{ x: 34, y: 9 }, { x: 2, y: 9 }, { x: -34, y: 9 }] }] },
+  { row: ROWS.granny, house: 'hamlet_child', door: { x: -30, y: -5 }, hours: [[7.5, 11.5], [15, 19]], isWatering: true, work: [{ item: 'veg_patch', way: [{ x: 62, y: 22 }], spots: [{ x: 12, y: 9 }, { x: -14, y: 9 }, { x: -38, y: 9 }] }] },
   // La chaumière est vide pour le moment : tant qu'elle n'est pas habitée, personne n'en sort.
   {
     row: ROWS.launderer,
@@ -57,6 +63,8 @@ const RESIDENTS: readonly Resident[] = [
       { item: 'hamlet_washing', way: [{ x: -56, y: 32 }], spots: [{ x: -34, y: 10 }, { x: 26, y: 10 }] },
     ],
   },
+  // La tour aussi : le lecteur s'y installe, et lit devant sa porte.
+  { row: ROWS.reader, house: 'hamlet_tower', door: { x: 19, y: -5 }, hours: [[9, 12.5], [14, 19.5]], isReading: true, work: [{ item: 'hamlet_tower', way: [], spots: [{ x: 46, y: 15 }, { x: -38, y: 16 }, { x: 4, y: 19 }] }] },
 ];
 
 /** Quelqu'un d'un petit groupe : à quelle distance derrière le premier, et de quel côté. */
@@ -67,8 +75,8 @@ interface Member {
 }
 
 /**
- * La vie devant le ranch : on passe sur la route une fois l'arbre dégagé, puis, au hameau remis à neuf, un marchand tient son étal. Rien que
- * du spectacle : personne n'entre, ne demande ni ne donne quoi que ce soit.
+ * La vie devant le ranch : on passe sur la route une fois l'arbre dégagé, puis, au hameau remis à neuf, un marchand tient son étal. Personne
+ * n'entre ni ne demande quoi que ce soit ; ce que chacun a à montrer quand on le touche est dans src/secrets.
  */
 export class Passersby extends Acting {
   /** Pour quel ranch, et quel hameau, ils sont là. */
@@ -77,6 +85,8 @@ export class Passersby extends Acting {
   /** Les espèces du jour. */
   private pool: readonly SpeciesDef[] = [];
   private day = -1;
+  /** Quelqu'un vient d'emménager sous nos yeux : au prochain réveil du hameau, il est encore derrière sa porte. */
+  newcomer: number | null = null;
   /** Un seul petit groupe à la fois dans chaque sens. */
   private readonly lanes = new Set<boolean>();
 
@@ -111,7 +121,8 @@ export class Passersby extends Acting {
     this.reset();
     if (isSettled) {
       this.aside(this.keepShop());
-      for (const resident of RESIDENTS) this.aside(this.live(resident));
+      for (const resident of RESIDENTS) this.aside(this.live(resident, resident.row === this.newcomer));
+      this.newcomer = null;
     }
     if (isOpen) this.play(this.traffic(isSettled));
   }
@@ -148,25 +159,56 @@ export class Passersby extends Acting {
     this.lanes.add(isToRight);
     const route = this.route(isToRight);
     const [start] = route as [Point];
-    const rows = this.someone();
-    const pet = Math.random() < ODDS.pet ? yield* this.summon({ speciesId: this.today().id, variant: false }) : undefined;
+    const rows = this.someone(isToRight);
+    const isCaptain = rows.includes(ROWS.bulbizarreHome);
+    const isOnTour = rows.includes(ROWS.walker);
+    const pet = isCaptain || Math.random() < ODDS.pet ? yield* this.summon({ speciesId: isCaptain ? FRIENDS.bulbizarre : this.today().id, variant: false }) : undefined;
     const people = rows.map((row) => this.person(row, start, isToRight ? 2 : 6));
     const group: Member[] = people.map((who, i) => ({ who, lag: i * 17, aside: i * -7 }));
     if (pet) group.push({ who: this.friend(pet.id, start), lag: 32 + (people.length - 1) * 16, aside: -2 });
     const stall = isSettled ? this.find('market_stall', 'market_stall_open') : undefined;
-    const stop = stall && !isToRight && Math.random() < ODDS.browse ? route[0]!.x - stall.x - SHOP.client : undefined;
-    yield* this.travel(group, route, PACE.walk, stop, () => this.browse(people));
+    const pole = this.find('signpost');
+    const stop = isOnTour && pole ? route[0]!.x - pole.x - TOUR.stop : stall && !isToRight && Math.random() < ODDS.browse ? route[0]!.x - stall.x - SHOP.client : undefined;
+    yield* this.travel(group, route, PACE.walk, stop, () => (isOnTour ? this.leavePebble(people[0]!) : this.browse(people)));
     this.lanes.delete(isToRight);
   }
 
   /** Une personne de passage, ou une famille qui n'attend personne au tableau ; jamais deux fois la même en même temps. */
-  private someone(): number[] {
+  private someone(isToRight: boolean): number[] {
     const { centre, world } = this.game;
-    const busy = new Set([...world.partings.people, ...this.cast.people].map(({ row }) => row).concat(centre.requests.flatMap(familyRows)));
-    const alone = Array.from({ length: STROLLERS }, (_, i) => [ROWS.strollers + i]);
+    const busy = new Set([...world.partings.people, ...world.wings.people, ...this.cast.people].map(({ row }) => row).concat(centre.requests.flatMap(familyRows)));
     const pairs = Array.from({ length: ROWS.elder / 2 }, (_, i) => [i * 2, i * 2 + 1]);
-    const free = (Math.random() < ODDS.pair ? pairs : alone).filter((rows) => !rows.some((row) => busy.has(row)));
-    return pick(free) ?? alone[0]!;
+    const isFree = (rows: number[]): boolean => !rows.some((row) => busy.has(row));
+    const alone = this.loners(isToRight).filter(isFree);
+    return (Math.random() < ODDS.pair ? pick(pairs.filter(isFree)) : pick(alone)) ?? pick(pairs.filter(isFree)) ?? [0, 1];
+  }
+
+  /** Ceux que l'on finit par connaître : la marcheuse part toujours par la gauche, le lecteur passe tant qu'il n'habite pas ici, et le vieux capitaine revient avec Bulbizarre. */
+  private loners(isToRight: boolean): number[][] {
+    const { carnet, agenda } = this.game;
+    const isAway = carnet.has('walker.left') && !carnet.has('walker.right') ? carnet.since('walker.left') < TOUR.days : carnet.has('walker.right') && !carnet.isDone(TOURS) && carnet.sinceLast(TOURS) < TOUR.days;
+    return [
+      ...(isToRight || isAway ? [] : [[ROWS.walker]]),
+      ...(carnet.has('reader.tower') ? [] : [[ROWS.reader]]),
+      [ROWS.dancer],
+      ...(agenda.timesOf('bulbizarre') > 0 ? [[ROWS.bulbizarreHome]] : []),
+    ];
+  }
+
+  /** Elle ajoute un caillou au pied du poteau : un par tour du monde. */
+  private *leavePebble(walker: Walker): Action {
+    const { carnet } = this.game;
+    const pole = this.find('signpost');
+    if (!pole || carnet.isDone(TOURS)) return;
+    yield* this.turn(walker, 4, 0.3);
+    yield* this.wait(TOUR.pause);
+    const pebble = this.prop('pebbles', { x: walker.x - 8, y: walker.y - 2, z: 14 }, { frame: 0 });
+    const from = { x: pebble.x, y: pebble.y };
+    yield* this.during(0.5, (t) => Object.assign(pebble, { x: from.x + (pole.x + 19 - from.x) * t, y: from.y + (pole.y + 6 - from.y) * t, z: 14 * (1 - t) + 26 * t * (1 - t) }));
+    this.drop(pebble);
+    this.world.playSound('drop', 1.8, 0.3);
+    carnet.tick(TOURS);
+    yield* this.wait(TOUR.pause);
   }
 
   /** On se tourne vers l'étal, le marchand salue, et l'on repart. */
@@ -224,8 +266,9 @@ export class Passersby extends Acting {
     const end = lengthOf(route) + last;
     let [at, waited, isDone] = [0, 0, false];
     while (at < end) {
-      const isHeld = waited < CROSSROADS.patience && this.isHeld(route, at);
-      waited = isHeld ? waited + this.dt : 0;
+      const isGreeting = group.some(({ who }) => 'row' in who && who.isGreeting);
+      const isHeld = isGreeting || (waited < CROSSROADS.patience && this.isHeld(route, at));
+      waited = isHeld && !isGreeting ? waited + this.dt : 0;
       if (!isDone && at >= stop) {
         isDone = true;
         this.settle(group);
@@ -336,7 +379,7 @@ export class Passersby extends Acting {
   }
 
   /** Quelqu'un du hameau sort de chez lui, s'occupe, et rentre. */
-  private *live({ row, house, door, hours, work, isWatering = false }: Resident): Action {
+  private *live({ row, house, door, hours, work, isWatering = false, isReading = false }: Resident, isNew: boolean): Action {
     const home = this.find(house);
     const places = work.flatMap(({ item, way, spots }) => {
       const thing = this.find(item);
@@ -346,10 +389,11 @@ export class Passersby extends Acting {
     if (!home || places.length === 0) return;
     const [inside, step] = [{ x: home.x + door.x, y: home.y + door.y }, { x: home.x + door.x, y: home.y + 13 }];
     const isOut = (): boolean => this.isTime(...hours);
-    let isHere = isOut();
+    let isHere = isOut() && !isNew;
+    if (isNew) yield* this.wait(SETTLING);
     for (;;) {
       while (!isOut()) yield* this.wait(1);
-      const person = this.person(row, isHere ? places[0]!.spots[0]! : inside, isHere ? 4 : 0);
+      const person = this.person(row, isHere ? places[0]!.spots[0]! : inside, isHere && !isReading ? 4 : 0);
       if (!isHere) {
         person.opacity = 0;
         this.aside(cross(this, person, 0, 1));
@@ -364,10 +408,10 @@ export class Passersby extends Acting {
         for (const spot of i % 2 === 0 || places.length > 1 ? spots : [...spots].reverse()) {
           if (!isOut()) break;
           yield* this.walk(person, PACE.walk * 0.8, [spot], true);
-          yield* this.turn(person, 4, 0.3);
-          yield* isWatering ? this.pour(person, person.x < x ? 1 : -1) : this.wait(randomBetween(5, 10));
+          yield* this.turn(person, isReading ? 0 : 4, 0.3);
+          yield* isReading ? this.wait(randomBetween(14, 30)) : isWatering ? this.pour(person, person.x < x ? 1 : -1) : this.wait(randomBetween(5, 10));
           // De temps en temps, on lève la tête pour voir qui passe.
-          if (Math.random() < 0.5) {
+          if (!isReading && Math.random() < 0.5) {
             yield* this.turn(person, pick([0, 1, 7])!, 0.4);
             yield* this.wait(randomBetween(1.5, 3.5));
           }

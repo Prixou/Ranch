@@ -23,6 +23,13 @@ export interface GameEvents {
   mailboxOpened: undefined;
   /** L'auberge aussi, quand un chantier n'attend plus que l'accord du joueur. */
   worksOpened: undefined;
+  /** L'étal du marchand, au hameau ; Miaouss et sa pièce, juste à côté. */
+  stallOpened: undefined;
+  tossOpened: undefined;
+  /** On vient de remarquer un détail : il s'écrit dans le carnet. */
+  noted: { id: string };
+  /** Quelqu'un nous apprend quelque chose, sans que ce soit un secret ; `by` : sa page du carnet. */
+  told: { by: string; text: string };
   /** Une famille entre au ranch chercher son Pokémon. */
   familyComes: undefined;
   /** Le jour du départ, son Pokémon s'est caché : elle l'attend là. */

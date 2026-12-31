@@ -1,6 +1,6 @@
 import type { Game } from '../../game';
 import type { Fancy } from '../../core/types';
-import { dueFor, FANCIES } from '../../world/guests';
+import { FANCIES } from '../../world/guests';
 import { h, setText } from '../dom';
 import { fancyIcon } from '../images';
 import { describeFancy } from './mood';
@@ -26,7 +26,7 @@ export class Boarding {
     const { want, how } = guest.isBusy ? { want: 'Il s’amuse tout seul.', how: 'Les jeux du ranch l’occupent très bien.' } : fancy ? describeFancy(this.game, fancy) : granted.length < FANCIES ? { want: 'Il découvre le ranch.', how: 'Une envie lui viendra bientôt.' } : { want: 'Le voilà comblé !', how: 'Il attend son voyageur.' };
     setText(this.want, want);
     setText(this.how, how);
-    setText(this.tally, `Envies comblées : ${granted.length} sur ${FANCIES}${alone > 0 ? `, dont ${alone} tout seul` : ''} · ${dueFor(stay)} pièces à son départ`);
+    setText(this.tally, `Envies comblées : ${granted.length} sur ${FANCIES}${alone > 0 ? `, dont ${alone} tout seul` : ''} · ${this.game.billOf(stay)} pièces à son départ`);
     const { shown } = guest;
     if (shown === this.shown) return;
     this.shown = shown;

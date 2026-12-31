@@ -57,9 +57,11 @@ export class PhotoBooth {
     return this.develop(() => {
       const { renderer, world } = this.game;
       const area = renderer.camera.visibleArea();
-      const isFrontPage = world.brief?.shot(area) ?? false;
+      // Celle qui demande la photo est dessus, bien au milieu : c'est la sienne, il n'y a rien à lui reprocher.
+      const isHers = this.game.photographed(area);
+      const isFrontPage = world.brief?.shot(area, isHers) ?? false;
       renderer.draw(PHOTO_VIEW);
-      return { canvas: renderer.canvas, area, isFrontPage, isMissed: world.brief !== null && !isFrontPage };
+      return { canvas: renderer.canvas, area, isFrontPage, isMissed: world.brief !== null && !isFrontPage && !isHers };
     });
   }
 

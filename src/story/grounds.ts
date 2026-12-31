@@ -346,7 +346,7 @@ function* wakeTheHamlet({ stage, season, next, crew, parties }: Site): Action {
   const pet = first && stage.friend(first.pet[0], from(thatch, 80, 40), thatch, first.pet[1]);
   const merchant = stage.person(ROWS.merchant, from(stall, -62, 12), 2);
   const cat = stage.friend(MIAOUSS, from(stall, -84, 20), stall);
-  const gardener = stage.person(ROWS.gardener, from(tower, -40, 16), 1);
+  const gardener = stage.person(ROWS.granny, from(tower, -40, 16), 1);
   const others = second ? second.rows.map((row, i) => stage.person(row, from(tower, i ? 62 : 22, i ? 16 : 14), 7)) : [];
   const postman = stage.person(ROWS.postman, from(tower, -14, 26), 3);
   const bird = stage.friend(CADOIZO, from(tower, -84, 34), tower);

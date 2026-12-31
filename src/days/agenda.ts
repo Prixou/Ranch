@@ -23,6 +23,8 @@ export interface Happening {
   readonly isAside?: boolean;
   /** L'occasion ne dure que quelques jours : elle passe devant ce qui peut attendre. */
   readonly isBrief?: boolean;
+  /** On l'a fait venir : elle passe devant les autres dès aujourd'hui, sans attendre son tour. */
+  isCalled?(game: Game): boolean;
   /** Ce que font les Pokémon qui la jouent ; absent : ils ont un petit souci. */
   readonly pastime?: string;
   canHappen(game: Game): boolean;
@@ -85,17 +87,17 @@ export class Agenda implements DaysRecord {
       const own = happenings.filter((happening) => happening.slot === slot && !happening.isAside);
       if (own.some(({ id }) => this.since(id, day) === 0)) continue;
       const [first] = own
-        .filter(({ id, hours, every = 1 }) => hour < hours[1] && this.since(id, day) >= every)
+        .filter(({ id, hours, every = 1, isCalled }) => hour < hours[1] && this.since(id, day) >= (isCalled?.(game) ? 1 : every))
         .filter((happening) => happening.canHappen(game))
-        .sort((a, b) => this.priority(b, day) - this.priority(a, day));
+        .sort((a, b) => this.priority(b, game) - this.priority(a, game));
       if (first && hour >= (first.opensAt?.(game) ?? startOf(first.id, day, first.hours))) return first;
     }
     return undefined;
   }
 
   /** Une visite attendue passe avant tout, puis ce qui n'aura bientôt plus lieu ; sinon, ce que l'on n'a pas vu depuis le plus longtemps. */
-  private priority({ id, every = 1, isRoutine, isBrief }: Happening, day: number): number {
-    return isRoutine ? NEVER * 2 : isBrief ? NEVER * 1.5 : Math.min(NEVER, this.since(id, day) / every);
+  private priority({ id, every = 1, isRoutine, isBrief, isCalled }: Happening, game: Game): number {
+    return isRoutine ? NEVER * 2 : isBrief ? NEVER * 1.5 : isCalled?.(game) ? NEVER * 1.2 : Math.min(NEVER, this.since(id, game.world.clock.day) / every);
   }
 }
 

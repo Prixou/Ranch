@@ -87,8 +87,8 @@ export function decorIcon({ sprites, content }: Game, def: DecorDef, size: numbe
 }
 
 /** Un dessin entier, agrandi d'un nombre entier de fois. */
-export function sheetPicture(sheet: SpriteSheet, scale: number): HTMLCanvasElement {
-  const area = sheet.frameRect(0, 'down');
+export function sheetPicture(sheet: SpriteSheet, scale: number, frame = 0): HTMLCanvasElement {
+  const area = sheet.frameRect(frame, 'down');
   const canvas = h('canvas', { class: 'picture', width: area.width, height: area.height, attrs: { 'aria-hidden': 'true' } });
   canvas.style.width = `${area.width * scale}px`;
   canvas.getContext('2d')?.drawImage(sheet.image, area.x, area.y, area.width, area.height, 0, 0, area.width, area.height);

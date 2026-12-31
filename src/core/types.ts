@@ -228,7 +228,7 @@ export type SoundId = (typeof SOUND_IDS)[number];
 /** Façon de poser une décoration : où l'on veut, ou calée sur les cases du sol. */
 export type Placement = 'free' | 'cells';
 
-export const MENU_ICONS = ['explore', 'adoptions', 'mail', 'pokemon', 'photos', 'settings', 'feats', 'shop', 'stands', 'home', 'grow', 'walls', 'locked', 'level', 'place', 'turn', 'tidy', 'mow', 'sow', 'free', 'cells', 'gold', 'silver', 'bronze'] as const;
+export const MENU_ICONS = ['explore', 'adoptions', 'mail', 'pokemon', 'photos', 'notebook', 'settings', 'feats', 'shop', 'stands', 'home', 'grow', 'walls', 'locked', 'level', 'place', 'turn', 'tidy', 'mow', 'sow', 'free', 'cells', 'gold', 'silver', 'bronze'] as const;
 export type MenuIcon = (typeof MENU_ICONS)[number];
 export type UiIcon = `menu_${MenuIcon}` | 'hand' | 'bell' | 'camera' | 'decor' | 'bill' | 'coin' | 'basket' | 'walkers' | 'thought' | 'wish' | 'wish_wide' | 'friends' | FamilySheet;
 /** Planche de portraits de familles, une par train de vie. */
@@ -1009,7 +1009,7 @@ export type OldFriend = (typeof OLD_FRIEND_IDS)[number];
 /** Tout ce qui a sa page illustrée la première fois, en plus des niveaux et des travaux de l'auberge. */
 export const DISCOVERIES = [
   'adoption', 'rarity', 'shiny', 'wish', 'album', 'works', 'house', 'season',
-  'mail', 'lostBall', 'worry', 'reporter', 'family', 'friends',
+  'mail', 'lostBall', 'worry', 'reporter', 'family', 'friends', 'carnet',
   'undecided', 'hideaway', 'inseparable', 'duo', 'child', 'champion',
   'petals', 'fireflies', 'leaves', 'snowpal',
 ] as const;

@@ -93,10 +93,11 @@ export class HandTool implements Tool {
     }
   }
 
-  /** Clic sur un arbre : on cueille ses baies ; dans la maison, sur la porte ou le PC : on s'en sert ; dans le vide, on referme la fiche de la créature sélectionnée. */
+  /** Clic sur quelqu'un : il nous salue ; sur un arbre : on cueille ses baies ; dans la maison, sur la porte ou le PC : on s'en sert ; dans le vide, on referme la fiche de la créature sélectionnée. */
   click(point: PointerPoint): void {
     const { care } = this.game.land;
     if (care?.isTarget?.(point.world)) care.tapped?.(point.world);
+    else if (this.game.backstage?.touch(point.world)) return;
     else if (this.game.land.garden.harvestAt(point.world) === 0 && !this.game.useFixture(point.world)) this.game.select(null);
   }
 
@@ -116,7 +117,7 @@ export class HandTool implements Tool {
     if (world.care?.grip?.isAt(point.world)) return 'grab';
     if (world.gifts.at(point.world) || world.lostToyAt(point.world) || world.care?.isTarget?.(point.world)) return 'pointer';
     if (world.actorAt(point.world, 3) || world.toyAt(point.world)) return 'grab';
-    return world.nursery.at(point.world) || world.garden.treeAt(point.world) || this.game.fixtureAt(point.world) ? 'pointer' : 'default';
+    return world.nursery.at(point.world) || world.garden.treeAt(point.world) || this.game.backstage?.isPlainAt(point.world) || this.game.fixtureAt(point.world) ? 'pointer' : 'default';
   }
 
   /** Point du sol à la verticale de la créature suspendue sous le curseur. */

@@ -141,6 +141,14 @@ def marcheur(p,d,f):
         s0={'S':21,'SE':3-a,'E':11-3*a,'N':2,'NE':19}[d]
         for q in range(ep+L_+1,pi+1):t.px(X+s0,q,R['marron'][3 if q%4 else 2])
         t.px(X+s0-1,ep+L_,R['or'][3]);t.px(X+s0,ep+L_,R['or'][2])
+    for nom in('louche','marteau'):# tenus au bout du bras : on voit bien à quoi ils servent
+        if nom not in p.get('objet',[]):continue
+        s0={'S':21,'SE':3-a,'E':11-3*a,'N':2,'NE':19}[d];b=ep+L_+1;m_=pal('gris' if nom=='louche' else 'marron');G_=pal('gris')
+        for q in range(b,b+6):t.px(X+s0,q,m_[3 if q%3 else 2])
+        q=rg([(b+5,s0-1,s0+1),(b+7,s0-1,s0+1)] if nom=='louche' else [(b+5,s0-2,s0+2),(b+7,s0-2,s0+2)]);t.tour(q);peint(t,q,G_,2+(y==b+5)*1+((x==X+s0-1)&(y<b+7))*1-(y==b+7)*1-(x>X+s0)*1)
+    if p.get('cles') and not dos:# son trousseau, à la ceinture
+        s0={'S':8,'SE':9,'E':12}[d]
+        for i,j,k in((0,0,3),(-1,1,4),(1,1,2),(0,2,3),(-1,2,2)):t.px(X+s0+i,ta+j,pal('or')[k])
     o=np.array(t.image());o[ombre&(o[...,:3].sum(2)==0)]=(20,14,24,90);return teinte(o)
 # ── la tête ──
 # le bord des cheveux, volontairement irrégulier : une mèche dépasse toujours quelque part
@@ -271,6 +279,13 @@ def chapeau(t,c,d,rg,x,y,X,Y):
     if n=='beret':bloc([(-2,8,16),(-1,5,19),(1,4,20),(3,5,18)],Q)
     if n=='bandeau':t.met((y==3)&(x>5)&(x<18),Q[2])
     if n=='couronne':[t.px(X+a,Y+b,R['or'][3]) for a,b in((8,2),(9,1),(10,2),(11,1),(12,0),(13,1),(14,2),(15,1),(12,2),(9,2),(15,2))]
+    if n=='mine':# un casque de mineur, sa lampe devant
+        m=bloc([(-2,8,15),(-1,6,17),(2,5,18),(4,5,18)],Q);t.met(m&(np.abs(x-{'S':11.5,'N':11.5,'SE':13,'NE':10}.get(d,15))<1.2)&(y<3),Q[3]);m=bloc([(4,4,19),(5,3 if d not in('SE','E') else 5,20 if d not in('SE','E') else 21)],Q);t.met(m&(y==5),Q[1])
+        if v:
+            l0={'S':10,'SE':13,'E':16}[d];q=rg([(0,l0,l0+3),(3,l0,l0+3)]);t.tour(q);t.met(q,R['creme'][3]);t.met(q&(x==l0+3),R['or'][3]);t.met(q&(y==3),R['or'][2]);t.px(X+l0+1,Y+1,(255,255,255))
+    if n=='toque':# une toque bien gonflée, un peu de travers
+        m=rg([(-7,7,12),(-6,5,17),(-4,4,19),(-2,5,18),(-1,6,17)]);t.tour(m);q=np.full(m.shape,2);q+=(np.hypot(x-8.5,y+5)<2.6)*1+(np.hypot(x-14,y+4.4)<2)*1;q-=(x>16)*1+(y>-3)*((x%4)==1);q=np.clip(q,1,3);[t.met(m&(q==k),Q[k]) for k in range(4)]
+        m=bloc([(0,6,17),(3,5,18)],Q);t.met(m&(x%4==0),Q[2]);t.met(m&(y==3),Q[1])
     if n=='casque':
         t.met((np.hypot(x-11.5,y-5)<10.4)&(np.hypot(x-11.5,y-5)>8.9)&(y<5),Q[2])
         for a in {'S':(3,18),'N':(3,18),'E':(9,),'SE':(5,),'NE':(5,)}[d]:bloc([(6,a,a+2),(10,a,a+2)],Q)

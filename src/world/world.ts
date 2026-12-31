@@ -27,7 +27,7 @@ import { Nursery } from './nursery';
 import { GRAVITY, launchTowards, stepBody, type Body, type Material } from './physics';
 import { Sky } from './sky';
 import { Terrain } from './terrain';
-import { nobody, Partings, type Walker } from './partings';
+import { nobody, Partings, type Prop, type Walker } from './partings';
 import { Rink } from './rink';
 import { PETTABLE_TRUST, Visitors } from './visitors';
 import { Wishes } from './wishes';
@@ -111,7 +111,7 @@ export interface Brief {
   petted(actor: Actor): void;
   dropped(actor: Actor): void;
   /** Une photo vient d'être prise, qui montre cet endroit : vrai si c'est la bonne. */
-  shot(view: Rect): boolean;
+  shot(view: Rect, isHers?: boolean): boolean;
 }
 
 /** Une famille venue sur place, qui n'arrive pas à se décider : à nous de lui présenter chacun, puis d'en choisir un. */
@@ -204,6 +204,8 @@ export class World {
   readonly partings = new Partings(this);
   /** Qui passe sur la route, et le hameau devant le ranch : ils n'y entrent jamais. */
   roadside = nobody();
+  /** Les gens du lieu, et ce qui se cache un peu partout (src/secrets). */
+  wings = nobody();
   /** Les autos de la fête foraine. */
   readonly rink = new Rink();
   /** Endroits qui attendent le joueur, la boîte aux lettres pleine, l'auberge dont les travaux peuvent commencer, et ce qu'une visite lui demande : un « ! » sautille au-dessus. */
@@ -434,9 +436,27 @@ export class World {
     this.wishes.reset();
     this.partings.clear();
     this.roadside = nobody();
+    this.wings = nobody();
     this.flurry.clear();
     this.glimmers.clear();
     this.hint = this.care = this.brief = this.choice = null;
+  }
+
+  // ── Ceux qui jouent un rôle ─────────────────────────────────────────────────
+
+  /** Tous les gens que l'on voit : les familles et les visites, la route, et ceux du lieu. */
+  get people(): Walker[] {
+    return [...this.partings.people, ...this.roadside.people, ...this.wings.people];
+  }
+
+  /** Les Pokémon qui les accompagnent. */
+  get extras(): Actor[] {
+    return [...this.partings.actors, ...this.roadside.actors, ...this.wings.actors];
+  }
+
+  /** Ce dont ils se servent. */
+  get props(): Prop[] {
+    return [...this.partings.cast.props, ...this.roadside.props, ...this.wings.props];
   }
 
   /** Un geste tendre, autant que l'on veut : les premiers de la journée le rendent un peu plus heureux, sans dépasser `COSY`. */
@@ -1021,7 +1041,7 @@ export class World {
         b.yieldY += (py * weightB) / total;
       }
     }
-    for (const { x, y, opacity = 1 } of this.partings.people) {
+    for (const { x, y, opacity = 1 } of [...this.partings.people, ...this.wings.people]) {
       if (opacity < 1) continue;
       for (const actor of actors) {
         const room = actor.species.hitboxRadius * 0.8 + PERSON;

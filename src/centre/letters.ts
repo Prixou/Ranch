@@ -25,7 +25,7 @@ const FRESH = 0.65;
 export const nextLetterOn = (sent: number, today: number): number | null => (DELAYS[sent] ? today + Math.round(randomBetween(...DELAYS[sent])) : null);
 
 /** Ceux qui écrivent sans avoir de Pokémon confié : la lettre porte leur nom à sa place. */
-const FRIENDS = { papi: 'Papi', postman: 'Le facteur' } as const;
+const FRIENDS = { papi: 'Papi', postman: 'Le facteur', lucette: 'Lucette' } as const;
 export type Friend = keyof typeof FRIENDS;
 export const isFriend = (uid: string): uid is Friend => uid in FRIENDS;
 export const nameOf = (friend: Friend): string => FRIENDS[friend];
@@ -244,6 +244,40 @@ const FROM_PAPI: Record<number, Template> = {
 /** Le tout premier mot dans la boîte réparée. */
 const FROM_POSTMAN: Template = ['Bonjour,\nÇa fait plaisir de revoir cette boîte aux lettres debout !\nJe passe tous les matins. Les jours où je n’ai rien pour vous, je viendrai quand même dire bonjour : Cadoizo y tient beaucoup.', 'letterbox'];
 
+/** Ceux à qui l’on a écrit, et Lucette, dont on a retrouvé les quatre as. */
+const REPLIES = {
+  /** Sa toute première lettre reçue. */
+  thanks: {
+    from: 'postman',
+    text: 'Bonjour,\nJ’ai reconnu votre écriture avant de lire l’adresse : je l’ai portée dans tout le pays.\nJ’ai lu la lettre debout. Puis assis. Puis encore debout. C’est la première que je reçois, voyez-vous. D’habitude, je fais seulement semblant d’en chercher une au fond du sac.\nCelle que Cadoizo garde sous l’aile, c’est moi qui l’avais écrite. On va pouvoir la ranger.\nPour vos cartes, ne mettez plus de timbre. Je saurai où aller.',
+    place: 'letterbox',
+    signature: 'Anselme',
+  },
+  /** Onze paquets de sel, et une explication. */
+  salt: {
+    from: 'papi',
+    text: 'Coucou,\nTon enveloppe a craqué sous la dent. Évoli a tout léché, il a bu pendant une heure.\nOnze paquets ? Il devait m’en manquer un douzième.\nTu sais, il y a des portes auxquelles on n’ose pas frapper sans raison. Le sel, c’est une très bonne raison. Elle ouvrait toujours tout de suite, la salière déjà à la main.\nOn n’en a jamais parlé. On parlait surtout de courgettes.',
+    place: 'pancakes',
+    signature: 'Papi',
+  },
+  /** Les quatre as sont chez nous. */
+  aces: {
+    from: 'lucette',
+    text: 'Bonjour,\nIl paraît que mes quatre as sont chez vous. Gardez-les : je vous les offre, bien encadrés.\nSans eux, j’ai perdu onze parties d’affilée. Je ne me suis jamais autant amusée.\nVotre grand-père dit que je triche encore. C’est vrai, mais plus aux cartes : je lui prends ses crêpes.\nÉvoli a tout vu. Il a eu la moitié.',
+    place: 'cards',
+    signature: 'Lucette',
+  },
+} as const satisfies Record<string, { from: Friend; text: string; place: PhotoPlace; signature: string }>;
+export type Reply = keyof typeof REPLIES;
+/** Le cadre où Lucette a mis ses quatre as. */
+export const ACES_FRAME = 'aces_frame';
+/** À quelle réponse on a affaire ; `null` pour toutes les autres lettres. */
+export const replyIn = (letter: string): Reply | null => (Object.keys(REPLIES) as Reply[]).find((id) => REPLIES[id].text === letter) ?? null;
+/** Signée d’un prénom, pour une fois. */
+export const signatureIn = (letter: string): string | null => Object.values(REPLIES).find(({ text }) => text === letter)?.signature ?? null;
+/** Le niveau dont papi parle dans cette lettre ; 0 pour toutes les autres. */
+export const levelIn = (letter: string): number => Number(Object.entries(FROM_PAPI).find(([, [text]]) => text === letter)?.[0] ?? 0);
+
 /** Il a reçu la photo d’un de ses quatre amis : il le raconte tel qu’il l’a connu, et se souvient d’un objet de l’auberge, vendu depuis à la fête foraine. `known` : la phrase à laquelle on reconnaît sa lettre, même ancienne. */
 const FOR_A_PHOTO: Record<OldFriend, { text: string; known: string; item: string }> = {
   marill: {
@@ -286,12 +320,13 @@ const AFTER_THE_FEAST: Template = [
 export const FEAST_FRAME = 'feast_photo';
 
 /** Le mot du facteur, la lettre de papi pour ce niveau, sa réponse à la photo d’un ami, ou celle du lendemain de la fête ; `null` s’il n’a rien à raconter. `isWallFull` : c’était la dernière photo. */
-export function friendLetter(from: 'postman' | 'feast' | number | OldFriend | readonly OldFriend[], isWallFull = false): (Pick<LetterRecord, 'text'> & { uid: Friend; gift?: LetterGift }) | null {
+export function friendLetter(from: 'postman' | 'feast' | Reply | number | OldFriend | readonly OldFriend[], isWallFull = false): (Pick<LetterRecord, 'text'> & { uid: Friend; gift?: LetterGift }) | null {
+  if (typeof from === 'string' && from in REPLIES) return { uid: REPLIES[from as Reply].from, text: REPLIES[from as Reply].text, ...(from === 'aces' ? { gift: { kind: 'decor', item: ACES_FRAME } } : {}) };
   if (from === 'postman') return { uid: 'postman', text: FROM_POSTMAN[0] };
   if (from === 'feast') return { uid: 'papi', text: AFTER_THE_FEAST[0], gift: { kind: 'decor', item: FEAST_FRAME } };
   if (typeof from === 'number') return FROM_PAPI[from] ? { uid: 'papi', text: FROM_PAPI[from][0] } : null;
   if (typeof from === 'string') {
-    const { text } = FOR_A_PHOTO[from];
+    const { text } = FOR_A_PHOTO[from as OldFriend];
     return { uid: 'papi', text: isWallFull ? `${text}\n${FULL_WALL}` : text };
   }
   const missing = [FRAMES_LEFT[from.length], ...from.map((id) => WHEREABOUTS[id]), `Si tu passes par là aux beaux jours, embrasse-${from.length > 1 ? 'les' : 'le'}`];
@@ -301,7 +336,7 @@ export function friendLetter(from: 'postman' | 'feast' | number | OldFriend | re
 /** Les nouvelles du ranch changent au fil des versions ; ce qu'Évoli et les voisins de papi font là-bas, non : c'est à cela que l'on reconnaît sa lettre. */
 const fromPapi = ([text, place]: Template): Template => [text.split('\n')[2]!, place];
 
-const TEMPLATES = [...FIRST, ...LAST, ...FROM_NEIGHBOUR, ...Object.values(DAILY).flat(), ...Object.values(BY_TYPE).flat(), ...Object.values(FROM_PAPI).map(fromPapi), ...Object.values(FOR_A_PHOTO).map(({ known }): Template => [known, 'wall']), EMPTY_FRAMES, AFTER_THE_FEAST, FROM_POSTMAN].map(([text, place]) => ({ parts: text.split('{nom}'), place }));
+const TEMPLATES = [...FIRST, ...LAST, ...FROM_NEIGHBOUR, ...Object.values(DAILY).flat(), ...Object.values(BY_TYPE).flat(), ...Object.values(FROM_PAPI).map(fromPapi), ...Object.values(FOR_A_PHOTO).map(({ known }): Template => [known, 'wall']), ...Object.values(REPLIES).map(({ text, place }): Template => [text, place]), EMPTY_FRAMES, AFTER_THE_FEAST, FROM_POSTMAN].map(([text, place]) => ({ parts: text.split('{nom}'), place }));
 
 /** Lieu de la photo d’une lettre, retrouvé d’après son texte : les lettres déjà reçues ont ainsi la leur. */
 export function placeOf(letter: string): PhotoPlace {

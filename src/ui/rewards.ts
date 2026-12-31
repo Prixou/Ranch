@@ -67,7 +67,7 @@ export class Rewards {
 
   /** Un endroit du ranch, en pixels de la page ; au bord de l'écran s'il est hors de vue. */
   private onScreen(place: Point): Point {
-    const { camera, canvas } = this.game.renderer;
+    const { camera, canvas } = this.game.scene.renderer;
     const ratio = canvas.width / Math.max(1, canvas.clientWidth);
     const { x, y } = camera.toScreen(place);
     return { x: clamp(x / ratio, 0, innerWidth), y: clamp(y / ratio, 0, innerHeight) };

@@ -3,8 +3,14 @@ import { CADOIZO, ROWS } from '../story/cast';
 import type { Action } from '../story/acting';
 import type { Happening } from './agenda';
 import type { Live } from './live';
+import { hasLetterForPostman } from './post';
+import type { Actor } from '../world/actor';
+import type { Walker } from '../world/partings';
+import type { Point } from '../core/types';
 
 const PACE = 88;
+/** Il tient sa lettre à cette hauteur : on doit voir la tête qu'il fait. */
+const HELD = 9;
 
 /** Chaque matin, dès que la boîte aux lettres tient debout : le facteur dépose le courrier, son Cadoizo sur les talons. */
 export const postman: Happening = {
@@ -40,7 +46,10 @@ function* deliver(live: Live): Action {
   live.look(man, { x: box.x, y: man.y });
   live.look(bird, man);
   live.greet(man);
-  yield* live.wait(0.5);
+  // Avant d'ouvrir la boîte, il la salue toujours.
+  yield* live.jump(man, 1);
+  yield* live.wait(0.6);
+  if (hasLetterForPostman(game) && !live.isTrial) yield* findLetter(live, man, bird, box);
   if (game.hasPost || live.isTrial) {
     const isFirstLetter = game.centre.letters.length === 0;
     const isPaper = game.hasPaper && !live.isTrial;
@@ -70,4 +79,37 @@ function* deliver(live: Live): Action {
   follow();
   yield* live.walk(man, PACE, [{ x: gate.x + 4, y: world.partings.road.y }], true);
   isTogether = false;
+}
+
+/** Une lettre dans la boîte, et c'est pour lui. La toute première. */
+function* findLetter(live: Live, man: Walker, bird: Actor, box: Point): Action {
+  const { world } = live;
+  const letter = live.prop('envelope', { x: box.x, y: man.y + 1, z: 27 }, { opacity: 0 });
+  world.playSound('rustle', 1.4);
+  yield* live.during(0.5, (t) => Object.assign(letter, { x: box.x + (man.x - 5 - box.x) * t, z: 27 - (27 - HELD) * t + 22 * t * (1 - t), angle: 0.3 * (1 - t), opacity: Math.min(1, t * 6) }));
+  for (man.dots = 0; man.dots < 3; man.dots++) yield* live.wait(0.4);
+  yield* live.wait(0.4);
+  man.dots = undefined;
+  world.emoteAt(man, 46, 'surprise');
+  bird.hop(140);
+  world.emote(bird, 'surprise');
+  yield* live.wait(1.1);
+  // Il la lit tourné vers nous, puis dans l'autre sens, comme si elle pouvait dire autre chose.
+  yield* live.turn(man, 0, 0.35);
+  yield* live.during(1.8, (t) => Object.assign(letter, { x: man.x, y: man.y + 1, z: HELD + Math.sin(t * 9) }));
+  world.emoteAt(man, 46, 'tear', 2);
+  yield* live.wait(1.2);
+  yield* live.turn(man, 6, 0.4);
+  yield* live.during(1.4, (t) => Object.assign(letter, { x: man.x - 7, z: HELD + Math.sin(t * 7) }));
+  yield* live.turn(man, 0, 0.35);
+  letter.x = man.x;
+  world.emoteAt(man, 46, 'heart', 4);
+  world.emote(bird, 'heart', 3);
+  yield* live.jump(man, 2);
+  yield* live.wait(0.7);
+  // Dans la poche de devant, pas dans le sac.
+  yield* live.during(0.35, (t) => Object.assign(letter, { z: HELD - 3 * t, opacity: 1 - t }));
+  live.drop(letter);
+  live.look(man, { x: box.x, y: man.y });
+  yield* live.wait(0.4);
 }

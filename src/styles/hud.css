@@ -1056,8 +1056,13 @@ h3.popup__title {
     --pick: min(68px, (100vw - var(--menu-off, 0px) - var(--gap) * 2 - (var(--picks, 5) - 1) * 2px) / var(--picks, 5));
   }
 
-  .menu:has(.pick--feats:not([hidden])) {
+  .menu:has(.pick--feats:not([hidden])),
+  .menu:has(.pick--notes:not([hidden])) {
     --picks: 6;
+  }
+
+  .menu:has(.pick--feats:not([hidden])):has(.pick--notes:not([hidden])) {
+    --picks: 7;
   }
 
   .menu {
@@ -1069,6 +1074,11 @@ h3.popup__title {
     width: var(--pick);
     padding-inline: 0;
     font-size: max(11px, calc(var(--pick) * 0.206));
+  }
+
+  /* Sept sceaux sur un tout petit écran : le nom entier, en plus petit. */
+  .menu:has(.pick--feats:not([hidden])):has(.pick--notes:not([hidden])) .pick {
+    font-size: max(9px, calc(var(--pick) * 0.206));
   }
 
   .pick__label {

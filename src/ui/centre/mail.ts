@@ -1,15 +1,17 @@
 import { householdTitle } from '../../centre/families';
-import { FEAST_FRAME, isFriend, memoryIn, nameOf, placeOf, type Friend } from '../../centre/letters';
+import { ACES_FRAME, FEAST_FRAME, isFriend, levelIn, memoryIn, nameOf, placeOf, replyIn, signatureIn, type Friend } from '../../centre/letters';
 import { plural } from '../../core/text';
 import type { DecorDef, LetterRecord } from '../../core/types';
 import { photoFile } from '../../data/photos';
 import type { Game } from '../../game';
+import { ACES, type Ace } from '../../secrets/folk';
 import { CADOIZO, FRIENDS } from '../../story/cast';
 import { amount } from '../coins';
 import { button, h, longDate } from '../dom';
 import { bills } from '../fair';
 import { menuIcon } from '../iconButton';
-import { decorIcon, imageIcon, sheetIcon } from '../images';
+import { decorIcon, imageIcon, sheetIcon, sheetPicture } from '../images';
+import { writingDesk } from './cards';
 import { familyPortrait, friendPortrait } from './family';
 import { newspaper, printed } from './gazette';
 import { Postcards, type Subject } from './postcard';
@@ -30,8 +32,12 @@ interface Sender {
 const COMPANIONS: Record<Friend, Subject> = {
   papi: { speciesId: FRIENDS.evoli, nickname: 'papi et Évoli', variant: false },
   postman: { speciesId: CADOIZO, nickname: 'Cadoizo et du facteur', variant: false },
+  lucette: { speciesId: FRIENDS.evoli, nickname: 'Évoli et de Lucette', variant: false },
 };
-const SIGNATURES: Record<Friend, string> = { papi: 'Papi', postman: 'Votre facteur, et Cadoizo' };
+const SIGNATURES: Record<Friend, string> = { papi: 'Papi', postman: 'Votre facteur, et Cadoizo', lucette: 'Lucette' };
+/** Ce que l'on comprend en lisant certaines réponses. */
+const UNDERSTOOD = { thanks: 'postman.letter', salt: 'granny.pinch', aces: null } as const;
+const [ACE_ITEM, ACE_SCALE] = ['lucette_aces', 2] as const;
 
 /** Où retrouver un meuble glissé dans une enveloppe. */
 const whereIs = ({ room }: DecorDef, hasHouse: boolean): string => (room !== 'house' ? 'Il vous attend dans « Décorer », au ranch.' : hasHouse ? 'Il vous attend dans « Décorer », à la maison.' : 'Il vous attendra dans votre maison, dès que vous l’aurez.');
@@ -42,7 +48,7 @@ const dateOf = ({ day, sentAt }: LetterRecord): string => (day ? `Jour ${day}` :
 /** Le courrier, ouvert en touchant la boîte aux lettres : les enveloppes fermées, puis celles que l'on a déjà lues. */
 export function openMailbox(game: Game): void {
   if (document.querySelector('dialog[open]')) return;
-  const { centre } = game;
+  const { agenda, carnet, centre } = game;
   const postcards = new Postcards(game);
   const body = h('div', { class: 'mail__body' });
   const dialog = h('dialog', { class: 'dialog mail', attrs: { 'aria-label': 'Boîte aux lettres' } }, body);
@@ -77,7 +83,7 @@ export function openMailbox(game: Game): void {
       read.length > 0 && h('h3', { class: 'mail__title' }, 'Déjà lues'),
       read.length > 0 && h('ul', { class: 'mail__kept' }, ...read.map((letter) => h('li', {}, kept(letter)))),
       closed.length + read.length === 0 && h('p', { class: 'dialog__details' }, 'Le facteur passe tous les matins. Les familles écrivent peu après chaque adoption, puis de loin en loin.'),
-      h('div', { class: 'dialog__actions' }, close()),
+      h('div', { class: 'dialog__actions' }, closed.length + read.length > 0 && button('Écrire', () => writingDesk(game, show, pile)), close()),
     );
   };
 
@@ -94,7 +100,7 @@ export function openMailbox(game: Game): void {
     if (gift.kind === 'decor' && !def) return null;
     const name = def ? def.name : gift.kind === 'coins' ? `${amount(gift.amount)} pièces` : '';
     const isPage = letter.page !== undefined;
-    const about = isPage ? 'La une dans un beau cadre, à accrocher au mur.' : def?.id === FEAST_FRAME ? 'Tout le monde est dessus, dans un beau cadre à accrocher au mur.' : 'Un meuble que l’on ne trouve nulle part ailleurs.';
+    const about = isPage ? 'La une dans un beau cadre, à accrocher au mur.' : def?.id === FEAST_FRAME ? 'Tout le monde est dessus, dans un beau cadre à accrocher au mur.' : def?.id === ACES_FRAME ? 'Ses quatre as, bien à l’abri de ses manches.' : 'Un meuble que l’on ne trouve nulle part ailleurs.';
     const where = def ? `${about} ${whereIs(def, centre.hasHouse)}` : 'Elles sont déjà dans votre caisse.';
     return h(
       'div',
@@ -128,12 +134,43 @@ export function openMailbox(game: Game): void {
   };
 
   /** Papi et le facteur signent à la main ; une famille, au bas de son mot. */
-  const words = ({ uid, text }: LetterRecord): HTMLElement => {
+  const words = (letter: LetterRecord): HTMLElement => {
+    const { uid, text } = letter;
     if (!isFriend(uid)) return h('p', { class: 'letter__text' }, text);
     // Sa léchouille a séché sur le papier.
     const lick = placeOf(text) === 'armchair' && imageIcon(game.sprites.picture(photoFile('lechouille')), 116);
     if (lick) lick.classList.add('letter__lick');
-    return h('div', { class: 'letter__text papi__text' }, ...text.split('\n').map((line) => h('p', {}, line)), h('p', { class: 'papi__name' }, lick, SIGNATURES[uid]));
+    return h('div', { class: 'letter__text papi__text' }, ...text.split('\n').map((line) => h('p', {}, line)), h('p', { class: 'papi__name' }, lick, signatureIn(text) ?? SIGNATURES[uid]), aceIn(letter));
+  };
+
+  /** Une carte dépasse du bas de la lettre : l'as de ce niveau. Si sa lettre n'est plus dans la pile, il s'est glissé dans une autre. */
+  const aceIn = ({ uid, text }: LetterRecord): HTMLElement | null => {
+    const def = game.content.items.decorations.get(ACE_ITEM);
+    if (uid !== 'papi' || !def) return null;
+    const ranks = Object.keys(ACES) as Ace[];
+    const missing = ranks.filter((ace) => !carnet.has(`lucette.${ace}`) && agenda.papi >= ACES[ace]);
+    const pileLevels = new Set(centre.letters.filter((one) => !one.isRead).concat(centre.letters.filter(({ isRead }) => isRead).reverse().slice(0, KEPT)).map((one) => levelIn(one.text)));
+    const ace = missing.find((one) => ACES[one] === levelIn(text)) ?? missing.find((one) => !pileLevels.has(ACES[one]));
+    if (!ace) return null;
+    const card: HTMLElement = h(
+      'button',
+      {
+        type: 'button',
+        class: 'letter__ace',
+        attrs: { 'aria-label': 'Quelque chose dépasse de la lettre' },
+        on: {
+          click: () => {
+            if (card.classList.contains('is-out')) return;
+            card.classList.add('is-out');
+            game.world.playSound('pickup', 1.5);
+            carnet.find(`lucette.${ace}`);
+            setTimeout(() => card.replaceWith(h('p', { class: 'letter__found' }, 'Un as de Lucette ! À la fête foraine, il paiera votre prochaine partie.')), 1300);
+          },
+        },
+      },
+      sheetPicture(game.sprites.item(def), ACE_SCALE, ranks.indexOf(ace)),
+    );
+    return card;
   };
 
   /** La photo jointe à une lettre ; celle de la fête est la vraie. */
@@ -144,6 +181,8 @@ export function openMailbox(game: Game): void {
 
   function openOne(letter: LetterRecord, isNew: boolean): void {
     postcards.clear();
+    const understood = UNDERSTOOD[replyIn(letter.text) ?? 'aces'];
+    if (understood) carnet.find(understood);
     const sender = senderOf(letter);
     const next = centre.letters.find(({ isRead }) => !isRead);
     const page = centre.pages.find(({ issue }) => issue === letter.page);

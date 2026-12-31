@@ -39,10 +39,14 @@ const BUBBLE = { width: 36, height: 28 } as const;
 /** Du sol à la pointe de la bulle, au-dessus d'un chapeau. */
 export const HEAD = 40;
 
-/** La bulle de quelqu'un qui se tait, ses points arrivés un par un. */
-export function drawThought(context: CanvasRenderingContext2D, camera: Camera, sheet: LoadedImage | null, { x, y, dots }: Walker): void {
-  if (!sheet || dots === undefined) return;
+/** Il y a quelque chose à remarquer chez lui : ses trois points arrivent, restent un moment, et recommencent. */
+const HINT = { dots: [0, 1, 2, 3, 3, 3, 3, 3], pace: 2.6 } as const;
+
+/** La bulle de quelqu'un qui se tait, ses points arrivés un par un ; `time` : sur une photo, on ne montre pas ce qu'il reste à remarquer. */
+export function drawThought(context: CanvasRenderingContext2D, camera: Camera, sheet: LoadedImage | null, { x, y, z = 0, dots, hasMore }: Walker, time: number | null): void {
+  const shown = dots ?? (hasMore && time !== null ? HINT.dots[Math.floor(time * HINT.pace) % HINT.dots.length]! : undefined);
+  if (!sheet || shown === undefined) return;
   const { width, height } = BUBBLE;
-  const tip = camera.toScreen({ x, y: y - HEAD });
-  context.drawImage(sheet.bitmap, dots * width, 0, width, height, Math.round(tip.x - (width / 2) * camera.zoom), Math.round(tip.y - height * camera.zoom), width * camera.zoom, height * camera.zoom);
+  const tip = camera.toScreen({ x, y: y - z - HEAD });
+  context.drawImage(sheet.bitmap, shown * width, 0, width, height, Math.round(tip.x - (width / 2) * camera.zoom), Math.round(tip.y - height * camera.zoom), width * camera.zoom, height * camera.zoom);
 }

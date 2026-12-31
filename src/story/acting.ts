@@ -149,6 +149,7 @@ export class Acting {
       const path = isStraight ? [spot] : [...(terrain.findPath(who, terrain.nearestWalkable(spot)) ?? []), spot];
       for (const step of path) {
         for (;;) {
+          if (!(who instanceof Actor)) yield* this.greeted(who);
           const gap = distance(who, step);
           const move = Math.min(gap, speed * this.dt);
           if (gap < 0.5) break;
@@ -168,6 +169,12 @@ export class Acting {
     }
     if (who instanceof Actor) Object.assign(who, { vx: 0, vy: 0 });
     else Object.assign(who, { isWalking: false, stride: 0 });
+  }
+
+  /** On vient de le toucher : il s'arrête un instant, et ce qu'il faisait attend. */
+  protected *greeted(who: Walker): Action {
+    if (who.isGreeting) Object.assign(who, { isWalking: false, stride: 0 });
+    while (who.isGreeting) yield;
   }
 
   /** Suit quelqu'un à cette distance, tant que `isGoing` le dit ; `side` : de combien il se tient sur sa droite. */
@@ -233,6 +240,11 @@ export class Acting {
 
   /** Se tourne peu à peu, un huitième de tour à la fois, par le plus court ; s'il se met en marche, il regarde où il va. */
   *turn(person: Walker, direction8: number, seconds: number): Action {
+    yield* this.greeted(person);
+    yield* this.pivot(person, direction8, seconds);
+  }
+
+  protected *pivot(person: Walker, direction8: number, seconds: number): Action {
     const gap = ((direction8 - person.direction8 + 12) % 8) - 4;
     for (let i = 0; i < Math.abs(gap) && !person.isWalking; i++) {
       person.direction8 = (person.direction8 + Math.sign(gap) + 8) % 8;
@@ -245,7 +257,7 @@ export class Acting {
     for (let rest = 0; isGoing(); rest -= this.dt) {
       const { x, y } = focus();
       const next = twist(person.direction8, steer(person.direction8, x - person.x, y - person.y));
-      if (rest <= 0 && !person.isWalking && next !== person.direction8) {
+      if (rest <= 0 && !person.isWalking && !person.isGreeting && next !== person.direction8) {
         person.direction8 = next;
         rest = TWIST;
       }
@@ -382,10 +394,13 @@ export class Acting {
   *water(who: Walker, side: number, isGoing: () => boolean): Action<Prop> {
     const can = this.prop('works_can', who, { z: 10, frame: side > 0 ? 0 : 1 });
     let time = Math.random() * 3;
+    let tilt = 1;
     while (isGoing()) {
       time += this.dt;
-      Object.assign(can, { x: who.x + side * 12, y: who.y + 0.8, z: 11, angle: side * (0.35 + Math.sin(time * 2.2) * 0.2) });
-      if (Math.random() < this.dt * 16) this.world.spray({ x: can.x + side * 13, y: can.y + 2 }, 12, DROPS, { count: 1, power: 26, spread: 4 });
+      // On l'interrompt : il redresse l'arrosoir.
+      tilt = clamp(tilt + (who.isGreeting ? -4 : 4) * this.dt, 0, 1);
+      Object.assign(can, { x: who.x + side * 12, y: who.y + 0.8, z: 11, angle: side * (0.35 + Math.sin(time * 2.2) * 0.2) * tilt });
+      if (tilt === 1 && Math.random() < this.dt * 16) this.world.spray({ x: can.x + side * 13, y: can.y + 2 }, 12, DROPS, { count: 1, power: 26, spread: 4 });
       yield;
     }
     return can;

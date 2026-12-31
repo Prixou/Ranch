@@ -11,12 +11,14 @@ import { EventBus } from './core/events';
 import type { GameEvents, ToastTone } from './core/gameEvents';
 import { chance, createUid, distance, pick } from './core/math';
 import { enumerate, plural } from './core/text';
-import { DISCOVERIES, FEATURES, MEDALS, RARITIES, type AttractionDef, type BiomeDef, type ChampionDef, type CreatureLocation, type CreatureRecord, type DaysRecord, type DecorDef, type DecorRecord, type DiscoveryId, type ExpansionDef, type Feature, type FoodDef, type GameContent, type GardenRecord, type HomeDef, type Household, type HomeRecord, type Medal, type MinigameId, type OldFriend, type Point, type RanchConfig, type Rarity, type Rect, type RequestRecord, type SeasonTrace, type SpeciesDef, type ToyDef, type WildRecord, type Wish, type WorksStep } from './core/types';
+import { DISCOVERIES, FEATURES, MEDALS, RARITIES, type AttractionDef, type BiomeDef, type ChampionDef, type CreatureLocation, type CreatureRecord, type DaysRecord, type DecorDef, type DecorRecord, type DiscoveryId, type ExpansionDef, type Feature, type FoodDef, type GameContent, type GardenRecord, type HomeDef, type Household, type HomeRecord, type Medal, type MinigameId, type OldFriend, type Point, type RanchConfig, type Rarity, type Rect, type RequestRecord, type SeasonTrace, type SpeciesDef, type StayRecord, type ToyDef, type WildRecord, type Wish, type WorksStep } from './core/types';
 import { cupOf, isWorthy, winsOver } from './centre/champions';
 import { closeUp, frameOf } from './centre/gazette';
 import { FEAST_FRAME } from './centre/letters';
+import type { Reply } from './centre/letters';
 import { contented, COSY, FEATURE_INFO, happinessLimitOf, levelOf, MAX_LEVEL, TOP_REPUTATION } from './centre/reputation';
 import { Agenda, NEW_DAYS, type Happening } from './days/agenda';
+import { hasLetterForPostman, postmanReads, REPLIED, replyDue } from './days/post';
 import { Live } from './days/live';
 import { Passersby } from './days/passersby';
 import { contentOf, habitatOf } from './data/biomes';
@@ -36,6 +38,12 @@ import { Pokedex } from './save/pokedex';
 import { Roster } from './save/roster';
 import { cleanNickname, createSaveFile, DEFAULT_SETTINGS, parseSaveFile, type SaveFile, type SaveReading, type Settings } from './save/saveFile';
 import { SaveStorage } from './save/storage';
+import { Backstage } from './secrets/backstage';
+import { Carnet } from './secrets/carnet';
+import { ACES } from './secrets/folk';
+import { keepsakes, vacant } from './secrets/keepsakes';
+import { CLEAN_SHEETS, NIGHTS } from './secrets/hamlet';
+import { HOME_SECRETS, PLACE_SECRETS, RANCH_SECRETS } from './secrets/scripts';
 import { Stage, type Theatre } from './story/stage';
 import { carry, expandRanch, neglect, newLand } from './world/expansion';
 import type { Formation } from './world/formation';
@@ -44,6 +52,7 @@ import { dueFor, isBedtime, praiseFor, ROOMS, type Guest } from './world/guests'
 import { findHideout } from './world/hideout';
 import { FULL_TRUST } from './world/visitors';
 import { turned, type DecorInstance, type Egg } from './world/things';
+import { ROWS } from './story/cast';
 import { World } from './world/world';
 
 /** Bourses de la partie de test, remplies à chaque enregistrement. */
@@ -71,9 +80,11 @@ const NOON = 12;
 const ABSENCE = 6;
 const MORNING = 7;
 /** Les maisons du hameau, et ce que l'on lit en les touchant : personne n'habite encore les deux autres, à l'abandon comme remises à neuf. */
-const HAMLET = /^hamlet_(child|\w+_old|\w+_empty)$/;
-const AT_HOME = 'Chez l’enfant d’à côté';
+const HAMLET = /^hamlet_(child|tower|thatch|\w+_old|\w+_empty)$/;
+const AT_HOME: Readonly<Record<string, string>> = { hamlet_child: 'Chez l’enfant d’à côté et sa mamie', hamlet_tower: 'Chez le lecteur', hamlet_thatch: 'Chez la lavandière' };
 const NOBODY = 'Inoccupé pour le moment';
+/** Les as de Lucette déjà joués à la fête. */
+const ACE_PLAYED = 'ace';
 /** Les bagages, de part et d'autre des marches ; un client tout seul pose le sien à droite. */
 const BAGS = [-40, 33, 68] as const;
 /** La fête des retrouvailles commence un soir, à la tombée du jour, et jamais plus tard que cela. */
@@ -112,10 +123,15 @@ export class Game {
   readonly fair: Fair;
   /** Le fil des jours : travaux de l'auberge, visites, courrier. */
   readonly agenda = new Agenda();
+  /** Ce que l'on a remarqué, chez les gens et dans chaque lieu. */
+  readonly carnet = new Carnet(this);
   /** La visite en cours au ranch, au milieu des Pokémon ; `null` quand tout est calme. */
   live: Live | null = null;
   /** Qui passe sur la route, devant le ranch. */
   private readonly passersby: Passersby;
+  /** Ce qui se cache au ranch, et là où l'on se trouve si l'on n'y est pas (src/secrets). */
+  private readonly ranchSecrets: Backstage;
+  private localSecrets: Backstage | null = null;
   /** Biome où se promène le joueur ; `null` au ranch. */
   outing: Outing | null = null;
   /** Intérieur de la maison ; `null` tant qu'on n'y est pas entré. */
@@ -170,6 +186,7 @@ export class Game {
     this.fair = new Fair({ content: () => this.content, medals: () => this.centre.medals, store: (id) => this.world.garden.receiveSouvenir(id), isFree: () => this.settings.sandbox }, events);
     this.renderer = new Renderer(canvas, this.world, sprites);
     this.passersby = new Passersby(this);
+    this.ranchSecrets = new Backstage(this, this.world, RANCH_SECRETS);
     events.on('sound', ({ id, pitch, volume }) => audio.play(id, { pitch, volume }));
     this.world.shinyOdds = (species) => this.shinyOdds(species);
     this.world.partnerOf = ({ uid }) => this.world.findActor(this.partnerOf(uid)?.uid ?? null);
@@ -248,16 +265,19 @@ export class Game {
     this.audio.ambience(id, volume);
     if (this.outing) {
       this.outing.update(dt);
+      if (!this.outing.isPaused) this.localSecrets?.update(dt);
       return;
     }
     if (this.house) {
       this.house.update(dt);
+      this.localSecrets?.update(dt);
       return;
     }
     this.world.update(dt);
     this.passersby.update(dt);
     this.live?.update(dt);
     if (this.live?.isOver) this.live = null;
+    this.ranchSecrets.update(dt);
     this.renderer.camera.update(dt);
   }
 
@@ -283,6 +303,22 @@ export class Game {
   /** Le monde affiché, et celui qui le dessine : le ranch, ou le biome en cours d'exploration. */
   get scene(): { world: World; renderer: Renderer } {
     return this.outing ?? this.house ?? this;
+  }
+
+  /** Les gens que l'on peut toucher ici, et ce qui s'y cache ; rien quand on revoit une scène. */
+  get backstage(): Backstage | null {
+    return this.outing || this.house ? this.localSecrets : this.ranchSecrets;
+  }
+
+  /** Un petit bonus trouvé en chemin ; au ranch, les pièces filent jusqu'à la bourse. */
+  tip(amount: number, from?: Point): void {
+    this.centre.earn(amount);
+    if (from && this.scene === this) this.events.emit('coinsEarned', { amount, from });
+  }
+
+  /** Tout le ranch est un peu plus heureux. */
+  cheer(joy: number): void {
+    for (const actor of this.world.actors) this.world.nurture(actor, joy);
   }
 
   /** Taille du canvas, en pixels physiques. */
@@ -366,6 +402,23 @@ export class Game {
   /** Quelqu'un est en visite au ranch. */
   get hasLive(): boolean {
     return this.live !== null;
+  }
+
+  /** On vient de prendre une photo : celle qui n'est jamais dessus l'est peut-être, pour une fois. Vrai si elle est au milieu. */
+  photographed({ x, y, width, height }: Rect): boolean {
+    const { carnet, world } = this;
+    if (this.scene !== this || carnet.nextOf('reporter') !== 'reporter.front' || carnet.since('reporter.smile') < 1) return false;
+    const her = world.partings.people.find((who) => who.row === ROWS.reporter && Math.abs(who.x - x - width / 2) < width / 4 && Math.abs(who.y - 22 - y - height / 2) < height / 4);
+    if (!her) return false;
+    world.emoteAt(her, 46, 'surprise');
+    this.ranchSecrets.hail(her);
+    carnet.find('reporter.front', { x: her.x, y: her.y - 24 });
+    return true;
+  }
+
+  /** Personne n'est de passage, et l'on regarde vraiment le ranch : quelque chose peut commencer. */
+  get isCalm(): boolean {
+    return this.scene === this && this.live === null && !this.world.partings.isBusy;
   }
 
   /** On rend leurs Pokémon aux voyageurs : ce qu'il y a à fêter attend qu'ils soient repartis. */
@@ -475,11 +528,17 @@ export class Game {
     }
   }
 
+  /** Ce que paiera son voyageur ; un peu plus depuis que les draps sont propres. */
+  billOf(stay: StayRecord): number {
+    return Math.round(dueFor(stay) * (this.carnet.has('launderer.home') ? CLEAN_SHEETS : 1));
+  }
+
   /** On est venu le rechercher, et l'on paie son séjour ; `payer` : d'où viennent les pièces, et les étoiles de réputation. */
   closeStay(guest: Guest, payer?: Point): number {
     const stay = this.world.guests.checkOut(guest);
     if (this.view.selectedUid === stay.creature.uid) this.select(null);
-    const [amount, praise] = [dueFor(stay), praiseFor(stay)];
+    const [amount, praise] = [this.billOf(stay), praiseFor(stay)];
+    this.carnet.tick(NIGHTS);
     this.centre.earn(amount, praise);
     if (payer) {
       this.events.emit('coinsEarned', { amount, from: payer, praise });
@@ -612,7 +671,7 @@ export class Game {
     const isMoved = this.centre.hasHouse && step >= this.innSteps;
     const buildings = isMoved ? ranch.house.after : looks[Math.min(step, looks.length - 1)]!;
     const worn = grounds.slice(Math.max(0, step - this.innSteps)).reduce(neglect, ranch);
-    return expandRanch(neglect({ ...worn, decor: [...worn.decor, ...buildings] }, ranch.renovation.empty), this.world.garden.expansions);
+    return expandRanch(neglect({ ...worn, decor: [...worn.decor, ...buildings, ...keepsakes(this, step)] }, vacant(ranch.renovation.empty, this)), this.world.garden.expansions);
   }
 
   /** L'enfant d'à côté nous donne sa balle : un nouvel outil. */
@@ -769,6 +828,7 @@ export class Game {
     // Le jour où l'on découvre un lieu, on ne fait que le découvrir.
     const friend = replay ?? (before?.level === level ? OLD_FRIENDS.find((one) => this.isNear(one, biome.id, level)) : undefined);
     if (friend) this.meetFriend(this.outing, friend);
+    this.localSecrets = replay ? null : new Backstage(this, this.outing.world, PLACE_SECRETS[biome.id] ?? []);
     this.callChampion();
     this.events.emit('sceneChanged', undefined);
     if (this.outing.champion && !replay && before?.level === level) this.teach('champion');
@@ -824,6 +884,7 @@ export class Game {
       this.world.sky.restore(outing.world.sky.snapshot(), this.world.clock.day);
     }
     this.outing = null;
+    this.localSecrets = null;
     const season = this.world.sky.season?.id ?? null;
     const hasTurned = this.centre.season !== season;
     this.centre.season = this.sprites.season = season;
@@ -1058,13 +1119,15 @@ export class Game {
   }
 
   /** Une seule chose par matin : un mot de lui la première fois, puis papi au lendemain de la fête, le journal, papi encore, et les familles. */
-  private get post(): 'postman' | 'paper' | 'level' | 'news' | typeof FEAST.id | OldFriend | OldFriend[] | null {
+  private get post(): 'postman' | 'paper' | 'level' | 'news' | typeof FEAST.id | Reply | OldFriend | OldFriend[] | null {
     const { agenda, centre } = this;
     const { day } = this.world.clock;
     if (agenda.timesOf('mail') === 0) return 'postman';
     /** Papi a su, et n'a pas encore répondu : il faut au courrier le temps de l'aller. */
     const isKnown = (id: typeof FEAST.id | OldFriend): boolean => agenda.timesOf(id) > 0 && agenda.since(id, day) > 0 && agenda.timesOf(replyOf(id)) === 0;
     if (isKnown(FEAST.id)) return FEAST.id;
+    const reply = replyDue(this);
+    if (reply) return reply;
     if (centre.hasPaper) return 'paper';
     const friend = OLD_FRIENDS.find(({ id }) => isKnown(id));
     if (friend) return friend.id;
@@ -1092,6 +1155,7 @@ export class Game {
     if (!this.awaitsMail) return;
     const { day } = this.world.clock;
     agenda.note('mail', day);
+    if (hasLetterForPostman(this)) postmanReads(this);
     if (post === null || centre.isBoxFull) return;
     if (post === 'paper') {
       centre.deliverPaper(this.roster.in('active').length);
@@ -1099,7 +1163,10 @@ export class Game {
     } else if (post === 'postman') centre.deliver(post);
     else if (post === 'level') centre.deliver(++agenda.papi);
     else if (post === 'news') centre.deliver(null);
-    else {
+    else if (post === 'thanks' || post === 'salt' || post === 'aces') {
+      this.carnet.tick(REPLIED[post]);
+      centre.deliver(post);
+    } else {
       agenda.note(typeof post === 'string' ? replyOf(post) : FRAMES, day);
       centre.deliver(post, this.wallOn(day).length === OLD_FRIENDS.length);
     }
@@ -1378,12 +1445,21 @@ export class Game {
   /** Prix d'une partie à la fête, en pièces ; 0 pour les machines, qui prennent un ticket, et pour les attractions d'ailleurs. */
   entryOf(id: MinigameId): number {
     const { entry, feats } = this.content.fair;
-    return !feats[id] || this.fair.machineOf(id) ? 0 : this.priceOf({ cost: entry });
+    return !feats[id] || this.fair.machineOf(id) || this.playsAce(id) ? 0 : this.priceOf({ cost: entry });
+  }
+
+  /** Un des quatre as de Lucette, pas encore joué, paie cette partie. */
+  playsAce(id: MinigameId): boolean {
+    const { carnet, content: { fair } } = this;
+    return !!fair.feats[id] && !this.fair.machineOf(id) && Object.keys(ACES).filter((ace) => carnet.has(`lucette.${ace}`)).length > carnet.count(ACE_PLAYED);
   }
 
   /** Encaisse une partie à la fête : des pièces, ou le ticket de la machine. */
   payEntry(id: MinigameId): boolean {
-    return this.fair.useToken(id) && this.centre.spend(this.entryOf(id));
+    const isAce = this.playsAce(id);
+    const isPaid = this.fair.useToken(id) && this.centre.spend(this.entryOf(id));
+    if (isPaid && isAce) this.carnet.tick(ACE_PLAYED);
+    return isPaid;
   }
 
   /** Prix demandé au joueur ; tout est offert dans le bac à sable. */
@@ -1500,12 +1576,14 @@ export class Game {
 
   private openHouse(): void {
     this.house = new House(this.homeRecord, this.content, this.sprites, this.events, this.diagnostics, this.renderer.canvas, this.world.clock, this.world.garden.souvenirs, this.roster.in('active'), { ambience: this.settings.dayNight, unlocked: this.world.unlocked, happinessLimit: this.world.happinessLimit });
+    this.localSecrets = new Backstage(this, this.house.world, HOME_SECRETS);
   }
 
   leaveHouse(): void {
     if (!this.house) return;
     this.house.record();
     this.house = null;
+    this.localSecrets = null;
     this.view.preview = null;
     this.world.garden.catchUp((performance.now() - this.leftRanchAt) / 1000);
     this.settleGuests();
@@ -1598,7 +1676,7 @@ export class Game {
     else if (fixture === 'mailbox') this.events.emit('mailboxOpened', undefined);
     else if (fixture === 'works' && this.awaitsWorks) this.events.emit('worksOpened', undefined);
     else if (fixture === 'works') this.toast(this.worksNews);
-    else if (fixture === 'neighbour') this.toast(this.neighbourAt(point)!.def.id === 'hamlet_child' ? AT_HOME : NOBODY);
+    else if (fixture === 'neighbour') this.toast(AT_HOME[this.neighbourAt(point)!.def.id] ?? NOBODY);
     else if (fixture === 'toy') nudge(this.idleToyAt(point)!, point, this.land);
     return fixture !== null;
   }
@@ -1614,8 +1692,14 @@ export class Game {
     return true;
   }
 
+  /** Quelqu'un emménage au hameau : sa maison s'anime, et il n'en ressort qu'une fois ses affaires posées. */
+  moveIn(row: number): void {
+    this.passersby.newcomer = row;
+    this.layOutRanch();
+  }
+
   /** Applique au monde les travaux, les agrandissements et la maison. */
-  private layOutRanch(): void {
+  layOutRanch(): void {
     this.content = { ...this.original, ranch: this.ownRanch };
     this.isDisguised = false;
     this.world.sky.configure(this.content.ranch);
@@ -1809,6 +1893,7 @@ export class Game {
       this.house = null;
       this.events.emit('sceneChanged', undefined);
     }
+    this.localSecrets = null;
     this.home = save?.centre?.home ?? null;
     this.live = null;
     this.world.clear();

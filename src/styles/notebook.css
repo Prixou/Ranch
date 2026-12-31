@@ -1,0 +1,556 @@
+/* ── Carnet : les gens d'ici, et les petits secrets ─────────────────────────── */
+
+.notebook {
+  width: min(860px, calc(100vw - 32px));
+}
+
+.notebook__tabs {
+  margin-bottom: 14px;
+}
+
+.notebook__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(236px, 100%), 1fr));
+  gap: 10px;
+}
+
+.notebook__card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  min-height: 88px;
+  padding: 8px 10px;
+  border: 12px solid transparent;
+  border-image: var(--plate-card);
+  background: none;
+  color: var(--ink);
+  font: 700 14px/1.3 var(--font-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.notebook__card:hover,
+.notebook__card:focus-visible {
+  border-image: var(--plate-chosen);
+}
+
+.notebook__card.is-complete strong::after {
+  content: ' ★';
+  color: var(--honey-dark);
+}
+
+/* Une vignette, de la taille d'un portrait. */
+.notebook__frame {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 95px;
+  height: 55px;
+  margin: 5px;
+  overflow: hidden;
+  border: 1.5px solid #7d4c18;
+  border-radius: 2px;
+  background: var(--paper-light);
+  box-shadow: 0 0 0 1.5px #7d4c18, 0 0 0 4px #e6b04a, 0 0 0 5.5px var(--wood-dark), 0 5px 6px 4px rgb(60 34 10 / 30%);
+}
+
+.notebook__frame.is-large {
+  width: min(300px, calc(100% - 10px));
+  height: 179px;
+}
+
+.notebook__view img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+
+.notebook__unknown {
+  background: var(--paper-shade);
+  color: var(--ink-soft);
+  font: 400 34px/1 var(--font-title);
+}
+
+.notebook__unknown.is-large {
+  font-size: 88px;
+}
+
+.notebook__words {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.notebook__words strong {
+  font: 400 21px/1.05 var(--font-title);
+}
+
+.notebook__where {
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+/* Un point par détail : plein une fois remarqué. */
+.notebook__dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.notebook__dots i {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--ink-soft);
+  border-radius: 50%;
+  opacity: 0.55;
+}
+
+.notebook__dots i.is-on {
+  border-color: #7a1f2b;
+  background: var(--berry);
+  opacity: 1;
+}
+
+.notebook__page {
+  display: grid;
+  gap: 14px;
+}
+
+.notebook__who {
+  display: grid;
+  grid-template: 'picture name' 1fr 'picture use' 1fr / minmax(0, 310px) minmax(0, 1fr);
+  gap: 8px 20px;
+}
+
+.notebook__who > :first-child {
+  grid-area: picture;
+}
+
+.notebook__name {
+  grid-area: name;
+  align-self: end;
+}
+
+/* Rien à dire de plus : le nom se met au milieu. */
+.notebook__name:last-child {
+  grid-row: 1 / -1;
+  align-self: center;
+}
+
+.notebook__who h3 {
+  font: 400 32px/1.05 var(--font-title);
+}
+
+.notebook__use {
+  grid-area: use;
+  align-self: start;
+  padding: 8px 12px;
+  background: var(--paper-shade);
+  font-weight: 700;
+}
+
+.notebook__notes {
+  display: grid;
+  gap: 10px;
+}
+
+.notebook__notes li {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
+  padding-bottom: 10px;
+  border-bottom: 1.5px dashed var(--paper-line);
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.notebook__day {
+  color: var(--berry-dark);
+  font: 400 19px/1 var(--font-title);
+}
+
+.notebook__riddle {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
+  color: var(--ink-soft);
+  font-size: 16px;
+  font-style: italic;
+  line-height: 1.45;
+}
+
+.notebook__mark {
+  padding-left: 14px;
+  font: 400 30px/0.8 var(--font-title);
+}
+
+.notebook__clue {
+  margin-top: 6px;
+  padding: 7px 11px;
+  background: var(--paper-shade);
+  color: var(--ink);
+  font-style: normal;
+}
+
+.notebook__later {
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+/* Téléphone : le portrait passe au-dessus de son nom. */
+@media (max-width: 640px) {
+  .notebook__who {
+    grid-template: 'picture' auto 'name' auto 'use' auto / minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .notebook__name:last-child {
+    grid-row: auto;
+  }
+
+  .notebook__who .notebook__frame.is-large {
+    justify-self: center;
+  }
+
+  .notebook__notes li,
+  .notebook__riddle {
+    grid-template-columns: 54px minmax(0, 1fr);
+    font-size: 15px;
+  }
+
+  .notebook__day {
+    font-size: 17px;
+  }
+
+  .notebook__mark {
+    padding-left: 6px;
+  }
+}
+
+/* Écran bas : le portrait reste petit, à côté du nom. */
+@media (max-height: 520px) {
+  .notebook .album__body {
+    padding: 10px 14px 14px;
+  }
+
+  .notebook__who {
+    grid-template: 'picture name' auto 'picture use' 1fr / auto minmax(0, 1fr);
+    gap: 4px 14px;
+  }
+
+  .notebook__name:last-child {
+    grid-row: 1 / -1;
+  }
+
+  .notebook__who .family__portrait.is-scene,
+  .notebook__who .notebook__frame.is-large {
+    width: 176px;
+    height: 88px;
+  }
+
+  .notebook__unknown.is-large {
+    font-size: 50px;
+  }
+}
+
+@media (max-width: 480px) and (max-height: 520px) {
+  .notebook__who {
+    grid-template: 'picture name' auto 'use use' auto / auto minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .notebook__name,
+  .notebook__name:last-child {
+    grid-row: 1;
+    align-self: center;
+  }
+
+  .notebook__who .family__portrait.is-scene,
+  .notebook__who .notebook__frame.is-large {
+    width: 118px;
+    height: 59px;
+  }
+
+  .notebook__who h3 {
+    font-size: 24px;
+  }
+}
+
+/* ── Petits papiers : ce que l'on vient de remarquer ────────────────────────── */
+
+.slips {
+  position: absolute;
+  top: calc(var(--gap) + 104px);
+  left: 50%;
+  z-index: 3;
+  width: min(460px, calc(100vw - 24px));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.slip {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 4px 8px;
+  border: 12px solid transparent;
+  border-image: var(--plate-card);
+  background: none;
+  color: var(--ink);
+  font: 500 15px/1.35 var(--font-text);
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
+  filter: drop-shadow(0 4px 0 rgb(40 25 14 / 28%));
+  rotate: -0.7deg;
+  animation: slip-in 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+.slip:hover {
+  border-image: var(--plate-chosen);
+}
+
+.slip.is-leaving {
+  opacity: 0;
+  translate: 0 -14px;
+  transition: opacity 0.26s ease, translate 0.26s ease;
+}
+
+.slip__words {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.slip__words strong {
+  font: 400 20px/1.05 var(--font-title);
+}
+
+.slip__bonus {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: var(--berry-dark);
+  font-weight: 700;
+}
+
+.slip__gain {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+@keyframes slip-in {
+  from {
+    opacity: 0;
+    translate: 0 -26px;
+    rotate: 2deg;
+  }
+}
+
+@media (max-width: 480px), (max-height: 520px) {
+  .slips {
+    top: calc(var(--gap) + 84px);
+  }
+
+  .slip {
+    gap: 8px;
+    padding: 0 4px;
+    font-size: 14px;
+  }
+
+  .slip .family__portrait.is-faces,
+  .slip .notebook__frame {
+    width: 72px;
+    height: 42px;
+  }
+}
+
+/* Écran très étroit : le texte prend toute la place. */
+@media (max-width: 350px) {
+  .slip .family__portrait.is-faces,
+  .slip .notebook__frame {
+    width: 54px;
+    height: 32px;
+  }
+}
+
+/* ── L'étal du marchand, et pile ou face ────────────────────────────────────── */
+
+/* Une petite feuille suffit : pas de papier vide dessous. */
+.fair.counter {
+  width: min(480px, calc(100vw - 24px));
+  height: fit-content;
+  max-height: calc(100dvh - 24px);
+}
+
+.counter .fair__body {
+  flex: none;
+}
+
+.counter .fair__list {
+  flex: none;
+  min-height: 0;
+  overflow: visible;
+}
+
+.stall__wares {
+  display: grid;
+  gap: 8px;
+}
+
+.ware.stall__ware {
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  align-items: center;
+  justify-items: start;
+  gap: 12px;
+  padding: 8px 12px;
+  text-align: left;
+}
+
+.stall__ware > :first-child {
+  justify-self: center;
+}
+
+.stall__words {
+  display: grid;
+  gap: 3px;
+}
+
+.stall__ware .ware__name {
+  font-size: 15px;
+}
+
+.stall__empty {
+  padding: 8px 12px;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.stall__rumour {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  background: var(--paper-shade);
+}
+
+.stall__rumour strong {
+  font: 400 20px/1.1 var(--font-title);
+}
+
+.toss__sky {
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  height: 188px;
+}
+
+.toss__coin {
+  image-rendering: pixelated;
+}
+
+.toss__said {
+  min-height: 2.8em;
+  font-weight: 700;
+  text-align: center;
+}
+
+@media (max-height: 700px) and (orientation: portrait) {
+  .toss .dialog__actions {
+    position: static;
+    margin: 0;
+    padding: 0;
+    background: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .toss .dialog__actions .button {
+    padding-inline: 6px;
+    font-size: 17px;
+  }
+
+  .notebook__tabs .choice {
+    padding-inline: 6px;
+    font-size: 15px;
+  }
+}
+
+@media (max-height: 520px) {
+  .toss__sky {
+    height: 118px;
+  }
+
+  /* Couché : le bouton est à côté du titre, il lui faut de la place. */
+  .fair.counter {
+    width: min(620px, calc(100vw - 24px));
+  }
+
+  .toss__coin {
+    width: 64px !important;
+    height: 64px !important;
+  }
+}
+
+@media (max-height: 400px) {
+  .toss__sky {
+    height: 88px;
+  }
+
+  .toss__said {
+    min-height: 1.4em;
+  }
+}
+
+/* ── Un as dépasse de la lettre de papi ─────────────────────────────────────── */
+
+.letter__ace {
+  justify-self: start;
+  height: 34px;
+  margin: -6px 0 -4px 26px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transform-origin: 50% 100%;
+  rotate: -7deg;
+}
+
+.letter__ace .picture {
+  display: block;
+  image-rendering: pixelated;
+}
+
+.letter__ace.is-out {
+  overflow: visible;
+  animation: ace-out 1.3s ease-in-out both;
+}
+
+.letter__found {
+  color: var(--berry-dark);
+  font: 700 15px/1.35 var(--font-text);
+}
+
+@keyframes ace-out {
+  35% {
+    height: 34px;
+    transform: translateY(-34px);
+  }
+
+  100% {
+    height: 34px;
+    transform: translate(24px, 10px) rotate(14deg);
+  }
+}

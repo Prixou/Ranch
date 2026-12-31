@@ -97,10 +97,11 @@ class Assignment implements Brief {
     this.idea.dropped?.(actor);
   }
 
-  shot(view: Rect): boolean {
+  shot(view: Rect, isHers = false): boolean {
     const { idea, live } = this;
     if (this.isDone) return false;
     const cast = idea.cast();
+    if (isHers && (!idea.isReady() || cast.length === 0 || !isInside(frameAround(live.world, cast), view))) return false;
     if (!idea.isReady() || cast.length === 0) return this.miss(idea.advice);
     if (!isInside(frameAround(live.world, cast), view)) return this.miss(cast.length > 1 ? 'Il faut les voir tous les trois en entier.' : `Il faut voir ${cast[0]!.record.nickname} en entier.`);
     this.isDone = true;

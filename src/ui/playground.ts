@@ -441,6 +441,7 @@ export class Playground {
       this.friendPicker(),
       h('p', { class: 'play__small' }, !medalAt ? 'Ici, on gagne des lots : ni points, ni classement, ni chronomètre.' : isRanked ? 'Or : 1re place · Argent : 2e · Bronze : 3e' : `Bronze : ${plural(medalAt.bronze, unit)} · Argent : ${medalAt.silver} · Or : ${medalAt.gold}`),
       featList(game, gameId),
+      game.playsAce(gameId) && h('p', { class: 'fair__purse' }, h('strong', {}, 'Un as de Lucette paie cette partie.')),
       entry > 0 && h('p', { class: 'fair__purse' }, 'La partie se paie en pièces · en poche : ', coins(game, game.centre.money)),
       missing > 0 && h('p', { class: 'play__warning' }, `Il vous manque ${plural(missing, 'pièce')} : les familles en donnent à chaque adoption.`),
       left > 0 && h('p', {}, h('strong', {}, `${plural(left, 'pièce')} à jouer${tokens > 0 ? `, ${tokens > 1 ? `vos ${tokens} seaux compris` : 'votre seau compris'}` : ', et votre machine comme vous l’avez laissée'}.`)),

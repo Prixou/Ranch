@@ -57,6 +57,10 @@ export interface Walker extends Point {
   z?: number;
   /** Il se tait : points déjà affichés dans sa bulle, de 0 à 3. */
   dots?: number;
+  /** Il y a quelque chose à remarquer chez lui : une petite bulle le dit. */
+  hasMore?: boolean;
+  /** On vient de le toucher : il s'est arrêté pour nous regarder, et ce qu'il faisait attend. */
+  isGreeting?: boolean;
   /** Ce dont il rêve, en images dans une bulle au-dessus de sa tête. */
   wants?: { picture: readonly Fancy[]; since: number };
   /** Il arrive ou s'en va peu à peu, de 0 à 1 ; sinon, c'est le chemin du portail qui en décide. */
@@ -268,7 +272,8 @@ export class Partings {
   private swing(): void {
     const { gate, cast } = this;
     if (!gate) return;
-    const walking = [...cast.people, ...cast.actors, ...this.parties.flatMap(({ isShown, isLeaving, duo, actors }) => [...(isShown ? duo.people : []), ...(isLeaving ? actors : [])])];
+    const { wings } = this.world;
+    const walking = [...cast.people, ...cast.actors, ...wings.people, ...this.parties.flatMap(({ isShown, isLeaving, duo, actors }) => [...(isShown ? duo.people : []), ...(isLeaving ? actors : [])])];
     const isNear = walking.some((who) => Math.abs(who.x - gate.x) < GATE_WIDTH && distance(who, gate) < GATE_RANGE);
     this.isAjar = isNear;
     const wanted = isNear ? GATE.open : GATE.closed;

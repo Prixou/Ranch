@@ -7,9 +7,10 @@ import { acceptCreatures } from '../input/dropZone';
 import { h, setText } from './dom';
 import { openAchievements } from './fair';
 import { iconButton, menuIcon } from './iconButton';
+import type { Notebook } from './notebook';
 import type { SaveMenu } from './saveMenu';
 
-/** Icônes du haut de l'écran : exploration, adoptions, Pokémon, succès, photos et réglages. */
+/** Icônes du haut de l'écran : exploration, adoptions, Pokémon, succès, photos, carnet et réglages. */
 export class MenuBar {
   private readonly count = h('span', { class: 'pick__badge pick__badge--quiet' });
   private readonly families = h('span', { class: 'pick__badge' });
@@ -18,6 +19,7 @@ export class MenuBar {
   private readonly creatures: HTMLButtonElement;
   private readonly adoptions: HTMLButtonElement;
   private readonly feats: HTMLButtonElement;
+  private readonly notes: HTMLButtonElement;
   readonly element: HTMLElement;
 
   constructor(
@@ -26,6 +28,7 @@ export class MenuBar {
     private readonly centre: CentrePanel,
     saveMenu: SaveMenu,
     album: AlbumWindow,
+    notebook: Notebook,
   ) {
     const explore = iconButton(menuIcon(game, 'explore'), 'Explorer', () => chooseOuting(game), { title: 'Partir à la rencontre des Pokémon sauvages (E)' });
     this.adoptions = iconButton(menuIcon(game, 'adoptions'), 'Adoptions', () => this.open(centre), { title: 'Familles et album (T)', badge: this.families });
@@ -33,7 +36,9 @@ export class MenuBar {
     this.feats = iconButton(menuIcon(game, 'feats'), 'Succès', () => openAchievements(game), { title: 'Les grands succès de la fête foraine', badge: this.waiting });
     this.feats.classList.add('pick--feats');
     const photos = iconButton(menuIcon(game, 'photos'), 'Photos', () => void album.open(), { title: 'Vos photos du ranch (P)' });
-    this.element = h('nav', { class: 'menu', attrs: { 'aria-label': 'Menu du ranch' } }, explore, this.adoptions, this.creatures, this.feats, photos, saveMenu.element);
+    this.notes = iconButton(menuIcon(game, 'notebook'), 'Carnet', () => notebook.open(), { title: 'Ce que vous avez remarqué chez les gens d’ici (J)' });
+    this.notes.classList.add('pick--notes');
+    this.element = h('nav', { class: 'menu', attrs: { 'aria-label': 'Menu du ranch' } }, explore, this.adoptions, this.creatures, this.feats, photos, this.notes, saveMenu.element);
   }
 
   /** Un seul panneau à la fois : ouvrir l'un referme l'autre. */
@@ -58,6 +63,8 @@ export class MenuBar {
     showBadge(this.families, this.game.centre.newcomers);
     const { fair } = this.game;
     // La liste entière est à la fête ; ici, on signale seulement une récompense à prendre.
+    // Il n'y a pas de carnet tant que l'on n'y a rien écrit.
+    this.notes.hidden = !this.game.carnet.isStarted;
     this.feats.hidden = fair.waiting === 0;
     showBadge(this.waiting, fair.waiting);
     press(this.adoptions, this.centre.isOpen);

@@ -8,6 +8,7 @@ import type { Action } from '../story/acting';
 import type { Actor } from '../world/actor';
 import { NIGHT, type Guest } from '../world/guests';
 import { familyRows, type Prop, type Walker } from '../world/partings';
+import { LAMP } from '../secrets/road';
 import type { Happening } from './agenda';
 import type { Live } from './live';
 import { innOf } from './worries/roof';
@@ -50,6 +51,8 @@ export const guestArrives: Happening = {
   slot: 'midday',
   hours: [9.5, 15.5],
   every: EVERY,
+  // La lampe-tempête brillait hier soir : quelqu'un l'a vue.
+  isCalled: ({ carnet }) => carnet.sinceLast(LAMP) === 1,
   canHappen: (game) => game.rooms > 0 && game.world.guests.all.length === 0 && game.world.guests.expect(() => drawStays(game, game.rooms)),
   play: arrive,
   settle: (game) => void game.openStays(),

@@ -324,6 +324,7 @@ const arrow = ([x, y, z], way, wide = 17) => (px, py, pz) => { const [u, v] = [(
 const EMBLEMS = {
   home: (u, v) => (v > 0.4 ? Math.abs(u) + (v - 0.4) * 1.2 < 4.4 : Math.abs(u) < 3 && v > -3.4),
   heart: (u, v) => (u / 4) ** 2 + ((v + 0.4 - Math.abs(u) * 0.62) / 3.8) ** 2 < 1,
+  star: (u, v) => Math.abs(u) + Math.abs(v) < 1.9 || (Math.abs(u) < 0.8 && Math.abs(v) < 3.6) || (Math.abs(v) < 0.8 && Math.abs(u) < 3.6),
   wave: (u, v) => Math.abs(v - 1.6 - Math.sin(u * 0.9) * 1.1) < 0.9 || Math.abs(v + 1.8 - Math.sin(u * 0.9 + 1) * 1.1) < 0.9,
 };
 const signpost = (isOld) => {
@@ -338,6 +339,8 @@ const signpost = (isOld) => {
     { form: lean(box([0, 29, 0], [3, 29, 2.8], 0.8)), colors: OAK, base: 2.4, paint: post },
     { form: lean(cone([0, 57, 0], 5, 5.4, 0.6)), colors: isOld ? OAK : TILE, base: 2.8, seam: 1 },
     ...parts,
+    // Une flèche de trop, tout en haut : elle montre le ciel.
+    ...(isOld ? [] : [{ form: turn(arrow([0, 60, 5], 1, 13), 1.12, [0, 1], [0, 60, 5]), colors: OAK, base: 2.8, seam: 1.2, paint: (x, y, z, n) => { const [c, s] = [Math.cos(1.12), Math.sin(1.12)]; const [u, v] = [x * c + (y - 60) * s, (y - 60) * c - x * s]; return n[2] > 0.6 && EMBLEMS.star(u - 5, v) ? { colors: STRAW, by: 2.6 } : wood(x, y, z) + (Math.abs(v) > 4 ? -0.7 : 0); } }]),
   ];
   return [...(isOld ? forsaken(own, 5) : own), { form: join(egg([-6, 2, 4], [5, 3.6, 4]), egg([5, 2, 5], [4.4, 3, 3.6]), egg([0, 1.6, 7], [4, 2.6, 3])), colors: STONE, base: 2.4, seam: 1, paint: (x, y, z) => grain(x, y, z, 3, 2) }, blades(isOld ? [[-10, 3, -1], [9, 5, 1], [0, 10, 0], [16, 8, 1]] : [[-11, 4, -1], [10, 5, 1]])];
 };

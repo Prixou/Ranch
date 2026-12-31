@@ -13,6 +13,7 @@ import { familyRows } from '../world/partings';
 import type { World } from '../world/world';
 import type { Happening } from './agenda';
 import type { Live } from './live';
+import { invited } from './post';
 import { DOORSTEP, gather, halt, HEAD, march, pathTo, SHOULDER } from './stroll';
 import { isClear } from './worries/worry';
 
@@ -47,13 +48,18 @@ export const familyReturns: Happening = {
   slot: 'midday',
   hours: [9.5, 15.5],
   every: EVERY,
+  // On lui a écrit : elle vient dès le lendemain.
+  isCalled: (game) => invited(game) !== undefined,
   pastime: 'fête des retrouvailles',
   canHappen: (game) => callerOf(game) !== undefined,
   play: visit,
 };
 
-/** Celui que l'on n'a pas vu depuis le plus longtemps, et dont personne de la famille n'attend déjà au tableau. */
-function callerOf({ centre, content, world }: Game): ConfidedRecord | undefined {
+/** Celui dont on a invité la famille ; sinon, celui que l'on n'a pas vu depuis le plus longtemps, et dont personne de la famille n'attend déjà au tableau. */
+function callerOf(game: Game): ConfidedRecord | undefined {
+  const guest = invited(game);
+  if (guest) return guest;
+  const { centre, content, world } = game;
   const { day } = world.clock;
   const busy = new Set(centre.requests.flatMap(familyRows));
   const lastSeen = ({ cameBackOn, confidedOn = 0 }: ConfidedRecord): number => cameBackOn ?? confidedOn;

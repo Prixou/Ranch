@@ -18,6 +18,7 @@ import { Inspector } from './inspector/inspector';
 import { MenuBar } from './menuBar';
 import { Nameplate } from './nameplate';
 import { NameTag } from './nameTag';
+import { Notebook } from './notebook';
 import { Notice } from './notice';
 import { OutingBar } from './outingBar';
 import { PhotoBooth } from './photo';
@@ -26,6 +27,9 @@ import { keepProfileClear } from './profileFraming';
 import { RenownBadge } from './renown';
 import { SaveMenu } from './saveMenu';
 import { bindShortcuts } from './shortcuts';
+import { SlipTray } from './slip';
+import { openStall } from './stall';
+import { openToss } from './toss';
 import { Toasts } from './toasts';
 import { Toolbar } from './toolbar';
 import { VisitorList } from './visitorList';
@@ -100,7 +104,9 @@ export class Interface {
       },
     });
     const album = new AlbumWindow(game, root);
-    const menu = new MenuBar(game, creatures, centre, saveMenu, album);
+    const notebook = new Notebook(game, root);
+    const slips = new SlipTray(game, (id) => notebook.open(id));
+    const menu = new MenuBar(game, creatures, centre, saveMenu, album, notebook);
     const toolbar = new Toolbar(game, input, new PhotoBooth(game, root, album));
     const zoom = new ZoomControls(game);
     const editor = new Editor(game);
@@ -108,6 +114,7 @@ export class Interface {
 
     root.append(
       nameTag.element,
+      slips.element,
       outingBar.element,
       houseBar.element,
       editor.element,
@@ -116,7 +123,7 @@ export class Interface {
       h('div', { class: 'column column--right' }, menu.element, creatures.element, centre.element),
       h('div', { class: 'dock' }, new Toasts(game).element, zoom.element, toolbar.element),
     );
-    this.parts = [nameplate, renown, rewards, levelUp, discoveries, happenings, visitors, nameTag, menu, profile, creatures, centre, outingBar, houseBar, playground, inspector, toolbar, zoom, new FocusKeeper(root)];
+    this.parts = [slips, nameplate, renown, rewards, levelUp, discoveries, happenings, visitors, nameTag, menu, profile, creatures, centre, outingBar, houseBar, playground, inspector, toolbar, zoom, new FocusKeeper(root)];
     this.arrange = () => {
       root.classList.toggle('is-inspecting', inspector.isOpen);
       root.classList.toggle('has-profile', profile.isOpen && !inspector.isOpen);
@@ -152,7 +159,7 @@ export class Interface {
     for (const sheet of sheets) new ResizeObserver(clearSheet).observe(sheet);
     game.events.on('sceneChanged', clearSheet);
 
-    bindShortcuts({ game, input, toolbar, menu, saveMenu, creatures, centre, inspector, zoom, album });
+    bindShortcuts({ game, input, toolbar, menu, saveMenu, creatures, centre, inspector, zoom, album, notebook });
     // Les navigateurs n'autorisent le son qu'à partir du premier geste du joueur.
     for (const gesture of ['pointerdown', 'pointerup', 'keydown'] as const) window.addEventListener(gesture, () => game.audio.unlock(), { capture: true });
 
@@ -169,6 +176,8 @@ export class Interface {
     game.events.on('pcOpened', () => menu.open(creatures, () => creatures.show('reserve')));
     game.events.on('mailboxOpened', () => openMailbox(game));
     game.events.on('worksOpened', () => void offerWorks(game));
+    game.events.on('stallOpened', () => openStall(game));
+    game.events.on('tossOpened', () => openToss(game));
     game.events.on('sceneChanged', () => {
       creatures.toggle(false);
       centre.toggle(false);

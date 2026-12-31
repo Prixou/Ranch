@@ -14,7 +14,7 @@ export type FamilyView = keyof typeof VIEWS;
 export const familyPortrait = (game: Game, { look, wealth, who }: Household, view: FamilyView = 'scene'): HTMLCanvasElement => (who ? friendPortrait(game, who, view) : portrait(game, SHEETS[wealth], look, view));
 
 /** Portrait de quelqu'un de l'histoire. */
-export const friendPortrait = (game: Game, friend: keyof typeof PORTRAITS, view: FamilyView = 'scene'): HTMLCanvasElement => portrait(game, 'friends', PORTRAITS[friend], view);
+export const friendPortrait = (game: Game, friend: keyof typeof PORTRAITS | number, view: FamilyView = 'scene'): HTMLCanvasElement => portrait(game, 'friends', typeof friend === 'number' ? friend : PORTRAITS[friend], view);
 
 function portrait(game: Game, name: FamilySheet | 'friends', look: number, view: FamilyView): HTMLCanvasElement {
   const sheet = game.sprites.icon(name);

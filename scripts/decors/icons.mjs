@@ -72,6 +72,23 @@ const photos = () => [
     return Math.hypot(u - 6, v - 25.6) < 3.2 ? { colors: yellow, by: 1 } : Math.hypot((u + 6) * 0.6, v - 25) < 2 ? { colors: PAPER, by: 1 } : { colors: blue, by: 0.6 };
   } },
 ];
+/** Un carnet de cuir bien rempli, son élastique, son marque-page et un crayon. */
+const notebook = () => [
+  { form: box([0, 19, -3], [13.6, 17, 1.3], 1.2), colors: teal, base: 2 },
+  { form: box([1, 19, 0], [12.8, 15.6, 2.6], 0.7), colors: PAPER, base: 3, seam: 0.8, paint: (x, y, z, n) => (n[2] < 0.6 && mod(z + 0.4, 1.3) < 0.5 ? -1.6 : 0) },
+  { form: box([0, 19, 3], [13.6, 17, 1.3], 1.2), colors: teal, base: 2.6, seam: 1, paint: (x, y, z, n) => {
+    if (n[2] < 0.5) return 0;
+    if (x < -10) return -1.3;
+    if (Math.abs(x) > 9.6 && Math.abs(y - 19) > 12.6 && Math.abs(x) + Math.abs(y - 19) > 24.6) return { colors: gold, by: 0.4 };
+    return paw(-0.6, 21, 1.3)(x, y) ? { colors: gold, by: 1 } : mod(x * 0.7 + y * 1.3, 5) < 0.6 ? -0.5 : 0;
+  } },
+  // L'élastique, et le ruban qui dépasse.
+  { form: box([9.4, 19, 3.6], [0.9, 17.4, 1.6], 0.4), colors: BERRY, base: 2.7, seam: 0.8 },
+  { form: join(box([-4, 1.6, 0.4], [1.6, 3, 0.8], 0.3)), colors: BERRY, base: 3, seam: 0.8 },
+  // Le crayon, posé en travers.
+  { form: stick([-15, 5, 8], [6, 14.6, 8], 1.9), colors: yellow, base: 2.7, seam: 1.4, paint: (x, y) => (x < -12.6 ? { colors: pink, by: 0.4 } : x < -11 ? { colors: STEEL, by: 1 } : 0) },
+  { form: stick([6.8, 15, 8], [11, 16.9, 8], 1.8, 0.3), colors: CREAM, base: 2.8, seam: 1, paint: (x) => (x > 9.4 ? DARK : 0) },
+];
 const gear = () => {
   const cog = (x, y) => { const [r, a] = [Math.hypot(x, y - 20), Math.atan2(y - 20, x)]; return r - 15 - Math.max(-1, Math.min(1, Math.cos(a * 8) * 2.4)) * 2.8; };
   return [
@@ -199,7 +216,7 @@ const draw = (size, parts, { yaw = 0.42, foot = size - 4, plunge = 0.36, k = 1, 
   return size === SIZE ? image.outline('#fffaf0') : image;
 };
 const MENUS = {
-  explore: [map, { yaw: 0.2 }], adoptions: [adopted, { yaw: 0.3 }], mail: [letter, { yaw: 0.3 }], pokemon: [pokeball, { yaw: 0.2 }], photos: [photos, { yaw: 0.3 }], settings: [gear], feats: [trophy, { yaw: 0.25 }], shop: [bag, { foot: SIZE - 7 }], stands: [tent, { k: 0.86, foot: SIZE - 8 }],
+  explore: [map, { yaw: 0.2 }], adoptions: [adopted, { yaw: 0.3 }], mail: [letter, { yaw: 0.3 }], pokemon: [pokeball, { yaw: 0.2 }], photos: [photos, { yaw: 0.3 }], notebook: [notebook, { yaw: 0.34 }], settings: [gear], feats: [trophy, { yaw: 0.25 }], shop: [bag, { foot: SIZE - 7 }], stands: [tent, { k: 0.86, foot: SIZE - 8 }],
   home: [cottage, { yaw: 0.5, k: 0.94, foot: SIZE - 8 }], grow: [hammer, { yaw: 0.35 }], walls: [roller, { yaw: 0.3, k: 0.94 }], locked: [lock, { foot: SIZE - 7 }], level: [lucky, { yaw: 0.25 }], place: [pot, { yaw: 0 }], turn: [around, { yaw: 0.3 }], tidy: [crate, { yaw: 0.3, k: 0.92, foot: SIZE - 8 }], mow: [sickle, { yaw: 0.25 }], sow: [seeds, { yaw: 0.3, foot: SIZE - 9 }],
   gold: [medal(gold), { yaw: 0.18 }], silver: [medal(STEEL), { yaw: 0.18 }], bronze: [medal(BRONZE), { yaw: 0.18 }],
   free: [anywhere, { yaw: 0.25 }], cells: [board, { yaw: 0.5, k: 0.8, foot: SIZE - 17, plunge: 0.66 }],

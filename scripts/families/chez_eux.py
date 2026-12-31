@@ -88,6 +88,11 @@ def plage(horizon=40):
     bord = horizon + 2.4 * np.sin(X * .11) + 1.2 * np.sin(X * .29 + 1); a[Y < bord] = e[Y < bord]; a[(Y >= bord) & (Y < bord + 2.2), :3] = (240, 252, 248); m = (Y >= bord + 2.2) & (Y < bord + 7); a[m, :3] = (a[m, :3] * .84).astype('u1'); return Image.fromarray(a)
 
 PRE, BOIS = lambda: dehors('ground_tile'), lambda: dehors('forest_ground_tile')
+FETE, ALPAGE, CAVERNE = lambda: chemin(PRE(), 58), lambda: dehors('alp_ground_tile'), lambda: dehors('cave_ground_tile')
+NEIGE, CENDRE = lambda: chemin(dehors('seasons/alp_ground_winter'), 66, 'snow_path_tile'), lambda: dehors('ash_ground_tile')
+def chemin(s, haut=68, nom='path_tile'):
+    """Une bande de chemin au premier plan, au bord irrégulier."""
+    c = Image.new('RGBA', (L, H), (0, 0, 0, 255)); pave(c, nom, 0, H, 6); a, b = np.array(s), np.array(c); bord = haut + 1.6 * np.sin(X * .13 + 1) + 1.1 * np.sin(X * .37); m = Y > bord; a[m] = b[m]; m = (Y > bord - 1.5) & (Y <= bord); a[m, :3] = (a[m, :3] * .8).astype('u1'); return Image.fromarray(a)
 # pour chaque famille : le lieu, ce qui est derrière elle, ce qui est devant (objet, x, y du pied), et comment chacun se tient
 FAMILLES = {
  'modest': [
@@ -123,13 +128,29 @@ FAMILLES = {
   (lambda: dedans('wall_rose', 'floor_light'), [('armchair_violet', 26, 66), ('home_window', 88, 40), ('dresser_blue', 148, 60)], [('tea_table', 152, 86)], 'SE', 'S'),
  ],
 }
-# ceux de l'histoire : papi dans sa petite maison, le facteur au portail, l'enfant dans son jardin, la photographe à son journal, Lucette et son thé
+# ceux de l'histoire, dans l'ordre de src/story/cast.ts : chacun à l'endroit qui lui ressemble
 AMIS = [
  (lambda: dedans('wall_planks', 'floor_wood'), [('home_fireplace', 38, 62), ('home_window', 118, 40), ('armchair_green', 146, 72)], [], 'S'),
  (PRE, [('fence', 24, 46), ('fence', 56, 46), ('fence', 88, 46), ('fence', 120, 46), ('fence', 152, 46), ('lantern', 38, 72)], [('mailbox', 130, 80)], 'S'),
  (PRE, [('tree', 36, 58), ('fence', 88, 46), ('fence', 120, 46), ('fence', 152, 46), ('toy_train', 134, 72)], [], 'S'),
  (lambda: dedans('wall_bricks', 'floor_wood'), [('desk', 38, 62), ('home_picture', 82, 30), ('picture_woods', 122, 32), ('photo_tripod', 140, 72)], [], 'S'),
  (lambda: dedans('wall_rose', 'floor_wood'), [('gift_armchair', 40, 70), ('home_window', 88, 40), ('home_clock', 132, 38), ('tea_table', 136, 74)], [], 'S'),
+ # le hameau et la route : le marchand à son étal, la mamie et ses courgettes, la lavandière et ses draps, la marcheuse au carrefour, le lecteur sur son banc, la dame et sa radio, le capitaine et sa barque
+ (PRE, [('market_stall_open', 34, 70), ('market_stall_open', 146, 58)], [('crate_red', 150, 84)], 'S'),
+ (PRE, [('fence', 24, 40), ('fence', 56, 40), ('fence', 88, 40), ('fence', 120, 40), ('fence', 152, 40), ('veg_patch_3', 40, 74)], [('courgette_crate', 146, 82)], 'S'),
+ (PRE, [('hamlet_washing', 88, 54, 1)], [('laundry_basket', 134, 84)], 'S'),
+ (lambda: chemin(PRE()), [('tree', 146, 46), ('signpost', 40, 66)], [('pebbles', 52, 74, 3)], 'S'),
+ (PRE, [('tree', 88, 40), ('bench', 40, 62), ('bush_lilac', 144, 52)], [('book_pile', 142, 82)], 'S'),
+ (lambda: dedans('wall_rose', 'floor_herringbone'), [('gramophone', 34, 62), ('wall_mirror', 88, 38), ('vase_violet', 134, 60), ('armchair_violet', 154, 74)], [], 'S'),
+ (plage, [('rowboat', 36, 60), ('buoy', 122, 28), ('barrel', 146, 62)], [('inn_stormlamp', 132, 84)], 'S'),
+ # un habitant par lieu
+ (BOIS, [('pine', 18, 60), ('great_tree', 88, 40), ('pine', 160, 56)], [('fern', 140, 84), ('mushrooms', 34, 82)], 'S'),
+ (lambda: plage(34), [('lifeguard_chair', 36, 72), ('parasol', 146, 58)], [('swim_ring', 142, 86)], 'S'),
+ (FETE, [('fair_cans', 30, 58), ('fair_garland', 88, 34), ('fair_cart', 148, 66)], [('fair_bunch', 142, 88)], 'S'),
+ (ALPAGE, [('alp_spire', 24, 46), ('alp_chalet', 142, 54), ('alp_drystone', 44, 66)], [('hay_bale', 140, 82)], 'S'),
+ (CAVERNE, [('cave_shroom_giant', 24, 58), ('cave_wagon', 142, 62), ('cave_geode', 100, 34)], [('cave_tools', 34, 84)], 'S'),
+ (NEIGE, [('frost_chalet', 38, 64), ('snowy_pine', 150, 56)], [('frost_cocoa', 134, 84)], 'S'),
+ (CENDRE, [('volc_brazier', 26, 66), ('volc_obsidian', 88, 38), ('volc_rock_big', 150, 50)], [('barrel', 148, 80)], 'S'),
 ]
 
 def scene(lieu, gens):

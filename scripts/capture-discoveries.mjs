@@ -164,6 +164,53 @@ const VIEWS = {
       camera.centerOn({ x: actor.x, y: actor.y - 18 });
     });
   },
+  /** La mamie d'à côté, dans son potager : trois petits points, elle a quelque chose à nous montrer. */
+  async carnet(page) {
+    await page.evaluate(async () => {
+      const { ranch } = window;
+      const { world, renderer: { camera } } = ranch;
+      ranch.centre.reputation = 2500;
+      world.clock.hour = 9;
+      const { ROWS } = await import('/src/story/cast.ts');
+      const her = () => world.roadside.people.find(({ row }) => row === ROWS.granny);
+      for (let i = 0; i < 1500 && !(i > 240 && her()?.hasMore && !her().isWalking); i++) ranch.update(1 / 60);
+      // Le troisième point vient d'apparaître dans sa bulle, et elle nous a vus.
+      while (Math.floor(world.time * 2.6) % 8 !== 4) world.update(1 / 60);
+      her().direction8 = 1;
+      ranch.update = () => {};
+      camera.zoomTo(4);
+      camera.centerOn({ x: her().x + 10, y: her().y - 30 });
+    });
+  },
+  /** Au bord de la mare, un petit tas de terre qui brille. */
+  async secret(page) {
+    await page.evaluate(async () => {
+      const { ranch } = window;
+      const { world, renderer: { camera } } = ranch;
+      ranch.centre.reputation = 2500;
+      ranch.world.clock.hour = 11;
+      const mound = () => world.decor.find(({ def }) => def.id === 'evoli_mound');
+      for (let i = 0; i < 600 && !mound(); i++) ranch.update(1 / 60);
+      const { x, y } = mound();
+      // Quelqu'un l'a senti avant nous.
+      const species = ranch.content.species.get('pokemon_0133');
+      await ranch.sprites.whenReady(species, false);
+      ranch.adopt(species.id, false);
+      const [actor] = world.actors;
+      Object.assign(actor, { x: x - 34, y: y + 2, z: 0, vx: 0, vy: 0 });
+      for (let i = 0; i < 6; i++) world.update(1 / 60);
+      world.emotes = [];
+      actor.face({ x: x + 40, y: y + 2 });
+      world.emote(actor, 'surprise');
+      world.spray({ x, y }, 10, ['#fff6c8', '#ffe07a', '#ffffff'], { count: 12, power: 46, spread: 12 });
+      for (let i = 0; i < 16; i++) world.update(1 / 60);
+      Object.assign(actor, { x: x - 34, y: y + 2 });
+      actor.face({ x: x + 40, y: y + 2 });
+      ranch.update = () => {};
+      camera.zoomTo(4);
+      camera.centerOn({ x: x + 4, y: y - 18 });
+    });
+  },
   /** L'auberge abandonnée, son « ! », et les deux premiers Pokémon prêts à s'y mettre. */
   async works(page) {
     await page.evaluate(async (friends) => {

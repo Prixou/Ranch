@@ -46,9 +46,9 @@ if __name__=='__main__':
         for i,gens in enumerate(familles):bande.paste(scene(LIEUX[rang][i],gens).convert('RGB'),(i*L,0));petits+=gens
         bande.save(ici/f'families_{rang}.png',optimize=True);planche.paste(bande,(0,j*H))
     petits+=GRAND_PERE+GENS
-    # ceux de l'histoire, dans l'ordre de src/story/cast.ts : papi, le facteur, l'enfant d'à côté, la photographe, Lucette
+    # ceux de l'histoire, dans l'ordre de PORTRAITS (src/story/cast.ts) ; le capitaine est de la famille de Bulbizarre
     bande=Image.new('RGB',(len(AMIS)*L,H))
-    for i,(lieu,qui) in enumerate(zip(AMIS,(GRAND_PERE[1],GENS[0],*GENS[9:12]))):bande.paste(scene(lieu,[qui]).convert('RGB'),(i*L,0))
+    for i,(lieu,qui) in enumerate(zip(AMIS,(GRAND_PERE[1],GENS[0],*GENS[9:18],GENS[3],*GENS[18:25]))):bande.paste(scene(lieu,[qui]).convert('RGB'),(i*L,0))
     bande.save(ici/'friends.png',optimize=True)
     # une ligne par personne : cinq directions de quatre pas, la gauche se lit en miroir
     marche=Image.new('RGBA',(20*32,len(petits)*44))

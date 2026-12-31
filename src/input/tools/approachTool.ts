@@ -46,6 +46,8 @@ export class ApproachTool implements Tool {
       outing.search.tap(world);
       return;
     }
+    // Un Pokémon juste sous le doigt passe devant ; à côté, c'est aux gens et à ce qui se cache.
+    if (!outing.world.actorAt(world) && this.game.backstage?.touch(world)) return;
     const actor = outing.actorAt(world, REACH);
     if (actor) events.emit('wildApproached', { uid: actor.uid });
     else outing.reunion?.greet(world);
@@ -57,6 +59,6 @@ export class ApproachTool implements Tool {
     if (!point || !outing) return 'grab';
     if (outing.search) return outing.search.canCheck(point.world) ? 'pointer' : 'grab';
     const isGrip = outing.reunion?.grip?.isAt(point.world) ?? false;
-    return isGrip || outing.actorAt(point.world, REACH) || outing.reunion?.isAround(point.world) ? 'pointer' : 'grab';
+    return isGrip || outing.actorAt(point.world, REACH) || outing.reunion?.isAround(point.world) || this.game.backstage?.isPlainAt(point.world) ? 'pointer' : 'grab';
   }
 }

@@ -27,6 +27,10 @@ const LESSONS: Record<DiscoveryId, readonly (readonly [image: string, title: str
   season: [['season', 'Une nouvelle saison', 'Une saison dure sept jours. Les arbres, l’herbe et la lumière changent, et chaque saison a son rendez-vous au ranch : un moment à passer avec vos Pokémon.']],
   mail: [['mail', 'Le courrier', 'Une lettre vous attend ! Touchez la boîte aux lettres, près du portail, pour l’ouvrir. Le facteur passe chaque matin, avec des nouvelles des Pokémon que vous avez confiés.']],
   lostBall: [['ball', 'La balle perdue', 'La balle de l’enfant d’à côté est tombée au ranch. Touchez-la pour la renvoyer par-dessus la clôture : on vous attend de l’autre côté !']],
+  carnet: [
+    ['carnet', 'Votre carnet', 'Touchez les gens que vous croisez : on remarque parfois un petit détail, et il s’écrit dans votre carnet. Trois petits points au-dessus d’une tête ? Cette personne a quelque chose à vous montrer.'],
+    ['secret', 'Des secrets partout', 'Un éclat dans l’herbe, un bruit sur un toit, une drôle de souche… Touchez ce qui vous intrigue, au ranch comme en promenade : il y a souvent une petite surprise, et quelques pièces.'],
+  ],
   worry: [['worry', 'Un petit souci', 'Parfois, un Pokémon a besoin de vous. Suivez le « ! », et touchez-le ou portez-le au bon endroit. Rien de grave : si vous êtes ailleurs, cela finit toujours par s’arranger.']],
   reporter: [['reporter', 'La photographe', 'Elle prépare son journal, et sa bulle montre la photo qu’elle aimerait. Choisissez l’outil Photo, en bas de l’écran, et prenez la scène : elle vous paie, et votre photo fait la une du lendemain !']],
   family: [['family', 'Une famille repasse', 'Un Pokémon que vous avez confié revient vous dire bonjour. Posez un de vos Pokémon près de lui : ils papotent, et le vôtre gagne du bonheur.']],
@@ -44,14 +48,14 @@ const LESSONS: Record<DiscoveryId, readonly (readonly [image: string, title: str
 };
 
 /** Où l'on doit être pour que la page ait un sens ; les autres sont pour le ranch. */
-const PLACES: Partial<Record<DiscoveryId, 'outing' | 'house' | 'anywhere'>> = { adoption: 'anywhere', album: 'anywhere', friends: 'outing', duo: 'outing', champion: 'outing', house: 'house' };
+const PLACES: Partial<Record<DiscoveryId, 'outing' | 'house' | 'anywhere'>> = { adoption: 'anywhere', album: 'anywhere', carnet: 'anywhere', friends: 'outing', duo: 'outing', champion: 'outing', house: 'house' };
 
 const pagesOf = (id: DiscoveryId): Page[] => LESSONS[id].map(([image, title, text]) => ({ image: `level_${image}`, title, text }));
 
 /** Les pages à relire, rangées par thème : seulement ce que l'on a déjà rencontré. */
 const THEMES: readonly (readonly [string, readonly DiscoveryId[]])[] = [
   ['Vos Pokémon', ['adoption', 'rarity', 'shiny', 'wish', 'duo', 'inseparable', 'champion', 'worry']],
-  ['Le ranch', ['works', 'mail', 'album', 'house', 'season']],
+  ['Le ranch', ['works', 'mail', 'album', 'carnet', 'house', 'season']],
   ['Les visites', ['lostBall', 'friends', 'family', 'reporter', 'undecided', 'hideaway', 'child']],
   ['Les rendez-vous de saison', ['petals', 'fireflies', 'leaves', 'snowpal']],
 ];
