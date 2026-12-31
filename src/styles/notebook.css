@@ -375,6 +375,25 @@
   }
 }
 
+/* Téléphone couché : le papier se range à gauche, et les messages qui arrivent en même temps à droite, sous le menu. */
+@media (max-height: 520px) and (min-width: 540px) {
+  .slips {
+    left: 12px;
+    width: min(460px, calc(100vw - 290px));
+    transform: none;
+  }
+
+  .slips:has(.slip) ~ .dock .toasts {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 2px);
+    justify-items: end;
+    gap: 2px;
+    max-width: 260px;
+    padding: 0;
+  }
+}
+
 /* Écran très étroit : le texte prend toute la place. */
 @media (max-width: 350px) {
   .slip .family__portrait.is-faces,

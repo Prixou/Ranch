@@ -4,7 +4,7 @@ import { isHamletOpen, isPlaceOpen, somewhere, type Chapter } from './chapter';
 export const NOOKS: readonly Chapter[] = [
   somewhere(
     'ranch',
-    { title: 'Au ranch', picture: { image: 'level_grounds_1' }, isOpen: ({ agenda }) => agenda.repairs > 0 },
+    { title: 'Au ranch', picture: { image: 'level_secret' }, isOpen: ({ agenda }) => agenda.repairs > 0 },
     {
       clover: { text: 'Un trèfle à quatre feuilles. Il en pousse un par jour, jamais au même endroit.', riddle: 'Dans l’herbe, quelque chose porte bonheur.', clue: 'Au ranch, cherchez dans l’herbe : un trèfle y brille de temps en temps. Il change de place chaque jour.', coins: 10 },
       star: { text: 'Une étoile filante est tombée dans la mare. Enfin, son reflet.', riddle: 'La nuit, la mare est un petit bout de ciel.', clue: 'Au ranch, entre 22 h et 5 h, surveillez la mare, et touchez l’étoile avant qu’elle ne s’éteigne.', coins: 10, joy: 1 },
