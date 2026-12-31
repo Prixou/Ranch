@@ -308,6 +308,59 @@ const VIEWS = {
       camera.centerOn({ x: champion.x, y: champion.y - 44 });
     });
   },
+  /** La garde forestière et Caninos, un jour où il leur faut quelqu'un. */
+  async helper(page) {
+    await page.evaluate(async () => {
+      const { ranch } = window;
+      const { askerOf } = await import('/src/secrets/locals.ts');
+      ranch.centre.reputation = 2500;
+      ranch.agenda.seen['note:ranger.count'] = { day: 1, times: 1 };
+      while (askerOf(ranch)?.id !== 'ranger') ranch.world.clock.day++;
+      ranch.explore(ranch.content.biomes.find(({ id }) => id === 'forest'));
+      const { outing } = ranch;
+      while (outing.world.wings.people.length === 0) await new Promise((done) => setTimeout(done, 100));
+      for (let i = 0; i < 90; i++) ranch.update(1 / 60);
+      const [her] = outing.world.wings.people;
+      for (const { creature } of outing.wild) outing.world.removeActor(creature.uid);
+      ranch.update(1 / 60);
+      ranch.update = () => {};
+      const { camera } = outing.renderer;
+      camera.zoomTo(4);
+      camera.centerOn({ x: her.x + 14, y: her.y - 26 });
+    });
+  },
+  /** Le berger joue de la flûte, et tout le monde l'écoute. */
+  async helper_2(page) {
+    await page.evaluate(async () => {
+      const { ranch } = window;
+      ranch.centre.reputation = 2500;
+      for (const id of ['twelve', 'thirteen', 'cloud']) ranch.agenda.seen[`note:shepherd.${id}`] = { day: 1, times: 1 };
+      const mountain = ranch.content.biomes.find(({ id }) => id === 'mountain');
+      ranch.explore(mountain);
+      const { outing } = ranch;
+      const { world } = outing;
+      await Promise.all(world.actors.map((actor) => ranch.sprites.whenReady(actor.species, false)));
+      while (world.wings.people.length === 0) await new Promise((done) => setTimeout(done, 100));
+      for (let i = 0; i < 90; i++) ranch.update(1 / 60);
+      const [him] = world.wings.people;
+      ranch.backstage.touch({ x: him.x, y: him.y - 20 });
+      for (let i = 0; i < 120; i++) ranch.update(1 / 60);
+      // Tout le monde est là, et presque tous ont les pattes au sol.
+      const isReady = () => {
+        const guests = [...(world.bellCall?.places ?? [])];
+        const here = guests.filter(([actor, place]) => Math.hypot(actor.x - place.x, actor.y - place.y) < 14);
+        return here.length >= guests.length - 1 && here.filter(([actor]) => actor.isAloft).length <= 2;
+      };
+      for (let i = 0; i < 700 && !isReady(); i++) ranch.update(1 / 60);
+      world.emotes = [];
+      for (const [dx, up] of [[-2, 46], [10, 58]]) world.emoteAt({ x: him.x + dx, y: him.y }, up, 'music');
+      for (let i = 0; i < 12; i++) world.update(1 / 60);
+      ranch.update = () => {};
+      const { camera } = outing.renderer;
+      camera.zoomTo(3);
+      camera.centerOn({ x: him.x + 14, y: him.y + 30 });
+    });
+  },
   /** L'ami de papi en forêt : son goûter a roulé partout. */
   async friends(page) {
     await page.evaluate(async () => {

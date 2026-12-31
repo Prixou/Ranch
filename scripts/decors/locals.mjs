@@ -45,6 +45,15 @@ const star = ([cx, cy, cz], R, r, thick) => {
   };
 };
 
+/** La flûte de Célestin : un bout de bois percé, un bec clair, un pavillon un peu plus large. */
+const flute = () => {
+  const [from, to] = [[-5, 7.4, 0], [5, 2.2, 2]];
+  const along = (x, y) => (x - from[0]) / (to[0] - from[0]);
+  return [
+    { form: join(stick(from, to, 1.1, 1.3), egg(to, [1.7, 1.6, 1.5])), colors: OAK, base: 3.4, seam: 0.8, paint: (x, y) => { const t = along(x, y); return t < 0.14 ? { colors: CREAM, by: -0.6 } : t > 0.3 && t < 0.9 && mod(t * 10, 2) < 0.9 && y > from[1] + (to[1] - from[1]) * t - 0.4 ? -2.4 : 0.4; } },
+  ];
+};
+
 /** Le souffle de Magby : un jet de feu couché, mince à sa gueule, à droite, qui s'ouvre en langues pointues jusqu'au fer. Il jaillit, tremble, puis se détache. */
 const breath = (frame) => {
   const [from, to] = [[0, 0.5], [0, 0.8], [0, 1], [0, 0.94], [0.52, 1]][frame];
@@ -341,6 +350,7 @@ export const LOCALS = [
   { id: 'cook_pot', parts: pot, frames: 6, view: LOW },
   { id: 'smith_anvil', parts: anvil, frames: 2, view: LOW },
   { id: 'fire_breath', parts: breath, frames: 5, flat: true, view: LOW },
+  { id: 'shepherd_flute', parts: flute, flat: true, view: LOW },
   { id: 'chalk_arrow', draw: chalk },
   { id: 'duck_ring', parts: duck, frames: 3, view: LOW },
   { id: 'cloud_thirteen', parts: thirteen, frames: 4, flat: true, view: { plunge: 0.3, punch: 0.4, ink: '#7488c0' } },

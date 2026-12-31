@@ -1,11 +1,13 @@
 import type { MinigameId, Point, Rarity } from '../core/types';
 import type { Game } from '../game';
 import { distance } from '../core/math';
+import { isClear } from '../days/worries/worry';
 import { MINIGAME_INFO } from '../minigames/minigame';
 import type { Action } from '../story/acting';
 import type { Actor } from '../world/actor';
 import { arrangeFormation, assignSlots } from '../world/formation';
 import type { Walker } from '../world/partings';
+import type { World } from '../world/world';
 import type { Backstage } from './backstage';
 import type { LocalId } from './locals';
 
@@ -96,7 +98,9 @@ export function* pointAtStar(stage: Backstage, who: Walker): Action {
 
 /** Combien accourent au plus, de combien de pixels à la ronde, et combien de secondes ils restent. */
 const TUNE = { most: 10, from: 1000, stay: 14 } as const;
-const WHISTLE = { most: 12, stay: 14, gap: 44, reach: 5 } as const;
+/** Où il tient sa flûte, devant sa bouche. */
+const PIPE = { x: 6, z: 10 } as const;
+const WHISTLE = { most: 12, stay: 14, gap: 44, depth: 0.6 } as const;
 
 const canCome = (actor: Actor): boolean => actor.species.speed > 0 && !actor.isAloft && !actor.isTaken;
 
@@ -106,20 +110,27 @@ const flute: Favour = function* (stage, who, isBusy) {
   const near = world.actors.filter((actor) => canCome(actor) && distance(actor, who) < TUNE.from).sort((a, b) => distance(a, who) - distance(b, who)).slice(0, TUNE.most);
   if (near.length === 0) return yield* stage.nod(who, isBusy);
   const { center, slots } = arrangeFormation('circle', { x: who.x + 14, y: who.y + 74 }, near.length, world.terrain);
-  for (const pitch of [0.8, 1, 1.2, 1.6]) {
-    world.playSound('pet', pitch, 0.8);
-    world.emoteAt(who, 44, 'music');
-    yield* stage.wait(0.28);
-  }
+  const pipe = stage.prop('shepherd_flute', { x: who.x + PIPE.x, y: who.y + 0.5, z: PIPE.z });
+  const play = function* (tune: readonly number[], pace: number, volume: number): Action {
+    for (const [i, pitch] of tune.entries()) {
+      if (stage.isInView(who, 0)) world.playSound('pet', pitch, volume);
+      if (i % 2 === 0) world.emoteAt(who, 44, 'music');
+      pipe.z = PIPE.z + (i % 2);
+      yield* stage.wait(pace);
+    }
+  };
+  yield* play([0.8, 1, 1.2, 1.6, 1.2, 1.6], 0.24, 0.8);
   world.assemble(center, assignSlots(near, slots, center), TUNE.stay);
   stage.game.events.emit('told', { by: 'shepherd', text: `${near.length > 1 ? `${near.length} Pokémon ont` : 'Un Pokémon a'} entendu la flûte. Ils viennent l’écouter, tout près d’ici.` });
-  yield* stage.wait(1.2);
+  // Il joue tant qu'on l'écoute.
+  yield* play([1.2, 1, 1.2, 0.8, 1, 1.2, 1.6, 1.2, 1, 0.8, 1, 0.8], 0.95, 0.4);
+  stage.drop(pipe);
 };
 
-/** Là où finit le sable, juste sous ce point. */
-export function waterline({ world: { terrain } }: Backstage, { x, y }: Point): number {
+/** Là où finit le sable, juste sous ce point ; ou, plus loin, là où l'eau a cette profondeur, de 0 à 1. */
+export function waterline({ world: { terrain } }: Backstage, { x, y }: Point, depth = 0): number {
   let edge = y;
-  while (terrain.depthAt(x, edge) <= 0 && edge < y + 260) edge += 2;
+  while (terrain.depthAt(x, edge) <= depth && edge < y + 300) edge += 2;
   return edge;
 }
 
@@ -135,10 +146,11 @@ const whistle: Favour = function* (stage, who, isBusy) {
     game.events.emit('told', { by: 'lifeguard', text: 'Un grand coup de sifflet, et personne ne revient : il n’y avait personne au large.' });
     return yield* stage.nod(who, isBusy);
   }
-  const shore = (x: number): Point => ({ x, y: waterline(stage, { x, y: who.y }) + WHISTLE.reach });
+  const shore = (x: number): Point => ({ x, y: waterline(stage, { x, y: who.y }, WHISTLE.depth) });
   const slots = swimmers.map((_, i) => shore(who.x + (Math.ceil(i / 2) * (i % 2 === 0 ? 1 : -1) + 0.5) * WHISTLE.gap));
   const center = shore(who.x);
   world.assemble(center, assignSlots(swimmers, slots, center), WHISTLE.stay);
+  game.scene.renderer.camera.glideTo({ x: who.x, y: (who.y + center.y) / 2 + 20 });
   game.events.emit('told', { by: 'lifeguard', text: `Un grand coup de sifflet : ${swimmers.length > 1 ? `${swimmers.length} Pokémon reviennent` : 'un Pokémon revient'} au bord.` });
   yield* stage.wait(1.2);
 };
@@ -155,16 +167,32 @@ const lead: Favour = function* (stage, who, isBusy) {
   const { actor, isNew } = first;
   yield* stage.swivel(who, actor, 0.3);
   world.emoteAt(who, 46, 'surprise');
-  stage.aside(fetch(stage, actor));
+  const spot = world.terrain.isWalkable(actor.x, actor.y) ? clearing(world, actor) : actor;
+  stage.aside(fetch(stage, actor, { x: spot.x, y: spot.y }));
   yield* stage.wait(0.6);
   const { name } = actor.species;
   game.events.emit('told', { by: 'ranger', text: isNew ? `Caninos file tout droit vers ${name}. Vous ne vous êtes encore jamais rencontrés.` : `Vous connaissez tout le monde ici. Caninos file quand même vers ${name} : c’est le plus rare des environs.` });
-  stage.game.scene.renderer.camera.glideTo(actor);
+  stage.game.scene.renderer.camera.glideTo(spot);
   yield* stage.wait(1.2);
 };
 
-/** Il court jusqu'à lui, l'accueille, puis rentre tranquillement. */
-function* fetch(stage: Backstage, target: Actor): Action {
+/** À combien de pixels l'un de l'autre ils se retrouvent, et combien de secondes le nouveau reste là : le temps d'aller le voir. */
+const CHAT = { apart: 34, stay: 10 } as const;
+
+/** Un endroit dégagé tout près de là, où aucun arbre ne les cachera. */
+function clearing(world: World, { x, y }: Point): Point {
+  for (let reach = 0; reach <= 280; reach += 40) {
+    for (let i = 0; i < (reach > 0 ? 8 : 1); i++) {
+      const angle = ((i + reach / 80) / 8) * Math.PI * 2;
+      const spot = { x: x + Math.cos(angle) * reach, y: y + Math.sin(angle) * reach * 0.7 };
+      if ([-CHAT.apart, 0, CHAT.apart].every((side) => isClear(world, { x: spot.x + side, y: spot.y }))) return spot;
+    }
+  }
+  return { x, y };
+}
+
+/** Il court jusqu'à lui, l'accueille au grand jour, puis rentre tranquillement. */
+function* fetch(stage: Backstage, target: Actor, spot: Point): Action {
   const { local, world } = stage;
   if (!local) return;
   const { mate } = local;
@@ -172,11 +200,9 @@ function* fetch(stage: Backstage, target: Actor): Action {
   local.isAway = true;
   world.emote(mate, 'surprise');
   yield* stage.wait(0.35);
-  // Il a pu bouger entre-temps : on repart de là où il est.
-  for (let tries = 0; tries < 3 && distance(mate, target) > 60; tries++) {
-    const side = mate.x < target.x ? -36 : 36;
-    yield* stage.walk(mate, 190, [world.terrain.nearestWalkable({ x: target.x + side, y: target.y + 4 })]);
-  }
+  const beside = world.terrain.nearestWalkable({ x: spot.x + (mate.x < spot.x ? -CHAT.apart : CHAT.apart), y: spot.y + 2 });
+  world.assemble(beside, new Map([[target, spot]]), CHAT.stay + distance(mate, beside) / 190);
+  yield* stage.walk(mate, 190, [beside]);
   mate.face(target);
   for (let i = 0; i < 4; i++) {
     mate.hop(110);
@@ -197,7 +223,7 @@ export const FAVOURS: Readonly<Record<LocalId, Favour>> = {
   miner: daily('miner', 'geode', ['#c9a2ff', '#8fe6ff', '#ffffff'], (stage) => {
     const sum = GEODE.least + Math.floor(stage.luck(31) * GEODE.more);
     stage.game.centre.earn(sum);
-    return `Il fend une géode d’un petit coup sec. Dedans : ${sum} pièces. Il vous les donne, il cherchait la sortie.`;
+    return `Il fend une géode d’un petit coup sec. Dedans : ${sum} pièces. Il vous les donne. Lui, il cherchait la sortie.`;
   }),
   cook: daily('cook', 'cocoa', ['#fff6e0', '#e8c08a', '#ffffff'], () => 'Un chocolat chaud, rien que pour vous. Il vous donnera du courage : la prochaine partie difficile le sera un peu moins.', (game) => holds(game, 'cocoa')),
   smith: daily('smith', 'charm', ['#ffd257', '#ff9a3c', '#fff3c4'], () => 'Un petit marteau en porte-bonheur, encore tiède. La prochaine partie perdue avec un Pokémon sauvage comptera quand même.', (game) => holds(game, 'charm')),

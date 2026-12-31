@@ -882,7 +882,7 @@ button.land__spot:focus-visible .land__sign {
 /* Quelqu'un y attend un coup de main : un « ! » sautille au coin de la pancarte. */
 .land__call {
   position: absolute;
-  bottom: calc(100% - 6px);
+  bottom: calc(100% - clamp(1px, calc(var(--map) * 3 / 440), 6px));
   left: 2px;
   line-height: 0;
   filter: drop-shadow(0 2px 1px rgb(29 20 51 / 40%));
@@ -1433,6 +1433,24 @@ button.land__spot:focus-visible .land__sign {
 }
 
 /* L'écriteau et le portrait se font plus petits quand la carte est étroite, ou basse. */
+@media (max-width: 480px) {
+  .play__head .family__portrait.is-pair {
+    width: 159px;
+    height: 135px;
+  }
+
+  .play__head .family__portrait + div h2 {
+    font-size: 24px;
+  }
+}
+
+@media (max-width: 360px), (max-height: 440px) {
+  .play__head .family__portrait.is-pair {
+    width: 107px;
+    height: 91px;
+  }
+}
+
 @media (max-width: 360px) {
   .play__head {
     gap: 6px;
@@ -1896,6 +1914,17 @@ body:has(> .story.is-memory) .ranch {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+}
+
+/* Les trois médailles tiennent sur une ligne, même sur un petit écran. */
+@media (max-width: 360px) {
+  .wages {
+    gap: 4px 6px;
+  }
+
+  .wages > span {
+    gap: 1px;
+  }
 }
 
 .play__small {

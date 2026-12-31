@@ -42,14 +42,14 @@ export const NOOKS: readonly Chapter[] = [
       ninjask: { text: 'L’herbe a bougé, puis celle d’à côté, puis une autre. On n’a rien vu. C’est à cela que l’on reconnaît un Ninjask.', riddle: 'Quelqu’un traverse les hautes herbes, bien trop vite.', clue: 'En forêt, quand les hautes herbes remuent l’une après l’autre, touchez-en une aussitôt.', coins: 15 },
       aipom: { text: 'Capumain tient un fruit avec la main de sa queue. Il en cache deux autres derrière son dos.', riddle: 'Dans un arbre, quelqu’un jette ses pépins sur les passants.', clue: 'En forêt, près du grand arbre : regardez d’où tombent les pépins.', coins: 10, needs: isPlaceOpen('forest', 2) },
       bear: { text: 'La nuit, Ursaring dort avec une peluche de Teddiursa. Il la range le matin, avant que quelqu’un passe.', riddle: 'Un champion a aussi le droit d’avoir un doudou.', clue: 'En forêt, à la nuit tombée, touchez la peluche du champion.', coins: 15, needs: isPlaceOpen('forest', 2) },
-      choir: { text: 'Les champignons du bois ancien chantent, chacun sa note. Du plus grave au plus aigu, toute la forêt écoute.', riddle: 'Les petits champignons ont la voix aiguë, les autres un peu moins.', clue: 'Au fond de la forêt, touchez cinq champignons qui brillent, chacun plus aigu que le précédent.', coins: 20, joy: 1, needs: isPlaceOpen('forest', 3) },
+      choir: { text: 'Les champignons du bois ancien chantent, chacun sa note. Du plus grave au plus aigu, toute la forêt écoute.', riddle: 'Les champignons qui brillent ont chacun leur note. Dans l’ordre, cela ferait presque une chanson.', clue: 'Au fond de la forêt, touchez cinq champignons qui brillent, du plus grave au plus aigu : plus la voix est aiguë, plus la note monte haut.', coins: 20, joy: 1, needs: isPlaceOpen('forest', 3) },
     },
   ),
   somewhere(
     'beach',
     { title: 'À la plage', picture: { image: 'level_beach_1' }, isOpen: isPlaceOpen('beach') },
     {
-      truck: { text: 'Un petit camion en bois, garé près du quai. On l’a poussé : dessous, il n’y a rien. Vraiment rien.', riddle: 'Il paraît qu’il y a quelque chose sous le camion.', clue: 'À la plage, au bord de l’eau, un petit camion en bois : poussez-le.', coins: 15 },
+      truck: { text: 'Un petit camion en bois, garé près du quai. On l’a poussé : dessous, il n’y a rien. Vraiment rien.', riddle: 'Il paraît qu’il y a quelque chose sous le camion.', clue: 'À la plage, à droite du ponton, un petit camion en bois : poussez-le.', coins: 15 },
       bottle: { text: 'Une bouteille, et un mot dedans : « Si vous lisez ceci, c’est que la mer travaille bien. »', riddle: 'La mer rapporte parfois du courrier.', clue: 'À la plage, au bord de l’eau : une bouteille s’échoue de temps en temps.', coins: 15 },
       castle: { text: 'Le château de sable a une fenêtre de plus que ce matin. Et elle cligne. C’est un Bacabouh.', riddle: 'Un château a vraiment quelqu’un dedans.', clue: 'À la plage, en fin de journée, touchez les châteaux de sable.', coins: 10 },
       crab: { text: 'La nuit, Krabboss fait signe aux bateaux, tout doucement. Le jour, à force de saluer, il a écrasé onze seaux.', riddle: 'Il y a beaucoup de seaux aplatis autour du champion.', clue: 'À la plage, à la nuit tombée, touchez un seau aplati, près du champion.', coins: 15, needs: isPlaceOpen('beach', 2) },
@@ -92,7 +92,7 @@ export const NOOKS: readonly Chapter[] = [
     'snow',
     { title: 'Dans la neige', picture: { image: 'level_snow_1' }, isOpen: isPlaceOpen('snow') },
     {
-      snowman: { text: 'Le bonhomme de neige n’a pas bougé. Mais sa carotte n’est plus du même côté.', riddle: 'On jurerait que ce bonhomme de neige regardait ailleurs.', clue: 'Dans la neige, regardez un bonhomme de neige, éloignez-vous, puis revenez.', coins: 15 },
+      snowman: { text: 'Le bonhomme de neige n’a pas bougé. Mais sa carotte n’est plus du même côté.', riddle: 'On jurerait que ce bonhomme de neige regardait ailleurs.', clue: 'Dans la neige, regardez un bonhomme de neige, éloignez-vous, puis revenez le toucher.', coins: 15 },
       hole: { text: 'Obalie ressort toujours par le trou d’à côté. C’est tout l’intérêt d’en avoir plusieurs.', riddle: 'Il y a trop de trous dans la glace pour un seul pêcheur.', clue: 'Dans la neige, sur le lac gelé, touchez trois fois les trous dans la glace.', coins: 10 },
       cocoa: { text: 'Une tasse de chocolat se vide toute seule. À côté, Polarhume a une moustache brune.', riddle: 'Qui a bu dans cette tasse ?', clue: 'Dans la neige, près du chalet, touchez les tasses de chocolat.', coins: 10 },
       scarf: { text: 'La nuit, Blizzaroi met une écharpe bien trop petite. Celle qui l’a tricotée ne l’avait jamais vu en entier.', riddle: 'Même un géant de neige peut avoir froid au cou.', clue: 'Dans la neige, à la nuit tombée, touchez l’écharpe du champion.', coins: 15, needs: isPlaceOpen('snow', 2) },
