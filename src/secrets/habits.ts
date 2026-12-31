@@ -96,7 +96,7 @@ export const HABITS: ReadonlyMap<number, Habit> = new Map<number, Habit>([
   [ROWS.lifeguard, dweller('lifeguard', { dry: always, swim: (_, who) => (who.dip?.depth ?? 0) > 4 })],
   [ROWS.showman, dweller('showman', { wheel: always, ticket: ({ game }) => starPlays(game) >= 3 }, true)],
   [ROWS.shepherd, dweller('shepherd', { twelve: always, thirteen: helped('shepherd') })],
-  [ROWS.miner, dweller('miner', { arrows: always, chalk: helped('miner') })],
+  [ROWS.miner, dweller('miner', { arrows: always, chalk: helped('miner'), exit: (stage, who) => who.y > stage.spot(30, 52).y })],
   [ROWS.cook, dweller('cook', { soup: always, ladle: helped('cook') })],
   [ROWS.smith, dweller('smith', { keys: always, stamp: helped('smith') })],
 ]);
