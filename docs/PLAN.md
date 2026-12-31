@@ -143,9 +143,9 @@ Les lettres de papi racontent ces chantiers après coup, du niveau 2 au niveau 7
 | 30 points | La mare et son ponton | |
 | 30 points | Le jardin | Tout est réparé |
 
-**Les maisons du hameau** : l'enfant d'à côté habite la sienne. La chaumière et la tour restent **inoccupées pour le moment**, volets clos, un écriteau avec une clé devant la porte ; les toucher le dit. Elles attendent une idée. Tant que ce n'est pas trouvé, `renovation.empty` montre leur version vide à la place de `hamlet_thatch` et `hamlet_tower`, que l'on voit dans le film du début, au temps de papi ; en retirer une d'ici la rallume, avec sa cheminée et qui y vit (`RESIDENTS`, `src/days/passersby.ts`).
+**Les maisons du hameau** : l'enfant d'à côté habite la sienne. La chaumière et la tour restent **inoccupées pour le moment**, volets clos, un écriteau avec une clé devant la porte ; les toucher le dit. Deux histoires du carnet les rouvrent (« Les gens d'ici », plus bas) : la lavandière s'installe dans la chaumière, le lecteur dans la tour. Jusque-là, `renovation.empty` montre leur version vide à la place de `hamlet_thatch` et `hamlet_tower`, que l'on voit dans le film du début, au temps de papi ; `vacant` (`src/secrets/keepsakes.ts`) les en retire le moment venu, et la maison se rallume, avec sa cheminée et qui y vit (`RESIDENTS`, `src/days/passersby.ts`).
 
-**Devant le ranch** (`src/days/passersby.ts`) : une rivière, un pont, une route et un hameau, où la vie passe sans rien demander au joueur. Toutes les visites arrivent par là. Le marchand tient son étal de 8 h 30 à 18 h avec son Miaouss, et l'on arrose le potager chez l'enfant d'à côté. Le linge et la lavandière reviendront avec la chaumière habitée. L'arrêt de la carriole n'a pas été retenu.
+**Devant le ranch** (`src/days/passersby.ts`) : une rivière, un pont, une route et un hameau, où la vie passe sans rien demander au joueur. Toutes les visites arrivent par là. Le marchand tient son étal de 8 h 30 à 18 h avec son Miaouss, et l'on arrose le potager chez l'enfant d'à côté. Le linge et la lavandière reviennent avec la chaumière habitée. L'arrêt de la carriole n'a pas été retenu.
 
 **La balle** ne s'obtient plus au niveau 2 : l'enfant d'à côté la gagne au chamboule-tout de la **fête foraine** et l'offre à l'un de nos Pokémon, à notre première visite (`src/story/wonBall.ts`). C'est la seule façon de l'avoir : une partie d'avant, qui l'avait déjà, la rend et la reçoit de lui à sa prochaine visite. Les travaux que ses Pokémon ont déjà mérités, eux, sont faits.
 
@@ -159,9 +159,9 @@ Demandé par le joueur : que chaque personnage **serve à quelque chose** et cac
 
 **Le principe.** Le joueur est quelqu'un que l'on ne voit pas : il **observe**. On touche quelqu'un, il s'arrête, se tourne vers nous et réagit ; parfois on remarque un détail, et une phrase s'écrit dans **le carnet**. C'est toujours une observation, jamais une réplique : personne ne parle. Pas d'événement de plus dans la journée, pas de fenêtre qui s'ouvre toute seule : un petit papier glisse en haut de l'écran et repart. Chacun a trois ou quatre bouts d'histoire ; le dernier se joue dans une petite scène, change quelque chose pour de bon, et l'on apprend enfin **son prénom**.
 
-**Se repérer** : une bulle « … » au-dessus de quelqu'un veut dire qu'il y a quelque chose à remarquer. Dans le carnet, ce qui manque est une **devinette**. La Gazette glisse une piste dans chaque numéro, et le marchand vend une **rumeur** par jour, qui dit où et quand.
+**Se repérer** : une bulle « … » au-dessus de quelqu'un veut dire qu'il y a quelque chose à remarquer. Dans le carnet, ce qui manque est une **devinette**. Pour être aidé davantage, deux sources disent **où et quand** : la Gazette, dans l'encart « La piste du jour » de chaque numéro (gratuit), et le marchand, qui vend une **rumeur** par jour. Toutes deux parlent d'abord de ceux que l'on connaît déjà.
 
-**Le carnet** (`src/secrets/`, `src/ui/notebook.ts`) a deux parties : « Les gens d'ici », une page par personnage, et « Petits secrets », lieu par lieu. Il retient tout dans `agenda.seen`, sous `note:<nom>`. Un secret de plus = une ligne dans `src/secrets/notes.ts`, et sa petite scène.
+**Le carnet** (`src/secrets/`, `src/ui/notebook.ts`) a deux parties : « Les gens d'ici », une page par personnage, et « Petits secrets », lieu par lieu. Il retient tout dans `agenda.seen`, sous `note:<nom>`. Un secret de plus = une ligne dans `src/secrets/folk.ts` (quelqu'un) ou `src/secrets/nooks.ts` (un lieu), et sa petite scène dans `ranch.ts`, `road.ts`, `hamlet.ts`, `home.ts` ou `places/<lieu>.ts` ; puis `node scripts/list-secrets.mjs` remet à jour la liste complète, **[docs/SECRETS.md](SECRETS.md)** (tout y est dévoilé). Aucune remarque ne doit devenir introuvable : ce qui dépend d'une maison vide, d'une lettre ou d'un jour a toujours une autre occasion.
 
 | Qui | À quoi il sert | Son histoire |
 | --- | --- | --- |
@@ -170,8 +170,8 @@ Demandé par le joueur : que chaque personnage **serve à quelque chose** et cac
 | **Miaouss** | **Pile ou face**, une fois par jour, 10 pièces | Sa pièce a deux têtes de chat, mais c'est nous qui choisissons. Et quelqu'un passe parfois en ballon |
 | **La mamie d'à côté** | On arrose **le potager** une fois par jour ; au troisième arrosage, une caisse de courgettes, et tout le ranch est un peu plus heureux | Le sel que papi allait emprunter n'a jamais servi à rien : il y en a onze paquets à l'auberge |
 | **L'enfant d'à côté** | **L'Oberge**, sa boîte à chaussures : on allume sa lanterne le soir, un tout petit Pokémon y dort, et laisse une pièce ou deux | Elle grandit comme la nôtre, en trois fois, jusqu'à l'écriteau « Ici ossi, on adopte. » |
-| **La photographe** | Elle paie nos photos, et son journal donne une piste | Elle n'est sur aucune photo. On la prend, pour une fois |
-| **Le rédacteur en chef** | Une prime à chaque déguisement trouvé | C'est un Métamorph. Il se cache dans chaque lieu, en objet, avec toujours la même tête |
+| **La photographe** | Elle paie nos photos, et son journal donne **la piste du jour** | Elle n'est sur aucune photo. On la prend, pour une fois |
+| **Le rédacteur en chef** | Une prime à chaque déguisement trouvé | C'est un Métamorph. Il se cache dans chaque lieu, en objet, avec toujours la même tête (3 festidollars chacun). Reconnu sept fois, il avoue dans la Gazette, à la place de la piste du jour (10 festidollars et 40 pièces) |
 | **Lucette** | Chacun de ses quatre as offre **une partie à la fête foraine** | Évoli les lui a volés, et les glisse dans les lettres de papi des niveaux 2, 4, 6 et 7. Voilà pourquoi, dans celle du niveau 8, elle gagne sans tricher |
 | **Papi et Évoli** | Ses lettres, ses conseils | Les trois trésors qu'Évoli a enterrés au ranch |
 | **La marcheuse** | Elle dit **où se trouve un Pokémon rare en ce moment** (c'est toujours vrai) | Elle fait le tour du monde à pied : elle part par la gauche et revient par la droite |
@@ -180,25 +180,34 @@ Demandé par le joueur : que chaque personnage **serve à quelque chose** et cac
 | **La dame à la canne** | **La danse** : une fois par semaine, tout le ranch danse et devient plus heureux | Elle venait danser ici tous les samedis, sur la chanson du poste de radio |
 | **Le vieux capitaine** | **La lampe-tempête** allumée le soir fait venir un client le lendemain | Une nuit de gros temps, il a pris l'auberge pour un phare |
 
-**Un habitant par lieu**, avec un **coup de main** à donner : chaque jour, l'un d'eux (un seul, parmi les lieux ouverts) a besoin de nous. Un « ! » le dit sur la carte d'« Explorer ». On joue un mini-jeu du lieu, il paie 15, 25 ou 40 pièces selon la médaille, et son histoire avance. Une fois l'histoire finie, il nous rend un service à lui, une fois par visite.
+**Un habitant par lieu**, avec un **coup de main** à donner : chaque jour, l'un d'eux (un seul, parmi les lieux ouverts) a besoin de nous. Un « ! » le dit sur la carte d'« Explorer ». On joue un mini-jeu du lieu avec **son** Pokémon, il paie 15, 25 ou 40 pièces selon la médaille, et son histoire avance (rien avant le troisième jour, ni pendant le tuto). Une fois l'histoire finie, il nous rend un service à lui (`src/secrets/favours.ts`). Une page de découverte explique le tout à la première demande.
 
 | Lieu | Qui | Coup de main | Son histoire | Son service |
 | --- | --- | --- | --- | --- |
-| Forêt | La garde forestière | Baie perchée | Elle compte les arbres, et il y en a toujours un de trop : un Simularbre | Elle montre du doigt un Pokémon que l'on ne connaît pas |
-| Plage | Le maître-nageur | Pêche | Il surveille la mer depuis vingt ans sans jamais y avoir mis un pied | Un coup de sifflet, et les nageurs reviennent au bord |
-| Fête foraine | Le forain | (le stand du jour) | Il fait tourner la grande roue, et n'est jamais monté dessus | Le **stand du jour** rapporte le double de festidollars |
-| Montagne | Le berger | Troupeau | Son treizième Wattouat est un nuage, et il ne veut pas qu'on le lui dise | Un air de flûte rassemble ceux des alentours |
-| Grotte | Le mineur | Wagonnet | Il cherche la sortie depuis mardi, en suivant ses propres flèches | Une géode à casser, quelques pièces dedans |
-| Neige | La cuisinière | Glissade | La soupe de papi était la sienne : c'était la cuisinière de l'auberge | Un chocolat chaud : la partie suivante est un cran plus facile |
-| Volcan | Le forgeron | Casse-briques | Il a forgé toutes les clés de l'auberge | Un porte-bonheur : une partie perdue se rejoue aussitôt |
+| Forêt | La garde forestière | Baie perchée | Elle compte les arbres, et il y en a toujours un de trop : un Simularbre | Autant de fois que l'on veut : Caninos file jusqu'à un Pokémon que l'on n'a jamais rencontré (ou, à défaut, au plus rare), et le garde là le temps d'arriver |
+| Plage | Le maître-nageur | Pêche | Il surveille la mer depuis vingt ans sans jamais y avoir mis un pied | Autant de fois que l'on veut : un coup de sifflet, et ceux qui nagent au loin reviennent au bord |
+| Fête foraine | Le forain | (le stand du jour) | Il fait tourner la grande roue, et n'est jamais monté dessus | Dès le début : le **stand du jour**, marqué d'une étoile. Trois parties par jour y sont payées double |
+| Montagne | Le berger | Troupeau | Son treizième Wattouat est un nuage, et il ne veut pas qu'on le lui dise | Autant de fois que l'on veut : un air de flûte rassemble ceux des alentours |
+| Grotte | Le mineur | Wagonnet | Il cherche la sortie depuis mardi, en suivant ses propres flèches | Une géode par jour, 8 à 14 pièces dedans |
+| Neige | La cuisinière | Glissade | La soupe de papi était la sienne : c'était la cuisinière de l'auberge | Un chocolat chaud par jour : la prochaine partie difficile l'est un cran de moins |
+| Volcan | Le forgeron | Casse-briques | Il a forgé toutes les clés de l'auberge | Un porte-bonheur par jour : la prochaine partie perdue avec un Pokémon sauvage compte quand même |
 
 **Les deux maisons vides** du hameau restent « inoccupées pour le moment » tant que ces histoires ne sont pas finies. Le lecteur, puis la lavandière, les rouvrent : volets, lumière et cheminée.
 
-**Les bonus restent petits**, exception demandée par le joueur à « rien n'est offert » : 10 à 20 pièces pour un secret, 40 à 60 pour une histoire finie, quelques pièces pour ce qui revient chaque jour. En tout, moins de 3 000 pièces sur une partie qui en compte 116 000.
+**Les bonus restent petits**, exception demandée par le joueur à « rien n'est offert » : 10 à 20 pièces pour un secret, 40 à 60 pour une histoire finie, quelques pièces pour ce qui revient chaque jour. En tout, 2 006 pièces et 55 festidollars pour tout le carnet, sur une partie qui en compte 116 000.
 
 ### Les petits secrets
 
-Rien ne les annonce : on les devine, on les croise, on les touche. Une chose cachée brille à peine, de temps en temps. La plupart restent là une fois trouvés, juste pour le plaisir.
+Rien ne les annonce : on les devine, on les croise, on les touche. Une chose cachée brille à peine, de temps en temps. La plupart restent là une fois trouvés, juste pour le plaisir. **La liste complète, avec l'endroit et le bonus de chacun : [docs/SECRETS.md](SECRETS.md).**
+
+| Où | Combien | Dans l'esprit de |
+| --- | --- | --- |
+| Au ranch | 8 | Un trèfle par jour, l'étoile filante, Hoothoot sur le toit, la ronde de minuit, et une vieille formule au clavier |
+| Au hameau et sur la route | 4 | Un petit locataire dans la tour, l'abreuvoir qui remue, une flèche de trop |
+| À la maison | 3 | Le PC qui se range tout seul, une peluche de trop |
+| Les sept lieux | 31 | De trois à cinq par lieu, ouverts niveau par niveau ; dans les six lieux à champion, celui-ci a aussi sa petite habitude de la nuit |
+
+Un secret d'un quartier pas encore ouvert ne se devine pas : sa devinette n'apparaît qu'avec le quartier. Les bonus : 6 à 20 pièces, 2 ou 3 festidollars à la fête, et parfois tout le ranch un peu plus heureux.
 
 ## Le ciel
 

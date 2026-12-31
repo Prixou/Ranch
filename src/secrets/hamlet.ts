@@ -337,43 +337,54 @@ function* moveIn(stage: Backstage): Action {
   game.moveIn(ROWS.reader);
 }
 
-/** La nuit, une petite lumière se promène dans la tour vide. */
+/** Où la petite lumière se promène : à l'étage tant que la tour est vide, puis dans la remise, au-dessus des bûches. */
+const HAUNTS = {
+  attic: { ends: [-15, 15], z: 58, zone: { x: -34, y: -84, width: 68, height: 40 }, out: { x: -6, z: 40 } },
+  shed: { ends: [43, 55], z: 21, zone: { x: 32, y: -50, width: 34, height: 44 }, out: { x: 34, z: 26 } },
+} as const;
+/** La lampe de `tiny_light` est dessinée à cette hauteur (items.json). */
+const LAMP = 56;
+
+/** La nuit, une petite lumière se promène dans la tour. Quand quelqu'un s'y installe, elle se fait plus discrète. */
 function* lodger(stage: Backstage): Action {
   const { carnet, world } = stage;
   const isNight = (): boolean => stage.isTime([21, 5.4]);
   for (;;) {
     yield* stage.until(isNight, 2);
-    const tower = stage.decor('hamlet_tower_empty');
+    const tower = stage.decor('hamlet_tower_empty', 'hamlet_tower');
     if (!tower) return;
-    const panes = [{ x: tower.x - 15, y: tower.y + 1, z: 58 }, { x: tower.x + 15, y: tower.y + 1, z: 58 }];
-    const glow = stage.put('tiny_light', { x: panes[0]!.x, y: panes[0]!.y }, { isDark: false });
-    const light = stage.prop('firefly_glow', panes[0]!);
+    const { ends, z, zone, out } = tower.def.id === 'hamlet_tower' ? HAUNTS.shed : HAUNTS.attic;
+    const [left, right] = [tower.x + ends[0], tower.x + ends[1]];
+    const glow = stage.put('tiny_light', { x: left, y: tower.y + 1 + LAMP - 8 - z }, { isDark: false });
+    const light = stage.prop('firefly_glow', { x: left, y: tower.y + 1, z });
     let isInside = true;
     stage.aside(
       (function* (): Action {
         for (let i = 1; isInside; i++) {
           yield* stage.wait(randomBetween(1.2, 3));
-          const [from, to] = [panes[(i + 1) % 2]!, panes[i % 2]!];
+          const [from, to] = i % 2 === 1 ? [left, right] : [right, left];
           yield* stage.during(0.9, (t) => {
-            Object.assign(light, { x: from.x + (to.x - from.x) * t, opacity: Math.abs(t - 0.5) * 2 });
+            Object.assign(light, { x: from + (to - from) * t, opacity: Math.abs(t - 0.5) * 2 });
             glow.x = light.x;
           });
         }
       })(),
     );
-    const isTouched = yield* stage.touched({ x: tower.x - 34, y: tower.y - 84, width: 68, height: 40 }, { whilst: () => isNight() && world.decor.includes(tower) });
+    const isTouched = yield* stage.touched({ ...zone, x: tower.x + zone.x, y: tower.y + zone.y }, { whilst: () => isNight() && world.decor.includes(tower) });
     isInside = false;
     if (isTouched) {
-      const bug = yield* passing(stage, VOLBEAT, { x: light.x, y: tower.y + 2, z: 52 });
+      const bug = yield* passing(stage, VOLBEAT, { x: light.x, y: tower.y + 2, z: z - 6 });
       stage.drop(light);
       if (bug) {
-        yield* stage.glide(bug, { x: tower.x - 6, y: tower.y + 26, z: 40 }, 0.9, 12);
+        stage.aside(stage.fade(bug, 0, 1, 0.25));
+        yield* stage.glide(bug, { x: tower.x + out.x, y: tower.y + 26, z: out.z }, 0.9, 12);
         bug.face({ x: bug.x, y: bug.y + 30 });
         world.emote(bug, 'heart', 3);
         world.playSound('bell', 1.8, 0.4);
         carnet.find('hamlet.lodger', { x: bug.x, y: bug.y - 40 });
         yield* stage.wait(2.4);
-        yield* stage.glide(bug, { x: tower.x, y: tower.y + 2, z: 54 }, 0.9, 12);
+        yield* stage.glide(bug, { x: (left + right) / 2, y: tower.y + 2, z: z - 4 }, 0.9, 12);
+        yield* stage.fade(bug, 1, 0, 0.25);
         stage.dismiss(bug);
       }
       yield* stage.wait(20);

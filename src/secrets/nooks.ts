@@ -20,7 +20,7 @@ export const NOOKS: readonly Chapter[] = [
     'hamlet',
     { title: 'Au hameau', picture: { image: 'level_grounds_3' }, isOpen: isHamletOpen },
     {
-      lodger: { text: 'La tour est vide, et pourtant une petite lumière s’y promène la nuit. C’est un Muciole. Il ne paie pas de loyer.', riddle: 'La nuit, la tour vide n’est pas tout à fait vide.', clue: 'Au hameau, à la nuit tombée, touchez la fenêtre éclairée de la tour.', coins: 10, needs: ({ carnet }) => !carnet.has('reader.tower') },
+      lodger: { text: 'Une petite lumière se promène la nuit dans la tour. C’est un Muciole. Il ne paie pas de loyer.', riddle: 'La nuit, quelqu’un se promène dans la tour avec une toute petite lumière.', clue: 'Au hameau, à la nuit tombée, cherchez la petite lumière qui se promène à la tour, et touchez-la.', coins: 10 },
       trough: { text: 'Un Ptitard a pris l’abreuvoir pour la mer. Il en a déjà fait trois fois le tour.', riddle: 'L’abreuvoir fait des bulles.', clue: 'Au hameau, touchez l’abreuvoir quand l’eau remue.', coins: 10 },
       sign: { text: 'Une des flèches du poteau indique « Ailleurs ». Elle montre le ciel.', riddle: 'Au carrefour, toutes les flèches ne mènent pas quelque part.', clue: 'Au carrefour, touchez le poteau qui indique le chemin.', coins: 10 },
       zigzag: { text: 'Zigzaton traverse la route en zigzag. Il met trois fois plus de temps, et il trouve trois fois plus de choses.', riddle: 'Le plus court chemin n’est pas toujours le plus amusant.', clue: 'Sur la route, guettez un Pokémon qui ne sait pas marcher droit, et touchez-le.', coins: 15 },

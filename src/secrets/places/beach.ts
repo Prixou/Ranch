@@ -363,13 +363,14 @@ function* salute(stage: Backstage): Action {
   }
 }
 
-/** Tout à droite de la carte, le long du rivage : quelque chose qui ne devrait pas être là. */
-const GLITCH = { from: 63.2, to: 60.9, y: 31.35, patience: 5, stay: 9 } as const;
+/** Tout à droite de la carte, le long du rivage : quelque chose qui ne devrait pas être là. `run` : ce qu'il parcourt, en px. */
+const GLITCH = { place: [63.2, 31.35], run: 74, patience: 5, stay: 9 } as const;
 
 function* glitch(stage: Backstage): Action {
   const { carnet } = stage;
-  const [right, left] = [stage.spot(GLITCH.from, GLITCH.y), stage.spot(GLITCH.to, GLITCH.y)];
-  const middle = { x: (right.x + left.x) / 2, y: right.y };
+  // Mesuré depuis le bord de la carte : le plan s'élargit juste à côté.
+  const right = stage.spot(...GLITCH.place);
+  const middle = { x: right.x - GLITCH.run / 2, y: right.y };
   for (;;) {
     // Il attend qu'on l'attende.
     for (let time = 0; time < GLITCH.patience; time = stage.isInView(middle, -10) ? time + stage.dt : 0) yield;
@@ -385,7 +386,9 @@ function* glitch(stage: Backstage): Action {
     for (let i = 0; stage.time < end && !isTouched; i++) {
       // De haut en bas, puis de bas en haut, par à-coups : il longe la côte.
       place = Math.abs(((i / 9) % 2) - 1);
-      Object.assign(block, { x: Math.round((left.x + (right.x - left.x) * place) / 8) * 8, y: right.y + (i % 3 === 0 ? 8 : 0), opacity: i % 7 === 3 ? 0.35 : 1 });
+      const x = Math.round((right.x - GLITCH.run * (1 - place)) / 8) * 8;
+      const shore = waterline(stage, { x, y: right.y - 40 });
+      Object.assign(block, { x, y: Math.round(shore / 8) * 8 + (i % 3 === 0 ? 8 : 0), opacity: i % 7 === 3 ? 0.35 : 1 });
       sound(stage, block, 'pickup', 0.45 + (i % 4) * 0.35, 0.16);
       if (i === 8) carnet.find('beach.glitch', { x: block.x, y: block.y - 20 });
       yield* stage.wait(0.16);
