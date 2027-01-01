@@ -283,6 +283,10 @@ const hoof = () => sheet(9, 6, 2, 1, (image, i) => HOOF.forEach((row, y) => [...
 const MOUSTACHE = ['.11...11.', '122111221', '122222221', '.12...21.'];
 const moustache = () => sheet(9, 4, 1, 1, (image) => MOUSTACHE.forEach((row, y) => [...row].forEach((mark, x) => { if (mark !== '.') image.set(x, y, mark === '1' ? '#5a2c1c' : '#8f5230'); })));
 
+/** Un cache-nez tricoté pour un tout petit nez : deux tours, et un bout qui pend. */
+const MUFFLER = ['.ooooooo.', 'oRcrRcrRo', 'orCrrCrro', '.ooooCro.', '....orCo.', '....oRco.', '....orro.', '.....oo..'];
+const muffler = () => sheet(9, 8, 1, 1, (image) => MUFFLER.forEach((row, y) => [...row].forEach((mark, x) => { if (mark !== '.') image.set(x, y, { o: RED[0], r: RED[3], R: RED[4], c: CREAM[5], C: CREAM[4] }[mark]); })));
+
 // ── Au volcan ───────────────────────────────────────────────────────────────────
 /** Un chapeau de feutre vert, avec sa plume : quelqu'un l'a perdu il y a longtemps. */
 const hat = () => {
@@ -344,6 +348,7 @@ export const LOCALS = [
   { id: 'cave_torch_out', parts: () => torch(0, false), view: TALL },
   { id: 'alp_pal_turned', parts: () => mirrored(pal()), view: TALL },
   { id: 'cocoa_moustache', draw: moustache },
+  { id: 'trunk_muffler', draw: muffler },
   { id: 'volc_brazier_out', parts: () => brazier(0, false), view: TALL },
   { id: 'lost_hat', parts: hat, flat: true, view: LOW },
   { id: 'birthday_cake', parts: cake, frames: 3, view: LOW },

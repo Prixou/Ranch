@@ -278,7 +278,7 @@ Les histoires se suivent dans l’ordre. Le prénom ne s’apprend qu’à la fi
 | --- | --- | --- |
 | Sous le chapeau du magicien, il y avait bien un lapin. Un lapin de mer : c’est une limace. Personne n’a eu le cœur de le lui dire. | À la plage, à droite du ponton, un grand chapeau noir : soulevez-le. | 15 pièces |
 | Une bouteille, et un mot dedans : « Si vous lisez ceci, c’est que la mer travaille bien. » | À la plage, au bord de l’eau : une bouteille s’échoue de temps en temps. | 15 pièces |
-| Le château de sable a une tour de plus que ce matin. Et elle cligne des yeux. C’est Rancune, la murène : elle surveille qui marche où. | À la plage, en fin de journée, touchez les châteaux de sable. | 10 pièces |
+| Le château de sable est gardé : une tête dépasse, juste à côté, et elle cligne des yeux. C’est Rancune, la murène. Elle surveille qui marche où. | À la plage, en fin de journée, touchez les châteaux de sable. | 10 pièces |
 | La nuit, Cobalt fait signe aux bateaux, tout doucement. Le jour, à force de saluer, il a écrasé onze seaux. Il les a comptés lui-même. | À la plage, à la nuit tombée, touchez un seau aplati, près du champion. | 15 pièces |
 | Un aileron a longé la côte, puis il a continué sur le sable. C’est Houle : il nage même quand il n’y a plus d’eau. Personne n’a osé le lui dire. | À la plage, tout à l’est, regardez longtemps le bord de l’eau. | 15 pièces |
 | Le grand coquillage s’ouvre si l’on toque deux fois. Il voulait seulement savoir qui c’était. | Au large de la plage, sur le récif : toquez deux fois au grand coquillage. | 15 pièces |
@@ -318,7 +318,7 @@ Les histoires se suivent dans l’ordre. Le prénom ne s’apprend qu’à la fi
 | Le bonhomme de neige n’a pas bougé. Mais sa carotte n’est plus du même côté. | Dans la neige, regardez un bonhomme de neige, éloignez-vous, puis revenez le toucher. | 15 pièces |
 | Perce-Neige ressort toujours par le trou d’à côté. On voit d’abord la pointe, puis lui. C’est tout l’intérêt d’avoir plusieurs trous. | Dans la neige, sur le lac gelé, touchez trois fois les trous dans la glace. | 10 pièces |
 | Une tasse de chocolat se vide toute seule. À côté, Mitaine a des moustaches toutes brunes. Elle a gardé ses moufles. | Dans la neige, près du chalet, touchez les tasses de chocolat. | 10 pièces |
-| La nuit, Jarl met une écharpe bien trop petite. Celle qui l’a tricotée ne l’avait jamais vu en entier. | Dans la neige, à la nuit tombée, touchez l’écharpe du champion. | 15 pièces |
+| La nuit, Jarl met un cache-nez bien trop court : il tient tout juste sur sa trompe. Celle qui l’a tricoté ne l’avait jamais vu en entier. | Dans la neige, à la nuit tombée, touchez le cache-nez du champion. | 15 pièces |
 
 ### Au volcan
 

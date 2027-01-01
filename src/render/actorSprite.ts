@@ -113,9 +113,11 @@ function drawWading(context: CanvasRenderingContext2D, { sheet, source, foot, bo
       const high = into === 'straw' ? 3 + ((column * 5) % 3) : into === 'leaves' ? 2 : 1;
       context.fillRect(Math.round(left + (column + (strip % 2)) * scale), Math.round(top + (line - high + 1) * scale), Math.max(1, Math.round(scale)), Math.round(high * scale));
     }
-    if (into !== 'water') continue;
-    context.globalAlpha = UNDERWATER;
-    piece(line, source.height);
+    if (into !== 'water' && into !== 'hole') continue;
+    if (into === 'water') {
+      context.globalAlpha = UNDERWATER;
+      piece(line, source.height);
+    }
     context.globalAlpha = 0.8;
     context.fillStyle = '#ffffff';
     if (Math.abs(u) < 0.9) context.fillRect(Math.round(left + column * scale), Math.round(top + line * scale), Math.ceil(STRIP * scale), Math.max(1, Math.round(scale)));

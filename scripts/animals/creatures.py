@@ -601,8 +601,8 @@ def echo(m, P):
                 m.taper((1.4, d*3.6, 9.4), (2.0, d*3.0, 10.8), .8, .4, 'claw', f'w{d}', n=3)
             else:
                 with m.push((-.8, d*3.0, 7.6), ('f', -d*(-42+fl*78))):     # epaule
-                    fold = 1-.22*(1-fl)
-                    S = (0, 0, 0); W_ = (1.4, d*6.0*fold, 3.2); T1 = (.4, d*15.0*fold, 2.4); T2 = (-2.0, d*12.6*fold, -4.6); T3 = (-3.6, d*7.0*fold, -6.6); T4 = (-3.4, d*1.0, -4.6)
+                    fold = 1-.22*(1-fl); loin = 1.9 if P['vol'] else 1    # en plein vol, la membrane part plus en arriere
+                    S = (0, 0, 0); W_ = (1.4, d*6.0*fold, 3.2); T1 = (.4, d*15.0*fold, 2.4); T2 = (-2.0*loin, d*12.6*fold, -4.6); T3 = (-3.6*loin, d*7.0*fold, -6.6); T4 = (-3.4*loin, d*1.0, -4.6)
                     mid = lambda a, b_, k: tuple(W_[i]+((a[i]+b_[i])/2-W_[i])*k for i in range(3))
                     A, B, C_ = mid(T1, T2, .74), mid(T2, T3, .76), mid(T3, T4, .80)   # bord festonne
                     for q in ((W_, T1, A), (W_, A, T2), (W_, T2, B), (W_, B, T3), (W_, T3, C_), (W_, C_, S), (S, C_, T4)): m.tri(*q, .42, 'wing', f'w{d}')
@@ -1558,6 +1558,7 @@ def voile(m, P, d, at, aile, bout, bras, k=1.0):
             a = ang*pi/180; m.taper(p, (p[0]-back, p[1]+d*cos(a)*L, p[2]+sin(a)*L), r0, r1, aile, nm, n=15, bend=(0, 0, .8), mats=lambda t: bout if t > .74 else aile)
         for j in range(3): t = j/2; plume((E[0]-.6, d*(1.4+4.6*t), .4+1.4*t), -94+16*t, 5.2+1.0*t, 3.0-.6*t, 1.8, 1.05)
         for j, (ang, L) in enumerate(((-54, 7.4), (-29, 9.0), (-5, 10.2), (18, 9.6))): plume(W, ang, L, 6.2-j*1.5)
+        for j in range(4): t = j/3; plume((E[0]-1.6, d*(2.2+4.8*t), .8+1.4*t), -72+74*t, 5.4+2.6*t, 7.4+1.6*sin(pi*t)-1.6*t, 1.8, 1.05)   # l'arriere de l'aile, qui la fait large de profil
         m.taper((0, 0, 0), E, 2.0, 1.8, bras, nm, n=6); m.taper(E, W, 1.8, 1.3, bras, nm, n=7)
 
 
@@ -1578,6 +1579,7 @@ def aile_corbeau(m, P, d, b, fl):
             m.taper(p, q, r0, r1, 'plume', nm, n=15, bend=(0, 0, .8), mats=lambda t: 'fume2' if t > .95 else 'fume' if t > .80 else 'reflet' if k % 2 else 'plume')
         for k in range(3): t = k/2; plume((E[0]-.6, d*(1.4+4.6*t), .4+1.6*t), -94+16*t, 5.6+1.0*t, k+1, 3.0-.6*t, 1.75, 1.0)
         for k, (ang, L) in enumerate(((-54, 8.0), (-29, 9.6), (-5, 10.8), (18, 10.6))): plume(W, ang, L, k, 6.6-k*1.5)
+        for k in range(4 if P['vol'] else 0): t = k/3; plume((E[0]-1.6, d*(2.2+4.8*t), 1.0+1.6*t), -72+74*t, 5.8+2.8*t, k, 7.8+1.8*sin(pi*t)-1.6*t, 1.75, 1.0)   # l'arriere, qui la fait large de profil
         m.taper((0, 0, 0), E, 1.9, 1.7, 'plume2', nm, n=6); m.taper(E, W, 1.7, 1.2, 'plume2', nm, n=7); m.taper((.4, d*1.0, -1.2), (.6, d*6.8, 1.2), .8, .7, 'reflet', nm, n=9)
 
 
@@ -3190,6 +3192,8 @@ def tapage(m, P):
                 with m.push((-.4, d*3.4, 11.4), ('f', d*(-34+60*fl)), ('u', -d*14)):
                     for k in range(6):
                         a = (-92+k*22)*pi/180; L = 8.0+k*.7; p = (-.6, d*(1.0+k*1.1), .4+k*.3); m.taper(p, (p[0]-2.6+k*.2, p[1]+d*cos(a)*L, p[2]+sin(a)*L), 1.6, .8, 'bleu', f'wing{d}', n=12, bend=(0, 0, .6), mats=lambda t: 'rouge' if t < .30 else 'jaune' if t < .56 else 'bleu')
+                    for k in range(4 if P['vol'] else 0):                 # l'arriere de l'aile, qui la fait large de profil
+                        t = k/3; a = (-72+76*t)*pi/180; L = 6.0+3.0*t; p = (-1.4, d*(2.0+4.6*t), .8+1.2*t); m.taper(p, (p[0]-7.6-1.8*sin(pi*t)+1.6*t, p[1]+d*cos(a)*L, p[2]+sin(a)*L), 1.7, 1.0, 'bleu', f'wing{d}', n=14, bend=(0, 0, .6), mats=lambda t: 'rouge' if t < .34 else 'jaune' if t < .60 else 'bleu')
                     m.taper((0, 0, 0), (0, d*6.6, 1.8), 2.0, 1.5, 'rouge', f'wing{d}', n=7)
         with m.push((1.8, 0, 14.8+b*.5-(1.0 if sl else 0)), ('s', (6 if sl else sin(w*2)*6*P['walk'])-q*6), ('f', P['sway']*12)):
             H = m.ell((0, 0, 0), (5.3, 5.7, 5.1), 'rouge', 'head', pat=lambda f, s, u: [((f > .1) & ((np.abs(s)-.52)**2/.16+(u+.02)**2/.26 < 1), 'blanc')])
@@ -3548,6 +3552,8 @@ def reverence(m, P):
         if fl > .06:
             with m.push((.4, d*2.8, z+2.4), ('f', d*(-30+58*fl)), ('u', -d*10)):
                 for k in range(7): a = (-96+k*19)*pi/180; L = 8.4+k*.9; p = (-.6, d*(1.0+k*1.1), .4+k*.3); m.taper(p, (p[0]-2.6+k*.3, p[1]+d*cos(a)*L, p[2]+sin(a)*L), 1.7, .8, 'blanc', f'wing{d}', n=12, bend=(0, 0, .7), mats=lambda t, k=k: 'noir' if (t > .62 and k < 3) or t > .84 else 'blanc')
+                for k in range(4 if P['vol'] else 0):                     # l'arriere de l'aile, qui la fait large de profil
+                    t = k/3; a = (-72+76*t)*pi/180; L = 6.4+3.4*t; p = (-1.4, d*(2.2+4.8*t), .8+1.4*t); m.taper(p, (p[0]-7.8-1.8*sin(pi*t)+1.6*t, p[1]+d*cos(a)*L, p[2]+sin(a)*L), 1.75, 1.0, 'blanc', f'wing{d}', n=14, bend=(0, 0, .7), mats=lambda t, k=k: 'noir' if t > (.62 if k < 2 else .82) else 'blanc')
                 m.taper((0, 0, 0), (0, d*7.4, 2.0), 2.0, 1.5, 'blanc', f'wing{d}', n=7)
         else: m.ell((-2.0, d*3.5, z+.6), (4.6, 1.3, 3.0), 'blanc', f'wing{d}', ('s', 10), pat=lambda f, s, u: [((np.sin(f*9-u*3) > .75), 'ombre')])
     if not sl: N = [(3.4, 0, z+1.6), (6.8, 0, z+4.4), (4.8, P['sway']*.4, z+9.4), (6.4+P['walk'], P['sway']*.8, z+13.0+b*.5)]

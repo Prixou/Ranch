@@ -153,7 +153,7 @@ function* hole(stage: Backstage): Action {
     world.spray(water(holes[at]!), WELL.z, SPLASH, { count: 14, power: 80, spread: 10 });
     world.playSound('splash', 1.4, 0.7);
   };
-  narwhal.dip = { depth: WELL.hidden, into: 'water' };
+  narwhal.dip = { depth: WELL.hidden, into: 'hole' };
   // Partout où il n'est pas, il n'y a que des bulles.
   let isIn = true;
   lookalikes(
@@ -194,7 +194,7 @@ function* hole(stage: Backstage): Action {
 const MUGS: Tile = [14, 32.6];
 const BESIDE = { x: 25, y: 3 } as const;
 /** Sous son nez, quand il nous regarde. */
-const LIP = { x: 0, z: 9 } as const;
+const LIP = { x: 0, z: 5 } as const;
 
 function* cocoa(stage: Backstage): Action {
   const { carnet, world } = stage;
@@ -255,34 +255,34 @@ function* cocoa(stage: Backstage): Action {
   }
 }
 
-/** Autour du cou du champion : à quelle hauteur, et de combien elle suit sa tête. */
-const NECK = { z: 12, turn: 5 } as const;
+/** Autour de la trompe du champion, qu'il nous fasse face ou qu'il se tourne un peu. */
+const TRUNK = { front: { x: -0.5, z: -2 }, side: { x: 13, z: 1 } } as const;
 
-function* scarf(stage: Backstage): Action {
+function* muffler(stage: Backstage): Action {
   const { carnet, world } = stage;
   const giant = yield* champion(stage);
   for (;;) {
     yield* stage.until(() => isLate(stage), 1);
     if (!(yield* stage.unseen(giant, 14, 40))) continue;
-    const knit = stage.prop('snow_scarf', { x: giant.x, y: giant.y + 0.5, z: giant.z + NECK.z });
+    const knit = stage.prop('trunk_muffler', { x: giant.x, y: giant.y + 0.5, z: giant.z });
     let isWorn = true;
-    let lean = 0;
     stage.aside(
       (function* (): Action {
         while (isWorn) {
-          Object.assign(knit, { x: giant.x + lean * NECK.turn, y: giant.y + 0.5, z: giant.z + NECK.z });
+          const way = giant.direction8 === 1 ? 1 : giant.direction8 === 7 ? -1 : 0;
+          const { x, z } = way ? TRUNK.side : TRUNK.front;
+          Object.assign(knit, { x: giant.x + (way || 1) * x, y: giant.y + 0.5, z: giant.z + z });
           yield;
         }
       })(),
     );
-    // Elle lui va bien. D'un côté. De l'autre aussi.
+    // Il lui va bien. D'un côté. De l'autre aussi.
     stage.aside(
       (function* (): Action {
         while (isWorn) {
           for (const way of [0, 1, 0, -1]) {
             if (!isWorn) break;
             giant.face({ x: giant.x + way * 40, y: giant.y + 40 });
-            lean = way;
             yield* stage.wait(randomBetween(1.2, 2.2));
           }
         }
@@ -308,6 +308,6 @@ export const SNOW: readonly Script[] = [
   snowman,
   hole,
   cocoa,
-  scarf,
+  muffler,
   disguise('editor.snow', 'mime_pal', [[44.4, 34.9], [24.9, 28.2], [34.2, 10.6]], { x: 0, z: 34 }),
 ];

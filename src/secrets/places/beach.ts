@@ -293,13 +293,13 @@ function* bottle(stage: Backstage): Action {
   game.events.emit('told', { by: 'beach', text: `Une bouteille à la mer, et quelques pièces au fond. ${oneOf(stage, LETTERS, 53)}` });
 }
 
-/** Le soir, un château a une tour de plus que le matin, et cette tour nous surveille : où elle pousse, à côté de chacun. */
+/** Le soir, un château a une gardienne, qui nous surveille : où sa tête dépasse du sable, à côté de chacun. */
 const CASTLE = { hours: [17, 21], deep: 5, gone: 34 } as const;
-const TOWERS: readonly Tile[] = [[26.05, 27.4], [33.85, 27.45], [13.15, 27]];
+const GUARDS: readonly Tile[] = [[26.05, 27.4], [33.85, 27.45], [13.15, 27]];
 
 function* castle(stage: Backstage): Action {
   const { carnet, world } = stage;
-  const spot = stage.spot(...oneOf(stage, TOWERS, 54)!);
+  const spot = stage.spot(...oneOf(stage, GUARDS, 54)!);
   const [keep, ...others] = every(stage, 'sandcastle').sort((a, b) => distance(a, spot) - distance(b, spot));
   if (!keep) return;
   const isOpen = (): boolean => stage.isTime(CASTLE.hours);
@@ -323,7 +323,7 @@ function* castle(stage: Backstage): Action {
     eel.dip = { depth: CASTLE.deep, into: 'sand' };
     eel.face({ x: spot.x, y: spot.y + 60 });
     isHaunted = true;
-    // Toucher le château ou sa nouvelle tour, c'est pareil.
+    // Toucher le château ou sa gardienne, c'est pareil.
     while (yield* touchedOne(stage, [keep, eel], isOpen)) {
       world.spray(spot, 6, SAND, { count: 16, power: 60, spread: 16 });
       world.playSound('drop', 0.9, 0.6);

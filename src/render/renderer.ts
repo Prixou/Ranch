@@ -318,7 +318,7 @@ export class Renderer {
         draw: () => {
           const opacity = leaving.has(actor) ? world.partings.opacityAt(actor) : (actor.opacity ?? 1);
           // Perchée, son ombre tombe sur ce qui la porte ; dans un baquet, l'eau s'écarte autour d'elle.
-          if (actor.dip?.into === 'water') for (const delay of [0, 0.5]) shadows.drawRipple(context, camera, actor.x, actor.y - (actor.perch ?? 0) + 1, footprintOf(actor, sprite.sheet), (world.time * 0.7 + actor.phase + delay) % 1);
+          if (actor.dip?.into === 'water' || actor.dip?.into === 'hole') for (const delay of [0, 0.5]) shadows.drawRipple(context, camera, actor.x, actor.y - (actor.perch ?? 0) + 1, footprintOf(actor, sprite.sheet), (world.time * 0.7 + actor.phase + delay) % 1);
           else if (actor.perch && !actor.dip && opacity > 0.5) shadows.drawUnder(context, camera, actor.x, actor.y - actor.perch, footprintOf(actor, sprite.sheet), actor.z - actor.perch);
           context.globalAlpha = opacity;
           drawActor(context, actor, sprite, world.time);

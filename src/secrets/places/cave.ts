@@ -143,7 +143,7 @@ function* torch(stage: Backstage): Action {
 }
 
 /** Le wagonnet : où l'on y dort, et de combien il recule quand on rêve qu'on freine. */
-const WAGON = { x: -5, rim: 31, hidden: 7, awake: 2, notch: 11 } as const;
+const WAGON = { x: -5, rim: 35, hidden: 7, awake: 2, notch: 11 } as const;
 
 function* cart(stage: Backstage): Action {
   const { carnet, world } = stage;
@@ -215,6 +215,8 @@ function* sneeze(stage: Backstage): Action {
   if (!jewel) return;
   jewel.dip = { depth: HOLLOW.deep, into: 'seat' };
   jewel.face({ x: seat.x, y: seat.y + 40 });
+  // Endormi, il se roule en boule : on dirait une pierre de plus.
+  jewel.mood = 'sleep';
   let [isSneezing, isCaught] = [false, false];
   const achoo = function* (): Action {
     isSneezing = true;
@@ -242,6 +244,7 @@ function* sneeze(stage: Backstage): Action {
     // Il éternuait justement ? Alors on l'a entendu.
     if (isSneezing) while (isSneezing) yield;
     else yield* achoo();
+    jewel.mood = 'idle';
     world.emote(jewel, 'surprise');
     yield* stage.wait(0.5);
     carnet.find('cave.sneeze', { x: seat.x, y: seat.y - 60 });
@@ -249,6 +252,8 @@ function* sneeze(stage: Backstage): Action {
     yield* stage.during(1.4, (t) => (jewel.glow = Math.sin(t * Math.PI) * 0.85));
     jewel.glow = 0;
     world.emote(jewel, 'heart', 2);
+    yield* stage.wait(2);
+    jewel.mood = 'sleep';
     isCaught = false;
   }
 }
