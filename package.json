@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "La Clairière : un sanctuaire de petites créatures en 2D, entièrement pilotable depuis public/assets/.",
+  "description": "La Clairière des animaux : une vieille auberge devient un centre d’adoption, en pixel art. Tout se règle depuis public/assets/.",
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
   },

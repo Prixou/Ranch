@@ -1,6 +1,7 @@
 // La chasse au trésor et la pêche, sculptées : on voit l'épaisseur du métal, le bombé des coquilles, le verre et le bois.
 import { clamp, sheet, TAU, valueNoise } from './kit.mjs';
 import { WOOD, ramp } from './art.mjs';
+import { paw } from './beasts.mjs';
 import { CREAM, PAINT } from './fair.mjs';
 import { ball, both, box, carve, cone, cut, egg, hoop, join, stick, torus, turn } from './solid.mjs';
 
@@ -69,7 +70,7 @@ const FINDS = [
     { form: jewel([0, 28, 0], 9, 7), colors: AQUA, base: 3 },
     { form: join(...[0.5, 2.1, 3.7, 5.3].map((a) => ball([Math.cos(a) * 7.8, 27, Math.sin(a) * 7.8], 1.7))), colors: gold, base: 3.2 },
   ],
-  // Pièce ancienne, frappée d'une Poké Ball.
+  // Pièce ancienne, frappée d'une empreinte de patte.
   () => [{
     form: turn(cone([0, 14, 0], 6, 15.4), 1.05, [1, 2], [0, 16, 0]), colors: gold, base: 2.2,
     paint: (x, y, z, n) => {
@@ -78,8 +79,8 @@ const FINDS = [
       const d = Math.hypot(u, v);
       if (d > 12.8) return 0.9;
       if (d > 11.6) return -1.4;
-      if (Math.abs(d - 8.6) < 0.8 || (d < 8.6 && d > 3.6 && Math.abs(v) < 0.8) || Math.abs(d - 3.2) < 0.8) return -1.7;
-      return d < 2.6 ? 1.6 : d < 8 && v > 0 ? 0.8 : -0.2;
+      const print = paw(u / 9.4, (v + 0.4) / 9.4);
+      return print < -0.06 ? 1.5 : print < 0.08 ? -1.8 : -0.2;
     },
   }],
   // Bouteille à la mer : du vrai verre, un message roulé, un bouchon de liège.
