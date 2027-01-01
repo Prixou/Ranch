@@ -15,6 +15,9 @@ const TREE_GAP = 46;
 /** Ce que l'on trouve entre deux parcelles, du fond vers l'avant. */
 const AROUND = ['tree', 'log', 'bush', 'pine', 'mushrooms', 'hay_bale'] as const;
 
+/** On attend à l'entrée de la parcelle, de l'autre côté de la corde. */
+export const DOORSTEP = -26;
+
 /** Range un dessin selon sa distance : le plus bas à l'écran passe devant. */
 export type Stand = (y: number, paint: () => void) => void;
 
@@ -89,8 +92,8 @@ export class TreasureScene {
     });
   }
 
-  /** Les arbres du fond, puis ce qui sépare les parcelles. `gap` : place entre le milieu d'une parcelle et celui de la suivante. */
-  around(left: number, gap: number, plots: readonly { rank: number; width: number }[]): Prop[] {
+  /** Les arbres du fond, puis ce qui sépare les parcelles. `gap` : place entre le milieu d'une parcelle et celui de la suivante ; `door` : hauteur où l'on attend, à leur bord. */
+  around(left: number, gap: number, plots: readonly { rank: number; width: number; door: number }[]): Prop[] {
     const { stage, content, scenery } = this.setup;
     const props: Prop[] = [];
     const put = (def: ItemDef | undefined, x: number, y: number, cell = 0): void => {
@@ -102,14 +105,17 @@ export class TreasureScene {
         put(pine, i * TREE_GAP + row * 23 + (Math.abs(i * 29) % 13) - left, this.horizon - 26 + row * 14 + (Math.abs(i * 17) % 7));
       }
     }
-    for (const { rank, width } of plots) {
+    for (const { rank, width, door } of plots) {
       for (const side of [-1, 1]) for (let i = 0; i < 4; i++) {
         const seed = Math.abs((rank * 41 + i * 29 + side * 13 + 97) % 89);
         const reach = width / 2 + 34 + i * 38 + (seed % 14);
         // Chaque parcelle garnit son côté du passage, jusqu'à mi-chemin de la suivante.
         if (reach > gap / 2 + 8) continue;
         const def = kinds[(seed + i) % kinds.length];
-        const y = this.horizon + 44 + ((seed * 37 + i * 61) % Math.max(1, Math.round(stage.height - this.horizon - 100)));
+        const free = this.horizon + 44 + ((seed * 37 + i * 61) % Math.max(1, Math.round(stage.height - this.horizon - 100)));
+        // Rien ne pousse devant l'animal qui attend.
+        const hides = reach - width / 2 + DOORSTEP < stage.widthOf(def) / 2 + 12;
+        const y = hides ? Math.min(free, door - 10 - (seed % 24)) : free;
         put(def, rank * gap + stage.width / 2 + side * reach - left, y, def?.id === 'bush' ? seed % 8 : def?.id === 'tree' ? seed % 4 : 0);
       }
     }

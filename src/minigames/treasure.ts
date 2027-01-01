@@ -4,7 +4,7 @@ import { enumerate, plural } from '../core/text';
 import type { ItemDef, Medal, Point, Rect } from '../core/types';
 import { decorOf, tierOf, type Minigame, type MinigameSetup, type Outcome, type Player } from './minigame';
 import { FACING, type Prop } from './stage';
-import { TreasureScene, type Stand } from './treasureScene';
+import { DOORSTEP, TreasureScene, type Stand } from './treasureScene';
 
 /** Trésors à déterrer, et ce qu'il en faut pour chaque médaille. */
 const GOAL = 6;
@@ -66,8 +66,6 @@ const AREA: Record<PlotKind, number> = { plain: 25_000, rocks: 32_000, sweep: 32
 const ROCKS: Record<PlotKind, number> = { plain: 0, rocks: 5, sweep: 0, pair: 2, chest: 3 };
 const ROCK = { width: 18, height: 12 };
 export const MARGIN = 15;
-/** Il attend à l'entrée de la parcelle, à gauche de la corde. */
-export const DOORSTEP = -26;
 
 /** Une vague (ou un coup de vent) efface tout, de temps en temps (voir `calm`). */
 const SWEEP = { warning: 1.4, rise: 0.75, hold: 0.12, fall: 1.15 };
@@ -607,7 +605,7 @@ export class TreasureHunt implements Minigame {
     this.scene.drawGround(left, frames);
     // Les ombres d'abord, toutes ensemble ; puis ce qui est à plat, la mer, et enfin ce qui se dresse, du fond vers l'avant.
     const strewn = frames.flatMap(({ plot, ...frame }) => this.scene.strewn({ ...frame, rank: plot.rank }));
-    const props = this.scene.around(left, gap, near);
+    const props = this.scene.around(left, gap, near.map((plot) => ({ ...plot, door: this.cornerOf(plot).y + plot.height / 2 })));
     for (const { plot, x, y } of frames) for (const rock of plot.rocks) props.push({ def: this.art.rock, x: x + rock.x, y: y + rock.y + 7 });
     const flags = frames.flatMap(({ plot, x, y }) => plot.holes.map((hole) => ({ def: this.art.flags, x: x + hole.x + 6, y: y + hole.y + 3, cell: hole.clue })));
     stage.cast([...strewn, ...props, ...flags, ...frames.flatMap((frame) => this.pegsOf(frame))]);

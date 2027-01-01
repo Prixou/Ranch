@@ -6,7 +6,7 @@ import type { Prop } from '../../world/partings';
 import type { DecorInstance } from '../../world/things';
 import type { World } from '../../world/world';
 import type { Live } from '../live';
-import { awake, explain, gather, mope, thank, untilHelped, worry } from './worry';
+import { explain, gather, mope, thank, untilHelped, wingless, worry } from './worry';
 
 /** On secoue l'arbre trois fois, et le ballon se décroche. */
 const SHAKES = 3;
@@ -31,7 +31,7 @@ const LEAVES: Record<string, readonly string[]> = {
 };
 
 /** Un ballon échappé de la fête se prend dans un arbre, sous le nez d'un animal qui le voulait. */
-export const balloon = worry('balloon', (game) => awake(game).length > 0 && treeNear(game) !== undefined, play);
+export const balloon = worry('balloon', (game) => wingless(game).length > 0 && treeNear(game) !== undefined, play);
 
 /** L'arbre le plus proche de ce que regarde le joueur, que rien ne cache, et la place au pied, côté ranch. */
 function treeNear({ world, renderer: { camera } }: Game): { tree: DecorInstance; foot: Point } | undefined {
@@ -53,7 +53,7 @@ const knotOf = (world: World, tree: DecorInstance, foot: Point): { x: number; z:
 function* play(live: Live): Action {
   const { world, game } = live;
   const place = treeNear(game);
-  const [actor] = place ? awake(game).sort((a, b) => distance(a, place.foot) - distance(b, place.foot)) : [];
+  const [actor] = place ? wingless(game).sort((a, b) => distance(a, place.foot) - distance(b, place.foot)) : [];
   if (!place || !actor || !live.borrow(actor)) return;
   const { tree, foot } = place;
   const knot = knotOf(world, tree, foot);

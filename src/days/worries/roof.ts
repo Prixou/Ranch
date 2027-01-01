@@ -6,7 +6,7 @@ import type { Actor } from '../../world/actor';
 import type { DecorInstance } from '../../world/things';
 import type { World } from '../../world/world';
 import type { Live } from '../live';
-import { awake, explain, gather, mope, overhead, thank, untilHelped, worry } from './worry';
+import { explain, gather, mope, overhead, thank, untilHelped, wingless, worry } from './worry';
 
 /** Au bord du toit, à gauche de la porte : par rapport au pied de l'auberge, et à cette hauteur. */
 const ROOF = { x: -60, y: 3, up: 126 } as const;
@@ -26,7 +26,7 @@ function climber(game: Game): Actor | undefined {
   const { world } = game;
   const inn = innOf(world);
   if (!inn) return undefined;
-  return awake(game)
+  return wingless(game)
     .filter((actor) => widthOf(actor) <= FITS.width && world.headHeight(actor) <= FITS.height && distance(actor, inn) < FITS.reach)
     .sort((a, b) => distance(a, inn) - distance(b, inn))[0];
 }
