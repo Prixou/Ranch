@@ -581,7 +581,7 @@ export class MineCart implements Minigame {
     const { stage } = this.setup;
     const { bat, rescue } = this;
     if (!bat) return;
-    const fly = (x: number, y: number, facing: number, phase: number): void => stage.creature({ species: bat, variant: false, x, y: y + 14 + Math.sin(this.time * 6 + phase) * 4, state: 'walk', facing, time: this.time * 1.6 + phase });
+    const fly = (x: number, y: number, facing: number, phase: number): void => stage.creature({ species: bat, variant: false, x, y: y + 14 + Math.sin(this.time * 6 + phase) * 4, state: 'fly', facing, time: this.time * 1.6 + phase });
     for (const { kind, x, y, isDone } of this.hazards) if (kind === 'bat' && this.isSeen(x)) fly(this.screenX(x), this.screenY(y) - (isDone ? 60 : 0), FACING.left, x / 30);
     if (!rescue) return;
     const { x, y } = this.place;

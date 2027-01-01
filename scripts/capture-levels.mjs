@@ -17,11 +17,11 @@ const PLACES = {
 };
 /** Une aire de jeux composée par le joueur : ce qu'il a acheté, et où il l'a posé. */
 const TOYS = [['pool_blue', 746, 419], ['straw_pile', 594, 422], ['tyre_swing', 739, 294], ['slide_red', 621, 301]];
-const FRIENDS = ['0025', '0001', '0133', '0007', '0004', '0183'].map((number) => `pokemon_${number}`);
+const FRIENDS = ['soufflin', 'rouquin', 'bambou', 'ploc', 'mitaine', 'pompon'];
 
 /** Les scènes au ranch : ce qu'il faut préparer dans la page. */
 const RANCH = {
-  ...Object.fromEntries(['toy', 'joy', 'company', 'bell', 'charm'].map((name) => [name, { at: [690, 350] }])),
+  ...Object.fromEntries(['toy', 'joy', 'company', 'bell', 'prism'].map((name) => [name, { at: [690, 350] }])),
   ...Object.fromEntries([1, 2, 3].map((grounds) => [`ground_${grounds}`, { grounds }])),
   // L'auberge après chaque étape des travaux.
   ...Object.fromEntries([1, 2, 3].map((repairs) => [`inn_${repairs}`, { at: [302, 218], zoom: 3, repairs, works: 0 }])),
@@ -84,13 +84,13 @@ async function ranch(name) {
     for (let i = 0; i < grounds; i++) ranch.expand();
     window.land = { ...ranch.renderer.camera.destination };
     for (const id of friends) ranch.adopt(id, false);
-    if (name === 'charm') ranch.adopt('pokemon_0133', true);
+    if (name === 'prism') ranch.adopt('ambrin', true);
     if (name === 'play') {
       ranch.world.garden.arrange(toys.map(([item, x, y]) => ({ item, x, y })));
       ranch.world.rebuild();
     }
   }, [name, friends, grounds, repairs, works, hour, TOYS]);
-  if (name.startsWith('guest')) await page.evaluate(stay, name === 'guests' ? ['0058', '0216', '0175'] : ['0058']);
+  if (name.startsWith('guest')) await page.evaluate(stay, name === 'guests' ? ['igloo', 'roupille', 'calin'] : ['igloo']);
   await page.waitForTimeout(1500);
   await page.evaluate(([name, at, zoom, toys]) => {
     const { ranch } = window;
@@ -99,10 +99,10 @@ async function ranch(name) {
     const { x, y } = at ? { x: at[0], y: at[1] } : window.land;
     camera.zoomTo(zoom);
     camera.centerOn({ x, y });
-    const spots = { toy: [[-34, 26], [-62, -4], [52, 36]], joy: [[0, 16], [-46, -14], [48, -10]], company: [[-15, 12], [15, 12], [-58, -28], [56, -30]], charm: [[0, 12], [-52, -12], [50, -14]], bell: [[-70, -30], [70, -30], [-60, 45], [60, 45], [0, -55], [0, 55]], inn: [[-24, 114], [24, 113], [-62, 104], [60, 103]], guest: [[72, 72], [40, 50]], guests: [[-86, 74], [900, 900], [900, 900], [900, 900], [84, 80], [900, 900]], play: [[-24, 14], [900, 900], [900, 900], [900, 900], [900, 900], [14, 62]] }[name.split('_')[0]] ?? [[-60, 50], [50, 70], [-110, -10], [110, 10], [0, 100], [90, -50]];
+    const spots = { toy: [[-34, 26], [-62, -4], [52, 36]], joy: [[0, 16], [-46, -14], [48, -10]], company: [[-15, 12], [15, 12], [-58, -28], [56, -30]], prism: [[0, 12], [-52, -12], [50, -14]], bell: [[-70, -30], [70, -30], [-60, 45], [60, 45], [0, -55], [0, 55]], inn: [[-24, 114], [24, 113], [-62, 104], [60, 103]], guest: [[72, 72], [40, 50]], guests: [[-86, 74], [900, 900], [900, 900], [900, 900], [84, 80], [900, 900]], play: [[-24, 14], [900, 900], [900, 900], [900, 900], [900, 900], [14, 62]] }[name.split('_')[0]] ?? [[-60, 50], [50, 70], [-110, -10], [110, 10], [0, 100], [90, -50]];
     let updates = 8;
     world.emotes = [];
-    const cast = name === 'charm' ? [...world.actors].reverse() : world.actors;
+    const cast = name === 'prism' ? [...world.actors].reverse() : world.actors;
     cast.forEach((actor, i) => {
       const [dx, dy] = spots[i] ?? [900, 900];
       Object.assign(actor, world.terrain.nearestWalkable({ x: x + dx, y: y + dy }), { vx: 0, vy: 0, mood: 'idle' });
@@ -121,7 +121,7 @@ async function ranch(name) {
     }
     if (name === 'joy') cast.slice(0, 3).forEach((actor, i) => (actor.hop(i ? 50 : 100), world.emote(actor, 'heart', i ? 1 : 4)));
     if (name === 'company') cast.slice(0, 2).forEach((actor, i) => (actor.face(cast[1 - i]), world.emote(actor, i ? 'heart' : 'music', 2)));
-    if (name === 'charm') (cast[0].hop(90), world.emote(cast[0], 'music', 3));
+    if (name === 'prism') (cast[0].hop(90), world.emote(cast[0], 'music', 3));
     if (name === 'guests') {
       const fancies = [{ kind: 'place', item: 'bowl' }, { kind: 'pet' }, { kind: 'ball' }];
       world.guests.all.forEach((guest, i) => {
@@ -187,10 +187,10 @@ async function ranch(name) {
   await page.close();
 }
 
-/** Un ou plusieurs voyageurs viennent de nous laisser leur Pokémon. */
-async function stay(numbers) {
+/** Un ou plusieurs voyageurs viennent de nous laisser leur animal. */
+async function stay(ids) {
   const { ranch } = window;
-  const kinds = numbers.map((number) => ranch.content.species.get(`pokemon_${number}`));
+  const kinds = ids.map((id) => ranch.content.species.get(id));
   await Promise.all(kinds.map((species) => ranch.sprites.whenReady(species, false)));
   ranch.world.guests.next = kinds.map((species, i) => {
     const creature = { ...structuredClone(ranch.roster.all[0]), uid: `g_photo_${i}`, speciesId: species.id, nickname: species.name, variant: false };

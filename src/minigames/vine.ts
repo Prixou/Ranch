@@ -569,7 +569,7 @@ export class VineSwing implements Minigame {
       const butterfly = vine.butterfly && this.guest(BUTTERFLY);
       if (butterfly) {
         const spot = at(this.butterflyAt(vine));
-        stage.creature({ species: butterfly, variant: false, x: spot.x, y: spot.y + 14, state: 'walk', facing: FACING.left, time });
+        stage.creature({ species: butterfly, variant: false, x: spot.x, y: spot.y + 14, state: 'fly', facing: FACING.left, time });
       }
     }
   }
@@ -613,10 +613,10 @@ export class VineSwing implements Minigame {
     const isRiding = this.phase === 'riding';
     // Le grand élan se fait en pirouette.
     const lean = isRiding ? (this.ride === 'rush' ? (this.phaseTime / RIDES.rush.time) * Math.PI * 2 : 0) : isMoving ? clamp(this.velocity.y / 900, -0.4, 0.4) : -this.swing.angle * 0.8;
-    const state = this.phase === 'over' && this.award ? 'happy' : isMoving ? 'walk' : 'idle';
+    const state = this.phase === 'over' && this.award ? 'happy' : isMoving ? 'fly' : 'idle';
     stage.creature({ ...look, state, time: this.time * (isMoving ? 2 : 1), angle: lean });
     const butterfly = isRiding && this.ride === 'butterfly' && this.guest(BUTTERFLY);
-    if (butterfly) stage.creature({ species: butterfly, variant: false, x: hand.x, y: hand.y - 1, state: 'walk', facing: FACING.right, time: this.time * 2 });
+    if (butterfly) stage.creature({ species: butterfly, variant: false, x: hand.x, y: hand.y - 1, state: 'fly', facing: FACING.right, time: this.time * 2 });
   }
 
   /** L'étoile, et quelques points qui montrent le chemin de sa main. */

@@ -23,7 +23,7 @@ export type Direction = (typeof DIRECTIONS)[number];
 export const SPRITE_MODES = ['single_png', 'strip'] as const;
 export type SpriteMode = (typeof SPRITE_MODES)[number];
 
-export const ANIM_STATES = ['idle', 'walk', 'sleep', 'happy'] as const;
+export const ANIM_STATES = ['idle', 'walk', 'sleep', 'happy', 'fly'] as const;
 export type AnimState = (typeof ANIM_STATES)[number];
 
 export interface SpriteDef {

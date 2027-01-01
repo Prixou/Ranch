@@ -25,8 +25,8 @@ const CLOTHES = [
 const GUST = { x: 40, y: 13, low: 22, high: 46, seconds: 5.2 };
 const FLUTTER = 8;
 const REACH = 27;
-/** Quand Grenat est content, il bat des ailes : le moment où elles sont baissées, celui où elles sont levées ; il y est déjà dessiné au-dessus du sol. */
-const WINGS = { down: 0.267, up: 0.2, lift: 14, beat: 0.12 };
+/** Le bruit de ses ailes, toutes les… secondes. */
+const BEAT = 0.4;
 const SPEED = 215;
 
 interface Garment {
@@ -46,7 +46,7 @@ interface Flight extends Point {
 /** Il vole jusque-là à tire-d'aile ; le but peut bouger. */
 function* fly(r: Reunion, bird: Actor, feet: { height: number }, goal: () => Flight): Action {
   bird.perch = null;
-  bird.mood = 'happy';
+  bird.mood = 'fly';
   for (let time = 0; ; time += r.dt) {
     const to = goal();
     const [dx, dy, dh] = [to.x - bird.x, to.y - bird.y, to.height - feet.height];
@@ -54,8 +54,8 @@ function* fly(r: Reunion, bird: Actor, feet: { height: number }, goal: () => Fli
     const share = Math.min(1, (SPEED * r.dt) / Math.max(gap, 0.01));
     feet.height += dh * share;
     if (Math.hypot(dx, dy) > 4) bird.direction8 = steer(bird.direction8, dx, dy);
-    Object.assign(bird, { x: bird.x + dx * share, y: bird.y + dy * share, z: feet.height - WINGS.lift, vx: 0, vy: 0, vz: 0, poseTime: Math.floor(time / WINGS.beat) % 2 === 0 ? WINGS.up : WINGS.down });
-    if (Math.floor(time / WINGS.beat) % 4 === 0 && Math.floor((time - r.dt) / WINGS.beat) % 4 !== 0) r.world.playSound('rustle', 1.7, 0.16);
+    Object.assign(bird, { x: bird.x + dx * share, y: bird.y + dy * share, z: feet.height, vx: 0, vy: 0, vz: 0 });
+    if (Math.floor(time / BEAT) !== Math.floor((time - r.dt) / BEAT)) r.world.playSound('rustle', 1.7, 0.16);
     if (share === 1) return;
     yield;
   }

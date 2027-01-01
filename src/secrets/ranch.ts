@@ -125,6 +125,7 @@ function* owl(stage: Backstage): Action {
     const away = { x: inn.x + 420, y: inn.y - 60, z: 260 };
     const bird = yield* passing(stage, OWL, away);
     if (!bird) return;
+    bird.mood = 'fly';
     const isUnseen = yield* stage.unseen({ x: roof.x, y: roof.y - roof.z }, 3);
     if (isUnseen) Object.assign(bird, roof);
     else yield* stage.glide(bird, roof, 2.6, 24);
@@ -145,7 +146,7 @@ function* owl(stage: Backstage): Action {
         bird.mood = 'sleep';
       }
     }
-    bird.mood = 'idle';
+    bird.mood = 'fly';
     bird.perch = null;
     yield* stage.glide(bird, away, 2.4, 10);
     stage.dismiss(bird);
@@ -164,6 +165,7 @@ function* ghost(stage: Backstage): Action {
     const round = [{ x: gate.x - 6, y: gate.y - 34 }, { x: gate.x - 150, y: gate.y - 90 }, { x: inn.x + 96, y: inn.y + 128 }, { x: inn.x + 6, y: inn.y + 30 }, { x: inn.x + 190, y: inn.y + 60 }, { x: gate.x + 120, y: gate.y - 210 }, { x: gate.x + 30, y: gate.y - 60 }];
     const spirit = yield* passing(stage, GHOST, { ...round[0]!, z: 14 });
     if (!spirit) return;
+    spirit.mood = 'fly';
     let isDone = false;
     stage.aside(
       (function* (): Action {

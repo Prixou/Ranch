@@ -4,7 +4,8 @@
     python3 scripts/animals/build.py nuance,ploc  seulement ceux-là
 
 Pour chacun, deux images dans public/assets/animals/ : <id>.webp et <id>_chroma.webp (sa version chromatique).
-Une image réunit ses quatre planches l'une sous l'autre, dans cet ordre : au repos, en marche, endormi, content.
+Une image réunit ses planches l'une sous l'autre, dans cet ordre : au repos, en marche, endormi, content ; puis en vol,
+pour ceux que creatures.json dit capables de voler (« flies »).
 Une planche a huit lignes, une par direction (0 : de face, 2 : tourné vers la droite, 4 : de dos, 6 : vers la gauche),
 et une colonne par image. S'y ajoutent les deux planches de portraits, dans l'ordre de data/creatures.json.
 
@@ -23,16 +24,17 @@ ANIMALS = os.path.join(ASSETS, 'animals')
 REGISTRY = os.path.join(ASSETS, 'data', 'creatures.json')
 
 # Durée de chaque image, en soixantièmes de seconde.
-RHYTHM = {'idle': [34, 9, 14, 9, 22, 5], 'walk': [5]*6, 'sleep': [32, 36], 'happy': [3, 2, 2, 3, 4, 4, 3, 2, 2, 3]}
+RHYTHM = {'idle': [34, 9, 14, 9, 22, 5], 'walk': [5]*6, 'sleep': [32, 36], 'happy': [3, 2, 2, 3, 4, 4, 3, 2, 2, 3], 'fly': [4]*6}
 STATES = list(RHYTHM)
 # Toile de travail, et point du sol sous le milieu de l'animal.
 SIZE, GROUND = (96, 112), (48, 88)
 PORTRAIT, COLUMNS = 96, 14
+FLYING = {e['id'] for e in json.load(open(REGISTRY, encoding='utf-8'))['creatures'] if e.get('flies')}
 sin, pi = math.sin, math.pi
 
 
 def pose(state, i):
-    P = dict(anim='hop' if state == 'happy' else state, ph=0, ph2=0, walk=0, br=0, eye='open', sleep=False, air=0, z=0, sq=1, lag=0, sway=0, flap=0, cl=0)
+    P = dict(anim='hop' if state == 'happy' else state, ph=0, ph2=0, walk=0, br=0, eye='open', sleep=False, air=0, z=0, sq=1, lag=0, sway=0, flap=0, cl=0, vol=0)
     if state == 'idle':
         P['br'] = [0, .6, 1, .6, 0, 0][i]; P['sway'] = [0, .5, 1, .5, 0, -.3][i]; P['ph2'] = i/6; P['cl'] = P['br']
         P['eye'] = 'closed' if i == 5 else 'open'
@@ -44,6 +46,9 @@ def pose(state, i):
         t = [0, 0, .18, .36, .5, .62, .76, .9, 1, 1][i]; z = 4*t*(1-t)
         P.update(z=z*17, air=min(1, z*1.25), sq=[.88, .80, 1.1, 1.06, 1, 1, 1.04, 1.08, .82, .92][i], lag=[.2, .4, .9, .6, .1, -.2, -.4, -.5, .3, .1][i],
                  flap=[0, .1, .9, .4, 1, .3, 1, .4, .1, 0][i], sway=[0, 0, .5, 1, .5, -.5, -1, -.5, 0, 0][i], eye='happy' if 2 <= i <= 8 else 'open', ph2=i/10)
+    if state == 'fly':
+        # Les ailes montent, puis poussent vers le bas : le corps monte à son tour.
+        beat = .5+.5*math.cos(2*pi*i/6); P.update(anim='hop', vol=1, air=1, flap=.3+.85*beat, z=2*(1-beat), sway=.5*sin(2*pi*i/6), lag=.3, ph2=i/6)
     return P
 
 
@@ -91,15 +96,15 @@ def portrait(c, pal):
 
 
 def one(i):
-    c = ROSTER[i]; made = {}
+    c = ROSTER[i]; made = {}; states = [state for state in STATES if state != 'fly' or c['id'] in FLYING]
     for name, pal in (('', c['pal']), ('_chroma', c['chroma'])):
-        sheets = [sheet(c, pal, state) for state in STATES]
+        sheets = [sheet(c, pal, state) for state in states]
         whole = np.zeros((sum(s.shape[0] for s, _, _ in sheets), max(s.shape[1] for s, _, _ in sheets), 4), np.uint8); y = 0
         for s, _, _ in sheets: whole[y:y+s.shape[0], :s.shape[1]] = s; y += s.shape[0]
         Image.fromarray(whole).save(os.path.join(ANIMALS, f"{c['id']}{name}.webp"), 'WEBP', lossless=True, quality=100, method=6, exact=False)
         made[name] = portrait(c, pal)
         if not name:
-            frames = {state: size for state, (_, size, _) in zip(STATES, sheets)}
+            frames = {state: size for state, (_, size, _) in zip(states, sheets)}
             still = sheets[0][2]; body = {'front': measure(still[0][0]), 'side': measure(still[2][0]), 'back': measure(still[4][0])}
     return i, made, frames, body
 

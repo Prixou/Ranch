@@ -444,7 +444,7 @@ export class SurfRide implements Minigame {
       else if (this.leaper) {
         const t = (thing.leap! - 0.5) / LEAP_TIME;
         const lean = lerp(-0.9, 0.9, t);
-        stage.creature({ species: this.leaper, variant: false, x: at.x, y: at.y + 12, state: 'walk', facing: FACING.left, time: this.time * 3, angle: lean });
+        stage.creature({ species: this.leaper, variant: false, x: at.x, y: at.y + 12, state: 'fly', facing: FACING.left, time: this.time * 2, angle: lean });
       }
     }
   }

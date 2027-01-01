@@ -11,7 +11,7 @@ import { SheetView } from './sheetView';
 import { formatSpecies } from './speciesJson';
 import { SpeciesWorkshop } from './workshop';
 
-const STATE_LABELS: Record<AnimState, string> = { idle: 'Repos', walk: 'Marche', sleep: 'Sommeil', happy: 'Joie' };
+const STATE_LABELS: Record<AnimState, string> = { idle: 'Repos', walk: 'Marche', sleep: 'Sommeil', happy: 'Joie', fly: 'Vol' };
 const DIRECTION_NAMES: Record<Direction, string> = { down: 'Face', left: 'Gauche', right: 'Droite', up: 'Dos' };
 /** Inspecteur d'assets (F2) : repères sur le ranch, images des animaux et réglages en direct. */
 export class Inspector {

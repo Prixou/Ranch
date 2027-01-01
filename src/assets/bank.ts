@@ -125,7 +125,7 @@ export class SpriteBank {
     return coat;
   }
 
-  /** Une image réunit les quatre planches, l'une sous l'autre, dans l'ordre d'ANIM_STATES. */
+  /** Une image réunit ses planches, l'une sous l'autre, dans l'ordre d'ANIM_STATES. */
   private async dress(coat: Coat, species: SpeciesDef, isChroma: boolean): Promise<boolean> {
     const path = animalFile(species.id, isChroma);
     const image = await this.loader.image(path);
@@ -140,6 +140,10 @@ export class SpriteBank {
     const sheets = {} as Record<AnimState, SpriteSheet>;
     for (const state of ANIM_STATES) {
       const frames = species.frames[state];
+      if (state === 'fly' && frames === species.frames.walk) {
+        sheets.fly = sheets.walk;
+        continue;
+      }
       sheets[state] = new SpriteSheet(path, image.bitmap, def, false, () => {}, { frames, top, reach });
       top += sheets[state].height;
     }

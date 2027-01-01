@@ -576,7 +576,7 @@ export class RingFlight implements Minigame {
     else if (kind === 'whale') this.drawWhale(middle + x, y, d - this.reach, way);
     else if (this.gull) {
       stage.shadow(middle + x, y + ALTITUDE, 8);
-      stage.creature({ species: this.gull, variant: false, x: middle + x, y: y + 8 + Math.sin(this.time * 5 + d) * 3, state: 'walk', facing: way > 0 ? FACING.right : FACING.left, time: this.time });
+      stage.creature({ species: this.gull, variant: false, x: middle + x, y: y + 8 + Math.sin(this.time * 5 + d) * 3, state: 'fly', facing: way > 0 ? FACING.right : FACING.left, time: this.time });
     }
   }
 
@@ -590,7 +590,7 @@ export class RingFlight implements Minigame {
     const angle = lean + (this.looping > 0 ? (1 - this.looping / LOOP_TIME) * Math.PI * 2 * (lean < 0 ? -1 : 1) : 0) + (this.dazed > 0 ? Math.sin(time * 26) * 0.16 : 0);
     const isDone = this.endedAt !== null;
     const carrier = this.carrier ?? wild.species;
-    stage.creature({ species: carrier, variant: false, x, y: y + 22, state: 'walk', facing: FACING.up, time: time * 1.4, angle, scale: 2 });
+    stage.creature({ species: carrier, variant: false, x, y: y + 22, state: 'fly', facing: FACING.up, time, angle, scale: 2 });
     stage.creature({ species: friend.species, variant: friend.record.variant, x: x + lean * 8, y: y + 4, z: isDone ? Math.abs(Math.sin(time * 7)) * 6 : 0, state: isDone && this.award ? 'happy' : 'idle', facing: isDone ? FACING.down : FACING.up, time, angle: angle * 0.6 });
     // Des filets d'air au bout des ailes.
     if (this.pace * this.boost > 120) for (const side of [-1, 1]) for (let i = 0; i < 4; i++) stage.speck(FOAM[i % 3]!, x + side * (30 - i) - lean * i * 14, y + 12 + ((time * 90 + i * 11) % 34), 1);

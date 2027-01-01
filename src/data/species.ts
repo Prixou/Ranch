@@ -18,7 +18,9 @@ export const animalFile = (id: string, isChroma: boolean): string => `animals/${
 /** Durée de chaque image, en soixantièmes de seconde : tous les animaux bougent sur le même rythme. */
 type Rhythm = Readonly<Record<AnimState, readonly number[]>>;
 const TICKS_PER_SECOND = 60;
-const STILL: Rhythm = { idle: [60], walk: [60], sleep: [60], happy: [60] };
+/** À cette hauteur, en pixels, ceux qui volent ouvrent leurs ailes. */
+export const WINGSPREAD = 9;
+const STILL: Rhythm = { idle: [60], walk: [60], sleep: [60], happy: [60], fly: [60] };
 
 /** Refuse un registre sans liste d'espèces : le ranch s'ouvrirait vide, sans explication. */
 export function requireSpeciesList(json: unknown): void {
@@ -106,7 +108,9 @@ function readFrames(species: Reader, rhythm: Rhythm): SpeciesDef['frames'] {
     const [width = 32, height = 32, ground = 0] = numbers(block.list(state));
     return { width, height, ground, durations: rhythm[state].map((ticks) => ticks / TICKS_PER_SECOND) };
   };
-  return Object.fromEntries(ANIM_STATES.map((state) => [state, read(state)])) as Record<AnimState, FramesDef>;
+  const frames = Object.fromEntries(ANIM_STATES.filter((state) => state !== 'fly').map((state) => [state, read(state)])) as Record<AnimState, FramesDef>;
+  // Qui ne vole pas n'a pas de planche de vol : en l'air, il garde celle de la marche.
+  return { ...frames, fly: block.has('fly') ? read('fly') : frames.walk };
 }
 
 const numbers = (list: readonly unknown[]): number[] => list.map(Number).filter(Number.isFinite);
@@ -140,7 +144,7 @@ export function unknownSpecies(id: string): SpeciesDef {
     variantChance: 0,
     size: 1,
     hitboxRadius: 14,
-    frames: { idle: frames, walk: frames, sleep: frames, happy: frames },
+    frames: { idle: frames, walk: frames, sleep: frames, happy: frames, fly: frames },
     body: { front: view, side: view, back: view },
     raw: { id },
   };

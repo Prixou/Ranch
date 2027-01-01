@@ -1,5 +1,6 @@
 import type { AnimState, CreatureRecord, Direction, MinigameId, Point, SpeciesDef } from '../core/types';
 import { steer } from '../assets/directions';
+import { WINGSPREAD } from '../data/species';
 import type { Leisure } from '../ai/leisure';
 import type { StateId } from '../ai/states';
 import type { Body } from './physics';
@@ -148,6 +149,11 @@ export class Actor implements Body {
     return this.mind.state === 'held' || this.mind.state === 'falling';
   }
 
+  /** Assez haut pour ouvrir ses ailes, s'il en a ; dans la main du joueur, il reste tranquille. */
+  private get isAirborne(): boolean {
+    return this.species.canFly && this.mind.state !== 'held' && this.z - (this.perch ?? 0) > WINGSPREAD;
+  }
+
   /** Il joue son rôle dans une petite scène du ranch : le reste attendra. */
   get isTaken(): boolean {
     return this.mind.state === 'fret' || this.mind.state === 'pose';
@@ -214,7 +220,7 @@ export class Actor implements Body {
 
   animate(dt: number, targetTilt: number): void {
     const moving = !this.isAloft && this.speed > 5;
-    const pose = moving ? 'walk' : this.mood;
+    const pose = this.mood === 'fly' || (this.mood === 'idle' && this.isAirborne) ? 'fly' : moving ? 'walk' : this.mood;
     if (pose !== this.pose) {
       this.pose = pose;
       this.poseTime = 0;

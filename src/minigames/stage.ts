@@ -4,6 +4,7 @@ import { createCanvas, repeatTile } from '../assets/pixels';
 import type { SpriteSheet } from '../assets/sheet';
 import { clamp } from '../core/math';
 import type { AnimState, EmoteKind, ItemDef, Land, RanchConfig, Rect, SpeciesDef, TileKind } from '../core/types';
+import { WINGSPREAD } from '../data/species';
 import { FRINGE, lookOf, paintClearing, paintFringe, paintVerge, VERGE, type Look } from '../render/land';
 import { ShadeInk } from '../render/shade';
 
@@ -311,7 +312,9 @@ export class Stage {
 
   creature({ species, variant, x, y, z = 0, state = 'idle', facing = FACING.down, time, alpha = 1, angle = 0, roll = 0, clip, scale: size = 1, tint }: CreaturePose): void {
     const { context } = this;
-    const sheet = this.sprites.animation(species, state, variant);
+    // En l'air, qui a des ailes les ouvre.
+    const isFlying = species.canFly && z > WINGSPREAD && (state === 'idle' || state === 'walk');
+    const sheet = this.sprites.animation(species, isFlying ? 'fly' : state, variant);
     const source = sheet.frameAtTurn(sheet.frameAt(time), facing);
     const width = source.width * size;
     const height = source.height * size;

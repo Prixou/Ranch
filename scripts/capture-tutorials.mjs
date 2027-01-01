@@ -2,11 +2,9 @@
  * Prend les images du tutoriel des mini-jeux, une par page, pendant une vraie partie jouée toute seule :
  *   npm run dev -- --port 4310   puis   node scripts/capture-tutorials.mjs [un jeu : hide, race, guess…] [duo : sa page à deux inséparables]
  * À relancer quand un mini-jeu change d'allure, ou quand ses pages changent (`rules`, dans src/minigames/minigame.ts). Demande Playwright et ffmpeg.
- * Là où GitHub est bloqué : RANCH_PACKS=dossier des paquets de scripts/pack-sprites.py, et `--mode page` pour Vite.
  */
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { basename, join } from 'node:path';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const URL_PAGE = process.env.RANCH_URL ?? 'http://localhost:4310/';
@@ -18,29 +16,29 @@ const MAX_TURNS = 900;
 
 /** Le sauvage de chaque partie, son caractère (qui choisit le jeu), le lieu et sa réputation, une suite de hasards qui donne de belles images, et parfois d'où il part (`at`) ou ce qu'il faut de large en plus (`extra`). */
 const GAMES = {
-  race: { code: 'chase/Chase', wild: 'pokemon_0133', character: 'fast', biome: 'forest', reputation: 0, seed: 5 },
-  hide: { wild: 'pokemon_0133', character: 'shy', biome: 'forest', reputation: 0, seed: 11, at: { x: 1552, y: 254 } },
-  berries: { code: 'berries/BerryCatch', wild: 'pokemon_0010', character: 'greedy', biome: 'forest', reputation: 0, seed: 3 },
-  ball: { code: 'ball/BallRally', wild: 'pokemon_0133', character: 'playful', biome: 'forest', reputation: 12, seed: 4 },
-  vine: { code: 'vine/VineSwing', wild: 'pokemon_0010', character: 'playful', biome: 'forest', reputation: 12, seed: 8 },
-  rings: { code: 'rings/RingFlight', wild: 'pokemon_0098', character: 'cheerful', biome: 'beach', reputation: 110, seed: 9 },
-  dance: { code: 'dance/SandDance', wild: 'pokemon_0054', character: 'cheerful', biome: 'beach', reputation: 110, seed: 12, isWide: true },
-  smash: { code: 'smash/RockSmash', wild: 'pokemon_0074', character: 'fast', biome: 'mountain', reputation: 260, seed: 3 },
-  climb: { code: 'climb/WallClimb', wild: 'pokemon_0231', character: 'shy', biome: 'mountain', reputation: 260, seed: 5 },
-  bridge: { code: 'bridge/RopeBridge', wild: 'pokemon_0231', character: 'greedy', biome: 'mountain', reputation: 260, seed: 7 },
-  slide: { code: 'slide/SnowSlide', wild: 'pokemon_0225', character: 'fast', biome: 'snow', reputation: 9000, seed: 4, isWide: true },
-  cart: { code: 'cart/MineCart', wild: 'pokemon_0104', character: 'fast', biome: 'cave', reputation: 9000, seed: 2, isWide: true },
-  fight: { code: 'fight/SnowballFight', wild: 'pokemon_0363', character: 'shy', biome: 'snow', reputation: 9000, seed: 5, isWide: true },
-  herd: { code: 'herd/FlockDrive', wild: 'pokemon_0179', character: 'cheerful', biome: 'mountain', reputation: 900, seed: 9, isVast: true },
-  surf: { code: 'surf/SurfRide', wild: 'pokemon_0393', character: 'fast', biome: 'beach', reputation: 40, seed: 5 },
-  treasure: { code: 'treasure/TreasureHunt', wild: 'pokemon_0054', character: 'curious', biome: 'beach', reputation: 40, seed: 6, extra: 8 },
-  skate: { code: 'skate/LakeSkate', wild: 'pokemon_0363', character: 'greedy', biome: 'snow', reputation: 9000, seed: 11, isWide: true },
-  lamp: { code: 'lamp/LanternWalk', wild: 'pokemon_0050', character: 'shy', biome: 'cave', reputation: 9000, seed: 4, isWide: true },
-  echo: { code: 'echo/CrystalEcho', wild: 'pokemon_0200', character: 'greedy', biome: 'cave', reputation: 9000, seed: 6, isWide: true },
-  arm: { code: 'arm/HeadPush', wild: 'pokemon_0498', character: 'fast', biome: 'volcano', reputation: 9000, seed: 3, isWide: true },
-  floor: { code: 'floor/LavaFloor', wild: 'pokemon_0004', character: 'shy', biome: 'volcano', reputation: 9000, seed: 8, isWide: true },
-  bricks: { code: 'bricks/BlockBreaker', wild: 'pokemon_0155', character: 'greedy', biome: 'volcano', reputation: 9000, seed: 5, isWide: true },
-  fishing: { code: 'fishing/Fishing', wild: 'pokemon_0054', character: 'greedy', biome: 'beach', reputation: 40, seed: 21 },
+  race: { code: 'chase/Chase', wild: 'truffe', character: 'fast', biome: 'forest', reputation: 0, seed: 5 },
+  hide: { wild: 'volute', character: 'shy', biome: 'forest', reputation: 0, seed: 11, at: { x: 1552, y: 254 } },
+  berries: { code: 'berries/BerryCatch', wild: 'rouquin', character: 'greedy', biome: 'forest', reputation: 0, seed: 3 },
+  ball: { code: 'ball/BallRally', wild: 'ambrin', character: 'playful', biome: 'forest', reputation: 12, seed: 4 },
+  vine: { code: 'vine/VineSwing', wild: 'volute', character: 'playful', biome: 'forest', reputation: 12, seed: 8 },
+  rings: { code: 'rings/RingFlight', wild: 'bariole', character: 'cheerful', biome: 'beach', reputation: 110, seed: 9 },
+  dance: { code: 'dance/SandDance', wild: 'tapage', character: 'cheerful', biome: 'beach', reputation: 110, seed: 12, isWide: true },
+  smash: { code: 'smash/RockSmash', wild: 'meche', character: 'fast', biome: 'mountain', reputation: 260, seed: 3 },
+  climb: { code: 'climb/WallClimb', wild: 'octobre', character: 'shy', biome: 'mountain', reputation: 260, seed: 5 },
+  bridge: { code: 'bridge/RopeBridge', wild: 'trompette', character: 'greedy', biome: 'mountain', reputation: 260, seed: 7 },
+  slide: { code: 'slide/SnowSlide', wild: 'gresil', character: 'fast', biome: 'snow', reputation: 9000, seed: 4, isWide: true },
+  cart: { code: 'cart/MineCart', wild: 'larcin', character: 'fast', biome: 'cave', reputation: 9000, seed: 2, isWide: true },
+  fight: { code: 'fight/SnowballFight', wild: 'igloo', character: 'shy', biome: 'snow', reputation: 9000, seed: 5, isWide: true },
+  herd: { code: 'herd/FlockDrive', wild: 'refuge', character: 'cheerful', biome: 'mountain', reputation: 900, seed: 9, isVast: true },
+  surf: { code: 'surf/SurfRide', wild: 'pompon', character: 'fast', biome: 'beach', reputation: 40, seed: 5 },
+  treasure: { code: 'treasure/TreasureHunt', wild: 'melimelo', character: 'curious', biome: 'beach', reputation: 40, seed: 6, extra: 8 },
+  skate: { code: 'skate/LakeSkate', wild: 'flocon', character: 'greedy', biome: 'snow', reputation: 9000, seed: 11, isWide: true },
+  lamp: { code: 'lamp/LanternWalk', wild: 'agate', character: 'shy', biome: 'cave', reputation: 9000, seed: 4, isWide: true },
+  echo: { code: 'echo/CrystalEcho', wild: 'paillette', character: 'greedy', biome: 'cave', reputation: 9000, seed: 6, isWide: true },
+  arm: { code: 'arm/HeadPush', wild: 'ronron', character: 'fast', biome: 'volcano', reputation: 9000, seed: 3, isWide: true },
+  floor: { code: 'floor/LavaFloor', wild: 'mirage', character: 'shy', biome: 'volcano', reputation: 9000, seed: 8, isWide: true },
+  bricks: { code: 'bricks/BlockBreaker', wild: 'pioupiou', character: 'greedy', biome: 'volcano', reputation: 9000, seed: 5, isWide: true },
+  fishing: { code: 'fishing/Fishing', wild: 'estran', character: 'greedy', biome: 'beach', reputation: 40, seed: 21 },
   // Les duels des champions : `won` est le trophée déjà gagné, qui fixe le palier.
   harvest: { code: 'champions/harvest/HarvestDuel', biome: 'forest', reputation: 9000, seed: 4, isWide: true },
   hunt: { code: 'champions/hunt/BuriedDuel', biome: 'beach', reputation: 9000, seed: 6, isWide: true },
@@ -52,20 +50,20 @@ const GAMES = {
 };
 /** À deux inséparables : le second, et ce qui change par rapport à la partie seul. */
 const PAIRS = {
-  hide: { mate: 'pokemon_0043', at: { x: 1552, y: 254 }, isVast: true },
-  ball: { mate: 'pokemon_0043' },
-  bridge: { mate: 'pokemon_0074' },
-  treasure: { mate: 'pokemon_0098' },
-  fight: { mate: 'pokemon_0225', seed: 11 },
-  echo: { mate: 'pokemon_0041' },
-  bricks: { mate: 'pokemon_0218' },
+  hide: { mate: 'rouquin', at: { x: 1552, y: 254 }, isVast: true },
+  ball: { mate: 'truffe' },
+  bridge: { mate: 'bajoue' },
+  treasure: { mate: 'pantoufle' },
+  fight: { mate: 'grelot', seed: 11 },
+  echo: { mate: 'agate' },
+  bricks: { mate: 'ronron' },
 };
 /** Un stand de la fête, la Glissade ou le Wagonnet ont besoin de place : on le voit de plus loin, en 800 × 720 lui aussi. */
 const STAND = { width: 268, height: 270, zoom: 3 };
 /** Tout un pré, d'encore plus loin (`isVast`). */
 const FIELD = { zoom: 2, width: 400, height: 390 };
 /** L'ami du ranch, pour la poursuite et la liane. */
-const FRIEND = 'pokemon_0025';
+const FRIEND = 'soufflin';
 
 /** Dans la page, avant tout le reste : dès le premier `step`, le temps n'avance plus qu'à la demande. */
 function holdTime() {
@@ -375,12 +373,12 @@ function play({ id, width, height, zoom, isDuo, only }) {
     },
 
     dance() {
-      const next = game.notes.find(({ kind, result, beat }) => kind !== 'crab' && result === null && beat > game.now - 0.1);
+      const next = game.notes.find(({ kind, result, beat }) => kind !== 'boxer' && result === null && beat > game.now - 0.1);
       const spinning = game.roundel;
-      // En facile, aucun Krabby ne vient : on en glisse un pour sa page.
-      if (game.now > 20 && !state.hasCrab) {
+      // En facile, Castagne ne vient pas : on la glisse dans le morceau pour sa page.
+      if (game.now > 20 && !state.hasBoxer) {
         const later = game.notes.find(({ kind, result, beat }) => kind === 'step' && result === null && beat > game.now + 3);
-        if (later) state.hasCrab = Boolean((later.kind = 'crab'));
+        if (later) state.hasBoxer = Boolean((later.kind = 'boxer'));
       }
       if (spinning && Math.random() < 0.3) game.tap('up');
       if (next && !spinning) {
@@ -394,17 +392,17 @@ function play({ id, width, height, zoom, isDuo, only }) {
           game.now > 0.5 && near.length > 3 && game.hopAge > 0.2 && { x: state.x, y: state.y },
           game.combo > 8 && game.hopAge > 0.03 && game.hopAge < 0.1 && { x: state.x, y: state.y, isPressed: true },
           spinning && spinning.hits > 4 && spinning.hits < game.tier.drum && { x: state.x, y: state.y, isPressed: true },
-          !spinning && near.some(({ kind, beat }) => kind === 'crab' && beat < game.now + 2) && near.some(({ kind }) => kind !== 'crab') && { x: state.x, y: state.y },
+          !spinning && near.some(({ kind, beat }) => kind === 'boxer' && beat < game.now + 2) && near.some(({ kind }) => kind !== 'boxer') && { x: state.x, y: state.y },
         ];
       };
     },
 
     smash() {
-      // Des Voltorbe et des rochers fendus, même en facile : chaque page a son image.
-      if (!state.isRich) game.tier = { ...game.tier, bomb: 0.2, slate: 0.2 };
+      // Des hérissons et des rochers fendus, même en facile : chaque page a son image.
+      if (!state.isRich) game.tier = { ...game.tier, prickly: 0.2, slate: 0.2 };
       state.isRich = true;
       const coming = game.rocks.filter(({ state: at }) => at === 'coming').sort((a, b) => a.due - b.due);
-      const next = coming.find(({ kind }) => kind !== 'bomb');
+      const next = coming.find(({ kind }) => kind !== 'prickly');
       if (next) {
         glide(game.laneX(next.lane) + 14, game.strikeY + 4, 0.5);
         if (next.due - game.time < 0.05) game.press({ x: game.laneX(next.lane), y: game.strikeY });
@@ -412,7 +410,7 @@ function play({ id, width, height, zoom, isDuo, only }) {
       return () => {
         const wait = next ? next.due - game.time : 9;
         const y = (rock) => game.placeOf(rock).y;
-        const bomb = coming.find((rock) => rock.kind === 'bomb' && y(rock) > height * 0.54 && y(rock) < height * 0.7);
+        const hedgehog = coming.find((rock) => rock.kind === 'prickly' && y(rock) > height * 0.54 && y(rock) < height * 0.7);
         const isSeen = (kind) => coming.some((rock) => rock.kind === kind && y(rock) > height * 0.42 && y(rock) < height * 0.68);
         const isQuiet = game.time > 3 && game.stunned <= 0;
         return [
@@ -420,7 +418,7 @@ function play({ id, width, height, zoom, isDuo, only }) {
           isQuiet && wait > 0.08 && wait < 0.3 && next.lane !== game.lane && { x: game.laneX(next.lane) + 10, y: game.strikeY + 10, isPressed: true },
           isQuiet && game.multiplier > 1 && game.sinceHit < 0.09,
           isQuiet && isSeen('geode') && {},
-          isQuiet && bomb && game.sinceHit > 0.45 && { crosses: [[game.laneX(bomb.lane) + 22, y(bomb) - 14]] },
+          isQuiet && hedgehog && game.sinceHit > 0.45 && { crosses: [[game.laneX(hedgehog.lane) + 22, y(hedgehog) - 14]] },
         ];
       };
     },
@@ -747,7 +745,7 @@ function play({ id, width, height, zoom, isDuo, only }) {
       };
     },
     herd() {
-      // Toujours derrière le plus éloigné de l'enclos ; un dormeur et Rocabot attendent leur page.
+      // Toujours derrière le plus éloigné de l'enclos ; un dormeur et le chien attendent leur page.
       const { fence, shepherd } = game;
       const out = game.flock.filter(({ state: at }) => at === 'out');
       const awake = out.filter(({ isAsleep }) => !isAsleep).sort((a, b) => Math.hypot(b.x, b.y - fence) - Math.hypot(a.x, a.y - fence));
@@ -904,7 +902,7 @@ function play({ id, width, height, zoom, isDuo, only }) {
     claw() {
       const { glass, lots } = game;
       // Une peluche en vue, un premier coup refermé trop tôt, puis un bon.
-      if (!state.isSet) Object.assign(lots.reduce((a, b) => (b.y < a.y ? b : a)), { kind: 'plush', species: 'pokemon_0133' });
+      if (!state.isSet) Object.assign(lots.reduce((a, b) => (b.y < a.y ? b : a)), { kind: 'plush', species: 'nuance' });
       state.isSet = true;
       if (game.phase === 'aim') {
         const goal = [...lots].sort((a, b) => a.y - b.y)[state.turn === 1 ? 1 : 0];
@@ -1421,7 +1419,6 @@ await Promise.all((process.argv[2] ? [process.argv[2]] : Object.keys(GAMES)).map
   page.on('pageerror', (error) => console.log(id, error.message));
   page.setDefaultTimeout(20000);
   await page.addInitScript(holdTime);
-  if (process.env.RANCH_PACKS) await page.route('**/packs/*.json*', (route) => route.fulfill({ path: join(process.env.RANCH_PACKS, basename(new URL(route.request().url()).pathname)), contentType: 'application/json' }));
   await page.route('**/data/biome_*.json*', async (route) => {
     const json = await (await route.fetch()).json();
     if (wild) json.species = [wild, ...(game.mate ? [game.mate] : [])].map((one) => ({ id: one, rarity: 'common' }));

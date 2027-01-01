@@ -209,6 +209,7 @@ def plumelune(m, P):
         for f, d, u in ((-.9,.35,.3),(-.9,-.4,.1),(-.95,0,-.15),(-.8,.5,-.3),(-.85,-.35,-.4)): m.decal(B, (f, d, u), 'dot', 'star', part='body')
         fl = P['flap']
         for d in S2:
+            if P['vol']: voile(m, P, d, (-.6, 5.2, 10.6), 'night2', 'fleck', 'night2', .9); continue
             with m.push((-.4, d*6.4, 10.8+lo+bob), ('f', d*(fl*105-12))):
                 m.ell((-.4, d*.7, -3.0), (4.0, 1.6, 4.8), 'night2', f'wing{d}', pat=lambda f, s, u: [(u < -.62, 'fleck')])
         m.ell((-6.2, 0, 4.0+lo+bob), (2.4, 2.7, 1.2), 'night2', 'tail', ('s', 30))
@@ -379,6 +380,7 @@ def macarond(m, P):
                 m.ell((t*5.0, 0, -t*1.3), (.95, .52*r+.35, r), 'orange' if t > .62 else 'cream' if .40 < t <= .62 else 'slate', 'beak')
         fl = P['flap']
         for d in S2:
+            if P['vol']: voile(m, P, d, (-.6, 5.8, 10.4), 'shell2', 'cream', 'shell2', .72); continue
             with m.push((-.6, d*6.4, 10.6), ('f', d*(fl*100-10))):
                 m.ell((-.6, d*1.0, -2.6), (3.0, 1.3, 4.0), 'shell2', f'wing{d}')
         m.taper((-5.8, 0, 6.6), (-8.6, 0, 7.8), 1.7, .7, 'shell2', 'tail', n=4)
@@ -1241,6 +1243,7 @@ def _autan(m, P):
         for d in (-2, -1, 0, 1, 2): m.taper((-5.0, d*.9, 6.4), (-10.8+abs(d)*.6, d*2.2, 2.6), 1.6, 1.0, 'wing', 'tail', n=9, mats=lambda t: 'cream' if .46 < t < .62 else 'wind' if t > .90 else 'wing')
         for d in S2:
             m.ell((.6, d*2.8, 4.4), (2.5, 2.2, 3.4), 'body', f'th{d}')
+            if P['vol']: voile(m, P, d, (-.2, 3.6, 13.6), 'wing', 'wind', 'wing2', 1.12); continue
             with m.push((.2, d*4.6, 14.2+b*.3), ('f', d*(fl*102-7)), ('s', 8)):
                 m.ell((-.6, d*.7, -1.2), (4.2, 1.8, 3.6), 'wing2', f'wing{d}', pat=lambda f, s, u: [((np.abs(np.sqrt((f+.1)**2+(u+.1)**2)-.55) < .12), 'wind'), ((np.sqrt((f+.1)**2+(u+.1)**2) < .20), 'wind')])
                 for k in range(6):
@@ -1546,6 +1549,18 @@ def ratonhead(m):
     return H
 
 
+def voile(m, P, d, at, aile, bout, bras, k=1.0):
+    """en plein vol, pour ceux dont l'aile repliee n'est qu'un moignon : le bras, et les plumes en eventail."""
+    nm = f'wing{d}'
+    with m.push((at[0], d*at[1], at[2]), ('f', d*(-70+78*P['flap'])), ('u', -d*14), scale=(k, k, k)):
+        E = (-.4, d*3.4, 1.4); W = (.8, d*7.0, 2.2)
+        def plume(p, ang, L, back, r0=1.55, r1=.85):
+            a = ang*pi/180; m.taper(p, (p[0]-back, p[1]+d*cos(a)*L, p[2]+sin(a)*L), r0, r1, aile, nm, n=15, bend=(0, 0, .8), mats=lambda t: bout if t > .74 else aile)
+        for j in range(3): t = j/2; plume((E[0]-.6, d*(1.4+4.6*t), .4+1.4*t), -94+16*t, 5.2+1.0*t, 3.0-.6*t, 1.8, 1.05)
+        for j, (ang, L) in enumerate(((-54, 7.4), (-29, 9.0), (-5, 10.2), (18, 9.6))): plume(W, ang, L, 6.2-j*1.5)
+        m.taper((0, 0, 0), E, 2.0, 1.8, bras, nm, n=6); m.taper(E, W, 1.8, 1.3, bras, nm, n=7)
+
+
 def aile_corbeau(m, P, d, b, fl):
     """repliee : plumes etagees couchees le long du corps ; ouverte : bras + plumes en eventail."""
     nm = f'wing{d}'
@@ -1556,7 +1571,7 @@ def aile_corbeau(m, P, d, b, fl):
                 m.taper((x0, d*.9, z0), (x1, d*(.9-k*.55), z1), 1.45, .75, 'plume', nm, n=12, bend=(0, d*.5, -.5), mats=lambda t, k=k: 'fume2' if t > .94 else 'fume' if t > .80 else 'reflet' if k % 2 else 'plume')
             m.ell((-1.0, d*.9, -2.0), (3.5, 1.5, 2.5), 'plume2', nm, ('s', 30)); m.taper((1.4, d*.8, -3.4), (-3.6, d*1.3, -4.6), 1.0, .7, 'reflet', nm, n=7, bend=(0, d*.4, -.4))
         return
-    with m.push((-.2, d*2.8, 12.4+b*.3), ('f', d*(-38+56*fl)), ('u', -d*16)):   # ouverte
+    with m.push((-.2, d*2.8, 12.4+b*.3), ('f', d*(-70+78*fl if P['vol'] else -38+56*fl)), ('u', -d*16)):   # ouverte ; en vol, elle bat plus bas
         E = (-.4, d*3.4, 1.6); W = (.8, d*7.0, 2.8)
         def plume(p, ang, L, k, back, r0=1.55, r1=.8):
             a = ang*pi/180; q = (p[0]-back, p[1]+d*cos(a)*L, p[2]+sin(a)*L)
@@ -1720,6 +1735,7 @@ def escale(m, P):
         m.ell((-1.4, 0, 8.4+b*.2), (6.4, 5.0, 5.0+b*.25), 'plume', 'body', ('s', 16))
         for k in (-1, 0, 1): m.taper((-6.0, k*1.2, 7.4), (-10.4, k*2.1+P['sway']*.5, 7.0), 1.5, .8, 'plume', 'tail', n=6)
         for d in S2:
+            if P['vol']: voile(m, P, d, (-.4, 3.0, 11.6), 'plume', 'noir', 'plume', 1.2); continue
             with m.push((.2, d*3.9, 11.4+b*.3), ('f', d*(2+fl*98)), ('s', 10)):
                 m.ell((-1.8, d*.7, -2.4), (4.5, 1.4, 3.2), 'plume', f'wing{d}', pat=lambda f, s, u: [((f < -.2) & (u < .1), 'ombre')])
                 for k in range(4): m.taper((-.6-k*1.0, d*.8, -4.2+k*.8), (-6.6-k*.9+fl*3.0, d*.5, -5.4+k*.8-fl*3.4), 1.35, .7, 'noir', f'wing{d}', n=9, mats=lambda t: 'plume' if t < .25 else 'noir')
@@ -2861,6 +2877,7 @@ def _toctoc(m, P):
         m.ell((-1.0, 0, 6.6+b*.1), (4.8, 5.0, 5.2), 'noir', 'body', ('s', 12), pat=lambda f, s, u: [((f > .02) & (np.abs(s) < .86), 'creme'), ((f > .0) & (u < -.42), 'rouge')])
         for k in (-1, 0, 1): m.taper((-4.4, k*1.0, 4.4), (-9.4, k*1.5+P['sway']*.4, 2.0+q*2.4), 1.5, .8, 'noir', 'tail', n=7)
         for d in S2:
+            if P['vol']: voile(m, P, d, (-1.0, 3.4, 9.2), 'noir', 'blanc', 'noir', .85); continue
             with m.push((-1.0, d*4.0, 9.4), ('f', d*(P['flap']*104 if P['anim'] == 'hop' else 2)), ('s', 16)):
                 m.ell((-1.0, d*.8, -2.6), (4.0, 1.5, 4.0), 'noir', f'wing{d}', pat=lambda f, s, u: [((f+.02)**2/.20+(u-.22)**2/.16 < 1, 'blanc')]); m.taper((-2.0, d*.8, -4.6), (-5.6, d*.6, -6.4), 1.5, .7, 'noir', f'wing{d}', n=6)
         with m.push((1.4, 0, 13.4-(1.0 if sl else 0)), ('s', (6 if sl else coup)-q*3)):
@@ -3391,6 +3408,7 @@ def grenat(m, P):
         H = m.ell((0, 0, 8.0+b*.3), (6.2, 6.8, 6.2+b*.4), 'brun', 'body', pat=lambda f, s, u: [((f > -.05) & (u < .46), 'gris'), ((f > .06) & (u < .40) & (np.abs(s) < .80), 'rouge'), ((u < -.52) & (f > -.6), 'blanc')])
         for k in (-1, 0, 1): m.taper((-5.0, k*.9, 7.4), (-9.6, k*1.5+P['sway']*.5, 9.4+q*1.2), 1.4, .7, 'brun2', 'tail', n=6)
         for d in S2:
+            if P['vol']: voile(m, P, d, (-.8, 4.8, 9.6), 'brun2', 'gris', 'brun', .8); continue
             with m.push((-.8, d*5.6, 9.6), ('f', d*(P['flap']*105 if P['anim'] == 'hop' else 4+P['sway']*4)), ('s', 14)): m.ell((-1.0, d*.6, -2.2), (3.6, 1.3, 2.9), 'brun2', f'wing{d}', pat=lambda f, s, u: [((np.abs(u+.15) < .13) & (f < .5), 'gris')]); m.taper((-2.4, d*.6, -3.0), (-5.6, d*.4, -4.0), 1.2, .6, 'brun2', f'wing{d}', n=5)
         m.taper((5.8, 0, 8.6+b*.3), (8.4, 0, 8.2+b*.3), 1.0, .4, 'bec', 'beak', n=4)
         for k in range(3): m.taper((-.6, (k-1)*.8, 13.8), (-2.0, (k-1)*1.8+P['sway']*.4, 15.8-abs(k-1)*.6), .9, .4, 'brun', 'tuft', n=4)
@@ -3442,6 +3460,7 @@ def bariole(m, P):
         m.ell((-1.0, 0, 7.2+b*.2), (5.0, 5.2, 5.6+b*.2), 'noir', 'body', ('s', 12), pat=lambda f, s, u: [((f > .15) & (u > .02) & (np.abs(s) < .72), 'jaune'), ((f > .1) & (u < -.62), 'rouge')])
         for k in (-1, 0, 1): m.taper((-4.8, k*1.0, 5.0), (-10.0, k*1.6+P['sway']*.5, 3.2+q*2), 1.6, .9, 'noir', 'tail', n=7)
         for d in S2:
+            if P['vol']: voile(m, P, d, (-1.0, 3.6, 9.6), 'noir2', 'noir', 'noir2', .9); continue
             with m.push((-1.0, d*4.2, 9.8), ('f', d*(P['flap']*104 if P['anim'] == 'hop' else 3)), ('s', 16)): m.ell((-1.0, d*.7, -2.6), (3.9, 1.5, 4.0), 'noir2', f'wing{d}'); m.taper((-2.2, d*.7, -4.4), (-5.8, d*.5, -6.0), 1.5, .7, 'noir2', f'wing{d}', n=6)
         with m.push((1.4, 0, 14.2+b*.4-(1.0 if sl else 0)), ('s', (8 if sl else sin(w*2)*6*P['walk'])-q*3), ('f', P['sway']*14)):
             H = m.ell((0, 0, 0), (5.4, 5.8, 5.2), 'noir', 'head', pat=lambda f, s, u: [((f > .15) & (u < -.20), 'jaune'), ((f > .0) & ((np.abs(s)-.55)**2/.10+(u-.12)**2/.16 < 1), 'cercle')])

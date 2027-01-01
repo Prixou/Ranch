@@ -4,7 +4,6 @@
  */
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { basename, join } from 'node:path';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const URL_PAGE = process.env.RANCH_URL ?? 'http://localhost:4310/';
@@ -15,7 +14,6 @@ const browser = await chromium.launch();
 
 export async function openGame(viewport = SIZE) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 2 });
-  if (process.env.RANCH_PACKS) await page.route('**/packs/*.json*', (route) => route.fulfill({ path: join(process.env.RANCH_PACKS, basename(new URL(route.request().url()).pathname)), contentType: 'application/json' }));
   await page.goto(URL_PAGE);
   await page.waitForFunction(() => window.ranch?.roster);
   await page.getByRole('button', { name: 'Passer', exact: true }).click();

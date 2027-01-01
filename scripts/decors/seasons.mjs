@@ -100,7 +100,7 @@ const pal = (stage) => [
     if (z < 4 || stage < 3) return 0;
     const u = Math.abs(x);
     // Des yeux de charbon avec leur éclat, un petit nez, et le sourire en deux arcs.
-    if (Math.hypot((u - 5.4) / 2, (y - 36) / 2.7) < 1) return x - Math.sign(x) * 5.4 < -0.1 && y > 36.8 ? { colors: COAL, by: 1.6 } : { colors: COAL, by: -3 };
+    if (Math.hypot((u - 5.2) / 1.9, (y - 36.2) / 2.8) < 1) return Math.max(Math.abs(x - Math.sign(x) * 5.2 + 0.7) - 0.55, Math.abs(y - 37.4) - 0.6) < 0 ? '#ffffff' : { colors: COAL, by: -3 };
     if (Math.max(Math.abs(x) - 0.9, Math.abs(y - 34.2) - 0.55) < 0) return { colors: COAL, by: -2 };
     return u < 3.6 && Math.abs(y - 31.9 + Math.sin((u / 3.6) * Math.PI) * 1.1) < 0.55 ? { colors: COAL, by: -1 } : 0;
   } }]),
