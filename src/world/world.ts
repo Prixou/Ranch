@@ -189,7 +189,7 @@ export class World {
   /** Pétales et feuilles qui volent, puis jonchent le sol. */
   readonly flurry = new Flurry();
   readonly glimmers = new Glimmers();
-  /** Ce qu'a laissé le rendez-vous de la saison : un tas de feuilles, un bonhomme de neige. */
+  /** Ce qu'a laissé le rendez-vous de la saison : un tas de feuilles, un lapin de neige. */
   trace: DecorInstance | null = null;
   bellCall: BellCall | null = null;
   readonly clock: DayClock;

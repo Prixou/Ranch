@@ -48,7 +48,7 @@ const LESSONS: Record<DiscoveryId, readonly (readonly [image: string, title: str
   petals: [['petals', 'La pluie de pétales', 'Le cerisier est en fleur. Touchez-le trois fois pour le secouer : les pétales s’envolent, et vos animaux adorent courir après !']],
   fireflies: [['fireflies', 'La nuit des lucioles', 'Des lucioles se sont perdues dans l’herbe. Touchez-les : elles rejoignent les autres au-dessus de la mare, pour finir leur dessin.']],
   leaves: [['leaves', 'Le grand tas de feuilles', 'Touchez les petits tas : vos animaux les poussent jusqu’au grand. Et quand tout y est, à qui le premier plongeon ?']],
-  snowpal: [['snowpal', 'Le bonhomme de neige', 'L’enfant d’à côté a une idée. Faites rouler la boule dans la neige, elle grossit : une pour le corps, puis une pour la tête !']],
+  snowpal: [['snowpal', 'Le lapin de neige', 'L’enfant d’à côté a une idée. Faites rouler la boule dans la neige, elle grossit : une pour le corps, puis une pour la tête !']],
 };
 
 /** Où l'on doit être pour que la page ait un sens ; les autres sont pour le ranch. */

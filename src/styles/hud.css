@@ -279,7 +279,7 @@ h3.popup__title {
   display: grid;
   gap: 8px;
   width: 292px;
-  max-height: calc(100dvh - 96px);
+  max-height: calc(100dvh - 140px);
   padding: 14px;
   overflow-y: auto;
 }

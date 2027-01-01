@@ -92,7 +92,7 @@ Les lettres de papi racontent ces chantiers après coup, du niveau 2 au niveau 7
 | Mi-journée | **Une famille repasse** avec l'animal qu'on lui a confié, tous les trois jours au plus tôt : il vient s'amuser avec les nôtres | **fait** |
 | Mi-journée | **Une famille hésite** entre trois animaux, tous les quatre jours au plus tôt : elle demande à les voir avant de choisir | **fait** |
 | Mi-journée | **L'enfant d'à côté se décide**, une seule fois, à partir du niveau 7 : il voudrait un animal à lui | **fait** |
-| Mi-journée | **Le rendez-vous de la saison**, une fois par saison, à partir de son troisième jour : la pluie de pétales, le grand tas de feuilles, le bonhomme de neige | **fait** |
+| Mi-journée | **Le rendez-vous de la saison**, une fois par saison, à partir de son troisième jour : la pluie de pétales, le grand tas de feuilles, le lapin de neige | **fait** |
 | Soir | **Les inséparables**, tous les cinq jours au plus tôt : deux animaux du ranch ne se quittent plus | **fait** |
 | Soir | **Le client va dormir** : vers 21 h, il monte les marches et la porte de l'auberge s'ouvre pour lui | **fait** |
 | Le lendemain matin | Il ressort au lever du jour, puis **le voyageur revient** le chercher à partir de 9 h, et paie | **fait** |
