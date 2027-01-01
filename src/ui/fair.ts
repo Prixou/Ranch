@@ -25,11 +25,12 @@ function fairDialog(game: Game, title: string, className: string, content: (dial
   const dialog: HTMLDialogElement = h('dialog', { class: `dialog fair ${className}`, attrs: { 'aria-label': title } });
   const body = h('div', { class: 'fair__body' });
   const render = (): void => {
-    const list = body.querySelector('.fair__list');
-    const scroll = list?.scrollTop ?? 0;
+    const down = body.querySelector('.fair__list')?.scrollTop ?? 0;
+    const along = body.querySelector('.choices')?.scrollLeft ?? 0;
     const focused = body.contains(document.activeElement) ? document.activeElement?.getAttribute('data-key') : null;
     body.replaceChildren(...content(dialog));
-    body.querySelector('.fair__list')!.scrollTop = scroll;
+    body.querySelector('.fair__list')!.scrollTop = down;
+    body.querySelector('.choices')?.scrollTo(along, 0);
     if (focused) body.querySelector<HTMLElement>(`[data-key="${focused}"]`)?.focus();
   };
   const stop = [game.events.on('fairChanged', render), game.events.on('spritesReady', render)];

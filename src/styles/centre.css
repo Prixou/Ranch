@@ -2509,7 +2509,29 @@ body:has(> .story.is-memory) .ranch {
   }
 }
 
-/* Téléphone couché : « Fermer » remonte dans le coin et les étagères tiennent sur une ligne, pour laisser voir les articles. */
+/* Petit écran : les étagères tiennent sur une ligne, qui défile, et toute la fenêtre aussi, pas une liste dans la liste. */
+@media (max-height: 560px) {
+  .fair .choices {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .fair .choices .choice {
+    flex: none;
+  }
+
+  .fair__body,
+  .fair__list {
+    flex: none;
+  }
+
+  .fair__list {
+    overflow: visible;
+  }
+}
+
+/* Téléphone couché : « Fermer » remonte dans le coin, pour laisser voir les articles. */
 @media (max-height: 520px) and (orientation: landscape) {
   .fair .dialog__actions {
     top: 0;
@@ -2529,32 +2551,19 @@ body:has(> .story.is-memory) .ranch {
   .fair .aisle .icon {
     height: 26px;
   }
-
-  .fair .choices {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .fair .choices .choice {
-    flex: none;
-  }
-
-  /* Toute la fenêtre défile : pas une liste dans la liste. */
-  .fair__body,
-  .fair__list {
-    flex: none;
-  }
-
-  .fair__list {
-    overflow: visible;
-  }
 }
 
 .wares {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
   gap: 8px;
+}
+
+/* Le plus petit des téléphones garde deux articles de front. */
+@media (max-width: 360px) {
+  .wares {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .ware {
