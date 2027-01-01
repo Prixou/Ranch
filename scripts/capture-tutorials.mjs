@@ -1417,7 +1417,7 @@ await Promise.all((process.argv[2] ? [process.argv[2]] : Object.keys(GAMES)).map
   const scale = zoom / DENSITY;
   const page = await browser.newPage({ viewport: { width: size.width * scale, height: size.height * scale }, deviceScaleFactor: DENSITY });
   page.on('pageerror', (error) => console.log(id, error.message));
-  page.setDefaultTimeout(20000);
+  page.setDefaultTimeout(45000);
   await page.addInitScript(holdTime);
   await page.route('**/data/biome_*.json*', async (route) => {
     const json = await (await route.fetch()).json();

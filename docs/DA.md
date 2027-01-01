@@ -13,7 +13,7 @@ Du pixel art à la Stardew Valley, vu d'un peu au-dessus : des objets que l'on p
 - **Un contour sombre et teinté**, jamais noir pur.
 - **De face par défaut** ; seul le joueur tourne un objet.
 - **Le naturel a l'air naturel** : pas de bord droit, pas de plante posée sur deux terrains, pas d'arbre dans une falaise, rien qui flotte sans raison.
-- **Du vivant** : ça se balance, ça brille, ça rebondit, un Pokémon passe par là. Mignon avant tout.
+- **Du vivant** : ça se balance, ça brille, ça rebondit, un animal passe par là. Mignon avant tout.
 
 ## Comment dessiner
 
@@ -64,8 +64,8 @@ Une vieille carte au trésor, comme celle d'Explorer : c'est le style choisi par
 ## Les exceptions voulues
 
 - La petite main au cœur : choisie telle quelle, on n'y touche pas.
-- Les images des Pokémon restent celles d'origine.
-- La machine à pièces suit le modèle fourni par le joueur, avec de toutes petites pièces : meuble de Miaouss vert et or, vue en vraie perspective (`scripts/decors/pusher.mjs`).
+- Les animaux sont ceux du Bestiaire de la Clairière, fidèles à leur dessin d'origine (`scripts/animals/`). Un nouvel animal suit la même main : huit directions, grosse tête, contour teinté, un détail qui le rend unique.
+- La machine à pièces suit le modèle fourni par le joueur, avec de toutes petites pièces : meuble vert et or, vue en vraie perspective (`scripts/decors/pusher.mjs`).
 - Les images des menus et des outils sont de petits objets sculptés eux aussi (`scripts/decors/icons.mjs`, 48 px), jamais des symboles à plat.
 - Pas de mini-montagnes ni de mini-volcans en décoration, et pas de grotte dans le flipper.
 

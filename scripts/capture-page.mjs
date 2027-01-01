@@ -15,7 +15,11 @@ const browser = await chromium.launch();
 export async function openGame(viewport = SIZE) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 2 });
   await page.goto(URL_PAGE);
-  await page.waitForFunction(() => window.ranch?.roster);
+  // À quatre, le jeu met parfois longtemps à s'ouvrir ; une page qui n'y arrive pas ne doit pas ralentir les autres.
+  await page.waitForFunction(() => window.ranch?.roster, null, { timeout: 90000 }).catch(async (error) => {
+    await page.close();
+    throw error;
+  });
   await page.getByRole('button', { name: 'Passer', exact: true }).click();
   await page.getByText('Une lettre de papi').click();
   await page.getByText('Garder la lettre').click();

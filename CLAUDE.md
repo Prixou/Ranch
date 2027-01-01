@@ -1,9 +1,10 @@
 # La Clairière
 
-Un jeu en pixel art, pour un usage personnel : une auberge pour Pokémon qui devient un centre d'adoption. Vite, TypeScript, Canvas 2D. Le joueur parle français : on lui répond en français, et tous les textes du jeu sont en français, simples et sans genre imposé.
+Un jeu en pixel art, pour un usage personnel : une vieille auberge qui devient un centre d'adoption pour les 175 animaux du Bestiaire de la Clairière. Vite, TypeScript, Canvas 2D. Le joueur parle français : on lui répond en français, et tous les textes du jeu sont en français, simples et sans genre imposé.
 
 - **À lire avant de dessiner ou de créer quoi que ce soit : [docs/DA.md](docs/DA.md).** La charte vaut pour chaque demande, même quand elle ne parle que de règles : tout nouvel objet est sculpté en volume dès le premier essai, et ce qui est encore plat autour est refait au passage.
-- Le plan du jeu et les décisions prises : [docs/PLAN.md](docs/PLAN.md).
+- Le plan du jeu et les décisions prises : [docs/PLAN.md](docs/PLAN.md) ; ce qui est caché, et où : [docs/SECRETS.md](docs/SECRETS.md).
+- **Deux versions en ligne** : ce dépôt est la version animaux. La version Pokémon (commit `6691a14`, sa propre page) est terminée : on n'y touche plus. Rien de Pokémon n'entre ici : ni nom, ni image, ni type, ni évolution.
 
 ## Règles constantes
 

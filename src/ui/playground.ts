@@ -38,7 +38,7 @@ const CHANGE_OF_MIND = 0.3;
 const MAX_STEP = 1 / 60;
 /** Les flèches, pour les jeux qui se servent des quatre. */
 const ARROWS: Partial<Record<string, Direction>> = { ArrowUp: 'up', ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'down' };
-/** Difficultés proposées à l'essai : d'un animal courant à un légendaire. */
+/** Difficultés proposées à l'essai : du plus facile au plus difficile. */
 const TRIAL_LEVELS = [1, 3, 5] as const;
 /** Les trois trophées d'un champion, à ces trois difficultés. */
 const METALS = ['Bronze', 'Argent', 'Or'] as const;
