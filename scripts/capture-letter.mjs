@@ -15,6 +15,7 @@ const FILE = new URL('../public/assets/ui/letter_photo.webp', import.meta.url);
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: VIEW.width * ZOOM, height: VIEW.height * ZOOM } });
+page.setDefaultTimeout(90000);
 await page.goto(process.env.RANCH_URL ?? 'http://localhost:4310/');
 await page.waitForFunction(() => window.ranch?.story?.script);
 const image = await page.evaluate((zoom) => {

@@ -690,10 +690,10 @@ function play({ id, width, height, zoom, isDuo, only }) {
       ];
     },
     floor() {
-      const { on, columns } = game;
+      const { me: { on, from }, columns } = game;
       const near = game.neighbours(on);
       let to = null;
-      if (!game.from && game.time > 1.6 && game.time > (state.next ?? 0)) {
+      if (!from && game.time > 1.6 && game.time > (state.next ?? 0)) {
         const berry = columns.filter(({ fruit }) => fruit > 0).sort((a, b) => b.fruit * 40 - a.fruit * 40 + Math.hypot(a.x - on.x, a.y - on.y) - Math.hypot(b.x - on.x, b.y - on.y))[0] ?? on;
         [to] = near.filter((one) => one.state === 'firm').sort((a, b) => Math.hypot(a.x - berry.x, a.y - berry.y) - Math.hypot(b.x - berry.x, b.y - berry.y));
         if (to) {

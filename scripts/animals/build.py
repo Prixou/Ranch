@@ -2,6 +2,7 @@
 
     python3 scripts/animals/build.py              les 175
     python3 scripts/animals/build.py nuance,ploc  seulement ceux-là
+    python3 scripts/animals/build.py portraits    rien que les portraits des menus
 
 Pour chacun, deux images dans public/assets/animals/ : <id>.webp et <id>_chroma.webp (sa version chromatique).
 Une image réunit ses planches l'une sous l'autre, dans cet ordre : au repos, en marche, endormi, content ; puis en vol,
@@ -88,11 +89,17 @@ def measure(image):
 
 
 def portrait(c, pal):
+    """Pour les menus. Un petit animal y est agrandi, sans rattraper les grands : il remplit mieux son cadre."""
     big = dict(size=(200, 200), origin=(100, 150)); k = 2.35
     shot = lambda k: (lambda im: im.crop(im.getbbox()))(Image.fromarray(frame(c, pal, 'idle', 0, 7, k=k, **big)))
-    image = shot(k)
+    side = max(shot(k).size); k *= min((92/side)**.5, 92/side); image = shot(k)
     if max(image.size) > 92: image = shot(k*92/max(image.size))
     out = Image.new('RGBA', (PORTRAIT, PORTRAIT)); out.paste(image, ((PORTRAIT-image.width)//2, PORTRAIT-2-image.height)); return out
+
+
+def faces(i):
+    """Ses deux portraits, sans refaire ses planches."""
+    c = ROSTER[i]; return i, {'': portrait(c, c['pal']), '_chroma': portrait(c, c['chroma'])}
 
 
 def one(i):
@@ -118,6 +125,11 @@ def gallery(name, faces, count):
 
 
 if __name__ == '__main__':
+    if sys.argv[1:] == ['portraits']:
+        order = [e['id'] for e in json.load(open(REGISTRY, encoding='utf-8'))['creatures']]
+        with Pool(os.cpu_count()) as pool: done = pool.map(faces, range(len(ROSTER)), chunksize=1)
+        for name in ('', '_chroma'): gallery(name, {order.index(ROSTER[i]['id']): made[name] for i, made in done}, len(order))
+        sys.exit(print(len(done), 'portraits dessinés'))
     only = sys.argv[1].split(',') if len(sys.argv) > 1 else None
     chosen = [i for i, c in enumerate(ROSTER) if not only or c['id'] in only]; os.makedirs(ANIMALS, exist_ok=True)
     registry = json.load(open(REGISTRY, encoding='utf-8')); entries = registry['creatures']; known = {e['id']: e for e in entries}

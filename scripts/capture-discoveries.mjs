@@ -17,7 +17,7 @@ const VISITS = {
   ball: { id: 'lostBall', since: 'toast', after: 2, at: 'ball', isGood: 'peeks' },
   worry: { id: 'pail', since: 'hint', after: 1.2, at: 'care', zoom: 4 },
   reporter: { id: 'reporter', since: 'brief', after: 2 },
-  family: { id: 'family', since: 'toast', after: 6, at: 'family' },
+  family: { id: 'family', since: 'toast', after: 6, at: 'family', isGood: 'meets' },
   undecided: { id: 'undecided', since: 'choice', after: 2.6, tap: 'present', at: 'choice' },
   hideaway: { id: 'hideaway', since: 'hint', after: 0.4, at: 'hideout', isGood: 'near', zoom: 2 },
   inseparable: { id: 'inseparable', since: 'toast', after: 0.35, at: 'pair', zoom: 4 },
@@ -37,7 +37,6 @@ async function visit(name) {
   await page.evaluate(act, { ...plan, hour });
   await page.waitForTimeout(600);
   await keep(page, name);
-  await page.close();
 }
 
 /** Du monde au ranch, à la bonne saison. */
@@ -94,6 +93,12 @@ async function act({ id, since, after, tap, at, hour, isGood, zoom = 3 }) {
   const good = {
     /** L'enfant saute, et la balle n'est pas loin. */
     peeks: () => partings.people[0]?.z > 4 && Math.abs(partings.people[0].x - world.toys[0].x) < 130,
+    /** Bien en vue, il a retrouvé quelqu'un : un cœur s'envole entre eux. */
+    meets: () => {
+      const one = world.actors.find(({ family }) => family !== null);
+      const isNear = ({ x, y }, distance) => Math.hypot(x - one.x, y - one.y) < distance;
+      return Boolean(one) && !partings.people.some((who) => isNear(who, 60)) && world.actors.some((other) => other !== one && isNear(other, 60) && Math.abs(other.x - one.x) > 24) && world.emotes.some(({ kind, x, y }) => kind === 'heart' && isNear({ x, y }, 70));
+    },
     /** On voit à la fois ceux qui cherchent et l'herbe où il se cache. */
     near: () => {
       const all = [...partings.people, world.hint ?? { x: Infinity, y: 0 }];
@@ -417,34 +422,30 @@ async function view(name) {
   await VIEWS[name](page);
   await page.waitForTimeout(600);
   await keep(page, name);
-  await page.close();
 }
 
 /** Les quatre saisons du même coin de ranch, en quatre bandes. */
 async function seasons(name) {
-  const strips = await Promise.all(
-    ['spring', 'summer', 'autumn', 'winter'].map(async (season, i) => {
-      const page = await openGame();
-      await hideMenus(page);
-      await page.evaluate(prepare, { friends: [], season });
-      await page.evaluate(() => {
-        const { camera } = window.ranch.renderer;
-        camera.zoomTo(2);
-        camera.centerOn({ x: 990, y: 250 });
-      });
-      await page.waitForTimeout(1200);
-      const strip = await page.screenshot({ clip: { x: i * 100, y: 0, width: 100, height: SIZE.height } });
-      await page.close();
-      return strip;
-    }),
-  );
+  const strips = [];
+  for (const [i, season] of ['spring', 'summer', 'autumn', 'winter'].entries()) {
+    const page = await openGame();
+    await hideMenus(page);
+    await page.evaluate(prepare, { friends: [], season });
+    await page.evaluate(() => {
+      const { camera } = window.ranch.renderer;
+      camera.zoomTo(2);
+      camera.centerOn({ x: 990, y: 250 });
+    });
+    await page.waitForTimeout(1200);
+    strips.push(await page.screenshot({ clip: { x: i * 100, y: 0, width: 100, height: SIZE.height } }));
+    await page.close();
+  }
   const page = await openGame();
   await page.evaluate((images) => {
     document.body.replaceChildren(...images.map((image, i) => Object.assign(document.createElement('img'), { src: `data:image/png;base64,${image}`, style: `position:fixed;top:0;left:${i * 100}px;width:100px;height:360px;box-sizing:border-box;image-rendering:pixelated;${i > 0 ? 'border-left:2px solid #6b4423' : ''}` })));
   }, strips.map((strip) => strip.toString('base64')));
   await page.waitForTimeout(300);
   await keep(page, name);
-  await page.close();
 }
 
 const PANELS = {
@@ -525,7 +526,6 @@ async function panel(name) {
   const page = await openGame({ width: 1000, height: 760 });
   await page.addStyleTag({ content: '.renown__gain, .print { display: none !important; }' });
   await keep(page, name, await PANELS[name](page));
-  await page.close();
 }
 
 await captureAll([...Object.keys(VISITS), ...Object.keys(VIEWS), ...Object.keys(PANELS), 'season'], (name) => (name in VISITS ? visit(name) : name in VIEWS ? view(name) : name in PANELS ? panel(name) : seasons(name)));

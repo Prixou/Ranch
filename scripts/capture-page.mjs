@@ -2,6 +2,7 @@
  * Ce que partagent les scripts qui prennent les images des pages illustrées dans le vrai jeu :
  * capture-levels.mjs (niveaux et travaux) et capture-discoveries.mjs (ce que l'on découvre).
  */
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 
@@ -11,15 +12,16 @@ const URL_PAGE = process.env.RANCH_URL ?? 'http://localhost:4310/';
 export const SIZE = { width: 400, height: 360 };
 
 const browser = await chromium.launch();
+/** Les pages ouvertes pour l'image en cours. */
+const opened = new AsyncLocalStorage();
 
 export async function openGame(viewport = SIZE) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 2 });
+  opened.getStore().push(page);
+  // À plusieurs, le jeu met parfois longtemps à s'ouvrir.
+  page.setDefaultTimeout(90000);
   await page.goto(URL_PAGE);
-  // À quatre, le jeu met parfois longtemps à s'ouvrir ; une page qui n'y arrive pas ne doit pas ralentir les autres.
-  await page.waitForFunction(() => window.ranch?.roster, null, { timeout: 90000 }).catch(async (error) => {
-    await page.close();
-    throw error;
-  });
+  await page.waitForFunction(() => window.ranch?.roster);
   await page.getByRole('button', { name: 'Passer', exact: true }).click();
   await page.getByText('Une lettre de papi').click();
   await page.getByText('Garder la lettre').click();
@@ -50,13 +52,17 @@ export async function keep(page, name, clip = { x: 0, y: 0, ...SIZE }) {
 /** Le cadre d'une image, autour du milieu de cet élément. */
 export const centred = ({ x, y, width, height }, dx = 0, dy = 0) => ({ x: Math.max(0, Math.round(x + width / 2 + dx - SIZE.width / 2)), y: Math.max(0, Math.round(y + height / 2 + dy - SIZE.height / 2)), ...SIZE });
 
-/** Prend les images dont le nom contient un des morceaux demandés, quatre à la fois : au-delà, elles se font attendre. */
+/** Prend les images dont le nom contient un des morceaux demandés, trois à la fois : au-delà, elles se font attendre. */
 export async function captureAll(names, take) {
   const wanted = (process.argv[2] ?? '').split(',');
   const queue = names.filter((name) => wanted.some((part) => name.includes(part)));
+  const next = async (name) => {
+    await take(name).catch((error) => console.log(name, error.message.slice(0, 300)));
+    for (const page of opened.getStore()) await page.close();
+  };
   await Promise.all(
-    Array.from({ length: 4 }, async () => {
-      for (let name = queue.shift(); name; name = queue.shift()) await take(name).catch((error) => console.log(name, error.message.slice(0, 300)));
+    Array.from({ length: 3 }, async () => {
+      for (let name = queue.shift(); name; name = queue.shift()) await opened.run([], next, name);
     }),
   );
   await browser.close();

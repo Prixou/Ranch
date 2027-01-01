@@ -153,6 +153,9 @@ function* owl(stage: Backstage): Action {
   }
 }
 
+/** À quel point Hantise paraît blanche, dans le noir. */
+const PALE = 0.55;
+
 /** À minuit, Hantise fait sa ronde. */
 function* ghost(stage: Backstage): Action {
   const { world } = stage;
@@ -175,6 +178,12 @@ function* ghost(stage: Backstage): Action {
           stage.carnet.find('ranch.ghost', spirit);
           yield* stage.wait(1);
         }
+      })(),
+    );
+    // Toute pâle, jusqu'à ce qu'on la reconnaisse.
+    stage.aside(
+      (function* (): Action {
+        for (; !isDone && !stage.carnet.has('ranch.ghost'); yield) spirit.glow = PALE;
       })(),
     );
     yield* stage.fade(spirit, 0, 0.82, 1.4);

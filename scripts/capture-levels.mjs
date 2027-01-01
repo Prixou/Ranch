@@ -62,7 +62,6 @@ async function place(name) {
   }, PLACES[id][level - 1]);
   await page.waitForTimeout(1200);
   await keep(page, name);
-  await page.close();
 }
 
 async function ranch(name) {
@@ -78,6 +77,8 @@ async function ranch(name) {
     if (hour) ranch.world.clock.hour = hour;
     // Le chantier suivant attendra que la photo soit prise.
     Object.defineProperty(ranch, 'isWorksDue', { value: false });
+    // Les « ! » des attractions n'ont rien à faire sur ces images.
+    Object.defineProperty(ranch.world.wishes, 'games', { get: () => [], set: () => undefined });
     ranch.centre.reputation = 2500;
     ranch.centre.money = 1e6;
     ranch.events.emit('centreChanged');
@@ -184,7 +185,6 @@ async function ranch(name) {
   }, [name, at, zoom, TOYS]);
   await page.waitForTimeout(500);
   await keep(page, name);
-  await page.close();
 }
 
 /** Un ou plusieurs voyageurs viennent de nous laisser leur animal. */
@@ -260,7 +260,6 @@ async function panel(name) {
   const page = await openGame({ width: 1000, height: 760 });
   await page.addStyleTag({ content: '.renown__gain { display: none; }' });
   await keep(page, name, await PANELS[name](page));
-  await page.close();
 }
 
 const places = Object.entries(PLACES).flatMap(([id, spots]) => spots.flatMap((spot, i) => (spot ? [`${id}_${i + 1}`] : [])));
