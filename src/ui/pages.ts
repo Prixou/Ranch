@@ -1,3 +1,4 @@
+import { pictureUrl } from '../assets/packs';
 import { clamp } from '../core/math';
 import { button, h, setText } from './dom';
 
@@ -25,7 +26,8 @@ export function illustratedPages(contents: readonly (Page | HTMLElement)[], { le
   const pages = contents.map((content) => {
     if (content instanceof HTMLElement) return content;
     const { image: name, title, text } = content;
-    const image = h('img', { src: new URL(`${import.meta.env.BASE_URL}assets/ui/${name}.webp`, document.baseURI).href, alt: '', draggable: false });
+    const image = h('img', { alt: '', draggable: false });
+    void pictureUrl(`ui/${name}.webp`).then((url) => (image.src = url));
     // Sans l'image, le texte suffit.
     image.addEventListener('error', () => image.remove());
     // Un « ! » ne commence jamais une ligne, et « touchez-le » ne se coupe pas.

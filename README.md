@@ -25,7 +25,7 @@ Ouvrez ensuite <http://localhost:3000>.
 | `npm run dev` | Lance le jeu en développement |
 | `npm run typecheck` | Vérifie le code, sans rien produire |
 | `npm run build` | Vérifie, puis fabrique le jeu dans `dist/`, à déposer tel quel sur un hébergement statique |
-| `npm run build:page` | Même chose dans `dist-page/`, avec les petites images réunies dans `packs/decor.json` : moins de fichiers à servir |
+| `npm run build:page` | Même chose dans `dist-page/`, avec les images réunies en paquets, dans `packs/` : une page en ligne ne peut pas dépasser 512 fichiers |
 | `npm run preview` | Sert le contenu de `dist/` pour l'essayer |
 | `npm run assets` | Recrée les images et les sons **absents** |
 | `npm run assets:force` | Les recrée tous, en **écrasant** les vôtres |

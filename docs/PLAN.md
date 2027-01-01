@@ -9,7 +9,7 @@ Le joueur est un humain que l'on ne voit jamais : tout se joue à la main, à la
 **Deux versions, deux pages en ligne, deux sauvegardes** (choix du joueur) :
 
 - **la version Pokémon**, terminée, que l'on ne touche plus : page `a642c666-17a9-4952-8b4c-54b520effab2`, code du commit `6691a14` ;
-- **la version animaux**, celle de ce dépôt, où vont toutes les nouveautés : les **175 animaux du Bestiaire de la Clairière** à la place des Pokémon. Ni types, ni évolutions, ni légendaires : ce qui compte, c'est **le lieu où vit l'animal** (forêt, plage, montagne, grotte, neige, volcan).
+- **la version animaux**, celle de ce dépôt, où vont toutes les nouveautés : page `e0ffb52a-90ba-401c-ac0c-490c570483ea` (« La Clairière des animaux »), avec les **175 animaux du Bestiaire de la Clairière** à la place des Pokémon. Ni types, ni évolutions, ni légendaires : ce qui compte, c'est **le lieu où vit l'animal** (forêt, plage, montagne, grotte, neige, volcan).
 
 Une partie de la version Pokémon se reprend ici : Réglages, « Exporter la sauvegarde » d'un côté, « Importer » de l'autre. Chaque Pokémon y devient un animal qui lui ressemble, toujours le même pour une espèce, et rien ne se perd (`src/save/former.ts`).
 
